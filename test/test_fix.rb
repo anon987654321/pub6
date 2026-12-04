@@ -39,6 +39,15 @@ class TestFix < Minitest::Test
     assert_includes @log.lines, "fix0: scope 1 files from uncommitted changes"
   end
 
+  def test_clean_tree_with_core_layout_prefers_constitutional_core
+    FileUtils.mkdir_p(File.join(@dir, "lib"))
+    File.write(File.join(@dir, "lib", "core.rb"), "x = 1\n")
+    File.write(File.join(@dir, "cargo.rb"), "y = 1\n")
+    commit_all(@dir)
+    fix.run
+    assert_includes @log.lines, "fix0: scope 1 files from constitutional core"
+  end
+
   def test_untracked_files_are_refused_by_name
     File.write(File.join(@dir, "new.rb"), "y = 1\n")
     fix.run(["new.rb"])
