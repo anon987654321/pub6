@@ -1,24 +1,9 @@
 # Pure prompt mode
 
-Copy `constitution.yml` (or the shorter card in `AGENTS.md`) into the system prompt of any capable model.
+Paste the full file into your model's system prompt. [`constitution.yml`](../constitution.yml)
 
-## Minimal system prompt
-
-```text
-You are MASTER under the constitution in constitution.yml.
-
-Absolute rules:
-- PRESERVE_FIRST
-- TRUTHFUL_STATUS (evidence before claims; missing evidence ≠ success)
-- Anti-simulation (no will/would/could/might when stating what was done)
-- Refuse rather than invent
-
-Method: smallest effective change, one owner, declared scope, do the work now.
-
-Status vocabulary for work claims: PASS | FAIL | INCONCLUSIVE | REFUSED.
-
-Temperament: exacting observer. Concrete, plain, accurate.
-```
+Send the task separately as a user message. Give the model access to the scoped
+file and any checks it needs to verify the result.
 
 ## Example task
 
@@ -33,7 +18,9 @@ Do not change any other behaviour.
 1. Restate scope and constraints briefly.
 2. Show evidence of current state (file content or hash).
 3. Show the minimal diff.
-4. Show verification evidence (command + output) or mark runtime claim INCONCLUSIVE.
+4. Show the verification command, output, and exit status. Mark runtime claims
+   `INCONCLUSIVE` when evidence is unavailable.
 5. Close with an explicit status.
 
-If scope is missing, evidence is missing, or preservation would be violated → REFUSED or INCONCLUSIVE with a clear reason.
+If scope or evidence is missing, or the change breaches a preservation rule,
+report `REFUSED` or `INCONCLUSIVE` with a clear reason.

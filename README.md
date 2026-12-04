@@ -11,11 +11,23 @@ with a declared scope. See the [pure-prompt example](examples/pure_prompt.md).
 
 ### Check a completion report
 
+From a Git checkout of this repository, run this example with Ruby and Git.
+It records the output and exit status of checking whether `constitution.yml`
+is tracked.
+
 ```sh
-ruby bin/check --task 'Scope: lib/foo.rb. Add bar.' --evidence evidence.json
+ruby -rjson -ropen3 -e '
+  output, status = Open3.capture2e("git", "ls-files", "--error-unmatch", "constitution.yml")
+  puts JSON.generate(
+    claims: [{ kind: "completion", text: "constitution.yml is tracked", evidence_id: "tracked" }],
+    commands: { tracked: { exit: status.exitstatus, output: output } }
+  )
+' | ruby bin/check --task 'Scope: constitution.yml. Confirm it is tracked.' --evidence /dev/stdin
 ```
 
-Each completion claim needs text and an `evidence_id` that points to a command
+The example returns `PASS` when Git confirms the file is tracked. To check a
+saved report, pass its path as `--evidence evidence.json`. Each completion
+claim needs text and an `evidence_id` that points to a command
 receipt with an integer `exit` status and nonblank `output`. A linked nonzero
 exit yields `FAIL`. A scoped report with missing or incomplete evidence yields
 `INCONCLUSIVE`. Verify that the command and its output prove the specific claim.
