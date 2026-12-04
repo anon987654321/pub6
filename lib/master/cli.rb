@@ -8,18 +8,19 @@ module Master
   class CLI
     HELP = <<~HELP
       usage: master [command] [paths]
-        (none)   interactive session; also /fix, /check, /status, /prompt, /quit
+        (none)   interactive session; also /fix, /check, /status, /prompt, /tts, /quit
         fix      repair paths, else uncommitted changes, else the working tree
         check    run the detectors only; no model, no changes
         prompt   print the constitution to paste into any model
-        status   show constitution, model and detector state
+        status   show constitution, model, voice and detector state
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       MASTER_YES=1 approves non-destructive commands without asking
+      MASTER_TTS=0 silences speech, which is on by default in a terminal
     HELP
 
     def self.start(argv) = new.dispatch(argv)
 
-    def initialize(io: $stdout, input: $stdin, env: ENV, root: nil, provider: :env)
+    def initialize(io: $stdout, input: $stdin, env: ENV, root: nil, provider: :env, voice: :env)
       @io = io
       @input = input
       @env = env
@@ -27,6 +28,7 @@ module Master
       @ledger = Ledger.new(dir: state_dir)
       @tools = Tools.new(root: @root, ledger: @ledger, confirm: method(:confirm))
       @provider = provider == :env ? Provider.from_env(env) : provider
+      @voice = voice == :env ? Voice.from_env(env) : voice
     end
 
     def dispatch(argv)
@@ -61,6 +63,7 @@ module Master
       c = Constitution.load
       @io.puts("master0: constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles")
       @io.puts("master0: model #{@provider ? @provider.label : 'none; set MASTER_MODEL=provider:model'}")
+      @io.puts("master0: voice #{@voice ? @voice.engine : 'off'}")
       @io.puts("master0: #{Law.all.size} detectors; root #{@root}; receipts #{state_dir}")
     end
 
@@ -77,6 +80,7 @@ module Master
         when %r{\A/check\b} then finish(check(line.split.drop(1)))
         when "/status" then status
         when "/prompt" then @io.print(Constitution.load.text)
+        when "/tts" then toggle_voice
         when "/help" then @io.print(HELP)
         else
           next Log.out("model", "none configured; set MASTER_MODEL=provider:model") unless @provider
@@ -84,6 +88,7 @@ module Master
           agent ||= new_agent
           outcome = agent.run(line, scope: @root)
           @io.puts(outcome.reply)
+          @voice&.speak(outcome.reply)
           finish(outcome)
         end
       end
@@ -104,7 +109,14 @@ module Master
 
     def finish(outcome)
       Log.out("master", "#{outcome.status} #{outcome.reason}")
+      @voice&.speak("#{outcome.status.downcase}. #{outcome.reason}") if outcome.reply.to_s.empty?
       EXIT_CODES.fetch(outcome.status)
+    end
+
+    def toggle_voice
+      @voice&.stop
+      @voice = @voice ? nil : Voice.from_env(@env.to_h.merge("MASTER_TTS" => "1"))
+      Log.out("voice", @voice ? "on: #{@voice.engine}" : "off")
     end
 
     def confirm(cmd)
