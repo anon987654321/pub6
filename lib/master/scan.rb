@@ -47,6 +47,7 @@ module Master
     def readable(path)
       full = File.join(@root, path)
       return skip(path, "law fixture, written to be caught") if path.start_with?(FIXTURE_DIR)
+      return skip(path, "missing from disk") unless File.file?(full)
       return skip(path, "larger than #{MAX_BYTES} bytes") if File.size(full) > MAX_BYTES
 
       bytes = File.binread(full)

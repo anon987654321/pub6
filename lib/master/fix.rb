@@ -48,6 +48,11 @@ module Master
 
     # Untracked files cannot be restored by git; files past the bound are named, not dropped.
     def admit(files)
+      deleted = files.reject { |f| File.exist?(File.join(@root, f)) }
+      @log.out("fix", "left alone #{deleted.size} deleted files: #{deleted.join(' ')}") if deleted.any?
+      files -= deleted
+      return [] if files.empty?
+
       tracked = git("ls-files", "--", *files).to_s.lines.map(&:strip)
       untracked = files - tracked
       @log.out("fix", "REFUSED #{untracked.size} untracked files; commit them first") if untracked.any?
@@ -101,6 +106,10 @@ module Master
       return result(worst, "the model reported #{worst}") if worst
       return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
       return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run") if changed.any? && !verified
+
+      # A passing test run settles an unverified change, never an unfinished review.
+      open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !(verified && o.reason.end_with?(Verdict::UNVERIFIED)) }
+      return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
 
       result("PASS", changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed and verified")
     end

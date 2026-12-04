@@ -59,6 +59,27 @@ class TestTools < Minitest::Test
     assert_match(/did not approve/, @tools.call("run", "command" => "ls; touch b"))
   end
 
+  def test_newline_cannot_smuggle_a_second_command_past_approval
+    assert_match(/did not approve/, @tools.call("run", "command" => "ls\ntouch pwned"))
+    refute File.exist?(File.join(@dir, "pwned"))
+  end
+
+  def test_symlinks_cannot_reach_protected_files
+    File.symlink("constitution.yml", File.join(@dir, "alias.yml"))
+    Dir.mkdir(File.join(@dir, ".git"))
+    File.symlink(".git", File.join(@dir, "g"))
+    assert_match(/explicit operator request/, @tools.call("edit", "path" => "alias.yml", "old" => "1", "new" => "2"))
+    assert_match(/\.git directory/, @tools.call("write", "path" => "g/config", "content" => "x"))
+    assert_equal "version: 1\n", File.read(File.join(@dir, "constitution.yml"))
+  end
+
+  def test_timeout_kills_a_process_that_ignores_term
+    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true }, timeout: 0.2)
+    started = Time.now
+    assert_match(/killed after ignoring TERM/, tools.call("run", "command" => "trap '' TERM; sleep 30"))
+    assert_operator Time.now - started, :<, Master::Tools::GRACE + 2
+  end
+
   def test_failed_run_is_recorded_as_failed
     tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
     assert_match(/\Aexit 3/, tools.call("run", "command" => "exit 3"))

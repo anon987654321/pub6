@@ -45,6 +45,21 @@ class TestFix < Minitest::Test
     assert_includes @log.lines, "fix0: REFUSED 1 untracked files; commit them first"
   end
 
+  def test_deleted_files_are_named_and_left_alone
+    File.delete(File.join(@dir, "a.rb"))
+    File.write(File.join(@dir, "b.rb"), "x = 2\n")
+    assert_equal "INCONCLUSIVE", fix.run.status
+    assert_includes @log.lines, "fix0: left alone 1 deleted files: a.rb"
+    refute File.exist?(File.join(@dir, "a.rb"))
+  end
+
+  def test_inconclusive_review_is_not_reported_as_pass
+    File.write(File.join(@dir, "a.rb"), "x = 3\n")
+    commit_all(@dir)
+    result = fix(ScriptedProvider.new(say("Nothing observed.\n\nstatus: INCONCLUSIVE"))).run
+    assert_equal "INCONCLUSIVE", result.status
+  end
+
   def test_repair_then_rescan_reaches_pass
     good = "def load\n  parse\nrescue JSON::ParserError => e\n  warn(e.message)\nend\n"
     provider = ScriptedProvider.new(

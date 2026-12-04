@@ -27,6 +27,11 @@ class TestAgent < Minitest::Test
     assert_equal "INCONCLUSIVE", result.status
   end
 
+  def test_pass_resting_on_a_failed_observation_is_inconclusive
+    provider = ScriptedProvider.new(act(call("read", { "path" => "missing.rb" })), say("Read it.\n\nstatus: PASS"))
+    assert_equal "INCONCLUSIVE", agent(provider).run("read", scope: @dir).status
+  end
+
   def test_change_without_verification_is_inconclusive
     provider = ScriptedProvider.new(
       act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),

@@ -21,7 +21,8 @@ module Master
     AUTO = %r{\A\s*(ls|cat|head|tail|wc|grep|rg|stat|git\s+(status|diff|log|show|ls-files|blame)|
       ruby\s+-w?c\s|sh\s+-n\s|zsh\s+-n\s|(bundle\s+exec\s+)?rake\s+test\b|bin/rails\s+test\b|
       (bundle\s+exec\s+)?rspec\b|(bundle\s+exec\s+)?rubocop\b)}x
-    SHELL_META = /[;&|><`$]|-delete\b|-exec\b/
+    SHELL_META = /[;&|><`$\n\r]|-delete\b|-exec\b/
+    GRACE = 2
 
     def self.spec(name, description, required = [], **props)
       properties = props.transform_values { |desc| { type: "string", description: desc } }
@@ -142,7 +143,12 @@ module Master
       Open3.popen2e("sh", "-c", cmd, chdir: @root, pgroup: true) do |stdin, out, wait|
         stdin.close
         reader = Thread.new { out.read }
-        return [terminate(wait.pid), 124] unless wait.join(@timeout)
+        reader.report_on_exception = false
+        unless wait.join(@timeout)
+          note = terminate(wait)
+          reader.kill unless reader.join(GRACE)
+          return [note, 124]
+        end
 
         text = reader.value.to_s
         [text.size > MAX_OUTPUT ? "#{text[-MAX_OUTPUT..]}\n[kept last #{MAX_OUTPUT} characters]" : text,
@@ -150,11 +156,20 @@ module Master
       end
     end
 
-    def terminate(pid)
-      Process.kill("TERM", -pid)
-      "timed out after #{@timeout}s; process group terminated"
+    # TERM, a bounded grace period, then KILL; the process is always reaped.
+    def terminate(wait)
+      signal(wait.pid, "TERM")
+      return "timed out after #{@timeout}s; process group terminated" if wait.join(GRACE)
+
+      signal(wait.pid, "KILL")
+      wait.join
+      "timed out after #{@timeout}s; process group killed after ignoring TERM"
+    end
+
+    def signal(pid, name)
+      Process.kill(name, -pid)
     rescue Errno::ESRCH
-      "timed out after #{@timeout}s; process group had already exited"
+      false # the group exited between the timeout and the signal
     end
 
     def receipt(tool, path, before: nil, after: nil)
@@ -163,25 +178,30 @@ module Master
 
     def sha(bytes) = Digest::SHA256.hexdigest(bytes)
 
+    # Protection applies to the name given and to where it really leads.
     def writable(path)
       full = resolve(path)
-      rel = relative(full)
-      raise Denied, "#{rel} is written only on an explicit operator request" if @protect.include?(rel)
-      raise Denied, "the .git directory is not writable" if rel == ".git" || rel.start_with?(".git/")
-
+      [relative(full), relative(canonical(full))].each do |rel|
+        raise Denied, "#{rel} is written only on an explicit operator request" if @protect.include?(rel)
+        raise Denied, "the .git directory is not writable" if rel == ".git" || rel.start_with?(".git/")
+      end
       full
     end
 
     # Confines every path to the root, following symlinks of existing parents.
     def resolve(path)
       full = File.expand_path(path.to_s, @root)
-      anchor = full
-      anchor = File.dirname(anchor) until File.exist?(anchor)
-      real = File.realpath(anchor)
-      inside = [full, real].all? { |p| p == @root || p.start_with?("#{@root}/") }
+      inside = [full, canonical(full)].all? { |p| p == @root || p.start_with?("#{@root}/") }
       raise Denied, "#{path} is outside the project root" unless inside
 
       full
+    end
+
+    # The real path: symlinks resolved for the part that exists.
+    def canonical(full)
+      anchor = full
+      anchor = File.dirname(anchor) until File.exist?(anchor) || File.symlink?(anchor)
+      "#{File.realpath(anchor)}#{full.delete_prefix(anchor)}"
     end
   end
 end

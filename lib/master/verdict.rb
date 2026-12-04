@@ -6,6 +6,7 @@ module Master
   # MinimalMaster so the claim rules keep one owner.
   module Verdict
     STATUS_LINE = /^\s*status:\s*(PASS|FAIL|INCONCLUSIVE|REFUSED)\b/i
+    UNVERIFIED = "no passing check ran after the last change"
 
     module_function
 
@@ -13,17 +14,18 @@ module Master
       claimed = reply.to_s[STATUS_LINE, 1]&.upcase
       return result("INCONCLUSIVE", "reply carries no status line", reply) unless claimed
       return result(claimed, "reported by the model", reply) unless claimed == "PASS"
-      return result("INCONCLUSIVE", "PASS reported without any observation", reply) if ledger.receipts.empty?
+
+      observed = ledger.receipts.select(&:ok)
+      return result("INCONCLUSIVE", "PASS reported without a successful observation", reply) if observed.empty?
 
       check = ledger.verification
       if ledger.writes.any? && check.nil?
-        paths = ledger.written_paths.join(", ")
-        return result("INCONCLUSIVE", "changed #{paths}; no passing check ran after the last change", reply)
+        return result("INCONCLUSIVE", "changed #{ledger.written_paths.join(', ')}; #{UNVERIFIED}", reply)
       end
 
-      evidence_id = (check || ledger.receipts.last).id
+      evidence_id = (check || observed.last).id
       claims = [{ kind: "completion", text: closing(reply), evidence_id: evidence_id }]
-      commands = ledger.receipts.to_h { |r| [r.id, r.to_h] }
+      commands = observed.to_h { |r| [r.id, r.to_h] }
       minimal = MinimalMaster.new(task: "scope: #{scope}", evidence: { claims: claims, commands: commands }).evaluate
       return result(minimal[:status], "#{minimal[:rule]}: #{minimal[:detail]}", reply) unless minimal[:status] == "PASS"
 
