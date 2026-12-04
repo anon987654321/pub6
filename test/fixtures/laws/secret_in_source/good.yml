@@ -1,0 +1,2 @@
+database:
+  password: <%= ENV.fetch("DB_PASSWORD") %>

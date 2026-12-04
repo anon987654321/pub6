@@ -1,0 +1,3 @@
+def run
+  work
+end

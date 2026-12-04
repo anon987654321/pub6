@@ -1,0 +1,60 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+
+class TestFix < Minitest::Test
+  include TestHelpers
+
+  def setup
+    @dir = File.realpath(Dir.mktmpdir)
+    git_repo(@dir)
+    File.write(File.join(@dir, "a.rb"), "def load\n  parse\nrescue StandardError\nend\n")
+    File.write(File.join(@dir, "b.rb"), "x = 1\n")
+    commit_all(@dir)
+    @ledger = Master::Ledger.new
+    @tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    @log = quiet_log
+  end
+
+  def teardown = FileUtils.rm_r(@dir)
+
+  def fix(provider = nil)
+    agent = provider && -> { Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: @log) }
+    Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log)
+  end
+
+  def test_refuses_outside_git
+    Dir.mktmpdir { |dir| assert_equal "REFUSED", Master::Fix.new(root: dir, tools: @tools, ledger: @ledger, log: @log).run.status }
+  end
+
+  def test_offline_lists_findings_and_changes_nothing
+    result = fix.run
+    assert_equal "INCONCLUSIVE", result.status
+    assert(@log.lines.any? { |l| l.include?("a.rb:3: ruby_silent_rescue") })
+  end
+
+  def test_scope_prefers_uncommitted_changes
+    File.write(File.join(@dir, "b.rb"), "x = 2\n")
+    fix.run
+    assert_includes @log.lines, "fix0: scope 1 files from uncommitted changes"
+  end
+
+  def test_untracked_files_are_refused_by_name
+    File.write(File.join(@dir, "new.rb"), "y = 1\n")
+    fix.run(["new.rb"])
+    assert_includes @log.lines, "fix0: REFUSED 1 untracked files; commit them first"
+  end
+
+  def test_repair_then_rescan_reaches_pass
+    good = "def load\n  parse\nrescue JSON::ParserError => e\n  warn(e.message)\nend\n"
+    provider = ScriptedProvider.new(
+      act(call("write", { "path" => "a.rb", "content" => good })),
+      act(call("run", { "command" => "ruby -c a.rb" })),
+      say("Rescue now names its error and reports it; ruby -c passes.\n\nstatus: PASS")
+    )
+    result = fix(provider).run
+    assert_equal "INCONCLUSIVE", result.status, "no Rakefile, so the change is unverified by tests"
+    assert(@log.lines.any? { |l| l.include?("changed a.rb") })
+    assert_empty Master::Scan.new(%w[a.rb b.rb], root: @dir).run.findings
+  end
+end

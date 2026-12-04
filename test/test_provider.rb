@@ -1,0 +1,53 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+
+class TestProvider < Minitest::Test
+  HISTORY = [
+    { role: :user, text: "fix" },
+    { role: :assistant, text: "", calls: [{ id: "t1", name: "read", args: { "path" => "a.rb" } }] },
+    { role: :tool, id: "t1", name: "read", result: "x = 1" }
+  ].freeze
+
+  def provider(format, http)
+    Master::Provider.new(name: "p", model: "m", key: "k", base: "https://example.invalid/v1", format: format, http: http)
+  end
+
+  def test_anthropic_wire_format_round_trip
+    sent = nil
+    http = lambda do |url, body, headers|
+      sent = [url, body, headers]
+      { "content" => [{ "type" => "text", "text" => "ok" },
+                      { "type" => "tool_use", "id" => "t2", "name" => "run", "input" => { "command" => "ls" } }] }
+    end
+    reply = provider(:anthropic, http).chat(system: "S", history: HISTORY, tools: Master::Tools::SPECS)
+    url, body, headers = sent
+    assert_equal "https://example.invalid/v1/messages", url
+    assert_equal "k", headers["x-api-key"]
+    assert_equal "tool_result", body[:messages].last[:content].first[:type]
+    assert_equal({ text: "ok", calls: [{ id: "t2", name: "run", args: { "command" => "ls" } }] }, reply)
+  end
+
+  def test_openai_wire_format_round_trip
+    sent = nil
+    http = lambda do |_url, body, headers|
+      sent = [body, headers]
+      { "choices" => [{ "message" => { "content" => nil, "tool_calls" => [
+        { "id" => "t2", "function" => { "name" => "read", "arguments" => "{\"path\":\"b.rb\"}" } }
+      ] } }] }
+    end
+    reply = provider(:openai, http).chat(system: "S", history: HISTORY, tools: Master::Tools::SPECS)
+    body, headers = sent
+    assert_equal "Bearer k", headers["Authorization"]
+    assert_equal %w[system user assistant tool], body[:messages].map { |m| m[:role] }
+    assert_equal({ "path" => "b.rb" }, reply[:calls].first[:args])
+  end
+
+  def test_environment_selects_the_provider
+    assert_nil Master::Provider.from_env({})
+    assert_equal "anthropic:claude-opus-5-5", Master::Provider.from_env("ANTHROPIC_API_KEY" => "k").label
+    assert_equal "ollama:qwen3.5:0.8b", Master::Provider.from_env("MASTER_MODEL" => "ollama:qwen3.5:0.8b").label
+    assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "openai:gpt") }
+    assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "nope:x") }
+  end
+end

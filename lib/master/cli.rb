@@ -1,0 +1,129 @@
+# frozen_string_literal: true
+
+require "digest"
+require "open3"
+
+module Master
+  # Command surface: one interactive session and four commands.
+  class CLI
+    HELP = <<~HELP
+      usage: master [command] [paths]
+        (none)   interactive session; also /fix, /check, /status, /prompt, /quit
+        fix      repair paths, else uncommitted changes, else the working tree
+        check    run the detectors only; no model, no changes
+        prompt   print the constitution to paste into any model
+        status   show constitution, model and detector state
+      MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
+      MASTER_YES=1 approves non-destructive commands without asking
+    HELP
+
+    def self.start(argv) = new.dispatch(argv)
+
+    def initialize(io: $stdout, input: $stdin, env: ENV, root: nil, provider: :env)
+      @io = io
+      @input = input
+      @env = env
+      @root = root || project_root
+      @ledger = Ledger.new(dir: state_dir)
+      @tools = Tools.new(root: @root, ledger: @ledger, confirm: method(:confirm))
+      @provider = provider == :env ? Provider.from_env(env) : provider
+    end
+
+    def dispatch(argv)
+      command, *paths = argv
+      case command
+      when nil then repl
+      when "fix" then finish(fix(paths))
+      when "check" then finish(check(paths))
+      when "prompt" then show(Constitution.load.text)
+      when "status" then show(nil) { status }
+      when "help", "-h", "--help" then show(HELP)
+      else
+        Log.out("master", "unknown command #{command}; see master help")
+        1
+      end
+    end
+
+    def fix(paths)
+      agent = @provider && -> { new_agent }
+      Fix.new(root: @root, tools: @tools, ledger: @ledger, agent: agent).run(paths)
+    end
+
+    def check(paths)
+      scan = Scan.new(Scan.files(@root, paths.empty? ? ["."] : paths), root: @root).run
+      scan.findings.each { |f| @io.puts("law0: #{f}") }
+      scan.skipped.values.tally.each { |reason, n| @io.puts("law0: skipped #{n} files: #{reason}") }
+      summary = "#{scan.findings.size} findings in #{scan.files.size} files"
+      Result.new(status: scan.findings.empty? ? "PASS" : "FAIL", reason: summary, reply: "")
+    end
+
+    def status
+      c = Constitution.load
+      @io.puts("master0: constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles")
+      @io.puts("master0: model #{@provider ? @provider.label : 'none; set MASTER_MODEL=provider:model'}")
+      @io.puts("master0: #{Law.all.size} detectors; root #{@root}; receipts #{state_dir}")
+    end
+
+    private
+
+    def repl
+      status
+      agent = nil
+      while (line = prompt_line)
+        case line
+        when "" then next
+        when "/quit", "/exit" then break
+        when %r{\A/fix\b} then finish(fix(line.split.drop(1)))
+        when %r{\A/check\b} then finish(check(line.split.drop(1)))
+        when "/status" then status
+        when "/prompt" then @io.print(Constitution.load.text)
+        when "/help" then @io.print(HELP)
+        else
+          next Log.out("model", "none configured; set MASTER_MODEL=provider:model") unless @provider
+
+          agent ||= new_agent
+          outcome = agent.run(line, scope: @root)
+          @io.puts(outcome.reply)
+          finish(outcome)
+        end
+      end
+      0
+    end
+
+    def prompt_line
+      @io.print("master> ")
+      @input.gets&.strip
+    end
+
+    def show(text)
+      text ? @io.print(text) : yield
+      0
+    end
+
+    def new_agent = Agent.new(provider: @provider, tools: @tools, ledger: @ledger)
+
+    def finish(outcome)
+      Log.out("master", "#{outcome.status} #{outcome.reason}")
+      EXIT_CODES.fetch(outcome.status)
+    end
+
+    def confirm(cmd)
+      return true if @env["MASTER_YES"] == "1"
+      return false unless @input.respond_to?(:tty?) && @input.tty?
+
+      $stderr.print("tool0: approve: #{cmd} [y/N] ")
+      @input.gets.to_s.strip.match?(/\Ay(es)?\z/i)
+    end
+
+    def project_root
+      out, ok = Open3.capture2("git", "rev-parse", "--show-toplevel", err: File::NULL)
+      ok.success? ? out.strip : Dir.pwd
+    end
+
+    # Receipts live outside the project so they never appear as changes.
+    def state_dir
+      base = @env["XDG_STATE_HOME"] || File.join(Dir.home, ".local", "state")
+      File.join(base, "master", "#{File.basename(@root)}-#{Digest::SHA256.hexdigest(@root)[0, 8]}")
+    end
+  end
+end
