@@ -1,7 +1,8 @@
 # OPENBSD
 
-vm23 is pub5's production host. This tree owns its system configuration,
-deployment tools and recovery procedures.
+vm23 is the production host for this workspace. This tree owns its system configuration,
+deployment tools and recovery procedures. It is **cargo** under pub6: it consumes
+[constitution.yml](../constitution.yml); it is not part of the MASTER runtime budget.
 
 ## Filesystem mirror
 
@@ -34,17 +35,25 @@ path; the managed root crontab is merged rather than copied as a file.
 
 ## Full production release
 
-From a clean workstation checkout on `origin/main`:
+From a clean workstation checkout on the default branch:
 
 ```sh
-MASTER/bin/operator vps deploy all --remote
+# pub6: use tree-local deploy tooling + RAILS/apps.yml inventory.
+# There is no MASTER/bin/operator path in pub6.
+ruby OPENBSD/bin/sync_deploy_inventory.rb   # when inventory must be regenerated
+# then follow RUNBOOK.md for the pinned remote release sequence
 ```
 
 This pins one revision, applies the mirror, then deploys every active
-application in `RAILS/apps.yml`, including MASTER's in-place web app.
-Live-operation prerequisites and the direct `doas`/`rcctl` workflow are documented
-in [RUNBOOK.md](RUNBOOK.md). Read it before SSH, `doas`, deployment, DNS, service
-changes or recovery.
+application in `RAILS/apps.yml`. Live-operation prerequisites and the direct
+`doas`/`rcctl` workflow are documented in [RUNBOOK.md](RUNBOOK.md). Read it
+before SSH, `doas`, deployment, DNS, service changes or recovery.
+
+Constitutional checks (optional):
+
+```sh
+bin/master check OPENBSD
+```
 
 ## Ownership
 
@@ -61,8 +70,10 @@ changes or recovery.
 Read [CLAUDE.md](CLAUDE.md) for operational sharp edges and
 [PATH_OWNERSHIP.yml](PATH_OWNERSHIP.yml) before changing a path. The exact-release
 manual and evidence requirements are defined in [RUNBOOK.md](RUNBOOK.md).
-Render the local pub5 manual pages from the repository root:
+Render local manual pages from the repository root:
 
 ```sh
 MANPATH="$PWD/OPENBSD/mirror/usr/local/man" man -P cat 8 vps-deploy
 ```
+
+Path migration notes: [cargo/README.md](../cargo/README.md).
