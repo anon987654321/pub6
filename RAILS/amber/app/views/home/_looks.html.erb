@@ -1,0 +1,72 @@
+<%# locals: looks — Amber::HomeLooks::Look, four of them.
+    Each look is a title and a track that steps from the whole outfit to one
+    garment at a time, by swipe, by the arrow keys while the track has focus,
+    or by the previous and next buttons under it. %>
+<section class="amber-looks" aria-label="<%= t("home.looks.title") %>">
+  <% looks.each_with_index do |look, index| %>
+    <% name = look.name %>
+    <% slides = look.captions(t("home.looks.whole")) %>
+    <section class="amber-look" aria-labelledby="amber-look-<%= index %>">
+      <h2 class="amber-look-title" id="amber-look-<%= index %>"><%= name %></h2>
+      <div class="amber-look-stage" data-controller="look-track">
+        <div class="amber-look-track"
+             id="amber-look-track-<%= index %>"
+             tabindex="0"
+             role="group"
+             aria-label="<%= t("home.looks.swipe", name: name) %>"
+             data-controller="carousel"
+             data-carousel-options-value='{"preserveSizing":true}'
+             data-look-track-target="track">
+          <% slides.each_with_index do |caption, position| %>
+            <figure class="amber-look-slide">
+              <% if position.zero? && look.image.present? %>
+                <div class="amber-look-media amber-look-media--single" role="img"
+                     aria-label="<%= look.garments.map(&:title).join(", ") %>">
+                  <%= responsive_image_tag look.image, alt: "", preset: :card,
+                        sizes: "(max-width: 768px) 78vw, 560px", class: "amber-look-image" %>
+                </div>
+              <% elsif position.zero? %>
+                <div class="amber-look-media amber-look-media--outfit<%= " amber-look-media--outfit-single" if look.garments.one? %><%= " amber-look-media--triple" if look.garments.size == 3 %>"
+                     role="group" aria-label="<%= look.garments.map(&:title).join(", ") %>">
+                  <% look.garments.each do |garment| %>
+                    <div class="amber-look-piece">
+                      <% if garment.photo.present? %>
+                        <%= responsive_image_tag garment.photo, alt: "", preset: :card,
+                              sizes: "(max-width: 768px) 78vw, 560px", class: "amber-look-image" %>
+                      <% else %>
+                        <span class="amber-look-placeholder"><%= garment.title %></span>
+                      <% end %>
+                    </div>
+                  <% end %>
+                </div>
+              <% else %>
+                <% garment = look.garments.fetch(position - 1) %>
+                <div class="amber-look-media amber-look-media--single">
+                  <% if garment.photo.present? %>
+                    <%= responsive_image_tag garment.photo, alt: "", preset: :card,
+                          sizes: "(max-width: 768px) 78vw, 560px", class: "amber-look-image" %>
+                  <% else %>
+                    <span class="amber-look-placeholder"><%= garment.title %></span>
+                  <% end %>
+                </div>
+              <% end %>
+              <figcaption>
+                <span><%= caption %></span>
+                <span class="amber-look-position"><%= t("home.looks.position", index: position + 1, count: slides.size) %></span>
+              </figcaption>
+            </figure>
+          <% end %>
+        </div>
+        <%# Hidden until the controller connects: without script the buttons would do nothing. %>
+        <div class="amber-look-steps" hidden data-look-track-target="steps">
+          <%= tag.button t("home.looks.previous"), type: "button", disabled: true,
+                         aria: { controls: "amber-look-track-#{index}" },
+                         data: { look_track_target: "previous", action: "look-track#previous" } %>
+          <%= tag.button t("home.looks.next"), type: "button",
+                         aria: { controls: "amber-look-track-#{index}" },
+                         data: { look_track_target: "next", action: "look-track#next" } %>
+        </div>
+      </div>
+    </section>
+  <% end %>
+</section>

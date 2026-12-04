@@ -1,0 +1,13 @@
+<%# autofocus: after a 422 Turbo renders the form again and focuses the first
+    [autofocus] element, so a keyboard or screen-reader user lands on what went
+    wrong instead of at the top of the page. %>
+<% if object.errors.any? %>
+  <section class="errors" role="alert" aria-labelledby="form-errors-title" tabindex="-1" autofocus>
+    <%= tag.h2 t("shared.errors_prevented", count: object.errors.count), id: "form-errors-title", class: "errors-title" %>
+    <ul class="errors-list">
+    <% object.errors.full_messages.each do |msg| %>
+      <%= tag.li msg, class: "error-msg" %>
+    <% end %>
+    </ul>
+  </section>
+<% end %>

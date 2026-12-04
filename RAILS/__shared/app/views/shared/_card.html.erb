@@ -1,0 +1,4 @@
+<%= tag.article class: class_names("card", local_assigns[:class]), data: (local_assigns[:state] ? { state: local_assigns[:state] } : {}) do %>
+  <%= tag.h2 local_assigns[:title] if local_assigns[:title].present? %>
+  <%= local_assigns[:body] if local_assigns[:body].present? %>
+<% end %>

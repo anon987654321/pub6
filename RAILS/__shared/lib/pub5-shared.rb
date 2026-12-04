@@ -1,0 +1,8 @@
+# frozen_string_literal: true
+
+require "rails"
+require "pundit"
+require "rotp"
+require "omniauth"
+require "shared/engine"
+require "shared/vapid"

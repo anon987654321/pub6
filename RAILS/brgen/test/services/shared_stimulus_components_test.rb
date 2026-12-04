@@ -1,0 +1,105 @@
+# frozen_string_literal: true
+
+require "minitest/autorun"
+require "set"
+require_relative "../source_reader"
+require_relative "../../../__shared/lib/shared/contracts"
+
+# The shared Stimulus components, as a wiring contract: what stimulus_boot.js
+# registers and keeps out, the views that use the components, and the snippet
+# library held to the registry.
+#
+# Reads source as text: this asserts the wiring exists, not that it works.
+class SharedStimulusComponentsTest < Minitest::Test
+  include SourceReader
+
+  # stimulus_boot.js holds what every app registers; stimulus_boot_social.js,
+  # _brgen.js and _amber.js hold what only some apps mount, split out so an
+  # app that doesn't use a controller never imports its module. Together
+  # they are the registry these tests hold the snippet library and views to.
+  BOOT_FILES = %w[stimulus_boot.js stimulus_boot_social.js stimulus_boot_brgen.js stimulus_boot_amber.js].freeze
+
+  def registry_source
+    BOOT_FILES.map { |f| read_source(File.join(ROOT, "__shared/frontend", f)) }.join("\n")
+  end
+
+  def test_shared_stimulus_components_are_registered
+    source = registry_source
+    require File.join(Shared::Contracts.root, "MASTER", "checks", "lib", "source", "stimulus_components")
+    Deploy::StimulusComponentsCheck::REQUIRED_CONTROLLERS.each do |component|
+      assert_match(/\[ "#{Regexp.escape(component)}",/, source, "missing registration for #{component}")
+    end
+  end
+
+  # The wardrobe form mounts the counter through the shared helper, which owns the controller name.
+  def test_the_wardrobe_form_mounts_the_character_counter_through_the_shared_helper
+    wardrobe_form = read_source(File.join(ROOT, "amber/app/views/wardrobe_items/_form.html.erb"))
+    assert_includes wardrobe_form, "character_counter_field form, :notes"
+
+    counter_helper = read_source(File.join(ROOT, "__shared/app/helpers/shared/stimulus_form_helper.rb"))
+    assert_includes counter_helper, %(controller: "character-counter")
+  end
+
+  def test_shared_components_are_wired_into_the_views_that_use_them
+    assert_includes read_source(File.join(ROOT, "__shared/app/views/shared/_toast.html.erb")), 'data-controller="toast"'
+    # shared/frontend/examples.html.erb is not asserted here. Its first line says
+    # "Copy selected examples into each app": it is a snippet library, so its
+    # containing data-controller="toast" proves the documentation documents the
+    # thing it documents. The line above already asserts the partial that is the
+    # real artifact. What it does owe the reader is below.
+
+    assert_includes read_source(File.join(ROOT, "__shared/app/views/comments/_form_fields.html.erb")), "tiptap-editor"
+    assert_includes read_source(File.join(ROOT, "__shared/app/assets/stylesheets/_base.scss")), "field-sizing: content"
+    # What matters here is that the post partial is fragment-cached at all. The
+    # exact key was pinned as a literal, which froze an implementation detail:
+    # keying on Current.user&.id meant a per-guest key, and brgen mints a fresh
+    # guest for every cookieless request, so the cache scored zero hits on
+    # crawler traffic. Assert the caching, not the key it happens to use.
+    fragment = /<% cache \[[^\]]*\bpost\b/
+    assert_match fragment, read_source(File.join(ROOT, "brgen/app/views/posts/_post.html.erb"))
+    assert_match fragment, read_source(File.join(ROOT, "amber/app/views/posts/_post.html.erb"))
+    # The share button uses the shared clipboard component. This pinned the
+    # literal PAIR "clipboard popover", which is the same frozen-detail mistake
+    # the comment above records for the cache key, six lines up in this test:
+    # the popover was a tooltip duplicating the button's own aria-label, it
+    # could not fire on a touch viewport at all, and removing it from all four
+    # buttons cost 100 of the page's 270 controller instances. Assert the
+    # component that does the work, not the company it keeps.
+    #
+    # It then pinned data-controller="clipboard" itself, and the clipboard
+    # component was never doing the work: it reads a `source` target and the
+    # card passed data-clipboard-source-value, so every press threw. The card
+    # uses the share controller (share#share, share#copy), which reads the URL
+    # as a value; the attribute nothing reads must not come back.
+    post_partial = read_source(File.join(ROOT, "brgen/app/views/posts/_post.html.erb"))
+    assert_includes post_partial, 'data-controller="share"'
+    refute_includes post_partial, "data-clipboard-source-value"
+    # ERB comments stripped before the refutation. This fired on 2026-08-10
+    # against a partial containing no popover at all: the comment recording *why*
+    # the popover was removed says the word, and a refute_includes over raw source
+    # cannot tell markup from the note explaining its absence. Third time that
+    # shape bit in one session -- see front_page_weight_test.rb.
+    refute_includes post_partial.gsub(/<%#.*?%>/m, ""), "popover",
+                    "popover was removed as dead weight -- do not reintroduce it as a tooltip"
+    assert_includes read_source(File.join(ROOT, "brgen/app/views/posts/_post.html.erb")), "shared/post_card"
+    assert_includes read_source(File.join(ROOT, "amber/app/views/posts/_post.html.erb")), "shared/post_card"
+    assert_includes read_source(File.join(ROOT, "__shared/app/views/shared/_post_card.html.erb")), "shared/post_vote_rail"
+    assert_includes read_source(File.join(ROOT, "__shared/app/views/shared/_copyable.html.erb")),
+                    'data-controller="clipboard"'
+  end
+
+  # A snippet library is copied by hand, so every controller it offers must
+  # resolve against the shared registry.
+  def test_every_controller_the_snippet_library_offers_is_registered
+    registered = registry_source.scan(/(?:register\(|\[ ?)"([a-z-]+)",/).flatten.to_set
+
+    refute_empty registered, "no registrations parsed — the scan broke, not the tree"
+
+    snippets = read_source(File.join(ROOT, "__shared/frontend/examples.html.erb"))
+    offered = snippets.scan(/data-controller="([^"]+)"/).flatten.flat_map(&:split).to_set
+
+    refute_empty offered, "no snippets parsed — the scan broke, not the tree"
+    assert_empty(offered - registered,
+                 "examples.html.erb offers a controller stimulus_boot.js does not register")
+  end
+end
