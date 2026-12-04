@@ -122,10 +122,78 @@ and correctness. Every mechanism must earn its existence through demonstrated
 correctness, safety, quality or productivity. Avoid machinery that merely
 administers other machinery.
 
+## Applying /fix to RAILS
+
+In a coding agent with the Rails repository available, `/fix RAILS` means
+a scoped repair request, not a shell command supplied by pub6. Load the
+constitution, this playbook and relevant reference entries; inspect the
+current target's local contracts. Use existing host tools, not a new runtime.
+
+Start with one representative surface, such as Brgen's messenger, post
+layout or marketplace. Inventory its actual views, controllers, styles,
+shared components and routes. Capture the original rendered layout at
+desktop and mobile widths, including empty, populated and error states.
+Check what users can actually do, not merely whether the markup parses.
+
+Separate mechanical repairs from semantic and visual work. Review meaning,
+ownership, data flow, permissions, navigation, hierarchy, typography,
+spacing, density and affordances. For substantial redesigns, explore 10–50
+distinct alternatives, conduct the reciprocal critique above and select by
+observed usability, fidelity, accessibility and preserved behavior. Do not
+mistake unrendered mockups or one model's role-playing for independent proof.
+
+Implement the selected changes in the actual source owner. Exercise the
+same tasks and states again in a real browser: keyboard and touch, focus,
+reflow, navigation, forms and failure recovery. Compare before/after
+screenshots and affected functional tests. Preserve product-specific
+contracts. Publish an exact verified revision only with authority.
+If a browser, application, model or credential is unavailable, report the
+affected capability as INCONCLUSIVE and finish independent work. Do not
+mark the entire Rails tree PASS based on one successful surface.
+
+Pub6 supplies this method, not the application, independent reviewers,
+browser or deployment machinery. The semantic and visual workflow has
+not yet been demonstrated end to end under pub6.
+
+## Domain reference doors
+
+Read the relevant original contract before working in a recovered domain:
+
+- [Rails](https://github.com/anon987654321/pub5/blob/e287745b75da24922963820cc274b4edb751414d/RAILS/README.md): shared engine impact, canonical app
+  inventory, visual identity, source ownership, security and outbound
+  network boundaries. Keep Brgen's multi-city identity and tenant behavior.
+- [OpenBSD](https://github.com/anon987654321/pub5/blob/e287745b75da24922963820cc274b4edb751414d/OPENBSD/README.md): mirrored configuration, guarded
+  validation, backup and install, pinned releases. Heavy work belongs off
+  production; a successful source check is not a successful live release.
+- [STUDIO](https://github.com/anon987654321/pub5/blob/e287745b75da24922963820cc274b4edb751414d/STUDIO/README.md): keep creative source, provenance,
+  rights, consent, private originals and delivery evidence separate.
+- [Photography](https://github.com/anon987654321/pub5/blob/e287745b75da24922963820cc274b4edb751414d/STUDIO/lora/README.md): geometry, light, expression
+  and optical signature fail independently. Correct capture defects at
+  capture; use post-processing for optical character. Inspect finalists at
+  full size, compare under controlled inputs, and require independent
+  authorized likeness evidence and a human verdict. Do not hide a failed
+  identity match behind aesthetic scores.
+- [Music and RG-69](https://github.com/anon987654321/pub5/blob/e287745b75da24922963820cc274b4edb751414d/STUDIO/dilla/README.md) and
+  [harmonic vocabulary](https://github.com/anon987654321/pub5/blob/e287745b75da24922963820cc274b4edb751414d/MASTER/data/music_theory_chords.yml):
+  preserve voice-leading, measured timing, groove, dynamics and mix.
+  Distinguish measured source fragments from completed transcriptions and
+  engine assumptions. Compare audible renders, not parameter lists alone.
+- [BIZ](https://github.com/anon987654321/pub5/blob/e287745b75da24922963820cc274b4edb751414d/BIZ/README.md): separate editable drafts from published
+  documents. Trace claims, assumptions and arithmetic; inspect rendered
+  pages and never claim funding, approval or legal effect without evidence.
+
+These links are pinned historical reference doors, not proof of present
+application state. The current target's contract must be checked afresh.
+
 ## Recovery sources
 
-This is a selective distillation, not a migration of the full Law catalogue,
-runtime, application contracts, creative corpora or operational automation.
+[REFERENCE.yml](REFERENCE.yml) preserves all 377 statement rows and the 291
+principle entries from the pinned pub5 Law document, including historical
+coverage gaps. Load relevant entries on demand. Its original detector fields,
+severity and ceilings are historical metadata, not active pub6 policy.
+
+This remains a selective recovery, not a migration of the full executable
+catalogue, runtime, application contracts, creative corpora or automation.
 Preserve the original repository as the detailed reference. The pinned pub5
 revision is [e287745](https://github.com/anon987654321/pub5/tree/e287745b75da24922963820cc274b4edb751414d).
 

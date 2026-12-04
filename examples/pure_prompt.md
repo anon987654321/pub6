@@ -1,6 +1,6 @@
 # Pure prompt mode
 
-Paste the full file into your model's system prompt. [`constitution.yml`](../constitution.yml)
+Paste the full [constitution](../constitution.yml) into your model's system prompt.
 
 Send the task separately as a user message. Give the model access to the scoped
 file and any checks it needs to verify the result.

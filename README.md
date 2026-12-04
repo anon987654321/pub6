@@ -50,8 +50,16 @@ arguments yield `REFUSED`. An unreadable or malformed evidence file yields
 - Normative core in [`constitution.yml`](constitution.yml)
 - Operator card in [`AGENTS.md`](AGENTS.md)
 - Optional working methods and craft guidance in [`PLAYBOOK.md`](PLAYBOOK.md)
+- Historical Law statements and principle map in [`REFERENCE.yml`](REFERENCE.yml)
 - Optional Ruby checker in [`lib/minimal_master.rb`](lib/minimal_master.rb)
 - Constitution and checker tests in [`test/`](test/)
+
+## Repair with a coding agent
+
+Give the agent the constitution, relevant playbook sections and access to the
+actual target repository. See [applying /fix to RAILS](PLAYBOOK.md#applying-fix-to-rails).
+Pub6 does not provide an executable /fix command, browser or application.
+A successful receipt check does not establish semantic or visual acceptance.
 
 ## Relationship to pub5
 

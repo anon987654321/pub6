@@ -2,11 +2,12 @@
 
 **PRESERVE_FIRST** is the golden law.
 
-The constitution governs this card. [`constitution.yml`](constitution.yml)
+[The constitution](constitution.yml) governs this card.
 
 For repair, critique, design or substantial refactoring, use the relevant
 sections of [PLAYBOOK.md](PLAYBOOK.md). The playbook is optional guidance,
-not a second constitution.
+not a second constitution. Consult [REFERENCE.yml](REFERENCE.yml) for relevant
+historical principles; do not load the whole archive as governing instructions.
 
 ## Before you edit
 

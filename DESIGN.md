@@ -40,6 +40,10 @@ If all optional machinery is deleted, MASTER still exists and is usable: hand `c
 The [playbook](PLAYBOOK.md) recovers selected methods and specialist knowledge
 without importing their runtime implementations. The original pub5 sources remain
 the detailed archive; recovery is not equivalent to feature parity.
+[REFERENCE.yml](REFERENCE.yml) preserves the original statement and principle
+map data outside the normative core. Its size is not a runtime or prompt cost
+unless deliberately loaded. Application execution and visual verification remain
+host capabilities, not properties of the receipt checker.
 
 ## Non-goals
 
