@@ -32,6 +32,10 @@ receipt with an integer `exit` status and nonblank `output`. A linked nonzero
 exit yields `FAIL`. A scoped report with missing or incomplete evidence yields
 `INCONCLUSIVE`. Verify that the command and its output prove the specific claim.
 
+The checker prints a JSON verdict. A missing task or invalid command-line
+arguments yield `REFUSED`. An unreadable or malformed evidence file yields
+`INCONCLUSIVE`. The exit code is `0` for `PASS` and `1` for other verdicts.
+
 ## Design principles
 
 1. **The constitution is the product.** One small, readable file an LLM can hold and obey.

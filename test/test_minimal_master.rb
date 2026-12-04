@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
+require "json"
+require "open3"
+require "rbconfig"
+require "tmpdir"
 require_relative "../lib/minimal_master"
 
 class TestMinimalMaster < Minitest::Test
@@ -106,7 +110,57 @@ class TestMinimalMaster < Minitest::Test
     assert_equal "MASTER", MinimalMaster.constitution.dig("identity", "name")
   end
 
+  def test_cli_refuses_a_missing_task
+    assert_cli_verdict("REFUSED")
+    assert_cli_verdict("REFUSED", "--task", " ")
+  end
+
+  def test_cli_refuses_invalid_arguments
+    assert_cli_verdict("REFUSED", "--unknown")
+    assert_cli_verdict("REFUSED", "--task")
+    assert_cli_verdict("REFUSED", "--task", "Scope: lib/foo.rb.", "extra")
+  end
+
+  def test_cli_reports_unreadable_evidence_as_inconclusive
+    Dir.mktmpdir do |dir|
+      result = assert_cli_verdict("INCONCLUSIVE", "--task", "Scope: lib/foo.rb.",
+                                  "--evidence", File.join(dir, "missing.json"))
+      assert_equal "Evidence file could not be read", result.fetch("detail")
+    end
+  end
+
+  def test_cli_reports_invalid_json_without_echoing_evidence
+    Dir.mktmpdir do |dir|
+      evidence = File.join(dir, "evidence.json")
+      File.write(evidence, '{"private-fixture":')
+
+      result = assert_cli_verdict("INCONCLUSIVE", "--task", "Scope: lib/foo.rb.", "--evidence", evidence)
+      assert_equal "Evidence must contain valid JSON", result.fetch("detail")
+      refute_includes JSON.generate(result), "private-fixture"
+    end
+  end
+
+  def test_cli_reports_invalid_evidence_encoding_as_inconclusive
+    Dir.mktmpdir do |dir|
+      evidence = File.join(dir, "evidence.json")
+      File.binwrite(evidence, "{\"claims\":[{\"kind\":\"completion\",\"text\":\"\xFF\"}]}")
+
+      result = assert_cli_verdict("INCONCLUSIVE", "--task", "Scope: lib/foo.rb.", "--evidence", evidence)
+      assert_equal "Evidence must contain valid JSON", result.fetch("detail")
+    end
+  end
+
   private
+
+  def assert_cli_verdict(expected, *arguments)
+    cli = File.expand_path("../bin/check", __dir__)
+    stdout, stderr, status = Open3.capture3(RbConfig.ruby, cli, *arguments)
+    assert_empty stderr
+    assert_equal 1, status.exitstatus
+    result = JSON.parse(stdout)
+    assert_equal expected, result.fetch("status")
+    result
+  end
 
   def check_receipt(receipt)
     claims = [{ "kind" => "completion", "text" => "The tests passed", "evidence_id" => "cmd1" }]

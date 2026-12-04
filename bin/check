@@ -15,22 +15,43 @@ require "json"
 require "optparse"
 require_relative "../lib/minimal_master"
 
+def emit_verdict(result)
+  puts JSON.pretty_generate(result)
+  exit(result[:status] == "PASS" ? 0 : 1)
+end
+
+def read_evidence(path)
+  return {} unless path
+
+  source = File.read(path, encoding: "UTF-8")
+  raise JSON::ParserError, "Invalid encoding" unless source.valid_encoding?
+
+  JSON.parse(source)
+rescue JSON::ParserError
+  emit_verdict(status: "INCONCLUSIVE", rule: "truthful_status", detail: "Evidence must contain valid JSON")
+rescue SystemCallError
+  emit_verdict(status: "INCONCLUSIVE", rule: "truthful_status", detail: "Evidence file could not be read")
+end
+
 task = nil
 evidence_path = nil
 
-OptionParser.new do |opts|
+parser = OptionParser.new do |opts|
   opts.banner = "Usage: ruby bin/check --task TASK [--evidence FILE]"
   opts.on("--task TASK", "Task text (should declare scope)") { |v| task = v }
   opts.on("--evidence FILE", "Completion claims and command receipts") { |v| evidence_path = v }
-end.parse!
-
-abort "--task is required" if task.nil? || task.strip.empty?
-
-evidence = {}
-if evidence_path
-  evidence = JSON.parse(File.read(evidence_path))
 end
 
-result = MinimalMaster.new(task: task, evidence: evidence).evaluate
-puts JSON.pretty_generate(result)
-exit result[:status] == "PASS" ? 0 : 1
+begin
+  parser.parse!
+rescue OptionParser::ParseError
+  emit_verdict(status: "REFUSED", rule: "refuse_rather_than_invent", detail: "Invalid options. See --help")
+end
+
+unless ARGV.empty?
+  emit_verdict(status: "REFUSED", rule: "refuse_rather_than_invent", detail: "Unexpected arguments. See --help")
+end
+
+emit_verdict(MinimalMaster.new(task:).evaluate) if task.to_s.strip.empty?
+
+emit_verdict(MinimalMaster.new(task:, evidence: read_evidence(evidence_path)).evaluate)
