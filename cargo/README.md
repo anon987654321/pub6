@@ -6,12 +6,12 @@ This directory holds shared cargo documentation only.
 
 ## Trees
 
-| Tree | Role |
-|------|------|
-| `RAILS/` | Application suite (brgen, amber, …) |
-| `OPENBSD/` | Host mirror, deploy, recovery (vm23) |
-| `STUDIO/` | Creative tooling (dilla, lora, postpro, …) |
-| `BIZ/` | Business plans and professional documents |
+| Tree | Role | Contract | Path cheat-sheet |
+|------|------|----------|------------------|
+| `RAILS/` | Application suite (brgen, amber, …) | [`RAILS/CLAUDE.md`](../RAILS/CLAUDE.md) | [`RAILS/PATHS.md`](../RAILS/PATHS.md) |
+| `OPENBSD/` | Host mirror, deploy, recovery (vm23) | [`OPENBSD/CLAUDE.md`](../OPENBSD/CLAUDE.md) | (see CLAUDE + README) |
+| `STUDIO/` | Creative tooling (dilla, lora, postpro, …) | [`STUDIO/CLAUDE.md`](../STUDIO/CLAUDE.md) | [`STUDIO/PATHS.md`](../STUDIO/PATHS.md) |
+| `BIZ/` | Business plans and professional documents | (README + PATHS) | [`BIZ/PATHS.md`](../BIZ/PATHS.md) |
 
 ## Path migration (pub5 → pub6)
 
@@ -19,14 +19,24 @@ This directory holds shared cargo documentation only.
 |-----------|-----------|
 | `MASTER/data/soul.yml` | `constitution.yml` (identity + authority + temperament) |
 | `MASTER/data/laws.yml` | `constitution.yml` (`absolute`, `method`, `principles`) |
-| `MASTER/data/law/TREE_CONTRACTS.md` | Per-tree `CLAUDE.md` / future `CONTRACT.md` under each tree |
+| `MASTER/data/law/TREE_CONTRACTS.md` | Per-tree `CLAUDE.md` under each tree |
 | `MASTER/AGENTS.md` | `AGENTS.md` (repo root) |
-| `MASTER/bin/master` / `MASTER/bin/operator` | `bin/master` |
+| `MASTER/bin/master` / `MASTER/bin/operator` | `bin/master` (subset of operator surface; see per-tree PATHS.md) |
 | `MASTER/bin/operator lint` | `bin/master check` |
+| `MASTER/bin/fix-here` | `bin/master fix` |
 | `MASTER/law/`, `MASTER/checks/` | `lib/master/laws/` (small detector set; not a full pub5 catalogue) |
 | `MASTER/data/css_architecture.yml` | Prefer `RAILS/__shared/design/css_architecture.yml` when present |
+| `MASTER/tools/…` | Tree-local tools (`STUDIO/…`, `RAILS/…`, `OPENBSD/bin/…`) |
 
-There is **no** nested `MASTER/` directory in pub6. References to `MASTER/...` in cargo files are legacy and should be rewritten using the table above.
+There is **no** nested `MASTER/` directory in pub6. References to `MASTER/...` in cargo files are legacy and should be rewritten using the table above and the per-tree PATHS.md files.
+
+## What this branch already rewrote
+
+- Entry contracts: `RAILS/CLAUDE.md`, `OPENBSD/CLAUDE.md`, `STUDIO/CLAUDE.md`
+- Narrative READMEs: `BIZ/README.md`, `OPENBSD/README.md` (deploy/operator lines)
+- Cheat-sheets: `RAILS/PATHS.md`, `STUDIO/PATHS.md`, `BIZ/PATHS.md`
+
+**Still legacy:** deep links inside `RAILS/README.md`, `STUDIO/README.md`, `OPENBSD/RUNBOOK.md`, shell/Ruby tools that invoke `MASTER/bin/operator`, and similar. Treat PATHS.md as authoritative until those files are edited.
 
 ## Baseline (from PR #1 port @ pub5 7de1e77)
 
