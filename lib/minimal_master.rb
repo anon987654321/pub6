@@ -71,9 +71,21 @@ class MinimalMaster
     failed = by_status[:failed]
     return evidence_result("FAIL", "A command cited for completion exited unsuccessfully", failed) if failed
 
+    return evidence_result("INCONCLUSIVE", "Claims must be an array of typed objects", []) unless valid_claims?
+
     incomplete = by_status[:incomplete]
     if incomplete
       evidence_result("INCONCLUSIVE", "Completion claims need claim text, an evidence ID, an integer exit status and command output", incomplete)
+    end
+  end
+
+  def valid_claims?
+    rows = @evidence["claims"]
+    rows.is_a?(Array) && rows.all? do |row|
+      next false unless row.is_a?(Hash)
+
+      kind = row.transform_keys(&:to_s)["kind"]
+      (kind.is_a?(String) || kind.is_a?(Symbol)) && !kind.to_s.strip.empty?
     end
   end
 
@@ -107,7 +119,11 @@ class MinimalMaster
   end
 
   def check_scope_presence
-    return nil if @task.match?(/scope\s*:|files\s*:|paths\s*:/i)
+    return nil if @task.match?(/\b(?:scope|files|paths)[ \t]*:[ \t]*\S/i)
+
+    # A domain selector declares intent, not proof of resolved source paths.
+    domain = /MASTER|RAILS|OPENBSD|STUDIO|BIZ/i
+    return nil if @task.match?(/\A\s*\/fix[ \t]+(?:#{domain})(?:[ \t]+(?:#{domain}))*\s*\z/)
 
     {
       status: "INCONCLUSIVE",
