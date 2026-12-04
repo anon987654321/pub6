@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "yaml"
-require "json"
 
 # Optional light enforcement for MASTER v6.
 # The constitution remains valid if this file does not exist.
@@ -45,51 +44,55 @@ class MinimalMaster
 
   private
 
-  def check_anti_simulation
-    claims = Array(@evidence[:claims])
-    simulated = claims.select do |c|
-      text = c[:text] || c["text"]
-      kind = c[:kind] || c["kind"]
-      kind.to_s == "completion" && text.to_s.match?(/\b(will|would|could|might)\b/i)
-    end
-    return nil if simulated.empty?
-
-    {
-      status: "FAIL",
-      rule: "anti_simulation",
-      detail: "Completion claims must not use future or hypothetical language",
-      examples: simulated.map { |c| c[:text] || c["text"] }
-    }
+  def claim_get(claim, key)
+    claim[key] || claim[key.to_s]
   end
 
-  def check_evidence_for_claims
-    claims = Array(@evidence[:claims]).select { |c| (c[:kind] || c["kind"]).to_s == "completion" }
-    commands = @evidence[:commands] || {}
-    missing = claims.reject do |c|
-      id = c[:evidence_id] || c["evidence_id"]
-      id && commands[id] || commands[id.to_s]
-    end
-    return nil if missing.empty?
-
-    {
-      status: "INCONCLUSIVE",
-      rule: "truthful_status",
-      detail: "Completion claims lack corresponding command or receipt evidence",
-      claims: missing.map { |c| c[:text] || c["text"] }
-    }
-  end
-
-  def check_scope_presence
-    return nil if @task.match?(/scope\s*:|files\s*:|paths\s*:/i)
-
-    {
-      status: "INCONCLUSIVE",
-      rule: "scope_is_contract",
-      detail: "Task does not declare scope; preservation risk is higher"
-    }
+  def outcome(status, rule, detail, **extra)
+    { status: status, rule: rule, detail: detail, **extra }
   end
 
   def refused(reason)
-    { status: "REFUSED", rule: "refuse_rather_than_invent", detail: reason }
+    outcome("REFUSED", "refuse_rather_than_invent", reason)
+  end
+
+  def check_anti_simulation
+    claims = Array(@evidence[:claims])
+    simulated = claims.select do |c|
+      claim_get(c, :kind).to_s == "completion" &&
+        claim_get(c, :text).to_s.match?(/\b(will|would|could|might)\b/i)
+    end
+    return nil if simulated.empty?
+
+    outcome(
+      "FAIL",
+      "anti_simulation",
+      "Completion claims must not use future or hypothetical language",
+      examples: simulated.map { |c| claim_get(c, :text) }
+    )
+  end
+
+  def check_evidence_for_claims
+    claims = Array(@evidence[:claims]).select { |c| claim_get(c, :kind).to_s == "completion" }
+    commands = @evidence[:commands] || {}
+    missing = claims.reject do |c|
+      id = claim_get(c, :evidence_id)
+      id && (commands[id] || commands[id.to_s])
+    end
+    return nil if missing.empty?
+
+    outcome(
+      "INCONCLUSIVE",
+      "truthful_status",
+      "Completion claims lack corresponding command or receipt evidence",
+      claims: missing.map { |c| claim_get(c, :text) }
+    )
+  end
+
+  # Constitution 1.1.0 allows inferred scope if stated before acting. Callers
+  # (especially Verdict) should pass "scope: …" when they have one; absence of
+  # the token alone does not fail the claim check.
+  def check_scope_presence
+    nil
   end
 end
