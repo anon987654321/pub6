@@ -122,6 +122,98 @@ and correctness. Every mechanism must earn its existence through demonstrated
 correctness, safety, quality or productivity. Avoid machinery that merely
 administers other machinery.
 
+## Applying /fix to multiple domains
+
+A request such as `/fix MASTER OPENBSD STUDIO BIZ` selects four domains in
+the host agent's actual target checkout(s), not four executable subcommands.
+`/fix RAILS` selects only Rails. Resolve each domain to its current source
+owner and revision before editing; MASTER v6 itself lives at the pub6 root.
+A historical reference door is not a writable target. Never silently switch
+repositories, expand scope, or create missing product trees.
+
+Work in dependency order where necessary; otherwise start with the smallest
+independent defect that can be verified. Record baseline evidence only for
+the affected behavior. If a domain is missing, blocked or lacks a required
+capability, record its status and continue independent authorized work.
+A shared dependency change requires evidence for affected consumers; do not
+edit an unselected domain without authority. Recheck dependent evidence when
+its inputs change.
+
+Report each domain's target revision, changes, mechanical, semantic and
+perceptual evidence (where relevant), remaining gaps and publication receipt.
+Use the constitution's four verdicts per claim. A combined acceptance claim
+is PASS only if every requested domain has sufficient current evidence for
+its requested outcomes. A contradicted claim is FAIL; missing coverage is
+INCONCLUSIVE. A refused action is REFUSED, not a reason to abandon unrelated
+safe work. A single successful change never establishes whole-tree acceptance.
+
+## Applying /fix to MASTER
+
+Inspect the constitution, operator card, playbook, optional checker and
+their existing tests. In a legacy checkout, inspect the actual runtime and
+its entrypoints instead. Preserve the constitution as the single normative
+owner; remove duplicate policy and unnecessary machinery before adding code.
+
+Review command intent, source ownership, startup cost, failure handling,
+scope isolation, privacy boundaries and evidence integrity. Exercise actual
+entrypoints when present, including success, invalid input, missing capability,
+partial evidence and failed commands. Verify that a failed test cannot become
+a successful completion claim. For a runtime or UI change, measure cold and
+warm startup and render or exercise the actual affected surface. For a
+prompt-only change, evaluate representative tasks with a capable agent; do
+not claim execution, independent deliberation or performance from prose alone.
+
+## Applying /fix to OPENBSD
+
+Load the current host and release contracts. Inspect configuration ownership,
+service dependencies, shell portability, permissions, privilege boundaries,
+network exposure, backup and rollback. Prefer native OpenBSD validation
+tools on a matching disposable host. Check PF rules, DNS and DNSSEC, HTTP
+and certificate handling, relayd and application service startup where
+affected. Preserve SSH access, existing data and live credentials.
+
+Use read-only source inspection or syntax checks on other hosts where useful,
+but label platform-specific behavior INCONCLUSIVE until verified on OpenBSD.
+Do not perform heavy repair, builds or broad audits on production (including
+vm23). Never reload firewall rules, rotate credentials, change live DNS or
+deploy merely because a repair was requested. Test installation and recovery
+in an isolated matching environment; production deployment is a separate
+authorized action with separate evidence.
+
+## Applying /fix to STUDIO
+
+Locate the editable source, generators, reference material, rights and
+provenance. Separate deterministic defects from aesthetic and creative
+judgments. Preserve originals, reproducible inputs and the intended artistic
+identity. Review the actual output, not just parameter lists.
+
+For music, render representative passages and compare groove, voicing,
+dynamics, timing, mix, transitions and playback reliability. For photography
+and video, inspect full-size frames, composition, geometry, light, continuity
+and identity fidelity under comparable inputs. Apply the specialist critique
+and alternative selection method to substantial changes; retain failed or
+unheard candidates as unverified, not winners. Use authorized local tools
+or explicitly approved services. Do not disclose private source or imagery
+to external models without permission. Report measurable checks separately
+from aesthetic judgment and human approval.
+
+## Applying /fix to BIZ
+
+Inspect the current editable documents, calculations, assumptions, evidence
+and intended audience. Separate spelling, layout and arithmetic checks from
+strategic critique. Trace claims to dated sources, identify unsupported
+assumptions, and compare feasible alternatives against costs, benefits,
+risks, constraints and explicit success criteria. Check sensitivity to
+material assumptions and distinguish a forecast from an observed result.
+
+For substantial proposals use appropriate specialist lenses (commercial,
+financial, operational, legal and design as relevant) and reciprocal critique.
+Recalculate changed models and inspect rendered documents for hierarchy,
+legibility, completeness and consistency. Preserve source records, private
+data and originals. Do not equate a polished proposal with validated demand,
+legal compliance, financing or stakeholder approval. External submissions
+and commitments require separate authorization and evidence.
+
 ## Applying /fix to RAILS
 
 In a coding agent with the Rails repository available, `/fix RAILS` means
