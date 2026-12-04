@@ -1,0 +1,205 @@
+# frozen_string_literal: true
+
+# STUDIO's rake surface: `rake check` proves the tree loads and the contracts
+# answer, `rake test` runs the full studio suite. Keep both quiet and fast.
+require "rbconfig"
+require "open3"
+
+STUDIO_ROOT = File.expand_path("..", __dir__)
+RUBY = RbConfig.ruby
+
+desc "Load every STUDIO entrypoint and prove the contracts answer"
+task :check do
+  expected_owners = %w[dilla lora postpro replicate].sort
+  allowed_entries = expected_owners + %w[README.md]
+  # Judge tracked entries: Dir.children failed the check on Finder's
+  # gitignored .DS_Store (2026-11-24).
+  tracked, status = Open3.capture2("git", "-C", STUDIO_ROOT, "ls-files", "-z", "--", ".")
+  raise "STUDIO root boundary: git ls-files failed" unless status.success?
+  actual_entries = tracked.split("\0").map { |path| path.split("/").first }.uniq.sort
+  invalid_owners = expected_owners.reject do |owner|
+    path = File.join(STUDIO_ROOT, owner)
+    File.directory?(path) && !File.symlink?(path)
+  end
+  unexpected_entries = actual_entries - allowed_entries
+  unless unexpected_entries.empty? && invalid_owners.empty?
+    raise "STUDIO root boundary failed: expected #{allowed_entries.sort.join(', ')}; " \
+          "found #{actual_entries.join(', ')}"
+  end
+
+  require_relative "output_paths"
+  require_relative "subprocess"
+  require_relative "../lora/validate"
+  require_relative "../lora/quality"
+  quality_report = Studio::Lora::Quality.audit_configuration
+  unless quality_report.fetch("state") == "PASS"
+    raise "LoRA photographic quality contract failed: #{quality_report.fetch("checks").reject { |item| item.fetch("state") == "PASS" }.map { |item| item.fetch("id") }.join(", ")}"
+  end
+  lora_report = Studio::Lora::Validator.new.validate_all
+  invalid_lora = lora_report.fetch("subjects").select { |subject| subject.fetch("state") != "PASS" }
+  raise "LoRA subject validation failed: #{invalid_lora.map { |subject| subject.fetch("subject") }.join(", ")}" if invalid_lora.any?
+  puts "lora0: #{lora_report.fetch("subject_count")} subject profile(s) structurally valid; " \
+       "#{lora_report.fetch("subjects").count { |subject| !subject.fetch("training_ready") }} require local preparation"
+  puts "quality0: #{quality_report.fetch("profiles").length} inference profile(s) within the photographic guide; all unbenchmarked"
+
+  raise "output_paths: render_directory is not absolute" unless Studio::OutputPaths.render_directory.start_with?(File::SEPARATOR)
+  raise "output_paths: reference_root collides with the checkout" if Studio::OutputPaths.inside_repository?(Studio::OutputPaths.reference_root)
+
+  rg69_page = File.join(STUDIO_ROOT, "dilla", "rg69", "rg69.html")
+  raise "RG-69 page missing: rg69.html" unless File.file?(rg69_page)
+  stray_rg69 = %w[rg69.css rg69.js].map { |name| File.join(STUDIO_ROOT, "dilla", "rg69", name) }
+                                        .select { |path| File.exist?(path) }
+  raise "RG-69 still ships separate assets: #{stray_rg69.map { |path| File.basename(path) }.join(', ')}" if stray_rg69.any?
+  rg69_html = File.read(rg69_page)
+  # The page is one self-contained file: styles and engine are inlined, so a
+  # copy of rg69.html plays from any location without a sidecar it cannot find.
+  raise "RG-69 page inlines no stylesheet" unless rg69_html.match?(/^<style>$/)
+  raise "RG-69 page inlines no application script" unless rg69_html.match?(/^<script>$/)
+  raise "RG-69 page loads an external stylesheet" if rg69_html.match?(/<link[^>]+stylesheet/i)
+  # The single-file browser instrument embeds the exact pinned vendor.
+  tone = File.read(File.join(STUDIO_ROOT, "dilla", "vendor", "tone", "Tone.min.js"))
+  raise "RG-69 Tone.js dependency is not version-pinned" unless tone.include?("14.8.49")
+  embedded = rg69_html[/<script id="tone-vendor">\n\/\*.*?\*\/\n(.*?)\n<\/script>/m, 1]
+  raise "RG-69 embedded Tone.js differs from vendor" unless embedded == tone
+  raise "RG-69 loads an external script" if rg69_html.match?(/<script[^>]*\bsrc=/i)
+  tone_at = rg69_html.index('<script id="tone-vendor">')
+  engine_at = rg69_html.index("<script>\n")
+  raise "RG-69 runs its engine before Tone.js" unless engine_at && tone_at < engine_at
+  raise "RG-69 has no keyboard focus indicator" unless rg69_html.include?(":focus-visible")
+
+  selfies_files = %w[lora/selfies/selfies.html lora/selfies/selfies.css lora/selfies/selfies.js].map { |name| File.join(STUDIO_ROOT, name) }
+  missing_selfies = selfies_files.reject { |path| File.file?(path) }
+  raise "Selfies assets missing: #{missing_selfies.map { |path| File.basename(path) }.join(', ')}" unless missing_selfies.empty?
+  selfies_html = File.read(selfies_files.fetch(0))
+  raise "Selfies retains an inline style or script block" if selfies_html.match?(/<style\b|<script(?![^>]*\bsrc=)/i)
+  raise "Selfies references a missing local stylesheet" unless selfies_html.include?('href="selfies.css"')
+  raise "Selfies references a missing local application script" unless selfies_html.include?('src="selfies.js"')
+  raise "Selfies references a missing generated manifest" unless selfies_html.include?('src="manifest.js"')
+  raise "Selfies has no keyboard focus indicator" unless File.read(selfies_files.fetch(1)).include?(":focus-visible")
+  raise "Selfies carousel library is not vendored" unless File.file?(File.join(STUDIO_ROOT, "lora", "vendor", "swiper", "swiper-bundle.min.js"))
+  raise "Selfies application script sets innerHTML" if File.read(selfies_files.fetch(2)).match?(/\.innerHTML\b/)
+
+  dilla = File.join(STUDIO_ROOT, "dilla", "dilla.rb")
+  raise "dilla/dilla.rb is missing" unless File.file?(dilla)
+
+  out, status = Open3.capture2e(Studio::Subprocess.environment, RUBY, dilla, "--list", chdir: STUDIO_ROOT)
+  raise "dilla --list failed:\n#{out}" unless status.success?
+
+  studio_cli = File.join(STUDIO_ROOT, "replicate", "bin", "studio")
+  cli_out, cli_status = Open3.capture2e(Studio::Subprocess.environment, RUBY, studio_cli, "--list", chdir: STUDIO_ROOT)
+  raise "studio --list failed:\n#{cli_out}" unless cli_status.success?
+  raise "studio --list does not expose Ableton recovery" unless cli_out.include?("ableton")
+  raise "studio --list does not expose LoRA validation" unless cli_out.include?("lora/lora.rb")
+  raise "studio --list does not expose photograph generation" unless cli_out.include?("photograph")
+  raise "studio --list does not expose the selfie gallery" unless cli_out.include?("gallery")
+  raise "studio --list does not expose the read-only doctor" unless cli_out.include?("doctor")
+  raise "studio --list does not expose the promo cut" unless cli_out.include?("promo")
+
+  python_sources = Dir.glob(File.join(STUDIO_ROOT, "**", "*.py"))
+  raise "Python source files remain in STUDIO: #{python_sources.map { |path| path.delete_prefix("#{STUDIO_ROOT}/") }.join(", ")}" unless python_sources.empty?
+
+  reference_source = File.read(dilla)
+  if reference_source.include?('which("python3")') || reference_source.include?("find_demucs") || reference_source.include?("separate_stems")
+    raise "Dilla reference pipeline retains a Python/Demucs runtime call"
+  end
+
+  %w[
+    replicate/bin/studio replicate/doctor.rb lora/lora.rb lora/photograph.rb lora/idea_picture.rb lora/selfie_series.rb lora/selfie_film.rb lora/selfies_gallery.rb
+    lora/quality.rb lora/review.rb
+    replicate/client.rb lora/consent.rb lora/validate.rb lora/migrate_local.rb lora/judge.rb replicate/subprocess.rb replicate/test_runner.rb replicate/promo.rb
+    dilla/lib/als.rb dilla/lib/als_export.rb dilla/lib/als_to_midi.rb dilla/lib/reference_analyzer.rb
+    dilla/analog_core.rb postpro/postpro.rb postpro/uncanny.rb postpro/motion.rb postpro/motion_process.rb
+    postpro/lib/effects_print.rb postpro/lib/sidecars.rb lora/merethe/prepare.rb
+  ].each do |entry|
+    path = File.join(STUDIO_ROOT, entry)
+    raise "#{entry} is missing" unless File.file?(path)
+
+    out, status = Open3.capture2e(Studio::Subprocess.environment, RUBY, "-c", path)
+    raise "#{entry} does not parse:\n#{out}" unless status.success?
+  end
+  film_cli = File.join(STUDIO_ROOT, "lora", "selfie_film.rb")
+  film_help, film_status = Open3.capture2e(Studio::Subprocess.environment, RUBY, film_cli, "--help", chdir: STUDIO_ROOT)
+  raise "selfie film CLI help failed:\n#{film_help}" unless film_status.success?
+  raise "selfie film CLI does not document private local output" unless film_help.include?("selfie_film.rb")
+
+  puts "check0: studio contracts answer"
+end
+
+desc "Run the STUDIO test suite with bounded, non-empty Minitest proof"
+task :test do
+  require_relative "subprocess"
+  require_relative "test_runner"
+
+  tests = Dir[File.join(__dir__, "test", "*_test.rb")].sort
+  abort "no studio tests found" if tests.empty?
+
+  timeout_s = Integer(ENV.fetch("STUDIO_TEST_TIMEOUT_S", "300"))
+  abort "STUDIO_TEST_TIMEOUT_S must be positive" unless timeout_s.positive?
+
+  failed = []
+  tests.each do |path|
+    name = path.delete_prefix("#{STUDIO_ROOT}/")
+    puts "studio-test0: #{name} starting (timeout #{timeout_s}s)"
+    result = nil
+    output = error_output = ""
+
+    begin
+      output, error_output, status = Studio::Subprocess.capture3(
+        RUBY, path,
+        timeout: timeout_s,
+        chdir: STUDIO_ROOT,
+        env: { "MT_NO_PLUGINS" => "1" }
+      )
+      result = Studio::TestRunner.classify([output, error_output].join("\n"), status)
+    rescue Studio::Subprocess::TimeoutError => error
+      result = Studio::TestRunner::Result.new(state: :blocked, reason: error.message)
+    rescue StandardError => error
+      result = Studio::TestRunner::Result.new(
+        state: :blocked,
+        reason: "runner error: #{error.class}: #{error.message}"
+      )
+    end
+
+    summary = result.summary
+    detail = [summary && Studio::TestRunner.summary_line(summary), result.reason].compact.join("; ")
+    puts "studio-test0: #{result.state.to_s.upcase} #{name}#{detail ? " - #{detail}" : ""}"
+    unless result.state == :pass
+      failed << name
+      [output, error_output].join("\n").lines.last(12).each do |line|
+        puts "  #{line.rstrip}"
+      end
+    end
+  end
+
+  abort "test0: #{failed.size}/#{tests.size} file(s) failed or were unmeasured: #{failed.join(", ")}" if failed.any?
+  puts "test0: #{tests.size} file(s) passed with non-empty Minitest summaries"
+end
+
+namespace :test do
+  desc "Run the bounded Postpro motion regression suite"
+  task :motion do
+    require_relative "subprocess"
+    require_relative "test_runner"
+
+    path = File.join(__dir__, "test", "postpro_motion_test.rb")
+    abort "Postpro motion tests are missing: #{path}" unless File.file?(path)
+
+    timeout_s = Integer(ENV.fetch("STUDIO_TEST_TIMEOUT_S", "300"))
+    abort "STUDIO_TEST_TIMEOUT_S must be positive" unless timeout_s.positive?
+
+    output, error_output, status = Studio::Subprocess.capture3(
+      RUBY, path,
+      timeout: timeout_s,
+      chdir: STUDIO_ROOT,
+      env: { "MT_NO_PLUGINS" => "1" }
+    )
+    result = Studio::TestRunner.classify([output, error_output].join("\n"), status)
+    detail = result.summary ? Studio::TestRunner.summary_line(result.summary) : result.reason
+    puts "studio-test0: #{result.state.to_s.upcase} postpro_motion_test.rb#{detail ? " - #{detail}" : ""}"
+    abort "Postpro motion test suite did not pass" unless result.state == :pass
+  rescue Studio::Subprocess::TimeoutError => error
+    abort "Postpro motion test suite timed out: #{error.message}"
+  end
+end
+
+task default: %i[check test]

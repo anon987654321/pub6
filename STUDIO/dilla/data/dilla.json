@@ -1,0 +1,3101 @@
+{
+  "engine": {
+    "name": "dilla",
+    "version": "4.3.0",
+    "ppqn": 96,
+    "sample_rate": 44100
+  },
+  "progressions": [
+    {
+      "id": "blue_hour",
+      "title": "F-minor Dub Study (engine original)",
+      "key": "Fm",
+      "bpm": 86,
+      "loop_bars": 4,
+      "bars": 16,
+      "chords": [
+        "Fm9",
+        "Ab13",
+        "Dbmaj9#11",
+        "C7b9"
+      ],
+      "roman": [
+        "i9",
+        "bIII13",
+        "VImaj9#11",
+        "V7b9"
+      ],
+      "feel": {
+        "bass": "dub",
+        "melody": "dorian_moan",
+        "swing": 58,
+        "grit": 0.75
+      }
+    },
+    {
+      "id": "royal_garden",
+      "title": "Royal Garden",
+      "key": "Eb",
+      "bpm": 88,
+      "loop_bars": 4,
+      "bars": 12,
+      "chords": [
+        "Ebmaj7#11",
+        "D7alt",
+        "Gm9",
+        "C13"
+      ],
+      "roman": [
+        "Imaj7#11",
+        "VII7alt",
+        "iii9",
+        "VI13"
+      ],
+      "feel": {
+        "bass": "walk",
+        "melody": "sweet_soul",
+        "swing": 57,
+        "grit": 0.6
+      }
+    },
+    {
+      "id": "los_angeles_wake",
+      "title": "Los Angeles Wake - dark modal techno",
+      "key": "Ebm",
+      "bpm": 124,
+      "loop_bars": 4,
+      "bars": 16,
+      "chords": [
+        "Ebm9",
+        "G#7#9",
+        "C#maj9",
+        "F7alt"
+      ],
+      "roman": [
+        "i9",
+        "III7#9",
+        "bVImaj9",
+        "II7alt"
+      ],
+      "sample_provenance": "Named for the 2008 beat-scene record: shaking swing under an aggressive techno pulse, tape wear turned up, the modal glide dark and unresolved",
+      "feel": {
+        "bass": "walk",
+        "melody": "dorian_moan",
+        "swing": 56,
+        "grit": 0.8
+      }
+    },
+    {
+      "id": "velvet_satie",
+      "title": "Velvet Satie",
+      "key": "Gm",
+      "bpm": 84,
+      "loop_bars": 4,
+      "bars": 12,
+      "chords": [
+        "Gm6",
+        "D7b9",
+        "Gm9",
+        "Cm9",
+        "F13",
+        "Bbmaj9",
+        "Ebmaj9",
+        "D7#5"
+      ],
+      "roman": [
+        "i6",
+        "V7b9",
+        "i9",
+        "iv9",
+        "bVII13",
+        "bIIImaj9",
+        "bVImaj9",
+        "V7#5"
+      ],
+      "bars_per_chord": 0.5,
+      "sample_provenance": "Gymnopédie harmony flipped - Dilla sampled Satie through The Music of Eric Satie - Velvet Gentleman",
+      "feel": {
+        "bass": "dub",
+        "melody": "music_box",
+        "swing": 59,
+        "grit": 0.7
+      }
+    },
+    {
+      "id": "coltrane_soup",
+      "title": "Coltrane Soup",
+      "key": "B",
+      "bpm": 92,
+      "loop_bars": 4,
+      "bars": 16,
+      "chords": [
+        "Bmaj9",
+        "D13",
+        "Gmaj9",
+        "Bb13",
+        "Ebmaj9",
+        "A13",
+        "Dmaj9",
+        "F#13"
+      ],
+      "roman": [
+        "Imaj9",
+        "bIII13",
+        "bVImaj9",
+        "bVII13",
+        "bIIImaj9",
+        "bVI13",
+        "IImaj9",
+        "V13"
+      ],
+      "bars_per_chord": 0.5,
+      "feel": {
+        "bass": "walk",
+        "melody": "horn_stabs",
+        "swing": 56,
+        "grit": 0.6
+      }
+    },
+    {
+      "id": "dusty_paradise",
+      "title": "Dusty Paradise",
+      "key": "F",
+      "bpm": 90,
+      "loop_bars": 6,
+      "bars": 12,
+      "chords": [
+        "Fmaj9",
+        "Em7",
+        "A7#5",
+        "Dm9",
+        "Gm9",
+        "C13"
+      ],
+      "roman": [
+        "Imaj9",
+        "vii7",
+        "III7#5",
+        "vi9",
+        "ii9",
+        "V13"
+      ],
+      "feel": {
+        "bass": "thumb",
+        "melody": "sweet_soul",
+        "swing": 58.5,
+        "grit": 0.7
+      }
+    },
+    {
+      "id": "rain_on_glass",
+      "title": "Rain on Glass",
+      "key": "Db",
+      "bpm": 82,
+      "loop_bars": 4,
+      "bars": 8,
+      "chords": [
+        "Dbmaj9",
+        "C7b9",
+        "Fm9",
+        "Bb7b5"
+      ],
+      "roman": [
+        "Imaj9",
+        "VII7b9",
+        "iv9",
+        "bVII7b5"
+      ],
+      "feel": {
+        "bass": "dub",
+        "melody": "music_box",
+        "swing": 59,
+        "grit": 0.8
+      }
+    },
+    {
+      "id": "tape_hiss_love",
+      "title": "Tape Hiss Love",
+      "key": "Am",
+      "bpm": 87,
+      "loop_bars": 4,
+      "bars": 12,
+      "chords": [
+        "Am9",
+        "Em7",
+        "Fmaj9",
+        "G6",
+        "Dm9",
+        "E7#9"
+      ],
+      "roman": [
+        "i9",
+        "v7",
+        "VImaj9",
+        "bVII6",
+        "iv9",
+        "V7#9"
+      ],
+      "bars_per_chord": 0.6667,
+      "feel": {
+        "bass": "dub",
+        "melody": "dorian_moan",
+        "swing": 57.5,
+        "grit": 0.85
+      }
+    },
+    {
+      "id": "boom_bap_bach",
+      "title": "Boom Bap Bach",
+      "key": "Dm",
+      "bpm": 95,
+      "loop_bars": 4,
+      "bars": 16,
+      "chords": [
+        "Dm9",
+        "Gm7",
+        "A7b13",
+        "Dm11",
+        "Bbmaj9",
+        "A7b9",
+        "Dm9",
+        "A7sus4"
+      ],
+      "roman": [
+        "i9",
+        "iv7",
+        "V7b13",
+        "i11",
+        "bVImaj9",
+        "V7b9",
+        "i9",
+        "V7sus"
+      ],
+      "bars_per_chord": 0.5,
+      "sample_provenance": "Dilla sampled Bach's Toccata and Fugue in D minor through Mike Hankinson's synthesizer LP",
+      "feel": {
+        "bass": "walk",
+        "melody": "horn_stabs",
+        "swing": 56.5,
+        "grit": 0.65
+      }
+    },
+    {
+      "id": "dangelo_layback",
+      "title": "Neo-Soul Layback - Cmaj9 home",
+      "key": "C",
+      "bpm": 85,
+      "loop_bars": 4,
+      "bars": 16,
+      "chords": [
+        "Cmaj9",
+        "E7#9",
+        "Am9",
+        "Bb13"
+      ],
+      "roman": [
+        "Imaj9",
+        "III7#9",
+        "vi9",
+        "bvII13"
+      ],
+      "sample_provenance": "Named for the laid-back Voodoo pocket: a borrowed dominant a major third up, then a bVII13 modal glide that never lands",
+      "feel": {
+        "bass": "walk",
+        "melody": "dorian_moan",
+        "swing": 58,
+        "grit": 0.6
+      }
+    },
+    {
+      "id": "in_space",
+      "title": "In Space (measured recreation)",
+      "key": "G#m",
+      "bpm": 92,
+      "loop_bars": 2,
+      "bars": 16,
+      "chords": [
+        "G#m9",
+        "C#m9"
+      ],
+      "roman": [
+        "i9",
+        "iv9"
+      ],
+      "sample_provenance": "Two-bar G#m9-C#m9 vamp measured from the J Dilla record at ~92 BPM; engine study, not a note-for-note transcription. Evidence: data/reference_measurements/in_space.json.",
+      "feel": {
+        "bass": "thumb",
+        "melody": "music_box",
+        "swing": 54,
+        "grit": 0.7
+      }
+    },
+    {
+      "id": "afterglow",
+      "title": "Afterglow · original 16 bars",
+      "key": "Fm",
+      "bpm": 84,
+      "loop_bars": 16,
+      "bars": 16,
+      "chords": [
+        "Fm9",
+        "Abmaj9/Eb",
+        "Dbmaj9#11",
+        "Cm9",
+        "Bbm9",
+        "Eb13",
+        "Abmaj9",
+        "C7b9b13"
+      ],
+      "chord_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "feel": {
+        "bass": "thumb",
+        "melody": "sweet_soul",
+        "swing": 55.5,
+        "grit": 0.35
+      },
+      "browser_segments": [
+        {
+          "symbol": "Fm9",
+          "bass": "F2",
+          "keys": [
+            "Ab3",
+            "C4",
+            "Eb4",
+            "G4"
+          ],
+          "pads": [
+            "F3",
+            "Ab3",
+            "Eb4",
+            "G4",
+            "C5"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Abmaj9/Eb",
+          "bass": "Eb2",
+          "keys": [
+            "Ab3",
+            "C4",
+            "Eb4",
+            "Bb4"
+          ],
+          "pads": [
+            "Eb3",
+            "G3",
+            "C4",
+            "Bb4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Dbmaj9#11",
+          "bass": "Db2",
+          "keys": [
+            "Ab3",
+            "C4",
+            "F4",
+            "G4"
+          ],
+          "pads": [
+            "Db3",
+            "F3",
+            "C4",
+            "G4",
+            "Eb5"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Cm9",
+          "bass": "C2",
+          "keys": [
+            "Bb3",
+            "D4",
+            "Eb4",
+            "G4"
+          ],
+          "pads": [
+            "C3",
+            "G3",
+            "Bb3",
+            "D4",
+            "Eb5"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Bbm9",
+          "bass": "Bb1",
+          "keys": [
+            "Ab3",
+            "C4",
+            "Db4",
+            "F4"
+          ],
+          "pads": [
+            "Bb3",
+            "F4",
+            "Ab4",
+            "C5"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Eb13",
+          "bass": "Eb2",
+          "keys": [
+            "G3",
+            "Db4",
+            "F4",
+            "C5"
+          ],
+          "pads": [
+            "Eb3",
+            "G3",
+            "Db4",
+            "C5"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Abmaj9",
+          "bass": "Ab1",
+          "keys": [
+            "G3",
+            "Bb3",
+            "C4",
+            "Eb4"
+          ],
+          "pads": [
+            "Ab3",
+            "C4",
+            "G4",
+            "Bb4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "C7b9b13",
+          "bass": "C2",
+          "keys": [
+            "Bb3",
+            "Db4",
+            "E4",
+            "Ab4"
+          ],
+          "pads": [
+            "C3",
+            "E3",
+            "Bb3",
+            "Db4",
+            "Ab4"
+          ],
+          "steps": 32
+        }
+      ],
+      "provenance": "engine_original; RG-69 authored progression and voicings"
+    },
+    {
+      "id": "astral_journey",
+      "title": "Astral Journey · original 32 bars",
+      "key": "Dm",
+      "bpm": 82,
+      "loop_bars": 32,
+      "bars": 32,
+      "chords": [
+        "Dm9",
+        "G13sus",
+        "Cmaj9",
+        "Fmaj9#11",
+        "Bm7b5",
+        "E7b9",
+        "Am9",
+        "Abmaj7#11",
+        "Gm9",
+        "C13",
+        "Fmaj9",
+        "Fm9",
+        "Em7",
+        "A7b13",
+        "Dm9/F",
+        "A7sus4"
+      ],
+      "chord_bars": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "feel": {
+        "bass": "thumb",
+        "melody": "sweet_soul",
+        "swing": 55.5,
+        "grit": 0.35
+      },
+      "browser_segments": [
+        {
+          "symbol": "Dm9",
+          "bass": "D2",
+          "keys": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ],
+          "pads": [
+            "D3",
+            "A3",
+            "C4",
+            "E4",
+            "F4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "G13sus",
+          "bass": "G2",
+          "keys": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ],
+          "pads": [
+            "G3",
+            "C4",
+            "E4",
+            "F4",
+            "A4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Cmaj9",
+          "bass": "C2",
+          "keys": [
+            "E3",
+            "G3",
+            "B3",
+            "D4"
+          ],
+          "pads": [
+            "C3",
+            "G3",
+            "B3",
+            "D4",
+            "E4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Fmaj9#11",
+          "bass": "F2",
+          "keys": [
+            "E3",
+            "G3",
+            "A3",
+            "B3"
+          ],
+          "pads": [
+            "F3",
+            "A3",
+            "C4",
+            "E4",
+            "B4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Bm7b5",
+          "bass": "B1",
+          "keys": [
+            "F3",
+            "A3",
+            "B3",
+            "D4"
+          ],
+          "pads": [
+            "B2",
+            "F3",
+            "A3",
+            "D4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "E7b9",
+          "bass": "E2",
+          "keys": [
+            "G#3",
+            "B3",
+            "D4",
+            "F4"
+          ],
+          "pads": [
+            "E3",
+            "G#3",
+            "D4",
+            "F4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Am9",
+          "bass": "A1",
+          "keys": [
+            "G3",
+            "B3",
+            "C4",
+            "E4"
+          ],
+          "pads": [
+            "A3",
+            "C4",
+            "E4",
+            "G4",
+            "B4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Abmaj7#11",
+          "bass": "Ab1",
+          "keys": [
+            "G3",
+            "C4",
+            "D4",
+            "Eb4"
+          ],
+          "pads": [
+            "Ab3",
+            "C4",
+            "Eb4",
+            "G4",
+            "D5"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Gm9",
+          "bass": "G2",
+          "keys": [
+            "F3",
+            "A3",
+            "Bb3",
+            "D4"
+          ],
+          "pads": [
+            "G3",
+            "Bb3",
+            "D4",
+            "F4",
+            "A4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "C13",
+          "bass": "C2",
+          "keys": [
+            "E3",
+            "Bb3",
+            "D4",
+            "A4"
+          ],
+          "pads": [
+            "C3",
+            "E3",
+            "Bb3",
+            "D4",
+            "A4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Fmaj9",
+          "bass": "F2",
+          "keys": [
+            "E3",
+            "G3",
+            "A3",
+            "C4"
+          ],
+          "pads": [
+            "F3",
+            "A3",
+            "C4",
+            "E4",
+            "G4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Fm9",
+          "bass": "F2",
+          "keys": [
+            "Eb3",
+            "G3",
+            "Ab3",
+            "C4"
+          ],
+          "pads": [
+            "F3",
+            "Ab3",
+            "C4",
+            "Eb4",
+            "G4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Em7",
+          "bass": "E2",
+          "keys": [
+            "G3",
+            "B3",
+            "D4",
+            "E4"
+          ],
+          "pads": [
+            "E3",
+            "G3",
+            "B3",
+            "D4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "A7b13",
+          "bass": "A1",
+          "keys": [
+            "G3",
+            "C#4",
+            "E4",
+            "F4"
+          ],
+          "pads": [
+            "A3",
+            "C#4",
+            "G4",
+            "F5"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "Dm9/F",
+          "bass": "F2",
+          "keys": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ],
+          "pads": [
+            "D3",
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ],
+          "steps": 32
+        },
+        {
+          "symbol": "A7sus4",
+          "bass": "A1",
+          "keys": [
+            "G3",
+            "B3",
+            "D4",
+            "E4"
+          ],
+          "pads": [
+            "A3",
+            "D4",
+            "E4",
+            "G4",
+            "B4"
+          ],
+          "steps": 32
+        }
+      ],
+      "provenance": "engine_original; RG-69 authored progression and voicings"
+    }
+  ],
+  "drum_patterns": {
+    "comment": "16 steps per bar, step 0 = downbeat. [step, velocity, optional lane]. Ghost notes ride low. Busts and fills are generated from bust_bars.",
+    "in_space_measured": {
+      "comment": "Measured transcription, not an authored groove: demucs htdemucs drums stem of the in_space canon row (render_evidence/measured_canon.json), 16-slot best-phase grid over 39 bars, velocities = measured onset strengths. The backbeat peaks at slots 2/3 and 10 rather than 4/12 - that drunk placement is what the analyzer measured, phase-locked per its own +/-45 ms window; pair with the in_space groove profile, which carries the +17.7 ms off-8th lateness the flat grid cannot.",
+      "kick": [
+        [
+          2,
+          0.52
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          0.63
+        ],
+        [
+          10,
+          0.67
+        ],
+        [
+          15,
+          0.52
+        ],
+        [
+          0,
+          0.26
+        ],
+        [
+          3,
+          0.33
+        ],
+        [
+          11,
+          0.44
+        ],
+        [
+          14,
+          0.33
+        ]
+      ],
+      "snare": [
+        [
+          2,
+          0.83
+        ],
+        [
+          3,
+          0.61
+        ],
+        [
+          6,
+          0.83
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          11,
+          0.67
+        ],
+        [
+          14,
+          0.61
+        ],
+        [
+          15,
+          0.67
+        ]
+      ],
+      "ghost": [
+        [
+          1,
+          0.17
+        ],
+        [
+          5,
+          0.17
+        ],
+        [
+          7,
+          0.17
+        ]
+      ],
+      "hats": [
+        [
+          0,
+          0.87
+        ],
+        [
+          1,
+          0.93
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          0.73
+        ],
+        [
+          4,
+          0.87
+        ],
+        [
+          5,
+          0.87
+        ],
+        [
+          6,
+          0.6
+        ],
+        [
+          7,
+          0.6
+        ],
+        [
+          8,
+          0.87
+        ],
+        [
+          9,
+          0.93
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          11,
+          0.73
+        ],
+        [
+          12,
+          0.87
+        ],
+        [
+          13,
+          0.93
+        ],
+        [
+          14,
+          0.87
+        ],
+        [
+          15,
+          0.93
+        ]
+      ],
+      "bust_bars": 8
+    },
+    "boom_bap": {
+      "kick": [
+        [
+          0,
+          1
+        ],
+        [
+          10,
+          0.92
+        ]
+      ],
+      "snare": [
+        [
+          4,
+          1
+        ],
+        [
+          12,
+          0.96
+        ]
+      ],
+      "ghost": [
+        [
+          11,
+          0.18
+        ]
+      ],
+      "hats": [
+        [
+          0,
+          0.85
+        ],
+        [
+          2,
+          0.4
+        ],
+        [
+          4,
+          0.7
+        ],
+        [
+          6,
+          0.4
+        ],
+        [
+          8,
+          0.8
+        ],
+        [
+          10,
+          0.42
+        ],
+        [
+          12,
+          0.66
+        ],
+        [
+          14,
+          0.44
+        ]
+      ],
+      "ride": [],
+      "perc": [],
+      "bust_bars": 4,
+      "open_hat": [
+        [
+          14,
+          0.5
+        ]
+      ],
+      "soulclap": [
+        [
+          4,
+          0.28
+        ],
+        [
+          12,
+          0.34
+        ]
+      ]
+    },
+    "dilla_shadow": {
+      "kick": [
+        [
+          0,
+          1
+        ],
+        [
+          6,
+          0.8
+        ],
+        [
+          10,
+          0.88
+        ]
+      ],
+      "snare": [
+        [
+          4,
+          0.98
+        ],
+        [
+          12,
+          1
+        ]
+      ],
+      "ghost": [
+        [
+          9,
+          0.2
+        ],
+        [
+          15,
+          0.16
+        ]
+      ],
+      "hats": [
+        [
+          0,
+          0.8
+        ],
+        [
+          1,
+          0.28
+        ],
+        [
+          2,
+          0.45
+        ],
+        [
+          3,
+          0.3
+        ],
+        [
+          4,
+          0.62
+        ],
+        [
+          5,
+          0.26
+        ],
+        [
+          6,
+          0.48
+        ],
+        [
+          7,
+          0.34
+        ],
+        [
+          8,
+          0.75
+        ],
+        [
+          9,
+          0.3
+        ],
+        [
+          10,
+          0.46
+        ],
+        [
+          11,
+          0.28
+        ],
+        [
+          12,
+          0.6
+        ],
+        [
+          13,
+          0.3
+        ],
+        [
+          14,
+          0.44
+        ],
+        [
+          15,
+          0.38
+        ]
+      ],
+      "ride": [],
+      "perc": [],
+      "bust_bars": 4,
+      "open_hat": [
+        [
+          7,
+          0.4
+        ]
+      ]
+    },
+    "dilla_shadow_full": {
+      "kick": [
+        [
+          0,
+          1
+        ],
+        [
+          6,
+          0.82
+        ],
+        [
+          10,
+          0.9
+        ],
+        [
+          13,
+          0.4
+        ]
+      ],
+      "snare": [
+        [
+          4,
+          0.98
+        ],
+        [
+          12,
+          1
+        ]
+      ],
+      "ghost": [
+        [
+          7,
+          0.26
+        ],
+        [
+          9,
+          0.24
+        ],
+        [
+          15,
+          0.22
+        ]
+      ],
+      "hats": [
+        [
+          0,
+          0.58
+        ],
+        [
+          2,
+          0.46
+        ],
+        [
+          4,
+          0.58
+        ],
+        [
+          6,
+          0.46
+        ],
+        [
+          8,
+          0.62
+        ],
+        [
+          10,
+          0.46
+        ],
+        [
+          12,
+          0.56
+        ],
+        [
+          14,
+          0.46
+        ],
+        [
+          7,
+          0.32
+        ],
+        [
+          15,
+          0.3
+        ]
+      ],
+      "ride": [
+        [
+          2,
+          0.3
+        ],
+        [
+          10,
+          0.32
+        ]
+      ],
+      "perc": [
+        [
+          4,
+          0.2
+        ],
+        [
+          12,
+          0.22
+        ]
+      ],
+      "bust_bars": 4,
+      "open_hat": [
+        [
+          7,
+          0.42
+        ],
+        [
+          14,
+          0.3
+        ]
+      ],
+      "soulclap": [
+        [
+          4,
+          0.3
+        ],
+        [
+          12,
+          0.34
+        ]
+      ]
+    },
+    "dilla_broken": {
+      "kick": [
+        [
+          0,
+          0.95
+        ],
+        [
+          6,
+          0.78
+        ],
+        [
+          11,
+          0.85
+        ]
+      ],
+      "snare": [
+        [
+          4,
+          0.95
+        ],
+        [
+          12,
+          1
+        ]
+      ],
+      "ghost": [
+        [
+          7,
+          0.2
+        ],
+        [
+          15,
+          0.22
+        ]
+      ],
+      "hats": [
+        [
+          0,
+          0.72
+        ],
+        [
+          2,
+          0.4
+        ],
+        [
+          3,
+          0.34
+        ],
+        [
+          4,
+          0.6
+        ],
+        [
+          6,
+          0.44
+        ],
+        [
+          7,
+          0.36
+        ],
+        [
+          8,
+          0.7
+        ],
+        [
+          10,
+          0.42
+        ],
+        [
+          11,
+          0.3
+        ],
+        [
+          12,
+          0.58
+        ],
+        [
+          14,
+          0.46
+        ],
+        [
+          15,
+          0.36
+        ]
+      ],
+      "ride": [],
+      "perc": [],
+      "bust_bars": 4,
+      "open_hat": [
+        [
+          6,
+          0.36
+        ]
+      ]
+    },
+    "dilla_broken_full": {
+      "kick": [
+        [
+          0,
+          0.95
+        ],
+        [
+          6,
+          0.78
+        ],
+        [
+          11,
+          0.85
+        ],
+        [
+          14,
+          0.42
+        ]
+      ],
+      "snare": [
+        [
+          4,
+          0.95
+        ],
+        [
+          12,
+          1
+        ]
+      ],
+      "ghost": [
+        [
+          7,
+          0.24
+        ],
+        [
+          9,
+          0.18
+        ],
+        [
+          15,
+          0.24
+        ]
+      ],
+      "hats": [
+        [
+          0,
+          0.72
+        ],
+        [
+          2,
+          0.4
+        ],
+        [
+          3,
+          0.34
+        ],
+        [
+          4,
+          0.6
+        ],
+        [
+          6,
+          0.44
+        ],
+        [
+          7,
+          0.36
+        ],
+        [
+          8,
+          0.7
+        ],
+        [
+          10,
+          0.42
+        ],
+        [
+          11,
+          0.3
+        ],
+        [
+          12,
+          0.58
+        ],
+        [
+          14,
+          0.46
+        ],
+        [
+          15,
+          0.36
+        ]
+      ],
+      "ride": [
+        [
+          1,
+          0.26
+        ],
+        [
+          9,
+          0.28
+        ]
+      ],
+      "perc": [
+        [
+          2,
+          0.2
+        ],
+        [
+          8,
+          0.18
+        ],
+        [
+          13,
+          0.2
+        ]
+      ],
+      "bust_bars": 4,
+      "open_hat": [
+        [
+          6,
+          0.36
+        ],
+        [
+          11,
+          0.3
+        ]
+      ]
+    },
+    "los_angeles": {
+      "kick": [
+        [
+          0,
+          1
+        ],
+        [
+          4,
+          0.92
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          12,
+          0.92
+        ]
+      ],
+      "snare": [
+        [
+          4,
+          0.9
+        ],
+        [
+          12,
+          0.95
+        ]
+      ],
+      "ghost": [
+        [
+          11,
+          0.22
+        ]
+      ],
+      "hats": [
+        [
+          0,
+          0.55
+        ],
+        [
+          2,
+          0.5
+        ],
+        [
+          6,
+          0.5
+        ],
+        [
+          10,
+          0.55
+        ],
+        [
+          14,
+          0.5
+        ]
+      ],
+      "ride": [],
+      "perc": [
+        [
+          3,
+          0.24
+        ],
+        [
+          7,
+          0.2
+        ],
+        [
+          11,
+          0.24
+        ],
+        [
+          15,
+          0.2
+        ]
+      ],
+      "bust_bars": 8,
+      "open_hat": [
+        [
+          14,
+          0.55
+        ]
+      ]
+    },
+    "dusty_laid_back": {
+      "kick": [
+        [
+          0,
+          0.9
+        ],
+        [
+          10,
+          0.8
+        ]
+      ],
+      "snare": [
+        [
+          4,
+          0.9
+        ],
+        [
+          12,
+          0.92
+        ]
+      ],
+      "ghost": [
+        [
+          9,
+          0.14
+        ]
+      ],
+      "hats": [
+        [
+          0,
+          0.65
+        ],
+        [
+          6,
+          0.38
+        ],
+        [
+          8,
+          0.6
+        ],
+        [
+          14,
+          0.4
+        ]
+      ],
+      "ride": [],
+      "perc": [],
+      "bust_bars": 8,
+      "open_hat": [
+        [
+          12,
+          0.3
+        ]
+      ]
+    },
+    "flylo_knock": {
+      "kick": [
+        [
+          0,
+          1
+        ],
+        [
+          3,
+          0.75
+        ],
+        [
+          10,
+          0.95
+        ],
+        [
+          13,
+          0.7
+        ]
+      ],
+      "snare": [
+        [
+          4,
+          0.9
+        ],
+        [
+          12,
+          0.78
+        ],
+        [
+          14,
+          0.6
+        ]
+      ],
+      "ghost": [
+        [
+          5,
+          0.3
+        ],
+        [
+          7,
+          0.35
+        ],
+        [
+          11,
+          0.42
+        ],
+        [
+          15,
+          0.3
+        ]
+      ],
+      "hats": [
+        [
+          0,
+          0.9
+        ],
+        [
+          2,
+          0.72
+        ],
+        [
+          4,
+          0.76
+        ],
+        [
+          6,
+          0.7
+        ],
+        [
+          8,
+          0.9
+        ],
+        [
+          10,
+          0.6
+        ],
+        [
+          12,
+          0.8
+        ],
+        [
+          14,
+          0.6
+        ]
+      ],
+      "ride": [
+        [
+          0,
+          0.45
+        ],
+        [
+          8,
+          0.45
+        ]
+      ],
+      "perc": [
+        [
+          1,
+          0.45
+        ],
+        [
+          9,
+          0.4
+        ],
+        [
+          11,
+          0.5
+        ]
+      ],
+      "bust_bars": 2,
+      "open_hat": [
+        [
+          6,
+          0.5
+        ]
+      ],
+      "soulclap": [
+        [
+          4,
+          0.3
+        ],
+        [
+          12,
+          0.22
+        ],
+        [
+          14,
+          0.16
+        ]
+      ]
+    },
+    "techno_hard": {
+      "kick": [
+        [
+          0,
+          1
+        ],
+        [
+          4,
+          0.98
+        ],
+        [
+          8,
+          1
+        ],
+        [
+          12,
+          0.98
+        ]
+      ],
+      "snare": [
+        [
+          4,
+          0.88
+        ],
+        [
+          12,
+          0.95
+        ]
+      ],
+      "ghost": [
+        [
+          7,
+          0.28
+        ]
+      ],
+      "hats": [
+        [
+          1,
+          0.5
+        ],
+        [
+          3,
+          0.52
+        ],
+        [
+          5,
+          0.48
+        ],
+        [
+          7,
+          0.5
+        ],
+        [
+          9,
+          0.52
+        ],
+        [
+          11,
+          0.48
+        ],
+        [
+          13,
+          0.5
+        ],
+        [
+          15,
+          0.52
+        ]
+      ],
+      "ride": [],
+      "perc": [
+        [
+          14,
+          0.5
+        ]
+      ],
+      "bust_bars": 8,
+      "open_hat": [
+        [
+          2,
+          0.85
+        ],
+        [
+          6,
+          0.8
+        ],
+        [
+          10,
+          0.85
+        ],
+        [
+          14,
+          0.8
+        ]
+      ]
+    },
+    "royksopp_pulse": {
+      "kick": [
+        [
+          0,
+          0.96
+        ],
+        [
+          8,
+          0.88
+        ],
+        [
+          10,
+          0.38
+        ]
+      ],
+      "snare": [
+        [
+          4,
+          0.76
+        ],
+        [
+          12,
+          0.84
+        ]
+      ],
+      "ghost": [
+        [
+          3,
+          0.16
+        ],
+        [
+          11,
+          0.2
+        ]
+      ],
+      "hats": [
+        [
+          0,
+          0.58
+        ],
+        [
+          2,
+          0.36
+        ],
+        [
+          4,
+          0.54
+        ],
+        [
+          6,
+          0.4
+        ],
+        [
+          8,
+          0.6
+        ],
+        [
+          10,
+          0.37
+        ],
+        [
+          12,
+          0.56
+        ],
+        [
+          14,
+          0.43
+        ]
+      ],
+      "ride": [
+        [
+          6,
+          0.22
+        ],
+        [
+          14,
+          0.28
+        ]
+      ],
+      "perc": [
+        [
+          3,
+          0.15
+        ],
+        [
+          11,
+          0.18
+        ]
+      ],
+      "bust_bars": 4,
+      "open_hat": [
+        [
+          14,
+          0.34
+        ]
+      ],
+      "soulclap": [
+        [
+          4,
+          0.18
+        ],
+        [
+          12,
+          0.24
+        ]
+      ]
+    },
+    "in_space": {
+      "comment": "Measured accents: downbeat kick, kick trailing the snare, late snare, sparse dark hats.",
+      "kick": [
+        [
+          0,
+          0.92
+        ],
+        [
+          3,
+          0.5
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          9,
+          0.68
+        ],
+        [
+          11,
+          0.6
+        ],
+        [
+          13,
+          0.46
+        ]
+      ],
+      "snare": [
+        [
+          4,
+          1
+        ],
+        [
+          12,
+          0.95
+        ]
+      ],
+      "ghost": [
+        [
+          7,
+          0.22
+        ],
+        [
+          15,
+          0.18
+        ]
+      ],
+      "hats": [
+        [
+          0,
+          0.5
+        ],
+        [
+          2,
+          0.34
+        ],
+        [
+          4,
+          0.46
+        ],
+        [
+          6,
+          0.32
+        ],
+        [
+          8,
+          0.5
+        ],
+        [
+          10,
+          0.34
+        ],
+        [
+          12,
+          0.46
+        ],
+        [
+          14,
+          0.32
+        ],
+        [
+          7,
+          0.3
+        ]
+      ],
+      "ride": [],
+      "perc": [
+        [
+          5,
+          0.16
+        ]
+      ],
+      "bust_bars": 4
+    }
+  },
+  "groove_profiles": {
+    "comment": "spread_ms = per-hit timing jitter sigma; nudge = fixed offsets ms; drag = whole-loop lateness; velocity wobble is performer-owned.",
+    "in_space": {
+      "comment": "Measured from the in_space canon row: swing position 52.7%, off-8th residual +17.7 ms LATE (slots 2/6/10/14 drag), on-grid share 0.67. The step offsets carry the measured lateness the swing percent cannot express; keep them together.",
+      "spread_ms": 10,
+      "nudge": {
+        "kick": 8,
+        "snare": -6,
+        "hat": -4,
+        "ghost": 4
+      },
+      "drag_ms": 4,
+      "swing_by_lane": {
+        "kick": 52.7,
+        "snare": 52.7,
+        "hat": 52.7,
+        "ghost": 53
+      },
+      "step_offsets_ms": {
+        "hat": {
+          "2": 18,
+          "6": 18,
+          "10": 18,
+          "14": 18
+        },
+        "snare": {
+          "2": 18,
+          "10": 18
+        }
+      }
+    },
+    "dilla_shadow": {
+      "spread_ms": 9,
+      "nudge": {
+        "kick": 12,
+        "snare": -10,
+        "hat": -14,
+        "ghost": 5
+      },
+      "drag_ms": 6,
+      "anticipation": 0,
+      "swing_by_lane": {
+        "kick": 53,
+        "snare": 55,
+        "hat": 57,
+        "ghost": 56
+      },
+      "step_offsets_ms": {
+        "kick": {
+          "6": -2,
+          "10": 5,
+          "13": -7
+        },
+        "snare": {
+          "4": -7,
+          "12": -4
+        },
+        "hat": {
+          "odd": 0
+        }
+      }
+    },
+    "behind_the_beat": {
+      "spread_ms": 12,
+      "nudge": {
+        "kick": 22,
+        "snare": 4,
+        "hat": 10,
+        "ghost": 12
+      },
+      "drag_ms": 14,
+      "anticipation": 60,
+      "swing_by_lane": {
+        "kick": 51,
+        "snare": 52,
+        "hat": 55,
+        "ghost": 54
+      }
+    },
+    "late_snare": {
+      "spread_ms": 8,
+      "nudge": {
+        "kick": 14,
+        "snare": 9,
+        "hat": -6,
+        "ghost": 10
+      },
+      "drag_ms": 8,
+      "anticipation": 80
+    },
+    "los_angeles": {
+      "spread_ms": 10,
+      "nudge": {
+        "kick": 0,
+        "snare": 34,
+        "hat": -4,
+        "ghost": 6
+      },
+      "drag_ms": 10,
+      "anticipation": 50,
+      "swing_by_lane": {
+        "kick": 50,
+        "snare": 50,
+        "hat": 53,
+        "ghost": 52
+      }
+    },
+    "on_grid": {
+      "spread_ms": 2,
+      "nudge": {
+        "kick": 0,
+        "snare": 0,
+        "hat": 0,
+        "ghost": 0
+      },
+      "drag_ms": 0,
+      "anticipation": 0,
+      "swing_by_lane": {
+        "kick": 50,
+        "snare": 50,
+        "hat": 50,
+        "ghost": 50
+      }
+    },
+    "astral_pocket": {
+      "spread_ms": 2,
+      "nudge": {
+        "kick": 0,
+        "snare": 21,
+        "hat": -6,
+        "ghost": 16
+      },
+      "drag_ms": 2,
+      "anticipation": 0,
+      "swing_by_lane": {
+        "kick": 53,
+        "snare": 51,
+        "hat": 56,
+        "ghost": 52
+      },
+      "step_offsets_ms": {
+        "kick": {
+          "6": 10,
+          "10": 12,
+          "13": 11
+        },
+        "snare": {
+          "12": 7
+        },
+        "hat": {
+          "odd": 14
+        }
+      }
+    }
+  },
+  "kits": {
+    "comment": "Per-drum synth controls: tune (semitones), decay (s), tone 0-1 (brightness), crush (bits), level, pan (-1..1).",
+    "kit_dust": {
+      "name": "Dust - SP-12 floor, MPC crack",
+      "kick": {
+        "tune": 0,
+        "decay": 0.31,
+        "tone": 0.42,
+        "crush": 12,
+        "level": 0.72,
+        "pan": 0,
+        "fm_ratio": 2.37,
+        "fm_index": 3.7,
+        "fm_decay": 0.018
+      },
+      "sub": {
+        "decay": 0.18,
+        "level": 0.14,
+        "tune": -12
+      },
+      "snare": {
+        "tune": 0,
+        "decay": 0.24,
+        "tone": 0.62,
+        "crush": 12,
+        "level": 1.4,
+        "pan": -0.04,
+        "fm_ratio": 2.82,
+        "fm_index": 2.4,
+        "fm_decay": 0.023
+      },
+      "hat": {
+        "tune": 0,
+        "decay": 0.055,
+        "tone": 0.62,
+        "crush": 12,
+        "level": 0.4,
+        "pan": 0.16,
+        "fm_ratio": 1.414,
+        "fm_index": 1.2,
+        "fm_decay": 0.0045
+      },
+      "openhat": {
+        "decay": 0.33,
+        "level": 0.3,
+        "pan": 0.18
+      },
+      "ride": {
+        "decay": 0.5,
+        "level": 0.14,
+        "pan": 0.24
+      },
+      "perc": {
+        "decay": 0.12,
+        "level": 0.26,
+        "pan": -0.2
+      }
+    },
+    "kit_break": {
+      "name": "Break - 45 crate, harder edge",
+      "kick": {
+        "tune": 2,
+        "decay": 0.3,
+        "tone": 0.5,
+        "crush": 13,
+        "level": 0.95,
+        "pan": 0,
+        "fm_ratio": 2.1,
+        "fm_index": 4.1,
+        "fm_decay": 0.012
+      },
+      "sub": {
+        "decay": 0.24,
+        "level": 0.293,
+        "tune": -12
+      },
+      "snare": {
+        "tune": 1,
+        "decay": 0.19,
+        "tone": 0.66,
+        "crush": 13,
+        "level": 1,
+        "pan": 0.05,
+        "fm_ratio": 3.2,
+        "fm_index": 3,
+        "fm_decay": 0.019
+      },
+      "hat": {
+        "tune": 1,
+        "decay": 0.045,
+        "tone": 0.7,
+        "crush": 13,
+        "level": 0.306,
+        "pan": -0.14,
+        "fm_ratio": 1.618,
+        "fm_index": 1.35,
+        "fm_decay": 0.0038
+      },
+      "openhat": {
+        "decay": 0.26,
+        "level": 0.27,
+        "pan": -0.16
+      },
+      "ride": {
+        "decay": 0.55,
+        "level": 0.248,
+        "pan": -0.22
+      },
+      "perc": {
+        "decay": 0.1,
+        "level": 0.222,
+        "pan": 0.2
+      }
+    },
+    "kit_basement": {
+      "name": "Basement - soft, deep, tape-heavy",
+      "kick": {
+        "tune": -2,
+        "decay": 0.5,
+        "tone": 0.34,
+        "crush": 12,
+        "level": 1,
+        "pan": 0,
+        "fm_ratio": 2.6,
+        "fm_index": 3.2,
+        "fm_decay": 0.025
+      },
+      "sub": {
+        "decay": 0.36,
+        "level": 0.39,
+        "tune": -12
+      },
+      "snare": {
+        "tune": -1,
+        "decay": 0.3,
+        "tone": 0.45,
+        "crush": 12,
+        "level": 0.85,
+        "pan": -0.06,
+        "fm_ratio": 2.4,
+        "fm_index": 2.1,
+        "fm_decay": 0.028
+      },
+      "hat": {
+        "tune": -1,
+        "decay": 0.07,
+        "tone": 0.55,
+        "crush": 12,
+        "level": 0.286,
+        "pan": 0.12,
+        "fm_ratio": 1.5,
+        "fm_index": 0.95,
+        "fm_decay": 0.006
+      },
+      "openhat": {
+        "decay": 0.4,
+        "level": 0.256,
+        "pan": 0.14
+      },
+      "ride": {
+        "decay": 0.6,
+        "level": 0.19,
+        "pan": 0.2
+      },
+      "perc": {
+        "decay": 0.14,
+        "level": 0.222,
+        "pan": -0.18
+      }
+    }
+  },
+  "voices": {
+    "rhodes_mark1": {
+      "type": "rhodes",
+      "decay": 2.6,
+      "brightness": 0.62,
+      "tremolo": 0.12,
+      "pan": -0.1,
+      "level": 0.9
+    },
+    "rhodes_dusty": {
+      "type": "rhodes",
+      "decay": 2.2,
+      "brightness": 0.38,
+      "tremolo": 0.2,
+      "pan": 0.12,
+      "level": 0.9
+    },
+    "tape_strings": {
+      "type": "pad",
+      "attack": 0.6,
+      "decay": 8,
+      "brightness": 0.4,
+      "pan": 0.05,
+      "level": 0.5
+    },
+    "music_box": {
+      "type": "musicbox",
+      "decay": 1.4,
+      "brightness": 0.7,
+      "pan": -0.18,
+      "level": 0.62
+    },
+    "glass_pad": {
+      "type": "pad",
+      "attack": 1.2,
+      "decay": 10,
+      "brightness": 0.3,
+      "pan": 0,
+      "level": 0.42
+    },
+    "church_organ": {
+      "type": "organ",
+      "decay": 4,
+      "brightness": 0.5,
+      "pan": 0.08,
+      "level": 0.5
+    },
+    "prophet_5": {
+      "type": "prophet",
+      "decay": 3.8,
+      "brightness": 0.58,
+      "pan": -0.05,
+      "level": 0.82
+    },
+    "juno_106": {
+      "type": "juno",
+      "decay": 6.5,
+      "brightness": 0.42,
+      "ensemble": 0.09,
+      "ensemble_rate": 0.21,
+      "pan": 0.08,
+      "level": 0.68
+    },
+    "minimoog_solo": {
+      "type": "minimoog",
+      "decay": 1.05,
+      "cutoff": 2350,
+      "brightness": 0.62,
+      "pan": 0.12,
+      "level": 0.72
+    },
+    "wurlitzer_200a": {
+      "type": "wurlitzer",
+      "decay": 1.8,
+      "brightness": 0.55,
+      "pan": -0.1,
+      "level": 0.82
+    },
+    "fm_glass": {
+      "type": "fm",
+      "decay": 0.82,
+      "fm_ratio": 2.71,
+      "fm_index": 4.3,
+      "brightness": 0.88,
+      "pan": 0,
+      "level": 0.4
+    }
+  },
+  "rigs": {
+    "dilla_night": {
+      "name": "Dilla Night - vinyl bed, dub throws, plate",
+      "vinyl": {
+        "level": 0.1,
+        "crackle": 0.5
+      },
+      "delay": {
+        "time_div": 0.375,
+        "feedback": 0.34,
+        "lowpass": 3200,
+        "throw_chords": 0.1,
+        "throw_melody": 0.3
+      },
+      "reverb": {
+        "size": 0.42,
+        "level_drums": 0.12,
+        "level_chords": 0.16,
+        "level_melody": 0.22
+      },
+      "wobble": {
+        "rate_hz": 0.7,
+        "depth_ms": 0.9
+      },
+      "sidechain": {
+        "amount": 0.14,
+        "release_ms": 120
+      }
+    },
+    "basement": {
+      "name": "Basement - drier, closer",
+      "vinyl": {
+        "level": 0.05,
+        "crackle": 0.3
+      },
+      "delay": {
+        "time_div": 0.5,
+        "feedback": 0.18,
+        "lowpass": 2600,
+        "throw_chords": 0.04,
+        "throw_melody": 0.12
+      },
+      "reverb": {
+        "size": 0.3,
+        "level_drums": 0.07,
+        "level_chords": 0.1,
+        "level_melody": 0.14
+      },
+      "wobble": {
+        "rate_hz": 0.5,
+        "depth_ms": 0.5
+      },
+      "sidechain": {
+        "amount": 0.1,
+        "release_ms": 90
+      }
+    },
+    "dub_stairs": {
+      "name": "Dub Stairs - big echoes",
+      "vinyl": {
+        "level": 0.12,
+        "crackle": 0.6
+      },
+      "delay": {
+        "time_div": 0.75,
+        "feedback": 0.48,
+        "lowpass": 2200,
+        "throw_chords": 0.18,
+        "throw_melody": 0.42
+      },
+      "reverb": {
+        "size": 0.55,
+        "level_drums": 0.14,
+        "level_chords": 0.2,
+        "level_melody": 0.28
+      },
+      "wobble": {
+        "rate_hz": 0.9,
+        "depth_ms": 1.2
+      },
+      "sidechain": {
+        "amount": 0.18,
+        "release_ms": 150
+      }
+    }
+  },
+  "sonitex": {
+    "comment": "Final wear chain. instances compounding the pass; levels in dB.",
+    "subtle": {
+      "lowpass": 12000,
+      "highpass": 38,
+      "drive": 1.12,
+      "bits": 16,
+      "wow": 0.35,
+      "crackle": 0.25,
+      "hiss": 0.2,
+      "dropout": 0,
+      "flutter": 0.3,
+      "head_bump_hz": 65,
+      "head_bump_db": 0.8
+    },
+    "boom_bap": {
+      "lowpass": 9000,
+      "highpass": 48,
+      "drive": 1.28,
+      "bits": 12,
+      "wow": 0.6,
+      "crackle": 0.45,
+      "hiss": 0.3,
+      "dropout": 0.02,
+      "flutter": 0.45,
+      "head_bump_hz": 60,
+      "head_bump_db": 1.5
+    },
+    "aggressive_lofi": {
+      "lowpass": 5800,
+      "highpass": 60,
+      "drive": 1.45,
+      "bits": 10,
+      "wow": 1,
+      "crackle": 0.6,
+      "hiss": 0.4,
+      "dropout": 0.05,
+      "flutter": 0.7,
+      "head_bump_hz": 55,
+      "head_bump_db": 2.2
+    },
+    "phone_wear": {
+      "lowpass": 3400,
+      "highpass": 320,
+      "drive": 1.6,
+      "bits": 8,
+      "wow": 0.8,
+      "crackle": 0.5,
+      "hiss": 0.5,
+      "dropout": 0.08,
+      "flutter": 0.55,
+      "head_bump_hz": 80,
+      "head_bump_db": 1
+    }
+  },
+  "performers": [
+    {
+      "id": "jaydee",
+      "name": "JayDee pocket",
+      "swing_bias": 0,
+      "hat_level": 0,
+      "kick_bias": 0,
+      "ghost_bias": 0
+    },
+    {
+      "id": "dusty_44",
+      "name": "Dusty 44",
+      "swing_bias": -1,
+      "hat_level": -0.06,
+      "kick_bias": 0.03,
+      "ghost_bias": 0.1
+    },
+    {
+      "id": "vinyl_tap",
+      "name": "Vinyl Tap",
+      "swing_bias": 1.2,
+      "hat_level": 0.08,
+      "kick_bias": -0.02,
+      "ghost_bias": -0.05
+    },
+    {
+      "id": "break_biscuit",
+      "name": "Break Biscuit",
+      "swing_bias": -0.5,
+      "hat_level": 0.04,
+      "kick_bias": 0.05,
+      "ghost_bias": 0.15
+    }
+  ],
+  "busts": {
+    "comment": "Drum busts: 16th runs and double kicks into the loop restart.",
+    "fill_patterns": [
+      {
+        "snare": [
+          [
+            8,
+            0.8
+          ],
+          [
+            10,
+            0.7
+          ],
+          [
+            12,
+            0.9
+          ],
+          [
+            13,
+            0.6
+          ],
+          [
+            14,
+            0.95
+          ],
+          [
+            15,
+            0.7
+          ]
+        ]
+      },
+      {
+        "kick": [
+          [
+            10,
+            0.9
+          ],
+          [
+            11,
+            0.8
+          ]
+        ],
+        "snare": [
+          [
+            12,
+            0.9
+          ],
+          [
+            14,
+            0.95
+          ]
+        ]
+      },
+      {
+        "snare": [
+          [
+            10,
+            0.75
+          ],
+          [
+            11,
+            0.7
+          ],
+          [
+            12,
+            0.85
+          ],
+          [
+            13,
+            0.8
+          ],
+          [
+            14,
+            0.9
+          ],
+          [
+            15,
+            0.85
+          ]
+        ]
+      }
+    ]
+  },
+  "defaults": {
+    "bars": 12,
+    "style": "dilla",
+    "sample_vol": 0.42,
+    "sample_weight": 0.6,
+    "sample_slices": 8
+  },
+  "production_profiles": {
+    "j_dilla": {
+      "progression": "players",
+      "drums": "dilla_shadow_full",
+      "kit": "kit_dust",
+      "voice": "rhodes_mark1",
+      "rig": "dilla_night",
+      "sonitex": "subtle",
+      "groove_profile": "los_angeles",
+      "bpm": 93
+    },
+    "flying_lotus": {
+      "progression": "coltrane_soup",
+      "drums": "flylo_knock",
+      "kit": "kit_break",
+      "voice": "prophet_5",
+      "rig": "dub_stairs",
+      "sonitex": "boom_bap",
+      "groove_profile": "los_angeles",
+      "bpm": 96,
+      "foley": true
+    },
+    "jazz_soul": {
+      "progression": "royal_garden",
+      "drums": "boom_bap",
+      "kit": "kit_dust",
+      "voice": "wurlitzer_200a",
+      "rig": "dilla_night",
+      "sonitex": "subtle",
+      "groove_profile": "behind_the_beat",
+      "bpm": 88
+    },
+    "funk": {
+      "progression": "dangelo_layback",
+      "drums": "dilla_broken_full",
+      "kit": "kit_break",
+      "voice": "prophet_5",
+      "rig": "basement",
+      "sonitex": "boom_bap",
+      "groove_profile": "dilla_shadow",
+      "bpm": 98
+    },
+    "ambient": {
+      "progression": "rain_on_glass",
+      "drums": "dusty_laid_back",
+      "kit": "kit_basement",
+      "voice": "juno_106",
+      "rig": "dub_stairs",
+      "sonitex": "subtle",
+      "groove_profile": "on_grid",
+      "bpm": 82
+    },
+    "drum_and_bass": {
+      "progression": "los_angeles_wake",
+      "drums": "los_angeles",
+      "kit": "kit_break",
+      "voice": "minimoog_solo",
+      "rig": "basement",
+      "sonitex": "boom_bap",
+      "groove_profile": "on_grid",
+      "bpm": 172
+    },
+    "noise_sound_design": {
+      "progression": "tape_hiss_love",
+      "drums": "techno_hard",
+      "kit": "kit_break",
+      "voice": "fm_glass",
+      "rig": "dub_stairs",
+      "sonitex": "phone_wear",
+      "groove_profile": "on_grid",
+      "bpm": 124,
+      "foley": true
+    },
+    "royksopp": {
+      "progression": "dusty_paradise",
+      "drums": "royksopp_pulse",
+      "kit": "kit_basement",
+      "voice": "juno_106",
+      "rig": "dub_stairs",
+      "sonitex": "subtle",
+      "groove_profile": "on_grid",
+      "bpm": 104
+    }
+  },
+  "comment": " Production profiles are intent presets. The Flying Lotus profile is an original jazz-fusion/electronic study, not a claimed transcription of a specific track. The royksopp profile is a separate melodic synth-pop lane built around the Dusty Paradise six-chord study, a steady electronic pulse and a slow Juno ensemble patch.",
+  "tonejs_profiles": {
+    "rg69": {
+      "name": "RG-69 punch / basement adapter",
+      "source": {
+        "kit": "kit_break",
+        "voice": "prophet_5",
+        "rig": "basement"
+      },
+      "tone": {
+        "kick": {
+          "pitch_decay": 0.05,
+          "octaves": 6,
+          "oscillator": "sine",
+          "attack": 0.001,
+          "release": 0.1,
+          "click_attack": 0.001,
+          "click_decay": 0.02,
+          "body_oscillator": "triangle",
+          "body_attack": 0.001,
+          "body_decay": 0.08,
+          "click_filter_base_hz": 600,
+          "click_filter_tone_span_hz": 1200,
+          "click_filter_q": 5
+        },
+        "snare": {
+          "noise": "white",
+          "attack": 0.001,
+          "ring_oscillator": "triangle",
+          "ring_attack": 0.001,
+          "ring_decay": 0.15,
+          "ring_frequency": 400,
+          "ring_filter_base_hz": 100,
+          "ring_filter_tone_span_hz": 450,
+          "ring_filter_q": 3
+        },
+        "clap": {
+          "noise": "pink",
+          "attack": 0.001
+        },
+        "hat": {
+          "frequency": 200,
+          "attack": 0.001,
+          "release": 0.01,
+          "harmonicity": 5.1,
+          "modulation_index": 32,
+          "resonance_base_hz": 500,
+          "resonance_tone_span_hz": 5000,
+          "octaves": 1.5
+        },
+        "openhat": {
+          "frequency": 200,
+          "attack": 0.001,
+          "release": 0.2,
+          "harmonicity": 5.1,
+          "modulation_index": 32,
+          "resonance_base_hz": 500,
+          "resonance_tone_span_hz": 5000,
+          "octaves": 1.5
+        },
+        "bass": {
+          "oscillator": "sawtooth",
+          "attack": 0.01,
+          "decay": 0.1,
+          "sustain": 0.5,
+          "release": 0.1,
+          "sub_frequency": 40,
+          "sub_oscillator": "sine",
+          "sub_volume_db": -12
+        },
+        "keys": {
+          "max_polyphony": 16,
+          "harmonicity": 7,
+          "modulation_index": 2.5,
+          "brightness_reference": 0.58,
+          "oscillator": "sine",
+          "attack": 0.005,
+          "decay": 0.1,
+          "sustain": 0.3,
+          "release": 0.1,
+          "modulation_oscillator": "square",
+          "mod_attack": 0.01,
+          "mod_decay": 0.2,
+          "mod_sustain": 0.2,
+          "mod_release": 0.3,
+          "filter_base_hz": 1200,
+          "filter_brightness_span_hz": 3800,
+          "chorus_frequency": 2.5,
+          "chorus_delay_time": 0.3,
+          "chorus_depth": 0.3,
+          "tremolo_frequency": 3.2,
+          "tremolo_depth": 0.2,
+          "tremolo_wet": 0.25,
+          "tremolo_spread": 90,
+          "drive_amount": 0.08,
+          "drive_wet": 0.15,
+          "texture_amount": 0.18,
+          "texture_wet": 0.6
+        },
+        "pads": {
+          "max_polyphony": 16,
+          "oscillator": "fatsawtooth",
+          "count": 3,
+          "spread": 25,
+          "attack": 2.2,
+          "decay": 3.5,
+          "sustain": 0.75,
+          "release": 4.8,
+          "filter_base_hz": 600,
+          "filter_brightness_span_hz": 400,
+          "lowpass_hz": 3500,
+          "saturation_order": 2,
+          "saturation_wet": 0.2
+        }
+      },
+      "effects": {
+        "delay_feedback_range": 0.37,
+        "reverb_decay_scale": 4,
+        "wobble_frequency_cap_hz": 0.15,
+        "delay_time": "8n"
+      }
+    }
+  },
+  "composition_forms": {
+    "arc": {
+      "source": "https://github.com/anon987654321/pub4/commit/d70c1a4fb11bdbc920ce68cec8d553a9f4d2e13e",
+      "status": "historical authored arrangement heuristics; not measured listener preferences",
+      "phases": [
+        {
+          "name": "intimate",
+          "density": 0.32,
+          "tension": 0.14,
+          "foreground": "harmony",
+          "space": 0.36,
+          "response": "question"
+        },
+        {
+          "name": "pocket",
+          "density": 0.54,
+          "tension": 0.28,
+          "foreground": "drums",
+          "space": 0.18,
+          "response": "answer"
+        },
+        {
+          "name": "statement",
+          "density": 0.62,
+          "tension": 0.46,
+          "foreground": "melody",
+          "space": 0.12,
+          "response": "question"
+        },
+        {
+          "name": "expansion",
+          "density": 0.72,
+          "tension": 0.64,
+          "foreground": "counterpoint",
+          "space": 0.08,
+          "response": "answer"
+        },
+        {
+          "name": "peak",
+          "density": 0.82,
+          "tension": 0.82,
+          "foreground": "rhythm",
+          "space": 0.04,
+          "response": "question"
+        },
+        {
+          "name": "subtraction",
+          "density": 0.42,
+          "tension": 0.58,
+          "foreground": "space",
+          "space": 0.48,
+          "response": "answer"
+        },
+        {
+          "name": "afterglow",
+          "density": 0.24,
+          "tension": 0.3,
+          "foreground": "upper_voice",
+          "space": 0.58,
+          "response": "question"
+        },
+        {
+          "name": "return",
+          "density": 0.48,
+          "tension": 0.22,
+          "foreground": "groove",
+          "space": 0.22,
+          "response": "answer"
+        }
+      ]
+    }
+  },
+  "craft_research": {
+    "status": "historical research, not newly verified acoustic measurements",
+    "sources": {
+      "reference_study": "https://github.com/anon987654321/pub4/blob/43c63e37312edda22955ba7e56a256da4c8bb096/STUDIO/dilla/REFERENCE_STUDY.md",
+      "beauty_engine": "https://github.com/anon987654321/pub4/commit/d70c1a4fb11bdbc920ce68cec8d553a9f4d2e13e",
+      "sampling_thesis": "https://scholarworks.sfasu.edu/etds/197/",
+      "jazz_microtiming": "https://arxiv.org/abs/1904.03442",
+      "earlier_harmony": "https://github.com/anon987654321/pub3/blob/main/multimedia/dilla/README.md",
+      "earlier_analog": "https://github.com/anon987654321/pub2/blob/main/dilla/dilla_README.md"
+    },
+    "mechanisms": [
+      "Independent but repeatable timing lanes; no universal golden-ratio swing.",
+      "Compose chops into phrases; do not copy protected samples or melodies.",
+      "Motifs, voice leading, question and answer, silence and foreground changes carry the form.",
+      "Select complementary source timbres before filtering, saturation or mastering.",
+      "Preserve kick envelope, headroom and transient detail while selectively wearing other layers.",
+      "Compare timing and arrangement controls with level-matched listening."
+    ],
+    "measurement_limits": [
+      "Tempo disagreement and half/double-time ambiguity are explicit.",
+      "Full-mix envelopes cannot identify instrument-specific onset or swing.",
+      "Band energy is not isolated kick or hat measurement; separated stems may bleed.",
+      "Onset density, spectral balance and crest factor are technical evidence, not beauty.",
+      "Historical reference mixes were not sample-accurately measured by the cited study; do not promote its hypotheses to ground truth."
+    ],
+    "superseded": [
+      "Universal 54.2% golden-ratio swing and indiscriminate large random offsets are historical hypotheses, not defaults.",
+      "Do not replace measured canon with old preset numbers."
+    ]
+  }
+}

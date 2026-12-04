@@ -1,0 +1,1897 @@
+{
+  "comment": "Recovered Dilla/artist material is kept distinct from the engine's own progressions. Artist rows below restore the historical pub4 ARTIST_VERIFIED_PROGRESSIONS table with source notes and aliases deduplicated; engine_modules are studies, not track transcriptions. Melody motifs are only the measured/legacy pitch material actually retained by that source, not complete note-for-note song melodies. Published chart references (including Flying Lotus Never Catch Me) have their own source tier and are not mislabeled as the narrower artist_verified corpus. The 2026-11-22 ORIGINAL AUTHENTICS audit (see authentics_audit) gave every render-facing row structured citations, fixed two misattributions and aligned the Accordion row to its published chart.",
+  "evidence_policy": {
+    "version": 2,
+    "source_status": {
+      "restored_legacy_unverified": "Restored from the earlier pub4 table. This describes repository provenance only; it does not certify the musical transcription independently.",
+      "community_chart_reference": "Aligned to a community-maintained published chart (Hooktheory TheoryTab). Chord spellings follow the cited chart; timing stays an engine even-slot model."
+    },
+    "timing_status": {
+      "published_form": "A cited source explicitly describes the section or chord durations represented by chord_bars.",
+      "source_loop_length_only": "A source describes the loop length, but individual chord onsets have not been digitized; chord_bars are the engine's even-slot approximation.",
+      "engine_grid_assumption": "Chord durations are evenly allocated for rendering; they are not claimed to reproduce source onset timing."
+    },
+    "melody_policy": "A melody is source material only when an explicit source-backed MIDI contour is present. Generated melody is an engine interpretation, not a recovered transcription.",
+    "source_refs": "Optional structured source records use source_id, kind, publisher, url, claims, and community_maintained when relevant. Claims describe what the source actually supports; a source's existence does not certify every field in the progression."
+  },
+  "provenance": {
+    "transcription_sources": [
+      "https://jdillabasslines.wordpress.com/fantastic-vol-2/",
+      "https://www.ethanhein.com/wp/2022/get-dis-money/",
+      "https://www.ethanhein.com/wp/2022/patrice-rushens-memory-songs/",
+      "https://scholarworks.sfasu.edu/etds/197/",
+      "The Guardian, J Dilla: the Mozart of hip-hop (2011)",
+      "21st Century Funk: A Microtiming Analysis of the Beats of J Dilla (academia.edu 29812748)",
+      "https://genius.com/Slum-village-intro-fantastic-vol-2-sample",
+      "https://soul-sides.com/2011/06/who-flipped-it-better-gap-mangiones-diana-in-the-autumn-wind.html",
+      "https://www.hooktheory.com/theorytab/view/j-dilla/time---the-donut-of-the-heart",
+      "https://www.hooktheory.com/theorytab/view/madvillain/accordion",
+      "https://www.whosampled.com/Common/Thelonius",
+      "https://www.whosampled.com/Madvillain/Accordion",
+      "https://www.whosampled.com/Slum-Village/Look-of-Love-(Remix)",
+      "https://www.whosampled.com/Slum-Village/Players",
+      "https://www.whosampled.com/sample/110086/Slum-Village-Fantastic-Herbie-Hancock-You'll-Know-When-You-Get-There/",
+      "https://www.whosampled.com/sample/117132/Slum-Village-Look-of-Love-(Remix)-Minnie-Riperton-Inside-My-Love/",
+      "https://www.whosampled.com/sample/1580/Slum-Village-Fall-in-Love-Gap-Mangione-Diana-in-the-Autumn-Wind/",
+      "https://www.whosampled.com/sample/19743/Slum-Village-5-Elementz-5-Ela-(Remix)-Patrice-Rushen-Remind-Me/",
+      "https://www.whosampled.com/sample/2546/Slum-Village-Players-The-Singers-Unlimited-Clair/",
+      "https://www.whosampled.com/sample/2772/J-Dilla-Common-D'Angelo-So-Far-to-Go-The-Isley-Brothers-Don't-Say-Goodnight-(It's-Time-for-Love)-(Parts-1-&-2)/",
+      "https://www.whosampled.com/sample/300/Slum-Village-Kanye-West-John-Legend-Selfish-Aretha-Franklin-Call-Me/"
+    ],
+    "note": "Recovered 2026-11 from the surviving production_dna tables after the STUDIO/dilla tree was found untracked. Chord symbols keep the transcribers' spellings.",
+    "historical_corpus_restoration": {
+      "repository": "anon987654321/pub4",
+      "commit": "3e39fd7802f62e1befa6e0f5db78d1ccae92b517",
+      "file": "STUDIO/dilla/dilla.rb",
+      "section": "ARTIST_VERIFIED_PROGRESSIONS",
+      "note": "Restored canonical recordings with duplicate aliases deduplicated. The source table's artist_verified label is retained as provenance; individual source descriptions are preserved per row."
+    }
+  },
+  "progressions": [
+    {
+      "id": "fall_in_love",
+      "title": "Fall in Love (source transcription)",
+      "key": "Ebm",
+      "bpm": 88,
+      "loop_bars": 4,
+      "chords": [
+        "Ebm7fil",
+        "Bbm7fil",
+        "Ebm7fil",
+        "Bbm7fil"
+      ],
+      "roman": [
+        "iv",
+        "bIII",
+        "i7",
+        "i"
+      ],
+      "sample": "Gap Mangione — Diana in the Autumn Wind (1968)",
+      "feel": {
+        "bass": "dub",
+        "melody": "sweet_soul",
+        "swing": 54,
+        "grit": 0.7
+      },
+      "bars_per_chord": 1,
+      "source_refs": [
+        {
+          "source_id": "whosampled_fall_in_love_diana_in_the_autumn_wind",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/sample/1580/Slum-Village-Fall-in-Love-Gap-Mangione-Diana-in-the-Autumn-Wind/",
+          "claims": [
+            "Fall in Love samples Gap Mangione's Diana in the Autumn Wind"
+          ],
+          "community_maintained": true
+        },
+        {
+          "source_id": "soulsides_diana_in_the_autumn_wind",
+          "kind": "sample_identification",
+          "publisher": "Soul-Sides",
+          "url": "https://soul-sides.com/2011/06/who-flipped-it-better-gap-mangiones-diana-in-the-autumn-wind.html",
+          "claims": [
+            "Diana in the Autumn Wind is Gap Mangione's 1968 cut",
+            "Slum Village's Fall In Love is one of its documented flips"
+          ]
+        }
+      ],
+      "source_status": "restored_legacy_unverified"
+    },
+    {
+      "id": "get_dis_money",
+      "title": "Get Dis Money (source transcription)",
+      "key": "E pedal",
+      "bpm": 82,
+      "loop_bars": 7,
+      "chords": [
+        "D/E",
+        "Db/E",
+        "C/E",
+        "Bm/E",
+        "Bbm/E",
+        "Am/E"
+      ],
+      "roman": [
+        "i",
+        "v",
+        "VI7",
+        "i"
+      ],
+      "pedal": "E",
+      "bars_per_chord": 1.1666666666666667,
+      "sample": "Herbie Hancock — Come Running To Me (Sunlight, 2:08)",
+      "feel": {
+        "bass": "pedal",
+        "melody": "dorian_moan",
+        "swing": 56,
+        "grit": 0.8
+      },
+      "source_refs": [
+        {
+          "source_id": "ethan_hein_2022_get_dis_money",
+          "kind": "educational_transcription",
+          "publisher": "Ethan Hein",
+          "url": "https://www.ethanhein.com/wp/2022/get-dis-money/",
+          "claims": [
+            "Herbie Hancock sample identification",
+            "six-chord progression transcription",
+            "seven-bar sampled loop",
+            "qualitative microtiming and arrangement analysis"
+          ],
+          "published": "2022-03-16"
+        }
+      ],
+      "source_status": "restored_legacy_unverified"
+    },
+    {
+      "id": "players",
+      "title": "Players (recovered)",
+      "key": "Ebm",
+      "bpm": 93,
+      "loop_bars": 4,
+      "chords": [
+        "Ebm9",
+        "Abm7",
+        "Fm9",
+        "Bbm7"
+      ],
+      "roman": [
+        "i7",
+        "iv7",
+        "ii7",
+        "v7"
+      ],
+      "sample": "The Singers Unlimited — Clair (Gilbert O'Sullivan cover); Sugarhill Gang — Rapper's Delight",
+      "feel": {
+        "bass": "walk",
+        "melody": "horn_stabs",
+        "swing": 54,
+        "grit": 0.6
+      },
+      "note": "WhoSampled documents the Clair sample as vocals/lyrics, so the chord bed below is the recovered read of the Dilla track's own harmony, not the sampled record's chords.",
+      "source_refs": [
+        {
+          "source_id": "whosampled_players_clair",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/sample/2546/Slum-Village-Players-The-Singers-Unlimited-Clair/",
+          "claims": [
+            "Players samples The Singers Unlimited's Clair at 0:07 and throughout",
+            "The Singers Unlimited's Clair is a cover of Gilbert O'Sullivan's Clair",
+            "the sampled material is vocals/lyrics"
+          ],
+          "community_maintained": true
+        },
+        {
+          "source_id": "whosampled_players_track_page",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/Slum-Village/Players",
+          "claims": [
+            "Players contains samples of Clair by The Singers Unlimited and Rapper's Delight by Sugarhill Gang",
+            "Players was produced by J Dilla"
+          ],
+          "community_maintained": true
+        }
+      ],
+      "source_status": "restored_legacy_unverified",
+      "measured_evidence": {
+        "date": "2026-11-22",
+        "mix_tempo_bpm_measured": 92.5,
+        "mix_tempo_declared": 93,
+        "agreement": "within 1 BPM; declared value kept",
+        "key_estimate_krumhansl": "F major r=0.26 (weak single-method)",
+        "key_danger_note": "Krumhansl weakly prefers F on the 30s preview window; the declared Eb family is kept per EXTERNAL_RESEARCH_IS_EVIDENCE_NOT_AUTHORITY and the rendered take itself keys out D#(Eb) r=0.75",
+        "render_vs_canon": "STUDIO/dilla/render_evidence/render_vs_canon.json"
+      }
+    },
+    {
+      "id": "clair_moon",
+      "title": "Clair de Lune / Tomita study (engine adaptation)",
+      "key": "E",
+      "bpm": 96,
+      "loop_bars": 4,
+      "chords": [
+        "Emaj9",
+        "G#m7",
+        "G#m9",
+        "G#maj7"
+      ],
+      "roman": [
+        "Imaj7",
+        "iii7",
+        "iii7",
+        "IIImaj7"
+      ],
+      "sample": "Isao Tomita, Clair de Lune; Steve Miller Band, Space Intro",
+      "feel": {
+        "bass": "dub",
+        "melody": "sweet_soul",
+        "swing": 53,
+        "grit": 0.5
+      },
+      "note": "Engine adaptation study kept for compatibility under the 2026-11-22 ORIGINAL AUTHENTICS directive. The Space Intro sample claim is documented on Common feat. Slum Village's Thelonius, not on a Tomita-sourced track; the Tomita Clair de Lune claim remains unverified.",
+      "source_refs": [
+        {
+          "source_id": "whosampled_common_thelonius",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/Common/Thelonius",
+          "claims": [
+            "Thelonius contains samples of Vulcan Mind Probe by George Duke, Space Intro by Steve Miller Band and Michelle by The Singers Unlimited",
+            "Thelonius is Common featuring Slum Village"
+          ],
+          "community_maintained": true
+        }
+      ],
+      "source_status": "restored_legacy_unverified"
+    },
+    {
+      "id": "time_donut",
+      "title": "Time (The Donut of the Heart) — source chart",
+      "key": "Ab",
+      "bpm": 86,
+      "loop_bars": 4,
+      "chords": [
+        "Dbmaj7",
+        "Cm7",
+        "Fm7",
+        "Bbm7"
+      ],
+      "roman": [
+        "IVmaj7",
+        "iii7",
+        "vi7",
+        "ii7"
+      ],
+      "sample": "Jackson 5 — All I Do Is Think of You; Sweet Charles — Yes It's You",
+      "feel": {
+        "bass": "thumb",
+        "melody": "music_box",
+        "swing": 55.5,
+        "grit": 0.75
+      },
+      "bars_per_chord": 1,
+      "alternate_chords": [
+        "Dbmaj9",
+        "Cm9",
+        "Fm9",
+        "Bbm9"
+      ],
+      "melody_midi": [
+        76,
+        74,
+        72,
+        69,
+        67,
+        65
+      ],
+      "melody_status": "historical measured sample/chop contour; not a complete note-for-note lead transcription",
+      "source_refs": [
+        {
+          "source_id": "hooktheory_time_donut",
+          "kind": "community_theorytab",
+          "publisher": "Hooktheory TheoryTab",
+          "url": "https://www.hooktheory.com/theorytab/view/j-dilla/time---the-donut-of-the-heart",
+          "claims": [
+            "A-flat major key",
+            "4/4 meter",
+            "reported tempo of 95 BPM"
+          ],
+          "community_maintained": true
+        }
+      ],
+      "source_status": "restored_legacy_unverified"
+    },
+    {
+      "id": "selfish_g",
+      "title": "Selfish (recovered)",
+      "key": "G",
+      "bpm": 90,
+      "loop_bars": 4,
+      "chords": [
+        "Cmaj9",
+        "Bm7",
+        "Am9",
+        "D13"
+      ],
+      "roman": [
+        "IVmaj7",
+        "iii7",
+        "ii7",
+        "V7"
+      ],
+      "sample": "Aretha Franklin — Call Me (1970), via Slum Village feat. Kanye West and John Legend — Selfish",
+      "feel": {
+        "bass": "walk",
+        "melody": "sweet_soul",
+        "swing": 54,
+        "grit": 0.55
+      },
+      "note": "Underlying sample identified via WhoSampled. The page lists a second sample whose title was not captured in this audit. The chord bed remains the legacy recovered read.",
+      "source_refs": [
+        {
+          "source_id": "whosampled_selfish_call_me",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/sample/300/Slum-Village-Kanye-West-John-Legend-Selfish-Aretha-Franklin-Call-Me/",
+          "claims": [
+            "Selfish samples Aretha Franklin's Call Me"
+          ],
+          "community_maintained": true
+        }
+      ],
+      "source_status": "restored_legacy_unverified"
+    },
+    {
+      "id": "two_way_d",
+      "title": "5 Ela (Remix) dual-tonal (recovered)",
+      "key": "Dm/A",
+      "bpm": 92,
+      "loop_bars": 3,
+      "chords": [
+        "Dm9",
+        "Em7",
+        "C#m7"
+      ],
+      "roman": [
+        "i9",
+        "ii7",
+        "#vii7"
+      ],
+      "sample": "Patrice Rushen — Remind Me (1982), documented for Slum Village feat. 5 Elementz — 5 Ela (Remix); The Gap Band — Yearning for Your Love (legacy claim, unverified in this audit)",
+      "feel": {
+        "bass": "dub",
+        "melody": "dorian_moan",
+        "swing": 56,
+        "grit": 0.8
+      },
+      "source_refs": [
+        {
+          "source_id": "whosampled_5ela_remix_remind_me",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/sample/19743/Slum-Village-5-Elementz-5-Ela-(Remix)-Patrice-Rushen-Remind-Me/",
+          "claims": [
+            "5 Ela (Remix) samples Patrice Rushen's Remind Me"
+          ],
+          "community_maintained": true
+        }
+      ],
+      "source_status": "restored_legacy_unverified"
+    },
+    {
+      "id": "so_far_to_go",
+      "title": "So Far to Go (recovered)",
+      "key": "Bb",
+      "bpm": 88,
+      "loop_bars": 4,
+      "chords": [
+        "Dm9",
+        "Cm9",
+        "F13",
+        "Gm9"
+      ],
+      "roman": [
+        "iii7",
+        "ii7",
+        "V7",
+        "vi7"
+      ],
+      "sample": "The Isley Brothers — Don't Say Goodnight (It's Time for Love) (Parts 1 & 2); Junie Morrison — Tight Rope (second sample listed on WhoSampled)",
+      "feel": {
+        "bass": "dub",
+        "melody": "sweet_soul",
+        "swing": 55,
+        "grit": 0.65
+      },
+      "source_refs": [
+        {
+          "source_id": "whosampled_so_far_to_go_dont_say_goodnight",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/sample/2772/J-Dilla-Common-D'Angelo-So-Far-to-Go-The-Isley-Brothers-Don't-Say-Goodnight-(It's-Time-for-Love)-(Parts-1-&-2)/",
+          "claims": [
+            "So Far to Go samples The Isley Brothers' Don't Say Goodnight (It's Time for Love) (Parts 1 & 2)"
+          ],
+          "community_maintained": true
+        }
+      ],
+      "source_status": "restored_legacy_unverified"
+    },
+    {
+      "id": "look_of_love",
+      "title": "Look of Love (Remix) (recovered voicing)",
+      "key": "G",
+      "bpm": 89,
+      "loop_bars": 4,
+      "chords": [
+        "Bm7",
+        "Bm7",
+        "Cmaj9",
+        "Em9"
+      ],
+      "roman": [
+        "iii7",
+        "iii7",
+        "IVmaj7",
+        "vi7"
+      ],
+      "sample": "Minnie Riperton — Inside My Love (1975), repitched; Trina Broussard — Inside My Love (cover)",
+      "feel": {
+        "bass": "dub",
+        "melody": "dorian_moan",
+        "swing": 54.5,
+        "grit": 0.7
+      },
+      "note": "WhoSampled documents the Inside My Love sample on the Remix; the un-remixed album cut keeps this row's legacy read.",
+      "source_refs": [
+        {
+          "source_id": "whosampled_look_of_love_remix_inside_my_love",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/sample/117132/Slum-Village-Look-of-Love-(Remix)-Minnie-Riperton-Inside-My-Love/",
+          "claims": [
+            "Look of Love (Remix) samples Minnie Riperton's Inside My Love"
+          ],
+          "community_maintained": true
+        },
+        {
+          "source_id": "whosampled_look_of_love_remix_track_page",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/Slum-Village/Look-of-Love-(Remix)",
+          "claims": [
+            "Look of Love (Remix) also samples Trina Broussard's Inside My Love",
+            "Look of Love (Remix) was produced by J Dilla"
+          ],
+          "community_maintained": true
+        }
+      ],
+      "source_status": "restored_legacy_unverified"
+    },
+    {
+      "id": "accordion_dm",
+      "title": "Accordion (published chart read)",
+      "key": "Dm",
+      "bpm": 98,
+      "loop_bars": 1,
+      "chords": [
+        "Gm11",
+        "C7/E",
+        "Dm9",
+        "Cmaj"
+      ],
+      "roman": [
+        "iv11",
+        "VII65",
+        "i(add9)",
+        "VII(no3)"
+      ],
+      "sample": "Madvillain — Accordion (Madvillainy); underlying: Daedelus — Experience; Sonic Foundry — HipHop Beat 43",
+      "feel": {
+        "bass": "dub",
+        "melody": "music_box",
+        "swing": 52.5,
+        "grit": 0.85
+      },
+      "bars_per_chord": 0.25,
+      "source_status": "community_chart_reference",
+      "note": "Aligned 2026-11-22 to the published Hooktheory chart: iv11 - VII65 - i(add9) - i7 - VII(no3) inside one bar. The engine reads four even slots, treats i(add9)/i7 as one Dm9, and spells the closing C as a plain triad because the sequencer has no open-fifth quality (engine_grid_assumption).",
+      "source_refs": [
+        {
+          "source_id": "hooktheory_madvillain_accordion",
+          "kind": "community_theorytab",
+          "publisher": "Hooktheory TheoryTab",
+          "url": "https://www.hooktheory.com/theorytab/view/madvillain/accordion",
+          "claims": [
+            "D minor key",
+            "98 BPM",
+            "Instrumental bar reads iv11 - VII65 - i(add9) - i7 - VII(no3)",
+            "chord spellings Gm11, C7/E, Dm(add9), Dm7, C5(no3)"
+          ],
+          "community_maintained": true
+        },
+        {
+          "source_id": "whosampled_madvillain_accordion",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/Madvillain/Accordion",
+          "claims": [
+            "Accordion contains samples of Experience by Daedelus and HipHop Beat 43 by Sonic Foundry"
+          ],
+          "community_maintained": true
+        }
+      ]
+    },
+    {
+      "id": "thelonious_eb",
+      "title": "Thelonius (Common feat. Slum Village) two-chord (recovered)",
+      "key": "Ebm",
+      "bpm": 92,
+      "loop_bars": 4,
+      "chords": [
+        "Ebm9",
+        "Bbm7",
+        "Ebm9",
+        "Abm9"
+      ],
+      "roman": [
+        "i",
+        "v",
+        "i",
+        "iv"
+      ],
+      "feel": {
+        "bass": "dub",
+        "melody": "dorian_moan",
+        "swing": 56,
+        "grit": 0.8
+      },
+      "sample": "Common feat. Slum Village — Thelonius (2000); underlying: George Duke — Vulcan Mind Probe; Steve Miller Band — Space Intro; The Singers Unlimited — Michelle",
+      "note": "Sample identification added 2026-11-22; the row previously carried no source. The chord bed remains the legacy recovered read.",
+      "source_refs": [
+        {
+          "source_id": "whosampled_common_thelonius",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/Common/Thelonius",
+          "claims": [
+            "Thelonius contains samples of Vulcan Mind Probe by George Duke, Space Intro by Steve Miller Band and Michelle by The Singers Unlimited",
+            "Thelonius is Common featuring Slum Village"
+          ],
+          "community_maintained": true
+        }
+      ],
+      "source_status": "restored_legacy_unverified"
+    },
+    {
+      "id": "fantastic_herbie_flip",
+      "title": "Fantastic / Intro — Herbie flip (recovered)",
+      "key": "A",
+      "bpm": 90,
+      "loop_bars": 4,
+      "chords": [
+        "Amaj9",
+        "Dm11",
+        "E7#9",
+        "D9"
+      ],
+      "roman": [
+        "I",
+        "iv",
+        "V7",
+        "IV7"
+      ],
+      "sample": "Herbie Hancock — You'll Know When You Get There (Mwandishi, 1971), documented for Slum Village — Fantastic and Intro (Fantastic, Vol. 2)",
+      "feel": {
+        "bass": "walk",
+        "melody": "horn_stabs",
+        "swing": 54,
+        "grit": 0.7
+      },
+      "bars_per_chord": 1,
+      "note": "Renamed 2026-11-22: the earlier 'Untitled' attribution had no documented source pair; WhoSampled and Genius place the Herbie sample on Fantastic and the Fantastic, Vol. 2 Intro. The chord bed remains the legacy recovered read.",
+      "source_refs": [
+        {
+          "source_id": "whosampled_fantastic_youll_know_when_you_get_there",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/sample/110086/Slum-Village-Fantastic-Herbie-Hancock-You'll-Know-When-You-Get-There/",
+          "claims": [
+            "Fantastic samples Herbie Hancock's You'll Know When You Get There"
+          ],
+          "community_maintained": true
+        },
+        {
+          "source_id": "genius_intro_fantastic_vol_2_samples",
+          "kind": "sample_identification",
+          "publisher": "Genius",
+          "url": "https://genius.com/Slum-village-intro-fantastic-vol-2-sample",
+          "claims": [
+            "Intro (Fantastic, Vol. 2) samples Herbie Hancock's You'll Know When You Get There (1971)"
+          ],
+          "community_maintained": true
+        }
+      ],
+      "source_status": "restored_legacy_unverified"
+    }
+  ],
+  "artist_verified_progressions": [
+    {
+      "id": "time_donut",
+      "title": "Time (The Donut of the Heart)",
+      "artist": "J Dilla",
+      "album": "Donuts",
+      "key": "Ab",
+      "bpm": 86,
+      "loop_bars": 4,
+      "bars_per_chord": 1,
+      "chords": [
+        "Dbmaj7",
+        "Cm7",
+        "Fm7",
+        "Bbm7"
+      ],
+      "alternate_chords": [
+        "Dbmaj9",
+        "Cm9",
+        "Fm9",
+        "Bbm9"
+      ],
+      "feel": {
+        "bass": "thumb",
+        "melody": "music_box",
+        "swing": 55.5
+      },
+      "melody_midi": [
+        76,
+        74,
+        72,
+        69,
+        67,
+        65
+      ],
+      "melody_status": "historical measured sample/chop contour; not a complete note-for-note lead transcription",
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "Hooktheory: Ab IV–iii–vi–ii (Dbmaj7–Cm7–Fm7–Bbm7)",
+        "RG-69 researched Donuts symbols",
+        "Historical pub4 INLINE_SONIC_PROFILES.dilla_timeless: melody_chop_hz [659.25, 587.33, 523.25, 440.0, 392.0, 349.23]",
+        "Hooktheory TheoryTab (community-maintained): https://www.hooktheory.com/theorytab/view/j-dilla/time---the-donut-of-the-heart (reports 95 BPM; tempo differs from this engine profile)"
+      ],
+      "bars": 4,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "tempo_evidence": {
+        "status": "conflicting_secondary_reference",
+        "render_bpm": 86,
+        "reported_bpm": 95,
+        "source": "Hooktheory community-maintained TheoryTab",
+        "url": "https://www.hooktheory.com/theorytab/view/j-dilla/time---the-donut-of-the-heart",
+        "note": "Keep 86 BPM as the existing render setting pending direct audio measurement; do not treat it as a source-verified tempo."
+      },
+      "source_refs": [
+        {
+          "source_id": "hooktheory_time_donut",
+          "kind": "community_theorytab",
+          "publisher": "Hooktheory TheoryTab",
+          "modified": "2026-05-24",
+          "url": "https://www.hooktheory.com/theorytab/view/j-dilla/time---the-donut-of-the-heart",
+          "community_maintained": true,
+          "claims": [
+            "A-flat major key",
+            "4/4 meter",
+            "reported tempo of 95 BPM"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fall_in_love",
+      "title": "Fall in Love",
+      "artist": "Slum Village",
+      "producer": "J Dilla",
+      "sample": "Gap Mangione — Diana in the Autumn Wind (1968)",
+      "key": "Ebm",
+      "bpm": 88,
+      "loop_bars": 4,
+      "bars_per_chord": 1,
+      "chords": [
+        "Ebm7fil",
+        "Bbm7fil",
+        "Ebm7fil",
+        "Bbm7fil"
+      ],
+      "feel": {
+        "bass": "dub",
+        "melody": "sweet_soul",
+        "swing": 54
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "r/jdilla: “chords for Fall in Love?” — sample identification: Gap Mangione, Diana in the Autumn Wind",
+        "ChordU Ebm7/Bbm7 loop transcription",
+        "Historical pub4 extended chord voicings: Ebm7fil and Bbm7fil"
+      ],
+      "bars": 4,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed",
+      "source_refs": [
+        {
+          "source_id": "whosampled_fall_in_love_diana_in_the_autumn_wind",
+          "kind": "sample_identification",
+          "publisher": "WhoSampled",
+          "url": "https://www.whosampled.com/sample/1580/Slum-Village-Fall-in-Love-Gap-Mangione-Diana-in-the-Autumn-Wind/",
+          "claims": [
+            "Fall in Love samples Gap Mangione's Diana in the Autumn Wind"
+          ],
+          "community_maintained": true
+        },
+        {
+          "source_id": "soulsides_diana_in_the_autumn_wind",
+          "kind": "sample_identification",
+          "publisher": "Soul-Sides",
+          "url": "https://soul-sides.com/2011/06/who-flipped-it-better-gap-mangiones-diana-in-the-autumn-wind.html",
+          "claims": [
+            "Diana in the Autumn Wind is Gap Mangione's 1968 cut",
+            "Slum Village's Fall In Love is one of its documented flips"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "get_dis_money",
+      "title": "Get Dis Money",
+      "artist": "Slum Village",
+      "producer": "J Dilla",
+      "sample": "Herbie Hancock — Come Running To Me (Sunlight, 2:08)",
+      "key": "E pedal",
+      "bpm": 82,
+      "loop_bars": 7,
+      "bars_per_chord": 1.1666666666666667,
+      "pedal": "E",
+      "chords": [
+        "D/E",
+        "Db/E",
+        "C/E",
+        "Bm/E",
+        "Bbm/E",
+        "Am/E"
+      ],
+      "feel": {
+        "bass": "pedal",
+        "melody": "dorian_moan",
+        "swing": 56
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "Ethan Hein, 2022 transcription: https://ethanhein.com/wp/2022/get-dis-money/",
+        "D/E = E9sus4; then Db/E, C/E, Bm/E, Bbm/E and Am/E over the E pedal"
+      ],
+      "bars": 7,
+      "chord_bars": [
+        1.1666666666666667,
+        1.1666666666666667,
+        1.1666666666666667,
+        1.1666666666666667,
+        1.1666666666666667,
+        1.1666666666666667
+      ],
+      "chord_timing_status": "source_loop_length_only",
+      "chord_timing_note": "The cited analysis documents a seven-bar loop and chord transcription, but individual chord onsets have not been imported. Equal 7/6-bar slots are an engine approximation only.",
+      "melody_status": "not_transcribed",
+      "source_refs": [
+        {
+          "source_id": "ethan_hein_2022_get_dis_money",
+          "kind": "educational_transcription",
+          "publisher": "Ethan Hein",
+          "published": "2022-03-16",
+          "url": "https://www.ethanhein.com/wp/2022/get-dis-money/",
+          "claims": [
+            "Herbie Hancock sample identification",
+            "six-chord progression transcription",
+            "seven-bar sampled loop",
+            "qualitative microtiming and arrangement analysis"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "climax_slum_village",
+      "title": "Climax",
+      "artist": "Slum Village",
+      "producer": "J Dilla",
+      "key": "E",
+      "bpm": 94,
+      "loop_bars": 4,
+      "bars_per_chord": 1,
+      "chords": [
+        "Emaj7",
+        "G#m7",
+        "C#m7",
+        "E7climax"
+      ],
+      "feel": {
+        "bass": "walk",
+        "melody": "sweet_soul",
+        "swing": 53
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "ChordU Climax transcription",
+        "Historical pub4 extended chord voicings: Emaj7 and E7climax"
+      ],
+      "bars": 4,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed"
+    },
+    {
+      "id": "pavanne_jamal",
+      "title": "Pavanne",
+      "artist": "Ahmad Jamal",
+      "composer": "Morton Gould",
+      "recorded": "1955-10-25",
+      "key": "D minor / Eb minor",
+      "loop_bars": 8,
+      "bars_per_chord": 4,
+      "chords": [
+        "Dm7",
+        "Ebm7"
+      ],
+      "feel": {
+        "bass": "pedal",
+        "melody": "music_box",
+        "swing": 50
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "Stuart Nicholson, The Ahmad Jamal Live Performances 1958–62: Dm7 vamp followed by Ebm7 vamp",
+        "Miles Davis, 1958: “All my inspiration today comes from the Chicago pianist Ahmad Jamal”"
+      ],
+      "bars": 8,
+      "chord_bars": [
+        4,
+        4
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed"
+    },
+    {
+      "id": "so_what_miles",
+      "title": "So What",
+      "artist": "Miles Davis",
+      "album": "Kind of Blue",
+      "derived_from": "Ahmad Jamal — Pavanne (1955)",
+      "key": "D Dorian / Eb Dorian",
+      "loop_bars": 32,
+      "chord_bars": [
+        16,
+        8,
+        8
+      ],
+      "chords": [
+        "Dm7",
+        "Ebm7",
+        "Dm7"
+      ],
+      "feel": {
+        "bass": "pedal",
+        "melody": "music_box",
+        "swing": 50
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "Kind of Blue (1959), 32-bar AABA: Dm7 for 16 bars, Ebm7 for 8, Dm7 for 8",
+        "Coltrane's Impressions (1961) reuses the form and harmony"
+      ],
+      "bars": 32,
+      "chord_timing_status": "published_form",
+      "chord_timing_note": "The cited 32-bar form is explicitly represented as 16 + 8 + 8 bars.",
+      "melody_status": "not_transcribed"
+    },
+    {
+      "id": "untitled_dangelo_add9",
+      "title": "Untitled (How Does It Feel)",
+      "artist": "D'Angelo",
+      "album": "Voodoo",
+      "key": "D",
+      "loop_bars": 8,
+      "bars_per_chord": 1,
+      "chords": [
+        "Dadd9",
+        "A7sus4",
+        "G6",
+        "C9",
+        "F#m9",
+        "B9",
+        "Em9",
+        "Asus9"
+      ],
+      "feel": {
+        "bass": "dub",
+        "melody": "sweet_soul",
+        "swing": 54
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "ChordU / Voodoo published chord analysis"
+      ],
+      "bars": 8,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed"
+    },
+    {
+      "id": "untitled_dangelo_mixo",
+      "title": "Untitled (How Does It Feel) — 6/8 reading",
+      "artist": "D'Angelo",
+      "album": "Voodoo",
+      "key": "D Mixolydian",
+      "bpm": 113,
+      "meter": "6/8",
+      "loop_bars": 5,
+      "bars_per_chord": 1,
+      "chords": [
+        "Bm9/D",
+        "D6/9/F#",
+        "Cadd9/G",
+        "Am7",
+        "G13"
+      ],
+      "feel": {
+        "bass": "dub",
+        "melody": "sweet_soul",
+        "swing": 54
+      },
+      "rendering_note": "The source meter is retained as metadata; the current sequencer's bar clock is 4/4.",
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "Hooktheory theorytab: https://www.hooktheory.com/theorytab/view/dangelo/untitled-how-does-it-feel",
+        "Play Like the Greats: note-for-note tabs for Untitled (How Does It Feel)"
+      ],
+      "bars": 5,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed",
+      "source_refs": [
+        {
+          "source_id": "hooktheory_dangelo_untitled",
+          "kind": "community_theorytab",
+          "publisher": "Hooktheory TheoryTab",
+          "modified": "2025-10-14",
+          "url": "https://www.hooktheory.com/theorytab/view/dangelo/untitled-how-does-it-feel",
+          "community_maintained": true,
+          "claims": [
+            "D Mixolydian key",
+            "6/8 meter",
+            "reported tempo of 113 BPM"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "brown_sugar_dangelo",
+      "title": "Brown Sugar",
+      "artist": "D'Angelo",
+      "album": "Brown Sugar",
+      "key": "E minor",
+      "bpm": 83,
+      "loop_bars": 4,
+      "bars_per_chord": 1,
+      "chords": [
+        "Em9",
+        "A13",
+        "Bm9",
+        "F13"
+      ],
+      "feel": {
+        "bass": "dub",
+        "melody": "sweet_soul",
+        "swing": 54
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "Open Studio / youllhearit.com Brown Sugar episode: chords and gospel lineage",
+        "TalkBass Brown Sugar discussion: F13 tritone-sub approach"
+      ],
+      "bars": 4,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed"
+    },
+    {
+      "id": "spanish_joint_dangelo",
+      "title": "Spanish Joint",
+      "artist": "D'Angelo",
+      "album": "Brown Sugar",
+      "key": "D minor",
+      "bpm": 88,
+      "loop_bars": 8,
+      "bars_per_chord": 1,
+      "chords": [
+        "Dm9",
+        "Am9",
+        "Dm9",
+        "Gm7",
+        "Bbmaj7",
+        "Am7",
+        "D7b9",
+        "Gm7"
+      ],
+      "feel": {
+        "bass": "thumb",
+        "melody": "sweet_soul",
+        "swing": 54
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "James L. Salter transcription: jameslsalter.co.uk/transcriptions/dangelospanishjoint",
+        "Guitar World, D'Angelo's Voodoo at Twenty-Five (Charlie Hunter); Brown Sugar charts at guitartabs.cc"
+      ],
+      "bars": 8,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed"
+    },
+    {
+      "id": "really_love_dangelo",
+      "title": "Really Love",
+      "artist": "D'Angelo",
+      "album": "Black Messiah",
+      "key": "A minor",
+      "bpm": 79,
+      "loop_bars": 5,
+      "bars_per_chord": 1,
+      "chords": [
+        "Am7",
+        "D9",
+        "Gmaj7",
+        "B7#9",
+        "Em7"
+      ],
+      "feel": {
+        "bass": "dub",
+        "melody": "sweet_soul",
+        "swing": 54
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "Ethan Hein professor breakdown, via MusicRadar: lopsided phrasing",
+        "Hooktheory theorytab: dangelo/really-love"
+      ],
+      "bars": 5,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed"
+    },
+    {
+      "id": "the_root_dangelo",
+      "title": "The Root",
+      "artist": "D'Angelo",
+      "album": "Voodoo",
+      "key": "C minor",
+      "bpm": 120,
+      "loop_bars": 8,
+      "bars_per_chord": 1,
+      "chords": [
+        "Cm7",
+        "Cm7",
+        "Fm9",
+        "Fm9",
+        "Cm7",
+        "Cm7",
+        "Cmmaj9",
+        "G7alt"
+      ],
+      "feel": {
+        "bass": "dub",
+        "melody": "sweet_soul",
+        "swing": 54
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "Nathan the Composer, Voodoo chord analysis (YouTube); songbpm.com/the-root"
+      ],
+      "bars": 8,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed"
+    },
+    {
+      "id": "send_it_on_dangelo",
+      "title": "Send It On",
+      "artist": "D'Angelo",
+      "album": "Voodoo",
+      "key": "C",
+      "bpm": 127,
+      "meter": "3/4",
+      "loop_bars": 5,
+      "bars_per_chord": 1,
+      "chords": [
+        "Cmaj7",
+        "Am7",
+        "Gm7",
+        "C7sus4",
+        "Fmaj7"
+      ],
+      "feel": {
+        "bass": "walk",
+        "melody": "sweet_soul",
+        "swing": 54
+      },
+      "rendering_note": "The source meter is retained as metadata; the current sequencer's bar clock is 4/4.",
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "Hooktheory theorytab: dangelo/send-it-on (Sea of Tranquility interpolation)",
+        "Jeff Schneider intro-swell analysis; freebasstranscriptions.com/send-it-on-live"
+      ],
+      "bars": 5,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed"
+    },
+    {
+      "id": "another_life_dangelo",
+      "title": "Another Life",
+      "artist": "D'Angelo",
+      "album": "Black Messiah",
+      "key": "C pedal",
+      "bpm": 63,
+      "loop_bars": 9,
+      "bars_per_chord": 1,
+      "chords": [
+        "Ebdim7/C",
+        "Dm/C",
+        "C",
+        "Bbmaj7/C",
+        "Fmaj7/A",
+        "Abdim7",
+        "Gm7",
+        "C7sus4",
+        "C7b9"
+      ],
+      "feel": {
+        "bass": "pedal",
+        "melody": "sweet_soul",
+        "swing": 54
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "Wikichords Another Life; tutorial: https://www.youtube.com/watch?v=cO6hZzVpTQU"
+      ],
+      "bars": 9,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed"
+    },
+    {
+      "id": "sugah_daddy_dangelo",
+      "title": "Sugah Daddy",
+      "artist": "D'Angelo",
+      "album": "Black Messiah",
+      "key": "F dominant",
+      "bpm": 93,
+      "loop_bars": 4,
+      "bars_per_chord": 1,
+      "chords": [
+        "G7",
+        "Gb7",
+        "E7",
+        "F7"
+      ],
+      "feel": {
+        "bass": "walk",
+        "melody": "horn_stabs",
+        "swing": 54
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "Ethan Hein, flypaper.soundfly.com: How D'Angelo uses funky dominant sevenths in Sugah Daddy",
+        "Piano Couture: d'angelo-sugah-daddy-lick (root–3rd–b7 shell)"
+      ],
+      "bars": 4,
+      "chord_bars": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed"
+    },
+    {
+      "id": "left_and_right_dangelo",
+      "title": "Left & Right",
+      "artist": "D'Angelo",
+      "album": "Voodoo",
+      "key": "F minor",
+      "bpm": 92,
+      "loop_bars": 3,
+      "bars_per_chord": 1,
+      "chords": [
+        "Fm9",
+        "Am7b5",
+        "Bbm7"
+      ],
+      "feel": {
+        "bass": "walk",
+        "melody": "sweet_soul",
+        "swing": 54
+      },
+      "source_status": "restored_legacy_unverified",
+      "sources": [
+        "songbpm.com D'Angelo / Method Man Left & Right; Meters sample documented"
+      ],
+      "bars": 3,
+      "chord_bars": [
+        1,
+        1,
+        1
+      ],
+      "chord_timing_status": "engine_grid_assumption",
+      "chord_timing_note": "Equal chord slots are a rendering model. Individual source onset times have not been independently digitized.",
+      "melody_status": "not_transcribed"
+    }
+  ],
+  "engine_modules": [
+    {
+      "id": "in_space",
+      "title": "In Space (measured-canon study)",
+      "key": "C",
+      "bpm": 92,
+      "loop_bars": 4,
+      "bars_per_chord": 1,
+      "chords": [
+        "Fmaj9",
+        "Em9",
+        "Dm9",
+        "Cmaj9"
+      ],
+      "melody_midi": [
+        76,
+        77,
+        79,
+        76,
+        74,
+        72
+      ],
+      "feel": {
+        "bass": "dub",
+        "melody": "sweet_soul",
+        "swing": 52.7,
+        "grit": 0.7
+      },
+      "source_status": "engine_study",
+      "sources": [
+        "render_evidence/measured_canon.json row slug=in_space (demucs htdemucs + node spectral analysis, 2026-11-22): 91.7 BPM, 52.7% swing, +17.7 ms off-8th residual, C major (Krumhansl r=0.51)",
+        "Ableton remake tutorial (youtube O3Ha5xkLjbA) - arrangement reference only, not source audio"
+      ],
+      "note": "NOT a transcription. Drums and groove are measured from the canon row (patterns in_space_measured, groove in_space); harmony is engine-authored from the measured mix chroma (peaks E/F/G/A) and the motif is an engine hook on those peaks, descending to resolve like the Time chop contour. The record's sample identity is unverified, so no artist harmony is claimed (ORIGINAL AUTHENTICS)."
+    },
+    {
+      "id": "gospel_69_ballad_walk",
+      "title": "Gospel 6/9 ballad walk (engine study)",
+      "key": "D",
+      "bpm": 63,
+      "loop_bars": 5,
+      "bars_per_chord": 1,
+      "chords": [
+        "D",
+        "D/F#",
+        "G",
+        "G#dim7",
+        "D/A"
+      ],
+      "source_status": "engine_study",
+      "sources": [
+        "Piano Lessons Online: R&B piano chord / gospel voicing toolkit"
+      ],
+      "note": "A harmonic module, not a transcription of a specific recording."
+    },
+    {
+      "id": "minor11_ballad_drift",
+      "title": "Minor-11 ballad drift (engine study)",
+      "key": "D minor",
+      "bpm": 64,
+      "loop_bars": 4,
+      "bars_per_chord": 1,
+      "chords": [
+        "Dm11",
+        "Gm11",
+        "Dm11",
+        "Gm11"
+      ],
+      "source_status": "engine_study",
+      "sources": [
+        "MotifKit neo-soul chord progression material"
+      ],
+      "note": "A harmonic module, not a transcription of a specific recording."
+    }
+  ],
+  "melody_motifs": [
+    {
+      "id": "dilla_timeless_chop",
+      "recording": "Time (The Donut of the Heart)",
+      "artist": "J Dilla",
+      "midi": [
+        76,
+        74,
+        72,
+        69,
+        67,
+        65
+      ],
+      "hz": [
+        659.25,
+        587.33,
+        523.25,
+        440,
+        392,
+        349.23
+      ],
+      "source": "Historical pub4 INLINE_SONIC_PROFILES.dilla_timeless melody_chop_hz",
+      "status": "measured sample/chop contour; not a full lead melody transcription"
+    },
+    {
+      "id": "madlib_eye_profile_chop",
+      "artist": "Madlib",
+      "profile": "madlib_eye",
+      "midi": [
+        76,
+        74,
+        72,
+        69,
+        67,
+        65
+      ],
+      "hz": [
+        659.25,
+        587.33,
+        523.25,
+        440,
+        392,
+        349.23
+      ],
+      "source": "Historical pub4 INLINE_SONIC_PROFILES.madlib_eye melody_chop_hz",
+      "status": "legacy profile pitch contour; recording title and full melody were not preserved"
+    },
+    {
+      "id": "legacy_lead_chop",
+      "midi": [
+        67,
+        65,
+        63,
+        61,
+        60,
+        58
+      ],
+      "hz": [
+        392,
+        349.23,
+        311.13,
+        277.18,
+        261.63,
+        233.08
+      ],
+      "source": "Historical pub4 MELODY_CHOP_HZ",
+      "status": "generic engine lead-chop material, not an artist transcription"
+    }
+  ],
+  "chart_references": [
+    {
+      "id": "never_catch_me_flylo",
+      "title": "Never Catch Me",
+      "artist": "Flying Lotus",
+      "album": "You're Dead!",
+      "key": "C minor / Ab",
+      "loop_bars": 8,
+      "bars_per_chord": 1,
+      "chords": [
+        "Dm9",
+        "Cm11nc",
+        "AbMaj13s11",
+        "Gm7",
+        "Eb7",
+        "A7nc",
+        "Dmaj9nc",
+        "DMaj7overG"
+      ],
+      "feel": {
+        "bass": "dub",
+        "melody": "sweet_soul",
+        "swing": 54
+      },
+      "source_status": "historical_published_chart_reference",
+      "sources": [
+        "Danny Fratina's published chord analysis for Flying Lotus — Never Catch Me (historical pub4 EXTENDED_TENSION_CHORDS comments)",
+        "Historical pub4 wonky_camel reference profile retains the sequence and the chord-specific voicings"
+      ],
+      "note": "Preserved as a published-chart reference, not folded into the narrower artist_verified table.",
+      "bars": 8
+    }
+  ],
+  "authentics_audit": {
+    "date": "2026-11-22",
+    "directive": "Original authentics only: no invented chord progressions. Loops come from tried-and-tested artist material - the favourite artists and the artists they sampled - cited row by row.",
+    "method": "Every render-facing progression row's sample claim was checked against published sample identifications (WhoSampled), community charts (Hooktheory TheoryTab), educational transcriptions (Ethan Hein) and sample notes (Genius, Soul-Sides). Claims are recorded per row in source_refs with the exact statement each source supports.",
+    "verified": [
+      "fall_in_love <- Gap Mangione, Diana in the Autumn Wind (1968)",
+      "get_dis_money <- Herbie Hancock, Come Running To Me (Sunlight)",
+      "players <- The Singers Unlimited, Clair (vocals/lyrics) + Sugarhill Gang, Rapper's Delight",
+      "selfish_g <- Aretha Franklin, Call Me (1970)",
+      "two_way_d <- Patrice Rushen, Remind Me (1982) on 5 Ela (Remix)",
+      "so_far_to_go <- The Isley Brothers, Don't Say Goodnight (It's Time for Love) (Parts 1 & 2) + Junie Morrison, Tight Rope",
+      "look_of_love (Remix) <- Minnie Riperton, Inside My Love (1975) + Trina Broussard cover",
+      "accordion (chart) <- Madvillain, Accordion <- Daedelus, Experience + Sonic Foundry loop; D minor chart aligned to Hooktheory",
+      "fantastic_herbie_flip <- Herbie Hancock, You'll Know When You Get There (1971) on Fantastic / Fantastic, Vol. 2 Intro",
+      "thelonious_eb <- Common feat. Slum Village, Thelonius <- George Duke Vulcan Mind Probe + Steve Miller Band Space Intro + Singers Unlimited Michelle",
+      "time_donut <- Jackson 5, All I Do Is Think of You + Sweet Charles, Yes It's You (Hooktheory chart for the loop)"
+    ],
+    "fixed": [
+      "untitled_a renamed fantastic_herbie_flip: the Herbie sample is documented on Fantastic / Intro, not on a track called Untitled",
+      "look_of_love retitled to the Remix, where the Riperton sample is documented",
+      "accordion_dm chords replaced with the published chart read (Gm11 - C7/E - Dm9 - Cmaj)",
+      "so_far_to_go sample title completed and second source added",
+      "players, selfish_g, thelonious_eb, two_way_d sample identifications added or upgraded to the underlying records"
+    ],
+    "still_unverified": [
+      "clair_moon's Tomita Clair de Lune claim (engine adaptation kept as a study)",
+      "two_way_d's Gap Band Yearning for Your Love claim",
+      "selfish_g's second listed sample (title not captured)",
+      "chord beds of players, selfish_g, two_way_d, so_far_to_go, look_of_love, fantastic_herbie_flip, thelonious_eb remain legacy recovered reads (restored_legacy_unverified)"
+    ],
+    "next_sourcing_candidates": [
+      "rg69 preset 'marvin' matches the published What's Going On-style I-iii-IV-iv shape; source it from a published chart or strip the artist nod",
+      "rg69 'hathaway', 'wonder', 'tender' presets: generic genre studies; rename or source"
+    ]
+  },
+  "measured_canon": {
+    "date": "2026-11-22",
+    "curated_list_source": "pub index.html a3185f4 YOUTUBE_TRACKS (operator canon, 22 rows; 2 ids already dead)",
+    "analyzer": "demucs htdemucs (CLI) -> pure-node spectral/onset analysis (STUDIO/dilla/render_evidence/tools/dilla_stem_analyze.js)",
+    "method": "per stem: band energy shares (kick<130Hz, snare bp@400, hats>5kHz), onset flux peak-picking, tempo via onset-envelope autocorrelation 55-200bpm folded to 60-180, 16-slot grid via best-phase quantization (+-45ms), swing from off-8th residuals; mix: chroma (FFT 8192 @22050, 55-2200Hz) + Krumhansl key correlation",
+    "limits": "SoundCloud transcodes decode above 0 dBFS on some rows - levels are relative evidence only; official_preview rows carry 30s windows; key estimates are single-method (Krumhansl) with weak correlations on several rows; swing assumes off-8th placement. Match classes are honest grades: official_preview, official_label, full_fan_upload, related_upload, no_match. Remixes/edits excluded.",
+    "source_status": "external_research_evidence_not_authority: measurements bound the engine (tempo window, swing range, stem balance) but never override declared harmony; see evidence_policy.",
+    "full_record": "STUDIO/dilla/render_evidence/measured_canon.json",
+    "tracks": [
+      {
+        "ytid": "9EGHwkDix78",
+        "slug": "microphone_master",
+        "artist": "J Dilla",
+        "title": "Microphone Master (Das EFX, J Dilla Remix)",
+        "match_class": "full_fan_upload",
+        "measured": {
+          "drums_bpm_raw": 61.5,
+          "bpm_mirrors_in_85_95": [
+            92.2
+          ],
+          "swing_pct": 48,
+          "on_grid_share": 0.35,
+          "off8_residual_ms": -19.8,
+          "kick_low": 0.736,
+          "snare_mid": 0.116,
+          "hat_high": 0.002,
+          "mix_bpm": null,
+          "mix_key": "C",
+          "mix_key_r": 0.46
+        }
+      },
+      {
+        "ytid": "vO2nWXCVt6o",
+        "slug": "in_space",
+        "artist": "J Dilla",
+        "title": "In Space",
+        "match_class": "full_fan_upload",
+        "measured": {
+          "drums_bpm_raw": 91.7,
+          "bpm_mirrors_in_85_95": [
+            91.7
+          ],
+          "swing_pct": 52.7,
+          "on_grid_share": 0.67,
+          "off8_residual_ms": 17.7,
+          "kick_low": 0.628,
+          "snare_mid": 0.099,
+          "hat_high": 0.021,
+          "mix_bpm": null,
+          "mix_key": "C",
+          "mix_key_r": 0.51
+        }
+      },
+      {
+        "ytid": "dbbfo9_7D8g",
+        "slug": "timeless",
+        "artist": "J Dilla",
+        "title": "Timeless",
+        "match_class": "full_fan_upload",
+        "measured": {
+          "drums_bpm_raw": 174.8,
+          "bpm_mirrors_in_85_95": [
+            87.4
+          ],
+          "swing_pct": 50.2,
+          "on_grid_share": 1,
+          "off8_residual_ms": 0.7,
+          "kick_low": 0.375,
+          "snare_mid": 0.202,
+          "hat_high": 0.021,
+          "mix_bpm": null,
+          "mix_key": "A",
+          "mix_key_r": 0.55
+        }
+      },
+      {
+        "ytid": "OSg9Fwd8QSs",
+        "slug": "motor_city_17",
+        "artist": "J Dilla",
+        "title": "Motor City 17",
+        "match_class": "full_fan_upload",
+        "measured": {
+          "drums_bpm_raw": 92.8,
+          "bpm_mirrors_in_85_95": [
+            92.8
+          ],
+          "swing_pct": 49.2,
+          "on_grid_share": 0.57,
+          "off8_residual_ms": -5.2,
+          "kick_low": 0.536,
+          "snare_mid": 0.115,
+          "hat_high": 0.005,
+          "mix_bpm": null,
+          "mix_key": "E",
+          "mix_key_r": 0.52
+        }
+      },
+      {
+        "ytid": "KsULjOCYdnY",
+        "slug": "players",
+        "artist": "Slum Village",
+        "title": "Players",
+        "match_class": "official_preview",
+        "measured": {
+          "drums_bpm_raw": 92.5,
+          "bpm_mirrors_in_85_95": [
+            92.5
+          ],
+          "swing_pct": 48.5,
+          "on_grid_share": 0.66,
+          "off8_residual_ms": -9.8,
+          "kick_low": 0.688,
+          "snare_mid": 0.083,
+          "hat_high": 0.018,
+          "mix_bpm": null,
+          "mix_key": "F",
+          "mix_key_r": 0.26
+        }
+      },
+      {
+        "ytid": "EYJxxHQ7sX0",
+        "slug": "la_la",
+        "artist": "Slum Village",
+        "title": "La La",
+        "match_class": "related_upload",
+        "measured": {
+          "drums_bpm_raw": 63.2,
+          "bpm_mirrors_in_85_95": [
+            94.8
+          ],
+          "swing_pct": 45,
+          "on_grid_share": 0.4,
+          "off8_residual_ms": -47.7,
+          "kick_low": 0.46,
+          "snare_mid": 0.2,
+          "hat_high": 0.031,
+          "mix_bpm": null,
+          "mix_key": "G",
+          "mix_key_r": 0.7
+        }
+      },
+      {
+        "ytid": "ScVz2mntmCE",
+        "slug": "eye",
+        "artist": "Madlib",
+        "title": "Eye",
+        "match_class": "no_match",
+        "note": "search returns only unrelated fan beats titled Eye; no honest match"
+      },
+      {
+        "ytid": "6oUx6wGCekM",
+        "slug": "massage_situation",
+        "artist": "Flying Lotus",
+        "title": "Massage Situation",
+        "match_class": "full_fan_upload",
+        "measured": {
+          "drums_bpm_raw": 131.7,
+          "bpm_mirrors_in_85_95": [
+            87.7
+          ],
+          "swing_pct": 51.5,
+          "on_grid_share": 0.8,
+          "off8_residual_ms": 6.9,
+          "kick_low": 0.785,
+          "snare_mid": 0.055,
+          "hat_high": 0.019,
+          "mix_bpm": null,
+          "mix_key": "B",
+          "mix_key_r": 0.47
+        }
+      },
+      {
+        "ytid": "8DgAhgmpXNA",
+        "slug": "me_yesterday_corded",
+        "artist": "Flying Lotus",
+        "title": "me Yesterday//Corded",
+        "match_class": "official_preview",
+        "measured": {
+          "drums_bpm_raw": 150.5,
+          "bpm_mirrors_in_85_95": [],
+          "swing_pct": 49.6,
+          "on_grid_share": 0.91,
+          "off8_residual_ms": -1.5,
+          "kick_low": 0.545,
+          "snare_mid": 0.099,
+          "hat_high": 0.032,
+          "mix_bpm": null,
+          "mix_key": "F",
+          "mix_key_r": 0.77
+        }
+      },
+      {
+        "ytid": "fU9YRGLPDQ8",
+        "slug": "camel",
+        "artist": "Flying Lotus",
+        "title": "Camel",
+        "match_class": "full_fan_upload",
+        "measured": {
+          "drums_bpm_raw": 84.9,
+          "bpm_mirrors_in_85_95": [],
+          "swing_pct": 52.8,
+          "on_grid_share": 0.58,
+          "off8_residual_ms": 19.8,
+          "kick_low": 0.739,
+          "snare_mid": 0.099,
+          "hat_high": 0.015,
+          "mix_bpm": null,
+          "mix_key": "B",
+          "mix_key_r": 0.67
+        }
+      },
+      {
+        "ytid": "iu4FVvR2QQs",
+        "slug": "golden_diva",
+        "artist": "Flying Lotus",
+        "title": "Golden Diva",
+        "match_class": "official_preview",
+        "measured": {
+          "drums_bpm_raw": 94.8,
+          "bpm_mirrors_in_85_95": [
+            94.8
+          ],
+          "swing_pct": 50.8,
+          "on_grid_share": 0.62,
+          "off8_residual_ms": 4.9,
+          "kick_low": 0.807,
+          "snare_mid": 0.085,
+          "hat_high": 0.005,
+          "mix_bpm": null,
+          "mix_key": "A",
+          "mix_key_r": 0.56
+        }
+      },
+      {
+        "ytid": "WC09qDzU9y4",
+        "slug": "due_time",
+        "artist": "AFTA-1",
+        "title": "Due Time",
+        "match_class": "official_preview",
+        "measured": {
+          "drums_bpm_raw": 92,
+          "bpm_mirrors_in_85_95": [
+            92
+          ],
+          "swing_pct": 50.8,
+          "on_grid_share": 0.92,
+          "off8_residual_ms": 5.1,
+          "kick_low": 0.538,
+          "snare_mid": 0.123,
+          "hat_high": 0.033,
+          "mix_bpm": null,
+          "mix_key": "G#",
+          "mix_key_r": 0.65
+        }
+      },
+      {
+        "ytid": "H3UIHZshNQ0",
+        "slug": "exhibit_a",
+        "artist": "Jay Electronica",
+        "title": "Exhibit A",
+        "match_class": "official_label",
+        "measured": {
+          "drums_bpm_raw": 86,
+          "bpm_mirrors_in_85_95": [
+            86
+          ],
+          "swing_pct": 49.6,
+          "on_grid_share": 0.75,
+          "off8_residual_ms": -2.8,
+          "kick_low": 0.767,
+          "snare_mid": 0.088,
+          "hat_high": 0.009,
+          "mix_bpm": null,
+          "mix_key": "A",
+          "mix_key_r": 0.72
+        }
+      },
+      {
+        "ytid": "oeaY2h_cKsg",
+        "slug": "rounded",
+        "artist": "Samiyam",
+        "title": "Rounded",
+        "match_class": "official_preview",
+        "measured": {
+          "drums_bpm_raw": 91.8,
+          "bpm_mirrors_in_85_95": [
+            91.8
+          ],
+          "swing_pct": 49.4,
+          "on_grid_share": 0.55,
+          "off8_residual_ms": -3.9,
+          "kick_low": 0.672,
+          "snare_mid": 0.133,
+          "hat_high": 0.009,
+          "mix_bpm": null,
+          "mix_key": "D",
+          "mix_key_r": 0.68
+        }
+      },
+      {
+        "ytid": "t6T-Q6HMbEo",
+        "slug": "get_it_together",
+        "artist": "Slum Village",
+        "title": "Get It Together",
+        "match_class": "no_match",
+        "note": "only candidate is 875s (implausible for a 4:30 track, likely a mix); excluded"
+      },
+      {
+        "ytid": "MU3nfxsz2XA",
+        "slug": "worlds_full_of_sadness",
+        "artist": "Slum Village",
+        "title": "Worlds Full of Sadness",
+        "match_class": "no_match",
+        "note": "search 403 every attempt, no candidates"
+      },
+      {
+        "ytid": "6nWdggkulHk",
+        "slug": "bts_radio_2006",
+        "artist": "Flying Lotus",
+        "title": "BTS Radio 2006",
+        "match_class": "no_match",
+        "note": "radio mix, not on SoundCloud; YouTube-only, bot-walled"
+      },
+      {
+        "ytid": "gFKArkiz8vU",
+        "slug": "sarrias_mind",
+        "artist": "A. Mochi & Takaaki Itoh",
+        "title": "Sarria's Mind",
+        "match_class": "no_match",
+        "note": "search 403 every attempt, no candidates"
+      },
+      {
+        "ytid": "bH-30pDoQdo",
+        "slug": "traffic",
+        "artist": "Chase Swayze",
+        "title": "Traffic",
+        "match_class": "no_match",
+        "note": "local artist; ships as site mp3 in the old pub site (not in git), no SoundCloud match"
+      },
+      {
+        "ytid": "1jjFk2Vp5ok",
+        "slug": "underrated",
+        "artist": "Chase Swayze",
+        "title": "Underrated",
+        "match_class": "no_match",
+        "note": "local artist; candidates all unrelated artists"
+      },
+      {
+        "ytid": "8SQZtBRdSbE",
+        "slug": "close_to_you",
+        "artist": "kemt",
+        "title": "close to you",
+        "match_class": "no_match",
+        "note": "candidates all unrelated (pinkpantheress, Dreezy); niche producer not on SoundCloud"
+      }
+    ]
+  }
+}

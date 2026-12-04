@@ -1,0 +1,130 @@
+:root {
+  --bg: #0c0c0c;
+  --brd: #252525;
+  --txt: #d0d0d0;
+  --mut: #6a6a6a;
+  --acc: #c8902e;
+  --maxw: 1100px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--txt);
+  font: 14px/1.55 ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+
+body { padding: clamp(16px, 4vw, 40px); }
+
+a { color: var(--acc); }
+code { color: var(--txt); }
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  background: var(--acc);
+  color: #160a00;
+  padding: 8px 12px;
+  z-index: 10;
+}
+.skip-link:focus { left: 8px; }
+
+header { max-width: var(--maxw); margin: 0 auto clamp(16px, 4vw, 32px); }
+h1 {
+  font: 700 clamp(28px, 7vw, 72px)/1 "Arial Black", Impact, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.tagline { color: var(--mut); margin: 8px 0 0; }
+
+main { max-width: var(--maxw); margin: 0 auto; }
+
+.status { color: var(--mut); }
+.status[data-state="error"] { color: #d98a8a; }
+
+.gallery { margin: 0 0 24px; }
+
+/* The rail keeps its own box so a tall portrait never stretches the page. */
+.swiper {
+  width: 100%;
+  padding-bottom: 8px;
+}
+.swiper-slide {
+  display: grid;
+  place-items: center;
+  background: #111;
+  border: 1px solid var(--brd);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.swiper-slide img,
+.swiper-slide video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(72vh, 720px);
+  object-fit: contain;
+  background: #111;
+}
+
+/* Swiper's own controls, restyled to the flat text-forward house look. */
+.swiper-button-prev, .swiper-button-next {
+  color: var(--acc);
+  --swiper-navigation-size: 28px;
+}
+.swiper-button-prev:focus-visible,
+.swiper-button-next:focus-visible,
+.soundtrack button:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 3px;
+}
+.swiper-pagination { position: static; margin-top: 8px; }
+.swiper-pagination-bullet { background: var(--mut); opacity: 1; }
+.swiper-pagination-bullet-active { background: var(--acc); }
+
+.counter { text-align: center; color: var(--mut); margin: 4px 0 0; }
+
+.empty, .soundtrack {
+  border: 1px solid var(--brd);
+  border-radius: 6px;
+  padding: clamp(16px, 3vw, 28px);
+  margin: 0 0 24px;
+}
+.empty h2 { margin: 0 0 8px; font-size: 1.1em; text-transform: uppercase; letter-spacing: 0.06em; }
+.empty pre {
+  overflow-x: auto;
+  background: #111;
+  border: 1px solid var(--brd);
+  border-radius: 4px;
+  padding: 8px 12px;
+}
+.soundtrack { display: flex; align-items: center; gap: 12px; }
+.soundtrack button {
+  background: none;
+  border: 1px solid var(--acc);
+  color: var(--acc);
+  padding: 8px 12px;
+  font: inherit;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  min-height: 44px;
+}
+.soundtrack button[aria-pressed="true"] { background: var(--acc); color: #160a00; }
+
+footer {
+  max-width: var(--maxw);
+  margin: clamp(24px, 5vw, 48px) auto 0;
+  color: var(--mut);
+  border-top: 1px solid var(--brd);
+  padding-top: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swiper-wrapper { transition: none !important; }
+  .swiper-slide img, .swiper-slide video { transition: none !important; }
+}
