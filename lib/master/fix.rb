@@ -14,7 +14,6 @@ module Master
     CORE_PATHS = %w[
       lib bin test
       constitution.yml AGENTS.md CORE.md DESIGN.md README.md Rakefile
-      lib/minimal_master.rb
     ].freeze
     VERIFY = { "Rakefile" => "rake test", "bin/rails" => "bin/rails test", ".rspec" => "bundle exec rspec" }.freeze
 
