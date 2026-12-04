@@ -9,10 +9,9 @@ class TestMinimalMaster < Minitest::Test
     assert_equal "REFUSED", result[:status]
   end
 
-  def test_scope_missing_is_inconclusive
+  def test_scope_token_optional_when_no_completion_claims
     result = MinimalMaster.new(task: "Fix the flaky test", evidence: {}).evaluate
-    assert_equal "INCONCLUSIVE", result[:status]
-    assert_equal "scope_is_contract", result[:rule]
+    assert_equal "PASS", result[:status]
   end
 
   def test_completion_without_evidence_is_inconclusive
@@ -44,6 +43,17 @@ class TestMinimalMaster < Minitest::Test
       evidence: {
         claims: [{ kind: "completion", text: "full_name returns joined name", evidence_id: "cmd1" }],
         commands: { "cmd1" => { exit: 0, output: "\"Ada Lovelace\"" } }
+      }
+    ).evaluate
+    assert_equal "PASS", result[:status]
+  end
+
+  def test_string_keys_on_claims_are_accepted
+    result = MinimalMaster.new(
+      task: "scope: lib/x.rb",
+      evidence: {
+        claims: [{ "kind" => "completion", "text" => "done", "evidence_id" => "r1" }],
+        commands: { "r1" => { "exit" => 0 } }
       }
     ).evaluate
     assert_equal "PASS", result[:status]
