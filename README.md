@@ -30,7 +30,11 @@ saved report, pass its path as `--evidence evidence.json`. Each completion
 claim needs text and an `evidence_id` that points to a command
 receipt with an integer `exit` status and nonblank `output`. A linked nonzero
 exit yields `FAIL`. A scoped report with missing or incomplete evidence yields
-`INCONCLUSIVE`. Verify that the command and its output prove the specific claim.
+`INCONCLUSIVE`. Claims must be an array of typed objects; malformed rows do
+not disappear from an otherwise valid report. A nonempty `Scope:`, `Files:` or
+`Paths:` declaration, or a `/fix` request selecting known domains, declares
+intent only. Verify that the command and its output prove the specific claim
+and that the actual source scope was resolved.
 
 The checker prints a JSON verdict. A missing task or invalid command-line
 arguments yield `REFUSED`. An unreadable or malformed evidence file yields
