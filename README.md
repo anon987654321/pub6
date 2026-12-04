@@ -57,7 +57,14 @@ arguments yield `REFUSED`. An unreadable or malformed evidence file yields
 ## Repair with a coding agent
 
 Give the agent the constitution, relevant playbook sections and access to the
-actual target repository. See [applying /fix to RAILS](PLAYBOOK.md#applying-fix-to-rails).
+actual target repository. A request such as `/fix MASTER OPENBSD STUDIO BIZ`
+selects those domains; it is not an executable shell command. See the
+[multi-domain workflow](PLAYBOOK.md#applying-fix-to-multiple-domains) and
+domain guidance for [MASTER](PLAYBOOK.md#applying-fix-to-master),
+[OPENBSD](PLAYBOOK.md#applying-fix-to-openbsd),
+[STUDIO](PLAYBOOK.md#applying-fix-to-studio),
+[BIZ](PLAYBOOK.md#applying-fix-to-biz) and
+[RAILS](PLAYBOOK.md#applying-fix-to-rails).
 Pub6 does not provide an executable /fix command, browser or application.
 A successful receipt check does not establish semantic or visual acceptance.
 
