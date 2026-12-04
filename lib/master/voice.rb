@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module Master
-  # Speech for the CLI, on by default in an interactive terminal. It speaks
-  # prose only and never blocks: a new utterance stops the previous one.
+  # Speech for the CLI. On by default in an interactive terminal. Speaks prose
+  # only and never blocks: a new utterance stops the previous one.
   # MASTER_TTS=0 silences it; MASTER_TTS=1 forces it on; MASTER_TTS_ENGINE picks one.
   class Voice
     ENGINES = {
@@ -49,17 +49,30 @@ module Master
     def stop
       return unless @pid.is_a?(Integer)
 
-      Process.kill("TERM", @pid)
-    rescue Errno::ESRCH
-      @pid = nil # already finished speaking
+      begin
+        Process.kill("TERM", @pid)
+      rescue Errno::ESRCH
+        # already finished speaking
+      ensure
+        @pid = nil
+      end
     end
 
-    # Prose a listener can follow: no code, links, markup or status line.
+    # Prose a listener can follow: no code, links, markup, or status line.
     def spoken(text)
-      prose = text.to_s.gsub(/```.*?```/m, " ").gsub(/`[^`]*`/, " ")
-                  .gsub(/^\s*status:.*$/i, " ").gsub(%r{https?://\S+}, " ")
-                  .delete("*_").gsub(/[#>|\[\]]/, " ").gsub(/\s+/, " ").gsub(/\s+([,.;:!?])/, '\1').strip
-      prose.size > MAX_CHARS ? "#{prose[0, MAX_CHARS].sub(/\s\S*\z/, '')}." : prose
+      prose = text.to_s
+                 .gsub(/```.*?```/m, " ")
+                 .gsub(/`[^`]*`/, " ")
+                 .gsub(/^\s*status:.*$/i, " ")
+                 .gsub(%r{https?://\S+}, " ")
+                 .delete("*_")
+                 .gsub(/[#>|\[\]]/, " ")
+                 .gsub(/\s+/, " ")
+                 .gsub(/\s+([,.;:!?])/, "\\1")
+                 .strip
+      return prose if prose.size <= MAX_CHARS
+
+      "#{prose[0, MAX_CHARS].sub(/\s\S*\z/, "")}."
     end
   end
 end
