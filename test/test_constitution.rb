@@ -7,7 +7,7 @@ class TestConstitution < Minitest::Test
   def setup
     @path = File.expand_path("../constitution.yml", __dir__)
     @c = YAML.load_file(@path)
-    @text = File.read(@path)
+    @text = File.read(@path, encoding: "UTF-8")
   end
 
   def test_golden_law_is_preserve_first
