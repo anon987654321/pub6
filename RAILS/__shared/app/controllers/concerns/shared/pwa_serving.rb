@@ -96,7 +96,7 @@ module Shared
       # every older pages/dynamic/assets/shell bucket instead of leaving one cache
       # per deployment on the device forever.
       #
-      # The bundle is minified: MASTER/tools/rails/build_workbox.mjs inlines
+      # The bundle is minified: RAILS/__shared/tools/build_workbox.mjs inlines
       # __APP_NAME__ (the app's directory name) and lets __CACHE_VERSION__ stand,
       # so by the time this cleanup is appended the identifiers its cache names
       # are built from no longer exist in the served script. They are defined

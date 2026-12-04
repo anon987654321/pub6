@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
-require_relative "../../MASTER/tools/master_design"
+require_relative "../../RAILS/__shared/tools/master_design"
 require_relative "support/stylesheet_modules"
 
 class VisualIdentityContractTest < Minitest::Test

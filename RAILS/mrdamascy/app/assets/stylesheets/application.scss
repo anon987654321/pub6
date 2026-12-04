@@ -2,7 +2,7 @@
 // Mobile-first, flat mint pastels on white paper, gold accents, Damascus
 // 8-point star motif. One 480px phone column; no external fonts.
 //
-// Cascade architecture (MASTER/data/css_architecture.yml): this entry owns
+// Cascade architecture (RAILS/__shared/design/css_architecture.yml): this entry owns
 // the one @layer order statement. Partials contribute CSS through
 // meta.load-css inside their layer — a bare @use would emit unlayered CSS,
 // and unlayered rules beat every layered one.

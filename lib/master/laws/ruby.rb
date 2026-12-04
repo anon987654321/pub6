@@ -16,8 +16,16 @@ module Master
   Law.define("ruby_unsafe_call", principle: "UNSAFE_CALLS", files: ["*.rb", "Rakefile"]) do |text|
     # eva[l] keeps this detector from matching its own source.
     eval_call = /(?<![.\w])eva[l](\(|\s+(["'][^"']*["']|[@a-z_][\w@.]*)\s*(\)|,|#|$))/
-    pattern = Regexp.union(eval_call, /\b(system|exec|spawn)\s*\(?\s*"[^"]*#\{|`[^`]*#\{|%x[({\[][^)}\]]*#\{/)
-    Law.matching(text, pattern, "eval or a shell command built from interpolated input")
+    shell_call = /\b(system|exec|spawn)\s*\(?\s*"[^"]*#\{/
+    backtick = /`[^`]*#\{|%x[({\[][^)}\]]*#\{/
+    quoted = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/
+    text.each_line.with_index(1).filter_map do |line, n|
+      next if !line.valid_encoding? || line.match?(/\A\s*#/)
+
+      code = line.gsub(quoted, '""')
+      [n, "eval or a shell command built from interpolated input"] if
+        eval_call.match?(code) || shell_call.match?(line) || backtick.match?(code)
+    end
   end
 
   Law.define("ruby_sql_string", principle: "UNSAFE_CALLS", files: ["*.rb"]) do |text|

@@ -1,4 +1,4 @@
-# GENERATED from MASTER/data/tokens.yml. Do not edit by hand.
+# GENERATED from RAILS/__shared/design/tokens.yml. Do not edit by hand.
 visual_identity:
   name: signal_and_stillness
   material: greyscale_particle_stipple
@@ -1766,7 +1766,7 @@ layout_rules:
   grid:
     columns: 12
     base_unit_px: 8
-    source: MASTER/data/tokens.yml#tokens.scale.space_px
+    source: RAILS/__shared/design/tokens.yml#tokens.scale.space_px
     allowed_spacing_px: *1
     action: Prefer 8px rhythm and 12-column structure; allow 4px for hairline adjustments.
       Full scale in design_tokens.
@@ -2112,14 +2112,14 @@ ui_polish:
   chrome_i18n:
     action: 'Shell and empty/search chrome must use I18n t() keys (empty.*, search.*,
       nav.*, auth.*). Hardcoded English "No ..." titles and "Search ..." placeholders
-      are debt. Ratchet: MASTER/tools/chrome_i18n_lint.rb (CI). Opt-out: <%# chrome_i18n:
+      are debt. Ratchet: RAILS/__shared/tools/chrome_i18n_lint.rb (CI). Opt-out: <%# chrome_i18n:
       ok %> above the line.
 
       '
     empty_partial: shared/empty_state
     empty_requires_action: true
-    empty_cta_lint: MASTER/tools/empty_state_lint.rb
-    adhoc_empty_lint: MASTER/tools/adhoc_empty_lint.rb
+    empty_cta_lint: RAILS/__shared/tools/empty_state_lint.rb
+    adhoc_empty_lint: RAILS/__shared/tools/adhoc_empty_lint.rb
   space_not_lines:
     action: 'List/grid cards separate with gap + surface elevation, not hairline box
       borders. Forms and CRT dialect (bsdports) may keep 1px borders. Prefer border:

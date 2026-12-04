@@ -3,7 +3,7 @@
 require "yaml"
 require "minitest/autorun"
 require_relative "../../MASTER/tools/scale_lint"
-require_relative "../../MASTER/tools/master_design"
+require_relative "../../RAILS/__shared/tools/master_design"
 
 # The rhythm axis, ratcheted.
 #

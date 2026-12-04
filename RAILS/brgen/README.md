@@ -12,7 +12,7 @@ brgen is the city-first network: one living local identity that spans conversati
 dating, food, maps, media and messaging. The missing vowel is the brand mechanic. It makes every
 city apex recognisable and leaves the place itself in charge. The verticals borrow brgen's
 identity and earn a visual dialect of their own only when the surface needs one. Design values
-come from MASTER/data/tokens.yml through Master.tokens, and the shared stylesheet is
+come from RAILS/__shared/design/tokens.yml through Master.tokens, and the shared stylesheet is
 RAILS/__shared/README.md. The feature matrix is RAILS/apps.yml under brgen; work only the operator
 can finish is listed in `MASTER/data/operator_seams.yml`.
 

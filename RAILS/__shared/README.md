@@ -6,9 +6,9 @@ interaction rules; each keeps its own visual dialect. The `pub5-shared` gem supp
 chrome, accessibility defaults, social primitives, a service worker and
 vendored Stimulus components. Apps load it by local path.
 
-The design values do not start here. They are declared in `MASTER/data/tokens.yml`,
+The design values do not start here. They are declared in `RAILS/__shared/design/tokens.yml`,
 and the `design_tokens.yml` beside this README is a file generated from it by
-`ruby MASTER/tools/design_tokens.rb sync_dialect_tokens`. Edit the source and regenerate, and
+`ruby RAILS/__shared/tools/design_tokens.rb sync_dialect_tokens`. Edit the source and regenerate, and
 never hand-edit the projection. MASTER's browser face is assembled from ordered
 source modules in `MASTER/web/styles/face/` by
 `MASTER/tools/rails/build_face_css.rb`; edit those modules rather than the public
@@ -168,7 +168,7 @@ ruby RAILS/test/layout_contract_test.rb
 ruby RAILS/test/layout_contract_surfaces_test.rb
 ruby RAILS/test/design_contract_test.rb
 ruby RAILS/test/design_contract_components_test.rb
-ruby MASTER/tools/rails/build_all_css.rb --check
+ruby RAILS/__shared/tools/build_all_css.rb --check
 ruby MASTER/tools/rails/build_face_css.rb --check
 ruby MASTER/checks/runner.rb stimulus_components
 ruby MASTER/checks/runner.rb frontend_auditor
@@ -241,7 +241,7 @@ Brgen also exposes the existing comment count as a direct jump from the detail a
 ## Small details worth keeping
 
 Use the browser's native overlay primitives where they fit. Keep `--tap-min` interaction geometry
-(shared_chrome.tap_min in MASTER/data/tokens.yml), visible focus, one reading measure, no
+(shared_chrome.tap_min in RAILS/__shared/design/tokens.yml), visible focus, one reading measure, no
 duplicated nav, staged live arrivals, and explicit sponsored labeling. Avoid copying colors,
 gradients, radius values or visual chrome merely because another service uses them; those values
 remain owned by the pub4 design system and its operator.

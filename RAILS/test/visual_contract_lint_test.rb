@@ -2,7 +2,7 @@
 
 require "minitest/autorun"
 require_relative "../../MASTER/tools/visual_contract_lint"
-require_relative "../../MASTER/tools/master_design"
+require_relative "../../RAILS/__shared/tools/master_design"
 
 class VisualContractLintTest < Minitest::Test
   L = Operator::VisualContractLint

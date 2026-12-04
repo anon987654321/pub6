@@ -69,14 +69,14 @@ repository root, use `MASTER/bin/operator cities` to list the owned apexes in
 the live entries on their declared ports. `premerge` runs premerge proof,
 `coverage` runs the full coverage pass, and `ci` delegates to the
 `bin/ci` in each app for RuboCop, Brakeman, bundler-audit and tests.
-The design tokens come from `MASTER/data/tokens.yml`, and the shared engine's
+The design tokens come from `RAILS/__shared/design/tokens.yml`, and the shared engine's
 `design_tokens.yml` is a file generated from it, not a second source.
 
 ## Authority and derived copies
 
 RAILS is not a secondary copy of MASTER. It is the authoritative product tree for its Rails applications and shared engine. MASTER governs shared constitutional policy and common tooling; RAILS owns application behaviour, product data and its deploy inventory. Within RAILS, `apps.yml` is the active app/deploy inventory, `apps.horizon.yml` records ideas that are not active work, and each app or engine owns its implementation contract.
 
-The DNS primary/secondary analogy applies only where one source deliberately publishes a derived copy. `MASTER/data/tokens.yml` is the design-token authoring source; `RAILS/__shared/design_tokens.yml` is generated from it. The shared engine's deployed copies are runtime artefacts of the tracked source, not independent places to author fixes. Refresh and verify a projection from its owner; never repair drift by creating a second writable source.
+The DNS primary/secondary analogy applies only where one source deliberately publishes a derived copy. `RAILS/__shared/design/tokens.yml` is the design-token authoring source; `RAILS/__shared/design_tokens.yml` is generated from it. The shared engine's deployed copies are runtime artefacts of the tracked source, not independent places to author fixes. Refresh and verify a projection from its owner; never repair drift by creating a second writable source.
 
 This is one authoritative owner per concern, not one authority for every concern. Keep product decisions and application implementation in RAILS, shared Laws in MASTER, host and service truth in OPENBSD, and media-production truth in STUDIO. When a change crosses those boundaries, record the contract and evidence at the owning boundary rather than flattening the trees into one hierarchy.
 
@@ -140,7 +140,7 @@ the actual socket.
 ## Visual identity
 
 The shared contract is `MASTER/data/laws.yml#visual_identity_contract`, and its
-values are generated from `MASTER/data/tokens.yml`. Shared hierarchy and the
+values are generated from `RAILS/__shared/design/tokens.yml`. Shared hierarchy and the
 semantic signal may travel across apps; product dialects do not collapse into one
 palette. Brgen retains its local editorial identity, Amber protects garment colour
 and neutral presentation, and BSDPorts keeps its ultra-minimal white, classic-Google-style

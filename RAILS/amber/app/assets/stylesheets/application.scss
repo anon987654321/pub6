@@ -1,6 +1,6 @@
 // Amber — entry stylesheet.
 //
-// Cascade architecture (MASTER/data/css_architecture.yml): this entry owns
+// Cascade architecture (RAILS/__shared/design/css_architecture.yml): this entry owns
 // the one @layer order statement. The original file interleaves author rules
 // between shared-sheet loads in three bands, and the dialect token rules are
 // position-sensitive by design — the :root luxury block re-states itself at

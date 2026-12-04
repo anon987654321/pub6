@@ -47,7 +47,7 @@ class MobileAppRegistryTest < Minitest::Test
 
     assert_equal REGISTRY.all.map { |app| app.key.to_s.split("_").map(&:capitalize).join },
                  spec.fetch("configs").keys
-    native = File.expand_path("../../MASTER/tools/rails/native", __dir__)
+    native = File.expand_path("../../RAILS/__shared/tools/native", __dir__)
     assert_equal [{ "path" => File.join(native, "Pub5MobileApp.swift") }],
                  spec.fetch("targets").fetch("Pub5Mobile").fetch("sources")
     settings = spec.fetch("targets").fetch("Pub5Mobile").fetch("settings").fetch("base")
@@ -69,7 +69,7 @@ class MobileAppRegistryTest < Minitest::Test
   # The entitlement and Info.plist both read the APNs gateway from one setting.
   def test_ios_push_environment_is_one_build_setting
     base = Shared::MobileIosProject.spec.dig("targets", "Pub5Mobile", "settings", "base")
-    native = File.expand_path("../../MASTER/tools/rails/native", __dir__)
+    native = File.expand_path("../../RAILS/__shared/tools/native", __dir__)
 
     assert_equal "production", base.fetch("APS_ENVIRONMENT")
     %w[Pub5Mobile.entitlements Info.plist].each do |file|
