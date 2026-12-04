@@ -150,6 +150,35 @@ class TestMinimalMaster < Minitest::Test
     end
   end
 
+  def test_fix_selectors_declare_scope
+    evidence = {
+      claims: [{ kind: "completion", text: "Tests passed", evidence_id: "cmd1" }],
+      commands: { "cmd1" => { exit: 0, output: "ok" } }
+    }
+
+    ["/fix MASTER OPENBSD STUDIO BIZ", "/fix RAILS"].each do |task|
+      assert_equal "PASS", MinimalMaster.new(task:, evidence:).evaluate[:status]
+    end
+    ["/fix", "/fix UNKNOWN", "Scope:", "microscope: foo"].each do |task|
+      assert_equal "INCONCLUSIVE", MinimalMaster.new(task:, evidence:).evaluate[:status]
+    end
+  end
+
+  def test_malformed_claims_do_not_disappear
+    claim = { kind: "completion", text: "Tests passed", evidence_id: "cmd1" }
+    commands = { "cmd1" => { exit: 0, output: "ok" } }
+
+    [nil, {}, { kind: "" }, 42].each do |bad|
+      evidence = { claims: [claim, bad], commands: }
+      result = MinimalMaster.new(task: "Scope: MASTER", evidence:).evaluate
+      assert_equal "INCONCLUSIVE", result[:status]
+    end
+
+    commands["cmd1"][:exit] = 1
+    evidence = { claims: [claim, nil], commands: }
+    assert_equal "FAIL", MinimalMaster.new(task: "Scope: MASTER", evidence:).evaluate[:status]
+  end
+
   private
 
   def assert_cli_verdict(expected, *arguments)
