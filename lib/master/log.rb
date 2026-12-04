@@ -8,5 +8,10 @@ module Master
     def out(unit, fact, io: $stderr)
       io.puts("#{unit}0: #{fact}")
     end
+
+    # Detector finding on the same channel shape as other events.
+    def finding(finding, io: $stderr)
+      out("law", finding.to_s, io: io)
+    end
   end
 end
