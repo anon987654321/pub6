@@ -4,6 +4,10 @@
 
 The constitution governs this card. [`constitution.yml`](constitution.yml)
 
+For repair, critique, design or substantial refactoring, use the relevant
+sections of [PLAYBOOK.md](PLAYBOOK.md). The playbook is optional guidance,
+not a second constitution.
+
 ## Before you edit
 
 - Declare scope

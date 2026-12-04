@@ -45,6 +45,7 @@ exit yields `FAIL`. A scoped report with missing or incomplete evidence yields
 
 - Normative core in [`constitution.yml`](constitution.yml)
 - Operator card in [`AGENTS.md`](AGENTS.md)
+- Optional working methods and craft guidance in [`PLAYBOOK.md`](PLAYBOOK.md)
 - Optional Ruby checker in [`lib/minimal_master.rb`](lib/minimal_master.rb)
 - Constitution and checker tests in [`test/`](test/)
 

@@ -100,6 +100,12 @@ class TestMinimalMaster < Minitest::Test
     assert_equal "MASTER", MinimalMaster.constitution.dig("identity", "name")
   end
 
+  def test_constitution_reads_are_independent
+    first = MinimalMaster.constitution
+    first.fetch("identity")["name"] = "changed"
+    assert_equal "MASTER", MinimalMaster.constitution.dig("identity", "name")
+  end
+
   private
 
   def check_receipt(receipt)

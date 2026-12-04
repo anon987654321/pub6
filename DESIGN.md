@@ -37,6 +37,10 @@ Enforcement machinery is useful but optional. The constitution is the product.
 
 If all optional machinery is deleted, MASTER still exists and is usable: hand `constitution.yml` to a capable model.
 
+The [playbook](PLAYBOOK.md) recovers selected methods and specialist knowledge
+without importing their runtime implementations. The original pub5 sources remain
+the detailed archive; recovery is not equivalent to feature parity.
+
 ## Non-goals
 
 - Rebuilding the full pub5 runtime

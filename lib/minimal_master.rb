@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "yaml"
-require "json"
 
 # Optional light enforcement for MASTER v6.
 # The constitution remains valid if this file does not exist.
@@ -12,7 +11,7 @@ class MinimalMaster
   Status = %w[PASS FAIL INCONCLUSIVE REFUSED].freeze
 
   def self.constitution
-    @constitution ||= YAML.load_file(ConstitutionPath)
+    YAML.safe_load_file(ConstitutionPath)
   end
 
   def initialize(task:, evidence: {})
