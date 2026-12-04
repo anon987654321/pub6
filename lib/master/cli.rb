@@ -9,7 +9,7 @@ module Master
     HELP = <<~HELP
       usage: master [command] [paths]
         (none)   interactive session; also /fix, /check, /status, /prompt, /tts, /quit
-        fix      repair paths, else uncommitted changes, else the working tree
+        fix      repair paths, else uncommitted changes, else constitutional core
         check    run the detectors only; no model, no changes
         prompt   print the constitution to paste into any model
         status   show constitution, model, voice and detector state
@@ -52,7 +52,13 @@ module Master
     end
 
     def check(paths)
-      scan = Scan.new(Scan.files(@root, paths.empty? ? ["."] : paths), root: @root).run
+      roots = if paths.empty?
+                present = Fix::CORE_PATHS.select { |p| File.exist?(File.join(@root, p)) }
+                present.empty? ? ["."] : present
+              else
+                paths
+              end
+      scan = Scan.new(Scan.files(@root, roots), root: @root).run
       scan.findings.each { |f| @io.puts("law0: #{f}") }
       scan.skipped.values.tally.each { |reason, n| @io.puts("law0: skipped #{n} files: #{reason}") }
       summary = "#{scan.findings.size} findings in #{scan.files.size} files"
