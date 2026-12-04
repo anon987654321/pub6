@@ -13,18 +13,37 @@ This is a clean-slate redesign of MASTER after the lessons of pub4/pub5.
 5. **Smallest effective change.** Complexity must earn its place.
 6. **One owner** for every piece of knowledge or policy.
 
+## What is core vs cargo
+
+| Layer | Paths | Budget / status |
+|-------|--------|-----------------|
+| **Constitutional core** | `constitution.yml`, `AGENTS.md` | Normative; < 600 lines target |
+| **Optional runtime** | `bin/master`, `lib/master/`, `lib/minimal_master.rb`, `test/` | ≤ 3,000 lines, ≤ 25 files, no gems (`test/test_budget.rb`) |
+| **Product trees (cargo)** | `RAILS/`, `OPENBSD/`, `STUDIO/`, `BIZ/` | Ported from pub5; consume MASTER; **not** part of the runtime budget |
+
+The product trees are workspaces that use MASTER. They are not MASTER. Deleting them leaves a complete, usable constitutional agent.
+
+### Known baseline on ported trees (do not treat as a surprise)
+
+After port from pub5 @ 7de1e77:
+
+- ~231 files still refer to old `MASTER/` paths that no longer exist.
+- `bin/master check RAILS OPENBSD STUDIO BIZ` reports on the order of **2,147 findings** across ~5,167 files (demo credential-shaped strings, long methods, locale punctuation, large files, etc.).
+- These findings are a **recorded baseline** for follow-up work, not a claim that the trees are constitutionalized.
+
 ## Layout
 
 ```
-constitution.yml     # Highest authority — the entire normative core
-AGENTS.md            # Short operator / agent card derived from the constitution
-README.md            # This file
-bin/master           # Runtime entrypoint (optional)
-lib/master/          # Runtime: agent loop, tools, receipts, detectors, /fix
+constitution.yml       # Highest authority — the entire normative core
+AGENTS.md              # Short operator / agent card derived from the constitution
+README.md              # This file
+DESIGN.md              # Why pub6 exists; growth rules
+bin/master             # Runtime entrypoint (optional)
+lib/master/            # Runtime: agent loop, tools, receipts, detectors, /fix
 lib/minimal_master.rb  # Claim checker; the runtime's verdict delegates to it
-test/                # Tests, plus bad/good fixtures for every detector
-Rakefile             # rake: dogfood (MASTER checks itself) then tests
-RAILS/ OPENBSD/ STUDIO/ BIZ/   # Product trees ported from pub5
+test/                  # Tests, plus bad/good fixtures for every detector
+Rakefile               # rake: dogfood (MASTER checks itself) then tests
+RAILS/ OPENBSD/ STUDIO/ BIZ/   # Product trees (cargo) ported from pub5
 ```
 
 ## Modes of use
@@ -59,7 +78,7 @@ What the runtime enforces in code, and nothing more:
 
 ## Relationship to pub5
 
-pub5 became a large constitutional *runtime* (3000+ files). pub6 returns to the original insight: clear constraints + a strong model are the source of power. Enforcement machinery is demoted to optional implementation.
+pub5 became a large constitutional *runtime* (3000+ files). pub6 returns to the original insight: clear constraints + a strong model are the source of power. Enforcement machinery is demoted to optional implementation. Product trees may still be large; that size belongs to the products, not to MASTER.
 
 ## Status vocabulary
 
