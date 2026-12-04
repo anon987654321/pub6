@@ -150,6 +150,31 @@ class TestMinimalMaster < Minitest::Test
     end
   end
 
+  def test_cli_rejects_conflicting_exit_fields
+    evidence = <<~JSON
+      {
+        "claims": [{"kind":"completion","text":"The tests passed","evidence_id":"tests"}],
+        "commands": {"tests":{"exit":1,"exit":0,"output":"All tests passed"}}
+      }
+    JSON
+
+    assert_ambiguous_evidence(evidence)
+  end
+
+  def test_cli_rejects_duplicate_receipt_ids
+    evidence = <<~JSON
+      {
+        "claims": [{"kind":"completion","text":"The tests passed","evidence_id":"tests"}],
+        "commands": {
+          "tests":{"exit":1,"output":"A test failed"},
+          "tests":{"exit":0,"output":"All tests passed"}
+        }
+      }
+    JSON
+
+    assert_ambiguous_evidence(evidence)
+  end
+
   def test_fix_selectors_declare_scope
     evidence = {
       claims: [{ kind: "completion", text: "Tests passed", evidence_id: "cmd1" }],
@@ -180,6 +205,17 @@ class TestMinimalMaster < Minitest::Test
   end
 
   private
+
+  def assert_ambiguous_evidence(evidence)
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "evidence.json")
+      File.write(path, evidence)
+
+      result = assert_cli_verdict("INCONCLUSIVE", "--task", "/fix MASTER RAILS OPENBSD STUDIO BIZ",
+                                  "--evidence", path)
+      assert_equal "Evidence must contain valid JSON", result.fetch("detail")
+    end
+  end
 
   def assert_cli_verdict(expected, *arguments)
     cli = File.expand_path("../bin/check", __dir__)

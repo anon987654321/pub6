@@ -15,6 +15,15 @@ require "json"
 require "optparse"
 require_relative "../lib/minimal_master"
 
+# Older JSON parsers assign object fields through this hook.
+class EvidenceObject < Hash
+  def []=(key, value)
+    raise JSON::ParserError, "Duplicate evidence field" if key?(key)
+
+    super
+  end
+end
+
 def emit_verdict(result)
   puts JSON.pretty_generate(result)
   exit(result[:status] == "PASS" ? 0 : 1)
@@ -26,7 +35,7 @@ def read_evidence(path)
   source = File.read(path, encoding: "UTF-8")
   raise JSON::ParserError, "Invalid encoding" unless source.valid_encoding?
 
-  JSON.parse(source)
+  JSON.parse(source, allow_duplicate_key: false, object_class: EvidenceObject)
 rescue JSON::ParserError
   emit_verdict(status: "INCONCLUSIVE", rule: "truthful_status", detail: "Evidence must contain valid JSON")
 rescue SystemCallError

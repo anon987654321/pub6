@@ -37,8 +37,9 @@ intent only. Verify that the command and its output prove the specific claim
 and that the actual source scope was resolved.
 
 The checker prints a JSON verdict. A missing task or invalid command-line
-arguments yield `REFUSED`. An unreadable or malformed evidence file yields
-`INCONCLUSIVE`. The exit code is `0` for `PASS` and `1` for other verdicts.
+arguments yield `REFUSED`. Unreadable evidence, malformed JSON, and duplicate
+JSON keys yield `INCONCLUSIVE`. The exit code is `0` for `PASS` and `1` for
+other verdicts.
 
 ## Design principles
 
