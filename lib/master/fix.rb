@@ -9,6 +9,13 @@ module Master
     MAX_PASSES = 3
     MAX_FILES = 200
     CHUNK = 20
+    # Prefer the constitutional product over cargo trees when the operator
+    # names no paths and the work tree is clean (see CORE.md).
+    CORE_PATHS = %w[
+      lib bin test
+      constitution.yml AGENTS.md CORE.md DESIGN.md README.md Rakefile
+      lib/minimal_master.rb
+    ].freeze
     VERIFY = { "Rakefile" => "rake test", "bin/rails" => "bin/rails test", ".rspec" => "bundle exec rspec" }.freeze
 
     # agent: a callable returning a fresh Agent bound to tools' ledger, or nil offline.
@@ -43,7 +50,13 @@ module Master
 
       changed = (git("diff", "--name-only", "HEAD").to_s.lines + git("ls-files", "-o", "--exclude-standard").to_s.lines)
                 .map(&:strip).reject(&:empty?)
-      changed.empty? ? [Scan.files(@root), "working tree"] : [changed.uniq.sort, "uncommitted changes"]
+      return [changed.uniq.sort, "uncommitted changes"] unless changed.empty?
+
+      present = CORE_PATHS.select { |p| File.exist?(File.join(@root, p)) }
+      core = present.empty? ? [] : Scan.files(@root, present)
+      return [core, "constitutional core"] unless core.empty?
+
+      [Scan.files(@root), "working tree"]
     end
 
     # Untracked files cannot be restored by git; files past the bound are named, not dropped.
