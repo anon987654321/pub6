@@ -97,7 +97,7 @@ module Deploy
       "OPENBSD/bin/vps_console.exp",
       "OPENBSD/mirror/usr/local/bin/relayd-watchdog",
       "RAILS/env.sample",
-      "MASTER/tools/rails/build_workbox.mjs",
+      "RAILS/__shared/tools/build_workbox.mjs",
       "OPENBSD/mirror/etc/rc.conf.local",
       "OPENBSD/mirror/etc/login.conf",
       "OPENBSD/mirror/etc/litestream.yml",
@@ -387,7 +387,7 @@ module Deploy
       body = File.read(PWA_BUILDER)
       match = body.match(/const APPS = \[(?<apps>.*?)\]/)
       unless match
-        result.fail("MASTER/tools/rails/build_workbox.mjs must expose const APPS")
+        result.fail("RAILS/__shared/tools/build_workbox.mjs must expose const APPS")
         return
       end
 

@@ -27,7 +27,7 @@ class CiMirrorContractTest < Minitest::Test
 
   # MasterDesign reads data/tokens.yml from the mirror; the app user cannot reach the repo copy.
   def test_the_design_tokens_are_mirrored
-    assert_includes mirrored_files, "MASTER/data/tokens.yml"
+    assert_includes mirrored_files, "RAILS/__shared/design/tokens.yml"
   end
 
   def mirrored?(rel)
@@ -41,8 +41,8 @@ class CiMirrorContractTest < Minitest::Test
     lints = names.map do |name|
       roots.map { |r| "#{r}/#{name}.rb" }.find { |p| File.file?(File.join(ROOT, p)) } or flunk("#{name}.rb is in no tool root")
     end
-    lints + %w[MASTER/tools/rails/build_all_css.rb MASTER/tools/rails/operator/ci_guard.rb
-               MASTER/tools/rails/operator/dmesg.rb]
+    lints + %w[RAILS/__shared/tools/build_all_css.rb RAILS/__shared/tools/ci_guard.rb
+               RAILS/__shared/tools/dmesg.rb]
   end
 
   def closure(starts)
@@ -64,8 +64,8 @@ class CiMirrorContractTest < Minitest::Test
   end
 
   def test_the_tools_ci_runs_are_found
-    assert_includes ci_tools, "MASTER/tools/rhythm_lint.rb"
-    assert_includes ci_tools, "MASTER/tools/rails/operator/fallback_drift_lint.rb"
+    assert_includes ci_tools, "RAILS/__shared/tools/rhythm_lint.rb"
+    assert_includes ci_tools, "RAILS/__shared/tools/fallback_drift_lint.rb"
   end
 
   def test_every_required_file_is_in_the_mirror

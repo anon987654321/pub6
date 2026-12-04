@@ -16,7 +16,7 @@ require_relative "subprocess"
 # engines under RAILS/__shared and MASTER/web animate themselves.
 #
 # The material is greyscale particle stipple with sparse signal carriers
-# (MASTER/data/tokens.yml visual_identity: material greyscale_particle_stipple,
+# (RAILS/__shared/design/tokens.yml visual_identity: material greyscale_particle_stipple,
 # signal #C8F55F far under max_highlight_area_fraction). Colour is a semantic
 # accent, never the substance; the mark is geometry, so it needs no webfont.
 #

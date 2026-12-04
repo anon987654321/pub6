@@ -160,7 +160,7 @@ paper ground belongs to the retired archive generation.
 
 ## Visual acceptance points at MASTER, not a second cascade
 
-The cascade architecture is owned once, in MASTER: `MASTER/data/css_architecture.yml`
+The cascade architecture is owned once, in MASTER: `RAILS/__shared/design/css_architecture.yml`
 declares the layer order and the specificity ceiling, and the Laws
 CSS_LAYER_STACK, CSS_SPECIFICITY_CEILING, NO_IMPORTANT and
 DENSITY_kanso (with its instruments) state the requirements. BIZ accepts
@@ -172,7 +172,7 @@ MASTER's NO_IMPORTANT reads); brand styling reaches the page through the
 bob2 token vocabulary, never through selector weight; and where a plan
 documents density acceptance, it names DENSITY_kanso, not a private rule.
 A BIZ package that grows a Rails app later inherits the RAILS entry pattern
-(`MASTER/data/css_architecture.yml` and the existing RAILS entry stylesheets) unchanged.
+(`RAILS/__shared/design/css_architecture.yml` and the existing RAILS entry stylesheets) unchanged.
 
 ## ## The folder law
 
