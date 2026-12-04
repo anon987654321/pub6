@@ -1,0 +1,36 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Optional. Demonstrates light enforcement.
+# Usage:
+#   bin/check --task "Scope: lib/foo.rb. Add bar." --evidence evidence.json
+#
+# evidence.json shape:
+# {
+#   "claims": [{"kind": "completion", "text": "…", "evidence_id": "cmd1"}],
+#   "commands": {"cmd1": {"exit": 0, "output": "…"}}
+# }
+
+require "json"
+require "optparse"
+require_relative "../lib/minimal_master"
+
+task = nil
+evidence_path = nil
+
+OptionParser.new do |opts|
+  opts.banner = "Usage: bin/check --task TASK [--evidence FILE]"
+  opts.on("--task TASK", "Task text (should declare scope)") { |v| task = v }
+  opts.on("--evidence FILE", "JSON file of evidence") { |v| evidence_path = v }
+end.parse!
+
+abort "--task is required" if task.nil? || task.strip.empty?
+
+evidence = {}
+if evidence_path
+  evidence = JSON.parse(File.read(evidence_path))
+end
+
+result = MinimalMaster.new(task: task, evidence: evidence).evaluate
+puts JSON.pretty_generate(result)
+exit result[:status] == "PASS" ? 0 : 1
