@@ -26,7 +26,11 @@ module Master
 
         reply[:calls].each { |call| perform(call) }
       end
-      Result.new(status: "INCONCLUSIVE", reason: "stopped at the #{MAX_STEPS}-step limit", reply: "")
+      Result.new(
+        status: "INCONCLUSIVE",
+        reason: "stopped at the #{MAX_STEPS}-step limit without a final status",
+        reply: ""
+      )
     end
 
     private
@@ -34,7 +38,8 @@ module Master
     def perform(call)
       result = @tools.call(call[:name], call[:args] || {})
       receipt = @ledger.receipts.last
-      @log.out("tool", "#{call[:name]} #{receipt&.target} #{result.start_with?('error:') ? result : 'ok'}")
+      status = result.start_with?("error:") ? result : "ok"
+      @log.out("tool", "#{call[:name]} #{receipt&.target} #{status}")
       @history << { role: :tool, id: call[:id], name: call[:name], result: result }
     end
   end
