@@ -28,8 +28,15 @@ test/                # Tests for the constitution and any light code
 | Mode | What you need | What happens |
 |------|---------------|--------------|
 | Pure prompt | `constitution.yml` + capable LLM | Model acts as MASTER |
-| Light enforcement | + `lib/minimal_master.rb` | Absolute rules checked against supplied evidence |
+| Light enforcement | + `lib/minimal_master.rb` | Scope, completion wording, and command receipts checked |
 | Full tooling | Future optional packages | Never required for constitutional validity |
+
+Run `ruby bin/check --task 'Scope: lib/foo.rb. Add bar.' --evidence evidence.json`
+to check a completion report. Each completion claim needs text and an
+`evidence_id` that points to a command receipt with an integer `exit` status
+and nonblank `output`. A linked nonzero exit yields `FAIL`. A scoped report
+with missing or incomplete evidence yields `INCONCLUSIVE`. The reporter still
+needs to verify that the command and its output prove the specific claim.
 
 ## Relationship to pub5
 

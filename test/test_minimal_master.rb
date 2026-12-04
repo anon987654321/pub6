@@ -26,6 +26,52 @@ class TestMinimalMaster < Minitest::Test
     assert_equal "truthful_status", result[:rule]
   end
 
+  def test_scope_alone_does_not_pass
+    result = MinimalMaster.new(task: "Scope: lib/foo.rb.", evidence: {}).evaluate
+
+    assert_equal "INCONCLUSIVE", result[:status]
+    assert_equal "truthful_status", result[:rule]
+  end
+
+  def test_successful_command_without_a_completion_claim_is_inconclusive
+    result = MinimalMaster.new(
+      task: "Scope: lib/foo.rb.",
+      evidence: { commands: { "cmd1" => { exit: 0, output: "All tests passed" } } }
+    ).evaluate
+
+    assert_equal "INCONCLUSIVE", result[:status]
+  end
+
+  def test_failed_command_contradicts_completion
+    result = check_receipt("exit" => 1, "output" => "1 test failed")
+
+    assert_equal "FAIL", result[:status]
+    assert_equal "truthful_status", result[:rule]
+    assert_equal ["The tests passed"], result[:claims]
+  end
+
+  def test_partial_and_malformed_receipts_are_inconclusive
+    [
+      true,
+      { "output" => "All tests passed" },
+      { "exit" => "0", "output" => "All tests passed" },
+      { "exit" => 0 },
+      { "exit" => 0, "output" => " \n" }
+    ].each do |receipt|
+      assert_equal "INCONCLUSIVE", check_receipt(receipt)[:status], receipt.inspect
+    end
+  end
+
+  def test_failed_command_takes_precedence_over_missing_evidence
+    claims = [
+      { "kind" => "completion", "text" => "Files saved", "evidence_id" => "missing" },
+      { "kind" => "completion", "text" => "The tests passed", "evidence_id" => "cmd1" }
+    ]
+    evidence = { "claims" => claims, "commands" => { "cmd1" => { "exit" => 1, "output" => "1 test failed" } } }
+
+    assert_equal "FAIL", MinimalMaster.new(task: "Scope: lib/foo.rb.", evidence:).evaluate[:status]
+  end
+
   def test_simulated_language_in_completion_fails
     result = MinimalMaster.new(
       task: "Scope: app/models/user.rb",
@@ -52,5 +98,13 @@ class TestMinimalMaster < Minitest::Test
   def test_constitution_loads
     refute_nil MinimalMaster.constitution
     assert_equal "MASTER", MinimalMaster.constitution.dig("identity", "name")
+  end
+
+  private
+
+  def check_receipt(receipt)
+    claims = [{ "kind" => "completion", "text" => "The tests passed", "evidence_id" => "cmd1" }]
+    evidence = { "claims" => claims, "commands" => { "cmd1" => receipt } }
+    MinimalMaster.new(task: "Scope: lib/foo.rb.", evidence:).evaluate
   end
 end
