@@ -6,16 +6,15 @@ Snapshot after the `cargo-path-references` entry-point pass. Not exhaustive
 ## Done on this branch
 
 - `cargo/README.md`, `cargo/REMAINING.md`
-- `RAILS/CLAUDE.md`, `RAILS/PATHS.md`, **`RAILS/README.md`** (full narrative + commands)
+- `RAILS/CLAUDE.md`, `RAILS/PATHS.md`, **`RAILS/README.md`**
 - `OPENBSD/CLAUDE.md`, `OPENBSD/README.md`
-- `STUDIO/CLAUDE.md`, `STUDIO/PATHS.md`
+- `STUDIO/CLAUDE.md`, `STUDIO/PATHS.md`, **`STUDIO/README.md`**
 - `BIZ/README.md`, `BIZ/PATHS.md`
 
 ## High priority next
 
 | Area | Why |
 |------|-----|
-| `STUDIO/README.md` | Still points at `MASTER/AGENTS.md`, `MASTER/tools/`, `MASTER/bin/fix-here` |
 | `OPENBSD/RUNBOOK.md` | Long operator manual; likely many `MASTER/bin/operator` lines |
 | `OPENBSD/OPERATOR.sh`, `OPENBSD/BOOTSTRAP.sh` | Executable paths |
 | `BIZ/tools/bp_check.mjs` | May still shell out to `MASTER/bin/operator lint` |
@@ -27,6 +26,7 @@ Snapshot after the `cargo-path-references` entry-point pass. Not exhaustive
 - Historical prose that *describes* pub5’s MASTER layout (keep as history if labelled)
 - Generated or vendored files
 - Comments inside app code that only document old paths
+- Deep LoRA/training prose that was condensed in `STUDIO/README.md` (behaviour remains in scripts under `lora/`)
 
 ## Suggested mechanical pass (local clone)
 
@@ -34,6 +34,7 @@ Snapshot after the `cargo-path-references` entry-point pass. Not exhaustive
 git grep -n 'MASTER/' -- RAILS OPENBSD STUDIO BIZ \
   | grep -v 'pub5/MASTER' \
   | grep -v 'PATHS.md' \
+  | grep -v 'REMAINING.md' \
   > cargo/master-refs.txt
 ```
 
