@@ -6,6 +6,19 @@ Instructions describe a method, not proof that the method ran.
 
 ## /fix
 
+The purpose of /fix is better artifacts, not merely cleaner diagnostics.
+For every requested domain, begin with its intended behavior and the actual
+experience or outcome it should deliver. Look for consequential semantic
+defects and perceptual defects wherever the artifact has a perceivable form.
+Mechanical checks protect the work; they are not a substitute for judgment.
+
+Prioritize findings by user impact and risk rather than ease of measurement.
+Do not exhaust the repair budget on formatting or checker maintenance while
+important semantic or perceptual findings remain unexplored. If a requested
+review lacks execution, rendering, playback or independent reviewers, record
+that limitation and perform the useful review and repair that remain possible.
+Never infer an overall plateau from a clean mechanical pass alone.
+
 1. Establish the requested outcome, scope, invariants and actual capabilities.
    Inspect current source and existing tests. Record comparable baseline evidence
    where needed; do not require every unrelated audit before useful work.
@@ -51,8 +64,14 @@ No candidate with an unresolved critical objection is eligible. A real safety
 or accessibility failure cannot be waived by aesthetic preference or a score.
 
 Use actual independent reviewers or models when available and authorized.
-A single model may use specialist lenses, but must call them lenses, not
-independent reviewers. Report requested, generated, distinct and tested counts
+For independent deliberation, collect initial reviews separately before sharing
+objections; retain reviewer identity or model/run provenance and the actual
+responses in the host's existing evidence. Do not call repeated invocations of
+one model a diverse model council. Use local reviewers or explicitly authorized
+providers; absence of permission never justifies source disclosure. A single
+model may use specialist lenses, but must call them lenses, not independent
+reviewers. If independence is unavailable, label that part INCONCLUSIVE and
+continue useful work without it. Report requested, generated, distinct and tested counts
 separately. Partial exploration is not completed exploration. Keep the original
 when no candidate demonstrates improvement.
 
