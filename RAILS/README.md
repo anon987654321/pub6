@@ -3,10 +3,14 @@
 **Five Rails apps, one shared engine, and one Brgen process that answers to a
 hundred hostnames.** Brgen is the city network. Its verticals are mountable
 engines under `brgen/engines/`, not sibling app trees. Amber is the wardrobe;
-BSDPorts searches the ports tree; MASTER's web face lives on `ai.brgen.no`;
-Mr Damascy handles ordering for one Bergen kitchen. The apps run on SQLite
-behind Falcon on vm23. Brgen, Amber and BSDPorts share one engine; MASTER/web
-and mrdamascy stand alone.
+BSDPorts searches the ports tree; the constitutional agent face (when present)
+is separate cargo; Mr Damascy handles ordering for one Bergen kitchen. The apps
+run on SQLite behind Falcon on vm23. Brgen, Amber and BSDPorts share one engine;
+mrdamascy stands alone.
+
+> **pub6 paths:** There is no nested `MASTER/` tree. See [PATHS.md](PATHS.md) and
+> [cargo/README.md](../cargo/README.md). Constitutional core:
+> [constitution.yml](../constitution.yml), [AGENTS.md](../AGENTS.md).
 
 Hjerterom is restored separately at `RAILS/hjerterom` as an archived
 source tree from pub4. It is not one of the active Rails apps and is not in
@@ -25,11 +29,12 @@ route are not active or restored.
 This README is the entry to the tree. Feature truth is `apps.yml`, which also
 holds the ports, the domains and the stack versions, so nothing here restates
 them. Planned work that is not yet real sits in `apps.horizon.yml` and is
-marked for agents to ignore. Work only the operator can finish is listed in
-`MASTER/data/operator_seams.yml`. Rules for working in the tree are in `CLAUDE.md` beside this file, and
+marked for agents to ignore. Operator-only seams are tracked in issues or
+tree notes (the old `MASTER/data/operator_seams.yml` path does not exist in
+pub6). Rules for working in the tree are in `CLAUDE.md` beside this file, and
 each app keeps its own contract in an `AGENTS.md`. Product copy keeps each
 brand's voice; technical documentation follows the shared editorial standard
-in [MASTER/AGENTS.md](../MASTER/AGENTS.md).
+in [AGENTS.md](../AGENTS.md).
 
 ## Shared-engine impact review
 
@@ -59,26 +64,33 @@ loads it by local path. On the box, the copy-tree deploy puts each app at
 `/home/<app>/app` and gives it its own copy of the engine at `/home/<app>/__shared`,
 a sibling and never a subdirectory. Syncing to the wrong one makes the asset
 precompile a silent no-op. `__shared/README.md` describes what the engine owns.
-master does not mount the engine and is not copied: it runs in place under
-`/home/dev/pub5/MASTER/web`, deployed by `OPENBSD/bin/vps_deploy_master.sh`,
-and its own `CLAUDE.md` governs it.
+A separate in-place "MASTER web" deploy under `/home/dev/pub5/MASTER/web` was a
+pub5 layout; pub6 has no nested MASTER web app unless reintroduced as cargo.
 
-Cross-app build, test and probe tools live in `MASTER/tools/rails`. From the
-repository root, use `MASTER/bin/operator cities` to list the owned apexes in
-`apps.yml` without starting Rails. The `triangle` command boots
-the live entries on their declared ports. `premerge` runs premerge proof,
-`coverage` runs the full coverage pass, and `ci` delegates to the
-`bin/ci` in each app for RuboCop, Brakeman, bundler-audit and tests.
-The design tokens come from `RAILS/__shared/design/tokens.yml`, and the shared engine's
-`design_tokens.yml` is a file generated from it, not a second source.
+Cross-app proof in pub6 is thinner than pub5's operator surface. Prefer:
+
+```sh
+bin/master check RAILS
+cd RAILS/brgen && bin/ci
+```
+
+List owned apexes from `apps.yml` directly. App-local `triangle` helpers, when
+present under this tree, still boot declared ports. Design tokens come from
+`RAILS/__shared/design/tokens.yml`; the shared engine's `design_tokens.yml` is
+generated from it, not a second source.
 
 ## Authority and derived copies
 
-RAILS is not a secondary copy of MASTER. It is the authoritative product tree for its Rails applications and shared engine. MASTER governs shared constitutional policy and common tooling; RAILS owns application behaviour, product data and its deploy inventory. Within RAILS, `apps.yml` is the active app/deploy inventory, `apps.horizon.yml` records ideas that are not active work, and each app or engine owns its implementation contract.
+RAILS is not a secondary copy of the constitution. It is the authoritative
+product tree for its Rails applications and shared engine. Repo-root
+`constitution.yml` governs shared constitutional policy; RAILS owns application
+behaviour, product data and its deploy inventory. Within RAILS, `apps.yml` is
+the active app/deploy inventory, `apps.horizon.yml` records ideas that are not
+active work, and each app or engine owns its implementation contract.
 
 The DNS primary/secondary analogy applies only where one source deliberately publishes a derived copy. `RAILS/__shared/design/tokens.yml` is the design-token authoring source; `RAILS/__shared/design_tokens.yml` is generated from it. The shared engine's deployed copies are runtime artefacts of the tracked source, not independent places to author fixes. Refresh and verify a projection from its owner; never repair drift by creating a second writable source.
 
-This is one authoritative owner per concern, not one authority for every concern. Keep product decisions and application implementation in RAILS, shared Laws in MASTER, host and service truth in OPENBSD, and media-production truth in STUDIO. When a change crosses those boundaries, record the contract and evidence at the owning boundary rather than flattening the trees into one hierarchy.
+This is one authoritative owner per concern, not one authority for every concern. Keep product decisions and application implementation in RAILS, shared constitutional policy at repo root, host and service truth in OPENBSD, and media-production truth in STUDIO. When a change crosses those boundaries, record the contract and evidence at the owning boundary rather than flattening the trees into one hierarchy.
 
 Production is one box. A deploy sheds amber and bsdports, and relayd keeps
 answering TLS with their ports closed, so the outage looks like a hang and not a
@@ -94,21 +106,17 @@ Strict loading is on in every environment. Reading a lazy association off a reco
 fetched by id raises in test and in production, so check that before you report a
 server error. Money is stored as integer minor units.
 
-The checks are rows in `MASTER/checks/checks.yml`, run by `MASTER/checks/runner.rb`,
-which can list them. Most run in process. The source checks read text, and the
-rendered checks drive Chrome over the DevTools Protocol with a small stdlib
-session, and measure what the browser laid out. Without Chrome the rendered checks
-degrade to warnings, so a green run is not by itself evidence that anything was
-measured. A check can only see what it globs. Shared views once sat outside every
-check because the page inventory read each app's views and never the engine's, and
-the inventory now names them explicitly.
+Constitutional and hygiene detectors for this tree run via:
 
-Media work goes through the contract in `MASTER/contracts/studio.rb`. STUDIO owns
-postpro, replicate and dilla, and Rails does not load their classes. Provider
-tokens belong in the app's env file on the box and never in credentials or source.
-All three apps compile the same service worker from the engine's `pwa` directory,
-and the styled error pages in the engine's `public` directory are copied into each
-app at deploy.
+```sh
+bin/master check RAILS
+```
+
+App suites remain authoritative for behaviour. Media work is owned by STUDIO;
+Rails does not load STUDIO classes. Provider tokens belong in the app's env
+file on the box and never in credentials or source. Apps compile the service
+worker from the engine's `pwa` directory, and styled error pages in the engine's
+`public` directory are copied into each app at deploy.
 
 ## Outbound network boundary
 
@@ -139,52 +147,47 @@ the actual socket.
 
 ## Visual identity
 
-The shared contract is `MASTER/data/laws.yml#visual_identity_contract`, and its
-values are generated from `RAILS/__shared/design/tokens.yml`. Shared hierarchy and the
-semantic signal may travel across apps; product dialects do not collapse into one
-palette. Brgen retains its local editorial identity, Amber protects garment colour
-and neutral presentation, and BSDPorts keeps its ultra-minimal white, classic-Google-style
-search surface with Arial and blue result links. MASTER's face uses the signal on ink.
-master shares Brgen's brand character by the operator's decision, recorded in `apps.yml`;
-its pages still render only the face's own stylesheet. Review generated assets and
-rendered screenshots, not source tokens alone.
+Shared hierarchy and the semantic signal may travel across apps; product
+dialects do not collapse into one palette. Token source:
+`RAILS/__shared/design/tokens.yml`. Constitutional principles for interface
+honesty live in repo-root `constitution.yml`. Brgen retains its local editorial
+identity, Amber protects garment colour and neutral presentation, and BSDPorts
+keeps its ultra-minimal white, classic-Google-style search surface with Arial
+and blue result links. Review generated assets and rendered screenshots, not
+source tokens alone.
 
 ## Monetisation and the ad visual contract
 
-Advertising is governed, not sprinkled. MASTER audits rendered ads against
-`tokens.yml#ad_visual_contract` through `MASTER/tools/visual/audit_ad.rb`
-(rake task `ad_visual_audit`); this tree binds the source partials to the same
-contract in `test/ad_visual_contract_test.rb`. The two surfaces carry their
-disclosure differently and both ways are contractual: `_ad_slot` (AdSense)
-renders nothing without an advertising-consent signal and labels itself
-through `t("shared.advertisement")`; `_affiliate_feed_unit`
+Advertising is governed, not sprinkled. This tree binds source partials to
+`tokens.yml#ad_visual_contract` in `test/ad_visual_contract_test.rb`. The two
+surfaces carry their disclosure differently and both ways are contractual:
+`_ad_slot` (AdSense) renders nothing without an advertising-consent signal and
+labels itself through `t("shared.advertisement")`; `_affiliate_feed_unit`
 (Tradedoubler/Amazon) renders the `affiliate_disclosure` partial, marks every
 outbound link `rel="noopener sponsored"`, and carries a per-link paid-link
 mark. No ad partial may hard-code a hex color — every value resolves through
-the token contract. The affiliate stack it binds to lives in the shared
-engine: `Shared::Tradedoubler`, `AffiliateProduct`, `AffiliateVoucher` and
+the token contract. The affiliate stack lives in the shared engine:
+`Shared::Tradedoubler`, `AffiliateProduct`, `AffiliateVoucher` and
 `AffiliateConversion`.
 
 ## Running it
 
-For ordinary edits, use the repository's one repair path:
+For ordinary edits, use the repository repair path:
 
 ```text
-/fix RAILS
+bin/master fix RAILS
 ```
 
-It selects source and rendered proof for the changed scope; do not follow every
-run with the whole Rails suite. Outside /fix, ask the operator for the smallest
-complete proof for the changed paths:
+(or a narrower path). Prefer the smallest complete proof for the changed paths:
 
 ```sh
-MASTER/bin/operator test RAILS/brgen/app/views
-MASTER/bin/operator test RAILS/__shared
-MASTER/bin/operator test RAILS/mrdamascy
+bin/master check RAILS/brgen
+cd RAILS/brgen && bin/ci
+cd RAILS/__shared && bin/ci   # when present
 ```
 
 A shared-engine change intentionally selects all dependent app suites. A
-single-app change selects that app's suite plus the root Rails contracts.
+single-app change selects that app's suite.
 
 Use the live app fleet only when a check actually needs running servers or a
 browser. `triangle up brgen` starts one app; `triangle status` reports ports;
@@ -193,33 +196,28 @@ and to an isolated process group, refusing foreign or unverified listeners. A fu
 `triangle up` is for cross-app rendered checks, not a prerequisite for source
 tests.
 
-To inspect broader Rails verification before launching it:
+Broad local acceptance:
 
 ```sh
-MASTER/bin/operator premerge --list
-ruby MASTER/checks/runner.rb --list
-```
-
-The broad local acceptance commands remain:
-
-```sh
-MASTER/bin/operator premerge
-ruby MASTER/checks/runner.rb --all
+bin/master check RAILS
 cd RAILS/brgen && bin/ci
 ```
 
 ## Public-page metadata contract
 
-The central rendered `surface_schema` check measures the existing Brgen home, marketplace, cart, dating and messenger surfaces for unique title, description, absolute canonical URL, and Open Graph title/description/URL. The corresponding positive fixtures carry complete metadata, and focused MASTER tests prove missing/duplicate/relative metadata is rejected. These contracts do not yet replace the outstanding live audit of every owned
-hostname, alias redirect, robots.txt, sitemap and JSON-LD document; that audit
-stays open until its evidence lands.
+Rendered surface checks (where present under this tree) measure Brgen home,
+marketplace, cart, dating and messenger surfaces for unique title, description,
+absolute canonical URL, and Open Graph title/description/URL. These contracts
+do not yet replace the outstanding live audit of every owned hostname, alias
+redirect, robots.txt, sitemap and JSON-LD document; that audit stays open until
+its evidence lands.
 
 ## Response security headers
 
-The RAILS contract suite also rejects literal JSON-LD `<script>` elements in view templates; views must use `SchemaHelper`/`Shared::SeoKit#json_ld_script`, whose serializer escapes HTML-significant characters before marking the JSON safe. The existing helper-level test covers a `</script>` payload. The root check runner's `security_headers_source` contract checks the shared Rails security-header initializer, relayd's edge headers, and both nonce-CSP initializers. CSP must remain app-owned: a global relayd CSP can replace the app's nonce-bearing policy and break the MASTER face. The check does not claim production enforcement; `PUB5_CSP_ENFORCE=1` remains a live operator change and must be verified against real vm23 response headers.
+The RAILS contract suite also rejects literal JSON-LD `<script>` elements in view templates; views must use `SchemaHelper`/`Shared::SeoKit#json_ld_script`, whose serializer escapes HTML-significant characters before marking the JSON safe. The existing helper-level test covers a `</script>` payload. CSP must remain app-owned: a global relayd CSP can replace the app's nonce-bearing policy. `PUB5_CSP_ENFORCE=1` remains a live operator change and must be verified against real vm23 response headers.
 
 ## Optional integrations
 
-RAILS-side parks. MASTER's plugin loader does not scan this tree; these are
-documented relocations, revived by git mv back plus the listed consumer
-re-wiring. Nothing here is loaded by anything.
+RAILS-side parks. Nothing here is loaded by the pub6 runtime plugin surface;
+these are documented relocations, revived by git mv back plus the listed consumer
+re-wiring.

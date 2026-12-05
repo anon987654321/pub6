@@ -5,7 +5,8 @@ governance documents and financial reports. The index distinguishes published
 work, editable drafts and historical sources. Every material claim retains
 its source, date, assumptions and uncertainty. Persuasion comes from evidence,
 not inflated language. The shared editorial standard lives in
-[MASTER/AGENTS.md](../MASTER/AGENTS.md).
+[AGENTS.md](../AGENTS.md) and [constitution.yml](../constitution.yml) at the
+repository root (pub6 has no nested `MASTER/` tree).
 
 - **Published plans:** SYRE, Ragnhild, pub.healthcare, Bergen Selvstyreparti
   and Fremtidens helse-OS. Each has a reader-facing HTML/PDF pair.
@@ -158,23 +159,18 @@ EB Garamond mark). The colophon of every plan names these facts; the old
 claim of an embedded EB Garamond, oldstyle prose figures and a #F7F2E9
 paper ground belongs to the retired archive generation.
 
-## Visual acceptance points at MASTER, not a second cascade
+## Visual acceptance points at the design contract, not a second cascade
 
-The cascade architecture is owned once, in MASTER: `RAILS/__shared/design/css_architecture.yml`
-declares the layer order and the specificity ceiling, and the Laws
-CSS_LAYER_STACK, CSS_SPECIFICITY_CEILING, NO_IMPORTANT and
-DENSITY_kanso (with its instruments) state the requirements. BIZ accepts
-against those Law IDs and ships no layer list, ceiling or autofix of its own. In
-practice: no `!important` in any shipped HTML or print stylesheet (a
-reduced-motion or print override that must beat the author says
-`scan: intentional-important` at the top of its file, the same marker
-MASTER's NO_IMPORTANT reads); brand styling reaches the page through the
-bob2 token vocabulary, never through selector weight; and where a plan
-documents density acceptance, it names DENSITY_kanso, not a private rule.
-A BIZ package that grows a Rails app later inherits the RAILS entry pattern
-(`RAILS/__shared/design/css_architecture.yml` and the existing RAILS entry stylesheets) unchanged.
+Cascade architecture for shared CSS lives under RAILS when present:
+`RAILS/__shared/design/css_architecture.yml` declares layer order and specificity
+ceiling. Constitutional principles (e.g. clarity, smallest effective difference,
+truthful interface) live in repo-root `constitution.yml`. BIZ accepts against
+those sources and ships no parallel law catalogue. In practice: no `!important`
+in shipped HTML or print stylesheets unless a file-top marker documents an
+intentional override; brand styling reaches the page through the bob2 token
+vocabulary, never through selector weight.
 
-## ## The folder law
+## The folder law
 
 Each published workstream folder contains only its reader-facing HTML, its
 optional SVG mark and the PDF printed from that HTML. This keeps the published
@@ -195,7 +191,7 @@ cover images:
     export BIZ_OUT_DIR="$(mktemp -d)"
     node BIZ/tools/bp_build.mjs       # bases + additions -> BIZ_OUT_DIR
     node BIZ/tools/bp_retemplate.mjs  # bob2 skin onto the builds
-    node BIZ/tools/bp_check.mjs       # MASTER Law scan + BIZ print/data contract
+    node BIZ/tools/bp_check.mjs       # hygiene + BIZ print/data contract
     node BIZ/tools/bp_print.mjs       # PDF, cover PNG and per-document print receipt
 
 Review every full-page raster in the audit directory and the cover PNG yourself.
@@ -209,7 +205,12 @@ version. Then run:
 
     node BIZ/tools/bp_index.mjs       # verify published pairs and regenerate this index
 
-`bp_check.mjs` delegates common HTML, prose and hygiene Laws to `MASTER/bin/operator lint` for the business-plan outputs and Ragnhild's funding guide. Business-plan checks remain specific to the Bob2/print contract and independently re-read financial arithmetic; the funding guide has a separate profile check for its five-page structure, accessible calendar headers, cited source links, source-check date and explicit eligibility/deadline caveats. The guide is not passed through the business-plan finance model or Bob2 skin.
+`bp_check.mjs` should delegate common HTML, prose and hygiene checks to
+`bin/master check` (repo root) for the business-plan outputs and Ragnhild's funding
+guide where that integration is wired. Business-plan checks remain specific to the
+Bob2/print contract and independently re-read financial arithmetic; the funding guide
+has a separate profile check for its five-page structure, accessible calendar headers,
+cited source links, source-check date and explicit eligibility/deadline caveats.
 
 `bp_print.mjs` tries `BIZ_CHROME_BIN`, `CHROME_BIN`, then common Chrome and
 Chromium executable names on macOS and Linux. It prints with headless Chromium
@@ -230,7 +231,9 @@ that workstream directories are listed and that the retained `bob`, `bob2` and
 `bob3` templates have both files. It uses timestamps to flag published files
 that predate their inputs. The index lists guides and source-only drafts
 separately and takes each Innovasjon Norge request from the labelled row in its
-plan's financing table. Git retains the retired `bp_cover.mjs` generation.
+plan's financing table.
 
 RESTORATION_REPORT.md beside this file records how the corpus was restored
 and what the archive generations were.
+
+Path migration notes for all cargo trees: [cargo/README.md](../cargo/README.md).
