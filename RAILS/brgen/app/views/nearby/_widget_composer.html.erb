@@ -17,6 +17,8 @@
                 optimistic_send_handle_value: handle,
                 optimistic_send_pending_label_value: t("chat.sending"),
                 optimistic_send_failed_label_value: t("chat.send_failed"),
+                optimistic_send_retry_label_value: t(:retry_send, scope: :chat),
+                optimistic_send_offline_label_value: t(:offline, scope: :messages),
                 action: "turbo:submit-end->typing-input#markValue keydown->typing-input#composerKeydown input->typing-input#ping"
               } do |f| %>
   <%= f.text_area :content, rows: 1,
