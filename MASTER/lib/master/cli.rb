@@ -4,14 +4,13 @@ require "digest"
 require "open3"
 
 module Master
-  # Command surface: one interactive session and four commands.
   class CLI
     HELP = <<~HELP
       usage: master [command] [paths]
         (none)   interactive session; also /fix, /check, /status, /prompt, /tts, /quit
-        fix      repair paths, else uncommitted changes, else constitutional core
+        fix      exhaustive repair of every file in scope until plateau
         check    run the detectors only; no model, no changes
-        prompt   print the constitution to paste into any model
+        prompt   print constitution (add --full for law corpus)
         status   show constitution, model, voice and detector state
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       MASTER_YES=1 approves non-destructive commands without asking
@@ -37,7 +36,7 @@ module Master
       when nil then repl
       when "fix" then finish(fix(paths))
       when "check" then finish(check(paths))
-      when "prompt" then show(Constitution.load.text)
+      when "prompt" then show_prompt(paths)
       when "status" then show(nil) { status }
       when "help", "-h", "--help" then show(HELP)
       else
@@ -47,7 +46,7 @@ module Master
     end
 
     def fix(paths)
-      agent = @provider && -> { new_agent }
+      agent = @provider && -> { new_agent(full_prompt: true, max_steps: Agent::FIX_MAX_STEPS) }
       Fix.new(root: @root, tools: @tools, ledger: @ledger, agent: agent).run(paths)
     end
 
@@ -79,6 +78,12 @@ module Master
 
     private
 
+    def show_prompt(paths)
+      full = paths.include?("--full")
+      @io.print(Constitution.load.system_prompt(full: full))
+      0
+    end
+
     def repl
       status
       agent = nil
@@ -89,7 +94,8 @@ module Master
         when %r{\A/fix\b} then finish(fix(line.split.drop(1)))
         when %r{\A/check\b} then finish(check(line.split.drop(1)))
         when "/status" then status
-        when "/prompt" then @io.print(Constitution.load.text)
+        when "/prompt" then @io.print(Constitution.load.system_prompt(full: false))
+        when %r{\A/prompt\s+--full\b} then @io.print(Constitution.load.system_prompt(full: true))
         when "/tts" then toggle_voice
         when "/help" then @io.print(HELP)
         else
@@ -115,7 +121,10 @@ module Master
       0
     end
 
-    def new_agent = Agent.new(provider: @provider, tools: @tools, ledger: @ledger)
+    def new_agent(full_prompt: false, max_steps: Agent::DEFAULT_MAX_STEPS)
+      Agent.new(provider: @provider, tools: @tools, ledger: @ledger,
+                full_prompt: full_prompt, max_steps: max_steps)
+    end
 
     def finish(outcome)
       Log.out("master", "#{outcome.status} #{outcome.reason}")
