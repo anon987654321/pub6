@@ -104,7 +104,8 @@ en:
     open_messages: "Open messages"
     sign_in_inbox: "Sign in for this app\u2019s inbox, or chat anonymously on Brgen."
     sending: "sending\u2026"
-    send_failed: "not sent \u2014 tap to retry"
+    send_failed: "not sent"
+    retry_send: "Retry"
   account:
     deletion_scheduled: "Deletion scheduled for %{on}."
     cancel_deletion: "Cancel deletion"
