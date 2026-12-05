@@ -14,7 +14,7 @@ module Master
       lib bin test
     ].freeze
     VERIFY = {
-      "MASTER/Rakefile" => "rake -f MASTER/Rakefile test",
+      "MASTER/Rakefile" => "cd MASTER && rake test",
       "Rakefile" => "rake test",
       "bin/rails" => "bin/rails test",
       ".rspec" => "bundle exec rspec"

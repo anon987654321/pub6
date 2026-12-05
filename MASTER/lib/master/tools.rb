@@ -156,7 +156,7 @@ module Master
 
     def auto?(cmd) = AUTO.match?(cmd) && !SHELL_META.match?(cmd)
 
-    def relative(path) = path.delete_prefix("#{@root}/")
+    def relative(path) = path.delete_prefix(@root).delete_prefix("/")
 
     def text_files(base)
       Dir.glob(File.join(base, "**/*")).select do |f|
