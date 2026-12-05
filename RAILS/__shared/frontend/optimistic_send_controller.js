@@ -21,7 +21,7 @@ import { Controller } from "@hotwired/stimulus"
 // only ever touches the log from a submit event.
 //
 // A send that did not get through stays on screen as a failed line and is
-// sent again — by a tap on it, or by itself when the connection comes back —
+// sent again — with Retry, or by itself when the connection comes back —
 // rather than being lost or retyped. Every attempt carries a token (the form's
 // client_token field, when it has one) that the retries share, so a send whose
 // answer was lost on the way back is recognised by the server and not written
@@ -32,7 +32,8 @@ export default class extends Controller {
     // Filled from the server so the placeholder matches the real thing.
     handle: { type: String, default: "" },
     pendingLabel: { type: String, default: "sending…" },
-    failedLabel: { type: String, default: "not sent — tap to retry" },
+    failedLabel: { type: String, default: "not sent" },
+    retryLabel: { type: String, default: "Retry" },
     offlineLabel: { type: String, default: "offline — sends when you are back" }
   }
 
@@ -45,15 +46,15 @@ export default class extends Controller {
     this.onEnd = this.#end.bind(this)
     this.onSubmit = this.#prepare.bind(this)
     this.onOnline = this.#reconnected.bind(this)
-    this.onTap = this.#tapped.bind(this)
+    this.onChange = this.#syncRetry.bind(this)
     this.element.addEventListener("turbo:submit-start", this.onStart)
     this.element.addEventListener("turbo:submit-end", this.onEnd)
     this.element.addEventListener("submit", this.onSubmit, true)
+    this.element.addEventListener("input", this.onChange)
+    this.element.addEventListener("change", this.onChange)
     window.addEventListener("online", this.onOnline)
     this.log = this.element.closest(".nearby-chat-widget-panel, .messenger-pane")
       ?.querySelector(".conversation-log")
-    this.log?.addEventListener("click", this.onTap)
-    this.log?.addEventListener("keydown", this.onTap)
     this.#rotateToken()
   }
 
@@ -61,9 +62,9 @@ export default class extends Controller {
     this.element.removeEventListener("turbo:submit-start", this.onStart)
     this.element.removeEventListener("turbo:submit-end", this.onEnd)
     this.element.removeEventListener("submit", this.onSubmit, true)
+    this.element.removeEventListener("input", this.onChange)
+    this.element.removeEventListener("change", this.onChange)
     window.removeEventListener("online", this.onOnline)
-    this.log?.removeEventListener("click", this.onTap)
-    this.log?.removeEventListener("keydown", this.onTap)
     this.#clearPending()
     this.failed?.remove()
     this.failed = null
@@ -110,7 +111,7 @@ export default class extends Controller {
     li.dataset.optimistic = "true"
     li.innerHTML = `<article data-from="self" aria-busy="true">
       <header><span class="msg-nick">${this.#escape(this.handleValue)}</span>
-      <span class="send-status">· ${this.#escape(this.pendingLabelValue)}</span></header>
+      <span class="send-status" role="status">· ${this.#escape(this.pendingLabelValue)}</span></header>
       <p></p></article>`
     li.querySelector("p").textContent = text
     log.appendChild(li)
@@ -133,53 +134,62 @@ export default class extends Controller {
       // fetchResponse means the request never got an answer: a dropped
       // connection, which is the case worth retrying by itself.
       const offline = !event.detail?.fetchResponse
-      const article = this.pending.querySelector("article")
-      article?.setAttribute("data-failed", "true")
-      article?.removeAttribute("aria-busy")
-      if (article) article.tabIndex = 0
-      const note = this.pending.querySelector(".send-status")
+      this.failed = this.pending
+      this.pending = null
+      const article = this.failed.querySelector("article")
+      article.setAttribute("data-failed", "true")
+      article.removeAttribute("aria-busy")
+      const retry = document.createElement("button")
+      retry.type = "button"
+      retry.className = "send-retry"
+      retry.textContent = this.retryLabelValue
+      retry.addEventListener("click", () => this.#retry({ focusComposer: true }))
+      article.append(retry)
       this.retryOnReconnect = offline && this.hasTokenTarget && !!this.attempt && !this.attempt[4]
-      const label = this.retryOnReconnect && navigator.onLine === false ? this.offlineLabelValue : this.failedLabelValue
-      if (note) note.textContent = `· ${label}`
       const field = this.#field
       if (field && !field.value) {
         field.value = this.sentText
         field.dispatchEvent(new Event("input", { bubbles: true }))
       }
-      this.failed = this.pending
-      this.pending = null
+      this.#syncRetry()
       return
     }
 
-    // Success: the real message arrives through the broadcast that renders
-    // every message the same way. Drop the placeholder so there is exactly one.
+    // The success stream renders the committed line. Drop the placeholder.
     this.retryOnReconnect = false
     this.attempt = null
     this.#clearPending()
     this.#rotateToken()
   }
 
-  // A tap, or Enter/Space from the keyboard, on the failed line.
-  #tapped(event) {
-    if (event.type === "keydown" && event.key !== "Enter" && event.key !== " ") return
+  #syncRetry() {
+    if (!this.failed) return
 
-    const line = event.target.closest?.("li[data-optimistic='true'] article[data-failed='true']")
-    if (!line || line.closest('li') !== this.failed) return
-
-    event.preventDefault()
-    this.#retry()
+    const canRetry = this.#canRetry()
+    const waiting = canRetry && this.retryOnReconnect && navigator.onLine === false
+    const retry = this.failed.querySelector(".send-retry")
+    retry.hidden = !canRetry || waiting
+    const note = this.failed.querySelector(".send-status")
+    const label = `· ${waiting ? this.offlineLabelValue : this.failedLabelValue}`
+    if (note.textContent !== label) note.textContent = label
   }
 
   #reconnected() {
-    if (this.failed && this.retryOnReconnect) this.#retry()
+    if (this.retryOnReconnect) this.#retry()
+    this.#syncRetry()
   }
 
-  #retry() {
+  #canRetry() {
     // Never submit a changed draft, reply target, or attachment on reconnect.
     // A deliberately cleared composer is not permission to restore and send.
-    if (!this.failed || this.pending || !this.hasTokenTarget ||
-        !this.#sameAttempt(this.#payload())) return
-    this.element.requestSubmit?.()
+    return this.failed && !this.pending && this.hasTokenTarget && this.#sameAttempt(this.#payload())
+  }
+
+  #retry({ focusComposer = false } = {}) {
+    if (!this.#canRetry()) return
+
+    if (focusComposer) this.#field?.focus()
+    this.element.requestSubmit()
   }
 
   #rotateToken() {
