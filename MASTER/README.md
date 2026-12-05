@@ -2,9 +2,9 @@
 
 Minimal constitutional agent.
 
-This is a clean-slate redesign of MASTER after the lessons of pub4/pub5.
+MASTER is one of five first-class root trees in pub6, the successor to pub5. This runtime is a simplified implementation; full pub5 feature parity remains unverified.
 
-**Start here:** [`CORE.md`](CORE.md) · [`constitution.yml`](constitution.yml) · [`AGENTS.md`](AGENTS.md) · [`MASTER_RUNTIME_REVIEW.md`](MASTER_RUNTIME_REVIEW.md)
+**Start here:** [`CORE.md`](CORE.md) · [`constitution.yml`](constitution.yml) · [`AGENTS.md`](AGENTS.md) · [`MASTER_RUNTIME_REVIEW.md`](MASTER_RUNTIME_REVIEW.md) · [`PLAYBOOK.md`](PLAYBOOK.md)
 
 ## Design principles
 
@@ -23,7 +23,7 @@ This is a clean-slate redesign of MASTER after the lessons of pub4/pub5.
 | **Optional runtime** | `bin/master`, `lib/master/`, `lib/minimal_master.rb`, core `test/` | ≤ 3,000 lines, ≤ 25 files, no gems (`test/test_budget.rb`) |
 | **Product trees (cargo)** | `RAILS/`, `OPENBSD/`, `STUDIO/`, `BIZ/` | Optional ported workspaces; **not** MASTER; **not** in the runtime budget |
 
-Deleting the product trees leaves a complete, usable constitutional agent.
+The constitutional core can be used independently, but the product trees are integral to pub6 and must not be removed. Paths to the runtime below are relative to MASTER/ unless stated otherwise.
 
 ## Modes of use
 
@@ -51,11 +51,11 @@ Enforced in code:
 - Destructive commands are refused; broader commands need approval (`MASTER_YES=1`).
 - Runtime stays within 3,000 lines and 25 files.
 
-Core dogfood (not cargo):
+Core dogfood from the repository root (not cargo):
 
 ```sh
-bin/master check lib bin test constitution.yml AGENTS.md
-rake
+MASTER/bin/master check MASTER
+rake -f MASTER/Rakefile test
 ```
 
 ## Relationship to pub5
