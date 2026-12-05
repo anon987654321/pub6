@@ -1,12 +1,9 @@
 # frozen_string_literal: true
 
-# MASTER runtime: the constitution plus the smallest machinery that makes
-# its absolute rules observable. constitution.yml stays valid without it.
 module Master
   ROOT = File.expand_path("..", __dir__)
   STATUSES = %w[PASS FAIL INCONCLUSIVE REFUSED].freeze
   EXIT_CODES = { "PASS" => 0, "FAIL" => 1, "INCONCLUSIVE" => 2, "REFUSED" => 3 }.freeze
-
   Result = Struct.new(:status, :reason, :reply, keyword_init: true)
 end
 
