@@ -1,0 +1,20 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Carries the session ledger (post-commit) across a rebase or amend. Git hands this hook one
+# "old new" pair per rewritten commit; a recorded old commit is recorded again under its new
+# id, for the same session. Without it every `git pull --rebase` turned a session's own
+# commits into unknowns, and pre-push asked for PUB5_PUSH_ALL=1 on work that was plainly its own.
+
+git_dir = IO.popen(%w[git rev-parse --git-dir], &:read).strip
+ledger = File.join(git_dir, "pub5-session-commits")
+exit 0 if git_dir.empty? || !File.file?(ledger)
+
+owners = File.readlines(ledger, chomp: true).to_h { |line| line.split(" ", 2).reverse }
+moved = $stdin.each_line.filter_map do |line|
+  old, new = line.split
+  owner = owners[old]
+  "#{owner} #{new}" if owner && new
+end
+File.open(ledger, "a") { |file| moved.each { |row| file.puts(row) } } unless moved.empty?
+exit 0

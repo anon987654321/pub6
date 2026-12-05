@@ -24,6 +24,12 @@ The earlier clean-slate rewrite is not an accepted operational successor. The co
 
 Path counts are not capability counts. Differences do not prove lost functionality, but they prevent a claim of exact preservation. Restore the four source product trees and original root tooling before simplifying MASTER. Preserve the constitutional improvements and previous history without replacing the legacy runtime with an unverified subset.
 
+## Restoration progress
+
+BIZ, OPENBSD and RAILS now match the pinned pub5 Git tree hashes exactly. Their previous ported versions remain in main history. The original root tooling, including Git hooks, launch wrapper, configuration and scripts, is restored by object identity; root AGENTS.md and README.md remain recovery guidance. Some restored tooling depends on legacy MASTER paths that are not yet present. Do not treat the presence of a command as proof it works.
+
+STUDIO remains unchanged from the previous v6 port. Its complete restoration is blocked by a failed transfer of the 6,089,611-byte tracked training archive (blob `c7b96077a0b5ccb0963fd8eb79dcd5ec22cd32ff`). The source remains intact in pub5. The complete legacy MASTER tree and pub5 commit ancestry are not yet imported. Continue recovery before simplifying or making deployment claims.
+
 ## Acceptance
 
 - Verify the complete source product tree hashes, root tooling and backlog.

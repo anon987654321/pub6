@@ -1,0 +1,144 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# A push carries everything beneath it, including work its authors have not
+# finished deciding about.
+#
+# CLAUDE.md records that on 2026-08-10 one push carried four commits another
+# session had told its user were still local. On 2026-08-12 it happened three
+# more times in a single afternoon, in both directions: a session deliberately
+# held three commits back and every one of them was pushed by somebody else
+# within the hour, while that session in turn was one keystroke from publishing
+# a dilla commit it had never read.
+#
+# git offers no per-commit push and no way to tell sessions apart. What it does
+# offer is the list, which nobody looks at. So this stops on more than one
+# commit and prints them — author, age, subject — and makes publishing another
+# session's work a thing you say out loud:
+#
+#     PUB5_PUSH_ALL=1 git push
+#
+# Installed by `bin/operator hooks`.
+
+ZERO = "0" * 40
+# Rebuild the four source mirrors immediately before every manual push. They are
+# ignored locally, so this cannot turn a documentation artifact into a pushed commit.
+snapshot_root = File.expand_path("..", __dir__)
+snapshot_tool = File.join(snapshot_root, "MASTER", "tools", "snapshot.rb")
+repository_root = IO.popen(%w[git rev-parse --show-toplevel], &:read).to_s.strip
+if repository_root == snapshot_root && File.file?(snapshot_tool)
+  system(RbConfig.ruby, snapshot_tool) or abort("pre-push: snapshot regeneration failed; push refused")
+end
+
+# A push that cannot boot the /fix container is refused: unit tests stub the
+# FixLoop, so only a real boot sees a reader of a method that no longer exists.
+boot_smoke = File.join(snapshot_root, "MASTER", "tools", "boot_smoke.rb")
+if File.file?(boot_smoke) && ENV["PUB5_SKIP_BOOT_SMOKE"] != "1"
+  system(File.join(snapshot_root, "MASTER", "bin", "ruby"), boot_smoke, out: $stderr) or
+    abort("pre-push: boot smoke failed; push refused (PUB5_SKIP_BOOT_SMOKE=1 to bypass)")
+end
+
+def commits(range)
+  IO.popen(["git", "log", "--format=%h%x01%an%x01%ar%x01%s", range], &:read)
+    .lines(chomp: true).reject(&:empty?).map { |line| line.split("\x01") }
+end
+
+# What this session committed, per post-commit. Absent, this is empty and every
+# commit stays "unknown" — a missing ledger must never read as "foreign", or the
+# first push from a shell without one becomes a wall of false accusations.
+def session_commits
+  # The key post-commit wrote under: PUB5_SESSION, else Claude Code's session id, else the parent pid.
+  id = ENV["PUB5_SESSION"].to_s.strip
+  claude = ENV["CLAUDE_CODE_SESSION_ID"].to_s.strip
+  id = "claude-#{claude}" if id.empty? && !claude.empty?
+  id = "ppid-#{Process.ppid}" if id.empty?
+  git_dir = IO.popen(%w[git rev-parse --git-dir], &:read).strip
+  return [] if git_dir.empty?
+
+  path = File.join(git_dir, "pub5-session-commits")
+  return [] unless File.file?(path)
+
+  File.readlines(path, chomp: true).filter_map do |line|
+    recorded_id, sha = line.split(" ", 2)
+    sha if recorded_id == id
+  end
+rescue StandardError => e
+  warn "pre-push: session ledger unreadable (#{e.class}: #{e.message}); every commit reads as unknown"
+  []
+end
+
+MINE = session_commits.freeze
+
+def mine?(sha) = MINE.any? { |recorded| recorded.start_with?(sha) || sha.start_with?(recorded) }
+
+pushing = []
+$stdin.each_line do |line|
+  local_ref, local_sha, _remote_ref, remote_sha = line.split
+  next if local_sha.nil? || local_sha == ZERO # branch deletion
+
+  range = remote_sha.nil? || remote_sha == ZERO ? local_sha : "#{remote_sha}..#{local_sha}"
+  # --no-verify skips pre-commit; this is the second door for a credential.
+  token_guard = File.join(snapshot_root, "MASTER", "tools", "token_guard.rb")
+  if File.file?(token_guard) && !system(RbConfig.ruby, token_guard, "--range", range)
+    abort("pre-push: token-guard refused this push")
+  end
+  pushing.concat(commits(range))
+  pushing.uniq!
+  break if local_ref.nil?
+end
+
+if pushing.size == 1
+  # Not refused, but named. Right now the single unpushed commit in this
+  # checkout is as likely to be another session's as it is to be yours — one
+  # commit is exactly where the "yours?" guess is weakest, so it gets printed
+  # rather than assumed.
+  sha, author, age, subject = pushing.first
+  origin = MINE.empty? ? "" : (mine?(sha) ? " - this session's" : " - NOT this session's")
+  warn "pre-push: publishing #{sha} (#{author}, #{age})#{origin} #{subject[0, 62]}"
+  exit 0
+end
+
+exit 0 if pushing.empty?
+exit 0 if ENV["PUB5_PUSH_ALL"] == "1"
+
+# Every commit is this session's by the ledger: nothing of anyone else's rides along, so the
+# refusal below would only ask the session to override a check about its own work.
+if !MINE.empty? && pushing.all? { |(sha, *)| mine?(sha) }
+  pushing.each do |sha, author, age, subject|
+    warn "pre-push: publishing #{sha} (#{author}, #{age}) - this session's #{subject[0, 62]}"
+  end
+  exit 0
+end
+
+warn ""
+warn "pre-push: REFUSED - #{pushing.size} commits would be published, not 1:"
+warn ""
+pushing.each_with_index do |(sha, author, age, subject), index|
+  # The ledger, when there is one, replaces the guess. "yours?" on the newest
+  # commit was right most of the time and wrong exactly when it mattered.
+  marker = if MINE.empty?
+             index.zero? ? "yours?" : "      "
+           else
+             mine?(sha) ? "mine  " : "FOREIGN"
+           end
+  warn format("  %s %s  %-12s %-14s %s", marker, sha, author, age, subject[0, 62])
+end
+warn ""
+if MINE.empty?
+  warn "  Only the top one is plausibly this session's. The rest belong to whoever"
+else
+  foreign = pushing.count { |(sha, *)| !mine?(sha) }
+  warn "  #{foreign} of these #{pushing.size} were not committed by this session, and are marked"
+  warn "  FOREIGN above. They belong to whoever"
+end
+warn "  is also working in this checkout, and pushing publishes their work on"
+warn "  their behalf, before they have decided to."
+warn ""
+warn "  Read them first:   git log -p origin/main..HEAD"
+warn "  Then, if you mean it:"
+warn ""
+warn "      PUB5_PUSH_ALL=1 git push"
+warn ""
+warn "  To stop sharing an index at all:  bin/operator worktree <name>"
+warn ""
+exit 1
