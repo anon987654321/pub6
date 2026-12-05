@@ -19,12 +19,12 @@ ROOT = File.expand_path("../..", __dir__)
 RUBY = RbConfig.ruby
 
 LINTS = %w[
-  RAILS/__shared/tools/rhythm_lint.rb
-  RAILS/__shared/tools/fallback_drift_lint.rb
-  RAILS/__shared/tools/empty_state_lint.rb
-  RAILS/__shared/tools/adhoc_empty_lint.rb
-  RAILS/__shared/tools/chrome_i18n_lint.rb
-  RAILS/__shared/tools/dialect_token_drift_check.rb
+  MASTER/tools/rhythm_lint.rb
+  MASTER/tools/rails/operator/fallback_drift_lint.rb
+  MASTER/tools/empty_state_lint.rb
+  MASTER/tools/adhoc_empty_lint.rb
+  MASTER/tools/chrome_i18n_lint.rb
+  MASTER/tools/rails/operator/dialect_token_drift_check.rb
 ].freeze
 
 CONTRACTS = %w[
