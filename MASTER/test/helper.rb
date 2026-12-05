@@ -38,10 +38,18 @@ module TestHelpers
     system("git", "-C", dir, "commit", "-qm", "seed", exception: true)
   end
 
+  # Duck-types Master::Log: out(unit, fact, io:), finding(obj, io:).
   def quiet_log
     Module.new do
       def self.lines = (@lines ||= [])
-      def self.out(unit, fact) = lines << "#{unit}0: #{fact}"
+
+      def self.out(unit, fact, io: nil)
+        lines << "#{unit}0: #{fact}"
+      end
+
+      def self.finding(finding, io: nil)
+        out("law", finding.to_s, io: io)
+      end
     end
   end
 end
