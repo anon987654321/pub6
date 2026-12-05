@@ -9,7 +9,7 @@ module Master
   class Tools
     Denied = Class.new(StandardError)
 
-    # List output: shallow tree, not a flat dump (KANSO, BOUNDED_LOAD, SIGNAL_OVER_NOISE).
+    # List: bounded tree, dirs first (KANSO, BOUNDED_LOAD, SIGNAL_OVER_NOISE).
     MAX_LIST_ENTRIES = 200
     DEFAULT_LIST_DEPTH = 4
     MAX_LIST_DEPTH = 8
@@ -42,7 +42,7 @@ module Master
            "List a directory as a bounded tree (dirs first). Optional glob flattens matches.",
            [],
            path: "directory, default the root",
-           pattern: "optional glob such as **/*.rb; when set, list matching paths flat",
+           pattern: "optional glob; when set, list matching paths flat",
            depth: "max directory depth for the tree (default 4, max 8)"),
       spec("search", "Search file contents with a Ruby regular expression.", [:pattern],
            pattern: "regular expression", path: "directory, default the root"),
@@ -152,5 +152,102 @@ module Master
       files = Dir.glob(File.join(base, pattern)).reject { |f| f.include?("/.git/") }
       shown = files.sort.first(MAX_LIST_ENTRIES).map { |f| relative(f) }
       extra = files.size - shown.size
-      lines = shown
-      lines << 
+      (shown + (extra.positive? ? ["… #{extra} more"] : [])).join("\n")
+    end
+
+    def list_tree(base, max_depth)
+      label = relative(base)
+      label = "." if label.empty?
+      lines = ["#{label}/"]
+      count = { n: 0 }
+      walk_tree(base, "", max_depth, 1, lines, count)
+      lines << "… truncated at #{MAX_LIST_ENTRIES} entries" if count[:n] >= MAX_LIST_ENTRIES
+      lines.join("\n")
+    end
+
+    def walk_tree(dir, prefix, max_depth, depth, lines, count)
+      return if count[:n] >= MAX_LIST_ENTRIES
+      return if depth > max_depth
+
+      entries = Dir.children(dir).reject { |name| name == ".git" || name.start_with?(".") && name != ".gitignore" }
+      entries = entries.sort_by { |name| [File.directory?(File.join(dir, name)) ? 0 : 1, name.downcase] }
+
+      entries.each_with_index do |name, i|
+        break if count[:n] >= MAX_LIST_ENTRIES
+
+        path = File.join(dir, name)
+        last = i == entries.size - 1
+        branch = last ? "└── " : "├── "
+        cont = last ? "    " : "│   "
+        if File.directory?(path)
+          lines << "#{prefix}#{branch}#{name}/"
+          count[:n] += 1
+          walk_tree(path, "#{prefix}#{cont}", max_depth, depth + 1, lines, count)
+        else
+          lines << "#{prefix}#{branch}#{name}"
+          count[:n] += 1
+        end
+      end
+    end
+
+    def capture(cmd)
+      Open3.popen2e("sh", "-c", cmd, chdir: @root, pgroup: true) do |stdin, out, wait|
+        stdin.close
+        reader = Thread.new { out.read }
+        reader.report_on_exception = false
+        unless wait.join(@timeout)
+          note = terminate(wait)
+          reader.kill unless reader.join(GRACE)
+          return [note, 124]
+        end
+
+        text = reader.value.to_s
+        [text, wait.value.exitstatus || 1]
+      end
+    end
+
+    def terminate(wait)
+      signal(wait.pid, "TERM")
+      return "timed out after #{@timeout}s; process group terminated" if wait.join(GRACE)
+
+      signal(wait.pid, "KILL")
+      wait.join
+      "timed out after #{@timeout}s; process group killed after ignoring TERM"
+    end
+
+    def signal(pid, name)
+      Process.kill(name, -pid)
+    rescue Errno::ESRCH
+      false
+    end
+
+    def receipt(tool, path, before: nil, after: nil)
+      @ledger.record(tool: tool, target: relative(path), ok: true, before: before, after: after)
+    end
+
+    def sha(bytes) = Digest::SHA256.hexdigest(bytes)
+
+    def writable(path)
+      full = resolve(path)
+      [relative(full), relative(canonical(full))].each do |rel|
+        raise Denied, "#{rel} is written only on an explicit operator request" if @protect.include?(rel)
+        raise Denied, "the .git directory is not writable" if rel == ".git" || rel.start_with?(".git/")
+      end
+      full
+    end
+
+    def resolve(path)
+      full = File.expand_path(path.to_s, @root)
+      inside = [full, canonical(full)].all? { |p| p == @root || p.start_with?("#{@root}/") }
+      raise Denied, "#{path} is outside the project root" unless inside
+
+      full
+    end
+
+    def canonical(full)
+      anchor = full
+      anchor = File.dirname(anchor) until File.exist?(anchor) || File.symlink?(anchor)
+      "#{File.realpath(anchor)}#{full.delete_prefix(anchor)}"
+    end
+  end
+end
