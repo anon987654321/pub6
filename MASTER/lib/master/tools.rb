@@ -9,10 +9,21 @@ module Master
   class Tools
     Denied = Class.new(StandardError)
 
-    # List: bounded tree, dirs first (KANSO, BOUNDED_LOAD, SIGNAL_OVER_NOISE).
     MAX_LIST_ENTRIES = 200
     DEFAULT_LIST_DEPTH = 4
     MAX_LIST_DEPTH = 8
+    MAX_SEARCH_HITS = 200
+    MAX_TEXT_BYTES = 1_000_000
+
+    # Normative files: only on explicit operator request (PRESERVE_FIRST / ONE_OWNER).
+    DEFAULT_PROTECT = %w[
+      constitution.yml
+      MASTER/constitution.yml
+      laws.yml
+      MASTER/laws.yml
+      REFERENCE.yml
+      MASTER/REFERENCE.yml
+    ].freeze
 
     DESTRUCTIVE = %r{
       \brm\s+-\S*[rRf] | \bgit\s+(push|reset\s+--hard|clean|rebase|filter-branch|update-ref|restore) |
@@ -50,7 +61,7 @@ module Master
            command: "shell command")
     ].freeze
 
-    def initialize(root:, ledger:, protect: ["constitution.yml", "MASTER/constitution.yml"], confirm: ->(_cmd) { false }, timeout: 300)
+    def initialize(root:, ledger:, protect: DEFAULT_PROTECT, confirm: ->(_cmd) { false }, timeout: 300)
       @root = File.realpath(root)
       @ledger = ledger
       @protect = protect
@@ -118,12 +129,19 @@ module Master
       base = resolve(args.fetch("path", "."))
       hits = []
       text_files(base).each do |file|
+        break if hits.size >= MAX_SEARCH_HITS
+
         File.foreach(file, encoding: "UTF-8").with_index(1) do |line, n|
+          break if hits.size >= MAX_SEARCH_HITS
+
           hits << "#{relative(file)}:#{n}: #{line.strip}" if line.valid_encoding? && regex.match?(line)
         end
       end
       receipt("search", base)
-      hits.empty? ? "no matches" : hits.join("\n")
+      return "no matches" if hits.empty?
+
+      extra = hits.size >= MAX_SEARCH_HITS ? "\n… truncated at #{MAX_SEARCH_HITS} hits" : ""
+      hits.join("\n") + extra
     end
 
     def tool_run(args)
@@ -142,7 +160,8 @@ module Master
 
     def text_files(base)
       Dir.glob(File.join(base, "**/*")).select do |f|
-        !f.include?("/.git/") && File.file?(f) && File.size(f) < 1_000_000 && !File.binread(f, 4096).include?("\0")
+        !f.include?("/.git/") && File.file?(f) && File.size(f) < MAX_TEXT_BYTES &&
+          !File.binread(f, 4096).include?("\0")
       end
     end
 
