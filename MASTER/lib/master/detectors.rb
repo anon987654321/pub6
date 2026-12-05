@@ -1,0 +1,101 @@
+# frozen_string_literal: true
+
+# All mechanical detectors. Same behaviour as the former laws/*.rb split.
+module Master
+  Law.define("ruby_silent_rescue", principle: "NO_SILENT_RESCUE", files: ["*.rb", "Rakefile"]) do |text|
+    lines = text.lines
+    lines.each_with_index.filter_map do |line, i|
+      if line.match?(/\srescue\s+nil\s*$/)
+        [i + 1, "rescue nil swallows every error"]
+      elsif line.match?(/^\s*rescue\b/)
+        body = lines[(i + 1)..].find { |l| !l.strip.empty? }.to_s
+        [i + 1, "empty rescue block swallows the error"] if body.match?(/^\s*(end|ensure|else)\b/)
+      end
+    end
+  end
+
+  Law.define("ruby_unsafe_call", principle: "UNSAFE_CALLS", files: ["*.rb", "Rakefile"]) do |text|
+    eval_call = /(?<![.\w])eva[l](\(|\s+(["'][^"']*["']|[@a-z_][\w@.]*)\s*(\)|,|#|$))/
+    shell_call = /\b(system|exec|spawn)\s*\(?\s*"[^"]*#\{/
+    backtick = /`[^`]*#\{|%x[({\[][^)}\]]*#\{/
+    quoted = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/ 
+    text.each_line.with_index(1).filter_map do |line, n|
+      next if !line.valid_encoding? || line.match?(/\A\s*#/)
+
+      code = line.gsub(quoted, '""')
+      [n, "eval or a shell command built from interpolated input"] if
+        eval_call.match?(code) || shell_call.match?(line) || backtick.match?(code)
+    end
+  end
+
+  Law.define("ruby_sql_string", principle: "UNSAFE_CALLS", files: ["*.rb"]) do |text|
+    pattern = /\.(where|order|group|having|joins|select|find_by_sql|pluck|exists\?)\s*\(\s*"[^"]*#\{/
+    Law.matching(text, pattern, "SQL built by string interpolation; use bound parameters")
+  end
+
+  Law.define("ruby_debugger", principle: "LINT_BEAUTIFY", files: ["*.rb", "*.erb"]) do |text|
+    Law.matching(text, /^\s*(binding\.(pry|irb)|byebug|debugger)\b/, "debugger call left in source")
+  end
+
+  Law.define("ruby_long_method", principle: "BOUNDED_LOAD", files: ["*.rb"]) do |text|
+    limit = 25
+    lines = text.lines
+    lines.each_with_index.filter_map do |line, i|
+      indent = line[/\A(\s*)def\s+[\w.?!=\[\]<>+-]+(\(.*\))?\s*(#.*)?\z/, 1]
+      next unless indent
+
+      length = lines[(i + 1)..].index { |l| l.match?(/\A#{indent}end\b/) }
+      [i + 1, "method is #{length + 2} lines (limit #{limit})"] if length && length + 2 > limit
+    end
+  end
+
+  Law.define("long_file", principle: "BOUNDED_LOAD",
+                          files: ["*.{rb,js,mjs,ts,css,scss,sh,zsh,erb,py}"]) do |text|
+    count = text.lines.size
+    [[1, "file is #{count} lines (limit 300); split it by concept"]] if count > 300
+  end
+
+  Law.define("shell_strict_mode", principle: "STRICT_SHELL", files: ["*.{sh,zsh}"],
+                                  shebang: /\b(ba|z|k)?sh\b/) do |text|
+    head = text.lines.first(15).join
+    strict = /set\s+-[a-z]*e|set\s+-o\s+errexit|setopt\s+(err_exit|errexit)/
+    [[1, "script does not fail fast (set -eu or setopt err_exit)"]] unless strict.match?(head)
+  end
+
+  Law.define("shell_batch_delete", principle: "NEVER_BATCH_DELETE",
+                                   files: ["*.{sh,zsh,rb,yml}", "Rakefile", "Makefile"],
+                                   shebang: /\b(ba|z|k)?sh\b/) do |text|
+    Law.matching(text, /\brm\s+-[a-zA-Z]*(rf|fr|Rf|fR)\b[^\n]*[*$]/,
+                 "recursive forced delete of a glob or variable")
+  end
+
+  Law.define("secret_in_source", principle: "SECRETS_STAY_OUT", files: ["*"]) do |text|
+    pattern = Regexp.union(
+      /-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/,
+      /\bAKIA[0-9A-Z]{16}\b/,
+      /\b(sk-ant-[\w-]{20,}|sk-(proj-)?[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{36}|github_pat_\w{40,}|xox[abp]-[\w-]{10,})/,
+      /\b(password|passwd|secret|api_key|apikey|token)\b\s*[:=]\s*["'][^"'\s$\#{}]{8,}["']/i
+    )
+    Law.matching(text, pattern, "credential in source; read it from the environment or a secret store")
+  end
+
+  Law.define("html_img_alt", principle: "STRUCTURE", files: ["*.{html,erb}"]) do |text|
+    Law.matching(text, /<img\b(?![^>]*\balt\s*=)[^>]*>/i, "image without alt text (use alt=\"\" if decorative)")
+  end
+
+  Law.define("html_lang", principle: "STRUCTURE", files: ["*.{html,erb}"]) do |text|
+    Law.matching(text, /<html\b(?![^>]*\blang\s*=)/i, "document does not declare its language")
+  end
+
+  Law.define("css_important", principle: "CSS", files: ["*.{css,scss}"]) do |text|
+    Law.matching(text, /!important/, "!important overrides the cascade layers")
+  end
+
+  Law.define("js_debug", principle: "LINT_BEAUTIFY", files: ["*.{js,mjs,ts}"]) do |text|
+    Law.matching(text, /^\s*(console\.(log|debug)\(|debugger;?\s*$)/, "debug output left in source")
+  end
+
+  Law.define("norwegian_em_dash", principle: "DASHES", files: ["*{nb,no}.yml", "*.{nb,no}.*"]) do |text|
+    Law.matching(text, /—/, "em dash in Norwegian copy; use a spaced en dash")
+  end
+end
