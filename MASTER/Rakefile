@@ -7,9 +7,7 @@ end
 
 desc "Apply MASTER's detectors to the constitutional core"
 task :dogfood do
-  Dir.chdir(File.dirname(__dir__)) do
-    sh "ruby", File.join(__dir__, "bin", "master"), "check", "MASTER"
-  end
+  sh "ruby", File.join(__dir__, "bin", "master"), "check", "MASTER", chdir: File.expand_path("..", __dir__)
 end
 
 task default: %i[dogfood test]
