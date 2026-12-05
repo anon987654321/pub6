@@ -5,7 +5,6 @@ require "digest"
 
 module Master
   # constitution.yml is the spine; laws.yml or REFERENCE.yml holds full statements.
-  # system_prompt concatenates both so the model receives dense governing text.
   class Constitution
     PATH = File.join(ROOT, "constitution.yml")
     LAWS_CANDIDATES = [
@@ -22,10 +21,8 @@ module Master
 
     LAWS_BANNER = <<~NOTE
       # LAW CORPUS (governing)
-      # Full statements from the pub5 law catalogue. They govern craft and review
-      # together with constitution.yml. Absolute rules in the constitution win on
-      # conflict. Detector, ceiling and coverage fields in this file describe pub5
-      # machinery; they are context, not a requirement to run that machinery.
+      # Full statements from the pub5 law catalogue. Absolute rules in the constitution
+      # win on conflict. Detector/ceiling fields are pub5 context, not required machinery.
     NOTE
 
     attr_reader :text, :data
@@ -46,8 +43,11 @@ module Master
       data.fetch("principles").flat_map { |_group, entries| entries.keys.grep(/\A[A-Z][A-Z0-9_]*\z/) }
     end
 
+    # Prefer laws.yml, then REFERENCE.yml; ignore stubs without a statements: body.
     def laws_path
-      LAWS_CANDIDATES.find { |p| File.file?(p) }
+      LAWS_CANDIDATES.find do |p|
+        File.file?(p) && File.read(p, 4096, encoding: "UTF-8").include?("statements:")
+      end
     end
 
     def laws_text
@@ -58,13 +58,16 @@ module Master
       raw.sub(/\A(?:#.*\n)+/) { LAWS_BANNER }
     end
 
-    def system_prompt
-      laws = laws_text
-      if laws.empty?
-        "#{text}\n---\n#{RUNTIME_NOTE}"
-      else
-        "#{text}\n---\n#{laws}\n---\n#{RUNTIME_NOTE}"
-      end
+    # Default agent prompt: constitution only (core index + absolutes).
+    # full: true includes the entire law corpus (also used by `master prompt --full`).
+    def system_prompt(full: false)
+      body = if full
+               laws = laws_text
+               laws.empty? ? text : "#{text}\n---\n#{laws}"
+             else
+               text
+             end
+      "#{body}\n---\n#{RUNTIME_NOTE}"
     end
   end
 end
