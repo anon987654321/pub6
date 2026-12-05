@@ -119,9 +119,12 @@ body.vertical-messenger .layout > main#main-content > section.messenger-window {
 // already the thing Message#broadcast_to_logs appends to — it exists in both show
 // views and in neither empty state, so nothing new has to be marked. Mobile-first
 // and min-width only, per MOBILE_FIRST: this is the default and the wide layout
-// below overrides it.
+// below overrides it. Search and compose mark their frame content explicitly;
+// Turbo replaces that content, not the surrounding window.
 .messenger-window:has(.conversation-log) .messenger-rail { display: none; }
-.messenger-window:not(:has(.conversation-log)) .messenger-pane { display: none; }
+.messenger-window:has([data-messenger-task]) .messenger-rail,
+.messenger-window:has([data-messenger-task]) .messenger-inbox { display: none; }
+.messenger-window:not(:has(.conversation-log, [data-messenger-task])) .messenger-pane { display: none; }
 
 .messenger-rail {
   display: flex;
@@ -750,7 +753,9 @@ body.vertical-messenger .layout > main#main-content > section.messenger-window {
   // There is room for the persistent rail, inbox, thread and artifact pane here,
   // so mobile's master-detail switch is undone.
   .messenger-window:has(.conversation-log) .messenger-rail,
-  .messenger-window:has(.conversation-log) .messenger-inbox { display: flex; }
+  .messenger-window:has(.conversation-log) .messenger-inbox,
+  .messenger-window:has([data-messenger-task]) .messenger-rail,
+  .messenger-window:has([data-messenger-task]) .messenger-inbox { display: flex; }
   .messenger-window:not(:has(.conversation-log)) .messenger-pane { display: flex; }
   .messenger-artifact-pane { display: flex; }
   .messenger-inbox {
