@@ -9,7 +9,7 @@ REPO_ROOT=${SCRIPT_DIR:h}
 MIRROR=${SCRIPT_DIR}/mirror
 DATA=${SCRIPT_DIR}/data
 BACKUP_ROOT=${OPENBSD_BACKUP_ROOT:-/var/backups/openbsd_setup}
-ACTION=plan
+ACTION=
 INSTALL_DOAS=0
 DOAS_NEEDED=0
 RUN_ID=
@@ -30,14 +30,23 @@ usage() {
 
 for arg in "$@"; do
   case "$arg" in
-    --plan) ACTION=plan ;;
-    --apply) ACTION=apply ;;
-    --verify) ACTION=verify ;;
+    --plan|--apply|--verify)
+      if [ -n "$ACTION" ] && [ "$ACTION" != "${arg#--}" ]; then
+        printf '%s\n' "OPERATOR: conflicting actions: --$ACTION and $arg" >&2
+        exit 64
+      fi
+      ACTION=${arg#--}
+      ;;
     --doas) INSTALL_DOAS=1 ;;
     -h|--help) usage; exit 0 ;;
-    *) print -u2 -- "OPERATOR: unknown argument: $arg"; usage >&2; exit 64 ;;
+    *) printf '%s\n' "OPERATOR: unknown argument: $arg" >&2; usage >&2; exit 64 ;;
   esac
 done
+ACTION=${ACTION:-plan}
+if [ "$INSTALL_DOAS" -eq 1 ] && [ "$ACTION" != apply ]; then
+  printf '%s\n' 'OPERATOR: --doas is valid only with --apply' >&2
+  exit 64
+fi
 
 [[ $(uname -s) == OpenBSD ]] || {
   print -u2 -- "OPERATOR: BLOCKED - this installer compares and changes the local OpenBSD host; current host is $(uname -s)"
@@ -46,10 +55,6 @@ done
 if [[ $ACTION != plan && $(id -u) != 0 ]]; then
   print -u2 -- "OPERATOR: BLOCKED - --$ACTION must run as root (use doas)"
   exit 78
-fi
-if (( INSTALL_DOAS )) && [[ $ACTION != apply ]]; then
-  print -u2 -- "OPERATOR: --doas is valid only with --apply"
-  exit 64
 fi
 [[ -d $MIRROR && -d $DATA ]] || {
   print -u2 -- "OPERATOR: required OPENBSD/mirror or OPENBSD/data directory is missing"
