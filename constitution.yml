@@ -46,6 +46,19 @@ absolute:
       Before and after: the capabilities and contracts that were supposed
       to remain true are still true.
 
+  no_truncation:
+    statement: >
+      Never truncate requested or in-scope source, evidence, instructions,
+      findings, responses, or deliverables. Preserve their full contents.
+      When capacity is insufficient, use complete lossless parts with
+      explicit coverage and retain the original. If complete processing
+      or delivery cannot be proved, report INCONCLUSIVE or REFUSED.
+      Explicitly scoped summaries and privacy redactions are not substitutes
+      for complete evidence. Security and authorization boundaries still apply.
+    test: >
+      Verify that the received or reconstructed material matches the full
+      authorized source, and that every requested part is accounted for.
+
   truthful_status:
     statement: >
       Report observed state, not intent or hope. Distinguish measurement,
