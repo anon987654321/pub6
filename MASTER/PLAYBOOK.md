@@ -146,7 +146,7 @@ administers other machinery.
 A request such as `/fix MASTER OPENBSD STUDIO BIZ` selects four domains in
 the host agent's actual target checkout(s), not four executable subcommands.
 `/fix RAILS` selects only Rails. Resolve each domain to its current source
-owner and revision before editing; MASTER v6 itself lives at the pub6 root.
+owner and revision before editing; all five domains are sibling root trees in pub6.
 A historical reference door is not a writable target. Never silently switch
 repositories, expand scope, or create missing product trees.
 
@@ -236,7 +236,7 @@ and commitments require separate authorization and evidence.
 ## Applying /fix to RAILS
 
 In a coding agent with the Rails repository available, `/fix RAILS` means
-a scoped repair request, not a shell command supplied by pub6. Load the
+a scoped repair request; the runtime entry point is `MASTER/bin/master fix RAILS`. Load the
 constitution, this playbook and relevant reference entries; inspect the
 current target's local contracts. Use existing host tools, not a new runtime.
 
