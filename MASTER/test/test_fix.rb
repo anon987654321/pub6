@@ -28,9 +28,14 @@ class TestFix < Minitest::Test
   end
 
   def test_offline_lists_findings_and_changes_nothing
-    result = fix.run
+    result = fix.run(%w[a.rb b.rb])
     assert_equal "INCONCLUSIVE", result.status
     assert(@log.lines.any? { |l| l.include?("a.rb:3: ruby_silent_rescue") })
+  end
+
+  def test_clean_tree_without_core_paths_refuses_whole_repo_default
+    result = fix.run
+    assert_equal "REFUSED", result.status
   end
 
   def test_scope_prefers_uncommitted_changes
@@ -65,7 +70,7 @@ class TestFix < Minitest::Test
   def test_inconclusive_review_is_not_reported_as_pass
     File.write(File.join(@dir, "a.rb"), "x = 3\n")
     commit_all(@dir)
-    result = fix(ScriptedProvider.new(say("Nothing observed.\n\nstatus: INCONCLUSIVE"))).run
+    result = fix(ScriptedProvider.new(say("Nothing observed.\n\nstatus: INCONCLUSIVE"))).run(%w[a.rb])
     assert_equal "INCONCLUSIVE", result.status
   end
 
@@ -76,7 +81,7 @@ class TestFix < Minitest::Test
       act(call("run", { "command" => "ruby -c a.rb" })),
       say("Rescue now names its error and reports it; ruby -c passes.\n\nstatus: PASS")
     )
-    result = fix(provider).run
+    result = fix(provider).run(%w[a.rb])
     assert_equal "INCONCLUSIVE", result.status, "no Rakefile, so the change is unverified by tests"
     assert(@log.lines.any? { |l| l.include?("changed a.rb") })
     assert_empty Master::Scan.new(%w[a.rb b.rb], root: @dir).run.findings
