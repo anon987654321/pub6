@@ -6,7 +6,7 @@ require "yaml"
 require "minitest/autorun"
 require_relative "engine_roots"
 require_relative "support/stylesheet_modules"
-require_relative "../../RAILS/__shared/tools/master_design"
+require_relative "../../MASTER/tools/master_design"
 require_relative "../../MASTER/tools/scss"
 require_relative "support/design_contract_sources"
 

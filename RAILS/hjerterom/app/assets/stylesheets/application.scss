@@ -1,6 +1,6 @@
 // Hjerterom — entry stylesheet.
 //
-// Cascade architecture (RAILS/__shared/design/css_architecture.yml): this entry owns
+// Cascade architecture (MASTER/data/css_architecture.yml): this entry owns
 // the one @layer order statement. The shared foundation sheets load into
 // base; the dialect token rules sit in tokens — the layer after base, the
 // same "dialect beats shared default" precedence the old unlayered source

@@ -25,7 +25,7 @@ module Shared
 
     # One application target; each registry app is a build configuration of it.
     def target(apps)
-      native = File.expand_path("../../../../RAILS/__shared/tools/native", __dir__)
+      native = File.expand_path("../../../../MASTER/tools/rails/native", __dir__)
       {
         "type" => "application",
         "platform" => "iOS",

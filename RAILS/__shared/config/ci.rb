@@ -17,10 +17,11 @@ ENV["NPM_CONFIG_CACHE"] ||= File.expand_path("~/.npm")
 monorepo_rails = ENV["PUB5_RAILS_ROOT"].to_s.strip
 monorepo_rails = File.expand_path("../..", __dir__) if monorepo_rails.empty?
 ENV["PUB5_RAILS_ROOT"] ||= monorepo_rails if File.directory?(File.join(monorepo_rails, "__shared"))
-rails_tools = File.expand_path("../tools", __dir__)
-require File.join(rails_tools, "ci_guard")
-require File.join(rails_tools, "dmesg")
-require File.join(rails_tools, "ci_step_cache")
+master_rails_tools = File.expand_path("../MASTER/tools/rails", monorepo_rails)
+master_rails_tools = "/home/dev/pub5/MASTER/tools/rails" unless File.directory?(master_rails_tools)
+require File.join(master_rails_tools, "operator", "ci_guard")
+require File.join(master_rails_tools, "operator", "dmesg")
+require File.join(master_rails_tools, "operator", "ci_step_cache")
 
 vps_host = ENV["PUB5_CI_GUARD"] == "1" || File.exist?("/var/db/pub4_vps") || File.exist?("/etc/relayd.conf")
 
@@ -44,17 +45,29 @@ Operator::CiGuard.run! do
     else
       step "setup", "echo 'setup: this app has no bin/setup; test_db_prepare prepares the test DB'"
     end
-    css_builder = [File.join(rails_tools, "build_all_css.rb")].find { |candidate| File.readable?(candidate) }
+    css_builder = [
+      File.join(master_rails_tools, "build_all_css.rb"),
+    ].find { |candidate| File.readable?(candidate) }
     # A step that could not run is not a step that passed. These else branches
     # used to `echo ... skipping`, which exits 0, so a checkout missing the CSS
     # builder or a design lint reported a full green CI having measured none of
-    # them.
+    # them. MASTER/bin/operator premerge's header argues exactly this and implements
+    # exit-3 for it.
     if css_builder
       step "css_build", "#{RbConfig.ruby} #{css_builder} --app #{app}"
     else
-      step "css_build", "echo '__shared/tools/build_all_css.rb not found' >&2; exit 1"
+      step "css_build", "echo 'tools/build_all_css.rb not found in any known location' >&2; exit 1"
     end
-    # Rails-facing lints live in one place, RAILS/__shared/tools.
+    master_tools_root = File.expand_path("..", master_rails_tools)
+    tool_roots = [
+      master_tools_root,
+      File.join(master_rails_tools, "operator"),
+    ].select { |root| File.directory?(root) }
+
+    # Rails-facing lints have two deliberate homes: broadly shared source
+    # instruments under MASTER/tools, and operator-only Rails audits under
+    # MASTER/tools/rails/operator. Keep both roots in one resolver so a move
+    # between those surfaces cannot turn a real lint into a false "not found".
     %w[
       rhythm_lint
       fallback_drift_lint
@@ -63,12 +76,11 @@ Operator::CiGuard.run! do
       chrome_i18n_lint
       dialect_token_drift_check
     ].each do |lint|
-      script = File.join(rails_tools, "#{lint}.rb")
-      script = nil unless File.readable?(script)
+      script = tool_roots.map { |root| File.join(root, "#{lint}.rb") }.find { |candidate| File.readable?(candidate) }
       if script
         step lint, "#{RbConfig.ruby} #{script}"
       else
-        step lint, "echo '#{lint}.rb not found in RAILS/__shared/tools' >&2; exit 1"
+        step lint, "echo '#{lint}.rb not found in canonical MASTER/tools roots' >&2; exit 1"
       end
     end
     importmap_audit = %(bundle exec #{RbConfig.ruby} -e 'require "./config/environment"; require "importmap/commands"; Importmap::Commands.start(%w[audit])')

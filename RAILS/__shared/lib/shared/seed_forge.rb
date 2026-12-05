@@ -21,9 +21,9 @@ module Shared
         configured = ENV["SEED_FORGE_CONFIG"].to_s
         return Pathname(configured).expand_path if configured != ""
 
-        # The engine-relative walk is wrong on the box (/home/<app>/__shared): it
-        # landed outside the checkout and the seeds step died.
-        Pathname(Shared::Contracts.root).join("RAILS", "__shared", "config", "seed_forge.yml")
+        # MASTER is not beside the engine on the box (/home/<app>/__shared), so the
+        # engine-relative walk landed on /home/MASTER and the seeds step died.
+        Pathname(Shared::Contracts.root).join("MASTER", "data", "seed_forge.yml")
       end
     end
   end

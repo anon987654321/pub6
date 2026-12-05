@@ -1,6 +1,6 @@
 // BSDPorts — entry stylesheet.
 //
-// Cascade architecture (RAILS/__shared/design/css_architecture.yml): this entry owns
+// Cascade architecture (MASTER/data/css_architecture.yml): this entry owns
 // the one @layer order statement. The original file interleaved author rules
 // between shared-sheet loads; base keeps that exact sequence so every
 // same-selector tie inside the foundation still resolves by source order.

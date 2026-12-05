@@ -45,7 +45,7 @@ $palette: true !default;
     --color-warning: #c9a227;
     --color-success: #00ba7c;
     --color-info: #5b9fd4;
-    /* Canonical visual identity signal from RAILS/__shared/design/tokens.yml. This is
+    /* Canonical visual identity signal from MASTER/data/tokens.yml. This is
        available to every dialect, but each product opts into it semantically
        rather than replacing its own brand accent. The token reader pins these
        three values and reports drift. */
@@ -79,7 +79,7 @@ $palette: true !default;
     /* design_tokens ui_polish.type_tokens.text_display */
     --text-extra-extra-large: 1.75rem;
     /* One restrained editorial display slot from
-       RAILS/__shared/design/tokens.yml#tokens.visual_identity.display_size. Pixel-based
+       MASTER/data/tokens.yml#tokens.visual_identity.display_size. Pixel-based
        bounds are deliberate because Brgen roots at 18px; every screen uses this
        single optional role instead of inventing a second display ladder. */
     --text-display: clamp(40px, 6vw, 88px);
@@ -102,7 +102,7 @@ $palette: true !default;
     --space-0-5: 0.125rem;  /* 2px  */
     --space-1: 0.25rem;
     /* No half-steps. This comment once said 6, 10 and 14px had joined
-       scale.space_px; they never did. RAILS/__shared/design/tokens.yml keeps the 8px
+       scale.space_px; they never did. MASTER/data/tokens.yml keeps the 8px
        rhythm, rhythm_lint holds every --space token to it, and a 6, 10 or 14px
        value stays a finding to snap rather than a token to reach for. */
     --space-2: 0.5rem;

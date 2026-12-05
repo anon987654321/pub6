@@ -1,6 +1,6 @@
 // MyToonz — entry stylesheet.
 //
-// Cascade architecture (RAILS/__shared/design/css_architecture.yml): this entry owns
+// Cascade architecture (MASTER/data/css_architecture.yml): this entry owns
 // the one @layer order statement. The shared foundation sheets (stack,
 // shell_widgets) load into base; the dialect :root tokens deliberately
 // override shared palette defaults, so they sit in tokens — the layer after

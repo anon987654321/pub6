@@ -68,7 +68,7 @@
 
 /* Six categorical avatar backgrounds, each carrying white ink. A palette, not
    a usage: there is no prior token for these to cite. Local to brgen — unlike
-   x.$vertical-accents they are declared by RAILS/__shared/design/tokens.yml#tokens.vertical_accents. */
+   x.$vertical-accents they are declared by MASTER/data/tokens.yml#tokens.vertical_accents. */
 .monogram--0 { background: #4b2e83; color: var(--nav-badge-ink); } // scan: intentional — categorical avatar palette; the colour is the definition
 .monogram--1 { background: #7a3e12; color: var(--nav-badge-ink); } // scan: intentional — categorical avatar palette; the colour is the definition
 .monogram--2 { background: #075e54; color: var(--nav-badge-ink); } // scan: intentional — categorical avatar palette; the colour is the definition

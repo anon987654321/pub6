@@ -4,7 +4,7 @@ require "minitest/autorun"
 require "tmpdir"
 require "fileutils"
 require "rbconfig"
-require_relative "../__shared/lib/shared/contracts/studio"
+require_relative "../../MASTER/contracts/studio"
 
 class StudioContractTest < Minitest::Test
   def test_photograph_contract_reads_structured_result

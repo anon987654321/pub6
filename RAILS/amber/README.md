@@ -22,7 +22,7 @@ decisions, not retail selling. Keep Amber's warm-neutral tokens, original
 masthead, sans typography and truthful garment imagery. Do not import another
 brand's wordmark, campaign art or exact visual skin.
 
-Design values come from `RAILS/__shared/design/tokens.yml` through `Master.tokens`.
+Design values come from `MASTER/data/tokens.yml` through `Master.tokens`.
 The feature matrix is `RAILS/apps.yml`, under `amber`.
 
 The app defaults to Norwegian. The default locale is nb, with en available, and a request picks
@@ -516,7 +516,7 @@ in November 2026; repo sources were read live in this checkout.
   and the dirt.fyi color-theory piece above.
 
 **Repo tie-in.** The pub5 identity already speaks this language:
-`RAILS/__shared/design/tokens.yml#tokens.visual_identity` names the material
+`MASTER/data/tokens.yml#tokens.visual_identity` names the material
 `greyscale_particle_stipple`, the lineage line "e pluribus unum — out of
 many, one readable form", and the series name in this sweep borrows the
 show's "1" stylization. The amber mark is the "one readable form" that the

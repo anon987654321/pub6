@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
-require_relative "../../RAILS/__shared/tools/rhythm_lint"
+require_relative "../../MASTER/tools/rhythm_lint"
 
 class RhythmLintTest < Minitest::Test
   LINT = Operator::RhythmLint
