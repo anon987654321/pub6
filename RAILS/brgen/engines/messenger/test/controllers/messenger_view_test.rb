@@ -51,6 +51,17 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
     assert_select ".messenger-inbox-meta .visually-hidden", text: I18n.t("messages.unread_badge", count: 1, locale: :nb)
   end
 
+  test "search and new message identify their task pane and return to the whole inbox" do
+    sign_in_as(@user)
+
+    [new_conversation_path, search_conversations_path].each do |path|
+      get path
+      assert_response :success
+      assert_select "turbo-frame#messenger-pane > .page-header[data-messenger-task]", count: 1
+      assert_select "turbo-frame#messenger-pane a[href=?][data-turbo-frame='_top']", conversations_path
+    end
+  end
+
   test "a channel's presence count is translated" do
     html = ChannelPresence.stub(:count_for, 3) do
       ApplicationController.render(partial: "conversations/presence", locals: { conversation: @conversation })
