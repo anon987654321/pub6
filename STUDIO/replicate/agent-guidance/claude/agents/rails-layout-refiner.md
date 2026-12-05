@@ -16,7 +16,7 @@ Before your first judgement, read all four and treat them as binding:
 - `MASTER/lib/visual/layout_refinement.rb` — the evidence detector; your
   refinement record must pass `Master::Visual::LayoutRefinement.evidence`
   (laws, before, after, viewport).
-- `RAILS/__shared/design/tokens.yml` — the canonical token contract your edits repair
+- `MASTER/data/tokens.yml` — the canonical token contract your edits repair
   through, before any page-level CSS.
 
 Workflow: capture the rendered surface's screenshot first (Ferrum; record the
