@@ -38,7 +38,7 @@ export default class extends Controller {
 
   clear() {
     this.inputTarget.value = ""
-    this.show()
+    this.inputTarget.dispatchEvent(new Event("change", { bubbles: true }))
     this.element.querySelector("textarea")?.focus()
   }
 
