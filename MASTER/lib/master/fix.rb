@@ -3,20 +3,47 @@
 require "open3"
 
 module Master
-  # /fix: infer scope, measure, let the model repair, re-measure, verify.
+  # /fix: measure, attack lowest adherence, smallest patch, re-measure, plateau.
   # Git is the transaction log: only files git can restore are changed.
   class Fix
-    MAX_PASSES = 3
+    MAX_PASSES = 5
     CHUNK = 20
-    # Prefer the constitutional product over cargo trees when the operator
-    # names no paths and the work tree is clean (see CORE.md).
+    # Constitutional product only when the operator names no paths and the tree is clean.
     CORE_PATHS = %w[
-      MASTER lib bin test
+      MASTER
       constitution.yml AGENTS.md CORE.md DESIGN.md README.md Rakefile
+      lib bin test
     ].freeze
-    VERIFY = { "Rakefile" => "rake test", "bin/rails" => "bin/rails test", ".rspec" => "bundle exec rspec" }.freeze
+    VERIFY = {
+      "MASTER/Rakefile" => "rake -f MASTER/Rakefile test",
+      "Rakefile" => "rake test",
+      "bin/rails" => "bin/rails test",
+      ".rspec" => "bundle exec rspec"
+    }.freeze
 
-    # agent: a callable returning a fresh Agent bound to tools' ledger, or nil offline.
+    REVIEW = <<~TEXT.freeze
+      /fix is ultra-aggressive constitutional adherence, not polite cleanup.
+
+      Loop until plateau (no further improvement, or max passes):
+      1. MEASURE — detectors, tests, duplication, second owners of policy, scope risk.
+      2. ATTACK — name the worst violation of core laws (especially DRY, KISS, YAGNI,
+         one_owner, PRESERVE_FIRST, TRUTHFUL_STATUS, UNIX_PHILOSOPHY, POLA).
+      3. PATCH — the smallest effective change that raises adherence; delete second
+         sources of rules; do not add documents that restate the constitution.
+      4. RE-MEASURE — same gates. Stop when findings do not improve.
+
+      Core laws always bind. Surface laws (typography, a11y, commerce, CSS tokens)
+      bind only when the artifact is that surface. Cargo trees are out of default scope.
+
+      Read every file in scope whole. Preserve behaviour. Verify with the run tool
+      after the last change. No PASS without receipts.
+    TEXT
+
+    REPAIR = <<~TEXT.freeze
+      Remaining findings only. Smallest effective change. Prefer deletion of
+      duplication over new abstraction. Re-measure. Verify after the last change.
+    TEXT
+
     def initialize(root:, tools:, ledger:, agent: nil, log: Log)
       @root = root
       @tools = tools
@@ -54,10 +81,10 @@ module Master
       core = present.empty? ? [] : Scan.files(@root, present)
       return [core, "constitutional core"] unless core.empty?
 
-      [Scan.files(@root), "working tree"]
+      # Never infer the whole monorepo (DEFAULT_NARROW_SCOPE).
+      [[], "no constitutional core paths present"]
     end
 
-    # Untracked files cannot be restored by git.
     def admit(files)
       deleted = files.reject { |f| File.exist?(File.join(@root, f)) }
       @log.out("fix", "left alone #{deleted.size} deleted files: #{deleted.join(' ')}") if deleted.any?
@@ -86,15 +113,9 @@ module Master
 
     def ask(chunk, scan, review:)
       findings = scan.findings.select { |f| chunk.include?(f.path) }
-      instruction = if review
-                      "Read every file in scope whole and apply the constitution: absolute rules, principles " \
-                        "and the fix practice. Repair, refactor and redesign within scope; preserve behaviour."
-                    else
-                      "Repair the remaining findings within scope; preserve behaviour."
-                    end
+      instruction = review ? REVIEW : REPAIR
       task = "/fix\nscope: #{chunk.join(' ')}\nDetector findings (deterministic; confirm each):\n" \
-             "#{findings.empty? ? 'none' : findings.join("\n")}\n#{instruction}\n" \
-             "Verify with the run tool after your last change."
+             "#{findings.empty? ? 'none' : findings.join("\n")}\n#{instruction}"
       outcome = @agent.call.run(task, scope: chunk.join(" "))
       @log.out("fix", "#{outcome.status} #{chunk.size} files: #{outcome.reason}")
       outcome
@@ -113,7 +134,6 @@ module Master
       return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
       return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run") if changed.any? && !verified
 
-      # A passing test run settles an unverified change, never an unfinished review.
       open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !(verified && o.reason.end_with?(Verdict::UNVERIFIED)) }
       return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
 
@@ -122,9 +142,6 @@ module Master
 
     def verify
       file, command = VERIFY.find { |f, _| File.exist?(File.join(@root, f)) }
-      if !file && File.file?(File.join(@root, "MASTER", "Rakefile"))
-        file, command = "MASTER/Rakefile", "rake -f MASTER/Rakefile test"
-      end
       unless file
         @log.out("fix", "no test command found (looked for #{VERIFY.keys.join(', ')})")
         return nil
