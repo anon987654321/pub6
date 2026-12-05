@@ -4,14 +4,13 @@ require "open3"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
-  # Every tracked file in scope is read whole and considered for repair.
   class Fix
     MAX_PASSES = 8
     CHUNK = 8
     CORE_PATHS = %w[
       MASTER
       constitution.yml laws.yml REFERENCE.yml
-      AGENTS.md CORE.md DESIGN.md README.md PLAYBOOK.md TREE.md Rakefile
+      AGENTS.md CORE.md README.md Rakefile
       lib bin test
     ].freeze
     VERIFY = {
@@ -26,22 +25,13 @@ module Master
 
       FOR EVERY FILE IN SCOPE (listed below):
       - Read the entire file with the read tool (whole file, not a slice).
-      - Parse and understand it line by line.
       - Apply every applicable core law. Surface laws only if this artifact is that surface.
-      - Use the transformation order when it helps: SPLIT, FLATTEN, DEFRAG, HOIST, MERGE,
-        RELOCATE, DECOUPLE, RENAME, REORDER, SIMPLIFY, REFLOW, REMOVE.
-      - DRY up and KISS up: delete second owners, collapse duplication, prefer deletion
-        and merge over new layers. Rename for truth. Reflow for clarity. Decouple false joins.
-      - Law ids are UPPER_SNAKE only when you name a law.
-      - Preserve behaviour and public contracts (PRESERVE_FIRST). Smallest effective change
-        per edit; many edits across the pass are expected when each earns its place.
-      - Skip only what is already excellent under the laws; say so briefly with evidence.
-      - Do not write constitution.yml or the law corpus unless the operator explicitly asked.
-
-      Loop for this scope until plateau: measure → attack worst debt → patch → re-measure.
-      Detector findings below are seeds, not the ceiling.
-
-      Verify with the run tool after the last change in this turn. No PASS without receipts.
+      - Transformations when useful: SPLIT, FLATTEN, DEFRAG, HOIST, MERGE, RELOCATE,
+        DECOUPLE, RENAME, REORDER, SIMPLIFY, REFLOW, REMOVE.
+      - DRY/KISS: delete second owners; prefer deletion over new layers. Law ids UPPER_SNAKE.
+      - PRESERVE_FIRST. Smallest effective change. No write to constitution or law corpus
+        unless the operator asked. Verify after last change. No PASS without receipts.
+      - Detector findings are seeds, not the ceiling.
     TEXT
 
     def initialize(root:, tools:, ledger:, agent: nil, log: Log)
@@ -105,9 +95,7 @@ module Master
         current = pass.zero? ? baseline : scan(files)
         @log.out("fix", "pass #{pass + 1}/#{MAX_PASSES} findings #{current.findings.size} files #{files.size}")
 
-        files.each_slice(CHUNK) do |chunk|
-          outcomes << ask(chunk, current)
-        end
+        files.each_slice(CHUNK) { |chunk| outcomes << ask(chunk, current) }
 
         current = scan(files)
         stat = diff_stat(files)
@@ -135,9 +123,7 @@ module Master
       outcome
     end
 
-    def diff_stat(files)
-      git("diff", "--stat", "--", *files).to_s.strip
-    end
+    def diff_stat(files) = git("diff", "--stat", "--", *files).to_s.strip
 
     def report(files, outcomes)
       changed = git("diff", "--name-only", "--", *files).to_s.lines.map(&:strip)
