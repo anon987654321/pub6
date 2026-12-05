@@ -1,6 +1,6 @@
 # pub6
 
-MASTER, RAILS, OPENBSD, STUDIO and BIZ form the complete successor repository. MASTER owns the constitution and runtime; the four sibling trees own their products.
+The intended successor to pub5: the same five-tree operational repository, with a radically simpler MASTER. Only MASTER is the rewrite target.
 
 - [MASTER](MASTER/README.md): constitutional agent, runtime and [playbook](MASTER/PLAYBOOK.md).
 - [RAILS](RAILS/README.md): applications.
@@ -8,8 +8,28 @@ MASTER, RAILS, OPENBSD, STUDIO and BIZ form the complete successor repository. M
 - [STUDIO](STUDIO/README.md): creative tools.
 - [BIZ](BIZ/README.md): business documents.
 
-From the repository root: `MASTER/bin/master status`, `MASTER/bin/master check MASTER`, or `MASTER/bin/master fix RAILS OPENBSD STUDIO BIZ`. Run core tests with `rake -f MASTER/Rakefile test`.
+## Recovery baseline
 
-## Migration status
+Source: pub5 main at `beb242470c82327376a61d822cea1692443953d8`. The existing pub6 histories are integrated into main; pub5 remains intact. The complete TODO.md matches the source blob exactly.
 
-The existing pub6 runtime and cargo development histories are now integrated. The four product trees retain their exact Git tree identities at the reconciliation baseline. The portable constitution, reference, playbook and stronger receipt checker are retained under MASTER/. The complete pub5 TODO.md is imported without modification. All 16 changed product paths since the pub5 port baseline have been accounted for: 15 match the current pub5 blobs exactly; BIZ/README.md retains the v6 rewrite and already includes the pub5 heading correction. Full parity with pub5 head `beb242470c82327376a61d822cea1692443953d8` is not established: 109 MASTER paths changed since that baseline and require capability-by-capability reconciliation with the rewritten runtime. The original pub5 cross-repository ancestry has not been imported. The complete runtime and domain integration suites have not been executed. Do not delete pub5 or claim full operational acceptance. No production deployment is authorized by this import.
+The earlier clean-slate rewrite is not an accepted operational successor. The complete recursive Git tree inventories at pub6 revision `3676fdd5738ef4dfadd616554528a1581fca395a` show these differences relative to the source (tracked non-tree entries, including mode differences):
+
+| Tree | Source paths | Destination paths | Missing | Extra | Changed |
+|---|---:|---:|---:|---:|---:|
+| MASTER | 2972 | 70 | 2963 | 61 | 9 |
+| RAILS | 4405 | 4428 | 5 | 28 | 42 |
+| OPENBSD | 283 | 283 | 0 | 0 | 6 |
+| STUDIO | 408 | 298 | 112 | 2 | 4 |
+| BIZ | 71 | 72 | 0 | 1 | 1 |
+
+Path counts are not capability counts. Differences do not prove lost functionality, but they prevent a claim of exact preservation. Restore the four source product trees and original root tooling before simplifying MASTER. Preserve the constitutional improvements and previous history without replacing the legacy runtime with an unverified subset.
+
+## Acceptance
+
+- Verify the complete source product tree hashes, root tooling and backlog.
+- Inventory and retain MASTER's public commands, runtime, web face, deployment contracts, knowledge and safety properties.
+- Simplify through verified consolidation. File and line counts are diagnostics, not acceptance gates.
+- Execute and verify /fix MASTER, then /fix RAILS and /fix OPENBSD on a non-production development host. Verify semantic repair, perceptual repair and actual independent council deliberation separately from mechanical checks.
+- Retain full evidence, no truncation and no external source disclosure.
+
+Status: INCONCLUSIVE. The full pub5 operational baseline and cross-repository ancestry have not been imported, and the complete integration suites have not been executed. No production deployment is authorized.

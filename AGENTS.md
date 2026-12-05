@@ -1,3 +1,7 @@
 # Repository guidance
 
-Read [MASTER/constitution.yml](MASTER/constitution.yml), [MASTER/AGENTS.md](MASTER/AGENTS.md) and relevant tree-local contracts before changes. MASTER, RAILS, OPENBSD, STUDIO and BIZ are first-class root trees. Preserve complete in-scope artifacts, working capabilities and evidence. Never truncate; process complete lossless parts or report incomplete coverage. Work on main; do not create additional development branches or worktrees. Keep source local unless explicitly authorized. Do not execute /fix or heavy validation on vm23. Current migration has not established pub5 feature parity; see README.md.
+pub6 succeeds pub5. The rewrite scope is MASTER/** only. At the recovery baseline, restore RAILS/, OPENBSD/, STUDIO/ and BIZ/ with exact pub5 Git tree identities, and retain the original root tooling and backlog. Do not relocate MASTER dependencies into the product trees to meet a size target. Root orientation documents may record the migration and its evidence.
+
+Read [MASTER/constitution.yml](MASTER/constitution.yml), [MASTER/AGENTS.md](MASTER/AGENTS.md) and relevant tree-local contracts before changes. Preserve working commands, contracts, knowledge, security and evidence. Simplify implementations, not capabilities. Never truncate; process complete lossless parts or report incomplete coverage. Do not enforce arbitrary file or line budgets at the expense of function.
+
+Work directly on main; no new branches or worktrees. Keep source local unless explicitly authorized. Do not run /fix or heavy validation on vm23. Do not claim readiness until the real /fix MASTER, /fix RAILS and /fix OPENBSD paths have been exercised and verified. See README.md for the recovery baseline.
