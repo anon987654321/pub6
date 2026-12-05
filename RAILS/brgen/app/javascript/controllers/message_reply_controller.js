@@ -33,11 +33,16 @@ export default class extends Controller {
     cancel.type = "button"
     cancel.className = "button button-ghost"
     cancel.textContent = this.cancelValue
-    cancel.addEventListener("click", () => { this.#clear(form); this.#focus(form) })
+    cancel.addEventListener("click", () => {
+      this.#clear(form)
+      form.dispatchEvent(new Event("change"))
+      this.#focus(form)
+    })
     line.append(cancel)
 
     form.prepend(parent)
     form.prepend(line)
+    form.dispatchEvent(new Event("change"))
     event.target.closest("details")?.removeAttribute("open")
     this.#focus(form)
   }
