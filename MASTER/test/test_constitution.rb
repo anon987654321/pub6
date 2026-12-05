@@ -2,6 +2,7 @@
 
 require "minitest/autorun"
 require "yaml"
+require_relative "../lib/master"
 
 class TestConstitution < Minitest::Test
   def setup
@@ -44,5 +45,20 @@ class TestConstitution < Minitest::Test
 
   def test_identity_name
     assert_equal "MASTER", @c.dig("identity", "name")
+  end
+
+  def test_no_truncation_distinguishes_evidence_from_views
+    statement = @c.dig("absolute", "no_truncation", "statement").to_s
+    assert_match(/evidence/i, statement)
+    assert_match(/view|list|bound|explicit/i, statement)
+  end
+
+  def test_system_prompt_starts_with_constitution_and_names_law_corpus
+    prompt = Master::Constitution.load.system_prompt
+    assert prompt.start_with?(Master::Constitution.load.text)
+    corpus = Master::Constitution::LAWS_CANDIDATES.find { |p| File.file?(p) }
+    if corpus
+      assert_includes prompt, "LAW CORPUS (governing)"
+    end
   end
 end
