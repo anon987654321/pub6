@@ -22,15 +22,29 @@ class TestConstitution < Minitest::Test
 
   def test_absolute_section_contains_core_constraints
     absolute = @c.fetch("absolute")
-    %w[preserve_first truthful_status anti_simulation refuse_rather_than_invent no_truncation].each do |key|
+    %w[PRESERVE_FIRST TRUTHFUL_STATUS ANTI_SIMULATION REFUSE_RATHER_THAN_INVENT NO_TRUNCATION].each do |key|
       assert absolute.key?(key), "missing absolute.#{key}"
     end
   end
 
   def test_method_section_contains_core_practices
     method = @c.fetch("method")
-    %w[do_the_work_now one_owner smallest_effective_change evidence_before_claim scope_is_contract].each do |key|
+    %w[DO_THE_WORK_NOW ONE_OWNER SMALLEST_EFFECTIVE_CHANGE EVIDENCE_BEFORE_CLAIM SCOPE_IS_CONTRACT].each do |key|
       assert method.key?(key), "missing method.#{key}"
+    end
+  end
+
+  def test_law_ids_are_upper_snake
+    @c.fetch("absolute").each_key { |k| assert_match(/\A[A-Z][A-Z0-9_]*\z/, k) }
+    @c.fetch("method").each_key { |k| assert_match(/\A[A-Z][A-Z0-9_]*\z/, k) }
+    @c.fetch("principles").each_value do |group|
+      next unless group.is_a?(Hash)
+
+      group.each_key do |k|
+        next unless k.is_a?(String) && k.match?(/\A[A-Z]/)
+
+        assert_match(/\A[A-Z][A-Z0-9_]*\z/, k)
+      end
     end
   end
 
@@ -48,7 +62,7 @@ class TestConstitution < Minitest::Test
   end
 
   def test_no_truncation_distinguishes_evidence_from_views
-    statement = @c.dig("absolute", "no_truncation", "statement").to_s
+    statement = @c.dig("absolute", "NO_TRUNCATION", "statement").to_s
     assert_match(/evidence/i, statement)
     assert_match(/view|list|bound|explicit/i, statement)
   end
