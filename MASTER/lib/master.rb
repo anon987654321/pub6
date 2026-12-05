@@ -7,7 +7,6 @@ module Master
   Result = Struct.new(:status, :reason, :reply, keyword_init: true)
 end
 
-require_relative "minimal_master"
 require_relative "master/log"
 require_relative "master/constitution"
 require_relative "master/receipts"
