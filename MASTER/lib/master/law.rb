@@ -1,9 +1,6 @@
 # frozen_string_literal: true
 
 module Master
-  # A detector for a principle that models reliably miss. Each one names its
-  # principle in constitution.yml and proves itself on two fixture files,
-  # test/fixtures/laws/<id>/bad.* and good.*.
   class Law
     Finding = Struct.new(:law, :principle, :path, :line, :message) do
       def to_s = "#{path}:#{line}: #{law} (#{principle}) #{message}"
@@ -41,18 +38,16 @@ module Master
       Array(@detect.call(text, path)).map { |line, message| Finding.new(id, principle, path, line, message) }
     end
 
-    # [bad_path, good_path], both of which must exist.
     def fixtures
       %w[bad good].map do |kind|
         Dir.glob(File.join(FIXTURES, id, "#{kind}{,.*}")).first
       end
     end
 
-    # Each line matching the pattern, as [line_number, message].
     def self.matching(text, pattern, message)
       text.each_line.with_index(1).filter_map { |line, n| [n, message] if line.valid_encoding? && pattern.match?(line) }
     end
   end
 end
 
-Dir[File.join(__dir__, "laws", "*.rb")].sort.each { |file| require file }
+require_relative "detectors"
