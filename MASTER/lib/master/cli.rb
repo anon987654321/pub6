@@ -17,6 +17,8 @@ module Master
       MASTER_TTS=0 silences speech, which is on by default in a terminal
     HELP
 
+    NO_MODEL = "none configured; set MASTER_MODEL=provider:model"
+
     def self.start(argv) = new.dispatch(argv)
 
     def initialize(io: $stdout, input: $stdin, env: ENV, root: nil, provider: :env, voice: :env)
@@ -28,6 +30,7 @@ module Master
       @tools = Tools.new(root: @root, ledger: @ledger, confirm: method(:confirm))
       @provider = provider == :env ? Provider.from_env(env) : provider
       @voice = voice == :env ? Voice.from_env(env) : voice
+      @conversation = nil
     end
 
     def dispatch(argv)
@@ -36,8 +39,8 @@ module Master
       when nil then repl
       when "fix" then finish(fix(paths))
       when "check" then finish(check(paths))
-      when "prompt" then show_prompt(paths)
-      when "status" then show(nil) { status }
+      when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
+      when "status" then status
       when "help", "-h", "--help" then show(HELP)
       else
         Log.out("master", "unknown command #{command}; see master help")
@@ -51,13 +54,7 @@ module Master
     end
 
     def check(paths)
-      roots = if paths.empty?
-                present = Fix::CORE_PATHS.select { |p| File.exist?(File.join(@root, p)) }
-                present.empty? ? ["."] : present
-              else
-                paths
-              end
-      scan = Scan.new(Scan.files(@root, roots), root: @root).run
+      scan = Scan.new(Scan.files(@root, paths.empty? ? core_roots : paths), root: @root).run
       scan.findings.each { |f| Log.finding(f, io: @io) }
       scan.skipped.values.tally.each do |reason, n|
         Log.out("law", "skipped #{n} files: #{reason}", io: @io)
@@ -68,47 +65,53 @@ module Master
 
     def status
       c = Constitution.load
-      model = @provider ? @provider.label : "none; set MASTER_MODEL=provider:model"
-      voice = @voice ? @voice.engine : "off"
       Log.out("master", "constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles", io: @io)
-      Log.out("master", "model #{model}", io: @io)
-      Log.out("master", "voice #{voice}", io: @io)
+      Log.out("master", "model #{@provider ? @provider.label : NO_MODEL}", io: @io)
+      Log.out("master", "voice #{@voice ? @voice.engine : 'off'}", io: @io)
       Log.out("master", "#{Law.all.size} detectors; root #{@root}; receipts #{state_dir}", io: @io)
+      0
     end
 
     private
 
-    def show_prompt(paths)
-      full = paths.include?("--full")
-      @io.print(Constitution.load.system_prompt(full: full))
-      0
+    # /check with no argument scopes the core paths /fix would, or the whole tree.
+    def core_roots
+      present = Fix.core_paths(@root)
+      present.empty? ? ["."] : present
     end
 
     def repl
       status
-      agent = nil
       while (line = prompt_line)
-        case line
-        when "" then next
-        when "/quit", "/exit" then break
-        when %r{\A/fix\b} then finish(fix(line.split.drop(1)))
-        when %r{\A/check\b} then finish(check(line.split.drop(1)))
-        when "/status" then status
-        when "/prompt" then @io.print(Constitution.load.system_prompt(full: false))
-        when %r{\A/prompt\s+--full\b} then @io.print(Constitution.load.system_prompt(full: true))
-        when "/tts" then toggle_voice
-        when "/help" then @io.print(HELP)
-        else
-          next Log.out("model", "none configured; set MASTER_MODEL=provider:model") unless @provider
+        break if %w[/quit /exit].include?(line)
 
-          agent ||= new_agent
-          outcome = agent.run(line, scope: @root)
-          @io.puts(outcome.reply)
-          @voice&.speak(outcome.reply)
-          finish(outcome)
-        end
+        run_command(line)
       end
       0
+    end
+
+    def run_command(line)
+      case line
+      when "" then nil
+      when %r{\A/fix\b} then finish(fix(line.split.drop(1)))
+      when %r{\A/check\b} then finish(check(line.split.drop(1)))
+      when "/status" then status
+      when "/prompt" then show(Constitution.load.system_prompt(full: false))
+      when %r{\A/prompt\s+--full\b} then show(Constitution.load.system_prompt(full: true))
+      when "/tts" then toggle_voice
+      when "/help" then show(HELP)
+      else converse(line)
+      end
+    end
+
+    def converse(line)
+      return Log.out("model", NO_MODEL) unless @provider
+
+      @conversation ||= new_agent
+      outcome = @conversation.run(line, scope: @root)
+      @io.puts(outcome.reply)
+      @voice&.speak(outcome.reply)
+      finish(outcome)
     end
 
     def prompt_line
@@ -117,7 +120,7 @@ module Master
     end
 
     def show(text)
-      text ? @io.print(text) : yield
+      @io.print(text)
       0
     end
 

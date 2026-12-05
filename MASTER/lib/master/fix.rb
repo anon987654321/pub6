@@ -34,6 +34,9 @@ module Master
       - Detector findings are seeds, not the ceiling.
     TEXT
 
+    # The core paths this checkout actually has; both /fix and /check scope from here.
+    def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
+
     def initialize(root:, tools:, ledger:, agent: nil, log: Log)
       @root = root
       @tools = tools
@@ -67,7 +70,7 @@ module Master
                 .map(&:strip).reject(&:empty?)
       return [changed.uniq.sort, "uncommitted changes"] unless changed.empty?
 
-      present = CORE_PATHS.select { |p| File.exist?(File.join(@root, p)) }
+      present = self.class.core_paths(@root)
       core = present.empty? ? [] : Scan.files(@root, present)
       return [core, "constitutional core"] unless core.empty?
 
@@ -88,8 +91,7 @@ module Master
 
     def repair(files, baseline)
       outcomes = []
-      previous_findings = baseline.findings.size
-      previous_stat = diff_stat(files)
+      previous = measure(baseline)
 
       MAX_PASSES.times do |pass|
         current = pass.zero? ? baseline : scan(files)
@@ -97,21 +99,24 @@ module Master
 
         files.each_slice(CHUNK) { |chunk| outcomes << ask(chunk, current) }
 
-        current = scan(files)
-        stat = diff_stat(files)
-        @log.out("fix", "pass #{pass + 1} after: findings #{current.findings.size}")
-
-        if pass.positive? && current.findings.size >= previous_findings && stat == previous_stat
+        measured = measure(scan(files))
+        @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings]}")
+        if pass.positive? && plateau?(measured, previous)
           @log.out("fix", "plateau at pass #{pass + 1}")
           break
         end
 
-        previous_findings = current.findings.size
-        previous_stat = stat
+        previous = measured
       end
 
       outcomes
     end
+
+    # What a pass is compared on: the findings it can see and the diff it made.
+    def measure(scan) = { findings: scan.findings.size, stat: diff_stat(scan.files) }
+
+    # No repair this pass could see: findings did not fall and the diff did not move.
+    def plateau?(measured, previous) = measured[:findings] >= previous[:findings] && measured[:stat] == previous[:stat]
 
     def ask(chunk, scan)
       findings = scan.findings.select { |f| chunk.include?(f.path) }
@@ -129,10 +134,17 @@ module Master
       changed = git("diff", "--name-only", "--", *files).to_s.lines.map(&:strip)
       verified = verify unless changed.empty?
       remaining = scan(files)
+      log_changes(changed, remaining, files)
+      verdict(changed, verified, remaining, outcomes)
+    end
+
+    def log_changes(changed, remaining, files)
       remaining.findings.each { |f| @log.out("law", f.to_s) }
       changed.each { |path| @log.out("fix", "changed #{path}") }
       @log.out("fix", git("diff", "--stat", "--", *files).to_s.lines.last.to_s.strip) unless changed.empty?
+    end
 
+    def verdict(changed, verified, remaining, outcomes)
       worst = outcomes.map(&:status).find { |s| %w[REFUSED FAIL].include?(s) }
       return result(worst, "the model reported #{worst}") if worst
       return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
