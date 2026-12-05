@@ -4,11 +4,14 @@ require "yaml"
 require "digest"
 
 module Master
-  # constitution.yml is the spine; REFERENCE.yml holds full law statements.
+  # constitution.yml is the spine; laws.yml or REFERENCE.yml holds full statements.
   # system_prompt concatenates both so the model receives dense governing text.
   class Constitution
     PATH = File.join(ROOT, "constitution.yml")
-    LAWS_PATH = File.join(ROOT, "REFERENCE.yml")
+    LAWS_CANDIDATES = [
+      File.join(ROOT, "laws.yml"),
+      File.join(ROOT, "REFERENCE.yml")
+    ].freeze
 
     RUNTIME_NOTE = <<~NOTE
       You are running inside the MASTER runtime. Observe and change files only
@@ -43,12 +46,16 @@ module Master
       data.fetch("principles").flat_map { |_group, entries| entries.keys.grep(/\A[A-Z][A-Z0-9_]*\z/) }
     end
 
-    def laws_text
-      return "" unless File.file?(LAWS_PATH)
+    def laws_path
+      LAWS_CANDIDATES.find { |p| File.file?(p) }
+    end
 
-      raw = File.read(LAWS_PATH, encoding: "UTF-8")
-      body = raw.sub(/\A(?:#.*\n)+/) { LAWS_BANNER }
-      body
+    def laws_text
+      path = laws_path
+      return "" unless path
+
+      raw = File.read(path, encoding: "UTF-8")
+      raw.sub(/\A(?:#.*\n)+/) { LAWS_BANNER }
     end
 
     def system_prompt
