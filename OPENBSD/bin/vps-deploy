@@ -1,0 +1,1640 @@
+#!/usr/bin/env zsh
+# Serial VPS deploy entrypoint — sync, read-only bundle check, restart, health and deploy stamp.
+# Usage: zsh OPENBSD/bin/vps-deploy all|GROUP|APP
+set -euo pipefail
+
+# SSH executes this as a non-login shell on vm23; pin the OpenBSD package path.
+export PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin
+
+usage() {
+  print -r -- "usage: zsh OPENBSD/bin/vps-deploy all|GROUP|APP   (runs as root; re-execs via doas)
+
+  all          every active registered surface, including MASTER web
+  GROUP        every registered app whose deploy_root belongs to that namespace
+  APP          one exact app ID from RAILS/apps.yml
+  recover --plan              inspect interrupted-deploy recovery receipts
+  recover --apply <run-id>     restore only services recorded as up before that run
+  VPS_DEPLOY_SHA=<sha>   deploy exactly this commit (default: origin/main, fetched once)
+  VPS_DEPLOY_PREFLIGHT_SHA=<sha>   the operator's machine already proved this commit boots
+  VPS_DEPLOY_CI_SHA=<sha>   every selected Rails app passed bin/ci on the workstation; vm23 checks installed bundles
+  VPS_DEPLOY_SKIP_PREFLIGHT=1      break-glass, needs I_UNDERSTAND_FAST_DEPLOY=1
+  VPS_DEPLOY_DRIFT=fail   refuse to deploy when the box's configs differ from the repo
+  PUB5_DEPLOY_BROWSER_CHECKS=1   add the browser checks after restart
+  VPS_DEPLOY_LOG_REF=local://deploys/name.log
+                              local workstation transcript reference in the recovery receipt
+
+  Deploy output is streamed to the invoking workstation. vm23 writes no
+  transcript files; only bounded recovery receipts remain under /var/db/pub5.
+
+  Git fetch/checkout always runs as user dev so the /home/dev/pub5 tree and the
+  GitHub deploy key stay owned and reachable. Service control uses native rcctl as root."
+}
+case ${1:-} in
+  -h|--help) usage; exit 0 ;;
+esac
+
+# Prefer root. Passwordless doas (dev in wheel / permit nopass) re-execs so the
+# operator can still type the command as dev. Git never runs as root: root has
+# no GitHub host key by design, and a root checkout would leave root-owned files
+# in the dev tree. Service control calls the broker directly when uid 0.
+#
+# doas strips the caller environment (the dev rule has no keepenv — intentional,
+# so RUBYOPT and friends cannot cross the privilege boundary). Re-exec through
+# /usr/bin/env with a prefix allowlist (VPS_DEPLOY_*, PUB5_DEPLOY_*, plus PUB5_ROOT,
+# I_UNDERSTAND_FAST_DEPLOY) so pin, preflight, canary and logging
+# knobs survive. Not keepenv: RUBYOPT and friends still cannot cross.
+if [[ $(id -u) -ne 0 ]]; then
+  if command -v doas >/dev/null 2>&1; then
+    self=$0
+    if [[ $self != /* ]]; then
+      self="$(cd -- "$(dirname -- "$self")" && pwd)/$(basename -- "$self")"
+    fi
+    typeset -a deploy_env
+    # Prefix allowlist (not keepenv): every VPS_DEPLOY_* and PUB5_DEPLOY_* that
+    # is set in the caller crosses doas via /usr/bin/env. Plus a few one-offs
+    # the deploy reads. New knobs named under those prefixes need no edit here.
+    for _name in ${(k)parameters}; do
+      case $_name in
+        VPS_DEPLOY_*|PUB5_DEPLOY_*|PUB5_ROOT|I_UNDERSTAND_FAST_DEPLOY)
+          deploy_env+=("$_name=${(P)_name}")
+          ;;
+      esac
+    done
+    exec doas -n /usr/bin/env "${deploy_env[@]}" zsh "$self" "$@"
+  fi
+  print -u2 "vps-deploy: must run as root (or with passwordless doas)"
+  print -u2 "            try: doas zsh OPENBSD/bin/vps-deploy ${1:-all}"
+  exit 2
+fi
+
+# Unprivileged owner of the checkout and GitHub credentials on this box.
+DEPLOY_USER=${VPS_DEPLOY_USER:-dev}
+DEPLOY_HOME=${VPS_DEPLOY_HOME:-/home/$DEPLOY_USER}
+repo=${PUB5_ROOT:-/home/dev/pub5}
+source "$repo/OPENBSD/lib/ruby_select.sh"
+inventory_target_kind() {
+  "$RUBY" -r"$repo/OPENBSD/lib/deploy_inventory" -e \
+    'print Deploy::Inventory.new(root: ARGV[0]).target_kind(ARGV[1])' "$repo" "$1"
+}
+
+inventory_app_group() {
+  "$RUBY" -r"$repo/OPENBSD/lib/deploy_inventory" -e '
+    app = Deploy::Inventory.new(root: ARGV[0]).apps.find { |row| row.name == ARGV[1] }
+    print app&.deploy_group
+  ' "$repo" "$1"
+}
+
+inventory_names() {
+  local target=$1 degraded=${2:-0}
+  "$RUBY" -r"$repo/OPENBSD/lib/deploy_inventory" -e '
+    inventory = Deploy::Inventory.new(root: ARGV[0])
+    rows = ARGV[1] == "all" ? inventory.ordered_apps(degraded: ARGV[2] == "1") :
+                              inventory.ordered_apps(group: ARGV[1])
+    puts rows.map(&:name)
+  ' "$repo" "$target" "$degraded"
+}
+
+# Run a shell snippet as DEPLOY_USER without pulling root's environment into
+# the checkout. Always su: root may change to DEPLOY_USER without a doas rule.
+run_as_deploy_user() {
+  # Root may su to DEPLOY_USER without a doas rule. Avoid doas -u: the box
+  # only permits dev→root and root→root by default.
+  local snippet=$1
+  su -s /bin/sh "$DEPLOY_USER" -c "$snippet"
+}
+
+git_as_deploy_user() {
+  # All git mutations against the production checkout run as DEPLOY_USER.
+  local args_q
+  args_q=$(printf '%q ' "$@")
+  run_as_deploy_user "cd $(printf '%q' "$repo") && git $args_q"
+}
+
+app=${1:-}
+[[ -n $app ]] || { usage >&2; exit 2 }
+recover_mode=
+recover_id=
+if [[ $app == recover ]]; then
+  case ${2:-} in
+    --plan)
+      [[ $# -eq 2 ]] || { usage >&2; exit 2 }
+      recover_mode=plan
+      ;;
+    --apply)
+      [[ $# -eq 3 ]] && "$RUBY" -e 'exit(ARGV.fetch(0).match?(/\A[0-9]{8}T[0-9]{6}Z-[a-z0-9_-]{1,32}-[0-9]+\z/) ? 0 : 1)' "$3" || {
+        print -u2 "vps-deploy: recover --apply needs one exact run ID from --plan"
+        exit 2
+      }
+      recover_mode=apply
+      recover_id=$3
+      ;;
+    *) usage >&2; exit 2 ;;
+  esac
+  unset VPS_DEPLOY_RUN_ID VPS_DEPLOY_RUN_TARGET VPS_DEPLOY_RUN_STARTED_AT VPS_DEPLOY_RUN_STARTED_EPOCH
+  unset VPS_DEPLOY_STARTED VPS_DEPLOY_LOCK_HELD
+else
+  [[ $# -eq 1 ]] || { usage >&2; exit 2 }
+  # Restrict the log/path component to a safe identifier before inventory lookup.
+  [[ $app != *[^A-Za-z0-9_-]* ]] || {
+    print -u2 "vps-deploy: invalid target identifier"
+    exit 2
+  }
+fi
+# Until the pinned checkout is ready, the current inventory is only a
+# best-effort restore-order hint for services shed during preflight. These arrays
+# are refreshed from VPS_DEPLOY_SHA before target validation or deployment.
+deploy_target_kind=unknown
+typeset -a DEPLOY_ALL DEPLOY_ALL_DEGRADED DEPLOY_RAILS
+DEPLOY_ALL=(${(@f)"$(inventory_names all 2>/dev/null || true)"})
+DEPLOY_ALL_DEGRADED=(${(@f)"$(inventory_names all 1 2>/dev/null || true)"})
+DEPLOY_RAILS=(${(@f)"$(inventory_names rails 2>/dev/null || true)"})
+
+# Environment values below participate in shell arithmetic and bounded waits.
+# Validate their decimal spelling and limits before acquiring a lock or touching
+# a service. In particular, a zero poll interval otherwise creates an endless
+# wait_up loop during a failed-deploy restore.
+validate_deploy_setting() {
+  local name=$1 value=$2 minimum=$3 maximum=$4
+  [[ $value == <-> && ( $value == 0 || $value != 0* ) ]] || {
+    print -u2 "vps-deploy: invalid $name; expected a decimal integer"
+    return 2
+  }
+  (( ${#value} <= 10 )) || {
+    print -u2 "vps-deploy: invalid $name; value is out of range"
+    return 2
+  }
+  (( value >= minimum && value <= maximum )) || {
+    print -u2 "vps-deploy: invalid $name; allowed range is $minimum..$maximum"
+    return 2
+  }
+}
+
+validate_deploy_setting VPS_DEPLOY_LOCK_TTL "${VPS_DEPLOY_LOCK_TTL:-7200}" 1 604800 || exit 2
+validate_deploy_setting VPS_DEPLOY_RESTORE_WAIT "${VPS_DEPLOY_RESTORE_WAIT:-240}" 1 3600 || exit 2
+validate_deploy_setting VPS_DEPLOY_POLL "${VPS_DEPLOY_POLL:-3}" 1 60 || exit 2
+validate_deploy_setting VPS_DEPLOY_SETTLE_WAIT "${VPS_DEPLOY_SETTLE_WAIT:-240}" 1 3600 || exit 2
+validate_deploy_setting VPS_DEPLOY_MASTER_MIN_AVAIL "${VPS_DEPLOY_MASTER_MIN_AVAIL:-10}" 0 100 || exit 2
+validate_deploy_setting VPS_DEPLOY_MIN_FREE_KB "${VPS_DEPLOY_MIN_FREE_KB:-1048576}" 0 1000000000 || exit 2
+# The deploy ledger is ordinary root-owned data, not a command server.
+[[ -f "$repo/OPENBSD/lib/deploy_records.rb" && ! -L "$repo/OPENBSD/lib/deploy_records.rb" ]] || {
+  print -u2 "vps-deploy: deployment record library is missing or symlinked"
+  exit 1
+}
+
+# One host, one deploy. The parent all/rails process keeps this lock while its
+# re-entrant child processes deploy each app in order; a second top-level deploy
+# is refused rather than running two pulls, precompiles and restarts together.
+lock_dir=${VPS_DEPLOY_LOCK_DIR:-$DEPLOY_HOME/.pub5-vps-deploy.lock}
+lock_ttl=${VPS_DEPLOY_LOCK_TTL:-7200}
+lock_owner=0
+
+# The lock is a directory, because mkdir is the one atomic test-and-set the
+# base system gives a shell, and the directory holds an `owner` file: pid, host
+# and epoch seconds. A bare directory could not tell a running deploy from the
+# remains of one killed by a dropped session or a reboot, and an operator had to
+# guess before removing it. Now a lock is reaped here, with the reason printed,
+# when its same-host owner PID is gone. Age alone never steals a lock from a
+# live local deployment: a slow or stalled deploy requires operator inspection,
+# not a second deploy running beside it. A remote-host or unreadable lock may
+# be reaped only after the recorded TTL, because this checkout cannot inspect
+# the other host's process.
+# BSD date formats an epoch with -r; GNU date reads -r as a file and needs
+# -d @epoch. The reaper prints the owner's start time on both dev hosts and vm23.
+epoch_date() {
+  date -r "$1" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || date -d "@$1" '+%Y-%m-%d %H:%M:%S' 2>/dev/null
+}
+
+# BSD stat formats with -f; GNU stat reads -f as filesystem status and needs
+# -c. The reaper pins the observed directory by device and inode on both hosts.
+file_identity() {
+  local out
+  out=$(stat -f '%d:%i' "$1" 2>/dev/null)
+  if [[ $out == <->:* ]]; then
+    print -r -- $out
+    return 0
+  fi
+  stat -c '%d:%i' "$1" 2>/dev/null
+}
+
+# A PID can be reused after its original deploy exits. Pair it with the
+# process start time and a checksum of its command line, so an unrelated process
+# cannot keep an abandoned lock alive forever. OpenBSD ps(1) exposes lstart and
+# command; if either cannot be read, callers fail safe and keep the lock.
+lock_process_identity() {
+  local pid=$1 started command digest
+  started=$(LC_ALL=C ps -p "$pid" -o lstart= 2>/dev/null) || return 1
+  command=$(ps -ww -p "$pid" -o command= 2>/dev/null) || return 1
+  [[ -n $started && -n $command ]] || return 1
+  started=${started//[^A-Za-z0-9]/_}
+  digest=$(print -rn -- "$command" | cksum) || return 1
+  digest=${digest// /_}
+  print -r -- "${started}_${digest}"
+}
+
+lock_read_owner() {
+  lock_pid= lock_host= lock_epoch= lock_identity=
+  [[ -r $lock_dir/owner ]] || return 1
+  read -r lock_pid lock_host lock_epoch lock_identity < "$lock_dir/owner" || true
+  [[ $lock_pid == <-> && $lock_epoch == <-> && $lock_identity != *[^A-Za-z0-9_]* ]]
+}
+
+lock_stale_reason() {
+  local now=$(date +%s) current_identity
+  if lock_read_owner; then
+    if [[ $lock_host == $(hostname -s) ]]; then
+      if ! ps -p "$lock_pid" >/dev/null 2>&1; then
+        print -r -- "owner pid $lock_pid is not running on $lock_host"
+        return 0
+      fi
+      if [[ -n $lock_identity ]]; then
+        current_identity=$(lock_process_identity "$lock_pid") || {
+          # A visible PID whose full identity cannot be measured is ambiguous,
+          # not stale. Never steal its lock based on a partial observation.
+          return 1
+        }
+        if [[ $current_identity != $lock_identity ]]; then
+          print -r -- "owner pid $lock_pid process identity changed on $lock_host (PID reused)"
+          return 0
+        fi
+      fi
+      # Legacy three-field owners have no fingerprint: keep them protected while
+      # their PID exists. New owners are distinguished even after PID reuse.
+      # A live same-host owner is authoritative even after the TTL.
+      return 1
+    fi
+    if (( now - lock_epoch > lock_ttl )); then
+      print -r -- "held $(( (now - lock_epoch) / 60 )) minutes by pid $lock_pid on $lock_host, past the ${lock_ttl}s TTL"
+      return 0
+    fi
+    return 1
+  fi
+  # mkdir has run but the owner file is not written yet, or never was. Judge
+  # such a lock by the directory's own age so a deploy mid-start is left alone.
+  local -a aged
+  aged=( ${lock_dir}(N/mm+$(( lock_ttl / 60 ))) )
+  (( $#aged )) || return 1
+  print -r -- "no readable owner and older than the ${lock_ttl}s TTL"
+}
+
+release_deploy_lock() {
+  (( lock_owner )) || return 0
+  rm -f -- "$lock_dir/owner"
+  rmdir "$lock_dir" 2>/dev/null || true
+}
+
+reap_stale_lock() {
+  local reason before_identity after_identity retired_lock
+
+  # Do not enter recovery for a live lock. The second check below closes the
+  # race between this observation and claiming the recovery marker.
+  reason=$(lock_stale_reason) || return 1
+  before_identity=$(file_identity "$lock_dir") || return 1
+
+  # The marker is inside the exact directory observed above, so mkdir is an
+  # atomic claim. Inode identity catches a stale directory being replaced by a
+  # fresh lock between the first observation and this claim.
+  if ! mkdir "$lock_dir/reaping" 2>/dev/null; then
+    return 1
+  fi
+  after_identity=$(file_identity "$lock_dir") || {
+    rmdir "$lock_dir/reaping" 2>/dev/null || true
+    return 1
+  }
+  if [[ $after_identity != $before_identity ]]; then
+    rmdir "$lock_dir/reaping" 2>/dev/null || true
+    return 1
+  fi
+
+  # Creating the marker updates the parent directory's mtime. Recheck owners,
+  # but retain the pre-marker age decision for a directory that was already
+  # ownerless; no other process can write its owner file while it exists.
+  if [[ -r "$lock_dir/owner" ]]; then
+    reason=$(lock_stale_reason) || {
+      rmdir "$lock_dir/reaping" 2>/dev/null || true
+      return 1
+    }
+  fi
+
+  retired_lock="${lock_dir}.stale.$$"
+  if [[ -e "$retired_lock" ]]; then
+    print -u2 "vps-deploy: stale-lock quarantine exists at $retired_lock"
+    rmdir "$lock_dir/reaping" 2>/dev/null || true
+    return 1
+  fi
+
+  print -u2 "vps-deploy: reaping stale lock $lock_dir - $reason"
+  # Rename the whole claimed directory, marker included. The old lock path
+  # becomes free atomically; cleanup touches only this unique retired path.
+  if ! mv "$lock_dir" "$retired_lock" 2>/dev/null; then
+    rmdir "$lock_dir/reaping" 2>/dev/null || true
+    return 1
+  fi
+  rm -f -- "$retired_lock/owner"
+  # A process killed before the atomic owner rename can leave only this temp.
+  # Remove it with the quarantined lock so crash recovery does not leak dirs.
+  rm -f -- "$retired_lock"/owner.tmp.*(N)
+  rmdir "$retired_lock/reaping" 2>/dev/null || true
+  rmdir "$retired_lock" 2>/dev/null || true
+  return 0
+}
+
+acquire_deploy_lock() {
+  local -i attempt
+  for attempt in 1 2; do
+    if mkdir "$lock_dir" 2>/dev/null; then
+      local identity owner_tmp
+      identity=$(lock_process_identity "${$}") || {
+        print -u2 "vps-deploy: cannot identify the lock owner process; refusing an unverifiable deploy"
+        rmdir "$lock_dir" 2>/dev/null || true
+        exit 1
+      }
+      owner_tmp="$lock_dir/owner.tmp.${$}"
+      if ! print -r -- "${$} $(hostname -s) $(date +%s) $identity" > "$owner_tmp" ||
+         ! mv "$owner_tmp" "$lock_dir/owner"; then
+        print -u2 "vps-deploy: cannot write the deploy lock owner record"
+        rm -f -- "$owner_tmp"
+        rmdir "$lock_dir" 2>/dev/null || true
+        exit 1
+      fi
+      export VPS_DEPLOY_LOCK_HELD=1
+      export VPS_DEPLOY_LOCK_PID=${$}
+      export VPS_DEPLOY_LOCK_IDENTITY=$identity
+      lock_owner=1
+      return 0
+    fi
+    if reap_stale_lock; then
+      continue
+    fi
+    break
+  done
+  if lock_read_owner; then
+    print -u2 "vps-deploy: refused - another deploy owns $lock_dir (pid $lock_pid on $lock_host since $(epoch_date $lock_epoch))"
+  else
+    print -u2 "vps-deploy: refused - another deploy owns $lock_dir"
+  fi
+  exit 75
+}
+
+# Re-entrant children must prove the inherited lock belongs to their live
+# parent. An environment flag alone must never bypass top-level serialization.
+if [[ -n ${VPS_DEPLOY_LOCK_HELD:-} ]]; then
+  lock_read_owner || {
+    print -u2 "vps-deploy: refused - child invocation has no readable parent lock owner"
+    exit 75
+  }
+  [[ $lock_host == "$(hostname -s)" &&
+     $lock_pid == ${VPS_DEPLOY_LOCK_PID:-} &&
+     $lock_identity == ${VPS_DEPLOY_LOCK_IDENTITY:-} ]] || {
+    print -u2 "vps-deploy: refused - child invocation does not match the parent lock record"
+    exit 75
+  }
+  ps -p "$lock_pid" >/dev/null 2>&1 || {
+    print -u2 "vps-deploy: refused - parent deploy process is no longer running"
+    exit 75
+  }
+  current_identity=$(lock_process_identity "$lock_pid") || {
+    print -u2 "vps-deploy: refused - cannot verify the parent deploy process"
+    exit 75
+  }
+  [[ $current_identity == "$lock_identity" ]] || {
+    print -u2 "vps-deploy: refused - parent deploy PID identity changed"
+    exit 75
+  }
+else
+  acquire_deploy_lock
+fi
+
+# Deployment transcripts belong on the workstation that initiated the run.
+# The remote tmux pane is an in-memory transport buffer only; /dev/null is the
+# only permitted transcript sink on vm23. /var/db/pub5 contains structured
+# recovery receipts, not command output or test transcripts.
+deploy_log=/dev/null
+deploy_run_log=/dev/null
+if [[ $app == recover ]]; then
+  deploy_log_ref=local://deploys/recovery-command.log
+else
+  [[ -n ${VPS_DEPLOY_LOG_REF:-} ]] || {
+    print -u2 "vps-deploy: workstation log reference is required; use MASTER/bin/operator vps deploy --remote"
+    exit 64
+  }
+  deploy_log_ref=$VPS_DEPLOY_LOG_REF
+fi
+[[ $deploy_log_ref =~ '^local://deploys/[A-Za-z0-9_.-]{1,240}[.]log$' ]] || {
+  print -u2 "vps-deploy: workstation log reference must be local://deploys/<name>.log"
+  exit 64
+}
+export VPS_DEPLOY_LOG=$deploy_log VPS_DEPLOY_RUN_LOG=$deploy_run_log VPS_DEPLOY_LOGGING=1
+
+log_ts() { date -u '+%Y-%m-%dT%H:%M:%SZ'; }
+
+# Structured line: timestamp host pid app stage message. Always goes to stdout.
+log() {
+  print -r -- "$(log_ts) host=$(hostname -s) pid=$$ app=${app:-?} stage=${deploy_stage:-?} $*"
+}
+
+# The fleet receipt is ordinary root-owned data. The focused Records library
+# validates its schema and publishes it atomically; it has no command-dispatch API.
+# Defined before set_stage start: a child deploy inherits VPS_DEPLOY_RUN_ID,
+# so its first receipt write runs before the rest of this file is read, and
+# records_call further down was "command not found" (vm23, 2026-11-25).
+records_call() {
+  # Bounded like every other stage: a locked or wedged records store must
+  # fail the deploy's receipt write after 60s, not hang the deploy forever.
+  timeout 60 "$RUBY" -I"$repo/OPENBSD/lib" -rdeploy_records -e '
+    repo, action, *args = ARGV
+    records = Deploy::Records.new(repo_root: repo)
+    case action
+    when "write"
+      records.write(args.fetch(0), args.fetch(1))
+    when "read"
+      puts JSON.generate(records.read(args.fetch(0)))
+    when "list"
+      puts JSON.generate(records.all)
+    when "stamp"
+      records.write_stamp(*args)
+    else
+      abort "unknown deployment-record operation"
+    end
+  ' "$repo" "$@"
+}
+
+write_deploy_run_receipt() {
+  [[ -n ${VPS_DEPLOY_RUN_ID:-} ]] || return 0
+  local payload
+  payload=$("$RUBY" -rjson -e '
+    run_id, target, host, pid, owner_identity, status, recovery_state, stage,
+      started_at, pinned_sha, previous_sha, services, ports_csv, order_csv,
+      run_log, aggregate_log, snapshot_recorded = ARGV
+    ports = {}
+    ports_csv.split(",").reject(&:empty?).each do |pair|
+      name, value = pair.split("=", 2)
+      abort "invalid port pair" unless name && value && value.match?(/\A[0-9]+\z/)
+      ports[name] = Integer(value, 10)
+    end
+    record = {
+      schema: 1, run_id: run_id, target: target, host: host, pid: Integer(pid, 10),
+      owner_identity: owner_identity, status: status, recovery_state: recovery_state,
+      stage: stage, started_at: started_at,
+      pinned_sha: pinned_sha.empty? ? nil : pinned_sha,
+      previous_sha: previous_sha.empty? ? nil : previous_sha,
+      started_services: services.empty? ? [] : services.split(" "),
+      ports: ports,
+      restore_order: order_csv.empty? ? [] : order_csv.split(","),
+      run_log: run_log, aggregate_log: aggregate_log,
+      snapshot_recorded: snapshot_recorded == "1"
+    }
+    puts JSON.generate(record)
+  ' "${VPS_DEPLOY_RUN_ID}" "${VPS_DEPLOY_RUN_TARGET}" "$(hostname -s)" \
+    "${VPS_DEPLOY_LOCK_PID}" "${VPS_DEPLOY_LOCK_IDENTITY}" \
+    "${VPS_DEPLOY_RECEIPT_STATUS:-running}" "${VPS_DEPLOY_RECEIPT_RECOVERY:-none}" \
+    "${deploy_stage:-start}" "${VPS_DEPLOY_RUN_STARTED_AT}" \
+    "${VPS_DEPLOY_RECEIPT_PINNED_SHA:-}" "${VPS_DEPLOY_RECEIPT_PREVIOUS_SHA:-}" \
+    "${VPS_DEPLOY_RECEIPT_SERVICES:-}" "${VPS_DEPLOY_RECEIPT_PORTS:-}" \
+    "${VPS_DEPLOY_RECEIPT_ORDER:-}" \
+    "${deploy_log_ref}" "${deploy_log_ref}" \
+    "${VPS_DEPLOY_RECEIPT_SNAPSHOT_RECORDED:-0}") || return 1
+  records_call write "$VPS_DEPLOY_RUN_ID" "$payload" >/dev/null
+}
+
+# Stage transitions persist the latest recovery breadcrumb before the next
+# stage may stop, replace, migrate or restart a production service.
+set_stage() {
+  deploy_stage=$1
+  log "enter"
+  write_deploy_run_receipt || {
+    print -u2 "vps-deploy: failed to persist recovery receipt at stage $deploy_stage"
+    return 1
+  }
+}
+# Retry a command with exponential backoff. Use only for transient failures
+# (network, service boot races). Do not wrap git merge conflicts or policy
+# refusals. Logs each attempt. Returns the last exit status.
+#
+#   retry 3 2 curl -fsS http://127.0.0.1:port/up
+#   attempts=3 initial_delay=2s, doubles each time, capped at 30s
+retry() {
+  local max=${1:?} delay=${2:?}
+  shift 2
+  local attempt=1 rc=0
+  while (( attempt <= max )); do
+    if "$@"; then
+      (( attempt > 1 )) && log "retry ok attempt=$attempt cmd=$*"
+      return 0
+    fi
+    rc=$?
+    if (( attempt == max )); then
+      log "retry exhausted attempts=$max rc=$rc cmd=$*"
+      return $rc
+    fi
+    log "retry fail attempt=$attempt/$max rc=$rc sleep=${delay}s cmd=$*"
+    sleep $delay
+    delay=$(( delay * 2 ))
+    (( delay > 30 )) && delay=30
+    attempt=$(( attempt + 1 ))
+  done
+  return $rc
+}
+
+# admin_service with retry for start/restart only (not check/list).
+admin_service_retry() {
+  local action=$1
+  shift || true
+  case $action in
+    start|restart)
+      retry "${VPS_DEPLOY_SERVICE_RETRIES:-3}" "${VPS_DEPLOY_SERVICE_RETRY_DELAY:-2}" \
+        admin_service "$action" "$@"
+      ;;
+    *)
+      admin_service "$action" "$@"
+      ;;
+  esac
+}
+
+set_stage start
+log "start target=$app uid=$(id -u) user=$(id -un) workstation_log=$deploy_log_ref"
+log "argv: $*"
+
+# Resolve service names from the pinned deployment inventory. The optional
+# jobs service exists only when its operator-installed rc.d file exists.
+service_is_registered() {
+  local wanted=$1 one
+  for one in $DEPLOY_ALL; do
+    [[ $wanted == $one ]] && return 0
+    [[ $wanted == ${one}_jobs && -f /etc/rc.d/$wanted && ! -L /etc/rc.d/$wanted ]] && return 0
+  done
+  return 1
+}
+
+admin_service() {
+  local action=${1:-}
+  shift || true
+  if [[ $action == list-started ]]; then
+    local listing service
+    listing=$("/usr/sbin/rcctl" ls started) || return $?
+    while IFS= read -r service; do
+      [[ -n $service ]] || continue
+      service_is_registered "$service" && print -r -- "$service"
+    done <<< "$listing"
+    return 0
+  fi
+  case "$action" in check|get|start|stop|restart) ;; *)
+    print -u2 "vps-deploy: refused rcctl action: $action"
+    return 64
+    ;;
+  esac
+  local service=${1:-}
+  service_is_registered "$service" || {
+    print -u2 "vps-deploy: refused unregistered service: $service"
+    return 64
+  }
+  (( $# == 1 )) || { print -u2 "vps-deploy: one service argument required"; return 64; }
+  "/usr/sbin/rcctl" "$action" "$service"
+}
+
+admin_request() {
+  local action=${1:-}
+  shift || true
+  case "$action" in
+    deploy-run-write) records_call write "$@" ;;
+    deploy-run-read) records_call read "$@" ;;
+    deploy-run-list) records_call list ;;
+    stamp) records_call stamp "$@" ;;
+    resource-guard) /usr/local/bin/resource_guard.sh ;;
+    solid-queue-proof)
+      [[ -f /usr/local/libexec/pub5/solid_queue_proof.rb && ! -L /usr/local/libexec/pub5/solid_queue_proof.rb ]] || {
+        print -u2 "vps-deploy: installed Solid Queue proof is missing or symlinked"
+        return 1
+      }
+      "$RUBY" /usr/local/libexec/pub5/solid_queue_proof.rb "$@"
+      ;;
+    disk-usage)
+      [[ ${1:-} == /home || ${1:-} == /var ]] || {
+        print -u2 "vps-deploy: disk usage is limited to /home and /var"
+        return 64
+      }
+      /usr/bin/du -xk "$1"
+      ;;
+    *)
+      print -u2 "vps-deploy: unknown native operation: $action"
+      return 64
+      ;;
+  esac
+}
+
+# The guard's deploy flag is held for the whole release, not only the restart.
+#
+# rc.d/<app> touches .deploying-<app> from rc_pre to the end of its /up wait and
+# removes it there. Copy-tree sync, migrations and the release checks continue
+# outside that short window, so keep the parent flag alive until the whole
+# serial release and any recovery have finished.
+#
+# The flag is taken after the admission/resource-guard check. A tick that sees
+# it resets the strike counter, so the guard needs two fresh breaching ticks
+# after this deploy ends before it sheds an optional service. The name is
+# not .deploying-<app>, because rc.d removes that one mid-deploy; it is touched
+# again at each long stage because the guard ignores a flag older than 30 minutes.
+deploy_flag="$repo/.deploying-vps-deploy-${app}"
+hold_deploy_flag() { touch "$deploy_flag" 2>/dev/null || true }
+
+# The stage touches alone did not hold it: a long release once outlived the
+# 30-minute marker and the guard's emergency stop fired mid-deploy. A keeper
+# touches it every 4 minutes for as long as this process lives;
+# finish() stops it before removing the flag, and it exits on its own if we die.
+flag_keeper=
+keep_deploy_flag() {
+  hold_deploy_flag
+  ( while kill -0 $$ 2>/dev/null; do touch "$deploy_flag" 2>/dev/null; sleep 240; done ) &!
+  flag_keeper=$!
+}
+
+# The terminal result, recorded however the script ends.
+#
+# A failure past `rcctl stop` used to leave the app stopped under a stamp that
+# still said ok, and an ssh disconnect cut the tee pipe before the last line
+# reached the log. Every exit now lands here: it stamps failed (unless a stage
+# already did), names the stage and the services left down, prints the safe next
+# command, and appends the verdict straight to the log file rather than through
+# tee. Each step is `|| true`: a trap that fails would hide the failure it reports.
+deploy_stage=start
+app_stopped=0
+stamp_written=0
+halted_app=
+typeset -a own_stops
+
+finish() {
+  local rc=$?
+  trap - EXIT
+  if (( rc != 0 )) && [[ $deploy_target_kind == all || $deploy_target_kind == group ]]; then
+    print -u2 "vps-deploy: $app FAILED at stage \"$deploy_stage\" (exit $rc)"
+  fi
+  if (( rc != 0 )) && [[ $deploy_target_kind != all && $deploy_target_kind != group && $deploy_target_kind != unknown ]]; then
+    if (( ! stamp_written )) && (( $+functions[write_stamp] )); then
+      write_stamp "$app" failed || true
+    fi
+    print -u2 "vps-deploy: $app FAILED at stage \"$deploy_stage\" (exit $rc)"
+    if (( app_stopped )); then
+      print -u2 "vps-deploy: $app was stopped for this deploy and is DOWN - read /var/log/daemon, then"
+      print -u2 "            doas /usr/sbin/rcctl start $app   (or rerun: doas zsh OPENBSD/bin/vps-deploy $app)"
+    else
+      print -u2 "vps-deploy: $app was not stopped; the previous release is still serving. Fix the cause and rerun:"
+      print -u2 "            doas zsh OPENBSD/bin/vps-deploy $app"
+    fi
+    local other
+    for other in $DEPLOY_RAILS; do
+      [[ $other == "$app" ]] && continue
+      admin_service get "$other" >/dev/null 2>&1 || continue
+      admin_service check "$other" >/dev/null 2>&1 \
+        || print -u2 "vps-deploy: $other is DOWN (shed or stopped) - doas /usr/sbin/rcctl restart $other"
+    done
+  fi
+  # Only the process that owns the lock restores: the children of `all` fail into
+  # their parent, which knows the whole pass. Each restore result is printed.
+  local restore_ok=1
+  if (( rc != 0 )) && (( lock_owner )) && [[ ${VPS_DEPLOY_RESTORE_ATTEMPTED:-0} != 1 ]]; then
+    restore_started || {
+      restore_ok=0
+      print -u2 "vps-deploy: production is NOT fully restored - see the lines above"
+    }
+  fi
+  # A normal EXIT/TERM/HUP reaches this terminal update; SIGKILL/power loss
+  # leaves the last durable receipt pending for an explicit operator recovery.
+  if (( lock_owner )) && [[ -n ${VPS_DEPLOY_RUN_ID:-} ]]; then
+    VPS_DEPLOY_RECEIPT_STATUS=failed
+    (( rc == 0 )) && VPS_DEPLOY_RECEIPT_STATUS=ok
+    if [[ -n ${VPS_DEPLOY_STARTED:-} ]]; then
+      if (( rc == 0 || restore_ok )); then
+        VPS_DEPLOY_RECEIPT_RECOVERY=complete
+      else
+        VPS_DEPLOY_RECEIPT_RECOVERY=pending
+      fi
+    else
+      VPS_DEPLOY_RECEIPT_RECOVERY=none
+    fi
+    export VPS_DEPLOY_RECEIPT_STATUS VPS_DEPLOY_RECEIPT_RECOVERY
+    write_deploy_run_receipt || {
+      print -u2 "vps-deploy: FAILED to persist terminal recovery receipt"
+      (( rc == 0 )) && rc=1
+    }
+  fi
+  # Keep resource_guard excluded until every service restored by this failure
+  # has answered, including slow boots; only then stop the heartbeat and remove
+  # this process's deploy flag.
+  [[ -n $flag_keeper ]] && kill $flag_keeper 2>/dev/null
+  rm -f -- "$deploy_flag"
+  log "finished exit=$rc"
+  # Full command output is collected by the workstation from tmux scrollback.
+  # Do not turn a transient transport buffer into a VM disk transcript.
+  release_deploy_lock
+  exit $rc
+}
+# zsh runs the EXIT trap for HUP but not for TERM or INT, so name all three: a
+# dropped ssh session or a kill is a failure with a recorded stage, not a silent end.
+trap finish EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Services the deploy needs to put back, and how it waits for them.
+#
+# On 2026-10-12 a halted `all` pass left brgen, amber and bsdports down for minutes
+# until the operator typed rcctl start by hand: the restore sat at the end of a pass
+# that never got there. The snapshot of started services is taken before anything is
+# touched (VPS_DEPLOY_STARTED, exported so the children see it), and the exit trap
+# of the top-level process puts back whatever is missing, one service at a time.
+# Falcon needs 30-40 s to boot on this box, and two booting at once is what shed
+# the apps in the first place, so each service answers /up before the next starts.
+typeset -A deploy_ports
+load_deploy_ports() {
+  (( $#deploy_ports )) && return 0
+  local line
+  local -a rows
+  rows=(${(f)"$("$RUBY" -r"$repo/OPENBSD/lib/deploy_inventory" \
+    -e 'Deploy::Inventory.new(root: ARGV[0]).apps.each { |a| puts "#{a.name} #{a.port}" }' "$repo" 2>/dev/null)"})
+  for line in $rows; do
+    deploy_ports[${line%% *}]=${line##* }
+  done
+  return 0
+}
+
+# Bounded wait for http://127.0.0.1:PORT/up. Returns 1 when the limit passes.
+wait_up() {
+  local port=$1 limit=${2:-${VPS_DEPLOY_RESTORE_WAIT:-240}} step=${VPS_DEPLOY_POLL:-3} waited=0
+  while (( waited < limit )); do
+    if curl -fsS --max-time 5 "http://127.0.0.1:${port}/up" >/dev/null 2>&1; then
+      (( waited > 0 )) && log "wait_up ok port=$port after=${waited}s"
+      return 0
+    fi
+    sleep $step
+    waited=$(( waited + step ))
+  done
+  log "wait_up timeout port=$port limit=${limit}s"
+  return 1
+}
+
+# Every service that was started and is running must answer /up before the next
+# release stage touches the host. A service that is down is not booting
+# and is not waited for; one that never answers is reported, not waited on forever.
+settle_boots() {
+  local svc port
+  load_deploy_ports
+  for svc in ${=VPS_DEPLOY_STARTED:-}; do
+    port=${deploy_ports[$svc]:-}
+    [[ -n $port ]] || continue
+    admin_service check "$svc" >/dev/null 2>&1 || continue
+    wait_up "$port" "${VPS_DEPLOY_SETTLE_WAIT:-240}" \
+      || print -u2 "vps-deploy: WARNING - $svc is running but :${port}/up did not answer within ${VPS_DEPLOY_SETTLE_WAIT:-240}s"
+  done
+  return 0
+}
+
+# Who stopped it: this deploy, resource_guard (its shed ledger), or neither.
+stop_origin() {
+  local svc=$1 shed_file=${VPS_DEPLOY_SHED_FILE:-/var/db/resource_guard_shed}
+  if [[ $svc == $halted_app ]] || (( ${own_stops[(Ie)$svc]} )); then
+    print "stopped by this deploy"
+  elif [[ -r $shed_file ]] && (( ${${(f)"$(<$shed_file)"}[(Ie)$svc]} )); then
+    print "shed by resource_guard"
+  else
+    print "down for another reason (crashed or stopped outside the deploy)"
+  fi
+}
+
+# Starts, one at a time and in serving order, every service that was started when
+# the deploy began and is not running now. Returns 1 if any would not come back.
+restore_started() {
+  [[ -n ${VPS_DEPLOY_STARTED:-} ]] || return 0
+  if [[ ${VPS_DEPLOY_RESTORE_PORTS_FROM_RECEIPT:-0} != 1 ]]; then
+    load_deploy_ports
+  fi
+  local -a want order failed restored
+  local svc port origin
+  want=( ${=VPS_DEPLOY_STARTED} )
+  for svc in $DEPLOY_ALL_DEGRADED; do (( ${want[(Ie)$svc]} )) && order+=($svc); done
+  for svc in $want; do (( ${order[(Ie)$svc]} )) || order+=($svc); done
+  for svc in $order; do
+    admin_service check "$svc" >/dev/null 2>&1 && continue
+    origin=$(stop_origin "$svc")
+    print "vps-deploy: restore $svc ($origin)"
+    port=${deploy_ports[$svc]:-}
+    # restart, not start: rc.d/master runs its relayd restart, TTS warmup and flag
+    # removal only on restart, and restart on a stopped service is a start.
+    admin_service_retry restart "$svc" >/dev/null 2>&1 || true
+    if [[ -n $port ]]; then
+      wait_up "$port" || { admin_service_retry restart "$svc" >/dev/null 2>&1 || true; wait_up "$port"; } || {
+        print -u2 "vps-deploy: restore $svc FAILED - :${port}/up not ready, read /var/log/daemon"
+        failed+=($svc); continue
+      }
+    else
+      sleep 3
+      admin_service check "$svc" >/dev/null 2>&1 || { print -u2 "vps-deploy: restore $svc FAILED - rcctl check"; failed+=($svc); continue }
+    fi
+    print "vps-deploy: restore $svc ok"
+    restored+=($svc)
+  done
+  (( $#restored )) && print "vps-deploy: restored ${restored}"
+  (( $#failed )) && print -u2 "vps-deploy: STILL DOWN after restore: ${failed}  (doas /usr/sbin/rcctl restart <app>, one at a time)"
+  (( $#failed == 0 ))
+}
+
+# One durable receipt belongs to the lock-owning parent. Child app deploys
+# inherit the ID, snapshot and owner identity and update only the current stage.
+if (( lock_owner )) && [[ $app != recover ]]; then
+  unset VPS_DEPLOY_RUN_ID VPS_DEPLOY_RUN_TARGET VPS_DEPLOY_RUN_STARTED_AT VPS_DEPLOY_RUN_STARTED_EPOCH
+  unset VPS_DEPLOY_STARTED
+  unset VPS_DEPLOY_RECEIPT_STATUS VPS_DEPLOY_RECEIPT_RECOVERY
+  unset VPS_DEPLOY_RECEIPT_PINNED_SHA VPS_DEPLOY_RECEIPT_PREVIOUS_SHA
+  unset VPS_DEPLOY_RECEIPT_SERVICES VPS_DEPLOY_RECEIPT_PORTS VPS_DEPLOY_RECEIPT_ORDER
+  unset VPS_DEPLOY_RECEIPT_SNAPSHOT_RECORDED
+  VPS_DEPLOY_RUN_ID="$(date -u '+%Y%m%dT%H%M%SZ')-$app-${$}"
+  VPS_DEPLOY_RUN_TARGET=$app
+  VPS_DEPLOY_RUN_STARTED_AT="$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+  VPS_DEPLOY_RUN_STARTED_EPOCH=$(date +%s)
+  VPS_DEPLOY_RECEIPT_STATUS=running
+  VPS_DEPLOY_RECEIPT_RECOVERY=none
+  VPS_DEPLOY_RECEIPT_PINNED_SHA=
+  VPS_DEPLOY_RECEIPT_PREVIOUS_SHA=
+  VPS_DEPLOY_RECEIPT_SERVICES=
+  VPS_DEPLOY_RECEIPT_PORTS=
+  VPS_DEPLOY_RECEIPT_ORDER=
+  VPS_DEPLOY_RECEIPT_SNAPSHOT_RECORDED=0
+  export VPS_DEPLOY_RECEIPT_SNAPSHOT_RECORDED
+  export VPS_DEPLOY_RUN_ID VPS_DEPLOY_RUN_TARGET VPS_DEPLOY_RUN_STARTED_AT VPS_DEPLOY_RUN_STARTED_EPOCH
+  export VPS_DEPLOY_RECEIPT_STATUS VPS_DEPLOY_RECEIPT_RECOVERY
+  export VPS_DEPLOY_RECEIPT_PINNED_SHA VPS_DEPLOY_RECEIPT_PREVIOUS_SHA
+  export VPS_DEPLOY_RECEIPT_SERVICES VPS_DEPLOY_RECEIPT_PORTS VPS_DEPLOY_RECEIPT_ORDER
+  write_deploy_run_receipt || {
+    print -u2 "vps-deploy: cannot create the durable recovery receipt; refusing before any service is touched"
+    exit 1
+  }
+fi
+
+# A parent can be killed while a child app deploy is still unwinding. The
+# receipt identifies the parent, so also refuse while another deployer process
+# is visible. Exclude this recovery command by its own PID.
+other_deploy_processes() {
+  local pid exclude_pid=${1:-} matches rc
+  local -a candidates
+  if matches=$(pgrep -f 'OPENBSD/bin/vps-deploy' 2>/dev/null); then
+    :
+  else
+    rc=$?
+    (( rc == 1 )) || return 1
+  fi
+  candidates=(${(f)matches})
+  for pid in $candidates; do
+    [[ $pid == "${$}" || ( -n $exclude_pid && $pid == "$exclude_pid" ) ]] || print -r -- "$pid"
+  done
+}
+
+# Operator-driven recovery is intentionally separate from deploy. It never pulls,
+# checks out code, runs migrations or replays a deploy; it restores only the
+# service set recorded as running before the interrupted run.
+if [[ $app == recover ]]; then
+  runs_json=$(admin_request deploy-run-list) || {
+    print -u2 "vps-deploy: cannot read deployment receipts; inspect /var/db/pub5/deploy_runs and its ownership"
+    exit 1
+  }
+  if [[ $recover_mode == plan ]]; then
+    report=$("$RUBY" -rjson -e '
+      rows = JSON.parse(STDIN.read)
+      rows.select { |r| r["recovery_state"] == "pending" && %w[running failed].include?(r["status"]) }.each do |r|
+        puts [r["run_id"], r["target"], r["pinned_sha"] || "not-pinned",
+              r["stage"], r["status"], r["pid"], r["owner_identity"],
+              r["host"], r["snapshot_recorded"], r["run_log"]].join("|")
+      end
+    ' <<< "$runs_json") || exit 1
+    if [[ -z $report ]]; then
+      print "vps-deploy: no pending interrupted-deploy recovery receipts"
+      exit 0
+    fi
+    while IFS='|' read -r run_id target sha stage status owner_pid owner_identity owner_host snapshot_recorded run_log; do
+      [[ -n $run_id ]] || continue
+      if [[ $owner_host != "$(hostname -s)" ]]; then
+        print "vps-deploy: FOREIGN $run_id host=$owner_host target=$target - recover on the recorded host"
+        continue
+      fi
+      if [[ $snapshot_recorded != true ]]; then
+        print "vps-deploy: INCOMPLETE $run_id target=$target stage=$stage - service snapshot is not complete; do not apply"
+        continue
+      fi
+      other_pids=$(other_deploy_processes "$owner_pid") || {
+        print "vps-deploy: AMBIGUOUS $run_id - cannot verify the process table; do not recover"
+        continue
+      }
+      if [[ -n $other_pids ]]; then
+        print "vps-deploy: AMBIGUOUS $run_id - another deployer process is still present; do not recover"
+        print -r -- "  other deployer PID(s): $other_pids"
+        continue
+      fi
+      if ps -p "$owner_pid" >/dev/null 2>&1; then
+        current_identity=$(lock_process_identity "$owner_pid") || {
+          print "vps-deploy: AMBIGUOUS $run_id - owner PID exists but its identity cannot be checked"
+          continue
+        }
+        if [[ $current_identity == "$owner_identity" ]]; then
+          print "vps-deploy: LIVE $run_id target=$target sha=$sha stage=$stage pid=$owner_pid - do not recover"
+          continue
+        fi
+      fi
+      print "vps-deploy: RECOVERY AVAILABLE $run_id target=$target sha=$sha stage=$stage"
+      print "  log=$run_log"
+    done <<< "$report"
+    print "vps-deploy: inspect the receipt and its log before: zsh OPENBSD/bin/vps-deploy recover --apply <run-id>"
+    exit 0
+  fi
+
+  receipt_json=$(admin_request deploy-run-read "$recover_id") || exit 1
+  [[ $receipt_json != null ]] || {
+    print -u2 "vps-deploy: no recovery receipt found for $recover_id"
+    exit 1
+  }
+  details=$("$RUBY" -rjson -e '
+    r = JSON.parse(STDIN.read)
+    abort "receipt is not pending recovery" unless
+      r["recovery_state"] == "pending" && %w[running failed].include?(r["status"])
+    abort "receipt snapshot is incomplete" unless r["snapshot_recorded"] == true
+    puts ["META", r.fetch("pid"), r.fetch("owner_identity"), r.fetch("stage"),
+          r.fetch("target"), r["pinned_sha"] || "not-pinned", r.fetch("host")].join("|")
+    puts ["SERVICES", r.fetch("started_services").join(" ")].join("|")
+    puts ["ORDER", r.fetch("restore_order").join(" ")].join("|")
+    r.fetch("ports").sort.each { |service, port| puts ["PORT", service, port].join("|") }
+  ' <<< "$receipt_json") || {
+    print -u2 "vps-deploy: receipt is corrupt, incomplete or not eligible for recovery"
+    exit 1
+  }
+
+  typeset -a recovery_lines
+  recovery_lines=(${(f)details})
+  IFS='|' read -r kind owner_pid owner_identity original_stage original_target original_sha owner_host <<< "$recovery_lines[1]"
+  [[ $owner_host == "$(hostname -s)" ]] || {
+    print -u2 "vps-deploy: receipt belongs to $owner_host; recovery must run on that host"
+    exit 1
+  }
+  other_pids=$(other_deploy_processes "$owner_pid") || {
+    print -u2 "vps-deploy: cannot verify the process table; refusing recovery"
+    exit 75
+  }
+  [[ -z $other_pids ]] || {
+    print -u2 "vps-deploy: another deployer process is still present; refusing recovery"
+    print -u2 "  other deployer PID(s): $other_pids"
+    exit 75
+  }
+  if ps -p "$owner_pid" >/dev/null 2>&1; then
+    current_identity=$(lock_process_identity "$owner_pid") || {
+      print -u2 "vps-deploy: owner PID exists but its identity cannot be checked; refusing recovery"
+      exit 75
+    }
+    if [[ $current_identity == "$owner_identity" ]]; then
+      print -u2 "vps-deploy: original deploy $recover_id is still running; refusing recovery"
+      exit 75
+    fi
+  fi
+
+  VPS_DEPLOY_STARTED=
+  DEPLOY_ALL_DEGRADED=()
+  deploy_ports=()
+  for ((i=2; i<=${#recovery_lines}; i++)); do
+    IFS='|' read -r kind one two <<< "$recovery_lines[$i]"
+    case $kind in
+      SERVICES) VPS_DEPLOY_STARTED=$one ;;
+      ORDER) DEPLOY_ALL_DEGRADED=(${=one}) ;;
+      PORT) deploy_ports[$one]=$two ;;
+    esac
+  done
+  [[ -n $VPS_DEPLOY_STARTED ]] || {
+    print -u2 "vps-deploy: receipt has no captured running services; refusing an inferred restore"
+    exit 1
+  }
+  export VPS_DEPLOY_STARTED
+  export VPS_DEPLOY_RESTORE_PORTS_FROM_RECEIPT=1
+  VPS_DEPLOY_RESTORE_ATTEMPTED=1
+
+  print "vps-deploy: recovery target=$original_target pinned=$original_sha failed_stage=$original_stage"
+  print "vps-deploy: only the recorded service snapshot will be restored"
+  keep_deploy_flag
+  recovery_payload=$("$RUBY" -rjson -e 'puts JSON.generate(status: "failed", recovery_state: "pending", stage: "recovery-restore")')
+  admin_request deploy-run-write "$recover_id" "$recovery_payload" || {
+    print -u2 "vps-deploy: cannot persist recovery-attempt stage; no services were changed"
+    exit 1
+  }
+
+  recovery_failed=0
+  restore_started || recovery_failed=1
+  if (( ! recovery_failed )); then
+    restore_wait=${VPS_DEPLOY_RESTORE_WAIT:-240}
+    for svc in ${=VPS_DEPLOY_STARTED}; do
+      admin_service check "$svc" >/dev/null 2>&1 || {
+        print -u2 "vps-deploy: recovery verification failed for $svc (rcctl check)"
+        recovery_failed=1
+        break
+      }
+      port=${deploy_ports[$svc]:-}
+      if [[ -n $port ]] && ! wait_up "$port" "$restore_wait"; then
+        print -u2 "vps-deploy: recovery verification failed for $svc /up on port $port"
+        recovery_failed=1
+        break
+      fi
+    done
+  fi
+
+  if (( recovery_failed )); then
+    recovery_payload=$("$RUBY" -rjson -e 'puts JSON.generate(status: "failed", recovery_state: "pending", stage: "recovery-failed")')
+    admin_request deploy-run-write "$recover_id" "$recovery_payload" || \
+      print -u2 "vps-deploy: recovery failed and the pending receipt could not be updated"
+    print -u2 "vps-deploy: recovery remains pending; inspect /var/log/daemon before another attempt"
+    exit 1
+  fi
+
+  recovery_payload=$("$RUBY" -rjson -e 'puts JSON.generate(status: "recovered", recovery_state: "complete", stage: "recovered", recovered_at: Time.now.utc.iso8601)')
+  admin_request deploy-run-write "$recover_id" "$recovery_payload" || {
+    print -u2 "vps-deploy: services answered, but the recovery receipt could not be finalized"
+    exit 1
+  }
+  print "vps-deploy: recovered $recover_id target=$original_target pinned=$original_sha (previous stage=$original_stage)"
+  exit 0
+fi
+
+# Pin the commit, prove it boots, record what is running.
+#
+# Done once, by the process that owns the lock, before any service is touched.
+#
+# The deploy used to pull origin/main at whatever instant each step reached its
+# pull, so a commit pushed mid-pass was deployed half-way through it. On 2026-10-12
+# the pulled tip carried a SyntaxError and later a law that raised at boot; master's
+# container died on the box and the pass halted with production already shed. Now
+# the target is one SHA, resolved here (VPS_DEPLOY_SHA, or origin/main fetched
+# once), and every later step checks HEAD against it instead of pulling.
+#
+# The checks (MASTER/lib/operator/canary.rb) ran on the operator's
+# machine when `bin/operator vps deploy --remote` started this run and said so with
+# VPS_DEPLOY_PREFLIGHT_SHA; a direct run on the box has no such word and runs the
+# MASTER-only subset itself on the pinned commit, detached, so a refusal leaves the
+# checkout where it was. VPS_DEPLOY_SKIP_PREFLIGHT=1 is break-glass and, like the
+# runtime-check skip, needs the human-only I_UNDERSTAND_FAST_DEPLOY=1.
+deploy_refuse() { log "refused: $1"; print -u2 "vps-deploy: refused - $1"; print -u2 "            Nothing was stopped."; exit 1 }
+
+# The five-minute load, or a fail-closed refusal when it cannot be read.
+read_load_five() {
+  local load_raw
+  load_raw=$(${VPS_DEPLOY_SYSCTL:-sysctl} -n vm.loadavg 2>/dev/null) \
+    || deploy_refuse "cannot read vm.loadavg; admission is fail-closed"
+  "$RUBY" -e '
+    values = ARGV.fetch(0).scan(/[0-9]+(?:[.][0-9]+)?/)
+    abort "bad vm.loadavg" unless values.length == 3
+    print values[1]' "$load_raw" 2>/dev/null \
+    || deploy_refuse "cannot parse five-minute load; admission is fail-closed"
+}
+
+# A busy host is waited for, not refused at once: a refusal right after a heavy
+# step left an unattended deploy with nothing to do but fail (vm23,
+# 2026-11-25). VPS_DEPLOY_ADMISSION_WAIT seconds (default 900) bound the wait;
+# swap, CPU pressure and unreadable values still refuse immediately.
+admit_load_five() {
+  local load_five waited=0
+  load_five=$(read_load_five)
+  until "$RUBY" -e 'exit(Float(ARGV.fetch(0)) < 2.0 ? 0 : 1)' "$load_five" >/dev/null 2>&1; do
+    (( waited < ${VPS_DEPLOY_ADMISSION_WAIT:-900} )) \
+      || deploy_refuse "five-minute load $load_five is not below 2.0 after waiting ${waited}s"
+    log "admission: five-minute load $load_five, waiting for it to fall below 2.0" >&2
+    sleep 60
+    waited=$(( waited + 60 ))
+    load_five=$(read_load_five)
+  done
+  print -r -- "$load_five"
+}
+
+# The busy percent of a CPU-pressure reading that still counts, or nothing.
+# Unreadable state is fail-closed.
+active_cpu_pressure() {
+  local pressure_file=/var/db/pub5/cpu-pressure pressure_stamp pressure_busy now started
+  [[ -e $pressure_file ]] || return 0
+  [[ -f $pressure_file && ! -L $pressure_file ]] || deploy_refuse "CPU-pressure state is not a regular file"
+  read pressure_stamp pressure_busy < "$pressure_file" || deploy_refuse "cannot read CPU-pressure state"
+  now=$(date +%s)
+  [[ $pressure_stamp == <-> && $pressure_busy == <-> && $now == <-> ]] ||
+    deploy_refuse "cannot parse CPU-pressure state"
+  # Only pressure from before this run started counts: the pin and
+  # snapshot stages are themselves a five-second burst, and the watcher
+  # recorded 96% from them at 10:39:06, so the deploy refused itself
+  # (vm23, 2026-11-25). The five-minute load ceiling still holds.
+  started=${VPS_DEPLOY_RUN_STARTED_EPOCH:-$(( now + 1 ))}
+  if (( now >= pressure_stamp && now - pressure_stamp <= 420 && pressure_busy >= 80 &&
+        pressure_stamp < started )); then
+    print -r -- "$pressure_busy"
+  fi
+}
+
+# Pressure is waited out like load, within the same bound: a few read-only
+# diagnostics on the one-CPU box recorded 91% and refused an unattended deploy
+# that nothing else stood in the way of (vm23, 2026-11-25).
+admit_cpu_pressure() {
+  local busy waited=0
+  busy=$(active_cpu_pressure) || exit 1
+  while [[ -n $busy ]]; do
+    (( waited < ${VPS_DEPLOY_ADMISSION_WAIT:-900} )) \
+      || deploy_refuse "sustained CPU pressure is active ($busy% busy) after waiting ${waited}s"
+    log "admission: CPU pressure $busy% busy, waiting for it to clear" >&2
+    sleep 60
+    waited=$(( waited + 60 ))
+    busy=$(active_cpu_pressure) || exit 1
+  done
+}
+
+admit_host_load() {
+  local sample load_five swap_output swap_blocks free_swap
+  for sample in 1 2; do
+    load_five=$(admit_load_five) || exit 1
+    swap_output=$(${VPS_DEPLOY_SWAPCTL:-swapctl} -s 2>/dev/null) \
+      || deploy_refuse "cannot read swap status"
+    swap_blocks=$("$RUBY" -e 'match = ARGV.fetch(0).match(/([0-9]+)\s+available/i)
+      abort "missing available count" unless match; print match[1]' "$swap_output" 2>/dev/null) \
+      || deploy_refuse "cannot parse free swap; admission is fail-closed"
+    free_swap=$(( swap_blocks * 512 / 1048576 ))
+    (( free_swap >= 400 )) || deploy_refuse "only $free_swap MB swap is free; admission floor is 400 MB"
+    admit_cpu_pressure
+    log "admission sample $sample/2 passed (5m load=$load_five, free swap=${free_swap}MB)"
+    (( sample == 1 )) && sleep 60
+  done
+}
+
+ensure_host_admission() {
+  if [[ ${VPS_DEPLOY_ADMITTED_SHA:-} == "$pin" ]]; then
+    log "host admission already passed for pinned SHA $pin"
+    return 0
+  fi
+  admit_host_load
+  VPS_DEPLOY_ADMITTED_SHA=$pin
+  export VPS_DEPLOY_ADMITTED_SHA
+}
+if (( lock_owner )); then
+  unset VPS_DEPLOY_ADMITTED_SHA
+  set_stage pin
+    retry "${VPS_DEPLOY_GIT_RETRIES:-3}" 2 git_as_deploy_user fetch -q origin main \
+    || deploy_refuse "git fetch origin main failed (as $DEPLOY_USER) after retries"
+  pin=$(git_as_deploy_user rev-parse --verify -q "${VPS_DEPLOY_SHA:-FETCH_HEAD}^{commit}") \
+    || deploy_refuse "${VPS_DEPLOY_SHA:-origin/main} is not a commit this checkout can see"
+  head_before=$(git_as_deploy_user rev-parse HEAD)
+  git_as_deploy_user merge-base --is-ancestor "$head_before" "$pin" \
+    || deploy_refuse "$pin is not a fast-forward of the box's HEAD $head_before"
+  export VPS_DEPLOY_SHA=$pin
+  print "vps-deploy: pinned $pin (box HEAD was $head_before; git as $DEPLOY_USER)"
+  # A CI attestation names one commit; tests that passed on another prove nothing here.
+  if [[ -n ${VPS_DEPLOY_CI_SHA:-} ]]; then
+    [[ $VPS_DEPLOY_CI_SHA == $pin ]] \
+      || deploy_refuse "bin/ci ran on $VPS_DEPLOY_CI_SHA but this run would deploy $pin"
+    print "vps-deploy: workstation bin/ci passed for $pin; vm23 will only verify the preinstalled production bundle"
+  fi
+  if [[ -n ${VPS_DEPLOY_PREFLIGHT_SHA:-} ]]; then
+    [[ $VPS_DEPLOY_PREFLIGHT_SHA == $pin ]] \
+      || deploy_refuse "preflight ran on $VPS_DEPLOY_PREFLIGHT_SHA but this run would deploy $pin"
+    print "vps-deploy: workstation preflight passed for $pin"
+  elif [[ ${VPS_DEPLOY_SKIP_PREFLIGHT:-} == 1 ]]; then
+    [[ ${I_UNDERSTAND_FAST_DEPLOY:-} == 1 ]] \
+      || deploy_refuse "VPS_DEPLOY_SKIP_PREFLIGHT=1 needs the human-only I_UNDERSTAND_FAST_DEPLOY=1"
+    print "vps-deploy: WARNING - workstation preflight skipped (break-glass); $pin was not proven to boot"
+  else
+    deploy_refuse "no workstation preflight attestation for $pin; vm23 will not run repository scans or boot checks"
+  fi
+  git_as_deploy_user merge -q --ff-only "$pin" || deploy_refuse "cannot fast-forward $repo to $pin"
+  VPS_DEPLOY_STARTED="$(admin_service list-started 2>/dev/null)"
+  VPS_DEPLOY_STARTED=${VPS_DEPLOY_STARTED//$'\n'/ }
+  export VPS_DEPLOY_STARTED
+  VPS_DEPLOY_RECEIPT_PREVIOUS_SHA=$head_before
+  VPS_DEPLOY_RECEIPT_PINNED_SHA=$pin
+  VPS_DEPLOY_RECEIPT_SERVICES=$VPS_DEPLOY_STARTED
+  VPS_DEPLOY_RECEIPT_RECOVERY=none
+  [[ -z $VPS_DEPLOY_STARTED ]] || VPS_DEPLOY_RECEIPT_RECOVERY=pending
+  export VPS_DEPLOY_RECEIPT_PREVIOUS_SHA VPS_DEPLOY_RECEIPT_PINNED_SHA
+  export VPS_DEPLOY_RECEIPT_SERVICES VPS_DEPLOY_RECEIPT_RECOVERY
+  print "vps-deploy: started before this deploy: $VPS_DEPLOY_STARTED"
+  set_stage snapshot
+else
+  # A child (all -> master) holds no lock and never runs the pin block above,
+  # so `pin` was unset and set -u killed it in ensure_host_admission (vm23,
+  # 2026-11-25). It deploys exactly what its parent pinned and exported.
+  pin=${VPS_DEPLOY_SHA:-}
+  [[ -n $pin ]] || deploy_refuse "child deploy inherited no pinned SHA from its parent"
+fi
+
+  # Resolve against the inventory in the checkout after it has been fast-forwarded
+  # to VPS_DEPLOY_SHA. A stale box checkout must not define target membership.
+  deploy_target_kind=$(inventory_target_kind "$app") || deploy_refuse "could not read the pinned deployment inventory for $app"
+  [[ $deploy_target_kind != unknown ]] || deploy_refuse "unknown app or group $app in the pinned RAILS/apps.yml"
+  DEPLOY_ALL=(${(@f)$(inventory_names all)})
+  DEPLOY_ALL_DEGRADED=(${(@f)$(inventory_names all 1)})
+  DEPLOY_RAILS=(${(@f)$(inventory_names rails)})
+  load_deploy_ports
+  typeset -a receipt_ports
+  for svc in ${(k)deploy_ports}; do
+    receipt_ports+=("$svc=${deploy_ports[$svc]}")
+  done
+  VPS_DEPLOY_RECEIPT_PORTS="${(j:,:)receipt_ports}"
+  VPS_DEPLOY_RECEIPT_ORDER="${(j:,:)DEPLOY_ALL_DEGRADED}"
+  VPS_DEPLOY_RECEIPT_SNAPSHOT_RECORDED=1
+  export VPS_DEPLOY_RECEIPT_PORTS VPS_DEPLOY_RECEIPT_ORDER
+  export VPS_DEPLOY_RECEIPT_SNAPSHOT_RECORDED
+  set_stage inventory-ready
+  (( ${#DEPLOY_ALL} )) || deploy_refuse "the pinned deployment inventory has no active apps"
+  deploy_app_group=$(inventory_app_group "$app")
+  if [[ $deploy_app_group == rails ]]; then
+    [[ ${VPS_DEPLOY_CI_SHA:-} == "$pin" ]] || deploy_refuse "Rails app has no workstation CI attestation for pinned commit $pin"
+  fi
+
+# The deployment sequence is data in RAILS/apps.yml. Degraded mode
+# moves the MASTER namespace last; all other relative order stays unchanged.
+choose_deploy_order() {
+  local svc port avail why=
+  load_deploy_ports
+  avail=$("$RUBY" -e 'print File.readlines(ARGV[0]).last.to_s[/mem_avail=(\d+)/, 1].to_s' \
+    "${VPS_DEPLOY_GUARD_LOG:-/var/log/resource_guard_history.log}" 2>/dev/null)
+  # A Rails app that is not running is the public outage, so it goes before
+  # MASTER: skipping stopped apps here kept MASTER first while brgen, amber,
+  # bsdports and mrdamascy were all down, and every MASTER failure then held
+  # them down (vm23, 2026-11-25).
+  for svc in $DEPLOY_RAILS; do
+    if (( ! ${${=VPS_DEPLOY_STARTED:-}[(Ie)$svc]} )); then
+      why="$svc is not running"
+      break
+    fi
+    port=${deploy_ports[$svc]:-}
+    [[ -n $port ]] && wait_up "$port" 5 || why="$svc is not answering /up"
+  done
+  if [[ -z $why ]]; then
+    [[ $avail == <-> ]] || why="memory availability unreadable"
+  fi
+  if [[ -z $why ]] && (( avail < ${VPS_DEPLOY_MASTER_MIN_AVAIL:-10} )); then
+    why="memory availability ${avail}% is under ${VPS_DEPLOY_MASTER_MIN_AVAIL:-10}%"
+  fi
+  if [[ -z $why ]]; then
+    deploy_order=($DEPLOY_ALL)
+  else
+    print "vps-deploy: all - MASTER moved to the end: $why"
+    deploy_order=($DEPLOY_ALL_DEGRADED)
+  fi
+}
+
+if [[ $deploy_target_kind == all || $deploy_target_kind == group ]]; then
+  # The parent checks capacity once before any mirror/app rollout. The exact SHA
+  # token is inherited by serial children; resource shedding stays active.
+  ensure_host_admission
+  keep_deploy_flag
+  typeset -i first=1
+  typeset -a deploy_order
+  if [[ $deploy_target_kind == all ]]; then
+    choose_deploy_order
+  else
+    deploy_order=(${(@f)$(inventory_names "$app")})
+  fi
+  (( ${#deploy_order} )) || { print -u2 "vps-deploy: deployment group $app is empty"; exit 2 }
+  print "vps-deploy: $app order: ${deploy_order}"
+  if [[ $deploy_target_kind == all ]]; then
+    set_stage openbsd-mirror
+    print "vps-deploy: applying tracked OpenBSD filesystem mirror"
+    zsh "$repo/OPENBSD/OPERATOR.sh" --apply || deploy_refuse "OpenBSD filesystem mirror apply failed; no application deployment was started"
+  fi
+  for one in $deploy_order; do
+    # Let the previous app's deploy drain before the next app is touched.
+    # Serial releases protect this one-core host from overlapping load peaks.
+    if (( ! first )); then
+      print "vps-deploy: $app - settling for ${PUB5_DEPLOY_COOLDOWN:-60}s before $one"
+      sleep ${PUB5_DEPLOY_COOLDOWN:-60}
+    fi
+    first=0
+    print "vps-deploy: $app -> $one"
+    # Workstation CI is already attested for the pinned SHA. Each child syncs its
+    # app, verifies the installed bundle, migrates, restarts and records health.
+    # A failure halts this group.
+    set_stage "$app:$one"
+    zsh "$0" "$one" || { halted_app=$one; print -u2 "vps-deploy: $app halted at $one"; exit 1 }
+  done
+  print "vps-deploy: $app ok (${deploy_order})"
+  exit 0
+fi
+
+# SHA and time are captured at write_stamp, after the pinned checkout and
+# workstation admission checks have passed. The MASTER child never pulls.
+
+write_stamp() {
+  local name=$1 stamp_status=$2
+  local sha
+  stamp_written=1
+  sha=$(git_as_deploy_user rev-parse --short HEAD)
+  admin_request stamp "$name" "$sha" "$stamp_status"
+}
+
+set_stage "$deploy_app_group"
+if [[ $deploy_app_group == master ]]; then
+  print "vps-deploy: master web"
+  ensure_host_admission
+  keep_deploy_flag
+  settle_boots
+  if zsh "$repo/OPENBSD/bin/vps_deploy_master.sh"; then
+    # The loopback journeys that need no browser, for this app only.
+    set_stage master-flows
+    hold_deploy_flag
+    if ! FLOW_APP="$app" MASTER_STRICT=deploy CHECK_AUTOFIX=0 CHECK_REQUIRE_LIVE=1 "$RUBY" "$repo/MASTER/checks/runner.rb" flow_journey; then
+      write_stamp "$app" failed
+      print -u2 "vps-deploy: master flow journeys failed - see the per-flow lines above"
+      exit 1
+    fi
+    set_stage master-canary
+    if ! "$RUBY" "$repo/OPENBSD/bin/canary" --local --app "$app" --no-flows; then
+      write_stamp "$app" failed
+      print -u2 "vps-deploy: master local canary failed - see the failed checks above"
+      exit 1
+    fi
+    set_stage restore-shed
+    if restore_started; then
+      restore_ok=1
+    else
+      restore_ok=0
+    fi
+    if (( ! restore_ok )); then
+      write_stamp "$app" failed
+      print -u2 "vps-deploy: master is not complete; a service that was running before is still down"
+      exit 1
+    fi
+    write_stamp "$app" ok
+    exit 0
+  fi
+  # A failed run stamps failed, or last_deploy_master.json keeps saying ok
+  # from the last good run and /health reports a live SHA while :53187 is
+  # closed (measured 2026-08-13).
+  write_stamp "$app" failed
+  exit 1
+fi
+
+[[ -d /home/${app}/app ]] || { print -u2 "missing /home/${app}/app"; exit 1 }
+
+# The parent has already fetched and pinned the exact source SHA. Refuse if
+# another operator or process moved the checkout before this app child starts.
+set_stage pin-check
+# No pull here: the top-level process pinned one SHA and moved the checkout to it.
+# A checkout that has moved off it since means another hand touched the box.
+print "vps-deploy: $app (checkout must be ${VPS_DEPLOY_SHA:?no pinned SHA, run through the top-level vps-deploy})"
+[[ $(git_as_deploy_user rev-parse HEAD) == "$VPS_DEPLOY_SHA" ]] \
+  || { print -u2 "vps-deploy: $app refused - HEAD is $(git_as_deploy_user rev-parse HEAD), not the pinned $VPS_DEPLOY_SHA"; exit 1 }
+
+# Free space before anything is stopped. Copy-tree sync, database migration
+# and release state writes need room; missing production bundles or assets are
+# rejected separately and must be built off-host. Refusing here leaves the
+# previous release serving. /home holds the checkout, app trees, bundles and storage (3.9 GB free of
+# 17 GB on 2026-10-12), so it is the filesystem that fills. The floor is a
+# variable because it is a measurement of this box, not a law.
+set_stage preflight-disk
+min_free_kb=${VPS_DEPLOY_MIN_FREE_KB:-1048576}
+for mount_point in /home /var; do
+  free_kb=${${(z)${${(f)"$(${VPS_DEPLOY_DF:-df} -Pk $mount_point 2>/dev/null)"}[2]}}[4]:-}
+  if [[ $free_kb != <-> ]]; then
+    print -u2 "vps-deploy: $app refused - free-space measurement for $mount_point is unavailable."
+    print -u2 "            Nothing was stopped. Check the filesystem and measurement command, then rerun:"
+    print -u2 "            doas zsh OPENBSD/bin/vps-deploy $app"
+    exit 1
+  fi
+  if (( free_kb < min_free_kb )); then
+    print -u2 "vps-deploy: $app refused - $mount_point has $(( free_kb / 1024 )) MB free, the floor is $(( min_free_kb / 1024 )) MB."
+    print -u2 "            Nothing was stopped. Inspect usage with: doas /usr/bin/du -xk $mount_point ; clear old"
+    print -u2 "            logs or bundles, then rerun: doas zsh OPENBSD/bin/vps-deploy $app"
+    exit 1
+  fi
+done
+
+set_stage preflight
+print "vps-deploy: $app (preflight load)"
+admin_request resource-guard || true
+ensure_host_admission
+
+keep_deploy_flag
+
+# What is about to be deployed, against what is actually running.
+#
+# The check compares OPENBSD/mirror/etc byte-for-byte with live /etc and root's crontab
+# with data/root.crontab. A deploy is exactly when that matters — it is the moment
+# the repo becomes the box.
+#
+# Advisory, not blocking, and deliberately so. Measured 2026-09-10 with
+# `SSH_HOST=dev@brgen.no ruby OPENBSD/checks/config_drift_check.rb --remote`: eight files
+# differ and two more are absent from the box entirely — emergency_cpu.sh, which
+# is resource_guard's crisis tier, and vps_weekly_integrity.sh, which the crontab
+# has scheduled for weeks. A hard check here would refuse every deploy until an
+# OPERATOR.sh run nobody has scheduled, and one of the eight is rc.d/master, which
+# starts a production service. Make it blocking the first time a deploy runs with
+# this clean; a warning that names a number is still the difference between
+# knowing and not.
+if [[ -x /usr/local/bin/config_drift_check.rb ]]; then
+  if ! "$RUBY" /usr/local/bin/config_drift_check.rb > /tmp/vps-deploy-drift.out 2>&1; then
+    # ruby, not grep: coreutils are banned in committed scripts here, and the
+    # check's own summary line already carries the count in the shape we want.
+    drift_count=$("$RUBY" -e \
+      'print File.read("/tmp/vps-deploy-drift.out").scan(/: DRIFT -/).size' 2>/dev/null)
+    print "vps-deploy: $app WARNING - ${drift_count:-?} config(s) on the box differ from the repo being deployed"
+    print "vps-deploy: $app see /tmp/vps-deploy-drift.out"
+    # Blocking is opt-in until the box has run clean once; the default stays the
+    # warning above so an unscheduled OPERATOR.sh run cannot freeze every deploy.
+    if [[ ${VPS_DEPLOY_DRIFT:-warn} == fail ]]; then
+      print -u2 "vps-deploy: $app refused - VPS_DEPLOY_DRIFT=fail and the box has drifted"
+      exit 1
+    fi
+  fi
+fi
+
+set_stage sync+bundle-check
+print "vps-deploy: $app (sync + read-only bundle check)"
+zsh "$repo/OPENBSD/bin/vps_ci.sh" "$app"
+
+set_stage assets-attestation
+asset_dir="/home/${app}/app/public/assets"
+asset_manifest="$asset_dir/.manifest.json"
+asset_stamp="$asset_dir/.pub5-build-sha"
+[[ -d $asset_dir && ! -L $asset_dir ]] || deploy_refuse "$app prebuilt public/assets directory is missing"
+[[ -f $asset_manifest && ! -L $asset_manifest && -s $asset_manifest ]] || deploy_refuse "$app production asset manifest is missing; build on the workstation and stage it"
+[[ -f $asset_stamp && ! -L $asset_stamp && -s $asset_stamp ]] || deploy_refuse "$app has no workstation asset-build attestation; vm23 will not precompile"
+asset_sha=$(<"$asset_stamp")
+[[ $asset_sha == "$pin" ]] || deploy_refuse "$app assets are for ${asset_sha:-unknown}, not pinned commit $pin"
+
+# Primary database, then the cache/queue/cable schemas.
+#
+# db_create_migrate_as_app runs db:prepare, which is idempotent — it creates the
+# database when absent, loads the schema when empty, and otherwise runs only
+# pending migrations — and then does the secondary schemas itself. Loading the
+# secondaries alone leaves the primary unmigrated, so a merged migration never
+# reaches production: on 2026-07-29 brgen shipped a counter-cache column its
+# views already read, and every feed render 500'd until an operator ran the
+# three pending migrations by hand.
+set_stage migrate
+print "vps-deploy: $app (primary db migrate + secondary schemas)"
+. "$repo/RAILS/_core.sh"
+. "$repo/RAILS/_bundle.sh"
+. "$repo/RAILS/_runtime_check.sh"
+. "$repo/RAILS/_database.sh"
+# Same reason RAILS/_deploy.sh stops first: db:prepare hangs on the write
+# lock a live Falcon worker already holds on production.sqlite3.
+print "vps-deploy: $app (stop for sqlite migrate)"
+admin_service stop "$app" 2>/dev/null || true
+app_stopped=1
+own_stops+=("$app")
+db_create_migrate_as_app "$app" "/home/${app}/app"
+
+# Static asset generation is workstation-only. The exact SHA marker was
+# verified before database or service changes.
+set_stage assets-verified
+print "vps-deploy: $app (workstation-built assets verified)"
+
+set_stage restart
+print "vps-deploy: $app (restart)"
+hold_deploy_flag
+if ! admin_service_retry restart "$app"; then
+  log "restart failed after retries"
+  write_stamp "$app" failed
+  exit 1
+fi
+if ! retry 5 2 admin_service check "$app"; then
+  log "service check failed after restart"
+  write_stamp "$app" failed
+  exit 1
+fi
+app_stopped=0
+set_stage health
+port=$("$RUBY" -ryaml -e 'puts YAML.safe_load(File.read("'"$repo"'/RAILS/apps.yml")).dig("apps","'"$app"'","port")')
+up_ok=0
+for i in {1..150}; do
+  curl -fsS --max-time 5 "http://127.0.0.1:${port}/up" >/dev/null 2>&1 && { up_ok=1; break; }
+  sleep 2
+done
+[[ $up_ok -eq 1 ]] || { write_stamp "$app" failed; print -u2 "vps-deploy: $app /up not ready on :${port}"; exit 1; }
+
+# /up answers before Propshaft is involved, so it says nothing about whether the
+# page a visitor gets is styled. On 2026-08-14 brgen served every page with a
+# <link> to a stylesheet that 404'd — public/assets held zero files — and /up,
+# rcctl check, the port probe and the public TLS check all passed. The site was
+# plainly broken and the only thing that noticed was a person looking at it.
+#
+# So ask for the stylesheet the page actually links, through the Host that owns
+# it: these apps are domain-constrained and a bare-IP request is a 403, which
+# would make this check pass by never finding a link to test.
+domain=$("$RUBY" -ryaml -e 'puts YAML.safe_load(File.read("'"$repo"'/RAILS/apps.yml")).dig("apps","'"$app"'","domain")')
+# The page and the link are two reads, because under set -e and pipefail one
+# pipeline that finds no link fails the assignment and ends the deploy with no
+# stamp and no message. A home page that does not answer is a failed deploy; a
+# home page that links no stylesheet is the else branch below.
+home_page=$(curl -fsS --max-time 30 -H "Host: ${domain}" "http://127.0.0.1:${port}/" 2>/dev/null) || {
+  write_stamp "$app" failed
+  print -u2 "vps-deploy: $app / did not answer on :${port} with Host ${domain}"
+  exit 1
+}
+css_href=$(print -r -- "$home_page" | "$RUBY" -e 'print $stdin.binmode.read[%r{/assets/[^"]+\.css}n].to_s')
+if [[ -n $css_href ]]; then
+  if curl -fsS -o /dev/null --max-time 30 -H "Host: ${domain}" "http://127.0.0.1:${port}${css_href}" 2>/dev/null; then
+    print "vps-deploy: $app stylesheet ok (${css_href})"
+  else
+    write_stamp "$app" failed
+    print -u2 "vps-deploy: $app serves ${css_href} as 404 - precompiled assets missing, the site is unstyled"
+    exit 1
+  fi
+else
+  print "vps-deploy: $app no /assets stylesheet linked on / - nothing to verify"
+fi
+
+set_stage solid_queue
+queue_schema="$repo/RAILS/${app}/db/queue_schema.rb"
+# An app whose production config runs jobs in-process has no worker to prove;
+# demanding one, or an hourly drain, would be meaningless.
+# UTF-8 explicitly: the box runs this with no LANG, and production.rb has em dashes.
+queue_async=0
+"$RUBY" -e 'exit File.read(ARGV[0], encoding: "UTF-8").match?(/queue_adapter\s*=\s*:async\b/)' \
+  "$repo/RAILS/${app}/config/environments/production.rb" 2>/dev/null && queue_async=1
+queue_empty=0
+[[ -f $queue_schema ]] && "$RUBY" -e 'exit File.read(ARGV[0]).include?("define(version: 0)")' \
+  "$queue_schema" && queue_empty=1
+if (( ! queue_async && ! queue_empty )) && [[ -f $queue_schema ]]; then
+  print "vps-deploy: $app (solid_queue proof)"
+  admin_request solid-queue-proof "$app" \
+    || { write_stamp "$app" failed; print -u2 "vps-deploy: solid_queue proof failed for $app"; exit 1; }
+fi
+
+# Restore whatever the guard shed while we were deploying.
+#
+# resource_guard sheds its OPTIONAL list — bsdports, then amber — under
+# sustained pressure, and a deploy is exactly that. relayd keeps answering TLS
+# with their ports closed, so the outage reads as a hang rather than a 5xx and
+# nothing reports it: on 2026-08-23 amber and bsdports were restarted by hand
+# three times in one session, each time discovered by a person running curl.
+#
+# `vps-deploy all` folds the restore into its ordering; this pass gives a
+# single-app deploy, the common case, the same restore. Reported, not silent — a
+# service that needed restoring is a fact about the box worth seeing.
+set_stage restore-shed
+restore_failed=0
+restore_started || restore_failed=1
+
+# The checks, on the deployed thing.
+#
+# Outside this pass the checks run only when a person types a command, so the
+# half that can only be measured against a running app would be measured on a
+# laptop where it means less. A user journey is real only here: production
+# answers 403 to a request without the right Host header, which development
+# never does.
+#
+# This set is the cheap half: source checks plus the live probes against the
+# loopback. It runs in about forty seconds on this one core with the fleet up,
+# which is what makes it affordable on every deploy.
+#
+# The browser half — rendered_suite, layout_suite, visual_contract — is NOT here
+# and is opt-in through PUB5_DEPLOY_BROWSER_CHECKS=1. Chrome is installed, but
+# this box is 1GB with four apps resident and resource_guard sheds amber and
+# bsdports under exactly that pressure. A deploy that takes the site down to
+# check the site has failed at the only thing it was for.
+#
+# CHECK_AUTOFIX=0 because a check must not rewrite the tree it is judging, least
+# of all the one that is deployed.
+#
+# CHECK_REQUIRE_LIVE=1 because this is the one host where a live check has no
+# excuse. It turns "port closed, skipping" into a failure, and half this set —
+# flow_journey, page_simulation, port_inventory — measures nothing without a
+# listening app. The fleet was just restarted and the shed apps restored a few
+# lines above, so a closed port here is a deploy that did not come up, not a
+# laptop. bin/check-rails takes the same position on the box through
+# Environment.on_vps?, and a second caller on the same host must not quietly
+# accept a skip.
+check_names=(production port_inventory generated_asset schema_migration
+            phantom_foreign_keys frontend_production stimulus_components
+            flow_journey page_simulation)
+if [[ -n ${PUB5_DEPLOY_BROWSER_CHECKS:-} ]]; then
+  check_names+=(rendered_suite layout_suite)
+fi
+set_stage checks
+print "vps-deploy: $app (checks: ${check_names})"
+hold_deploy_flag
+if ! FLOW_APP="$app" MASTER_STRICT=deploy CHECK_AUTOFIX=0 "$RUBY" "$repo/MASTER/checks/runner.rb" "${check_names[@]}"; then
+  write_stamp "$app" failed
+  print -u2 "vps-deploy: $app checks failed - the app is deployed and serving, and something"
+  print -u2 "            it is now serving does not hold. Fix or revert; do not deploy over it."
+  exit 1
+fi
+
+set_stage final-check
+# The app deployed last has to be the app still running when the deploy says ok.
+# Every check above ran minutes ago, and a deploy whose own app is down on exit
+# is the one outcome the stamp must never call ok.
+if ! admin_service check "$app" >/dev/null 2>&1; then
+  write_stamp "$app" failed
+  print -u2 "vps-deploy: $app is down at the end of its own deploy - doas /usr/sbin/rcctl restart $app, then read /var/log/daemon"
+  exit 1
+fi
+
+# The local canary is a release gate, not an advisory log line.
+if ! "$RUBY" "$repo/OPENBSD/bin/canary" --local --app "$app"; then
+  write_stamp "$app" failed
+  print -u2 "vps-deploy: $app local canary failed - see the failed checks above"
+  exit 1
+fi
+
+if (( restore_failed )); then
+  write_stamp "$app" failed
+  print -u2 "vps-deploy: $app is not complete; a service that was running before is still down"
+  exit 1
+fi
+
+print "vps-deploy: $app ok"
+write_stamp "$app" ok
+exit 0

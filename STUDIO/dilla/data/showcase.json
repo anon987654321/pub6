@@ -1,0 +1,77 @@
+{
+  "comment": "Re-anchored 2026-11-22 on the measured canon: curated Dilla tracks sit at 85-95 BPM (or half/double mirrors) with drum swing 45.0-52.8% (median ~49.6) and a dusty kick-led stem balance; groove_profile los_angeles (kick/snare 50, hat 53) and 93 BPM encode those measurements. Progressions are recovered rows; the measured record lives in measured_canon and render_evidence/render_vs_canon.json. Intro and outro deliberately remove layers.",
+  "id": "players_showcase",
+  "progression": "players",
+  "title": "Players Study (measured canon anchor)",
+  "arrangement": [
+    {
+      "section": "intro",
+      "bars": 4,
+      "progression": "players",
+      "drums": "dusty_laid_back",
+      "layers": [
+        "drums",
+        "vinyl"
+      ],
+      "notes": "Sparse pickup; no harmony or bass yet."
+    },
+    {
+      "section": "head",
+      "bars": 8,
+      "progression": "players",
+      "drums": "dilla_shadow_full",
+      "layers": [
+        "drums",
+        "chords",
+        "bass",
+        "vinyl"
+      ],
+      "voice": "rhodes_mark1",
+      "morph_to": "wurlitzer_200a",
+      "morph_start": 0.08,
+      "morph_end": 0.55,
+      "notes": "Rhodes-to-Wurlitzer timbre drift across the main head."
+    },
+    {
+      "section": "lift",
+      "bars": 8,
+      "progression": "thelonious_eb",
+      "drums": "flylo_knock",
+      "layers": [
+        "drums",
+        "chords",
+        "bass",
+        "melody",
+        "foley",
+        "vinyl"
+      ],
+      "voice": "prophet_5",
+      "morph_to": "juno_106",
+      "morph_start": 0,
+      "morph_end": 0.85,
+      "notes": "Harmonic expansion, broken-beat percussion, evolving poly-synth and chord-locked FM droplets."
+    },
+    {
+      "section": "outro",
+      "bars": 4,
+      "progression": "so_far_to_go",
+      "layers": [
+        "chords",
+        "melody",
+        "vinyl"
+      ],
+      "voice": "juno_106",
+      "morph_to": "tape_strings",
+      "morph_start": 0.35,
+      "morph_end": 0.8,
+      "notes": "Drums and bass disappear; harmony and pad carry the tail."
+    }
+  ],
+  "kit": "kit_dust",
+  "voice": "rhodes_mark1",
+  "rig": "dilla_night",
+  "sonitex": "subtle",
+  "sonitex_instances": 1,
+  "vcs": 0.54,
+  "bpm": 93
+}

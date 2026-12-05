@@ -1,0 +1,50 @@
+<%# Checkout always targets the currently selected shop offer. %>
+<% buybar_listing = local_assigns[:listing] || @listing %>
+<% if buybar_listing.buyable? && authenticated? && Current.user.id != buybar_listing.user_id %>
+  <div class="listing-buy-bar" role="group" aria-label="<%= t("marketplace.buy_actions") %>">
+    <div class="listing-buy-bar-actions">
+      <% dintero_ready = Marketplace::Payments::DinteroCheckout.configured? &&
+           Marketplace::Payments::DinteroCheckout.supported_listing?(buybar_listing) %>
+      <% if buybar_listing.varied? %>
+        <%= form_with url: listing_orders_path(buybar_listing), method: :post do |f| %>
+          <div class="field">
+            <%= f.label :variant_id, t("marketplace.choose_variant"), for: "buy-variant-#{buybar_listing.id}" %>
+            <%= select_tag "order[variant_id]", options_for_select(buybar_listing.variants.in_stock.ordered.includes(:options).map { |variant| ["#{variant.label} — #{variant.price_display}", variant.id] }), include_blank: t("marketplace.choose_variant_blank"), required: true, id: "buy-variant-#{buybar_listing.id}" %>
+          </div>
+          <%= f.hidden_field :quantity, value: 1 %>
+          <%= f.submit t("marketplace.add_to_cart"), class: "button button-primary listing-buy-bar-cta" %>
+        <% end %>
+      <% elsif dintero_ready %>
+        <%= button_to t("marketplace.buy_now_dintero"),
+              checkout_path,
+              params: { provider: "dintero", listing_id: buybar_listing.id },
+              class: "button button-primary listing-buy-bar-cta",
+              form: { data: { turbo: false } } %>
+        <%= button_to t("marketplace.add_to_cart"),
+              listing_orders_path(buybar_listing),
+              params: { quantity: 1 },
+              class: "button button-ghost listing-buy-bar-secondary" %>
+      <% elsif Marketplace::Payments::VippsCheckout.configured? %>
+        <%# Without Turbo, as the Dintero button: the answer is a redirect to
+            landing.vipps.no, which a Turbo fetch cannot follow cross-origin. %>
+        <%= button_to checkout_path,
+              params: { provider: "vipps", listing_id: buybar_listing.id },
+              class: "button button-primary listing-buy-bar-cta",
+              form: { data: { turbo: false } } do %>
+          <%= image_tag "vipps/vipps-wordmark-on-orange.svg", alt: "", width: 59, height: 24 %>
+          <%= t("marketplace.buy_now_vipps") %>
+        <% end %>
+        <%= button_to t("marketplace.add_to_cart"),
+              listing_orders_path(buybar_listing),
+              params: { quantity: 1 },
+              class: "button button-ghost listing-buy-bar-secondary" %>
+      <% else %>
+        <%= button_to t("marketplace.add_to_cart"),
+              listing_orders_path(buybar_listing),
+              params: { quantity: 1 },
+              class: "button button-primary listing-buy-bar-cta" %>
+      <% end %>
+      <a href="#make-offer" class="button button-ghost listing-buy-bar-secondary"><%= t("marketplace.offer") %></a>
+    </div>
+  </div>
+<% end %>

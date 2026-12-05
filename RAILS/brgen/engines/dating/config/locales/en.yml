@@ -1,0 +1,94 @@
+# Engine-local strings.
+#
+# Every engine string used to live in brgen/config/locales, which made a
+# literal in the markup the path of least resistance for engine work and left
+# the engine unmountable anywhere else. Rails::Engine appends
+# config/locales/*.yml to I18n.load_path on its own -- no wiring beyond this
+# file existing -- and I18n deep-merges across load paths, so keys under the
+# same namespace in the host file stay reachable.
+#
+# Keys the host already carries are NOT copied here. Use them.
+en:
+  activerecord:
+    errors:
+      models:
+        dating/prompt:
+          attributes:
+            base:
+              too_many_prompts: "A profile answers three questions at most. Remove one before adding another."
+  dating:
+    verify_reject_note: "Why (shown to the person)"
+    crossed_ago: "%{time} ago"
+    prompts_heading: "Your answers"
+    prompts_blurb:
+      one: "Answer up to %{count} question. People can like an answer and reply to it."
+      other: "Answer up to %{count} questions. People can like an answer and reply to it."
+    prompt_question: "Question"
+    confirm_remove_prompt: "Remove this answer? Your other answers stay."
+    prompt_answer: "Your answer"
+    add_prompt: "Add answer"
+    like_specific: "Like a photo or answer"
+    photo_number: "Photo %{number}"
+    like_subject: "What did you like?"
+    whole_profile: "Whole profile"
+    like_comment: "Add a comment (optional)"
+    liked_photo: "Liked this photo"
+    location_status:
+      unsupported: "This browser does not provide location access."
+      waiting: "Waiting for your permission…"
+      denied: "Location was not shared. Check your browser permission and try again."
+      token_missing: "The secure request token is missing. Reload this page and try again."
+      too_soon: "You have checked recently. Try again in a few minutes."
+      refused: "No location was saved. Check your profile visibility and verification status."
+      saved: "Location shared approximately for five minutes. Refreshing the recent crossings…"
+      failed: "The location request failed. Nothing was confirmed as saved."
+    location_invalid: "Location was not valid."
+    announce_liked: "Liked %{name}"
+    announce_passed: "Passed"
+    home_blurb: "Meet people nearby. Swipe to like or pass."
+    bio: "Bio"
+    gender: "Gender"
+    location: "Location"
+    visible_label: "Make profile visible"
+    profile_photo: "Profile photo"
+    photo_of: "Photo of %{name}"
+    selfie_of: "Selfie from %{name}"
+    visibility: "Visibility"
+    visibility_visible: "visible"
+    visibility_hidden: "hidden"
+    visible_note: "Your profile is visible to others in your city."
+    hidden_note: "Your profile is hidden — no one can see it."
+    hide_profile: "Hide profile"
+    show_profile: "Show profile"
+    genders:
+      man: "Man"
+      woman: "Woman"
+      nonbinary: "Non-binary"
+      other: "Other"
+    minimum_partner_age: "Minimum partner age"
+    maximum_partner_age: "Maximum partner age"
+    partner_age_range: "Preferred age range"
+    relationship_goal: "What are you looking for?"
+    relationship_goals:
+      long_term: "Long-term relationship"
+      short_term: "Short-term dating"
+      friendship: "Friendship"
+      exploring: "Still figuring it out"
+    looking_for_options:
+      man: "Men"
+      woman: "Women"
+      nonbinary: "Non-binary people"
+      other: "Other genders"
+      everyone: "Everyone"
+    path_crossings_title: "Crossed paths"
+    path_crossings_intro: "People who opted in and were nearby while you were nearby. Exact locations are never shown."
+    path_crossings_check_in: "Check for nearby crossings"
+    path_crossings_check_in_hint: "Your browser asks for location only after you press this button. The app stores a coarse sample for five minutes."
+    path_crossings_locate: "Check my nearby area"
+    path_crossings_approximate_area: "Nearby area"
+    path_crossings_empty_title: "No crossed paths yet"
+    path_crossings_empty_body: "Keep location sharing off until you need it. When enabled, this list only shows recent, approximate crossings with other verified members who opted in."
+    path_crossings_enable_title: "Turn on Crossed paths when you are ready"
+    path_crossings_enable_body: "Enable location discovery in your profile, keep your profile visible, and complete verification. Nothing is recorded until you request a nearby check."
+    path_crossings_consent: "Allow people I pass nearby to appear in Crossed paths"
+    path_crossings_privacy: "Off by default. Requires a visible, verified profile. Location samples are approximate and expire after five minutes."

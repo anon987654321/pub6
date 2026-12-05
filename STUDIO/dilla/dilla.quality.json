@@ -1,0 +1,19 @@
+{
+  "engine": "dilla 4.3.0",
+  "duration_s": 64.54,
+  "peak_dbfs": -1.54,
+  "rms_dbfs": -11.11,
+  "crest_db": 9.57,
+  "lufs_estimate": -9.5,
+  "stem_energy_share": {
+    "drums": 0.287,
+    "sub": 0.027,
+    "bass": 0.339,
+    "chords": 0.28,
+    "melody": 0.067,
+    "foley": 0.0,
+    "sample": 0.0
+  },
+  "sonitex": "subtle",
+  "swing": 54.0
+}

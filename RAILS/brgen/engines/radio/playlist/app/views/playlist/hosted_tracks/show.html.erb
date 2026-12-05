@@ -1,0 +1,69 @@
+<% content_for :title, @track.title %>
+
+<% if @track.user_id && @track.playable_by?(nil) %>
+  <p class="radio-back-link"><%= link_to t("playlist.more_from_creator"), hosted_tracks_path(creator: @track.user_id) %></p>
+<% end %>
+
+<% if @track.playable_by?(Current.user, direct_link: true) %>
+<%= render "playlist/playlists/player",
+      playlist: @track,
+      playlist_name: @track.title,
+      tracks_count: 1,
+      plays_count: @track.listens.count,
+      tracks: [@track],
+      active_track: @track,
+      comments: @comments.map { |c| { time: (c.timestamp_seconds || 0).to_f, text: c.body } },
+      track_comments: { @track.id => @comments.map { |c| { time: (c.timestamp_seconds || 0).to_f, text: c.body } } } %>
+<% else %>
+  <h1><%= @track.title %></h1>
+  <%= tag.p t("playlist.recording_unavailable"), role: "status" %>
+<% end %>
+
+<%# A copyright, abuse or illegal-content report hides the track from everyone
+    but its owner until a moderator decides (ModerationWorkflow::HOLD_REASONS). %>
+<% if @track.review_held_at %>
+  <%= tag.p t("playlist.track_held_for_review"), role: "status" %>
+<% elsif authenticated? && @track.user_id != Current.user.id %>
+  <%= render "shared/report_button", target: @track, reason: "copyright" %>
+<% end %>
+
+<% if authenticated? && @track.user_id == Current.user.id %>
+  <section class="playlist-admin" aria-label="<%= t("aria.track_management") %>">
+    <div class="cluster">
+      <%= link_to t("actions.edit"), edit_hosted_track_path(@track), class: "button button-ghost" %>
+      <%= button_to t("actions.delete"), hosted_track_path(@track), method: :delete, data: { turbo_confirm: t("actions.confirm_delete") }, class: "button button-danger" %>
+    </div>
+    <% if @versions.any? %>
+      <h2><%= t("playlist.audio_history") %></h2>
+      <ol>
+        <% @versions.each do |version| %>
+          <li>
+            <%= version.original_filename %> · <%= l(version.created_at.to_date) %>
+            <% if version.audio_file.attached? && @track.playable_by?(Current.user) %>
+              <%= audio_tag version_audio_hosted_track_path(@track, version_id: version.id), controls: true, preload: "none" %>
+              <%= button_to t("playlist.restore_version"), hosted_track_path(@track), method: :patch, params: { track: { restore_version_id: version.id } }, class: "button button-ghost" %>
+            <% end %>
+          </li>
+        <% end %>
+      </ol>
+    <% end %>
+  </section>
+<% end %>
+
+<section class="playlist-analytics" aria-label="<%= t("aria.track_analytics") %>">
+  <%= tag.h3 t("playlist.analytics") %>
+  <p><%= t("playlist.track_stats", plays: @track.listens.count, comments: @comments.size, versions: @track.audio_versions.count) %></p>
+  <p><%= t("playlist.privacy_line", value: @track.privacy.presence || t("playlist.privacy_private")) %> <% if @track.expires_at %><%= t("playlist.expires_on", date: l(@track.expires_at.to_date)) %><% end %></p>
+</section>
+
+<% if @comments.any? %>
+  <section class="playlist-details">
+    <%= tag.h2 t("playlist.timestamped_comments") %>
+    <% @comments.each do |comment| %>
+      <article>
+        <p><%= comment.timestamp_seconds %>s</p>
+        <%= tag.p comment.body %>
+      </article>
+    <% end %>
+  </section>
+<% end %>

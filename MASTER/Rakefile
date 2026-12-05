@@ -1,0 +1,15 @@
+# frozen_string_literal: true
+
+desc "Run the test suite"
+task :test do
+  Dir[File.join(__dir__, "test", "test_*.rb")].sort.each { |file| require file }
+end
+
+desc "Apply MASTER's detectors to the constitutional core"
+task :dogfood do
+  Dir.chdir(File.dirname(__dir__)) do
+    sh "ruby", File.join(__dir__, "bin", "master"), "check", "MASTER"
+  end
+end
+
+task default: %i[dogfood test]

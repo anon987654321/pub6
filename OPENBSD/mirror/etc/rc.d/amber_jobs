@@ -1,0 +1,54 @@
+#!/bin/ksh
+# Solid Queue worker for amber. NOT enabled by default: vm23 is 1 GB, and a
+# worker is another resident Ruby process with the whole app loaded in it.
+#
+# Falcon runs no Solid Queue supervisor, so a worker is its own service, one
+# rc.d file per app. Without one, drain-jobs.sh runs the queue for a few
+# minutes each hour. To enable one:
+#
+#   doas rcctl enable APP_jobs && doas rcctl start APP_jobs
+#   sqlite3 -readonly /home/APP/app/storage/production_queue.sqlite3 'select count(*) from solid_queue_processes;'
+#
+# A registered process is the only proof it took. Add the service to
+# pkg_scripts in etc/rc.conf.local in the same change, because boot reads that
+# line. health_check.rb fails when a queue has due work and no registered process.
+export PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin
+APP_DIR=/home/amber/app
+# /etc/amber.env is the one env file: daemon_flags sources nothing else.
+[[ -r /etc/amber.env ]] && . /etc/amber.env
+: "${SECRET_KEY_BASE:?missing SECRET_KEY_BASE in /etc/amber.env}"
+
+daemon="/bin/ksh"
+# Sourced inside the app user's shell rather than interpolated here, where the
+# secret would sit in ps(1) argv; under set -a because `.` sets a bare
+# KEY=value unexported, and the job classes need every key in the file.
+# rc.d cannot source the repo, so pick whichever bundler the package manager
+# installed (OpenBSD ships Ruby by version; none is named here).
+for _bundle in /usr/local/bin/bundle /usr/local/bin/bundle[0-9]*; do
+  if [ -x "$_bundle" ]; then break; fi
+done
+# SOLID_QUEUE_SUPERVISOR_MODE=async runs the dispatcher and workers as threads
+# in one process, not four forked ones. vm23 has 1 GB: with the five web apps up,
+# the three forked supervisors took swap to zero on 2026-11-05. Solid Queue
+# 1.4.0 reads the variable; 1.2.4 ignores it and forks as before.
+_gc="RUBY_GC_HEAP_GROWTH_FACTOR=1.1 RUBY_GC_HEAP_FREE_SLOTS_MAX_RATIO=0.20"
+_load="cd ${APP_DIR} && set -a && . /etc/amber.env && set +a"
+_env="${_gc} RAILS_ENV=production SOLID_QUEUE_SUPERVISOR_MODE=async HOME=/home/amber"
+_roots="PUB5_ROOT=/home/dev/pub5 PUB5_RAILS_ROOT=/home/dev/pub5/RAILS"
+_run="exec ${_bundle} exec rake solid_queue:start"
+daemon_flags="-c '${_load} && export ${_env} ${_roots} BUNDLE_VERSION=system && ${_run}'"
+daemon_user="amber"
+daemon_execdir="/home/amber/app"
+daemon_logger="daemon.notice"
+daemon_timeout="120"
+
+. /etc/rc.d/rc.subr
+# The process renames itself to "ruby<version>: solid-queue-supervisor(1.2.4): ...",
+# hence both - and _. rc.subr checks with `pgrep -q -xf "${pexp}"`, and -x
+# anchors the whole argv, which continues past the name: the trailing .* is
+# what lets rcctl check and stop see a running worker at all.
+pexp="ruby[0-9.]*.*solid[-_]queue.*"
+rc_bg=YES
+rc_reload=NO
+
+rc_cmd $1

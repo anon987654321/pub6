@@ -1,0 +1,150 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "open3"
+
+# Narrow, auditable OpenBSD administration from MASTER. There is deliberately no
+# arbitrary shell mode: every remote operation is one of these named commands.
+module OpenBSDAdmin
+  SERVICE_ACTIONS = %w[check start stop restart enable disable].freeze
+  SERVICE_NAME = /\A[a-z][a-z0-9_]*\z/.freeze
+
+  module_function
+
+  def usage
+    <<~TEXT
+      usage: OPENBSD/bin/vps-admin <command>
+
+      status
+      diagnose   bounded read-only incident snapshot: load, CPU, memory, processes, services, sockets, disk and swap
+      services [failed|on|off]
+      service <name> <check|start|stop|restart|enable|disable>
+      pf <status|rules|reload>
+      disk
+      memory
+      swap
+      dmesg
+      packages
+      updates [check|apply]
+      upgrade [check|stage]   check reads the release and the mirror; stage arms the next boot
+      reboot
+
+      Mutating operations are limited to explicit service actions, pf reload,
+      updates apply, upgrade stage, and reboot. No arbitrary command or shell is accepted.
+    TEXT
+  end
+
+  def commands_for(args)
+    argv = Array(args).map(&:to_s)
+    case argv
+    when ["status"]
+      [["hostname"], ["uptime"], ["uname", "-a"], ["doas", "df", "-h"],
+       ["doas", "swapctl", "-s"], ["doas", "vmstat", "-s"]]
+    when ["diagnose"]
+      [
+        ["hostname"],
+        ["uptime"],
+        ["sysctl", "vm.loadavg"],
+        ["sysctl", "hw.ncpu"],
+        ["vmstat", "1", "5"],
+        ["top", "-b", "-n", "1"],
+        ["ps", "-axww"],
+        ["doas", "rcctl", "ls", "started"],
+        ["doas", "rcctl", "ls", "failed"],
+        ["netstat", "-an", "-f", "inet"],
+        ["netstat", "-an", "-f", "inet6"],
+        ["doas", "df", "-h"],
+        ["doas", "swapctl", "-s"],
+      ]
+    when ["services"]
+      [["doas", "rcctl", "ls", "failed"], ["doas", "rcctl", "ls", "on"]]
+    when ["services", "failed"], ["services", "on"], ["services", "off"]
+      [["doas", "rcctl", "ls", argv[1]]]
+    when ["disk"]
+      [["doas", "df", "-h"]]
+    when ["memory"]
+      [["doas", "vmstat", "-s"]]
+    when ["swap"]
+      [["doas", "swapctl", "-s"]]
+    when ["dmesg"]
+      [["doas", "dmesg"]]
+    when ["packages"]
+      [["doas", "pkg_info"]]
+    when ["updates"], ["updates", "check"]
+      [["doas", "syspatch", "-c"]]
+    when ["updates", "apply"]
+      [["doas", "syspatch"]]
+    # sysupgrade has no dry run. `-n` is not one: sysupgrade(8) says it fetches the
+    # sets and creates /bsd.upgrade, and the bootloader runs that one-shot upgrade at
+    # the next boot, so a check that ran it armed an OS upgrade for any reboot.
+    # check therefore only reads the running release and the mirror; stage is the
+    # deliberate act and is named as such.
+    when ["upgrade"], ["upgrade", "check"]
+      [["sysctl", "kern.osrelease"], ["cat", "/etc/installurl"]]
+    when ["upgrade", "stage"]
+      [["doas", "sysupgrade", "-n"]]
+    when ["pf", "status"]
+      [["doas", "pfctl", "-si"]]
+    when ["pf", "rules"]
+      [["doas", "pfctl", "-sr"]]
+    when ["pf", "reload"]
+      [["doas", "pfctl", "-nf", "/etc/pf.conf"], ["doas", "pfctl", "-f", "/etc/pf.conf"]]
+    when ["reboot"]
+      [["doas", "/sbin/reboot"]]
+    else
+      if argv.length == 3 && argv[0] == "service"
+        service, action = argv[1], argv[2]
+        raise ArgumentError, "invalid service name: #{service}" unless service.match?(SERVICE_NAME)
+        raise ArgumentError, "invalid service action: #{action}" unless SERVICE_ACTIONS.include?(action)
+        return [["doas", "rcctl", action, service]]
+      end
+      raise ArgumentError, "unknown admin command: #{argv.join(" ")}"
+    end
+  end
+
+  def run(argv, executor: method(:execute), output: $stdout)
+    diagnostic = Array(argv).map(&:to_s) == ["diagnose"]
+    commands_for(argv).each do |command|
+      output.write("\n=== #{command.join(" ")} ===\n") if diagnostic
+      status, body = executor.call(*command)
+      body = redact_diagnostic_output(body) if diagnostic
+      output.write(body)
+      output.write("\n") unless body.end_with?("\n")
+      return status.exitstatus || 1 unless status.success?
+    end
+    0
+  end
+
+  def redact_diagnostic_output(value)
+    value.to_s
+         .encode("UTF-8", invalid: :replace, undef: :replace, replace: "�")
+         .gsub(/(?i)\b(authorization\b\s*[=:]\s*)(?:Bearer\s+)?[^\s,;]+/, '\1[REDACTED]')
+         .gsub(/(?i)(--?authorization\s+)(?:Bearer\s+)?(?:"[^"]*"|'[^']*'|[^\s,;]+)/, '\1[REDACTED]')
+         .gsub(/(?i)\b([A-Za-z0-9_-]*(?:api[_-]?key|access[_-]?(?:token|key)|refresh[_-]?token|token|password|secret|private[_-]?key|credential)[A-Za-z0-9_-]*\s*[=:]\s*)[^\s,;]+/, '\1[REDACTED]')
+         .gsub(/(?i)(--?[A-Za-z0-9_-]*(?:api[_-]?key|access[_-]?(?:token|key)|refresh[_-]?token|token|password|secret|private[_-]?key|credential)[A-Za-z0-9_-]*\s+)(?:"[^"]*"|'[^']*'|[^\s,;]+)/, '\1[REDACTED]')
+         .gsub(/(?i)\bBearer\s+[A-Za-z0-9._~+\/=-]+/, "Bearer [REDACTED]")
+         .gsub(%r{(?i)(://)[^/@:\s]+:[^/@\s]+@}, '\1[REDACTED]@')
+  end
+
+  def execute(*command)
+    output, status = Open3.capture2e(*command)
+    [status, output]
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  begin
+    args = ARGV.map(&:to_s)
+    if args.empty?
+      warn OpenBSDAdmin.usage
+      exit 2
+    end
+    exit OpenBSDAdmin.run(args)
+  rescue ArgumentError => e
+    warn "vps-admin: #{e.message}"
+    exit 2
+  rescue StandardError => e
+    warn "vps-admin: #{e.class}: #{e.message}"
+    exit 1
+  end
+end

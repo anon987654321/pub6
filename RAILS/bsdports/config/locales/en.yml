@@ -1,0 +1,232 @@
+en:
+  app:
+    name: "BSDports"
+  skip_to_content: "Skip to main content"
+  nav:
+    # Referenced by the engine chat widget. bsdports has no messages route, so the
+    # branch that shows it never renders here — but a key the view can name must
+    # resolve, or it ships as a translation_missing span the day it does.
+    messages: "Messages"
+    # Same shape as messages above: shared/_inbox_link names it, and that partial
+    # only renders once BSDPORTS_SOCIAL=1 puts notifications_path in the route
+    # set. The word is brgen's, so the three apps say one thing.
+    notifications: "Notifications"
+    ports: "Ports"
+    categories: "Categories"
+    maintainers: "Maintainers"
+    sign_in: "Sign in"
+    sign_out: "Sign out"
+    primary_nav: "Primary navigation"
+    home: "Home"
+  auth:
+    sign_in: "Sign in"
+    sign_in_lead: "Search ports without an account. Sign in to watch packages and save notes."
+    email: "Email"
+    password: "Password"
+    forgot_password: "Forgot password?"
+    forgot_title: "Forgot your password?"
+    forgot_lead: "We will email a link to set a new password."
+    email_reset: "Email reset instructions"
+    back_to_sign_in: "Back to sign in"
+    update_password: "Update your password"
+    update_password_lead: "Choose a new password for your account."
+    new_password: "New password"
+    save_password: "Save password"
+    confirm_password: "Confirm password"
+  notifications:
+    title: "Notifications"
+    mark_all: "Mark all read"
+    empty_title: "No notifications yet"
+    empty_body: "Updates will appear here."
+  footer:
+    language: "Language"
+    locales:
+      nb: "Norsk"
+      en: "English"
+  maintainers:
+    ports_label: "Ports maintained by %{name}"
+    no_ports: "No ports list this maintainer after the latest import."
+    meta_description: "%{name} maintains %{ports} in the OpenBSD ports tree."
+    email_obfuscated: "%{user} (at) %{domain}"
+  ports:
+    copy_pkg_add: "pkg_add command"
+    required_by_count: "Required by %{count}"
+    rdeps_show_all: "Show all %{count}"
+    version_change: "%{old} → %{new}"
+    filtered_by: "Ports in %{name}"
+    clear_filter: "All ports"
+    severity:
+      critical: "Critical"
+      high: "High"
+      medium: "Medium"
+      low: "Low"
+    copy_make_install: "Build from the ports tree"
+    copy_pkgpath: "Port path"
+    import_status:
+      running: "running"
+      succeeded: "completed"
+      failed: "failed"
+    rss:
+      title: "OpenBSD ports: new in the last 7 days"
+      description: "Recently added or updated ports from the OpenBSD ports tree"
+    meta_description: "%{name} %{version}: %{comment}. OpenBSD %{pkgpath}."
+    sign_in_to_review: "Sign in to run a MASTER review"
+    sign_in_to_watch: "Sign in to watch this port"
+    comments_heading: "Comments"
+    comments_none: "No comments yet."
+    comments_sign_in: "Sign in to comment"
+    write_comment: "Write a comment"
+    comment_on: "Comment on %{name}"
+    search_hint: "Search names, exact pkgpaths, maintainers, dependencies and security notes. Press / or ⌘K to focus search."
+    search_placeholder: "Search name or category/pkgpath…"
+    search_label: "Search ports"
+    categories_placeholder: "Search categories…"
+    categories_label: "Category search"
+    maintainers_placeholder: "Search maintainers…"
+    maintainers_label: "Maintainer search"
+    actions_label: "Port actions"
+    advisories: "CVEs / security advisories"
+    advisories_none: "Unknown: no advisories are linked in this local index. This is not the same as a verified clean security record."
+    crossref_nvd: "Cross-reference with NVD"
+    dependencies_label: "Port dependencies"
+    details_label: "Port details"
+    exact_identity: "Exact identity"
+    explore: "Exploration assistant"
+    explore_section: "Package exploration assistant"
+    header_label: "Port header"
+    homepage: "Homepage"
+    install: "Install"
+    install_note_html: >-
+      For %{platform}; <a href="https://man.openbsd.org/pkg_add">check your package mirror</a>
+      carries your release and architecture.
+    installed: "installed (%{info})"
+    json_summary: "JSON summary"
+    local_install: "Local install"
+    maintainer: "Maintainer"
+    master_review: "MASTER review"
+    master_review_lead_html: "Scan <code>Makefile</code> and patches for quality issues."
+    not_installed: "not installed"
+    pkgpath: "Pkgpath"
+    sort_label: "Sort order"
+    sort_name: "Name"
+    port_count:
+      one: "%{count} port"
+      other: "%{count} ports"
+    platform: "Platform"
+    platform_unknown: "branch and architecture unknown"
+    rdeps_label: "Ports that depend on this package"
+    requires: "Requires"
+    run_master_review: "Run MASTER review"
+    age_stale: "stale, %{count}d"
+    age_updated: "updated %{count}d ago"
+    stale: "(stale, %{count} days)"
+    tree_heading: "What this package requires"
+    unknown: "unknown"
+    updated: "Updated"
+    version_history: "Version history"
+    browse_all: "Browse all ports"
+    categories: "Categories"
+    categories_section_label: "Port categories"
+    empty_body: "Try another query — e.g. git, python, or a category."
+    empty_unimported: "The catalogue is empty because the OpenBSD index has not been imported on this server yet. This is not a failed search."
+    last_import: "Last import: %{status}, %{count} ports, %{when}"
+    package_index_only: "This refresh used the binary package index, which lists names and versions only. Descriptions and dependency data may be missing or carried forward from an earlier full ports-tree import."
+    unavailable_count: >-
+      %{count} historical package records are absent from the latest complete
+      package index; they remain available by direct link.
+    package_unavailable: >-
+      Absent from the latest complete package-index refresh. Last observed in the
+      index: %{seen}. The historical record is retained.
+    never_imported: "No import has been run."
+    header_page_label: "OpenBSD ports header"
+    list_label: "OpenBSD ports list"
+    purpose: "Every OpenBSD port: what it is, how to install it, and its known security advisories."
+    rss_link: "RSS (new last 7 days)"
+    categories_results_label: "Categories"
+    category_header_label: "Category header"
+    maintainers_results_label: "Maintainers"
+    unwatch: "Unwatch"
+    watch: "Watch"
+    confirm_delete_comment: "Delete this comment?"
+    explore_assistant:
+      identity: "%{name} (%{version}) in %{category} — %{comment}."
+      no_comment: "no comment recorded"
+      uncategorized: "uncategorized"
+      maintainer: "Maintainer: %{name}."
+      unknown: "unknown"
+      pkgpath: "Pkgpath: %{pkgpath}."
+      no_dependencies: "No recorded dependencies."
+      runtime_deps: "Runtime deps: %{names}"
+      build_deps: "Build deps: %{names}"
+      test_deps: "Test deps: %{names}"
+      lib_deps: "Library deps: %{names}"
+      no_advisories: "No recent security advisories in local DB."
+      advisories: "Security notes: %{list}."
+      reverse_deps: "Other ports depending on this: %{names}."
+  empty:
+    no_ports: "No ports found"
+    no_catalog: "No ports imported"
+    no_categories: "No categories"
+    no_categories_search: "No categories match this search."
+    no_maintainers: "No maintainers"
+    no_maintainers_search: "No maintainers match this search."
+  # feed-hotkey is on the layout body now, so / and Cmd/Ctrl-K reach the search from
+  # every page instead of only the ports index.
+  hotkeys:
+    help: "j/k · ↓↑ nav · Enter open · / or ⌘K search · esc clear · ? help"
+    coach: "Keyboard: press ? anytime for shortcuts (j/k to move, / to search)."
+    coach_dismiss: "Got it"
+  pages:
+    ports: "OpenBSD ports"
+    categories: "Categories"
+    maintainers: "Maintainers"
+    comment: "Comment"
+  actions:
+    all_categories: "All categories"
+    all_maintainers: "All maintainers"
+  pwa:
+    description: "Browse and search the BSD ports collection. Find packages, track versions, and explore the BSD ecosystem."
+    search_ports: "Search ports"
+    search: "Search"
+  pagination:
+    label: "Pagination"
+    previous: "Previous"
+    next: "Next"
+    position: "Page %{page} of %{pages}"
+  newsletter:
+    city_letter: City letter
+    view_offer: "View offer"
+    curated_offers: "Curated offers"
+    today_in: "Today in %{city}"
+  # Mirrors nb.yml's flash: block.
+  flash:
+    cve_cross_reference_queued: "CVE cross-reference queued for background processing."
+    review_issues: "MASTER review: %{issues}"
+    review_clean: "MASTER review: no issues found in the indexed record or local port source."
+    review_source_unavailable: "MASTER review: no local ports tree is available; indexed metadata was checked only."
+    review_source_missing: "MASTER review: the indexed port has no local port source; indexed metadata was checked only."
+    review_issue:
+      missing_homepage: "missing HOMEPAGE"
+      weak_comment: "weak COMMENT"
+      missing_port_directory: "missing port directory"
+      missing_makefile: "missing Makefile"
+      unreadable_makefile: "Makefile could not be parsed"
+      empty_patch: "empty patch file"
+      source_comment_mismatch: "indexed COMMENT differs from Makefile"
+      source_homepage_mismatch: "indexed HOMEPAGE differs from Makefile"
+      source_maintainer_mismatch: "indexed MAINTAINER differs from Makefile"
+      source_version_mismatch: "indexed version differs from Makefile"
+  # Shared::PlaceHelper renders these wherever a record carries coordinates.
+  place:
+    within_a_km: "less than 1 km away"
+    km_away: "%{count} km away"
+  # The shared comment form ships a minimal RTE toolbar in every app.
+  compose:
+    bold: "Bold"
+    italic: "Italic"
+    bullet_list: "Bullet list"
+  encounters:
+    title: Random
+    looking: Looking for a stranger to talk to …
+    looking_note: This page refreshes itself. The thread opens as soon as someone else asks.
+    leave: Leave

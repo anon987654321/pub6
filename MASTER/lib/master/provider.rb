@@ -1,0 +1,162 @@
+# frozen_string_literal: true
+
+require "net/http"
+require "json"
+require "uri"
+
+module Master
+  # Transport only: turns the neutral history into one provider's wire format
+  # and back. It knows no policy. Model spec: MASTER_MODEL=provider:model.
+  class Provider
+    Error = Class.new(StandardError)
+
+    OPENAI_PATH = "/chat/completions"
+    PRESETS = {
+      "anthropic" => { format: :anthropic, base: "https://api.anthropic.com/v1", key: "ANTHROPIC_API_KEY" },
+      "openai" => { format: :openai, base: "https://api.openai.com/v1", key: "OPENAI_API_KEY" },
+      "openrouter" => { format: :openai, base: "https://openrouter.ai/api/v1", key: "OPENROUTER_API_KEY" },
+      "xai" => { format: :openai, base: "https://api.x.ai/v1", key: "XAI_API_KEY" },
+      "deepseek" => { format: :openai, base: "https://api.deepseek.com", key: "DEEPSEEK_API_KEY" },
+      "zai" => { format: :openai, base: "https://api.z.ai/api/paas/v4", key: "ZAI_API_KEY" },
+      "gemini" => { format: :openai, base: "https://generativelanguage.googleapis.com/v1beta/openai",
+                    key: "GEMINI_API_KEY" },
+      "ollama" => { format: :openai, base: "http://127.0.0.1:11434/v1", key: nil },
+      "gateway" => { format: :openai, base: "http://127.0.0.1:8080/v1", key: nil, base_env: "MASTER_GATEWAY_URL" }
+    }.freeze
+    DEFAULT = "anthropic:claude-opus-5-5"
+    RETRIES = 2
+
+    attr_reader :name, :model
+
+    # The configured provider, or nil when none is usable (offline mode).
+    def self.from_env(env = ENV)
+      spec = env["MASTER_MODEL"] || (DEFAULT if env["ANTHROPIC_API_KEY"])
+      return nil unless spec
+
+      name, model = spec.split(":", 2)
+      preset = PRESETS.fetch(name) { raise Error, "unknown provider #{name}; known: #{PRESETS.keys.join(', ')}" }
+      key = preset[:key] && env[preset[:key]]
+      raise Error, "#{preset[:key]} is not set for #{spec}" if preset[:key] && key.to_s.empty?
+
+      new(name: name, model: model, key: key, base: env[preset[:base_env].to_s] || preset[:base],
+          format: preset[:format])
+    end
+
+    def initialize(name:, model:, key:, base:, format:, http: nil)
+      @name = name
+      @model = model
+      @key = key
+      @base = base
+      @format = format
+      @http = http || method(:post)
+    end
+
+    def label = "#{name}:#{model}"
+
+    # history: [{role: :user|:assistant|:tool, text:, calls:, id:, name:, result:}]
+    # returns {text:, calls: [{id:, name:, args:}]}
+    def chat(system:, history:, tools:)
+      if @format == :anthropic
+        body = anthropic_body(system, history, tools)
+        parse_anthropic(@http.call("#{@base}/messages", body, anthropic_headers))
+      else
+        body = openai_body(system, history, tools)
+        parse_openai(@http.call("#{@base}#{OPENAI_PATH}", body, openai_headers))
+      end
+    end
+
+    def anthropic_body(system, history, tools)
+      messages = []
+      history.each do |m|
+        case m[:role]
+        when :user then messages << { role: "user", content: m[:text] }
+        when :assistant
+          content = []
+          content << { type: "text", text: m[:text] } unless m[:text].to_s.empty?
+          m[:calls].each { |c| content << { type: "tool_use", id: c[:id], name: c[:name], input: c[:args] } }
+          messages << { role: "assistant", content: content }
+        when :tool
+          block = { type: "tool_result", tool_use_id: m[:id], content: m[:result] }
+          if messages.last && messages.last[:role] == "user" && messages.last[:content].is_a?(Array)
+            messages.last[:content] << block
+          else
+            messages << { role: "user", content: [block] }
+          end
+        end
+      end
+      { model: model, max_tokens: 8192, system: system, messages: messages,
+        tools: tools.map { |t| { name: t[:name], description: t[:description], input_schema: t[:parameters] } } }
+    end
+
+    def parse_anthropic(data)
+      blocks = data.fetch("content")
+      { text: blocks.select { |b| b["type"] == "text" }.map { |b| b["text"] }.join("\n"),
+        calls: blocks.select { |b| b["type"] == "tool_use" }
+                     .map { |b| { id: b["id"], name: b["name"], args: b["input"] || {} } } }
+    end
+
+    def openai_body(system, history, tools)
+      messages = [{ role: "system", content: system }]
+      history.each do |m|
+        case m[:role]
+        when :user then messages << { role: "user", content: m[:text] }
+        when :assistant
+          msg = { role: "assistant", content: m[:text].to_s }
+          unless m[:calls].empty?
+            msg[:tool_calls] = m[:calls].map do |c|
+              { id: c[:id], type: "function", function: { name: c[:name], arguments: JSON.generate(c[:args]) } }
+            end
+          end
+          messages << msg
+        when :tool then messages << { role: "tool", tool_call_id: m[:id], content: m[:result] }
+        end
+      end
+      { model: model, messages: messages, tools: tools.map { |t| { type: "function", function: t } } }
+    end
+
+    def parse_openai(data)
+      message = data.fetch("choices").first.fetch("message")
+      calls = Array(message["tool_calls"]).map do |c|
+        fn = c.fetch("function")
+        { id: c["id"], name: fn["name"], args: arguments(fn["arguments"]) }
+      end
+      { text: message["content"].to_s, calls: calls }
+    end
+
+    private
+
+    def arguments(raw)
+      return raw if raw.is_a?(Hash)
+
+      JSON.parse(raw.to_s.empty? ? "{}" : raw)
+    rescue JSON::ParserError
+      { "_unparsed" => raw.to_s }
+    end
+
+    def anthropic_headers
+      { "x-api-key" => @key.to_s, "anthropic-version" => "2023-06-01" }
+    end
+
+    def openai_headers
+      @key ? { "Authorization" => "Bearer #{@key}" } : {}
+    end
+
+    def post(url, body, headers)
+      uri = URI(url)
+      attempt = 0
+      loop do
+        response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
+                                                       open_timeout: 15, read_timeout: 300) do |http|
+          http.post(uri.path, JSON.generate(body), headers.merge("Content-Type" => "application/json"))
+        end
+        return JSON.parse(response.body) if response.is_a?(Net::HTTPSuccess)
+
+        retryable = response.code.to_i == 429 || response.code.to_i >= 500
+        raise Error, "#{label} HTTP #{response.code}: #{response.body.to_s[0, 300]}" unless retryable && attempt < RETRIES
+
+        attempt += 1
+        sleep(2**attempt)
+      end
+    end
+  end
+end

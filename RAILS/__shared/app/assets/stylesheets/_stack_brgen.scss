@@ -1,0 +1,43 @@
+// brgen's stack is _stack.scss less two files. _minimal is the base amber and
+// bsdports build on, and brgen has its own chrome; _modal is the dialog and
+// sheet rules that mirror brgen's _mobile.scss, which brgen still carries.
+// Forwarding either here would declare those selectors twice.
+@forward "fonts";
+// brgen states its palette at an unlayered :root in both themes, which
+// outranks the layered one, and reads none of amber's luxury tokens.
+@forward "tokens" with ($palette: false);
+@forward "typography";
+@forward "post_voting";
+@forward "layout_chrome";
+@forward "animations";
+// Immediately before components, and that is a cascade position rather than an
+// alphabetical one: _components's forced-colors block ties with `.button` at 0-1-0
+// and has to keep the later word.
+@forward "buttons" with (
+  $base: false,
+  // Compact controls are scoped to their semantic action groups.
+  $compact-contexts: (".profile-header", ".home-neighborhood-filter", ".local-activity-heading",
+                      ".feed-quote-form", ".feed-post-actions", ".cart-item", ".cart-address",
+                      ".comment header", ".thread-summary", ".comment-form",
+                      ".notification-item", ".newsletter-cta", ".messenger-artifact-body",
+                      ".msg-reply-context", ".notification-undo-toast",
+                      ".messenger-composer-preview", ".compose-media-item",
+                      ".story-viewer-head", ".messenger-inbox-row", ".activity-event-cta",
+                      ".report-picker", ".search_palette_recents", ".verify-email-notice",
+                      ".nearby-alert", ".nearby-locate-actions", ".post-crosspost",
+                      ".match-overlay-card", ".pick-card", ".dilla-sketch", ".video-lineage",
+                      ".field--row", ".form-wrap--compact", ".group-share",
+                      ".listing-published-notice", ".marketplace-actions",
+                      ".menu-item-allergens-edit", ".store-pdp-description",
+                      ".notification-actions", ".sidebar-card", ".playlist-admin",
+                      ".messenger-master-invite", ".password-field", ".search-form >",
+                      ".nearby-room", ".nearby-person", ".nearby-chat-widget-composer",
+                      ".rsvp-form", ".event-organiser-actions", ".collection-header >",
+                      ".story-reply", ".story-viewers", ".community-header", ".messenger-group-members", ".messenger-inbox-settings", ".wiki-history", ".wiki-page > .page-header", ".report-actions", ".ban-list", ".partner-memberships", ".fedi-follow-list", ".community-membership", ".member-list", ".mod-queue", ".business-verification-request", ".blocked-person", ".verification-actions",
+                      ".dating-like-actions", ".dating-block-action", ".dating-verification-approve", ".dating-crossing", ".dating-profile-header", ".tv-feed-overlay >", ".tv-channel-actions", ".tv-subscription", ".tv-video-note-form", ".tv-video-comment-form", ".tv-stream-chat-composer", ".playlist-set-header", ".playlist-set-form", ".playlist-set-actions", ".playlist-set-track", ".playlist-set-add-track", ".playlist-set-party", ".playlist-referral", ".hosted-track-form", ".playlist-collaborators >", ".listening-party-header", ".listening-party-back", ".dilla-sketch-form", ".store-map-link", ".store-owner-actions", ".store-payout-release", ".return-actions", ".address-list .address", ".listing-answer-form", ".listing-offer-actions", ".listing-remove-form", ".listing-variant", ".map-hud > .cluster >", ".listing-renew-form", ".listing-filter-controls >", ".group-lines", ".courier-job", ".courier-header", ".courier-update-form >", ".restaurant-setup >", ".restaurant-owner-actions", ".restaurant-menu-form", ".restaurant-review-form")
+);
+@forward "components";
+@forward "search_yep";
+@forward "empty_state";
+@forward "offline_page";
+@forward "layout_primitives";

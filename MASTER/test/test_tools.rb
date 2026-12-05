@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+
+class TestTools < Minitest::Test
+  def setup
+    @dir = File.realpath(Dir.mktmpdir)
+    File.write(File.join(@dir, "a.rb"), "puts 1\n")
+    File.write(File.join(@dir, "constitution.yml"), "version: 1\n")
+    @ledger = Master::Ledger.new
+    @tools = Master::Tools.new(root: @dir, ledger: @ledger)
+  end
+
+  def teardown = FileUtils.rm_r(@dir)
+
+  def test_read_records_a_content_hash
+    assert_equal "puts 1\n", @tools.call("read", "path" => "a.rb")
+    assert_equal Digest::SHA256.hexdigest("puts 1\n"), @ledger.receipts.last.before
+  end
+
+  def test_write_records_before_and_after_and_keeps_mode
+    File.chmod(0o755, File.join(@dir, "a.rb"))
+    @tools.call("write", "path" => "a.rb", "content" => "puts 2\n")
+    receipt = @ledger.receipts.last
+    assert receipt.write?
+    refute_equal receipt.before, receipt.after
+    assert_equal 0o755, File.stat(File.join(@dir, "a.rb")).mode & 0o777
+  end
+
+  def test_edit_requires_a_unique_match
+    assert_match(/occurs 0 times/, @tools.call("edit", "path" => "a.rb", "old" => "nope", "new" => "x"))
+    assert_equal "edited a.rb", @tools.call("edit", "path" => "a.rb", "old" => "1", "new" => "2")
+    assert_equal "puts 2\n", File.read(File.join(@dir, "a.rb"))
+  end
+
+  def test_paths_cannot_escape_the_root
+    assert_match(/outside the project root/, @tools.call("read", "path" => "../../etc/passwd"))
+    File.symlink("/etc", File.join(@dir, "etc"))
+    assert_match(/outside the project root/, @tools.call("write", "path" => "etc/x", "content" => "x"))
+  end
+
+  def test_constitution_and_git_internals_are_not_writable
+    assert_match(/explicit operator request/, @tools.call("write", "path" => "constitution.yml", "content" => "x"))
+    assert_match(/\.git directory/, @tools.call("write", "path" => ".git/config", "content" => "x"))
+    refute @ledger.receipts.last.ok
+  end
+
+  def test_destructive_commands_are_refused_even_when_approved
+    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
+    ["rm -rf build", "git push --force", "git reset --hard", "doas rm x"].each do |cmd|
+      assert_match(/destructive command refused/, tools.call("run", "command" => cmd))
+    end
+  end
+
+  def test_read_only_commands_run_unasked_and_others_need_approval
+    assert_match(/\Aexit 0\n.*a\.rb/m, @tools.call("run", "command" => "ls"))
+    assert @ledger.receipts.last.passed_run?
+    assert_match(/did not approve/, @tools.call("run", "command" => "touch b"))
+    assert_match(/did not approve/, @tools.call("run", "command" => "ls; touch b"))
+  end
+
+  def test_newline_cannot_smuggle_a_second_command_past_approval
+    assert_match(/did not approve/, @tools.call("run", "command" => "ls\ntouch pwned"))
+    refute File.exist?(File.join(@dir, "pwned"))
+  end
+
+  def test_symlinks_cannot_reach_protected_files
+    File.symlink("constitution.yml", File.join(@dir, "alias.yml"))
+    Dir.mkdir(File.join(@dir, ".git"))
+    File.symlink(".git", File.join(@dir, "g"))
+    assert_match(/explicit operator request/, @tools.call("edit", "path" => "alias.yml", "old" => "1", "new" => "2"))
+    assert_match(/\.git directory/, @tools.call("write", "path" => "g/config", "content" => "x"))
+    assert_equal "version: 1\n", File.read(File.join(@dir, "constitution.yml"))
+  end
+
+  def test_timeout_kills_a_process_that_ignores_term
+    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true }, timeout: 0.2)
+    started = Time.now
+    assert_match(/killed after ignoring TERM/, tools.call("run", "command" => "trap '' TERM; sleep 30"))
+    assert_operator Time.now - started, :<, Master::Tools::GRACE + 2
+  end
+
+  def test_failed_run_is_recorded_as_failed
+    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
+    assert_match(/\Aexit 3/, tools.call("run", "command" => "exit 3"))
+    refute @ledger.receipts.last.passed_run?
+  end
+
+  def test_search_lists_matching_lines
+    assert_equal "a.rb:1: puts 1", @tools.call("search", "pattern" => "puts")
+    assert_match(/error:/, @tools.call("search", "pattern" => "("))
+  end
+end

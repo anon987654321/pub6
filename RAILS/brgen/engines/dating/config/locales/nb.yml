@@ -1,0 +1,94 @@
+# Engine-local strings.
+#
+# Every engine string used to live in brgen/config/locales, which made a
+# literal in the markup the path of least resistance for engine work and left
+# the engine unmountable anywhere else. Rails::Engine appends
+# config/locales/*.yml to I18n.load_path on its own -- no wiring beyond this
+# file existing -- and I18n deep-merges across load paths, so keys under the
+# same namespace in the host file stay reachable.
+#
+# Keys the host already carries are NOT copied here. Use them.
+nb:
+  activerecord:
+    errors:
+      models:
+        dating/prompt:
+          attributes:
+            base:
+              too_many_prompts: "En profil svarer på høyst tre spørsmål. Fjern ett før du legger til et nytt."
+  dating:
+    verify_reject_note: "Hvorfor (vises til personen)"
+    crossed_ago: "for %{time} siden"
+    prompts_heading: "Svarene dine"
+    prompts_blurb:
+      one: "Svar på opptil %{count} spørsmål. Folk kan like et svar og svare på det."
+      other: "Svar på opptil %{count} spørsmål. Folk kan like et svar og svare på det."
+    prompt_question: "Spørsmål"
+    confirm_remove_prompt: "Fjerne dette svaret? De andre svarene dine blir værende."
+    prompt_answer: "Svaret ditt"
+    add_prompt: "Legg til svar"
+    like_specific: "Lik et bilde eller svar"
+    photo_number: "Bilde %{number}"
+    like_subject: "Hva likte du?"
+    whole_profile: "Hele profilen"
+    like_comment: "Legg til en kommentar (valgfritt)"
+    liked_photo: "Likte dette bildet"
+    location_status:
+      unsupported: "Denne nettleseren gir ikke tilgang til posisjon."
+      waiting: "Venter på tillatelsen din…"
+      denied: "Posisjonen ble ikke delt. Sjekk tillatelsen i nettleseren og prøv igjen."
+      token_missing: "Sikkerhetsnøkkelen mangler. Last inn siden på nytt og prøv igjen."
+      too_soon: "Du sjekket nettopp. Prøv igjen om noen minutter."
+      refused: "Ingen posisjon ble lagret. Sjekk at profilen er synlig og verifisert."
+      saved: "Posisjonen er delt omtrentlig i fem minutter. Henter nylige krysninger…"
+      failed: "Forespørselen feilet. Ingenting ble bekreftet lagret."
+    location_invalid: "Posisjonen var ikke gyldig."
+    announce_liked: "Du likte %{name}"
+    announce_passed: "Gikk videre"
+    home_blurb: "Møt folk i nærheten. Sveip for å like eller gå videre."
+    bio: "Bio"
+    gender: "Kjønn"
+    location: "Sted"
+    visible_label: "Gjør profilen synlig"
+    profile_photo: "Profilbilde"
+    photo_of: "Bilde av %{name}"
+    selfie_of: "Selfie fra %{name}"
+    visibility: "Synlighet"
+    visibility_visible: "synlig"
+    visibility_hidden: "skjult"
+    visible_note: "Profilen din er synlig for andre i byen din."
+    hidden_note: "Profilen din er skjult — ingen kan se den."
+    hide_profile: "Skjul profilen"
+    show_profile: "Vis profilen"
+    genders:
+      man: "Mann"
+      woman: "Kvinne"
+      nonbinary: "Ikke-binær"
+      other: "Annet"
+    minimum_partner_age: "Nedre aldersgrense for partner"
+    maximum_partner_age: "Øvre aldersgrense for partner"
+    partner_age_range: "Ønsket aldersspenn"
+    relationship_goal: "Hva søker du?"
+    relationship_goals:
+      long_term: "Langvarig forhold"
+      short_term: "Kortvarig dating"
+      friendship: "Vennskap"
+      exploring: "Finner det ut underveis"
+    looking_for_options:
+      man: "Menn"
+      woman: "Kvinner"
+      nonbinary: "Ikke-binære personer"
+      other: "Andre kjønn"
+      everyone: "Alle"
+    path_crossings_title: "Krysset spor"
+    path_crossings_intro: "Folk som har sagt ja og var i nærheten mens du var det. Nøyaktig sted vises aldri."
+    path_crossings_check_in: "Se etter krysninger i nærheten"
+    path_crossings_check_in_hint: "Nettleseren spør om posisjon først når du trykker på knappen. Appen lagrer et grovt utvalg i fem minutter."
+    path_crossings_locate: "Sjekk området mitt"
+    path_crossings_approximate_area: "Området rundt"
+    path_crossings_empty_title: "Ingen krysninger ennå"
+    path_crossings_empty_body: "Hold posisjonsdeling av til du trenger den. Når den er på, viser listen bare nylige, omtrentlige krysninger med andre bekreftede medlemmer som har sagt ja."
+    path_crossings_enable_title: "Slå på Krysset spor når du er klar"
+    path_crossings_enable_body: "Slå på posisjonsoppdagelse i profilen din, hold profilen synlig og fullfør bekreftelsen. Ingenting registreres før du ber om en sjekk i nærheten."
+    path_crossings_consent: "La folk jeg passerer i nærheten dukke opp i Krysset spor"
+    path_crossings_privacy: "Av som standard. Krever en synlig, bekreftet profil. Posisjonsutvalg er omtrentlige og utløper etter fem minutter."

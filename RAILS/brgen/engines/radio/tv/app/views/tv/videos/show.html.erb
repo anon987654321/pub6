@@ -1,0 +1,175 @@
+<% content_for :title, @video.title %>
+<% content_for :description, meta_description_for(@video) %>
+<% content_for :json_ld, json_ld_for(@video, type: :video) %>
+<% content_for :og_type, "video.other" %>
+<% content_for :og_image, seo_image_url(@video.thumbnail) %>
+
+<div class="page-header">
+  <hgroup>
+    <p><%= link_to @video.channel.name, channel_path(@video.channel) %></p>
+    <%= tag.h1 @video.title %>
+  </hgroup>
+  <button class="button-share" data-controller="share"
+          data-share-title-value="<%= @video.title %>"
+          data-share-url-value="<%= request.original_url %>"
+          data-action="click->share#share"><%= t("tv.share") %></button>
+  <%# Copyright is preselected: on an uploaded video it is the report a rights
+      holder makes. A copyright, abuse or illegal-content report hides the
+      video until a moderator decides (ModerationWorkflow::HOLD_REASONS). %>
+  <% if authenticated? && Current.user != @video.user %>
+    <%= render "shared/report_button", target: @video, reason: "copyright" %>
+  <% end %>
+</div>
+
+<%# progress-url is only set for a signed-in viewer: view events belong to a
+    user, so there is no row for a guest to report against. %>
+<%# title, artist and artwork are what the lock screen and a Bluetooth head
+    unit show for this video (Media Session); artist is the channel. %>
+<% poster = main_app.url_for(@video.media_variant(:thumbnail, :poster)) if @video.thumbnail.attached? %>
+<div data-controller="tv-player" data-tv-player-auto-wake-lock-value="true" data-tv-player-auto-orientation-value="true" data-tv-player-orientation-value="landscape"
+     data-tv-player-title-value="<%= @video.title %>" data-tv-player-artist-value="<%= @video.channel.name %>"
+     <% if poster %>data-tv-player-artwork-value="<%= poster %>"<% end %>
+     <% if @view_event %>data-tv-player-progress-url-value="<%= video_view_event_path(@video, @view_event) %>"<% end %>>
+<% if @video.video_file.attached? %>
+  <div class="tv-media">
+    <%# data-tv-player-target="video" was never declared on any page, so the
+        controller's play/pause binding — and with it the wake lock — had never
+        run. It is required for watch-time reporting, and fixes that too. %>
+    <%# preload=metadata fetches the length and first frame, not the film, and
+        the poster is the thumbnail's poster variant, shown until play. %>
+    <%# A captions track only when the owner uploaded a WebVTT file. %>
+    <%= tag.video src: main_app.url_for(@video.video_file), controls: true, preload: "metadata", poster:,
+          class: "video-player #{tv_media_image_classes(@video.video_file)}", data: { tv_player_target: "video" } do %>
+      <% if @video.captions.attached? %>
+        <%= tag.track kind: "captions", src: main_app.url_for(@video.captions), srclang: I18n.locale,
+                      label: t("tv.captions_track"), default: true %>
+      <% end %>
+    <% end %>
+  </div>
+<% elsif @video.thumbnail.attached? %>
+  <div class="tv-media">
+    <%# alt names the video, not the still: this branch renders when the video
+        file is missing, so the poster IS the content for anyone who cannot
+        see it. %>
+    <%= image_tag main_app.url_for(@video.thumbnail), alt: @video.title, class: tv_media_image_classes(@video.thumbnail), width: 1280, height: 720 %>
+  </div>
+<% end %>
+</div>
+
+<article>
+  <%# The viewer sees the status only while it is not the normal one: a
+      published video saying "published" is noise, and the raw word was English
+      on the Norwegian page. %>
+  <ul class="tv-facts">
+    <%= tag.li t("tv.feed.views", count: @video.views_count.to_i) %>
+    <%= tag.li @video.duration_formatted %>
+    <%= tag.li t("tv.video_status.#{@video.status}") if @video.status.present? && @video.status != "published" %>
+    <%= tag.li tag.time(time_ago(@video.published_at), datetime: @video.published_at.iso8601) if @video.published_at %>
+  </ul>
+
+<%# The audio this clip is built on, and — where there is one — the clip it
+    answers. Both are links out to more of the same thing, which is the
+    whole point of giving audio an identity. %>
+<p class="video-lineage">
+  <% if @video.sound %>
+    <%= link_to @video.sound.title, sound_path(@video.sound) %>
+  <% end %>
+  <% if @video.duet_of %>
+    · <%= t("tv.duet_of") %> <%= link_to @video.duet_of.title, video_path(@video.duet_of) %>
+  <% end %>
+  <% if @video.duets.any? %>
+    · <%= t("tv.duet_count", count: @video.duets.size) %>
+  <% end %>
+  <% if @video.allow_duets? && Current.user&.tv_channels&.any? %>
+    <%= link_to t("tv.make_a_duet"),
+          new_channel_video_path(Current.user.tv_channels.first, duet_of_id: @video.id),
+          class: "button button-ghost" %>
+  <% end %>
+</p>
+  <% if @video.description.present? %>
+    <%= simple_format(@video.description) %>
+  <% else %>
+    <%# empty_state: no-action-ok — missing description is not a dead end; channel link is below %>
+    <%= render "shared/empty_state", title: t("empty.no_description"), body: t("empty.no_description_body") %>
+  <% end %>
+</article>
+
+<section>
+  <h2><%= t("tv.channel_subtitle", city: city_name) %></h2>
+  <article>
+    <strong><%= link_to @video.channel.name, channel_path(@video.channel) %></strong>
+    <p>
+      <%= t("tv.subscribers", count: @video.channel.subscribers_count.to_i) %>
+      ·
+      <%= t("tv.total_views", count: @video.channel.total_views.to_i) %>
+    </p>
+    <% if authenticated? && Current.user != @video.channel.user %>
+      <% if @video.channel.subscriptions.exists?(user: Current.user) %>
+        <%# destructive: no-confirm-ok — reversible — the button becomes Subscribe again in place %>
+        <%= button_to t("tv.unsubscribe"), unsubscribe_channel_path(@video.channel), method: :delete, form_class: "button_to tv-subscription", class: "button button-ghost" %>
+      <% else %>
+        <%= button_to t("tv.subscribe"), subscribe_channel_path(@video.channel), method: :post, form_class: "button_to tv-subscription", class: "button button-primary" %>
+      <% end %>
+    <% end %>
+  </article>
+</section>
+
+<section>
+  <h2><%= t("tv.notes") %></h2>
+  <%# The container existed and the model broadcast to this stream, but nothing
+      subscribed — so a note from another viewer never arrived. %>
+  <%= turbo_stream_from "tv:video:#{@video.id}:notes" %>
+  <div id="video_notes_<%= @video.id %>">
+    <%= render partial: "tv/video_notes/video_note",
+               collection: @video.video_notes.chronological.includes(:user), as: :video_note %>
+  </div>
+  <% if authenticated? %>
+    <%= form_with url: video_video_notes_path(@video), scope: :video_note, id: "video_note_form", class: "tv-video-note-form", data: { turbo: true } do |f| %>
+      <div class="field">
+        <%= f.label :body, t("tv.add_note") %>
+        <div data-controller="character-counter" data-character-counter-countdown-value="true">
+  <%= f.text_area :body, rows: 2, placeholder: t("tv.note_placeholder") , maxlength: 2000, data: { character_counter_target: "input" } %>
+  <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+</div>
+      </div>
+      <div class="field">
+        <%= f.label :timestamp, t("tv.note_timestamp") %>
+        <%= f.number_field :timestamp, min: 0, step: 1, inputmode: "numeric" %>
+        <%# Hidden until tv_player_controller connects: without the player script
+            there is no current time to read. %>
+        <%= tag.button t("tv.use_current_time"), type: "button", class: "video-note-time-fill",
+                       data: { tv_fill_timestamp: "video_note_timestamp" }, hidden: true %>
+      </div>
+      <%= f.submit t("tv.save_note"), class: "button button-primary" %>
+    <% end %>
+  <% end %>
+</section>
+
+<section>
+  <h2><%= t("tv.discussion") %></h2>
+  <% if @video.comments.any? %>
+    <%= render partial: "tv/videos/comment", collection: @video.comments_oldest_first, as: :comment %>
+  <% else %>
+    <%= render "shared/empty_state",
+          title: t("empty.no_comments"),
+          body: t("empty.no_comments_body"),
+          action: { label: t("actions.channel"), path: channel_path(@video.channel) } %>
+  <% end %>
+  <%# Tv::CommentsController asks for require_user_session, so guests may
+      comment; only this form said otherwise. %>
+  <% if authenticated? || guest? %>
+    <%# scope: matters -- Tv::CommentsController requires params[:tv_comment],
+        and without it the field posted as a bare "body" and every comment
+        came back 400. The video-notes form above sets its scope the same way. %>
+    <%= form_with url: video_comments_path(@video), scope: :tv_comment, class: "tv-video-comment-form", data: { turbo: true } do |f| %>
+      <div class="field">
+        <%= f.label :body, t("tv.add_comment") %>
+        <div data-controller="character-counter" data-character-counter-countdown-value="true">
+  <%= f.text_area :body, rows: 3, placeholder: t("tv.comment_placeholder") , maxlength: 1000, data: { character_counter_target: "input" } %>
+  <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+</div>
+      </div>
+      <%= f.submit t("tv.post_comment"), class: "button button-primary" %>
+    <% end %>
+  <% end %>
+</section>
