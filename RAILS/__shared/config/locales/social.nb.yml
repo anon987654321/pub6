@@ -102,7 +102,8 @@ nb:
     open_messages: "\u00C5pne meldinger"
     sign_in_inbox: "Logg inn for innboks, eller chat anonymt p\u00E5 Brgen."
     sending: "sender\u2026"
-    send_failed: "ikke sendt \u2014 trykk for \u00E5 pr\u00F8ve igjen"
+    send_failed: "ikke sendt"
+    retry_send: "Prøv igjen"
   account:
     deletion_scheduled: "Sletting planlagt %{on}."
     cancel_deletion: "Avbryt sletting"
