@@ -7,6 +7,8 @@ class TestTools < Minitest::Test
     @dir = File.realpath(Dir.mktmpdir)
     File.write(File.join(@dir, "a.rb"), "puts 1\n")
     File.write(File.join(@dir, "constitution.yml"), "version: 1\n")
+    FileUtils.mkdir_p(File.join(@dir, "lib", "master"))
+    File.write(File.join(@dir, "lib", "master", "x.rb"), "# x\n")
     @ledger = Master::Ledger.new
     @tools = Master::Tools.new(root: @dir, ledger: @ledger)
   end
@@ -89,5 +91,22 @@ class TestTools < Minitest::Test
   def test_search_lists_matching_lines
     assert_equal "a.rb:1: puts 1", @tools.call("search", "pattern" => "puts")
     assert_match(/error:/, @tools.call("search", "pattern" => "("))
+  end
+
+  def test_list_renders_a_tree_with_dirs_first
+    out = @tools.call("list", "path" => ".", "depth" => "3")
+    assert_match(%r{\A\./}, out)
+    assert_includes out, "├── lib/"
+    assert_includes out, "│   └── master/"
+    assert_includes out, "x.rb"
+    assert_includes out, "a.rb"
+    # directories appear before files at the root (lib before a.rb alphabetically among dirs-first)
+    assert_operator out.index("lib/"), :<, out.index("a.rb")
+  end
+
+  def test_list_pattern_stays_flat
+    out = @tools.call("list", "pattern" => "**/*.rb")
+    assert_includes out, "a.rb"
+    refute_includes out, "├──"
   end
 end
