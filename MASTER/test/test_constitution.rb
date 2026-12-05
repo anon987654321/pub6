@@ -53,12 +53,16 @@ class TestConstitution < Minitest::Test
     assert_match(/view|list|bound|explicit/i, statement)
   end
 
-  def test_system_prompt_starts_with_constitution_and_names_law_corpus
+  def test_default_system_prompt_is_constitution_only
     prompt = Master::Constitution.load.system_prompt
     assert prompt.start_with?(Master::Constitution.load.text)
-    corpus = Master::Constitution::LAWS_CANDIDATES.find { |p| File.file?(p) }
-    if corpus
-      assert_includes prompt, "LAW CORPUS (governing)"
-    end
+    refute_includes prompt, "LAW CORPUS (governing)"
+  end
+
+  def test_full_system_prompt_includes_law_corpus_when_present
+    prompt = Master::Constitution.load.system_prompt(full: true)
+    assert prompt.start_with?(Master::Constitution.load.text)
+    path = Master::Constitution.load.laws_path
+    assert_includes(prompt, "LAW CORPUS (governing)") if path
   end
 end
