@@ -12,6 +12,7 @@
                 optimistic_send_handle_value: Current.user&.display_name.to_s,
                 optimistic_send_pending_label_value: t("chat.sending"),
                 optimistic_send_failed_label_value: t("chat.send_failed"),
+                optimistic_send_retry_label_value: t(:retry_send, scope: :chat),
                 optimistic_send_offline_label_value: t("messages.offline"),
                 action: "keydown->typing-input#composerKeydown input->typing-input#ping turbo:submit-end->typing-input#markValue"
               } do |f| %>
