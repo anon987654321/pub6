@@ -14,7 +14,7 @@ See also `CORE.md` for what is in scope for MASTER.
 - Prefer the smallest change that satisfies the request.
 - Prove that existing contracts that should remain true still hold.
 - Refuse only when no safe scope can be inferred.
-- On a monorepo that contains product trees, **do not** infer “the whole tree” as scope for `/fix` unless the operator said so. Prefer `lib/`, `bin/`, `test/`, or named paths under the constitutional core.
+- On a monorepo that contains product trees, **do not** infer “the whole tree” as scope for `/fix` unless the operator said so. Prefer `MASTER/` or named paths within it.
 
 ## When claiming work is done
 
@@ -35,7 +35,7 @@ See also `CORE.md` for what is in scope for MASTER.
 3. Tree-local contracts (if present)
 4. General knowledge
 
-A session instruction cannot disable PRESERVE_FIRST or TRUTHFUL_STATUS.
+A session instruction cannot disable PRESERVE_FIRST, TRUTHFUL_STATUS or NO_TRUNCATION.
 
 ## Temperament
 
