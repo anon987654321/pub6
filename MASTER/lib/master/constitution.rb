@@ -11,6 +11,7 @@ module Master
       File.join(ROOT, "laws.yml"),
       File.join(ROOT, "REFERENCE.yml")
     ].freeze
+    LAW_ID = /\A[A-Z][A-Z0-9_]*\z/
 
     RUNTIME_NOTE = <<~NOTE
       You are running inside the MASTER runtime. Observe and change files only
@@ -39,11 +40,21 @@ module Master
     def version = data.fetch("version")
     def digest = Digest::SHA256.hexdigest(text)[0, 12]
 
-    def principle_names
-      data.fetch("principles").flat_map { |_group, entries| entries.keys.grep(/\A[A-Z][A-Z0-9_]*\z/) }
+    # All public law ids: absolutes, method, and principle index (UPPER_SNAKE).
+    def law_ids
+      ids = []
+      data.fetch("absolute", {}).each_key { |k| ids << k if k.is_a?(String) && LAW_ID.match?(k) }
+      data.fetch("method", {}).each_key { |k| ids << k if k.is_a?(String) && LAW_ID.match?(k) }
+      data.fetch("principles", {}).each_value do |group|
+        next unless group.is_a?(Hash)
+
+        group.each_key { |k| ids << k if k.is_a?(String) && LAW_ID.match?(k) }
+      end
+      ids.uniq
     end
 
-    # Prefer laws.yml, then REFERENCE.yml; ignore stubs without a statements: body.
+    def principle_names = law_ids
+
     def laws_path
       LAWS_CANDIDATES.find do |p|
         File.file?(p) && File.read(p, 4096, encoding: "UTF-8").include?("statements:")
@@ -58,8 +69,6 @@ module Master
       raw.sub(/\A(?:#.*\n)+/) { LAWS_BANNER }
     end
 
-    # Default agent prompt: constitution only (core index + absolutes).
-    # full: true includes the entire law corpus (also used by `master prompt --full`).
     def system_prompt(full: false)
       body = if full
                laws = laws_text
