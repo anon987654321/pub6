@@ -3,12 +3,12 @@
 require "open3"
 
 module Master
-  # /fix: measure, attack lowest adherence, smallest patch, re-measure, plateau.
-  # Git is the transaction log: only files git can restore are changed.
+  # /fix: exhaustive constitutional adherence until plateau.
+  # Every tracked file in scope is read whole and considered for repair — not only
+  # files with detector hits. Git is the transaction log.
   class Fix
-    MAX_PASSES = 5
-    CHUNK = 20
-    # Constitutional product only when the operator names no paths and the tree is clean.
+    MAX_PASSES = 8
+    CHUNK = 8
     CORE_PATHS = %w[
       MASTER
       constitution.yml AGENTS.md CORE.md DESIGN.md README.md Rakefile
@@ -21,27 +21,28 @@ module Master
       ".rspec" => "bundle exec rspec"
     }.freeze
 
-    REVIEW = <<~TEXT.freeze
-      /fix is ultra-aggressive constitutional adherence, not polite cleanup.
+    # Transformations (constitution order): apply when they raise adherence.
+    EXHAUSTIVE = <<~TEXT.freeze
+      /fix is exhaustive and ultra-aggressive. Not polite cleanup. Not findings-only.
 
-      Loop until plateau (no further improvement, or max passes):
-      1. MEASURE — detectors, tests, duplication, second owners of policy, scope risk.
-      2. ATTACK — name the worst violation of core laws (especially DRY, KISS, YAGNI,
-         one_owner, PRESERVE_FIRST, TRUTHFUL_STATUS, UNIX_PHILOSOPHY, POLA).
-      3. PATCH — the smallest effective change that raises adherence; delete second
-         sources of rules; do not add documents that restate the constitution.
-      4. RE-MEASURE — same gates. Stop when findings do not improve.
+      FOR EVERY FILE IN SCOPE (listed below):
+      - Read the entire file with the read tool (whole file, not a slice).
+      - Parse and understand it line by line.
+      - Apply every applicable core law. Surface laws only if this artifact is that surface.
+      - Use the transformation order when it helps: SPLIT, FLATTEN, DEFRAG, HOIST, MERGE,
+        RELOCATE, DECOUPLE, RENAME, REORDER, SIMPLIFY, REFLOW, REMOVE.
+      - DRY up and KISS up: delete second owners, collapse duplication, prefer deletion
+        and merge over new layers. Rename for truth. Reflow for clarity. Decouple false joins.
+      - Preserve behaviour and public contracts (PRESERVE_FIRST). Smallest effective change
+        per edit; many edits across the pass are expected when each earns its place.
+      - Skip only what is already excellent under the laws; say so briefly with evidence.
 
-      Core laws always bind. Surface laws (typography, a11y, commerce, CSS tokens)
-      bind only when the artifact is that surface. Cargo trees are out of default scope.
+      Loop for this scope until plateau: measure → attack worst debt → patch → re-measure.
+      Detector findings below are seeds, not the ceiling — absence of a detector hit does
+      not mean the file is done.
 
-      Read every file in scope whole. Preserve behaviour. Verify with the run tool
-      after the last change. No PASS without receipts.
-    TEXT
-
-    REPAIR = <<~TEXT.freeze
-      Remaining findings only. Smallest effective change. Prefer deletion of
-      duplication over new abstraction. Re-measure. Verify after the last change.
+      Verify with the run tool after the last change in this turn. No PASS without receipts.
+      Do not write constitution.yml or the law corpus unless the operator explicitly asked.
     TEXT
 
     def initialize(root:, tools:, ledger:, agent: nil, log: Log)
@@ -81,7 +82,6 @@ module Master
       core = present.empty? ? [] : Scan.files(@root, present)
       return [core, "constitutional core"] unless core.empty?
 
-      # Never infer the whole monorepo (DEFAULT_NARROW_SCOPE).
       [[], "no constitutional core paths present"]
     end
 
@@ -97,28 +97,48 @@ module Master
       tracked
     end
 
+    # Every pass revisits every file in scope. Stop at plateau: findings and diff unchanged.
     def repair(files, baseline)
-      outcomes = files.each_slice(CHUNK).map { |chunk| ask(chunk, baseline, review: true) }
-      previous = baseline.findings.size
-      (MAX_PASSES - 1).times do |pass|
-        current = scan(files)
-        @log.out("fix", "pass #{pass + 1} leaves #{current.findings.size} findings")
-        break if current.findings.empty? || current.findings.size >= previous
+      outcomes = []
+      previous_findings = baseline.findings.size
+      previous_stat = diff_stat(files)
 
-        previous = current.findings.size
-        outcomes << ask(current.by_file.keys, current, review: false)
+      MAX_PASSES.times do |pass|
+        current = pass.zero? ? baseline : scan(files)
+        @log.out("fix", "pass #{pass + 1}/#{MAX_PASSES} findings #{current.findings.size} files #{files.size}")
+
+        files.each_slice(CHUNK) do |chunk|
+          outcomes << ask(chunk, current)
+        end
+
+        current = scan(files)
+        stat = diff_stat(files)
+        @log.out("fix", "pass #{pass + 1} after: findings #{current.findings.size}")
+
+        if pass.positive? && current.findings.size >= previous_findings && stat == previous_stat
+          @log.out("fix", "plateau at pass #{pass + 1}")
+          break
+        end
+
+        previous_findings = current.findings.size
+        previous_stat = stat
       end
+
       outcomes
     end
 
-    def ask(chunk, scan, review:)
+    def ask(chunk, scan)
       findings = scan.findings.select { |f| chunk.include?(f.path) }
-      instruction = review ? REVIEW : REPAIR
-      task = "/fix\nscope: #{chunk.join(' ')}\nDetector findings (deterministic; confirm each):\n" \
-             "#{findings.empty? ? 'none' : findings.join("\n")}\n#{instruction}"
+      task = "/fix\nscope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
+             "Detector findings (seeds only):\n#{findings.empty? ? 'none' : findings.join("\n")}\n" \
+             "#{EXHAUSTIVE}"
       outcome = @agent.call.run(task, scope: chunk.join(" "))
       @log.out("fix", "#{outcome.status} #{chunk.size} files: #{outcome.reason}")
       outcome
+    end
+
+    def diff_stat(files)
+      git("diff", "--stat", "--", *files).to_s.strip
     end
 
     def report(files, outcomes)
