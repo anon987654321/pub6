@@ -9,6 +9,10 @@ module Master
   class Tools
     Denied = Class.new(StandardError)
 
+    # List output: shallow tree, not a flat dump (KANSO, BOUNDED_LOAD, SIGNAL_OVER_NOISE).
+    MAX_LIST_ENTRIES = 200
+    DEFAULT_LIST_DEPTH = 4
+    MAX_LIST_DEPTH = 8
 
     DESTRUCTIVE = %r{
       \brm\s+-\S*[rRf] | \bgit\s+(push|reset\s+--hard|clean|rebase|filter-branch|update-ref|restore) |
@@ -34,8 +38,12 @@ module Master
       spec("edit", "Replace one exact, unique passage in a file.", %i[path old new],
            path: "path relative to the project root", old: "exact existing text, unique in the file",
            new: "replacement text"),
-      spec("list", "List files under a directory, optionally filtered by a glob.", [],
-           path: "directory, default the root", pattern: "glob such as **/*.rb"),
+      spec("list",
+           "List a directory as a bounded tree (dirs first). Optional glob flattens matches.",
+           [],
+           path: "directory, default the root",
+           pattern: "optional glob such as **/*.rb; when set, list matching paths flat",
+           depth: "max directory depth for the tree (default 4, max 8)"),
       spec("search", "Search file contents with a Ruby regular expression.", [:pattern],
            pattern: "regular expression", path: "directory, default the root"),
       spec("run", "Run a shell command in the project root and return exit status and output.", [:command],
@@ -93,9 +101,16 @@ module Master
 
     def tool_list(args)
       base = resolve(args.fetch("path", "."))
-      files = Dir.glob(File.join(base, args.fetch("pattern", "**/*"))).reject { |f| f.include?("/.git/") }
       receipt("list", base)
-      files.sort.map { |f| relative(f) }.join("\n")
+      pattern = args["pattern"]
+      if pattern && !pattern.strip.empty? && pattern != "**/*"
+        return list_flat(base, pattern)
+      end
+
+      depth = args.fetch("depth", DEFAULT_LIST_DEPTH.to_s).to_i
+      depth = DEFAULT_LIST_DEPTH if depth < 1
+      depth = MAX_LIST_DEPTH if depth > MAX_LIST_DEPTH
+      list_tree(base, depth)
     end
 
     def tool_search(args)
@@ -105,9 +120,7 @@ module Master
       text_files(base).each do |file|
         File.foreach(file, encoding: "UTF-8").with_index(1) do |line, n|
           hits << "#{relative(file)}:#{n}: #{line.strip}" if line.valid_encoding? && regex.match?(line)
-
         end
-
       end
       receipt("search", base)
       hits.empty? ? "no matches" : hits.join("\n")
@@ -135,68 +148,9 @@ module Master
 
     private
 
-    def capture(cmd)
-      Open3.popen2e("sh", "-c", cmd, chdir: @root, pgroup: true) do |stdin, out, wait|
-        stdin.close
-        reader = Thread.new { out.read }
-        reader.report_on_exception = false
-        unless wait.join(@timeout)
-          note = terminate(wait)
-          reader.kill unless reader.join(GRACE)
-          return [note, 124]
-        end
-
-        text = reader.value.to_s
-        [text, wait.value.exitstatus || 1]
-      end
-    end
-
-    # TERM, a bounded grace period, then KILL; the process is always reaped.
-    def terminate(wait)
-      signal(wait.pid, "TERM")
-      return "timed out after #{@timeout}s; process group terminated" if wait.join(GRACE)
-
-      signal(wait.pid, "KILL")
-      wait.join
-      "timed out after #{@timeout}s; process group killed after ignoring TERM"
-    end
-
-    def signal(pid, name)
-      Process.kill(name, -pid)
-    rescue Errno::ESRCH
-      false # the group exited between the timeout and the signal
-    end
-
-    def receipt(tool, path, before: nil, after: nil)
-      @ledger.record(tool: tool, target: relative(path), ok: true, before: before, after: after)
-    end
-
-    def sha(bytes) = Digest::SHA256.hexdigest(bytes)
-
-    # Protection applies to the name given and to where it really leads.
-    def writable(path)
-      full = resolve(path)
-      [relative(full), relative(canonical(full))].each do |rel|
-        raise Denied, "#{rel} is written only on an explicit operator request" if @protect.include?(rel)
-        raise Denied, "the .git directory is not writable" if rel == ".git" || rel.start_with?(".git/")
-      end
-      full
-    end
-
-    # Confines every path to the root, following symlinks of existing parents.
-    def resolve(path)
-      full = File.expand_path(path.to_s, @root)
-      inside = [full, canonical(full)].all? { |p| p == @root || p.start_with?("#{@root}/") }
-      raise Denied, "#{path} is outside the project root" unless inside
-
-      full
-    end
-
-    # The real path: symlinks resolved for the part that exists.
-    def canonical(full)
-      anchor = full
-      anchor = File.dirname(anchor) until File.exist?(anchor) || File.symlink?(anchor)
-      "#{File.realpath(anchor)}#{full.delete_prefix(anchor)}"
-    end
-  end
-end
+    def list_flat(base, pattern)
+      files = Dir.glob(File.join(base, pattern)).reject { |f| f.include?("/.git/") }
+      shown = files.sort.first(MAX_LIST_ENTRIES).map { |f| relative(f) }
+      extra = files.size - shown.size
+      lines = shown
+      lines << 
