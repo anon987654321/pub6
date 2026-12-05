@@ -34,6 +34,34 @@ class VpsDeployContractTest < Minitest::Test
     assert_operator SOURCE.index('OPENBSD/OPERATOR.sh" --apply'), :<, SOURCE.index('for one in $deploy_order')
   end
 
+  def test_mirror_action_flags_are_unambiguous_before_host_checks
+    operator = File.read(File.join(ROOT, "OPENBSD", "OPERATOR.sh"), encoding: "UTF-8")
+    parser = operator[/^for arg in "\$@"; do\n.*?(?=^\[\[ \$\(uname -s\))/m]
+    refute_nil parser, "installer argument parser missing"
+    # Execute only argument handling, never the installer or host checks.
+    script = "ACTION=''; INSTALL_DOAS=0; usage() { :; }\n#{parser}\nprintf 'accepted:%s:%s\\n' \"$ACTION\" \"$INSTALL_DOAS\""
+    %w[--plan --apply --verify].permutation(2) do |args|
+      stdout, stderr, status = Open3.capture3("zsh", "-f", "-c", script, "parser", *args)
+      assert_equal 64, status.exitstatus, args.inspect
+      assert_includes stderr, "conflicting actions"
+      assert_empty stdout
+    end
+    [[], %w[--plan], %w[--plan --plan], %w[--apply], %w[--verify], %w[--apply --doas], %w[--doas --apply]].zip(
+      %w[plan:0 plan:0 plan:0 apply:0 verify:0 apply:1 apply:1]
+    ).each do |args, expected|
+      stdout, stderr, status = Open3.capture3("zsh", "-f", "-c", script, "parser", *args)
+      assert_equal 0, status.exitstatus, args.inspect
+      assert_empty stderr
+      assert_equal "accepted:#{expected}\n", stdout
+    end
+    [%w[--doas], %w[--verify --doas]].each do |args|
+      stdout, stderr, status = Open3.capture3("zsh", "-f", "-c", script, "parser", *args)
+      assert_equal 64, status.exitstatus, args.inspect
+      assert_includes stderr, "--doas is valid only with --apply"
+      assert_empty stdout
+    end
+  end
+
   def test_mirror_validation_and_verified_backups_precede_the_first_live_install
     operator = File.read(File.join(ROOT, "OPENBSD", "OPERATOR.sh"), encoding: "UTF-8")
     validate = operator.index("validate_payload ||")
