@@ -41,6 +41,9 @@ arguments yield `REFUSED`. Unreadable evidence, malformed JSON, and duplicate
 JSON keys yield `INCONCLUSIVE`. The exit code is `0` for `PASS` and `1` for
 other verdicts.
 
+Ruby callers may use string or symbol keys. A name supplied in both forms
+counts as a duplicate, including command receipt IDs.
+
 ## Design principles
 
 1. **The constitution is the product.** One small, readable file an LLM can hold and obey.

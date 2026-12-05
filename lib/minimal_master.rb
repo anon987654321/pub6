@@ -16,18 +16,20 @@ class MinimalMaster
 
   def initialize(task:, evidence: {})
     @task = task.to_s
-    @evidence = evidence.is_a?(Hash) ? evidence.transform_keys(&:to_s) : {}
+    @evidence = normalize_fields(evidence.is_a?(Hash) ? evidence : {})
   end
 
   # Returns a result hash with :status and supporting detail.
   def evaluate
     return refused("empty task") if @task.strip.empty?
+    return evidence_result("INCONCLUSIVE", "Evidence has duplicate field names", []) unless @evidence
 
-    claims = completion_claims
+    rows = claim_rows
+    claims = rows.compact.select { |claim| claim["kind"].to_s == "completion" }
     results = [
       check_anti_simulation(claims),
       check_scope_presence,
-      check_evidence_for_claims(claims)
+      check_evidence_for_claims(claims, rows:)
     ].compact
 
     hard = results.find { |r| r[:status] == "REFUSED" || r[:status] == "FAIL" }
@@ -45,11 +47,16 @@ class MinimalMaster
 
   private
 
-  def completion_claims
-    Array(@evidence["claims"]).grep(Hash).filter_map do |row|
-      claim = row.transform_keys(&:to_s)
-      claim if claim["kind"].to_s == "completion"
-    end
+  def normalize_fields(fields)
+    return unless fields.is_a?(Hash)
+
+    normalized = fields.transform_keys(&:to_s)
+    normalized if normalized.size == fields.size
+  end
+
+  def claim_rows
+    rows = @evidence["claims"]
+    rows.is_a?(Array) ? rows.map { |row| normalize_fields(row) } : []
   end
 
   def check_anti_simulation(claims)
@@ -64,14 +71,15 @@ class MinimalMaster
     }
   end
 
-  def check_evidence_for_claims(claims)
+  def check_evidence_for_claims(claims, rows:)
     return evidence_result("INCONCLUSIVE", "No completion claims supplied", []) if claims.empty?
 
-    by_status = claims.group_by { |claim| receipt_status(claim) }
+    commands = normalize_fields(@evidence["commands"])
+    by_status = claims.group_by { |claim| receipt_status(claim, commands) }
     failed = by_status[:failed]
     return evidence_result("FAIL", "A command cited for completion exited unsuccessfully", failed) if failed
 
-    return evidence_result("INCONCLUSIVE", "Claims must be an array of typed objects", []) unless valid_claims?
+    return evidence_result("INCONCLUSIVE", "Claims must be typed objects with unique fields", []) unless valid_claims?(rows)
 
     incomplete = by_status[:incomplete]
     if incomplete
@@ -79,25 +87,20 @@ class MinimalMaster
     end
   end
 
-  def valid_claims?
-    rows = @evidence["claims"]
-    rows.is_a?(Array) && rows.all? do |row|
-      next false unless row.is_a?(Hash)
-
-      kind = row.transform_keys(&:to_s)["kind"]
+  def valid_claims?(rows)
+    rows.all? do |row|
+      kind = row&.fetch("kind", nil)
       (kind.is_a?(String) || kind.is_a?(Symbol)) && !kind.to_s.strip.empty?
     end
   end
 
-  def receipt_status(claim)
-    commands = @evidence["commands"]
-    id = claim["evidence_id"]
-    return :incomplete unless commands.is_a?(Hash) && !id.to_s.strip.empty?
+  def receipt_status(claim, commands)
+    id = claim["evidence_id"].to_s
+    return :incomplete if id.strip.empty?
 
-    command = commands[id] || commands[id.to_s]
-    return :incomplete unless command.is_a?(Hash)
+    receipt = normalize_fields(commands&.fetch(id, nil))
+    return :incomplete unless receipt
 
-    receipt = command.transform_keys(&:to_s)
     status = receipt["exit"]
     return :incomplete unless status.is_a?(Integer)
     return :failed unless status.zero?

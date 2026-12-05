@@ -204,7 +204,48 @@ class TestMinimalMaster < Minitest::Test
     assert_equal "FAIL", MinimalMaster.new(task: "Scope: MASTER", evidence:).evaluate[:status]
   end
 
+  def test_ruby_receipt_fields_cannot_collide_after_normalization
+    result = check_receipt("exit" => 1, exit: 0, output: "Tests passed")
+
+    assert_equal "INCONCLUSIVE", result[:status]
+  end
+
+  def test_ruby_command_ids_cannot_collide_after_normalization
+    result = check_ruby_evidence(
+      commands: { "tests" => { exit: 0, output: "Tests passed" },
+                  tests: { exit: 1, output: "A test failed" } }
+    )
+
+    assert_equal "INCONCLUSIVE", result[:status]
+  end
+
+  def test_ruby_claim_fields_cannot_hide_a_completion
+    ambiguous = { kind: "completion", "kind" => "note", text: "A second check passed", evidence_id: "other" }
+    result = check_ruby_evidence(extra_claims: [ambiguous])
+
+    assert_equal "INCONCLUSIVE", result[:status]
+  end
+
+  def test_ruby_evidence_fields_cannot_collide_at_the_root
+    claim = { kind: "completion", text: "Tests passed", evidence_id: "tests" }
+    evidence = { "claims" => [], claims: [claim], commands: { "tests" => { exit: 0, output: "ok" } } }
+
+    assert_equal "INCONCLUSIVE", MinimalMaster.new(task: "Scope: MASTER", evidence:).evaluate[:status]
+  end
+
+  def test_ruby_symbol_command_id_can_be_cited_by_string
+    result = check_ruby_evidence(commands: { tests: { exit: 0, output: "Tests passed" } })
+
+    assert_equal "PASS", result[:status]
+  end
+
   private
+
+  def check_ruby_evidence(extra_claims: [], commands: { "tests" => { exit: 0, output: "Tests passed" } })
+    claim = { kind: "completion", text: "Tests passed", evidence_id: "tests" }
+    evidence = { claims: [claim, *extra_claims], commands: }
+    MinimalMaster.new(task: "Scope: MASTER", evidence:).evaluate
+  end
 
   def assert_ambiguous_evidence(evidence)
     Dir.mktmpdir do |dir|
