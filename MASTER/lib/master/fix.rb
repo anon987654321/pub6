@@ -4,14 +4,14 @@ require "open3"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
-  # Every tracked file in scope is read whole and considered for repair — not only
-  # files with detector hits. Git is the transaction log.
+  # Every tracked file in scope is read whole and considered for repair.
   class Fix
     MAX_PASSES = 8
     CHUNK = 8
     CORE_PATHS = %w[
       MASTER
-      constitution.yml AGENTS.md CORE.md DESIGN.md README.md Rakefile
+      constitution.yml laws.yml REFERENCE.yml
+      AGENTS.md CORE.md DESIGN.md README.md PLAYBOOK.md TREE.md Rakefile
       lib bin test
     ].freeze
     VERIFY = {
@@ -21,7 +21,6 @@ module Master
       ".rspec" => "bundle exec rspec"
     }.freeze
 
-    # Transformations (constitution order): apply when they raise adherence.
     EXHAUSTIVE = <<~TEXT.freeze
       /fix is exhaustive and ultra-aggressive. Not polite cleanup. Not findings-only.
 
@@ -33,16 +32,16 @@ module Master
         RELOCATE, DECOUPLE, RENAME, REORDER, SIMPLIFY, REFLOW, REMOVE.
       - DRY up and KISS up: delete second owners, collapse duplication, prefer deletion
         and merge over new layers. Rename for truth. Reflow for clarity. Decouple false joins.
+      - Law ids are UPPER_SNAKE only when you name a law.
       - Preserve behaviour and public contracts (PRESERVE_FIRST). Smallest effective change
         per edit; many edits across the pass are expected when each earns its place.
       - Skip only what is already excellent under the laws; say so briefly with evidence.
+      - Do not write constitution.yml or the law corpus unless the operator explicitly asked.
 
       Loop for this scope until plateau: measure → attack worst debt → patch → re-measure.
-      Detector findings below are seeds, not the ceiling — absence of a detector hit does
-      not mean the file is done.
+      Detector findings below are seeds, not the ceiling.
 
       Verify with the run tool after the last change in this turn. No PASS without receipts.
-      Do not write constitution.yml or the law corpus unless the operator explicitly asked.
     TEXT
 
     def initialize(root:, tools:, ledger:, agent: nil, log: Log)
@@ -97,7 +96,6 @@ module Master
       tracked
     end
 
-    # Every pass revisits every file in scope. Stop at plateau: findings and diff unchanged.
     def repair(files, baseline)
       outcomes = []
       previous_findings = baseline.findings.size
