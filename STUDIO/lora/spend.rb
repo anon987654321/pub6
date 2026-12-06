@@ -64,18 +64,45 @@ module Studio
           end
         end
 
-        Dir[File.join(subject_directory, ".cache", "**", FILM_RECEIPT_GLOB)].sort.each do |receipt|
+        rows.concat(film_rows(subject_directory))
+      end
+
+      # Historical renders sit beside the subject directories. Local motion
+      # sidecars are not paid predictions; a copied prediction counts once.
+      def film_rows(subject_directory)
+        subject = File.basename(subject_directory)
+        return [] unless SUBJECT_NAME.match?(subject)
+
+        cache = File.join(subject_directory, ".cache")
+        paths = Dir[File.join(File.dirname(subject_directory), "#{subject}_#{FILM_RECEIPT_GLOB}")]
+        paths.concat(Dir[File.join(cache, "**", FILM_RECEIPT_GLOB)]) unless File.symlink?(cache)
+        rows = {}
+        paths.sort.uniq.each do |receipt|
+          next unless File.file?(receipt) && !File.symlink?(receipt)
+
           data = JSON.parse(File.read(receipt, encoding: "UTF-8"))
-          prediction = data["provider_prediction"] || {}
-          rows << {
-            "kind" => "film",
-            "month" => month_of(data["created_at"]),
-            "cost_usd" => prediction["actual_cost_usd"].nil? ? nil : BigDecimal(prediction["actual_cost_usd"].to_s),
-          }
-        rescue JSON::ParserError, ArgumentError
-          nil
+          raise ArgumentError, "not a receipt object" unless data.is_a?(Hash)
+          next unless data["schema"] == "studio.film_render.v1" && data["subject"] == subject
+
+          prediction = data["provider_prediction"]
+          raise ArgumentError, "missing provider receipt" unless prediction.is_a?(Hash)
+          id = prediction["prediction_id"].to_s
+          cost = prediction["actual_cost_usd"]
+          cost = BigDecimal(cost.to_s) unless cost.nil?
+          cost = nil if cost && (!cost.finite? || cost.negative?)
+          row = { "kind" => "film", "month" => month_of(data["created_at"]), "cost_usd" => cost }
+          if id.empty?
+            rows[receipt] = row.merge("cost_usd" => nil)
+          elsif rows.key?(id) && rows[id] != row
+            month = rows[id]["month"] == row["month"] ? row["month"] : "unknown"
+            rows[id] = row.merge("month" => month, "cost_usd" => nil)
+          else
+            rows[id] = row
+          end
+        rescue JSON::ParserError, ArgumentError, SystemCallError
+          rows[receipt] = { "kind" => "film", "month" => "unknown", "cost_usd" => nil }
         end
-        rows
+        rows.values
       end
 
       def month_of(timestamp)
@@ -87,12 +114,15 @@ module Studio
       # Pure aggregation so the envelope logic is testable without receipts.
       def summarize(rows, month:, envelope:)
         window = rows.select { |row| row["month"] == month }
+        undated = rows.count { |row| row["month"] == "unknown" }
         priced = window.filter_map { |row| row["cost_usd"] }
         total = priced.reduce(BigDecimal("0"), :+)
         state = if envelope.nil?
                   "NOT_CONFIGURED"
                 elsif total > envelope
                   "EXCEEDED"
+                elsif priced.length < window.length || undated.positive?
+                  "INCOMPLETE"
                 elsif total >= envelope * WARNING_RATIO
                   "WARNING"
                 else
@@ -103,9 +133,10 @@ module Studio
           "state" => state,
           "priced_receipts" => priced.length,
           "unpriced_receipts" => window.length - priced.length,
+          "undated_receipts" => undated,
           "total_usd" => total.to_s("F"),
           "envelope_usd" => envelope&.to_s("F"),
-          "limits" => "Provider-reported costs, not invoices; unpriced receipts are counted but not guessed.",
+          "limits" => "Observed receipt costs, not invoices; unknown costs are not guessed. External render directories are outside this scan.",
         }
       end
 
@@ -127,7 +158,7 @@ module Studio
       end
 
       def worst(states)
-        order = %w[EXCEEDED WARNING NOT_CONFIGURED WITHIN_ENVELOPE]
+        order = %w[EXCEEDED INCOMPLETE WARNING NOT_CONFIGURED WITHIN_ENVELOPE]
         order.find { |state| states.include?(state) } || "WITHIN_ENVELOPE"
       end
 
@@ -148,7 +179,8 @@ module Studio
           result.fetch("subjects").each do |name, row|
             puts "  #{name}: $#{row.fetch("total_usd")} across #{row.fetch("priced_receipts")} priced receipts" \
                  "#{row.fetch("unpriced_receipts").positive? ? " (+#{row.fetch("unpriced_receipts")} unpriced)" : ""}" \
-                 "#{row.fetch("envelope_usd") ? " of $#{row.fetch("envelope_usd")}" : " (no envelope configured)"}"
+                 "#{row.fetch("undated_receipts").positive? ? " (+#{row.fetch("undated_receipts")} undated)" : ""}" \
+                 "#{row.fetch("envelope_usd") ? " of $#{row.fetch("envelope_usd")}" : " (no envelope configured)"}: #{row.fetch("state")}"
           end
         end
         result.fetch("state") == "EXCEEDED" ? 1 : 0
