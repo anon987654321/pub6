@@ -60,6 +60,13 @@ module RailsCss
     end
   end
 
+  def build_errors(root, app, runner)
+    output, status = runner.capture([RbConfig.ruby, "-S", "bundle", "exec", "rails", "dartsass:build"],
+                                    cwd: File.join(root, app), timeout: 900)
+    puts output unless output.empty?
+    status.zero? ? [] : ["#{app}: dartsass build failed (exit #{status})"]
+  end
+
   def run(args, root: ROOT, runner: Master::ProcessRunner)
     selected = selection(args, root)
     raise ArgumentError, "no app stylesheets found" if selected.empty?
@@ -73,12 +80,7 @@ module RailsCss
     end
     failures = shared_errors(root)
     selected.each do |app|
-      unless check
-        output, status = runner.capture([RbConfig.ruby, "-S", "bundle", "exec", "rails", "dartsass:build"],
-                                        cwd: File.join(root, app), timeout: 900)
-        puts output unless output.empty?
-        failures << "#{app}: dartsass build failed (exit #{status})" unless status.zero?
-      end
+      failures.concat(build_errors(root, app, runner)) unless check
       failures.concat(output_errors(root, app))
     end
     failures.each { |failure| Master::Log.out("css", failure) }
