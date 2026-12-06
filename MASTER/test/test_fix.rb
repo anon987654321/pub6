@@ -107,6 +107,22 @@ class TestFix < Minitest::Test
     assert_equal "x = 2\n", File.read(File.join(@dir, "b.rb"))
   end
 
+  def test_later_pass_cannot_erase_missing_contextual_review
+    File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'ok' }\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "b.rb" })),
+      act(call("edit", { "path" => "b.rb", "old" => "1", "new" => "2" })),
+      act(call("read", { "path" => "b.rb" })),
+      say("Incomplete.\n\nstatus: INCONCLUSIVE"),
+      act(call("read", { "path" => "b.rb" })),
+      say("Reviewed.\n\nstatus: PASS")
+    )
+    result = fix(provider).run(["b.rb"])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/contextual review missing/, result.reason)
+  end
+
   def test_later_pass_cannot_erase_missing_original_read
     File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'ok' }\n")
     commit_all(@dir)

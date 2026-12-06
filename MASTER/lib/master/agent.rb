@@ -43,7 +43,7 @@ module Master
         end
 
         evidence = @ledger.since(first_receipt)
-        requested = request_integration_review(reply, evidence, review_requested)
+        requested = request_integration_review(reply, evidence, review_requested, first_receipt)
         if requested
           review_requested = requested
           next
@@ -64,16 +64,16 @@ module Master
       reply
     end
 
-    def request_integration_review(reply, evidence, requested)
+    def request_integration_review(reply, evidence, requested, first_receipt)
       last = evidence.writes.last
       return unless last && reply[:text].to_s[Verdict::STATUS_LINE, 1]&.upcase == "PASS"
 
-      if requested != last.id
-        @history << { role: :user, text: review_prompt(evidence) }
-        return last.id
-      end
       @ledger.record_integration_review(evidence.latest_writes, reply[:text]) if evidence.unread_changes.empty?
-      nil
+      return if @ledger.since(first_receipt).integration_gap.nil?
+      return if requested == last.id
+
+      @history << { role: :user, text: review_prompt(evidence) }
+      last.id
     end
 
     def review_prompt(evidence)

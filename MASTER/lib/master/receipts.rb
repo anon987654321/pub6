@@ -37,7 +37,7 @@ module Master
     end
 
     def writes = receipts.select(&:write?)
-    def written_paths = writes.map(&:target).uniq
+    def written_paths = latest_writes.map(&:target)
 
     def read_content?(path, digest, events: receipts)
       events.any? { |r| r.tool == "read" && r.ok && r.target == path && r.before == digest }
@@ -58,9 +58,20 @@ module Master
       review = reply.to_s[/^integration:[ \t]*(\S[^\n]*)/i, 1]
       return unless review
 
-      changes.each do |write|
+      pending = unreviewed_changes & changes
+      pending.each do |write|
+        next unless read_content?(write.target, write.after, events: receipts.drop_while { |r| r.id != write.id })
+
         record(tool: "integration_review", target: write.target, after: write.after, ok: true, output: review)
       end
+    end
+
+    def integration_gap
+      unread = unread_changes
+      return "missing original or final read: #{unread.join(', ')}" if unread.any?
+
+      pending = unreviewed_changes.map(&:target)
+      "contextual review missing: #{pending.join(', ')}" if pending.any?
     end
 
     # A changed artifact needs observed context, not merely a passing command.

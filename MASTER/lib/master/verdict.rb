@@ -15,14 +15,8 @@ module Master
       return result("INCONCLUSIVE", "reply carries no status line", reply) unless claimed
       return result(claimed, "reported by the model", reply) unless claimed == "PASS"
 
-      unread = ledger.unread_changes
-      unless unread.empty?
-        return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: missing original or final read: #{unread.join(', ')}", reply)
-      end
-
-      if ledger.unreviewed_changes.any?
-        return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: contextual review missing after last change", reply)
-      end
+      gap = ledger.integration_gap
+      return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}", reply) if gap
 
       check = ledger.verification
       if ledger.writes.any? && check.nil?

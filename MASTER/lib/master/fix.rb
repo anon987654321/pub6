@@ -182,9 +182,7 @@ module Master
       outcome = @agent.call.run(task, scope: chunk.join(" "))
       evidence = @ledger.since(first)
       outcome = review_coverage(chunk, outcome, evidence)
-      if outcome.status == "PASS"
-        @ledger.record_integration_review(pending.select { |write| evidence.read_content?(write.target, write.after) }, outcome.reply)
-      end
+      @ledger.record_integration_review(pending, outcome.reply) if outcome.status == "PASS"
       @log.out("fix", "#{outcome.status} #{chunk.size} files: #{outcome.reason}")
       outcome
     end
@@ -225,10 +223,8 @@ module Master
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
       return result("INCONCLUSIVE", "unadmitted paths: #{@unadmitted.join(', ')}") if @unadmitted.any?
       evidence = @ledger.since(@first_receipt)
-      unread = evidence.unread_changes
-      return result("INCONCLUSIVE", "repair lacks original or final read: #{unread.join(', ')}") if unread.any?
-      unreviewed = evidence.unreviewed_changes.map(&:target)
-      return result("INCONCLUSIVE", "repair lacks contextual review: #{unreviewed.join(', ')}") if unreviewed.any?
+      gap = evidence.integration_gap
+      return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}") if gap
 
       surfaces = unresolved_surfaces(remaining.files)
       return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?

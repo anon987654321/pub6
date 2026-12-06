@@ -89,6 +89,20 @@ class TestAgent < Minitest::Test
     assert_includes provider.requests.last[:history].last[:text], "lines 1 -> 1"
   end
 
+  def test_complete_contextual_review_needs_no_extra_model_round_trip
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })),
+      act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
+      act(call("read", { "path" => "a.rb" })),
+      act(call("run", { "command" => "ruby -c a.rb" })),
+      say("integration: a.rb owns the value; no extra layer.\n\nSyntax passes.\n\nstatus: PASS")
+    )
+    result = agent(provider).run("Change the value", scope: @dir)
+    assert_equal "PASS", result.status, result.reason
+    assert_equal 5, provider.requests.size
+    assert_nil @ledger.integration_gap
+  end
+
   def test_exit_zero_listing_does_not_verify_a_write
     provider = ScriptedProvider.new(
       act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),

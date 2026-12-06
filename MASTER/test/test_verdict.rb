@@ -55,12 +55,31 @@ class TestVerdict < Minitest::Test
     led = ledger
     led.record(tool: "edit", target: "a.rb", ok: true, before: "a", after: "b")
     led.record(tool: "edit", target: "b.rb", ok: true, before: "x", after: "y")
-    led.record_integration_review([led.writes.first], "integration: existing owner")
+    led.record_integration_review(led.writes, "integration: unread")
+    assert_equal %w[a.rb b.rb], led.unreviewed_changes.map(&:target)
+    led.record(tool: "read", target: "a.rb", ok: true, before: "b")
+    led.record_integration_review(led.writes, "integration: existing owner")
     assert_equal ["b.rb"], led.unreviewed_changes.map(&:target)
+    led.record(tool: "read", target: "b.rb", ok: true, before: "y")
     led.record_integration_review(led.unreviewed_changes, "integration: existing owner")
     assert_empty led.unreviewed_changes
     led.record(tool: "edit", target: "a.rb", ok: true, before: "b", after: "c")
     assert_equal ["a.rb"], led.unreviewed_changes.map(&:target)
+  end
+
+  def test_later_read_of_old_content_does_not_authorize_review
+    led = ledger
+    led.record(tool: "read", target: "a.rb", ok: true, before: "a")
+    led.record(tool: "edit", target: "a.rb", ok: true, before: "a", after: "b")
+    old = led.writes.last
+    led.record(tool: "read", target: "a.rb", ok: true, before: "b")
+    led.record(tool: "edit", target: "a.rb", ok: true, before: "b", after: "c")
+    led.record_integration_review([old], "integration: stale")
+    assert_equal ["a.rb"], led.unreviewed_changes.map(&:target)
+    assert_match(/original or final read/, led.integration_gap)
+    led.record(tool: "read", target: "a.rb", ok: true, before: "c")
+    led.record_integration_review(led.latest_writes, "integration: original owner")
+    assert_nil led.integration_gap
   end
 
   def test_non_pass_statuses_pass_through
