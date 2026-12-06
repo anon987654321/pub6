@@ -1,9 +1,11 @@
-# Pub5 completion checklist
+# Pub6 completion checklist (pub5 continuity)
 
 Operator-authorized 2026-11-26. Inventory at `7ef6c1eef238`.
 
-This is the human execution index requested by the operator, not a second task
-queue or a replacement for the structured owners below. An unchecked item
+This is the human execution index, not a second task queue. Historical pub5
+entries remain evidence of their own revisions, not verified pub6 completion.
+Where an old registry no longer exists, use the current natural owner and
+reconcile before removing the historical entry. An unchecked item
 may be partially implemented, awaiting acceptance, or intentionally deferred.
 Update its canonical owner with evidence before checking it here. Do not count
 overlapping requirements twice. Never equate a source commit with runtime proof.
@@ -41,10 +43,7 @@ Paid operations and external rights decisions retain their existing gates.
 - [ ] Replace competing fixed pass/time displays with evidence-driven convergence, dynamic phase deadlines and one policy-owned outer safety boundary.
 - [ ] Verify an end-to-end stalled preflight: the supervisor emits `transition_missing`, terminalizes the receipt, releases the mission lease and permits a clean resume.
 
-- [ ] Ensure 10–50 materially distinct alternatives, not just requested counts.
-- [ ] Reject superficial variants without discarding genuinely different repairs.
-- [ ] Verify council invocation, reciprocal critique and arbitration in applicable routes.
-- [ ] Verify synthesis of complementary ideas and evidence-driven selection.
+- [ ] Verify 10–50 materially distinct alternatives (including subtraction, correction and reuse), rejection of superficial variants, reciprocal council challenge and evidence-driven synthesis in ordinary and /fix routes.
 - [ ] Expand whole-composition redesign only where scope and proof permit.
 - [ ] Measure convergence, budgets, candidate outcomes and learning.
 - [ ] Run all candidate, transaction, rendering and regression tests.
@@ -58,7 +57,9 @@ Paid operations and external rights decisions retain their existing gates.
 
 ## Convergence workstreams
 
-Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
+Historical owner: `MASTER/convergence.yml` (pub5). Reconcile against current
+`MASTER/constitution.yml`, `MASTER/lib/master/` and their tests; do not claim
+that the retired registry exists or mark historical work complete without proof.
 
 ### missing (1)
 
@@ -79,7 +80,7 @@ Owner: [MASTER/convergence.yml](MASTER/convergence.yml).
 - [ ] `search_quality` — Search relevance, explanations and quality corpus
 - [ ] `moderation_governance` — Moderation evidence, appeals and audit
 - [ ] `installation` — One-command host-aware installation and truthful doctor output
-- [ ] `structural_craft` — Architecture improves through measured collapse relocation and proof
+- [ ] `structural_craft` — SEAMLESS_INTEGRATION: contextual review for all changes, cause correction, subtraction, owner-based repair scopes, advisory complexity signals and council challenge. Run current-revision tests and live model acceptance before checking.
 - [ ] `unified_command_language` — One semantic command surface across CLI web voice and device
 - [ ] `media_effects` — Ruby-native analog audio and image processing
 - [ ] `outbound_http_transport` — Shared outbound HTTP transport pins DNS resolution, bounds response bytes and time, rejects private destinations and never follows redirects with inherited authority

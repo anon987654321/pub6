@@ -130,6 +130,10 @@ module Master
       end
     end
 
+    def integration_review
+      law_excerpt("SEAMLESS_INTEGRATION")
+    end
+
     def law_excerpt(id)
       lines = text.lines
       start = lines.index { |line| line.match?(/\A +#{Regexp.escape(id)}:/) }

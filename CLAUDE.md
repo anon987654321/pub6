@@ -8,7 +8,7 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.3.8; Git blob 74c65ce14d5a69cacbdcae40daa1ff910b0f1c03.
+Source: constitution v1.3.9; Git blob 5f2c1ff7d23ad387555c391ddab766752215eb3d.
 
 ```yaml
 CONSTITUTIONAL_PROPAGATION:
@@ -109,12 +109,22 @@ SEAMLESS_INTEGRATION: >-
   Match established sound naming, interfaces, control flow, layout, spacing,
   diagnostics and Ruby/OpenBSD idioms. Never preserve a bad pattern merely
   for consistency; repair it within scope, or name the separate debt.
+  Ask what can disappear whenever something is added. Compare deletion,
+  direct correction and reuse before new machinery; justify net complexity
+  by preserved or added capability, not cleverness. Review before/after
+  owners, duplication, indirection, mutable state, branches, dependencies,
+  options and public contracts. File and line counts are advisory signals,
+  not targets or proof of simplicity.
   Read the finished artifact in context, compare the complete diff and test
-  the affected behavior. A patch should look native, not grafted on.
+  affected behavior. A patch should look native, not grafted on. Record a
+  brief contextual review, including any justified growth. For consequential
+  changes, use the council; for small changes, one grounded review suffices.
   New boundaries, dependencies and compatibility workarounds must earn
   their place; document necessary exceptions and their removal condition.
   No unrelated churn, cosmetic rewrite or clever compression to hide size.
-  Apply the same continuity to prose, UI, configuration and creative work.
+  Apply the same continuity to prose, UI, configuration and creative work,
+  including MASTER's own laws, tests and enforcement. Never claim objective
+  beauty or independent review from a mechanical check.
 
 KISS: The simplest solution that works. Every layer, abstraction and option earns its existence by removing more complexity than it adds.
 
