@@ -70,8 +70,8 @@ module Master
       baseline.skipped.each { |path, reason| @log.out("fix", "not scanned #{path}: #{reason}") }
       return offline(baseline) unless @agent
 
-      outcomes, converged = repair(files, baseline)
-      report(files, outcomes, converged)
+      outcomes, stop_reason = repair(files, baseline)
+      report(files, outcomes, stop_reason)
     end
 
     private
@@ -116,6 +116,7 @@ module Master
     def repair(files, baseline)
       outcomes = []
       previous = measure(baseline)
+      seen = { previous => 0 }
 
       @max_passes.times do |pass|
         current = pass.zero? ? baseline : scan(files)
@@ -127,14 +128,21 @@ module Master
         @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
         if plateau?(measured, previous)
           @log.out("fix", "plateau at pass #{pass + 1}")
-          return [outcomes, true]
+          return [outcomes, nil]
+        end
+        if seen.key?(measured)
+          reason = "repair cycle: pass #{pass + 1} repeats state #{seen.fetch(measured)}"
+          @log.out("fix", reason)
+          return [outcomes, reason]
         end
 
+        seen[measured] = pass + 1
         previous = measured
       end
 
-      @log.out("fix", "safety limit #{@max_passes} reached without plateau")
-      [outcomes, false]
+      reason = "safety limit #{@max_passes} reached without plateau"
+      @log.out("fix", reason)
+      [outcomes, reason]
     end
 
     def repair_pass(files, current)
@@ -201,12 +209,12 @@ module Master
       result("INCONCLUSIVE", "final content not read: #{missing.join(', ')}")
     end
 
-    def report(files, outcomes, converged)
+    def report(files, outcomes, stop_reason)
       changed = git("diff", "--name-only", "-z", "HEAD", "--", *files).to_s.split("\0")
       verified = verify(files)
       remaining = scan(files)
       log_changes(changed, remaining, files)
-      verdict(changed, verified, remaining, outcomes, converged)
+      verdict(changed, verified, remaining, outcomes, stop_reason)
     end
 
     def log_changes(changed, remaining, files)
@@ -215,11 +223,11 @@ module Master
       @log.out("fix", git("diff", "--stat", "--", *files).to_s.lines.last.to_s.strip) unless changed.empty?
     end
 
-    def verdict(changed, verified, remaining, outcomes, converged)
+    def verdict(changed, verified, remaining, outcomes, stop_reason)
       worst = outcomes.map(&:status).find { |s| %w[REFUSED FAIL].include?(s) }
       return result(worst, "the model reported #{worst}") if worst
       return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
-      return result("INCONCLUSIVE", "safety limit reached without plateau") unless converged
+      return result("INCONCLUSIVE", stop_reason) if stop_reason
       return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run") unless verified
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
       return result("INCONCLUSIVE", "unadmitted paths: #{@unadmitted.join(', ')}") if @unadmitted.any?

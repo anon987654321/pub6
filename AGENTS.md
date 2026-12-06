@@ -8,7 +8,7 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.3.9; Git blob 5f2c1ff7d23ad387555c391ddab766752215eb3d.
+Source: constitution v1.3.10; Git blob bb6e40ef1fef6d783b502edfc287eabcc50e5765.
 
 ```yaml
 CONSTITUTIONAL_PROPAGATION:
@@ -94,11 +94,33 @@ STRICT_SHELL: >-
 
 STRUNK_WHITE: Omit needless words. Active voice, positive form, definite and concrete language, parallel structure, one topic per paragraph.
 
+PROSE_COMPOSITION: >-
+  Put the governing thought where the reader needs it. Give each paragraph
+  a purpose, make transitions explicit and end sentences with meaningful
+  emphasis when natural. Choose precision over rigid voice or length rules.
+  Know the reader and the action or decision the writing serves. Lead with
+  a specific headline and a credible benefit, use concrete images and
+  memorable language when they sharpen meaning, and make the next action
+  plain. Explain unfamiliar terms on first use; state prerequisites and
+  hazards before commands. README files orient non-specialists before
+  exposing technical detail. Preserve each product's voice and locale.
+  For BIZ, distinguish facts, drafts, assumptions, projections and approvals;
+  preserve source evidence, figures and legal meaning. Revise the source of
+  generated documents and verify the rendered result. Never manufacture
+  urgency, invent a benefit, inflate a capability or conceal a cost.
+
 ENGLISH_FIRST: >-
   Use concise Strunk and White English for observable analysis, replies,
   diagnostics and new comments, regardless of model or provider.
   Preserve quoted text, translations, localized product copy and
   operator-requested languages. Never claim to control private reasoning.
+
+ONE_OWNER: >
+  Every piece of knowledge, policy, or path has one authoritative owner.
+  Do not create a second source of truth. Delete restatements.
+  In pub6, keep project directories to MASTER, RAILS, OPENBSD, STUDIO and BIZ.
+  Root files and .github, .cursor and .githooks serve native integration;
+  do not add project tooling or hidden project trees there.
 
 SEAMLESS_INTEGRATION: >-
   Every change, however small, belongs to the whole. Read the existing
@@ -205,7 +227,7 @@ Verify: `ruby MASTER/bin/master agent-contracts --check`.
 
 # Repository guidance
 
-pub6 succeeds pub5. The rewrite scope is MASTER/** only. At the recovery baseline, restore RAILS/, OPENBSD/, STUDIO/ and BIZ/ with exact pub5 Git tree identities, and retain the original root tooling and backlog. Do not relocate MASTER dependencies into the product trees to meet a size target. Root orientation documents may record the migration and its evidence.
+pub6 succeeds pub5. The rewrite scope is MASTER/** only. At the recovery baseline, restore RAILS/, OPENBSD/, STUDIO/ and BIZ/ with exact pub5 Git tree identities, and preserve the historical backlog. Project tooling belongs in its owning tree; redundant root shims and obsolete scripts do not. Do not relocate MASTER dependencies into the product trees to meet a size target. Root orientation documents may record the migration and its evidence.
 
 Read [MASTER/constitution.yml](MASTER/constitution.yml), [MASTER/AGENTS.md](MASTER/AGENTS.md) and relevant tree-local contracts before changes. Preserve working commands, contracts, knowledge, security and evidence. Simplify implementations, not capabilities. Never truncate; process complete lossless parts or report incomplete coverage. Do not enforce arbitrary file or line budgets at the expense of function.
 

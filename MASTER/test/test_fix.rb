@@ -23,6 +23,21 @@ class TestFix < Minitest::Test
     Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log)
   end
 
+  def test_oscillation_is_not_convergence
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "b.rb" })),
+      act(call("edit", { "path" => "b.rb", "old" => "1", "new" => "2" })),
+      say("Incomplete.\n\nstatus: INCONCLUSIVE"),
+      act(call("read", { "path" => "b.rb" })),
+      act(call("edit", { "path" => "b.rb", "old" => "2", "new" => "1" })),
+      say("Incomplete.\n\nstatus: INCONCLUSIVE")
+    )
+    result = fix(provider).run(["b.rb"])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/repair cycle: pass 2 repeats state 0/, result.reason)
+    assert_equal 6, provider.requests.size
+  end
+
   def test_refuses_outside_git
     Dir.mktmpdir { |dir| assert_equal "REFUSED", Master::Fix.new(root: dir, tools: @tools, ledger: @ledger, log: @log).run.status }
   end

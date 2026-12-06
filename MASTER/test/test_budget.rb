@@ -13,8 +13,9 @@ class TestBudget < Minitest::Test
 
   def test_repository_has_only_five_project_directories
     root = File.expand_path("..", Master::ROOT)
-    projects = Dir.children(root).reject { |name| name.start_with?(".") }
-                  .select { |name| File.directory?(File.join(root, name)) }.sort
+    paths = IO.popen(["git", "-C", root, "ls-files", "-z"], &:read).split("\0")
+    directories = paths.grep(%r{/}).map { |path| path.split("/").first }.uniq.sort
+    projects = directories - %w[.cursor .githooks .github]
     assert_equal %w[BIZ MASTER OPENBSD RAILS STUDIO], projects
   end
 
