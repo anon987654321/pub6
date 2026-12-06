@@ -123,7 +123,10 @@ module Master
       messages = []
       history.each do |m|
         case m[:role]
-        when :user then messages << { role: "user", content: m[:text] }
+        when :user
+          raise Error, "image review is unavailable on this transport" if m[:image_png] || m[:image_pngs]
+
+          messages << { role: "user", content: m[:text] }
         when :assistant
           content = []
           content << { type: "text", text: m[:text] } unless m[:text].to_s.empty?
@@ -171,11 +174,15 @@ module Master
     end
 
     def user_content(message)
-      return message[:text] unless message[:image_png]
+      images = message[:image_pngs] || (message[:image_png] && [message[:image_png]])
+      return message[:text] unless images
       raise Error, "image review requires a loopback provider" unless self.class.loopback?(@base)
-
-      [{ type: "text", text: message[:text] },
-       { type: "image_url", image_url: { url: "data:image/png;base64,#{message[:image_png]}" } }]
+      unless images.is_a?(Array) && !images.empty? && images.all? { |image| image.is_a?(String) && !image.empty? }
+        raise Error, "image review requires a nonempty ordered image array"
+      end
+      [{ type: "text", text: message[:text] }, *images.map do |image|
+        { type: "image_url", image_url: { url: "data:image/png;base64,#{image}" } }
+      end]
     end
 
     def parse_openai(data)
