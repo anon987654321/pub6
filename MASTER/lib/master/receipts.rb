@@ -28,6 +28,13 @@ module Master
       receipt
     end
 
+    # Verdicts must not reuse another task's successful observations.
+    def since(index)
+      view = self.class.new
+      view.receipts.concat(receipts.drop(index))
+      view
+    end
+
     def writes = receipts.select(&:write?)
     def written_paths = writes.map(&:target).uniq
 
