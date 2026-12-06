@@ -1,31 +1,46 @@
 # STUDIO
 
-Instruments for the imagination. STUDIO brings together a beat engine,
-subject-aware photography, a digital darkroom and a shared generation
-runtime. Make something, listen or look, then refine it. Local tools and
-paid external predictions have different costs and privacy boundaries.
+Instruments for the imagination: music, subject-aware photography, a digital
+darkroom, and a shared generation runtime. Local tools and paid external
+predictions have different costs and privacy boundaries.
 
-Start with [dilla](dilla/README.md) for music, [LoRA](lora/README.md) for
-photography, [postpro](postpro/README.md) for finishing images, or
-[Replicate](replicate/README.md) for generation workflows.
+## Owners
 
-The source root has four code owners. `dilla/` owns music and RG-69, `lora/`
-owns subjects and the selfie gallery, and `postpro/` owns image and film
-processing. `replicate/` owns the shared runtime, CLI, checks and Replicate
-client. The Ruby test suite lives under `replicate/test/`.
+| Owner | Responsibility | Entry |
+| --- | --- | --- |
+| [dilla](dilla/README.md) | Ruby music engine, RG-69, Ableton recovery | `replicate/bin/studio dilla` |
+| [lora](lora/README.md) | Subjects, consent, training, selfie gallery | `replicate/bin/studio lora` |
+| [postpro](postpro/README.md) | libvips grading, film look, motion | `replicate/bin/studio postpro` |
+| [replicate](replicate/README.md) | Shared CLI, client, models catalogue, checks, tests | `replicate/bin/studio` |
 
-**STUDIO owns pub5's music, image and video tools.** Its tracked source
-travels with the pinned full-repository checkout on vm23, and the full production
-release runs STUDIO's check and test suite on the workstation before deployment.
-STUDIO does not have a separate vm23 service target; renders, datasets, source
-photographs and other private working output remain local. Dilla, Postpro,
-photograph, Replicate and the private LoRA tools live here. Invoke their
-entrypoints in STUDIO; pub6 has no MASTER compatibility symlinks.
+Tests for all four owners live under `replicate/test/` and run through
+`replicate/Rakefile`. The tree contract is [CLAUDE.md](CLAUDE.md); path history
+is [PATHS.md](PATHS.md).
+
+## Quick check
+
+```sh
+replicate/bin/studio doctor --json
+cd STUDIO/replicate && rake check test
+```
+
+Doctor is read-only: no provider calls, uploads, renders, or history rewrites.
+A PASS on source checks does not establish musical, photographic, or rendered
+quality.
+
+## Context
+
+**STUDIO owns pub5's music, image and video tools.** Tracked source travels
+with the pinned full-repository checkout on vm23; the production release runs
+STUDIO's check and test suite on the workstation before deployment. STUDIO has
+no separate vm23 service target. Renders, datasets, source photographs and
+other private working output remain local. Invoke entrypoints under STUDIO;
+pub6 has no MASTER compatibility symlinks.
 
 Project notes preserve provenance, source rights, consent, reproducibility
-and the limits of each result. Their prose follows the shared editorial
-standard in [MASTER/AGENTS.md](../MASTER/AGENTS.md), without flattening the
-voice of the creative work.
+and the limits of each result. Prose follows the shared editorial standard in
+[MASTER/AGENTS.md](../MASTER/AGENTS.md) without flattening the voice of the
+creative work.
 
 ## The tools
 
