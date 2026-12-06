@@ -74,6 +74,25 @@ class TestFix < Minitest::Test
     assert_equal "INCONCLUSIVE", result.status
   end
 
+  def test_unread_file_cannot_pass_a_repair_review
+    File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'ok' }\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(act(call("read", { "path" => "a.rb" })), say("Reviewed.\n\nstatus: PASS"))
+    result = fix(provider).run(["b.rb"])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/final content not read: b.rb/, result.reason)
+  end
+
+  def test_perceptual_scope_requires_rendered_evidence
+    File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'ok' }\n")
+    File.write(File.join(@dir, "page.html"), "<!doctype html>\n<p>Text</p>\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(act(call("read", { "path" => "page.html" })), say("Read.\n\nstatus: PASS"))
+    result = fix(provider).run(["page.html"])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/rendered or listening evidence unavailable/, result.reason)
+  end
+
   def test_repair_then_rescan_reaches_pass
     good = "def load\n  parse\nrescue JSON::ParserError => e\n  warn(e.message)\nend\n"
     provider = ScriptedProvider.new(

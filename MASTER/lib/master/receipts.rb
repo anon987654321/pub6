@@ -9,7 +9,8 @@ module Master
   Receipt = Struct.new(:id, :tool, :target, :ok, :exit, :output, :before, :after, :at, keyword_init: true) do
     def write? = %w[write edit].include?(tool) && ok && before != after
     def run? = tool == "run"
-    def passed_run? = run? && self.exit == 0
+    def passed_run? = run? && ok && self.exit == 0
+    def observation? = ok && %w[read list search run].include?(tool)
   end
 
   class Ledger
@@ -41,7 +42,12 @@ module Master
     # A test or check that passed after the last change, or nil.
     def verification
       last_write = receipts.rindex(&:write?) || -1
-      receipts[(last_write + 1)..].reverse.find(&:passed_run?)
+      receipts[(last_write + 1)..].reverse.find { |r| r.passed_run? && verification_command?(r.target) }
+    end
+
+    # A successful listing or arbitrary exit-zero command is not a test.
+    def verification_command?(command)
+      command.to_s.match?(%r{\A(?:[^\n]+: )?(?:ruby -c |(?:bundle exec )?rake test(?:\s|\z)|bin/rails test(?:\s|\z)|(?:bundle exec )?rspec(?:\s|\z))})
     end
   end
 end
