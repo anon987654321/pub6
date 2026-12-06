@@ -102,6 +102,24 @@ class TestConstitution < Minitest::Test
     end
   end
 
+  def test_law_ids_preserve_order_deduplicate_and_ignore_metadata
+    constitution = Master::Constitution.new(<<~YAML)
+      absolute:
+        A: first
+        lower: metadata
+        42: numeric
+      method:
+        A: duplicate
+        B_2: second
+      principles:
+        order: [C]
+        craft:
+          C: third
+          B_2: duplicate
+    YAML
+    assert_equal %w[A B_2 C], constitution.law_ids
+  end
+
   def test_law_ids_are_upper_snake
     @c.fetch("absolute").each_key { |k| assert_match(/\A[A-Z][A-Z0-9_]*\z/, k) }
     @c.fetch("method").each_key { |k| assert_match(/\A[A-Z][A-Z0-9_]*\z/, k) }

@@ -76,15 +76,9 @@ module Master
 
     # All public law ids: absolutes, method, and principle index (UPPER_SNAKE).
     def law_ids
-      ids = []
-      data.fetch("absolute", {}).each_key { |k| ids << k if k.is_a?(String) && LAW_ID.match?(k) }
-      data.fetch("method", {}).each_key { |k| ids << k if k.is_a?(String) && LAW_ID.match?(k) }
-      data.fetch("principles", {}).each_value do |group|
-        next unless group.is_a?(Hash)
-
-        group.each_key { |k| ids << k if k.is_a?(String) && LAW_ID.match?(k) }
-      end
-      ids.uniq
+      groups = [data.fetch("absolute", {}), data.fetch("method", {}),
+                *data.fetch("principles", {}).values.grep(Hash)]
+      groups.flat_map { |group| group.keys.select { |key| key.is_a?(String) && LAW_ID.match?(key) } }.uniq
     end
 
     def principle_names = law_ids
