@@ -40,3 +40,25 @@ Ingen kommersiell bruk av familiemedlemmers medisinske historie uten deres uttry
 - EPIK-P4, NCT06997588: https://www.novartis.com/clinicaltrials/study/nct06997588
 
 Eksterne kilder er evidens, ikke autoritet. Vurder metode, populasjon, dato og begrensninger.
+
+## Evidensregister — arbeidsutkast
+
+Dette er registrerte kontrollbehov, ikke verifiserte påstander. Kildehenvisninger
+fra arbeidsnotatet er ikke dokumentasjon på eksterne forhold. Ingen primærkilde
+ble kontrollert i denne gjennomgangen. Ingen ekstern innsendingsgodkjenning er gitt.
+
+| ID | Påstand eller beslutning | Avsnitt | Kilde / opphav | Begrensning | Status | Neste kontroll |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| NL-01 | Komplett lemregenerasjon er langsiktig forskning, ikke klinisk produkt | Oppdrag | Internt arbeidsnotat, 2026-11-22 | Forskningsgrunnlag og kliniske muligheter må vurderes separat | NOT_CHECKED | Før faglige påstander |
+| NL-02 | Avgrenset modellering, rekonstruktiv forskning og uavhengig evaluering | Første leveranse | Internt arbeidsnotat, 2026-11-22 | Ingen bekreftet klinisk partner eller forskningsavtale | NOT_CHECKED | Før samarbeid |
+| NL-03 | NOK 5,9 mill. planleggingsscenario med stoppbeslutninger | Kapital og beslutningsporter | Internt arbeidsnotat, 2026-11-22 | Kostnadsgrunnlag, finansiering og støtteberettigelse mangler | NOT_CHECKED | Før søknad |
+| NL-04 | Samtykke, personvern og ingen invasive prøver i første fase | Etiske grenser | Internt arbeidsnotat, 2026-11-22 | Ingen godkjenning eller samtykke utledes av notatet | NOT_CHECKED | Før databehandling |
+| NL-05 | Ekstern litteratur om PROS og vevsrekonstruksjon | Kilder | Kildelenkene ovenfor; primærpassasjer må identifiseres | Metode, populasjon, dato og begrensninger ikke kontrollert her | NOT_CHECKED | Før faglige påstander |
+
+Før en rad kan oppgraderes, registrer jurisdiksjon, nøyaktig primærkilde og
+lokator, versjon og relevante ikrafttredelsesdatoer, innhentings- og kontrolldato,
+metode, resultat, motstridende evidens, kontrollør og neste kontrolldato i tråd
+med [BIZs evidenskontrakt](../README.md#evidence-register-for-legal-and-funding-work).
+For støtteordninger dokumenteres også søknadsfrist, søkerkrav, støtteberettigede
+kostnader og tildelingsvilkår. Behold kontrollhistorikken; ikke overskriv eldre
+vurderinger. Publiseringsporten forblir stengt mens vesentlige krav er uavklart.

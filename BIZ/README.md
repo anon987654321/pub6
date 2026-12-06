@@ -192,7 +192,16 @@ are authored as complete Bob2 documents; historical SPEIS, NATO and Norwegian
 Hedge sources remain as provenance. The build/check/print/index chain uses
 `bp_build.mjs`, `bp_retemplate.mjs`, `bp_check.mjs`, `bp_print.mjs` and
 `bp_index.mjs`. Content modules are `plans_a.mjs`, `plans_b.mjs` and
-`content_add.mjs`; the two new plans also have proposal sources.
+`content_add.mjs`. NORDVAKT, Norwegian Financial and NEOLIMB have proposal
+sources with initial `NOT_CHECKED` evidence registers. These identify control
+needs; they do not claim verified sources, eligibility or approval.
+
+Before promoting a draft, complete its claim-level evidence register and its
+own customer, partner, cost and regulatory gates. Verify arithmetic and the
+three budgets, tie mitigations to resources and owners, run the existing
+build and check chain, then review every rendered page. Recheck current scheme
+rules and eligibility before an actual application. Preserve the previous
+published pair; promotion is an explicit reviewed decision.
 
 Regenerate the published pair from those sources. Give each release attempt a fresh
 scratch directory; the builders refuse to replace earlier generated HTML, PDFs or

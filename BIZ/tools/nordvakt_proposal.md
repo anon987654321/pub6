@@ -11,3 +11,23 @@ NOK 1,8 millioner er et scenario for datatilgang, programvareprototype, pilot, s
 Før innsending må planen ha 15 kundeintervjuer, minst tre daterte datatilbud, to betalte pilotavtaler, navngitt team med CV-er, kostnadsunderlag, finansieringsbevis og en dokumentert metode for pilotmåling.
 
 Ikke gjenbruk gamle ubekreftede påstander om fartøy, atomdrift, Polar Class, stealth, satellittkonstellasjon, Andøya-bakkestasjon, NATO-anskaffelser, navngitte partnere, kontraktsverdier eller arbeidsplasser.
+
+## Evidensregister — arbeidsutkast
+
+Dette er registrerte kontrollbehov, ikke verifiserte påstander. Kildehenvisninger
+fra arbeidsnotatet er ikke dokumentasjon på eksterne forhold. Ingen primærkilde
+ble kontrollert i denne gjennomgangen. Ingen ekstern innsendingsgodkjenning er gitt.
+
+| ID | Påstand eller beslutning | Avsnitt | Kilde / opphav | Begrensning | Status | Neste kontroll |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| NV-01 | Sivil maritim dataplattform; lisensiert datatilgang | Produktbeskrivelse | Internt arbeidsnotat, 2026-11-17 | Lisenser og partneravtaler mangler | NOT_CHECKED | Før pilot |
+| NV-02 | NOK 1,8 mill. scenario; mulig søknad NOK 900 000 | Finansiering | Internt arbeidsnotat, 2026-11-17 | Kostnadsgrunnlag og støtteberettigelse ikke bekreftet | NOT_CHECKED | Før søknad |
+| NV-03 | 15 intervjuer, tre datatilbud, to betalte piloter | Innsendingsport | Internt arbeidsnotat, 2026-11-17 | Interne mål, ikke dokumenterte ordningskrav eller oppnådde resultater | NOT_CHECKED | Før innsending |
+
+Før en rad kan oppgraderes, registrer jurisdiksjon, nøyaktig primærkilde og
+lokator, versjon og relevante ikrafttredelsesdatoer, innhentings- og kontrolldato,
+metode, resultat, motstridende evidens, kontrollør og neste kontrolldato i tråd
+med [BIZs evidenskontrakt](../README.md#evidence-register-for-legal-and-funding-work).
+For støtteordninger dokumenteres også søknadsfrist, søkerkrav, støtteberettigede
+kostnader og tildelingsvilkår. Behold kontrollhistorikken; ikke overskriv eldre
+vurderinger. Publiseringsporten forblir stengt mens vesentlige krav er uavklart.
