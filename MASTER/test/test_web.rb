@@ -178,6 +178,75 @@ class TestWeb < Minitest::Test
     assert_includes error.message, "53188"
   end
 
+  def ingress_request(message: "hello", session_key: "amber:1", channel: "messenger", **overrides)
+    body = JSON.generate(message: message, session_key: session_key, channel: channel)
+    headers = {
+      "host" => "127.0.0.1:53187", "authorization" => "Bearer #{@ingress_token}",
+      "content-type" => "application/json", "content-length" => body.bytesize.to_s
+    }.merge(overrides.transform_keys(&:to_s))
+    response = Response.new(200, {}, nil)
+    @app.serve(Request.new("POST", "/ingress/webhook/rails_master", headers, body), response)
+    response
+  end
+
+  def enable_ingress(provider)
+    @ingress_token = SecureRandom.hex(32)
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
+                           public_origin: "https://ai.brgen.no", env: {
+                             "XDG_STATE_HOME" => @dir, "MASTER_WEB_INGRESS" => "1",
+                             "MASTER_INGRESS_TOKEN" => @ingress_token
+                           })
+  end
+
+  def test_ingress_is_disabled_by_default
+    assert_equal 404, request("GET", "/ingress/health").status
+    assert_empty @provider.requests
+  end
+
+  def test_ingress_uses_separate_credential_and_independent_transcripts
+    model = ScriptedProvider.new({text: "first answer", calls: []}, {text: "second answer", calls: []})
+    enable_ingress(model)
+    assert_equal 200, request("GET", "/ingress/health").status
+    assert_equal 401, ingress_request(authorization: "Bearer #{@token}").status
+    assert_equal 403, ingress_request(origin: "https://ai.brgen.no").status
+    assert_equal 403, ingress_request(message: "/fix MASTER").status
+    assert_equal 400, ingress_request(session_key: "").status
+    assert_empty model.requests
+    first = ingress_request(message: "private first transcript")
+    second = ingress_request(message: "different transcript", session_key: "brgen:2")
+    assert_equal "first answer", JSON.parse(first.body).fetch("output")
+    assert_equal "second answer", JSON.parse(second.body).fetch("output")
+    assert_equal [{role: :user, text: "private first transcript"}], model.requests.first.fetch(:history)
+    assert_equal [{role: :user, text: "different transcript"}], model.requests.last.fetch(:history)
+    model.requests.each { |entry| assert_empty entry.fetch(:tools) }
+    assert_equal 401, request("POST", "/turn", host: "ai.brgen.no", origin: "https://ai.brgen.no",
+                              authorization: "Bearer #{@ingress_token}").status
+  end
+
+  def test_ingress_rejects_tool_bearing_response
+    model = ScriptedProvider.new(act_reply)
+    enable_ingress(model)
+    response = ingress_request
+    assert_equal 502, response.status
+    refute JSON.parse(response.body).fetch("ok")
+    refute File.exist?(File.join(@dir, "bad.rb"))
+  end
+
+  def test_ingress_admission_is_bounded
+    model = ScriptedProvider.new
+    enable_ingress(model)
+    Master::WebIngress::RATE.times { assert_equal 200, ingress_request.status }
+    assert_equal 429, ingress_request.status
+    assert_equal Master::WebIngress::RATE, model.requests.size
+  end
+
+  def test_ingress_rejects_shared_operator_credential
+    assert_raises(ArgumentError) do
+      Master::Web.new(port: 53187, token: @token, root: @dir, provider: @provider,
+                      env: {"XDG_STATE_HOME" => @dir, "MASTER_WEB_INGRESS" => "1", "MASTER_INGRESS_TOKEN" => @token})
+    end
+  end
+
   def test_browser_rejects_remote_provider_configuration
     assert_nil Master::Provider.from_env({ "MASTER_MODEL" => "openai:model" }, local_only: true)
     assert_nil Master::Provider.from_env({
