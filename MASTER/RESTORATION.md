@@ -80,6 +80,8 @@ pub3, pub2 and pub are earlier prototypes with different layouts:
 - `cd MASTER && rake test` — 75 runs, 523 assertions, 0 failures, 0 errors.
 - `RAILS/test/browser_diagnostics_check_test.rb` — 20 runs, 127 assertions,
   0 failures.
+- `RAILS/test/browser_diagnostics_live_test.rb` — 1 run, 7 assertions,
+  0 failures with real Chromium; skipped on hosts without Chrome.
 - `RAILS/test/visual_contract_check_test.rb` — 13 runs, 89 assertions,
   0 failures, 0 skips (chunky_png installed).
 - `RAILS/test/visual_contract_blindness_test.rb` — 5 runs, 15 assertions,
@@ -115,8 +117,10 @@ ran against a local HTTP page through the real CDP session: one route/viewport
 cell PASS, a 19,544-byte PNG, and a manifest. The favicon 404 and console error
 were retained as soft warnings, which is the intended grade. The direct
 `CaptureEngine.still_screenshot` path also produced a valid PNG. This proves the
-live capture, grading and evidence-delivery path. The Rails fleet itself still
-needs Ruby >= 3.4 and the app gems and databases.
+live capture, grading and evidence-delivery path. The proof is automated by
+`RAILS/test/browser_diagnostics_live_test.rb`, which skips when Chrome is
+absent. The Rails fleet itself still needs Ruby >= 3.4 and the app gems and
+databases.
 
 ## Council validation
 
