@@ -21,7 +21,7 @@ module Master
       /fix is exhaustive and ultra-aggressive. Not polite cleanup. Not findings-only.
 
       FOR EVERY FILE IN SCOPE (listed below):
-      - Read the entire file with the read tool (whole file, not a slice); read the final version again after editing.
+      - Read every whole file; batch independent read calls in one turn. Read final versions again after edits.
       - Apply every applicable core law. Surface laws only if this artifact is that surface.
       - Use the craft_sources mappings to review Ruby/Rails, prose, typography and design as applicable.
         Distinguish evidence of a violation from a stylistic preference; verify the affected behavior.

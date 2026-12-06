@@ -73,6 +73,23 @@ class TestAgent < Minitest::Test
     assert_includes result.reason, "not independent proof"
   end
 
+  def test_batched_observations_preserve_all_receipts
+    File.write(File.join(@dir, "b.rb"), "y = 1\n")
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" }, id: "original"), call("read", { "path" => "b.rb" }, id: "neighbor")),
+      act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
+      act(call("read", { "path" => "a.rb" }, id: "final"), call("run", { "command" => "ruby -c a.rb" }, id: "syntax")),
+      say("integration: a.rb owns the value; no extra layer.\n\nstatus: PASS")
+    )
+    result = agent(provider).run("Change the value", scope: @dir)
+    assert_equal "PASS", result.status, result.reason
+    assert_equal 4, provider.requests.size
+    assert_equal %w[original neighbor final syntax].sort,
+                 provider.requests.last[:history].select { |m| m[:role] == :tool }.map { |m| m[:id] }.reject { |id| id.start_with?("c") }.sort
+    assert_nil @ledger.integration_gap
+    assert @ledger.verification.passed_run?
+  end
+
   def test_ordinary_patch_requires_contextual_review
     provider = ScriptedProvider.new(
       act(call("read", { "path" => "a.rb" })),
