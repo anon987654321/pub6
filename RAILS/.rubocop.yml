@@ -1,12 +1,14 @@
 # Omakase Ruby styling for Rails (pub4 family)
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
-# The fleet runs on the vendored Ruby 3.3 and its code uses 3.1 shorthand
-# kwargs (amber's ai_controller find_or_create_by!(item:) { ... }). Without a
-# target, rubocop parses with its 2.7 default, reports a syntax error on the
-# shorthand and 300+ cascading offenses with it (amber bin/ci 2026-11-16).
+# The fleet's lockfiles pin Ruby 3.4.7 (brgen, amber, bsdports, mrdamascy)
+# and its code uses 3.1 shorthand kwargs (amber's ai_controller
+# find_or_create_by!(item:) { ... }). Without a target, rubocop parses with
+# its 2.7 default, reports a syntax error on the shorthand and 300+
+# cascading offenses with it (amber bin/ci 2026-11-16). The target tracks
+# the lockfiles through RAILS/test/ruby_target_contract_test.rb.
 AllCops:
-  TargetRubyVersion: 3.3
+  TargetRubyVersion: 3.4
 
 # Large apps exceed omakase Metrics thresholds; check style without blocking deploy CI.
 Metrics:
