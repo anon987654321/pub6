@@ -9,6 +9,7 @@ ruby bin/master fix MASTER
 ruby bin/master check MASTER
 ruby bin/master status
 ruby bin/master prompt --full
+ruby bin/master web    # requires the webrick gem
 rake test
 ```
 
@@ -24,7 +25,13 @@ specialist conversations, twelve proposals, two reciprocal critique rounds.
 One configured model can fill all three roles; these are not independent
 model providers. Review is not rendered or listening evidence.
 
-[Face preview](web/index.html) is a standalone browser surface. The microphone
-and camera stay local. The terminal is not connected to the Ruby runtime yet.
+[Face preview](web/index.html) works standalone. To connect the terminal, install
+`webrick` with `gem install webrick`, then run `ruby bin/master web`. Open the
+loopback URL printed by MASTER and enter its one-session access token. Browser
+commands: `/status`, `/check MASTER`, `/help`, and ordinary conversation through
+a configured loopback model. The gateway must be operator-controlled; loopback
+alone does not prove that it will not forward prompts. No model tools or repairs
+are exposed. The microphone and camera stay local. Public deployment at
+`ai.brgen.no` requires a separate authenticated service integration and review.
 
 Status: `PASS` · `FAIL` · `INCONCLUSIVE` · `REFUSED`.
