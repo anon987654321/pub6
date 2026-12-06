@@ -15,13 +15,13 @@ module Master
       return result("INCONCLUSIVE", "reply carries no status line", reply) unless claimed
       return result(claimed, "reported by the model", reply) unless claimed == "PASS"
 
-      observed = ledger.receipts.select(&:observation?)
-      return result("INCONCLUSIVE", "PASS reported without a successful observation", reply) if observed.empty?
-
       check = ledger.verification
       if ledger.writes.any? && check.nil?
         return result("INCONCLUSIVE", "changed #{ledger.written_paths.join(', ')}; #{UNVERIFIED}", reply)
       end
+
+      observed = ledger.receipts.select(&:observation?)
+      return result("INCONCLUSIVE", "PASS reported without a successful observation", reply) if observed.empty?
 
       evidence_id = (check || observed.last).id
       claims = [{ kind: "completion", text: closing(reply), evidence_id: evidence_id }]
