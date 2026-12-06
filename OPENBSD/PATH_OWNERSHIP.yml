@@ -4,6 +4,10 @@
 # are allowed. Check commands run from the repo root, so their paths start
 # there. test/test_path_ownership.rb fails when a key names nothing, when a
 # top-level entry here has no key, or when a check names a file that is gone.
+# pub6 reconciliation: keys naming MASTER paths that do not exist in this
+# checkout were removed (operator_seams.yml, checks/checks.yml,
+# checks/lib/production.rb). Re-add each key when its path returns;
+# the ownership test keeps this map honest either way.
 ownership:
   "*.md":
     purpose: deploy front door, runbook, recipes, and agent gotchas with the standing refusals
@@ -17,11 +21,6 @@ ownership:
     purpose: this map
     risk: low
     check: ruby OPENBSD/test/test_path_ownership.rb
-  ../MASTER/data/operator_seams.yml:
-    purpose: operator-only work and its closing evidence; features live in RAILS/apps.yml,
-      operator recipes in data/operator.yml
-    risk: medium
-    check: MASTER/bin/operator status
   ../RAILS/apps.yml:
     purpose: canonical app/domain/port/deploy inventory
     risk: critical
@@ -29,15 +28,6 @@ ownership:
   ../RAILS/apps.horizon.yml:
     purpose: aspirational features (agent ignore)
     risk: low
-    check: OPENBSD/bin/check-rails
-  ../MASTER/checks/checks.yml:
-    purpose: the check registry - every RAILS and OPENBSD/checks check is declared
-      there and run through MASTER/checks/runner.rb
-    risk: critical
-    check: OPENBSD/bin/check-rails
-  ../MASTER/checks/lib/production.rb:
-    purpose: production Rails contract
-    risk: high
     check: OPENBSD/bin/check-rails
   ../RAILS/__shared/:
     purpose: shared Rails engine and deploy helpers

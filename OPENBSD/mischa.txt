@@ -1,7 +1,12 @@
+Historical provider email, kept for provenance only. It describes vm08 on
+server27.openbsd.amsterdam (185.52.176.18), not the pub5/pub6 production host
+vm23 on server4.openbsd.amsterdam (46.23.89.226); every host fact below is
+from 2025-09-27 and is not current configuration.
+
 OpenBSD Amsterdam
 
 Mischa <mischa@openbsd.amsterdam>
-Sep 27, 2025, 1:33 PM
+Sep 27, 2025, 1:33 PM
 to me
 
 Hi Johann,

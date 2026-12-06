@@ -913,7 +913,7 @@ Tracked mirror: `OPENBSD/data/root.crontab` (installed idempotently by
 | `declutter-hygiene.sh` | `0 6 * * *` | `/var/log/declutter-hygiene.log` — nightly amber `DeclutterHygieneJob` by load-gated `rails runner`; its recurring schedule has no resident scheduler, so the wrapper is the only trigger |
 | `ports-import.sh` | `0 3 * * *` | `/var/log/ports-import.log` — nightly bsdports `PortsImportJob`, same load-gated shape |
 | `purge-deleted-users.sh` | `55 3 * * *` | `/var/log/purge-deleted-users.log` — nightly amber GDPR Art. 17 erasure (`UserPurgeJob`); five minutes after the documented 3:50 slot so a future resident scheduler cannot race it |
-| `vps_weekly_integrity.sh` | `30 3 * * 0` | **tracked and never installed** — absent from root's live crontab and from `/usr/local/bin`, measured 2026-09-12. See TODO 1060. |
+| `vps_weekly_integrity.sh` | `30 3 * * 0` | `/var/log/pub4/weekly_integrity.log` — scheduled in `data/root.crontab` and shipped in `mirror/usr/local/bin`; whether root's live crontab and installed copy on vm23 agree is what `config-drift-check` reports. |
 
 Fifteen rows because `data/root.crontab` schedules fifteen jobs. This table listed four
 for long enough that six self-healing jobs existed only in the file nobody
