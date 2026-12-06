@@ -1,11 +1,12 @@
 # frozen_string_literal: true
 
 require "open3"
+require "digest"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
   class Fix
-    MAX_PASSES = 8
+    DEFAULT_MAX_PASSES = 32
     CHUNK = 8
     CORE_PATHS = %w[
       MASTER
@@ -31,18 +32,21 @@ module Master
       - DRY/KISS: delete second owners; prefer deletion over new layers. Law ids UPPER_SNAKE.
       - PRESERVE_FIRST. Smallest effective change. No write to constitution or law corpus
         unless the operator asked. Verify after last change. No PASS without receipts.
-      - Detector findings are seeds, not the ceiling.
+      - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
+      - Never claim independent council or perceptual proof that did not occur.
     TEXT
 
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
-    def initialize(root:, tools:, ledger:, agent: nil, log: Log)
+    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES)
       @root = root
       @tools = tools
       @ledger = ledger
       @agent = agent
       @log = log
+      @max_passes = Integer(max_passes)
+      raise ArgumentError, "max_passes must be positive" unless @max_passes.positive?
     end
 
     def run(args = [])
@@ -57,8 +61,8 @@ module Master
       @log.out("fix", "baseline #{baseline.findings.size} findings")
       return offline(baseline) unless @agent
 
-      outcomes = repair(files, baseline)
-      report(files, outcomes)
+      outcomes, converged = repair(files, baseline)
+      report(files, outcomes, converged)
     end
 
     private
@@ -93,30 +97,36 @@ module Master
       outcomes = []
       previous = measure(baseline)
 
-      MAX_PASSES.times do |pass|
+      @max_passes.times do |pass|
         current = pass.zero? ? baseline : scan(files)
-        @log.out("fix", "pass #{pass + 1}/#{MAX_PASSES} findings #{current.findings.size} files #{files.size}")
+        @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
 
         files.each_slice(CHUNK) { |chunk| outcomes << ask(chunk, current) }
 
         measured = measure(scan(files))
         @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings]}")
-        if pass.positive? && plateau?(measured, previous)
+        if plateau?(measured, previous)
           @log.out("fix", "plateau at pass #{pass + 1}")
-          break
+          return [outcomes, true]
         end
 
         previous = measured
       end
 
-      outcomes
+      @log.out("fix", "safety limit #{@max_passes} reached without plateau")
+      [outcomes, false]
     end
 
-    # What a pass is compared on: the findings it can see and the diff it made.
-    def measure(scan) = { findings: scan.findings.size, stat: diff_stat(scan.files) }
+    # Equal diff statistics can conceal completely different source contents.
+    def measure(scan)
+      identities = scan.files.map do |path|
+        full = File.join(@root, path)
+        [path, File.file?(full) ? Digest::SHA256.file(full).hexdigest : nil]
+      end
+      { findings: scan.findings.map(&:to_s).sort, identities: identities }
+    end
 
-    # No repair this pass could see: findings did not fall and the diff did not move.
-    def plateau?(measured, previous) = measured[:findings] >= previous[:findings] && measured[:stat] == previous[:stat]
+    def plateau?(measured, previous) = measured == previous
 
     def ask(chunk, scan)
       findings = scan.findings.select { |f| chunk.include?(f.path) }
@@ -128,14 +138,12 @@ module Master
       outcome
     end
 
-    def diff_stat(files) = git("diff", "--stat", "--", *files).to_s.strip
-
-    def report(files, outcomes)
-      changed = git("diff", "--name-only", "--", *files).to_s.lines.map(&:strip)
-      verified = verify unless changed.empty?
+    def report(files, outcomes, converged)
+      changed = git("diff", "--name-only", "HEAD", "--", *files).to_s.lines.map(&:strip)
+      verified = verify
       remaining = scan(files)
       log_changes(changed, remaining, files)
-      verdict(changed, verified, remaining, outcomes)
+      verdict(changed, verified, remaining, outcomes, converged)
     end
 
     def log_changes(changed, remaining, files)
@@ -144,11 +152,13 @@ module Master
       @log.out("fix", git("diff", "--stat", "--", *files).to_s.lines.last.to_s.strip) unless changed.empty?
     end
 
-    def verdict(changed, verified, remaining, outcomes)
+    def verdict(changed, verified, remaining, outcomes, converged)
       worst = outcomes.map(&:status).find { |s| %w[REFUSED FAIL].include?(s) }
       return result(worst, "the model reported #{worst}") if worst
       return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
-      return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run") if changed.any? && !verified
+      return result("INCONCLUSIVE", "safety limit reached without plateau") unless converged
+      return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run") unless verified
+      return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
 
       open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !(verified && o.reason.end_with?(Verdict::UNVERIFIED)) }
       return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
