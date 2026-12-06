@@ -16,6 +16,25 @@ ruby bin/master web    # requires the webrick gem
 rake test
 ```
 
+Native agent entry files (including `QWEN.md`) are generated excerpts of the
+constitution. Agents that honor their native context files receive the rules
+without an operator prompt. Managed requests and council delegates also receive
+the canonical constitution. Regenerate after law changes and verify before
+publication:
+
+```zsh
+ruby MASTER/bin/master agent-contracts --write
+ruby MASTER/bin/master agent-contracts --check
+git config core.hooksPath .githooks
+```
+
+Run these commands from the repository root. The pre-commit check reads staged
+contracts, not their unstaged copies. Local hooks are optional Git mechanisms,
+not server-side enforcement. Restrict main credentials to trusted GPT, Claude
+and Grok integrations; require PR review for all other or unidentified agents.
+Direct interpreter checks and new MASTER automation checks do not establish
+complete shell confinement, prose quality or live model adherence.
+
 A local Ollama daemon with exactly one installed model is discovered without
 credentials. Otherwise select `MASTER_MODEL=provider:model` explicitly.
 No configured model means offline checks only. Use a local provider when

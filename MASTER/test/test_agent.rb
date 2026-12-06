@@ -22,6 +22,19 @@ class TestAgent < Minitest::Test
     assert provider.requests.first[:system].start_with?(Master::Constitution.load.text)
   end
 
+  def test_ordinary_turns_receive_rules_without_operator_prompting
+    provider = ScriptedProvider.new(say("status: REFUSED"), say("status: REFUSED"))
+    session = agent(provider)
+    session.run("Inspect the logs", scope: @dir)
+    session.run("Improve the design", scope: @dir)
+    provider.requests.each do |request|
+      %w[RUBY_FIRST STRICT_SHELL STRUNK_WHITE CONSTITUTIONAL_PROPAGATION TRANSITIVE_ADHERENCE].each do |law|
+        assert_includes request[:system], law
+      end
+      assert_includes request[:system], Master::Constitution.load.digest
+    end
+  end
+
   def test_pass_without_observation_is_inconclusive
     result = agent(ScriptedProvider.new(say("All good.\n\nstatus: PASS"))).run("check", scope: @dir)
     assert_equal "INCONCLUSIVE", result.status
@@ -107,6 +120,10 @@ class TestAgent < Minitest::Test
     assert_equal 2, result.fetch("critiques").size
     assert_equal 9, provider.requests[1, 9].count { |r| r[:tools].empty? && r[:history].size == 1 }
     assert_includes provider.requests[7][:history].first[:text], "Critique 0"
+    provider.requests[1, 9].each do |request|
+      assert_includes request[:system], "TRANSITIVE_ADHERENCE"
+      assert_includes request[:system], "LAW CORPUS (governing)"
+    end
   end
 
   def test_council_dispatches_to_distinct_configured_models

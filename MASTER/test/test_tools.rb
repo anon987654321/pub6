@@ -62,6 +62,22 @@ class TestTools < Minitest::Test
     end
   end
 
+  def test_direct_python_and_bash_automation_is_denied_even_when_approved
+    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
+    assert_match(/RUBY_FIRST/, tools.call("run", "command" => "python3 -c 'print(1)'"))
+    assert_match(/RUBY_FIRST/, tools.call("run", "command" => "/usr/bin/python3 -c 'print(1)'"))
+    assert_match(/STRICT_SHELL/, tools.call("run", "command" => "env bash -c 'echo hi'"))
+    refute @ledger.receipts.last.ok
+  end
+
+  def test_new_master_automation_uses_native_languages
+    assert_match(/RUBY_FIRST/, @tools.call("write", "path" => "MASTER/new.py", "content" => "print(1)"))
+    assert_match(/STRICT_SHELL/, @tools.call("write", "path" => "MASTER/new.sh", "content" => "#!/usr/bin/env bash\n"))
+    assert_match(/wrote/, @tools.call("write", "path" => "MASTER/new.rb", "content" => "puts 1\n"))
+    assert_match(/wrote/, @tools.call("write", "path" => "OPENBSD/rc.d/native", "content" => "#!/bin/ksh\n"))
+    refute File.exist?(File.join(@dir, "MASTER/new.py"))
+  end
+
   def test_read_only_commands_run_unasked_and_others_need_approval
     assert_match(/\Aexit 0\n.*a\.rb/m, @tools.call("run", "command" => "ls"))
     assert @ledger.receipts.last.passed_run?

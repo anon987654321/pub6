@@ -210,32 +210,35 @@ if !lost_exec.empty? && ENV["PUB5_MODE_CHANGE"] != "1"
   exit 1
 end
 
-# The constitution, applied to what is about to land: the rules MASTER documents
-# for coding agents become something git enforces on any of them, rather than
-# something claude, grok or codex has to remember. It costs about six seconds,
-# because building the scanner boots the runtime. On by default; LINT=0 turns it
-# off for one commit. --changed-lines scopes it to the lines this commit adds, so
-# a file's standing debt never blocks the change that merely touched it. A launch
-# failure proceeds; only a real finding refuses.
-#
-# The lint reads pub5's own index, so it runs only when the commit is being made
-# in pub5 itself, as the pre-push snapshot does. Committed from any other
-# repository wired to these hooks (the githooks suite's throwaway repos), it
-# judged whatever other sessions had staged in pub5 instead of that commit.
+# Verify staged native agent instructions and new MASTER automation. The old
+# pub5 operator lint entry point does not exist in pub6.
 repo_root = File.expand_path("..", __dir__)
 committing_in_repo = IO.popen(%w[git rev-parse --show-toplevel], &:read).to_s.strip == repo_root
 
-if committing_in_repo && ENV["LINT"] != "0" && ENV["LINT_SKIP"] != "1"
-  repo = File.expand_path("../MASTER/bin/operator", __dir__)
-  master = File.expand_path("../MASTER", __dir__)
-  ran = run_hook_child(RbConfig.ruby, repo, "lint", "--staged", "--changed-lines", chdir: master)
-  if ran == false
-    warn ""
-    warn "pre-commit: REFUSED - bin/operator lint found violations in the lines you staged."
-    warn "  Fix them, or bypass this one commit: LINT_SKIP=1 git commit -- <paths>"
-    warn ""
-    exit 1
+if committing_in_repo
+  require "open3"
+  require File.join(repo_root, "MASTER", "lib", "master")
+  read_index = lambda do |path|
+    content, status = Open3.capture2("git", "show", ":#{path}", err: File::NULL)
+    status.success? ? content : nil
   end
+  source = read_index.call("MASTER/constitution.yml")
+  abort("pre-commit: REFUSED - missing staged constitution") unless source
+  constitution = Master::Constitution.new(source)
+  errors = constitution.contract_errors(read: read_index)
+  errors.each { |path| warn "pre-commit: stale or missing agent contract: #{path}" }
+  added = paths("diff", "--cached", "--name-only", "--diff-filter=A")
+  added.each do |path|
+    next unless path.start_with?("MASTER/")
+
+    content = read_index.call(path)
+    next unless content
+
+    violation = Master::Constitution.automation_violation(path, content)
+    errors << path if violation
+    warn "pre-commit: #{path}: #{violation}" if violation
+  end
+  abort("pre-commit: REFUSED - constitutional checks failed") unless errors.empty?
 end
 
 # A commit that stops MASTER booting is refused here, not at push: a law change

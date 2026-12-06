@@ -25,6 +25,7 @@ module Master
       MASTER/laws.yml
       REFERENCE.yml
       MASTER/REFERENCE.yml
+      *Constitution::ENTRY_PATHS
     ].freeze
 
     DESTRUCTIVE = %r{
@@ -102,6 +103,9 @@ module Master
       path = writable(args.fetch("path"))
       before = File.exist?(path) ? sha(File.binread(path)) : nil
       content = args.fetch("content")
+      if before.nil? && (violation = Constitution.automation_violation(relative(path), content))
+        raise Denied, violation
+      end
       FileUtils.mkdir_p(File.dirname(path))
       replace_file(path, content)
       receipt("write", path, before: before, after: sha(content))
@@ -168,6 +172,7 @@ module Master
 
     def tool_run(args)
       cmd = args.fetch("command").to_s
+      enforce_automation_command(cmd)
       raise Denied, "destructive command refused: #{cmd}" if DESTRUCTIVE.match?(cmd)
       argv = repair_command(cmd) if @write_scope
       raise Denied, "operator did not approve: #{cmd}" unless argv || auto?(cmd) || @confirm.call(cmd)
@@ -175,6 +180,16 @@ module Master
       output, status = capture(argv || ["zsh", "-c", cmd])
       @ledger.record(tool: "run", target: cmd, ok: status.zero?, exit: status, output: output)
       "exit #{status}\n#{output}"
+    end
+
+    def enforce_automation_command(cmd)
+      # Catch direct interpreter invocations, including common env/path forms.
+      # This is a policy check, not a sandbox or complete shell parser.
+      command = cmd.lstrip
+      return unless command.match?(%r{\A(?:env\s+(?:\w+=\S+\s+)*)?(?:\S*/)?(?:python[0-9.]*|bash)(?=\s|\z)})
+
+      law = command.match?(/\bpython[0-9.]*\b/) ? "RUBY_FIRST: use Ruby" : "STRICT_SHELL: use zsh"
+      raise Denied, "#{law} for new automation; preserve existing native contracts"
     end
 
     def auto?(cmd) = AUTO.match?(cmd) && !SHELL_META.match?(cmd)

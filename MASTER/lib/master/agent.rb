@@ -13,14 +13,15 @@ module Master
 
     attr_reader :ledger
 
-    def initialize(provider:, tools:, ledger:, constitution: Constitution.load, log: Log,
+    def initialize(provider:, tools:, ledger:, constitution: nil, log: Log,
                    full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, council: nil)
       @provider = provider
       @council = council || SPECIALISTS.to_h { |role| [role, provider] }
       raise ArgumentError, "council roles must match specialist roles" unless @council.keys.sort == SPECIALISTS.sort
       @tools = tools
       @ledger = ledger
-      @constitution = constitution
+      @fixed_constitution = constitution
+      @constitution = constitution || Constitution.load
       @log = log
       @full_prompt = full_prompt
       @read_only = read_only
@@ -29,6 +30,8 @@ module Master
     end
 
     def run(task, scope:)
+      @constitution = @fixed_constitution || Constitution.load
+      @log.out("law", "constitution #{@constitution.version} sha #{@constitution.digest}")
       first_receipt = @ledger.receipts.size
       @history << { role: :user, text: task }
       @max_steps.times do
@@ -103,7 +106,7 @@ module Master
 
     def council_reply(role, text)
       reply = @council.fetch(role).chat(
-        system: "#{@constitution.system_prompt}\nYou are the #{role}. Work independently, read-only. Never claim to have run tests or viewed renderings.",
+        system: "#{@constitution.system_prompt(full: @full_prompt)}\nYou are the #{role}. Work independently, read-only. Never claim to have run tests or viewed renderings.",
         history: [{ role: :user, text: text }],
         tools: []
       )

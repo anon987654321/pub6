@@ -2,6 +2,7 @@
 
 require "yaml"
 require "digest"
+require "fileutils"
 
 module Master
   # constitution.yml is the spine; laws.yml or REFERENCE.yml holds full statements.
@@ -12,6 +13,32 @@ module Master
       File.join(ROOT, "REFERENCE.yml")
     ].freeze
     LAW_ID = /\A[A-Z][A-Z0-9_]*\z/
+
+
+    ENTRY_PATHS = %w[
+      AGENTS.md MASTER/AGENTS.md CLAUDE.md QWEN.md GEMINI.md GLM.md
+      .cursorlaws .cursor/rules/master.mdc .github/copilot-instructions.md
+    ].freeze
+    ENTRY_LAWS = %w[
+      CONSTITUTIONAL_PROPAGATION CONSTITUTIONAL_INTEGRITY ZERO_PROMPT_ADOPTION
+      TRANSITIVE_ADHERENCE CONSTITUTIONAL_CONTINUITY CONSTITUTIONAL_PROOF
+      CONSTITUTIONAL_ECONOMY RUBY_FIRST STRICT_SHELL STRUNK_WHITE ENGLISH_FIRST
+      KISS DRY YAGNI SPARE_COMMENTS PRESERVE_FIRST NO_TRUNCATION TRUTHFUL_STATUS
+      MAIN_PUBLICATION_AUTHORITY BRINGHURST RAMS NIELSEN REACH
+    ].freeze
+    ENTRY_BEGIN = "<!-- MASTER generated: begin -->"
+    ENTRY_END = "<!-- MASTER generated: end -->"
+    CURSOR_HEADER = "---\ndescription: MASTER constitutional guidance\nalwaysApply: true\n---\n\n"
+    ENTRY_HEADER = <<~MARKDOWN
+      # MASTER constitutional entry
+      
+      Before any work, read `MASTER/constitution.yml` and the applicable full laws in
+      `MASTER/REFERENCE.yml` (or `MASTER/laws.yml` when present), relative to the
+      repository root. Apply them automatically to this session and its delegates.
+      The excerpt below is generated from the constitution; the complete source wins.
+      Follow relevant tree-local contracts. Keep repository content local unless
+      explicitly authorized. Never run heavy repair or validation on vm23.
+    MARKDOWN
 
     RUNTIME_NOTE = <<~NOTE
       You are running inside the MASTER runtime. Observe and change files only
@@ -69,6 +96,63 @@ module Master
       raw.sub(/\A(?:#.*\n)+/) { LAWS_BANNER }
     end
 
+
+    def agent_contract(path, existing: "")
+      header = path == ".cursor/rules/master.mdc" ? CURSOR_HEADER : ""
+      # Only the root card carries repository-specific recovery notes.
+      suffix = if path == "AGENTS.md"
+                 existing.include?(ENTRY_END) ? existing.split(ENTRY_END, 2).last.delete_prefix("\n") : "\n#{existing}"
+               else
+                 ""
+               end
+      excerpts = ENTRY_LAWS.map { |id| law_excerpt(id) }.join("\n\n")
+      "#{header}#{ENTRY_BEGIN}\n#{ENTRY_HEADER}\n```yaml\n#{excerpts}\n```\n\n" \
+        "Regenerate: `ruby MASTER/bin/master agent-contracts --write`.\n" \
+        "Verify: `ruby MASTER/bin/master agent-contracts --check`.\n#{ENTRY_END}\n#{suffix}"
+    end
+
+    def contract_errors(read:)
+      ENTRY_PATHS.reject do |path|
+        content = read.call(path)
+        content && content == agent_contract(path, existing: content)
+      end
+    end
+
+    def write_contracts(root)
+      ENTRY_PATHS.each do |path|
+        file = File.join(root, path)
+        existing = File.file?(file) ? File.read(file, encoding: "UTF-8") : ""
+        expected = agent_contract(path, existing: existing)
+        next if existing == expected
+
+        FileUtils.mkdir_p(File.dirname(file))
+        File.write(file, expected)
+      end
+    end
+
+    def law_excerpt(id)
+      lines = text.lines
+      start = lines.index { |line| line.match?(/\A +#{Regexp.escape(id)}:/) }
+      raise KeyError, "missing entry law #{id}" unless start
+
+      indent = lines[start][/ +/].size
+      continuation = lines.drop(start + 1).take_while do |line|
+        line.strip.empty? || line[/\A */].size > indent
+      end
+      ([lines[start]] + continuation).join.rstrip.lines.map { |line| line.delete_prefix(" " * indent) }.join
+    end
+
+    # A narrow mechanical rule for new MASTER automation, not a language
+    # migration or a claim to inspect arbitrary shell programs.
+    def self.automation_violation(path, content)
+      return unless path.start_with?("MASTER/")
+
+      return "RUBY_FIRST: use Ruby for new automation" if path.match?(/\.(?:py|pyw)\z/i) ||
+        content.lines.first.to_s.match?(/\A#!.*\bpython(?:[0-9.]+)?\b/)
+      return "STRICT_SHELL: use zsh for new shell automation" if path.end_with?(".bash") ||
+        content.lines.first.to_s.match?(/\A#!.*\bbash\b/)
+    end
+
     def system_prompt(full: false)
       body = if full
                laws = laws_text
@@ -76,7 +160,7 @@ module Master
              else
                text
              end
-      "#{body}\n---\n#{RUNTIME_NOTE}"
+      "#{body}\n---\nConstitution revision: #{version} sha #{digest}. Apply it to every turn and delegate.\n#{RUNTIME_NOTE}"
     end
   end
 end

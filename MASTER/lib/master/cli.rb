@@ -12,6 +12,7 @@ module Master
         check    run the detectors only; no model, no changes
         prompt   print constitution (add --full for law corpus)
         status   show constitution, model, voice and detector state
+        agent-contracts --check | --write   verify or regenerate native agent instructions
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       MASTER_YES=1 approves non-destructive commands without asking
@@ -24,6 +25,10 @@ module Master
       if argv == ["web"]
         require_relative "web"
         return Web.start
+      end
+
+      if argv.first == "agent-contracts"
+        return new(provider: nil, voice: nil).dispatch(argv)
       end
 
       new.dispatch(argv)
@@ -49,6 +54,7 @@ module Master
       when "check" then finish(check(paths))
       when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
       when "status" then status
+      when "agent-contracts" then agent_contracts(paths)
       when "help", "-h", "--help" then show(HELP)
       else
         Log.out("master", "unknown command #{command}; see master help")
@@ -69,6 +75,26 @@ module Master
       end
       summary = "#{scan.findings.size} findings in #{scan.files.size} files"
       Result.new(status: scan.findings.empty? ? "PASS" : "FAIL", reason: summary, reply: "")
+    end
+
+    def agent_contracts(args)
+      constitution = Constitution.load
+      case args
+      when ["--write"]
+        constitution.write_contracts(@root)
+      when ["--check"], []
+        # Verify against the canonical source; no provider or model is needed.
+      else
+        Log.out("law", "usage: agent-contracts --check | --write", io: @io)
+        return 1
+      end
+      errors = constitution.contract_errors(read: ->(path) do
+        file = File.join(@root, path)
+        File.file?(file) ? File.read(file, encoding: "UTF-8") : nil
+      end)
+      errors.each { |path| Log.out("law", "stale or missing agent contract: #{path}", io: @io) }
+      Log.out("law", "constitution #{constitution.version} sha #{constitution.digest}: #{errors.empty? ? 'PASS' : 'FAIL'}", io: @io)
+      errors.empty? ? 0 : 1
     end
 
     def status

@@ -11,6 +11,30 @@ class TestConstitution < Minitest::Test
     @text = File.read(@path, encoding: "UTF-8")
   end
 
+  def test_native_agent_contracts_match_the_canonical_source
+    constitution = Master::Constitution.load
+    root = File.expand_path("../..", __dir__)
+    errors = constitution.contract_errors(read: ->(path) do
+      file = File.join(root, path)
+      File.file?(file) ? File.read(file, encoding: "UTF-8") : nil
+    end)
+    assert_empty errors
+    Master::Constitution::ENTRY_PATHS.each do |path|
+      text = File.read(File.join(root, path))
+      %w[RUBY_FIRST STRICT_SHELL STRUNK_WHITE MAIN_PUBLICATION_AUTHORITY TRANSITIVE_ADHERENCE].each do |law|
+        assert_includes text, law, path
+      end
+      refute_includes text, "MASTER/data/soul.yml"
+    end
+  end
+
+  def test_contract_drift_is_detected
+    constitution = Master::Constitution.load
+    errors = constitution.contract_errors(read: ->(path) { constitution.agent_contract(path) + "drift" })
+    assert_includes errors, "QWEN.md"
+    assert_includes errors, "CLAUDE.md"
+  end
+
   def test_golden_law_is_preserve_first
     assert_equal "PRESERVE_FIRST", @c.dig("identity", "golden_law")
   end
