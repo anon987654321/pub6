@@ -87,4 +87,18 @@ class TestFix < Minitest::Test
     assert(@log.lines.any? { |l| l.include?("clean pass at 1") }, "a clean pass must stop before rewriting")
     assert_empty Master::Scan.new(%w[a.rb b.rb], root: @dir).run.findings
   end
+
+  def test_product_scope_runs_one_pass_without_runtime_verification
+    FileUtils.mkdir_p(File.join(@dir, "RAILS"))
+    File.write(File.join(@dir, "RAILS", "a.rb"), "x = 1\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(
+      act(call("write", { "path" => "RAILS/a.rb", "content" => "x = 2\n" })),
+      say("Changed.\n\nstatus: INCONCLUSIVE")
+    )
+    result = fix(provider).run(%w[RAILS/a.rb])
+    assert_equal "INCONCLUSIVE", result.status
+    assert(@log.lines.any? { |l| l.include?("one pass for unverified product scope") })
+    refute(@log.lines.any? { |l| l.include?("pass 2/") })
+  end
 end

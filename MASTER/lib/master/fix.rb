@@ -127,8 +127,10 @@ module Master
       outcomes = []
       current = baseline
       previous = measure(baseline)
+      product = product_scope?(files)
+      passes = product ? 1 : @max_passes
 
-      @max_passes.times do |pass|
+      passes.times do |pass|
         current, swept = run_pass(pass, files, current)
         outcomes.concat(swept)
         if clean_pass?(current, swept)
@@ -145,8 +147,16 @@ module Master
         previous = measured
       end
 
-      @log.out("fix", "safety limit #{@max_passes} reached without plateau")
-      [outcomes, current, false]
+      if product
+        @log.out("fix", "one pass for unverified product scope; no clean pass")
+      else
+        @log.out("fix", "safety limit #{@max_passes} reached without plateau")
+      end
+      [outcomes, current, product]
+    end
+
+    def product_scope?(files)
+      files.any? { |path| PRODUCT_ROOTS.include?(path.split("/").first) }
     end
 
     def run_pass(index, files, scanned)
