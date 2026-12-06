@@ -4,7 +4,11 @@ class Message < ApplicationRecord
   belongs_to :sender, class_name: "User"
   belongs_to :recipient, class_name: "User"
 
-  validates :body, presence: true, length: { maximum: 2_000 }
+  validates :body, presence: true
+  validates :body, length: { maximum: 2_000 }, unless: :master_reply?
+
+  # The user input limit is not a license to discard a generated answer.
+  def master_reply? = sender&.master_bot? == true
 
   scope :recent, -> { order(created_at: :desc) }
   scope :unread, -> { where(read_at: nil) }
