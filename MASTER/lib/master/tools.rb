@@ -82,7 +82,7 @@ module Master
     # Repair writes are restricted to the admitted files, not model promises.
     def with_write_scope(paths)
       previous = @write_scope
-      @write_scope = paths.map { |path| canonical(resolve(path)) }.freeze
+      @write_scope = paths.map { |path| resolve(path) }.freeze
       yield
     ensure
       @write_scope = previous
@@ -154,6 +154,17 @@ module Master
 
       extra = hits.size >= MAX_SEARCH_HITS ? "\n… truncated at #{MAX_SEARCH_HITS} hits" : ""
       hits.join("\n") + extra
+    end
+
+    # Only runtime-owned verification calls this entrypoint; it is not a model tool.
+    def run_verification(argv, directory: ".")
+      cwd = resolve(directory)
+      output, status = capture(argv, cwd: cwd)
+      @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: status.zero?, exit: status, output: output)
+      status.zero?
+    rescue Denied, SystemCallError => e
+      @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: false, output: e.message)
+      false
     end
 
     def tool_run(args)
@@ -235,8 +246,8 @@ module Master
       end
     end
 
-    def capture(argv)
-      Open3.popen2e(*argv, chdir: @root, pgroup: true) do |stdin, out, wait|
+    def capture(argv, cwd: @root)
+      Open3.popen2e(*argv, chdir: cwd, pgroup: true) do |stdin, out, wait|
         stdin.close
         text = +""
         reader = Thread.new do
@@ -289,7 +300,7 @@ module Master
     def writable(path)
       full = resolve(path)
       target = canonical(full)
-      if @write_scope && !@write_scope.include?(target)
+      if @write_scope && (!@write_scope.include?(full) || full != target)
         raise Denied, "outside admitted repair scope: #{relative(full)}"
       end
       [relative(full), relative(target)].each do |rel|
