@@ -15,7 +15,10 @@ function particleRenderer(canvas) {
     const mouth = front ? Math.exp(-(x ** 2 / .050 + (y - .37) ** 2 / .0018)) : 0;
     if (front) z += .25 * nose - .19 * eye - .09 * mouth;
     const seed = ((i * 2654435761) >>> 0) / 4294967296;
-    return { x, y, z: z * .65, seed, phase, shade: (1 - .82 * eye) * (1 - .63 * mouth) };
+    // Every face point has one stable destination in the signal aperture.
+    const ring = .64 + .18 * (seed - .5);
+    return { x, y, z: z * .65, seed, phase, shade: (1 - .82 * eye) * (1 - .63 * mouth),
+      sx: ring * Math.cos(phase), sy: ring * Math.sin(phase), sz: .08 * (seed - .5) };
   });
   const gpuCanvas = canvas.cloneNode(false);
   let gpu = webgl(gpuCanvas, points);
@@ -43,15 +46,16 @@ function particleRenderer(canvas) {
     if (!ctx) return;
     ctx.fillStyle = "#080808";
     ctx.fillRect(0, 0, width, height);
+    const signal = state.signal || 0;
     const c = Math.cos(state.turn), s = Math.sin(state.turn);
     for (const p of points) {
       const drift = (1 - state.settle) * (.3 + p.seed * .75);
-      const x = p.x * state.breath + drift * Math.cos(p.phase + state.t * .2);
-      const y = p.y * state.breath + drift * Math.sin(p.phase + state.t * .2);
-      const z = p.z + state.ripple * Math.sin(state.t * 1.5 + p.y * 7 + p.phase);
+      const x = (p.x * (1 - signal) + p.sx * signal) * state.breath + drift * Math.cos(p.phase + state.t * .2);
+      const y = (p.y * (1 - signal) + p.sy * signal) * state.breath + drift * Math.sin(p.phase + state.t * .2);
+      const z = p.z * (1 - signal) + p.sz * signal + state.ripple * Math.sin(state.t * 1.5 + y * 7 + p.phase);
       const depth = z * c - x * s;
       const perspective = 1 / (1 - depth * .25);
-      const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * p.shade));
+      const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * (p.shade * (1 - signal) + signal)));
       const dot = pixel * (.7 + .5 * p.seed);
       ctx.fillStyle = "rgba(235,235,235," + light.toFixed(3) + ")";
       ctx.fillRect(width / 2 + (x * c + z * s) * perspective * scale, height / 2 + y * perspective * scale, dot, dot);
@@ -77,6 +81,8 @@ function webgl(canvas, points) {
   const vertex = `
     attribute vec3 position;
     attribute vec3 detail;
+    attribute vec3 aperture;
+    uniform float signal;
     uniform vec2 resolution;
     uniform vec4 motion;
     uniform vec3 scale;
@@ -84,16 +90,17 @@ function webgl(canvas, points) {
     void main() {
       float t = motion.x, settle = motion.y, turn = motion.z, breath = motion.w;
       float drift = (1.0 - settle) * (0.3 + detail.x * 0.75);
-      float x = position.x * breath + drift * cos(detail.y + t * 0.2);
-      float y = position.y * breath + drift * sin(detail.y + t * 0.2);
-      float z = position.z + scale.z * sin(t * 1.5 + position.y * 7.0 + detail.y);
+      vec3 form = mix(position, aperture, signal);
+      float x = form.x * breath + drift * cos(detail.y + t * 0.2);
+      float y = form.y * breath + drift * sin(detail.y + t * 0.2);
+      float z = form.z + scale.z * sin(t * 1.5 + y * 7.0 + detail.y);
       float c = cos(turn), s = sin(turn);
       float depth = z * c - x * s;
       float perspective = 1.0 / (1.0 - depth * 0.25);
       vec2 p = vec2(x * c + z * s, -y) * perspective * scale.x;
       gl_Position = vec4(2.0 * p / resolution, 0.0, 1.0);
       gl_PointSize = scale.y * (0.7 + 0.5 * detail.x);
-      light = clamp((0.12 + 0.79 * (depth + 0.65) / 1.3) * detail.z, 0.025, 0.95);
+      light = clamp((0.12 + 0.79 * (depth + 0.65) / 1.3) * mix(detail.z, 1.0, signal), 0.025, 0.95);
     }`;
   const fragment = `
     precision mediump float;
@@ -113,15 +120,15 @@ function webgl(canvas, points) {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
-    const data = new Float32Array(points.flatMap(p => [p.x, p.y, p.z, p.seed, p.phase, p.shade]));
+    const data = new Float32Array(points.flatMap(p => [p.x, p.y, p.z, p.seed, p.phase, p.shade, p.sx, p.sy, p.sz]));
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    for (const [name, offset] of [["position", 0], ["detail", 12]]) {
+    for (const [name, offset] of [["position", 0], ["detail", 12], ["aperture", 24]]) {
       const location = gl.getAttribLocation(program, name);
       gl.enableVertexAttribArray(location);
-      gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, offset);
+      gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 36, offset);
     }
-    const uniforms = Object.fromEntries(["resolution", "motion", "scale"].map(name => [name, gl.getUniformLocation(program, name)]));
+    const uniforms = Object.fromEntries(["resolution", "motion", "scale", "signal"].map(name => [name, gl.getUniformLocation(program, name)]));
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(8 / 255, 8 / 255, 8 / 255, 1);
@@ -131,6 +138,7 @@ function webgl(canvas, points) {
       gl.uniform2f(uniforms.resolution, width, height);
       gl.uniform4f(uniforms.motion, state.t, state.settle, state.turn, state.breath);
       gl.uniform3f(uniforms.scale, scale, pixel, state.ripple);
+      gl.uniform1f(uniforms.signal, state.signal || 0);
       gl.drawArrays(gl.POINTS, 0, points.length);
     } };
   } catch (error) {
