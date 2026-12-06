@@ -29,6 +29,14 @@ class TestTools < Minitest::Test
     assert_equal 0o755, File.stat(File.join(@dir, "a.rb")).mode & 0o777
   end
 
+  def test_write_does_not_follow_a_preexisting_temporary_symlink
+    victim = File.join(@dir, "lib/master/x.rb")
+    File.symlink(victim, File.join(@dir, "a.rb.master-tmp"))
+    assert_match(/wrote/, @tools.call("write", "path" => "a.rb", "content" => "puts 2\n"))
+    assert_equal "# x\n", File.read(victim)
+    assert_equal "puts 2\n", File.read(File.join(@dir, "a.rb"))
+  end
+
   def test_edit_requires_a_unique_match
     assert_match(/occurs 0 times/, @tools.call("edit", "path" => "a.rb", "old" => "nope", "new" => "x"))
     assert_equal "edited a.rb", @tools.call("edit", "path" => "a.rb", "old" => "1", "new" => "2")
