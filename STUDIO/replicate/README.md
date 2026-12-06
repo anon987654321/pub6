@@ -8,6 +8,12 @@ approve the cost and any private uploads before work begins.
 
 This project owns STUDIO's shared CLI, provider client, execution contracts, checks and regression suite. Dilla, LoRA and Postpro remain sibling project owners; this directory provides their common runtime and provider boundary.
 
+Regression tests for all four STUDIO owners live under `test/` and run through
+this directory's Rakefile on purpose. Co-location is a shared runner choice, not
+a claim that replicate owns dilla, lora or postpro source. ONE_OWNER still
+applies: change behaviour in the owning tree; add coverage next to the shared
+runner when the check is cross-cutting.
+
 ## Entry points
 
 - `bin/studio` is the unified operator CLI for Dilla, Postpro, subject-aware LoRA workflows, validation, recovery and publication gates.
