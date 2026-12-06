@@ -65,8 +65,11 @@ while `complete` means all reported directions are verified and enabled. A log n
 colour and uses a weaker development. These are named experiments, not
 claims of calibrated historical print equivalence. Compare actual output
 against the original, especially skin texture and highlight detail.
-The constitution permits a recipe without a compulsory effect count;
-the existing random-take renderer still adds finishing grain.
+An explicit custom JSON recipe without a grain step does not receive one.
+Use an empty JSON array (`[]`) for a separately named undeveloped control;
+it bypasses technical correction, tonal anchoring and finishing grain.
+The original file is retained; an exported control may be re-encoded.
+Random takes and existing named presets retain their finishing conventions.
 
 ## Restored historical creative vocabulary
 
