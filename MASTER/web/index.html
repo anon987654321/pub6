@@ -252,7 +252,7 @@ terminal.addEventListener("submit", async event => {
     command.value = "";
     note("Local terminal · read-only");
   } catch (error) { note("Request failed: " + error.message); }
-  finally { turnBusy = false; command.disabled = false; (tokenInput.hidden ? command : tokenInput).focus(); }
+  finally { turnBusy = false; command.disabled = false; send.disabled = false; (tokenInput.hidden ? command : tokenInput).focus(); }
 });
 addEventListener("pagehide", () => { token = ""; tokenInput.value = ""; stopMic(); stopCamera(); cancelAnimationFrame(frame); });
 size();
