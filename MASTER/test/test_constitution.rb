@@ -134,7 +134,10 @@ class TestConstitution < Minitest::Test
     prompt = Master::Constitution.load.system_prompt(full: true)
     assert prompt.start_with?(Master::Constitution.load.text)
     path = Master::Constitution.load.laws_path
-    assert_includes(prompt, "LAW CORPUS (governing)") if path
+    if path
+      assert_includes prompt, "LAW CORPUS (governing)"
+      assert_includes prompt, File.read(path, encoding: "UTF-8")
+    end
   end
   def test_craft_sources_reference_existing_laws
     constitution = Master::Constitution.load

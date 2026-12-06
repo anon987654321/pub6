@@ -97,7 +97,7 @@ module Master
       return "" unless path
 
       raw = File.read(path, encoding: "UTF-8")
-      raw.sub(/\A(?:#.*\n)+/) { LAWS_BANNER }
+      "#{LAWS_BANNER}\n#{raw}"
     end
 
     def agent_contract(path, existing: "")
