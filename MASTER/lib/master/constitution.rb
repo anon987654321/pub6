@@ -76,11 +76,7 @@ module Master
     def source_blob = @source_blob ||= Digest::SHA1.hexdigest("blob #{text.bytesize}\0#{text}").freeze
 
     # All public law ids: absolutes, method, and principle index (UPPER_SNAKE).
-    def law_ids
-      groups = [data.fetch("absolute", {}), data.fetch("method", {}),
-                *data.fetch("principles", {}).values.grep(Hash)]
-      groups.flat_map { |group| group.keys.select { |key| key.is_a?(String) && LAW_ID.match?(key) } }.uniq
-    end
+    def law_ids = law_locations.keys.map { |location| location.split(".").last }.uniq
 
     def principle_names = law_ids
 

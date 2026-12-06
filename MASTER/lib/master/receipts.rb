@@ -3,6 +3,7 @@
 require "json"
 require "time"
 require "fileutils"
+require "digest"
 
 module Master
   # Evidence the runtime observes itself. The model never writes a receipt.

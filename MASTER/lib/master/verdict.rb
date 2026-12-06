@@ -44,6 +44,11 @@ module Master
       end
     end
 
+    def closing_test_resolves?(outcome, verified)
+      verified && outcome.reason.start_with?("changed ") &&
+        outcome.reason.end_with?("; #{UNVERIFIED}")
+    end
+
     def assess_claim(reply, scope, ledger, check, observed)
       evidence_id = (check || observed.last).id
       claims = [{ kind: "completion", text: closing(reply), evidence_id: evidence_id }]

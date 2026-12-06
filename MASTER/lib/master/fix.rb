@@ -225,10 +225,7 @@ module Master
     def review_coverage(chunk, outcome, evidence)
       return outcome unless %w[PASS INCONCLUSIVE].include?(outcome.status)
 
-      missing = chunk.reject do |path|
-        full = File.join(@root, path)
-        File.file?(full) && evidence.read_content?(path, Digest::SHA256.file(full).hexdigest)
-      end
+      missing = evidence.missing_current_reads(@root, chunk)
       return outcome if missing.empty?
 
       result("INCONCLUSIVE", "final content not read: #{missing.join(', ')}")
@@ -242,7 +239,9 @@ module Master
       remaining = scan(files)
       return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless measure(remaining) == before
       log_changes(changed, remaining, files)
-      verdict(changed, verified, remaining, outcomes, stop_reason)
+      closing = verdict(changed, verified, remaining, outcomes, stop_reason)
+      return result("INCONCLUSIVE", "scope changed during final review; rerun on stable inputs") unless measure(remaining) == before
+      closing
     end
 
     def log_changes(changed, remaining, files)
@@ -263,11 +262,10 @@ module Master
       gap = evidence.integration_gap
       return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}") if gap
 
-      @journal&.checkpoint("perceptual review")
       surfaces = unresolved_surfaces(remaining.files)
       return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?
 
-      open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !closing_test_resolves?(o, verified) }
+      open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !Verdict.closing_test_resolves?(o, verified) }
       return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
 
       @journal&.checkpoint("council review")
@@ -278,12 +276,8 @@ module Master
       result("PASS", "#{summary}; scoped checks only, not proof of every law")
     end
 
-    def closing_test_resolves?(outcome, verified)
-      verified && outcome.reason.start_with?("changed ") &&
-        outcome.reason.end_with?("; #{Verdict::UNVERIFIED}")
-    end
-
     def unresolved_surfaces(files)
+      @journal&.checkpoint("perceptual review")
       return Perception.targets(files) unless @perception
 
       @perception.unresolved(files, @perception.review_pages(files))
