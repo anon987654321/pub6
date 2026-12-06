@@ -33,7 +33,12 @@
     class="ai-embed-frame"
     src="<%= master_web_url(autostart: true, embed: true) %>"
     title="<%= heading %>"
-    sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
-    referrerpolicy="no-referrer"
+    <% if master_preview_enabled? %>
+      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+      referrerpolicy="no-referrer"
+    <% else %>
+      allow="microphone; autoplay; encrypted-media; fullscreen"
+      referrerpolicy="strict-origin-when-cross-origin"
+    <% end %>
     loading="<%= eager ? "eager" : "lazy" %>"></iframe>
 </section>

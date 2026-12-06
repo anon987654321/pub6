@@ -11,7 +11,7 @@ module Shared
       return base unless autostart || embed
 
       uri = URI.parse(base)
-      if embed
+      if embed && master_preview_enabled?
         uri.path = "/preview"
         uri.query = nil
         uri.fragment = nil
@@ -20,11 +20,14 @@ module Shared
 
       q = URI.decode_www_form(String(uri.query))
       q << %w[autostart 1] if autostart
+      q << %w[embed 1] if embed
       uri.query = URI.encode_www_form(q)
       uri.to_s
     rescue URI::InvalidURIError
       base
     end
+
+    def master_preview_enabled? = Rails.application.config.x.master_web_preview == true
 
     def master_embed_title
       @master_embed_title.presence ||

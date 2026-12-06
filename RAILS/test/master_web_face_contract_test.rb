@@ -65,7 +65,8 @@ class MasterWebFaceContractTest < Minitest::Test
       assert_includes view, 'sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"', name
       assert_includes view, 'referrerpolicy="no-referrer"', name
       assert_includes view, 't("master.open_full")', name
-      refute_includes view, 'allow="microphone', name
+      assert_includes view, "if master_preview_enabled?", name
+      assert_includes view, 'allow="microphone', name # legacy service only
       refute_includes view, "allow-same-origin", name
     end
   end
