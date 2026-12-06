@@ -7,7 +7,10 @@ def process_file(file, variations, preset_name = nil, recipe_data = nil, take: n
   image = load_image(file)
   return 0 unless image
 
-  request = GradeRequest.new(file:, image: camera_corrected(image, file), preset_name:, recipe: recipe_data, take:)
+  control = preset_name.nil? && recipe_data == []
+  $postpro_stabilization_report = nil if control
+  source = control ? image : camera_corrected(image, file)
+  request = GradeRequest.new(file:, image: source, preset_name:, recipe: recipe_data, take:)
   written, failed = write_variations(request, variations)
   refuse_failed_family!(file, variations, failed) if written.zero? && failed.positive?
   written
@@ -101,6 +104,7 @@ end
 def graded_variation(request)
   return preset_variation(request) if request.preset_name
   return unless request.recipe
+  return request.image if request.recipe == []
 
   balanced = balance_source(request.image)
   grains, body = request.recipe.partition { |step| step.first.to_s == RANDOM_ALWAYS }
@@ -129,7 +133,8 @@ end
 RANDOM_GRAIN_CAP = 0.45
 
 def finish_with_grain(processed, grains)
-  return apply_finishing_grain(processed, nil, grained: false) if grains.empty?
+  # A recipe that names no grain is an explicit photographic decision.
+  return processed if grains.empty?
 
   recipe(processed, grains.map { |fx, params| [fx, capped_grain(params)] })
 end
