@@ -11,6 +11,15 @@ This project owns subject-aware training, inference, evaluation and photography 
 
 
 
+## Editorial portrait directions
+
+Choose `--direction presence`, `gesture`, `intimacy` or `counterpoint`
+with `photograph.rb --selfie-series`. These explore subject presence,
+transitional gestures, quiet expression and material contrast.
+A clean portrait needs no invented optical defect. Compare the original
+and developed images; inspect finalists at full size. See
+[MASTER's constitutional craft sources](../../MASTER/constitution.yml).
+
 ## What makes a photograph good
 
 > Recovered provenance: this document was written against pub4 (2026-08-25,

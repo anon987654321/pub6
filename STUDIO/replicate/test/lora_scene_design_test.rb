@@ -3,11 +3,7 @@
 require_relative "minitest_helper"
 require_relative "../../lora/quality"
 
-# A sitting is a deliberate photograph: it must declare its framing, lens or
-# distance, light, moment, eye-line and the flaw a real camera leaves, because
-# an axis left unnamed is an axis the model fills with the average of its
-# training data, and a frame with no flaw reads as a composite. This gate keeps
-# every current and future sitting honest.
+# A sitting declares its photographic decisions. Optical flaws are optional.
 class TestStudioLoraSceneDesign < Minitest::Test
   Quality = Studio::Lora::Quality
 
@@ -20,7 +16,7 @@ class TestStudioLoraSceneDesign < Minitest::Test
     recipes.each { |recipe| assert_includes recipe.fetch("scene"), "visible pores" }
   end
 
-  def test_every_shipped_sitting_declares_all_six_axes
+  def test_every_shipped_sitting_declares_all_required_axes
     report = Quality.audit_scene_design
     assert_equal "PASS", report.fetch("state")
     assert_equal 28, report.fetch("scene_count")
@@ -37,8 +33,13 @@ class TestStudioLoraSceneDesign < Minitest::Test
     assert_includes missing, "light"
     assert_includes missing, "moment"
     assert_includes missing, "eye_line"
-    assert_includes missing, "flaw"
+    refute_includes missing, "flaw"
     refute_includes missing, "lens_or_distance"
+  end
+
+  def test_clean_portrait_does_not_require_a_manufactured_defect
+    body = "head-and-shoulders portrait, 85mm, diffuse daylight, resting expression, eyes on the lens"
+    assert_equal "PASS", Quality.audit_scene_design(scenes: [body], subject_scenes: {}).fetch("state")
   end
 
   def test_distance_satisfies_the_projection_axis_without_a_lens_label
