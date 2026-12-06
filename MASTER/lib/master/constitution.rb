@@ -94,7 +94,7 @@ module Master
       path = laws_path
       return "" unless path
 
-      raw = File.read(path, encoding: "UTF-8")
+      raw = reference_source
       "#{LAWS_BANNER}\n#{raw}"
     end
 
@@ -104,8 +104,7 @@ module Master
     def reference_entries
       return @reference_entries if @reference_entries
 
-      path = laws_path or raise ArgumentError, "law corpus missing"
-      source = File.read(path, encoding: "UTF-8")
+      source = reference_source
       statements = YAML.safe_load(source, permitted_classes: [Date]).fetch("statements")
       node = Psych.parse(source).root.children.each_slice(2).find { |key, _| key.value == "statements" }&.last
       raise ArgumentError, "invalid law statements mapping" unless node.is_a?(Psych::Nodes::Mapping)
@@ -124,7 +123,35 @@ module Master
       raise ArgumentError, "invalid law corpus: #{e.message}"
     end
 
+    def reference_source
+      @reference_source ||= begin
+        path = laws_path or raise ArgumentError, "law corpus missing"
+        File.read(path, encoding: "UTF-8").freeze
+      end
+    end
+
     def all_law_ids = (law_ids | reference_entries.keys).sort
+
+    # Shared IDs establish lineage, not semantic equivalence. A detector
+    # measures a narrow property, not compliance with the entire law.
+    def law_audit
+      current = law_ids
+      historical = reference_entries.keys
+      detectors = Law.all.group_by(&:principle)
+      all_law_ids.to_h do |id|
+        origin = current.include?(id) ? (historical.include?(id) ? "both" : "current") : "historical"
+        [id, { origin: origin, detectors: Array(detectors[id]).map(&:id).sort }]
+      end
+    end
+
+    def related_laws(id)
+      raise ArgumentError, "unknown law #{id}" unless all_law_ids.include?(id)
+
+      archive = YAML.safe_load(reference_source, permitted_classes: [Date]).fetch("statements")
+      parent = archive[id].is_a?(Hash) ? archive[id]["parent"] : nil
+      children = archive.filter_map { |key, entry| key if entry.is_a?(Hash) && entry["parent"] == id }
+      { parent: parent, children: children.sort }
+    end
 
     def lookup_law(id)
       current = law_ids.include?(id) ? law_excerpt(id) : nil

@@ -37,6 +37,23 @@ class TestLawLookup < Minitest::Test
     assert_raises(ArgumentError) { @constitution.search_laws(" ") }
   end
 
+  def test_audit_accounts_for_every_law_without_claiming_equivalence
+    audit = @constitution.law_audit
+    assert_equal @constitution.all_law_ids, audit.keys
+    assert_equal "both", audit.fetch("PRESERVE_FIRST").fetch(:origin)
+    assert_equal "historical", audit.fetch("SRP").fetch(:origin)
+    assert_equal "current", audit.fetch("MAIN_PUBLICATION_AUTHORITY").fetch(:origin)
+    assert_includes audit.fetch("STRUCTURE").fetch(:detectors), "html_img_alt"
+    assert_empty audit.fetch("PRESERVE_FIRST").fetch(:detectors)
+    assert_equal Master::Law.all.map(&:id).sort, audit.values.flat_map { |row| row.fetch(:detectors) }.sort
+  end
+
+  def test_related_laws_are_explicit_archive_relationships
+    assert_includes @constitution.related_laws("SOLID").fetch(:children), "SRP"
+    assert_equal "SOLID", @constitution.related_laws("SRP").fetch(:parent)
+    assert_raises(ArgumentError) { @constitution.related_laws("NONEXISTENT_LAW") }
+  end
+
   def test_cli_reads_without_model_and_rejects_unknown_id
     output = StringIO.new
     cli = Master::CLI.new(io: output, root: Master::ROOT, provider: nil, voice: nil)

@@ -73,6 +73,10 @@ module Master
       constitution = Constitution.load
       if args.empty?
         @io.puts constitution.all_law_ids
+      elsif args == ["--audit"]
+        law_audit(constitution)
+      elsif args.first == "--related" && args.size == 2
+        @io.puts JSON.pretty_generate(constitution.related_laws(args.last))
       elsif args.first == "--search"
         @io.puts constitution.search_laws(args.drop(1).join(" "))
       else
@@ -82,6 +86,18 @@ module Master
     rescue ArgumentError, SystemCallError => e
       Log.out("law", "INCONCLUSIVE #{e.message}", io: @io)
       2
+    end
+
+    def law_audit(constitution)
+      audit = constitution.law_audit
+      %w[current historical both].each do |origin|
+        Log.out("law", "#{origin}: #{audit.count { |_, row| row.fetch(:origin) == origin }} IDs", io: @io)
+      end
+      Log.out("law", "#{audit.count { |_, row| row.fetch(:detectors).any? }} IDs have registered narrow detectors; not full-law proof", io: @io)
+      audit.each do |id, row|
+        names = row.fetch(:detectors)
+        Log.out("law", "#{id}: #{row.fetch(:origin)}; #{names.empty? ? 'no direct detector' : names.join(', ')}", io: @io)
+      end
     end
 
     def agent_contracts(args)
