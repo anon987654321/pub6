@@ -127,15 +127,8 @@ module Master
 
         measured = measure(scan(files))
         @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
-        if plateau?(measured, previous)
-          @log.out("fix", "plateau at pass #{pass + 1}")
-          return [outcomes, nil]
-        end
-        if seen.key?(measured)
-          reason = "repair cycle: pass #{pass + 1} repeats state #{seen.fetch(measured)}"
-          @log.out("fix", reason)
-          return [outcomes, reason]
-        end
+        return [outcomes, nil] if plateau?(measured, previous) && log_plateau(pass)
+        return [outcomes, cycle_reason(pass, seen.fetch(measured))] if seen.key?(measured)
 
         seen[measured] = pass + 1
         previous = measured
@@ -144,6 +137,17 @@ module Master
       reason = "safety limit #{@max_passes} reached without plateau"
       @log.out("fix", reason)
       [outcomes, reason]
+    end
+
+    def log_plateau(pass)
+      @log.out("fix", "plateau at pass #{pass + 1}")
+      true
+    end
+
+    def cycle_reason(pass, prior)
+      reason = "repair cycle: pass #{pass + 1} repeats state #{prior}"
+      @log.out("fix", reason)
+      reason
     end
 
     def repair_pass(files, current)

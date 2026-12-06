@@ -37,18 +37,21 @@ class TestCouncil < Minitest::Test
       assert_match(/three separately configured/, Master::Council.review_patch(**args, specialists: nil))
       specialists = reviewers("KEEP", "KEEP", "KEEP")
       assert_nil Master::Council.review_patch(**args, specialists: specialists)
-      receipt = ledger.receipts.last
-      assert_equal "council_patch", receipt.tool
-      assert receipt.ok
-      assert_equal 64, receipt.before.size
-      specialists.each_value do |reviewer|
-        assert_includes reviewer.requests.first[:history].first[:text], "+x = 2"
-        assert_empty reviewer.requests.first[:tools]
-      end
+      assert_patch_receipt(ledger.receipts.last, specialists)
       assert_match(/REJECT/, Master::Council.review_patch(**args, specialists: reviewers("KEEP", "REJECT", "KEEP")))
       refute ledger.receipts.last.ok
       File.write(path, "x = 3\n")
       assert_match(/differs from repair receipt/, Master::Council.review_patch(**args, specialists: reviewers("KEEP", "KEEP", "KEEP")))
+    end
+  end
+
+  def assert_patch_receipt(receipt, specialists)
+    assert_equal "council_patch", receipt.tool
+    assert receipt.ok
+    assert_equal 64, receipt.before.size
+    specialists.each_value do |reviewer|
+      assert_includes reviewer.requests.first[:history].first[:text], "+x = 2"
+      assert_empty reviewer.requests.first[:tools]
     end
   end
 
