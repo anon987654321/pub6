@@ -13,6 +13,7 @@ module Master
     MAX_BODY = 1_048_576
     FACE = File.join(ROOT, "web", "index.html")
     PARTICLES = File.join(ROOT, "web", "particles.js")
+    SPEECH = File.join(ROOT, "web", "speech.js")
 
     def self.start(env: ENV, output: $stdout)
       require "webrick"
@@ -48,7 +49,8 @@ module Master
       @cli = CLI.new(io: @output, root: root, env: env, provider: model, voice: nil)
       @html = File.read(FACE, encoding: "UTF-8").sub('name="master-runtime" content="preview"',
                                                     'name="master-runtime" content="connected"')
-      @particles = File.read(PARTICLES, encoding: "UTF-8")
+      @scripts = { "/particles.js" => File.read(PARTICLES, encoding: "UTF-8"),
+                   "/speech.js" => File.read(SPEECH, encoding: "UTF-8") }.freeze
       @policy = content_policy
     end
 
@@ -115,9 +117,9 @@ module Master
       when ["GET", "/"]
         response["Content-Type"] = "text/html; charset=utf-8"
         response.body = @html
-      when ["GET", "/particles.js"]
+      when ["GET", "/particles.js"], ["GET", "/speech.js"]
         response["Content-Type"] = "text/javascript; charset=utf-8"
-        response.body = @particles
+        response.body = @scripts.fetch(request.path)
       when ["GET", "/up"]
         json(response, 200, status: "ready", mode: @public ? "public read-only" : "local read-only")
       when ["POST", "/turn"]
@@ -143,7 +145,7 @@ module Master
       response["X-Content-Type-Options"] = "nosniff"
       response["Referrer-Policy"] = "no-referrer"
       response["Content-Security-Policy"] = @policy
-      response["Permissions-Policy"] = "camera=(self), microphone=(self)"
+      response["Permissions-Policy"] = "camera=(self), microphone=(self), on-device-speech-recognition=(self)"
     end
 
     def content_policy

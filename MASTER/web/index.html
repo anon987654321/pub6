@@ -53,6 +53,7 @@
   <p id="status" role="status">Face preview. Terminal not connected.</p>
 </footer>
 <script src="particles.js"></script>
+<script src="speech.js"></script>
 <script>
 "use strict";
 
@@ -101,6 +102,7 @@ preference.addEventListener("change", event => setMotion(event.matches));
 document.addEventListener("visibilitychange", () => { if (document.hidden) cancelAnimationFrame(frame); else start(); });
 
 function stopMic() {
+  speech.stopRecognition();
   micStream?.getTracks().forEach(track => track.stop());
   micStream = null;
   analyser = null;
@@ -130,6 +132,7 @@ mic.addEventListener("click", async () => {
     samples = new Uint8Array(analyser.fftSize);
     mic.setAttribute("aria-pressed", "true");
     note("Microphone active locally. No recording or upload.");
+    if (connected) await speech.listen();
   } catch (error) { stopMic(); note("Microphone unavailable: " + error.message); }
   finally { microphoneBusy = false; }
 });
@@ -162,6 +165,9 @@ const tokenInput = document.getElementById("token");
 const transcript = document.getElementById("transcript");
 const connected = document.querySelector('meta[name="master-runtime"]').content === "connected";
 let token = "";
+const speech = localSpeech(window, note, text => {
+  command.value += (command.value ? " " : "") + text.trim();
+});
 function append(text) {
   transcript.hidden = false;
   transcript.append(document.createTextNode(text + "\n"));
@@ -177,6 +183,7 @@ terminal.addEventListener("submit", async event => {
   event.preventDefault();
   if (!connected || turnBusy || !command.value.trim()) return;
   const line = command.value.trim();
+  if (line === "/tts") { speech.toggle(); command.value = ""; return; }
   const access = token || tokenInput.value.trim();
   if (!access) { tokenInput.focus(); return; }
   turnBusy = true;
@@ -202,14 +209,14 @@ terminal.addEventListener("submit", async event => {
     tokenInput.hidden = true;
     append("master> " + line);
     if (result.output) append(result.output.trimEnd());
-    if (result.reply) append(result.reply);
+    if (result.reply) { append(result.reply); speech.speak(result.reply); }
     append(result.status + " " + result.reason);
     command.value = "";
     note("Terminal · read-only");
   } catch (error) { note("Request failed: " + error.message); }
   finally { turnBusy = false; command.disabled = false; send.disabled = false; (tokenInput.hidden ? command : tokenInput).focus(); }
 });
-addEventListener("pagehide", () => { token = ""; tokenInput.value = ""; stopMic(); stopCamera(); cancelAnimationFrame(frame); });
+addEventListener("pagehide", () => { speech.stop(); token = ""; tokenInput.value = ""; stopMic(); stopCamera(); cancelAnimationFrame(frame); });
 renderer.resize();
 if (paused) setMotion(true);
 else start();

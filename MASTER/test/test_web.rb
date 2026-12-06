@@ -58,6 +58,8 @@ class TestWeb < Minitest::Test
     assert_includes response.body, "gl.drawArrays(gl.POINTS"
     assert_includes response.body, "webglcontextlost"
     assert_includes request("GET", "/").body, 'src="particles.js"'
+    assert_includes request("GET", "/").body, 'src="speech.js"'
+    assert_includes request("GET", "/speech.js").body, "processLocally: true"
   end
 
   def test_origin_host_token_and_body_limits_fail_closed

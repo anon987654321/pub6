@@ -40,7 +40,12 @@ loopback URL printed by MASTER and enter its one-session access token. Browser
 commands: `/status`, `/check MASTER`, `/help`, and ordinary conversation through
 a configured loopback model. The gateway must be operator-controlled; loopback
 alone does not prove that it will not forward prompts. No model tools or repairs
-are exposed. The microphone and camera stay local. The Rack adapter in `web/config.ru` supports Falcon behind a TLS proxy.
+are exposed. The microphone and camera stay local. On supported browsers, microphone activation also
+starts on-device dictation when the English language pack is already installed.
+Review the resulting terminal text before sending. Type `/tts` in the browser
+terminal to toggle speech through an installed local English voice. There is no
+cloud fallback or automatic language-pack download. Run `node --test test/speech_test.cjs`
+for the speech privacy and lifecycle regression tests. The Rack adapter in `web/config.ru` supports Falcon behind a TLS proxy.
 It requires `MASTER_WEB_ORIGIN=https://ai.brgen.no` and a service-user-owned
 0600 `MASTER_WEB_TOKEN_FILE` containing 64 random hex digits. Set
 `MASTER_WEB_PORT` to the bound loopback port. No token is printed by the Rack
