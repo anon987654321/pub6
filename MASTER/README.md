@@ -52,6 +52,13 @@ Direct interpreter checks and new MASTER automation checks do not establish
 complete shell confinement, prose quality or live model adherence. Each native
 entry contains the Git blob fingerprint of the full constitution.
 
+The same two commands run on GitHub's own runners for every push to main and
+every pull request, through `.github/workflows/ci.yml`: the agent-contract
+verification and `rake test` under Ruby 3.4.7 with zsh installed for the shell
+contracts. That is where a green receipt first comes from the server rather
+than from whoever remembers to install hooks; it is still not branch
+protection, identity enforcement, or a claim that anything is blocked.
+
 ### Sandbox setup
 
 Before work in an authorized disposable development sandbox:

@@ -1,0 +1,47 @@
+# MASTER's server-side check lane.
+#
+# The local hooks in .githooks/ are optional Git mechanisms; this workflow is
+# where the same two commands produce a receipt on GitHub's runners for every
+# push to main and every pull request. It runs the repository's own
+# entrypoints and adds no tooling. Third-party actions are pinned to full
+# commit SHAs and the workflow token is read-only, per GitHub's secure-use
+# guidance (docs.github.com/en/actions/reference/security/secure-use).
+# This is evidence, not branch protection or identity enforcement.
+name: constitutional-checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  master:
+    name: agent contracts and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the revision under test
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Ruby 3.4.7, the fleet's lockfile version
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
+        with:
+          ruby-version: '3.4.7'
+
+      - name: Install zsh for the shell contracts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends zsh
+
+      - name: Verify the generated agent contracts match the constitution
+        run: ruby MASTER/bin/master agent-contracts --check
+
+      - name: Run MASTER's test suite
+        run: cd MASTER && rake test
