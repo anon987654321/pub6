@@ -73,7 +73,21 @@ A model is enabled only by an explicit loopback model configuration; keep
 heavy inference off vm23.
 
 The inherited OpenBSD service and deployer still expect pub5's Rails bundles,
-assets and API contracts. Do not replace them with the Rack adapter until
-staging, capability migration, proxy checks and rollback have been verified.
+assets and API contracts. The legacy deployer refuses a missing Rails runtime
+before migration. Keep the production service on its existing verified release.
+On a separate builder with Falcon already installed, set the public origin,
+private staging token file and MASTER_WEB_PORT=53188, then run from web/:
+
+```zsh
+falcon serve -n 1 --bind http://127.0.0.1:53188
+```
+
+In another terminal with the same staging configuration, run
+`ruby web/probe.rb` from MASTER/. It checks the live transport and denies scans,
+repairs and invalid credentials. It refuses the production port. This is not a
+cutover procedure. Preserve and verify existing paid API keys, subscriptions,
+quota usage, billing webhooks, copy-review receipts, pairing, sessions, chat
+history, cancellation, dashboard and event-stream contracts before cutover.
+Proxy checks, native OpenBSD startup and rollback proof remain required.
 
 Status: `PASS` · `FAIL` · `INCONCLUSIVE` · `REFUSED`.

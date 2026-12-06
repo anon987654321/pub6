@@ -20,6 +20,13 @@ fi
 . "$ROOT/OPENBSD/lib/ruby_select.sh"
 WEB="$ROOT/MASTER/web"
 
+# Do not send the pub6 Rack face through the legacy Rails migration flow.
+# Until paid API and session contracts are migrated, retain the running release.
+if [[ ! -f "$WEB/config/application.rb" || ! -f "$ROOT/MASTER/Gemfile" ]]; then
+  echo "vps_deploy_master: legacy Rails runtime absent; pub6 face requires staged migration and rollback proof" >&2
+  exit 69
+fi
+
 # This is an internal child, not a standalone deployment command. Verify the
 # live parent lock and process fingerprint before reading or changing production.
 deploy_user="${VPS_DEPLOY_USER:-dev}"
