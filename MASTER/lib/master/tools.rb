@@ -27,7 +27,7 @@ module Master
     ] + Constitution::ENTRY_PATHS).freeze
 
     DESTRUCTIVE = %r{
-      \brm\s+-\S*[rRf] | \bgit\s+(push|reset\s+--hard|clean|rebase|filter-branch|update-ref|restore) |
+      \brm\s+-\S*[rRf] | \brm\s+--(recursive|force)\b | \bgit\s+-\S+\s+(push|reset|clean|rebase|restore)\b | \bgit\s+(push|reset\s+--hard|clean|rebase|filter-branch|update-ref|restore) |
       \bgit\s+checkout\s+(--|\.) | \bmkfs | \bdd\s | \bch(mod|own)\s+-R | \b(doas|sudo|su)\s |
       \bshred\b | \btruncate\b | >\s*/dev/(?!null)
     }x
@@ -90,6 +90,7 @@ module Master
 
     def tool_read(args)
       path = resolve(args.fetch("path"))
+      raise Denied, "larger than #{MAX_TEXT_BYTES} bytes: #{relative(path)}" if File.size(path) > MAX_TEXT_BYTES
       text = File.read(path, encoding: "UTF-8")
       raise Denied, "not valid UTF-8: #{relative(path)}" unless text.valid_encoding?
 

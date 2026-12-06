@@ -5,6 +5,13 @@ require "time"
 require "fileutils"
 
 module Master
+  SECRET_PATTERN = Regexp.union(
+    /-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/,
+    /\bAKIA[0-9A-Z]{16}\b/,
+    /\b(sk-ant-[\w-]{20,}|sk-(proj-)?[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{36}|github_pat_\w{40,}|xox[abp]-[\w-]{10,})/,
+    /\b(password|passwd|secret|api_key|apikey|token)\b\s*[:=]\s*["'][^"'\s$\#{}]{8,}["']/i
+  ).freeze
+
   # Evidence the runtime observes itself. The model never writes a receipt.
   Receipt = Struct.new(:id, :tool, :target, :ok, :exit, :output, :before, :after, :at, keyword_init: true) do
     def write? = %w[write edit].include?(tool) && ok && before != after
@@ -23,6 +30,7 @@ module Master
     end
 
     def record(**fields)
+      fields[:output] = fields[:output].gsub(SECRET_PATTERN, "[REDACTED]") if fields[:output].is_a?(String)
       receipt = Receipt.new(id: "r#{@receipts.size + 1}", at: Time.now.utc.iso8601, **fields)
       @receipts << receipt
       File.open(@path, "a") { |f| f.puts(JSON.generate(receipt.to_h)) } if @path

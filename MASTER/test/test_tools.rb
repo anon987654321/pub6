@@ -165,4 +165,34 @@ class TestTools < Minitest::Test
     assert_includes @ledger.receipts.last.output, "before timeout"
   end
 
+  def test_non_ascii_output_survives_capture
+    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
+    out = tools.call("run", "command" => "printf 'æøå\\n'")
+    assert_includes out, "æøå"
+    assert @ledger.receipts.last.passed_run?
+  end
+
+  def test_read_refuses_oversized_file_by_name
+    File.write(File.join(@dir, "big.rb"), "x" * (Master::Tools::MAX_TEXT_BYTES + 1))
+    assert_match(/larger than/, @tools.call("read", "path" => "big.rb"))
+    refute @ledger.receipts.last.ok
+  end
+
+  def test_long_flag_destructive_commands_are_refused
+    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
+    ["rm --recursive --force build", "git -C sub push"].each do |cmd|
+      assert_match(/destructive command refused/, tools.call("run", "command" => cmd))
+    end
+  end
+
+  def test_ledger_redacts_credentials_on_disk
+    Dir.mktmpdir do |state|
+      led = Master::Ledger.new(dir: state)
+      led.record(tool: "run", target: "env", ok: true, exit: 0, output: 'api_key: "abcdefgh12345"')
+      txt = File.read(File.join(state, "receipts.jsonl"))
+      assert_includes txt, "[REDACTED]"
+      refute_includes txt, "abcdefgh12345"
+    end
+  end
+
 end

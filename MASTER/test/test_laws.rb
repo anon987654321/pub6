@@ -35,4 +35,11 @@ class TestLaws < Minitest::Test
       assert_empty scan.findings
     end
   end
+  def test_inline_silent_rescue_is_caught
+    law = Master::Law::REGISTRY.fetch("ruby_silent_rescue")
+    refute_empty law.check("x.rb", "v = compute rescue nil\n")
+    refute_empty law.check("x.rb", "Dir.each { |f| File.mtime(f) rescue next }\n")
+    assert_empty law.check("x.rb", "begin\n  compute\nrescue JSON::ParserError => e\n  warn(e.message)\nend\n")
+  end
+
 end

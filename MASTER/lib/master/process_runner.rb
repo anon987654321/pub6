@@ -12,14 +12,14 @@ module Master
     def capture(argv, cwd:, timeout:)
       Open3.popen2e(*argv, chdir: cwd, pgroup: true) do |stdin, out, wait|
         stdin.close
-        text = +""
+        text = +"".b
         reader = drain(out, text)
         if wait.join(timeout)
-          return [text, wait.value.exitstatus || 1] if reader.join(GRACE)
+          return [decoded(text), wait.value.exitstatus || 1] if reader.join(GRACE)
 
           signal(wait.pid, "KILL")
           stop_reader(reader)
-          return ["#{text}\noutput drain incomplete", 124]
+          return ["#{decoded(text)}\noutput drain incomplete", 124]
         end
 
         note = terminate(wait, timeout)
@@ -27,18 +27,22 @@ module Master
           stop_reader(reader)
           note += "; output drain incomplete"
         end
-        ["#{text}\n#{note}", 124]
+        ["#{decoded(text)}\n#{note}", 124]
       end
     end
 
     def drain(out, text)
       reader = Thread.new do
-        loop { text << out.readpartial(16_384) }
+        loop { text << out.readpartial(16_384).b }
       rescue EOFError
         nil
       end
       reader.report_on_exception = false
       reader
+    end
+
+    def decoded(bytes)
+      bytes.force_encoding(Encoding::UTF_8).scrub
     end
 
     def stop_reader(reader)
