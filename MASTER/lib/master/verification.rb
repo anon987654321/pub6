@@ -23,6 +23,9 @@ module Master
     def run(files)
       roots = files.map { |path| path.split("/").first }.uniq
       entries = roots.filter_map { |root| PRODUCT[root] }.flatten(1)
+      if roots.include?("RAILS") || files.any? { |path| path == "MASTER/data/tokens.yml" || path.start_with?("MASTER/tools/design_") }
+        entries += [[".", %w[ruby MASTER/tools/design_tokens.rb --check], "MASTER/tools/design_tokens.rb"]]
+      end
       entries += rails_apps(files) if roots.include?("RAILS")
       if entries.empty?
         local = LOCAL.find { |directory, _, marker| present?(directory, marker) }

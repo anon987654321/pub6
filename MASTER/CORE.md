@@ -8,6 +8,7 @@
 | `test/` | Behaviour and boundaries |
 | `data/tokens.yml` | Shared design values recovered from pub5; product palettes retained |
 | `tools/design_tokens.rb` | Generate and verify inherited Rails token projections |
+| `tools/rails/build_all_css.rb` | Build and check application stylesheets on development hosts |
 
 Not MASTER: `RAILS/` `OPENBSD/` `STUDIO/` `BIZ/` at repo root.
 

@@ -74,8 +74,9 @@ master does not mount the engine and is not copied: it runs in place under
 and its own `CLAUDE.md` governs it.
 
 The following cross-app commands and paths describe the inherited pub5
-workflow. `MASTER/tools/rails` and `MASTER/bin/operator` are absent from the
-current checkout; restore or replace their required capabilities before use. From the
+workflow. The CSS builder is restored at `MASTER/tools/rails/build_all_css.rb`.
+Other inherited operator tools and `MASTER/bin/operator` remain incomplete;
+restore or replace their required capabilities before use. From the
 repository root, use `MASTER/bin/operator cities` to list the owned apexes in
 `apps.yml` without starting Rails. The `triangle` command boots
 the live entries on their declared ports. `premerge` runs premerge proof,
@@ -178,6 +179,19 @@ engine: `Shared::Tradedoubler`, `AffiliateProduct`, `AffiliateVoucher` and
 `AffiliateConversion`.
 
 ## Check or repair
+
+Build CSS on a development machine with the application's locked gems installed:
+
+```zsh
+ruby MASTER/tools/rails/build_all_css.rb --app brgen
+ruby MASTER/tools/rails/build_all_css.rb --check --app brgen
+```
+
+Omit `--app` to select every existing application stylesheet. The builder uses
+Bundler and Dart Sass, without installing dependencies or downloading fonts.
+The check reads built artifacts and shared tokens, not visual quality or
+freshness. A missing artifact or failed compiler is a failure. Never build on vm23.
+
 
 From the repository root on a development machine:
 
