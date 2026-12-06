@@ -233,6 +233,7 @@ end
 
 def variation_suffix(request)
   return request.preset_name.to_s if request.preset_name
+  return "control" if request.recipe == []
 
   request.recipe ? random_take_label(request.recipe, request.take) : "processed"
 end
