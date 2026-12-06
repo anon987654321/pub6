@@ -55,6 +55,29 @@ class TestPerception < Minitest::Test
     refute_empty @ledger.receipts.last.before
   end
 
+  def test_photograph_is_reviewed_directly_without_certifying_likeness
+    path = "portrait.png"
+    bytes = png(3, 4)
+    File.binwrite(File.join(@dir, path), bytes)
+    review = perception.review_pages([path]).fetch(path)
+    assert_equal "INCONCLUSIVE", review.fetch(:status)
+    assert_equal [path], perception.unresolved([path], {path => review})
+    assert_equal 1, @model.requests.size
+    request = @model.requests.first.fetch(:history).first
+    assert_equal bytes, Base64.strict_decode64(request.fetch(:image_png))
+    assert_includes request.fetch(:text), "intentional white backgrounds"
+    assert_equal Digest::SHA256.hexdigest(bytes), review.fetch(:photographic_observation).fetch(:sha256)
+    refute @ledger.receipts.last.ok
+  end
+
+  def test_invalid_photograph_never_reaches_model
+    path = "broken.png"
+    File.write(File.join(@dir, path), "not an image")
+    review = perception.review_pages([path]).fetch(path)
+    assert_equal "INCONCLUSIVE", review.fetch(:status)
+    assert_empty @model.requests
+  end
+
   def test_failed_capture_never_reaches_model
     @runner.define_singleton_method(:capture) { |*, **| ["failed", 1] }
     files = Master::Perception::FACE_FILES
