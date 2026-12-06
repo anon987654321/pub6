@@ -9,10 +9,17 @@ Start with [dilla](dilla/README.md) for music, [LoRA](lora/README.md) for
 photography, [postpro](postpro/README.md) for finishing images, or
 [Replicate](replicate/README.md) for generation workflows.
 
-The source root has four code owners. `dilla/` owns music and RG-69, `lora/`
-owns subjects and the selfie gallery, and `postpro/` owns image and film
-processing. `replicate/` owns the shared runtime, CLI, checks and Replicate
-client. The Ruby test suite lives under `replicate/test/`.
+The creative tools have four code owners:
+
+| Owner | Responsibility | Entry point from the repository root |
+| --- | --- | --- |
+| [Dilla](dilla/README.md) | Music, RG-69 and Ableton recovery | `STUDIO/replicate/bin/studio dilla` |
+| [LoRA](lora/README.md) | Subject-aware photography, consent and the selfie gallery | `STUDIO/replicate/bin/studio lora` |
+| [Postpro](postpro/README.md) | Image and film finishing, motion and grading | `STUDIO/replicate/bin/studio postpro` |
+| [Replicate](replicate/README.md) | Shared CLI, model catalogue and provider boundary | `STUDIO/replicate/bin/studio` |
+
+Tests for all four owners live under `replicate/test/`. The tree contract is
+[CLAUDE.md](CLAUDE.md); path history is [PATHS.md](PATHS.md).
 
 **STUDIO owns pub5's music, image and video tools.** Its tracked source
 travels with the pinned full-repository checkout on vm23, and the full production
