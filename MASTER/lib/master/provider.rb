@@ -37,11 +37,11 @@ module Master
       name, model = spec.split(":", 2)
       raise Error, "model must be provider:model" if model.to_s.strip.empty?
       preset = PRESETS.fetch(name) { raise Error, "unknown provider #{name}; known: #{PRESETS.keys.join(', ')}" }
-      key = preset[:key] && env[preset[:key]]
-      raise Error, "#{preset[:key]} is not set for #{spec}" if preset[:key] && key.to_s.empty?
-
       base = env[preset[:base_env].to_s] || preset[:base]
       return nil if local_only && (!%w[ollama gateway].include?(name) || !loopback?(base))
+
+      key = preset[:key] && env[preset[:key]]
+      raise Error, "#{preset[:key]} is not set for #{spec}" if preset[:key] && key.to_s.empty?
 
       new(name: name, model: model, key: key, base: base, format: preset[:format])
     end
