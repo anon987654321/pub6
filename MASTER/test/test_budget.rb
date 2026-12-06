@@ -14,9 +14,12 @@ class TestBudget < Minitest::Test
   def test_repository_has_only_five_project_directories
     root = File.expand_path("..", Master::ROOT)
     paths = IO.popen(["git", "-C", root, "ls-files", "-z"], &:read).split("\0")
-    directories = paths.grep(%r{/}).map { |path| path.split("/").first }.uniq.sort
-    projects = directories - %w[.cursor .githooks .github]
-    assert_equal %w[BIZ MASTER OPENBSD RAILS STUDIO], projects
+    roots = paths.map { |path| path.split("/").first }.uniq.sort
+    projects = %w[BIZ MASTER OPENBSD RAILS STUDIO]
+    native = %w[.claude .cursor .cursorlaws .editorconfig .gitattributes .githooks .github .gitignore
+                AGENTS.md CLAUDE.md GEMINI.md GLM.md QWEN.md]
+    assert_equal projects, roots & projects
+    assert_empty roots - projects - native, "unexpected repository root entries"
   end
 
   def test_runtime_has_no_gem_dependencies

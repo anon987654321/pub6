@@ -35,7 +35,7 @@ route are not active or restored.
 This README is the entry to the tree. Feature truth is `apps.yml`, which also
 holds the ports, the domains and the stack versions, so nothing here restates
 them. Planned work that is not yet real sits in `apps.horizon.yml` and is
-marked for agents to ignore. Operator-dependent acceptance is listed in [TODO.md](../TODO.md); older
+marked for agents to ignore. Operator-dependent acceptance is listed in [TODO.md](../MASTER/TODO.md); older
 references to pub5's retired operator registry are historical. Rules for working in the tree are in `CLAUDE.md` beside this file, and
 each app keeps its own contract in an `AGENTS.md`. Product copy keeps each
 brand's voice; technical documentation follows the shared editorial standard
