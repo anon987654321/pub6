@@ -77,12 +77,12 @@ pub3, pub2 and pub are earlier prototypes with different layouts:
 
 ## Evidence
 
-- `cd MASTER && rake test` — 76 runs, 523 assertions, 0 failures, 0 errors.
-- `RAILS/test/browser_diagnostics_check_test.rb` — 20 runs, 134 assertions,
+- `cd MASTER && rake test` — 75 runs, 523 assertions, 0 failures, 0 errors.
+- `RAILS/test/browser_diagnostics_check_test.rb` — 20 runs, 127 assertions,
   0 failures.
-- `RAILS/test/visual_contract_check_test.rb` — 12 runs, 84 assertions,
-  0 failures, 1 skip (no live Chrome).
-- `RAILS/test/visual_contract_blindness_test.rb` — 9 runs, 24 assertions,
+- `RAILS/test/visual_contract_check_test.rb` — 13 runs, 89 assertions,
+  0 failures, 0 skips (chunky_png installed).
+- `RAILS/test/visual_contract_blindness_test.rb` — 5 runs, 15 assertions,
   0 failures.
 - `RAILS/test/visual_contract_lint_test.rb` — 6 runs, 20 assertions,
   0 failures.
@@ -90,16 +90,58 @@ pub3, pub2 and pub are earlier prototypes with different layouts:
   0 failures.
 - `RAILS/test/rendered_invariants_check_test.rb` — 25 runs, 43 assertions,
   0 failures.
+- `RAILS/test/checks/browser_flow_checks_test.rb` — 33 runs, 99 assertions,
+  0 failures.
+- `RAILS/test/checks/visual_capture_distinctness_test.rb` — 8 runs,
+  14 assertions, 0 failures.
+- `RAILS/test/checks/page_simulation_check_test.rb` — 15 runs, 54 assertions,
+  0 failures.
+- `RAILS/test/viewport_spill_check_test.rb` — 5 runs, 13 assertions,
+  0 failures, 1 skip (no live Chrome).
+- `RAILS/test/webgl_surfaces_check_test.rb` — 4 runs, 11 assertions,
+  0 failures, 1 skip (no live Chrome).
+- `RAILS/test/layout_stability_lint_test.rb` — 22 runs, 126 assertions,
+  0 failures.
 
 The browser-diagnostics test uses its fixture CDP. It proves the check's
 capture, grading, manifest and pixel-evidence paths. It does not prove a live
 Chrome session against every running Rails app; that matrix still needs the
 apps, Chrome and the route manifest together.
 
+## Live Chrome proof
+
+With `/usr/bin/chromium` and `chunky_png` installed, `BrowserDiagnosticsCheck`
+ran against a local HTTP page through the real CDP session: one route/viewport
+cell PASS, a 19,544-byte PNG, and a manifest. The favicon 404 and console error
+were retained as soft warnings, which is the intended grade. The direct
+`CaptureEngine.still_screenshot` path also produced a valid PNG. This proves the
+live capture, grading and evidence-delivery path. The Rails fleet itself still
+needs Ruby >= 3.4 and the app gems and databases.
+
+## Council validation
+
+The restored pub5 council suite was run in a pub5 checkout with the refit
+council files copied in:
+
+- `test_council_crit_guard` — 5 runs, 6 assertions, 0 failures.
+- `test_council_deadline` — 22 runs, 74 assertions, 0 failures after adding the
+  OPENBSD and RAILS fixtures the suite reads.
+- `test_council_deliberation` — 29 runs, 134 assertions, 0 failures.
+- `test_council_personas` — 8 runs, 17 assertions, 0 failures.
+- `test_council_tribunal` — 12 runs, 23 assertions, 0 failures.
+- `test_council_visual_evidence` — 5 runs, 7 assertions, 0 failures.
+- `test_council_voice_profiles` — 6 runs, 12 assertions, 0 failures.
+
+`test_council_harvest` has six failures with `peer deliberation incomplete
+(0/2)` in this environment. The pristine pub5 checkout shows the same failure,
+so it is a local-model/test-fixture issue, not a refit regression. The pub6
+`Agent` council tests pass as part of the 75/523 suite.
+
 ## Remaining gaps
 
-- The full pub5 `MASTER/web` Rails face was not copied; pub6 keeps its minimal
-  `MASTER/web/index.html`. The pub5 face is a separate restoration decision.
+- The full pub5 `MASTER/web` Rails face is restored in this branch. The live
+  Chrome proof uses a local HTTP page; the Rails fleet itself is blocked here
+  by Ruby >= 3.4 and missing app gems and databases.
 - The pub5 `MASTER/test` suite and the full pub5 kernel (`lib/master.rb` and its
   loader) were not merged. The restored council and check code is present, but
   the pub6 `Agent` still uses its own council path.
@@ -107,5 +149,6 @@ apps, Chrome and the route manifest together.
   Rails fleet and Chrome. The restored route/surface data and check code are the
   foundation for that run.
 - The restored pub5 code has not been brought to a zero-finding `check MASTER`
-  state. Treat the test evidence above as the current proof, not a claim that
-  the whole restored corpus is law-clean.
+  state. A focused check still reports 22 `BOUNDED_LOAD` findings (long methods
+  and long files). Treat the test evidence above as the current proof, not a
+  claim that the whole restored corpus is law-clean.

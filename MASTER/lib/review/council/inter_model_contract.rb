@@ -74,7 +74,7 @@ module Master
           end
           raise ArgumentError, "invalid outbound envelope: unsupported role" unless
             Array(schema.dig("message", "roles")).include?(message["role"])
-          return unless message["constraints"].is_a?(Array) && message["constraints"].empty?
+          return if message["constraints"].is_a?(Array) && !message["constraints"].empty?
 
           raise ArgumentError, "invalid outbound envelope: constraints must be a non-empty list"
         end
