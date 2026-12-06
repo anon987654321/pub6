@@ -2,6 +2,7 @@
 
 require_relative "helper"
 require_relative "../lib/master/web"
+require_relative "../web/probe"
 
 class TestWeb < Minitest::Test
   Request = Struct.new(:request_method, :path, :headers, :body) do
@@ -149,6 +150,31 @@ class TestWeb < Minitest::Test
     %w[http://ai.brgen.no https://ai.brgen.no/ https://ai.brgen.no:444 https://user@ai.brgen.no].each do |origin|
       assert_raises(ArgumentError) { Master::Web.public_host(origin) }
     end
+  end
+
+  def test_staging_probe_requires_exact_source_and_inline_hashes
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    response.body = "<script>example()</script><style>body { margin: 0 }</style>"
+    script = Digest::SHA256.base64digest("example()")
+    style = Digest::SHA256.base64digest("body { margin: 0 }")
+    response["content-security-policy"] = "script-src 'sha256-#{script}'; style-src 'sha256-#{style}'"
+    output, = capture_io do
+      FaceProbe.verify_asset(response, response.body.dup, "/")
+      FaceProbe.verify_inline_policy(response)
+    end
+    assert_includes output, Digest::SHA256.hexdigest(response.body)
+    capture_io do
+      assert_raises(RuntimeError) { FaceProbe.verify_asset(response, "stale source", "/") }
+    end
+    response["content-security-policy"] = "script-src 'self'"
+    assert_raises(RuntimeError) { FaceProbe.verify_inline_policy(response) }
+  end
+
+  def test_staging_probe_refuses_production_port_before_reading_credentials
+    error = assert_raises(ArgumentError) do
+      FaceProbe.run("MASTER_WEB_ORIGIN" => "https://ai.brgen.no", "MASTER_WEB_PORT" => "53187")
+    end
+    assert_includes error.message, "53188"
   end
 
   def test_browser_rejects_remote_provider_configuration
