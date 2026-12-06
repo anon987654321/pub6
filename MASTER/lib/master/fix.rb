@@ -14,11 +14,12 @@ module Master
       AGENTS.md CORE.md README.md Rakefile
       lib bin test
     ].freeze
+    PRODUCT_ROOTS = %w[RAILS OPENBSD STUDIO BIZ].freeze
     VERIFY = {
-      "MASTER/Rakefile" => "cd MASTER && rake test",
-      "Rakefile" => "rake test",
-      "bin/rails" => "bin/rails test",
-      ".rspec" => "bundle exec rspec"
+      "MASTER/Rakefile" => ["MASTER", %w[rake test]],
+      "Rakefile" => [".", %w[rake test]],
+      "bin/rails" => [".", %w[bin/rails test]],
+      ".rspec" => [".", %w[bundle exec rspec]]
     }.freeze
 
     EXHAUSTIVE = <<~TEXT.freeze
@@ -33,6 +34,7 @@ module Master
       - PRESERVE_FIRST. Smallest effective change. No write to constitution or law corpus
         unless the operator asked. Verify after last change. No PASS without receipts.
       - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
+      - Call council for consequential semantic or perceptual redesign; select and synthesize its proposals.
       - Never claim independent council or perceptual proof that did not occur.
     TEXT
 
@@ -106,7 +108,7 @@ module Master
         end
 
         measured = measure(scan(files))
-        @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings]}")
+        @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}")
         if plateau?(measured, previous)
           @log.out("fix", "plateau at pass #{pass + 1}")
           return [outcomes, true]
@@ -142,7 +144,7 @@ module Master
 
     def report(files, outcomes, converged)
       changed = git("diff", "--name-only", "HEAD", "--", *files).to_s.lines.map(&:strip)
-      verified = verify
+      verified = verify(files)
       remaining = scan(files)
       log_changes(changed, remaining, files)
       verdict(changed, verified, remaining, outcomes, converged)
@@ -168,16 +170,22 @@ module Master
       result("PASS", changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed and verified")
     end
 
-    def verify
-      file, command = VERIFY.find { |f, _| File.exist?(File.join(@root, f)) }
-      unless file
-        @log.out("fix", "no test command found (looked for #{VERIFY.keys.join(', ')})")
-        return nil
+    def verify(files)
+      if files.any? { |path| PRODUCT_ROOTS.include?(path.split("/").first) }
+        @log.out("fix", "no runtime-owned verification configured for this product scope")
+        return false
       end
 
-      output = @tools.call("run", "command" => command)
-      @log.out("fix", "verify #{command}: #{output.lines.first.to_s.strip}")
-      @ledger.receipts.last&.passed_run?
+      file, entry = VERIFY.find { |f, _| File.file?(File.join(@root, f)) }
+      unless file
+        @log.out("fix", "no test command found (looked for #{VERIFY.keys.join(', ')})")
+        return false
+      end
+
+      directory, argv = entry
+      verified = @tools.run_verification(argv, directory: directory)
+      @log.out("fix", "verify #{directory}: #{argv.join(' ')}: #{verified ? 'PASS' : 'FAIL'}")
+      verified
     end
 
     def offline(baseline)
