@@ -217,6 +217,12 @@ class TestStudioReplicateClientPaths < Minitest::Test
     assert_equal "prediction_123", receipt.fetch("prediction_id")
     assert_equal "succeeded", receipt.fetch("status")
     assert_in_delta expected, receipt.fetch("estimated_cost_usd"), 0.001
+    details = receipt.fetch("estimate_details")
+    assert_equal receipt.fetch("estimated_cost_usd"), details.fetch("estimated_cost_usd")
+    assert_equal Date.today.iso8601, details.fetch("pricing_date")
+    assert_equal 10, details.fetch("duration_seconds")
+    assert_equal 0, details.fetch("reference_video_seconds_reserved")
+    assert_equal(Date.today <= Date.new(2026, 12, 31) ? "promotional" : "list", details.fetch("rate_source"))
     assert_nil receipt.fetch("actual_cost_usd")
     assert_equal "NOT_REPORTED_BY_PREDICTION_API", receipt.fetch("actual_cost_status")
     assert_equal expected, models.video_budget_spent

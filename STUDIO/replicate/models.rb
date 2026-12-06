@@ -39,6 +39,10 @@ module Studio
       # bills output and reference-video input seconds; when source durations
       # are not supplied, reserve the model's documented maximum of 15 seconds.
       def video_cost_usd(name, input, today: Date.today)
+        video_cost_breakdown(name, input, today:).fetch("estimated_cost_usd")
+      end
+
+      def video_cost_breakdown(name, input, today: Date.today)
         raise ArgumentError, "video input must be a Hash" unless input.is_a?(Hash)
 
         spec = film_engine(name)
@@ -54,7 +58,8 @@ module Studio
         resolution = input_value(input, "resolution") || "768P"
         list_rate = rates.is_a?(Hash) ? Float(rates.fetch(resolution.to_s)) : Float(rates)
         promotion = Date.iso8601(pricing.fetch("promotion_until"))
-        rate = if today <= promotion
+        promotional = today <= promotion
+        rate = if promotional
                  promo = pricing.fetch("promotional_usd_per_second")
                  promo.is_a?(Hash) ? Float(promo.fetch(resolution.to_s)) : Float(promo)
                else
@@ -66,7 +71,15 @@ module Studio
         raise ArgumentError, "too many MiniMax reference videos (max #{max_references})" if references.length > max_references
 
         reference_seconds = references.empty? ? 0 : Float(pricing.fetch("max_reference_video_seconds", 15))
-        (duration + reference_seconds) * rate
+        {
+          "estimated_cost_usd" => (duration + reference_seconds) * rate,
+          "rate_source" => promotional ? "promotional" : "list",
+          "usd_per_second" => rate,
+          "pricing_date" => today.iso8601,
+          "promotion_until" => promotion.iso8601,
+          "duration_seconds" => duration,
+          "reference_video_seconds_reserved" => reference_seconds,
+        }
       end
 
       # Reserve before the paid request under one process-wide lock, so
@@ -74,10 +87,11 @@ module Studio
       # remaining allowance and overspend it. A new CLI process starts a new
       # run. An ambiguous network failure keeps its reservation: the provider
       # may already have started a billable prediction.
-      def reserve_video_spend!(name, input, today: Date.today)
+      def reserve_video_spend!(name, input, today: Date.today, details: false)
         return unless film_engines.dig(name.to_s, "pricing")
 
-        cost = video_cost_usd(name, input, today:)
+        estimate = video_cost_breakdown(name, input, today:)
+        cost = estimate.fetch("estimated_cost_usd")
         call_cap = video_budget_limit("call_usd", "STUDIO_VIDEO_CALL_CAP_USD")
         run_budget = video_budget_limit("run_usd", "STUDIO_VIDEO_BUDGET_USD")
         raise BudgetExceeded, format("video estimate $%.3f exceeds the $%.2f per-call cap", cost, call_cap) if cost > call_cap
@@ -89,7 +103,7 @@ module Studio
           end
           @video_spent_usd = spent + cost
         end
-        cost
+        details ? estimate : cost
       end
 
       def video_budget_spent

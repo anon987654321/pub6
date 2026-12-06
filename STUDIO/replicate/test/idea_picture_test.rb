@@ -978,6 +978,12 @@ class TestIdeaPictureOutput < Minitest::Test
     assert_in_delta 0.20, models.video_cost_usd("minimax/h3-lite", lite_768, today:), 0.001
     assert_in_delta 0.30, models.video_cost_usd("minimax/h3-highspeed", highspeed, today:), 0.001
     assert_in_delta 0.60, models.video_cost_usd("minimax/h3-highspeed", highspeed, today: Date.new(2027, 1, 1)), 0.001
+    promo = models.video_cost_breakdown("minimax/h3-highspeed", highspeed, today: Date.new(2026, 12, 31))
+    list = models.video_cost_breakdown("minimax/h3-highspeed", highspeed, today: Date.new(2027, 1, 1))
+    assert_equal "promotional", promo.fetch("rate_source")
+    assert_equal "list", list.fetch("rate_source")
+    assert_in_delta 0.30, promo.fetch("estimated_cost_usd"), 0.001
+    assert_in_delta 0.60, list.fetch("estimated_cost_usd"), 0.001
 
     references = highspeed.merge("reference_video_urls" => %w[https://example.test/a.mp4 https://example.test/b.mp4])
     assert_in_delta 0.75, models.video_cost_usd("minimax/h3-highspeed", references, today:), 0.001

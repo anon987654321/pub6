@@ -346,7 +346,7 @@ module Studio
           owner, name, pinned = model_reference!(model_id)
           version = pinned || latest_version("#{owner}/#{name}")
           validate_input_schema!("#{owner}/#{name}:#{version}", input)
-          estimate = Models.reserve_video_spend!("#{owner}/#{name}", input)
+          estimate = Models.reserve_video_spend!("#{owner}/#{name}", input, details: true)
           headers = {
             "Prefer" => "wait=#{[timeout, MAX_SYNC_WAIT].min}",
             "Cancel-After" => "#{timeout.clamp(CANCEL_AFTER_RANGE)}s",
@@ -359,8 +359,9 @@ module Studio
             "version" => version,
             "prediction_id" => settled["id"],
             "status" => settled["status"].to_s,
-            "estimated_cost_usd" => estimate,
+            "estimated_cost_usd" => estimate&.fetch("estimated_cost_usd"),
             "estimate_basis" => estimate ? "catalogue rate and reserved request bounds before POST" : "no catalogue estimate configured",
+            "estimate_details" => estimate,
             "actual_cost_usd" => nil,
             "actual_cost_status" => "NOT_REPORTED_BY_PREDICTION_API",
             "metrics" => settled["metrics"].is_a?(Hash) ? settled["metrics"] : nil,
