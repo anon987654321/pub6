@@ -50,4 +50,12 @@ class TestProvider < Minitest::Test
     assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "openai:gpt") }
     assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "nope:x") }
   end
+
+  def test_incomplete_provider_replies_are_not_accepted
+    p = provider(:openai, ->(*) { { "choices" => [{ "finish_reason" => "length", "message" => { "content" => "partial" } }] } })
+    assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }
+    p = provider(:anthropic, ->(*) { { "stop_reason" => "max_tokens", "content" => [] } })
+    assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }
+  end
+
 end
