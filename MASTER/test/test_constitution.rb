@@ -11,6 +11,20 @@ class TestConstitution < Minitest::Test
     @text = File.read(@path, encoding: "UTF-8")
   end
 
+  def test_prompt_and_excerpt_are_immutable_snapshot_values
+    constitution = Master::Constitution.load
+    full = constitution.system_prompt(full: true)
+    assert_same full, constitution.system_prompt(full: true)
+    assert full.frozen?
+    excerpt = constitution.law_excerpt("SEAMLESS_INTEGRATION")
+    assert_same excerpt, constitution.law_excerpt("SEAMLESS_INTEGRATION")
+    assert excerpt.frozen?
+    refute_same full, constitution.system_prompt(full: false)
+    fresh = Master::Constitution.load
+    assert_equal full, fresh.system_prompt(full: true)
+    refute_same full, fresh.system_prompt(full: true)
+  end
+
   def test_native_agent_contracts_match_the_canonical_source
     constitution = Master::Constitution.load
     root = File.expand_path("../..", __dir__)

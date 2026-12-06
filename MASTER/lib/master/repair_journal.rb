@@ -93,7 +93,8 @@ module Master
     def prepare(tool, path, original, content, mode)
       return if original == content
 
-      id = format("%08d", intents.size + 1)
+      id = format("%08d", @next_intent)
+      @next_intent += 1
       data = { "id" => id, "tool" => tool, "path" => path, "before" => digest(original),
                "after" => digest(content), "mode" => mode }
       atomic(File.join(@dir, "#{id}.before"), original) unless original.nil?
@@ -147,7 +148,9 @@ module Master
     end
 
     def reconcile(ledger)
-      intents.group_by { |intent| intent.fetch("path") }.each_value do |entries|
+      entries_by_path = intents
+      @next_intent = entries_by_path.map { |entry| Integer(entry.fetch("id"), 10) }.max.to_i + 1
+      entries_by_path.group_by { |intent| intent.fetch("path") }.each_value do |entries|
         entries[0...-1].each { |entry| verify_receipt(ledger, entry) }
         reconcile_last(ledger, entries.last)
       end

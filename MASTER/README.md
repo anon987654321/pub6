@@ -113,6 +113,11 @@ whose original bytes still match is recorded as not applied and can be retried.
 The status command reports the last durable phase, including interruption;
 it does not infer that a process is still running.
 
+A constitutional snapshot is loaded at each agent turn and shared by all its
+model calls. Prompt and contract excerpt construction are memoized within that
+snapshot without omitting law text. Write-intent numbering uses the journal's
+exclusive lease rather than rereading every prior intent for each edit.
+
 Repair changes are limited to admitted files, grouped by owner with named tests
 where present. Arbitrary model shell commands cannot bypass that repair boundary.
 Closing checks use runtime-owned commands. Managed writes ask for contextual

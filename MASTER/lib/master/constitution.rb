@@ -60,13 +60,16 @@ module Master
     end
 
     def initialize(text)
-      @text = text
-      @data = YAML.safe_load(text)
+      @text = text.dup.freeze
+      @data = YAML.safe_load(@text)
+      @lines = @text.lines.freeze
+      @excerpts = {}
+      @prompts = {}
     end
 
     def version = data.fetch("version")
-    def digest = Digest::SHA256.hexdigest(text)[0, 12]
-    def source_blob = Digest::SHA1.hexdigest("blob #{text.bytesize}\0#{text}")
+    def digest = @digest ||= Digest::SHA256.hexdigest(text)[0, 12].freeze
+    def source_blob = @source_blob ||= Digest::SHA1.hexdigest("blob #{text.bytesize}\0#{text}").freeze
 
     # All public law ids: absolutes, method, and principle index (UPPER_SNAKE).
     def law_ids
@@ -105,7 +108,7 @@ module Master
                else
                  ""
                end
-      excerpts = ENTRY_LAWS.map { |id| law_excerpt(id) }.join("\n\n")
+      excerpts = @entry_excerpts ||= ENTRY_LAWS.map { |id| law_excerpt(id) }.join("\n\n").freeze
       "#{header}#{ENTRY_BEGIN}\n#{ENTRY_HEADER}\nSource: constitution v#{version}; Git blob #{source_blob}.\n\n```yaml\n#{excerpts}\n```\n\n" \
         "Regenerate: `ruby MASTER/bin/master agent-contracts --write`.\n" \
         "Verify: `ruby MASTER/bin/master agent-contracts --check`.\n#{ENTRY_END}\n#{suffix}"
@@ -135,7 +138,9 @@ module Master
     end
 
     def law_excerpt(id)
-      lines = text.lines
+      return @excerpts.fetch(id) if @excerpts.key?(id)
+
+      lines = @lines
       start = lines.index { |line| line.match?(/\A +#{Regexp.escape(id)}:/) }
       raise KeyError, "missing entry law #{id}" unless start
 
@@ -143,7 +148,7 @@ module Master
       continuation = lines.drop(start + 1).take_while do |line|
         line.strip.empty? || line[/\A */].size > indent
       end
-      ([lines[start]] + continuation).join.rstrip.lines.map { |line| line.delete_prefix(" " * indent) }.join
+      @excerpts[id] = ([lines[start]] + continuation).join.rstrip.lines.map { |line| line.delete_prefix(" " * indent) }.join.freeze
     end
 
     # A narrow mechanical rule for new MASTER automation, not a language
@@ -157,14 +162,18 @@ module Master
         content.lines.first.to_s.match?(/\A#!.*\bbash\b/)
     end
 
+    # A fresh Constitution instance is loaded at each agent turn. Within
+    # that snapshot the complete governing prompt is byte-identical.
     def system_prompt(full: false)
+      return @prompts.fetch(full) if @prompts.key?(full)
+
       body = if full
                laws = laws_text
                laws.empty? ? text : "#{text}\n---\n#{laws}"
              else
                text
              end
-      "#{body}\n---\nConstitution revision: #{version} sha #{digest}. Apply it to every turn and delegate.\n#{RUNTIME_NOTE}"
+      @prompts[full] = "#{body}\n---\nConstitution revision: #{version} sha #{digest}. Apply it to every turn and delegate.\n#{RUNTIME_NOTE}".freeze
     end
   end
 end
