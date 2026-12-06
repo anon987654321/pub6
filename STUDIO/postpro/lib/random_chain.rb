@@ -185,7 +185,7 @@ RANDOM_UNCLEAN = (RANDOM_SOFTENING + RANDOM_ARTEFACTS + RANDOM_WEAR).freeze
 def random_pool(lane = nil)
   allowed = lane ? RANDOM_LANES.fetch(lane).fetch(:effects) : RECIPE_ALLOWED - [RANDOM_ALWAYS] - RANDOM_SHAPES
   allowed &= RECIPE_ALLOWED
-  allowed -= RANDOM_SHAPES
+  allowed -= RANDOM_SHAPES + %w[local_dodge_burn]
   return allowed if all_effects_mode?
 
   ARGV.include?("--rough") ? allowed : allowed - RANDOM_UNCLEAN
