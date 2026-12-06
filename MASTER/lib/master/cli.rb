@@ -16,6 +16,7 @@ module Master
         status   show constitution, model, voice and detector state
         agent-contracts --check | --write   verify or regenerate native agent instructions
         sandbox [--images]   inspect the development toolchain; no installation
+        photo-review PNG PNG ...   compare explicitly selected local photographs
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       MASTER_YES=1 approves non-destructive commands without asking
@@ -30,7 +31,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint check prompt help -h --help].include?(argv.first)
+      if %w[agent-contracts sandbox lint check prompt photo-review help -h --help].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -60,6 +61,7 @@ module Master
       when "status" then status
       when "agent-contracts" then agent_contracts(paths)
       when "sandbox" then sandbox(paths)
+      when "photo-review" then photo_review(paths)
       when "help", "-h", "--help" then show(HELP)
       else
         Log.out("master", "unknown command #{command}; see master help")
@@ -128,6 +130,25 @@ module Master
       skipped.each { |file, reason| Log.out("law", "not scanned #{file}: #{reason}", io: @io) }
       status = findings.any? ? "FAIL" : skipped.any? ? "INCONCLUSIVE" : "PASS"
       Result.new(status: status, reason: "#{findings.size} findings; #{skipped.size} unmeasured files", reply: "")
+    end
+
+    def photo_review(paths)
+      if ENV["MASTER_PRODUCTION"] == "1" || Socket.gethostname.split(".").first.downcase == "vm23"
+        return finish(Result.new(status: "REFUSED", reason: "photographic review is prohibited on vm23", reply: ""))
+      end
+
+      council = Provider.council_from_env(@env)
+      perception = Perception.from_env(root: @root, ledger: @ledger, env: @env,
+                                       council: council, photos_only: true)
+      unless perception && council
+        return finish(Result.new(status: "INCONCLUSIVE", reason: "configure MASTER_VISION_MODEL and three local MASTER_COUNCIL_MODELS", reply: ""))
+      end
+
+      review = perception.compare_photographs(paths)
+      @io.puts JSON.pretty_generate(review)
+      EXIT_CODES.fetch(review.fetch(:status))
+    rescue Provider::Error, ArgumentError, SystemCallError => e
+      finish(Result.new(status: "INCONCLUSIVE", reason: e.message, reply: ""))
     end
 
     def sandbox(args)
