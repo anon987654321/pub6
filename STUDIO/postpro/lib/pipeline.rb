@@ -7,9 +7,9 @@ def process_file(file, variations, preset_name = nil, recipe_data = nil, take: n
   image = load_image(file)
   return 0 unless image
 
-  control = preset_name.nil? && recipe_data == []
-  $postpro_stabilization_report = nil if control
-  source = control ? image : camera_corrected(image, file)
+  selective = preset_name.nil? && local_only_recipe?(recipe_data)
+  $postpro_stabilization_report = nil if selective
+  source = selective ? image : camera_corrected(image, file)
   request = GradeRequest.new(file:, image: source, preset_name:, recipe: recipe_data, take:)
   written, failed = write_variations(request, variations)
   refuse_failed_family!(file, variations, failed) if written.zero? && failed.positive?
@@ -85,11 +85,11 @@ end
 # One variation: grade, finish, name, write, record. Returns the path written,
 # or nil when there was nothing to grade.
 def write_variation(request, index)
+  Postpro::Constitution.verify_chain!(chain: request.recipe, stage_rank: random_stage_rank) if request.recipe
   processed = graded_variation(request)
   return unless processed
 
   output = variation_output_path(request, index)
-  Postpro::Constitution.verify_chain!(chain: request.recipe, stage_rank: random_stage_rank) if request.recipe
   quality = CONFIG["jpeg_quality"] || 95
   write_graded_image(processed, output, quality)
   write_variation_sidecar(request, output, processed)
@@ -105,12 +105,18 @@ def graded_variation(request)
   return preset_variation(request) if request.preset_name
   return unless request.recipe
   return request.image if request.recipe == []
+  return recipe(request.image, request.recipe) if local_only_recipe?(request.recipe)
 
   balanced = balance_source(request.image)
   grains, body = request.recipe.partition { |step| step.first.to_s == RANDOM_ALWAYS }
   processed = settle_exposure(anchor_tones(recipe(balanced, body)), balanced:, request:)
   check_take_survives!(processed, request.image, request.take&.look)
   rgb_bands(finish_with_grain(processed, grains))
+end
+
+# A pure local correction must not change the rest of the frame.
+def local_only_recipe?(steps)
+  steps == [] || (steps && !steps.empty? && steps.all? { |fx, _| fx == "local_dodge_burn" })
 end
 
 # Day for night darkens on purpose: holding its exposure to the source's undid
