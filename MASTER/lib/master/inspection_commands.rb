@@ -69,6 +69,21 @@ module Master
       EXIT_CODES.fetch(report.fetch(:status))
     end
 
+    def law(args)
+      constitution = Constitution.load
+      if args.empty?
+        @io.puts constitution.all_law_ids
+      elsif args.first == "--search"
+        @io.puts constitution.search_laws(args.drop(1).join(" "))
+      else
+        @io.puts args.map { |id| constitution.lookup_law(id) }.join("\n")
+      end
+      0
+    rescue ArgumentError, SystemCallError => e
+      Log.out("law", "INCONCLUSIVE #{e.message}", io: @io)
+      2
+    end
+
     def agent_contracts(args)
       constitution = Constitution.load
       case args

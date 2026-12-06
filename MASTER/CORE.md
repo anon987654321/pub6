@@ -54,4 +54,16 @@ ruby MASTER/bin/master check MASTER
 ruby MASTER/bin/master fix MASTER
 ```
 
+Find full laws without scrolling the corpus:
+
+```zsh
+ruby MASTER/bin/master law
+ruby MASTER/bin/master law --search typography
+ruby MASTER/bin/master law BRINGHURST PRESERVE_FIRST
+```
+
+Lookup distinguishes current rules from historical entries, including all
+original statement metadata. Search lists every match; it is navigation,
+not an applicability verdict. Repair still receives the full governing corpus.
+
 A passing mechanical check is not a live repair, rendered review or deployment.

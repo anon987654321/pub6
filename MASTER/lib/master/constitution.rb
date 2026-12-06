@@ -3,6 +3,7 @@
 require "yaml"
 require "digest"
 require "fileutils"
+require "date"
 
 module Master
   # constitution.yml is the spine; laws.yml or REFERENCE.yml holds full statements.
@@ -95,6 +96,50 @@ module Master
 
       raw = File.read(path, encoding: "UTF-8")
       "#{LAWS_BANNER}\n#{raw}"
+    end
+
+    # Index the historical statements by their actual YAML node ranges.
+    # The full source bytes remain authoritative; historical metadata is not
+    # a claim of current enforcement. Never silently omit an entry.
+    def reference_entries
+      return @reference_entries if @reference_entries
+
+      path = laws_path or raise ArgumentError, "law corpus missing"
+      source = File.read(path, encoding: "UTF-8")
+      statements = YAML.safe_load(source, permitted_classes: [Date]).fetch("statements")
+      node = Psych.parse(source).root.children.each_slice(2).find { |key, _| key.value == "statements" }&.last
+      raise ArgumentError, "invalid law statements mapping" unless node.is_a?(Psych::Nodes::Mapping)
+
+      lines = source.lines
+      entries = node.children.each_slice(2).to_h do |key, value|
+        finish = value.end_line + (value.end_column.positive? ? 1 : 0)
+        [key.value, lines[key.start_line...finish].join.freeze]
+      end
+      unless entries.keys.sort == statements.keys.sort && entries.size * 2 == node.children.size
+        raise ArgumentError, "duplicate or missing reference law"
+      end
+
+      @reference_entries = entries.freeze
+    rescue Psych::Exception, KeyError => e
+      raise ArgumentError, "invalid law corpus: #{e.message}"
+    end
+
+    def all_law_ids = (law_ids | reference_entries.keys).sort
+
+    def lookup_law(id)
+      current = law_ids.include?(id) ? law_excerpt(id) : nil
+      historical = reference_entries[id]
+      raise ArgumentError, "unknown law #{id}" unless current || historical
+
+      [current && "# Current constitution\n#{current}\n",
+       historical && "# #{File.basename(laws_path)}: historical statement and metadata\n#{historical}"].compact.join("\n")
+    end
+
+    def search_laws(term)
+      raise ArgumentError, "law search needs a nonempty term" if term.strip.empty?
+
+      needle = term.downcase
+      all_law_ids.select { |id| id.downcase.include?(needle) || lookup_law(id).downcase.include?(needle) }
     end
 
     def agent_contract(path, existing: "")

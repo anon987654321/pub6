@@ -16,6 +16,7 @@ module Master
         check    run the detectors only; no model, no changes
         lint     scan explicitly named files, including external build outputs
         prompt   print constitution (add --full for law corpus)
+        law      list IDs; law ID ... prints full entries; law --search TERM
         status   show constitution, model, voice and detector state
         agent-contracts --check | --write   verify or regenerate native agent instructions
         sandbox [--images]   inspect the development toolchain; no installation
@@ -34,7 +35,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint check prompt photo-review help -h --help].include?(argv.first)
+      if %w[agent-contracts sandbox lint check prompt law photo-review help -h --help].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -61,6 +62,7 @@ module Master
       when "check" then finish(check(paths))
       when "lint" then finish(lint(paths))
       when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
+      when "law" then law(paths)
       when "status" then status
       when "agent-contracts" then agent_contracts(paths)
       when "sandbox" then sandbox(paths)
@@ -170,6 +172,7 @@ module Master
       when "" then nil
       when %r{\A/fix\b} then finish(fix(line.split.drop(1)))
       when %r{\A/check\b} then finish(check(line.split.drop(1)))
+      when %r{\A/law(?:\s|\z)} then law(line.split.drop(1))
       when "/status" then status
       when "/prompt" then show(Constitution.load.system_prompt(full: false))
       when %r{\A/prompt\s+--full\b} then show(Constitution.load.system_prompt(full: true))

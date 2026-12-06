@@ -1,0 +1,48 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+
+class TestLawLookup < Minitest::Test
+  def setup
+    @constitution = Master::Constitution.load
+  end
+
+  def test_complete_reference_index_preserves_all_entries
+    source = File.read(@constitution.laws_path, encoding: "UTF-8")
+    expected = YAML.safe_load(source, permitted_classes: [Date]).fetch("statements")
+    entries = @constitution.reference_entries
+    assert_equal expected.keys.sort, entries.keys.sort
+    entries.each do |id, block|
+      assert_includes source, block
+      assert_equal expected.fetch(id), YAML.safe_load(block, permitted_classes: [Date]).fetch(id)
+    end
+    assert_equal (@constitution.law_ids | expected.keys).sort, @constitution.all_law_ids
+  end
+
+  def test_lookup_distinguishes_current_and_historical_authority
+    result = @constitution.lookup_law("DMESG_TRANSCRIPT")
+    assert_includes result, @constitution.law_excerpt("DMESG_TRANSCRIPT")
+    assert_includes result, @constitution.reference_entries.fetch("DMESG_TRANSCRIPT")
+    assert_includes result, "historical statement and metadata"
+    assert_raises(ArgumentError) { @constitution.lookup_law("NONEXISTENT_LAW") }
+  end
+
+  def test_search_is_complete_literal_and_has_no_implicit_limit
+    term = "typography"
+    expected = @constitution.all_law_ids.select do |id|
+      id.downcase.include?(term) || @constitution.lookup_law(id).downcase.include?(term)
+    end
+    assert_equal expected, @constitution.search_laws("TYPOGRAPHY")
+    assert_includes expected, "BRINGHURST"
+    assert_raises(ArgumentError) { @constitution.search_laws(" ") }
+  end
+
+  def test_cli_reads_without_model_and_rejects_unknown_id
+    output = StringIO.new
+    cli = Master::CLI.new(io: output, root: Master::ROOT, provider: nil, voice: nil)
+    assert_equal 0, cli.dispatch(["law", "PRESERVE_FIRST"])
+    assert_includes output.string, @constitution.law_excerpt("PRESERVE_FIRST")
+    assert_equal 2, cli.dispatch(["law", "NONEXISTENT_LAW"])
+    assert_includes output.string, "INCONCLUSIVE"
+  end
+end
