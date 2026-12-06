@@ -19,61 +19,64 @@ class VpsSafetyCheckTest < Minitest::Test
     Dir.mktmpdir do |dir|
       openbsd = File.join(dir, "OPENBSD")
       mirror = File.join(openbsd, "mirror")
-      FileUtils.mkdir_p(File.join(mirror, "etc"))
-      FileUtils.cp_r(File.join(ROOT, "mirror", "etc", "rc.d"), File.join(mirror, "etc"))
-      FileUtils.cp(File.join(ROOT, "mirror", "etc", "doas.conf"), File.join(mirror, "etc"))
-      FileUtils.mkdir_p(File.join(mirror, "usr", "local", "libexec"))
-      FileUtils.cp(File.join(ROOT, "mirror", "usr", "local", "libexec", "ci-prepare.ksh"),
-                   File.join(mirror, "usr", "local", "libexec", "ci-prepare.ksh"))
-      FileUtils.cp(File.join(ROOT, "mirror", "usr", "local", "libexec", "ci-run.ksh"),
-                   File.join(mirror, "usr", "local", "libexec", "ci-run.ksh"))
-      FileUtils.cp(File.join(ROOT, "mirror", "usr", "local", "libexec", "ci-sync.ksh"),
-                   File.join(mirror, "usr", "local", "libexec", "ci-sync.ksh"))
-      FileUtils.cp(File.join(ROOT, "mirror", "usr", "local", "libexec", "rails-task.ksh"),
-                   File.join(mirror, "usr", "local", "libexec", "rails-task.ksh"))
-      FileUtils.cp(File.join(ROOT, "mirror", "usr", "local", "libexec", "rails-sync.ksh"),
-                   File.join(mirror, "usr", "local", "libexec", "rails-sync.ksh"))
-      FileUtils.mkdir_p(File.join(mirror, "usr", "local", "bin"))
-      FileUtils.cp(File.join(ROOT, "mirror", "usr", "local", "bin", "emergency_cpu.sh"),
-                   File.join(mirror, "usr", "local", "bin", "emergency_cpu.sh"))
-      FileUtils.cp(File.join(ROOT, "emergency_cpu.sh"), File.join(openbsd, "emergency_cpu.sh"))
-      FileUtils.cp(File.join(ROOT, "mirror", "usr", "local", "bin", "resource_guard.sh"),
-                   File.join(mirror, "usr", "local", "bin", "resource_guard.sh"))
-      FileUtils.mkdir_p(File.join(openbsd, "bin"))
-      FileUtils.mkdir_p(File.join(openbsd, "lib"))
-      FileUtils.cp(File.join(ROOT, "lib", "deploy_records.rb"),
-                   File.join(openbsd, "lib", "deploy_records.rb"))
-      %w[
-        vps_deploy_master.sh deploy-smoke.sh resource_guard.sh validate_doas.ksh
-        vps_console.exp vps-deploy vps_install_all.sh
-        vps-state restore_litestream.sh start_all_apps.sh
-      ].each do |name|
-        FileUtils.cp(File.join(ROOT, "bin", name), File.join(openbsd, "bin", name))
-      end
-      FileUtils.cp(File.join(ROOT, "BOOTSTRAP.sh"), File.join(openbsd, "BOOTSTRAP.sh"))
-      FileUtils.cp(File.join(ROOT, "OPERATOR.sh"), File.join(openbsd, "OPERATOR.sh"))
-      FileUtils.mkdir_p(File.join(dir, "RAILS", "mrdamascy"))
-      %w[Gemfile Gemfile.lock falcon.rb preload.rb].each do |name|
-        FileUtils.cp(File.join(ROOT, "..", "RAILS", "mrdamascy", name),
-                     File.join(dir, "RAILS", "mrdamascy", name))
-      end
-      FileUtils.mkdir_p(File.join(dir, "RAILS"))
-      FileUtils.cp(File.join(ROOT, "..", "RAILS", "_runtime_check.sh"),
-                   File.join(dir, "RAILS", "_runtime_check.sh"))
-      FileUtils.cp(File.join(ROOT, "..", "RAILS", "_bundle.sh"),
-                   File.join(dir, "RAILS", "_bundle.sh"))
-      %w[_service.sh _sync.sh _deploy.sh].each do |name|
-        FileUtils.cp(File.join(ROOT, "..", "RAILS", name), File.join(dir, "RAILS", name))
-      end
-      %w[_core.sh _database.sh].each do |name|
-        FileUtils.cp(File.join(ROOT, "..", "RAILS", name), File.join(dir, "RAILS", name))
-      end
-      FileUtils.mkdir_p(File.join(dir, "MASTER", "lib", "operator"))
-      %w[services.rb status_report.rb].each do |name|
-        FileUtils.cp(File.join(ROOT, "..", "MASTER", "lib", "operator", name),
-                     File.join(dir, "MASTER", "lib", "operator", name))
-      end
+      fixture_mirror_tree(openbsd, mirror)
+      fixture_openbsd_tree(openbsd)
+      fixture_rails_tree(dir)
+      fixture_master_tree(dir)
       yield dir, File.join(mirror, "etc", "doas.conf")
+    end
+  end
+
+  def fixture_mirror_tree(openbsd, mirror)
+    FileUtils.mkdir_p(File.join(mirror, "etc"))
+    FileUtils.cp_r(File.join(ROOT, "mirror", "etc", "rc.d"), File.join(mirror, "etc"))
+    FileUtils.cp(File.join(ROOT, "mirror", "etc", "doas.conf"), File.join(mirror, "etc"))
+    FileUtils.mkdir_p(File.join(mirror, "usr", "local", "libexec"))
+    %w[ci-prepare.ksh ci-run.ksh ci-sync.ksh rails-task.ksh rails-sync.ksh].each do |name|
+      FileUtils.cp(File.join(ROOT, "mirror", "usr", "local", "libexec", name),
+                   File.join(mirror, "usr", "local", "libexec", name))
+    end
+    FileUtils.mkdir_p(File.join(mirror, "usr", "local", "bin"))
+    FileUtils.cp(File.join(ROOT, "mirror", "usr", "local", "bin", "emergency_cpu.sh"),
+                 File.join(mirror, "usr", "local", "bin", "emergency_cpu.sh"))
+    FileUtils.cp(File.join(ROOT, "emergency_cpu.sh"), File.join(openbsd, "emergency_cpu.sh"))
+    FileUtils.cp(File.join(ROOT, "mirror", "usr", "local", "bin", "resource_guard.sh"),
+                 File.join(mirror, "usr", "local", "bin", "resource_guard.sh"))
+  end
+
+  def fixture_openbsd_tree(openbsd)
+    FileUtils.mkdir_p(File.join(openbsd, "bin"))
+    FileUtils.mkdir_p(File.join(openbsd, "lib"))
+    FileUtils.cp(File.join(ROOT, "lib", "deploy_records.rb"),
+                 File.join(openbsd, "lib", "deploy_records.rb"))
+    %w[
+      vps_deploy_master.sh deploy-smoke.sh resource_guard.sh validate_doas.ksh
+      vps_console.exp vps-deploy vps_install_all.sh
+      vps-state restore_litestream.sh start_all_apps.sh
+    ].each do |name|
+      FileUtils.cp(File.join(ROOT, "bin", name), File.join(openbsd, "bin", name))
+    end
+    FileUtils.cp(File.join(ROOT, "BOOTSTRAP.sh"), File.join(openbsd, "BOOTSTRAP.sh"))
+    FileUtils.cp(File.join(ROOT, "OPERATOR.sh"), File.join(openbsd, "OPERATOR.sh"))
+  end
+
+  def fixture_rails_tree(dir)
+    FileUtils.mkdir_p(File.join(dir, "RAILS", "mrdamascy"))
+    %w[Gemfile Gemfile.lock falcon.rb preload.rb].each do |name|
+      FileUtils.cp(File.join(ROOT, "..", "RAILS", "mrdamascy", name),
+                   File.join(dir, "RAILS", "mrdamascy", name))
+    end
+    FileUtils.mkdir_p(File.join(dir, "RAILS"))
+    %w[_runtime_check.sh _bundle.sh _service.sh _sync.sh _deploy.sh _core.sh _database.sh].each do |name|
+      FileUtils.cp(File.join(ROOT, "..", "RAILS", name), File.join(dir, "RAILS", name))
+    end
+  end
+
+  def fixture_master_tree(dir)
+    FileUtils.mkdir_p(File.join(dir, "MASTER", "lib", "operator"))
+    %w[services.rb status_report.rb].each do |name|
+      FileUtils.cp(File.join(ROOT, "..", "MASTER", "lib", "operator", name),
+                   File.join(dir, "MASTER", "lib", "operator", name))
     end
   end
 

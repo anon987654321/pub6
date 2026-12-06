@@ -23,7 +23,16 @@ class TestVpsState < Minitest::Test
   def write_run(dir, run_id:, pid:, status: "running", snapshot_recorded: true)
     directory = File.join(dir, "deploy_runs")
     FileUtils.mkdir_p(directory)
-    record = {
+    path = File.join(directory, "#{run_id}.json")
+    File.write(path, JSON.generate(deploy_record(run_id:, pid:, status:, snapshot_recorded:)))
+    File.chmod(0o600, path)
+    path
+  end
+
+  # The run record vps-state reads, frozen to the shape the stamp reader and
+  # the deploy-status reader both expect (schema 1, vm23, restart-brgen).
+  def deploy_record(run_id:, pid:, status: "running", snapshot_recorded: true)
+    {
       "schema" => 1,
       "run_id" => run_id,
       "target" => "all",
@@ -44,10 +53,6 @@ class TestVpsState < Minitest::Test
       "aggregate_log" => "local://deploys/deploy-aggregate.log",
       "snapshot_recorded" => snapshot_recorded,
     }
-    path = File.join(directory, "#{run_id}.json")
-    File.write(path, JSON.generate(record))
-    File.chmod(0o600, path)
-    path
   end
 
   def test_a_failed_last_deploy_shows_its_status
