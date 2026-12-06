@@ -35,7 +35,8 @@ module Master
         unless the operator asked. Verify after last change. No PASS without receipts.
       - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
       - Call council for consequential semantic or perceptual redesign; challenge additions,
-        compare deletion and reuse, then select the simplest complete solution.
+        compare deletion and reuse, then select the simplest qualified candidate. If no
+        candidate qualifies, refine alternatives and reconvene; do not claim approval.
       - Never claim independent council or perceptual proof that did not occur.
     TEXT
 

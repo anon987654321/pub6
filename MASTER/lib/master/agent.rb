@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require_relative "council"
 
 module Master
   # The loop: ask the model, perform each proposed tool call, record a
@@ -8,7 +9,7 @@ module Master
   class Agent
     DEFAULT_MAX_STEPS = 40
     FIX_MAX_STEPS = 80
-    COUNCIL = Tools.spec("council", "Generate 12 distinct proposals in isolated specialist conversations and conduct two reciprocal critique rounds. Read-only; the calling agent selects the final repair.", [:task], task: "Complete scoped problem, constraints, source evidence and alternatives to consider").freeze
+    COUNCIL = Tools.spec("council", "Generate 12 distinct proposals, reciprocal critique and candidate ballots. Read-only; the lead selects a qualified candidate or requests another council.", [:task], task: "Complete scoped problem, constraints, source evidence and alternatives to consider").freeze
     SPECIALISTS = ["software architect", "design and accessibility critic", "reliability and domain critic"].freeze
 
     attr_reader :ledger
@@ -95,10 +96,13 @@ module Master
     def deliberate(args)
       task = args.fetch("task")
       proposals = council_proposals(task)
-      rounds = council_critiques(task, proposals)
+      candidates = Council.candidates(proposals)
+      rounds = council_critiques(task, candidates)
       models = @council.transform_values(&:label)
+      qualified = Council.shortlist(candidates, rounds.last)
       result = JSON.generate(model: @provider.label, specialists: models, distinct_models: models.values.uniq.size,
-                             proposals: proposals, critiques: rounds)
+                             proposals: proposals, candidates: candidates, critiques: rounds,
+                             qualified: qualified, acceptance: "candidate review only; verify the implemented repair")
       @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
       result
     rescue KeyError, JSON::ParserError, Provider::Error => e
@@ -121,15 +125,17 @@ module Master
       proposals
     end
 
-    def council_critiques(task, proposals)
-      rounds = []
-      2.times do |round|
-        evidence = JSON.generate(proposals: proposals, prior_critiques: rounds)
-        rounds << SPECIALISTS.to_h do |role|
-          [role, council_reply(role, "#{task}\nRound #{round + 1}. Challenge other specialists; identify regressions, needless complexity, subtractive alternatives, tradeoffs, complementary ideas and evidence gaps.\n#{evidence}")]
-        end
+    def council_critiques(task, candidates)
+      evidence = JSON.generate(candidates: candidates)
+      critique = SPECIALISTS.to_h do |role|
+        [role, council_reply(role, "#{task}\nRound 1. Challenge the other specialists' candidates by ID. Identify regressions, needless complexity, subtractive alternatives, tradeoffs and evidence gaps.\n#{evidence}")]
       end
-      rounds
+      evidence = JSON.generate(candidates: candidates, prior_critiques: critique)
+      ballots = SPECIALISTS.to_h do |role|
+        text = council_reply(role, "#{task}\nRound 2. Respond to the preceding critiques.\n#{Council.ballot_prompt(candidates.keys)}\n#{evidence}")
+        [role, Council.parse_votes(text, candidates.keys)]
+      end
+      [critique, ballots]
     end
 
     def council_reply(role, text)

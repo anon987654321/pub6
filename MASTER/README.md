@@ -116,6 +116,10 @@ Without it, one configured model fills all roles. The receipt records each
 role and model label; neither labels nor separate histories attest to model
 weights, local execution or rendered and listening evidence. Use only a daemon
 configured to keep repository information on the device.
+The second reciprocal round votes on every stable candidate ID. Qualification
+requires two KEEP votes and no REJECT, with reasons from all three roles.
+An empty shortlist remains unresolved; qualification is not proof of a
+correct patch or independent model weights.
 
 [Face preview](web/index.html) works standalone with its adjacent `particles.js`.
 A persistent 3D point field uses WebGL when available and Canvas2D otherwise,

@@ -150,10 +150,11 @@ class TestAgent < Minitest::Test
 
   def test_council_uses_isolated_read_only_histories_and_two_rounds
     proposals = 3.times.map { |i| say(JSON.generate(4.times.map { |j| "role #{i} proposal #{j}" })) }
-    critiques = 6.times.map { |i| say("Critique #{i}: tradeoffs and evidence.") }
+    critiques = 3.times.map { |i| say("Critique #{i}: tradeoffs and evidence.") }
+    ballots = 3.times.map { say(ballot) }
     provider = ScriptedProvider.new(
       act(call("council", { "task" => "Improve the interface" })),
-      *proposals, *critiques, say("Review only.\n\nstatus: INCONCLUSIVE")
+      *proposals, *critiques, *ballots, say("Review only.\n\nstatus: INCONCLUSIVE")
     )
     session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log, full_prompt: true)
     assert_equal "INCONCLUSIVE", session.run("review", scope: @dir).status
@@ -163,6 +164,8 @@ class TestAgent < Minitest::Test
     assert_equal 1, result.fetch("distinct_models")
     assert_equal 12, result.fetch("proposals").values.flatten.size
     assert_equal 2, result.fetch("critiques").size
+    assert_equal ["c1"], result.fetch("qualified")
+    assert_equal 12, result.fetch("candidates").size
     assert_equal 9, provider.requests[1, 9].count { |r| r[:tools].empty? && r[:history].size == 1 }
     assert_includes provider.requests[7][:history].first[:text], "Critique 0"
     provider.requests[1, 9].each do |request|
@@ -175,7 +178,7 @@ class TestAgent < Minitest::Test
     lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
     specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
       model = ScriptedProvider.new(say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })),
-                                   say("round one #{i}"), say("round two #{i}"))
+                                   say("round one #{i}"), say(ballot))
       model.define_singleton_method(:label) { "local:#{i}" }
       [role, model]
     end
@@ -191,6 +194,12 @@ class TestAgent < Minitest::Test
       assert model.requests.all? { |request| request[:tools].empty? && request[:history].size == 1 }
       assert_includes model.requests.last[:history].first[:text], "round one 0"
     end
+  end
+
+  def ballot
+    JSON.generate((1..12).to_h do |i|
+      ["c#{i}", { decision: i == 1 ? "KEEP" : "INCONCLUSIVE", reason: "fixture rationale #{i}" }]
+    end)
   end
 
   def test_council_configuration_requires_distinct_local_models
