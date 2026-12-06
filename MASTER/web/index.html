@@ -11,7 +11,7 @@
   body { margin: 0; min-height: 100svh; display: grid; grid-template-rows: 1fr auto; }
   main { display: grid; place-content: center; justify-items: center; min-height: 0; padding: 24px 16px; }
   canvas { width: min(82vw, 540px); height: min(55svh, 440px); display: block; }
-  h1 { font: 400 12px/1.5 inherit; font-size: 12px; font-weight: 400; letter-spacing: .35em; margin: 20px 0 0; }
+  h1 { font-size: 12px; font-weight: 400; letter-spacing: .35em; margin: 20px 0 0; }
   footer { display: grid; gap: 4px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); }
   .bar { display: flex; align-items: center; gap: 8px; }
   .prompt { flex: 1; min-width: 0; color: #bcbcbc; white-space: nowrap; }
@@ -192,7 +192,8 @@ if (navigator.getBattery) navigator.getBattery().then(battery => {
 }).catch(() => note("Battery status unavailable. Terminal not connected."));
 addEventListener("pagehide", () => { stopMic(); stopCamera(); cancelAnimationFrame(frame); });
 size();
-setMotion(paused);
+if (paused) setMotion(true);
+else start();
 </script>
 </body>
 </html>
