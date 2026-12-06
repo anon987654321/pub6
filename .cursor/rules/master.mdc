@@ -13,7 +13,7 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.3.11; Git blob d7c387df64bbe88dd54c2431dabe26bbee1e2cc1.
+Source: constitution v1.3.12; Git blob 2d370c941fdf2d40d5b2d87046e570f77e773253.
 
 Read MASTER/CORE.md from the repository root. Entry laws: CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, CONSTITUTIONAL_ECONOMY, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, ONE_OWNER, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SPARE_COMMENTS, PRESERVE_FIRST, NO_TRUNCATION, TRUTHFUL_STATUS, MAIN_PUBLICATION_AUTHORITY, BRINGHURST, RAMS, NIELSEN, REACH.
 

@@ -4,7 +4,7 @@
 # Law ids: UPPER_SNAKE only. Status words and dmesg units are other namespaces.
 
 schema: 1
-version: "1.3.11"
+version: "1.3.12"
 
 identity:
   name: MASTER
@@ -428,9 +428,9 @@ principles:
     EDITORIAL_SELECTION: >-
       Compare genuinely different candidates within authorized cost and privacy boundaries. Inspect actual finalists at full size, separately verify identity and consent, and record rejected alternatives. Metrics support judgment, not beauty claims. Independent critique requires actual independent reviewers.
     REINISCH: >-
-      Let form emerge from relationships within a persistent field. Preserve particle identities, spacing, negative space and legible silhouettes through transitions. Propagate meaningful signals coherently; retain individuality within collective motion. Use one animation clock, respect reduced motion, and rest when movement has no purpose. Never imply unverified activity or reproduce another work's identity.
+      Let form emerge from relationships within a persistent field. Preserve particle identities, spacing, negative space and legible silhouettes through transitions. Propagate meaningful signals coherently; retain individuality within collective motion. Use one animation clock, respect reduced motion, and rest when movement has no purpose. Never imply unverified activity or reproduce another work's identity. Experiment across physical and digital media; test radically different means, control variation without suppressing organic movement, and remove complications that do not clarify the concept.
     PHOTOGRAPHIC_OBSERVATION: >-
-      Select moments through anticipation and observation; use purposeful constraints, natural gesture, material, light and layered color to express the brief. Do not impose one photographer's aesthetic universally.
+      Select moments where gesture, geometry and emotion converge; anticipate rather than manufacture action. Establish rapport, use pose and directional light deliberately, and attend to hands, surroundings and layered color. Preserve dignity and documentary context. Treat softness, grain, contrast and unconventional framing as expressive choices justified by the brief, not mandatory flaws. Do not impose one photographer's aesthetic universally.
 
   usability:
     INTERACTION_MODEL: >-
@@ -580,6 +580,26 @@ craft_sources:
       work: "Saul Leiter, Early Color"
       url: "https://zam.umaine.edu/saul-leiter-early-color/"
       laws: [PHOTOGRAPHIC_OBSERVATION, COLOR_RELATIONSHIPS]
+    cartier_bresson:
+      work: "Henri Cartier-Bresson, Images à la Sauvette"
+      url: "https://www.henricartierbresson.org/publications/henri-cartier-bresson-images-la-sauvette/"
+      laws: [PHOTOGRAPHIC_OBSERVATION, EDITORIAL_SELECTION]
+    karsh:
+      work: "Yousuf Karsh, portrait lighting and dignity"
+      url: "https://www.npg.org.uk/whatson/display/2008/yousuf-karsh.php"
+      laws: [AVEDON, PHOTOGRAPHIC_OBSERVATION]
+    cameron:
+      work: "Julia Margaret Cameron, working methods"
+      url: "https://www.vam.ac.uk/articles/julia-margaret-camerons-working-methods"
+      laws: [PHOTOGRAPHIC_OBSERVATION, PHOTOGRAPHIC_RESTRAINT]
+    moriyama:
+      work: "Daido Moriyama, Fracture"
+      url: "https://www.lacma.org/art/exhibition/fracture-daido-moriyama"
+      laws: [PHOTOGRAPHIC_OBSERVATION, PHOTOGRAPHIC_RESTRAINT]
+    parks:
+      work: "Gordon Parks, humanitarian photography"
+      url: "https://gordonparksfoundation.org/gordon-parks/biography"
+      laws: [PHOTOGRAPHIC_OBSERVATION, AVEDON, EDITORIAL_SELECTION]
     nielsen:
       work: "Jakob Nielsen, ten usability heuristics"
       url: "https://www.nngroup.com/articles/ten-usability-heuristics/"

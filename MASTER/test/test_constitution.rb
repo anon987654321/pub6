@@ -63,7 +63,7 @@ class TestConstitution < Minitest::Test
     %w[AVEDON PHOTOGRAPHIC_RESTRAINT EDITORIAL_SELECTION REINISCH PHOTOGRAPHIC_OBSERVATION].each do |id|
       assert_includes constitution.law_ids, id
     end
-    %w[avedon reinisch penn lindbergh leiter].each do |source|
+    %w[avedon reinisch penn lindbergh leiter cartier_bresson karsh cameron moriyama parks].each do |source|
       assert @c.fetch("craft_sources").fetch("references").key?(source)
     end
   end
