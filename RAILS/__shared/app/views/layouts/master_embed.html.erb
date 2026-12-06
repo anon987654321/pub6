@@ -11,13 +11,17 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content"><%= t("skip_to_content") %></a>
+  <main id="main-content">
+  <%= link_to t("master.open_full"), master_web_url,
+        class: "master-embed-open", target: "_blank", rel: "noopener noreferrer" %>
   <iframe
     class="master-embed-frame"
     src="<%= master_web_url(autostart: true, embed: true) %>"
     title="MASTER"
-    allow="microphone; autoplay; encrypted-media; fullscreen"
-    referrerpolicy="strict-origin-when-cross-origin"
+    sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+    referrerpolicy="no-referrer"
     loading="eager"></iframe>
   <%= yield %>
+  </main>
 </body>
 </html>

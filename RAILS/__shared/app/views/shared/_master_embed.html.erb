@@ -4,8 +4,7 @@
     Locals:
       heading — section heading; defaults to the app's master_embed_title
       eager   — true to load immediately (above the fold). Defaults to false:
-                the face boots a WebGL/THREE scene, so keeping it off the
-                critical path matters on a 1 vCPU host. %>
+                defer the canonical particle renderer off the critical path. %>
 <% heading = local_assigns.fetch(:heading, master_embed_title) %>
 <% eager = local_assigns.fetch(:eager, false) %>
 <%# bare: the face is the hero rather than a labelled widget, so the chrome bar
@@ -18,7 +17,7 @@
   <% if bare %>
     <h2 id="ai-embed-heading" class="visually-hidden"><%= heading %></h2>
     <%= link_to t("master.open_full"), master_web_url,
-          class: "visually-hidden",
+          class: "ai-embed-open",
           target: "_blank", rel: "noopener" %>
   <% else %>
     <div class="ai-embed-bar">
@@ -34,7 +33,7 @@
     class="ai-embed-frame"
     src="<%= master_web_url(autostart: true, embed: true) %>"
     title="<%= heading %>"
-    allow="microphone; autoplay; encrypted-media; fullscreen"
-    referrerpolicy="strict-origin-when-cross-origin"
+    sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+    referrerpolicy="no-referrer"
     loading="<%= eager ? "eager" : "lazy" %>"></iframe>
 </section>

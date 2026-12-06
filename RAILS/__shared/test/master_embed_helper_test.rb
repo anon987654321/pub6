@@ -10,12 +10,15 @@ class MasterEmbedHelperTest < ActionView::TestCase
     assert_equal "https://ai.example.test", master_web_url
   end
 
-  def test_master_web_url_adds_autostart_and_embed_query
+  def test_embed_targets_credential_free_preview
     Rails.application.config.x.master_web_url = "https://ai.example.test"
-    url = master_web_url(autostart: true, embed: true)
-    assert_includes url, "autostart=1"
-    assert_includes url, "embed=1"
-    assert_match(%r{\Ahttps://ai\.example\.test\?}, url)
+    assert_equal "https://ai.example.test/preview", master_web_url(autostart: true, embed: true)
+    assert_equal "https://ai.example.test", master_web_url
+  end
+
+  def test_preview_does_not_propagate_query_or_fragment
+    Rails.application.config.x.master_web_url = "https://ai.example.test/?legacy=1#fragment"
+    assert_equal "https://ai.example.test/preview", master_web_url(embed: true)
   end
 
   # Through the key, not the English literal behind it: `master.embed_heading`
