@@ -19,7 +19,8 @@ class TestWeb < Minitest::Test
     @provider = ScriptedProvider.new(
       act_reply, { text: "No tools used.\n\nstatus: INCONCLUSIVE", calls: [] }
     )
-    @app = Master::Web.new(port: 53187, token: "local-token", root: @dir,
+    @token = SecureRandom.hex(32)
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir,
                            provider: @provider, env: { "XDG_STATE_HOME" => @dir })
   end
 
@@ -33,7 +34,7 @@ class TestWeb < Minitest::Test
     body = JSON.generate(text: text)
     headers = {
       "host" => "127.0.0.1:53187", "origin" => "http://127.0.0.1:53187",
-      "authorization" => "Bearer local-token", "content-type" => "application/json",
+      "authorization" => "Bearer #{@token}", "content-type" => "application/json",
       "content-length" => body.bytesize.to_s
     }.merge(overrides.transform_keys(&:to_s))
     response = Response.new(200, {}, nil)
@@ -45,7 +46,7 @@ class TestWeb < Minitest::Test
     response = request("GET", "/")
     assert_equal 200, response.status
     assert_includes response.body, 'id="face"'
-    refute_includes response.body, "local-token"
+    refute_includes response.body, @token
     assert_includes response.headers.fetch("Content-Security-Policy"), "frame-ancestors 'none'"
     assert_includes response.headers.fetch("Content-Security-Policy"), "'sha256-"
   end
