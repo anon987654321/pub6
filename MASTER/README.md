@@ -184,6 +184,16 @@ verified, set `MASTER_WEB_PREVIEW=1` in each consuming Rails service and restart
 it. To revert the Rails side, unset the flag and restart against the retained
 legacy service. This flag is not proof of the native service's readiness.
 
+The Rails ingress bridge can be rehearsed separately with
+`MASTER_WEB_INGRESS=1`, an existing dedicated `MASTER_INGRESS_TOKEN` (at least
+16 bytes, distinct from the operator token), and an explicitly configured local
+model. Its health and rails_master webhook retain the legacy wire shape;
+requests are stateless, rate-limited per process, and isolated from operator
+conversation. Rails supplies the transcript. No other jobs, cron triggers,
+external inference or tool execution are enabled. Keep the bridge disabled on
+production until privacy, response delivery and rollback have been verified.
+This is not restoration of the legacy session store or paid API.
+
 The inherited OpenBSD service and deployer still expect pub5's Rails bundles,
 assets and API contracts. The legacy deployer refuses a missing Rails runtime
 before migration. Keep the production service on its existing verified release.
