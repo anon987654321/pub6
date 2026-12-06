@@ -1,0 +1,278 @@
+# Surfaces probed by GeometryProbe (rendered measurement, not source grep).
+#
+# brgen's vertical subdomains are derived from BrgenVerticalSurfaces so the
+# host list has exactly one definition. Everything else is declared here.
+#
+# `host:` is optional — omit it and the surface is probed over loopback.
+# Only brgen needs a real Host: its vertical routing is driven by subdomain.
+#
+# viewports: named [width, height]. `snapshot: true` opts a surface into the
+# committed structural baseline (checks/data/layout_snapshots/); `pixel_snapshot:
+# true` separately opts a deliberately small set of key surfaces into approved
+# PNG comparisons (checks/data/visual_baselines/).
+
+viewports:
+  mobile: [390, 844]
+  compact: [1024, 768]
+  desktop: [1440, 900]
+
+# Distinct routes are still probed independently. When two aliased routes render
+# the same structure, they share one canonical baseline instead of shadow copies.
+snapshot_aliases:
+  "bsdports/ports_index/mobile": "bsdports/home/mobile"
+  "bsdports/ports_index/desktop": "bsdports/home/desktop"
+  "brgen/conversations/desktop": "brgen/messenger/desktop"
+
+# Width sweep for the reflow check — WCAG 1.4.10 floor through desktop.
+# The screenshot sweep (MASTER/lib/fix/screenshot_sweep.rb) captures every page at
+# each of these widths, the set the rendered-layout backlog item names.
+sweep_widths: [320, 360, 375, 390, 430, 480, 640, 768, 1024, 1280]
+
+reflow_widths: [320, 360, 375, 390, 414, 430, 480, 540, 600, 640, 680, 768, 834, 900, 1024, 1180, 1279, 1280, 1281, 1440, 1600]
+
+include_brgen_verticals: true
+brgen_vertical_viewports: [mobile, desktop]
+
+surfaces:
+  - app: master
+    label: chat
+    path: /
+    viewports: [mobile, desktop]
+    snapshot: false
+    pixel_snapshot: true
+  - app: amber
+    label: home
+    path: /
+    viewports: [mobile, compact, desktop]
+    snapshot: true
+    pixel_snapshot: true
+  - app: amber
+    label: wardrobe
+    path: /items
+    viewports: [mobile, desktop]
+    snapshot: true
+    pixel_snapshot: true
+  - app: amber
+    label: upload
+    path: /items/new
+    viewports: [mobile]
+  - app: amber
+    label: sign_in
+    path: /session/new
+    viewports: [mobile, desktop]
+    snapshot: true
+  - app: amber
+    label: feed
+    path: /posts/feed
+    viewports: [mobile, desktop]
+  - app: amber
+    label: outfits
+    path: /outfits
+    viewports: [mobile, desktop]
+  - app: amber
+    label: demo
+    path: /demo
+    viewports: [mobile]
+  # brgen secondary guest paths live in BrgenVerticalSurfaces (include_brgen_verticals)
+
+  - app: bsdports
+    label: home
+    path: /
+    viewports: [mobile, compact, desktop]
+    snapshot: true
+  - app: bsdports
+    label: ports_index
+    path: /ports
+    viewports: [mobile, desktop]
+    snapshot: true
+    pixel_snapshot: true
+  - app: bsdports
+    label: search_results
+    path: /ports?q=git
+    viewports: [desktop]
+  - app: bsdports
+    label: empty_results
+    path: /ports?q=zzz-no-such-port
+    viewports: [desktop]
+    snapshot: true
+  # The legal profile's only surface: GeometryType maps privacy to worn_type
+  # legal, and no other entry reaches that profile. The page's running text
+  # carries lists, which is what the hanging-marker probe needs to read.
+  - app: bsdports
+    label: privacy
+    path: /privacy
+    viewports: [mobile, desktop]
+
+  # BEGIN generated view surfaces
+  # Every HTML GET route that rendered for a guest on the local fleet, from
+  # MASTER/tools/rails/view_surfaces/generate.rb. Hand-declared surfaces above win;
+  # routes behind sign-in and routes whose parameters no local record fills
+  # are not here (the probe browses as a guest). Regenerate, do not edit.
+  - { app: amber, label: rails_pwa_offline, path: "/offline", viewports: [mobile, desktop] }
+  - { app: amber, label: registrations_new, path: "/registration/new", viewports: [mobile, desktop] }
+  - { app: amber, label: pages_show, path: "/privacy", viewports: [mobile, desktop] }
+  - { app: amber, label: pages_show_2, path: "/terms", viewports: [mobile, desktop] }
+  - { app: amber, label: pages_show_3, path: "/cookies", viewports: [mobile, desktop] }
+  - { app: amber, label: account_settings_show, path: "/account", viewports: [mobile, desktop] }
+  - { app: amber, label: two_factor_setups_show, path: "/two_factor_setup", viewports: [mobile, desktop] }
+  - { app: amber, label: notifications_index, path: "/notifications", viewports: [mobile, desktop] }
+  - { app: amber, label: passwords_new, path: "/passwords/new", viewports: [mobile, desktop] }
+  - { app: amber, label: messages_index, path: "/messages", viewports: [mobile, desktop] }
+  - { app: amber, label: posts_index, path: "/posts", viewports: [mobile, desktop] }
+  - { app: bsdports, label: rails_pwa_offline, path: "/offline", viewports: [mobile, desktop] }
+  - { app: bsdports, label: sessions_new, path: "/session/new", viewports: [mobile, desktop] }
+  - { app: bsdports, label: pages_show, path: "/terms", viewports: [mobile, desktop] }
+  - { app: bsdports, label: pages_show_2, path: "/cookies", viewports: [mobile, desktop] }
+  - { app: bsdports, label: passwords_new, path: "/passwords/new", viewports: [mobile, desktop] }
+  - { app: bsdports, label: categories_index, path: "/categories", viewports: [mobile, desktop] }
+  - { app: bsdports, label: maintainers_index, path: "/maintainers", viewports: [mobile, desktop] }
+  - { app: brgen, label: rails_pwa_offline, host: brgen.no, path: "/offline", viewports: [mobile, desktop] }
+  - { app: brgen, label: bookmarks_index, host: brgen.no, path: "/saved", viewports: [mobile, desktop] }
+  - { app: brgen, label: pages_show, host: brgen.no, path: "/privacy", viewports: [mobile, desktop] }
+  - { app: brgen, label: pages_show_2, host: brgen.no, path: "/terms", viewports: [mobile, desktop] }
+  - { app: brgen, label: pages_show_3, host: brgen.no, path: "/cookies", viewports: [mobile, desktop] }
+  - { app: brgen, label: passwords_new, host: brgen.no, path: "/passwords/new", viewports: [mobile, desktop] }
+  - { app: brgen, label: account_settings_show, host: brgen.no, path: "/account", viewports: [mobile, desktop] }
+  - { app: brgen, label: two_factor_setups_show, host: brgen.no, path: "/two_factor_setup", viewports: [mobile, desktop] }
+  - { app: brgen, label: activity_events_index, host: brgen.no, path: "/activity_events", viewports: [mobile, desktop] }
+  - { app: brgen, label: posts_new, host: brgen.no, path: "/posts/new", viewports: [mobile, desktop] }
+  - { app: brgen, label: posts_show, host: brgen.no, path: "/posts/konsertanbefalinger-denne-maneden", viewports: [mobile, desktop] }
+  - { app: brgen, label: fediverse_follows_index, host: brgen.no, path: "/fediverse_follows", viewports: [mobile, desktop] }
+  - { app: brgen, label: stories_index, host: brgen.no, path: "/stories", viewports: [mobile, desktop] }
+  - { app: brgen, label: stories_new, host: brgen.no, path: "/stories/new", viewports: [mobile, desktop] }
+  - { app: brgen, label: events_index, host: brgen.no, path: "/events", viewports: [mobile, desktop] }
+  - { app: brgen, label: communities_wiki_index, host: brgen.no, path: "/communities/30/wiki", viewports: [mobile, desktop] }
+  - { app: brgen, label: posts_index_2, host: brgen.no, path: "/communities/30/posts", viewports: [mobile, desktop] }
+  - { app: brgen, label: posts_new_2, host: brgen.no, path: "/communities/30/posts/new", viewports: [mobile, desktop] }
+  - { app: brgen, label: communities_show, host: brgen.no, path: "/communities/30", viewports: [mobile, desktop] }
+  - { app: brgen, label: users_new, host: brgen.no, path: "/users/new", viewports: [mobile, desktop] }
+  - { app: brgen, label: users_show, host: brgen.no, path: "/users/5512", viewports: [mobile, desktop] }
+  - { app: brgen, label: conversations_search, host: brgen.no, path: "/conversations/search", viewports: [mobile, desktop] }
+  - { app: brgen, label: takeaway_restaurants, host: markedsplass.brgen.no, path: "/food", viewports: [mobile, desktop] }
+  - { app: brgen, label: takeaway_restaurant, host: markedsplass.brgen.no, path: "/food/restaurants/pizzabakeren", viewports: [mobile, desktop] }
+  - { app: brgen, label: group_conversations_new, host: brgen.no, path: "/groups/new", viewports: [mobile, desktop] }
+  - { app: brgen, label: tv_tv_feed_index, host: tv.brgen.no, path: "/feed", viewports: [mobile, desktop] }
+  - { app: brgen, label: tv_tv_channels_new, host: tv.brgen.no, path: "/channels/new", viewports: [mobile, desktop] }
+  - { app: brgen, label: tv_tv_sounds_index, host: tv.brgen.no, path: "/sounds", viewports: [mobile, desktop] }
+  - { app: brgen, label: tv_tv_videos_show, host: tv.brgen.no, path: "/videos/slik-pusser-du-opp-gammelt-trehus", viewports: [mobile, desktop] }
+  - { app: brgen, label: dating_dating_home_next, host: dating.brgen.no, path: "/next", viewports: [mobile, desktop] }
+  - { app: brgen, label: dating_dating_likes_index, host: dating.brgen.no, path: "/likes", viewports: [mobile, desktop] }
+  - { app: brgen, label: radio_playlist_playlists_new, host: radio.brgen.no, path: "/playlists/new", viewports: [mobile, desktop] }
+  - { app: brgen, label: radio_playlist_sets_new, host: radio.brgen.no, path: "/sets/new", viewports: [mobile, desktop] }
+  - { app: brgen, label: radio_playlist_sets_show, host: radio.brgen.no, path: "/sets/1", viewports: [mobile, desktop] }
+  - { app: brgen, label: takeaway_takeaway_orders_new, host: takeaway.brgen.no, path: "/restaurants/pizzabakeren/orders/new", viewports: [mobile, desktop] }
+  - { app: brgen, label: takeaway_takeaway_restaurants_show, host: takeaway.brgen.no, path: "/restaurants/pizzabakeren", viewports: [mobile, desktop] }
+  - { app: brgen, label: takeaway_takeaway_delivery_drivers_show, host: takeaway.brgen.no, path: "/delivery_drivers/1", viewports: [mobile, desktop] }
+  - { app: brgen, label: markedsplass_marketplace_stores_show, host: markedsplass.brgen.no, path: "/shops/seed-store-0-minister_ample", viewports: [mobile, desktop] }
+  - { app: brgen, label: markedsplass_marketplace_listings_index, host: markedsplass.brgen.no, path: "/listings", viewports: [mobile, desktop] }
+  - { app: brgen, label: markedsplass_marketplace_listings_kaufland_catalogue, host: markedsplass.brgen.no, path: "/listings?design_variant=kaufland_catalogue", viewports: [mobile, desktop] }
+  - { app: brgen, label: markedsplass_marketplace_listings_bol_clean, host: markedsplass.brgen.no, path: "/listings?design_variant=bol_clean", viewports: [mobile, desktop] }
+  - { app: brgen, label: markedsplass_marketplace_listings_brgen_hybrid, host: markedsplass.brgen.no, path: "/listings?design_variant=brgen_hybrid", viewports: [mobile, desktop] }
+  - { app: brgen, label: markedsplass_marketplace_listings_show, host: markedsplass.brgen.no, path: "/listings/sovesofa-lite-brukt", viewports: [mobile, desktop] }
+  - { app: brgen, label: markedsplass_marketplace_orders_index, host: markedsplass.brgen.no, path: "/orders", viewports: [mobile, desktop] }
+  - { app: brgen, label: markedsplass_marketplace_addresses_index, host: markedsplass.brgen.no, path: "/addresses", viewports: [mobile, desktop] }
+  - { app: brgen, label: markedsplass_marketplace_categories_show, host: markedsplass.brgen.no, path: "/categories/electronics", viewports: [mobile, desktop] }
+  - { app: brgen, label: markedsplass_marketplace_saved_searches_index, host: markedsplass.brgen.no, path: "/saved_searches", viewports: [mobile, desktop] }
+  - { app: brgen, label: markedsplass_marketplace_favorites_index, host: markedsplass.brgen.no, path: "/wishlist", viewports: [mobile, desktop] }
+  - { app: brgen, label: maps_maps_places_show, host: maps.brgen.no, path: "/places/1", viewports: [mobile, desktop] }
+  - { app: brgen, label: partner_programs_index, host: brgen.no, path: "/partner/programs", viewports: [mobile, desktop] }
+  - { app: brgen, label: nearby_widget, host: brgen.no, path: "/nearby/widget", viewports: [mobile, desktop] }
+  # END generated view surfaces
+
+# Content that changes between two captures of an unchanged page: a clock, a
+# relative time, a counter that animates up from zero, a money amount. The
+# visual_contract check hides these (visibility, so the box keeps its size)
+# before each screenshot, so its pixel diff reports layout rather than the
+# minute; geometry still measures them.
+volatile_selectors:
+  - "time"
+  - "[data-relative-time]"
+  - "[data-controller~=animated-number]"
+  - "[data-money]"
+  - ".deal-card-price"
+  - ".post-meta"
+  # amber's anonymous sessions mint a fresh guest identity and a fresh 2FA
+  # secret per request: the identity paragraph, the identity prefilled into
+  # the email input, and the setup page's QR block are volatile by the same
+  # rule as the clocks above (measured 2026-11-06, three probes).
+  - "[title^=\"guest_\"]"
+  - "input[value^=\"guest_\"]"
+  - ".auth-form-qr"
+  # The radio vertical's canvas tunnel visualiser paints through its own
+  # requestAnimationFrame loop, which no CSS freeze stops: measured
+  # 2026-11-06, two same-session captures of /playlists differed across the
+  # whole page (0.17 of the pixels) on the nearly invisible spinning texture.
+  - "#radio-canvas"
+  # Master's face is a stack of particle canvases fed by rAF's own timestamps,
+  # which no stylesheet freeze and no honest clock pin can stop: measured
+  # 2026-11-07, two runs drifted 1-8 percent of pixels. Pinning the clock DID
+  # go green, but falsely - frame zero of the cloud is a black field, and black
+  # agrees with black (the head had never painted). The face's own checks own
+  # its motion; the golden corpus photographs the page around it. Hidden here
+  # with the same box-keeping visibility rule as the clocks above, per canvas
+  # actually observed in the served page (probed 2026-11-07, guest, 390px):
+  # #cognition-ecology (agent spirits, recreated by cognition_ecology.js),
+  # #face (the volumetric head), #master-gravity-field (gravity particles),
+  # and #face-phosphor-trail (the temporal afterimage layer).
+  - "#face"
+  - "#cognition-ecology"
+  - "#master-gravity-field"
+  - "#face-phosphor-trail"
+
+# Images the golden-screenshot settle step waits for as part of loading: an img
+# matching the selector is settled when it is complete and its src equals the
+# declared attribute's value. brgen's lazy-image controller starts every photo
+# at a blurhash placeholder, which reads as complete the moment it decodes, and
+# swaps the real URL in from data-lazy-image-src-value when its observer fires:
+# a capture that checks img.complete alone shows placeholder instead of photo
+# on a loaded box (measured 2026-11-06, dating /next 768 differed 0.4057 between
+# a record and check walk). Only viewport-visible unsettled images are counted.
+settle_images:
+  - selector: "[data-lazy-image-src-value]"
+    attribute: "data-lazy-image-src-value"
+
+# Representative pages for the bounded width sweep. Keep a product's most
+# geometry-sensitive surfaces in the sweep instead of relying on YAML row order.
+reflow_priority:
+  brgen: [messenger, core, markedsplass_marketplace_listings_index, takeaway_restaurants]
+  amber: [home, wardrobe, outfits]
+  bsdports: [home, ports_index, categories_index]
+
+# State matrix (BackstopJS's scenario list, read by Deploy::StateMatrix): each
+# component is captured in its declared states and at each width, one cropped
+# shot per cell, tiled into one image per component. Cells run mobile first
+# (every state at 390, then 360 and 320 and 768, then 200% zoom, en and dark)
+# and stop at cells_per_component; the default cap includes all of those cells. A must_differ
+# state that renders identically to default is a finding, as is a cell whose
+# component overflows its box or the viewport.
+state_matrix:
+  # 9 states at the first width + 6 other widths + zoom + second locale + dark.
+  # At 15 the seven widths filled the cap and zoom, en and dark never ran.
+  cells_per_component: 18
+  widths: [390, 360, 320, 768, 1024, 1440, 1920]
+  zoom: { width: 1280, factor: 2 }
+  states: [hover, focus-visible, active, disabled, loading, error, empty, long-text]
+  must_differ: [focus-visible]
+  locales: [nb, en]
+  schemes: [light, dark]
+  components:
+    - { id: brgen/core/first_action, surface: brgen/core, selector: "main :is(button, a[href])" }
+    - { id: amber/home/first_action, surface: amber/home, selector: "main :is(button, a[href])" }
+    - { id: bsdports/home/search, surface: bsdports/home, selector: "input[type=search], input[name=q]" }
+    - { id: brgen/marketplace/hero_action, surface: brgen/marketplace, selector: ".bol-market-hero .bol-primary" }
+    - { id: brgen/marketplace/filter_toggle, surface: brgen/markedsplass_marketplace_listings_index, selector: "summary.listing-filters-toggle" }
+    - { id: brgen/messenger/search, surface: brgen/conversations_search, selector: ".messenger-compose-form input[type=search]" }
+    - { id: brgen/messenger/channel_link, surface: brgen/messenger, selector: ".messenger-rail-room" }
+    - { id: brgen/takeaway/restaurant_card, surface: brgen/takeaway_restaurants, selector: ".deal-card.restaurant .deal-card-hit" }
+    - { id: brgen/takeaway/sort_options, surface: brgen/takeaway_restaurants, selector: ".store-pills a" }
+    - { id: brgen/takeaway/menu_action, surface: brgen/takeaway_restaurant, selector: ".listing-buy-bar-actions .button-primary" }
+    - { id: brgen/takeaway/menu_quantity, surface: brgen/takeaway_restaurant, selector: "input.qty-field" }
+    - { id: amber/wardrobe/add_item, surface: amber/wardrobe, selector: ".wardrobe-action-group a.button-primary" }
+    - { id: amber/outfits/occasion, surface: amber/outfits, selector: "input[name=occasion]" }
+    - { id: bsdports/ports_index/search, surface: bsdports/ports_index, selector: "input[type=search], input[name=q]" }
+
+# Written by /fix's visual lane when a rendered group is cleared and approved
+# (Deploy::RegressionGuards): a later soft finding of the same kind, on the same
+# selector or stylesheet, on one of these surfaces reports hard as [guarded].
+# Keep this key last; rows are appended.
+regression_guards:

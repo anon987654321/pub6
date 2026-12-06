@@ -1,0 +1,78 @@
+# Paths under lib/ that Zeitwerk must not autoload, grouped by the reason.
+#
+# This was five ad-hoc lists inside lib/master.rb -- an array, a lone extra
+# ignore, a glob with an inline exception, a second array, and a third array --
+# with no reason recorded against any entry. Adding a file to a directory whose
+# parts reopen one class broke boot with an error that did not explain itself.
+#
+# Every path here is a file Zeitwerk *cannot* load, not a file someone chose not
+# to name properly: it reopens a constant defined elsewhere, declares a foreign
+# namespace, or is required by hand for load order. `rake lint:autoload` proves
+# that for each entry and fails on any that has become unnecessary -- so this
+# list cannot quietly become a place to hide naming mistakes.
+autoload:
+  # Reopen a class or module that another file defines. The path implies a
+  # constant the file does not define, which is exactly what Zeitwerk rejects.
+  # Splitting a large class across files is the point; these are its parts.
+  reopens_a_constant_defined_elsewhere:
+    # Master::CLI::Session -- the REPL, split by concern. container.rb is NOT here:
+    # it defines Master::CLI::Session::Container and autoloads normally.
+    - cli/session/repl_io.rb
+    - cli/session/result_display.rb
+    # Master::CLI::CommandRegistry -- one file per verb or pipeline stage.
+    # command.rb defines its own constant and is left autoloadable.
+    - cli/command_registry/help.rb
+    - cli/command_registry/host.rb
+    - cli/command_registry/model.rb
+    - cli/command_registry/observe.rb
+    - cli/command_registry/review.rb
+    - cli/command_registry/status.rb
+    - cli/command_registry/workspace.rb
+    # Master::CLI::Pipeline::Pass -- pass_result.rb holds its Result value type.
+    - cli/pipeline/pass_result.rb
+    # Master::Builder module functions, split out of builder.rb.
+    - builder/ai_boot.rb
+    - builder/boot_phases.rb
+    # Master::Fix::UserSimulation -- the candidate simulator beside BestOfN,
+    # split by responsibility: scenarios.rb the interaction-campaign oracle
+    # (surface mapping, scenario context, campaign validation), execution.rb
+    # the focused-test runner and the reversible candidate trial. The defining
+    # file is fix/best_of_n.rb; these re-open its class.
+    - fix/user_simulation/scenarios.rb
+    - fix/user_simulation/execution.rb
+    # Master::Review::Agent -- the review agent, split by concern:
+    # conversation.rb the chat door with its dispatch, finalization and
+    # evidence preflight, research.rb the guarded operator research call. The
+    # defining file is review/agent.rb; these re-open its class.
+    - review/agent/conversation.rb
+    - review/agent/research.rb
+
+  # Declare a constant outside Master::, so the path cannot imply the name.
+  defines_a_foreign_namespace:
+    # RubyLLM::Providers::Bedrock is intentionally not shadowed. MASTER does
+    # not enable a Bedrock transport on OpenBSD, and the old compatibility file
+    # was removed as an incompatible provider shadow.
+    - io/ruby_llm_patch.rb
+    # Operator:: -- shared with RAILS and OPENBSD, its own tool, not Master::Operator.
+    - operator
+    # Polish:: is a standalone namespace, not Master::Polish.
+    - polish
+
+  # Loaded by hand because order matters or the entrypoint is a plain require.
+  required_manually:
+    # boot/paths, boot/data_loading, boot/runtime and boot/master_boot are required by
+    # name after loader.setup in lib/master.rb, and the order is load-bearing.
+    - boot
+    # time.rb declares Master::Time and is required by path. Managed, the
+    # directory is the namespace Master::Master:
+    # a require of "lib/master" defines it, and from then on `Master.` inside
+    # any module nested in Master resolves to that empty module.
+    - master
+    # The directory; llm_dispatcher.rb itself autoloads as LLMDispatcher.
+    - review/llm_dispatcher
+    # Master::CLI::Routing::RoutePolicy, required by model_router.rb; the policy is a
+    # sibling of ModelRouter, not a constant inside it.
+    - cli/routing/model_router/route_policy.rb
+    # Master::Fix::FixLoop::LawOrder, required by path from visual_groups.rb and the
+    # Kernel convergence adapter before FixLoop itself is loaded.
+    - fix/fix_loop/order.rb

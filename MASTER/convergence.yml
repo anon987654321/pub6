@@ -1,0 +1,729 @@
+---
+schema: 1
+name: pub5_convergence
+purpose: Non-authoritative implementation map for the assistant wishlist. Laws remain in soul.yml and laws.yml.
+states: [landed, partial, evidence, operator, missing, rejected]
+principles:
+  - preserve_then_improve
+  - one_source
+  - evidence_over_narrative
+  - no_false_green
+# Completion campaign (operator approved 2026-11-25).
+# Sequence only; the referenced workstreams own their states and proof.
+# Continue independent work past external blockers. Leave live deployment
+# to its active operator. Repeat until measured convergence, not a fixed cap.
+# Consult the other owner registries for acceptance; do not duplicate state.
+# 01. Autonomous prerequisite resolution
+#     installation
+# 02. Provider and Git transport resilience
+#     free_compute_design_of_record
+#     model_laboratory
+#     outbound_http_transport
+#     external_git_root_boundary
+# 03. Autonomous task execution
+#     council_readiness_admission
+#     measured_repair_outcomes
+#     inconclusive_aging
+# 04. Mission recovery and concurrent-agent coordination
+#     fix_interruption_restart
+#     shared_checkout_concurrency
+#     cli_session_receipt_observability
+# 05. File and directory consolidation
+#     physical_mass
+#     structural_craft
+#     data_minimization
+# 06. Code and configuration minimalism
+#     redundant_core_require_cleanup
+#     constitution_self_budget
+#     documentation_completeness
+# 07. Law consolidation and refinement
+#     law_reload_diagnosis
+#     security_capability_graph
+#     law_baymard_acceptance
+# 08. Detector accuracy and enforcement
+#     historical_finding_reconciliation
+#     law_baymard_acceptance
+#     rendered_design_threshold_calibration
+# 09. Browser and visual intelligence
+#     browser_proof
+#     rendered_accessibility_acceptance
+#     generated_asset_freshness
+# 10. Voice, semantic face and sensory integration
+#     voice_local_first
+#     face_semantic_motion
+#     master_face_breath
+#     master_voice_browser_dsp
+#     master_voice_cooler_default
+#     personal_companion
+#     unified_command_language
+# 11. RAILS product completion
+#     rails_product_completion
+#     brgen_place_directory
+#     messenger_device_presence
+#     commerce_ledger_first
+#     brgen_cold_start_feed
+#     search_quality
+#     moderation_governance
+#     brgen_feed_ranking_deterministic
+#     amber_similarity_right_sized
+# 12. STUDIO and BIZ completion
+#     studio_provenance
+#     media_effects
+#     dilla_music
+#     dilla_corpus_measures
+#     biz_document_family_pipeline
+# 13. Full regression and acceptance testing
+#     master_current_revision_acceptance
+#     rails_current_revision_acceptance
+#     rails_focused_feature_acceptance
+#     studio_current_revision_acceptance
+#     interaction_campaign_400
+#     openbsd_runner_acceptance
+# 14. Historical TODO reconciliation and registry closure
+#     historical_finding_reconciliation
+#     documentation_completeness
+#     gap_ledger_ideation
+# 15. Repository-wide /fix convergence
+#     whole_repository_fix
+#     fix_interruption_restart
+# 16. Performance and resource optimisation
+#     master_cli_latency_and_input
+#     rails_budgets_and_ratchets
+#     openbsd_appliance
+#     master_fleet_panel
+#     recovery
+#     ops_alert_channel
+# 17. Visual, linguistic and architectural refinement
+#     rendered_accessibility_acceptance
+#     rendered_design_threshold_calibration
+#     conversation_quality_replay
+#     rails_host_seo_indexability
+#     structural_craft
+# 18. Final convergence and MASTER self-sufficiency
+#     whole_repository_fix
+#     task_scoped_prediction
+#     prediction_evaluation
+#     self_model_calibration
+#     cognition_measurement
+#     task_outcome_learning
+#     cognition_learning_benchmark
+#     event_replay
+# Historical reconciliation: account for all 169 unchecked rows of TODO.md
+# at e21213daff7a409aed3372ecd966aa9a0b573936 against current owners,
+# supersession or evidence. Migration is not closure.
+
+workstreams:
+  - id: kernel_receipts
+    state: landed
+    title: One durable receipt for every meaningful convergence run
+    implementation: MASTER/lib/convergence/receipt.rb
+    proof: MASTER/test/test_convergence_commands.rb
+  - id: tri_state_evidence
+    state: landed
+    title: PASS / FAIL / INCONCLUSIVE as the evidence vocabulary
+    implementation: MASTER/lib/result.rb
+    proof: MASTER/test/test_result.rb
+  - id: physical_mass
+    state: landed
+    title: Repository byte/file inventory with largest-artifact evidence
+    implementation: MASTER/lib/convergence/measure.rb
+    proof: MASTER/test/test_convergence_commands.rb
+  - id: architecture_explain
+    state: landed
+    title: Living architecture explanation from four runtime trees and the fifth BIZ content root
+    implementation: MASTER/lib/convergence/architecture.rb
+    proof: MASTER/test/test_convergence_commands.rb
+  - id: wishlist_registry
+    state: landed
+    title: One non-authoritative wishlist registry with honest states and proof owners
+    implementation: MASTER/lib/convergence/workstreams.rb
+    proof: MASTER/test/test_convergence_commands.rb
+  - id: command_discovery
+    state: landed
+    title: Discoverable /wishlist, /size, /explain and /prove surfaces
+    implementation: MASTER/lib/cli/command_registry/review.rb
+    proof: MASTER/test/test_convergence_commands.rb
+  - id: beautiful_day
+    state: landed
+    title: Deterministic local proof bundle spanning constitution, commands, topology and snapshots
+    implementation: MASTER/lib/convergence/proof.rb
+    proof: MASTER/test/test_convergence_proof.rb
+  - id: longitudinal
+    state: landed
+    title: Append-only convergence receipts suitable for longitudinal comparison
+    implementation: MASTER/lib/convergence/receipt.rb
+    proof: MASTER/test/test_convergence_commands.rb
+  - id: voice_local_first
+    state: evidence
+    title: Local-first speech ladder and real microphone proof
+    implementation: MASTER/lib/device/audio.rb
+    proof: Operator hardware evidence
+  - id: face_semantic_motion
+    state: evidence
+    title: Large 3D face semantic motion and real-browser/device proof
+    implementation: MASTER/web/public
+    proof: Rendered browser and real-device evidence
+  - id: rails_product_completion
+    state: evidence
+    title: Production marketplace/auth/media flows
+    implementation: RAILS
+    proof: Staging credentials and watched application evidence
+  - id: openbsd_appliance
+    state: evidence
+    title: vm23 deploy, restore, DNS, TLS and resource proof
+    implementation: OPENBSD
+    proof: Watched vm23 session
+  - id: dilla_music
+    state: evidence
+    title: Musical quality, authenticity and listening decisions
+    implementation: STUDIO/dilla
+    proof: Operator listening evidence
+  - id: studio_provenance
+    state: partial
+    title: Media provenance through every generation stage
+    implementation: STUDIO
+    proof: Round-trip artifact inspection
+  - id: security_capability_graph
+    state: partial
+    title: Capability ownership and least-privilege graph
+    implementation: MASTER/lib/core.rb
+    proof: MASTER/tools/audit/capability_inventory.rb
+  - id: event_replay
+    state: partial
+    title: Canonical event vocabulary, provenance and replay
+    implementation: MASTER/lib/trace
+    proof: MASTER/tools/event_bus_reach.rb --json PASS at 0e9deb610169; census (12 tests, 70 assertions) and runtime event bus (19 tests, 76 assertions) PASS; zero missing contracted publishers, retired topics or reference anchors. Strict census still reports 162 unpublished and 429 unconsumed topics; provenance/replay coverage remains open.
+
+  - id: memory_governance
+    state: landed
+    title: Durable memory provenance, review history, contradiction and forgetting
+    implementation: MASTER/lib/ground/memory
+    proof: MASTER/test/test_memory_review.rb
+  - id: task_scoped_prediction
+    state: landed
+    title: Keep event prediction streams separate across correlated tasks
+    implementation: MASTER/lib/cognition/prediction.rb
+    proof: MASTER/test/test_cognition.rb PASS at ca142a8f6370 (27 tests, 74 assertions; includes isolated task streams, eviction and task-context routing)
+    agent_task:
+      tree: MASTER
+      kind: mechanical
+      size: s
+      scope_paths:
+        - MASTER/lib/cognition/prediction.rb
+        - MASTER/test/test_cognition.rb
+      done_when: "ruby MASTER/test/test_cognition.rb"
+  - id: prediction_evaluation
+    state: landed
+    title: Compare contextual event prediction with a shared-stream baseline using walk-forward scoring
+    implementation: MASTER/lib/cognition/prediction.rb
+    proof: MASTER/test/test_cognition.rb PASS at ca142a8f6370 (27 tests, 74 assertions; includes shared baseline, walk-forward scoring, abstention and sparse-evidence tests)
+  - id: measured_repair_outcomes
+    state: landed
+    title: Feed terminal /fix outcomes into the evidence-based self-model
+    implementation: MASTER/lib/fix/kernel/convergence_adapter.rb
+    proof: MASTER/test/test_fix_convergence.rb
+  - id: self_model_calibration
+    state: landed
+    title: Measure capability outcomes and confidence calibration from explicit evidence
+    implementation: MASTER/lib/cognition/self_model.rb
+    proof: MASTER/test/test_cognition_affect.rb PASS at 67834f7fcece (15 tests, 40 assertions); test_cognition_feedback.rb PASS (14 tests, 27 assertions); raw terminal telemetry is not verified outcome evidence
+    agent_task:
+      tree: MASTER
+      kind: mechanical
+      size: s
+      scope_paths:
+        - MASTER/lib/cognition/self_model.rb
+        - MASTER/test/test_cognition_affect.rb
+      done_when: "ruby MASTER/test/test_cognition_affect.rb"
+  - id: cognition_measurement
+    state: landed
+    title: Report workspace activity and saved-state restoration completeness without consciousness claims
+    implementation: MASTER/lib/cognition/mind.rb
+    proof: MASTER/test/test_cognition.rb PASS at ca142a8f6370 (27 tests, 74 assertions; includes workspace proxy, persisted state, migration and restore completeness)
+  - id: task_outcome_learning
+    state: partial
+    title: Per-target /fix outcome prediction from hashed terminal receipts, scored before learning
+    implementation: >-
+      MASTER/lib/cognition/outcome_model.rb; MASTER/lib/cognition/fix_outcome.rb;
+      MASTER/lib/cognition/mind.rb; MASTER/lib/fix/outcome_learning.rb;
+      MASTER/lib/fix/convergence_discipline.rb
+    proof: MASTER/test/test_cognition_feedback.rb and test_convergence_discipline.rb PASS at e343cf3ebd7d (37 tests, 111 assertions); test_fix_convergence.rb PASS at d15710155474 (158 tests, 643 assertions); invalid nonfinite/nonreal probability rejected. Live predictive value and replay beyond bounded receipt history remain unmeasured.
+
+  - id: cognition_learning_benchmark
+    state: landed
+    title: Prequential outcome benchmark with a no-learning ablation and a constant baseline
+    implementation: MASTER/lib/cognition/benchmark.rb
+    proof: MASTER/test/test_cognition_outcome_model.rb PASS at ca142a8f6370 (19 tests, 45 assertions; includes prequential scoring and ablation; live predictive benefit remains a separate measurement)
+    agent_task:
+      tree: MASTER
+      kind: mechanical
+      size: s
+      scope_paths:
+        - MASTER/lib/cognition/benchmark.rb
+        - MASTER/lib/cognition/outcome_model.rb
+        - MASTER/test/test_cognition_outcome_model.rb
+      done_when: "ruby MASTER/test/test_cognition_outcome_model.rb"
+  - id: model_laboratory
+    state: landed
+    title: Provider/model outcome history and routing evidence
+    implementation: MASTER/lib/ai/trajectory/laboratory.rb
+    proof: MASTER/test/test_ai_trajectory_laboratory.rb
+  - id: browser_proof
+    state: partial
+    title: Rendered geometry, accessibility and performance evidence
+    implementation: RAILS/checks
+    proof: RAILS/checks
+  - id: search_quality
+    state: partial
+    title: Search relevance, explanations and quality corpus
+    implementation: RAILS/brgen
+    proof: Application benchmark; Brgen first-page/append search parity regression in RAILS/brgen/test/lib/home_feed_test.rb (authored; NOT_RUN)
+  - id: moderation_governance
+    state: partial
+    title: Moderation evidence, appeals and audit
+    implementation: RAILS/__shared
+    proof: Application workflow proof
+  - id: recovery
+    state: evidence
+    title: Off-host backup and clean-host restore
+    implementation: OPENBSD
+    proof: Restore drill
+  - id: installation
+    state: partial
+    title: One-command host-aware installation and truthful doctor output
+    implementation: MASTER/bin
+    proof: MASTER/bin/doctor
+    agent_task:
+      tree: MASTER
+      kind: mechanical
+      size: m
+      scope_paths:
+        - MASTER/bin/dev-bootstrap
+        - MASTER/bin/ruby
+        - MASTER/bin/doctor
+        - MASTER/lib/operator/ruby_runner.rb
+        - MASTER/test/test_bin_scripts.rb
+        - MASTER/test/test_bin_ruby.rb
+      done_when: "cd MASTER && MASTER_TEST_JOBS=1 bundle exec rake test"
+  - id: snapshot_exchange
+    state: landed
+    title: Bounded share-safe provenance-carrying snapshots
+    implementation: MASTER/tools/snapshot.rb
+    proof: MASTER/test
+  - id: why_provenance
+    state: landed
+    title: Explain the source rule and reason behind a system decision
+    implementation: MASTER/lib/cli/command_registry.rb
+    proof: MASTER/test
+  - id: structural_craft
+    state: partial
+    title: Architecture improves through measured collapse relocation and proof
+    implementation: MASTER/lib/fix
+    proof: MASTER/test
+  - id: personal_companion
+    state: evidence
+    title: Resident voice-first phone companion
+    implementation: MASTER/lib/device
+    proof: Termux hardware evidence
+  - id: unified_command_language
+    state: partial
+    title: One semantic command surface across CLI web voice and device
+    implementation: MASTER/lib/cli
+    proof: MASTER/test
+  # Historical TODO.md (e21213da, line 1074): studio_perceptual_reference_suite.
+  # Folded into this existing owner, not closed or duplicated in gaps.yml.
+  - id: media_effects
+    state: partial
+    title: Ruby-native analog audio and image processing
+    implementation: STUDIO
+    proof: >-
+      STUDIO/replicate/test; STUDIO/postpro/lib/quality_analyzer.rb and
+      postpro_quality_test.rb own the CIEDE2000 reference-pair and aligned-image
+      comparison primitives. Calibrated rights-cleared natural-image references,
+      explicit skin/highlight bounds and independently measured regional specular
+      uniformity remain open; private source photographs and masks stay outside
+      Git. Human full-size review and supported-runtime acceptance remain required.
+  - id: outbound_http_transport
+    state: partial
+    title: >-
+      Shared outbound HTTP transport pins DNS resolution, bounds response bytes and time,
+      rejects private destinations and never follows redirects with inherited authority
+    implementation: MASTER/lib/io/ssrf_guard.rb; RAILS/__shared/app/services/shared/outbound_http.rb
+    proof: MASTER SSRF guard (35 tests, 130 assertions), dynamic HTTP (11 tests, 48 assertions), and RAILS outbound HTTP (42 tests, 130 assertions) PASS at 03cb4371d527; STUDIO replicate_client_test.rb PASS at d15710155474 (50 tests, 273 assertions); native OPENBSD host egress proof remains open.
+
+  - id: data_minimization
+    state: landed
+    title: Heavy artifacts and source ownership remain measurable rather than invisible
+    implementation: MASTER/lib/convergence/measure.rb
+    proof: MASTER/test/test_convergence_commands.rb
+  - id: no_false_green
+    state: landed
+    title: Claims distinguish source proof from external evidence
+    implementation: MASTER/lib/convergence/proof.rb
+    proof: MASTER/test/test_convergence_proof.rb
+  # ideation pass 1 (2026-10-27, operator chat e2c7ceca)
+  # Every row below came out of data/ideations/*.yml via data/gaps.yml; the
+  # picks and the losers' reasons live there, not here. This file records the
+  # shape of the winner and where its proof will live.
+  - id: gap_ledger_ideation
+    state: landed
+    title: Gap ledger, adversarial ideation records and the discipline that keeps them honest
+    implementation: MASTER/data/gaps.yml
+    proof: MASTER/test/test_gap_discipline.rb
+  - id: brgen_recent_searches
+    state: landed
+    title: Recent committed searches in the palette blank state (server-side, cross-device)
+    implementation: RAILS/brgen/app/models/search_recent.rb
+    proof: RAILS/brgen/test/models/search_recent_test.rb
+  - id: marketplace_duplicate_detection
+    state: landed
+    title: Duplicate-listing detection files a moderation report; a human decides
+    implementation: RAILS/brgen/engines/marketplace/app/models/marketplace/listing.rb
+    proof: RAILS/brgen/test/models/marketplace_duplicate_detection_test.rb
+  - id: takeaway_delivery_area
+    state: landed
+    title: Stated delivery radius validated nil-safely against the reader's stored position
+    implementation: RAILS/brgen/engines/marketplace/engines/takeaway/app/models/takeaway/order.rb
+    proof: RAILS/brgen/engines/marketplace/engines/takeaway/test/models/takeaway/delivery_area_test.rb
+  - id: takeaway_cart_expiry
+    state: landed
+    title: Pending carts expire on a clock through the same transition as a manual cancel
+    implementation: RAILS/brgen/app/jobs/takeaway_cart_expiry_sweep_job.rb
+    proof: RAILS/brgen/engines/marketplace/engines/takeaway/test/models/takeaway/cart_expiry_test.rb
+  - id: brgen_feed_ranking_deterministic
+    state: landed
+    title: Deterministic recency-plus-engagement feed ranking in the dating ranked_for shape
+    implementation: RAILS/brgen
+    proof: RAILS/test/feed_ranking_contract_test.rb PASS at 67834f7fcece (6 tests, 36 assertions; Ruby 3.3.8 with pinned sqlite3 2.9.4); live Rails journey remains separate
+    agent_task:
+      tree: RAILS
+      kind: mechanical
+      size: m
+      scope_paths:
+        - RAILS/brgen/app/models/post.rb
+        - RAILS/test/feed_ranking_contract_test.rb
+      done_when: "ruby RAILS/test/feed_ranking_contract_test.rb"
+  - id: amber_similarity_right_sized
+    state: partial
+    title: Wears-well-with from typed attribute vectors by brute-force cosine at wardrobe scale
+    implementation: RAILS/amber
+    proof: RAILS/amber/test
+    agent_task:
+      tree: RAILS
+      kind: mechanical
+      size: m
+      scope_paths:
+        - RAILS/amber/app/services/wears_well_with.rb
+        - RAILS/amber/test/services/wears_well_with_test.rb
+      done_when: "cd RAILS/amber && ruby -Itest test/services/wears_well_with_test.rb"
+  - id: master_face_breath
+    state: partial
+    title: The live stipple field gathers over 5.2 seconds and retains one deterministic identity carrier
+    implementation: MASTER/web/public/face_stipple_system.js
+    proof: >-
+      source tests pin the 5.2-second intro, deterministic left-eye aSolo carrier, alpha-only idle breath
+      and reduced-motion completion; production browser capture and rendered-state verification remain outstanding
+  - id: master_voice_browser_dsp
+    state: partial
+    title: >-
+      The browser builds the declared character presets - ring-mod aeval shapes, WaveShaper acrusher bits,
+      the asetrate idiom as one modulated-delay shifter
+    implementation: MASTER/web/public/face_speech_runtime.js
+    proof: >-
+      both-lane buildability proven per preset by scripts/verify_face_voice_batch.py against the ported
+      builder grammar
+  - id: master_voice_cooler_default
+    state: partial
+    title: Doubler and the room ship on as the default voice; ionosphere, midnight and shortwave are one env var away
+    implementation: MASTER/data/voice.yml
+    proof: preset filter strings parse in both lanes; values marked author's judgement per file convention
+  - id: master_fleet_panel
+    state: landed
+    title: The dashboard renders the fleet - sibling health, load and the resource_guard order
+    implementation: MASTER/web/app/views/dashboard
+    proof: MASTER/test/test_dashboard_fleet_panel.rb PASS at 67834f7fcece (13 tests, 78 assertions; injected probe and source wiring; live browser and host measurements remain separate)
+    agent_task:
+      tree: MASTER
+      kind: mechanical
+      size: m
+      scope_paths:
+        - MASTER/web/app/services/fleet_panel.rb
+        - MASTER/web/app/controllers/dashboard_controller.rb
+        - MASTER/web/app/views/dashboard/index.html.erb
+        - MASTER/web/public/dashboard_live.js
+        - MASTER/test/test_dashboard_fleet_panel.rb
+      done_when: "ruby MASTER/test/test_dashboard_fleet_panel.rb"
+  - id: master_quota_facts
+    state: landed
+    title: model_quota and cache_efficiency stop being computed and dropped - the status strip renders them
+    implementation: MASTER/web/app/controllers/dashboard_controller.rb; MASTER/web/app/views/dashboard/index.html.erb; MASTER/web/public/dashboard_live.js
+    proof: MASTER/test/test_dashboard_fleet_panel.rb::test_payload_carries_the_fleet_and_the_quota_facts and ::test_the_view_and_the_poller_render_the_two_panels (added; Ruby test NOT_RUN)
+  - id: dilla_grammar_voicings
+    state: landed
+    title: >-
+      The shared harmonic vocabulary gains researched Dilla movement grammars (relative-minor answers, the
+      J5 IV-iii-vi-ii loop), additive only, every row sourced
+    implementation: MASTER/data/music_theory_chords.yml
+    proof: MASTER/test/voice/test_voice_support.rb::test_canonical_music_vocabulary_contains_researched_dilla_grammars_and_voicings (added; installed compatible Ruby test NOT_RUN)
+  - id: dilla_corpus_measures
+    state: landed
+    title: >-
+      Sourced J Dilla microtiming, non-four-bar form, Bach/Satie lineage and Donuts sample-source notes
+      are surfaced in the Dilla voice brief without becoming generator settings; exact chord transcription remains a listening gate
+    implementation: MASTER/lib/voice/production_dna.rb; MASTER/lib/voice/dilla.rb
+    proof: MASTER/test/voice/test_voice_support.rb --name test_dilla_brief_surfaces_sourced_measurements_without_tuning_the_generator PASS at 67834f7fcece (1 test, 50 assertions); exact chord transcription and listening acceptance remain separate
+  - id: free_compute_design_of_record
+    state: landed
+    title: >-
+      Provider and model configuration own the available routing and quota defaults; live
+      provider reachability and commercial limits remain measurement-dependent
+    implementation: MASTER/data/providers.yml + MASTER/data/models.yml + MASTER/lib/io/model_quota.rb
+    proof: MASTER/test/test_model_quota_forecast.rb PASS at 67834f7fcece (18 tests, 48 assertions; deterministic stubbed provider refresh); actual reachability and commercial limits require live lane probes
+    agent_task:
+      tree: MASTER
+      kind: mechanical
+      size: m
+      scope_paths:
+        - MASTER/data/providers.yml
+        - MASTER/data/models.yml
+        - MASTER/lib/io/model_quota.rb
+        - MASTER/test/test_model_quota_forecast.rb
+      done_when: "ruby MASTER/test/test_model_quota_forecast.rb"
+
+  # architecture review of MASTER (2026-11-03, operator chat)
+  # Architecture review only: nothing below is wired. Each row names its
+  # implementation and the proof still required; static review is not runtime
+  # evidence, and live limits must come from current provider measurements.
+  - id: inconclusive_aging
+    state: landed
+    title: >-
+      An INCONCLUSIVE that outlives its operation's review window reopens as
+      FAIL carrying the receipt that first dated it, so tri-state evidence
+      cannot settle into permanent amber
+    implementation: MASTER/lib/convergence/proof.rb
+    proof: chronological proof receipts, conservative equal-time ordering, atomic publication and malformed/future evidence refusal; ruby MASTER/test/test_convergence_proof.rb PASS at e701ab347b2d (Ruby 3.3.8, pinned Bundler 4.0.20; 15 tests, 25 assertions, no failures/errors/skips)
+    agent_task:
+      tree: MASTER
+      kind: mechanical
+      size: s
+      scope_paths:
+        - MASTER/lib/convergence/proof.rb
+        - MASTER/test/test_convergence_proof.rb
+      done_when: "ruby MASTER/test/test_convergence_proof.rb"
+  - id: constitution_self_budget
+    state: landed
+    title: >-
+      The constitution measures its physical size without treating YAML line
+      count as a correctness veto; strict historical auditing remains available
+    implementation: MASTER/checks/data/constitutional_budget.yml + MASTER/test/test_constitutional_budget.rb
+    proof: operator revised the acceptance contract on 2026-12-02; focused repository test passes, reporting 7041 lines against historical baseline 6542 without removing laws or comments
+    agent_task:
+      tree: MASTER
+      kind: mechanical
+      size: s
+      scope_paths:
+        - MASTER/data/laws.yml
+        - MASTER/checks/data/constitutional_budget.yml
+        - MASTER/test/test_constitutional_budget.rb
+      done_when: "ruby MASTER/test/test_constitutional_budget.rb"
+  - id: documentation_completeness
+    state: landed
+    title: >-
+      A public contract is paired with its exact reader-facing document, and
+      the delivery gate requires both paths in the same commit
+    implementation: MASTER/data/task_contract.yml + MASTER/lib/fix/task_contract.rb + MASTER/lib/fix/fix_plan.rb + MASTER/lib/fix/fix_loop/committer.rb + MASTER/lib/fix/kernel/convergence_adapter.rb + MASTER/AGENTS.md
+    proof: MASTER/test/test_task_contract.rb, MASTER/test/test_fix_plan_evidence.rb and MASTER/test/test_fix_loop_committer.rb cover pair validation, FixPlan persistence/digest, repository-root path mapping, split-delivery refusal and worker-thread enforcement; all three focused pinned-bundle suites PASS at a7a688219c55 (135 tests, 463 assertions, zero failures/errors/skips; Ruby 3.3.8, Bundler 4.0.20)
+  - id: ops_alert_channel
+    state: missing
+    title: >-
+      Heartbeat FAILs leave the box through one operator-owned relay with an
+      allowlisted endpoint and a secret held outside the tree, instead of
+      relying on the operator looking
+    implementation: OPENBSD relayd + MASTER/data/state.yml availability_posture
+    proof: watched delivery drill on vm23, recorded like the restore drill
+  # current-revision acceptance and recovery gates
+  - id: master_current_revision_acceptance
+    state: evidence
+    title: Focused MASTER source, law, CLI, media and recovery suites on one compatible Ruby revision
+    implementation: MASTER/Rakefile; MASTER/test; MASTER/checks
+    proof: Rake check/test exit codes, installed Ruby/Bundler versions, revision SHA and current focused regression results
+  - id: rails_current_revision_acceptance
+    state: evidence
+    title: All RAILS application contracts, app CI lanes and shared checks on one current revision
+    implementation: RAILS/test/run_all.rb; RAILS apps/*/bin/ci; MASTER/checks/runner.rb
+    proof: Every app's CI exit code, route/browser capture revision, MASTER checks result and the exact source revision
+  - id: rails_host_seo_indexability
+    state: evidence
+    title: Canonical-host SEO and indexability across the public RAILS surfaces
+    implementation: RAILS canonical hosts, routes, sitemap and metadata
+    proof: Browser/HTTP crawl of canonical hosts and representative city/vertical routes, canonical/robots/sitemap/hreflang/redirect checks, and DNS/TLS identity
+  - id: rails_budgets_and_ratchets
+    state: evidence
+    title: Fresh-build CSS, JavaScript, PWA and responsive budgets remain under their measured ceilings
+    implementation: RAILS build system; MASTER design-token and CSS projection
+    proof: Fresh build, per-app measured/ceiling report, route viewport captures and current ratchet results; no ceiling raised to conceal an overage
+  - id: master_cli_latency_and_input
+    state: evidence
+    title: CLI boot, first token, completed reply, memory and input responsiveness are measured on supported hardware
+    implementation: MASTER/lib/cli; MASTER/lib/trace; MASTER/web/public
+    proof: Repeated current-revision samples with host/runtime identity, p50/p95, first-token and first-audio latency, memory and busy-input behavior
+  - id: conversation_quality_replay
+    state: partial
+    title: Representative conversations are replayed for answer-first behavior, continuity and interruption quality
+    implementation: MASTER/lib/content; MASTER/lib/cognition; MASTER/test/test_social_assistant_contract.rb
+    proof: Rights-cleared replay cases for known facts, one necessary question at most, uncertainty, preference use, natural interruption/resumption and answer-first behavior
+  - id: rails_focused_feature_acceptance
+    state: evidence
+    title: Focused billing, API, identity, Radio import, sharing, concurrency, account-merge and marketplace regressions
+    implementation: RAILS app and shared test suites
+    proof: Focused suites on the installed supported Ruby with source revision and zero hidden skips
+  - id: openbsd_runner_acceptance
+    state: evidence
+    title: Updated full OpenBSD runner and native proof on the supported host
+    implementation: OPENBSD/bin/check; OPENBSD/test/run_all.rb; OPENBSD/mirror
+    proof: Native host identity, full-profile exit code, individual suite results, PF syntax proof and no skipped test counted as pass
+  - id: studio_current_revision_acceptance
+    state: evidence
+    title: Full STUDIO check, Dilla and LoRA focused suites on the current supported runtime
+    implementation: STUDIO/replicate/Rakefile; STUDIO/replicate/test; STUDIO/postpro
+    proof: Check and test exit codes, rendered artifacts and their hashes, listening/likeness approvals kept separate
+  - id: generated_asset_freshness
+    state: partial
+    title: Generated tokens, CSS, face runtime and agent-contract pointers agree with their existing source owners
+    implementation: MASTER/tools; MASTER/web/public; RAILS build outputs
+    proof: Token/CSS check, face runtime source comparison, docs agent-contract generation check and exact generated-source digests
+  - id: law_baymard_acceptance
+    state: evidence
+    title: Law parity and Baymard UX gates on the supported toolchain
+    implementation: MASTER/law; MASTER/checks; MASTER/Rakefile
+    proof: lint:law_parity and ux:baymard exit codes plus the complete non-skipped rendered report
+  - id: fix_interruption_restart
+    state: landed
+    title: Interruption, rollback, durable Mission resumption and orphan receipt recovery survive process restart
+    implementation: MASTER/lib/fix; MASTER/lib/convergence; MASTER/test/test_fix_interruption_restart.rb
+    proof: test_fix_interruption_restart.rb PASS at 03cb4371d527 (5 tests, 34 assertions); focused expired-resume, stranded-transaction and recovery-terminal regressions PASS at aa98f5ee7253; live stalled preflight remains a separate gate
+    agent_task:
+      tree: MASTER
+      kind: mechanical
+      size: m
+      scope_paths:
+        - MASTER/lib/fix/transaction.rb
+        - MASTER/lib/fix/run_journal.rb
+        - MASTER/lib/fix/fix_loop.rb
+        - MASTER/test/test_fix_interruption_restart.rb
+      done_when: "cd MASTER && ruby test/test_fix_interruption_restart.rb"
+  - id: whole_repository_fix
+    state: evidence
+    title: One genuine four-report /fix over MASTER, RAILS, OPENBSD and STUDIO with BIZ document review
+    implementation: MASTER/lib/fix; MASTER/lib/convergence
+    proof: Four independent reports bound to one HEAD, candidate provenance, complete assessment receipts, verification and truthful terminal outcomes
+  - id: shared_checkout_concurrency
+    state: evidence
+    title: Shared-checkout lock ownership, interruption cleanup and path-scoped commit remain safe with another writer
+    implementation: MASTER/lib/io/git_operations.rb; MASTER/lib/fix
+    proof: Concurrent writer test, lease/lock receipt, interruption cleanup and proof no other writer's paths were staged
+  - id: council_readiness_admission
+    state: partial
+    title: Candidate-level consensus protects high-risk repairs without gating deterministic work
+    implementation: >-
+      MASTER/lib/fix/lane_preflight.rb; MASTER/lib/fix/fix_loop/pass_runner.rb;
+      MASTER/lib/fix/kernel/repair_adapter.rb; MASTER/lib/review/agent.rb; MASTER/lib/review/consensus.rb
+    proof: >-
+      Local Ruby preflight, consensus and recovery tests pass. Fixture ballots verify two approving families,
+      author exclusion, unique seats, strict JSON and local dispatch without failover. The full suite reports
+      failures outside the jury tests. Live model voting remains unmeasured.
+      Separate reciprocal critique arbitration now requires two distinct supporting personas
+      in its last complete comparison; directional-vote and harvest regressions authored
+      (NOT_RUN). This does not establish independent model-family agreement.
+    agent_task:
+      tree: MASTER
+      kind: mechanical
+      size: m
+      scope_paths:
+        - MASTER/lib/fix/lane_preflight.rb
+        - MASTER/lib/fix/fix_loop/pass_runner.rb
+        - MASTER/lib/fix/kernel/repair_adapter.rb
+        - MASTER/lib/review/consensus.rb
+        - MASTER/test/test_fix_lane_preflight.rb
+        - MASTER/test/test_consensus.rb
+      done_when: "cd MASTER && MASTER_TEST_JOBS=1 bundle exec rake test"
+  - id: law_reload_diagnosis
+    state: partial
+    title: Law reload records its reason, resolved root and changed paths before reload semantics are altered
+    implementation: MASTER/lib/law; MASTER/lib/core/constitution.rb
+    proof: Reproduce the duplicate-constant warning and test the reload diagnosis against changed source paths
+  - id: external_git_root_boundary
+    state: partial
+    title: An authorised external Git root may be observed read-only without local effects crossing into it
+    implementation: MASTER/lib/io/git_operations.rb; MASTER/lib/fix
+    proof: Read-only external-root inventory plus isolated tests proving transactions, commits and cleanup cannot write there
+  - id: cli_session_receipt_observability
+    state: partial
+    title: A redacted run-specific receipt exposes the event ledger result without prompt text, tool arguments or raw stdout
+    implementation: MASTER/lib/trace; MASTER/lib/cli
+    proof: MASTER/test/test_replay_reader.rb PASS at 7f16cc6a5711 (12 tests, 65 assertions, zero failures/errors/skips); locked read-only snapshot, fiber scope, redaction and corrupt telemetry tested. Telemetry is a bounded process-session sample, not yet a run-specific terminal-state receipt.
+
+  - id: interaction_campaign_400
+    state: partial
+    title: Exact interaction and fault coverage for the 400-case campaign without mapping unrelated tests
+    implementation: RAILS/test/interaction_campaign_adapter_test.rb; MASTER/test
+    proof: Isolated state/action/fault contracts and saved case evidence for each mapped adapter
+  - id: rendered_accessibility_acceptance
+    state: evidence
+    title: Rendered geometry, accessibility tree, keyboard, VoiceOver/NVDA and human task evidence
+    implementation: MASTER/checks; RAILS/checks; RAILS/test
+    proof: Saved browser captures, computed AX results, non-skipped assistive-technology output and consented participant evidence
+  - id: biz_document_family_pipeline
+    state: partial
+    title: Distinct business plan, funding, legal, corporate and financial document profiles publish as coherent HTML/PDF pairs
+    implementation: BIZ/README.md; BIZ templates and existing document-family tooling
+    proof: Machine-checked calculations, source/HTML/PDF parity and the operator's Preserve First decision for historic correspondence templates
+  - id: historical_finding_reconciliation
+    state: partial
+    title: Remaining historical P01-P11 findings are reconciled against Git history and their live source/test owners
+    implementation: MASTER/law; MASTER/test; MASTER/data
+    proof: Each finding classified as fixed, rejected with reason or still open; focused regressions for remaining source gaps
+  - id: rendered_design_threshold_calibration
+    state: evidence
+    title: Design thresholds are calibrated on measured rendered surfaces rather than treated as universal constants
+    implementation: MASTER/checks/data/geometry_surfaces.yml; MASTER/checks/support
+    proof: Rights-cleared browser surfaces, measured distributions, false-positive review and a recorded threshold change or evidence-based refusal
+  - id: redundant_core_require_cleanup
+    state: partial
+    title: REDUNDANT_CORE_REQUIRE findings are reviewed and removed only through governed /fix with before/after proof
+    implementation: MASTER/law/ruby.rb; MASTER/test
+    proof: Exact finding inventory, /fix receipts, changed-line review, focused law fixtures and a fresh post-change scan
+  # shared vertical work, remeasured 2026-11-22
+  - id: brgen_place_directory
+    state: partial
+    title: One city-scoped Places directory shared by Maps, Events, Marketplace and Takeaway, with stable public slugs
+    implementation: RAILS/brgen/app/services/place_directory.rb; RAILS/brgen/app/models/place.rb; RAILS/brgen/db/migrate/20261122190000_enforce_place_slugs.rb; RAILS/brgen/engines/maps/app/controllers/maps/places_controller.rb
+    proof: RAILS/brgen/test/models/place_test.rb; RAILS/brgen/engines/maps/test/controllers/places_controller_test.rb; RAILS/test/maps_engine_wiring_contract_test.rb (authored; import/refresh and runtime suites remain NOT_RUN)
+  - id: messenger_device_presence
+    state: partial
+    title: Suppress chat pushes only on the browser or phone that has the conversation open
+    implementation: RAILS/brgen/engines/messenger/app/models/channel_presence.rb
+    proof: RAILS/brgen/engines/messenger/test/controllers/message_push_test.rb
+  - id: master_pair_admin_surface
+    state: partial
+    title: Authenticated pairing issue, list, revoke and token-free lifecycle audit
+    implementation: MASTER/web/app/controllers/pair_controller.rb
+    proof: MASTER/web/test/controllers/pair_controller_test.rb
+  - id: commerce_ledger_first
+    state: partial
+    title: Append-only idempotent credits and entitlement ledger before any new payment path
+    implementation: RAILS/__shared/app/services/shared/commerce.rb; RAILS/__shared/app/models/shared/commerce_ledger_entry.rb; RAILS/__shared/app/models/shared/referral_credit.rb
+    proof: RAILS/brgen/test/services/commerce_ledger_test.rb; RAILS/brgen/test/services/referral_splinter_test.rb; RAILS/test/billing_plans_contract_test.rb (authored; NOT_RUN)
+  - id: brgen_cold_start_feed
+    state: partial
+    title: Give a reader with no follows an honest, city-popular Following feed
+    implementation: RAILS/brgen/lib/brgen/home_feed.rb; RAILS/brgen/app/controllers/home_controller.rb; RAILS/brgen/app/views/home/index.html.erb
+    proof: RAILS/brgen/test/lib/home_feed_test.rb; RAILS/brgen/test/controllers/home_controller_test.rb (authored; NOT_RUN; includes blocked-author and removed-post fallback checks and blocked-author pagination parity)
+    agent_task:
+      tree: RAILS
+      kind: mechanical
+      size: s
+      scope_paths:
+        - RAILS/brgen/lib/brgen/home_feed.rb
+        - RAILS/brgen/test/lib/home_feed_test.rb
+      done_when: "cd RAILS/brgen && ruby -Itest test/lib/home_feed_test.rb"

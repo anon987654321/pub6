@@ -1,0 +1,90 @@
+# frozen_string_literal: true
+
+require "yaml"
+
+module Master
+  module Convergence
+    module Workstreams
+      ROOT = Master::ROOT
+      STATES = Master::Convergence::STATES
+
+      module_function
+
+      def config(root: ROOT)
+        YAML.safe_load_file(File.join(root, "convergence.yml"), aliases: false) || {}
+      end
+
+      def items(root: ROOT)
+        Array(config(root:).fetch("workstreams", [])).map { |item| normalize(item, root:) }
+      end
+
+      def find(query, root: ROOT)
+        q = query.to_s.downcase.strip
+        return if q.empty?
+
+        items(root:).find { |item| "#{item[:id]} #{item[:title]}".downcase.include?(q) }
+      end
+
+      def summary(root: ROOT)
+        rows = items(root:)
+        counts = rows.group_by { |row| row[:state] }.transform_values(&:size)
+        [
+          "wishlist: #{rows.size} workstreams",
+          STATES.map { |state| "#{state}=#{counts.fetch(state.to_s, 0)}" }.join(" "),
+        ].join("\n")
+      end
+
+      def render(query = "", root: ROOT)
+        return [summary(root:), *items(root:).map { |item| row(item) }].join("\n") if query.to_s.empty?
+
+        item = find(query, root:)
+        return "wishlist: no match for #{query.inspect}" unless item
+
+        [
+          "wishlist: #{item[:id]}",
+          "state: #{item[:state]}",
+          "title: #{item[:title]}",
+          "implementation: #{item[:implementation]}",
+          "implementation_present: #{item[:implementation_present]}",
+          "proof: #{item[:proof]}",
+        ].join("\n")
+      end
+
+      def normalize(item, root:)
+        implementation = item.fetch("implementation")
+        {
+          id: item.fetch("id"),
+          title: item.fetch("title"),
+          state: STATES.include?(item.fetch("state").to_sym) ? item.fetch("state").to_s : "missing",
+          implementation:,
+          proof: item.fetch("proof").to_s,
+          implementation_present: path_present?(root, implementation),
+        }
+      end
+
+      def row(item)
+        format("%-28s %-11s %s", item[:id], item[:state], item[:title])
+      end
+
+      # Registry implementations may name several concrete paths. Prose
+      # descriptions are not filesystem evidence, and a missing tree is not
+      # present merely because it has a known name.
+      def path_present?(root, implementation)
+        repository = File.realpath(File.join(root, ".."))
+        paths = implementation.to_s.split(/\s*;\s*|\s+\+\s+/, -1)
+        return false if paths.empty?
+
+        paths.all? do |relative|
+          relative = relative.strip
+          next false unless relative.match?(%r{\A(?:MASTER|RAILS|OPENBSD|STUDIO|BIZ)(?:/[^\s*?{}\[\]]+)*\z})
+          next false if relative.split("/").any? { |part| %w[. ..].include?(part) }
+
+          path = File.realpath(File.join(repository, relative))
+          path.start_with?(repository + File::SEPARATOR)
+        end
+      rescue SystemCallError, ArgumentError
+        false
+      end
+    end
+  end
+end

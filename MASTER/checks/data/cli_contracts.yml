@@ -1,0 +1,63 @@
+---
+schema: 1
+root: pub5
+entrypoints:
+  MASTER/bin/master:
+    exit: 0
+    head: master - instruct the MASTER runtime with the whole repo in scope
+    tokens:
+    - "--agent-jsonl"
+    - "--daemon"
+    - "--fast"
+    - "--fix-context"
+    - "--fold"
+    - "--tts-local"
+    - "-S"
+    - "-p"
+    - "<instruction>"
+    - core
+    - host-health
+    - replay
+    digest: 032d088ebf28ea03173fc1bee3aa6b3975190b9c0a0312ce867918f897c280e8
+  MASTER/bin/operator:
+    exit: 2
+    head: operator - repo-wide operator surface
+    tokens:
+    - affiliate
+    - backlog
+    - branches
+    - browser
+    - check
+    - ci
+    - cities
+    - deploy-story
+    - design
+    - doctor
+    - domain-ghosts
+    - event-bus
+    - fix
+    - hooks
+    - land
+    - law-weight
+    - laws
+    - lint
+    - measure
+    - memory
+    - post-pull
+    - premerge
+    - push
+    - pushed?
+    - readers
+    - rtfm
+    - snapshot
+    - spark
+    - status
+    - style-sweep
+    - test
+    - tree-weight
+    - triangle
+    - visual
+    - vps
+    - wishlist
+    - zap
+    digest: 8b31ed28c375645063d354f7ee1b4ba8dc068d3c356ba79e180c0a4c41f199d5

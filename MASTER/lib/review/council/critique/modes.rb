@@ -1,0 +1,127 @@
+# frozen_string_literal: true
+
+module Master
+  module Review
+    module Council
+      class Critique
+        # The mode table: which files a critique reads, which personas sit on
+        # the panel, and the constraints their solutions must satisfy.
+        #
+        # This is configuration, not behaviour, and at 107 lines it was a third
+        # of Critique's body — the reason the class read as a god class. Lifted
+        # here so Critique is the orchestration and this is the data it runs on.
+        # `Critique::MODES` still resolves; it aliases TABLE.
+        module Modes
+          TABLE = {
+            ui: {
+              preset_key: "ui_critique",
+              panel: nil,
+              files: %w[
+                ../MASTER/web/public/face.css ../MASTER/web/public/face.js ../MASTER/web/public/chat.js
+                ../MASTER/web/app/views/chat/index.html.erb lib/design.rb
+              ],
+              quality_kind: :design,
+              start_event: :ui_critique_start,
+              done_event: :ui_critique_done,
+              constraints: [
+                "must not break existing HTML semantics",
+                "must preserve intentional CSS measurements unless we violate a measurable rule",
+                "animations must respect prefers-reduced-motion",
+                "solutions must be implementable without a build step",
+                "use Ruby QualityFramework design rules from Deliberation",
+                "use Master::Design::PlatformProfiles for content-first and profile-specific critique",
+                "distinguish measurable violations from subjective taste",
+                "treat the attached rendered screenshot as the visual ground truth",
+                "format every actionable UI issue as surface=<id> viewport=<name> selector=<stable-selector> or surface=<id> viewport=<name> visible text=\"<exact visible text>\"",
+                "start each actionable UI issue with its issue number so ideation can preserve the council anchor",
+                "use first-screen composition facts as evidence, but do not confuse a metric threshold with visual quality",
+                "for a clean render use the no-actionable-issue finding and start its evidence with VISUAL_CLEAN: " \
+                "followed by rendered observations",
+                "judge typography, hierarchy, spacing, alignment, density, grouping and composition in the render, not only in CSS",
+                "establish a purpose-led aesthetic direction before suggesting changes; preserve one memorable element instead of making every region compete",
+                "treat genericity signals such as gradients, rounded-card systems, shadow-card systems, pill overload and centered hero patterns as review prompts, not automatic violations",
+                "for a substantial redesign, compare three structurally different composition directions before choosing a repair: conservative evolution, structural reinterpretation, bold alternative",
+              ],
+            },
+            sound: {
+              preset_key: "sound_critique",
+              panel: [
+                "Electronic Music Producer", "Hip-Hop Producer", "Sound Designer", "Sound Engineer",
+                "User Advocate", "Accessibility", "Layperson", "Skeptic"
+              ],
+              files: %w[
+                ../MASTER/web/public/chat.js ../MASTER/web/public/face.js ../MASTER/web/public/visual_bridge.js
+                ../MASTER/web/app/views/chat/index.html.erb lib/voice/speech.rb lib/voice/dilla.rb
+                lib/voice/production_dna.rb
+              ],
+              quality_kind: :sound,
+              start_event: :sound_critique_start,
+              done_event: :sound_critique_done,
+              include_mix_metrics: true,
+              constraints: [
+                "no autoplay without user intent",
+                "must expose mute or silence path",
+                "must not mask speech or screen-reader output",
+                "must degrade when AudioContext or media playback fails",
+                "prefer tiny generated tones or short assets over heavy dependencies",
+                "preserve existing visual identity",
+                "use Ruby QualityFramework sound rules from Deliberation",
+                "when proposing Dilla-style timing, call Master::Voice::Dilla for swing, nudge, chord, and preset data",
+                "do not invent a second critique system inside STUDIO/dilla - perfect via MASTER commands",
+              ],
+            },
+            dilla: {
+              preset_key: "dilla_critique",
+              panel: [
+                "Electronic Music Producer", "Sound Engineer", "Label Executive", "Graphic Designer",
+                "Web Designer", "Sound Designer", "Organ Composer", "Hip-Hop Producer", "Skeptic"
+              ],
+              # Dilla has one Ruby source; critique the complete engine with its canonical music data.
+              files: %w[
+                ../STUDIO/dilla/dilla.rb
+                ../STUDIO/dilla/data/dilla.json
+                ../STUDIO/dilla/data/music_theory.json
+                ../STUDIO/dilla/data/showcase.json
+                ../STUDIO/dilla/data/recovered_music.json
+                lib/voice/dilla.rb lib/voice/production_dna.rb
+              ],
+              quality_kind: :sound,
+              start_event: :sound_critique_start,
+              done_event: :sound_critique_done,
+              include_mix_metrics: true,
+              constraints: [
+                "single style only; no multi-producer mode tables",
+                "do not name producers in code or ENV keys",
+                "pad bed must remain readable; kit air may open but no noise-wall vinyl fix",
+                "prefer a field in dilla.json over a new file",
+                "use Master::Voice::Dilla and ProductionDna for timing/DNA; use MixMetrics for evidence",
+                "multi-solution then cherry-pick is mandatory (QualityFramework general rule)",
+                "surgical changes only - no second crit engine inside STUDIO/dilla",
+              ],
+            },
+            # General: whatever MASTER is currently processing (usually the
+            # path /scan and /fix just touched), not a fixed product surface.
+            # panel: nil -> build_panel falls back to every persona, since a
+            # scanned path could be Ruby, JS, CSS, or YAML.
+            general: {
+              preset_key: "general_critique",
+              panel: nil,
+              files: [].freeze,
+              quality_kind: :general,
+              start_event: :general_critique_start,
+              done_event: :general_critique_done,
+              constraints: [
+                "surgical, minimal changes that fit existing conventions in the file",
+                "distinguish measurable violations from subjective taste",
+                "no speculative abstractions or unrequested refactors",
+                "prefer evidence-backed micro-smell correction, simplification, clearer naming, and duplication removal over redesign",
+                "for every actionable issue or improvement, name the repository-relative file and stable line or symbol; unanchored observations are not repairs",
+                "a clean deterministic scan means no registered detector fired, not that the artifact is beyond improvement",
+              ],
+            },
+          }.freeze
+        end
+      end
+    end
+  end
+end

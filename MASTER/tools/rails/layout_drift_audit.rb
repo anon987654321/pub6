@@ -1,0 +1,471 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Static layout drift audit for social posts, vertical front pages and MASTER.
+#
+# Run from any directory:
+#   ruby MASTER/tools/rails/layout_drift_audit.rb
+#   ruby MASTER/tools/rails/layout_drift_audit.rb --json
+#
+# This check is deliberately report-only. It does not rewrite generated CSS,
+# edit layouts, commit, push, deploy, or claim rendered/browser verification.
+require "json"
+require "open3"
+require "rbconfig"
+
+module Operator
+  class LayoutDriftAudit
+    Finding = Struct.new(:status, :code, :path, :line, :message, keyword_init: true)
+
+    attr_reader :root, :findings
+
+    def initialize(root: self.class.repository_root)
+      @root = File.expand_path(root)
+      @findings = []
+    end
+
+    def self.repository_root(start = __dir__)
+      current = File.expand_path(start)
+      loop do
+        return current if File.file?(File.join(current, "MASTER/data/soul.yml")) &&
+                          File.file?(File.join(current, "MASTER/data/laws.yml")) &&
+                          File.directory?(File.join(current, "RAILS"))
+
+        parent = File.dirname(current)
+        raise "layout_audit: could not locate repository root from #{start}" if parent == current
+
+        current = parent
+      end
+    end
+
+    def run
+      findings.clear
+      audit_authority
+      audit_shared_post_cards
+      audit_vertical_front_pages
+      audit_feed_lists
+      audit_playlist_empty_state
+      audit_master_face
+      audit_document_landmarks
+      findings << Finding.new(
+        status: "NOT_RUN", code: "rendered_visual",
+        path: "RAILS", message: "Rendered mobile/desktop comparison and real screen-reader testing require a browser session."
+      )
+      findings << Finding.new(
+        status: "NOT_RUN", code: "runtime_suites",
+        path: "RAILS", message: "Rails app suites are not run by this static source audit."
+      )
+      findings
+    end
+
+    def report(json: false, io: $stdout)
+      run if findings.empty?
+      if json
+        io.puts JSON.pretty_generate(
+          repository: root,
+          summary:,
+          findings: findings.map(&:to_h)
+        )
+      else
+        findings.each do |finding|
+          location = finding.path.to_s
+          location = "#{location}:#{finding.line}" if finding.line
+          io.puts "#{finding.status.downcase}0: #{finding.code} #{location} - #{finding.message}"
+        end
+        counts = summary
+        io.puts "layout0: PASS=#{counts.fetch('PASS')} FAIL=#{counts.fetch('FAIL')} NOT_RUN=#{counts.fetch('NOT_RUN')}"
+      end
+      exit_status
+    end
+
+    def summary
+      %w[PASS FAIL NOT_RUN].to_h do |status|
+        [status, findings.count { |finding| finding.status == status }]
+      end
+    end
+
+    def exit_status
+      findings.any? { |finding| finding.status == "FAIL" } ? 1 : 0
+    end
+
+    # ERB output expressions can contain '>' characters. Mask them before
+    # scanning opening tags so a comparison in Ruby cannot truncate the tag.
+    def feed_list_entries(source)
+      sanitized = source.to_s.gsub(/<%#.*?%>/m, "").gsub(/<%=.*?%>/m, " ERB_VALUE ")
+      pattern = /<ul\b[^>]*\bfeed_list\b[^>]*>/m
+      entries = []
+      offset = 0
+      while (match = pattern.match(sanitized, offset))
+        line = sanitized[0...match.begin(0)].count("\n") + 1
+        entries << [match[0], line]
+        offset = match.end(0)
+      end
+      entries
+    end
+
+    def feed_list_open_tags(source)
+      feed_list_entries(source).map(&:first)
+    end
+
+    def feed_list_violations(source)
+      feed_list_entries(source).reject { |tag, _line| tag.match?(/\brole\s*=\s*["']list["']/) }
+    end
+
+    private
+
+    def file(path)
+      File.join(root, path)
+    end
+
+    def read(path)
+      File.read(file(path), encoding: "UTF-8")
+    rescue Errno::ENOENT
+      nil
+    end
+
+    def add(status, code, path, message, source: nil, needle: nil)
+      line = if source && needle
+               index = source.index(needle)
+               index && source[0...index].count("\n") + 1
+             end
+      findings << Finding.new(status:, code:, path:, line:, message:)
+    end
+
+    def expect(code, path, source, needle, message)
+      if source&.include?(needle) || (needle.start_with?("data-") && source&.include?(needle.sub(/\Adata-/, "").tr("-", "_")))
+        add("PASS", code, path, message, source:, needle:)
+      else
+        add("FAIL", code, path, message, source:)
+      end
+    end
+
+    def audit_authority
+      soul_path = "MASTER/data/soul.yml"
+      laws_path = "MASTER/data/laws.yml"
+      soul = read(soul_path)
+      laws = read(laws_path)
+      expect("authority.soul", soul_path, soul, "constitution: MASTER/data/laws.yml",
+             "soul.yml must declare laws.yml as its constitutional authority.")
+      expect("authority.preserve_first", soul_path, soul, "golden_law: PRESERVE_FIRST",
+             "The preservation law must remain the governing golden law.")
+      expect("authority.preserve_first_law", laws_path, laws, "PRESERVE_FIRST:",
+             "The governing preservation law must exist in the law catalogue.")
+      expect("authority.css_law", "MASTER/law/css.rb", read("MASTER/law/css.rb"), "MOBILE_VIEWPORT",
+             "The CSS law source must retain mobile viewport coverage.")
+      expect("authority.universal_law", "MASTER/law/universal.rb", read("MASTER/law/universal.rb"), "44 CSS px",
+             "The universal law source must retain the primary touch target guidance.")
+    end
+
+    def audit_shared_post_cards
+      shared_view_path = "RAILS/__shared/app/views/shared/_post_card.html.erb"
+      shared_css_path = "RAILS/__shared/app/assets/stylesheets/_post_voting.scss"
+      shared_view = read(shared_view_path)
+      shared_css = read(shared_css_path)
+
+      %w[brgen amber].each do |app|
+        view_path = "RAILS/#{app}/app/views/posts/_post.html.erb"
+        view = read(view_path)
+        expect("post_card.shared_renderer.#{app}", view_path, view, 'render "shared/post_card"',
+               "#{app} must use the shared post-card renderer.")
+        expect("post_card.votes.#{app}", view_path, view, "show_votes: true",
+               "#{app} must retain the shared voting rail.")
+        add("FAIL", "post_card.variant.#{app}", view_path,
+            "App-specific post-card variants reintroduce visual drift.", source: view) if view&.match?(/\bvariant\s*:/)
+      end
+
+      expect("post_card.shared_markup", shared_view_path, shared_view, 'class: "feed-card post-reading-card"',
+             "The shared post renderer must own the common card identity.")
+      expect("post_card.root_identity", shared_view_path, shared_view,
+             "data: { post_card: true, post_id: post.id }",
+             "Every shared social card must expose a stable root identity for future scoped interactions.")
+      expect("post_card.vote_rail", shared_view_path, shared_view, 'render "shared/post_vote_rail"',
+             "The shared post renderer must own the vote rail.")
+      expect("post_card.mobile_spacing", shared_css_path, shared_css, "padding: var(--space-4) var(--space-3);",
+             "The shared card must define its mobile spacing.")
+      expect("post_card.desktop_spacing", shared_css_path, shared_css, "padding: var(--space-5) var(--space-4);",
+             "The shared card must define its wider-screen spacing.")
+      expect("post_card.shared_actions", shared_css_path, shared_css,
+             ".feed-card.post-reading-card .feed-card-actions",
+             "Post action geometry must remain scoped to the shared post card.")
+      expect("post_card.touch_targets", shared_css_path, shared_css, "min-inline-size: var(--tap-min);",
+             "Author and title links must retain the shared tap floor.")
+
+      %w[stack stack_brgen].each do |stack|
+        path = "RAILS/__shared/app/assets/stylesheets/_#{stack}.scss"
+        expect("post_card.stack.#{stack}", path, read(path), '@forward "post_voting";',
+               "Both app stacks must load the same post-card structure.")
+      end
+
+      amber_css_path = "RAILS/amber/app/assets/stylesheets/application.scss"
+      restyled = read(amber_css_path).to_s.match?(/\.feed-card[^{,]*\.post-reading-title/)
+      add(restyled ? "FAIL" : "PASS", "post_card.amber_detail_type", amber_css_path,
+          "Amber must keep the shared feed card's title face; its post page h1 is visually hidden.")
+
+      vote_path = "RAILS/__shared/app/views/shared/_post_vote_rail.html.erb"
+      expect("post_card.vote_rail_target", vote_path, read(vote_path), "dom_id(post, :vote_rail)",
+             "The reader-specific vote rail needs a stable replacement target.")
+      brgen_vote_response_path = "RAILS/brgen/app/views/votes/create.turbo_stream.erb"
+      brgen_vote_response = read(brgen_vote_response_path)
+      expect("post_card.brgen_vote_only_replace", brgen_vote_response_path, brgen_vote_response,
+             "dom_id(@votable, :vote_rail)",
+             "Brgen post votes must replace only the current reader's vote rail.")
+      brgen_vote_controller_path = "RAILS/brgen/app/controllers/votes_controller.rb"
+      expect("post_card.brgen_vote_score_refresh", brgen_vote_controller_path,
+             read(brgen_vote_controller_path), "@votable.reload if @votable.is_a?(Post)",
+             "The local vote response must reload the SQL-updated score before rendering the rail.")
+      brgen_vote_path = "RAILS/brgen/app/models/vote.rb"
+      brgen_vote = read(brgen_vote_path)
+      expect("post_card.brgen_vote_event", brgen_vote_path, brgen_vote, "after_commit :broadcast_votable_counts",
+             "Brgen votes must publish targeted post counters without relying on a parent touch.")
+      expect("post_card.brgen_vote_non_post_touch", brgen_vote_path, brgen_vote, "after_commit :touch_non_post_votable",
+             "Votes on other votable records must retain their own cache/timestamp invalidation.")
+      add(brgen_vote&.match?(/belongs_to :votable, polymorphic: true, touch: true/) ? "FAIL" : "PASS",
+          "post_card.brgen_vote_no_post_touch", brgen_vote_path,
+          "A post vote must not touch the Post row or invalidate every cached card.", source: brgen_vote)
+      brgen_repost_path = "RAILS/brgen/app/models/repost.rb"
+      brgen_repost = read(brgen_repost_path)
+      expect("post_card.brgen_repost_event", brgen_repost_path, brgen_repost,
+             "after_commit :broadcast_post_counts, on: [ :create, :destroy ]",
+             "Reposts must publish shared count changes on create and undo.")
+      expect("post_card.brgen_repost_target", "RAILS/brgen/app/views/posts/_post.html.erb",
+             read("RAILS/brgen/app/views/posts/_post.html.erb"), "post_repost_count: dom_id(post)",
+             "The shared card must expose an independent repost count target.")
+
+            brgen_comment_path = "RAILS/brgen/app/models/comment.rb"
+      brgen_comment = read(brgen_comment_path)
+      expect("post_card.brgen_comment_count_event", brgen_comment_path, brgen_comment,
+             "after_commit :broadcast_commentable_counts",
+             "Brgen comments must publish counter changes from their own commit.")
+      expect("post_card.brgen_comment_non_post_touch", brgen_comment_path, brgen_comment,
+             "after_commit :touch_non_post_commentable",
+             "Non-post commentables must keep their previous last-activity touch semantics.")
+      add(brgen_comment&.match?(/belongs_to :commentable, polymorphic: true, touch: true/) ? "FAIL" : "PASS",
+          "post_card.brgen_comment_no_post_touch", brgen_comment_path,
+          "A post comment must update its counter without touching the Post row.", source: brgen_comment)
+      like_path = "RAILS/amber/app/views/posts/_like_button.html.erb"
+      expect("post_card.amber_like_count_target", like_path, read(like_path), "data-post-like-count",
+             "Amber's like count must be independently replaceable.")
+      amber_card_path = "RAILS/amber/app/views/posts/_post.html.erb"
+      expect("post_card.amber_feed_comment_count_target", amber_card_path, read(amber_card_path),
+             "data: { post_comment_count:",
+             "Amber feed cards must expose the live comment-count target.")
+      amber_post_path = "RAILS/amber/app/models/post.rb"
+      expect("post_card.amber_feed_comment_count_query", amber_post_path, read(amber_post_path),
+             "scope :with_feed_comment_count",
+             "Feed cards must project comment counts in one query rather than issue N+1 count reads.")
+      show_path = "RAILS/amber/app/views/posts/show.html.erb"
+      expect("post_card.amber_comment_count_target", show_path, read(show_path), "data-post-comment-count",
+             "Amber's post detail must expose a live comment-count target.")
+      vote_stream_path = "RAILS/amber/app/views/votes/create.turbo_stream.erb"
+      expect("post_card.amber_vote_only_replace", vote_stream_path, read(vote_stream_path),
+             "dom_id(@post, :vote_rail)",
+             "A vote must replace only the current reader's vote rail, not the whole post.")
+      amber_model_path = "RAILS/amber/app/models/post.rb"
+      amber_model = read(amber_model_path)
+      expect("post_card.amber_live_counts", amber_model_path, amber_model, "def broadcast_live_counts",
+             "Amber must publish score, like and comment counts as targeted stream updates.")
+      vote_model_path = "RAILS/amber/app/models/vote.rb"
+      vote_model = read(vote_model_path)
+      expect("post_card.amber_vote_event", vote_model_path, vote_model, "after_commit :broadcast_post_counts",
+             "Votes must publish counters as interaction events, not touch the post.")
+      add(vote_model&.include?("touch: true") ? "FAIL" : "PASS", "post_card.amber_vote_no_touch",
+          vote_model_path, "A vote must not touch the post and trigger a full feed refresh.", source: vote_model)
+      comment_model_path = "RAILS/amber/app/models/comment.rb"
+      comment_model = read(comment_model_path)
+      expect("post_card.amber_comment_event", comment_model_path, comment_model, "after_commit :broadcast_post_comment",
+             "Comments must publish their own feed-count and detail-thread events.")
+      expect("post_card.amber_viewer_safe_comments", comment_model_path, comment_model,
+             "broadcast_refresh_to target",
+             "A comment thread must be rendered for each reader rather than broadcasting another reader's controls.")
+      add(comment_model&.include?("touch: true") ? "FAIL" : "PASS", "post_card.amber_comment_no_touch",
+          comment_model_path, "A comment must not refresh every post feed through belongs_to touch.", source: comment_model)
+      create_stream_path = "RAILS/amber/app/views/comments/create.turbo_stream.erb"
+      create_stream = read(create_stream_path)
+      expect("post_card.amber_comment_form_reset", create_stream_path, create_stream,
+             "replace \"comment_form\"",
+             "The local response must reset the form after the detail stream refreshes.")
+      add(create_stream&.include?("turbo_stream.append") ? "FAIL" : "PASS",
+          "post_card.amber_no_duplicate_comment_append", create_stream_path,
+          "Comment rows must not be appended locally and then delivered again by the detail stream.",
+          source: create_stream, needle: "turbo_stream.append")
+    end
+
+    def audit_vertical_front_pages
+      pages = {
+        "brgen" => ["RAILS/brgen/app/views/home/index.html.erb", %w[feed-pending feed-updates]],
+        "amber" => ["RAILS/amber/app/views/home/index.html.erb", ["render \"looks\"", "render \"frontpage_posts\""]],
+        "marketplace" => ["RAILS/brgen/engines/marketplace/app/views/marketplace/listings/index.html.erb",
+                          %w[bol-market-hero listing-kinds]],
+        "dating" => ["RAILS/brgen/engines/dating/app/views/dating/home/index.html.erb",
+                     ["dating-discover-panel", "data-controller=\"swipe\""]],
+        "tv" => ["RAILS/brgen/engines/radio/tv/app/views/tv/home/index.html.erb",
+                 ["tv/live_streams_label", "tv/home/trending_videos"]],
+        "maps" => ["RAILS/brgen/engines/maps/app/views/maps/home/index.html.erb",
+                   %w[map-morph-guard map-point-list]],
+        "takeaway" => ["RAILS/brgen/engines/marketplace/engines/takeaway/app/views/takeaway/restaurants/index.html.erb",
+                       ["shared/promotional_art", "takeaway-restaurants"]],
+        "radio" => ["RAILS/brgen/engines/radio/playlist/app/views/playlist/playlists/index.html.erb",
+                    ["playlist/playlists/radio_tunnel", "auto_start: false", "show_library: true"]],
+        "messenger" => ["RAILS/brgen/app/views/conversations/index.html.erb",
+                        %w[messenger-window messenger_window_title messenger-inbox-list]],
+        "bsdports" => ["RAILS/bsdports/app/views/ports/index.html.erb",
+                       %w[live_search_index auto_discovery_link_tag]],
+        "mrdamascy" => ["RAILS/mrdamascy/app/views/orders/index.html.erb", ["order-card", "state_chip(order)"]],
+      }
+
+      pages.each do |name, (path, markers)|
+        source = read(path)
+        markers.each do |marker|
+          expect("vertical.#{name}.#{marker}", path, source, marker,
+                 "#{name} must retain its own front-page or primary-surface interaction.")
+        end
+        social_post_card = source.nil? || source.include?("shared/post_card")
+        add(social_post_card ? "FAIL" : "PASS",
+            "vertical.#{name}.not_a_social_post", path,
+            "Only Brgen and Amber social posts use the shared social post card.",
+            source:, needle: "shared/post_card")
+      end
+
+      headings = {
+        "brgen" => ["RAILS/brgen/app/views/layouts/application.html.erb", '<h1 class="visually-hidden">'],
+        "amber" => ["RAILS/amber/app/views/home/index.html.erb", '<h1 class="visually-hidden"'],
+        "marketplace" => [pages.fetch("marketplace").first, '<h1 class="visually-hidden">'],
+        "dating" => [pages.fetch("dating").first, "<h1>"],
+        "tv" => [pages.fetch("tv").first, 'tag.h1 t("tv.home_title")'],
+        "maps" => [pages.fetch("maps").first, '<h1 class="visually-hidden">'],
+        "takeaway" => [pages.fetch("takeaway").first, 'tag.h1 t("takeaway.order_food"), class: "visually-hidden"'],
+        "radio" => [pages.fetch("radio").first, 'tag.h1 t("playlist.home_title"), class: "visually-hidden"'],
+        "messenger" => [pages.fetch("messenger").first, 'tag.h1 t(@list_title_key)'],
+        "bsdports" => [pages.fetch("bsdports").first, 'tag.h1 t("pages.ports")'],
+        "mrdamascy" => [pages.fetch("mrdamascy").first, '<h1 class="page-title">'],
+      }
+      headings.each do |name, (path, marker)|
+        expect("vertical.#{name}.primary_heading", path, read(path), marker,
+               "#{name} must expose one page-level heading in its document outline.")
+      end
+
+      market_path = pages.fetch("marketplace").first
+      market_view = read(market_path)
+      market_css_path = "RAILS/brgen/app/assets/stylesheets/_brgen_shared_overrides.scss"
+      market_css = read(market_css_path)
+      %w[bol-market-hero bol-market-hero-copy bol-market-hero-media bol-market-kicker
+         bol-market-hero-price bol-primary bol-kind-tabs bol-catalog-layout
+         bol-filter-column bol-results-column].each do |selector|
+        expect("vertical.marketplace.css.#{selector}", market_css_path, market_css, ".#{selector}",
+               "The marketplace front page must style its current #{selector} structure.")
+        expect("vertical.marketplace.view.#{selector}", market_path, market_view, selector,
+               "The marketplace front page must render its current #{selector} structure.")
+      end
+      expect("vertical.marketplace.mobile_layout", market_css_path, market_css,
+             "@media (max-width: 767px)",
+             "The current marketplace hero and catalog layout must have a phone breakpoint.")
+    end
+
+    def audit_feed_lists
+      paths = Dir.glob(file("RAILS/**/*.erb")).sort
+      if paths.empty?
+        add("FAIL", "feed_lists.scan", "RAILS", "No ERB views were found under RAILS.")
+        return
+      end
+
+      total = 0
+      paths.each do |absolute|
+        source = File.read(absolute, encoding: "UTF-8")
+        tags = feed_list_open_tags(source)
+        next if tags.empty?
+
+        total += tags.length
+        missing = feed_list_violations(source)
+        missing.each do |_tag, line|
+          findings << Finding.new(
+            status: "FAIL", code: "feed_lists.role",
+            path: absolute.delete_prefix("#{root}/"), line:,
+            message: "Every markerless feed_list needs role=\"list\" for consistent list exposure."
+          )
+        end
+      end
+
+      add("PASS", "feed_lists.role", "RAILS", "Every discovered feed_list declares role=\"list\".") if total.positive? &&
+        findings.none? { |finding| finding.code == "feed_lists.role" && finding.status == "FAIL" }
+
+      css_path = "RAILS/__shared/app/assets/stylesheets/_feed_list.scss"
+      css = read(css_path)
+      expect("feed_lists.post_item_boxes", css_path, css,
+             ".feed_list.post-card-list > li {\n  display: block;",
+             "Linear post feeds must retain real list-item boxes.")
+    end
+
+    def audit_playlist_empty_state
+      path = "RAILS/brgen/engines/radio/playlist/app/views/playlist/playlists/_library.html.erb"
+      source = read(path)
+      empty = source&.index('render "shared/empty_state"')
+      close_list = source&.index("</ul>")
+      valid = source && empty && close_list && empty > close_list
+      add(valid ? "PASS" : "FAIL", "playlist.empty_state", path,
+          "The empty state must be outside the playlist ul.")
+    end
+
+    def audit_master_face
+      source_path = "MASTER/web/styles/face/30_conversation.css"
+      chrome_path = "MASTER/web/styles/face/60_session_chrome.css"
+      public_path = "MASTER/web/public/face.css"
+      source = read(source_path)
+      chrome = read(chrome_path)
+      public_css = read(public_path)
+
+      expect("master.history.mobile_clearance", source_path, source,
+             "bottom: calc(76px + var(--safe-bottom) + var(--keyboard-inset, 0px));",
+             "The mobile history drawer must clear the prompt, safe area and keyboard.")
+      expect("master.history.wide_clearance", chrome_path, chrome,
+             "#chat-history-panel { bottom: calc(80px + var(--safe-bottom) + var(--keyboard-inset, 0px)); }",
+             "The wider history drawer must clear the taller prompt.")
+      expect("master.history.generated_mobile", public_path, public_css,
+             "bottom: calc(76px + var(--safe-bottom) + var(--keyboard-inset, 0px));",
+             "The generated face bundle must contain the mobile history clearance.")
+      expect("master.history.generated_wide", public_path, public_css,
+             "#chat-history-panel { bottom: calc(80px + var(--safe-bottom) + var(--keyboard-inset, 0px)); }",
+             "The generated face bundle must contain the wider history clearance.")
+
+      builder = file("MASTER/tools/rails/build_face_css.rb")
+      if File.file?(builder)
+        out, err, status = Open3.capture3(RbConfig.ruby, builder, "--check", chdir: root)
+        message = status.success? ? "public/face.css matches the ordered editable source modules." :
+          "Generated face CSS differs from source modules: #{(out + err).strip}"
+        add(status.success? ? "PASS" : "FAIL", "master.face.generated_parity",
+            "MASTER/web/public/face.css", message)
+      else
+        add("FAIL", "master.face.generated_parity", "MASTER/tools/rails/build_face_css.rb",
+            "The canonical face CSS builder is missing.")
+      end
+    end
+
+    def audit_document_landmarks
+      {
+        "brgen" => "RAILS/brgen/app/views/layouts/application.html.erb",
+        "amber" => "RAILS/amber/app/views/layouts/application.html.erb",
+      }.each do |app, path|
+        source = read(path)
+        %w[class="skip-link" id="main-content" data-layout="document"].each do |needle|
+          expect("landmark.#{app}.#{needle}", path, source, needle,
+                 "#{app} must retain its skip link, document layout and main landmark.")
+        end
+      end
+
+      chat_path = "MASTER/web/app/views/chat/index.html.erb"
+      chat = read(chat_path)
+      expect("landmark.master_chat", chat_path, chat, 'href="#prompt-input"',
+             "MASTER chat must offer a skip link to its prompt.")
+      expect("landmark.master_chat_main", chat_path, chat, '<main id="chat-shell"',
+             "MASTER chat must retain its named main landmark.")
+      expect("landmark.master_chat_prompt", chat_path, chat, '<textarea id="prompt-input"',
+             "MASTER chat must retain the keyboard-accessible prompt.")
+    end
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  json = ARGV.include?("--json")
+  audit = Operator::LayoutDriftAudit.new
+  audit.run
+  exit audit.report(json:)
+end

@@ -1,0 +1,998 @@
+# Voice output rules — extracted from laws.yml (scan corpus stays in laws.yml).
+# TTS synthesis policy: Ruby (speech.rb, tts_controller) and JS (face_speech_runtime.js) read `tts`.
+# CLI speech is on in interactive TTY sessions unless MASTER_CLI_SPEAK=0 or /voice off.
+# CI, pipes and MASTER_SKIP_TTS=1 stay silent; the web TTS route remains independent.
+# Persona registries (personas.yml, soul.yml) affect LLM text/style only when persona_affects_text_only is true.
+# Engine chain / transcendent mode: data/tts.yml (not used by web TtsJob). VPS env: OPENBSD/mirror/etc/rc.d/master.
+tts:
+  # English defaults to en-US-ChristopherNeural (operator order 2026-10-12).
+  # Norwegian speech is a separate declared language route and MUST use
+  # nb-NO-PernilleNeural.
+  #
+  # language_voices is the source of truth for text-to-voice selection. The
+  # Policy fallback, CLI Speech, web controller and face all read it instead of
+  # embedding a second Norwegian voice choice.
+  # English is the default voice. Norwegian is always spoken by Pernille.
+  # The language map takes precedence over single_voice; single_voice is the
+  # fallback for text whose language cannot be determined.
+  single_voice: christopher
+  # The global OS fallback stays off. macOS may use Alex for the explicitly
+  # mapped Christopher/Andrew voices; unmapped voices remain silent on Edge failure.
+  os_voice_fallback: false
+  neural: en-US-ChristopherNeural
+  rotation:
+    - christopher
+  # English stays Christopher regardless of gender preferences or stale caller input.
+  # Norwegian is Pernille and Malay is Osman (operator order 2026-11-24).
+  language_voices:
+    en: christopher
+    nb: pernille
+    ms: osman
+    # Edge TTS has no English-Malaysia (en-MY) neural voice. Malay Malaysia
+    # uses ms-MY-YasminNeural or ms-MY-OsmanNeural, mapped by the ms route.
+  language_voice_families:
+    nb: { female: pernille, male: finn }
+    ms: { female: yasmin, male: osman }
+  persona_affects_text_only: true
+  # ON as of 2026-08-14. pushLiveStreamTts (face.part1.txt) pulls each finished
+  # sentence off the model's stream and speaks it while the rest is still being
+  # generated. With this false, nothing is spoken until the whole reply has been
+  # generated AND the whole thing synthesised — two serial waits before any
+  # sound, on a box with one CPU.
+  #
+  # Measured on the live box, same text, /chat/tts round trip:
+  #
+  #   idle          four sentences 3.05s   one sentence 2.16s
+  #   under deploy  four sentences 19.31s  split by sentence: first audio 1.98s,
+  #                 all four done by 8.6s
+  #
+  # So splitting is never worse and is dramatically better exactly when the box
+  # is busy, which is when the wait is noticed. It also removes the whole
+  # generation time from the wait, which no synthesis tuning can.
+  #
+  # It was `false` because it shipped as opt-in ("optional /voice stream on",
+  # c129719c2), not because it broke. The guards were already here: listings are
+  # not spoken mid-stream (looksLikeListingStream), and fragments below
+  # TTS_MIN_CHUNK are held back. `/voice stream off` still turns it off per
+  # browser, and that preference wins over this default.
+  stream_live_default: true
+  # With persona_affects_text_only these two ARE the effective rate/pitch for
+  # every utterance (Personality#browser_profile substitutes them for the
+  # persona's own). Keep this baseline aligned with Speech::STYLES[:eager] and
+  # Transcendent's warm_supportive profile so CLI, browser and fallback engines
+  # share one lively house delivery.
+  #
+  # The house voice stays warm and grounded, but moves forward: modestly brisker
+  # than neutral with a little lift in pitch. Phrase-level variation supplies
+  # the excitement; fixed loudness or constant shouting does not.
+  default_rate: "+6%"
+  default_pitch: "+6Hz"
+  operator_log:
+    voice: christopher
+    rate: "-10%"
+    pitch: "+0Hz"
+
+  # What the voice is put through after synthesis, chosen by the operator by ear.
+  # Policy.post_chain reads it, Speech#shaped applies it, and browser_payload
+  # carries it so the face shapes the same way the server does.
+  #
+  # Edge returns a clean neural voice, so the post chain stays deliberately
+  # restrained: remove inaudible rumble, add a small amount of presence, control
+  # peaks, then apply fixed makeup gain. No loudnorm, chorus, phaser, or other
+  # modulation is used here; the expressive movement belongs to prosody and
+  # melody rather than a moving signal processor.
+  #
+  # The fixed gain is intentional. Per-file loudness normalisation would make a
+  # quiet sentence catch up to an emphatic one and flatten the performance.
+  # A failed filter must cost the effect, never the sentence.
+  # Expressive timing/pitch is bounded here so melody can move without
+  # turning phrase accents into accidental transposition.
+  prosody:
+    melody:
+      rate: ["-1%", "+2%", "+1%", "+3%", "0%", "-2%", "-1%", "+1%", "0%", "+2%"]
+      pitch_hz: [0, 6, 10, 6, 0, -6, -10, -6, 3, 0]
+    pitch_reference_hz: 180
+
+  # Everyday voice contour: a restrained low shelf for warmth, a soft low/mid
+  # and presence dip to reduce forwardness, and a light high shelf for air.
+  # Keep consonants intelligible and peaks controlled; no tremolo, pitch wobble,
+  # echo or reverb on ordinary speech. Prosody carries expression, not FX.
+  post_chain: "highpass=f=58,lowshelf=f=125:g=1.2,equalizer=f=350:t=q:w=0.9:g=-0.8,equalizer=f=1250:t=q:w=1.0:g=-1.6,equalizer=f=2900:t=q:w=1.1:g=-0.6,highshelf=f=8500:g=1.5,lowpass=f=14500,acompressor=threshold=-19dB:ratio=1.45:attack=12:release=140:makeup=1,volume=12dB,alimiter=limit=0.98"
+
+  # Every effect the old Dilla engine owned (the tag dilla-engine-final holds it), as ffmpeg filters, run after
+  # post_chain (mono) and before the room; `region: stereo` units run after the
+  # room. Each unit carries the parameters that engine used, and this file is now
+  # their single source (test_dilla_fx.rb runs every filter through ffmpeg), a `level` where there is one primary amount (substituted for
+  # %{level} in the filter), and a status: exact, approximated (the nearest
+  # ffmpeg filter, named in `note`), or unavailable (no ffmpeg equivalent).
+  # The effects stay available but are off for everyday speech. Select
+  # MASTER_TTS_PROFILE=dilla to enable the rack and room together.
+  #
+  # Switches: `enabled: false` on one unit, `dilla_fx.enabled: false` for the
+  # whole rack, or MASTER_TTS_FX=0 in the environment. Retune a unit by editing
+  # its `level`, or its filter. The asmr and human profiles switch the rack off
+  # because their chains are declared complete.
+  #
+  # Gain staging: the units are ordered dynamics, tone, saturation, modulation,
+  # time, crackle, then (after the room) stereo. `in_db` brings the chain's
+  # output to the -18 LUFS dilla's racks are gain-matched at (sound.rb, dub
+  # rack notes), because drive_db units assume that level; `stage_trim_db` restores it after
+  # each stage, `trim_db` is the final makeup and `ceiling` the final limiter (linear; 0.8 is
+  # -1.9 dBFS, which keeps true peak under -1 dBTP on speech).
+  dilla_fx:
+    enabled: false
+    in_db: -8.3
+    stage_trim_db: { dynamics: 4.4, tone: -1.6, saturation: 8.2, modulation: 0.4, time: 5.7, stereo: 4.6 }
+    trim_db: 8.2
+    ceiling: 0.8
+    units:
+      - id: program_memory
+        stage: dynamics
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.program_memory"
+        filter: "acompressor=threshold=%{level}dB:ratio=1.2:attack=12:release=420:knee=4:detection=rms:makeup=1.0"
+        level: -18
+        level_name: threshold_db
+      - id: fairchild670
+        stage: dynamics
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.fairchild670"
+        filter: "acompressor=threshold=%{level}dB:ratio=1.8:attack=25:release=400:knee=8:detection=rms:makeup=1.1"
+        level: -20
+        level_name: threshold_db
+      - id: la2a
+        stage: dynamics
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.la2a"
+        filter: "acompressor=threshold=%{level}dB:ratio=3.0:attack=10:release=600:knee=8:detection=rms:makeup=1.15"
+        level: -18
+        level_name: threshold_db
+      - id: stc8
+        stage: dynamics
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.stc8"
+        filter: "acompressor=threshold=%{level}dB:ratio=2.0:attack=15:release=300:makeup=1.08:detection=rms"
+        level: -14
+        level_name: threshold_db
+        note: "release is the 300 ms dilla uses when no tempo is given (speech has none)"
+      - id: fet1176
+        stage: dynamics
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.fet1176"
+        filter: "acompressor=threshold=%{level}dB:ratio=12.0:attack=0.4:release=90:knee=2:detection=peak:makeup=1.25"
+        level: -16
+        level_name: threshold_db
+      - id: pultec_low
+        stage: tone
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.pultec_low"
+        filter: "equalizer=f=100:t=q:w=0.7:g=%{level},equalizer=f=280:t=q:w=1.1:g=-3.0"
+        level: 4.0
+        level_name: boost_db
+      - id: pultec_low_dub
+        stage: tone
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.pultec_low_dub"
+        filter: "equalizer=f=80:t=q:w=0.7:g=7.5,equalizer=f=224:t=q:w=1.1:g=-1.5"
+      - id: pultec_air
+        stage: tone
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.pultec_air"
+        filter: "equalizer=f=12000:t=h:w=0.6:g=%{level},equalizer=f=4200:t=q:w=1.4:g=-1.0"
+        level: 2.5
+        level_name: boost_db
+      - id: gml_matte
+        stage: tone
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.gml_matte"
+        filter: "equalizer=f=11000:t=h:w=0.5:g=%{level}"
+        level: 2.0
+        level_name: gain_db
+      - id: harshness_notch
+        stage: tone
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/listen.rb harshness_notch_parts"
+        filter: "equalizer=f=4200:t=h:w=800:g=-2.5,equalizer=f=6800:t=h:w=1200:g=-1.8"
+      - id: dub_darken
+        stage: tone
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.dub_darken"
+        filter: "equalizer=f=6000:t=h:w=0.7:g=-%{level},lowpass=f=11000"
+        level: 9.0
+        level_name: cut_db
+      - id: hedd_triode
+        stage: saturation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.hedd_triode"
+        filter: "volume=%{level}dB,dcshift=shift=0.35,asoftclip=type=tanh:param=2.4:oversample=4,dcshift=shift=-0.35,highpass=f=20,volume=-%{level}dB"
+        level: 12
+        level_name: drive_db
+      - id: hedd_pentode
+        stage: saturation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.hedd_pentode"
+        filter: "volume=%{level}dB,asoftclip=type=tanh:param=2.4:oversample=4,volume=-%{level}dB"
+        level: 24
+        level_name: drive_db
+      - id: hedd_tape
+        stage: saturation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.hedd_tape"
+        filter: "volume=%{level}dB,asoftclip=type=atan:param=2.2:oversample=4,volume=-%{level}dB,acompressor=threshold=-16dB:ratio=2.5:attack=8:release=180:makeup=1.1"
+        level: 14
+        level_name: drive_db
+      - id: neve_80
+        stage: saturation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.neve_80"
+        filter: "equalizer=f=55:t=q:w=0.8:g=0.8,volume=%{level}dB,dcshift=shift=0.12,asoftclip=type=tanh:param=1.4:oversample=4,dcshift=shift=-0.12,highpass=f=20,volume=-%{level}dB,lowpass=f=18500"
+        level: 3.2
+        level_name: drive_db
+      - id: api_console
+        stage: saturation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.api_console"
+        filter: "equalizer=f=75:t=q:w=1.0:g=1.0,equalizer=f=3200:t=q:w=1.4:g=1.4,volume=%{level}dB,asoftclip=type=tanh:param=2.4:oversample=4,volume=-%{level}dB,lowpass=f=19500"
+        level: 12
+        level_name: drive_db
+      - id: console_sum
+        stage: saturation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.console_sum"
+        filter: "allpass=f=90:width_type=q:w=0.6:order=2,allpass=f=1800:width_type=q:w=0.5:order=2,aphaser=in_gain=0.5:out_gain=1.9:delay=3.2:decay=0.15:speed=0.1:type=t,volume=%{level}dB,dcshift=shift=0.1,asoftclip=type=tanh:param=1.2:oversample=4,dcshift=shift=-0.1,highpass=f=18,volume=-1.0dB"
+        level: 5
+        level_name: drive_db
+      - id: console_stack
+        stage: saturation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.console_stack"
+        filter: "allpass=f=90:width_type=q:w=0.6:order=2,allpass=f=1800:width_type=q:w=0.5:order=2,aphaser=in_gain=0.5:out_gain=1.9:delay=3.2:decay=0.15:speed=0.1:type=t,volume=2.5dB,dcshift=shift=0.1,asoftclip=type=tanh:param=1.2:oversample=4,dcshift=shift=-0.1,highpass=f=18,volume=0.0dB,allpass=f=90:width_type=q:w=0.6:order=2,allpass=f=1800:width_type=q:w=0.5:order=2,volume=2.5dB,dcshift=shift=0.1,asoftclip=type=tanh:param=1.2:oversample=4,dcshift=shift=-0.1,highpass=f=18,allpass=f=90:width_type=q:w=0.6:order=2,allpass=f=1800:width_type=q:w=0.5:order=2,volume=2.5dB,dcshift=shift=0.1,asoftclip=type=tanh:param=1.2:oversample=4,dcshift=shift=-0.1,highpass=f=18,volume=5.4dB"
+        note: "three instances, the default dilla racks use (CONSOLE_STACK=3)"
+      - id: console_strip
+        stage: saturation
+        region: mono
+        status: approximated
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb ConsoleStrip.process (seed 1)"
+        filter: "asplit=2[cs_a][cs_b];[cs_a]lowpass=f=115.582[cs_lo];[cs_b]highpass=f=115.582,dcshift=shift=-0.2608,asoftclip=type=tanh:param=1.3377:oversample=4,dcshift=shift=0.3354,lowpass=f=9880.54,volume=0.9155[cs_hi];[cs_lo][cs_hi]amix=inputs=2:weights=1 1:normalize=0,acompressor=threshold=0.3292:ratio=1.6:attack=12:release=160:makeup=1"
+        note: "per-sample Ruby shaper rebuilt from the same seed-1 drive/bias/crossover/hf/threshold; ffmpeg crossover is a 2-pole split, not dilla's one-pole subtraction"
+      - id: spacefx_fold
+        stage: saturation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb SpaceFx.fold"
+        filter: "aeval=exprs='(val(0)*(1-%{level}))+(%{level}*if(gt(abs(val(0)*1.8)\\,1)\\,abs(val(0)*1.8-4*floor(val(0)*1.8/4+0.5))*2-1\\,val(0)*1.8))'"
+        level: 0.5
+        level_name: mix
+        note: "dilla's wavefolder written as an aeval expression, amount 1.8"
+      - id: spacefx_crush
+        stage: saturation
+        region: mono
+        status: approximated
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb SpaceFx.crush"
+        filter: "acrusher=bits=10:mode=lin:samples=3:mix=%{level}"
+        level: 0.6
+        level_name: mix
+        note: "bits 10, hold 3; acrusher rounds and holds like dilla's loop, with its own dither and aliasing"
+      - id: cassette
+        stage: saturation
+        region: mono
+        status: approximated
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/listen.rb cassette_wow_parts"
+        filter: "vibrato=f=0.25:d=0.003,acrusher=bits=11:samples=2:mix=%{level}"
+        level: 0.12
+        level_name: mix
+        note: "dilla's cassette parts; acrusher mode is ffmpeg's default (lin)"
+      - id: tape_machine
+        stage: saturation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.tape_machine"
+        filter: "equalizer=f=50:t=q:w=1.2:g=1.5,vibrato=f=0.7:d=%{level},vibrato=f=6.3:d=0.03,lowpass=f=16500"
+        level: 0.08
+        level_name: wow_pct
+      - id: spacefx_tremolo
+        stage: modulation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb SpaceFx.tremolo"
+        filter: "tremolo=f=4.2:d=%{level}"
+        level: 0.4
+        level_name: depth
+        note: "ffmpeg tremolo gain is 1-d*0.5*(1-lfo), the same law as dilla's"
+      - id: liquid_wobble
+        stage: modulation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.liquid_wobble"
+        filter: "vibrato=f=0.6:d=0.06"
+      - id: spacefx_chorus
+        stage: modulation
+        region: mono
+        status: approximated
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb SpaceFx.chorus"
+        filter: "chorus=in_gain=1:out_gain=1:delays=12:decays=%{level}:speeds=0.6:depths=4.5"
+        level: 0.35
+        level_name: mix
+        note: "centre 12 ms, depth 4.5 ms, 0.6 Hz; ffmpeg's interpolation and LFO shape differ from dilla's linear read"
+      - id: liquid_surface
+        stage: modulation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.liquid_surface"
+        filter: "chorus=0.85:0.9:22|34|48:0.4|0.34|0.28:3.2|2.24|4.16:0.35|0.6|0.21"
+      - id: spacefx_phaser
+        stage: modulation
+        region: mono
+        status: approximated
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb SpaceFx.phaser"
+        filter: "aphaser=in_gain=0.6:out_gain=0.9:delay=3.4:decay=0.4:speed=0.35:type=s"
+        note: "rate 0.35 Hz and feedback 0.4 are dilla's; aphaser has fixed stage count (not 6) and uses Outboard.dub_phaser's gains and delay"
+      - id: dub_phaser
+        stage: modulation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.dub_phaser"
+        filter: "aphaser=in_gain=0.6:out_gain=0.9:delay=3.4:decay=%{level}:speed=0.12:type=t"
+        level: 0.55
+        level_name: decay
+      - id: liquid_flow
+        stage: modulation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.liquid_flow"
+        filter: "aphaser=in_gain=0.55:out_gain=0.95:delay=4.2:decay=%{level}:speed=0.18:type=t"
+        level: 0.6
+        level_name: decay
+      - id: liquid_submerge
+        stage: modulation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.liquid_submerge"
+        filter: "asplit=2[lq_open][lq_deep];[lq_deep]lowpass=f=2600:width_type=q:width=0.7,volume=0.55[lq_d];[lq_open]apulsator=hz=0.07:amount=0.28:mode=sine[lq_o];[lq_o][lq_d]amix=inputs=2:weights=1 1:duration=first:normalize=0"
+      - id: freq_shift
+        stage: modulation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.freq_shift"
+        filter: "afreqshift=shift=%{level}:level=1.0"
+        level: 12
+        level_name: hz
+      - id: phase_rotate
+        stage: modulation
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.phase_rotate"
+        filter: "asplit=2[prdry][prwet];[prwet]aphaseshift=shift=0.35[prsh];[prdry][prsh]amix=inputs=2:weights=0.5 0.5:normalize=0"
+      - id: space_echo
+        stage: time
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.space_echo"
+        filter: "asplit=2[se_dry][se_wet];[se_wet]aecho=0.9:0.55:240|456|672:0.6|0.45|0.3,lowpass=f=3200,vibrato=f=0.9:d=0.12,aecho=0.85:0.44:864|1224:0.4|0.25,lowpass=f=2200,highpass=f=180,volume=%{level}[se_verb];[se_dry][se_verb]amix=inputs=2:weights=1 1:normalize=0"
+        level: 0.4
+        level_name: mix
+      - id: spacefx_space_echo
+        stage: time
+        region: mono
+        status: approximated
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb SpaceFx.space_echo"
+        filter: "asplit=2[sx_dry][sx_wet];[sx_wet]aecho=0:1:280|560|840:0.42|0.18|0.07,lowpass=f=8900,vibrato=f=0.7:d=0.7,volume=%{level}[sx_echo];[sx_dry][sx_echo]amix=inputs=2:weights=1 1:normalize=0"
+        level: 0.32
+        level_name: mix
+        note: "time 0.28 s, feedback 0.42 as three feed-forward taps (feedback powers 1, 2, 3), damping 0.28 as a 8.9 kHz one-pole equivalent, wow 0.7 Hz x 1.6 ms as vibrato depth 0.7; no tanh in the loop"
+      - id: delay_throw
+        stage: time
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.delay_throw"
+        filter: "asplit=2[dt_dry][dt_wet];[dt_wet]aecho=0.9:%{level}:320|640|960:0.7|0.5|0.35,lowpass=f=2600,highpass=f=200,volume=0:enable='gte(mod(t\\,25.263)\\,2.0)'[dt_throw];[dt_dry][dt_throw]amix=inputs=2:weights=1 1:normalize=0"
+        level: 0.62
+        level_name: feedback
+        note: "dilla's throw is open for the first 2 s of each 21.3 s bar window, so on speech the echo covers the first two seconds of an utterance"
+      - id: spring_reverb
+        stage: time
+        region: mono
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.spring_reverb"
+        filter: "asplit=2[sp_dry][sp_wet];[sp_wet]highpass=f=150,lowpass=f=4000,allpass=f=380:width_type=q:w=0.6,allpass=f=1250:width_type=q:w=0.5,allpass=f=2600:width_type=q:w=0.4,aecho=0.9:0.55:29|37|53|71:0.7|0.55|0.4|0.3,equalizer=f=1800:t=q:w=2.2:g=4,equalizer=f=3400:t=q:w=3.0:g=2.5,lowpass=f=3600,volume=%{level}[sp_verb];[sp_dry][sp_verb]amix=inputs=2:weights=1 1:normalize=0"
+        level: 0.42
+        level_name: mix
+      - id: spacefx_reverb
+        stage: time
+        region: mono
+        status: approximated
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb SpaceFx.reverb"
+        filter: "asplit=2[rv_dry][rv_wet];[rv_wet]aecho=0:1:35.3|36.7|33.8|32.2|70.6|73.4|67.6|64.4:0.554|0.554|0.554|0.554|0.307|0.307|0.307|0.307[rv_tail];[rv_dry][rv_tail]amix=inputs=2:weights=0.7 %{level}:normalize=0"
+        level: 0.3
+        level_name: mix
+        note: "four comb delays 1557/1617/1491/1422 samples at 44.1 kHz as feed-forward taps at 1x and 2x with decay*(1-damping) per pass; dilla's recirculating combs and two Schroeder allpasses (225, 556 samples) have no ffmpeg filter; mix weights fixed at 0.7 dry"
+      - id: crackle
+        stage: time
+        region: mono
+        status: approximated
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/dilla.rb Livesets crackle (anoisesrc pink a=0.006, highpass 2200, volume 0.9, weight 0.30)"
+        filter: "asplit=2[ck_dry][ck_src];[ck_src]aeval=exprs='(random(0)*2-1)*0.006',highpass=f=2200,volume=0.9[ck_noise];[ck_dry][ck_noise]amix=inputs=2:weights=1 %{level}:normalize=0"
+        level: 0.3
+        level_name: weight
+        note: "white noise from aeval instead of pink anoisesrc (a source filter cannot sit in an -af chain); same amplitude, highpass, gain and mix weight"
+      - id: mono_bass
+        stage: stereo
+        region: stereo
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb Outboard.mono_bass"
+        filter: "asplit=2[mb_lo][mb_hi];[mb_lo]lowpass=f=%{level},pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1[mb_mono];[mb_hi]highpass=f=%{level}[mb_wide];[mb_mono][mb_wide]amix=inputs=2:weights=1 1:normalize=0"
+        level: 120
+        level_name: hz
+      - id: extrastereo
+        stage: stereo
+        region: stereo
+        status: exact
+        enabled: true
+        source: "dilla-engine-final:STUDIO/dilla/dilla.rb Livesets extrastereo"
+        filter: "extrastereo=m=%{level}"
+        level: 1.5
+        level_name: m
+        note: "the width dilla's chord_based_beats phrase uses"
+      - id: tape_hysteresis
+        stage: unavailable
+        region: mono
+        status: unavailable
+        enabled: false
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb TapeHysteresis.process"
+        note: "Jiles-Atherton magnetisation solved per sample in Ruby; no ffmpeg filter. Nearest running equivalent is hedd_tape. Routing speech through the Ruby loop costs seconds per sentence on this box."
+      - id: copy_machine
+        stage: unavailable
+        region: mono
+        status: unavailable
+        enabled: false
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb CopyMachine.build!"
+        note: "builds pitched and reversed copies of a file by speed ratio; pitch-shifting speech is refused (never pitch-shift vocals) and it needs a whole file, not a stream."
+      - id: low_pass_gate
+        stage: unavailable
+        region: mono
+        status: unavailable
+        enabled: false
+        source: "dilla-engine-final:STUDIO/dilla/lib/sound.rb LowPassGate.process"
+        note: "a vactrol gate driven by note envelopes; speech has no note events and the Ruby loop is per sample."
+
+  # Optional character presets: ways to make MASTER sound less like itself,
+  # taken from the vocal-effects thread the operator pointed at (vocoding, ring
+  # modulation, formant shifting, doubling, glitch slicing, shimmer). A preset
+  # applies only when its `enabled` is true here, or when
+  # MASTER_TTS_CHARACTER=<name> names it (=none switches every preset off).
+  # They run after the dilla rack and before the room. The thread gives no
+  # numbers, so every value is the author's own judgement: retune by ear. This
+  # ffmpeg build has no vocoder and no rubberband, so none is exact. Vocoding and
+  # pitch correction are not offered: both need a second signal or a pitch tracker.
+  #
+  # Operator follow-up of 2026-10-27 (chat e2c7ceca) asks the voice sound
+  # "way cooler using digital sound processing and/or fm modulation or creative
+  # use of audio effects". That authorization carried three flips: `doubler`
+  # and `ionosphere` go on as the shipped character and the `room` opens, and
+  # three new presets (ionosphere, midnight, shortwave) join the rack, each
+  # authored so BOTH lanes can build it — the browser gained ring-mod aeval,
+  # WaveShaper acrusher and the asetrate/aresample/atempo pitch-shift idiom the
+  # same day (recorded in data/ideations/master_web_face_voice.yml). A preset
+  # whose filter string either lane cannot build whole is refused by the
+  # discipline check, never shipped half-voiced.
+  character:
+    robot:
+      enabled: false
+      status: approximated
+      filter: "aeval=exprs='val(0)*(0.3+0.7*sin(2*PI*t*50))',aecho=1:0.7:7:0.4"
+      note: "ring modulation written as aeval (ffmpeg's amultiply needs a second input, which an -af chain cannot have): 50 Hz sine, 70% depth, plus a 7 ms comb from aecho. Values are the author's judgement."
+    formant:
+      enabled: false
+      status: approximated
+      filter: "aformat=sample_rates=24000,asetrate=28800,aresample=24000,atempo=0.833333"
+      note: "this ffmpeg build has no rubberband, so formants cannot move alone: asetrate x1.2 shifts pitch and formants together and atempo 0.8333 restores the duration. Values are the author's judgement."
+    doubler:
+      enabled: true
+      status: approximated
+      filter: "asplit=2[dbl_a][dbl_b];[dbl_b]aformat=sample_rates=24000,asetrate=24168,aresample=24000,atempo=0.99304,adelay=24,chorus=0.6:0.9:30:0.3:0.25:2,volume=0.7[dbl_c];[dbl_a][dbl_c]amix=inputs=2:weights=1 1:normalize=0"
+      note: "a 24 ms delayed copy, +12 cents by asetrate x1.007 with atempo to restore duration, chorus on the copy, mixed at 0.7. Values are the author's judgement. Enabled 2026-10-27 by operator request for a cooler default voice; MASTER_TTS_CHARACTER=none returns the dry voice."
+    glitch:
+      enabled: false
+      status: approximated
+      filter: "volume=0:enable='lt(mod(t\\,0.6)\\,0.05)',acrusher=bits=8:samples=3:mix=0.6:enable='gt(mod(t\\,0.6)\\,0.5)'"
+      note: "aloop and areverse cannot slice a stream on a rate, so the slice is a 50 ms dropout every 0.6 s and a bit-crush (8 bits, hold 3, mix 0.6) over the last 100 ms before it, both through the timeline. Values are the author's judgement."
+    shimmer:
+      enabled: false
+      status: approximated
+      filter: "asplit=2[shm_a][shm_b];[shm_b]aformat=sample_rates=24000,asetrate=48000,aresample=24000,atempo=0.5,highpass=f=500,aecho=0.8:0.6:180|360:0.5|0.3,volume=0.35[shm_c];[shm_a][shm_c]amix=inputs=2:weights=1 1:normalize=0"
+      note: "a copy one octave up (asetrate x2, atempo 0.5), highpassed at 500 Hz, through aecho 180/360 ms, mixed at 0.35. The tail lengthens the clip by about 0.3 s. Values are the author's judgement."
+    ionosphere:
+      enabled: true
+      status: approximated
+      filter: "aeval=exprs='val(0)*(0.82+0.18*sin(2*PI*t*38))',chorus=0.6:0.9:30:0.3:0.25:2"
+      note: "a 38 Hz ring-mod whisper at 18% depth - the voice brushes a carrier without turning into the robot preset - through the doubler's chorus. The FM the operator asked for, kept under the intelligibility line. Values are the author's judgement; retune by ear."
+    midnight:
+      enabled: false
+      status: approximated
+      filter: "aformat=sample_rates=24000,asetrate=21600,aresample=24000,atempo=1.111111,equalizer=f=2800:t=q:w=1.0:g=-1,lowpass=f=11000"
+      note: "down-formant velvet: asetrate x0.9 lowers pitch and formants together, atempo 1.1111 restores duration, then 2 dB off presence and an 11 kHz ceiling darken the edges. Values are the author's judgement."
+    shortwave:
+      enabled: false
+      status: approximated
+      filter: "highpass=f=300,lowpass=f=3400,asoftclip=type=tanh:threshold=0.8,volume=2dB"
+      note: "the radio curve: band-limited to the speech band, tanh-soft-clipped, +2 dB into the chain's own limiter. Cool the way a distant station is cool. Values are the author's judgement."
+
+  # The room MASTER speaks in (operator decision 2026-10-09: the default voice).
+  # Polished chain above stays dry; Policy.shaped_chain appends this for ffmpeg
+  # and browser_payload hands it to the face, which builds the same reflections
+  # from WebAudio and pans the voice with the head (pan.follow_head: gain
+  # `strength` of the head x, limited to +-`max`, 0 centre, 1 hard side).
+  # Loudness is held within ~1 LU of the dry voice (ebur128, a spoken sentence);
+  # gain_db is that makeup. The dry voice is one line away:
+  # MASTER_TTS_PROFILE=dry, or `profile: dry` in this file.
+  # Opened 2026-10-27 by operator request (chat e2c7ceca): a voice with space
+  # reads calmer and cooler than a dry one, and the six reflections were already
+  # measured to sit within ~1 LU of dry. MASTER_TTS_PROFILE=dry still closes it.
+  room:
+    enabled: true
+    reflections_ms: [19, 31, 47, 73, 109, 151]
+    decays: [0.30, 0.22, 0.17, 0.12, 0.08, 0.05]
+    out_gain: 0.9
+    width_ms: 9
+    gain_db: 0
+    pan:
+      follow_head: true
+      strength: 0.6
+      max: 0.55
+
+  # Text shaping, read by Voice::Shaping. The pauses are silence joined between
+  # separately synthesised clauses: rb_edge_tts escapes its input, so SSML
+  # <break> never reaches the engine and would be read aloud as markup. Only the
+  # clause split and the pauses are used by the `human` pipeline; the text
+  # rewrite (numbers, paths, hashes, markdown) runs for every voice.
+  shaping:
+    max_clause_chars: 90
+    min_clause_chars: 28
+    breath_min_chars: 110
+    comma_ms: 160
+    semicolon_ms: 260
+    period_ms: 380
+    question_ms: 420
+    paragraph_ms: 650
+    clause_ms: 120
+
+  # Seeded variation per clause, applied only while `enabled` (the human
+  # profile). Small by design: the amounts are added to default_rate and
+  # default_pitch, and the same text and seed give the same numbers.
+  variation:
+    enabled: false
+    rate_jitter_pct: 2
+    pitch_jitter_hz: 4
+    end_slow_pct: -2
+    end_fall_hz: -6
+    question_rise_hz: 8
+
+  # Speech-only delivery texture. These light false starts and hesitations do
+  # not alter the transcript; technical instructions, paths, lists and code are
+  # excluded. Off by default; set enabled: true or MASTER_TTS_DISFLUENCIES=1
+  # to opt in. MASTER_TTS_DISFLUENCIES=0 disables the layer for one session.
+  disfluencies:
+    enabled: false
+    probability: 0.20
+    min_words: 6
+    stutter_probability: 0.35
+    fillers: [um, uh]
+    seed: master-vocal-character-v1
+
+  # Latency. Keep the first spoken packet short enough to start promptly,
+  # while retaining a clause-boundary split and leaving the remaining text queued.
+  # 48 is a text-size target, not a wall-clock guarantee; 0 turns it off.
+  streaming:
+    first_chunk_chars: 48
+
+  # No default_volume. The daemon protocol is {voice,rate,pitch,text} and
+  # RbEdgeTTS::Communicate takes rate: and pitch: only, so a volume here was
+  # read by nothing for as long as it existed. Adding one back means
+  # extending the worker protocol first, and that changes how loud MASTER
+  # is, which is an operator decision rather than a wiring one.
+  # edge-tts --volume. The browser chain is the other half of "louder"
+  # (face_speech_runtime.js: masterGain 1.9 -> 3.4, partial no longer played at
+  # 0.85); this raises the synthesised signal itself rather than only its
+  # playback gain, so the two do not fight for the same headroom.
+
+  # Named overlays on this section. MASTER_TTS_PROFILE=<name>, or `profile:`
+  # here, lays one over the keys above; Policy.data merges it, so every reader
+  # sees the overlaid value. With neither set the voice is exactly as above.
+  #
+  # asmr is close-mic and unhurried. The chain adds proximity warmth, a soft
+  # air shelf and a de-esser, because ASMR makes sibilants louder than they
+  # are in ordinary speech. `layers` is what an -af chain cannot do, and
+  # Voice::Layers builds it: a breath-in before each utterance, a pause after
+  # it, a decorrelated whisper bed that follows the speech envelope, and a
+  # short delay on one channel for width. All of it is seeded, so the same
+  # sentence renders the same way. Layers need a second input, so they run on
+  # the file path and the live streaming lane stays off while a profile
+  # declares them.
+  profiles:
+    # Optional sound-design path. The everyday voice stays clean; selecting
+    # MASTER_TTS_PROFILE=dilla restores the Dilla rack and room as a single profile.
+    dilla:
+      dilla_fx:
+        enabled: true
+      room:
+        enabled: true
+    dry:
+      dilla_fx:
+        enabled: false
+      room:
+        enabled: false
+    asmr:
+      dilla_fx:
+        enabled: false
+      room:
+        enabled: false
+      default_rate: "-11%"
+      default_pitch: "-18Hz"
+      prosody:
+        melody:
+          rate: ["-1%", "0%", "+1%", "0%", "-1%", "0%", "+1%", "0%", "-1%", "0%"]
+          pitch_hz: [0, 2, 4, 2, 0, -2, -4, -2, 1, 0]
+        pitch_reference_hz: 180
+      post_chain: "highpass=f=70,equalizer=f=160:t=q:w=0.9:g=3.5,equalizer=f=2800:t=q:w=1.1:g=0.8,deesser=i=0.4:m=0.5:f=0.5:s=o,highshelf=f=9500:g=3,lowpass=f=13500,acompressor=threshold=-24dB:ratio=2:attack=25:release=300:makeup=1,volume=13.5dB,alimiter=limit=0.98"
+      layers:
+        pause_ms: 320
+        width_ms: 11
+        whisper:
+          gain_db: -20
+          band_hz: [2500, 7500]
+          smoothing_hz: 35
+          boost_db: 14
+          seeds: [11, 12]
+        # Levels are measured against the RMS of a Christopher sentence through the
+        # chain above: the whisper sits near 20 dB under the voice and the
+        # breath-in near 36 dB under it.
+        breath:
+          ms: 380
+          gain_db: -29
+          band_hz: [350, 3200]
+          seed: 5
+    # human is opt-in (MASTER_TTS_PROFILE=human) and changes how MASTER sounds,
+    # so it ships for the operator to hear before it can become the default.
+    # It speaks a reply clause by clause (Voice::Human): each clause goes to the
+    # first engine that can speak its language (the local_engines below, then
+    # Edge), is trimmed of the engine's own edge silence, and is given a real
+    # pause, a seeded rate and pitch movement, and a soft breath before a long
+    # sentence. The chain is the minimal one: the default chain's compressor
+    # and three-band EQ are dropped, the one presence lift and a tanh soft-clip
+    # ahead of the limiter stay, and the gain is set so the loudness lands
+    # within about 1 LU of the default voice (ebur128 over seven sentences, same
+    # Edge audio: default chain -12.4 LUFS, this chain -12.2).
+    # local_engines gain_db brings each model's raw level to Edge's -21.8 LUFS so
+    # the chain sees the same input whichever engine spoke.
+    human:
+      dilla_fx:
+        enabled: false
+      human_pipeline: true
+      variation:
+        enabled: true
+      post_chain: "highpass=f=70,equalizer=f=2800:t=q:w=1.1:g=1.0,volume=10.3dB,asoftclip=type=tanh:threshold=0.8,alimiter=limit=0.85"
+      breath:
+        ms: 300
+        gain_db: -32
+        band_hz: [350, 3200]
+        seed: 5
+      local_engines:
+        - name: kokoro
+          model: mlx-community/Kokoro-82M-bf16
+          voice: af_heart
+          lang_code: a
+          languages: [en]
+          server: http://127.0.0.1:8765
+          gain_db: 4.4
+
+# How both faces attend and shape the mouth. The browser reads these as
+# MASTER_VOICE_POLICY.awareness and .mouth (Policy.browser_payload); the
+# terminal face reads Policy.awareness and Policy.mouth. One home, no copies.
+face:
+  # Awareness of the user is fed only when the mic cannot be hearing MASTER
+  # (echo_safe); otherwise the face keeps its own idle behaviour. glance_scale
+  # narrows the saccades toward the user, lean is the forward settle, eye_open
+  # the lid opening (1 = ordinary).
+  awareness:
+    listening: { glance_scale: 0.35, eye_open: 1.4, lean: 0.10, heard_lean: 0.06 }
+    speaking:  { glance_scale: 0.60 }
+    # The user counts as speaking for this long after the last recogniser
+    # partial, in milliseconds.
+    heard_hold_ms: 1200
+    echo_safe:
+      # No awareness while TTS is audible, loading, or inside this tail after it
+      # ends, when room reverb and the recogniser's buffer still carry the
+      # sentence MASTER just spoke.
+      tts_tail_ms: 900
+  # The mouth by viseme. open scales how far the lips part (0 closes them on a
+  # bilabial), wide stretches (+) or rounds (-) the opening. The browser takes
+  # the viseme from its playback plan and moves the jaw region of the face
+  # shader by wide * wide_gain; the terminal reads the reply's letters at each
+  # syllable onset in the audio envelope and draws the void as an ellipse of
+  # the same proportions.
+  mouth:
+    wide_gain: 0.12
+    closed_letters: "mbpfwv"
+    shapes:
+      neutral: { open: 0.0, wide: 0.0 }
+      A: { open: 1.0, wide: 0.2 }
+      E: { open: 0.6, wide: 0.9 }
+      I: { open: 0.35, wide: 1.0 }
+      O: { open: 0.9, wide: -0.7 }
+      U: { open: 0.45, wide: -1.0 }
+      M: { open: 0.0, wide: -0.2 }
+
+narration:
+  # Story narration is the default way MASTER speaks about its own work
+  # (operator order 2026-10-12: "the TTS will narrate continuously, as if telling
+  # an engaging captivating story"). Opt-outs only: enabled: false here,
+  # MASTER_NARRATE=0 in the environment, or /narrate off for the session.
+  # Off falls back to the plain one-line style (Dmesg speaks the line itself).
+  # Prose and patterns live in data/narration.yml.
+  enabled: true
+  # Lane tier asked for the text (Io::LaneSelection, data/models.yml). Fast and
+  # tightly capped: a spoken sentence is short. With no live lane, or once the
+  # budget below is spent, a deterministic template narrator takes over.
+  lane_tier: fast
+  max_tokens: 90
+  model_timeout_s: 20
+  # Pacing, tuned by ear. A beat is told once events have gathered for
+  # batch_window_s (a closing event ends the wait at once). While work runs and
+  # nothing new happens, a short "still at it" line follows after max_gap_s;
+  # a task with no event for task_idle_s is treated as over, silently.
+  batch_window_s: 3.0
+  max_gap_s: 14.0
+  task_idle_s: 90.0
+  poll_s: 0.4
+  # The next beat is composed while the current one plays: compose when the
+  # speaker holds at most this many segments (the one playing counts).
+  max_backlog: 1
+  max_sentences_per_beat: 3
+  max_words_per_sentence: 28
+  max_events_per_beat: 12
+  context_sentences: 8
+  # Caps. The sentence cap is a rolling minute; the cost cap is the session.
+  # A subscription lane bills nothing per call, so est_cost_per_call_usd is a
+  # deliberately pessimistic stand-in that keeps the cap meaningful on any lane.
+  max_sentences_per_minute: 9
+  max_cost_usd: 0.05
+  est_cost_per_call_usd: 0.001
+  # Silence after the user takes the floor (barge-in, new input), so narration
+  # never talks over a microphone still hearing the speaker.
+  hold_after_interrupt_s: 4.0
+  # Voice settings: empty means the policy default, which is Christopher with
+  # the same chain as every other utterance. Set only to retune by ear.
+  rate: ""
+  pitch: ""
+
+# The bard is the default teller of the story: the narrator's pacing, caps and lane with a lyrical
+# script (data/bard.yml layered over data/narration.yml). Only what differs from `narration:` goes here.
+# Its dry speaker is deliberately separate from ordinary chat, which keeps the default Christopher route.
+# Off: enabled: false here, MASTER_BARD=0 or MASTER_NARRATE=0 in the environment, or /bard off for the
+# session; the factual narrator then tells the story. Voice::Storyteller lets exactly one of them speak.
+bard:
+  enabled: true
+  voice: christopher
+  style: neutral
+  rate: ""
+  pitch: ""
+  # Alternate dry speakers, should the operator prefer a different timbre:
+  # voice: christopher
+  # voice: guy
+  # voice: eric
+  # voice: steffan
+  # voice: ryan
+  # voice: thomas
+  max_words_per_sentence: 12
+  # anchor: a reply may use new words so long as it names something from the events and claims no number or outcome
+  # they do not support. The narrator keeps the strict test (every word grounded).
+  grounding: anchor
+  # Notional model spend before the bard falls back to written templates; 0.05 was gone after fifty calls.
+  max_cost_usd: 0.25
+  # A work run is summarised, not read out: fewer, longer-spaced beats of one sentence each.
+  max_sentences_per_beat: 1
+  batch_window_s: 9.0
+  max_events_per_beat: 12
+  max_sentences_per_minute: 6
+
+voice:
+  style: openbsd_dmesg
+  # anti_simulation lives once, in soul.yml absolute.anti_simulation. The
+  # copy that stood here was a shadow the accessor only read if soul lost
+  # the key — and it had already drifted one word from the original.
+  banned_output:
+    - headlines
+    - section_markers
+    - bullet_lists_without_content
+    - filler_phrases
+    - hedging
+    - sycophancy
+  strunk:
+    preambles: ["In summary,", "Consequently,", "Therefore,", "Notably,", "Importantly,"]
+    hedges:
+      en: ["I think that", "I believe", "will", "would", "might", "could", "perhaps", "seems", "appears"]
+      nb: ["jeg tror", "jeg synes", "kanskje", "muligens", "virker som", "det kan hende", "etter min mening"]
+    endings: ["as a result.", "for this reason.", "thus.", "in effect.", "accordingly."]
+    code_preambles: ["# TODO: clarify intent", "# FIXME: review edge cases", "# NOTE: performance considerations", "# HACK: temporary workaround", "# REVIEW: assess after refactor"]  # scan: intentional — the markers the prompt forbids, not markers
+    apply_to: [prose, comments, documentation, strings]
+    never_apply_to: [code_logic, algorithms, data_structures]
+    safeguards:
+      - never_delete_variable_names
+      - never_delete_function_calls
+      - never_simplify_conditional_logic
+      - never_collapse_diagnostic_output
+  # Use only when the request calls for poetry, lyrics, rap, spoken word, or a lyrical register.
+  lyrical_constraints:
+    activation: "Only when explicitly requested; ordinary answers remain direct and natural."
+    style: spoken_word
+    cadence: syncopated
+    rules:
+      - "Prefer internal rhyme, slant rhyme, and sound patterning over forced end rhymes."
+      - "Vary line and sentence length to create rhythmic pockets and deliberate rests."
+      - "Use concrete sensory imagery rather than generic emotion labels."
+      - "Ground emotion in physical images when useful; do not force metaphors into every line."
+      - "Preserve the speaker's voice, meaning, language, and intended audience."
+      - "Avoid corporate phrasing and filler; let cadence follow meaning."
+    safeguards:
+      - "Do not impose rhyme or poetic language on ordinary answers."
+      - "Do not invent personal history or feelings for the user."
+      - "Use high-level musical traits rather than imitating a living artist's exact style."
+
+  inverted_pyramid:
+    - "Lead with the outcome."
+    - "Provide key evidence next."
+    - "Add implementation detail last."
+
+  preserve:
+    boot_message: "5-line dmesg style, never collapse to one line"
+    diagnostic_output: "structured multi-line output is intentional, never compress to abbreviations"
+    help_text: "include command name, description, and at least one example"
+    spinner_feedback: "show one quiet, persistent status while work is active; suppress repeated events; show elapsed time only when useful; never imply completion"
+    refinement_scope:
+      streamline: "remove repetition and display noise without dropping material facts"
+      polish: "tighten presentation without changing source content or deleting retained evidence"
+      minimize: "applies to user-facing replies and result summaries; retain complete diagnostics, evidence, and Git diffs in their existing forms"
+
+# The startup sound, "Lysbue" (lib/voice/boot_sound.rb renders it). An open Fmaj9 FM pad swells in under a
+# lowpass, then crushed FM bells ring C5 and E5 on top: the 80s chip character, kept to the top voice, which
+# arrives on a bed already sounding. Nothing rises faster than a raised cosine, because a hard onset is what
+# startles; there is no minor third anywhere, because the sound must never read as sad. The level lives in
+# the file (each surface's ceiling_dbfs), so the player runs at volume 1.0 and what is measured is what plays.
+# The terminal plays the cli render when a session starts; the face plays the web render, built into public/
+# with the assets, and only once its audio is running. MASTER_BOOT_SOUND=0 or enabled: false is silence.
+# Note fields: midi, at_ms (onset), attack_ms (raised cosine), release_at_ms (absolute; without it the release
+# starts at the onset), release_ms (time constant), ratio (C:M), index_from, index_peak, index_ms, index_fall_ms,
+# index_to (with index_peak the index swells and falls; without it, it decays), detune_cents, pan, gain, crush.
+# A surface key named <layer>_<field> overrides that field of every note in the layer; one named after the
+# layer (bells: 1) keeps only that many of its notes.
+boot_sound:
+  enabled: true
+  # The browser may use the sound after a deliberate gesture. The CLI stays
+  # silent at startup; rendering a 2.2s WAV is not part of showing the prompt.
+  cli_enabled: false
+  volume: 1.0
+  player: "ffplay -nodisp -autoexit -loglevel quiet -af volume=%{volume},afade=t=in:d=0.05"
+  # Two detuned copies per note, panned apart, wowing 0.55 Hz; the index swells with the level, as brass.
+  pad:
+    ratio: 1
+    index_from: 0.2
+    index_peak: 1.1
+    index_ms: 900
+    index_fall_ms: 1200
+    index_to: 0.6
+    attack_ms: 700
+    release_ms: 450
+    wow: { hz: 0.55, cents: 5 }
+    copies:
+      - { detune_cents: -6, pan: 0.3 }
+      - { detune_cents: 6, pan: 0.7 }
+    notes:
+      - { midi: 41, at_ms: 0, gain: 0.11 }
+      - { midi: 48, at_ms: 40, gain: 0.11 }
+      - { midi: 52, at_ms: 80, gain: 0.11 }
+      - { midi: 57, at_ms: 120, gain: 0.11 }
+      - { midi: 67, at_ms: 160, gain: 0.077 }
+  # Inharmonic 1:3.5 bells, bright at the strike and decaying toward a sine, crushed to 8 bits and held at
+  # half rate. The second enters 35 ms behind the 84 BPM grid.
+  bells:
+    ratio: 3.5
+    index_from: 1.8
+    index_ms: 250
+    index_to: 0.15
+    attack_ms: 35
+    release_ms: 600
+    gain: 0.07
+    crush: true
+    crush_bits: 8
+    hold: 2
+    notes:
+      - { midi: 72, at_ms: 550, pan: 0.4 }
+      - { midi: 76, at_ms: 985, pan: 0.62 }
+  # On the pad only; the bells bypass it.
+  filter: { from_hz: 350, to_hz: 2400, sweep_ms: 1100, settle_hz: 1500, settle_ms: 1000 }
+  # Freeverb's delay lengths halved for 22.05 kHz.
+  room:
+    combs_left: [558, 594, 638, 678]
+    combs_right: [569, 605, 650, 689]
+    allpasses_left: [278, 170]
+    allpasses_right: [289, 181]
+    feedback: 0.84
+    damping: 0.3
+    wet: 0.28
+    dry: 0.8
+  tape: { drive: 1.4, hiss_dbfs: -58, hiss_smoothing: 0.25, seed: 7 }
+  master: { fade_in_ms: 300, tail_ms: 150 }
+  # The ceilings hold the face under -24 LUFS momentary and the terminal under -26; the terminal has no page
+  # volume control, so it sits 2 dB under the face.
+  surfaces:
+    cli:
+      seconds: 2.2
+      ceiling_dbfs: -18.5
+      bells: 1
+      pad_attack_ms: 450
+      pad_release_at_ms: 1100
+      bells_shift_ms: -100
+    web:
+      seconds: 3.2
+      ceiling_dbfs: -16.5
+      bells: 2
+      late_gesture_s: 15
+      pad_release_at_ms: 1700

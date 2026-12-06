@@ -1,0 +1,61 @@
+#compdef master
+
+# The slash surface is generated from CommandRegistry's public help contract.
+# test/test_completions.rb keeps this list equal to the live command registry.
+_master() {
+  local -a commands
+  commands=(
+    'agenda:read a paired owner'\''s imported local calendar'
+    'android:start Android/Termux onboarding and pair the local owner'
+    'bard:lyrical telling of what MASTER is doing, on by default'
+    'capabilities:discover core tools and optional plugin observation capabilities'
+    'clear:clear the session transcript'
+    'commit:commit the named paths'
+    'deploy:deploy a registered app, inventory group, or the complete production fleet through the canonical VPS path'
+    'doctor:MASTER runtime, provider, exposure and device health'
+    'documents:transcribe and sequence a local folder of photographed letters without altering the originals'
+    'exit:leave the current MASTER session'
+    'explain:the measured five-tree topology'
+    'fix:repair and proof, write-enabled by default; --dry-run previews'
+    'help:MASTER commands and syntax'
+    'incident:a private dated log of what happened, kept on this machine'
+    'ios:start iOS/PWA onboarding'
+    'laws:the declared laws, one line each'
+    'mcp:inspect configured MCP servers and their boot-time connection state'
+    'model:show or switch the active model, inspect laboratory outcomes, and connect its subscriptions'
+    'mov:find and download films and series from the free, legal collections, into ~/Downloads'
+    'narrate:story narration of what MASTER is doing, on by default'
+    'nsfw:local-only adult-content lane, opt-in and isolated from general model routing'
+    'orders:the objective ledger - the work that runs without being asked'
+    'pair:issue and redeem one-time pairing codes for consent-gated local access'
+    'play:play the original F-minor Dub Study or a named progression through Dilla'\''s effects rig'
+    'plugin:list and invoke governed plugins'
+    'preferences:inspect and control per-person interaction settings and staged suggestions'
+    'privacy:inspect personal-memory consent and manage the paired subject'\''s stored data'
+    'prove:the convergence proof with its durable receipts'
+    'quit:leave the current MASTER session'
+    'reload:restart the current session in place'
+    'screen:keep MASTER running in a screen session you can leave and reattach'
+    'session:the conversations: inspect, continue or branch one'
+    'size:set the face'\''s rendering mode: auto, small, large or WxH'
+    'skill:review declared skill contracts and approve or revoke one exact content revision'
+    'snapshot:write one source snapshot per governed tree at the pub5 root, sized for another model'\''s context'
+    'soul:read and amend the constitution'
+    'status:one-frame health, services and the known-good runtime'
+    'support:practical personal support and a bounded synthetic quality benchmark'
+    'task:keep a durable private task list with bounded steps and evidence'
+    'undo:revert the last recorded change'
+    'voice:CLI speech, narration and bard default on in an interactive terminal'
+    'wake:control the Android/Termux wake-word listener'
+    'why:what a law says, where it comes from, or the delivery evidence bar'
+    'wishlist:the governed workstreams and their state - what /fix still owes the trees'
+  )
+
+  _arguments -C '1: :->command' '*:: :->args'
+
+  case $state in
+    command) _describe 'master commands' commands ;;
+  esac
+}
+
+_master "$@"
