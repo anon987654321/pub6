@@ -109,6 +109,21 @@ class TestAgent < Minitest::Test
     assert_includes provider.requests[7][:history].first[:text], "Critique 0"
   end
 
+  def test_council_accepts_fenced_json_proposals
+    proposals = 3.times.map { |i| say("```json\n#{JSON.generate(4.times.map { |j| "role #{i} proposal #{j}" })}\n```") }
+    critiques = 6.times.map { |i| say("Critique #{i}: tradeoffs and evidence.") }
+    provider = ScriptedProvider.new(
+      act(call("council", { "task" => "Improve the interface" })),
+      *proposals, *critiques, say("Review only.\n\nstatus: INCONCLUSIVE")
+    )
+    session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log, full_prompt: true)
+    assert_equal "INCONCLUSIVE", session.run("review", scope: @dir).status
+    receipt = @ledger.receipts.find { |r| r.tool == "council" }
+    assert receipt.ok
+    result = JSON.parse(receipt.output)
+    assert_equal 12, result.fetch("proposals").values.flatten.size
+  end
+
   def test_council_dispatches_to_distinct_configured_models
     lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
     specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|

@@ -78,7 +78,7 @@ module Master
     def council_proposals(task)
       proposals = SPECIALISTS.to_h do |role|
         text = council_reply(role, "#{task}\nReturn exactly four distinct repair proposals as a JSON array of strings.")
-        ideas = JSON.parse(text)
+        ideas = council_json(text)
         unless ideas.is_a?(Array) && ideas.size == 4 && ideas.all? { |idea| idea.is_a?(String) && !idea.strip.empty? }
           raise Provider::Error, "#{role} did not return four proposals"
         end
@@ -99,6 +99,15 @@ module Master
         end
       end
       rounds
+    end
+
+    # Specialists answer through a chat lane; several wrap the array in a
+    # markdown code fence. Parse plain replies as-is and strip the fence
+    # from the ones that carry it.
+    def council_json(text)
+      JSON.parse(text)
+    rescue JSON::ParserError
+      JSON.parse(text.sub(/\A\x60{3}(?:json)?\s*/m, "").sub(/\x60{3}\s*\z/m, ""))
     end
 
     def council_reply(role, text)
