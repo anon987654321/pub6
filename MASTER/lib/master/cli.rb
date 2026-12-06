@@ -12,6 +12,7 @@ module Master
         check    run the detectors only; no model, no changes
         prompt   print constitution (add --full for law corpus)
         status   show constitution, model, voice and detector state
+        web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       MASTER_YES=1 approves non-destructive commands without asking
       MASTER_TTS=0 silences speech, which is on by default in a terminal
@@ -19,7 +20,14 @@ module Master
 
     NO_MODEL = "none configured; set MASTER_MODEL=provider:model"
 
-    def self.start(argv) = new.dispatch(argv)
+    def self.start(argv)
+      if argv == ["web"]
+        require_relative "web"
+        return Web.start
+      end
+
+      new.dispatch(argv)
+    end
 
     def initialize(io: $stdout, input: $stdin, env: ENV, root: nil, provider: :env, voice: :env)
       @io = io
@@ -70,6 +78,26 @@ module Master
       Log.out("master", "voice #{@voice ? @voice.engine : 'off'}", io: @io)
       Log.out("master", "#{Law.all.size} detectors; root #{@root}; receipts #{state_dir}", io: @io)
       0
+    end
+
+    # Browser requests share the same agent and detectors, but cannot mutate
+    # the checkout or invoke a shell. A browser session owns its own history.
+    def browser_turn(line)
+      case line
+      when "/status"
+        status
+        Result.new(status: "PASS", reason: "runtime status observed", reply: "")
+      when "/check MASTER" then check(["MASTER"])
+      when "/help"
+        Result.new(status: "PASS", reason: "browser commands", reply: "/status, /check MASTER, /help; ordinary text uses the local model.")
+      when %r{\A/}
+        Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
+      else
+        return Result.new(status: "INCONCLUSIVE", reason: NO_MODEL, reply: "") unless @provider
+
+        @browser_conversation ||= new_agent(read_only: true)
+        @browser_conversation.run(line, scope: "read-only browser conversation")
+      end
     end
 
     private
@@ -124,9 +152,9 @@ module Master
       0
     end
 
-    def new_agent(full_prompt: false, max_steps: Agent::DEFAULT_MAX_STEPS)
+    def new_agent(full_prompt: false, max_steps: Agent::DEFAULT_MAX_STEPS, read_only: false)
       Agent.new(provider: @provider, tools: @tools, ledger: @ledger,
-                full_prompt: full_prompt, max_steps: max_steps)
+                full_prompt: full_prompt, max_steps: max_steps, read_only: read_only)
     end
 
     def finish(outcome)
