@@ -27,3 +27,18 @@ body {
   padding: 10px 16px;
   justify-self: center;
 }
+
+.skip-link {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translateY(-110%);
+  padding: 10px 16px;
+  background: #080808;
+  color: #dedede;
+  z-index: 1;
+}
+
+.skip-link:focus {
+  transform: none;
+}
