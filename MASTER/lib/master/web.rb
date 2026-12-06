@@ -4,7 +4,6 @@ require "json"
 require "openssl"
 require "securerandom"
 require "stringio"
-require "webrick"
 
 module Master
   # Local operator surface. Public deployment needs a separate security review.
@@ -13,6 +12,7 @@ module Master
     FACE = File.join(ROOT, "web", "index.html")
 
     def self.start(env: ENV, output: $stdout)
+      require "webrick"
       port = Integer(env.fetch("MASTER_WEB_PORT", "53187"))
       token = SecureRandom.hex(32)
       app = new(port: port, token: token, env: env)
@@ -81,12 +81,12 @@ module Master
       return json(response, 401, error: "access token required") unless authorized?(request["authorization"])
       return json(response, 415, error: "JSON required") unless request["content-type"] == "application/json"
 
-      length = request["content-length"]
-      unless length&.match?(/\A[0-9]+\z/) && length.to_i.between?(1, MAX_BODY) && !request["transfer-encoding"]
-        return json(response, 413, error: "request exceeds limit or has no fixed length")
-      end
+      return json(response, 413, error: "request exceeds limit or has no fixed length") unless valid_length?(request)
 
-      line = JSON.parse(request.body).fetch("text")
+      payload = JSON.parse(request.body)
+      return json(response, 400, error: "JSON object required") unless payload.is_a?(Hash)
+
+      line = payload.fetch("text")
       return json(response, 400, error: "nonempty text required") unless line.is_a?(String) && !line.strip.empty?
       return json(response, 409, error: "another turn is active") unless @lock.try_lock
 
@@ -100,6 +100,11 @@ module Master
       end
     rescue JSON::ParserError, KeyError, TypeError
       json(response, 400, error: "invalid JSON request")
+    end
+
+    def valid_length?(request)
+      length = request["content-length"]
+      length&.match?(/\A[0-9]+\z/) && length.to_i.between?(1, MAX_BODY) && !request["transfer-encoding"]
     end
 
     def authorized?(header)
