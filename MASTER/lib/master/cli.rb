@@ -10,6 +10,7 @@ module Master
         (none)   interactive session; also /fix, /check, /status, /prompt, /tts, /quit
         fix      exhaustive repair of every file in scope until plateau
         check    run the detectors only; no model, no changes
+        lint     scan explicitly named files, including external build outputs
         prompt   print constitution (add --full for law corpus)
         status   show constitution, model, voice and detector state
         agent-contracts --check | --write   verify or regenerate native agent instructions
@@ -28,7 +29,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox].include?(argv.first)
+      if %w[agent-contracts sandbox lint].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -53,6 +54,7 @@ module Master
       when nil then repl
       when "fix" then finish(fix(paths))
       when "check" then finish(check(paths))
+      when "lint" then finish(lint(paths))
       when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
       when "status" then status
       when "agent-contracts" then agent_contracts(paths)
@@ -84,6 +86,27 @@ module Master
       end
       summary = "#{scan.findings.size} findings in #{scan.files.size} files"
       Result.new(status: scan.findings.empty? ? "PASS" : "FAIL", reason: summary, reply: "")
+    end
+
+    # Build tools can check explicitly named artifacts outside the checkout.
+    # No directory walk, model, write or implicit scope is permitted.
+    def lint(paths)
+      return Result.new(status: "REFUSED", reason: "lint requires explicit files", reply: "") if paths.empty?
+
+      findings = []
+      skipped = {}
+      paths.map { |path| File.expand_path(path) }.uniq.each do |file|
+        scan = Scan.new([File.basename(file)], root: File.dirname(file)).run
+        scan.findings.each do |finding|
+          finding.path = file
+          findings << finding
+          Log.finding(finding, io: @io)
+        end
+        scan.skipped.each { |_, reason| skipped[file] = reason }
+      end
+      skipped.each { |file, reason| Log.out("law", "not scanned #{file}: #{reason}", io: @io) }
+      status = findings.any? ? "FAIL" : skipped.any? ? "INCONCLUSIVE" : "PASS"
+      Result.new(status: status, reason: "#{findings.size} findings; #{skipped.size} unmeasured files", reply: "")
     end
 
     def sandbox(args)

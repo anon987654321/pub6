@@ -32,8 +32,8 @@ function footVals(tableHtml) {
 
 const fundingGuide = resolve(BIZ_ROOT, 'ragnhild', 'ragnhild_legater.html');
 const files = [...ORDER.map(plan => resolve(OUT, plan, plan + '.html')), fundingGuide];
-const masterOperator = resolve(BIZ_ROOT, '..', 'MASTER', 'bin', 'operator');
-const lawRun = spawnSync(masterOperator, ['lint', ...files], {
+const master = resolve(BIZ_ROOT, '..', 'MASTER', 'bin', 'master');
+const lawRun = spawnSync('ruby', [master, 'lint', ...files], {
   cwd: BIZ_ROOT,
   encoding: 'utf8',
   timeout: 900_000,
@@ -43,7 +43,7 @@ const lawOutput = [lawRun.stdout || '', lawRun.stderr || ''].filter(Boolean).joi
 if (lawRun.error) {
   fails.push('MASTER Law scan could not start: ' + lawRun.error.message);
 } else if (lawRun.status !== 0) {
-  fails.push('MASTER Law scan failed (exit ' + lawRun.status + '): ' + (lawOutput.slice(-6_000) || 'no output'));
+  fails.push('MASTER Law scan failed (exit ' + lawRun.status + '): ' + (lawOutput || 'no output'));
 } else {
   notes.push('MASTER Laws: ' + files.length + ' BIZ documents checked');
 }

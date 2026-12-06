@@ -209,7 +209,9 @@ version. Then run:
 
     node BIZ/tools/bp_index.mjs       # verify published pairs and regenerate this index
 
-`bp_check.mjs` delegates common HTML, prose and hygiene Laws to `MASTER/bin/operator lint` for the business-plan outputs and Ragnhild's funding guide. Business-plan checks remain specific to the Bob2/print contract and independently re-read financial arithmetic; the funding guide has a separate profile check for its five-page structure, accessible calendar headers, cited source links, source-check date and explicit eligibility/deadline caveats. The guide is not passed through the business-plan finance model or Bob2 skin.
+`bp_check.mjs` delegates applicable mechanical HTML, prose and hygiene checks to `ruby MASTER/bin/master lint` for the business-plan outputs and Ragnhild's funding guide. Business-plan checks remain specific to the Bob2/print contract and independently re-read financial arithmetic; the funding guide has a separate profile check for its five-page structure, accessible calendar headers, cited source links, source-check date and explicit eligibility/deadline caveats. The guide is not passed through the business-plan finance model or Bob2 skin.
+
+`ruby BIZ/tools/bp_verify.rb` runs the build, retemplate and check stages in a fresh scratch directory without publication. It does not certify visual or legal quality.
 
 `bp_print.mjs` tries `BIZ_CHROME_BIN`, `CHROME_BIN`, then common Chrome and
 Chromium executable names on macOS and Linux. It prints with headless Chromium
