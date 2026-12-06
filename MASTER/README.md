@@ -7,7 +7,8 @@ information private and prove what changed.
 
 Ask it a question, check a project or request a repair. It can inspect files and,
 with an appropriate local model, propose and make scoped changes. A check reports
-problems; a repair attempts to resolve them. Neither is a promise of perfection.
+problems and unmeasured files; a repair attempts to resolve problems. An
+empty or partially unmeasured scope cannot pass. Neither command promises perfection.
 
 The [constitution](constitution.yml) defines the rules. The [core map](CORE.md)
 shows where the implementation lives.

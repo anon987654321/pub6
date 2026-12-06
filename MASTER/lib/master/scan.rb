@@ -14,13 +14,29 @@ module Master
     # Files under the given paths: git's view (tracked plus unignored) when
     # inside a work tree, the filesystem otherwise.
     def self.files(root, paths = ["."])
-      out, status = Open3.capture2("git", "-C", root, "ls-files", "-co", "--exclude-standard", "-z", "--", *paths)
+      root = File.realpath(root)
+      paths = paths.map do |path|
+        full = File.expand_path(path, root)
+        raise ArgumentError, "scope outside checkout: #{path}" unless full == root || full.start_with?("#{root}/")
+
+        full == root ? "." : full.delete_prefix("#{root}/")
+      end
+      return [] if paths.empty?
+
+      out, status = Open3.capture2("git", "--literal-pathspecs", "-C", root, "ls-files", "-co", "--exclude-standard", "-z", "--", *paths)
       list = if status.success?
                out.split("\0")
              else
-               paths.flat_map { |p| File.file?(File.join(root, p)) ? [p] : Dir.glob("#{p}/**/*", base: root) }
+               paths.flat_map do |path|
+                 full = File.join(root, path)
+                 File.directory?(full) ? Dir.glob("**/*", base: full, flags: File::FNM_DOTMATCH)
+                   .select { |entry| File.file?(File.join(full, entry)) }
+                   .map { |entry| path == "." ? entry : File.join(path, entry) } : [path]
+               end
              end
-      list.select { |p| File.file?(File.join(root, p)) }.sort.uniq
+      # Missing or empty requested scopes are evidence gaps, not successful scans.
+      unmatched = paths.reject { |path| list.any? { |file| path == "." || file == path || file.start_with?("#{path}/") } }
+      (list + unmatched).sort.uniq
     end
 
     def initialize(files, root:)
@@ -47,7 +63,8 @@ module Master
     def readable(path)
       full = File.join(@root, path)
       return skip(path, "law fixture, written to be caught") if path.start_with?(FIXTURE_DIR, "MASTER/#{FIXTURE_DIR}")
-      return skip(path, "missing from disk") unless File.file?(full)
+      return skip(path, "missing or not a regular file") unless File.file?(full)
+      return skip(path, "outside checkout") unless File.realpath(full).start_with?("#{File.realpath(@root)}/")
       return skip(path, "larger than #{MAX_BYTES} bytes") if File.size(full) > MAX_BYTES
 
       bytes = File.binread(full)
@@ -55,6 +72,8 @@ module Master
 
       text = bytes.force_encoding(Encoding::UTF_8)
       text.valid_encoding? ? text : skip(path, "not valid UTF-8")
+    rescue SystemCallError => e
+      skip(path, "#{e.class}: #{e.message}")
     end
 
     def skip(path, reason)

@@ -3,6 +3,22 @@
 require_relative "helper"
 
 class TestLint < Minitest::Test
+  def test_check_reports_partial_and_empty_scopes
+    Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "a.rb"), "x = 1\n")
+      File.binwrite(File.join(dir, "image.png"), "\x89PNG\0")
+      io = StringIO.new
+      cli = Master::CLI.new(io: io, provider: nil, voice: nil, root: dir,
+                            env: { "XDG_STATE_HOME" => dir })
+      assert_equal "PASS", cli.check(["a.rb"]).status
+      assert_equal "INCONCLUSIVE", cli.check(%w[a.rb absent.rb]).status
+      assert_includes io.string, "absent.rb"
+      assert_equal "INCONCLUSIVE", cli.check(%w[a.rb image.png]).status
+      assert_equal "INCONCLUSIVE", cli.check([]).status
+      assert_equal "REFUSED", cli.check(["../outside"]).status
+    end
+  end
+
   def test_explicit_external_artifact_is_checked_without_a_git_checkout
     Dir.mktmpdir do |dir|
       path = File.join(dir, "a.rb")

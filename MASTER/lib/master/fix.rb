@@ -73,6 +73,8 @@ module Master
 
       @council_feedback = nil
       repair(files, baseline)
+    rescue ArgumentError, SystemCallError => e
+      result("INCONCLUSIVE", e.message)
     end
 
     private
@@ -96,7 +98,7 @@ module Master
     end
 
     def admit(files)
-      deleted = files.reject { |f| File.exist?(File.join(@root, f)) }
+      deleted = files.reject { |f| File.file?(File.join(@root, f)) }
       @log.out("fix", "left alone #{deleted.size} deleted files: #{deleted.join(' ')}") if deleted.any?
       @unadmitted.concat(deleted)
       files -= deleted
@@ -288,7 +290,7 @@ module Master
     def scan(files) = Scan.new(files, root: @root).run
 
     def git(*args)
-      out, status = Open3.capture2("git", "-C", @root, *args)
+      out, status = Open3.capture2("git", "--literal-pathspecs", "-C", @root, *args)
       status.success? ? out : nil
     end
 

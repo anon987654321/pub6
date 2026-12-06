@@ -68,6 +68,12 @@ class TestFix < Minitest::Test
     assert_includes @log.lines, "fix0: scope 1 files from constitutional core"
   end
 
+  def test_explicit_scope_cannot_silently_drop_missing_path
+    result = fix.run(%w[b.rb absent.rb])
+    assert_equal "INCONCLUSIVE", result.status
+    assert @log.lines.any? { |line| line.include?("absent.rb") }
+  end
+
   def test_untracked_files_are_refused_by_name
     File.write(File.join(@dir, "new.rb"), "y = 1\n")
     fix.run(["new.rb"])

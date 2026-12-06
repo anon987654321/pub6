@@ -29,7 +29,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint].include?(argv.first)
+      if %w[agent-contracts sandbox lint check prompt help -h --help].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -81,13 +81,17 @@ module Master
     end
 
     def check(paths)
-      scan = Scan.new(Scan.files(@root, paths.empty? ? core_roots : paths), root: @root).run
+      files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
+      scan = Scan.new(files, root: @root).run
       scan.findings.each { |f| Log.finding(f, io: @io) }
-      scan.skipped.values.tally.each do |reason, n|
-        Log.out("law", "skipped #{n} files: #{reason}", io: @io)
-      end
-      summary = "#{scan.findings.size} findings in #{scan.files.size} files"
-      Result.new(status: scan.findings.empty? ? "PASS" : "FAIL", reason: summary, reply: "")
+      scan.skipped.each { |path, reason| Log.out("law", "not scanned #{path}: #{reason}", io: @io) }
+      gaps = scan.skipped.reject { |_, reason| reason == "law fixture, written to be caught" }
+      measured = files.size - scan.skipped.size
+      status = scan.findings.any? ? "FAIL" : measured.zero? || gaps.any? ? "INCONCLUSIVE" : "PASS"
+      summary = "#{scan.findings.size} findings; #{measured} measured, #{gaps.size} unmeasured, #{scan.skipped.size - gaps.size} intentional fixtures"
+      Result.new(status: status, reason: summary, reply: "")
+    rescue ArgumentError, SystemCallError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
     end
 
     # Build tools can check explicitly named artifacts outside the checkout.
@@ -185,11 +189,6 @@ module Master
     end
 
     # /check with no argument scopes the core paths /fix would, or the whole tree.
-    def core_roots
-      present = Fix.core_paths(@root)
-      present.empty? ? ["."] : present
-    end
-
     def repl
       status
       while (line = prompt_line)

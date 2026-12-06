@@ -26,6 +26,27 @@ class TestLaws < Minitest::Test
     assert_empty law.check("bin/deploy", "#!/bin/zsh\nsetopt err_exit\necho go\n")
   end
 
+  def test_scope_keeps_missing_tracked_files_and_unmatched_requests
+    Dir.mktmpdir do |dir|
+      system("git", "-C", dir, "init", "-q", exception: true)
+      File.write(File.join(dir, "gone.rb"), "x = 1\n")
+      system("git", "-C", dir, "add", "gone.rb", exception: true)
+      File.delete(File.join(dir, "gone.rb"))
+      files = Master::Scan.files(dir, %w[gone.rb absent.rb])
+      assert_equal %w[absent.rb gone.rb], files
+      scan = Master::Scan.new(files, root: dir).run
+      assert_equal files, scan.skipped.keys.sort
+    end
+  end
+
+  def test_scan_does_not_read_a_symlink_outside_the_checkout
+    Dir.mktmpdir do |dir|
+      File.symlink(__FILE__, File.join(dir, "outside.rb"))
+      scan = Master::Scan.new(["outside.rb"], root: dir).run
+      assert_equal({ "outside.rb" => "outside checkout" }, scan.skipped)
+    end
+  end
+
   def test_scan_reports_skipped_files_instead_of_dropping_them
     Dir.mktmpdir do |dir|
       File.binwrite(File.join(dir, "logo.png"), "\x89PNG\0\0")
