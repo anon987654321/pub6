@@ -120,9 +120,11 @@ checked legal source is not proof that the complete instrument is valid, enforce
 signature. Automated checks remain a preparation aid; the existing lawyer-review requirement is
 unchanged.
 
-`BIZ/fetat/research.md` §2.4 is the existing claim-level example of this discipline. Reuse and
-extend that record where appropriate; do not create a competing source ledger or imply that its
-limited verification pass covers every BIZ document. The current build/check chain does not certify
+`BIZ/fetat/research.md` §2.4 is the existing claim-level example of this discipline. The three
+active draft proposals (`tools/nordvakt_proposal.md`, `tools/norwegianfinancial_proposal.md`,
+`tools/neolimb_proposal.md`) now carry initial evidence-register stubs; all rows start as
+`NOT_CHECKED`. Reuse and extend that record where appropriate; do not create a competing source
+ledger or imply that a limited verification pass covers every BIZ document. The current build/check chain does not certify
 legal instruments. No legal-document family may be marked published until its own evidence,
 jurisdiction, consistency and qualified-human-review gates are implemented and passed.
 
@@ -193,6 +195,34 @@ Hedge sources remain as provenance. The build/check/print/index chain uses
 `bp_build.mjs`, `bp_retemplate.mjs`, `bp_check.mjs`, `bp_print.mjs` and
 `bp_index.mjs`. Content modules are `plans_a.mjs`, `plans_b.mjs` and
 `content_add.mjs`; the two new plans also have proposal sources.
+
+## Promoting a draft to a published pair
+
+Draft sources live only in `tools/`. They remain drafts until the full release
+gate passes. The lightweight checklist in `tools/RELEASE_GATE.md` (when
+present) surfaces the existing requirements; the authoritative rules remain
+this README, the MASTER constitution and `bp_check.mjs`.
+
+Minimum conditions before promotion:
+
+- An evidence register exists for the draft (see the proposal notes for
+  NORDVAKT, Norwegian Financial and NEOLIMB). Material claims that the plan
+  treats as settled are no longer left as `NOT_CHECKED` without an explicit
+  residual-risk note.
+- Customer-insight minimum is met (concrete dated insights or stronger
+  evidence such as paid pilots) and recorded.
+- The three Norwegian budgets are present and arithmetic passes the check.
+- Risk mitigations are tied to budget lines, partners or architecture already
+  in the plan.
+- Bob2 contract + MASTER Law scan pass; every PDF page has been visually
+  reviewed at reading size and print scale.
+- Prior published pair (if any) is preserved before any overwrite.
+- Innovasjon Norge or other scheme rules, applicant eligibility, eligible
+  costs and state-aid limits are re-checked against the live service page on
+  the day of any application. Forecasts remain non-commitments.
+
+Do not bulk-publish drafts. Promotion is a deliberate, reviewed step.
+
 
 Regenerate the published pair from those sources. Give each release attempt a fresh
 scratch directory; the builders refuse to replace earlier generated HTML, PDFs or
