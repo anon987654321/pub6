@@ -45,7 +45,7 @@ module Master
 
     # A face has one entry page and two owned scripts. Other static pages
     # are reviewed alone, not as a certificate for their whole application.
-    def inspect(files)
+    def review_pages(files)
       targets = self.class.targets(files)
       pages = targets.grep(/\.html?\z/i)
       pages |= [FACE_FILES.first] if (targets & FACE_FILES).any?
@@ -55,7 +55,9 @@ module Master
     def unresolved(files, reviews)
       self.class.targets(files).reject do |path|
         page = FACE_FILES.include?(path) ? FACE_FILES.first : path
-        reviews[page]&.fetch(:status) == "PASS"
+        # Only the known face has a complete owned-input mapping. Other pages
+        # can supply useful observations but cannot clear the release gate.
+        page == FACE_FILES.first && reviews[page]&.fetch(:status) == "PASS"
       end
     end
 
@@ -64,7 +66,8 @@ module Master
     def inputs(page)
       files = page == FACE_FILES.first ? FACE_FILES : [page]
       files.to_h do |path|
-        full = File.join(@root, path)
+        full = File.expand_path(path, @root)
+        raise ArgumentError, "render input escapes root" unless full.start_with?("#{@root}/")
         raise ArgumentError, "unsafe or missing render input: #{path}" unless File.file?(full) &&
           File.realpath(full) == full
 
@@ -87,7 +90,7 @@ module Master
       end
       raise ArgumentError, "render inputs changed during review" unless fingerprint(inputs(page)) == before
 
-      status = reviews.all? { |r| r.fetch(:status) == "PASS" } ? "PASS" : "INCONCLUSIVE"
+      status = page == FACE_FILES.first && reviews.all? { |r| r.fetch(:status) == "PASS" } ? "PASS" : "INCONCLUSIVE"
       evidence = { status: status, model: @model.label, views: reviews }
       @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
                      before: before, output: JSON.generate(evidence))
@@ -113,7 +116,7 @@ module Master
 
       bytes = File.binread(png)
       expected = [width, height]
-      raise ArgumentError, "invalid screenshot dimensions" unless bytes.start_with?("\x89PNG\r\n\x1a\n".b) && bytes.byteslice(16, 8)&.unpack("NN") == expected
+      raise ArgumentError, "invalid screenshot dimensions" unless bytes.start_with?("\x89PNG\r\n\x1a\n".b) && bytes.byteslice(12, 4) == "IHDR" && bytes.byteslice(16, 8)&.unpack("NN") == expected
 
       critique(bytes, page, expected)
     end

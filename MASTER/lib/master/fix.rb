@@ -177,7 +177,7 @@ module Master
       unless pending.empty?
         task += "\nFinish contextual review for #{pending.map(&:target).join(', ')}. Read final contents and include an integration: line naming ownership and subtraction or justified growth."
       end
-      task += "\nRendered observations (model review, not independent proof): #{JSON.generate(@perception.inspect(chunk))}" if @perception && Perception.targets(chunk).any?
+      task += "\nRendered observations (model review, not independent proof): #{JSON.generate(@perception.review_pages(chunk))}" if @perception && Perception.targets(chunk).any?
       first = @ledger.receipts.size
       outcome = @agent.call.run(task, scope: chunk.join(" "))
       evidence = @ledger.since(first)
@@ -242,7 +242,7 @@ module Master
     def unresolved_surfaces(files)
       return Perception.targets(files) unless @perception
 
-      @perception.unresolved(files, @perception.inspect(files))
+      @perception.unresolved(files, @perception.review_pages(files))
     end
 
     def verify(files)

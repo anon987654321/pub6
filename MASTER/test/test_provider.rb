@@ -68,6 +68,15 @@ class TestProvider < Minitest::Test
     assert gateway.local_repair?("MASTER_GATEWAY_LOCAL_ONLY" => "1")
   end
 
+  def test_image_payload_requires_local_transport
+    history = [{ role: :user, text: "review", image_png: "fixture" }]
+    assert_raises(Master::Provider::Error) { provider(:openai, ->(*) {}).chat(system: "S", history: history, tools: []) }
+    local = Master::Provider.new(name: "ollama", model: "vision", key: nil,
+                                 base: "http://127.0.0.1:11434/v1", format: :openai)
+    content = local.openai_body("S", history, [])[:messages].last[:content]
+    assert_equal "data:image/png;base64,fixture", content.last[:image_url][:url]
+  end
+
   def test_incomplete_provider_replies_are_not_accepted
     p = provider(:openai, ->(*) { { "choices" => [{ "finish_reason" => "length", "message" => { "content" => "partial" } }] } })
     assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }

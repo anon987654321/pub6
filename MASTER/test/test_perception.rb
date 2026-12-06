@@ -1,0 +1,89 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+require "zlib"
+
+class TestPerception < Minitest::Test
+  include TestHelpers
+
+  # A deterministic fixture image, not a browser rendering.
+  def png(width, height)
+    chunk = ->(type, data) { [data.bytesize].pack("N") + type + data + [Zlib.crc32(type + data)].pack("N") }
+    "\x89PNG\r\n\x1a\n".b +
+      chunk.call("IHDR", [width, height, 8, 0, 0, 0, 0].pack("NNCCCCC")) +
+      chunk.call("IDAT", Zlib.deflate(("\0" * (width + 1)) * height)) +
+      chunk.call("IEND", "".b)
+  end
+
+  def setup
+    @dir = File.realpath(Dir.mktmpdir)
+    Master::Perception::FACE_FILES.each do |path|
+      file = File.join(@dir, path)
+      FileUtils.mkdir_p(File.dirname(file))
+      File.write(file, "fixture")
+    end
+    @ledger = Master::Ledger.new
+    @model = ScriptedProvider.new(*2.times.map { say(JSON.generate(status: "PASS", observations: ["fixture observation"])) })
+    @runner = Object.new
+    fixture = method(:png)
+    @runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+      file = argv.find { |a| a.start_with?("--screenshot=") }.split("=", 2).last
+      width, height = argv.find { |a| a.start_with?("--window-size=") }.split("=", 2).last.split(",").map(&:to_i)
+      File.binwrite(file, fixture.call(width, height))
+      ["", 0]
+    end
+  end
+
+  def teardown = FileUtils.rm_r(@dir)
+
+  def perception
+    Master::Perception.new(root: @dir, ledger: @ledger, browser: "/fixture/browser",
+                           model: @model, runner: @runner, log: quiet_log)
+  end
+
+  def test_face_capture_binds_two_images_to_owned_sources
+    files = Master::Perception::FACE_FILES
+    review = perception.review_pages(files)
+    assert_empty perception.unresolved(files, review)
+    assert_equal 2, @model.requests.size
+    assert_equal [[1280, 800], [390, 844]], review.fetch(files.first).fetch(:views).map { |v| v.fetch(:viewport) }
+    @model.requests.each do |request|
+      assert request.fetch(:tools).empty?
+      assert Base64.strict_decode64(request.fetch(:history).first.fetch(:image_png)).start_with?("\x89PNG".b)
+    end
+    assert @ledger.receipts.last.ok
+    refute_empty @ledger.receipts.last.before
+  end
+
+  def test_failed_capture_never_reaches_model
+    @runner.define_singleton_method(:capture) { |*, **| ["failed", 1] }
+    files = Master::Perception::FACE_FILES
+    review = perception.review_pages(files)
+    assert_equal files, perception.unresolved(files, review)
+    assert_empty @model.requests
+    refute @ledger.receipts.last.ok
+  end
+
+  def test_unknown_dependencies_cannot_clear_perceptual_gate
+    File.write(File.join(@dir, "page.html"), "<p>Example</p>")
+    review = perception.review_pages(["page.html"])
+    assert_equal ["page.html"], perception.unresolved(["page.html"], review)
+    refute @ledger.receipts.last.ok
+  end
+
+  def test_changed_inputs_invalidate_capture
+    dir = @dir
+    fixture = method(:png)
+    @runner.define_singleton_method(:capture) do |argv, **|
+      file = argv.find { |a| a.start_with?("--screenshot=") }.split("=", 2).last
+      width, height = argv.find { |a| a.start_with?("--window-size=") }.split("=", 2).last.split(",").map(&:to_i)
+      File.binwrite(file, fixture.call(width, height))
+      File.write(File.join(dir, "MASTER/web/speech.js"), "changed")
+      ["", 0]
+    end
+    files = Master::Perception::FACE_FILES
+    review = perception.review_pages(files)
+    assert_equal files, perception.unresolved(files, review)
+    refute @ledger.receipts.last.ok
+  end
+end
