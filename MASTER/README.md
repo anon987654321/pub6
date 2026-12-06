@@ -14,8 +14,9 @@ rake test
 ```
 
 A local Ollama daemon with exactly one installed model is discovered without
-credentials. Otherwise select `MASTER_MODEL=provider:model` explicitly.
-No configured model means offline checks only. Use a local provider when
+credentials. `MASTER_MODEL=provider:model` selects any provider explicitly;
+failing both, a set `ANTHROPIC_API_KEY` selects the default Anthropic model.
+No model at all means offline checks only. Use a local provider when
 repository contents must stay local.
 
 Repair changes are limited to admitted files; arbitrary model shell commands
