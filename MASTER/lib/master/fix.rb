@@ -34,6 +34,9 @@ module Master
       - PRESERVE_FIRST. Smallest effective change. No write to constitution or law corpus
         unless the operator asked. Verify after last change. No PASS without receipts.
       - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
+      - Use the current evidence guide below for each applicable law. Identify applicability from
+        the artifact and affected behavior, not the presence of a detector. Explain material exclusions.
+        Name missing evidence as INCONCLUSIVE; a model's assertion does not establish a receipt.
       - Call council for consequential semantic or perceptual redesign; challenge additions,
         compare deletion and reuse, then select the simplest qualified candidate. If no
         candidate qualifies, refine alternatives and reconvene; do not claim approval.
@@ -201,6 +204,7 @@ module Master
       task = "/fix\nscope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
              "Detector findings (seeds only):\n#{findings.empty? ? 'none' : findings.join("\n")}\n" \
              "#{EXHAUSTIVE}"
+      task += "\nCurrent law evidence guide (requirements, not proof):\n#{Constitution.load.evidence_prompt}"
       pending = @ledger.since(@first_receipt).unreviewed_changes.select { |write| chunk.include?(write.target) }
       unless pending.empty?
         task += "\nFinish contextual review for #{pending.map(&:target).join(', ')}. Read final contents and include an integration: line naming ownership and subtraction or justified growth."
@@ -269,7 +273,8 @@ module Master
       council_gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes, specialists: @council, ledger: @ledger)
       return result("INCONCLUSIVE", council_gap) if council_gap
 
-      result("PASS", changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed; checks passed, not independent design proof")
+      summary = changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed; checks passed"
+      result("PASS", "#{summary}; scoped checks only, not proof of every law")
     end
 
     def unresolved_surfaces(files)

@@ -173,9 +173,27 @@ module Master
       return @evidence_guide if @evidence_guide
 
       rows = YAML.safe_load_file(File.join(ROOT, "data", "law_evidence.yml"))
-      raise ArgumentError, "law evidence guide does not match current IDs" unless rows.keys.sort == law_ids.sort
+      unless rows.is_a?(Hash) && (rows.keys - law_ids).empty? && (law_ids - rows.keys).empty?
+        raise ArgumentError, "law evidence guide does not match current IDs"
+      end
 
+      rows.each do |id, row|
+        types = row.is_a?(Hash) && row["types"]
+        criterion = row.is_a?(Hash) && row["criterion"]
+        unless types.is_a?(Array) && !types.empty? && (types - %w[mechanical semantic perceptual human]).empty? &&
+               criterion.is_a?(String) && !criterion.strip.empty?
+          raise ArgumentError, "invalid evidence guide for #{id}"
+        end
+      end
       @evidence_guide = rows
+    rescue Psych::Exception => e
+      raise ArgumentError, "invalid law evidence guide: #{e.message}"
+    end
+
+    def evidence_prompt
+      evidence_guide.map do |id, row|
+        "#{id} (#{row.fetch('types').join(', ')}): #{row.fetch('criterion')}"
+      end.join("\n")
     end
 
     def related_laws(id)

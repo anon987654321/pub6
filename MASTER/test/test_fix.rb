@@ -38,6 +38,18 @@ class TestFix < Minitest::Test
     assert_equal 6, provider.requests.size
   end
 
+  def test_repair_receives_every_current_evidence_requirement
+    provider = ScriptedProvider.new(say("status: REFUSED"))
+    fix(provider).run(["b.rb"])
+    task = provider.requests.first.fetch(:history).first.fetch(:text)
+    constitution = Master::Constitution.load
+    assert_includes task, "Current law evidence guide (requirements, not proof):"
+    assert_includes task, "Explain material exclusions."
+    constitution.evidence_guide.each do |id, row|
+      assert_includes task, "#{id} (#{row.fetch('types').join(', ')}): #{row.fetch('criterion')}"
+    end
+  end
+
   def test_refuses_outside_git
     Dir.mktmpdir { |dir| assert_equal "REFUSED", Master::Fix.new(root: dir, tools: @tools, ledger: @ledger, log: @log).run.status }
   end
@@ -124,7 +136,9 @@ class TestFix < Minitest::Test
       act(call("read", { "path" => "b.rb" })),
       say("integration: b.rb owns the value; no new abstraction.\n\nReviewed final content.\n\nstatus: PASS")
     )
-    assert_equal "PASS", fix(provider).run(["b.rb"]).status
+    result = fix(provider).run(["b.rb"])
+    assert_equal "PASS", result.status
+    assert_includes result.reason, "scoped checks only, not proof of every law"
     assert_equal "x = 2\n", File.read(File.join(@dir, "b.rb"))
   end
 
