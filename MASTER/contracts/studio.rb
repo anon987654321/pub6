@@ -99,6 +99,7 @@ module Contracts
     end
 
     def run_bounded(argv, chdir:, timeout: PHOTOGRAPH_TIMEOUT)
-      Master::ProcessRunner.capture(argv, cwd: chdir, timeout:)    end
+      Master::ProcessRunner.capture(argv, cwd: chdir, timeout:)
+    end
   end
 end
