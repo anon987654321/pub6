@@ -48,6 +48,19 @@ class MasterMessageReplyJobTest < ActiveSupport::TestCase
     refute user.sent_messages.build(recipient: master, body: answer).valid?
   end
 
+  test "delayed reply sees only conversation through its triggering message" do
+    user = User.strict_loading(false).create!(email_address: "master-delayed@example.test", password: "password")
+    master = User.master_bot
+    message = user.sent_messages.create!(recipient: master, body: "First")
+    later = user.sent_messages.create!(recipient: master, body: "Later")
+    seen = []
+    fake = Object.new
+    fake.define_singleton_method(:reply) { |messages:, **| seen.concat(messages.map(&:id)); "Answer" }
+    Shared::MasterMessenger.stub(:new, fake) { MasterMessageReplyJob.new.perform(message.id) }
+    assert_includes seen, message.id
+    refute_includes seen, later.id
+  end
+
   test "does nothing for messages that are not addressed to MASTER" do
     user = User.strict_loading(false).create!(
       email_address: "ordinary-job-user@example.test", password: "password"

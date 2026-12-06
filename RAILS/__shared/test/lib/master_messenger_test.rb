@@ -59,6 +59,17 @@ class MasterMessengerTest < Minitest::Test
     assert_includes prompt, latest.body
   end
 
+  def test_generated_reply_keeps_meaningful_whitespace
+    text = "    indented source\n\n"
+    client = Object.new
+    client.define_singleton_method(:turn) { |*, **| { "ok" => true, "output" => text } }
+    sender = Sender.new("Ada")
+    latest = Message.new(sender, "source please")
+    result = Shared::MasterMessenger.new(client:).reply(messages: [latest], sender:, message: latest,
+      session_key: "amber:1-2", channel: "amber-messenger")
+    assert_equal text, result
+  end
+
   def test_uses_one_shared_ingress_contract
     client = Client.new([])
     sender = Sender.new("Ada")

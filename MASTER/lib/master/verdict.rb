@@ -5,14 +5,14 @@ module Master
   # status; receipts decide whether PASS stands. Claim checks are delegated to
   # MinimalMaster so the claim rules keep one owner.
   module Verdict
-    STATUS_LINE = /^\s*status:\s*(PASS|FAIL|INCONCLUSIVE|REFUSED)\b/i
+    STATUS_LINE = /^[ \t]*status:[ \t]*(PASS|FAIL|INCONCLUSIVE|REFUSED)[ \t]*\r?$/i
     UNVERIFIED = "no passing check ran after the last change"
 
     module_function
 
     def judge(reply, ledger, scope:)
-      claimed = reply.to_s[STATUS_LINE, 1]&.upcase
-      return result("INCONCLUSIVE", "reply carries no status line", reply) unless claimed
+      claimed = claimed_status(reply)
+      return result("INCONCLUSIVE", "reply requires exactly one final status line", reply) unless claimed
       return result(claimed, "reported by the model", reply) if %w[FAIL REFUSED].include?(claimed)
 
       gaps = evidence_gaps(reply)
@@ -35,6 +35,14 @@ module Master
 
     # A model can identify a missing observation, not manufacture its proof.
     # Keep all declared gaps; even malformed declarations block acceptance.
+    def claimed_status(reply)
+      text = reply.to_s
+      statuses = text.scan(STATUS_LINE).flatten
+      return unless statuses.size == 1 && text.rstrip.lines.last&.match?(STATUS_LINE)
+
+      statuses.first.upcase
+    end
+
     def evidence_gaps(reply)
       reply.to_s.each_line.filter_map do |line|
         next unless line.match?(/\A[ \t]*evidence-gap:/i)

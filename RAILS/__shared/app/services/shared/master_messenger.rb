@@ -22,8 +22,8 @@ module Shared
       )
       return unless result["ok"]
 
-      output = result["output"].to_s.strip
-      output unless output.empty?
+      output = result["output"]
+      output if output.is_a?(String) && !output.strip.empty?
     rescue StandardError
       nil
     end

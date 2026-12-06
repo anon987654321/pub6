@@ -79,7 +79,7 @@ module Master
 
     def request_integration_review(reply, evidence, requested, first_receipt)
       last = evidence.writes.last
-      return unless last && reply[:text].to_s[Verdict::STATUS_LINE, 1]&.upcase == "PASS"
+      return unless last && Verdict.claimed_status(reply[:text]) == "PASS" && Verdict.evidence_gaps(reply[:text]).empty?
 
       @ledger.record_integration_review(evidence.latest_writes, reply[:text]) if evidence.unread_changes.empty?
       return if @ledger.since(first_receipt).integration_gap.nil?

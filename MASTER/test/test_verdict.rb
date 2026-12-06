@@ -105,6 +105,15 @@ class TestVerdict < Minitest::Test
     assert_includes result.reason, "unspecified evidence gap"
   end
 
+  def test_conflicting_or_nonfinal_status_cannot_pass
+    led = ledger
+    led.record(tool: "read", target: "a.rb", ok: true)
+    ["status: PASS\nstatus: FAIL", "status: PASS\nunresolved work",
+     "status: PASS but tests failed", "status:\nPASS"].each do |reply|
+      assert_equal "INCONCLUSIVE", Master::Verdict.judge(reply, led, scope: "a.rb").status
+    end
+  end
+
   def test_missing_status_line_is_inconclusive
     result = Master::Verdict.judge("Done without a status line", ledger, scope: "lib")
     assert_equal "INCONCLUSIVE", result.status
