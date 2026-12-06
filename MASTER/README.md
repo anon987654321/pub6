@@ -185,8 +185,22 @@ legacy service. This flag is not proof of the native service's readiness.
 The inherited OpenBSD service and deployer still expect pub5's Rails bundles,
 assets and API contracts. The legacy deployer refuses a missing Rails runtime
 before migration. Keep the production service on its existing verified release.
-On a separate builder with Falcon already installed, set the public origin,
-private staging token file and MASTER_WEB_PORT=53188, then run from web/:
+On a separate, unprivileged development host with Falcon already installed,
+run from the repository root:
+
+```zsh
+ruby MASTER/web/probe.rb --rehearse
+```
+
+The rehearsal uses port 53188, a fresh temporary token and state directory,
+no inherited model credentials, and one supervised Falcon process group. It
+compares served assets against the checkout, checks content-security hashes,
+and verifies that its listener is released. It refuses vm23 and root. The
+result proves loopback transport only, not browser rendering, TLS, native
+OpenBSD service startup, legacy API compatibility or rollback.
+
+For a manually supervised listener, set the public origin, private staging
+token file and MASTER_WEB_PORT=53188, then run from web/:
 
 ```zsh
 falcon serve -n 1 --bind http://127.0.0.1:53188
