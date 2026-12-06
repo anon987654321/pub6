@@ -212,6 +212,10 @@ run from the repository root:
 ruby MASTER/web/probe.rb --rehearse
 ```
 
+If Falcon is unavailable, run `ruby MASTER/web/probe.rb --rehearse --webrick`
+with the existing WEBrick gem. This exercises the same application dispatcher
+and HTTP assertions, not Falcon or the Rack server integration.
+
 The rehearsal uses port 53188, a fresh temporary token and state directory,
 no inherited model credentials, and one supervised Falcon process group. It
 compares served assets against the checkout, checks content-security hashes,

@@ -6,6 +6,7 @@ require "digest"
 require "socket"
 require "tmpdir"
 require "securerandom"
+require "rbconfig"
 require_relative "../lib/master"
 require_relative "../lib/master/web"
 
@@ -67,7 +68,9 @@ module FaceProbe
 
   # The supervised rehearsal never reads /etc/master.env or changes rc.d.
   # It owns only the child process, ephemeral token and temporary state.
-  def rehearse(env)
+  def rehearse(env, transport: "falcon")
+    raise ArgumentError, "unknown staging transport" unless %w[falcon webrick].include?(transport)
+
     refuse_production!
     raise ArgumentError, "run staging as an unprivileged user" if Process.euid.zero?
     origin = env.fetch("MASTER_WEB_ORIGIN", "https://ai.brgen.no")
@@ -85,8 +88,12 @@ module FaceProbe
         "MASTER_WEB_TOKEN_FILE" => token_path, "XDG_STATE_HOME" => dir,
         "MASTER_WEB_EMBED_ORIGINS" => env.fetch("MASTER_WEB_EMBED_ORIGINS", "")
       )
-      pid = Process.spawn(child_env, "falcon", "serve", "-n", "1", "--bind", "http://127.0.0.1:#{PORT}",
-                          chdir: WEB, unsetenv_others: true, pgroup: true)
+      command = if transport == "falcon"
+                  ["falcon", "serve", "-n", "1", "--bind", "http://127.0.0.1:#{PORT}"]
+                else
+                  [RbConfig.ruby, File.join(WEB, "probe.rb"), "--webrick-child"]
+                end
+      pid = Process.spawn(child_env, *command, chdir: WEB, unsetenv_others: true, pgroup: true)
       begin
         await_listener(pid)
         run(child_env)
@@ -95,7 +102,15 @@ module FaceProbe
       end
       TCPServer.open("127.0.0.1", PORT) { |listener| listener.close }
     end
-    puts "web0: isolated staging rehearsal and listener release PASS"
+    puts "web0: #{transport} staging rehearsal and listener release PASS"
+  end
+
+  def webrick_child(env)
+    refuse_production!
+    raise ArgumentError, "run staging as an unprivileged user" if Process.euid.zero?
+    raise ArgumentError, "staging port required" unless Integer(env.fetch("MASTER_WEB_PORT")) == PORT
+
+    Master::Web.serve_loopback(Master::Web.public_from_env(env), port: PORT)
   end
 
   def refuse_production!
@@ -107,7 +122,7 @@ module FaceProbe
   def await_listener(pid)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
     loop do
-      raise "staging Falcon exited before readiness" if Process.waitpid(pid, Process::WNOHANG)
+      raise "staging server exited before readiness" if Process.waitpid(pid, Process::WNOHANG)
       begin
         Socket.tcp("127.0.0.1", PORT, connect_timeout: 1) { |socket| socket.close }
         return
@@ -180,6 +195,8 @@ if $PROGRAM_NAME == __FILE__
   case ARGV
   when [] then FaceProbe.run(ENV)
   when ["--rehearse"] then FaceProbe.rehearse(ENV)
-  else abort "usage: ruby web/probe.rb [--rehearse]"
+  when ["--rehearse", "--webrick"] then FaceProbe.rehearse(ENV, transport: "webrick")
+  when ["--webrick-child"] then FaceProbe.webrick_child(ENV)
+  else abort "usage: ruby web/probe.rb [--rehearse [--webrick]]"
   end
 end

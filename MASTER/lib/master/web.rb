@@ -21,15 +21,21 @@ module Master
       port = Integer(env.fetch("MASTER_WEB_PORT", "53187"))
       token = SecureRandom.hex(32)
       app = new(port: port, token: token, env: env)
+      output.puts("web0: http://127.0.0.1:#{port}")
+      output.puts("web0: local access token #{token}")
+      output.flush
+      serve_loopback(app, port: port)
+    end
+
+    # Same HTTP dispatcher as Rack; useful for a development transport probe.
+    def self.serve_loopback(app, port:)
+      require "webrick"
       server = WEBrick::HTTPServer.new(
         BindAddress: "127.0.0.1", Port: port, AccessLog: [],
         MaxClients: 4, RequestTimeout: 15
       )
       server.mount_proc("/") { |request, response| app.serve(request, response) }
       %w[INT TERM].each { |signal| trap(signal) { server.shutdown } }
-      output.puts("web0: http://127.0.0.1:#{port}")
-      output.puts("web0: local access token #{token}")
-      output.flush
       server.start
       0
     end

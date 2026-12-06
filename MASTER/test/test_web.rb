@@ -171,6 +171,10 @@ class TestWeb < Minitest::Test
     assert_raises(RuntimeError) { FaceProbe.verify_inline_policy(response) }
   end
 
+  def test_staging_transport_rejects_unknown_adapter
+    assert_raises(ArgumentError) { FaceProbe.rehearse({}, transport: "unknown") }
+  end
+
   def test_staging_probe_refuses_production_port_before_reading_credentials
     error = assert_raises(ArgumentError) do
       FaceProbe.run("MASTER_WEB_ORIGIN" => "https://ai.brgen.no", "MASTER_WEB_PORT" => "53187")
