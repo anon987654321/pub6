@@ -10,6 +10,13 @@ typeset _deploy_sh_dir=${${(%):-%x}:A:h}
 
 . "${_deploy_sh_dir:h}/OPENBSD/lib/ruby_select.sh"
 
+# The generic selector also serves non-Rails tools. Check the fleet floor
+# before sourcing deployment helpers or mutating the host.
+"$RUBY" -ryaml -rrubygems -e '
+  floor = Gem::Version.new(YAML.safe_load_file(ARGV.fetch(0)).fetch("rails_stack").fetch("ruby_min"))
+  abort "rails deploy: Ruby #{RUBY_VERSION} is below #{floor}; select a compatible interpreter before deployment" if Gem::Version.new(RUBY_VERSION) < floor
+' "${_deploy_sh_dir}/apps.yml"
+
 . "${_deploy_sh_dir}/_core.sh"
 . "${_deploy_sh_dir}/_bundle.sh"
 . "${_deploy_sh_dir}/_sync.sh"
