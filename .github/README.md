@@ -15,4 +15,4 @@ governs shared craft and safety. Pub6 succeeds pub5; full functional parity
 remains unverified. No production migration is implied.
 
 Only five directories own project work. Native Git and agent-discovery entries
-remain at the root because their locations matter. See [the backlog](../MASTER/TODO.md).
+remain at the root because their locations matter. See [the operating map](../MASTER/CORE.md) and [the backlog](../MASTER/TODO.md).

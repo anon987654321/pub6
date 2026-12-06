@@ -1,18 +1,54 @@
 # CORE
 
+Five projects. One constitution. Work belongs to its natural owner.
+
+| Tree | Owns | Start |
+|---|---|---|
+| MASTER | Laws, repair, agent runtime, shared contracts | [README](README.md) |
+| RAILS | Web applications and their shared engine | [README](../RAILS/README.md) |
+| OPENBSD | Infrastructure and deployment | [README](../OPENBSD/README.md) |
+| STUDIO | Music, photography and film tools | [README](../STUDIO/README.md) |
+| BIZ | Plans, proposals and document production | [README](../BIZ/README.md) |
+
+## Before work
+
+1. Read [constitution.yml](constitution.yml), then the applicable full laws in
+   [REFERENCE.yml](REFERENCE.yml) (or laws.yml when present).
+2. Read the owning tree's instructions, implementation, callers and tests.
+3. Confirm scope and publication authority. Keep source local; never run repair
+   or heavy builds on vm23.
+4. Prefer deletion, direct correction and reuse. Preserve working behavior.
+5. Read the completed diff, test affected behavior and record real evidence.
+   Consequential changes need council review; visual and audio work need
+   appropriate perceptual evidence. Name gaps rather than claim success.
+
+This is a navigation aid, not a second constitution. Canonical rules win.
+
+## MASTER paths
+
 | Path | Role |
-|------|------|
-| `constitution.yml` | Absolutes, method, principles |
-| `laws.yml` or `REFERENCE.yml` | Law corpus |
-| `lib/` `bin/` | Optional runtime |
-| `test/` | Behaviour and boundaries |
-| `data/tokens.yml` | Shared design values recovered from pub5; product palettes retained |
-| `tools/design_tokens.rb` | Generate and verify inherited Rails token projections |
-| `tools/rails/build_all_css.rb` | Build and check application stylesheets on development hosts |
-| `contracts/` | Stable cross-tree interfaces for Rails consumers; no product implementation |
+|---|---|
+| constitution.yml | Authority, absolutes, method, principles |
+| laws.yml or REFERENCE.yml | Complete law corpus |
+| bin/, lib/, test/ | Runtime and behavioral proof |
+| data/tokens.yml | Shared design values; product palettes remain owned |
+| tools/design_tokens.rb | Generate and verify design projections |
+| tools/rails/build_all_css.rb | Off-production stylesheet builds and checks |
+| contracts/ | Stable cross-tree interfaces |
+| [TODO.md](TODO.md) | Single human execution index |
+| VERSION | Repository version |
 
-Not MASTER: `RAILS/` `OPENBSD/` `STUDIO/` `BIZ/` at repo root.
+The root contains only the five project trees and native integration entries:
+Git ignore/attribute and editor rules, hooks, agent discovery files and GitHub
+metadata. Git and agents discover these by location; moving them without a
+replacement silently disables behavior. No project scripts or backlog at root.
 
-```sh
-git mv MASTER/REFERENCE.yml MASTER/laws.yml   # when ready
+From the repository root:
+
+```zsh
+ruby MASTER/bin/master agent-contracts --check
+ruby MASTER/bin/master check MASTER
+ruby MASTER/bin/master fix MASTER
 ```
+
+A passing mechanical check is not a live repair, rendered review or deployment.
