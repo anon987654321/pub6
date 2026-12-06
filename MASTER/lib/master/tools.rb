@@ -3,6 +3,7 @@
 require "open3"
 require "digest"
 require "fileutils"
+require "shellwords"
 
 module Master
   # The only way the model touches the world. Every call leaves a receipt.
@@ -74,13 +75,24 @@ module Master
 
       public_send("tool_#{name}", args.transform_keys(&:to_s))
     rescue Denied, KeyError, SystemCallError, RegexpError => e
-      @ledger.record(tool: name, target: args.to_s[0, 200], ok: false)
+      @ledger.record(tool: name, target: args["path"] || args[:path] || name, ok: false)
       "error: #{e.message}"
+    end
+
+    # Repair writes are restricted to the admitted files, not model promises.
+    def with_write_scope(paths)
+      previous = @write_scope
+      @write_scope = paths.map { |path| canonical(resolve(path)) }.freeze
+      yield
+    ensure
+      @write_scope = previous
     end
 
     def tool_read(args)
       path = resolve(args.fetch("path"))
       text = File.read(path, encoding: "UTF-8")
+      raise Denied, "not valid UTF-8: #{relative(path)}" unless text.valid_encoding?
+
       receipt("read", path, before: sha(text))
       text
     end
@@ -147,14 +159,28 @@ module Master
     def tool_run(args)
       cmd = args.fetch("command").to_s
       raise Denied, "destructive command refused: #{cmd}" if DESTRUCTIVE.match?(cmd)
-      raise Denied, "operator did not approve: #{cmd}" unless auto?(cmd) || @confirm.call(cmd)
+      argv = repair_command(cmd) if @write_scope
+      raise Denied, "operator did not approve: #{cmd}" unless argv || auto?(cmd) || @confirm.call(cmd)
 
-      output, status = capture(cmd)
+      output, status = capture(argv || ["zsh", "-c", cmd])
       @ledger.record(tool: "run", target: cmd, ok: status.zero?, exit: status, output: output)
       "exit #{status}\n#{output}"
     end
 
     def auto?(cmd) = AUTO.match?(cmd) && !SHELL_META.match?(cmd)
+
+    # Only a syntax check can run from an untrusted repair turn. Arbitrary shell
+    # commands would bypass the file boundary. Closing tests run separately.
+    def repair_command(cmd)
+      argv = Shellwords.split(cmd)
+      if argv.size == 3 && argv.first(2) == ["ruby", "-c"] && !argv.last.start_with?("-")
+        full = canonical(resolve(argv.last))
+        return ["ruby", "-c", full] if @write_scope.include?(full)
+      end
+      raise Denied, "repair shell restricted to ruby -c on an admitted file; use read/edit/write"
+    rescue ArgumentError
+      raise Denied, "invalid repair command"
+    end
 
     def relative(path) = path.delete_prefix(@root).delete_prefix("/")
 
@@ -209,18 +235,32 @@ module Master
       end
     end
 
-    def capture(cmd)
-      Open3.popen2e("sh", "-c", cmd, chdir: @root, pgroup: true) do |stdin, out, wait|
+    def capture(argv)
+      Open3.popen2e(*argv, chdir: @root, pgroup: true) do |stdin, out, wait|
         stdin.close
-        reader = Thread.new { out.read }
+        text = +""
+        reader = Thread.new do
+          loop { text << out.readpartial(16_384) }
+        rescue EOFError
+          nil
+        end
         reader.report_on_exception = false
         unless wait.join(@timeout)
           note = terminate(wait)
-          reader.kill unless reader.join(GRACE)
-          return [note, 124]
+          unless reader.join(GRACE)
+            reader.kill
+            reader.join
+            note += "; output drain incomplete"
+          end
+          return ["#{text}\n#{note}", 124]
         end
 
-        text = reader.value.to_s
+        unless reader.join(GRACE)
+          signal(wait.pid, "KILL")
+          reader.kill
+          reader.join
+          return ["#{text}\noutput drain incomplete", 124]
+        end
         [text, wait.value.exitstatus || 1]
       end
     end
@@ -248,7 +288,11 @@ module Master
 
     def writable(path)
       full = resolve(path)
-      [relative(full), relative(canonical(full))].each do |rel|
+      target = canonical(full)
+      if @write_scope && !@write_scope.include?(target)
+        raise Denied, "outside admitted repair scope: #{relative(full)}"
+      end
+      [relative(full), relative(target)].each do |rel|
         raise Denied, "#{rel} is written only on an explicit operator request" if @protect.include?(rel)
         raise Denied, "the .git directory is not writable" if rel == ".git" || rel.start_with?(".git/")
       end
