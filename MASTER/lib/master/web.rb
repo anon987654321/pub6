@@ -5,6 +5,7 @@ require "openssl"
 require "securerandom"
 require "stringio"
 require "uri"
+require_relative "web_ingress"
 
 module Master
   # One read-only operator surface. The public adapter requires HTTPS origin
@@ -46,6 +47,8 @@ module Master
               elsif !@public || env["MASTER_MODEL"]
                 Provider.from_env(env, local_only: true)
               end
+      model = nil if model.is_a?(Provider) && !model.local_repair?(env)
+      @ingress = WebIngress.new(env: env, operator_token: token, model: model, lock: @lock)
       @cli = CLI.new(io: @output, root: root, env: env, provider: model, voice: nil)
       source = File.read(FACE, encoding: "UTF-8")
       @html = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"')
@@ -143,6 +146,9 @@ module Master
         json(response, 200, status: "ready", mode: @public ? "public read-only" : "local read-only")
       when ["POST", "/turn"]
         turn(request, response)
+      when ["GET", "/ingress/health"], ["POST", "/ingress/webhook/rails_master"]
+        code, payload = @ingress.call(request)
+        json(response, code, **payload)
       else
         json(response, 404, error: "not found")
       end
@@ -156,7 +162,8 @@ module Master
       return false unless @public
 
       host == "#{@host}:443" ||
-        (request.request_method == "GET" && request.path == "/up" && [nil, "", @local_host, "127.0.0.1"].include?(host))
+        (request.request_method == "GET" && request.path == "/up" && [nil, "", @local_host, "127.0.0.1"].include?(host)) ||
+        (host == @local_host && WebIngress.route?(request))
     end
 
     def headers(response)
