@@ -39,9 +39,12 @@ class TestAgent < Minitest::Test
     )
     result = agent(provider).run("fix", scope: @dir)
     assert_equal "INCONCLUSIVE", result.status
-    # The edit is a write, not an observation: d134ce0 routes this ledger to
-    # the no-observation verdict rather than the unverified-write verdict.
-    assert_equal "PASS reported without a successful observation", result.reason
+    # d134ce0 made an edit an action rather than an observation; 4023e40 then
+    # ordered the verdict so missing post-write verification is reported
+    # before missing observations. This edit-only ledger trips the
+    # unverified-write branch first: the assertion pins that precedence so a
+    # future reorder cannot silently flip the reported cause again.
+    assert_match(/no passing check/, result.reason)
   end
 
   def test_change_then_passing_check_is_pass
