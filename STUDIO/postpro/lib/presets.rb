@@ -133,13 +133,13 @@ PRESETS_FIRST_HALF = {
 
   # Restrained editorial prints: no synthetic blur, patina or restoration.
   silver_presence: { fx: %w[film_curve highlight_roll grain],
-                     stock: :ilford_hp5, temp: 6504, intensity: 0.45 },
+                     stock: :ilford_hp5, intensity: 0.45 },
 
   silver_depth: { fx: %w[film_curve adjacency_effects highlight_roll grain],
-                  stock: :tri_x, temp: 6504, intensity: 0.60 },
+                  stock: :tri_x, intensity: 0.60 },
 
   chromatic_restraint: { fx: %w[film_curve highlight_roll grain],
-                         stock: :kodak_portra, temp: 6504, intensity: 0.35 },
+                         stock: :kodak_portra, intensity: 0.35 },
 
   silver_gelatin: { fx: %w[optical_blur spectral_temp film_curve push_pull adjacency_effects shadow_lift highlight_roll grain],
                     stock: :tri_x, temp: 5600, intensity: 0.85, stops: 0.5 },
