@@ -153,8 +153,9 @@ class TestWeb < Minitest::Test
   end
 
   def test_staging_probe_requires_exact_source_and_inline_hashes
-    response = Net::HTTPOK.new("1.1", "200", "OK")
-    response.body = "<script>example()</script><style>body { margin: 0 }</style>"
+    response = Response.new(200, {}, "<script>example()</script><style>body { margin: 0 }</style>")
+    def response.code = status.to_s
+    def response.fetch(key) = headers.fetch(key)
     script = Digest::SHA256.base64digest("example()")
     style = Digest::SHA256.base64digest("body { margin: 0 }")
     response["content-security-policy"] = "script-src 'sha256-#{script}'; style-src 'sha256-#{style}'"
