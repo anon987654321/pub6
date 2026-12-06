@@ -70,6 +70,44 @@ class TestPerception < Minitest::Test
     refute @ledger.receipts.last.ok
   end
 
+  def test_photo_council_reviews_same_bytes_twice_without_claiming_acceptance
+    path = "portrait.png"
+    bytes = png(3, 4)
+    File.binwrite(File.join(@dir, path), bytes)
+    reviewers = 3.times.map do |index|
+      vote = say(JSON.generate(decision: "KEEP", reason: "visible fixture #{index}"))
+      model = ScriptedProvider.new(vote, vote)
+      model.define_singleton_method(:label) { "fixture:#{index}" }
+      model
+    end
+    review = Master::Perception.new(root: @dir, ledger: @ledger, browser: "/fixture/browser",
+                                    model: @model, runner: @runner, log: quiet_log,
+                                    reviewers: reviewers).review_pages([path]).fetch(path)
+    council = review.fetch(:editorial_council)
+    assert_equal "REVIEWED", council.fetch(:status)
+    assert_equal 3, council.fetch(:models).values.uniq.size
+    assert_equal Digest::SHA256.hexdigest(bytes), council.fetch(:sha256)
+    reviewers.each do |model|
+      assert_equal 2, model.requests.size
+      model.requests.each do |request|
+        assert_equal bytes, Base64.strict_decode64(request.fetch(:history).first.fetch(:image_png))
+      end
+      assert_includes model.requests.last.fetch(:history).first.fetch(:text), "Challenge these peer observations"
+    end
+    assert_equal "INCONCLUSIVE", review.fetch(:status)
+    refute @ledger.receipts.last.ok
+  end
+
+  def test_photo_council_cannot_use_the_same_model_three_times
+    path = "portrait.png"
+    File.binwrite(File.join(@dir, path), png(3, 4))
+    review = Master::Perception.new(root: @dir, ledger: @ledger, browser: "/fixture/browser",
+                                    model: @model, runner: @runner, log: quiet_log,
+                                    reviewers: [@model, @model, @model]).review_pages([path]).fetch(path)
+    assert_equal "INCONCLUSIVE", review.fetch(:editorial_council).fetch(:status)
+    assert_equal 1, @model.requests.size
+  end
+
   def test_invalid_photograph_never_reaches_model
     path = "broken.png"
     File.write(File.join(@dir, path), "not an image")
