@@ -5,7 +5,7 @@ A standalone Rails 8.2.0.alpha application for AI comic-strip generation. Prompt
 ## Rails contract
 
 - Pin Rails to the exact source revision in `RAILS/apps.yml#rails_stack`; keep the Gemfile and lockfile aligned with the RAILS fleet.
-- Keep the app root at this directory. Load `pub5-shared` from `../__shared`; shared authentication, routes, reactions, localization helpers and guarded outbound HTTP belong to the engine.
+- Keep the app root at this directory. Load `pub6-shared` from `../__shared`; shared authentication, routes, reactions, localization helpers and guarded outbound HTTP belong to the engine.
 - Keep app-owned models and migrations here. Migrations and schema defaults target Rails 8.2.
 - Use `bin/ci` and the shared CI contract. Tests cover shared authentication, model validation, provider URL allowlisting and the consent/polling job boundary.
 - Norwegian is the default locale; English is the fallback.

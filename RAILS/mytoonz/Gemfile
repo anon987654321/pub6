@@ -81,7 +81,7 @@ end
 gem "pagy"
 gem "falcon"
 # Engine-ize spike: shared as local path gem (relative from rails/$app)
-gem "pub5-shared", path: "../__shared"
+gem "pub6-shared", path: "../__shared"
 
 gem "dartsass-rails", "~> 0.5.1"
 

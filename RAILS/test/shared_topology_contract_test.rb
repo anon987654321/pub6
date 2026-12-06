@@ -48,7 +48,7 @@ class SharedTopologyContractTest < Minitest::Test
 
   def test_the_canonical_shared_tree_exists
     assert File.directory?(File.join(ROOT, "__shared"))
-    assert File.file?(File.join(ROOT, "__shared", "pub5-shared.gemspec"))
+    assert File.file?(File.join(ROOT, "__shared", "pub6-shared.gemspec"))
     refute File.exist?(File.join(ROOT, "__shared", "pub4-shared.gemspec"))
     assert File.file?(File.join(ROOT, "__shared", "config", "ci.rb"))
   end
@@ -58,11 +58,11 @@ class SharedTopologyContractTest < Minitest::Test
       gemfile = File.read(File.join(ROOT, app, "Gemfile"))
       lockfile = File.read(File.join(ROOT, app, "Gemfile.lock"))
 
-      assert_includes gemfile, 'gem "pub5-shared", path: "../__shared"'
+      assert_includes gemfile, 'gem "pub6-shared", path: "../__shared"'
       refute_includes gemfile, "pub4-shared"
       refute_includes lockfile, "remote: ../shared"
       assert_includes lockfile, "remote: ../__shared"
-      assert_includes lockfile, "pub5-shared!"
+      assert_includes lockfile, "pub6-shared!"
       refute_includes lockfile, "pub4-shared"
     end
   end
@@ -99,7 +99,7 @@ class SharedTopologyContractTest < Minitest::Test
     package_lock = File.read(File.join(ROOT, "package-lock.json"), encoding: "UTF-8")
 
     [operator, apps, setup, search, locale].each do |source|
-      assert_includes source, "pub5-shared"
+      assert_includes source, "pub6-shared"
       refute_includes source, "pub4-shared"
     end
     [package, package_lock].each do |source|

@@ -44,7 +44,7 @@ class FleetHealthContractTest < Minitest::Test
 
   def test_shared_security_policy_loads_through_the_installed_path_gem
     initializer = File.read(File.join(ROOT, "__shared", "config", "initializers", "security_headers.rb"))
-    gemspec = File.read(File.join(ROOT, "__shared", "pub5-shared.gemspec"))
+    gemspec = File.read(File.join(ROOT, "__shared", "pub6-shared.gemspec"))
     gemfile = File.read(File.join(ROOT, "brgen", "Gemfile"))
     sync = File.read(File.join(REPO, "RAILS", "_sync.sh"))
     helper = File.read(File.join(REPO, "OPENBSD", "mirror", "usr", "local", "libexec", "rails-sync.ksh"))
@@ -54,7 +54,7 @@ class FleetHealthContractTest < Minitest::Test
     assert_includes initializer, 'require "shared/cross_origin_resource_policy"'
     refute_includes initializer, 'require_relative "../../lib/shared/cross_origin_resource_policy"'
     assert_includes gemspec, 'spec.require_paths = ["lib"]'
-    assert_includes gemfile, 'gem "pub5-shared", path: "../__shared"'
+    assert_includes gemfile, 'gem "pub6-shared", path: "../__shared"'
     assert_includes sync, 'rails_sync_app_tree "$app_name" shared'
     assert_includes helper, '"$app_home/__shared"'
     assert File.file?(feature), "shared feature must ship under the gem's lib path"

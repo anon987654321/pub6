@@ -25,7 +25,7 @@ retired. The production database remains in the historical backup at
 `/var/backups/pub4/hjerterom-20260812` on vm23 and has not been restored.
 
 MyToonz is a standalone Rails 8.2.0.alpha app under `RAILS/mytoonz`, pinned
-to the fleet's Rails source revision and local `pub5-shared` engine. Its
+to the fleet's Rails source revision and local `pub6-shared` engine. Its
 provider consent, bounded prediction polling, tests and Norwegian copy follow
 the same application conventions as the active apps. It remains in the
 recovered inventory, not the active deploy matrix: historical port 10008,
@@ -64,7 +64,7 @@ that counts Brgen's code must recurse through the entire `brgen/engines/`
 subtree. Read `brgen/AGENTS.md` before touching a vertical, and
 `brgen/README.md` before adding one.
 
-The shared engine is the `pub5-shared` gem and lives in `__shared`. Each app
+The shared engine is the `pub6-shared` gem and lives in `__shared`. Each app
 loads it by local path. On the box, the copy-tree deploy puts each app at
 `/home/<app>/app` and gives it its own copy of the engine at `/home/<app>/__shared`,
 a sibling and never a subdirectory. Syncing to the wrong one makes the asset

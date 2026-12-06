@@ -8,7 +8,7 @@ Restored on 2026-11-13 from `anon987654321/pub4` commit `c11f9e7d91258044658e132
 
 ## Pub5 integration
 
-The app uses the local `pub5-shared` engine at `../__shared`. Shared routes and concerns must resolve from that engine; do not recreate a second shared implementation here. Keep migrations app-owned.
+The app uses the local `pub6-shared` engine at `../__shared`. Shared routes and concerns must resolve from that engine; do not recreate a second shared implementation here. Keep migrations app-owned.
 
 ## Operational boundary
 

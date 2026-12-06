@@ -1,7 +1,7 @@
 PATH
   remote: ../__shared
   specs:
-    pub5-shared (0.1.0)
+    pub6-shared (0.1.0)
       builder (>= 3.2)
       chunky_png (>= 1.4)
       csv (>= 3.3)
@@ -626,7 +626,7 @@ DEPENDENCIES
   omniauth-rails_csrf_protection
   pagy
   propshaft
-  pub5-shared!
+  pub6-shared!
   pundit
   rails (~> 8.1.2)
   rotp
@@ -788,7 +788,7 @@ CHECKSUMS
   protocol-http2 (0.29.2) sha256=c59ddde2471d48b9515903e858a1e3ac6a8620fc471c6245191a893f30cca8e6
   protocol-rack (0.23.0) sha256=63eec3341b20565b3dd155345fd1426ecbbed322cdc8a6accc993905388c03d7
   protocol-url (0.19.0) sha256=3f6b9f6aa742a259a0b3610fbbd9685dcd9506adf6734f428ff96259faabfb21
-  pub5-shared (0.1.0)
+  pub6-shared (0.1.0)
   pundit (2.5.2) sha256=e374152baa24f90b630428293faf4b4c5468fc3cc010165f7d8fcb44ce108bbd
   raabro (1.5.0) sha256=3f998a7bc84f9c84df3ab580634d2e0a5bda4f0841168d56035f529c9877440a
   racc (1.8.1) sha256=4a7f6929691dbec8b5209a0b373bc2614882b55fc5d2e447a21aaa691303d62f

@@ -7,7 +7,7 @@
 # namespace segment of deploy_root. App additions/removals need no router edits.
 # Verify claims: cd MASTER && bundle exec ruby bin/check --scan-only --tree=RAILS
 # Human summary: RAILS/README.md and per-app README.md
-# Shared layer: RAILS/__shared (pub5-shared gem)
+# Shared layer: RAILS/__shared (pub6-shared gem)
 #
 # Stack default: Rails 8.2.0.alpha, installed compatible Ruby (>= 3.2), SQLite, Falcon, Solid Queue/Cache, relayd TLS
 #
@@ -533,7 +533,7 @@ archived_subsystems:
       09663f79041452c48c5925998725d44719f59e67.
     notes: >-
       Source restored 2026-11-13 and aligned with the fleet's pinned
-      Rails 8.2.0.alpha source, Ruby baseline, pub5-shared engine, CI shape,
+      Rails 8.2.0.alpha source, Ruby baseline, pub6-shared engine, CI shape,
       Norwegian locale and app-level tests. Provider submission is gated by a
       recorded consent timestamp; generated image URLs are allowlisted and
       prediction polling runs through bounded background jobs. It remains
@@ -545,7 +545,7 @@ archived_subsystems:
 
   aight_production_ai:
     recovery_source: MASTER/lib/io/
-    notes: Absorbed — semantic cache + scrape in MASTER io; shared Scrape service in pub5-shared.
+    notes: Absorbed — semantic cache + scrape in MASTER io; shared Scrape service in pub6-shared.
 
   ai3_assistants:
     recovery_source: MASTER/

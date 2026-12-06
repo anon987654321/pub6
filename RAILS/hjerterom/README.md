@@ -8,7 +8,7 @@ Rails 8.1 · SQLite · Falcon · Hotwire · OpenBSD
 
 ## Pub5 integration
 
-The app loads the current local shared engine from `../__shared` via `pub5-shared`. Shared routes, authentication and concerns live there; app-owned migrations stay here.
+The app loads the current local shared engine from `../__shared` via `pub6-shared`. Shared routes, authentication and concerns live there; app-owned migrations stay here.
 
 ## Recovery state
 

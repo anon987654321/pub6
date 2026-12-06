@@ -2,7 +2,7 @@
 
 **One engine lets four products speak a shared interface language without
 looking alike.** Brgen, Amber, BSDPorts and MASTER's face share layout and
-interaction rules; each keeps its own visual dialect. The `pub5-shared` gem supplies layout
+interaction rules; each keeps its own visual dialect. The `pub6-shared` gem supplies layout
 chrome, accessibility defaults, social primitives, a service worker and
 vendored Stimulus components. Apps load it by local path.
 

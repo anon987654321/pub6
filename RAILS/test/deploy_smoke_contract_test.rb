@@ -91,12 +91,12 @@ class DeploySmokeContractTest < Minitest::Test
 
   def test_fleet_health_route_gate_uses_the_current_shared_gem_identity
     check = File.read(File.join(OPENBSD_ROOT, "checks", "deploy_smoke_check.rb"), encoding: "UTF-8")
-    assert_includes check, 'include?(\'gem "pub5-shared"\')'
+    assert_includes check, 'include?(\'gem "pub6-shared"\')'
     refute_includes check, "pub4-shared"
 
     APPS.each do |app|
       gemfile = read(File.join(ROOT, app, "Gemfile"))
-      assert_includes gemfile, 'gem "pub5-shared", path: "../__shared"'
+      assert_includes gemfile, 'gem "pub6-shared", path: "../__shared"'
     end
   end
 

@@ -308,7 +308,7 @@ own audience with them.
 ## Running it
 
 amber.sh sources the shared deploy contract and copies the tracked tree at RAILS/amber to
-/home/amber/app on vm23, with the pub5-shared engine copied beside it at /home/amber/shared. The
+/home/amber/app on vm23, with the pub6-shared engine copied beside it at /home/amber/shared. The
 service reads one env file, /etc/amber.env, which needs SECRET_KEY_BASE. Solid Queue clears its
 finished jobs hourly. Falcon is started with a long health-check timeout, because on one vCPU
 beside master and brgen the app does not boot inside Falcon's default thirty seconds, and a

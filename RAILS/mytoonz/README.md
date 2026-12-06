@@ -4,7 +4,7 @@ AI comic-strip generator: a prompt becomes a Replicate prediction. Generation an
 
 ## Rails contract
 
-Rails 8.2.0.alpha is pinned to the exact source revision in `RAILS/apps.yml#rails_stack`. The Gemfile and lockfile match the RAILS fleet. The app loads `pub5-shared` from `../__shared`; shared authentication, routes, reactions, localization helpers and guarded outbound HTTP stay in the engine. App-owned models and migrations stay here.
+Rails 8.2.0.alpha is pinned to the exact source revision in `RAILS/apps.yml#rails_stack`. The Gemfile and lockfile match the RAILS fleet. The app loads `pub6-shared` from `../__shared`; shared authentication, routes, reactions, localization helpers and guarded outbound HTTP stay in the engine. App-owned models and migrations stay here.
 
 Norwegian is the default locale, with English as the fallback. The test suite follows the shared CI contract and covers authentication, model validation, provider URL allowlisting, explicit provider consent and bounded prediction polling.
 
