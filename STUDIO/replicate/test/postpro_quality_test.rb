@@ -9,6 +9,7 @@ end
 require_relative "minitest_helper"
 require_relative "../../postpro/lib/quality_analyzer"
 require_relative "../../postpro/lib/spectral"
+require_relative "../../postpro/lib/effects_finish"
 
 class TestPostproQualityAnalyzer < Minitest::Test
 
@@ -23,6 +24,20 @@ class TestPostproQualityAnalyzer < Minitest::Test
       [red, green, blue].pack("C*"), 1, 1, 3, :uchar
     ).copy(interpretation: :srgb)
     Postpro::QualityAnalyzer.report_image(image)
+  end
+
+  def test_local_print_changes_center_but_preserves_outside_pixels
+    image = Vips::Image.new_from_memory(([96, 96, 96] * 81).pack("C*"), 9, 9, 3, :uchar)
+                       .copy(interpretation: :srgb)
+    region = { "x" => 0.5, "y" => 0.5, "radius_x" => 0.3, "radius_y" => 0.3, "stops" => 1 }
+    dodged = local_dodge_burn(image, region)
+    burned = local_dodge_burn(image, region.merge("stops" => -1))
+    assert_operator dodged.getpoint(4, 4).first, :>, 96
+    assert_operator burned.getpoint(4, 4).first, :<, 96
+    assert_equal image.getpoint(0, 0), dodged.getpoint(0, 0)
+    assert_equal image.getpoint(0, 0), burned.getpoint(0, 0)
+    expected = HD.linear_to_srgb(HD.srgb_to_linear(96.0 / 255) * 2) * 255
+    assert_in_delta expected, dodged.getpoint(4, 4).first, 2
   end
 
   def test_mid_grey_is_decoded_before_linear_luminance_is_measured
