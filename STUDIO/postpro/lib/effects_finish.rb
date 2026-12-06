@@ -171,3 +171,39 @@ def halation(image, intensity = 1.0, tint: HALATION_TINT_VISION3)
   end)
   safe_cast(clamp01(linear + halo).colourspace("srgb"))
 end
+
+# The operator supplies a region, not an inferred face or a random mask.
+def local_print_region(region)
+  keys = %w[x y radius_x radius_y stops]
+  unless region.is_a?(Hash) && region.keys.all? { |key| key.is_a?(String) } && region.keys.sort == keys.sort
+    raise ArgumentError, "local dodge/burn requires x, y, radius_x, radius_y and stops"
+  end
+
+  values = keys.map { |key| Float(region.fetch(key)) }
+  cx, cy, rx, ry, stops = values
+  unless values.all?(&:finite?) && [cx, cy].all? { |v| v.between?(0, 1) } &&
+         [rx, ry].all? { |v| v.positive? && v <= 1 } && stops.between?(-4, 4)
+    raise ArgumentError, "invalid local dodge/burn region or exposure"
+  end
+
+  values
+end
+
+# Positive stops lighten; negative stops darken. Smooth compact support
+# leaves pixels outside the selected ellipse unchanged.
+def local_dodge_burn(image, region)
+  cx, cy, rx, ry, stops = local_print_region(region)
+  return image if stops.zero?
+
+  source = rgb_bands(image)
+  x, y = Vips::Image.xyz(source.width, source.height).cast(:float).bandsplit
+  dx = (x / [source.width - 1, 1].max - cx) / rx
+  dy = (y / [source.height - 1, 1].max - cy) / ry
+  inside = 1 - (dx * dx + dy * dy)
+  edge = (inside > 0).ifthenelse(inside, 0)
+  weight = edge * edge * (3 - 2 * edge)
+  gain = 1 + weight * ((2.0**stops) - 1)
+  linear = source.colourspace("scrgb") * gain.bandjoin([gain, gain])
+  graded = clamp01(linear).colourspace("srgb").cast(source.format)
+  (weight > 0).ifthenelse(graded, source)
+end
