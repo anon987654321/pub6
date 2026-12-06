@@ -59,6 +59,8 @@ module Master
       return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless git("rev-parse")
 
       files, source = scope(args)
+      return result("INCONCLUSIVE", "could not read the change set from git") if files.nil?
+
       files = admit(files)
       return result("REFUSED", "nothing restorable in scope") if files.empty?
 
@@ -76,15 +78,24 @@ module Master
     def scope(args)
       return [Scan.files(@root, args), "arguments"] unless args.empty?
 
-      changed = (git("diff", "--name-only", "HEAD").to_s.lines + git("ls-files", "-o", "--exclude-standard").to_s.lines)
-                .map(&:strip).reject(&:empty?)
-      return [changed.uniq.sort, "uncommitted changes"] unless changed.empty?
+      changed = uncommitted
+      return [nil, "uncommitted changes"] if changed.nil?
+      return [changed, "uncommitted changes"] unless changed.empty?
 
       present = self.class.core_paths(@root)
       core = present.empty? ? [] : Scan.files(@root, present)
       return [core, "constitutional core"] unless core.empty?
 
       [[], "no constitutional core paths present"]
+    end
+
+    # nil when git could not be read; an unreadable change set is not an empty one.
+    def uncommitted
+      diff = git_lines("diff", "--name-only", "HEAD")
+      fresh = git_lines("ls-files", "-o", "--exclude-standard")
+      return nil unless diff && fresh
+
+      (diff + fresh).uniq.sort
     end
 
     def admit(files)
@@ -97,7 +108,12 @@ module Master
       # git ls-files with no paths lists the whole index, so an empty scope must not reach it.
       return [] if kept.empty?
 
-      tracked = git("ls-files", "--", *kept).to_s.lines.map(&:strip)
+      tracked = git_lines("ls-files", "--", *kept)
+      unless tracked
+        @log.out("fix", "could not read the index; refusing to guess which files are tracked")
+        return []
+      end
+
       untracked = kept - tracked
       @log.out("fix", "REFUSED #{untracked.size} untracked files; commit them first") if untracked.any?
       tracked
@@ -166,25 +182,26 @@ module Master
     end
 
     def report(files, outcomes, remaining, converged)
-      diff = git("diff", "--name-only", "HEAD", "--", *files)
-      changed = diff.to_s.lines.map(&:strip)
-      @log.out("fix", "could not read the change set; nothing here is verified") if diff.nil?
+      changed = git_lines("diff", "--name-only", "HEAD", "--", *files)
+      @log.out("fix", "could not read the change set; nothing here is verified") if changed.nil?
       # A clean no-op needs no test run; an unreadable diff is not proof that nothing changed.
-      verified = diff && (changed.empty? || verify(files))
-      log_changes(changed, remaining, files)
-      verdict(changed, verified, remaining, outcomes, converged)
+      verified = changed && (changed.empty? || verify(files))
+      log_changes(changed || [], remaining, files)
+      verdict(changed || [], verified, remaining, outcomes, converged)
     end
 
     def log_changes(changed, remaining, files)
       remaining.findings.each { |f| @log.out("law", f.to_s) }
       changed.each { |path| @log.out("fix", "changed #{path}") }
+      return if changed.empty? || files.empty?
+
       stat = git("diff", "--stat", "--", *files).to_s.lines.last.to_s.strip
-      @log.out("fix", stat) unless changed.empty? || stat.empty?
+      @log.out("fix", stat) unless stat.empty?
     end
 
     def verdict(changed, verified, remaining, outcomes, converged)
-      worst = outcomes.map(&:status).find { |s| %w[REFUSED FAIL].include?(s) }
-      return result(worst, "the model reported #{worst}") if worst
+      blocker = outcomes.map(&:status).find { |s| %w[REFUSED FAIL].include?(s) }
+      return result(blocker, "the model reported #{blocker}") if blocker
       return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
       return result("INCONCLUSIVE", "safety limit reached without plateau") unless converged
       return result("INCONCLUSIVE", "the change set could not be read; nothing here is verified") if verified.nil?
@@ -204,7 +221,7 @@ module Master
         return false
       end
 
-      file, entry = VERIFY.find { |f, _| File.file?(File.join(@root, f)) }
+      file, entry = verification_for(files)
       unless file
         @log.out("fix", "no test command found (looked for #{VERIFY.keys.join(', ')})")
         return false
@@ -214,6 +231,15 @@ module Master
       verified = @tools.run_verification(argv, directory: directory)
       @log.out("fix", "verify #{directory}: #{argv.join(' ')}: #{verified ? 'PASS' : 'FAIL'}")
       verified
+    end
+
+    # The changed files' own project owns the check that verifies them. Narrower
+    # projects come first in VERIFY, and the root entry covers every path.
+    def verification_for(files)
+      present = VERIFY.select { |marker, _| File.file?(File.join(@root, marker)) }
+      present.find do |_marker, (directory, _)|
+        directory == "." || files.any? { |path| path.start_with?("#{directory}/") }
+      end || present.first
     end
 
     def offline(baseline)
@@ -226,6 +252,11 @@ module Master
     def git(*args)
       out, status = Open3.capture2("git", "-C", @root, *args, err: File::NULL)
       status.success? ? out : nil
+    end
+
+    # One owner of git's line shape: nil when the command failed, never [].
+    def git_lines(*args)
+      git(*args)&.lines&.map(&:strip)&.reject(&:empty?)
     end
 
     def result(status, reason) = Result.new(status: status, reason: reason, reply: "")

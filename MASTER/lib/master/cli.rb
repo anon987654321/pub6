@@ -8,7 +8,7 @@ module Master
     HELP = <<~HELP
       usage: master [command] [paths]
         (none)   interactive session, also as "repl"; slash commands:
-                 /fix /check /status /prompt /tts /help /quit
+                 /fix /check /status /prompt /tts /help /quit /exit
         fix      exhaustive repair of every file in scope until plateau
         check    run the detectors only; no model, no changes
         prompt   print constitution (add --full for law corpus)
@@ -142,7 +142,7 @@ module Master
     end
 
     def converse(line)
-      return Log.out("model", NO_MODEL) unless @provider
+      return Log.out("model", NO_MODEL, io: @io) unless @provider
 
       @conversation ||= new_agent
       outcome = @conversation.run(line, scope: @root)
@@ -168,7 +168,7 @@ module Master
     end
 
     def finish(outcome)
-      Log.out("master", "#{outcome.status} #{outcome.reason}")
+      Log.out("master", "#{outcome.status} #{outcome.reason}", io: @io)
       speak_outcome(outcome) if outcome.reply.to_s.empty?
       EXIT_CODES.fetch(outcome.status)
     end
@@ -180,7 +180,7 @@ module Master
     def toggle_voice
       @voice&.stop
       @voice = @voice ? nil : Voice.from_env(@env.to_h.merge("MASTER_TTS" => "1"))
-      Log.out("voice", @voice ? "on: #{@voice.engine}" : "off")
+      Log.out("voice", @voice ? "on: #{@voice.engine}" : "off", io: @io)
     end
 
     def confirm(cmd)
@@ -191,9 +191,12 @@ module Master
       @input.gets.to_s.strip.match?(/\Ay(es)?\z/i)
     end
 
+    # git absent, or the path outside a work tree: the current directory stands in.
     def project_root
       out, ok = Open3.capture2("git", "rev-parse", "--show-toplevel", err: File::NULL)
       ok.success? ? out.strip : Dir.pwd
+    rescue Errno::ENOENT
+      Dir.pwd
     end
 
     def state_dir
