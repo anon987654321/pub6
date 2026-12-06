@@ -60,10 +60,15 @@ Find full laws without scrolling the corpus:
 ruby MASTER/bin/master law
 ruby MASTER/bin/master law --search typography
 ruby MASTER/bin/master law BRINGHURST PRESERVE_FIRST
+ruby MASTER/bin/master law --related SOLID
+ruby MASTER/bin/master law --audit
 ```
 
 Lookup distinguishes current rules from historical entries, including all
 original statement metadata. Search lists every match; it is navigation,
-not an applicability verdict. Repair still receives the full governing corpus.
+not an applicability verdict. Audit distinguishes shared IDs from current and
+historical-only entries, and lists registered narrow detectors, not proof of
+full-law enforcement. Related laws follow explicit historical parent links.
+Repair still receives the full governing corpus.
 
 A passing mechanical check is not a live repair, rendered review or deployment.

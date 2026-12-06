@@ -16,7 +16,7 @@ module Master
         check    run the detectors only; no model, no changes
         lint     scan explicitly named files, including external build outputs
         prompt   print constitution (add --full for law corpus)
-        law      list IDs; law ID ... prints full entries; law --search TERM
+        law      list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit
         status   show constitution, model, voice and detector state
         agent-contracts --check | --write   verify or regenerate native agent instructions
         sandbox [--images]   inspect the development toolchain; no installation

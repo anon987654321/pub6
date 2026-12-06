@@ -22,6 +22,22 @@ module Operator
     module_function
 
     def run
+      allowed = allowed_values
+      return false unless allowed
+
+      violations = []
+      violations.concat(scan_tokens_yml(allowed))
+      if scss_paths.empty?
+        Master::Log.out("rhythm", "no stylesheets found; measurement unavailable")
+        return false
+      end
+
+      violations.concat(scan_scss(allowed))
+
+      report(violations, allowed)
+    end
+
+    def allowed_values
       rules = load_design_rules
       unless rules
         Master::Log.out(
@@ -29,7 +45,7 @@ module Operator
           "cannot load MASTER/data/tokens.yml - constitutional measurement unavailable",
           io: $stderr,
         )
-        return false
+        return nil
       end
 
       allowed = rules.dig("scale", "space_px")
@@ -41,17 +57,10 @@ module Operator
         )
         return false
       end
-      allowed = allowed.map { |value| Float(value) }.to_set
+      allowed.map { |value| Float(value) }.to_set
+    end
 
-      violations = []
-      violations.concat(scan_tokens_yml(allowed))
-      if scss_paths.empty?
-        Master::Log.out("rhythm", "no stylesheets found; measurement unavailable")
-        return false
-      end
-
-      violations.concat(scan_scss(allowed))
-
+    def report(violations, allowed)
       if violations.empty?
         Master::Log.out("rhythm", "clean, #{allowed.size}-value rhythm, all spacing tokens compliant")
         true
