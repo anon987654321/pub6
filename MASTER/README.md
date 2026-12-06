@@ -41,6 +41,7 @@ publication:
 ```zsh
 ruby MASTER/bin/master agent-contracts --write
 ruby MASTER/bin/master agent-contracts --check
+ruby MASTER/bin/master law --diff HEAD # law locations and complete working-tree patch
 git config core.hooksPath .githooks
 ```
 

@@ -11,6 +11,34 @@ class TestConstitution < Minitest::Test
     @text = File.read(@path, encoding: "UTF-8")
   end
 
+  def test_law_changes_track_authority_moves_and_changed_statements
+    before = Master::Constitution.new(<<~YAML)
+      absolute:
+        A: same
+        B: old
+        D: removed
+      method: {}
+      principles: {}
+    YAML
+    after = Master::Constitution.new(<<~YAML)
+      absolute:
+        B: new
+        C: added
+      method:
+        A: same
+      principles: {}
+    YAML
+    assert_equal [
+      { location: "absolute.A", state: "removed" },
+      { location: "absolute.B", state: "changed" },
+      { location: "absolute.C", state: "added" },
+      { location: "absolute.D", state: "removed" },
+      { location: "method.A", state: "added" }
+    ], after.changes_from(before)
+    assert_empty before.changes_from(before)
+    assert_empty Master::Constitution.new(before.text + "\n# comment\n").changes_from(before)
+  end
+
   def test_prompt_and_excerpt_are_immutable_snapshot_values
     constitution = Master::Constitution.load
     full = constitution.system_prompt(full: true)

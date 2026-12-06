@@ -77,6 +77,8 @@ module Master
     end
 
     def law(args)
+      return law_diff(args.drop(1)) if args.first == "--diff"
+
       constitution = Constitution.load
       if args.empty?
         @io.puts constitution.all_law_ids
@@ -95,6 +97,37 @@ module Master
     rescue ArgumentError, SystemCallError => e
       Log.out("law", "INCONCLUSIVE #{e.message}", io: @io)
       2
+    end
+
+    # The index is semantic; the complete Git patch also exposes comments,
+    # ordering, formatting and non-law metadata changes.
+    def law_diff(args)
+      raise ArgumentError, "usage: law --diff REF" unless args.size == 1 && !args.first.empty?
+
+      path = "MASTER/constitution.yml"
+      ref = law_git("rev-parse", "--verify", "--end-of-options", "#{args.first}^{commit}").strip
+      before = Constitution.new(law_git("show", "#{ref}:#{path}"))
+      current_path = File.join(@root, path)
+      after = Constitution.load(current_path)
+      patch = law_git("diff", "--no-ext-diff", "--no-textconv", "--no-color", ref, "--", path)
+      raise ArgumentError, "constitution changed during review; retry" unless File.read(current_path, encoding: "UTF-8") == after.text
+
+      @io.puts "base: #{ref}"
+      @io.puts "working constitution: #{after.source_blob}"
+      changes = after.changes_from(before)
+      @io.puts "#{changes.size} law location(s) changed"
+      changes.each { |row| @io.puts "#{row.fetch(:state)}: #{row.fetch(:location)}" }
+      @io.write(patch)
+      0
+    rescue KeyError, Psych::Exception => error
+      raise ArgumentError, "invalid constitution: #{error.message}"
+    end
+
+    def law_git(*args)
+      output, error, status = Open3.capture3("git", "-C", @root, *args)
+      raise ArgumentError, "git #{args.first} failed: #{error.strip}" unless status.success?
+
+      output
     end
 
     def law_evidence(constitution, ids)

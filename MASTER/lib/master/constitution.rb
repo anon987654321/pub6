@@ -84,6 +84,31 @@ module Master
 
     def principle_names = law_ids
 
+    # Compare by location, not just ID: moving a law between authority
+    # groups is itself a change, even when the statement is identical.
+    def law_locations
+      groups = { "absolute" => data.fetch("absolute", {}), "method" => data.fetch("method", {}) }
+      data.fetch("principles", {}).each do |name, group|
+        groups["principles.#{name}"] = group if group.is_a?(Hash)
+      end
+      groups.flat_map do |location, group|
+        group.filter_map do |id, statement|
+          ["#{location}.#{id}", statement] if id.is_a?(String) && LAW_ID.match?(id)
+        end
+      end.to_h
+    end
+
+    def changes_from(base)
+      before = base.law_locations
+      after = law_locations
+      (before.keys | after.keys).sort.filter_map do |location|
+        next if before.key?(location) && after.key?(location) && before[location] == after[location]
+
+        state = !before.key?(location) ? "added" : !after.key?(location) ? "removed" : "changed"
+        { location: location, state: state }
+      end
+    end
+
     def laws_path
       LAWS_CANDIDATES.find do |p|
         File.file?(p) && File.read(p, 4096, encoding: "UTF-8").include?("statements:")
