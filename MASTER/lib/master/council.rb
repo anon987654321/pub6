@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "json"
+require "digest"
+require "open3"
 
 module Master
   # Candidate qualification is a model judgment, not execution evidence.
@@ -37,6 +39,69 @@ module Master
         decisions = ballots.values.map { |votes| votes.fetch(id).fetch("decision") }
         decisions.count("KEEP") >= 2 && !decisions.include?("REJECT")
       end
+    end
+
+    # Narrow risk signals; do not treat every spelling or lint fix as redesign.
+    def consequential?(paths)
+      paths.size >= 3 || paths.any? do |path|
+        path.match?(%r{(?:\A|/)(?:auth[^/]*|security[^/]*|permissions?[^/]*|deploy[^/]*|rc\.d|migrate)(?:/|\z)}i) ||
+          path.match?(%r{(?:\A|/)(?:pf|relayd|httpd|nsd)\.conf\z}) ||
+          Perception.targets([path]).any?
+      end
+    end
+
+    # Review the actual final diff, not a previously approved proposal.
+    # HEAD includes pre-existing operator changes; label that provenance.
+    def review_patch(root:, writes:, specialists:, ledger:)
+      paths = writes.map(&:target)
+      return nil unless consequential?(paths)
+      unless specialists && specialists.keys.sort == Agent::SPECIALISTS.sort && specialists.values.map(&:label).uniq.size == 3
+        return "consequential repair requires three separately configured local council models"
+      end
+
+      patch = current_patch(root, writes)
+      digest = Digest::SHA256.hexdigest(patch)
+      votes = specialists.to_h { |role, model| [role, patch_vote(role, model, patch)] }
+      raise Provider::Error, "patch changed during council review" unless current_patch(root, writes) == patch
+
+      accepted = votes.values.all? { |vote| vote.fetch("decision") == "KEEP" }
+      ledger.record(tool: "council_patch", target: paths.join(", "), before: digest,
+                    ok: accepted, output: JSON.generate(models: specialists.transform_values(&:label), votes: votes))
+      return nil if accepted
+
+      "council patch not accepted: #{votes.map { |role, vote| "#{role}: #{vote.fetch('decision')} — #{vote.fetch('reason')}" }.join('; ')}"
+    rescue Provider::Error, SystemCallError => e
+      ledger.record(tool: "council_patch", target: paths.join(", "), ok: false, output: e.message)
+      e.message
+    end
+
+    def current_patch(root, writes)
+      writes.each do |write|
+        path = File.expand_path(write.target, root)
+        unless path.start_with?("#{root}/") && File.realpath(path) == path && Digest::SHA256.file(path).hexdigest == write.after
+          raise Provider::Error, "final source differs from repair receipt: #{write.target}"
+        end
+      end
+      patch, status = Open3.capture2("git", "--literal-pathspecs", "-C", root, "diff", "--no-ext-diff",
+                                     "--no-textconv", "--no-color", "--no-renames", "--binary", "HEAD", "--", *writes.map(&:target))
+      raise Provider::Error, "no complete final Git diff available" unless status.success? && !patch.empty? && patch.valid_encoding?
+
+      patch
+    end
+
+    def patch_vote(role, model, patch)
+      prompt = "You are the #{role}. Review the full final Git diff against HEAD, which may include existing operator edits. " \
+               "Identify correctness, regression, security, complexity and preservation issues in your domain. " \
+               "Return a JSON object with decision KEEP, REJECT or INCONCLUSIVE and a concrete reason. " \
+               "Do not claim tests or rendering you did not observe.\n\n#{patch}"
+      reply = model.chat(system: Constitution.load.system_prompt(full: true),
+                         history: [{ role: :user, text: prompt }], tools: [])
+      vote = JSON.parse(reply.fetch(:text))
+      raise Provider::Error, "invalid patch vote from #{role}" unless valid_vote?(vote) && reply.fetch(:calls).empty?
+
+      vote
+    rescue JSON::ParserError, KeyError, TypeError
+      raise Provider::Error, "invalid patch vote from #{role}"
     end
 
     def ballot_prompt(ids)

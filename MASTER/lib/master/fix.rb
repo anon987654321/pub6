@@ -43,12 +43,13 @@ module Master
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
-    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil)
+    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil)
       @root = root
       @tools = tools
       @ledger = ledger
       @agent = agent
       @perception = perception
+      @council = council
       @log = log
       @max_passes = Integer(max_passes)
       raise ArgumentError, "max_passes must be positive" unless @max_passes.positive?
@@ -240,6 +241,9 @@ module Master
 
       open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !(verified && o.reason.end_with?(Verdict::UNVERIFIED)) }
       return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
+
+      council_gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes, specialists: @council, ledger: @ledger)
+      return result("INCONCLUSIVE", council_gap) if council_gap
 
       result("PASS", changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed; checks passed, not independent design proof")
     end

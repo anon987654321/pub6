@@ -3,6 +3,7 @@
 require_relative "helper"
 
 class TestCouncil < Minitest::Test
+  include TestHelpers
   def test_candidate_veto_and_missing_evidence
     candidates = Master::Council.candidates("architect" => ["first", "second", "third"])
     ballots = {
@@ -20,6 +21,49 @@ class TestCouncil < Minitest::Test
     assert_raises(Master::Provider::Error) { Master::Council.parse_votes("not JSON", %w[c1]) }
     invalid = { "c1" => { "decision" => "KEEP", "reason" => "" } }
     assert_raises(Master::Provider::Error) { Master::Council.parse_votes(JSON.generate(invalid), %w[c1]) }
+  end
+
+  def test_consequential_patch_requires_distinct_reviewers_and_exact_final_content
+    Dir.mktmpdir do |dir|
+      dir = File.realpath(dir)
+      git_repo(dir)
+      path = File.join(dir, "auth.rb")
+      File.write(path, "x = 1\n")
+      commit_all(dir)
+      ledger = Master::Ledger.new
+      tools = Master::Tools.new(root: dir, ledger: ledger)
+      tools.call("edit", "path" => "auth.rb", "old" => "1", "new" => "2")
+      args = { root: dir, writes: ledger.latest_writes, ledger: ledger }
+      assert_match(/three separately configured/, Master::Council.review_patch(**args, specialists: nil))
+      specialists = reviewers("KEEP", "KEEP", "KEEP")
+      assert_nil Master::Council.review_patch(**args, specialists: specialists)
+      receipt = ledger.receipts.last
+      assert_equal "council_patch", receipt.tool
+      assert receipt.ok
+      assert_equal 64, receipt.before.size
+      specialists.each_value do |reviewer|
+        assert_includes reviewer.requests.first[:history].first[:text], "+x = 2"
+        assert_empty reviewer.requests.first[:tools]
+      end
+      assert_match(/REJECT/, Master::Council.review_patch(**args, specialists: reviewers("KEEP", "REJECT", "KEEP")))
+      refute ledger.receipts.last.ok
+      File.write(path, "x = 3\n")
+      assert_match(/differs from repair receipt/, Master::Council.review_patch(**args, specialists: reviewers("KEEP", "KEEP", "KEEP")))
+    end
+  end
+
+  def test_small_source_change_needs_no_council
+    refute Master::Council.consequential?(["a.rb"])
+    assert Master::Council.consequential?(["MASTER/web/index.html"])
+    assert Master::Council.consequential?(%w[a.rb b.rb c.rb])
+  end
+
+  def reviewers(*decisions)
+    Master::Agent::SPECIALISTS.zip(decisions).to_h do |role, decision|
+      model = ScriptedProvider.new(say(JSON.generate(decision: decision, reason: "fixture reason")))
+      model.define_singleton_method(:label) { "local:#{role}" }
+      [role, model]
+    end
   end
 
   def votes(*decisions)

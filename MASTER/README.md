@@ -119,7 +119,14 @@ configured to keep repository information on the device.
 The second reciprocal round votes on every stable candidate ID. Qualification
 requires two KEEP votes and no REJECT, with reasons from all three roles.
 An empty shortlist remains unresolved; qualification is not proof of a
-correct patch or independent model weights.
+correct patch or independent model weights. After tests and applicable
+perceptual review, /fix sends the complete final Git diff against HEAD to
+three separately configured local council models for consequential edits
+(three or more changed files, security/deployment/migration paths or perceptual
+surfaces). These conservative path signals are not a semantic classifier.
+All three must KEEP the actual diff; rejection, missing evidence or changed
+source leaves the repair inconclusive, with edits preserved for inspection.
+This is model review, not human approval or proof of independent weights.
 
 [Face preview](web/index.html) works standalone with its adjacent `particles.js`.
 A persistent 3D point field uses WebGL when available and Canvas2D otherwise,
