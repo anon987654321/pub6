@@ -19,9 +19,8 @@ travels with the pinned full-repository checkout on vm23, and the full productio
 release runs STUDIO's check and test suite on the workstation before deployment.
 STUDIO does not have a separate vm23 service target; renders, datasets, source
 photographs and other private working output remain local. Dilla, Postpro,
-photograph, Replicate and the private LoRA tools live here. MASTER may call
-them through compatibility symlinks under `MASTER/tools/`, but STUDIO owns
-the implementations.
+photograph, Replicate and the private LoRA tools live here. Invoke their
+entrypoints in STUDIO; pub6 has no MASTER compatibility symlinks.
 
 Project notes preserve provenance, source rights, consent, reproducibility
 and the limits of each result. Their prose follows the shared editorial
@@ -221,9 +220,9 @@ voice of the creative work.
   not gallery publication. `selfies_gallery.rb` has a separate publication-
   consent gate and is not needed to inspect the finished portraits. Identity
   remains a human judgement; Postpro metrics are not face recognition.
-  On the development checkout, run `MASTER/bin/fix-here STUDIO --lane all`
-  after rendering to run MASTER's source, structural, behavioural and visual
-  repair lanes over the STUDIO implementation. The review contact sheets and
+  On the development checkout, run `ruby MASTER/bin/master fix STUDIO`
+  after rendering to request scoped repair. Source and structural checks do
+  not establish rendered or listening quality. The review contact sheets and
   HTML reports are local visual evidence; screenshot review is only complete
   when those actual local artefacts exist. Keep private review artefacts local.
   `replicate/bin/studio lora validate [--json]` performs a read-only profile audit.
@@ -291,7 +290,7 @@ The regular verification path is:
 
 ```sh
 replicate/bin/studio doctor --json
-cd STUDIO && rake check test
+cd STUDIO/replicate && rake check test
 ```
 
 Neither command substitutes for listening to a Dilla render, testing browser

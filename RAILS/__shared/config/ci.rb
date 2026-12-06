@@ -18,7 +18,9 @@ monorepo_rails = ENV["PUB5_RAILS_ROOT"].to_s.strip
 monorepo_rails = File.expand_path("../..", __dir__) if monorepo_rails.empty?
 ENV["PUB5_RAILS_ROOT"] ||= monorepo_rails if File.directory?(File.join(monorepo_rails, "__shared"))
 master_rails_tools = File.expand_path("../MASTER/tools/rails", monorepo_rails)
-master_rails_tools = "/home/dev/pub5/MASTER/tools/rails" unless File.directory?(master_rails_tools)
+unless File.directory?(master_rails_tools)
+  abort "ci0: missing Rails operator tools in #{master_rails_tools}; restore required pub6 tooling before running bin/ci"
+end
 require File.join(master_rails_tools, "operator", "ci_guard")
 require File.join(master_rails_tools, "operator", "dmesg")
 require File.join(master_rails_tools, "operator", "ci_step_cache")

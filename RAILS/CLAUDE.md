@@ -1,9 +1,11 @@
 # RAILS — tree contract
 
-This tree's contract lives in the RAILS section of
-`MASTER/data/law/TREE_CONTRACTS.md`. MASTER governs pub5: `MASTER/data/soul.yml` owns global
-identity, source authority and protected paths; `MASTER/data/laws.yml` owns
-individual Law records. The executable Law Ruby in `MASTER/law/` and `MASTER/checks/` implements and verifies those requirements.
+Apply [MASTER's constitution](../MASTER/constitution.yml) and
+[law corpus](../MASTER/REFERENCE.yml). RAILS owns its applications and shared
+engine. The [project guide](README.md) explains the products; [apps.yml](apps.yml)
+owns the inventory. Shared design values live in [MASTER's tokens](../MASTER/data/tokens.yml);
+keep product palettes and accessibility contracts intact.
 
-`RAILS/README.md` is the long-form reference and `RAILS/apps.yml` is feature
-truth.
+Run source checks and affected product tests on a development machine.
+Missing inherited tools remain explicit blockers; do not borrow code or
+test results from a separate pub5 checkout. Never run heavy work on vm23.

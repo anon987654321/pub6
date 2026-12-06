@@ -11,7 +11,7 @@ RUBY = RbConfig.ruby
 desc "Load every STUDIO entrypoint and prove the contracts answer"
 task :check do
   expected_owners = %w[dilla lora postpro replicate].sort
-  allowed_entries = expected_owners + %w[README.md]
+  allowed_entries = expected_owners + %w[README.md CLAUDE.md PATHS.md]
   # Judge tracked entries: Dir.children failed the check on Finder's
   # gitignored .DS_Store (2026-11-24).
   tracked, status = Open3.capture2("git", "-C", STUDIO_ROOT, "ls-files", "-z", "--", ".")

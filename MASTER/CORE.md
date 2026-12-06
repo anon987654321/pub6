@@ -5,7 +5,9 @@
 | `constitution.yml` | Absolutes, method, principles |
 | `laws.yml` or `REFERENCE.yml` | Law corpus |
 | `lib/` `bin/` | Optional runtime |
-| `test/` | Budget + behaviour |
+| `test/` | Behaviour and boundaries |
+| `data/tokens.yml` | Shared design values recovered from pub5; product palettes retained |
+| `tools/design_tokens.rb` | Generate and verify inherited Rails token projections |
 
 Not MASTER: `RAILS/` `OPENBSD/` `STUDIO/` `BIZ/` at repo root.
 

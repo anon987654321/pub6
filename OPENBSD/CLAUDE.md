@@ -1,9 +1,10 @@
 # OPENBSD — tree contract
 
-This tree's contract lives in the OPENBSD section of
-`MASTER/data/law/TREE_CONTRACTS.md`. MASTER governs pub5: `MASTER/data/soul.yml` owns global
-identity, source authority and protected paths; `MASTER/data/laws.yml` owns
-individual Law records. The executable Law Ruby in `MASTER/law/` and `MASTER/checks/` implements and verifies those requirements.
+Apply [MASTER's constitution](../MASTER/constitution.yml) and
+[law corpus](../MASTER/REFERENCE.yml). OPENBSD owns host configuration,
+deployment and recovery. Start with the [project guide](README.md) and
+[runbook](RUNBOOK.md); `data/operator.yml` records operator recipes.
 
-`OPENBSD/RUNBOOK.md` holds the operator procedures and
-`OPENBSD/data/operator.yml` the recipes.
+Prefer native OpenBSD facilities. Preserve DNS, TLS, firewall, service and
+rollback contracts. Treat missing inherited tooling as a deployment blocker.
+vm23 remains production: no /fix, heavy builds or unverified migration.
