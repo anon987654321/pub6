@@ -13,6 +13,10 @@ module Master
     def judge(reply, ledger, scope:)
       claimed = reply.to_s[STATUS_LINE, 1]&.upcase
       return result("INCONCLUSIVE", "reply carries no status line", reply) unless claimed
+      return result(claimed, "reported by the model", reply) if %w[FAIL REFUSED].include?(claimed)
+
+      gaps = evidence_gaps(reply)
+      return result("INCONCLUSIVE", "declared evidence gaps: #{gaps.join('; ')}", reply) if gaps.any?
       return result(claimed, "reported by the model", reply) unless claimed == "PASS"
 
       gap = ledger.integration_gap
@@ -27,6 +31,17 @@ module Master
       return result("INCONCLUSIVE", "PASS reported without a successful observation", reply) if observed.empty?
 
       assess_claim(reply, scope, ledger, check, observed)
+    end
+
+    # A model can identify a missing observation, not manufacture its proof.
+    # Keep all declared gaps; even malformed declarations block acceptance.
+    def evidence_gaps(reply)
+      reply.to_s.each_line.filter_map do |line|
+        next unless line.match?(/\A[ \t]*evidence-gap:/i)
+
+        detail = line.sub(/\A[ \t]*evidence-gap:[ \t]*/i, "").strip
+        detail.empty? ? "unspecified evidence gap" : detail
+      end
     end
 
     def assess_claim(reply, scope, ledger, check, observed)

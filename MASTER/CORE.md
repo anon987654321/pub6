@@ -72,7 +72,9 @@ historical-only entries, and lists registered narrow detectors, not proof of
 full-law enforcement. Related laws follow explicit historical parent links.
 The evidence guide names the kinds of proof and concrete acceptance questions
 for every current law; historical-only entries remain available separately.
-It is a review aid, not a verdict or a new source of policy.
+It is a review aid, not a verdict or a new source of policy. In repair,
+`evidence-gap: LAW_ID reason` records a missing requirement in the model
+reply and blocks PASS. A successful closing test cannot erase that gap.
 Repair still receives the full governing corpus.
 
 A passing mechanical check is not a live repair, rendered review or deployment.

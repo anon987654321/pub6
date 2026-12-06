@@ -36,7 +36,8 @@ module Master
       - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
       - Use the current evidence guide below for each applicable law. Identify applicability from
         the artifact and affected behavior, not the presence of a detector. Explain material exclusions.
-        Name missing evidence as INCONCLUSIVE; a model's assertion does not establish a receipt.
+        For each unresolved requirement, write evidence-gap: LAW_ID concrete missing proof.
+        Use status: INCONCLUSIVE when any such gap remains. Assertions are not receipts.
       - Call council for consequential semantic or perceptual redesign; challenge additions,
         compare deletion and reuse, then select the simplest qualified candidate. If no
         candidate qualifies, refine alternatives and reconvene; do not claim approval.
@@ -266,7 +267,7 @@ module Master
       surfaces = unresolved_surfaces(remaining.files)
       return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?
 
-      open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !(verified && o.reason.end_with?(Verdict::UNVERIFIED)) }
+      open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !closing_test_resolves?(o, verified) }
       return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
 
       @journal&.checkpoint("council review")
@@ -275,6 +276,11 @@ module Master
 
       summary = changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed; checks passed"
       result("PASS", "#{summary}; scoped checks only, not proof of every law")
+    end
+
+    def closing_test_resolves?(outcome, verified)
+      verified && outcome.reason.start_with?("changed ") &&
+        outcome.reason.end_with?("; #{Verdict::UNVERIFIED}")
     end
 
     def unresolved_surfaces(files)

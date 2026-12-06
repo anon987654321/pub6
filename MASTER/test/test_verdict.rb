@@ -89,6 +89,22 @@ class TestVerdict < Minitest::Test
     end
   end
 
+  def test_declared_gap_blocks_pass_even_with_successful_observation
+    led = ledger
+    led.record(tool: "read", target: "a.rb", ok: true, before: "a")
+    reply = "evidence-gap: REACH keyboard test missing\nEvidence-gap: AUTH autofill unobserved\n\nstatus: PASS"
+    result = Master::Verdict.judge(reply, led, scope: "a.rb")
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "REACH keyboard test missing"
+    assert_includes result.reason, "AUTH autofill unobserved"
+  end
+
+  def test_empty_gap_declaration_is_not_ignored
+    result = Master::Verdict.judge("evidence-gap:\nstatus: PASS", ledger, scope: "a.rb")
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "unspecified evidence gap"
+  end
+
   def test_missing_status_line_is_inconclusive
     result = Master::Verdict.judge("Done without a status line", ledger, scope: "lib")
     assert_equal "INCONCLUSIVE", result.status

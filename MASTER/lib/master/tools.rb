@@ -24,6 +24,8 @@ module Master
       MASTER/laws.yml
       REFERENCE.yml
       MASTER/REFERENCE.yml
+      MASTER/data/law_evidence.yml
+      data/law_evidence.yml
     ] + Constitution::ENTRY_PATHS).freeze
 
     DESTRUCTIVE = %r{

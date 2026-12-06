@@ -55,6 +55,13 @@ class TestTools < Minitest::Test
     refute @ledger.receipts.last.ok
   end
 
+  def test_evidence_guide_is_protected
+    %w[MASTER/data/law_evidence.yml data/law_evidence.yml].each do |path|
+      assert_match(/explicit operator request/, @tools.call("write", "path" => path, "content" => "{}"))
+      refute File.exist?(File.join(@dir, path))
+    end
+  end
+
   def test_generated_agent_contracts_are_protected
     Master::Constitution::ENTRY_PATHS.each do |path|
       assert_match(/explicit operator request/, @tools.call("write", "path" => path, "content" => "weakened"))
