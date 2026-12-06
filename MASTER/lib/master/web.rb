@@ -47,11 +47,21 @@ module Master
                 Provider.from_env(env, local_only: true)
               end
       @cli = CLI.new(io: @output, root: root, env: env, provider: model, voice: nil)
-      @html = File.read(FACE, encoding: "UTF-8").sub('name="master-runtime" content="preview"',
-                                                    'name="master-runtime" content="connected"')
+      source = File.read(FACE, encoding: "UTF-8")
+      @html = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"')
+      @preview = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="embedded"')
+      @embed_origins = @public ? self.class.embed_origins(env) : []
       @scripts = { "/particles.js" => File.read(PARTICLES, encoding: "UTF-8"),
                    "/speech.js" => File.read(SPEECH, encoding: "UTF-8") }.freeze
       @policy = content_policy
+    end
+
+    # Only exact configured HTTPS origins may frame the noninteractive preview.
+    def self.embed_origins(env)
+      env.fetch("MASTER_WEB_EMBED_ORIGINS", "").split(",").map(&:strip).reject(&:empty?).uniq.map do |origin|
+        public_host(origin)
+        origin
+      end
     end
 
     def self.public_host(origin)
@@ -117,6 +127,11 @@ module Master
       when ["GET", "/"]
         response["Content-Type"] = "text/html; charset=utf-8"
         response.body = @html
+      when ["GET", "/preview"]
+        response["Content-Type"] = "text/html; charset=utf-8"
+        response["Content-Security-Policy"] = preview_policy
+        response["Permissions-Policy"] = "camera=(), microphone=(), on-device-speech-recognition=()"
+        response.body = @preview
       when ["GET", "/particles.js"], ["GET", "/speech.js"]
         response["Content-Type"] = "text/javascript; charset=utf-8"
         response.body = @scripts.fetch(request.path)
@@ -155,6 +170,14 @@ module Master
       end
       "default-src 'none'; script-src 'self' #{hashes[0]}; style-src #{hashes[1]}; " \
         "connect-src 'self'; media-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+    end
+
+    def preview_policy
+      ancestors = @embed_origins.empty? ? "'none'" : @embed_origins.join(" ")
+      @policy.sub("frame-ancestors 'none'", "frame-ancestors #{ancestors}")
+             .sub("connect-src 'self'", "connect-src 'none'")
+             .sub("media-src 'self' blob:", "media-src 'none'")
+             .sub("form-action 'self'", "form-action 'none'")
     end
 
     def turn(request, response)

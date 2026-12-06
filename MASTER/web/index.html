@@ -27,6 +27,7 @@
   button:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
   svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
   #status { margin: 0; font-size: 11px; color: #a4a4a4; overflow-wrap: anywhere; }
+  #open-master { color: inherit; margin-inline: auto; min-height: 44px; display: grid; place-items: center; }
   video { position: fixed; top: 16px; right: 16px; width: min(32vw, 144px); aspect-ratio: 4/3; object-fit: cover; }
   [hidden] { display: none !important; }
   @media (max-width: 360px) { footer { padding-inline: 8px; } .bar { gap: 0; } }
@@ -45,6 +46,7 @@
       <input id="token" type="password" aria-label="Local access token" placeholder="Local access token" autocomplete="off" hidden>
       <div class="prompt"><label for="command">master&gt;</label><input id="command" aria-label="MASTER command" placeholder="_" autocomplete="off" spellcheck="false" disabled><button id="send" type="submit" aria-label="Run command" disabled>↵</button></div>
     </form>
+    <a id="open-master" href="/" target="_blank" rel="noopener noreferrer" hidden>Open MASTER</a>
     <button id="motion" type="button" aria-label="Pause motion" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button>
     <button id="mic" type="button" aria-label="Microphone" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg></button>
     <button id="cam" type="button" aria-label="Camera" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
@@ -66,6 +68,8 @@ const mic = document.getElementById("mic");
 const cam = document.getElementById("cam");
 const video = document.getElementById("camera");
 const preference = matchMedia("(prefers-reduced-motion: reduce)");
+const runtime = document.querySelector('meta[name="master-runtime"]').content;
+const embedded = runtime === "embedded";
 let paused = preference.matches;
 let frame = 0;
 let origin = performance.now();
@@ -124,7 +128,7 @@ function stopCamera() {
   cam.setAttribute("aria-pressed", "false");
 }
 mic.addEventListener("click", async () => {
-  if (microphoneBusy) return;
+  if (embedded || microphoneBusy) return;
   if (micStream) { stopMic(); note("Microphone off."); return; }
   microphoneBusy = true;
   try {
@@ -142,7 +146,7 @@ mic.addEventListener("click", async () => {
   finally { microphoneBusy = false; }
 });
 cam.addEventListener("click", async () => {
-  if (cameraBusy) return;
+  if (embedded || cameraBusy) return;
   if (cameraStream) { stopCamera(); note("Camera off."); return; }
   cameraBusy = true;
   try {
@@ -155,7 +159,7 @@ cam.addEventListener("click", async () => {
   } catch (error) { stopCamera(); note("Camera unavailable: " + error.message); }
   finally { cameraBusy = false; }
 });
-if (navigator.getBattery) navigator.getBattery().then(battery => {
+if (!embedded && navigator.getBattery) navigator.getBattery().then(battery => {
   function update() {
     document.getElementById("charge").setAttribute("width", String(13 * battery.level));
     document.getElementById("battery").setAttribute("aria-label", "Battery " + Math.round(battery.level * 100) + " percent");
@@ -168,7 +172,7 @@ const command = document.getElementById("command");
 const send = document.getElementById("send");
 const tokenInput = document.getElementById("token");
 const transcript = document.getElementById("transcript");
-const connected = document.querySelector('meta[name="master-runtime"]').content === "connected";
+const connected = runtime === "connected";
 let token = "";
 const speech = localSpeech(window, note, text => {
   command.value += (command.value ? " " : "") + text.trim();
@@ -177,6 +181,14 @@ function append(text) {
   transcript.hidden = false;
   transcript.append(document.createTextNode(text + "\n"));
   transcript.scrollTop = transcript.scrollHeight;
+}
+if (embedded) {
+  terminal.hidden = true;
+  mic.hidden = true;
+  cam.hidden = true;
+  document.getElementById("battery").hidden = true;
+  document.getElementById("open-master").hidden = false;
+  note("Face preview. Open MASTER to use the terminal.");
 }
 if (connected) {
   command.disabled = false;

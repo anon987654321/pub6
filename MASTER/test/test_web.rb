@@ -67,6 +67,34 @@ class TestWeb < Minitest::Test
     assert_includes request("GET", "/speech.js").body, "processLocally: true"
   end
 
+  def test_embedded_preview_does_not_expose_operator_surface
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                           public_origin: "https://ai.brgen.no", env: {
+                             "XDG_STATE_HOME" => @dir, "MASTER_WEB_EMBED_ORIGINS" => "https://brgen.no,https://amberapp.no"
+                           })
+    preview = request("GET", "/preview", host: "ai.brgen.no")
+    assert_equal 200, preview.status
+    assert_includes preview.body, 'name="master-runtime" content="embedded"'
+    refute_includes preview.body, @token
+    assert_includes preview.headers.fetch("Content-Security-Policy"), "frame-ancestors https://brgen.no https://amberapp.no"
+    assert_includes preview.headers.fetch("Content-Security-Policy"), "connect-src 'none'"
+    assert_includes preview.headers.fetch("Content-Security-Policy"), "form-action 'none'"
+    assert_includes preview.headers.fetch("Permissions-Policy"), "microphone=()"
+    root = request("GET", "/", host: "ai.brgen.no")
+    assert_includes root.headers.fetch("Content-Security-Policy"), "frame-ancestors 'none'"
+    assert_equal 403, request("POST", "/turn", host: "ai.brgen.no", origin: "https://brgen.no").status
+  end
+
+  def test_preview_origins_are_explicit_and_fail_closed
+    assert_empty Master::Web.embed_origins({})
+    %w[https://*.brgen.no http://brgen.no https://brgen.no/ https://brgen.no;].each do |origin|
+      assert_raises(ArgumentError, URI::InvalidURIError) do
+        Master::Web.embed_origins("MASTER_WEB_EMBED_ORIGINS" => origin)
+      end
+    end
+    assert_includes request("GET", "/preview").headers.fetch("Content-Security-Policy"), "frame-ancestors 'none'"
+  end
+
   def test_origin_host_token_and_body_limits_fail_closed
     assert_equal 403, request(host: "attacker.invalid").status
     assert_equal 403, request(origin: "http://attacker.invalid").status
