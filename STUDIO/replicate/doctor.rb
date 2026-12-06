@@ -5,6 +5,8 @@
 # upload, train, fetch model schemas, change consent, or rewrite Git history.
 
 require "json"
+require "yaml"
+require "date"
 require "optparse"
 require "rubygems/version"
 require_relative "output_paths"
@@ -118,6 +120,8 @@ module Studio
       add(checks, "entrypoints", missing.empty? ? "PASS" : "FAIL",
           missing.empty? ? "#{REQUIRED_FILES.length} required files are present" :
             "Missing required files: #{missing.join(', ')}")
+
+      video_pricing_window_check(checks)
 
       begin
         render_path = OutputPaths.render_directory
@@ -255,6 +259,78 @@ module Studio
     rescue StandardError => error
       add(checks, "private_subject_history", "INCONCLUSIVE",
           "Private-media history could not be inspected: #{error.class}: #{error.message}")
+    end
+
+
+    # Read-only: surface catalogue promotional windows that affect spend estimates.
+    # Does not call Replicate. After promotion_until, Models.video_cost_usd already
+    # uses list rates; this check only makes the approaching cliff visible.
+    PROMO_WARN_WITHIN_DAYS = 21
+
+    def video_pricing_window_check(checks)
+      path = File.join(@root, "replicate", "models.yml")
+      unless File.file?(path)
+        add(checks, "video_pricing_window", "FAIL", "replicate/models.yml is missing")
+        return
+      end
+
+      begin
+        data = YAML.safe_load(File.read(path), permitted_classes: [Date], aliases: true)
+      rescue StandardError => error
+        add(checks, "video_pricing_window", "FAIL", "Could not parse models.yml: #{error.class}: #{error.message}")
+        return
+      end
+
+      catalogue = data.is_a?(Hash) ? data : {}
+      film = catalogue["image_to_video"] || catalogue[:image_to_video] || {}
+      unless film.is_a?(Hash)
+        add(checks, "video_pricing_window", "INCONCLUSIVE", "image_to_video catalogue is not a mapping")
+        return
+      end
+
+      windows = []
+      film.each do |engine, spec|
+        next unless spec.is_a?(Hash)
+        pricing = spec["pricing"] || spec[:pricing]
+        next unless pricing.is_a?(Hash)
+        raw = pricing["promotion_until"] || pricing[:promotion_until]
+        next if raw.nil? || raw.to_s.strip.empty?
+        begin
+          until_date = Date.parse(raw.to_s)
+        rescue ArgumentError, TypeError
+          windows << "#{engine}: unparseable promotion_until=#{raw.inspect}"
+          next
+        end
+        days = (until_date - Date.today).to_i
+        windows << { engine: engine.to_s, until: until_date, days: days }
+      end
+
+      if windows.empty?
+        add(checks, "video_pricing_window", "PASS", "No promotional pricing windows declared in image_to_video")
+        return
+      end
+
+      bad = windows.select { |w| w.is_a?(String) }
+      if bad.any?
+        add(checks, "video_pricing_window", "FAIL", bad.join("; "))
+        return
+      end
+
+      expired = windows.select { |w| w[:days] < 0 }
+      soon = windows.select { |w| w[:days].between?(0, PROMO_WARN_WITHIN_DAYS) }
+      active = windows.select { |w| w[:days] > PROMO_WARN_WITHIN_DAYS }
+
+      detail_parts = []
+      detail_parts << "expired: #{expired.map { |w| "#{w[:engine]}(until #{w[:until]})" }.join(', ')}" if expired.any?
+      detail_parts << "ending within #{PROMO_WARN_WITHIN_DAYS}d: #{soon.map { |w| "#{w[:engine]}(#{w[:days]}d)" }.join(', ')}" if soon.any?
+      detail_parts << "active: #{active.map { |w| "#{w[:engine]}(until #{w[:until]})" }.join(', ')}" if active.any?
+
+      state = if expired.any? || soon.any?
+                "WARN"
+              else
+                "PASS"
+              end
+      add(checks, "video_pricing_window", state, detail_parts.join("; "))
     end
 
     def private_path?(path)

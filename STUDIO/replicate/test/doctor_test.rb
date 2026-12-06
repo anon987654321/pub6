@@ -3,6 +3,8 @@
 require_relative "minitest_helper"
 require "tmpdir"
 require_relative "../doctor"
+require "date"
+require "fileutils"
 
 class TestStudioDoctor < Minitest::Test
   def test_ruby_floor_is_numeric_not_lexical
@@ -146,3 +148,42 @@ class TestStudioDoctor < Minitest::Test
     assert_includes history_check.fetch("detail"), "repository is shallow"
   end
 end
+
+
+  def test_video_pricing_window_warns_when_promo_ends_soon
+    Dir.mktmpdir do |root|
+      FileUtils.mkdir_p(File.join(root, "replicate"))
+      File.write(File.join(root, "replicate", "models.yml"), <<~YML)
+        image_to_video:
+          minimax/h3-highspeed:
+            pricing:
+              usd_per_second: 0.06
+              promotional_usd_per_second: 0.03
+              promotion_until: "#{Date.today + 7}"
+      YML
+      checks = []
+      Studio::Doctor.new(root: root).send(:video_pricing_window_check, checks)
+      check = checks.fetch(0)
+      assert_equal "video_pricing_window", check.fetch("id")
+      assert_equal "WARN", check.fetch("state")
+      assert_includes check.fetch("detail"), "minimax/h3-highspeed"
+    end
+  end
+
+  def test_video_pricing_window_passes_when_promo_is_far_out
+    Dir.mktmpdir do |root|
+      FileUtils.mkdir_p(File.join(root, "replicate"))
+      File.write(File.join(root, "replicate", "models.yml"), <<~YML)
+        image_to_video:
+          minimax/h3-highspeed:
+            pricing:
+              usd_per_second: 0.06
+              promotional_usd_per_second: 0.03
+              promotion_until: "#{Date.today + 60}"
+      YML
+      checks = []
+      Studio::Doctor.new(root: root).send(:video_pricing_window_check, checks)
+      check = checks.fetch(0)
+      assert_equal "PASS", check.fetch("state")
+    end
+  end
