@@ -40,6 +40,7 @@ end
 require_relative "../../postpro/lib/pipeline"
 require_relative "../../postpro/lib/presets"
 require_relative "../../postpro/lib/presets_more"
+require_relative "../../postpro/lib/effects_finish"
 
 class TestEditorialDevelopment < Minitest::Test
   def test_empty_recipe_returns_the_same_decoded_image_without_grading
@@ -52,6 +53,19 @@ class TestEditorialDevelopment < Minitest::Test
   def test_recipe_without_grain_does_not_invent_it
     image = Object.new
     assert_same image, finish_with_grain(image, [])
+  end
+
+  def test_regional_recipe_requires_a_valid_explicit_mask
+    region = { "x" => 0.5, "y" => 0.4, "radius_x" => 0.2, "radius_y" => 0.3, "stops" => 0.5 }
+    assert_equal [0.5, 0.4, 0.2, 0.3, 0.5], local_print_region(region)
+    assert_raises(ArgumentError) { local_print_region(nil) }
+    assert_raises(ArgumentError) { local_print_region(region.merge("radius_x" => 0)) }
+    assert_raises(ArgumentError) { local_print_region(region.merge("stops" => Float::INFINITY)) }
+    assert_raises(ArgumentError) { local_print_region(region.merge("x" => 1.5)) }
+    assert local_only_recipe?([["local_dodge_burn", { "region" => region }]])
+    refute local_only_recipe?([["film_curve", {}], ["local_dodge_burn", { "region" => region }]])
+    image = Object.new
+    assert_same image, local_dodge_burn(image, region.merge("stops" => 0))
   end
 
   def test_restrained_prints_avoid_decorative_effects_and_unused_temperature
