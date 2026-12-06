@@ -17,3 +17,22 @@ class TestPostproRecipeCompat < Minitest::Test
     assert_empty unknown, "legacy sample recipe keys must remain in RECIPE_ALLOWED: #{unknown.join(', ')}"
   end
 end
+
+require_relative "../../postpro/constitution"
+
+class TestPostproConstitution < Minitest::Test
+  def test_current_constitution_allows_an_unchanged_control_or_single_effect
+    assert Postpro::Constitution.verify_law_catalog!
+    assert Postpro::Constitution.verify_chain!(chain: [], stage_rank: {})
+    assert Postpro::Constitution.verify_chain!(chain: [["film_curve", {}]], stage_rank: {"film_curve" => 1})
+  end
+
+  def test_restraint_does_not_waive_physical_order_or_known_effects
+    assert_raises(ArgumentError) do
+      Postpro::Constitution.verify_chain!(chain: [["unknown", {}]], stage_rank: {})
+    end
+    assert_raises(ArgumentError) do
+      Postpro::Constitution.verify_chain!(chain: [["grain", {}], ["film_curve", {}]], stage_rank: {"grain" => 2, "film_curve" => 1})
+    end
+  end
+end

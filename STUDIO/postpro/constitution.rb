@@ -1,9 +1,7 @@
 # frozen_string_literal: true
 
-# The creative boundary between Postpro and MASTER law. MASTER/data/laws.yml is
-# the catalogue; law/universal.rb carries the executable semantic laws after
-# their migration out of the catalogue. This adapter turns the applicable laws
-# into image-generation invariants rather than trying to lint aesthetics with regex.
+# Read the current constitutional spine, not deleted pub5 implementation files.
+require "yaml"
 require "fileutils"
 require "digest"
 require "json"
@@ -14,50 +12,23 @@ module Postpro
     # Renders of a photograph sit beside it (output_dir_for). This dated directory
     # is only for output with no source photograph, such as an exported LUT.
     OUTPUT_DIR = Studio::OutputPaths.render_directory.freeze
-    LAW_PATHS = [
-      File.expand_path("../../MASTER/law/universal.rb", __dir__),
-      File.expand_path("../../MASTER/law/definition.rb", __dir__),
-    ].freeze
-
+    LAW_PATH = File.expand_path("../../MASTER/constitution.yml", __dir__).freeze
     REQUIRED_LAWS = %w[
-      ONE_SOURCE
-      NO_SIDE_EFFECTS
-      TRANSFORMATIONS
-      ANALOG_WARMTH
-      MASS_GENERATE_CURATE
-      USER_CONTROL
-      DOMAIN_LANGUAGE
+      PRESERVE_FIRST DRY OPERATOR_RENDERED AVEDON PHOTOGRAPHIC_RESTRAINT
+      EDITORIAL_SELECTION
     ].freeze
 
     DEFAULT_VARIATION_RANGE = (5..10).freeze
 
-    ANALOG_CORE = %w[
-      film_curve
-      grain
-      halation
-      stock_matrix
-      dir_coupler
-      adjacency_effects
-      film_base_density
-      orange_mask
-      print_film
-      dilla_head_bump
-      dilla_tape_saturation
-      dilla_vinyl_bandlimit
-      dilla_phasy
-      dilla_console_sum
-    ].freeze
-
     module_function
 
-    def law_sources
-      @law_sources ||= (LAW_PATHS.map { |path| File.read(path, encoding: "UTF-8") }.join("\n")).freeze
-    end
-
-    # The required laws live in law/*.rb, not in laws.yml's text: a law migrated
-    # out of the catalogue is still a law, and only its definition can be run.
     def verify_law_catalog!
-      missing = REQUIRED_LAWS.reject { |id| law_sources.match?(/Law\.define\(:#{id}\)/) }
+      data = YAML.safe_load_file(LAW_PATH)
+      ids = data.fetch("absolute").keys + data.fetch("method").keys
+      data.fetch("principles").each_value do |group|
+        ids.concat(group.keys) if group.is_a?(Hash)
+      end
+      missing = REQUIRED_LAWS - ids
       return true if missing.empty?
 
       raise ArgumentError, "MASTER constitution missing required law(s): #{missing.join(", ")}"
@@ -66,9 +37,7 @@ module Postpro
     def verify_chain!(chain:, stage_rank:)
       verify_law_catalog!
       effects = chain.map(&:first).map(&:to_s)
-      analog_count = (effects & ANALOG_CORE).uniq.length
-      raise ArgumentError, "constitutional grade needs at least three analog substrate effects" if analog_count < 3
-
+      # An unchanged control or a single justified effect may be the best print.
       ranks = effects.filter_map { |effect| stage_rank[effect] }
       unless ranks.length == effects.length
         raise ArgumentError, "constitutional grade contains an effect with no physical stage"

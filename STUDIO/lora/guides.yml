@@ -53,6 +53,18 @@ layers:
       scene information. Compare the ungraded original with the finished grade.
     ai_tells: [clean_skin, uniform_speculars, perfect_eye_reflections]
 
+# Photographic directions use the existing shot compiler and local laboratory.
+# Source mappings live in MASTER/constitution.yml; these are shot-level decisions.
+editorial:
+  directions: [presence, gesture, intimacy, counterpoint]
+  compare: [original, restrained_development, alternative_development]
+  review:
+    - Inspect the original and finalists at full size; use a contact sheet only for triage.
+    - Assess skin and facial highlights independently of intentional white backgrounds.
+    - Prefer genuine expression, purposeful negative space and legible material.
+    - Keep documentary claims separate from synthetic interpretation.
+    - Do not train on unlicensed reference photographs or replace human likeness review with an aesthetic score.
+
 # Per-model prompting. A negative prompt does nothing on a guidance-distilled
 # model: state what is wanted, never what to avoid.
 prompting:

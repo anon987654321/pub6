@@ -11,6 +11,15 @@ require_relative "../../lora/quality"
 class TestStudioLoraSceneDesign < Minitest::Test
   Quality = Studio::Lora::Quality
 
+  def test_editorial_directions_compile_distinct_photographs
+    recipes = %w[presence gesture intimacy counterpoint].map do |direction|
+      Studio::Lora::Selfie.directional_recipe(1, direction:)
+    end
+    assert_equal 4, recipes.map { |recipe| recipe.fetch("scene") }.uniq.size
+    assert_equal %w[presence gesture intimacy counterpoint], recipes.map { |recipe| recipe.fetch("direction") }
+    recipes.each { |recipe| assert_includes recipe.fetch("scene"), "visible pores" }
+  end
+
   def test_every_shipped_sitting_declares_all_six_axes
     report = Quality.audit_scene_design
     assert_equal "PASS", report.fetch("state")

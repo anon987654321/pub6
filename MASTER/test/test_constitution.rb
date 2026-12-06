@@ -44,6 +44,16 @@ class TestConstitution < Minitest::Test
     assert_equal Master::Constitution::ENTRY_PATHS, errors
   end
 
+  def test_photographic_and_motion_lineages_are_active
+    constitution = Master::Constitution.load
+    %w[AVEDON PHOTOGRAPHIC_RESTRAINT EDITORIAL_SELECTION REINISCH PHOTOGRAPHIC_OBSERVATION].each do |id|
+      assert_includes constitution.law_ids, id
+    end
+    %w[avedon reinisch penn lindbergh leiter].each do |source|
+      assert @c.fetch("craft_sources").fetch("references").key?(source)
+    end
+  end
+
   def test_golden_law_is_preserve_first
     assert_equal "PRESERVE_FIRST", @c.dig("identity", "golden_law")
   end

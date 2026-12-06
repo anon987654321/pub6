@@ -539,7 +539,9 @@ module Studio
         "eye_crinkle" => "fine lines at the outer corners of the eyes from a real expression",
         "breath_held" => "a breath held, lips just closed",
         "mid_word" => "lips parted mid-word",
-        "unguarded" => "an unguarded, tired expression, nothing arranged for the camera",
+        "unguarded" => "an unguarded expression, relaxed muscles, nothing arranged for the camera",
+        "after_gesture" => "a gesture just completed, weight settling naturally",
+        "resting" => "a resting expression, relaxed jaw, natural asymmetric posture",
       }.freeze
 
       STOCK = {
@@ -734,6 +736,30 @@ module Studio
       ].freeze
 
       DIRECTIONS = {
+        "presence" => [
+          ["overcast", "resting", "85mm", "silver_gelatin"],
+          ["soft", "after_gesture", "85mm", "portrait"],
+          ["window", "unguarded", "50mm", "silver_gelatin"],
+          ["open_shade", "mid_word", "85mm", "portrait"]
+        ],
+        "gesture" => [
+          ["window", "after_gesture", "50mm", "portrait"],
+          ["overcast", "mid_word", "50mm", "silver_gelatin"],
+          ["hard", "after_laugh", "85mm", "reportage"],
+          ["open_shade", "about_to_laugh", "50mm", "portrait"]
+        ],
+        "intimacy" => [
+          ["window", "resting", "85mm", "portrait"],
+          ["soft", "unguarded", "85mm", "silver_gelatin"],
+          ["open_shade", "half_smile", "50mm", "portrait"],
+          ["rembrandt", "after_gesture", "85mm", "silver_gelatin"]
+        ],
+        "counterpoint" => [
+          ["hard", "after_gesture", "50mm", "silver_gelatin"],
+          ["window", "mid_word", "85mm", "portrait"],
+          ["open_shade", "resting", "50mm", "reportage"],
+          ["split", "unguarded", "85mm", "silver_gelatin"]
+        ],
         "natural" => [
           ["window", "after_laugh", "85mm", "house"],
           ["open_shade", "half_smile", "50mm", "pastel_portrait"],
@@ -948,8 +974,15 @@ module Studio
         raise ArgumentError, "sitting must be between 1 and 24" unless index.between?(0, 23)
         light, moment, lens, preset = treatments.fetch(index % treatments.size)
         context = CONTEXTS.fetch(index / treatments.size)
+        scene = case direction
+                when "presence" then "a portrait against a plain neutral backdrop, uninterrupted subject silhouette"
+                when "gesture" then "a portrait at #{context}, weight shifting, clothing following the movement"
+                when "intimacy" then "a quiet portrait at #{context}, hands and face at rest, spare surroundings"
+                when "counterpoint" then "a portrait at #{context}, contrasting smooth fabric and rough architectural material"
+                else "a candid portrait at #{context}"
+                end
         shot = {
-          "scene" => "a candid portrait at #{context}",
+          "scene" => scene,
           "framing" => index.even? ? "head and shoulders" : "chest-up environmental framing",
           "distance" => direction == "snapshot" ? "selfie" : "3m",
           "lens" => lens, "lighting" => light, "moment" => moment,
