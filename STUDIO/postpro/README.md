@@ -71,6 +71,19 @@ it bypasses technical correction, tonal anchoring and finishing grain.
 The original file is retained; an exported control may be re-encoded.
 Random takes and existing named presets retain their finishing conventions.
 
+Selective printing uses a custom JSON recipe, for example:
+
+```json
+[["local_dodge_burn", {"region": {"x": 0.5, "y": 0.4, "radius_x": 0.2, "radius_y": 0.3, "stops": 0.5}}]]
+```
+
+Coordinates and radii are normalized to the decoded image. Positive stops
+lighten; negative stops darken. The mask feathers to zero at its ellipse
+boundary. A recipe consisting only of local corrections skips whole-frame
+balancing; mixed recipes retain their normal finishing workflow. The original
+is retained; a lossy exported file can change decoded pixels even outside the
+mask. The region must be deliberately selected, never randomly generated.
+
 ## Restored historical creative vocabulary
 
 The `pub` v12.9/v13.3.14 and `pub2` v14.2 vocabularies are preserved as
