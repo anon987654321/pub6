@@ -58,6 +58,17 @@ class MasterClientTest < Minitest::Test
     end
   end
 
+  def test_ingress_origin_is_independent_of_face_origin
+    previous = %w[MASTER_WEB_URL MASTER_WEB_INGRESS_URL].to_h { |key| [key, ENV[key]] }
+    ENV["MASTER_WEB_URL"] = "https://legacy.example.test"
+    ENV["MASTER_WEB_INGRESS_URL"] = "https://native.example.test/"
+    assert_equal "https://native.example.test", Contracts::MasterClient.base_url
+    ENV.delete("MASTER_WEB_INGRESS_URL")
+    assert_equal "https://legacy.example.test", Contracts::MasterClient.base_url
+  ensure
+    previous.each { |key, value| value ? ENV[key] = value : ENV.delete(key) }
+  end
+
   def test_uses_only_the_ingress_token
     previous = %w[MASTER_INGRESS_TOKEN MASTER_BRIDGE_TOKEN MASTER_INTERNAL_TOKEN].to_h { |k| [k, ENV.fetch(k, nil)] }
 
