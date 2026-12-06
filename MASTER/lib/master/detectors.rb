@@ -15,16 +15,18 @@ module Master
   end
 
   Law.define("ruby_unsafe_call", principle: "UNSAFE_CALLS", files: ["*.rb", "Rakefile"]) do |text|
+    # eva[l] spells the token without this detector matching its own source.
     eval_call = /(?<![.\w])eva[l](\(|\s+(["'][^"']*["']|[@a-z_][\w@.]*)\s*(\)|,|#|$))/
     shell_call = /\b(system|exec|spawn)\s*\(?\s*"[^"]*#\{/
     backtick = /`[^`]*#\{|%x[({\[][^)}\]]*#\{/
-    quoted = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/ 
+    quoted = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/
     text.each_line.with_index(1).filter_map do |line, n|
       next if !line.valid_encoding? || line.match?(/\A\s*#/)
 
       code = line.gsub(quoted, '""')
-      [n, "eval or a shell command built from interpolated input"] if
-        eval_call.match?(code) || shell_call.match?(line) || backtick.match?(code)
+      next unless eval_call.match?(code) || shell_call.match?(line) || backtick.match?(code)
+
+      [n, "eval or a shell command built from interpolated input"]
     end
   end
 
