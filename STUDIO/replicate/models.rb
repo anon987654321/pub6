@@ -39,6 +39,13 @@ module Studio
       # bills output and reference-video input seconds; when source durations
       # are not supplied, reserve the model's documented maximum of 15 seconds.
       def video_cost_usd(name, input, today: Date.today)
+        video_cost_breakdown(name, input, today:).fetch("estimated_cost_usd")
+      end
+
+      # Same numbers as video_cost_usd, plus the rate basis so receipts can say
+      # promotional vs list without forcing the operator to re-derive the date
+      # rule. Catalogue estimates remain estimates; this is not an invoice.
+      def video_cost_breakdown(name, input, today: Date.today)
         raise ArgumentError, "video input must be a Hash" unless input.is_a?(Hash)
 
         spec = film_engine(name)
@@ -54,7 +61,8 @@ module Studio
         resolution = input_value(input, "resolution") || "768P"
         list_rate = rates.is_a?(Hash) ? Float(rates.fetch(resolution.to_s)) : Float(rates)
         promotion = Date.iso8601(pricing.fetch("promotion_until"))
-        rate = if today <= promotion
+        promotional = today <= promotion
+        rate = if promotional
                  promo = pricing.fetch("promotional_usd_per_second")
                  promo.is_a?(Hash) ? Float(promo.fetch(resolution.to_s)) : Float(promo)
                else
@@ -66,7 +74,17 @@ module Studio
         raise ArgumentError, "too many MiniMax reference videos (max #{max_references})" if references.length > max_references
 
         reference_seconds = references.empty? ? 0 : Float(pricing.fetch("max_reference_video_seconds", 15))
-        (duration + reference_seconds) * rate
+        estimated = (duration + reference_seconds) * rate
+        {
+          "estimated_cost_usd" => estimated,
+          "usd_per_second" => rate,
+          "list_usd_per_second" => list_rate,
+          "rate_source" => promotional ? "promotional" : "list",
+          "promotion_until" => promotion.iso8601,
+          "resolution" => resolution.to_s,
+          "duration_seconds" => duration,
+          "reference_video_seconds_reserved" => reference_seconds
+        }
       end
 
       # Reserve before the paid request under one process-wide lock, so

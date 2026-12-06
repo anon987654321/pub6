@@ -967,6 +967,18 @@ class TestIdeaPictureOutput < Minitest::Test
     assert_match(/unknown film engine/, error.message)
   end
 
+  def test_video_cost_breakdown_names_promotional_vs_list_rate
+    models = Studio::ReplicateClient::Models
+    promo = models.video_cost_breakdown("minimax/h3-highspeed", { "duration" => 5 }, today: Date.new(2026, 12, 6))
+    assert_equal "promotional", promo.fetch("rate_source")
+    assert_equal "2026-12-31", promo.fetch("promotion_until")
+    assert_in_delta 0.30, promo.fetch("estimated_cost_usd"), 0.001
+
+    list = models.video_cost_breakdown("minimax/h3-highspeed", { "duration" => 5 }, today: Date.new(2027, 1, 1))
+    assert_equal "list", list.fetch("rate_source")
+    assert_in_delta 0.60, list.fetch("estimated_cost_usd"), 0.001
+  end
+
   def test_minimax_video_prices_include_promotion_and_reference_video_billing
     models = Studio::ReplicateClient::Models
     today = Date.new(2026, 11, 17)
