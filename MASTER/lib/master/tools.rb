@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "open3"
+require_relative "process_runner"
 require "digest"
 require "fileutils"
 require "shellwords"
@@ -35,7 +35,7 @@ module Master
       ruby\s+-w?c\s|sh\s+-n\s|zsh\s+-n\s|(bundle\s+exec\s+)?rake\s+test\b|bin/rails\s+test\b|
       (bundle\s+exec\s+)?rspec\b|(bundle\s+exec\s+)?rubocop\b)}x
     SHELL_META = /[;&|><`$\n\r]|-delete\b|-exec\b/
-    GRACE = 2
+    GRACE = ProcessRunner::GRACE
 
     def self.spec(name, description, required = [], **props)
       properties = props.transform_values { |desc| { type: "string", description: desc } }
