@@ -44,6 +44,21 @@ class MasterMessengerTest < Minitest::Test
     assert_includes client.calls.fetch(0).fetch(:message), "Do not assume Bergen"
   end
 
+  def test_complete_context_and_latest_message_survive_long_unicode_transcript
+    client = Client.new([])
+    sender = Sender.new("Ada")
+    prior = Message.new(sender, "å" * 13_000)
+    latest = Message.new(sender, "Latest message: blå")
+    Shared::MasterMessenger.new(client:).reply(
+      messages: [prior, latest], sender:, message: latest,
+      session_key: "amber:1-2", channel: "amber-messenger"
+    )
+    prompt = client.calls.fetch(0).fetch(:message)
+    assert prompt.valid_encoding?
+    assert_includes prompt, prior.body
+    assert_includes prompt, latest.body
+  end
+
   def test_uses_one_shared_ingress_contract
     client = Client.new([])
     sender = Sender.new("Ada")
