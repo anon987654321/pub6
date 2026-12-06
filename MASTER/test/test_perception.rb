@@ -100,6 +100,52 @@ class TestPerception < Minitest::Test
     assert_includes model.requests.last.fetch(:history).first.fetch(:text), "Challenge these peer observations"
   end
 
+  def test_collection_recommends_only_shortlisted_actual_images
+    paths = %w[one.png two.png]
+    images = [png(3, 4), png(4, 3)]
+    paths.zip(images).each { |path, bytes| File.binwrite(File.join(@dir, path), bytes) }
+    ballot = say(JSON.generate(c1: { decision: "KEEP", reason: "clear framing" },
+                               c2: { decision: "REJECT", reason: "unhelpful framing" }))
+    reviewers = 3.times.map do |index|
+      model = ScriptedProvider.new(ballot, ballot)
+      model.define_singleton_method(:label) { "fixture:#{index}" }
+      model
+    end
+    editor = ScriptedProvider.new(say(JSON.generate(selected: "c1", reason: "clearer framing")))
+    view = Master::Perception.new(root: @dir, ledger: @ledger, browser: nil,
+                                  model: editor, reviewers: reviewers, log: quiet_log)
+    result = view.compare_photographs(paths)
+    assert_equal "RECOMMENDED", result.fetch(:editorial_status)
+    assert_equal "INCONCLUSIVE", result.fetch(:status)
+    assert_equal ["c1"], result.fetch(:shortlist)
+    assert_equal "c1", result.fetch(:selected).fetch("selected")
+    reviewers.each do |reviewer|
+      assert_equal 2, reviewer.requests.size
+      reviewer.requests.each do |request|
+        assert_equal images, request.fetch(:history).first.fetch(:image_pngs).map { |encoded| Base64.strict_decode64(encoded) }
+      end
+    end
+    assert_equal [images.first], editor.requests.first.fetch(:history).first.fetch(:image_pngs).map { |encoded| Base64.strict_decode64(encoded) }
+    refute @ledger.receipts.last.ok
+  end
+
+  def test_comparison_rejects_duplicate_image_content
+    paths = %w[one.png two.png]
+    paths.each { |path| File.binwrite(File.join(@dir, path), png(3, 4)) }
+    reviewers = 3.times.map do |index|
+      model = ScriptedProvider.new
+      model.define_singleton_method(:label) { "fixture:#{index}" }
+      model
+    end
+    view = Master::Perception.new(root: @dir, ledger: @ledger, browser: nil,
+                                  model: @model, reviewers: reviewers, log: quiet_log)
+    result = view.compare_photographs(paths)
+    assert_equal "INCONCLUSIVE", result.fetch(:status)
+    assert_includes result.fetch(:reason), "distinct image content"
+    assert_empty @model.requests
+    reviewers.each { |model| assert_empty model.requests }
+  end
+
   def test_photo_council_cannot_use_the_same_model_three_times
     path = "portrait.png"
     File.binwrite(File.join(@dir, path), png(3, 4))
