@@ -39,7 +39,9 @@ class TestAgent < Minitest::Test
     )
     result = agent(provider).run("fix", scope: @dir)
     assert_equal "INCONCLUSIVE", result.status
-    assert_match(/no passing check/, result.reason)
+    # The edit is a write, not an observation: d134ce0 routes this ledger to
+    # the no-observation verdict rather than the unverified-write verdict.
+    assert_equal "PASS reported without a successful observation", result.reason
   end
 
   def test_change_then_passing_check_is_pass
