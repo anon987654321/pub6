@@ -131,6 +131,16 @@ PRESETS_FIRST_HALF = {
   war_doc: { fx: %w[optical_blur spectral_temp tonemap push_pull film_curve bleach_bypass green_push grain],
              stock: :tri_x, temp: 5600, intensity: 0.90, stops: 2.0 },
 
+  # Restrained editorial prints: no synthetic blur, patina or restoration.
+  silver_presence: { fx: %w[film_curve highlight_roll grain],
+                     stock: :ilford_hp5, temp: 6504, intensity: 0.45 },
+
+  silver_depth: { fx: %w[film_curve adjacency_effects highlight_roll grain],
+                  stock: :tri_x, temp: 6504, intensity: 0.60 },
+
+  chromatic_restraint: { fx: %w[film_curve highlight_roll grain],
+                         stock: :kodak_portra, temp: 6504, intensity: 0.35 },
+
   silver_gelatin: { fx: %w[optical_blur spectral_temp film_curve push_pull adjacency_effects shadow_lift highlight_roll grain],
                     stock: :tri_x, temp: 5600, intensity: 0.85, stops: 0.5 },
 
