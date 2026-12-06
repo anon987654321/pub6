@@ -32,10 +32,14 @@ module Master
 
     def call(request)
       return failure(404, "ingress disabled") unless @enabled
-      return failure(503, "ingress model unavailable") unless @model
-      return [200, { ok: true, service: "master-ingress", mode: "stateless" }] if request.path == HEALTH.last
+      if request.path == HEALTH.last
+        return failure(503, "ingress model unavailable") unless @model
+
+        return [200, { ok: true, service: "master-ingress", mode: "stateless" }]
+      end
       return failure(403, "browser ingress refused") if request["origin"]
       return failure(401, "ingress auth required") unless authorized?(request["authorization"])
+      return failure(503, "ingress model unavailable") unless @model
       return failure(429, "ingress rate limit exceeded") unless admit?
       return failure(415, "JSON required") unless request["content-type"] == "application/json"
 

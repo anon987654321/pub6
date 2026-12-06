@@ -194,6 +194,14 @@ external inference or tool execution are enabled. Keep the bridge disabled on
 production until privacy, response delivery and rollback have been verified.
 This is not restoration of the legacy session store or paid API.
 
+Rehearse the new face on a separate HTTPS origin by setting
+`MASTER_WEB_PREVIEW=1` and `MASTER_WEB_PREVIEW_URL` in the consuming Rails app.
+`MASTER_WEB_URL` continues to identify the legacy service; optionally set
+`MASTER_WEB_INGRESS_URL` to migrate only server-to-server ingress after its
+own verification. Unset these overrides to restore the preceding contract.
+Do not replace the legacy origin or redirect billing, pairing or chat routes
+merely because the new face passes its staging probe.
+
 The inherited OpenBSD service and deployer still expect pub5's Rails bundles,
 assets and API contracts. The legacy deployer refuses a missing Rails runtime
 before migration. Keep the production service on its existing verified release.
