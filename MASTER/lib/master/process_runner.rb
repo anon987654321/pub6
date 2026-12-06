@@ -13,12 +13,7 @@ module Master
       Open3.popen2e(*argv, chdir: cwd, pgroup: true) do |stdin, out, wait|
         stdin.close
         text = +""
-        reader = Thread.new do
-          loop { text << out.readpartial(16_384) }
-        rescue EOFError
-          nil
-        end
-        reader.report_on_exception = false
+        reader = drain(out, text)
         if wait.join(timeout)
           return [text, wait.value.exitstatus || 1] if reader.join(GRACE)
 
@@ -34,6 +29,16 @@ module Master
         end
         ["#{text}\n#{note}", 124]
       end
+    end
+
+    def drain(out, text)
+      reader = Thread.new do
+        loop { text << out.readpartial(16_384) }
+      rescue EOFError
+        nil
+      end
+      reader.report_on_exception = false
+      reader
     end
 
     def stop_reader(reader)
