@@ -141,10 +141,7 @@ module Master
         response["Content-Type"] = "text/html; charset=utf-8"
         response.body = @html
       when ["GET", "/preview"]
-        response["Content-Type"] = "text/html; charset=utf-8"
-        response["Content-Security-Policy"] = preview_policy
-        response["Permissions-Policy"] = "camera=(), microphone=(), on-device-speech-recognition=()"
-        response.body = @preview
+        serve_preview(response)
       when ["GET", "/particles.js"], ["GET", "/speech.js"]
         response["Content-Type"] = "text/javascript; charset=utf-8"
         response.body = @scripts.fetch(request.path)
@@ -161,6 +158,13 @@ module Master
     end
 
     private
+
+    def serve_preview(response)
+      response["Content-Type"] = "text/html; charset=utf-8"
+      response["Content-Security-Policy"] = preview_policy
+      response["Permissions-Policy"] = "camera=(), microphone=(), on-device-speech-recognition=()"
+      response.body = @preview
+    end
 
     def allowed_host?(request)
       host = request["host"]

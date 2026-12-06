@@ -30,40 +30,48 @@ module FaceProbe
     http.read_timeout = 10
     http.start do |session|
       expect(session.get("/up"), 200, "health")
-      page = session.get("/", "Host" => host)
-      expect(page, 200, "face")
-      raise "face leaked access credential" if page.body.include?(access)
-      raise "face disconnected" unless page.body.include?('name="master-runtime" content="connected"')
-
-      preview = session.get("/preview", "Host" => host)
-      expect(preview, 200, "embedded preview")
-      raise "preview exposed connected runtime" unless preview.body.include?('name="master-runtime" content="embedded"')
-      raise "preview leaked access credential" if preview.body.include?(access)
-      ancestors = Master::Web.embed_origins(env)
-      allowed = ancestors.empty? ? "'none'" : ancestors.join(" ")
-      raise "unexpected preview frame policy" unless preview["content-security-policy"].include?("frame-ancestors #{allowed};")
-      raise "operator page can be framed" unless page["content-security-policy"].include?("frame-ancestors 'none';")
-      raise "preview can connect" unless preview["content-security-policy"].include?("connect-src 'none';")
-      raise "preview allows devices" unless preview["permissions-policy"].include?("camera=(), microphone=()")
-
-      source = File.read(File.join(WEB, "index.html"), encoding: "UTF-8")
-      expected = {
-        "/" => source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"'),
-        "/preview" => source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="embedded"')
-      }
-      { "/" => page, "/preview" => preview }.each do |path, response|
-        verify_asset(response, expected.fetch(path), path)
-        verify_inline_policy(response)
-      end
-      %w[particles.js speech.js].each do |name|
-        verify_asset(session.get("/#{name}", "Host" => host), File.binread(File.join(WEB, name)), "/#{name}")
-      end
+      verify_pages(session, host, access, env)
       expect(turn(session, host, origin, nil, "/status"), 401, "missing credential")
       expect(turn(session, host, "https://invalid.example", access, "/status"), 403, "foreign origin")
       %w[/status /help].each { |command| check_turn(session, host, origin, access, command, "PASS") }
       ["/fix MASTER", "/check MASTER"].each { |command| check_turn(session, host, origin, access, command, "REFUSED") }
     end
     puts "web0: staging transport and access boundaries PASS"
+  end
+
+  def verify_pages(session, host, access, env)
+    page = session.get("/", "Host" => host)
+    expect(page, 200, "face")
+    raise "face leaked access credential" if page.body.include?(access)
+    raise "face disconnected" unless page.body.include?('name="master-runtime" content="connected"')
+
+    preview = session.get("/preview", "Host" => host)
+    expect(preview, 200, "embedded preview")
+    raise "preview exposed connected runtime" unless preview.body.include?('name="master-runtime" content="embedded"')
+    raise "preview leaked access credential" if preview.body.include?(access)
+    ancestors = Master::Web.embed_origins(env)
+    allowed = ancestors.empty? ? "'none'" : ancestors.join(" ")
+    raise "unexpected preview frame policy" unless preview["content-security-policy"].include?("frame-ancestors #{allowed};")
+    raise "operator page can be framed" unless page["content-security-policy"].include?("frame-ancestors 'none';")
+    raise "preview can connect" unless preview["content-security-policy"].include?("connect-src 'none';")
+    raise "preview allows devices" unless preview["permissions-policy"].include?("camera=(), microphone=()")
+
+    verify_page_assets(session, host, page, preview)
+  end
+
+  def verify_page_assets(session, host, page, preview)
+    source = File.read(File.join(WEB, "index.html"), encoding: "UTF-8")
+    expected = {
+      "/" => source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"'),
+      "/preview" => source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="embedded"')
+    }
+    { "/" => page, "/preview" => preview }.each do |path, response|
+      verify_asset(response, expected.fetch(path), path)
+      verify_inline_policy(response)
+    end
+    %w[particles.js speech.js].each do |name|
+      verify_asset(session.get("/#{name}", "Host" => host), File.binread(File.join(WEB, name)), "/#{name}")
+    end
   end
 
   # The supervised rehearsal never reads /etc/master.env or changes rc.d.
@@ -79,20 +87,8 @@ module FaceProbe
     TCPServer.open("127.0.0.1", PORT) { |listener| listener.close }
 
     Dir.mktmpdir("master-face-stage-") do |dir|
-      token_path = File.join(dir, "access")
-      File.open(token_path, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
-        file.puts SecureRandom.hex(32)
-      end
-      child_env = env.to_h.slice("PATH", "HOME", "GEM_HOME", "GEM_PATH").merge(
-        "MASTER_WEB_ORIGIN" => origin, "MASTER_WEB_PORT" => PORT.to_s,
-        "MASTER_WEB_TOKEN_FILE" => token_path, "XDG_STATE_HOME" => dir,
-        "MASTER_WEB_EMBED_ORIGINS" => env.fetch("MASTER_WEB_EMBED_ORIGINS", "")
-      )
-      command = if transport == "falcon"
-                  ["falcon", "serve", "-n", "1", "--bind", "http://127.0.0.1:#{PORT}"]
-                else
-                  [RbConfig.ruby, File.join(WEB, "probe.rb"), "--webrick-child"]
-                end
+      child_env = rehearsal_environment(env, origin, dir)
+      command = rehearsal_command(transport)
       pid = Process.spawn(child_env, *command, chdir: WEB, unsetenv_others: true, pgroup: true)
       begin
         await_listener(pid)
@@ -103,6 +99,26 @@ module FaceProbe
       TCPServer.open("127.0.0.1", PORT) { |listener| listener.close }
     end
     puts "web0: #{transport} staging rehearsal and listener release PASS"
+  end
+
+  def rehearsal_environment(env, origin, dir)
+    token_path = File.join(dir, "access")
+    File.open(token_path, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+      file.puts SecureRandom.hex(32)
+    end
+    env.to_h.slice("PATH", "HOME", "GEM_HOME", "GEM_PATH").merge(
+      "MASTER_WEB_ORIGIN" => origin, "MASTER_WEB_PORT" => PORT.to_s,
+      "MASTER_WEB_TOKEN_FILE" => token_path, "XDG_STATE_HOME" => dir,
+      "MASTER_WEB_EMBED_ORIGINS" => env.fetch("MASTER_WEB_EMBED_ORIGINS", "")
+    )
+  end
+
+  def rehearsal_command(transport)
+    if transport == "falcon"
+                ["falcon", "serve", "-n", "1", "--bind", "http://127.0.0.1:#{PORT}"]
+              else
+                [RbConfig.ruby, File.join(WEB, "probe.rb"), "--webrick-child"]
+              end
   end
 
   def webrick_child(env)

@@ -43,6 +43,12 @@ module Master
       return failure(429, "ingress rate limit exceeded") unless admit?
       return failure(415, "JSON required") unless request["content-type"] == "application/json"
 
+      receive(request)
+    end
+
+    private
+
+    def receive(request)
       length = request["content-length"]
       unless length&.match?(/\A[0-9]+\z/) && length.to_i.between?(1, Web::MAX_BODY) && !request["transfer-encoding"]
         return failure(413, "request exceeds limit or has no fixed length")
@@ -55,20 +61,23 @@ module Master
         return failure(400, "message, session_key and channel required")
       end
       return failure(403, "operator commands refused") if payload["message"].lstrip.start_with?("/")
+
+      dispatch(payload.fetch("message"))
+    rescue JSON::ParserError
+      failure(400, "invalid JSON request")
+    end
+
+    def dispatch(message)
       return failure(409, "another turn is active") unless @lock.try_lock
 
       begin
-        answer(payload.fetch("message"))
+        answer(message)
       ensure
         @lock.unlock
       end
-    rescue JSON::ParserError
-      failure(400, "invalid JSON request")
     rescue Provider::Error
       failure(503, "ingress inference unavailable")
     end
-
-    private
 
     def answer(message)
       system = Constitution.load.system_prompt(full: false) +
