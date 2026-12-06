@@ -45,12 +45,12 @@ module Master
     end
 
     def dispatch(argv)
-      command, *paths = argv
+      command, *args = argv
       case command
       when nil, "repl" then repl
-      when "fix" then finish(fix(paths))
-      when "check" then finish(check(paths))
-      when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
+      when "fix" then finish(fix(args))
+      when "check" then finish(check(args))
+      when "prompt" then show(Constitution.load.system_prompt(full: args.include?("--full")))
       when "status" then status
       when "help", "-h", "--help" then show(HELP)
       else
