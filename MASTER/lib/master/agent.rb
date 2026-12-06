@@ -36,38 +36,45 @@ module Master
       review_requested = nil
       @history << { role: :user, text: task }
       @max_steps.times do
-        reply = @provider.chat(
-          system: @constitution.system_prompt(full: @full_prompt),
-          history: @history,
-          tools: available_tools
-        )
-        @history << { role: :assistant, text: reply[:text], calls: reply[:calls] }
-        if reply[:calls].empty?
-          evidence = @ledger.since(first_receipt)
-          last = evidence.writes.last
-          if last && reply[:text].to_s[Verdict::STATUS_LINE, 1]&.upcase == "PASS"
-            if review_requested != last.id
-              review_requested = last.id
-              @history << { role: :user, text: review_prompt(evidence) }
-              next
-            end
-            @ledger.record_integration_review(evidence.latest_writes, reply[:text]) if evidence.unread_changes.empty?
-          end
-          return Verdict.judge(reply[:text], @ledger.since(first_receipt), scope: scope)
+        reply = next_reply
+        unless reply[:calls].empty?
+          reply[:calls].each { |call| perform(call) }
+          next
         end
 
-        reply[:calls].each { |call| perform(call) }
+        evidence = @ledger.since(first_receipt)
+        requested = request_integration_review(reply, evidence, review_requested)
+        if requested
+          review_requested = requested
+          next
+        end
+        return Verdict.judge(reply[:text], @ledger.since(first_receipt), scope: scope)
       end
-      Result.new(
-        status: "INCONCLUSIVE",
-        reason: "stopped at the #{@max_steps}-step limit without a final status",
-        reply: ""
-      )
+      Result.new(status: "INCONCLUSIVE", reason: "stopped at the #{@max_steps}-step limit without a final status", reply: "")
     rescue Provider::Error => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
 
     private
+
+    def next_reply
+      reply = @provider.chat(system: @constitution.system_prompt(full: @full_prompt),
+                             history: @history, tools: available_tools)
+      @history << { role: :assistant, text: reply[:text], calls: reply[:calls] }
+      reply
+    end
+
+    def request_integration_review(reply, evidence, requested)
+      last = evidence.writes.last
+      return unless last && reply[:text].to_s[Verdict::STATUS_LINE, 1]&.upcase == "PASS"
+
+      if requested != last.id
+        @history << { role: :user, text: review_prompt(evidence) }
+        return last.id
+      end
+      @ledger.record_integration_review(evidence.latest_writes, reply[:text]) if evidence.unread_changes.empty?
+      nil
+    end
 
     def review_prompt(evidence)
       changes = evidence.writes.map { |r| "#{r.target}: #{r.output}" }.join("\n")
