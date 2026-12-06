@@ -26,6 +26,17 @@ module FaceProbe
       raise "face leaked access credential" if page.body.include?(access)
       raise "face disconnected" unless page.body.include?('name="master-runtime" content="connected"')
 
+      preview = session.get("/preview", "Host" => host)
+      expect(preview, 200, "embedded preview")
+      raise "preview exposed connected runtime" unless preview.body.include?('name="master-runtime" content="embedded"')
+      raise "preview leaked access credential" if preview.body.include?(access)
+      ancestors = Master::Web.embed_origins(env)
+      allowed = ancestors.empty? ? "'none'" : ancestors.join(" ")
+      raise "unexpected preview frame policy" unless preview["content-security-policy"].include?("frame-ancestors #{allowed};")
+      raise "operator page can be framed" unless page["content-security-policy"].include?("frame-ancestors 'none';")
+      raise "preview can connect" unless preview["content-security-policy"].include?("connect-src 'none';")
+      raise "preview allows devices" unless preview["permissions-policy"].include?("camera=(), microphone=()")
+
       %w[/particles.js /speech.js].each { |path| expect(session.get(path, "Host" => host), 200, path) }
       expect(turn(session, host, origin, nil, "/status"), 401, "missing credential")
       expect(turn(session, host, "https://invalid.example", access, "/status"), 403, "foreign origin")
