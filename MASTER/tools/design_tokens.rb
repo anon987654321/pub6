@@ -96,22 +96,6 @@ module DesignTokens
     true
   end
 
-  def vertical_accent_block
-    data = load
-    accents = data.fetch("vertical_accents")
-    ink = data.fetch("vertical_accent_ink")
-    lines = ["/* BEGIN:generated-vertical-accents - ruby MASTER/tools/design_tokens.rb sync_dialect_tokens */", "$vertical-accents: ("]
-    # The fourth value is the ink painted on the accent: the vertical's own, or the shared one.
-    accents.each do |name, values|
-      lines << "  #{name}: (#{values.fetch('accent')}, #{values.fetch('hover')}, #{values.fetch('light')}, " \
-               "#{values.fetch('ink', ink)}),"
-    end
-    lines << ");"
-    lines << "$vertical-accent-ink: #{ink};"
-    lines << "/* END:generated-vertical-accents */"
-    lines.join("\n")
-  end
-
   def sync_vertical_accents!(path = DIALECT_PATH)
     body = read_utf8(path)
     pattern = %r{/\* BEGIN:generated-vertical-accents.*?\*/.*?/\* END:generated-vertical-accents \*/}m
@@ -120,25 +104,6 @@ module DesignTokens
 
     File.write(path, updated)
     true
-  end
-
-  # The dark :root of tokens.css, the family block master embeds ahead of its
-  # own root. Only the dark half: the face is one-theme dark, and the light media
-  # block would turn the chrome ink dark while the canvas stays black. Sliced
-  # from static_tokens_css so the two can never hold different values.
-  def family_tokens_block
-    root = static_tokens_css[/^:root \{\n.*?^\}\n/m] || abort("design_tokens: tokens.css has no :root")
-
-    "/* BEGIN:generated-family-tokens - the :root of RAILS/__shared/public/styles/tokens.css */\n" \
-      "#{root}/* END:generated-family-tokens */"
-  end
-
-  def face_root_block
-    <<~CSS.strip
-      /* BEGIN:generated-face-root - ruby MASTER/tools/design_tokens.rb generate_face_root_css */
-      #{face_root_css}
-      /* END:generated-face-root */
-    CSS
   end
 
   def sync_face_css!(path)
