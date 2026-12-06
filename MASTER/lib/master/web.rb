@@ -24,6 +24,7 @@ module Master
       %w[INT TERM].each { |signal| trap(signal) { server.shutdown } }
       output.puts("web0: http://127.0.0.1:#{port}")
       output.puts("web0: local access token #{token}")
+      output.flush
       server.start
       0
     end
