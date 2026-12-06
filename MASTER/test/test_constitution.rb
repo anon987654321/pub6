@@ -44,6 +44,17 @@ class TestConstitution < Minitest::Test
     end
   end
 
+  def test_unpadded_diagnostics_are_governing_at_every_entry
+    constitution = Master::Constitution.load
+    rule = constitution.law_excerpt("DMESG_TRANSCRIPT")
+    assert_includes rule, "colon, one space"
+    assert_includes rule, "Never pad labels or values into columns"
+    assert_includes rule, "verbatim command output"
+    Master::Constitution::ENTRY_PATHS.each do |path|
+      assert_includes constitution.agent_contract(path), rule
+    end
+  end
+
   def test_contract_drift_is_detected
     constitution = Master::Constitution.load
     errors = constitution.contract_errors(read: ->(path) { constitution.agent_contract(path) + "drift" })

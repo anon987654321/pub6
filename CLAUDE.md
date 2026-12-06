@@ -8,9 +8,9 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.3.12; Git blob 2d370c941fdf2d40d5b2d87046e570f77e773253.
+Source: constitution v1.3.13; Git blob 097d59f0490891720557131d50f9aec2b1e40dbb.
 
-Read MASTER/CORE.md from the repository root. Entry laws: CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, CONSTITUTIONAL_ECONOMY, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, ONE_OWNER, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SPARE_COMMENTS, PRESERVE_FIRST, NO_TRUNCATION, TRUTHFUL_STATUS, MAIN_PUBLICATION_AUTHORITY, BRINGHURST, RAMS, NIELSEN, REACH.
+Read MASTER/CORE.md from the repository root. Entry laws: CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, CONSTITUTIONAL_ECONOMY, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, ONE_OWNER, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SPARE_COMMENTS, PRESERVE_FIRST, NO_TRUNCATION, TRUTHFUL_STATUS, MAIN_PUBLICATION_AUTHORITY, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
 ```yaml
 PRESERVE_FIRST:
@@ -75,6 +75,16 @@ CONSTITUTIONAL_CONTINUITY: >-
   Reload governing context at session entry and after resets or compaction.
   Managed turns use the current canonical revision; refuse stale projections
   at the publication boundary rather than silently proceeding.
+
+DMESG_TRANSCRIPT: >-
+  Write authored terminal diagnostics and status summaries as plain,
+  append-only lines: lowercase unit name, colon, one space, fact.
+  Never pad labels or values into columns; no alignment spaces, tabs,
+  ornamental separators or decorative tables. Use explicit status words.
+  For example, test0: 145 passed; failures0: 0 (one record per line).
+  Keep meaningful indentation, source, verbatim command output and
+  evidence intact. Never reformat or truncate evidence to fit this style.
+  Reference: OpenBSD dmesg(8) and https://github.com/xsa/openbsd-dmesgs.
 ```
 
 Regenerate: `ruby MASTER/bin/master agent-contracts --write`.

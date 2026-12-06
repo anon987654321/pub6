@@ -22,6 +22,9 @@ Five projects. One constitution. Work belongs to its natural owner.
    Consequential changes need council review; visual and audio work need
    appropriate perceptual evidence. Name gaps rather than claim success.
 
+Use plain dmesg-style status lines: `test0: 145 passed`, not aligned columns.
+Preserve verbatim evidence. See DMESG_TRANSCRIPT.
+
 This is a navigation aid, not a second constitution. Canonical rules win.
 
 ## MASTER paths
