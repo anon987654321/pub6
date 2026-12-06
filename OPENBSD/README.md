@@ -1,7 +1,13 @@
 # OPENBSD
 
-vm23 is pub5's production host. This tree owns its system configuration,
-deployment tools and recovery procedures.
+Infrastructure you can trust begins with knowing what runs, where it lives
+and how to recover it. OPENBSD holds the settings, installation tools and
+recovery instructions for the server that serves our applications.
+
+vm23 remains on the existing pub5 production release. This tree describes
+the intended host configuration; its presence in pub6 does not establish
+that the new release is ready for deployment. Start with [RUNBOOK.md](RUNBOOK.md)
+before changing a live server. Never run MASTER repairs or heavy builds there.
 
 ## Filesystem mirror
 
@@ -34,13 +40,11 @@ path; the managed root crontab is merged rather than copied as a file.
 
 ## Full production release
 
-From a clean workstation checkout on `origin/main`:
+The inherited pub5 full-release command was `MASTER/bin/operator vps deploy all --remote`.
+That entrypoint is not present in pub6. Do not run a substitute or deploy this
+checkout until the release and rollback workflow is restored and verified.
 
-```sh
-MASTER/bin/operator vps deploy all --remote
-```
-
-This pins one revision, applies the mirror, then deploys every active
+The inherited workflow pins one revision, applies the mirror, then deploys every active
 application in `RAILS/apps.yml`, including MASTER's in-place web app.
 Live-operation prerequisites and the direct `doas`/`rcctl` workflow are documented
 in [RUNBOOK.md](RUNBOOK.md). Read it before SSH, `doas`, deployment, DNS, service

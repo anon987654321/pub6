@@ -1,5 +1,12 @@
 # postpro
 
+Develop a photograph rather than decorate it. Postpro treats digital
+pictures as material for a film-inspired process: light, tone, texture,
+grain and the gentle irregularities of analogue recording. Start with
+one still, choose a look, and compare the result with the original.
+A grade can shape a good picture; it cannot repair every mistake made
+before the shutter.
+
 Historical source and behavioral decisions from `pub`, `pub2`, `pub3` and the Git history of `pub4` are indexed in [Postpro archaeological recovery record](#postpro-archaeological-recovery-record). It distinguishes restored effects from intentionally retired mechanisms.
 
 Startup diagnostics, dependency probing and the explicit opt-in dependency-installation path live in `bootstrap.rb`; optional per-effect texture/contrast diagnostics live in `explain.rb`. Loading the entrypoint is observational; `rake postpro:bootstrap` is the intentional installation command.

@@ -1,11 +1,17 @@
-# BIZ — professional documents, one evidence-backed production chain
+# BIZ — ideas made tangible
 
-BIZ produces business plans, funding applications, legal instruments,
-governance documents and financial reports. The index distinguishes published
-work, editable drafts and historical sources. Every material claim retains
-its source, date, assumptions and uncertainty. Persuasion comes from evidence,
-not inflated language. The shared editorial standard lives in
-[MASTER/AGENTS.md](../MASTER/AGENTS.md).
+An idea earns its place on paper when someone can understand it, question
+it and decide what to do next. BIZ develops business plans, funding
+proposals, legal and governance documents, and financial reports. It
+gives ideas form without making untested promises.
+
+Begin with the [portfolio](index.html). Published plans are available as
+web pages and printable PDFs; drafts invite further work, while historical
+sources preserve the reasoning behind earlier concepts. Publication does
+not mean a proposal has been approved, funded or independently verified.
+
+Every material claim retains its source, date, assumptions and uncertainty.
+The shared editorial standard lives in [MASTER's constitution](../MASTER/constitution.yml).
 
 - **Published plans:** SYRE, Ragnhild, pub.healthcare, Bergen Selvstyreparti
   and Fremtidens helse-OS. Each has a reader-facing HTML/PDF pair.

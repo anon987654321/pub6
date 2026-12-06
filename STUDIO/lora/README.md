@@ -1,5 +1,12 @@
 # LoRA and subject photography
 
+A portrait should feel like a person, not a demonstration of a model.
+This project explores photography with a model trained on a particular
+subject's authorized reference images. It develops the picture from
+camera distance, light and expression through the final grade. Consent,
+likeness and source rights come before a render or upload. The research
+below explains why a convincing photograph begins before post-processing.
+
 This project owns subject-aware training, inference, evaluation and photography workflows. Each subject's datasets, consent evidence, model versions and likeness reviews remain separately scoped. Private media and credentials do not belong in the public repository unless the operator records explicit publication approval; the 2026-11-24 approval in Privacy covers only the files named there.
 
 

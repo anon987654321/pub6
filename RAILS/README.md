@@ -1,12 +1,22 @@
 # Rails apps
 
-**Five Rails apps, one shared engine, and one Brgen process that answers to a
-hundred hostnames.** Brgen is the city network. Its verticals are mountable
-engines under `brgen/engines/`, not sibling app trees. Amber is the wardrobe;
-BSDPorts searches the ports tree; MASTER's web face lives on `ai.brgen.no`;
-Mr Damascy handles ordering for one Bergen kitchen. The apps run on SQLite
-behind Falcon on vm23. Brgen, Amber and BSDPorts share one engine; MASTER/web
-and mrdamascy stand alone.
+Software for everyday life. Find out what is happening in your city, make
+something of the clothes you already own, discover software, or order dinner.
+These applications share engineering where it helps and keep their own
+character where it matters.
+
+- [Brgen](brgen/README.md) is a local network for conversations, places,
+  marketplace listings, dating and media across cities.
+- [Amber](amber/) helps people organize their wardrobes and put outfits together.
+- [BSDPorts](bsdports/) helps people find and explore BSD software packages.
+- [MASTER](../MASTER/README.md) provides an assistant with a web face.
+- [Mr Damascy](mrdamascy/) handles ordering for a Bergen kitchen.
+
+The active inventory lives in [apps.yml](apps.yml). Brgen's city services
+are engines inside its own application. Brgen, Amber and BSDPorts share
+common Rails components; MASTER and Mr Damascy stand alone. Production
+uses the inherited SQLite and Falcon deployment on vm23; pub6 readiness
+has not been established.
 
 Hjerterom is restored separately at `RAILS/hjerterom` as an archived
 source tree from pub4. It is not one of the active Rails apps and is not in
@@ -25,8 +35,8 @@ route are not active or restored.
 This README is the entry to the tree. Feature truth is `apps.yml`, which also
 holds the ports, the domains and the stack versions, so nothing here restates
 them. Planned work that is not yet real sits in `apps.horizon.yml` and is
-marked for agents to ignore. Work only the operator can finish is listed in
-`MASTER/data/operator_seams.yml`. Rules for working in the tree are in `CLAUDE.md` beside this file, and
+marked for agents to ignore. Operator-dependent acceptance is listed in [TODO.md](../TODO.md); older
+references to pub5's retired operator registry are historical. Rules for working in the tree are in `CLAUDE.md` beside this file, and
 each app keeps its own contract in an `AGENTS.md`. Product copy keeps each
 brand's voice; technical documentation follows the shared editorial standard
 in [MASTER/AGENTS.md](../MASTER/AGENTS.md).
@@ -63,7 +73,9 @@ master does not mount the engine and is not copied: it runs in place under
 `/home/dev/pub5/MASTER/web`, deployed by `OPENBSD/bin/vps_deploy_master.sh`,
 and its own `CLAUDE.md` governs it.
 
-Cross-app build, test and probe tools live in `MASTER/tools/rails`. From the
+The following cross-app commands and paths describe the inherited pub5
+workflow. `MASTER/tools/rails` and `MASTER/bin/operator` are absent from the
+current checkout; restore or replace their required capabilities before use. From the
 repository root, use `MASTER/bin/operator cities` to list the owned apexes in
 `apps.yml` without starting Rails. The `triangle` command boots
 the live entries on their declared ports. `premerge` runs premerge proof,
@@ -165,48 +177,22 @@ the token contract. The affiliate stack it binds to lives in the shared
 engine: `Shared::Tradedoubler`, `AffiliateProduct`, `AffiliateVoucher` and
 `AffiliateConversion`.
 
-## Running it
+## Check or repair
 
-For ordinary edits, use the repository's one repair path:
+From the repository root on a development machine:
 
-```text
-/fix RAILS
+```zsh
+ruby MASTER/bin/master check RAILS
+ruby MASTER/bin/master fix RAILS
+ruby RAILS/test/run_all.rb
 ```
 
-It selects source and rendered proof for the changed scope; do not follow every
-run with the whole Rails suite. Outside /fix, ask the operator for the smallest
-complete proof for the changed paths:
-
-```sh
-MASTER/bin/operator test RAILS/brgen/app/views
-MASTER/bin/operator test RAILS/__shared
-MASTER/bin/operator test RAILS/mrdamascy
-```
-
-A shared-engine change intentionally selects all dependent app suites. A
-single-app change selects that app's suite plus the root Rails contracts.
-
-Use the live app fleet only when a check actually needs running servers or a
-browser. `triangle up brgen` starts one app; `triangle status` reports ports;
-`triangle down brgen` stops only a process proved to belong to this checkout
-and to an isolated process group, refusing foreign or unverified listeners. A full
-`triangle up` is for cross-app rendered checks, not a prerequisite for source
-tests.
-
-To inspect broader Rails verification before launching it:
-
-```sh
-MASTER/bin/operator premerge --list
-ruby MASTER/checks/runner.rb --list
-```
-
-The broad local acceptance commands remain:
-
-```sh
-MASTER/bin/operator premerge
-ruby MASTER/checks/runner.rb --all
-cd RAILS/brgen && bin/ci
-```
+The first command checks source. The second attempts repairs with a local
+model, then invokes applicable tests. The third runs the Rails contract
+suite. Missing inherited tools or dependencies must be reported, not
+treated as passing checks. A shared-engine change needs all affected
+consumers; a rendered change needs browser evidence. Do not run these
+commands on vm23.
 
 ## Public-page metadata contract
 

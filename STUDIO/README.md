@@ -1,5 +1,14 @@
 # STUDIO
 
+Instruments for the imagination. STUDIO brings together a beat engine,
+subject-aware photography, a digital darkroom and a shared generation
+runtime. Make something, listen or look, then refine it. Local tools and
+paid external predictions have different costs and privacy boundaries.
+
+Start with [dilla](dilla/README.md) for music, [LoRA](lora/README.md) for
+photography, [postpro](postpro/README.md) for finishing images, or
+[Replicate](replicate/README.md) for generation workflows.
+
 The source root has four code owners. `dilla/` owns music and RG-69, `lora/`
 owns subjects and the selfie gallery, and `postpro/` owns image and film
 processing. `replicate/` owns the shared runtime, CLI, checks and Replicate

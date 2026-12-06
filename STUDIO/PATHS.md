@@ -1,11 +1,10 @@
-# STUDIO — pub6 path replacements
+# STUDIO — paths in pub6
 
-| Old (pub5) | New (pub6) |
-|------------|------------|
-| `MASTER/AGENTS.md` | [`AGENTS.md`](../AGENTS.md) |
-| `MASTER/tools/…` (compat symlinks into STUDIO) | Call `STUDIO/` entrypoints directly (`replicate/bin/studio`, `lora/`, `dilla/`, `postpro/`) |
-| `MASTER/bin/fix-here STUDIO …` | `bin/master fix STUDIO` (optional model) or `bin/master check STUDIO` |
-| Nested `MASTER/` directory | Does not exist; constitutional core is repo-root `constitution.yml` |
+| Former path | Current owner |
+|---|---|
+| MASTER tools for STUDIO | The relevant STUDIO project: dilla, lora, postpro or replicate |
+| `MASTER/bin/fix-here STUDIO` | `ruby MASTER/bin/master fix STUDIO` |
+| Root `bin/master` shim | `MASTER/bin/master` |
+| pub5 law catalogue | [MASTER constitution](../MASTER/constitution.yml) and [reference](../MASTER/REFERENCE.yml) |
 
-Tree contract: [`CLAUDE.md`](CLAUDE.md).  
-Shared cargo map: [`cargo/README.md`](../cargo/README.md).
+See the [project guide](README.md) and [tree contract](CLAUDE.md).

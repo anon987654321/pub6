@@ -1,5 +1,12 @@
 # dilla — the STUDIO beat engine
 
+Make a beat from scratch. Dilla is a software instrument for exploring
+rhythm, harmony and the character of old recording equipment. It gives
+the notes a human-shaped pocket and the sound a worn, tactile edge.
+Start with a showcase, then choose a groove, change the harmony or make
+a track of your own. The engine is inspired by record-making techniques;
+a generated study is not an original artist recording.
+
 The synthesizer and Ableton recovery tools are Ruby + standard library; no
 required gems or hosted services. `dilla.rb` synthesizes at 44.1 kHz the way
 the catalogue says it should be made: 96 PPQN MPC feel, 53–56% swing pocket,

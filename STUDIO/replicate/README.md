@@ -1,5 +1,11 @@
 # Replicate runtime
 
+From a still to a finished sequence. This is the common workspace for
+STUDIO's generation tools: make an image, develop it through a series
+of models, and assemble selected pictures and clips into a piece.
+Some steps send material to a paid external service; the operator must
+approve the cost and any private uploads before work begins.
+
 This project owns STUDIO's shared CLI, provider client, execution contracts, checks and regression suite. Dilla, LoRA and Postpro remain sibling project owners; this directory provides their common runtime and provider boundary.
 
 ## Entry points

@@ -1,13 +1,28 @@
 # MASTER
 
-Constitutional agent. Rules: [`constitution.yml`](constitution.yml). Map: [`CORE.md`](CORE.md).
+Intelligence with discipline. MASTER helps people understand, repair and create
+software and other work without accumulating needless complexity. Its constitution
+sets the rules for how it works: preserve what matters, correct the cause, keep
+information private and prove what changed.
+
+Ask it a question, check a project or request a repair. It can inspect files and,
+with an appropriate local model, propose and make scoped changes. A check reports
+problems; a repair attempts to resolve them. Neither is a promise of perfection.
+
+The [constitution](constitution.yml) defines the rules. The [core map](CORE.md)
+shows where the implementation lives.
+
+## Start
+
+On a development machine with Ruby installed, run these commands. Repair needs
+a suitable local model; checking does not. Never run repair on vm23.
 The constitution's `craft_sources` section maps the Ruby and Rails guides and
 classic engineering, prose, typography and design references to applicable laws.
 It is a thematic synthesis, not a verified rule-by-rule edition concordance.
 
 ```zsh
 cd MASTER
-ruby bin/master        # session
+ruby bin/master        # conversation
 ruby bin/master fix MASTER
 ruby bin/master check MASTER
 ruby bin/master status
@@ -69,9 +84,8 @@ Ollama model, or a loopback gateway explicitly attested by the operator with
 attestation is not proof of its behavior. The runtime never runs `/fix` on
 vm23 or when `MASTER_PRODUCTION=1`.
 
-Closing repair checks use the scoped tree's existing runners: MASTER rake,
-RAILS contracts and affected app tests, OPENBSD contracts, STUDIO check/test,
-and BIZ output checks. Missing tools, failed checks and incomplete visual or
+Closing repair checks use each project's existing tests: MASTER, RAILS,
+OPENBSD, STUDIO and BIZ. Missing tools, failed checks and incomplete visual or
 listening evidence remain visible; one tree's green suite cannot clear another.
 
 Optional static-page perceptual repair: on a network-isolated development host,
@@ -142,4 +156,6 @@ quota usage, billing webhooks, copy-review receipts, pairing, sessions, chat
 history, cancellation, dashboard and event-stream contracts before cutover.
 Proxy checks, native OpenBSD startup and rollback proof remain required.
 
-Status: `PASS` · `FAIL` · `INCONCLUSIVE` · `REFUSED`.
+Status: `PASS` means the stated checks support the claim; `FAIL` means they
+contradict it; `INCONCLUSIVE` means evidence is missing; `REFUSED` means the
+operation is outside its safe or authorized boundary.

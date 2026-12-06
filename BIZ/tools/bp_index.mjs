@@ -229,7 +229,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>biz — aktive planer og arbeidsutkast i pub5-anlegget</title>
+<title>BIZ — ideer på papir</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&display=swap">
@@ -251,7 +251,8 @@ footer p{margin:0 0 .5em;text-align:left}
 </head>
 <body>
 <main>
-  <h1>Aktive forretningsplaner</h1>
+  <h1>Ideer på papir</h1>
+  <p>Fra en idé til et dokument man kan lese, vurdere og arbeide videre med. Her finner du publiserte planer, arbeidsutkast og historiske kilder.</p>
   <p>Fem planer har publiserte HTML/PDF-par. Beløpet summerer bare den eksplisitte Innovasjon Norge-raden i finansieringstabellene: NOK ${formatNok(activeAsk)}. Prosjektkapital, politisk innsamling og bankkapital er ikke blandet inn.</p>
   <ol>
 ${activeRows}

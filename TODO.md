@@ -24,7 +24,7 @@ Paid operations and external rights decisions retain their existing gates.
 - [ ] Reconcile historical backlog and current registries.
 - [ ] Complete authorized Rails features and refinements.
 - [ ] Complete STUDIO and BIZ pipelines.
-- [ ] Simplify source, configuration and documentation with evidence.
+- [ ] Simplify source, configuration and documentation with evidence; keep five visible project roots, verify inherited paths, and complete editorial and rendered review.
 - [ ] Run current-revision regression and acceptance suites.
 - [ ] Deploy and verify vm23 when authorized.
 - [ ] Run /fix across all five roots until measured convergence.
