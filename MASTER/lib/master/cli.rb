@@ -162,13 +162,26 @@ module Master
       errors.empty? ? 0 : 1
     end
 
-    def status
+    def status(repair: true)
       c = Constitution.load
       Log.out("master", "constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles", io: @io)
       Log.out("master", "model #{@provider ? @provider.label : NO_MODEL}", io: @io)
       Log.out("master", "voice #{@voice ? @voice.engine : 'off'}", io: @io)
       Log.out("master", "#{Law.all.size} detectors; root #{@root}; receipts #{state_dir}", io: @io)
+      repair_status if repair
       0
+    end
+
+    def repair_status
+      state = RepairJournal.current(base: state_dir)
+      return unless state
+
+      phase = state.fetch("phase")
+      detail = phase == "finished" ? state.fetch("status") : "last checkpoint #{phase}; not proof of a live process"
+      detail += " after #{state.fetch('interrupted_phase')}" if phase == "interrupted"
+      Log.out("fix", detail, io: @io)
+    rescue RepairJournal::Error, KeyError => e
+      Log.out("fix", "INCONCLUSIVE #{e.message}", io: @io)
     end
 
     # Browser requests share the same agent and detectors, but cannot mutate
@@ -176,7 +189,7 @@ module Master
     def browser_turn(line, allow_check: true)
       case line
       when "/status"
-        status
+        status(repair: allow_check)
         Result.new(status: "PASS", reason: "runtime status observed", reply: "")
       when "/check MASTER"
         allow_check ? check(["MASTER"]) : Result.new(status: "REFUSED", reason: "scans are disabled on the public service", reply: "")

@@ -60,6 +60,7 @@ module Master
       return result("REFUSED", "/fix is prohibited on vm23") if production_host?
       return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless git("rev-parse", "--is-inside-work-tree") == "true\n"
 
+      @journal&.checkpoint("scope")
       files, source = @journal&.scope ? [@journal.scope, "interrupted repair"] : scope(@journal ? @journal.args : args)
       @unadmitted = @journal&.omitted&.dup || []
       files = admit(files)
@@ -68,6 +69,7 @@ module Master
 
       @first_receipt = @journal ? 0 : @ledger.receipts.size
       @log.out("fix", "scope #{files.size} files from #{source}")
+      @journal&.checkpoint("baseline")
       baseline = scan(files)
       @log.out("fix", "baseline #{baseline.findings.size} findings")
       baseline.skipped.each { |path, reason| @log.out("fix", "not scanned #{path}: #{reason}") }
@@ -125,6 +127,7 @@ module Master
       seen = { previous => 0 }
       @max_passes.times do |pass|
         outcomes = repair_pass(files, current, pass)
+        @journal&.checkpoint("rescan", pass: pass + 1)
         current = scan(files)
         measured = measure(current)
         @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
@@ -257,12 +260,14 @@ module Master
       gap = evidence.integration_gap
       return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}") if gap
 
+      @journal&.checkpoint("perceptual review")
       surfaces = unresolved_surfaces(remaining.files)
       return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?
 
       open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !(verified && o.reason.end_with?(Verdict::UNVERIFIED)) }
       return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
 
+      @journal&.checkpoint("council review")
       council_gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes, specialists: @council, ledger: @ledger)
       return result("INCONCLUSIVE", council_gap) if council_gap
 

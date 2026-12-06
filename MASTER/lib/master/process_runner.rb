@@ -28,6 +28,12 @@ module Master
           note += "; output drain incomplete"
         end
         ["#{text}\n#{note}", 124]
+      ensure
+        # Open3 waits for its child on unwind; kill the group before that wait.
+        if $!
+          signal(wait.pid, "KILL")
+          stop_reader(reader) if reader&.alive?
+        end
       end
     end
 
@@ -48,7 +54,10 @@ module Master
 
     def terminate(wait, timeout)
       signal(wait.pid, "TERM")
-      return "timed out after #{timeout}s; process group terminated" if wait.join(GRACE)
+      if wait.join(GRACE)
+        signal(wait.pid, "KILL") # The leader may have exited before its descendants.
+        return "timed out after #{timeout}s; process group terminated"
+      end
 
       signal(wait.pid, "KILL")
       wait.join

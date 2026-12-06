@@ -37,6 +37,10 @@ class TestRepairJournal < Minitest::Test
         raise Interrupt
       end
     end
+    state = Master::RepairJournal.current(base: File.join(@tmp, "state"))
+    assert_equal "interrupted", state.fetch("phase")
+    assert_equal "admitted", state.fetch("interrupted_phase")
+    assert_equal "INCONCLUSIVE", state.fetch("status")
     session.dir
   end
 
@@ -75,6 +79,19 @@ class TestRepairJournal < Minitest::Test
     error = assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk "unsafe resume" } }
     assert_includes error.message, dir
     assert_equal "operator changed\n", File.read(@path)
+  end
+
+  def test_status_observes_current_phase_without_claiming_a_live_process
+    base = File.join(@tmp, "state")
+    assert_nil Master::RepairJournal.current(base: base)
+    journal.run(["a.rb"]) do |j, _ledger|
+      j.checkpoint("verification")
+      state = Master::RepairJournal.current(base: base)
+      assert_equal "verification", state.fetch("phase")
+      assert_equal state, JSON.parse(File.read(File.join(j.dir, "mission.json")))
+      done
+    end
+    assert_equal "finished", Master::RepairJournal.current(base: base).fetch("phase")
   end
 
   def test_checkout_lock_refuses_parallel_repairs

@@ -105,6 +105,31 @@ class TestTools < Minitest::Test
     assert_equal "version: 1\n", File.read(File.join(@dir, "constitution.yml"))
   end
 
+  def test_interrupt_reaps_the_child_before_open3_unwinds
+    pidfile = File.join(@dir, "child.pid")
+    command = [RbConfig.ruby, "-e", "File.write(ARGV[0], Process.pid); sleep 30", pidfile]
+    worker = Thread.new do
+      Master::ProcessRunner.capture(command, cwd: @dir, timeout: 30)
+    rescue Interrupt
+      :interrupted
+    end
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
+    until File.file?(pidfile) && File.size(pidfile).positive?
+      flunk "child did not start" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+      sleep 0.01
+    end
+    pid = Integer(File.read(pidfile))
+    worker.raise(Interrupt)
+    assert worker.join(5), "interrupt left Open3 waiting for its child"
+    assert_equal :interrupted, worker.value
+    assert_raises(Errno::ESRCH) { Process.kill(0, pid) }
+  ensure
+    if worker&.alive?
+      Process.kill("KILL", -pid) if pid
+      worker.join(5)
+    end
+  end
+
   def test_timeout_kills_a_process_that_ignores_term
     tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true }, timeout: 0.2)
     started = Time.now

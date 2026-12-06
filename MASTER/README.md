@@ -108,7 +108,10 @@ reopens that mission and reviews its original admitted files again. A changed
 HEAD, conflicting edit, incomplete receipt or ambiguous write is reported with
 the recovery directory rather than overwritten. No automatic rollback or
 reuse of a previous test result. The pass budget restarts on a new process;
-this is whole-scope recovery, not exact model-turn resumption.
+this is whole-scope recovery, not exact model-turn resumption. A write intent
+whose original bytes still match is recorded as not applied and can be retried.
+The status command reports the last durable phase, including interruption;
+it does not infer that a process is still running.
 
 Repair changes are limited to admitted files, grouped by owner with named tests
 where present. Arbitrary model shell commands cannot bypass that repair boundary.

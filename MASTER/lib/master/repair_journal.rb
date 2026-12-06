@@ -28,13 +28,38 @@ module Master
         raise Error, "another repair owns this checkout" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 
         open_mission(args)
-        ledger = Ledger.new(dir: @dir, resume: true)
-        reconcile(ledger)
-        result = yield self, ledger
-        reconcile(ledger)
-        checkpoint("finished", status: result.status, reason: result.reason)
-        result
+        begin
+          ledger = Ledger.new(dir: @dir, resume: true)
+          reconcile(ledger)
+          result = yield self, ledger
+          reconcile(ledger)
+          checkpoint("finished", status: result.status, reason: result.reason)
+          result
+        rescue Interrupt
+          checkpoint("interrupted", interrupted_phase: @state.fetch("phase"), status: "INCONCLUSIVE")
+          raise
+        end
       end
+    end
+
+    # Read the last durable state without taking the repair lease or changing it.
+    def self.current(base:)
+      directory = File.join(base, "repair")
+      pointer = File.join(directory, "current")
+      return unless File.exist?(pointer)
+
+      id = File.open(pointer, File::RDONLY | File::NOFOLLOW, &:read).strip
+      raise Error, "invalid repair checkpoint pointer" unless id.match?(/\A[0-9a-f]{32}\z/)
+
+      path = File.join(directory, id, "mission.json")
+      raise Error, "unsafe repair checkpoint path" unless File.realpath(path) == File.expand_path(path)
+
+      state = JSON.parse(File.open(path, File::RDONLY | File::NOFOLLOW, &:read))
+      raise Error, "invalid repair checkpoint" unless state.is_a?(Hash)
+
+      state
+    rescue JSON::ParserError, SystemCallError => e
+      raise Error, "unreadable repair checkpoint: #{e.class}"
     end
 
     def args = @state.fetch("args")
@@ -105,7 +130,7 @@ module Master
              (args.empty? || args == @state.fetch("args"))
         raise Error, "interrupted repair belongs to another HEAD or scope; inspect #{@dir}/mission.json"
       end
-      checkpoint("resuming")
+      checkpoint("resuming", status: nil, reason: nil)
     end
 
     def head
