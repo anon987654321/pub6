@@ -36,6 +36,8 @@ module Master
       - You have at most #{Agent::FIX_MAX_STEPS} tool calls. Do not list directories, run git status, or
         run the test suite; the verifier runs after you. Read the scope files, make
         the smallest edits, and answer.
+      - If the scope already satisfies the laws, make no edit and report PASS with
+        the evidence you observed.
       - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
       - Call council only for consequential semantic or perceptual redesign, not for routine
         cleanup or detector fixes. If the scope is clean, do not call council.
