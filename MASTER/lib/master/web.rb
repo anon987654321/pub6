@@ -170,18 +170,22 @@ module Master
 
       line = payload.fetch("text")
       return json(response, 400, error: "nonempty text required") unless line.is_a?(String) && !line.strip.empty?
+      dispatch_turn(line.strip, response)
+    rescue JSON::ParserError, KeyError, TypeError
+      json(response, 400, error: "invalid JSON request")
+    end
+
+    def dispatch_turn(line, response)
       return json(response, 409, error: "another turn is active") unless @lock.try_lock
 
       begin
         @output.truncate(0)
         @output.rewind
-        result = @cli.browser_turn(line.strip, allow_check: !@public)
+        result = @cli.browser_turn(line, allow_check: !@public)
         json(response, 200, status: result.status, reason: result.reason, reply: result.reply, output: @output.string)
       ensure
         @lock.unlock
       end
-    rescue JSON::ParserError, KeyError, TypeError
-      json(response, 400, error: "invalid JSON request")
     end
 
     def valid_length?(request)
