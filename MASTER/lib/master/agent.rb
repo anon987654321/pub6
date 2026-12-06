@@ -55,6 +55,17 @@ module Master
     # separate model providers or actual rendered evidence.
     def deliberate(args)
       task = args.fetch("task")
+      proposals = council_proposals(task)
+      rounds = council_critiques(task, proposals)
+      result = JSON.generate(model: @provider.label, proposals: proposals, critiques: rounds)
+      @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
+      result
+    rescue KeyError, JSON::ParserError, Provider::Error => e
+      @ledger.record(tool: "council", target: @provider.label, ok: false)
+      "error: council incomplete: #{e.message}"
+    end
+
+    def council_proposals(task)
       proposals = SPECIALISTS.to_h do |role|
         text = council_reply(role, "#{task}\nReturn exactly four distinct repair proposals as a JSON array of strings.")
         ideas = JSON.parse(text)
@@ -66,6 +77,10 @@ module Master
       ideas = proposals.values.flatten
       raise Provider::Error, "council did not return 12 distinct proposals" unless ideas.map { |idea| idea.downcase.gsub(/\s+/, " ").strip }.uniq.size == 12
 
+      proposals
+    end
+
+    def council_critiques(task, proposals)
       rounds = []
       2.times do |round|
         evidence = JSON.generate(proposals: proposals, prior_critiques: rounds)
@@ -73,12 +88,7 @@ module Master
           [role, council_reply(role, "#{task}\nRound #{round + 1}. Challenge other specialists; identify regressions, tradeoffs, complementary ideas and evidence gaps.\n#{evidence}")]
         end
       end
-      result = JSON.generate(model: @provider.label, proposals: proposals, critiques: rounds)
-      @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
-      result
-    rescue KeyError, JSON::ParserError, Provider::Error => e
-      @ledger.record(tool: "council", target: @provider.label, ok: false)
-      "error: council incomplete: #{e.message}"
+      rounds
     end
 
     def council_reply(role, text)
