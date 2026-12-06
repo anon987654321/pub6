@@ -259,8 +259,10 @@ module Operator
       # wrapper_classes cannot see it and the marker is the honest answer.
       # 13 -> 10 on 2026-10-27: the lint finds ten; the ratchet only tightens.
       # 10 -> 9 on 2026-11-03: the takeaway cover preview reserves 3/2.
-      "unreserved_media" => 9,
-      "layout_transition" => 2,
+      # 9 -> 8 and 2 -> 1 on 2026-12-06: the latest main layout cleanup
+      # removed one unreserved image and one width/height transition.
+      "unreserved_media" => 8,
+      "layout_transition" => 1,
       "font_without_display" => 0,
     }.freeze
   end
