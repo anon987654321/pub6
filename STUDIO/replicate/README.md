@@ -12,7 +12,7 @@ This project owns STUDIO's shared CLI, provider client, execution contracts, che
 
 - `bin/studio` is the unified operator CLI for Dilla, Postpro, subject-aware LoRA workflows, validation, recovery and publication gates.
 - `client.rb` owns `Studio::ReplicateClient`, including schema-aware prediction inputs, bounded file transfers and explicit provider errors.
-- `Rakefile` owns the shared check and test surface.
+- `Rakefile` owns the shared check and test surface; regression tests live in `test/` beside it.
 - `models.yml` is the STUDIO-side model catalogue. A catalogue row is not proof that a provider operation is available or enabled.
 
 ## Provider boundary
@@ -66,7 +66,7 @@ From the repository root:
 
 ```sh
 STUDIO/replicate/bin/studio doctor --json
-cd STUDIO && rake check test
+cd STUDIO/replicate && rake check test
 ```
 
 The checks use local fixtures and stubs. They do not prove a paid live transaction, a likeness review, a production render, or browser behavior. Those require their own explicit evidence.
