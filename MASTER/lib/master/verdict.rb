@@ -15,7 +15,7 @@ module Master
       return result("INCONCLUSIVE", "reply carries no status line", reply) unless claimed
       return result(claimed, "reported by the model", reply) unless claimed == "PASS"
 
-      observed = ledger.receipts.select(&:ok)
+      observed = ledger.receipts.select(&:observation?)
       return result("INCONCLUSIVE", "PASS reported without a successful observation", reply) if observed.empty?
 
       check = ledger.verification
