@@ -126,6 +126,10 @@ three separately configured local council models for consequential edits
 surfaces). These conservative path signals are not a semantic classifier.
 All three must KEEP the actual diff; rejection, missing evidence or changed
 source leaves the repair inconclusive, with edits preserved for inspection.
+A concrete REJECT ballot feeds its full rationale back into the scoped repair
+loop within the original pass budget. Revised bytes require fresh tests and
+unanimous review. An unchanged rejected patch stops rather than polling for
+a favorable vote. Missing models or failed transports do not trigger retries.
 This is model review, not human approval or proof of independent weights.
 
 [Face preview](web/index.html) works standalone with its adjacent `particles.js`.

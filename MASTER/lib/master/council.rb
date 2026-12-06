@@ -75,6 +75,15 @@ module Master
       e.message
     end
 
+    def rejected_patch?(receipt)
+      return false unless receipt && receipt.tool == "council_patch" && !receipt.ok && receipt.before
+
+      votes = JSON.parse(receipt.output).fetch("votes")
+      votes.values.any? { |vote| vote.fetch("decision") == "REJECT" }
+    rescue JSON::ParserError, KeyError, TypeError, NoMethodError
+      false
+    end
+
     def current_patch(root, writes)
       writes.each do |write|
         path = File.expand_path(write.target, root)
