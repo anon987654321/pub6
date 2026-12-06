@@ -32,7 +32,7 @@ module Master
       /fix is exhaustive and ultra-aggressive. Not polite cleanup. Not findings-only.
 
       FOR EVERY FILE IN SCOPE (listed below):
-      - Read the entire file with the read tool (whole file, not a slice).
+      - Read the entire file with the read tool (whole file, not a slice); read the final version again after editing.
       - Apply every applicable core law. Surface laws only if this artifact is that surface.
       - Use the craft_sources mappings to review Ruby/Rails, prose, typography and design as applicable.
         Distinguish evidence of a violation from a stylistic preference; verify the affected behavior.
@@ -150,9 +150,25 @@ module Master
       task = "/fix\nscope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
              "Detector findings (seeds only):\n#{findings.empty? ? 'none' : findings.join("\n")}\n" \
              "#{EXHAUSTIVE}"
+      first = @ledger.receipts.size
       outcome = @agent.call.run(task, scope: chunk.join(" "))
+      outcome = review_coverage(chunk, outcome, @ledger.since(first))
       @log.out("fix", "#{outcome.status} #{chunk.size} files: #{outcome.reason}")
       outcome
+    end
+
+    # A model's review claim cannot establish that it saw the final bytes.
+    def review_coverage(chunk, outcome, evidence)
+      return outcome unless %w[PASS INCONCLUSIVE].include?(outcome.status)
+
+      reads = evidence.receipts.select { |r| r.tool == "read" && r.ok }
+      missing = chunk.reject do |path|
+        full = File.join(@root, path)
+        File.file?(full) && reads.any? { |r| r.target == path && r.before == Digest::SHA256.file(full).hexdigest }
+      end
+      return outcome if missing.empty?
+
+      result("INCONCLUSIVE", "final content not read: #{missing.join(', ')}")
     end
 
     def report(files, outcomes, converged)
@@ -179,10 +195,17 @@ module Master
       return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run") unless verified
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
 
+      surfaces = remaining.files.select { |path| perceptual?(path) }
+      return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?
+
       open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !(verified && o.reason.end_with?(Verdict::UNVERIFIED)) }
       return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
 
       result("PASS", changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed and verified")
+    end
+
+    def perceptual?(path)
+      path.match?(/\.(?:html?|erb|haml|slim|css|scss|sass|svg|wav|mp3|ogg|flac|mp4|webm)\z/i)
     end
 
     # Run every changed file's nearest verification owner; all must pass.
