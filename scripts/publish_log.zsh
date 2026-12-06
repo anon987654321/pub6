@@ -11,7 +11,13 @@ publish_log() {
     return 1
   fi
 
-  PUB5_FIX_LOG_PUBLISH="${PUB5_FIX_LOG_PUBLISH:-1}" "$ruby_bin" -I"$repo_root/MASTER/lib" -r"$repo_root/MASTER/lib/fix/log_publication" -e '
+  local pub_lib="$repo_root/MASTER/lib/fix/log_publication.rb"
+  if [[ ! -f "$pub_lib" ]]; then
+    print "publish_log: MASTER/lib/fix/log_publication.rb absent; nothing to publish" >&2
+    return 1
+  fi
+
+  PUB5_FIX_LOG_PUBLISH="${PUB5_FIX_LOG_PUBLISH:-1}" "$ruby_bin" -I"$repo_root/MASTER/lib" -r"$pub_lib" -e '
     path = ARGV.fetch(0)
     text = File.binread(path).force_encoding(Encoding::UTF_8).scrub
     result = Master::Fix::LogPublication.publish(

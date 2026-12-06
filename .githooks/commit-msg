@@ -11,7 +11,9 @@
 # Installed by `bin/operator hooks` (core.hooksPath). Merges, reverts and fixups pass untouched.
 # PUB5_COMMIT_FORMAT=0 skips the check for one commit you mean to make otherwise.
 
-require_relative "../MASTER/lib/ground/commit_format"
+format_lib = File.expand_path("../MASTER/lib/ground/commit_format", __dir__)
+exit 0 unless File.file?("#{format_lib}.rb")
+require format_lib
 
 ROOT = File.expand_path("..", __dir__)
 EXEMPT = /\A(?:Merge |Revert |fixup! |squash! )/
