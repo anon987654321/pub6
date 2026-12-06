@@ -51,6 +51,23 @@ class TestProvider < Minitest::Test
     assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "nope:x") }
   end
 
+  def test_transport_errors_are_typed_and_do_not_disclose_response_data
+    p = provider(:openai, ->(*) { raise Errno::ECONNREFUSED })
+    error = assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }
+    assert_match(/transport unavailable/, error.message)
+    malformed = provider(:openai, ->(*) { { "unexpected" => "private data" } })
+    error = assert_raises(Master::Provider::Error) { malformed.chat(system: "S", history: [], tools: []) }
+    refute_includes error.message, "private data"
+  end
+
+  def test_repair_provider_rejects_remote_or_unattested_gateway
+    refute provider(:openai, ->(*) {}).local_repair?({})
+    assert Master::Provider.from_env("MASTER_MODEL" => "ollama:local").local_repair?({})
+    gateway = Master::Provider.from_env("MASTER_MODEL" => "gateway:local")
+    refute gateway.local_repair?({})
+    assert gateway.local_repair?("MASTER_GATEWAY_LOCAL_ONLY" => "1")
+  end
+
   def test_incomplete_provider_replies_are_not_accepted
     p = provider(:openai, ->(*) { { "choices" => [{ "finish_reason" => "length", "message" => { "content" => "partial" } }] } })
     assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }

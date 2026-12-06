@@ -93,6 +93,28 @@ class TestFix < Minitest::Test
     assert_match(/rendered or listening evidence unavailable/, result.reason)
   end
 
+  def test_later_complete_pass_can_supersede_an_earlier_incomplete_pass
+    File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'ok' }\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "b.rb" })),
+      act(call("edit", { "path" => "b.rb", "old" => "1", "new" => "2" })),
+      say("Need final read.\n\nstatus: INCONCLUSIVE"),
+      act(call("read", { "path" => "b.rb" })),
+      say("Reviewed final content.\n\nstatus: PASS")
+    )
+    assert_equal "PASS", fix(provider).run(["b.rb"]).status
+    assert_equal "x = 2\n", File.read(File.join(@dir, "b.rb"))
+  end
+
+  def test_production_guard_precedes_any_repair
+    old = ENV["MASTER_PRODUCTION"]
+    ENV["MASTER_PRODUCTION"] = "1"
+    assert_equal "REFUSED", fix.run(["a.rb"]).status
+  ensure
+    ENV["MASTER_PRODUCTION"] = old
+  end
+
   def test_repair_then_rescan_reaches_pass
     good = "def load\n  parse\nrescue JSON::ParserError => e\n  warn(e.message)\nend\n"
     provider = ScriptedProvider.new(

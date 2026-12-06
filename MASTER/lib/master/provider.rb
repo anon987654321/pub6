@@ -4,6 +4,8 @@ require "net/http"
 require "json"
 require "uri"
 require "digest"
+require "openssl"
+require "timeout"
 
 module Master
   # Transport only: turns the neutral history into one provider's wire format
@@ -32,7 +34,8 @@ module Master
     # The configured provider, or nil when none is usable (offline mode).
     def self.from_env(env = nil, local_only: false, **variables)
       env = variables.empty? ? (env || ENV) : (env || {}).to_h.merge(variables)
-      spec = env["MASTER_MODEL"] || local_model || (DEFAULT if !local_only && env["ANTHROPIC_API_KEY"])
+      explicit = env["MASTER_MODEL"].to_s.strip
+      spec = (explicit unless explicit.empty?) || local_model || (DEFAULT if !local_only && env["ANTHROPIC_API_KEY"])
       return nil unless spec
 
       name, model = spec.split(":", 2)
@@ -96,6 +99,10 @@ module Master
 
     def label = "#{name}:#{model}"
 
+    def local_repair?(env = ENV)
+      self.class.loopback?(@base) && (name == "ollama" || (name == "gateway" && env["MASTER_GATEWAY_LOCAL_ONLY"] == "1"))
+    end
+
     # history: [{role: :user|:assistant|:tool, text:, calls:, id:, name:, result:}]
     # returns {text:, calls: [{id:, name:, args:}]}
     def chat(system:, history:, tools:)
@@ -106,6 +113,10 @@ module Master
         body = openai_body(system, history, tools)
         parse_openai(@http.call("#{@base}#{OPENAI_PATH}", body, openai_headers))
       end
+    rescue SystemCallError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, SocketError => e
+      raise Error, "#{label} transport unavailable (#{e.class})"
+    rescue JSON::ParserError, KeyError, TypeError, NoMethodError => e
+      raise Error, "#{label} invalid response (#{e.class})"
     end
 
     def anthropic_body(system, history, tools)

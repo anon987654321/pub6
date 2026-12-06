@@ -42,7 +42,7 @@ module Master
       @root = root || project_root
       @ledger = Ledger.new(dir: state_dir)
       @tools = Tools.new(root: @root, ledger: @ledger, confirm: method(:confirm))
-      @provider = provider == :env ? Provider.from_env(env) : provider
+      @provider = configured_provider(provider)
       @voice = voice == :env ? Voice.from_env(env) : voice
       @conversation = nil
     end
@@ -65,8 +65,15 @@ module Master
     end
 
     def fix(paths)
-      agent = @provider && -> { new_agent(full_prompt: true, max_steps: Agent::FIX_MAX_STEPS) }
+      model = @provider
+      if model.is_a?(Provider) && !model.local_repair?(@env)
+        Log.out("fix", "external or unverified gateway model refused; repair requires local inference")
+        model = nil
+      end
+      agent = model && -> { new_agent(full_prompt: true, max_steps: Agent::FIX_MAX_STEPS) }
       Fix.new(root: @root, tools: @tools, ledger: @ledger, agent: agent).run(paths)
+    rescue Provider::Error => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
 
     def check(paths)
@@ -142,6 +149,15 @@ module Master
     end
 
     private
+
+    def configured_provider(provider)
+      return provider unless provider == :env
+
+      Provider.from_env(@env)
+    rescue Provider::Error => e
+      Log.out("model", e.message)
+      nil
+    end
 
     # /check with no argument scopes the core paths /fix would, or the whole tree.
     def core_roots

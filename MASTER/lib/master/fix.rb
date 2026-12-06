@@ -2,6 +2,8 @@
 
 require "open3"
 require "digest"
+require "socket"
+require_relative "verification"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -14,14 +16,6 @@ module Master
       AGENTS.md CORE.md README.md Rakefile
       lib bin test
     ].freeze
-    PRODUCT_ROOTS = %w[RAILS OPENBSD STUDIO BIZ].freeze
-    VERIFY = {
-      "MASTER/Rakefile" => ["MASTER", %w[rake test]],
-      "Rakefile" => [".", %w[rake test]],
-      "bin/rails" => [".", %w[bin/rails test]],
-      ".rspec" => [".", %w[bundle exec rspec]]
-    }.freeze
-
     EXHAUSTIVE = <<~TEXT.freeze
       /fix is exhaustive and ultra-aggressive. Not polite cleanup. Not findings-only.
 
@@ -57,15 +51,18 @@ module Master
     end
 
     def run(args = [])
-      return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless git("rev-parse")
+      return result("REFUSED", "/fix is prohibited on vm23") if production_host?
+      return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless git("rev-parse", "--is-inside-work-tree") == "true\n"
 
       files, source = scope(args)
+      @unadmitted = []
       files = admit(files)
       return result("REFUSED", "nothing restorable in scope") if files.empty?
 
       @log.out("fix", "scope #{files.size} files from #{source}")
       baseline = scan(files)
       @log.out("fix", "baseline #{baseline.findings.size} findings")
+      baseline.skipped.each { |path, reason| @log.out("fix", "not scanned #{path}: #{reason}") }
       return offline(baseline) unless @agent
 
       outcomes, converged = repair(files, baseline)
@@ -74,11 +71,15 @@ module Master
 
     private
 
+    def production_host?
+      ENV["MASTER_PRODUCTION"] == "1" || Socket.gethostname.split(".").first.downcase == "vm23"
+    end
+
     def scope(args)
       return [Scan.files(@root, args), "arguments"] unless args.empty?
 
-      changed = (git("diff", "--name-only", "HEAD").to_s.lines + git("ls-files", "-o", "--exclude-standard").to_s.lines)
-                .map(&:strip).reject(&:empty?)
+      changed = git("diff", "--name-only", "-z", "HEAD").to_s.split("\0") +
+                git("ls-files", "-o", "--exclude-standard", "-z").to_s.split("\0")
       return [changed.uniq.sort, "uncommitted changes"] unless changed.empty?
 
       present = self.class.core_paths(@root)
@@ -91,6 +92,7 @@ module Master
     def admit(files)
       deleted = files.reject { |f| File.exist?(File.join(@root, f)) }
       @log.out("fix", "left alone #{deleted.size} deleted files: #{deleted.join(' ')}") if deleted.any?
+      @unadmitted.concat(deleted)
       files -= deleted
       return [] if files.empty?
 
@@ -99,9 +101,10 @@ module Master
       files -= fixtures
       return [] if files.empty?
 
-      tracked = git("ls-files", "--", *files).to_s.lines.map(&:strip)
+      tracked = git("ls-files", "-z", "--", *files).to_s.split("\0").uniq
       untracked = files - tracked
       @log.out("fix", "REFUSED #{untracked.size} untracked files; commit them first") if untracked.any?
+      @unadmitted.concat(untracked)
       tracked
     end
 
@@ -113,7 +116,9 @@ module Master
         current = pass.zero? ? baseline : scan(files)
         @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
 
-        files.each_slice(CHUNK) do |chunk|
+        outcomes = []
+        readable = files - current.skipped.keys
+        readable.each_slice(CHUNK) do |chunk|
           @tools.with_write_scope(chunk) { outcomes << ask(chunk, current) }
         end
 
@@ -169,7 +174,7 @@ module Master
     end
 
     def report(files, outcomes, converged)
-      changed = git("diff", "--name-only", "HEAD", "--", *files).to_s.lines.map(&:strip)
+      changed = git("diff", "--name-only", "-z", "HEAD", "--", *files).to_s.split("\0")
       verified = verify(files)
       remaining = scan(files)
       log_changes(changed, remaining, files)
@@ -189,6 +194,7 @@ module Master
       return result("INCONCLUSIVE", "safety limit reached without plateau") unless converged
       return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run") unless verified
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
+      return result("INCONCLUSIVE", "unadmitted paths: #{@unadmitted.join(', ')}") if @unadmitted.any?
 
       surfaces = remaining.files.select { |path| perceptual?(path) }
       return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?
@@ -204,21 +210,7 @@ module Master
     end
 
     def verify(files)
-      if files.any? { |path| PRODUCT_ROOTS.include?(path.split("/").first) }
-        @log.out("fix", "no runtime-owned verification configured for this product scope")
-        return false
-      end
-
-      file, entry = VERIFY.find { |f, _| File.file?(File.join(@root, f)) }
-      unless file
-        @log.out("fix", "no test command found (looked for #{VERIFY.keys.join(', ')})")
-        return false
-      end
-
-      directory, argv = entry
-      verified = @tools.run_verification(argv, directory: directory)
-      @log.out("fix", "verify #{directory}: #{argv.join(' ')}: #{verified ? 'PASS' : 'FAIL'}")
-      verified
+      Verification.new(root: @root, tools: @tools, log: @log).run(files)
     end
 
     def offline(baseline)

@@ -63,8 +63,16 @@ all image operations, model behavior or production compatibility.
 
 A local Ollama daemon with exactly one installed model is discovered without
 credentials. Otherwise select `MASTER_MODEL=provider:model` explicitly.
-No configured model means offline checks only. Use a local provider when
-repository contents must stay local.
+No configured model means offline checks only. Repair accepts a loopback
+Ollama model, or a loopback gateway explicitly attested by the operator with
+`MASTER_GATEWAY_LOCAL_ONLY=1`. Remote models are refused for repair. A gateway
+attestation is not proof of its behavior. The runtime never runs `/fix` on
+vm23 or when `MASTER_PRODUCTION=1`.
+
+Closing repair checks use the scoped tree's existing runners: MASTER rake,
+RAILS contracts and affected app tests, OPENBSD contracts, STUDIO check/test,
+and BIZ output checks. Missing tools, failed checks and incomplete visual or
+listening evidence remain visible; one tree's green suite cannot clear another.
 
 Repair changes are limited to admitted files; arbitrary model shell commands
 cannot bypass that boundary. Closing checks use runtime-owned commands.
