@@ -54,6 +54,29 @@ class ContractRunnerContractTest < Minitest::Test
     assert_includes outcome.output, "Minitest reported zero runs"
   end
 
+  def test_all_skipped_tests_are_not_a_pass
+    outcome = build_outcome("2 runs, 0 assertions, 0 failures, 0 errors, 2 skips\n")
+    assert_equal :fail, outcome.status
+    assert_includes outcome.output, "Minitest reported no completed tests"
+  end
+
+  def test_zero_assertions_are_not_a_pass
+    outcome = build_outcome("2 runs, 0 assertions, 0 failures, 0 errors, 0 skips\n")
+    assert_equal :fail, outcome.status
+    assert_includes outcome.output, "Minitest reported zero assertions"
+  end
+
+  def test_partial_skips_do_not_erase_completed_assertions
+    outcome = build_outcome("3 runs, 2 assertions, 0 failures, 0 errors, 1 skips\n")
+    assert_equal :pass, outcome.status
+    assert_equal 2, outcome.assertions
+  end
+
+  def test_summary_without_optional_skip_count_can_pass
+    outcome = build_outcome("2 runs, 3 assertions, 0 failures, 0 errors\n")
+    assert_equal :pass, outcome.status
+  end
+
   def test_exit_zero_without_a_minitest_summary_is_not_a_pass
     outcome = build_outcome("loader exited without running tests\n")
 

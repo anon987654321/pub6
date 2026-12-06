@@ -35,6 +35,33 @@ class TestOpenBSDRunAll < Minitest::Test
     assert_equal "Minitest reported zero runs", result[1]
   end
 
+  def test_all_skipped_tests_are_not_a_pass
+    result = OpenBSDTestRunner.classify(
+      "2 runs, 0 assertions, 0 failures, 0 errors, 2 skips\n",
+      CommandStatus.new(true, 0)
+    )
+    assert_equal :blocked, result.first
+    assert_equal "Minitest reported no completed tests", result[1]
+  end
+
+  def test_zero_assertions_are_not_a_pass
+    result = OpenBSDTestRunner.classify(
+      "2 runs, 0 assertions, 0 failures, 0 errors, 0 skips\n",
+      CommandStatus.new(true, 0)
+    )
+    assert_equal :blocked, result.first
+    assert_equal "Minitest reported zero assertions", result[1]
+  end
+
+  def test_partial_skips_preserve_the_actual_counts
+    result = OpenBSDTestRunner.classify(
+      "3 runs, 2 assertions, 0 failures, 0 errors, 1 skips\n",
+      CommandStatus.new(true, 0)
+    )
+    assert_equal :pass, result.first
+    assert_equal 1, result.last.fetch(:skips)
+  end
+
   def test_blocks_a_successful_process_without_a_valid_summary
     result = OpenBSDTestRunner.classify("nothing ran\n", CommandStatus.new(true, 0))
 

@@ -162,7 +162,7 @@ module Operator
       summary = out.to_s.lines.filter_map do |line|
         line.match(/\A(\d+) runs, (\d+) assertions, (\d+) failures, (\d+) errors(?:, (\d+) skips)?\s*\z/)
       end.last
-      runs, assertions, failures, errors = summary ? summary.captures.first(4).map(&:to_i) : [ 0, 0, 0, 0 ]
+      runs, assertions, failures, errors, skips = summary ? summary.captures.map(&:to_i) : [0, 0, 0, 0, 0]
 
       invalid_summary = if summary.nil?
                           "missing valid Minitest summary"
@@ -170,6 +170,10 @@ module Operator
                           "Minitest reported zero runs"
                         elsif failures.positive? || errors.positive?
                           "Minitest reported #{failures} failures and #{errors} errors"
+                        elsif skips >= runs
+                          "Minitest reported no completed tests"
+                        elsif assertions.zero?
+                          "Minitest reported zero assertions"
                         end
       output = if invalid_summary
                  "contract runner rejected result: #{invalid_summary}\n#{out}"

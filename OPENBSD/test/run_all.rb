@@ -54,6 +54,11 @@ module OpenBSDTestRunner
       return [:fail, "test process exited #{status.exitstatus || "unsuccessfully"}", summary]
     end
 
+    if summary.fetch(:skips) >= summary.fetch(:runs)
+      return [:blocked, "Minitest reported no completed tests", summary]
+    end
+    return [:blocked, "Minitest reported zero assertions", summary] if summary.fetch(:assertions).zero?
+
     [:pass, nil, summary]
   end
 
