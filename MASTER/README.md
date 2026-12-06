@@ -22,8 +22,12 @@ Repair changes are limited to admitted files; arbitrary model shell commands
 cannot bypass that boundary. Closing checks use runtime-owned commands.
 Consequential redesign can invoke a read-only council: three separate
 specialist conversations, twelve proposals, two reciprocal critique rounds.
-One configured model can fill all three roles; these are not independent
-model providers. Review is not rendered or listening evidence.
+Set `MASTER_COUNCIL_MODELS=ollama:first,ollama:second,ollama:third` to route
+specialists to three distinct installed model names on the local daemon.
+Without it, one configured model fills all roles. The receipt records each
+role and model label; neither labels nor separate histories attest to model
+weights, local execution or rendered and listening evidence. Use only a daemon
+configured to keep repository information on the device.
 
 [Face preview](web/index.html) works standalone. To connect the terminal, install
 `webrick` with `gem install webrick`, then run `ruby bin/master web`. Open the

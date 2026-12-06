@@ -153,8 +153,9 @@ module Master
     end
 
     def new_agent(full_prompt: false, max_steps: Agent::DEFAULT_MAX_STEPS, read_only: false)
+      council = Provider.council_from_env(@env) if full_prompt
       Agent.new(provider: @provider, tools: @tools, ledger: @ledger,
-                full_prompt: full_prompt, max_steps: max_steps, read_only: read_only)
+                full_prompt: full_prompt, max_steps: max_steps, read_only: read_only, council: council)
     end
 
     def finish(outcome)

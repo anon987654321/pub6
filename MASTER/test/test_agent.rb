@@ -93,10 +93,44 @@ class TestAgent < Minitest::Test
     receipt = @ledger.receipts.find { |r| r.tool == "council" }
     assert receipt.ok
     result = JSON.parse(receipt.output)
+    assert_equal 1, result.fetch("distinct_models")
     assert_equal 12, result.fetch("proposals").values.flatten.size
     assert_equal 2, result.fetch("critiques").size
     assert_equal 9, provider.requests[1, 9].count { |r| r[:tools].empty? && r[:history].size == 1 }
     assert_includes provider.requests[7][:history].first[:text], "Critique 0"
   end
 
+  def test_council_dispatches_to_distinct_configured_models
+    lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
+    specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
+      model = ScriptedProvider.new(say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })),
+                                   say("round one #{i}"), say("round two #{i}"))
+      model.define_singleton_method(:label) { "local:#{i}" }
+      [role, model]
+    end
+    session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log,
+                                full_prompt: true, council: specialists)
+    session.run("review", scope: @dir)
+    receipt = @ledger.receipts.find { |r| r.tool == "council" }
+    assert receipt.ok
+    assert_equal 3, JSON.parse(receipt.output).fetch("distinct_models")
+    assert_equal 2, lead.requests.size
+    specialists.each_value do |model|
+      assert_equal 3, model.requests.size
+      assert model.requests.all? { |request| request[:tools].empty? && request[:history].size == 1 }
+      assert_includes model.requests.last[:history].first[:text], "round one 0"
+    end
+  end
+
+  def test_council_configuration_requires_distinct_local_models
+    assert_nil Master::Provider.council_from_env({})
+    env = { "MASTER_COUNCIL_MODELS" => "ollama:first,ollama:second,ollama:third" }
+    assert_equal %w[ollama:first ollama:second ollama:third],
+                 Master::Provider.council_from_env(env).values.map(&:label)
+    %w[ollama:first,ollama:first,ollama:third openai:gpt,ollama:second,ollama:third].each do |specs|
+      assert_raises(Master::Provider::Error) do
+        Master::Provider.council_from_env("MASTER_COUNCIL_MODELS" => specs)
+      end
+    end
+  end
 end

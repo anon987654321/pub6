@@ -14,8 +14,10 @@ module Master
     attr_reader :ledger
 
     def initialize(provider:, tools:, ledger:, constitution: Constitution.load, log: Log,
-                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false)
+                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, council: nil)
       @provider = provider
+      @council = council || SPECIALISTS.to_h { |role| [role, provider] }
+      raise ArgumentError, "council roles must match specialist roles" unless @council.keys.sort == SPECIALISTS.sort
       @tools = tools
       @ledger = ledger
       @constitution = constitution
@@ -57,14 +59,15 @@ module Master
       @full_prompt ? Tools::SPECS + [COUNCIL] : Tools::SPECS
     end
 
-    # Separate histories prevent a specialist from merely continuing the lead's
-    # answer. The same configured model can fill these roles; do not claim
-    # separate model providers or actual rendered evidence.
+    # Each role has its own history and configured model. Labels identify
+    # configured endpoints, not proof of independent weights or rendered evidence.
     def deliberate(args)
       task = args.fetch("task")
       proposals = council_proposals(task)
       rounds = council_critiques(task, proposals)
-      result = JSON.generate(model: @provider.label, proposals: proposals, critiques: rounds)
+      models = @council.transform_values(&:label)
+      result = JSON.generate(model: @provider.label, specialists: models, distinct_models: models.values.uniq.size,
+                             proposals: proposals, critiques: rounds)
       @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
       result
     rescue KeyError, JSON::ParserError, Provider::Error => e
@@ -99,7 +102,7 @@ module Master
     end
 
     def council_reply(role, text)
-      reply = @provider.chat(
+      reply = @council.fetch(role).chat(
         system: "#{@constitution.system_prompt}\nYou are the #{role}. Work independently, read-only. Never claim to have run tests or viewed renderings.",
         history: [{ role: :user, text: text }],
         tools: []

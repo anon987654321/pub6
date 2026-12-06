@@ -47,6 +47,23 @@ module Master
       new(name: name, model: model, key: key, base: base, format: preset[:format])
     end
 
+    # Explicit specialist configuration only. A local service must actually
+    # run the models locally; an endpoint label cannot attest to that.
+    def self.council_from_env(env = ENV)
+      configured = env["MASTER_COUNCIL_MODELS"]
+      return nil if configured.to_s.strip.empty?
+
+      specs = configured.split(",", -1).map(&:strip)
+      unless specs.size == Agent::SPECIALISTS.size && specs.uniq.size == specs.size &&
+             specs.all? { |spec| spec.match?(/\Aollama:[^\s,]+\z/) }
+        raise Error, "MASTER_COUNCIL_MODELS requires three distinct ollama:model specifications"
+      end
+
+      Agent::SPECIALISTS.zip(specs).to_h.transform_values do |spec|
+        from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: true)
+      end
+    end
+
     def self.loopback?(base)
       uri = URI(base)
       uri.scheme == "http" && uri.host == "127.0.0.1" && !uri.userinfo && !uri.query && !uri.fragment
