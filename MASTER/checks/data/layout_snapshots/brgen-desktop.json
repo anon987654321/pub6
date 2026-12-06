@@ -1,0 +1,8094 @@
+[
+  {
+    "surface": "brgen/channels/desktop",
+    "title": "Kanaler - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 1276
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.channels-index>header.page-header",
+        "tag": "header",
+        "rect": {
+          "x": 438,
+          "y": 139,
+          "w": 564,
+          "h": 132
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "sticky"
+      },
+      {
+        "key": "#main-content>section.channels-index>header.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 456,
+          "y": 157,
+          "w": 232,
+          "h": 42
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 33.8,
+        "line_height": 42.2,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-messenger>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-messenger>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-messenger>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-messenger>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-messenger>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-messenger>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-messenger>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "section.channels-index>ul.channel-list>li.channel-card>a.channel-card-link",
+        "tag": "a",
+        "rect": {
+          "x": 456,
+          "y": 302,
+          "w": 528,
+          "h": 101
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "static"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/communities/desktop",
+    "title": "Fellesskap - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#live_search_results>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 207,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 673,
+          "y": 384,
+          "w": 94,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 618,
+          "y": 301,
+          "w": 204,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 420,
+          "y": 62,
+          "w": 600,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 438,
+          "y": 80,
+          "w": 110,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.search>form",
+        "tag": "form",
+        "rect": {
+          "x": 421,
+          "y": 150,
+          "w": 478,
+          "h": 56
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/core/desktop",
+    "title": "Bergen - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#feed-panel>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 139,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#feed-panel>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 650,
+          "y": 316,
+          "w": 141,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#feed-panel>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 605,
+          "y": 233,
+          "w": 231,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 420,
+          "y": 62,
+          "w": 600,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.compose-launcher>button.compose-trigger",
+        "tag": "button",
+        "rect": {
+          "x": 438,
+          "y": 76,
+          "w": 564,
+          "h": 50
+        },
+        "color": "#666666",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.feed-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 420,
+          "y": 62,
+          "w": 36,
+          "h": 27
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 20,
+        "display": "block",
+        "position": "absolute"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/dating/desktop",
+    "title": "Dating - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 1012
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.dating-app>section.dating-intro",
+        "tag": "section",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "#main-content>div.dating-app>section.dating-intro>footer.dating-intro-trust",
+        "tag": "footer",
+        "rect": {
+          "x": 560,
+          "y": 781,
+          "w": 319,
+          "h": 102
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-dating>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "div.dating-app>section.dating-intro>footer.dating-intro-trust>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 584,
+          "y": 839,
+          "w": 273,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-dating>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-dating>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "section.dating-intro>footer.dating-intro-trust>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 584,
+          "y": 839,
+          "w": 81,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "inline-flex",
+        "position": "static"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/dating_matches/desktop",
+    "title": "Matcher - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#dating-matches>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 510,
+          "y": 205,
+          "w": 420,
+          "h": 280
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#dating-matches>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 674,
+          "y": 405,
+          "w": 92,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#dating-matches>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 600,
+          "y": 295,
+          "w": 240,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 528,
+          "y": 144,
+          "w": 87,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 833,
+          "y": 139,
+          "w": 79,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>nav>a.button.button-ghost.button-small",
+        "tag": "a",
+        "rect": {
+          "x": 833,
+          "y": 139,
+          "w": 79,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13.5,
+        "line_height": 13.5,
+        "display": "inline-flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-dating>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-dating>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-dating>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/dating_profile_new/desktop",
+    "title": "Opprett profil - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 919
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.form-wrap.dating-profile-form>form",
+        "tag": "form",
+        "rect": {
+          "x": 18,
+          "y": 279,
+          "w": 711,
+          "h": 623
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 528,
+          "y": 139,
+          "w": 140,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "#profile_age",
+        "tag": "input",
+        "rect": {
+          "x": 18,
+          "y": 920,
+          "w": 711,
+          "h": 38
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#profile_bio",
+        "tag": "textarea",
+        "rect": {
+          "x": 36,
+          "y": 459,
+          "w": 675,
+          "h": 133
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 28.8,
+        "display": "inline-block",
+        "position": "static"
+      },
+      {
+        "key": "#profile_gender",
+        "tag": "select",
+        "rect": {
+          "x": 18,
+          "y": 841,
+          "w": 711,
+          "h": 41
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": null,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#profile_location",
+        "tag": "input",
+        "rect": {
+          "x": 18,
+          "y": 1016,
+          "w": 711,
+          "h": 38
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#profile_looking_for",
+        "tag": "select",
+        "rect": {
+          "x": 18,
+          "y": 696,
+          "w": 711,
+          "h": 41
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": null,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#profile_neighborhood_id",
+        "tag": "select",
+        "rect": {
+          "x": 18,
+          "y": 1092,
+          "w": 711,
+          "h": 41
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": null,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#profile_photos",
+        "tag": "input",
+        "rect": {
+          "x": 18,
+          "y": 303,
+          "w": 711,
+          "h": 62
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#profile_visible",
+        "tag": "input",
+        "rect": {
+          "x": 18,
+          "y": 1147,
+          "w": 711,
+          "h": 13
+        },
+        "color": "#000000",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "body.vertical-dating>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "div.form-wrap.dating-profile-form>form>div.field>input.button.button-primary",
+        "tag": "input",
+        "rect": {
+          "x": 18,
+          "y": 835,
+          "w": 711,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-dating>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-dating>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/live/desktop",
+    "title": "I nærheten - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#app-tab-bar",
+        "tag": "nav",
+        "rect": {
+          "x": 0,
+          "y": 900,
+          "w": 1440,
+          "h": 54
+        },
+        "color": "#e0e0e0",
+        "bg": "#1a1a1a",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "#app-tab-bar>a.tab-item",
+        "tag": "a",
+        "rect": {
+          "x": 0,
+          "y": 900,
+          "w": 206,
+          "h": 54
+        },
+        "color": "#e0e0e0",
+        "bg": "#1a1a1a",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "#app-tab-bar>button.tab-item.tab-item-button",
+        "tag": "button",
+        "rect": {
+          "x": 1234,
+          "y": 900,
+          "w": 206,
+          "h": 54
+        },
+        "color": "#e0e0e0",
+        "bg": "#1a1a1a",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 420,
+          "y": 62,
+          "w": 600,
+          "h": 900
+        },
+        "color": "#e0e0e0",
+        "bg": "#000000",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 438,
+          "y": 143,
+          "w": 115,
+          "h": 28
+        },
+        "color": "#e0e0e0",
+        "bg": "#000000",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.section-divider--24>p.nearby-locate-actions>a.button.button-small",
+        "tag": "a",
+        "rect": {
+          "x": 577,
+          "y": 345,
+          "w": 126,
+          "h": 44
+        },
+        "color": "#17161c",
+        "bg": "#f2f2f2",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.section-divider--24>p.nearby-locate-actions>button.button.button-primary.button-small",
+        "tag": "button",
+        "rect": {
+          "x": 438,
+          "y": 345,
+          "w": 130,
+          "h": 44
+        },
+        "color": "#000000",
+        "bg": "#e0e0e0",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.section-divider--24>p>a",
+        "tag": "a",
+        "rect": {
+          "x": 679,
+          "y": 388,
+          "w": 61,
+          "h": 21
+        },
+        "color": "#e0e0e0",
+        "bg": "#000000",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "inline",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>p.flash-alert",
+        "tag": "p",
+        "rect": {
+          "x": 438,
+          "y": 76,
+          "w": 564,
+          "h": 49
+        },
+        "color": "#969696",
+        "bg": "#1c0c0a",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>p>a",
+        "tag": "a",
+        "rect": {
+          "x": 568,
+          "y": 210,
+          "w": 244,
+          "h": 21
+        },
+        "color": "#e0e0e0",
+        "bg": "#000000",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "inline",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 86,
+          "y": 0,
+          "w": 1269,
+          "h": 65
+        },
+        "color": "#e0e0e0",
+        "bg": "#000000",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 180,
+          "y": 9,
+          "w": 74,
+          "h": 47
+        },
+        "color": "#e0e0e0",
+        "bg": "#000000",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "body>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#969696",
+        "bg": "#000000",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 70,
+          "h": 20
+        },
+        "color": "#969696",
+        "bg": "#000000",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "div.app-shell>div.layout>div.sidebar-swiper>button.edge-grip.edge-grip-left",
+        "tag": "button",
+        "rect": {
+          "x": 0,
+          "y": 426,
+          "w": 44,
+          "h": 48
+        },
+        "color": "#ffffff",
+        "bg": "#000000",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "fixed"
+      },
+      {
+        "key": "div.app-shell>div.layout>div.widgets-swiper>button.edge-grip.edge-grip-right",
+        "tag": "button",
+        "rect": {
+          "x": 1396,
+          "y": 426,
+          "w": 44,
+          "h": 48
+        },
+        "color": "#ffffff",
+        "bg": "#000000",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#e0e0e0",
+        "bg": "#000000",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 257,
+          "h": 20
+        },
+        "color": "#e0e0e0",
+        "bg": "#000000",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 465,
+          "y": 961,
+          "w": 785,
+          "h": 18
+        },
+        "color": "#969696",
+        "bg": "#000000",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 9,
+          "w": 68,
+          "h": 44
+        },
+        "color": "#e0e0e0",
+        "bg": "#000000",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/maps/desktop",
+    "title": "Kart - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#map-search",
+        "tag": "input",
+        "rect": {
+          "x": 125,
+          "y": 23,
+          "w": 246,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#fefefe",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#map>div.maplibregl-canvas-container.maplibregl-interactive>canvas.maplibregl-canvas",
+        "tag": "canvas",
+        "rect": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 20,
+        "display": "block",
+        "position": "absolute"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-maps>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-maps>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-maps>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-maps>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-maps>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-maps>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-maps>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "section>div.map-hud>div.cluster>a.button.button-ghost.button-small",
+        "tag": "a",
+        "rect": {
+          "x": 380,
+          "y": 27,
+          "w": 105,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/maps_places/desktop",
+    "title": "Steder - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#live_search_results>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 270,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 672,
+          "y": 447,
+          "w": 96,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#5585c5",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 643,
+          "y": 364,
+          "w": 154,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 376,
+          "y": 142,
+          "w": 64,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 998,
+          "y": 137,
+          "w": 66,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>nav>a.button.button-ghost",
+        "tag": "a",
+        "rect": {
+          "x": 998,
+          "y": 137,
+          "w": 66,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "inline-flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.search>form",
+        "tag": "form",
+        "rect": {
+          "x": 1,
+          "y": 213,
+          "w": 478,
+          "h": 56
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-maps>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-maps>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-maps>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-maps>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-maps>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-maps>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-maps>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/marketplace/desktop",
+    "title": "Markedsplass - Bergen - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#accountStuff>a.nav-block.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 1297,
+          "y": 132,
+          "w": 79,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#cartLink",
+        "tag": "a",
+        "rect": {
+          "x": 1376,
+          "y": 132,
+          "w": 54,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 819,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 672,
+          "y": 997,
+          "w": 97,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 624,
+          "y": 913,
+          "w": 192,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 1088
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.search>form",
+        "tag": "form",
+        "rect": {
+          "x": 17,
+          "y": 696,
+          "w": 478,
+          "h": 106
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>header.market-hero",
+        "tag": "header",
+        "rect": {
+          "x": 0,
+          "y": 231,
+          "w": 747,
+          "h": 382
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>header.market-hero>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 18,
+          "y": 287,
+          "w": 711,
+          "h": 198
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 99,
+        "line_height": 99,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>nav.listing-kinds",
+        "tag": "nav",
+        "rect": {
+          "x": 0,
+          "y": 612,
+          "w": 1440,
+          "h": 71
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>nav.listing-kinds>a.chip",
+        "tag": "a",
+        "rect": {
+          "x": 18,
+          "y": 626,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "#sections>a.section.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 125,
+          "y": 187,
+          "w": 90,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>a.nav-block.nav-deliver.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 125,
+          "y": 132,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form",
+        "tag": "form",
+        "rect": {
+          "x": 227,
+          "y": 134,
+          "w": 1059,
+          "h": 40
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form>button.nav-search-submit",
+        "tag": "button",
+        "rect": {
+          "x": 1241,
+          "y": 134,
+          "w": 45,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#98876e",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form>input.nav-search-input",
+        "tag": "input",
+        "rect": {
+          "x": 227,
+          "y": 134,
+          "w": 1014,
+          "h": 40
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 22.5,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "body.vertical-marketplace>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-marketplace>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "div.listing-filters-panel>fieldset.listing-filter-group>div.listing-filter-controls>a.deal-cat",
+        "tag": "a",
+        "rect": {
+          "x": 35,
+          "y": 858,
+          "w": 55,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#98876e",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "div.search-form>details.listing-filters>div.listing-filters-panel>nav.listing-facets",
+        "tag": "nav",
+        "rect": {
+          "x": 35,
+          "y": 1090,
+          "w": 442,
+          "h": 25
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 20.3,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/marketplace_cart/desktop",
+    "title": "Handlekurv - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#accountStuff>a.nav-block.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 1297,
+          "y": 132,
+          "w": 79,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#cartLink",
+        "tag": "a",
+        "rect": {
+          "x": 1376,
+          "y": 132,
+          "w": 54,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 18,
+          "y": 249,
+          "w": 120,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 317,
+          "w": 504,
+          "h": 296
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 625,
+          "y": 529,
+          "w": 190,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 615,
+          "y": 411,
+          "w": 209,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "#sections>a.section.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 125,
+          "y": 187,
+          "w": 86,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>a.nav-block.nav-deliver.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 125,
+          "y": 132,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form",
+        "tag": "form",
+        "rect": {
+          "x": 227,
+          "y": 134,
+          "w": 1059,
+          "h": 40
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form>button.nav-search-submit",
+        "tag": "button",
+        "rect": {
+          "x": 1241,
+          "y": 134,
+          "w": 45,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#98876e",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form>input.nav-search-input",
+        "tag": "input",
+        "rect": {
+          "x": 227,
+          "y": 134,
+          "w": 1014,
+          "h": 40
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 22.5,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "body.vertical-marketplace>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-marketplace>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/marketplace_deals/desktop",
+    "title": "Tilbud - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#accountStuff>a.nav-block.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 1297,
+          "y": 132,
+          "w": 79,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#cartLink",
+        "tag": "a",
+        "rect": {
+          "x": 1376,
+          "y": 132,
+          "w": 54,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 318,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 673,
+          "y": 495,
+          "w": 94,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 646,
+          "y": 412,
+          "w": 148,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.marketplace-deals",
+        "tag": "section",
+        "rect": {
+          "x": 0,
+          "y": 247,
+          "w": 1440,
+          "h": 332
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.marketplace-deals>div.search>form",
+        "tag": "form",
+        "rect": {
+          "x": 35,
+          "y": 248,
+          "w": 478,
+          "h": 53
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.marketplace-deals>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 17,
+          "y": 246,
+          "w": 1,
+          "h": 1
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 20,
+        "display": "block",
+        "position": "absolute"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "#sections>a.section.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 125,
+          "y": 187,
+          "w": 86,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>a.nav-block.nav-deliver.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 125,
+          "y": 132,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form",
+        "tag": "form",
+        "rect": {
+          "x": 227,
+          "y": 134,
+          "w": 1059,
+          "h": 40
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form>button.nav-search-submit",
+        "tag": "button",
+        "rect": {
+          "x": 1241,
+          "y": 134,
+          "w": 45,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#98876e",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form>input.nav-search-input",
+        "tag": "input",
+        "rect": {
+          "x": 227,
+          "y": 134,
+          "w": 1014,
+          "h": 40
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 22.5,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "body.vertical-marketplace>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-marketplace>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/marketplace_sell/desktop",
+    "title": "Ny annonse - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#listing_category_id",
+        "tag": "select",
+        "rect": {
+          "x": 18,
+          "y": 838,
+          "w": 444,
+          "h": 41
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": null,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#listing_condition",
+        "tag": "select",
+        "rect": {
+          "x": 18,
+          "y": 754,
+          "w": 444,
+          "h": 41
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": null,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#listing_description",
+        "tag": "textarea",
+        "rect": {
+          "x": 18,
+          "y": 448,
+          "w": 444,
+          "h": 133
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 28.8,
+        "display": "inline-block",
+        "position": "static"
+      },
+      {
+        "key": "#listing_latitude",
+        "tag": "input",
+        "rect": {
+          "x": 33,
+          "y": 1036,
+          "w": 415,
+          "h": 38
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#listing_location",
+        "tag": "input",
+        "rect": {
+          "x": 18,
+          "y": 921,
+          "w": 444,
+          "h": 38
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#listing_longitude",
+        "tag": "input",
+        "rect": {
+          "x": 33,
+          "y": 1117,
+          "w": 415,
+          "h": 38
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#listing_price_cents",
+        "tag": "input",
+        "rect": {
+          "x": 18,
+          "y": 649,
+          "w": 444,
+          "h": 38
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#listing_title",
+        "tag": "input",
+        "rect": {
+          "x": 18,
+          "y": 368,
+          "w": 444,
+          "h": 38
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 1285
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 18,
+          "y": 139,
+          "w": 122,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#marketplace-new-listing>div.form-wrap>form",
+        "tag": "form",
+        "rect": {
+          "x": 18,
+          "y": 272,
+          "w": 444,
+          "h": 976
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#marketplace-new-listing>div.form-wrap>form>nav.listing-kinds",
+        "tag": "nav",
+        "rect": {
+          "x": 18,
+          "y": 272,
+          "w": 444,
+          "h": 71
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-marketplace>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-marketplace>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "div.form-wrap>form>div.field>input.button.button-primary",
+        "tag": "input",
+        "rect": {
+          "x": 18,
+          "y": 1205,
+          "w": 444,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "div.form-wrap>form>nav.listing-kinds>a.chip",
+        "tag": "a",
+        "rect": {
+          "x": 36,
+          "y": 286,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "form>div.field>div.media-actions>button.media-button",
+        "tag": "button",
+        "rect": {
+          "x": 18,
+          "y": 1044,
+          "w": 181,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/marketplace_shops/desktop",
+    "title": "Butikker - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#accountStuff>a.nav-block.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 1297,
+          "y": 132,
+          "w": 79,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#cartLink",
+        "tag": "a",
+        "rect": {
+          "x": 1376,
+          "y": 132,
+          "w": 54,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 459,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 673,
+          "y": 636,
+          "w": 94,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 632,
+          "y": 553,
+          "w": 176,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.marketplace-stores",
+        "tag": "section",
+        "rect": {
+          "x": 0,
+          "y": 231,
+          "w": 1440,
+          "h": 523
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.marketplace-stores>div.search>form",
+        "tag": "form",
+        "rect": {
+          "x": 35,
+          "y": 355,
+          "w": 478,
+          "h": 53
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.marketplace-stores>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 17,
+          "y": 248,
+          "w": 1,
+          "h": 1
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 36,
+        "line_height": 20,
+        "display": "block",
+        "position": "absolute"
+      },
+      {
+        "key": "#main-content>section.marketplace-stores>nav.deal-cats",
+        "tag": "nav",
+        "rect": {
+          "x": 18,
+          "y": 249,
+          "w": 1404,
+          "h": 71
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.marketplace-stores>nav.deal-cats>a.deal-cat",
+        "tag": "a",
+        "rect": {
+          "x": 36,
+          "y": 262,
+          "w": 111,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "#sections>a.section.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 125,
+          "y": 187,
+          "w": 86,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>a.nav-block.nav-deliver.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 125,
+          "y": 132,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form",
+        "tag": "form",
+        "rect": {
+          "x": 227,
+          "y": 134,
+          "w": 1059,
+          "h": 40
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form>button.nav-search-submit",
+        "tag": "button",
+        "rect": {
+          "x": 1241,
+          "y": 134,
+          "w": 45,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#98876e",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form>input.nav-search-input",
+        "tag": "input",
+        "rect": {
+          "x": 227,
+          "y": 134,
+          "w": 1014,
+          "h": 40
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 22.5,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "body.vertical-marketplace>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-marketplace>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-marketplace>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/messenger/desktop",
+    "title": "Meldinger - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.messenger-window>nav.messenger-rail",
+        "tag": "nav",
+        "rect": {
+          "x": 18,
+          "y": 121,
+          "w": 240,
+          "h": 467
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.messenger-window>nav.messenger-rail>h2.messenger-rail-group",
+        "tag": "h2",
+        "rect": {
+          "x": 32,
+          "y": 148,
+          "w": 213,
+          "h": 20
+        },
+        "color": "#666666",
+        "bg": "#ffffff",
+        "font_size": 13.5,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#messenger-pane>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 699,
+          "y": 121,
+          "w": 281,
+          "h": 195
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#messenger-pane>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 715,
+          "y": 211,
+          "w": 249,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#messenger_window_title",
+        "tag": "h1",
+        "rect": {
+          "x": 17,
+          "y": 120,
+          "w": 1,
+          "h": 1
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 36,
+        "line_height": 20,
+        "display": "block",
+        "position": "absolute"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-messenger>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-messenger>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-messenger>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-messenger>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-messenger>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-messenger>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-messenger>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "nav.messenger-rail>ul.messenger-rail-list>li>a.messenger-rail-room",
+        "tag": "a",
+        "rect": {
+          "x": 32,
+          "y": 177,
+          "w": 213,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "section.messenger-window>nav.messenger-rail>ul.messenger-rail-list>li.messenger-rail-empty",
+        "tag": "li",
+        "rect": {
+          "x": 32,
+          "y": 536,
+          "w": 213,
+          "h": 38
+        },
+        "color": "#666666",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "list-item",
+        "position": "static"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/nearby/desktop",
+    "title": "I nærheten - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 420,
+          "y": 62,
+          "w": 600,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 438,
+          "y": 80,
+          "w": 112,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.section-divider--24>p.nearby-locate-actions>a.button.button-small",
+        "tag": "a",
+        "rect": {
+          "x": 575,
+          "y": 283,
+          "w": 124,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#000000",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.section-divider--24>p.nearby-locate-actions>button.button.button-primary.button-small",
+        "tag": "button",
+        "rect": {
+          "x": 438,
+          "y": 283,
+          "w": 128,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.section-divider--24>p>a",
+        "tag": "a",
+        "rect": {
+          "x": 664,
+          "y": 326,
+          "w": 58,
+          "h": 21
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "inline",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>p>a",
+        "tag": "a",
+        "rect": {
+          "x": 559,
+          "y": 148,
+          "w": 230,
+          "h": 21
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "inline",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/playlist/desktop",
+    "title": "Spilleliste - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.radio-tunnel>nav.playlist-transport-bar",
+        "tag": "nav",
+        "rect": {
+          "x": 450,
+          "y": 822,
+          "w": 540,
+          "h": 60
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "#main-content>div.radio-tunnel>nav.playlist-transport-bar>button.transport-button",
+        "tag": "button",
+        "rect": {
+          "x": 698,
+          "y": 830,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.radio-tunnel>nav.playlist-transport-bar>button.transport-button.transport-button--primary",
+        "tag": "button",
+        "rect": {
+          "x": 636,
+          "y": 830,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "#radio-overlay-title",
+        "tag": "h2",
+        "rect": {
+          "x": 720,
+          "y": 450,
+          "w": 1,
+          "h": 1
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 27,
+        "line_height": 20,
+        "display": "block",
+        "position": "absolute"
+      },
+      {
+        "key": "body.vertical-playlist>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-playlist>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-playlist>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/playlist_hosted/desktop",
+    "title": "Hostede spor - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#hosted_tracks>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 232,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#hosted_tracks>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 648,
+          "y": 409,
+          "w": 144,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#hosted_tracks>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 570,
+          "y": 326,
+          "w": 300,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>hgroup>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 18,
+          "y": 163,
+          "w": 139,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-playlist>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-playlist>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-playlist>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/playlist_sets/desktop",
+    "title": "Sett - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#live_search_results>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 290,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 671,
+          "y": 467,
+          "w": 98,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 625,
+          "y": 384,
+          "w": 189,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>hgroup>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 18,
+          "y": 163,
+          "w": 158,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.search>form",
+        "tag": "form",
+        "rect": {
+          "x": 1,
+          "y": 233,
+          "w": 478,
+          "h": 56
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-playlist>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-playlist>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-playlist>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-playlist>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/posts_index/desktop",
+    "title": "Alle innlegg - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#live_search_results>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 277,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 650,
+          "y": 454,
+          "w": 141,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#live_search_results>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 637,
+          "y": 371,
+          "w": 166,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 420,
+          "y": 62,
+          "w": 600,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>aside",
+        "tag": "aside",
+        "rect": {
+          "x": 420,
+          "y": 538,
+          "w": 600,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>aside>h2",
+        "tag": "h2",
+        "rect": {
+          "x": 420,
+          "y": 538,
+          "w": 600,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 21.1,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>a.button.button-small",
+        "tag": "a",
+        "rect": {
+          "x": 883,
+          "y": 80,
+          "w": 119,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#000000",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 438,
+          "y": 86,
+          "w": 121,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.search>form",
+        "tag": "form",
+        "rect": {
+          "x": 421,
+          "y": 220,
+          "w": 478,
+          "h": 56
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>nav.sort-tabs",
+        "tag": "nav",
+        "rect": {
+          "x": 420,
+          "y": 160,
+          "w": 600,
+          "h": 59
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>nav.sort-tabs>a.sort-tab",
+        "tag": "a",
+        "rect": {
+          "x": 420,
+          "y": 160,
+          "w": 71,
+          "h": 50
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/search/desktop",
+    "title": "Søk - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 420,
+          "y": 62,
+          "w": 600,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.search>form",
+        "tag": "form",
+        "rect": {
+          "x": 421,
+          "y": 174,
+          "w": 478,
+          "h": 56
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>header.page-header",
+        "tag": "header",
+        "rect": {
+          "x": 420,
+          "y": 62,
+          "w": 600,
+          "h": 93
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "sticky"
+      },
+      {
+        "key": "#main-content>header.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 438,
+          "y": 80,
+          "w": 165,
+          "h": 39
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 31.5,
+        "line_height": 39.4,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/session_new/desktop",
+    "title": "Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#email_address",
+        "tag": "input",
+        "rect": {
+          "x": 540,
+          "y": 264,
+          "w": 360,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 522,
+          "y": 62,
+          "w": 396,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.auth-form>form",
+        "tag": "form",
+        "rect": {
+          "x": 540,
+          "y": 264,
+          "w": 360,
+          "h": 275
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.auth-form>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 540,
+          "y": 170,
+          "w": 360,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 27,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#password",
+        "tag": "input",
+        "rect": {
+          "x": 540,
+          "y": 346,
+          "w": 301,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "body.auth-surface>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "div.auth-form>form>div.actions>input.button.button-link",
+        "tag": "input",
+        "rect": {
+          "x": 647,
+          "y": 433,
+          "w": 253,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#000000",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "div.auth-form>form>div.actions>input.button.button-primary",
+        "tag": "input",
+        "rect": {
+          "x": 540,
+          "y": 433,
+          "w": 94,
+          "h": 44
+        },
+        "color": "#efefef",
+        "bg": "#333333",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "div.auth-form>form>p.auth-form-footer>a",
+        "tag": "a",
+        "rect": {
+          "x": 540,
+          "y": 495,
+          "w": 105,
+          "h": 44
+        },
+        "color": "#000000",
+        "bg": "#efefef",
+        "font_size": 15.8,
+        "line_height": 22.1,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "form>div.field.field--float>div.password-field>button.button.button-ghost.button-small",
+        "tag": "button",
+        "rect": {
+          "x": 850,
+          "y": 346,
+          "w": 50,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#eaeaea",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.auth-surface>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.auth-surface>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.auth-surface>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.auth-surface>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.auth-surface>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/takeaway/desktop",
+    "title": "Restauranter - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#accountStuff>a.nav-block.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 1351,
+          "y": 129,
+          "w": 79,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.search>form",
+        "tag": "form",
+        "rect": {
+          "x": 1,
+          "y": 390,
+          "w": 478,
+          "h": 53
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>header.page-header.vertical-purpose",
+        "tag": "header",
+        "rect": {
+          "x": 0,
+          "y": 225,
+          "w": 747,
+          "h": 151
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "sticky"
+      },
+      {
+        "key": "#main-content>header.page-header.vertical-purpose>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 18,
+          "y": 243,
+          "w": 276,
+          "h": 39
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 31.5,
+        "line_height": 39.4,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "#sections>a.section.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 125,
+          "y": 181,
+          "w": 115,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#takeaway-restaurants-list",
+        "tag": "section",
+        "rect": {
+          "x": 0,
+          "y": 444,
+          "w": 1440,
+          "h": 261
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#takeaway-restaurants-list>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 444,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#takeaway-restaurants-list>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 678,
+          "y": 622,
+          "w": 85,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#c26a30",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#takeaway-restaurants-list>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 568,
+          "y": 538,
+          "w": 304,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>a.nav-block.nav-deliver.nav-hover",
+        "tag": "a",
+        "rect": {
+          "x": 125,
+          "y": 129,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#ffffff",
+        "font_size": 15.8,
+        "line_height": 19.7,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form",
+        "tag": "form",
+        "rect": {
+          "x": 227,
+          "y": 131,
+          "w": 1113,
+          "h": 40
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form>button.nav-search-submit",
+        "tag": "button",
+        "rect": {
+          "x": 1295,
+          "y": 131,
+          "w": 45,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#c26a30",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#topHalf>div.search.marketplace-nav-search>form>input.nav-search-input",
+        "tag": "input",
+        "rect": {
+          "x": 227,
+          "y": 131,
+          "w": 1068,
+          "h": 40
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 22.5,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "body.vertical-takeaway>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-takeaway>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-takeaway>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/takeaway_drivers/desktop",
+    "title": "Budsjåfører - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>hgroup>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 18,
+          "y": 163,
+          "w": 142,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 27,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 237,
+          "w": 504,
+          "h": 269
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 664,
+          "y": 422,
+          "w": 113,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#c26a30",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 588,
+          "y": 331,
+          "w": 264,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-takeaway>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-takeaway>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-takeaway>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/takeaway_orders/desktop",
+    "title": "Mine ordrer - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 0,
+          "y": 62,
+          "w": 1440,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 18,
+          "y": 139,
+          "w": 140,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 27,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 213,
+          "w": 504,
+          "h": 296
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 634,
+          "y": 425,
+          "w": 172,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#c26a30",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 607,
+          "y": 307,
+          "w": 226,
+          "h": 28
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-takeaway>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-takeaway>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-takeaway>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-takeaway>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/tv/desktop",
+    "title": "TV - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 420,
+          "y": 62,
+          "w": 600,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>div>a.button",
+        "tag": "a",
+        "rect": {
+          "x": 438,
+          "y": 202,
+          "w": 78,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#dc635c",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "inline-flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>div>a.button.button-ghost",
+        "tag": "a",
+        "rect": {
+          "x": 520,
+          "y": 202,
+          "w": 89,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#eaeaea",
+        "font_size": 15.8,
+        "line_height": 20,
+        "display": "inline-flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>hgroup>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 438,
+          "y": 139,
+          "w": 559,
+          "h": 25
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section",
+        "tag": "section",
+        "rect": {
+          "x": 420,
+          "y": 282,
+          "w": 600,
+          "h": 303
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section>h2",
+        "tag": "h2",
+        "rect": {
+          "x": 438,
+          "y": 282,
+          "w": 564,
+          "h": 28
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 28.1,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 323,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 676,
+          "y": 501,
+          "w": 89,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#dc635c",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 575,
+          "y": 417,
+          "w": 289,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "body.vertical-tv>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-tv>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-tv>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/tv_channels/desktop",
+    "title": "Kanaler - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 420,
+          "y": 62,
+          "w": 600,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.page-header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 438,
+          "y": 139,
+          "w": 68,
+          "h": 25
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 25.3,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>div.search>form",
+        "tag": "form",
+        "rect": {
+          "x": 421,
+          "y": 205,
+          "w": 478,
+          "h": 56
+        },
+        "color": "#333333",
+        "bg": "#cccccc",
+        "font_size": 20.3,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "#tv-channels-list",
+        "tag": "section",
+        "rect": {
+          "x": 420,
+          "y": 262,
+          "w": 600,
+          "h": 261
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#tv-channels-list>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 468,
+          "y": 262,
+          "w": 504,
+          "h": 261
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#tv-channels-list>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 672,
+          "y": 440,
+          "w": 96,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#dc635c",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#tv-channels-list>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 635,
+          "y": 356,
+          "w": 171,
+          "h": 34
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 22.5,
+        "line_height": 33.8,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "body.vertical-tv>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-tv>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-tv>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  },
+  {
+    "surface": "brgen/tv_live_streams/desktop",
+    "title": "Direktesendinger - Bergen",
+    "viewport": [
+      1440,
+      900
+    ],
+    "scroll_width": 1440,
+    "h1_count": 1,
+    "landmarks": {
+      "main": true,
+      "nav": true,
+      "skip": true
+    },
+    "elements": [
+      {
+        "key": "#main-content",
+        "tag": "main",
+        "rect": {
+          "x": 420,
+          "y": 62,
+          "w": 600,
+          "h": 900
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.tv-live-streams",
+        "tag": "section",
+        "rect": {
+          "x": 420,
+          "y": 121,
+          "w": 600,
+          "h": 333
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.tv-live-streams>header",
+        "tag": "header",
+        "rect": {
+          "x": 438,
+          "y": 121,
+          "w": 564,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#main-content>section.tv-live-streams>header>h1",
+        "tag": "h1",
+        "rect": {
+          "x": 438,
+          "y": 121,
+          "w": 564,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 36,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections",
+        "tag": "nav",
+        "rect": {
+          "x": 125,
+          "y": 0,
+          "w": 1191,
+          "h": 65
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#nav_sections>div.nav_swiper_group.nav_swiper_group--verticals>a.nav_link",
+        "tag": "a",
+        "rect": {
+          "x": 326,
+          "y": 9,
+          "w": 108,
+          "h": 47
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "relative"
+      },
+      {
+        "key": "#tv-live-streams>div.live-stream-grid>section.empty.empty-state",
+        "tag": "section",
+        "rect": {
+          "x": 591,
+          "y": 141,
+          "w": 259,
+          "h": 286
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "grid",
+        "position": "static"
+      },
+      {
+        "key": "#tv-live-streams>div.live-stream-grid>section.empty.empty-state>a.button.button-primary.empty-state-action",
+        "tag": "a",
+        "rect": {
+          "x": 672,
+          "y": 343,
+          "w": 96,
+          "h": 44
+        },
+        "color": "#110f19",
+        "bg": "#dc635c",
+        "font_size": 15.8,
+        "line_height": 23.6,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "#tv-live-streams>div.live-stream-grid>section.empty.empty-state>h2.empty-state-title",
+        "tag": "h2",
+        "rect": {
+          "x": 622,
+          "y": 253,
+          "w": 195,
+          "h": 27
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 27,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "body.vertical-tv>div.theme-root>div.app-shell>button.tab-bar-peel",
+        "tag": "button",
+        "rect": {
+          "x": 696,
+          "y": 856,
+          "w": 48,
+          "h": 44
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "flex",
+        "position": "fixed"
+      },
+      {
+        "key": "body.vertical-tv>footer.site-legal>nav>a",
+        "tag": "a",
+        "rect": {
+          "x": 184,
+          "y": 945,
+          "w": 80,
+          "h": 48
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>div.search_palette>button.search_palette_trigger",
+        "tag": "button",
+        "rect": {
+          "x": 1336,
+          "y": 12,
+          "w": 44,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 18,
+        "line_height": 20,
+        "display": "grid",
+        "position": "fixed"
+      },
+      {
+        "key": "html>body.vertical-tv>footer.site-legal",
+        "tag": "footer",
+        "rect": {
+          "x": 170,
+          "y": 940,
+          "w": 1100,
+          "h": 67
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>footer.site-legal>nav",
+        "tag": "nav",
+        "rect": {
+          "x": 190,
+          "y": 959,
+          "w": 252,
+          "h": 20
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 13,
+        "line_height": 20,
+        "display": "flex",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>footer.site-legal>p.affiliate-fine",
+        "tag": "p",
+        "rect": {
+          "x": 460,
+          "y": 961,
+          "w": 790,
+          "h": 18
+        },
+        "color": "#666666",
+        "bg": "#efefef",
+        "font_size": 12,
+        "line_height": 18,
+        "display": "block",
+        "position": "static"
+      },
+      {
+        "key": "html>body.vertical-tv>header>a.brand-mark.brgen-logo-mark",
+        "tag": "a",
+        "rect": {
+          "x": 12,
+          "y": 11,
+          "w": 91,
+          "h": 44
+        },
+        "color": "#333333",
+        "bg": "#efefef",
+        "font_size": 20.3,
+        "line_height": 20.3,
+        "display": "flex",
+        "position": "fixed"
+      }
+    ]
+  }
+]

@@ -1,0 +1,718 @@
+# Named structural recipes. Each recipe is a bounded input to the existing
+# Fix::Restructure path: one transformation, scoped file writes, hostile review,
+# a Rails-tree proof and the existing rollback/delivery boundary. No shell steps.
+schema: 1
+recipes:
+  slugged_vertical_base:
+    description: Share slug-or-id lookup across Marketplace, Takeaway, TV and Playlist while preserving PlaylistHelper.
+    tree: RAILS
+    operation: merge
+    summary: Share slug lookup across vertical engines
+    plan: |
+      SUMMARY: Share slug lookup across vertical engines
+      OPERATIONS: merge
+      === WRITE RAILS/__shared/app/controllers/shared/slugged_vertical_controller.rb
+      # frozen_string_literal: true
+
+      module Shared
+        # Common parent for vertical controllers whose public records use slug URLs
+        # while older numeric links remain supported. Keep vertical-specific helpers,
+        # callbacks and product policy in each engine's own base controller.
+        class SluggedVerticalController < ApplicationController
+          include Shared::FindableBySlug
+        end
+      end
+      === WRITE RAILS/brgen/engines/marketplace/app/controllers/marketplace/base_controller.rb
+      # frozen_string_literal: true
+
+      # The namespace entry point retains the public Marketplace controller ancestry.
+      class Marketplace::BaseController < Shared::SluggedVerticalController
+      end
+      === WRITE RAILS/brgen/engines/marketplace/engines/takeaway/app/controllers/takeaway/base_controller.rb
+      # frozen_string_literal: true
+
+      # Keep the Takeaway namespace and compatibility mount while sharing slug lookup.
+      class Takeaway::BaseController < Shared::SluggedVerticalController
+      end
+      === WRITE RAILS/brgen/engines/radio/tv/app/controllers/tv/base_controller.rb
+      # frozen_string_literal: true
+
+      # Videos, channels and shows retain slug-or-id resolution through the shared base.
+      class Tv::BaseController < Shared::SluggedVerticalController
+      end
+      === WRITE RAILS/brgen/engines/radio/playlist/app/controllers/playlist/base_controller.rb
+      # frozen_string_literal: true
+
+      # The engine-local helper is required because isolated engines do not fold it
+      # into controllers inheriting the host ApplicationController.
+      class Playlist::BaseController < Shared::SluggedVerticalController
+        helper PlaylistHelper
+      end
+      === WRITE RAILS/brgen/engines/marketplace/app/controllers/marketplace/listings_controller.rb
+      # frozen_string_literal: true
+
+      class Marketplace::ListingsController < Marketplace::BaseController
+        include StorefrontSearch
+        include Shared::TwoFactorAuth
+
+        rate_limit to: 20, within: 3.minutes, only: %i[create],
+          with: -> { redirect_to listings_path, alert: t("flash.listings_rate_limited") }
+
+        allow_unauthenticated_access only: %i[index show]
+        before_action :require_user_session, only: %i[new create]
+        before_action :set_listing, only: %i[show edit update destroy renew]
+        # 2FA only for real accounts; guests list without identity ceremony.
+        before_action -> { require_two_factor!(Current.user) }, only: %i[new create], if: :authenticated?
+
+        def index
+          scope = policy_scope(Marketplace::Listing).with_attached_photos.includes(:user, :category).preload(:variants)
+          scope = apply_live_search(scope, columns: %w[title description location], vertical: "marketplace", filters: { category_id: params[:category_id] }.compact) if live_search_query.present?
+          @kind = Marketplace::Listing.kind_from(params[:kind])
+          scope = scope.where(kind: @kind)
+          scope = scope.casual if params[:from] == "person"
+          scope = scope.from_shops if params[:from] == "shop"
+          # Counted after kind and source, which the grid always applies, and before
+          # the facet filters narrow it: a facet's own number has to be "how many if
+          # you pick this", not "how many of what you already picked".
+          @facets = Marketplace::ListingFacets.new(scope, params)
+          scope = scope.where(category_id: params[:category_id]) if params[:category_id].present?
+          scope = scope.where(condition: params[:condition]) if params[:condition].present?
+          # The place a saved search watches, matched the way its alerts match it.
+          scope = scope.where(location: params[:location]) if params[:location].present?
+          @search_lat = params[:lat].presence
+          @search_lng = params[:lng].presence
+          @radius_km = Marketplace::Listing.radius_from(params[:radius_km].presence || Marketplace::Listing::DEFAULT_RADIUS_KM)
+          if @search_lat.present? && @search_lng.present?
+            scope = scope.near(@search_lat, @search_lng, @radius_km)
+          end
+          # Price + sort facets (Amazon/Craigslist-style browsing, was recency only).
+          scope = scope.where("price_cents >= ?", (params[:min_price].to_f * 100).to_i) if params[:min_price].present?
+          scope = scope.where("price_cents <= ?", (params[:max_price].to_f * 100).to_i) if params[:max_price].present?
+          @sort = Marketplace::Listing::SORTS.include?(params[:sort]) ? params[:sort] : "rank"
+          if @sort == "rank"
+            @search_ranker = Marketplace::SearchRanker.new(scope, query: live_search_query, viewer: Current.user)
+            scope = @search_ranker.relation
+          else
+            scope = scope.sorted_by(@sort)
+          end
+          @pagy, @listings = pagy(scope)
+          @listing_distances = listing_distances(@listings, lat: @search_lat, lng: @search_lng)
+          @categories = Marketplace::Category.roots.includes(:children)
+          @top_offers = top_offers_for_index(@kind)
+          @sponsored_listing_ids = sponsored_listing_ids_in(@top_offers)
+          @favorited_listing_ids = favorited_listing_ids_for(@listings, @top_offers)
+          # An empty list with nothing narrowing it means the city has none of this
+          # kind yet, which the results say differently from a search that found none.
+          narrowing = params.values_at(:from, :category_id, :condition, :min_price, :max_price, :lat)
+          @narrowed = live_search_query.present? || narrowing.any?(&:present?)
+
+          finish_storefront_search(partial: "marketplace/listings/live_search_results")
+        end
+
+        def show
+          authorize @listing
+          return if redirect_id_to_slug(@listing)
+
+          @buy_box_result = Marketplace::BuyBoxSelector.for(@listing)
+          @buy_box_reasons = @buy_box_result&.reasons_for(@listing) if Current.user.present? && Current.user.id == @listing.user_id
+          @listing.increment!(:views_count)
+          @listing.record_event!("click", user: Current.user, metadata: { path: request.path })
+          if Current.user.present? && Current.user == @listing.user
+            owner = @listing.store_id ? Marketplace::Store.strict_loading(false).find_by(id: @listing.store_id) : @listing.user
+            @seller_performance = Marketplace::SellerPerformance.new(owner || @listing.user).summary
+          end
+          @order = Marketplace::Order.new if Current.user.present?
+          @reviews = @listing.reviews.includes(:user).order(created_at: :desc)
+          @review = Marketplace::Review.new if Current.user.present? && @listing.reviewable_by?(Current.user)
+          @nearby_listings = nearby_listings_for(@listing)
+          @co_purchases = @listing.frequently_bought_together.to_a
+          @alternatives = alternatives_for(@listing, excluding: @co_purchases) if @listing.category_id
+          @questions = @listing.questions.includes(:user, :answered_by).for_display
+          @variants = @listing.variants.ordered.includes(:options).in_stock
+          @categories = Marketplace::Category.roots.includes(:children)
+          @question = Marketplace::Question.new if Current.user.present?
+        end
+
+        def new
+          authorize Marketplace::Listing
+          @kind = Marketplace::Listing.kind_from(params[:kind])
+          @listing = Marketplace::Listing.new(kind: @kind, condition: (@kind == "goods" ? "very_good" : nil))
+          @listing.build_job_detail if @kind == "job"
+          @listing.build_housing_detail if @kind == "housing"
+          @listing.build_gig_detail if @kind == "gig"
+          @categories, @stores = listing_form_options
+        end
+
+        def create
+          authorize Marketplace::Listing
+          permitted = listing_params_for_kind(listing_params[:kind].presence || "goods")
+          source = permitted.delete(:source).to_s
+          store_id = permitted.delete(:store_id)
+          @listing = Current.user.marketplace_listings.build(permitted)
+          assign_listing_source(@listing, source, store_id)
+          if @listing.errors.empty? && @listing.save
+            preset = params[:listing][:preset].presence
+            if preset && @listing.photos.attached?
+              @listing.mark_photo_status!("pending")
+              PostproJob.perform_later(@listing.to_gid.to_s, preset, "photos")
+            end
+            Shared::DomainEvent.record!(
+              actor: Current.user, action: "listing.created", subject: @listing,
+              source_vertical: "marketplace", locality: @listing.location
+            )
+            redirect_to listing_path(@listing, listed: "1"), notice: t("flash.marketplace.listing_published")
+          else
+            # The form reads both of these and create set neither, so a refused
+            # listing answered 500 rather than showing the reader what was wrong with
+            # it. Only the kinds work made that reachable — until now every refusal
+            # here was a validation the form itself prevented.
+            @kind = @listing.kind.presence || "goods"
+            @categories, @stores = listing_form_options
+            render :new, status: :unprocessable_entity
+          end
+        end
+
+        def edit
+          authorize @listing
+          @categories, @stores = listing_form_options
+        end
+
+        def update
+          authorize @listing
+          permitted = listing_update_params
+          source = permitted.delete(:source).to_s
+          store_id = permitted.delete(:store_id)
+          assign_listing_source(@listing, source, store_id)
+          if @listing.errors.empty? && @listing.update(permitted)
+            Shared::DomainEvent.record!(
+              actor: Current.user, action: "listing.updated", subject: @listing,
+              source_vertical: "marketplace", locality: @listing.location
+            )
+            redirect_to listing_path(@listing)
+          else
+            @categories, @stores = listing_form_options
+            render(:edit, status: :unprocessable_entity)
+          end
+        end
+
+        def destroy
+          authorize @listing
+          @listing.update!(status: "removed")
+          redirect_to listings_path
+        end
+
+        def renew
+          authorize @listing
+          @listing.renew!
+          redirect_to listing_path(@listing), notice: t("flash.marketplace.listing_renewed")
+        end
+
+        private
+
+        def set_listing = (@listing = find_by_slug_or_id(Marketplace::Listing.includes(:user, :store, :category, photos_attachments: :blob, video_attachment: :blob), params[:id]))
+
+        # The forms send kroner (price_kroner and the detail *_kroner fields). The øre
+        # fields stay permitted for callers that already post them.
+        def listing_params
+          params.require(:listing).permit(
+            :title, :description, :price_kroner, :price_cents, :condition, :status, :location,
+            :latitude, :longitude, :category_id, :preset, :kind, :delivery_promise, :fulfilment_method, :source, :store_id, :buy_box_key, :video, photos: [],
+            job_detail_attributes: %i[employer employment_type salary_min_kroner salary_max_kroner
+                                      salary_min_cents salary_max_cents remote],
+            housing_detail_attributes: %i[rent_kroner deposit_kroner rent_cents deposit_cents
+                                          rooms size_sqm available_from housing_type],
+            gig_detail_attributes: %i[pay_kroner pay_cents starts_at hours]
+          )
+        end
+
+        # Only the detail block for the kind being listed. Permitting all three would
+        # let a job advert arrive carrying rent, and the row would sit there with
+        # nothing rendering it.
+        def listing_form_options
+          [ Marketplace::Category.all, Marketplace::Store.active.where(owner: Current.user).order(:name) ]
+        end
+
+        def assign_listing_source(listing, source, store_id)
+          if source == "shop"
+            store = Marketplace::Store.active.find_by(id: store_id, owner_id: Current.user.id)
+            if store
+              listing.store = store
+            else
+              listing.errors.add(:store_id, :invalid)
+            end
+          else
+            listing.store = nil
+          end
+        end
+
+        def listing_params_for_kind(kind)
+          permitted = listing_params
+          %w[job housing gig].each do |other_kind|
+            permitted.delete("#{other_kind}_detail_attributes") unless kind == other_kind
+          end
+          permitted
+        end
+
+        # kind is fixed at create. Switching a goods listing to a job afterwards would
+        # drop the price requirement from a listing buyers already hold offers on.
+        def listing_update_params = listing_params_for_kind(@listing.kind).except(:kind)
+
+        # Same kind, category and currency, best ranked first, minus what is
+        # already shown as bought together.
+        def alternatives_for(listing, excluding:)
+          policy_scope(Marketplace::Listing)
+            .where(kind: listing.kind, category_id: listing.category_id, currency: listing.currency)
+            .where.not(id: [ listing.id, *excluding.map(&:id) ]).ranked.limit(6)
+        end
+
+        def nearby_listings_for(listing)
+          return Marketplace::Listing.none unless listing.geo?
+
+          # Nearby means nearby of the same kind: a flat for rent has nothing to say
+          # about the bicycles around it.
+          policy_scope(Marketplace::Listing).active
+            .where(kind: listing.kind)
+            .where.not(id: listing.id)
+            .nearby(listing.latitude, listing.longitude, 5)
+            .limit(6)
+        end
+
+        def listing_distances(listings, lat:, lng:)
+          return {} if lat.blank? || lng.blank?
+
+          listings.each_with_object({}) do |listing, distances|
+            distance = listing.distance_to(lat, lng)
+            distances[listing.id] = distance if distance
+          end
+        end
+
+        # Featured deals first; fill with popular active listings. Hidden while
+        # searching or category-filtering so the grid stays the primary answer.
+        #
+        # Same kind as the grid below it. The strip used to draw from every listing
+        # there is, so the moment a kind other than goods existed, a bicycle search
+        # carried a job advert above it — the filter the grid applies has to apply
+        # here or the page contradicts itself.
+        def top_offers_for_index(kind)
+          return [] if live_search_query.present? || params[:category_id].present?
+
+          limit = 6
+          offers = Marketplace::Deal.live.featured
+            .merge(Marketplace::Listing.where(kind: kind))
+            .includes(listing: { photos_attachments: :blob })
+            .limit(limit)
+            .to_a
+          offers += top_offer_listings(kind, excluding: offers, limit: limit - offers.size, sellers: presence_seller_ids)
+          offers + top_offer_listings(kind, excluding: offers, limit: limit - offers.size)
+        end
+
+        # Local business presence (__shared/config/plans.yml, featured_listings): a
+        # paying business's active listings come after the featured deals and before
+        # the popular fill. Paid placement, so the card carries the sponsored label.
+        def presence_seller_ids
+          @presence_seller_ids ||= Shared::BillingSubscription.granting(:featured_listings).distinct.pluck(:user_id)
+        end
+
+        # The strip's listings that are there because their seller pays. Every
+        # presence listing the strip has room for comes before the popular fill, so a
+        # paying seller's listing in the strip is always a paid one.
+        def sponsored_listing_ids_in(offers)
+          sellers = presence_seller_ids
+          offers.filter_map { |row| row.id if row.is_a?(Marketplace::Listing) && sellers.include?(row.user_id) }
+        end
+
+        # Popular active listings of +kind+ not already in +excluding+ (deals or
+        # listings), from +sellers+ when given.
+        def top_offer_listings(kind, excluding:, limit:, sellers: nil)
+          return [] unless limit.positive?
+
+          seen = excluding.map { |row| row.is_a?(Marketplace::Deal) ? row.listing_id : row.id }
+          listings = policy_scope(Marketplace::Listing).active.where(kind:)
+          scope = listings.where.not(id: seen)
+          scope = scope.where(user_id: sellers) if sellers
+          scope = scope.with_attached_photos.includes(:category)
+          scope.popular.limit(limit).to_a
+        end
+
+        def favorited_listing_ids_for(*collections)
+          return Set.new unless Current.user.present?
+
+          ids = collections.flatten.compact.filter_map do |row|
+            row.is_a?(Marketplace::Deal) ? row.listing_id : row.id
+          end
+          return Set.new if ids.empty?
+
+          Current.user.marketplace_favorites.where(listing_id: ids).pluck(:listing_id).to_set
+        end
+      end
+      === WRITE RAILS/brgen/engines/marketplace/engines/takeaway/app/controllers/takeaway/restaurants_controller.rb
+      # frozen_string_literal: true
+
+      class Takeaway::RestaurantsController < Takeaway::BaseController
+          include StorefrontSearch
+
+        allow_unauthenticated_access only: %i[index show]
+        before_action :require_real_user, except: %i[index show]
+        before_action :set_restaurant, only: %i[show edit update destroy]
+        before_action :authorize_owner!, only: %i[edit update destroy]
+        before_action :load_city_places, only: %i[new create edit update]
+        before_action :load_marketplace_store, only: %i[new create]
+
+        def index
+          # :city as well as :user — the card renders restaurant.city, which was one
+          # query per restaurant (14 on a full page).
+          scope = Takeaway::Restaurant.indexable.with_attached_cover.includes(:user, :city)
+          @sort = Takeaway::Restaurant::SORTS.include?(params[:sort].to_s) ? params[:sort].to_s : "popular"
+          scope = scope.where(cuisine_type: params[:cuisine]) if params[:cuisine].present?
+          scope = apply_live_search(scope, columns: %w[name city cuisine_type description], vertical: "takeaway") if live_search_query.present?
+          if params[:lat].present? && params[:lng].present?
+            scope = scope.near(params[:lat], params[:lng], params[:radius_km] || 5) if scope.respond_to?(:near)
+          end
+          @pagy, @restaurants = pagy(scope.merge(Takeaway::Restaurant.sorted(@sort)))
+          @promo_restaurant, @promo_menu_item = promotional_menu_feature if live_search_query.blank? && params[:cuisine].blank?
+          finish_storefront_search(partial: "takeaway/restaurants/live_search_results")
+        end
+
+        def show
+          return if redirect_id_to_slug(@restaurant)
+
+          @menu_items = @restaurant.menu_items.available.with_attached_photo.includes(:menu_category)
+            .order(:menu_category_id, :name).to_a
+          @favorited = Current.user.present? && Current.user.takeaway_favorite_restaurants.exists?(restaurant: @restaurant)
+          @reviews = load_neighbour_reviews
+          @can_review = can_leave_review?
+          @nearby_restaurants = nearby_restaurants_for(@restaurant)
+        end
+
+        def new
+          @restaurant = Takeaway::Restaurant.new
+        end
+
+        def create
+          result = Takeaway::Provisioner.create_restaurant!(
+            owner: Current.user,
+            attributes: restaurant_params,
+            marketplace_store: @marketplace_store,
+          )
+          @restaurant = result.restaurant
+          redirect_to restaurant_path(@restaurant), notice: t("flash.takeaway.restaurant_created")
+        rescue ActiveRecord::RecordInvalid => error
+          @restaurant = error.record if error.record.is_a?(Takeaway::Restaurant)
+          @restaurant ||= Takeaway::Restaurant.new(restaurant_params)
+          render :new, status: :unprocessable_entity
+        end
+
+        def edit
+          @opening_hours = Takeaway::OpeningHour.where(restaurant_id: @restaurant.id).index_by(&:weekday)
+        end
+
+        def update
+          was_active = @restaurant.active?
+          ActiveRecord::Base.transaction do
+            @restaurant.update!(restaurant_params)
+            save_opening_hours! if params.key?(:opening_hours)
+            if !was_active && @restaurant.active?
+              unless @restaurant.menu_items.available.exists? && @restaurant.opening_hours.exists?
+                @restaurant.errors.add(:base, t("takeaway.publish_needs_menu_and_hours"))
+                raise ActiveRecord::RecordInvalid, @restaurant
+              end
+            end
+            sync_marketplace_store!
+          end
+          redirect_to restaurant_path(@restaurant)
+        rescue ActiveRecord::RecordInvalid => error
+          @restaurant = error.record if error.record.is_a?(Takeaway::Restaurant)
+          @opening_hours_error = error.message
+          @opening_hours_input = params[:opening_hours]&.to_unsafe_h
+          @opening_hours = Takeaway::OpeningHour.where(restaurant_id: @restaurant.id).index_by(&:weekday)
+          render :edit, status: :unprocessable_entity
+        rescue ArgumentError => error
+          @opening_hours_error = error.message
+          @opening_hours_input = params[:opening_hours]&.to_unsafe_h
+          @opening_hours = Takeaway::OpeningHour.where(restaurant_id: @restaurant.id).index_by(&:weekday)
+          render :edit, status: :unprocessable_entity
+        end
+
+        def destroy
+          if @restaurant.orders.exists?
+            # A closed kitchen may stop trading, but its orders are the customer's
+            # receipt and must outlive the restaurant's public listing.
+            @restaurant.update!(active: false)
+            sync_marketplace_store!(active: false)
+            redirect_to restaurants_path, notice: t("flash.takeaway.restaurant_archived")
+          else
+            store_id = @restaurant.marketplace_store_id
+            @restaurant.destroy!
+            Marketplace::Store.where(id: store_id).update_all(active: false, updated_at: Time.current) if store_id
+            redirect_to restaurants_path
+          end
+        end
+
+        private
+
+        # Open or closed for the page's restaurants, read once when the cards ask.
+        def open_status = (@open_status ||= Takeaway::OpeningHour.status_for(@restaurants.to_a.map(&:id)))
+        helper_method :open_status
+
+        def set_restaurant
+          scope = Takeaway::Restaurant.publicly_visible
+          scope = scope.or(Takeaway::Restaurant.where(user_id: Current.user.id)) if Current.user
+          @restaurant = find_by_slug_or_id(scope, params[:id])
+        end
+
+        def load_marketplace_store
+          store_id = params[:marketplace_store_id].presence
+          return unless store_id
+
+          @marketplace_store = Current.user.marketplace_stores.find_by!(id: store_id, vertical: "restaurants")
+        end
+
+        def sync_marketplace_store!(active: @restaurant.active?)
+          store_id = @restaurant.marketplace_store_id
+          Marketplace::Store.where(id: store_id).update_all(active:, updated_at: Time.current) if store_id
+        end
+
+        # One row per weekday 0..6; anything else in the form is dropped.
+        OPENING_HOURS_FIELDS = 7.times.to_h { |weekday| [ weekday.to_s, %i[opens_at closes_at closed] ] }.freeze
+
+        def save_opening_hours!
+          submitted = params.require(:opening_hours).permit(OPENING_HOURS_FIELDS).to_h
+          7.times do |weekday|
+            row = submitted.fetch(weekday.to_s, {})
+            hour = @restaurant.opening_hours.find_or_initialize_by(weekday:)
+            opens_at = row["opens_at"].to_s
+            closes_at = row["closes_at"].to_s
+
+            if ActiveModel::Type::Boolean.new.cast(row["closed"]) || (opens_at.blank? && closes_at.blank?)
+              hour.destroy! if hour.persisted?
+              next
+            end
+
+            opens_minute = minute_from_time!(opens_at)
+            closes_minute = minute_from_time!(closes_at)
+            closes_minute += Takeaway::OpeningHour::DAY_MINUTES if closes_minute <= opens_minute
+            hour.assign_attributes(opens_minute:, closes_minute:)
+            hour.save!
+          end
+        end
+
+        def minute_from_time!(value)
+          match = value.match(/\A([01]\d|2[0-3]):([0-5]\d)\z/)
+          raise ArgumentError, t("takeaway.opening_hours_invalid_time") unless match
+
+          match[1].to_i * 60 + match[2].to_i
+        end
+
+        def authorize_owner!
+          redirect_to(restaurants_path, alert: t("flash.takeaway.not_the_owner")) unless @restaurant.owner?(Current.user)
+        end
+
+        def restaurant_params = params.require(:restaurant).permit(
+          :name,
+          :description,
+          :address,
+          :city,
+          :phone,
+          :cuisine_type,
+          :delivery_fee_cents,
+          :min_order_cents,
+          :latitude,
+          :longitude,
+          :active,
+          :place_id,
+          :cover,
+        )
+
+        def load_neighbour_reviews
+          base = @restaurant.reviews.includes(:user).order(created_at: :desc).limit(12)
+          return base unless authenticated? && Current.user&.latitude
+
+          my_lat = Current.user.latitude.to_f
+          my_lng = Current.user.longitude.to_f
+          base.select do |r|
+            rlat = r.reviewer_lat || r.user&.latitude
+            rlng = r.reviewer_lng || r.user&.longitude
+            next false unless rlat && rlng
+            User.haversine(my_lat, my_lng, rlat.to_f, rlng.to_f) <= 4.0
+          end
+        end
+
+        def can_leave_review?
+          authenticated? && Current.user.takeaway_orders.where(restaurant: @restaurant, status: "delivered").exists?
+        end
+
+        def promotional_menu_feature
+          restaurant = Takeaway::Restaurant.publicly_visible
+            .joins(menu_items: :photo_attachment)
+            .merge(Takeaway::MenuItem.available)
+            .includes(menu_items: { photo_attachment: :blob })
+            .order(rating: :desc, id: :asc)
+            .distinct
+            .first
+          return [ nil, nil ] unless restaurant
+
+          item = restaurant.menu_items.find { |menu_item| menu_item.available? && menu_item.photo.attached? }
+          [ restaurant, item ]
+        end
+
+        def load_city_places
+          city = Current.city_record
+          @places = PlaceDirectory.for_city(city).order(:name)
+        end
+
+        def nearby_restaurants_for(restaurant)
+          return Takeaway::Restaurant.none unless restaurant.geo?
+
+          Takeaway::Restaurant.publicly_visible
+            .where.not(id: restaurant.id)
+            .nearby(restaurant.latitude, restaurant.longitude, 5)
+            .limit(6)
+        end
+      end
+      === WRITE RAILS/brgen/engines/radio/playlist/app/controllers/playlist/playlists_controller.rb
+      # frozen_string_literal: true
+
+      class Playlist::PlaylistsController < Playlist::BaseController
+        include Playlist::OwnerVisibility
+        include Playlist::WaveformComments
+        allow_unauthenticated_access only: %i[index show embed]
+        before_action :require_user_session, only: %i[new create analytics]
+        before_action :set_playlist, only: %i[show embed analytics edit update destroy]
+        before_action :authorize_owner_or_editor, only: %i[edit update destroy]
+        before_action :authorize_analytics_owner, only: :analytics
+        # The embed is the page the playlist hands out as an iframe snippet, so any
+        # site may frame it; every other page keeps the app-wide frame_ancestors :self.
+        content_security_policy(only: :embed) { |policy| policy.frame_ancestors "*" }
+
+        def index
+          tracks = local_discovery_tracks
+          @featured_track = tracks.first
+          @tracks = tracks.drop(1)
+          @playlists = Playlist::Playlist.city_trending(Current.city_record).includes(:user).limit(8)
+        end
+
+        def show
+          return if redirect_id_to_slug(@playlist)
+
+          @tracks = playlist_tracks
+          @dilla_sketches = @playlist.dilla_sketches.recent.includes(:user)
+          @track_comments = waveform_comments_for(@tracks.map(&:track))
+          active = @tracks.first&.track
+          @comments = active ? (@track_comments[active.id] || []) : []
+        end
+
+        # Creator analytics are intentionally aggregate-only. They show counts for
+        # tracks in this playlist, never listener identities or private listening
+        # histories. Listen rows already exist as the source of truth.
+        def analytics
+          return if redirect_id_to_slug(@playlist)
+
+          @analytics_entries = playlist_tracks.to_a
+          track_ids = @analytics_entries.map(&:playlist_track_id)
+          listens = Playlist::Listen.where(playlist_track_id: track_ids)
+          @listen_total = listens.count
+          @listen_recent = listens.where(created_at: 7.days.ago..).count
+          @unique_listeners = listens.distinct.count(:user_id)
+          @unique_recent = listens.where(created_at: 7.days.ago..).distinct.count(:user_id)
+          @listen_counts = listens.group(:playlist_track_id).count
+          @analytics_entries.sort_by! { |entry| -@listen_counts.fetch(entry.playlist_track_id, 0) }
+        end
+
+        def embed
+          return head :not_found unless @playlist.public_access? && owner_active?
+
+          @tracks = playlist_tracks(viewer: nil)
+          @embed_options = {
+            color: embed_color,
+            show_artwork: params[:show_artwork] != "0",
+            compact: params[:compact] == "1",
+            hide_branding: params[:hide_branding] == "1",
+          }
+          response.headers.delete("X-Frame-Options")
+          render layout: false
+        end
+
+        def new
+          @playlist = Playlist::Playlist.new
+        end
+
+        def create
+          @playlist = Current.user.playlist_playlists.build(playlist_params)
+          @playlist.save ?
+            redirect_to(playlist_path(@playlist), notice: t("flash.playlist.playlist_created")) :
+            render(:new, status: :unprocessable_entity)
+        end
+
+        def edit; end
+
+        def update
+          @playlist.update(playlist_params) ?
+            redirect_to(playlist_path(@playlist)) :
+            render(:edit, status: :unprocessable_entity)
+        end
+
+        def destroy
+          @playlist.destroy
+          redirect_to playlists_path
+        end
+
+        private
+
+        def local_discovery_tracks
+          scope = Playlist::Track.publicly_visible.unexpired
+            .includes(:user, audio_file_attachment: :blob, artwork_attachment: { blob: :variant_records })
+            .joins(:user)
+          scope = scope.where(users: { city_id: Current.city_record.id }) if Current.city_record
+          scope.recent.limit(24).to_a
+        end
+
+        def set_playlist
+          @playlist = find_by_slug_or_id(Playlist::Playlist.includes(:user), params[:id])
+          return if playlist_visible_to_viewer?
+
+          render template: "shared/members_only", status: :forbidden
+        end
+
+        def playlist_visible_to_viewer?
+          return owner_active? if @playlist.public_access?
+
+          Current.user && (
+            @playlist.user_id == Current.user.id ||
+            @playlist.collaborations.exists?(user_id: Current.user.id)
+          )
+        end
+
+        def playlist_params
+          params.require(:playlist).permit(:name, :description, :public_access, :collaborative)
+        end
+
+        def playlist_tracks(viewer: Current.user)
+          @playlist.playlist_tracks.joins(:track).merge(Playlist::Track.unexpired)
+                   .includes(track: [ :user, { audio_file_attachment: :blob }, { artwork_attachment: :blob } ])
+                   .select { |entry| entry.track.playable_by?(viewer) }
+        end
+
+        # The canvas fillStyle wants a CSS colour; the embed links pass bare hex
+        # (color=ff0000), and anything else falls back to the default.
+        def embed_color
+          hex = params[:color].to_s.delete_prefix("#")
+          hex.match?(/\A(?:\h{3}|\h{6})\z/) ? "##{hex}" : "#00d4ff"
+        end
+
+        def authorize_owner_or_editor
+          return if Current.user == @playlist.user
+          collab = @playlist.collaborations.find_by(user: Current.user)
+          return if collab && %w[owner editor].include?(collab.role)
+          redirect_to(playlist_path(@playlist), alert: t("shared.flash.not_authorized"))
+        end
+
+        def authorize_analytics_owner
+          return if Current.user == @playlist.user
+
+          redirect_to(playlist_path(@playlist), alert: t("shared.flash.not_authorized"))
+        end
+      end
+    proofs:
+      - kind: rails_test
+        app: brgen
+        path: test/controllers/vertical_base_controller_test.rb

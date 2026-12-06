@@ -1,0 +1,276 @@
+/* Ghostty-inspired session chrome: neutral graphite, grayscale focus and semantic contrast. */
+#chat-shell { inset-block-end: calc(76px + var(--safe-bottom) + var(--keyboard-inset, 0px)); }
+#chat-log { max-height: 36dvh; padding: 8px 16px; }
+#prompt-form {
+  inset-inline: 0; inset-inline-start: 0;
+  inset-block-end: calc(8px + var(--safe-bottom) + var(--keyboard-inset, 0px));
+  width: 100%; max-width: none;
+  height: auto; min-height: 60px; padding: 8px var(--inset-r) 8px var(--inset-l); gap: 8px;
+  transform: none; border: 0; border-radius: 0;
+  background: transparent; color: var(--chrome-text);
+  font: 400 var(--terminal-font-size)/var(--leading-body) var(--font-mono);
+  font-variant-ligatures: none; font-variant-numeric: tabular-nums; touch-action: manipulation;
+}
+body #prompt-form.live, body:not(.face-ready) #prompt-form.live {
+  transform: none; background: transparent;
+}
+body[data-layout="face"] #prompt-form { opacity: 1; pointer-events: auto; transform: none; }
+body[data-layout="face"].controls-hidden #prompt-form,
+body[data-layout="face"][data-edge-hover="1"] #prompt-form { opacity: .96; pointer-events: auto; }
+body[data-layout="face"] #prompt-form.revealed { transform: none; }
+#prompt-form .prompt-sigil {
+  display: inline-flex; align-items: center; flex: 0 1 auto; min-inline-size: 0;
+  max-inline-size: min(42vw, 32ch); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--chrome-muted); font-weight: 400;
+}
+#prompt-form input, #prompt-form textarea {
+  min-height: var(--tap-min); min-width: 0; padding: 8px 0;
+  font: 400 var(--terminal-font-size)/var(--leading-body) var(--font-mono); color: var(--chrome-text);
+  caret-color: var(--chrome-focus); user-select: text; -webkit-user-select: text; touch-action: auto;
+}
+#prompt-form input::placeholder, #prompt-form textarea::placeholder { color: var(--chrome-muted); }
+#new-conversation-button, #photo-button, #music-loop-button, #pause-speech-button {
+  min-inline-size: var(--tap-min); min-block-size: var(--tap-min);
+  border: 0; border-radius: 0; background: transparent; color: var(--chrome-muted);
+}
+#photo-button { font-family: var(--font); font-size: 1.35rem; }
+#new-conversation-button:hover, #photo-button:hover, #music-loop-button:hover, #pause-speech-button:hover {
+  background: var(--chrome-hover); color: var(--chrome-text);
+}
+#new-conversation-button:focus-visible,
+#photo-button:focus-visible,
+#music-loop-button:focus-visible,
+#pause-speech-button:focus-visible { outline: 2px solid var(--chrome-focus); outline-offset: -2px; }
+#music-loop-button::before { inset: 15px; border-radius: 0; border-color: currentColor; }
+#pause-speech-button { padding-inline: 8px; font-family: var(--font); }
+#zsh-status { color: var(--chrome-muted); font-size: var(--text-meta); }
+.turn-queue-status { color: var(--chrome-muted); font: 400 .72rem/1.2 var(--font-mono); white-space: nowrap; pointer-events: none; margin-inline-start: 4px; }
+body[data-queue-active="1"] .turn-queue-status { opacity: .9; }
+#turn-control {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  min-inline-size: var(--tap-min); min-block-size: var(--tap-min); padding-inline: 8px;
+  border: 0; border-radius: 0; background: var(--chrome-surface); color: var(--chrome-muted);
+  font: 400 .72rem/1 var(--font-mono); text-transform: lowercase; cursor: pointer;
+}
+#turn-control:hover { color: var(--chrome-text); background: var(--chrome-hover); }
+#turn-control[hidden] { display: none; }
+#turn-control:focus-visible { outline: 2px solid var(--chrome-focus); outline-offset: 2px; }
+.master-titlebar {
+  position: fixed; inset-block-start: 0; inset-inline: 0; z-index: var(--z-ui); box-sizing: border-box;
+  display: flex; align-items: center; gap: .25rem; inline-size: 100%; width: 100%; max-inline-size: none; max-width: none;
+  block-size: calc(var(--face-bar-height) + var(--safe-top)); margin: 0;
+  padding-block-start: var(--safe-top); padding-inline-start: var(--inset-l); padding-inline-end: calc(var(--inset-r) + var(--tap-min));
+  background: var(--chrome-band); color: var(--chrome-band-ink);
+}
+/* brgen's deep-blue header band, the one surface the face shares with brgen's
+   chrome: links in the band's muted ink, the current one in its full ink with
+   the signal rule under it, as brgen's .nav_link.active is. The mic toggle sits
+   on the band's right end, where the old #6b6b6b fallback measured 1.9:1; its
+   off state takes the band's muted ink (7.25:1) and open stays --c-danger
+   (3.32:1, an icon's 3:1). 20_chrome's fallback is the same token now. */
+#mic-dot { --c-mic-off: var(--chrome-band-muted); }
+.master-titlebar .brand-mark {
+  display: inline-flex; position: static; inset: auto; z-index: auto; flex: 0 0 auto; align-items: center;
+  min-inline-size: 0; min-block-size: var(--tap-min); padding-inline-end: .75rem;
+  color: var(--chrome-band-ink); pointer-events: auto; cursor: pointer;
+  transition: color var(--transition-fast) var(--ease-out);
+}
+.master-titlebar .brand-mark:hover { color: var(--chrome-band-ink); }
+.master-titlebar .brand-mark:focus-visible { outline: 2px solid var(--chrome-focus); outline-offset: -2px; }
+body.mission-control .master-titlebar { max-width: none; max-inline-size: none; margin: 0; padding-inline-end: var(--inset-r); }
+body.mission-control .mission-heading { max-inline-size: 80ch; margin: 0 0 1rem; }
+@media (min-width: 480px) {
+  #chat-log { max-height: 40dvh; padding-inline: 24px; }
+  #prompt-form { width: 100%; min-height: 64px; padding: 8px var(--inset-r) 8px var(--inset-l); gap: 8px; }
+  .master-titlebar { gap: .5rem; }
+  .master-titlebar .brand-mark { display: inline-flex; }
+  /* The prompt is 64px high + 8px from the viewport edge; preserve an 8px
+     gap and follow the same keyboard/safe-area offsets as the prompt. */
+  #chat-history-panel { bottom: calc(80px + var(--safe-bottom) + var(--keyboard-inset, 0px)); }
+}
+@media (min-width: 768px) { body.mission-control #mission-grid > section { margin-block-end: 24px; } }
+@media (prefers-reduced-motion: reduce) { #prompt-form, .master-titlebar *, #turn-control { transition: none; scroll-behavior: auto; } }
+@media (prefers-reduced-transparency: reduce) { #prompt-form { background: var(--chrome-surface); } }
+@media (forced-colors: active) {
+  #prompt-form { background: Canvas; color: CanvasText; outline-color: CanvasText; }
+  #prompt-form input, #prompt-form textarea { color: CanvasText; }
+  .master-titlebar, #turn-control { color: CanvasText; }
+  #turn-control:focus-visible { outline-color: CanvasText; }
+}
+
+/* MASTER terminal language: the same fixed-pitch face and semantic syntax
+   roles are used by the CLI prompt and the browser transcript. Highlighting
+   is class-driven so renderers can opt in without parsing untrusted HTML. */
+.msg-body pre,
+.msg-body code,
+body.mission-control pre,
+body.mission-control code {
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+}
+.msg-body pre {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  padding: 8px 0;
+  white-space: pre;
+  tab-size: 2;
+}
+.msg-body :not(pre) > code {
+  color: var(--c-code);
+  white-space: break-spaces;
+}
+.msg-body pre .syntax-command, .msg-body pre .syntax-keyword, .msg-body pre .syntax-type { color: #a7bfdb; } /* scan: intentional-colors — source syntax only */
+.syntax-flag, .syntax-option, .syntax-variable, .syntax-path, .syntax-operator { color: var(--face-muted); }
+.msg-body pre .syntax-string { color: #b8c9ad; } /* scan: intentional-colors — source syntax only */
+.msg-body pre .syntax-number { color: #cbb7d4; } /* scan: intentional-colors — source syntax only */
+.syntax-comment { color: var(--face-muted); font-style: italic; }
+.syntax-success { color: var(--c-accent); }
+.syntax-warning { color: color-mix(in srgb, var(--c-accent) 68%, white); }
+.syntax-error { color: var(--c-danger); }
+.syntax-command, .syntax-keyword, .syntax-flag, .syntax-path,
+.syntax-string, .syntax-number, .syntax-comment, .syntax-success,
+.syntax-warning, .syntax-error, .syntax-operator {
+  font-family: var(--font-mono);
+}
+
+/* The face and terminal occupy separate regions; never cover the transcript
+   with the particle canvas. Keep the existing face, input and voice owners. */
+body[data-layout="face"] {
+  --terminal-font-size: 1rem;
+  --face-available-height: max(0px, calc(100dvh - var(--face-bar-height) - var(--safe-top) - var(--safe-bottom) - var(--keyboard-inset, 0px)));
+  --face-region-height: min(clamp(120px, 44dvh, 540px), max(0px, calc(var(--face-available-height) - 144px)));
+  --face-region-top: calc(var(--face-bar-height) + var(--safe-top));
+  --terminal-region-top: calc(var(--face-region-top) + var(--face-region-height));
+}
+body[data-layout="face"] #face-region {
+  position: fixed;
+  inset: var(--face-region-top) 0 auto;
+  block-size: var(--face-region-height);
+  isolation: isolate;
+  overflow: hidden;
+}
+body[data-layout="face"] #face-region > canvas,
+body[data-layout="face"] #face-region > svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+body[data-layout="face"] #primer {
+  inset: var(--face-region-top) 0 auto;
+  block-size: var(--face-region-height);
+  overflow: auto;
+  padding: 12px;
+}
+body[data-layout="face"] #primer .primer-title {
+  font-size: clamp(1.1rem, 3vw, 2rem);
+}
+body[data-layout="face"] #primer .tagline,
+body[data-layout="face"] #primer .primer-consent {
+  margin-block-start: 8px;
+}
+body[data-layout="face"] #chat-shell {
+  inset: var(--terminal-region-top) 0 calc(var(--safe-bottom) + var(--keyboard-inset, 0px));
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  pointer-events: auto;
+}
+body[data-layout="face"] #chat-log {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  max-height: none;
+  inline-size: 100%;
+  max-inline-size: 66ch;
+  margin-inline: auto;
+  scroll-behavior: auto;
+  user-select: text;
+  pointer-events: auto;
+}
+body[data-layout="face"] #prompt-form {
+  position: relative;
+  inset: auto;
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 66ch;
+  margin-inline: auto;
+}
+body[data-layout="face"] #chat-log,
+body[data-layout="face"] #prompt-form,
+body[data-layout="face"] .msg-body {
+  font-feature-settings: normal;
+  font-variant-ligatures: none;
+}
+@media (max-height: 500px) {
+  body[data-layout="face"] { --face-region-height: min(30dvh, max(0px, calc(var(--face-available-height) - 144px))); }
+}
+@media (min-width: 480px) {
+  body[data-layout="face"] { --terminal-font-size: 1.25rem; }
+}
+
+/* Compact measured sensory chrome. Camera opens the native photo picker;
+   it is not an assertion that a live camera stream exists. */
+body[data-layout="face"] #voice-indicators {
+  inset-block-start: var(--safe-top);
+  align-items: center;
+  block-size: var(--face-bar-height);
+}
+body[data-layout="face"] #voice-indicators #photo-button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  border: 0;
+  background: transparent;
+  color: var(--chrome-band-muted);
+  pointer-events: auto;
+}
+body[data-layout="face"] #voice-indicators #photo-button svg {
+  inline-size: 18px;
+  block-size: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+body[data-layout="face"] #battery-indicator:not([hidden]) {
+  position: relative;
+  display: block;
+  inline-size: 20px;
+  block-size: 10px;
+  margin-inline: 4px 8px;
+  border: 1px solid currentColor;
+  color: var(--chrome-band-muted);
+}
+body[data-layout="face"] #battery-indicator::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background: linear-gradient(to right, currentColor var(--battery-level), transparent var(--battery-level));
+}
+body[data-layout="face"] #battery-indicator::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -3px;
+  inset-block: 2px;
+  inline-size: 2px;
+  background: currentColor;
+}
+body[data-layout="face"] #battery-indicator[hidden],
+body[data-layout="face"] #prompt-form #music-loop-button,
+body[data-layout="face"] #prompt-form #pause-speech-button {
+  display: none;
+}
+body[data-layout="face"] .master-titlebar {
+  padding-inline-end: calc(var(--inset-r) + 164px);
+  background: transparent;
+}
+body[data-layout="face"] #prompt-input:focus-visible { outline: none; }
+body[data-layout="face"] #prompt-form:has(#prompt-input:focus-visible) .prompt-sigil {
+  color: var(--chrome-text);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+@media (forced-colors: active) {
+  body[data-layout="face"] #prompt-input:focus-visible { outline: 2px solid CanvasText; }
+}

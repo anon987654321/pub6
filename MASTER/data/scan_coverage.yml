@@ -1,0 +1,84 @@
+# Which of MASTER's own Ruby is subject to MASTER's own law.
+#
+# `Fix::SelfCheck` and `rake constitution` scanned `File.join(root, "lib")` as a
+# path literal. `core/` sat beside `lib/` from 2026-07-20 to 2026-08-12, so for
+# three weeks the six files that judge every effect were the only files in the
+# tree exempt from the law they enforce. Nobody decided that and nothing said it;
+# it fell out of a string. The 2026-08-12 merge moved the fold under `lib/` and
+# the exemption closed silently, which is the same failure in the other
+# direction — a check's coverage changing without anyone reading a number.
+#
+# This file is that number. `rake lint:scan_coverage` fails when a top-level
+# directory of MASTER holds Ruby and appears in neither list, so a new tree is a
+# decision instead of an accident. `roots` is read by Fix::SelfCheck, not just by
+# the lint — a coverage manifest nothing loads is the inert-config defect this
+# repo already has enough of.
+#
+# An exemption with no subject is a hole in a check nobody can see
+# (`soul.yml` EXEMPTIONS_EXPIRE), so an `exempt` entry naming a directory that no
+# longer exists fails too.
+scan_coverage:
+  # Scanned by the self-directed checks. Relative to MASTER/.
+  roots:
+  - lib
+  # The rules are subject to the rules. law/ arrived with 85 rules migrated out
+  # of laws.yml and was classified as neither, which is the state this file
+  # exists to make impossible — 91 Ruby files that no check looked at, in the one
+  # tree whose whole subject is what the checks look at.
+  #
+  # Scanned rather than exempt because it scans clean: adding it here produces no
+  # finding beyond the one constitution.rb already carries. The `bad` fixture in
+  # each Law.define does trip the security sweep, which is a different check and
+  # is handled where it belongs, in tools/security_sweep.rb.
+  - law
+  - plugins
+  # The adapters MASTER reaches its sibling trees through; lib loads them at runtime
+  # (lib/io/media_intent.rb requires contracts/studio).
+  - contracts
+  # Not scanned, and why. A reason is required: the lint fails on a blank one,
+  # because "exempt: true" records the exemption without recording the argument,
+  # and the argument is the part that rots.
+  exempt:
+    bin: >-
+      Exempt because listing it as scanned would be inert, not because
+      nothing reads it. The two entry points into the same scanner
+      disagree here: the /scan CLI passes glob "**/*"
+      (lib/cli/scan/request.rb) and reads all 29 files in bin/, while
+      Fix::SelfCheck calls scan_dir with no override and gets SCAN_GLOB,
+      which matches on extension and reaches 1 of 29 -- every executable
+      here is extensionless by convention. roots is what SelfCheck reads,
+      so moving bin/ there would declare coverage that SCAN_GLOB still
+      will not deliver. A full /scan already reports 103 findings across
+      18 of these files, check, check and pub5 among them, and nothing acts
+      on them. Closing this means one glob, not one list entry.
+    test: >-
+      Tests are the instrument, not the subject. Scanning them makes every
+      fixture that deliberately contains a violation into a violation, which is
+      how a self-scanning check learns to fail on its own evidence.
+    tools: >-
+      Standalone scripts run by rake and by hand, outside the Zeitwerk loader and
+      outside the runtime. Exempt from SelfCheck only: lib/operator/self_findings.rb
+      counts MASTER/tools under its ratchet, so a finding here is measured and
+      cannot grow silently.
+    checks: >-
+      Checks are executable instruments, not runtime source. They have their own
+      manifest (checks/checks.yml) and runner, and the check suite is the check that
+      governs them. Scanning the instruments with the runtime constitution would
+      mix the measuring apparatus into the subject and make every fixture-shaped
+      assertion part of the measured corpus.
+    web: >-
+      A separate application with its own dependency tree, not more of MASTER's
+      source. web/ carries its own Gemfile and lockfile, and config/ci.rb runs the
+      lane that actually governs it: bundler-audit, RuboCop under web/.rubocop.yml
+      with --ignore-parent-exclusion (MASTER/.rubocop.yml excludes web/**), Brakeman
+      with --exit-on-warn, the node --test suite, a CI probe and bin/rails test.
+      That exclusion is a decision already written down, so listing web in roots
+      would assert a coverage the rest of the toolchain deliberately does not
+      claim. Measured 2026-11-07 rather than assumed: `bin/operator lint
+      MASTER/web` reports 413 findings in .rb files outside tmp/, led by
+      62 path-shaped, 52 suffocated-block, 18 reek ManualDispatch, 17
+      NO_MULTIPLE_LANGUAGES and 10 Time.now-ignores-Time.zone -- Rails-idiomatic
+      code judged by a style built for MASTER's runtime. The same sweep also
+      reads web/tmp/ (5,960 total with it), which is gitignored runtime state by
+      web/.gitignore:3 and is not source at all. Closing this properly means a
+      Rails-aware profile, not one more list entry.

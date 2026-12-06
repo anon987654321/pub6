@@ -1,0 +1,940 @@
+# Model routing profile — DeepSeek heads /fix for the 2026-11-22 DeepSeek session;
+# GLM-5.3 Flash, Ollama Cloud and the other verified fallbacks follow.
+
+schema: 1
+routing:
+  enabled: true
+  strategy: weighted
+  escalation_enabled: true
+  escalation_tier: strong
+  provider: replicate
+
+weights: &weights
+  quality: 0.50
+  speed: 0.25
+  cost: 0.25
+
+fallback_policy:
+  # Error categories that stop retrying a model and move to the next one, read by
+  # ModelRouter#failover_skip_categories.
+  #
+  # The original key was written bare as `on:`, which YAML 1.1 parsed
+  # as boolean true; the reader therefore found no string key. The first
+  # proposed vocabulary also included names this runtime does not emit
+  # (`network_error`, `refusal`, `insufficient_balance`). The current list
+  # below uses only Result categories the fallback chain actually judges.
+  #
+  # A rate-limited, quota-exhausted or out-of-budget model cannot succeed on
+  # an immediate retry. The fallback chain parks exhausted provider allowances
+  # with the other non-retriable outcomes.
+  # `provider_error` deliberately does not: a transient 5xx is what in-place
+  # retry exists for. `retries_per_tier` was removed — the retry count has one
+  # source, `failover.max_retries` below.
+  "on":
+    - timeout
+    - no_api_key
+    - offline
+    - auth_error
+    - rate_limit
+    - budget
+    - exhausted
+    - model_missing
+    - invalid_request
+    - llm_call_failure
+
+failover:
+  sequence: [fast, default, medium, strong]
+  cooldown_seconds: 300
+  # The wait before retrying the same model in place. Only a failure outside
+  # fallback_policy.on reaches it (a 429 walks on without waiting), so it waits
+  # on a provider 5xx inside a live turn: at 30 and 60 an overloaded free model
+  # cost a web reply 90s before the chain moved (ai.brgen.no, 2026-09-15).
+  cooldown_tiers: [2, 5, 30]
+  skip_ttl_ms: 600000
+  # A timeout or a provider 5xx parks a model this long instead (ModelSkipCache).
+  transient_skip_ttl_ms: 30000
+  max_retries: 2
+
+# context_window is written only where RubyLLM's registry does not hold the
+# model (CLI lanes, Ollama, web chats) or the lane serves a different window;
+# Master.context_window asks the registry for the rest.
+defaults: &model_defaults
+  score: { quality: 0.0, speed: 0.0, cost: 0.0 }
+
+model_defs:
+  agy_auto: &agy_auto
+    id: agy:auto
+    <<: *model_defaults
+    context_window: 1000000
+    score: { quality: 0.99, speed: 0.95, cost: 1.0 }
+  agy_gemini_pro: &agy_gemini_pro
+    id: agy:gemini-3.1-pro-high
+    <<: *model_defaults
+    context_window: 1000000
+    score: { quality: 0.98, speed: 0.85, cost: 1.0 }
+  agy_gemini_flash: &agy_gemini_flash
+    id: agy:gemini-3.8-flash-medium
+    <<: *model_defaults
+    context_window: 1000000
+    score: { quality: 0.92, speed: 0.98, cost: 1.0 }
+  agy_gemini_flash_thinking: &agy_gemini_flash_thinking
+    id: agy:gemini-3.8-flash-high
+    <<: *model_defaults
+    context_window: 1000000
+    score: { quality: 0.99, speed: 0.88, cost: 1.0 }
+  gemini_flash: &gemini_flash
+    id: gemini-2.5-flash
+    <<: *model_defaults
+    score: { quality: 0.88, speed: 0.90, cost: 0.95 }
+  gemini_3_1_flash_lite: &gemini_3_1_flash_lite
+    id: google/gemini-3.1-flash-lite
+    <<: *model_defaults
+    score: { quality: 0.90, speed: 0.94, cost: 0.92 }
+  mistral_large: &mistral_large
+    id: mistralai/mistral-large
+    <<: *model_defaults
+    score: { quality: 0.90, speed: 0.75, cost: 0.70 }
+  mistral_small: &mistral_small
+    id: mistralai/mistral-small-3.1-24b-instruct
+    <<: *model_defaults
+    score: { quality: 0.78, speed: 0.85, cost: 0.90 }
+  # DeepSeek scheduled deepseek-chat and deepseek-reasoner for discontinuation
+  # on 2026-07-24, and deepseek-coder left the catalogue earlier. The API now
+  # names deepseek-flash (V4.1-Flash, 1M context, vision) and deepseek-v4-pro
+  # (V4-Pro, 1M context). The anchor names stay: tiers and chains alias them.
+  deepseek_chat: &deepseek_chat
+    id: deepseek-flash
+    <<: *model_defaults
+    context_window: 1000000
+    score: { quality: 0.96, speed: 0.85, cost: 0.95 }
+  deepseek_reasoner: &deepseek_reasoner
+    id: deepseek-v4-pro
+    <<: *model_defaults
+    context_window: 1000000
+    score: { quality: 0.97, speed: 0.55, cost: 0.85 }
+  claude_sonnet: &claude_sonnet
+    id: claude-sonnet-5-5
+    <<: *model_defaults
+    context_window: 1000000
+    score: { quality: 0.95, speed: 0.75, cost: 0.60 }
+  gemini_flash_openrouter: &gemini_flash_openrouter
+    id: google/gemini-2.5-flash
+    <<: *model_defaults
+    score: { quality: 0.90, speed: 0.60, cost: 0.92 }
+  nemotron_ultra: &nemotron_ultra
+    id: nvidia/nemotron-3-ultra-550b-a55b:free
+    <<: *model_defaults
+    score: { quality: 0.90, speed: 0.05, cost: 1.0 }
+  gpt_4o: &gpt_4o
+    id: openai/gpt-4o
+    <<: *model_defaults
+    score: { quality: 0.93, speed: 0.80, cost: 0.55 }
+  gpt_5_4: &gpt_5_4
+    id: openai/gpt-5.4
+    <<: *model_defaults
+    score: { quality: 0.97, speed: 0.70, cost: 0.45 }
+  # GLM-5.3 (Z.ai open platform) routed primary-first by operator request
+  # (2026-11-09): a bare glm- id reaches the openai_compatible zai provider
+  # when ZAI_API_KEY is set (providers.yml zai block, model_pattern ^glm).
+  # The key lives in the environment only, never in a repository file.
+  glm_5_3: &glm_5_3
+    id: glm-5.3
+    <<: *model_defaults
+    score: { quality: 0.95, speed: 0.80, cost: 0.85 }
+  # glm-5.3-flash routed primary-first by operator request (2026-11-16): the
+  # same Z.ai open-platform lane (providers.yml zai block, ZAI_API_KEY) with
+  # the provider's own default_model as the chain head. Image understanding
+  # is routed separately through the explicit vision tier below. The 2026-11-22
+  # DeepSeek session restores the DeepSeek head; GLM-5.3 Flash follows it.
+  glm_5_3_flash: &glm_5_3_flash
+    id: glm-5.3-flash
+    <<: *model_defaults
+    score: { quality: 0.93, speed: 0.97, cost: 1.0 }
+  # Ollama Cloud text model. MASTER does not infer image input from its text
+  # capability; the separately governed vision tier names verified image lanes.
+  # The quality score is a conservative routing prior, not a measured MASTER
+  # benchmark; it stays below the destructive-operation quality threshold.
+  # The hosted sender does not forward native tool schemas yet; keep this
+  # model on the governed ReAct fallback until that transport contract is tested.
+  ollama_deepseek_v4_1_flash: &ollama_deepseek_v4_1_flash
+    id: ollama_cloud:deepseek-v4.1-flash
+    <<: *model_defaults
+    context_window: 1000000
+    score: { quality: 0.89, speed: 0.95, cost: 0.90 }
+  # The zai-cli subscription lane rides bin/zai-chat, the operator's configured
+  # z-ai SDK bridge; it asks for glm-5.3-flash (ZAI_CHAT_MODEL default) with the
+  # key inside the CLI's own configuration, so it is the GLM-class lane on any
+  # host with no ZAI_API_KEY. It joined the subscription-CLI class on
+  # 2026-11-16; without a chain row the router's availability gate refused a
+  # pinned run as "routing disagrees with provider availability" (2026-11-17),
+  # so the lane now follows the direct glm-5.3-flash API lane in every tier
+  # that already carries agy:auto.
+  zai_cli_auto: &zai_cli_auto
+    id: zai-cli:auto
+    <<: *model_defaults
+    score: { quality: 0.92, speed: 0.85, cost: 0.9 }
+  # The OpenHands sandbox's own agent-server endpoint, discovered as
+  # gateway:openhands_Default (Ground::OpenhandsSandbox wires
+  # MASTER_LLM_GATEWAY_URL from OH_INTERNAL_SERVER_URL at boot). It costs
+  # nothing and is always reachable where the sandbox runs, so it sits just
+  # behind GLM-5.3 in the live chains: a keyless run answers here instead of
+  # walking the remote free tier. Absent a sandbox it is simply unreachable.
+  sandbox_gateway: &sandbox_gateway
+    id: gateway:openhands_Default
+    <<: *model_defaults
+    score: { quality: 0.90, speed: 0.75, cost: 1.0 }
+  claude_opus_api: &claude_opus_api
+    id: claude-opus-5-5
+    <<: *model_defaults
+    context_window: 1000000
+    score: { quality: 0.99, speed: 0.50, cost: 0.20 }
+  replicate_gpt_5_2: &replicate_gpt_5_2
+    id: replicate:openai/gpt-5.2
+    <<: *model_defaults
+    score: { quality: 0.98, speed: 0.82, cost: 0.55 }
+  replicate_claude_opus_5_5: &replicate_claude_opus_5_5
+    id: replicate:anthropic/claude-opus-5.5
+    <<: *model_defaults
+    score: { quality: 0.99, speed: 0.58, cost: 0.25 }
+  # Codex and Grok use the generic signed-in CLI adapter. Grok remains listed
+  # in the primary pool; Codex stays outside automatic selection until its
+  # bounded execution probe can prove a live response.
+  # grok-cli: verified directly, twice, with the exact `grok --single
+  # "%{prompt}"` invocation this file's cli_lanes.grok-cli.ask declares --
+  # ~27-29s for a trivial prompt, real replies both times. Scored like the
+  # other signed-in CLI lanes: a subscription, not a metered API, so cost draws
+  # on real but unmeasured headroom rather than 1.0's implied "free."
+  grok_cli_auto: &grok_cli_auto
+    id: grok-cli:auto
+    <<: *model_defaults
+    score: { quality: 0.90, speed: 0.50, cost: 0.3 }
+  # claude-cli runs on the operator's signed-in Claude Code subscription: the
+  # `opus` alias answered as claude-opus-5-5 in 5.7s (2026-11-30). A subscription,
+  # not a metered API; claude-opus-api below stays the keyed API route.
+  claude_cli_opus: &claude_cli_opus
+    id: claude-cli:opus
+    <<: *model_defaults
+    score: { quality: 0.97, speed: 0.55, cost: 0.3 }
+  # codex-cli runs on the operator's ChatGPT sign-in. It sat out of the tiers after
+  # `codex exec` hung past 250s on five attempts; re-probed 2026-11-26, the configured
+  # ask (prompt on stdin, --output-last-message) answered in 4.8s, so it rejoins beside
+  # grok-cli. It ignores Codex's mutable user config: MASTER uses the signed-in
+  # GPT-5.6 lane, not a local provider that config happens to name. A spent plan
+  # replies "You've hit your usage limit" and LaneQuota parks it.
+  codex_cli_gpt_5_6_sol: &codex_cli_gpt_5_6_sol
+    id: codex-cli:gpt-5.6-sol
+    <<: *model_defaults
+    score: { quality: 0.90, speed: 0.50, cost: 0.3 }
+  gemma_2_27b: &gemma_2_27b
+    id: google/gemma-2-27b-it
+    <<: *model_defaults
+    score: { quality: 0.82, speed: 0.78, cost: 0.92 }
+  command_r_plus: &command_r_plus
+    id: cohere/command-r-plus-08-2024
+    <<: *model_defaults
+    score: { quality: 0.86, speed: 0.72, cost: 0.65 }
+  grok_4_3: &grok_4_3
+    id: x-ai/grok-4.3
+    <<: *model_defaults
+    score: { quality: 0.92, speed: 0.92, cost: 0.78 }
+  qwen_3_8_flash: &qwen_3_8_flash
+    id: qwen/qwen3.8-flash
+    <<: *model_defaults
+    score: { quality: 0.91, speed: 0.92, cost: 0.97 }
+  web_chat_grok: &web_chat_grok
+    id: web-chat:grok
+    <<: *model_defaults
+    score: { quality: 0.85, speed: 0.35, cost: 1.0 }
+  web_chat_chatgpt: &web_chat_chatgpt
+    id: web-chat:chatgpt
+    <<: *model_defaults
+    score: { quality: 0.82, speed: 0.35, cost: 1.0 }
+  ollama_gemma: &ollama_gemma
+    id: ollama:gemma3:4b
+    <<: *model_defaults
+    context_window: 128000
+    score: { quality: 0.90, speed: 0.76, cost: 1.0 }
+  ollama_qwen_mobile: &ollama_qwen_mobile
+    id: ollama:qwen3.5:0.8b
+    <<: *model_defaults
+    context_window: 4096
+  llama_cli_gguf: &llama_cli_gguf
+    id: llama-cli:gguf
+    <<: *model_defaults
+    context_window: 4096
+    score: { quality: 0.62, speed: 0.25, cost: 1.0 }
+# The local Ollama daemon remains a separately gated recovery lane.
+# Hosted Ollama Cloud uses openai_compatible.ollama_cloud and this hosted sender.
+models:
+  # OpenRouter's keyless free fallback head. Subscription CLIs belong to
+  # their declared model tiers; they are never smuggled into this API list.
+  openrouter_primary:
+    - *nemotron_ultra
+  keyless:
+    - *web_chat_grok
+    - *web_chat_chatgpt
+  default:
+    # The Claude Code subscription (Opus 5.5) leads /fix (operator, 2026-11-30);
+    # GLM-5.3 Flash and the DeepSeek head follow it.
+    - *claude_cli_opus
+    - *glm_5_3_flash
+    - *ollama_deepseek_v4_1_flash
+    - *zai_cli_auto
+    - *replicate_gpt_5_2
+    - *replicate_claude_opus_5_5
+    - *glm_5_3
+    - *sandbox_gateway
+    - *claude_opus_api
+    - *claude_sonnet
+    - *gemini_flash
+    # The paid DeepSeek API leads the default chain beside the all-hands gateway
+    # (operator, 2026-11-16): a /fix run on a host with only DEEPSEEK_API_KEY set
+    # must answer on it, not fall through the free floor. Free lanes stay last.
+    - *deepseek_reasoner
+    - *deepseek_chat
+    - *agy_auto
+    - *grok_cli_auto
+    - *codex_cli_gpt_5_6_sol
+    - *nemotron_ultra
+    - *gemini_flash_openrouter
+    # Local recovery stays behind remote lanes. Ollama requires its explicit opt-in;
+    # llama.cpp requires llama-cli plus a readable file in MASTER_LLAMA_MODEL.
+    - *ollama_gemma
+    - *llama_cli_gguf
+  primary:
+    # The Claude Code subscription (Opus 5.5) is primary #1 (operator, 2026-11-30);
+    # GLM-5.3 Flash (2026-11-25) and the DeepSeek head follow it.
+    - *claude_cli_opus
+    - *glm_5_3_flash
+    - *ollama_deepseek_v4_1_flash
+    - *zai_cli_auto
+    - *replicate_gpt_5_2
+    - *replicate_claude_opus_5_5
+    - *glm_5_3
+    - *sandbox_gateway
+    - *deepseek_reasoner
+    - *deepseek_chat
+    - *claude_opus_api
+    - *claude_sonnet
+    - *gemini_flash
+    - *agy_auto
+    - *nemotron_ultra
+    - *ollama_gemma
+    - *llama_cli_gguf
+  strong:
+    # Escalation must gain capability over the default tier, so the hosted
+    # frontier lanes lead. The session flash head (operator request,
+    # 2026-11-25) stays as a fallback, not the lead (operator, 2026-11-25):
+    # a strong escalation that begins with the default tier's model buys
+    # nothing but a retry of the same answer.
+    - *replicate_gpt_5_2
+    - *replicate_claude_opus_5_5
+    - *glm_5_3
+    - *claude_opus_api
+    - *claude_sonnet
+    - *deepseek_reasoner
+    - *deepseek_chat
+    - *mistral_large
+    - *gpt_4o
+    - *gemini_flash
+    - *command_r_plus
+    - *grok_cli_auto
+    - *codex_cli_gpt_5_6_sol
+    - *zai_cli_auto
+    - *glm_5_3_flash
+    - *ollama_deepseek_v4_1_flash
+    - *sandbox_gateway
+    - *ollama_gemma
+    - *llama_cli_gguf
+  # Image understanding: Google, Grok, ChatGPT and Qwen. Image generation
+  # stays on the separate, budgeted media_lanes selector below.
+  vision:
+    - *gemini_3_1_flash_lite
+    - *grok_4_3
+    - *gpt_5_4
+    - *qwen_3_8_flash
+  medium:
+    - *deepseek_chat
+    - *gemini_flash_openrouter
+    - *mistral_large
+    - *grok_4_3
+    - *nemotron_ultra
+    - *command_r_plus
+  cheap:
+    - *gemini_flash_openrouter
+    - *gemini_flash
+    - *mistral_small
+  # Short advisory calls use the same primary/fallback order as the main pool.
+  fast:
+    # GLM-5.3 Flash leads this tier for this session (operator request,
+    # 2026-11-25).
+    - *glm_5_3_flash
+    - *ollama_deepseek_v4_1_flash
+    - *zai_cli_auto
+    - *claude_sonnet
+    - *grok_cli_auto
+    - *grok_4_3
+    - *gemini_flash
+    - *gemini_flash_openrouter
+  free:
+    # The local bed leads the free tier for the chitchat head (chitchat_head
+    # hoists this list over the live free lanes): a turn that needs no
+    # provider's opinion answers in zero milliseconds of network roulette.
+    - *ollama_gemma
+    - *sandbox_gateway
+    - *nemotron_ultra
+  local:
+    - *ollama_gemma
+    - *ollama_qwen_mobile
+    - *llama_cli_gguf
+  # It is never included in the default, strong, review, or fix tiers.
+  nsfw: []
+
+routes:
+  nsfw: nsfw
+  detect_lexical: free
+  code_generation: default
+  code: default
+  refactoring: default
+  architecture: strong
+  review: fast
+  council: fast
+  name_review: fast
+  # The per-file semantic reads: one call per file per question across the whole tree, so the
+  # fast tier answers them, as it does comment drift; edits keep the strong lane.
+  scan_comment_drift: fast
+  scan_semantic_violations: fast
+  scan_semantic_opportunities: fast
+  scan_adversarial: fast
+  explanation: free
+  exploration: free
+  chitchat: free
+  help: free
+  # An operation no route names (name_review, restructure, scan_comment_drift,
+  # ...) goes to the live pool like code_generation does: availability decides,
+  # and a free model is last. The free routes above are the ones chosen on purpose.
+  fallback_default: default
+  vision: vision
+
+# Additional bounded task-aware nudges inside the eligible, reachable pool.
+# These do not override routes, operation quality floors, quota checks, health,
+# or the fallback order. ComputePool applies at most a 12% preference for up to
+# three matching capabilities; observed success, latency, tool support, cost,
+# and context window still participate in the score.
+task_strengths:
+  chitchat: [fast]
+  help: [fast]
+  detect_lexical: [fast]
+  scan_comment_drift: [fast]
+  scan_semantic_violations: [fast]
+  scan_semantic_opportunities: [fast]
+  scan_adversarial: [reasoning]
+  explanation: [fast, long_context]
+  exploration: [fast, long_context]
+  code: [coding]
+  code_generation: [coding]
+  refactoring: [coding, reasoning]
+  architecture: [reasoning, long_context, coding]
+  review: [reasoning, coding]
+  council: [reasoning, long_context]
+  name_review: [fast, reasoning]
+  file_write: [coding, reasoning]
+  autoloop: [reasoning, coding]
+  sweep: [reasoning, coding]
+  destructive: [reasoning, coding]
+
+# Which model families read images, by id pattern (case-insensitive), for an
+# id the OpenRouter catalog has no input_modalities row for. `blind` wins over
+# `reads_images`. Io::LaneSelection.vision? is the one reader; the dispatcher
+# asks it. `gemini-\d` covers every Gemini generation, 3.x included.
+vision_families:
+  # Human-preference order from the Arena Vision board, snapshot 2026-11-08.
+  # Ranking applies after image capability is established; it does not grant it.
+  reads_images: ['gemini-\d', claude, 'x-ai/grok-4\.3', 'gpt-(?:4o|4\.1|5(?:\.\d+)?|6(?:\.\d+)?)', 'llama-4', 'qwen3\.8-flash', 'qwen(?:3\.8-max|.*vl)', pixtral, 'gemma-[34]', vision]
+  blind: [glm, nemotron, 'deepseek(?!.*vl)', 'qwen3-next', gpt-oss, 'phi-4']
+  review_rank:
+    - 'gemini-3\.1-flash-lite'
+    - 'grok-4\.3'
+    - 'gpt-5\.4'
+    - 'qwen3\.8-flash'
+    - 'claude-(?:fable|opus)'
+    - 'qwen3\.8-max'
+    - 'gemini-3\.7'
+    - 'gpt-6'
+    - gemini
+    - gpt-5
+    - 'qwen.*vl'
+    - pixtral
+    - 'gpt-4'
+    - claude
+    - 'llama-4'
+    - 'gemma-[34]'
+
+tool_capable_prefixes:
+  - "agy"
+  - "agy:"
+  - claude
+  - codex-cli
+  - grok-cli
+  - gpt-4
+  - gpt-4o
+  - gemini
+  - mistral
+  - mistralai
+  - mixtral
+  - llama-3.1
+  - llama-3.3
+  - llama-4
+  - qwen
+  - command-r
+  - cohere/command
+  - deepseek
+  - stepfun
+  - nvidia
+  - nemotron
+  - meta/meta-llama
+  - anthropic/claude
+  - openai/gpt
+  - google/gemini
+  - google/gemma
+  - microsoft/phi
+  - z-ai/glm
+  - 01-ai/yi
+  - x-ai/grok
+  - rekaai/reka
+  - groq
+  - cerebras
+
+operation_constraints:
+  # Operations that write files, run autoloop/sweep, or execute destructive commands
+  # require a model with quality score >= 0.88 (default and cheap tiers excluded).
+  # Equivalent to: claude-sonnet-5-5, gemini-2.5-pro, mistral-large, gpt-4o.
+  file_write:       { min_quality: 0.88, preferred_tier: strong }
+  autoloop:         { min_quality: 0.88, preferred_tier: strong }
+  sweep:            { min_quality: 0.88, preferred_tier: strong }
+  council:          { min_quality: 0.88, preferred_tier: fast }
+  detect_lexical: { min_quality: 0.70, preferred_tier: fast }
+  code_generation: { min_quality: 0.80, preferred_tier: default }
+  architecture:    { min_quality: 0.88, preferred_tier: strong }
+  destructive:      { min_quality: 0.90, preferred_tier: strong }
+
+continuity:
+  enabled: true
+  updated_at: "2026-05-01T00:00:00Z"
+
+openrouter:
+  # When true, the router merges live :free slugs from the SQLite provider catalog,
+  # which the pool refreshes from OpenRouter when it is a day old (pool.rb).
+  use_live_catalog: true
+  # Conservative fallback when no fresh GET /api/v1/key sample is available.
+  # OpenRouter reports free_model_daily_requests as one used/limit/remaining
+  # counter for free-model requests, not one allowance per :free slug. The
+  # legacy field name is retained for config compatibility; ModelQuota sums
+  # local :free counts across slugs and uses the provider sample when fresh.
+  daily_quota_per_model: 50
+  # One credential per provider. Quota failures move to a distinct provider
+  # or the local floor; they never rotate credentials for this account.
+  keys_env: [OPENROUTER_API_KEY]
+  # GitHub Models is NOT a lane: retired 2026-07-30 (playground, catalog,
+  # inference API and BYOK all withdrawn; GitHub points at Azure AI Foundry).
+  # Recorded so no future pass adds a dead provider to a fallback chain —
+  # the failure mode model_catalog_check.rb exists to catch.
+  free_latest:
+    - nvidia/nemotron-3-ultra-550b-a55b:free
+
+# Free browser fallback via Ferrum, limited to ChatGPT and Grok. It auto-activates
+# only when no API keys are configured; opt in explicitly with MASTER_WEB_CHAT=1
+# or MASTER_KEYLESS=1. Profiles persist for sign-in continuity. Provider rate
+# limits are respected; a spent allowance is parked, never reset by deleting
+# cookies or site data. Browser sessions are not API entitlements.
+ferrum_web_chat:
+  enabled_when_env: MASTER_WEB_CHAT
+  auto_when_keyless: true
+  profile_dir: "~/.config/master/web-chat-profile"
+  free_latest:
+    - web-chat:grok
+    - web-chat:chatgpt
+  providers:
+    grok:
+      url: https://grok.com/
+      input_selector: "textarea, div[contenteditable='true'], div[role='textbox']"
+      reply_selector: "div[class*='message'], article, div.markdown"
+      timeout: 60
+    chatgpt:
+      url: https://chatgpt.com/
+      input_selector: "div#prompt-textarea, textarea#prompt-textarea, div[contenteditable='true']"
+      reply_selector: "div[data-message-author-role='assistant']"
+      timeout: 60
+
+three_mirror_redundancy:
+  # The configured pool supports the readiness diagnostic. Candidate reviews
+  # use discovered local models and require `quorum` approvals from at least
+  # two families. Fix::RepairLoop#consensus_required? selects error and critical
+  # findings or MASTER_CONSENSUS_FIXES=1. Votes appear on consensus:result.
+  #
+  # The pool must be jurors that can actually answer where /fix runs, across
+  # three independent model families, so the author-family exclusion always
+  # leaves at least MIN_INDEPENDENT_FAMILIES voters. The previous pool
+  # (claude-sonnet-5-5, grok-cli:auto, moonshotai/kimi-k2) named lanes no key
+  # on the current hosts reached: every error/critical repair then failed
+  # closed with a broken quorum and /fix refused real repairs all run long
+  # (2026-11-17). Its replacement held until 2026-11-19, when the operator's
+  # session showed zai-cli not installed on the current host ("unavailable:
+  # zai-cli:auto: install zai-chat") and every /fix refused at the jury gate.
+  # Operator directive that day: seat the saved primary instead. anthropic +
+  # openai + nvidia: whichever family authors a candidate, two independent
+  # families remain to vote.
+  # 2026-11-21 session (operator request): /fix runs on a sandbox where
+  # claude-opus-5-5 has no key, so the anthropic seat cannot answer, and the
+  # first GLM seating (zai-cli:auto + ovh:gpt-oss-120b + kilo nemotron) then
+  # failed live because OVH reports "quota spent, back in 191h59m
+  # (2026-11-28 21:48)" and llm7 "quota spent, back in 16h4m". Seated for
+  # this session are the three seats that actually answered here, each
+  # verified live on 2026-11-21: zai-cli:auto (zhipu, probe ok),
+  # kilo:baidu/ernie-5.5-flash-preview:free (provider:kilo, POST 200 with a
+  # reply) and kilo:nvidia/nemotron-3.5-lightning:free (nvidia, used by
+  # structural review in the same run). Each author-family exclusion still
+  # leaves two voters across two families. Revert this commit with the chain
+  # reroute to restore the anthropic seat.
+  pool:          ["zai-cli:auto", "kilo:baidu/ernie-5.5-flash-preview:free", "kilo:nvidia/nemotron-3.5-lightning:free"]
+  quorum:        2
+
+# Subscription CLIs, signed in once through the browser. The pool offers a
+# lane when its binary is installed and `signed_in` says so: the args are run
+# once per process, and the lane counts as signed in when the output carries
+# `match`, or lacks `refuse`. `ask` puts one question to it; %{reply_file}
+# names a file the CLI writes its answer to, and a prompt with no %{prompt}
+# goes in on stdin. A model named auto passes no model flag, so the CLI uses
+# its own default. `login` is the command the pool names when signed out.
+# Subscription CLI names describe authentication and billing boundaries only.
+# They do not reorder model tiers: the selected tier's YAML order is authoritative.
+# The generic CLI runner owns Grok, Codex, AGY and zai-chat; Anthropic remains an API provider.
+subscription_lanes: [claude-cli, grok-cli, codex-cli, agy, zai-cli]
+
+# The only non-local lanes /fix may send repository source to (operator, 2026-11-30:
+# codex, claude, grok and the oxllm gateway). Local models are always allowed. Every
+# other lane is refused at selection and at the dispatcher; an explicit
+# MASTER_LOCAL_ONLY=1 still narrows /fix to local models alone.
+fix_lanes: [claude-cli, codex-cli, grok-cli, claude, gateway]
+
+cli_lanes:
+  claude-cli:
+    # Claude Code's `-p` mode: prompt on stdin, reply on stdout. No built-in tools,
+    # no MCP, no slash commands and no saved session, so a /fix call is a plain
+    # completion. neutral_cwd starts it outside the checkout: with
+    # --setting-sources "" the repo's CLAUDE.md still reached the model (tested
+    # 2026-11-30), and the repo's own instructions must not steer a repair call.
+    # Not --bare: that mode reads only an API key and would drop the sign-in.
+    # unset_env: an ANTHROPIC_API_KEY in the environment makes claude bill that
+    # key instead of the subscription, so this lane never sees it.
+    timeout_s: 180
+    neutral_cwd: true
+    unset_env: [ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN]
+    binary: claude
+    signed_in: { args: [auth, status], match: '"loggedIn": true' }
+    ask: [-p, --output-format, text, --tools=, --setting-sources=, --strict-mcp-config,
+          --disable-slash-commands, --no-session-persistence]
+    model_flag: --model
+    models: [opus]
+    login: claude auth login
+  codex-cli:
+    binary: codex
+    signed_in: { args: [login, status], match: Logged in }
+    ask: [exec, --ignore-user-config, --skip-git-repo-check, --sandbox, read-only, --ephemeral, --json,
+          --output-last-message, "%{reply_file}", "-"]
+    model_flag: --model
+    models: [gpt-5.6-sol]
+    login: codex login
+  grok-cli:
+    # timeout_s: a /fix prompt carries the law preamble and file context; grok answered 30 KB in
+    # 38.6s on a quiet Mac (2026-11-26), so the 60s default cut its first repair call off and the
+    # run walked down to free lanes. Codex keeps the default: it is the lane that hangs silent.
+    timeout_s: 180
+    binary: grok
+    signed_in: { args: [models], refuse: not authenticated }
+    ask: [--single, "%{prompt}"]
+    model_flag: --model
+    models: [auto]
+    login: grok login
+  zai-cli:
+    # The operator's configured z-ai SDK CLI reached through bin/zai-chat, a
+    # wrapper that reads the prompt from stdin (no argv ceiling) and posts
+    # through the same SDK the CLI uses. Session-scoped reroute (operator,
+    # 2026-11-16): a MASTER_MODEL=zai-cli:auto pin makes this the primary #1
+    # /fix lane; the key stays inside the SDK's own configuration.
+    # slots: 1 — three stream workers plus the lane probe and the consensus
+    # jury pushed this gateway into 429s twice on 2026-11-17; one call at a
+    # time is what the provider tolerates, declared on the lane itself.
+    binary: zai-chat
+    slots: 1
+    signed_in: { args: [probe], match: ok }
+    ask: [--stdin]
+    model_flag: --model
+    models: [auto]
+    login: the z-ai CLI is preconfigured by the operator; no login command exists
+  llama-cli:
+    binary: llama-cli
+    kind: local
+    signed_in: { args: [--version], match: version }
+    ask: [-m, "%{model_path}", -p, "%{prompt}", -n, "1024", -c, "4096", -t, "2", --simple-io, --no-display-prompt, --single-turn]
+    model_path_env: MASTER_LLAMA_MODEL
+    models: [gguf]
+    login: set MASTER_LLAMA_MODEL to a readable local GGUF file
+
+# OpenAI-compatible servers on this machine. Set MASTER_LOCAL_SERVERS=1 to
+# probe them; an ordinary portable boot never assumes they exist. A server
+# that answers /models puts each model it lists in the pool as local:<id>.
+# mistral.rs (`mistralrs serve`) and LM Studio listen on 1234, llama.cpp's
+# llama-server on 8080.
+local_servers:
+  - http://localhost:1234/v1
+  - http://localhost:8080/v1
+
+# Hosted OpenAI-compatible endpoints with a free tier (ModelRouter::
+# HostedEndpoints). Each lists its models at <base>/models, and they join the
+# free lane of every chain as <name>:<model>. key_env is where a key may be set;
+# with none set, only the models whose listing matches `keyless` are offered.
+# LLM7 serves its turbo tier without a key except the usage-based models.
+# Verified 2026-11-06 from this Mac (GET 200, 70 rows, 7 keyless turbo) and
+# re-verified 2026-11-11 from a cold sandbox with zero credentials: GET
+# /models 200 (68 rows) and POST /chat/completions 200 on codestral-latest
+# and gpt-oss:20b. The tier rotates — GLM-5.3-Flash, DeepSeek-V4-Flash-0731,
+# minimax-m2.7 and nemotron-3-nano:30b left between the two dates — and the
+# tier: turbo rule tracks the live listing, so no model is pinned here.
+  # Groq, Cerebras and NVIDIA NIM carry larger free quotas behind a free signup
+  # key (limits as awesome-freellm-apis lists them, 2026-09; key-gated, so they
+  # cannot be probed keyless and have not been re-verified since); with no keyless
+  # rule they are not asked until their key is set in ~/.config/master/env.
+# privacy_posture is an evidence field, not a guess: a lane earns `anonymous`
+# only from the provider's own written policy, and every hosted lane starts
+# `unknown` until someone cites one. A :sensitive dispatch is refused by every
+# posture except `anonymous` — today that is the local bed only
+# (ModelRouter::PrivacyPosture). Two kill switches govern how these endpoints
+# are asked: MASTER_NO_KEYLESS=1 refuses the anonymous tier, so a keyless
+# endpoint offers nothing until a key exists; MASTER_FREE_ONLY=1 drops every
+# key, so each endpoint serves its keyless rule or nothing and
+# Master.default_model skips the keyed floors.
+openai_compatible:
+  llm7:
+    base: https://api.llm7.io/v1
+    key_env: [LLM7_API_KEY]
+    # Conservative per-process burst control for the keyless/free lane only.
+    # Keyed traffic follows the provider account's configured limits.
+    keyless_max_concurrency: 1
+    concurrency_wait_seconds: 20
+    quota_bucket: llm7
+    privacy_posture: unknown
+    keyless:
+      tier: turbo
+      usage_based_only: false
+  # 30 requests/min, 14,400/day. The second key variable is a legacy
+  # configuration alias; distinct populated credentials are refused, not rotated.
+  groq:
+    base: https://api.groq.com/openai/v1
+    key_env: [GROQ_API_KEY, GROQ_API_KEY_2]
+    daily_quota: 14400
+    privacy_posture: unknown
+  # 10 requests/min, 100/day, 1M tokens/day. The second key variable is
+  # retained as a compatibility alias; it does not create another quota.
+  cerebras:
+    base: https://api.cerebras.ai/v1
+    key_env: [CEREBRAS_API_KEY, CEREBRAS_API_KEY_2]
+    daily_quota: 100
+    privacy_posture: unknown
+  # Up to 40 requests/min, including GLM-5.3 Flash. No day cap is documented,
+  # so no daily_quota is declared and Io::ModelQuota leaves it untracked. A
+  # second key variable is a compatibility alias, never automatic failover.
+  nvidia:
+    base: https://integrate.api.nvidia.com/v1
+    key_env: [NVIDIA_API_KEY, NVIDIA_API_KEY_2]
+    privacy_posture: unknown
+  # Verified keyless 2026-11-06 from this Mac: GET /models (381 slugs,
+  # `isFree` marks 11 of them) and POST /chat/completions both answered 200
+  # with no key; kilo-auto/free routed dots-studio/dots-3-note-preview:free
+  # via AtlasCloud. An OpenRouter-style gateway, so no key opens the paid
+  # slugs and the isFree flag selects the keyless ones; ModelQuota tracks
+  # every :free slug under the same daily cap as OpenRouter's.
+  kilo:
+    base: https://api.kilo.ai/api/gateway/v1
+    key_env: [KILO_API_KEY]
+    keyless_max_concurrency: 1
+    concurrency_wait_seconds: 20
+    quota_bucket: kilo
+    privacy_posture: unknown
+    keyless:
+      isFree: true
+  # Verified keyless 2026-11-06 from this Mac: GET /models (21 models) and
+  # POST /chat/completions on gpt-oss-120b both answered 200 with no token.
+  # The keyless tier is rate-limited around 2 RPM, so one lane at a time.
+  # The listing marks nothing chat-only — whisper, TTS, embeddings and
+  # stable-diffusion rows sit beside the chat models — so `allow` names the
+  # chat ids; a new OVH chat model joins the lane by adding its id here.
+  ovh:
+    base: https://oai.endpoints.kepler.ai.cloud.ovh.net/v1
+    key_env: [OVH_AI_ENDPOINTS_TOKEN]
+    keyless_max_concurrency: 1
+    concurrency_wait_seconds: 30
+    quota_bucket: ovh
+    privacy_posture: unknown
+    keyless:
+      allow:
+        - gpt-oss-120b
+        - gpt-oss-20b
+        - Meta-Llama-3_3-70B-Instruct
+        - Mistral-Small-3.2-24B-Instruct-2506
+        - Qwen2.5-VL-72B-Instruct
+        - Qwen3.5-9B
+        - Qwen3.5-397B-A17B
+        - Qwen3.6-27B
+        - Qwen3.8-27B
+  # Verified keyless 2026-11-11 from a cold sandbox, zero credentials: GET
+  # /openai/models and POST /openai/chat/completions both answered 200 and
+  # openai-fast (GPT-OSS 20B relayed via OVH) replied; probe artifacts in the
+  # audit pack's zero_key/verified_lanes.json. The listing is a bare JSON
+  # array of name-keyed rows — hosted_endpoints reads both listing shapes.
+  # The anonymous tier self-describes (`tier: anonymous`, one row today), so
+  # the lane follows catalogue drift without an allow list. Documented
+  # anonymous pacing is 1 concurrent request / 6 s (pollinations GitHub
+  # #4817), mirrored in the caps below. One model deep: a spare rung, not a
+  # spine.
+  pollinations:
+    base: https://text.pollinations.ai/openai
+    key_env: [POLLINATIONS_API_KEY]
+    keyless_max_concurrency: 1
+    concurrency_wait_seconds: 6
+    quota_bucket: pollinations
+    privacy_posture: unknown
+    keyless:
+      tier: anonymous
+  # Z.ai (Zhipu GLM), OpenAI-compatible. Endpoint declared but unverified from
+  # this checkout: verify with a keyed probe on /models before the first paid
+  # call, the way the keyless rows above name their verification dates.
+  ollama_cloud:
+    base: https://ollama.com/v1
+    key_env: [OLLAMA_API_KEY]
+    privacy_posture: unknown
+  zai:
+    base: https://api.z.ai/api/paas/v4
+    key_env: [ZAI_API_KEY]
+    privacy_posture: unknown
+
+# Replicate chat is a paid primary lane, not merely an opt-in model picker.
+# The only automatically eligible models are those with verified per-token
+# prices and an enforced per-process reservation ceiling.
+replicate_chat:
+  - openai/gpt-5.2
+  - anthropic/claude-opus-5.5
+
+replicate_chat_budget:
+  run_cap_usd: 14.0
+  call_cap_usd: 1.0
+  input_token_safety_factor: 1.5
+  prices_usd_per_million:
+    openai/gpt-5.2: { input: 1.75, output: 14.0 }
+    anthropic/claude-opus-5.5: { input: 4.0, output: 20.0 }
+
+# Tier-D is a dormant local Ollama fallback. It is disabled by default; when
+# explicitly enabled, the only eligible model is allowlisted Gemma 3 4B.
+# Legacy cloud-suffixed ids in the local `ollama:` namespace have no local-daemon
+# route. Hosted Ollama Cloud is separately routed by openai_compatible.ollama_cloud.
+# Discovery proves local presence, not permission. keep_alive holds the model
+# between turns; max_num_ctx caps the request window (ollama_sender.rb).
+ollama:
+  # Operator instruction 2026-11-11: keep Ollama out of the model pool while
+  # the local account/quota constraint is active. Re-enable only deliberately.
+  enabled: false
+  # No automatic local fallback based on an empty API-key inventory.
+  probe: false
+  # The operator owns the disk the prompt lands on: the one posture that
+  # earns `anonymous` today, so the local bed is the lane a :sensitive
+  # request may ride (ModelRouter::PrivacyPosture).
+  privacy_posture: anonymous
+  default_base_url: "http://localhost:11434"
+  keep_alive: 30m
+  # Tier-D recovery tier on the 8 GB host: a 4K request window and a q8_0 KV
+  # cache leave room for the voice stack; the daemon spawn reads kv_cache_type.
+  max_num_ctx: 4096
+  kv_cache_type: q8_0
+  # The Android hint (Device::Onboarding TEMPLATE and
+  # runtime.local_model_install_hint) pulls qwen3.5:0.8b; it must be present in
+  # both the local candidate list and this allowlist to reach the local tier.
+  # gemma3:4b remains the host bed; qwen3.5:0.8b is the phone bed (~0.6 GB,
+  # fits the 60% LOCAL_FIT rule on devices far smaller than the 8 GB Mac).
+  local_model_allowlist: ["ollama:gemma3:4b", "ollama:qwen3.5:0.8b"]
+  # Probe-on warm: while the daemon answers, a one-token generation on the
+  # probe model proves the final fallback-chain link and lands in the lane
+  # quota state (lane_health.rb warm_probe). The live rehearsal on the 8 GB
+  # Mac is the operator's remaining step.
+  warm_probe:
+    enabled: false
+    model: "gemma3:4b"
+    interval_s: 900
+    num_predict: 1
+    num_ctx: 4096
+
+# media_providers was deleted here on 2026-08-21: nothing read it. The env
+# vars live in providers.yml replicate.env (ReplicateClient reads ENV
+# directly), the TTS slug in voice/engines.rb, and replicate carries its own
+# image models in MASTER/tools/replicate — this block was a declaration with no reader,
+# claiming a routing that never existed.
+
+# Free models are the floor. Among them the fastest recently-answering one goes
+# first (Io::LaneSelection). A tiny probe cannot predict latency for a large repair
+# prompt, so every free-tier completion has a hard call_timeout_s ceiling; the
+# unmeasured_timeout_s remains the prior for ranking a lane with no latency data.
+free_tier:
+  neutral_latency_s: 45
+  unmeasured_timeout_s: 60
+  call_timeout_s: 60
+
+# The paid tail: cheap OpenRouter models from the live provider catalog, after
+# every live subscription and direct-API lane and before the free models. Io::PaidTail
+# lists them and counts what they cost; at run_cap_usd the tail turns itself off
+# for the rest of the run. MASTER_PAID_TAIL=0 turns it off outright.
+paid_tail:
+  enabled: false
+  max_prompt_usd_per_m: 1.0
+  max_completion_usd_per_m: 3.0
+  run_cap_usd: 0.0
+  max_models: 12
+
+# Image and video generation lanes (Io::MediaLanes). Each kind lists its lanes;
+# the selector keeps live lanes within separate per-call and per-run budgets.
+# Video rates are USD per output second. MiniMax reference-video input is reserved
+# at the documented maximum of 15 seconds whenever reference_video_urls is used.
+# MiniMax H3 prices are date-aware: promotional rates apply through 2026-12-31,
+# then list rates resume automatically.
+media_lanes:
+  budget_usd: { image: 2.0, video: 5.0 }
+  call_cap_usd: { image: 1.0, video: 4.0 }
+  image_tokens: 1290
+  video_seconds: 8
+  timeouts: { call_s: 120, video_total_s: 600, poll_s: 10, max_polls: 90 }
+  catalog_merge: { max_prompt_usd_per_m: 3.0, max_models: 4 }
+  providers:
+    gemini: { env: [GEMINI_API_KEY, GOOGLE_API_KEY], base: "https://generativelanguage.googleapis.com/v1beta" }
+    openrouter: { env: [OPENROUTER_API_KEY], base: "https://openrouter.ai/api/v1" }
+    replicate: { env: [REPLICATE_API_TOKEN, REPLICATE_API_KEY] }
+  image:
+    - { provider: gemini, model: gemini-2.5-flash-image, price_id: google/gemini-2.5-flash-image, usd_per_call: 0.039 }
+    - { provider: gemini, model: gemini-3.1-flash-lite-image, price_id: google/gemini-3.1-flash-lite-image, usd_per_call: 0.039 }
+    - { provider: gemini, model: gemini-nano-banana-2.1, price_id: google/gemini-nano-banana-2.1, usd_per_call: 0.039 }
+    - { provider: gemini, model: gemini-3.1-flash-image, price_id: google/gemini-3.1-flash-image, usd_per_call: 0.077 }
+    - { provider: gemini, model: nano-banana-pro-preview, price_id: google/gemini-3-pro-image-preview, usd_per_call: 0.155 }
+    - { provider: gemini, model: gemini-3-pro-image, price_id: google/gemini-3-pro-image, usd_per_call: 0.155 }
+    - { provider: openrouter, model: google/gemini-2.5-flash-image, usd_per_call: 0.039 }
+    - { provider: openrouter, model: google/gemini-3.1-flash-lite-image, usd_per_call: 0.039 }
+    - { provider: openrouter, model: google/gemini-nano-banana-2.1, usd_per_call: 0.039 }
+    - { provider: openrouter, model: google/gemini-3.1-flash-image, usd_per_call: 0.077 }
+    - { provider: openrouter, model: google/gemini-3-pro-image, usd_per_call: 0.155 }
+    - { provider: openrouter, model: openai/gpt-5-image-mini, image_tokens: 4160, usd_per_call: 0.05 }
+    - { provider: openrouter, model: openai/gpt-5.4-image-2, image_tokens: 4160, usd_per_call: 0.13 }
+    - { provider: openrouter, model: openai/gpt-5-image, image_tokens: 4160, usd_per_call: 0.17 }
+    - { provider: replicate, model: black-forest-labs/flux-2-pro, usd_per_call: 0.05 }
+  video:
+    - { provider: replicate, model: minimax/h3-lite, resolution: "768P", usd_per_second: 0.04, promotion: { usd_per_second: 0.02, until: "2026-12-31" } }
+    - { provider: replicate, model: minimax/h3-highspeed, usd_per_second: 0.06, promotion: { usd_per_second: 0.03, until: "2026-12-31" } }
+    - { provider: gemini, model: veo-3.1-lite-generate-preview, usd_per_second: 0.05 }
+    - { provider: gemini, model: veo-3.1-fast-generate-preview, usd_per_second: 0.15 }
+    - { provider: gemini, model: veo-3.1-generate-preview, usd_per_second: 0.40 }
+    - { provider: replicate, model: google/veo-3.1-fast, usd_per_second: 0.15 }

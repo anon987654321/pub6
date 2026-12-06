@@ -1,0 +1,100 @@
+schema: 1
+app: MASTER
+pass: polish
+date: "2026-11-18"
+authorization: >
+  Operator request to land the polishing register and make MASTER able to
+  identify and implement similar polishing opportunities as part of /fix.
+method: >
+  Extend the nearest existing owners. Discovery is Operator::PolishLens
+  (lib/operator, the law_audit/law_reach family), read-only by default.
+  Implementation is a bounded, operator-gated --apply (polish_apply.rb) for
+  the strictly mechanical reversible subset, suitable as an argv-allowlisted
+  /fix implementer: dry-run by default, refuses sacred paths (fail closed)
+  and rendered values, consults antigen memory, emits a receipt per edit.
+  Full intake scheduling reuses TaskSteward and the existing /fix pipeline;
+  no second queue and no new backlog file. Rendered, taste, listening and
+  live-host decisions remain operator-owned under RENDERED_VALUES.
+candidates:
+  - id: polish_c01
+    tree: MASTER
+    status: implemented
+    spec: Operator::PolishLens discovery, context-aware, /fix-compatible candidates.
+    cost: small
+    reversibility: git revert
+  - id: polish_c02
+    tree: MASTER
+    status: candidate
+    spec: >
+      Schedule PolishLens --candidates through the existing /fix intake behind
+      MASTER_BACKLOG_AUTORUN, reusing TaskSteward and the argv-allowlisted
+      executor; add polish_lens --apply to the allowlist. Needs the bundle and
+      a focused regression.
+    cost: medium
+    reversibility: git revert
+  - id: polish_c03
+    tree: cross
+    status: candidate
+    spec: >
+      The polishing registers are candidate material, not a build order.
+      Mechanical rows are regenerable by the lens; rendered, taste, listening
+      and live-host rows remain operator-owned decisions.
+    cost: large
+    reversibility: n/a
+  - id: polish_c04
+    tree: MASTER
+    status: implemented
+    spec: >
+      Bounded --apply implementation half (polish_apply.rb): mechanical subset
+      only, dry-run default, sacred-path fail-closed guard, antigen memory,
+      per-edit receipts; --reject records operator rejections as antigens.
+    cost: small
+    reversibility: git revert
+  - id: polish_c05
+    tree: MASTER
+    status: candidate
+    spec: >-
+      Tufte data-ink proposal: test whether a small, explicit CSS-declaration
+      inventory can distinguish data-bearing visual rules from decorative
+      ink without penalising intentional brand identity. A chart-level ratio
+      requires rendered pixel segmentation and remains a separate experiment;
+      do not claim a numeric data-ink ratio from CSS counts alone.
+    cost: medium
+    reversibility: git revert
+  - id: polish_c06
+    tree: RAILS
+    status: candidate
+    spec: >-
+      Gestalt proximity proposal: on a measured rendered surface, grouping
+      distance should be smaller than the separation between groups. Define
+      element pairs and distance units per component family, test only a
+      rights-cleared existing screenshot or browser fixture, and refuse to
+      generalise one threshold across every layout.
+    cost: medium
+    reversibility: git revert
+critique:
+  - candidate: polish_c01
+    verdict: keep
+    attack: >
+      A naive lens cried wolf on the polyglot tree, OPENBSD/mirror paths and
+      the hand-written CLAUDE.md; each was corrected (saturation and
+      immune_pattern applied to the instrument). Zero findings on a clean
+      tree, real defects on a dirty one.
+  - candidate: polish_c02
+    verdict: keep
+    attack: >
+      Auto-running polish could churn taste surfaces; mitigated by the
+      existing gate, budgets, veto, Council and the rendered exclusion.
+      NOT_RUN until the bundle is installed and a regression exercises intake.
+  - candidate: polish_c03
+    verdict: reject
+    attack: >
+      Landing the registers as a tracked backlog breaks the single-register
+      contract and treats taste as build permission. The lens regenerates
+      mechanical rows; the rest stay operator-owned.
+  - candidate: polish_c04
+    verdict: keep
+    attack: >
+      An apply mode could overreach; bounded to three mechanical kinds,
+      dry-run by default, fail-closed on sacred paths, antigen-gated, and
+      receipted. Bare-ruby proof passes; minitest suite NOT_RUN pending bundle.

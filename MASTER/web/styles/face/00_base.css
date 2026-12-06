@@ -1,0 +1,13 @@
+/* scan: intentional-colors — the face is one-theme black by design
+   (SURFACES.md): its #000 grounds and print inversion follow no palette. */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* Geist Mono is locally served; the BRGEN wordmark keeps the shared sans stack. */
+@font-face {
+  font-family: "Geist Mono";
+  src: url("/fonts/GeistMono-Variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+

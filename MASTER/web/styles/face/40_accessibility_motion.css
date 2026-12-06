@@ -1,0 +1,226 @@
+/* Family skip-link: hard-hide until focus (same contract as RAILS _shell.scss). */
+.skip-link {
+  position: fixed;
+  inset-block-start: calc(var(--chrome-inset, 0.75rem) + var(--safe-top, 0px));
+  inset-inline-start: calc(var(--chrome-inset, 0.75rem) + var(--safe-left, 0px));
+  z-index: var(--z-skip);
+  padding: 0.5rem 0.75rem;
+  min-height: var(--tap-min, 44px);
+  display: inline-flex;
+  align-items: center;
+  background: var(--face-bg);
+  color: var(--face-fg);
+  border: 1px solid var(--border-strong);
+  border-radius: 0;
+  font: var(--text-meta)/1 var(--font);
+  text-decoration: none;
+  width: 44px;
+  height: 44px;
+  margin: -0px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  width: auto;
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  clip-path: none;
+  white-space: normal;
+  opacity: 1;
+  pointer-events: auto;
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+.debug-panel {
+  position: fixed;
+  inset-inline-start: var(--inset-l);
+  bottom: calc(var(--face-chrome-bottom) + var(--safe-bottom));
+  z-index: var(--z-ui);
+  padding: 8px 8px;
+  background: color-mix(in srgb, var(--face-bg) 88%, transparent);
+  border: 1px solid var(--border-soft);
+  font: var(--text-meta)/1.4 var(--font-mono);
+  color: var(--face-muted);
+  pointer-events: none;
+}
+
+.stream-retry {
+  margin-inline-start: 8px;
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--face-fg);
+  font: inherit;
+  padding: 0px 8px;
+  cursor: pointer;
+}
+
+.log-search {
+  width: 100%;
+  margin-bottom: 8px;
+  background: transparent;
+  border: 1px solid var(--border-soft);
+  color: var(--face-fg);
+  font: 1rem/1.5 var(--font-mono);
+  padding: 8px 8px;
+}
+
+.msg-collapse summary {
+  cursor: pointer;
+  font: var(--text-meta) var(--font-mono);
+  color: var(--face-muted);
+  margin-bottom: 4px;
+}
+
+body.face-loading::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--face-bg);
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 2;
+}
+
+body[data-runtime-profile="crt"] canvas {
+  filter: contrast(1.08) brightness(1.04) saturate(0.96);
+  image-rendering: pixelated;
+}
+body[data-runtime-profile="crt"] #cognition-ecology {
+  opacity: 0.88;
+}
+
+/* canvas-fx overlay tier: sits above raw canvas(0/1/2), below persistent chrome(--z-chrome/10) — loading-dither(2) < council-multi-face(3) < council-persona-badge(4) */
+.council-persona-badge {
+  position: fixed;
+  top: 12%;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  font: var(--text-meta)/1.25 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--face-fg) 82%, transparent);
+  background: color-mix(in srgb, var(--face-bg) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--face-fg) 18%, transparent);
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+.council-persona-badge[data-visible="1"] { opacity: 1; }
+.council-persona-badge[data-lane="left"] { left: 28%; transform: none; }
+.council-persona-badge[data-lane="right"] { left: auto; right: 28%; transform: none; }
+
+.sound-on-chip {
+  position: fixed;
+  top: calc(var(--inset-t) + 36px);
+  inset-inline-end: var(--inset-r);
+  z-index: var(--z-ui);
+  padding: 4px 8px;
+  border: 1px solid var(--border-faint);
+  border-radius: var(--radius-pill);
+  background: var(--face-bg);
+  color: var(--face-muted);
+  font: var(--text-meta)/1 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: .72;
+}
+.sound-on-chip:hover,
+.sound-on-chip:focus-visible {
+  opacity: 1;
+  color: var(--face-fg);
+}
+
+.council-multi-face {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 180ms var(--ease-out);
+}
+.council-multi-face[data-visible="1"] { opacity: 1; }
+.council-multi-face .council-lane {
+  position: absolute;
+  top: 22%;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: -7px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--face-fg) 35%, transparent);
+  background: color-mix(in srgb, var(--face-fg) 8%, transparent);
+  transform: scale(0.85);
+  transition: transform 220ms var(--ease-out), opacity 220ms var(--ease-out);
+}
+.council-multi-face .council-lane[data-active="1"] {
+  transform: scale(1.15);
+  background: color-mix(in srgb, var(--face-fg) 22%, transparent);
+}
+.council-multi-face .council-lane.pulse { animation: council-lane-pulse 0.9s var(--ease-out); }
+@keyframes council-lane-pulse {
+  0% { transform: scale(0.9); opacity: 0.6; }
+  45% { transform: scale(1.35); opacity: 1; }
+  100% { transform: scale(1); opacity: 0.85; }
+}
+
+.virtual-spacer { position: relative; width: 100%; pointer-events: none; flex-shrink: 0; }
+.virtual-spacer-load {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  width: 100%;
+  min-block-size: var(--tap-min);
+  pointer-events: auto;
+  border: 0;
+  background: var(--face-bg);
+  color: var(--face-muted);
+  font: inherit;
+  text-align: center;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.virtual-spacer-load:focus-visible { outline: 1px solid var(--face-fg); outline-offset: -2px; }
+
+#face {
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  display: block;
+  margin: 0;
+  touch-action: manipulation;
+}
+
+.emotional-timeline {
+  position: fixed;
+  inset-inline-start: 8px;
+  inset-inline-end: 8px;
+  bottom: 92px;
+  height: 44px;
+  display: flex;
+  gap: 0px;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.55;
+}
+.emotional-timeline span {
+  flex: 1;
+  min-width: var(--tap-min);
+  background: color-mix(in srgb, var(--face-fg) 35%, transparent);
+}
+/* Reduced motion removes the primer's pressed scale, not just its transition. */
+@media (prefers-reduced-motion: reduce) {
+  #primer:active .primer-title { transform: none; }
+}

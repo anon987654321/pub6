@@ -1,0 +1,147 @@
+# The caps that protect money and the machine: what one Law may spend of a /fix
+# run, how long a run may take, tool-call rate ceilings, process and load guards,
+# when a run counts as converged, and how often the autofix loop polls.
+#
+# Split out of data/limits.yml on 2026-10-31.
+
+# Share of the existing run envelope one Law can use. A default 10% cap
+# stranded difficult repairs while the other 90% of the budget sat idle.
+# Default to the full envelope; named law_shares can still impose tighter
+# explicit limits. The global dollar/time limits and provider quotas stay.
+fix_budget:
+  law_share: 1.0
+  run_tokens: 10000000
+  law_shares: {}
+
+# How long a /fix run, one file in it, and a pass with nothing attempted may take, in seconds.
+# Reader: Master::Fix::FixTime. A lane entry (keyed as LaneQuota.lane_of names it) replaces the
+# default for a run pinned to that lane; MASTER_FIX_FILE_BUDGET_S / _RUN_BUDGET_S / _STALL_S
+# override one run. A repair is a proposal, a retry and a verifier call: three or four model
+# calls that each take one to four minutes on a strong paid lane (Opus, DeepSeek reasoner,
+# Replicate's claude-opus). The default file budget is that repair, not one call, and the run
+# budget is the repair phase's own clock under MASTER_FIX_MAX_MINUTES. The old 240 s file /
+# 1800 s run defaults timed out every such lane - Opus on 2026-10-27, then the same shape on
+# any lane without a named entry - so a paid host could not finish a repair the free floor was
+# merely slow at. Defaults below match those lanes; a free lane stays bounded by its 60 s call
+# timeout (free_tier.call_timeout_s) regardless.
+fix_time:
+  default:
+    file_s: 900
+    run_s: 7200
+    stall_s: 900
+    # A readiness probe on a one-word prompt must still give a cold paid lane
+    # room to load: a Replicate model cold-starts for 30-60 s, so a 20 s default
+    # dropped the very lane the run was pinned to and fell through to the free
+    # floor. A lane that cannot answer one word in a minute is genuinely unusable.
+    probe_s: 60
+  # A lane entry names only the fields it changes; FixTime falls back to the
+  # default for the rest, so a lane is not made to repeat times it shares.
+  lanes:
+    # The hosted gateway lane (model ids like gateway:glm-5.3) and the Z.ai
+    # open-platform lane (bare glm- ids: glm-5.3-flash, glm-5.3, named "glm" by
+    # LaneQuota.lane_of) carry a full system prompt, so a cold readiness answer
+    # takes 18-30 s; they raise the probe above the default. Their other times
+    # match the default and so are not repeated here.
+    gateway:
+      probe_s: 90
+    glm:
+      probe_s: 90
+
+governor:
+  # Calls a minute per tool tier; a ceiling against a runaway loop. Absent means no limit.
+  rate_limits:
+    guarded: 240
+    dangerous: 120
+  # Gates for an unattended (@auto) run's dangerous-tier approvals, read by
+  # Fix::Governor. The @auto path used to return ok for the whole dangerous tier
+  # before needs_human? was consulted — lib/ground/policy/sandbox.rb names the
+  # hole. Now an unattended dangerous approval must pass one of these two gates,
+  # and neither is widened by anything that runs inside a session:
+  #
+  # - auto_allowlist: exact tool names that never spend the budget. Persistent
+  #   and operator-owned; put the tools an unattended fold legitimately needs
+  #   here rather than raising the budget.
+  # - auto_dangerous_budget: how many approvals one run may spend on tools
+  #   outside the allowlist. Spent once, never refilled; when it is gone the
+  #   call falls to the approval prompt, which fails closed on a non-TTY, so
+  #   the fold sees the refusal instead of a silent widening. 240 gives a long
+  #   unattended session room at the dangerous tier's 120/min rate limit while
+  #   still bounding it; set it lower, or 0 to require the allowlist outright.
+  auto_allowlist: []
+  auto_dangerous_budget: 240
+
+# Loop/process budgets — moved from data/ops/process.yml; reader is Ops::ProcessBudget.
+process:
+  defaults:
+    safe_mode: true
+    max_active_loops: 1
+    loop_cooldown_seconds: 30
+  loops:
+    autofix:
+      env: MASTER_AUTOFIX
+      max_run_seconds: 1800
+      min_sleep_seconds: 300
+    watch:
+      env: MASTER_WATCH
+      max_run_seconds: 900
+      min_sleep_seconds: 30
+    watcher:
+      env: MASTER_WATCHER
+      max_run_seconds: 0
+      min_sleep_seconds: 30
+    heartbeat:
+      env: MASTER_HEARTBEAT
+      max_run_seconds: 120
+      min_sleep_seconds: 60
+  load:
+    load_avg_1m:
+      warn: 1.5
+      crit: 2.5
+    # master_rss_mb is left out on purpose: ResourceBudget scales it to 10% and 20% of the machine's RAM,
+    # floored at 512 and 768 MB for vm23. A figure here wins outright, and 768 MB here shed every
+    # model fix on an 8 GB Mac, where a /fix process sits near 1 GB.
+  resources:
+    fd_count:
+      warn: 512
+      crit: 1024
+    thread_count:
+      warn: 32
+      crit: 64
+    process_count:
+      warn: 256
+      crit: 512
+      # The count is host-wide. A macOS desktop idles at 570-600 processes
+      # (launchd agents, XPC services), past the server limits above, so it
+      # read as critical before MASTER did anything. warn is twice that idle;
+      # crit is 80% of kern.maxproc (2000 on the operator's Mac).
+      darwin:
+        warn: 1200
+        crit: 1600
+    # Gigabytes free, not a percentage: a run writes a few hundred megabytes,
+    # and 5% of a 228 GB volume is 11 GB. crit 2 -> 1 on 2026-10-27, the
+    # operator's call: the volume sat at 1.4-2 GB free and a run writes far less.
+    disk_free_gb:
+      warn: 5
+      crit: 1
+
+# Historical convergence semantics recovered from pub -> pub2 -> pub3 -> pub5.
+# Reader: Master::Fix::ConvergenceDiscipline. Keep behavior here, not prose-only.
+convergence_discipline:
+  # Two consecutive evidence-backed clean readings are the minimum.
+  clean_runs_required: 2
+  diminishing_delta: 0.001
+  diminishing_cycles: 3
+  oscillation_window: 3
+  working_memory_items: 7
+  context_switches_per_round: 3
+  decision_choices: 7
+  alternatives_min: 5
+  alternatives_max: 20
+  observation_to_mutation_ratio: 10
+
+autoloop:
+  # Fix::Supervisor reads poll_interval; Fix::Scanner reads scan_file_sleep_s
+  # under MASTER_AUTOFIX=1. Nothing else here has a reader.
+  # Do not delay every file on a development host. Resource checks own throttling.
+  scan_file_sleep_s: 0
+  poll_interval: 30
