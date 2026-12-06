@@ -201,7 +201,7 @@ cover images:
     export BIZ_OUT_DIR="$(mktemp -d)"
     node BIZ/tools/bp_build.mjs       # bases + additions -> BIZ_OUT_DIR
     node BIZ/tools/bp_retemplate.mjs  # bob2 skin onto the builds
-    node BIZ/tools/bp_check.mjs       # MASTER Law scan + BIZ print/data contract
+    node BIZ/tools/bp_check.mjs       # MASTER Law scan + BIZ print, data and prose-hygiene contract
     node BIZ/tools/bp_print.mjs       # PDF, cover PNG and per-document print receipt
 
 Review every full-page raster in the audit directory and the cover PNG yourself.

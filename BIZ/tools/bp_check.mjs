@@ -48,6 +48,28 @@ if (lawRun.error) {
   notes.push('MASTER Laws: ' + files.length + ' BIZ documents checked');
 }
 
+// Prose and structure hygiene for one document: the document-level gates the
+// restoration report records as law checks. MASTER's canonical scanner owns
+// lang, charset and image alt text; these read the rendered pair and are
+// owned here so a restored scanner never becomes a second source of truth.
+function checkProseHygiene(label, src, body, add) {
+  const h1s = [...body.matchAll(/<h1\b/gi)].length;
+  if (h1s !== 1) add('single h1: ' + h1s + ' found (expected 1)');
+  let level = 0;
+  for (const match of body.matchAll(/<h([1-4])\b/gi)) {
+    const next = Number(match[1]);
+    if (next > level + 1) add('heading hierarchy: h' + next + ' follows h' + level);
+    level = next;
+  }
+  const placeholders = [
+    [/\bTODO\b/, 'TODO'], [/\bFIXME\b/, 'FIXME'], [/\bXXX\b/, 'XXX'],
+    [/\bundefined\b/, 'undefined'], [/\bNaN\b/, 'NaN'], [/【[^】]*】/, '【…】'],
+  ].filter(([pattern]) => pattern.test(body)).map(([, name]) => name);
+  if (placeholders.length) add('placeholder: ' + placeholders.join(', ') + ' present');
+  if (/[ \t]+$/m.test(src)) add('trailing whitespace: line(s) end in spaces or tabs');
+  if (!src.endsWith('\n')) add('final newline missing');
+}
+
 for (const plan of ORDER) {
   const file = resolve(OUT, plan, plan + '.html');
   let src;
@@ -106,6 +128,8 @@ for (const plan of ORDER) {
     if (/Sharpe ratio|200\+ HNWI|Norwegian Hedge Lite/i.test(body)) add('bank concept: legacy hedge claims remain');
     if (!/Bankinnskudd skal aldri/.test(body)) add('bank concept: deposit/quant ring-fence missing');
   }
+
+  checkProseHygiene(plan, src, body, add);
 
   // Arithmetic is independently re-read from the generated HTML, never copied
   // from the build's in-memory inputs.
@@ -178,6 +202,7 @@ function checkFundingGuide() {
   if (!/<title>[^<]+<\/title>/i.test(src)) add('document title missing');
   if (!/<meta\s+name="description"\s+content="[^"]{20,}"/i.test(src)) add('descriptive metadata missing');
   if (!/<main\b[^>]*\baria-label="[^"]+"/i.test(src)) add('main landmark needs an accessible name');
+  checkProseHygiene(label, src, src.replace(/base64,[^"']+/g, ''), add);
 
   const ids = [...src.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   if (new Set(ids).size !== ids.length) add('duplicate id attributes');
