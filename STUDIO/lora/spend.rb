@@ -45,7 +45,11 @@ module Studio
 
       # Every cost row found for a subject: training ledger records and film
       # receipts. Rows carry month (YYYY-MM) so any window can aggregate them.
-      def rows_for(subject_directory)
+      # Film receipts land under the subject's .cache for fresh runs and
+      # beside this file for committed ones; both are scanned, a receipt is
+      # attributed through its subject field, and anything outside the
+      # checkout stays outside what this read-only tool can see.
+      def rows_for(subject_directory, receipt_root: ROOT)
         rows = []
         ledger = File.join(subject_directory, ".cache", "training-spend.jsonl")
         if File.file?(ledger) && !File.symlink?(ledger)
@@ -64,8 +68,11 @@ module Studio
           end
         end
 
-        Dir[File.join(subject_directory, ".cache", "**", FILM_RECEIPT_GLOB)].sort.each do |receipt|
+        subject = File.basename(subject_directory)
+        [File.join(subject_directory, ".cache", "**", FILM_RECEIPT_GLOB),
+         File.join(receipt_root, FILM_RECEIPT_GLOB)].flat_map { |glob| Dir[glob].sort }.each do |receipt|
           data = JSON.parse(File.read(receipt, encoding: "UTF-8"))
+          next unless data["subject"] == subject
           prediction = data["provider_prediction"] || {}
           rows << {
             "kind" => "film",

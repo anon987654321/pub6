@@ -2,6 +2,9 @@
 
 require_relative "minitest_helper"
 require "bigdecimal"
+require "fileutils"
+require "json"
+require "tmpdir"
 
 begin
   require_relative "../../lora/spend"
@@ -52,5 +55,67 @@ class TestStudioLoraSpend < Minitest::Test
     summary = Spend.summarize(rows(BigDecimal("100")), month: "2026-12", envelope: BigDecimal("10"))
     assert_equal "WITHIN_ENVELOPE", summary.fetch("state")
     assert_equal "0.0", summary.fetch("total_usd")
+  end
+
+  # Every committed film receipt sits beside spend.rb, not under a subject's
+  # .cache; rows_for has to see both or the film half of the report is zero.
+  def write_receipt(path, subject:, actual_cost:, created_at: "2026-11-25T22:19:08Z")
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, JSON.generate(
+      "schema" => "studio.film_render.v1",
+      "created_at" => created_at,
+      "subject" => subject,
+      "provider_prediction" => { "actual_cost_usd" => actual_cost },
+    ))
+  end
+
+  def film_rows_for(subject_dir, root)
+    Spend.rows_for(subject_dir, receipt_root: root).select { |row| row["kind"] == "film" }
+  end
+
+  def test_checkout_root_receipts_are_counted_for_their_own_subject
+    Dir.mktmpdir do |root|
+      subject_dir = File.join(root, "johann")
+      FileUtils.mkdir_p(subject_dir)
+      write_receipt(File.join(root, "johann_film_a.mp4.json"), subject: "johann", actual_cost: 0.5)
+      write_receipt(File.join(root, "merethe_film_b.mp4.json"), subject: "merethe", actual_cost: 0.3)
+      film_rows = film_rows_for(subject_dir, root)
+      assert_equal 1, film_rows.length
+      assert_equal "0.5", film_rows.first.fetch("cost_usd").to_s("F")
+      assert_equal "2026-11", film_rows.first.fetch("month")
+    end
+  end
+
+  def test_receipts_under_the_subject_cache_are_still_counted
+    Dir.mktmpdir do |root|
+      subject_dir = File.join(root, "johann")
+      write_receipt(File.join(subject_dir, ".cache", "runs", "film.mp4.json"), subject: "johann", actual_cost: 0.2)
+      film_rows = film_rows_for(subject_dir, root)
+      assert_equal 1, film_rows.length
+      assert_equal "0.2", film_rows.first.fetch("cost_usd").to_s("F")
+    end
+  end
+
+  def test_unpriced_root_receipts_are_counted_not_guessed
+    Dir.mktmpdir do |root|
+      subject_dir = File.join(root, "johann")
+      FileUtils.mkdir_p(subject_dir)
+      write_receipt(File.join(root, "johann_film.mp4.json"), subject: "johann", actual_cost: nil)
+      film_rows = film_rows_for(subject_dir, root)
+      assert_equal 1, film_rows.length
+      assert_nil film_rows.first.fetch("cost_usd")
+    end
+  end
+
+  def test_a_malformed_receipt_is_skipped_not_fatal
+    Dir.mktmpdir do |root|
+      subject_dir = File.join(root, "johann")
+      FileUtils.mkdir_p(subject_dir)
+      File.write(File.join(root, "johann_broken.mp4.json"), "{not json")
+      write_receipt(File.join(root, "johann_good.mp4.json"), subject: "johann", actual_cost: 0.1)
+      film_rows = film_rows_for(subject_dir, root)
+      assert_equal 1, film_rows.length
+      assert_equal "0.1", film_rows.first.fetch("cost_usd").to_s("F")
+    end
   end
 end
