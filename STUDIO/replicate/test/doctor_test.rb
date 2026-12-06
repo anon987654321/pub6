@@ -74,17 +74,42 @@ class TestStudioDoctor < Minitest::Test
 
   def test_studio_root_contains_exactly_the_four_declared_owners
     Dir.mktmpdir do |root|
-      Studio::Doctor::ROOT_OWNERS.each { |owner| Dir.mkdir(File.join(root, owner)) }
-
+      assert system("git", "-C", root, "init", "-q")
+      Studio::Doctor::ROOT_OWNERS.each do |owner|
+        FileUtils.mkdir_p(File.join(root, owner))
+        File.write(File.join(root, owner, "README.md"), owner)
+      end
+      %w[README.md CLAUDE.md PATHS.md mov.rb].each { |name| File.write(File.join(root, name), name) }
+      assert system("git", "-C", root, "add", "--force", "--", ".")
+      File.write(File.join(root, ".DS_Store"), "local only")
       valid, detail = Studio::Doctor.root_layout(root)
-      assert valid
-      assert_includes detail, "Exactly four real owners"
-
+      assert valid, detail
       File.write(File.join(root, "stray.txt"), "no")
+      assert Studio::Doctor.root_layout(root).first, "untracked local files are not source owners"
+      assert system("git", "-C", root, "add", "--", "stray.txt")
       valid, detail = Studio::Doctor.root_layout(root)
       refute valid
       assert_includes detail, "stray.txt"
     end
+  end
+
+  def test_root_layout_refuses_symlinked_standalone_file
+    Dir.mktmpdir do |root|
+      assert system("git", "-C", root, "init", "-q")
+      Studio::Doctor::ROOT_OWNERS.each do |owner|
+        FileUtils.mkdir_p(File.join(root, owner))
+        File.write(File.join(root, owner, "README.md"), owner)
+      end
+      File.symlink("dilla/README.md", File.join(root, "mov.rb"))
+      assert system("git", "-C", root, "add", "--force", "--", ".")
+      valid, detail = Studio::Doctor.root_layout(root)
+      refute valid
+      assert_includes detail, "mov.rb"
+    end
+  end
+
+  def test_root_layout_without_git_evidence_is_not_ready
+    Dir.mktmpdir { |root| refute Studio::Doctor.root_layout(root).first }
   end
 
   def test_report_is_explicitly_read_only_and_never_calls_a_provider

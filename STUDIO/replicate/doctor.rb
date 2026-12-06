@@ -16,6 +16,7 @@ module Studio
   class Doctor
     MINIMUM_RUBY = Gem::Version.new("3.2.0").freeze
     ROOT_OWNERS = %w[dilla lora postpro replicate].freeze
+    ROOT_FILES = %w[README.md CLAUDE.md PATHS.md mov.rb].freeze
 
     STUDIO_ROOT = File.expand_path("..", __dir__).freeze
 
@@ -83,20 +84,24 @@ module Studio
     end
 
     def self.root_layout(root = STUDIO_ROOT)
-      expected = ROOT_OWNERS.sort
-      entries = Dir.children(root).sort
+      output, _, status = Subprocess.capture3("git", "-C", root, "ls-files", "-z", "--", ".", timeout: 10)
+      return [false, "Cannot inspect tracked STUDIO entries"] unless status.success?
+
+      entries = output.split("\0").map { |path| path.split("/").first }.uniq.sort
       invalid = ROOT_OWNERS.reject do |owner|
         path = File.join(root, owner)
-        File.directory?(path) && !File.symlink?(path)
+        entries.include?(owner) && File.directory?(path) && !File.symlink?(path)
       end
-      valid = entries == expected && invalid.empty?
-      detail = if valid
-                 "Exactly four real owners are present: #{expected.join(', ')}"
-               else
-                 "Expected exactly #{expected.join(', ')}; found #{entries.join(', ')}"
-               end
+      invalid += (entries & ROOT_FILES).reject do |name|
+        path = File.join(root, name)
+        File.file?(path) && !File.symlink?(path)
+      end
+      unexpected = entries - ROOT_OWNERS - ROOT_FILES
+      valid = invalid.empty? && unexpected.empty?
+      detail = valid ? "Exactly four real owners; tracked root files conform" :
+        "Invalid or missing entries: #{invalid.join(', ')}; unexpected tracked entries: #{unexpected.join(', ')}"
       [valid, detail]
-    rescue SystemCallError => error
+    rescue SystemCallError, Subprocess::TimeoutError => error
       [false, "Cannot inspect STUDIO root: #{error.class}"]
     end
 

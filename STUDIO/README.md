@@ -18,6 +18,10 @@ The creative tools have four code owners:
 | [Postpro](postpro/README.md) | Image and film finishing, motion and grading | `STUDIO/replicate/bin/studio postpro` |
 | [Replicate](replicate/README.md) | Shared CLI, model catalogue and provider boundary | `STUDIO/replicate/bin/studio` |
 
+The separately maintained `mov.rb` remains a standalone root file, not a fifth
+creative owner. Doctor and Rake share one tracked-path boundary; untracked local
+files do not alter source ownership.
+
 Tests for all four owners live under `replicate/test/`. The tree contract is
 [CLAUDE.md](CLAUDE.md); path history is [PATHS.md](PATHS.md).
 

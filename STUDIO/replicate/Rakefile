@@ -10,22 +10,9 @@ RUBY = RbConfig.ruby
 
 desc "Load every STUDIO entrypoint and prove the contracts answer"
 task :check do
-  expected_owners = %w[dilla lora postpro replicate].sort
-  allowed_entries = expected_owners + %w[README.md CLAUDE.md PATHS.md]
-  # Judge tracked entries: Dir.children failed the check on Finder's
-  # gitignored .DS_Store (2026-11-24).
-  tracked, status = Open3.capture2("git", "-C", STUDIO_ROOT, "ls-files", "-z", "--", ".")
-  raise "STUDIO root boundary: git ls-files failed" unless status.success?
-  actual_entries = tracked.split("\0").map { |path| path.split("/").first }.uniq.sort
-  invalid_owners = expected_owners.reject do |owner|
-    path = File.join(STUDIO_ROOT, owner)
-    File.directory?(path) && !File.symlink?(path)
-  end
-  unexpected_entries = actual_entries - allowed_entries
-  unless unexpected_entries.empty? && invalid_owners.empty?
-    raise "STUDIO root boundary failed: expected #{allowed_entries.sort.join(', ')}; " \
-          "found #{actual_entries.join(', ')}"
-  end
+  require_relative "doctor"
+  valid, detail = Studio::Doctor.root_layout(STUDIO_ROOT)
+  raise "STUDIO root boundary failed: #{detail}" unless valid
 
   require_relative "output_paths"
   require_relative "subprocess"
