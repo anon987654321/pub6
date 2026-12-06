@@ -26,6 +26,9 @@ module Master
       SEAMLESS_INTEGRATION KISS DRY YAGNI SPARE_COMMENTS PRESERVE_FIRST NO_TRUNCATION TRUTHFUL_STATUS
       MAIN_PUBLICATION_AUTHORITY BRINGHURST RAMS NIELSEN REACH
     ].freeze
+    # Keep a complete entry projection in MASTER and short native bootstraps.
+    ENTRY_CRITICAL = %w[PRESERVE_FIRST NO_TRUNCATION TRUTHFUL_STATUS MAIN_PUBLICATION_AUTHORITY
+                         TRANSITIVE_ADHERENCE CONSTITUTIONAL_CONTINUITY].freeze
     ENTRY_BEGIN = "<!-- MASTER generated: begin -->"
     ENTRY_END = "<!-- MASTER generated: end -->"
     CURSOR_HEADER = "---\ndescription: MASTER constitutional guidance\nalwaysApply: true\n---\n\n"
@@ -108,8 +111,10 @@ module Master
                else
                  ""
                end
-      excerpts = @entry_excerpts ||= ENTRY_LAWS.map { |id| law_excerpt(id) }.join("\n\n").freeze
-      "#{header}#{ENTRY_BEGIN}\n#{ENTRY_HEADER}\nSource: constitution v#{version}; Git blob #{source_blob}.\n\n```yaml\n#{excerpts}\n```\n\n" \
+      ids = path == "MASTER/AGENTS.md" ? ENTRY_LAWS : ENTRY_CRITICAL
+      excerpts = ids.map { |id| law_excerpt(id) }.join("\n\n")
+      index = "Read MASTER/CORE.md from the repository root. Entry laws: #{ENTRY_LAWS.join(', ')}."
+      "#{header}#{ENTRY_BEGIN}\n#{ENTRY_HEADER}\nSource: constitution v#{version}; Git blob #{source_blob}.\n\n#{index}\n\n```yaml\n#{excerpts}\n```\n\n" \
         "Regenerate: `ruby MASTER/bin/master agent-contracts --write`.\n" \
         "Verify: `ruby MASTER/bin/master agent-contracts --check`.\n#{ENTRY_END}\n#{suffix}"
     end
