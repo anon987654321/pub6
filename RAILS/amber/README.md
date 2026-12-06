@@ -13,14 +13,8 @@ Storage, Solid Queue and relayd. It listens on port 61352.
 Amber is a personal wardrobe companion, not a fashion shop. Its character
 is warm, intimate and evidence-led. The wardrobe is the source of truth; a
 recommendation explains itself. The product helps its owner wear and understand
-what she already owns before encouraging another purchase.
-
-Toteme is Amber's primary fashion-design reference. Borrow its collection-led
-navigation, image-first grids, restrained metadata and clear item-detail
-composition. Translate those patterns into wardrobe organisation and wear
-decisions, not retail selling. Keep Amber's warm-neutral tokens, original
-masthead, sans typography and truthful garment imagery. Do not import another
-brand's wordmark, campaign art or exact visual skin.
+what she already owns before encouraging another purchase. The visual direction
+below owns how that character is drawn.
 
 Design values come from `MASTER/data/tokens.yml` through `Master.tokens`.
 The feature matrix is `RAILS/apps.yml`, under `amber`.
@@ -55,9 +49,8 @@ understand and wear what she already owns, then supports deliberate decluttering
 selective discovery. Its shipped feature inventory lives in `RAILS/apps.yml`;
 aspirational work lives in `RAILS/apps.horizon.yml`. Do not promote planned features
 to promises: visual similarity search, garment segmentation, virtual fitting and live
-video remain unshipped. OpenRouter powers selected analysis only when configured;
-otherwise Amber uses explicit rules and heuristics. A garment fingerprint is a local
-CRC32-64 checksum, not semantic image search, and a scheduled style session is not video.
+video remain unshipped. "What the intelligence is" below owns what each shipped
+mechanism actually does.
 
 ## The wardrobe
 
@@ -102,15 +95,15 @@ for joy, and it is not a lifecycle assessment. ClosetOrganization offers care, s
 and restraint tips, each naming the principle behind it, and WardrobeAnalytics adds its own
 nudges. These are rules and the interface labels them as rules.
 
-Two things that sound like AI are not. A garment fingerprint is a local CRC checksum over the
-image bytes, which finds a repeated upload and never a lookalike, and EmbedGarmentJob survives
-only as an alias of FingerprintGarmentJob so that queued rows still find a class. There are no
-embeddings anywhere, and the vector column is JSON because pgvector would require Postgres.
-DuplicateDetector follows from that: it groups items on an exact key made from category, colour,
-material and brand, so two similar shirts that differ in any of those are not duplicates to it.
-Style sessions carry a calendar date and a status and are not video. Shop the Look ranks the
-affiliate links the owner added herself, and its remote half needs TRADEDOUBLER_TOKEN, which
-lives on brgen, and says so when that half is dark. amber imports no product feed.
+A garment fingerprint is a local CRC checksum over the image bytes, so it finds a repeated
+upload and never a lookalike; EmbedGarmentJob survives only as an alias of
+FingerprintGarmentJob so queued rows still find a class. There are no embeddings anywhere, and
+the vector column is JSON because pgvector would require Postgres. DuplicateDetector follows
+from that: it groups items on an exact key made from category, colour, material and brand, so
+two similar shirts that differ in any of those are not duplicates to it. Style sessions carry a
+calendar date and a status and are not video. Shop the Look ranks the affiliate links the owner
+added herself, and its remote half needs TRADEDOUBLER_TOKEN, which lives on brgen, and says so
+when that half is dark. amber imports no product feed.
 
 ## The social side
 
@@ -276,11 +269,9 @@ Creator pages are public at `/@slug`: the link-in-bio surface counts a page view
 click with an anonymized visitor hash and no more. Internal links land behind the normal
 access checks; the page is the top of the funnel, never a way around the paywall.
 
-Affiliate income stays elective and disclosed: `ShopTheLook` ranks links the owner added
-herself, and its remote half waits on the TradeDoubler token that lives on brgen, and says so
-while that half is dark. B2B seats for stylists, theatres and costume departments wait for
-roles and invoicing that do not exist yet. Cross-promotion with brgen runs only with
-measurement on both sides.
+Affiliate income stays elective and disclosed. B2B seats for stylists, theatres and costume
+departments wait for roles and invoicing that do not exist yet. Cross-promotion with brgen runs
+only with measurement on both sides.
 
 Metrics that decide the next step: weekly active wardrobes, items added per active wardrobe,
 week-4 retention, support tickets per thousand users and payment failure rate.

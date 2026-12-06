@@ -29,8 +29,10 @@ select {
   background: var(--paper);
 }
 
+// Three body lines plus the field's own padding and border: a message box
+// shows what the reader writes instead of scrolling the third line.
 textarea {
-  min-height: 80px;
+  min-height: calc(3 * 1.5 * var(--text-body) + 2 * var(--space-12) + 2px);
   resize: vertical;
 }
 
@@ -45,7 +47,6 @@ select:focus-visible {
 // The phone and code fields are the login screen's whole job: larger type.
 .auth-form input:not([type="hidden"]) {
   font-size: var(--text-title);
-  padding: var(--space-12) var(--space-16);
   letter-spacing: 0.05em;
 }
 

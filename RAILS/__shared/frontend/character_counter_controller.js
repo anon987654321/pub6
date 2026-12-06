@@ -1,8 +1,7 @@
 import CharacterCounter from "@stimulus-components/character-counter"
 
-// The upstream countdown mode assumes the controlled input has maxlength.
-// Fall back to a conventional count when a product field intentionally has no
-// hard limit, instead of displaying zero and logging an error to the console.
+// Upstream counts down only against maxlength. A product field with no hard
+// limit counts up instead of displaying zero and logging a console error.
 export default class extends CharacterCounter {
   get count() {
     const length = this._readableLength(this.inputTarget.value)
@@ -14,10 +13,9 @@ export default class extends CharacterCounter {
     return length
   }
 
-  // The controlled field holds Tiptap's HTML wherever an editor is mounted on
-  // it, so value.length counted "<p>" and "</strong>" against the writer: a
-  // 500-character budget could read as spent at 460 typed characters, and the
-  // countdown hit zero while the box still looked half empty. Count the text.
+  // A mounted Tiptap editor holds HTML, so value.length charged the writer for
+  // "<p>" and "</strong>": a 500-character budget could read as spent at 460
+  // typed characters. Count the text the writer wrote.
   _readableLength(raw) {
     if (!raw.includes("<")) return raw.length
     const doc = new DOMParser().parseFromString(raw, "text/html")

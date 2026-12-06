@@ -1,18 +1,15 @@
 # frozen_string_literal: true
 
-# Site-ownership proof, for every app in the fleet.
+# Site-ownership proof, mounted by brgen, amber and bsdports.
 #
-# instance_eval'd into each host's routes.rb like auth.rb and social.rb, so
-# brgen, amber and bsdports all answer the same URLs without three copies.
+# instance_eval'd into each app's routes.rb like auth.rb and social.rb, so the
+# three answer the same URLs without three copies.
 #
 # Routed rather than a file in public/, and that is the whole reason this is
 # code at all. brgen serves ~20 city domains from one app and every network
 # issues a token per domain, so a static public/tdverify.html would answer with
 # brgen.no's token on oshlo.no -- worse than no proof, because it is proof of
 # the wrong thing. SiteVerification resolves the token per request host.
-#
-# Written after Tradedoubler denied brgen.no on 2026-08-01: "Need of
-# proof/confirmation of site ownership". The app had no surface to offer any.
 get ".well-known/:network-site-verification" => "site_verifications#well_known",
     as: :site_verification,
     constraints: { network: /[a-z0-9_-]{2,32}/ }

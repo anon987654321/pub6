@@ -1,4 +1,3 @@
----
 nb:
   post:
     sign_in_to_vote: "Poengsum %{score}. Logg inn for å stemme"

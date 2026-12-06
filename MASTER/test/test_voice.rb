@@ -19,9 +19,14 @@ class TestVoice < Minitest::Test
     end
   end
 
-  def test_silenced_by_master_tts_zero_and_off_when_piped
+  def test_silenced_by_master_tts_zero
     with_engine("say") do |env|
       assert_nil Master::Voice.from_env(env.merge("MASTER_TTS" => "0"), tty: true, log: quiet_log)
+    end
+  end
+
+  def test_off_when_piped_unless_forced
+    with_engine("say") do |env|
       assert_nil Master::Voice.from_env(env, tty: false, log: quiet_log)
       refute_nil Master::Voice.from_env(env.merge("MASTER_TTS" => "1"), tty: false, log: quiet_log)
     end

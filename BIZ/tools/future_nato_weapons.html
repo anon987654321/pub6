@@ -38,11 +38,6 @@ header.cover {
   text-align: center; padding: var(--space-xl) 0;
   break-after: page; page-break-after: always;
 }
-.cover .mark, .cover .mark-brand { margin: 0 auto; }
-.cover h1 {
-  font: 600 2.6rem/1.2 var(--font-heading);
-  margin: auto 0; letter-spacing: -0.015em; text-wrap: balance;
-}
 .cover .byline { font-style: italic; color: var(--color-muted); margin: var(--space-m) 0; }
 h2 {
   font: 600 var(--font-size-h2)/var(--line-height-subheading) var(--font-heading);
@@ -73,17 +68,6 @@ thead th { border-top: 2px solid var(--color-text); border-bottom: 1px solid var
 tfoot td { border-top: 1px solid var(--color-text); border-bottom: 2px solid var(--color-text); font-weight: 600; }
 table.numbers td, table.numbers th { text-align: right; }
 table.numbers td:first-child, table.numbers th:first-child { text-align: left; }
-figure { margin: var(--space-xl) 0; }
-figure svg { display: block; width: 100%; height: auto; }
-figcaption { font-size: 0.8em; font-style: italic; color: var(--color-muted); margin-top: 0.5rem; }
-.mark-plain { font-weight: 400; font-size: 1.3em; letter-spacing: 0.05em; line-height: 1.2; }
-/* The brand wordmark carries its own display font (ragnhild's Nosifer);
-   the rule is the base's, ported so the plan's own mark reads as itself. */
-.mark-brand {
-  font-family: 'Nosifer', 'EB Garamond', Georgia, serif;
-  font-weight: 400; font-size: 2.1em; line-height: 1.45; margin: 0 auto; color: inherit;
-}
-.mark-brand:empty { display: none; }
 .toc {
   font-size: var(--font-size-small); line-height: 1.6;
   margin: 0 auto var(--space-xxl); padding: var(--space-m) 0;
@@ -135,24 +119,24 @@ footer a strong { color: var(--color-link-bold); }
 <h1>Skip i isen og øyne i polar bane, som ett våpensystem</h1>
 <p class="byline">Fremtidens NATO-våpen · søkt finansiering: NOK 500 000 · november 2026</p>
         </header>
-        <div class="toc" aria-label="Innhold">
+        <nav class="toc" aria-label="Innhold">
           <h2>Innhold</h2>
-<p class="lv1">Sammendrag</p>
-<p class="lv1">Markedsanalyse</p>
-<p class="lv1">Teknologi og innovasjon</p>
-<p class="lv1">Forretningsmodell</p>
-<p class="lv1">Utviklingsveikart</p>
-<p class="lv1">Finansieringsbehov</p>
-<p class="lv1">Team og kompetanse</p>
-<p class="lv1">Bærekraft og samfunnsansvar</p>
-        </div>
+<p class="lv1"><a href="#sammendrag">Sammendrag</a></p>
+<p class="lv1"><a href="#markedsanalyse">Markedsanalyse</a></p>
+<p class="lv1"><a href="#teknologi">Teknologi og innovasjon</a></p>
+<p class="lv1"><a href="#forretningsmodell">Forretningsmodell</a></p>
+<p class="lv1"><a href="#veikart">Utviklingsveikart</a></p>
+<p class="lv1"><a href="#finansiering">Finansieringsbehov</a></p>
+<p class="lv1"><a href="#team">Team og kompetanse</a></p>
+<p class="lv1"><a href="#baerekraft">Bærekraft og samfunnsansvar</a></p>
+        </nav>
 
 <section id="sammendrag">
 <h2>Sammendrag</h2>
 <h3>Visjon</h3>
 <p>NATOs nordflanke som ett våpensystem: Aurora-skipene holder posisjonen i isen, og en polar SAR-konstellasjon holder øye med den. Skipene gir tilstedeværelse; banene gir synet. Ingen vestlig aktør leverer helheten i dag.</p>
 <h3>Misjon</h3>
-<p>Designe og bygge nuclear-hybrid Arctic icebreakers med 3,5 m isbryting, Polar Class 1-skrog og hybrid-elektrisk stealth, og sette seks SAR-mikrosatellitter i polar bane med 90 minutters gjenbesøk over Barentshavet, nedlinket til bakkestasjonen på Andøya.</p>
+<p>Designe og bygge kjernekraft-hybride arktiske isbrytere med 3,5 m isbryting, Polar Class 1-skrog og hybrid-elektrisk stealth, og sette seks SAR-mikrosatellitter i polar bane med 90 minutters gjenbesøk over Barentshavet, nedlinket til bakkestasjonen på Andøya.</p>
 <h3>Innovasjon</h3>
 <p>Skip og konstellasjon i samme operasjonelle bilde: satellittenes isdata styrer skipenes rute og propulsjon, og skipenes målinger kalibrerer satellittbildene. Missilvarslingssensorer følger som sekundærnyttelast på to av seks satellitter.</p>
 <h3>Kundefordel</h3>

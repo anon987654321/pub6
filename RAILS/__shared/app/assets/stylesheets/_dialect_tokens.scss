@@ -15,11 +15,8 @@ $vertical-accent-ink: #110f19;
 // color-mix over --text, so they follow the ink rather than carrying a value.
 
 // One scheme, eight values: #000 #111 #333 #4d4d4d #666 #a3a3a3 #efefef #fff.
-//
-// Every dialect below now forwards here. There were six colour mixins carrying
-// fifty distinct hex literals between them — an indigo, a warm luxury paper, a
-// 2014 greyscale port — and a surface could pin any of them, so the same
-// component read three ways across three apps.
+// Every dialect forwards here, so one component cannot read three ways across
+// three apps.
 //
 // The values are not a preference; each pair was measured with
 // Deploy::DesignMetrics.contrast_ratio against the target laws.yml states,
@@ -40,8 +37,7 @@ $vertical-accent-ink: #110f19;
 @mixin dark-tokens(
   $bg: #000000,
   $surface: #111111,
-  // 6da7414de differentiates elevated social surfaces in the canonical tokens;
-  // this projection follows the authority.
+  // Elevated social surfaces, following the canonical tokens.
   $surface-elevated: #1a1a1a,
   $search-bg: #111111,
   $text: #efefef,
@@ -50,9 +46,8 @@ $vertical-accent-ink: #110f19;
   $accent: #efefef,
   $danger: #e46151,
   // The --c-* channel is the MASTER face's, not the apps'. It keeps its chroma
-  // and stays pinned to MASTER/data/tokens.yml#tokens.face_root.anchors, which the production
-  // check asserts — zeroing it here to match the greyscale broke that link and
-  // would have recoloured the face, a surface this scheme does not cover.
+  // and stays pinned to MASTER/data/tokens.yml#tokens.face_root.anchors, which
+  // the production check asserts.
   $c-text: oklch(93% 0.025 250),
   $c-accent: oklch(78% 0.10 300),
   $c-danger: oklch(60% 0.14 35),
@@ -76,11 +71,11 @@ $vertical-accent-ink: #110f19;
   // carry light ink themselves. _vertical_shell.scss overrides this per vertical.
   --accent-ink: #{$bg};
   --danger: #{$danger};
-  // --font moved to app-root-tokens. This is a *palette* mixin, and carrying the
-  // typeface in it meant any surface that pinned a palette also reset the
-  // typeface. body.vertical-maps pins dark so its basemap and the shared widgets
-  // agree (see _vertical_maps_shell.scss) and silently got the system stack with
-  // it, overriding brgen's face on that vertical alone. A palette is colour.
+  // --font lives in app-root-tokens, not here. This is a *palette* mixin, and
+  // carrying the typeface in it meant any surface that pinned a palette also
+  // reset the typeface: body.vertical-maps pins dark so its basemap and the
+  // shared widgets agree, and silently got the system stack with it. A palette
+  // is colour.
   --font-mono: "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
   /* px on purpose, and the one place it has to be. Every rung of the type scale
      in _tokens.scss is rem, and rem is a multiple of whatever this resolves to,
@@ -103,20 +98,16 @@ $vertical-accent-ink: #110f19;
   --radius-small: 8px;
   --radius-medium: 12px;
   --radius-pill: 9999px;
-/* One card radius for the family, from design_tokens system.radius_card.
-   This role rendered at four values across the tree: 16 here, 14 in luxury,
-   8 in the brgen_old port and 0 in bsdports. The last two are declared
-   identities and keep their step; luxury had no reason and its 14 was not
-   on scale.radius_px at all. */
---radius-card: 16px;
---radius-large: 16px;
+  /* One card radius for the family, from design_tokens system.radius_card.
+     This role rendered at four values across the tree; the two that remain
+     below are declared identities that keep their step. */
+  --radius-card: 16px;
+  --radius-large: 16px;
   --sidebar-width: 275px;
-  // --feed-max is app-root-tokens', not this mixin's, and it was in both — so
-  // every :root that includes a palette and an app root emitted it twice. The
-  // same category error the --font note above records: a palette is colour, and
-  // a surface that pins one (body.vertical-maps pins dark) has no business
-  // resetting the column width as a side effect. app-root-tokens sets the
-  // identical 600px at every app root, so nothing moves.
+  // --feed-max is app-root-tokens', not this mixin's: every :root that includes
+  // a palette and an app root emitted it twice. The same category error the
+  // --font note above records — a palette is colour, and a surface that pins
+  // one has no business resetting the column width as a side effect.
 }
 
 // The light half of the one scheme: a white page with #efefef panels, the

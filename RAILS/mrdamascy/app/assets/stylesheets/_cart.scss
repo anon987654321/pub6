@@ -2,15 +2,19 @@
 // Lines are cards inside .cart-lines — the view's grid gap separates them.
 .cart-line {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: var(--tap-min) minmax(0, 1fr) auto;
   gap: var(--space-12);
 }
 
-.line-emoji {
-  width: 44px;
-  height: 44px;
+.line-emoji,
+.line-photo {
+  width: var(--tap-min);
+  height: var(--tap-min);
   border-radius: var(--radius-small);
   background: var(--mint-100);
+}
+
+.line-emoji {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -19,11 +23,7 @@
 
 // The menu card's studio shot, at the emoji tile's size.
 .line-photo {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-small);
   object-fit: cover;
-  background: var(--mint-100);
 }
 
 // The photo and price are stable columns; the text column must be allowed to
@@ -85,6 +85,7 @@
 
 // Fitts: the remove action is a 44px target too.
 .line-remove {
+  min-height: var(--tap-min);
   background: none;
   border: 0;
   padding: var(--space-12) var(--space-8);
@@ -200,6 +201,13 @@
 
   100% {
     transform: translateX(-50%) scale(1);
+  }
+}
+
+// The pulse only adds emphasis; the bar's own state carries the message.
+@media (prefers-reduced-motion: reduce) {
+  .cart-bar-pulse {
+    animation: none;
   }
 }
 

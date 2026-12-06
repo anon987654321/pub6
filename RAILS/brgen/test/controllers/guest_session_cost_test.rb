@@ -25,6 +25,8 @@ require "bcrypt"
 # that discards them never comes back and never costs one. Both halves are
 # pinned below: what a row costs, and when a row is written at all.
 class GuestSessionCostTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   # The contract, stated as plainly as it can be: one request, no cookie, no row.
   def test_a_single_cookieless_request_writes_no_guest
     host! "brgen.no"
@@ -62,7 +64,7 @@ class GuestSessionCostTest < ActionDispatch::IntegrationTest
   # checking rather than assuming is the only reason this comment is accurate.
   def test_a_write_on_the_very_first_request_is_attributed_to_a_real_guest
     host! "brgen.no"
-    author = User.create!(email_address: "author-#{SecureRandom.hex(4)}@brgen.no", password: "password123")
+    author = User.create!(email_address: "author-#{SecureRandom.hex(4)}@brgen.no", password: TEST_PASSWORD)
     target = Post.create!(user: author, title: "Vote target #{SecureRandom.hex(3)}", content: "…")
 
     assert_difference -> { User.where(guest: true).count }, 1 do

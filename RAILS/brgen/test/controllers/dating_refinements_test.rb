@@ -6,6 +6,8 @@ require "test_helper"
 # owner's and capped, a rejection can say why, and the crossings page speaks
 # the locale.
 class DatingRefinementsTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -23,7 +25,7 @@ class DatingRefinementsTest < ActionDispatch::IntegrationTest
 
   def user_with_profile(handle)
     user = User.strict_loading(false).create!(
-      email_address: "#{handle}@brgen.no", password: "password123", username: handle, guest: false, city: @city
+      email_address: "#{handle}@brgen.no", password: TEST_PASSWORD, username: handle, guest: false, city: @city
     )
     vipps = IdentityProvider.find_by(slug: "vipps") || IdentityProvider.create!(slug: "vipps", name: "Vipps")
     ExternalIdentity.create!(user:, identity_provider: vipps, subject: "sub-#{handle}", assurance_level: "verified")
@@ -35,7 +37,7 @@ class DatingRefinementsTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
     host! "dating.brgen.no"
   end
 
@@ -73,7 +75,7 @@ class DatingRefinementsTest < ActionDispatch::IntegrationTest
   end
 
   test "the reviewer can say why a verification was rejected" do
-    admin = User.strict_loading(false).create!(email_address: "dr_admin@brgen.no", password: "password123",
+    admin = User.strict_loading(false).create!(email_address: "dr_admin@brgen.no", password: TEST_PASSWORD,
                                                username: "dr_admin", guest: false)
     verification = profile_for(@me).verifications.new(pose: "thumbs_up")
     verification.selfie.attach(io: StringIO.new(PIXEL_PNG), filename: "s.png", content_type: "image/png")

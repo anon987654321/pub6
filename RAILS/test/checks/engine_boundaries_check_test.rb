@@ -19,11 +19,16 @@ class EngineBoundariesCheckTest < Minitest::Test
   def over(files = {}, exempt: {}, **planted)
     files = files.merge(planted)
     Dir.mktmpdir do |dir|
-      plant(dir, "RAILS/brgen/engines/dating/lib/dating/engine.rb", "module Dating\n  class Engine\n    isolate_namespace Dating\n  end\nend\n")
-      plant(dir, "RAILS/brgen/engines/takeaway/lib/takeaway/engine.rb", "module Takeaway\n  class Engine\n    isolate_namespace Takeaway\n  end\nend\n")
+      plant_engine(dir, "dating", "Dating")
+      plant_engine(dir, "takeaway", "Takeaway")
       files.each { |rel, body| plant(dir, "RAILS/brgen/engines/#{rel}", body) }
       CHECK.run(root: dir, exempt:)
     end
+  end
+
+  def plant_engine(dir, rel, namespace)
+    path = "RAILS/brgen/engines/#{rel}/lib/#{namespace.downcase}/engine.rb"
+    plant(dir, path, "module #{namespace}\n  class Engine\n    isolate_namespace #{namespace}\n  end\nend\n")
   end
 
   def test_an_engine_naming_another_engines_model_fails
@@ -78,42 +83,22 @@ class EngineBoundariesCheckTest < Minitest::Test
   end
 
   def test_marketplace_and_takeaway_storefront_contract_is_scoped_to_its_exact_files
-    allowed = CHECK::EXEMPT
+    storefront = CHECK::EXEMPT.fetch("brgen/engines/marketplace/engines/takeaway")
+    host = CHECK::EXEMPT.fetch("brgen/engines/marketplace")
 
-    assert_equal %w[Marketplace], allowed.fetch("brgen/engines/marketplace/engines/takeaway")
-                                   .fetch("app/controllers/takeaway/restaurants_controller.rb")
-    assert_equal %w[Marketplace], allowed.fetch("brgen/engines/marketplace/engines/takeaway")
-                                   .fetch("app/models/takeaway/restaurant.rb")
-    assert_equal %w[Marketplace], allowed.fetch("brgen/engines/marketplace/engines/takeaway")
-                                   .fetch("app/services/takeaway/provisioner.rb")
-    assert_equal %w[Takeaway], allowed.fetch("brgen/engines/marketplace")
-                                  .fetch("app/models/marketplace/store.rb")
+    assert_equal %w[Marketplace], storefront.fetch("app/controllers/takeaway/restaurants_controller.rb")
+    assert_equal %w[Marketplace], storefront.fetch("app/models/takeaway/restaurant.rb")
+    assert_equal %w[Marketplace], storefront.fetch("app/services/takeaway/provisioner.rb")
+    assert_equal %w[Takeaway], host.fetch("app/models/marketplace/store.rb")
   end
 
   def test_nested_engine_is_scanned
     Dir.mktmpdir do |dir|
-      plant(dir, "RAILS/brgen/engines/dating/lib/dating/engine.rb", "module Dating
-  class Engine
-    isolate_namespace Dating
-  end
-end
-")
-      plant(dir, "RAILS/brgen/engines/marketplace/lib/marketplace/engine.rb", "module Marketplace
-  class Engine
-    isolate_namespace Marketplace
-  end
-end
-")
-      plant(dir, "RAILS/brgen/engines/marketplace/engines/takeaway/lib/takeaway/engine.rb", "module Takeaway
-  class Engine
-    isolate_namespace Takeaway
-  end
-end
-")
-      plant(dir, "RAILS/brgen/engines/marketplace/engines/takeaway/app/models/takeaway/order.rb", "class Takeaway::Order
-  Dating::Profile.first
-end
-")
+      plant_engine(dir, "dating", "Dating")
+      plant_engine(dir, "marketplace", "Marketplace")
+      plant_engine(dir, "marketplace/engines/takeaway", "Takeaway")
+      plant(dir, "RAILS/brgen/engines/marketplace/engines/takeaway/app/models/takeaway/order.rb",
+            "class Takeaway::Order\n  Dating::Profile.first\nend\n")
 
       result = CHECK.run(root: dir)
 

@@ -6,7 +6,7 @@ class ChannelsControllerTest < ActionDispatch::IntegrationTest
   setup do
     host! "brgen.no"
     # Channel bots are city-less; keep tenant off for seating.
-    ActsAsTenant.current_tenant = nil if defined?(ActsAsTenant)
+    ActsAsTenant.current_tenant = nil
   end
 
   test "index lists public channel rooms" do

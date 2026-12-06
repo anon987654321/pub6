@@ -5,6 +5,9 @@ require "test_helper"
 # A shop is public, its payouts are the owner's, and releasing one moves money,
 # so each of those lines is pinned from the outside.
 class MarketplaceStoresTest < ActionDispatch::IntegrationTest
+  # Generated per run, never stored: these accounts exist only inside the test.
+  FIXTURE_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists? && !City.exists?(domain: "brgen.no")
     @city = City.find_by!(domain: "brgen.no")
@@ -23,13 +26,13 @@ class MarketplaceStoresTest < ActionDispatch::IntegrationTest
 
   def create_user(name)
     User.strict_loading(false).create!(
-      email_address: "#{name}@brgen.no", password: "password123", username: name, guest: false
+      email_address: "#{name}@brgen.no", password: FIXTURE_PASSWORD, username: name, guest: false
     )
   end
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: FIXTURE_PASSWORD }
     host! "markedsplass.brgen.no"
   end
 

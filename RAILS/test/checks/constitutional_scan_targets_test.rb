@@ -10,15 +10,23 @@ require_relative "method_swap"
 class ConstitutionalScanTargetsTest < Minitest::Test
   include MethodSwap
 
-  def build(changed:, changed_only: true)
+  # The check reads CHECK_SCAN_CHANGED in #initialize, so every test that builds
+  # one sets it through here and leaves the suite's environment as it found it.
+  def with_scan_changed(value)
     previous = ENV["CHECK_SCAN_CHANGED"]
-    ENV["CHECK_SCAN_CHANGED"] = changed_only ? "1" : "0"
-    check = Deploy::ConstitutionalScanCheck.allocate
-    check.define_singleton_method(:changed_paths) { changed }
-    check.send(:initialize)
-    check
+    ENV["CHECK_SCAN_CHANGED"] = value
+    yield
   ensure
     previous ? ENV["CHECK_SCAN_CHANGED"] = previous : ENV.delete("CHECK_SCAN_CHANGED")
+  end
+
+  def build(changed:, changed_only: true)
+    with_scan_changed(changed_only ? "1" : "0") do
+      check = Deploy::ConstitutionalScanCheck.allocate
+      check.define_singleton_method(:changed_paths) { changed }
+      check.send(:initialize)
+      check
+    end
   end
 
   def names(paths) = paths.map { |path| File.basename(path) }
@@ -94,11 +102,10 @@ class ConstitutionalScanTargetsTest < Minitest::Test
     assert_equal 6, check.skipped.size
   end
 
+  # Two listings, both NUL-separated: -z keeps a space in a filename from being
+  # read as two paths, and --others is where a new file appears before it is
+  # ever staged.
   def test_changed_path_inventory_includes_untracked_files_and_preserves_spaces
-    previous = ENV["CHECK_SCAN_CHANGED"]
-    ENV["CHECK_SCAN_CHANGED"] = "0"
-    check = Deploy::ConstitutionalScanCheck.allocate
-    check.send(:initialize)
     success = Struct.new(:ok) { def success? = ok }.new(true)
     calls = []
     capture = lambda do |*command, **_options|
@@ -112,17 +119,15 @@ class ConstitutionalScanTargetsTest < Minitest::Test
       end
     end
 
-    swap(BoundedCommand, :capture2e, capture) do
-      assert_equal [
-        "MASTER/tracked.rb",
-        "MASTER/untracked.rb",
-        "RAILS/brgen/new file.rb"
-      ], check.send(:changed_paths)
+    paths = with_scan_changed("0") do
+      check = Deploy::ConstitutionalScanCheck.allocate
+      check.send(:initialize)
+      swap(BoundedCommand, :capture2e, capture) { check.send(:changed_paths) }
     end
+
+    assert_equal ["MASTER/tracked.rb", "MASTER/untracked.rb", "RAILS/brgen/new file.rb"], paths
     assert calls.any? { |command| command.include?("--name-only") && command.include?("-z") }
     assert calls.any? { |command| command.include?("--others") && command.include?("--exclude-standard") && command.include?("-z") }
-  ensure
-    previous ? ENV["CHECK_SCAN_CHANGED"] = previous : ENV.delete("CHECK_SCAN_CHANGED")
   end
 
   def test_changed_only_with_no_applicable_target_is_inconclusive_not_a_pass

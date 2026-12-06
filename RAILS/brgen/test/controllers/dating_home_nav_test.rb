@@ -5,6 +5,8 @@ require "test_helper"
 # The dating home is the one page every dating route starts from, so what its
 # nav offers, and to whom, decides which pages are reachable at all.
 class DatingHomeNavTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -17,7 +19,7 @@ class DatingHomeNavTest < ActionDispatch::IntegrationTest
 
   def user_with_profile(name, gender:, looking_for:)
     user = User.strict_loading(false).create!(
-      email_address: "#{name}@brgen.no", password: "password123", username: name, guest: false
+      email_address: "#{name}@brgen.no", password: TEST_PASSWORD, username: name, guest: false
     )
     profile = Dating::Profile.new(user:, age: 30, gender:, looking_for:, visible: true, bio: "Hei")
     attach_pixel!(profile.photos, filename: "#{name}.png")
@@ -27,7 +29,7 @@ class DatingHomeNavTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
     host! "dating.brgen.no"
   end
 

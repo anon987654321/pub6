@@ -13,11 +13,10 @@ class Dating::PathCrossing < ApplicationRecord
   validate :canonical_pair
 
   scope :recent, ->(since = 14.days.ago) { where("crossed_at >= ?", since) }
+  scope :for_user, ->(user_id) { where(user_a_id: user_id).or(where(user_b_id: user_id)) }
 
-  def self.for_user(user_id)
-    where("user_a_id = :id OR user_b_id = :id", id: user_id)
-  end
-
+  # A crossing stores the pair in id order, so "the other person" depends on
+  # which side asked.
   def other_user_id(user_id)
     user_a_id == user_id.to_i ? user_b_id : user_a_id
   end

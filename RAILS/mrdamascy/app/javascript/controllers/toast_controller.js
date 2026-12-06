@@ -15,12 +15,15 @@ export default class extends Controller {
 
   disconnect() {
     clearTimeout(this.timer)
+    clearTimeout(this.removeTimer)
   }
 
   dismiss() {
     if (this.element.dataset.dismissed) return
+
+    clearTimeout(this.timer)
     this.element.dataset.dismissed = "true"
     this.element.classList.add("toast-out")
-    setTimeout(() => this.element.remove(), 200)
+    this.removeTimer = setTimeout(() => this.element.remove(), 200)
   }
 }

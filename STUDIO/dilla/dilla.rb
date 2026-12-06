@@ -145,111 +145,102 @@ module Dilla
     end
   end
 
+  # Positional modes read like commands, not flags. A new mode or flag is one
+  # row in the tables below rather than another branch in a growing case.
+  POSITIONAL_MODES = {
+    "reference" => [:reference, "dilla reference: provide a YouTube URL or local audio file"],
+    "audit" => [:audit, "audit: provide the rendered WAV path"],
+    "review" => [:review, "review: provide a rendered WAV"],
+    "reproduce" => [:reproduce, "reproduce: provide the original .provenance.json path"],
+    "output-path" => [:output_path, "output-path: name dilla-render-directory or reference-root"]
+  }.freeze
+
+  PATH_MODES = { "battle" => :battle, "compare" => :compare }.freeze
+
+  VALUE_FLAGS = {
+    "--out" => :out, "--progression" => :progression, "--drums" => :drums,
+    "--profile" => :profile, "--groove" => :groove, "--bpm" => :bpm, "--bars" => :bars,
+    "--kit" => :kit, "--voice" => :voice, "--rig" => :rig, "--effect-rig" => :rig,
+    "--sonitex" => :sonitex, "--sonitex-instances" => :sonitex_instances, "--vcs" => :vcs,
+    "--drum-balance" => :drum_balance, "--chord-balance" => :chord_balance, "--seed" => :seed,
+    "--performer" => :performer, "--style" => :style, "--form" => :form,
+    "--max-duration" => :max_duration, "--sample-vol" => :sample_vol,
+    "--sample-weight" => :sample_weight, "--sample-slices" => :sample_slices,
+    "--sample-loop" => :sample_loop, "--midi-out" => :midi_out
+  }.freeze
+
+  SWITCH_FLAGS = {
+    "--no-stems" => [:no_stems, true], "--video" => [:video, true], "--no-video" => [:video, false],
+    "--mp3" => [:mp3, true], "--midi" => [:midi, true], "--foley" => [:foley, true],
+    "--overwrite" => [:overwrite, true]
+  }.freeze
+
+  MODE_FLAGS = { "--random" => :random, "--showcase" => :showcase, "--list" => :list }.freeze
+
   def parse_cli(argv)
     opts = Options.new
     args = argv.dup
-    # Positional modes first: they read like commands, not flags.
+    parse_positional!(opts, args)
+    parse_flags!(opts, args)
+    opts
+  end
+
+  def parse_positional!(opts, args)
     first = args.first
-    case first
-    when "reference"
-      opts.mode = :reference
+    if ["--help", "-h"].include?(first)
+      opts.mode = :help
       args.shift
-      opts.source = args.shift or abort "dilla reference: provide a YouTube URL or local audio file"
-    when "industrial-techno"
+    elsif first.nil?
+      opts.mode = :showcase
+    elsif POSITIONAL_MODES.key?(first)
+      opts.mode, operand = POSITIONAL_MODES.fetch(first)
+      args.shift
+      opts.source = args.shift || abort(operand) if operand
+    elsif PATH_MODES.key?(first)
+      opts.mode = PATH_MODES.fetch(first)
+      args.shift
+      opts.extra["paths"] = args.dup
+      args.clear
+    elsif first == "industrial-techno"
       opts.mode = :industrial_techno
       args.shift
-    when "audit"
-      opts.mode = :audit
-      args.shift
-      opts.source = args.shift or abort "audit: provide the rendered WAV path"
-    when "battle"
-      opts.mode = :battle
-      args.shift
-      opts.extra["paths"] = args.dup
-      args.clear
-    when "compare"
-      opts.mode = :compare
-      args.shift
-      opts.extra["paths"] = args.dup
-      args.clear
-    when "review"
-      opts.mode = :review
-      args.shift
-      opts.source = args.shift or abort "review: provide a rendered WAV"
-    when "reproduce"
-      opts.mode = :reproduce
-      args.shift
-      opts.source = args.shift or abort "reproduce: provide the original .provenance.json path"
-    when "output-path"
-      opts.mode = :output_path
-      args.shift
-      opts.source = args.shift or abort "output-path: name dilla-render-directory or reference-root"
-      # MASTER's contract appends the query time after the kind
-      # (Contracts::Studio#query_output_path). Thread it into the path
-      # authority, which scopes the default render root one folder per UTC
-      # day -- the date the output-path contract test pins. The timestamp
-      # stays optional: a bare query keeps the flat default directory.
-      if args.first.to_s.match?(/\A\d{4}-\d{2}-\d{2}T/)
-        opts.output_at = Time.iso8601(args.shift)
-      end
-    when "demo-each"
+    elsif first == "demo-each"
       opts.mode = :demo_each
       args.shift
-    when "--help", "-h", nil
-      opts.mode = (first == "--help" || first == "-h") ? :help : :showcase
-      args.shift if first
     end
+    parse_output_at!(opts, args)
+  end
 
+  # MASTER's contract appends the query time after the kind
+  # (Contracts::Studio#query_output_path). The path authority scopes the default
+  # render root one folder per UTC day; a bare query keeps the flat directory.
+  def parse_output_at!(opts, args)
+    return unless opts.mode == :output_path && args.first.to_s.match?(/\A\d{4}-\d{2}-\d{2}T/)
+
+    opts.output_at = Time.iso8601(args.shift)
+  end
+
+  def parse_flags!(opts, args)
     until args.empty?
       flag = args.shift
-      value_flag = ->(name) {
-        v = args.shift
-        abort "dilla: #{flag} needs a value" unless v
-        opts.public_send("#{name}=", v)
-      }
-      case flag
-      when "--out" then value_flag.call(:out)
-      when "--progression" then value_flag.call(:progression)
-      when "--drums" then value_flag.call(:drums)
-      when "--profile" then value_flag.call(:profile)
-      when "--groove" then value_flag.call(:groove)
-      when "--bpm" then value_flag.call(:bpm)
-      when "--bars" then value_flag.call(:bars)
-      when "--kit" then value_flag.call(:kit)
-      when "--voice" then value_flag.call(:voice)
-      when "--rig", "--effect-rig" then value_flag.call(:rig)
-      when "--sonitex" then value_flag.call(:sonitex)
-      when "--sonitex-instances" then value_flag.call(:sonitex_instances)
-      when "--vcs" then value_flag.call(:vcs)
-      when "--drum-balance" then value_flag.call(:drum_balance)
-      when "--chord-balance" then value_flag.call(:chord_balance)
-      when "--seed" then value_flag.call(:seed)
-      when "--performer" then value_flag.call(:performer)
-      when "--style" then value_flag.call(:style)
-      when "--form" then value_flag.call(:form)
-      when "--decision", "--sha256"
+      if VALUE_FLAGS.key?(flag)
+        value = args.shift
+        abort "dilla: #{flag} needs a value" unless value
+        opts.public_send("#{VALUE_FLAGS.fetch(flag)}=", value)
+      elsif SWITCH_FLAGS.key?(flag)
+        name, value = SWITCH_FLAGS.fetch(flag)
+        opts.public_send("#{name}=", value)
+      elsif MODE_FLAGS.key?(flag)
+        opts.mode = MODE_FLAGS.fetch(flag)
+      elsif ["--decision", "--sha256"].include?(flag)
         abort "dilla: #{flag} is only valid with review" unless opts.mode == :review
-        opts.extra[flag.delete_prefix("--")] = args.shift or abort "dilla: #{flag} needs a value"
-      when "--max-duration" then value_flag.call(:max_duration)
-      when "--sample-vol" then value_flag.call(:sample_vol)
-      when "--sample-weight" then value_flag.call(:sample_weight)
-      when "--sample-slices" then value_flag.call(:sample_slices)
-      when "--sample-loop" then value_flag.call(:sample_loop)
-      when "--no-stems" then opts.no_stems = true
-      when "--video" then opts.video = true
-      when "--no-video" then opts.video = false
-      when "--mp3" then opts.mp3 = true
-      when "--midi" then opts.midi = true
-      when "--midi-out" then value_flag.call(:midi_out)
-      when "--foley" then opts.foley = true
-      when "--overwrite" then opts.overwrite = true
-      when "--random" then opts.mode = :random
-      when "--showcase" then opts.mode = :showcase
-      when "--list" then opts.mode = :list
-      else abort "dilla: unknown flag #{flag.inspect} (see --help)"
+        value = args.shift
+        abort "dilla: #{flag} needs a value" unless value
+        opts.extra[flag.delete_prefix("--")] = value
+      else
+        abort "dilla: unknown flag #{flag.inspect} (see --help)"
       end
     end
-    opts
   end
 
   def help_text
@@ -1271,7 +1262,7 @@ module Dilla
     def melody_events(chord, slot, plan)
       style = (@progress["feel"] || {}).fetch("melody", "dorian_moan")
       motif = Array(@progress["melody_midi"]).filter_map do |note|
-        value = Integer(note) rescue nil
+        value = Integer(note, exception: false)
         value if value && value.between?(48, 84)
       end
       return [] if motif.empty? && @rng.chance(0.22)
@@ -1965,7 +1956,6 @@ module Dilla
     def chroma(samples, offset, length)
       step = 8 # decimate for speed
       n = (length / step).to_i
-      base = { 0 => 65.41 } # C2
       chroma = Array.new(12, 0.0)
       12.times do |pc|
         energy = 0.0
@@ -2736,7 +2726,6 @@ module Dilla
     def write_16bit(path, mix, sample_rate: SAMPLE_RATE)
       n = mix.l.length
       data = String.new(capacity: n * 4)
-      pack_buf = Array.new(2)
       i = 0
       while i < n
         l = (mix.l[i].clamp(-1.0, 1.0) * 32_767).round
@@ -2818,130 +2807,208 @@ module Dilla
     }
   end
 
+  RENDER_TAIL_S = 2.6
+  MIX_BUSES = %i[drums sub bass chords melody foley sample].freeze
+
   def render(opts, showcase: nil, quiet: false)
-    out_base = opts.out ? File.expand_path(opts.out) : File.join(ENGINE_ROOT, "demo")
-    out_base = out_base.sub(/\.(wav|mp3)\z/, "")
-    output_paths = ["#{out_base}.wav", "#{out_base}.quality.json", "#{out_base}.session.json", "#{out_base}.provenance.json"]
-    output_paths << (opts.midi_out.to_s.empty? ? "#{out_base}.mid" : File.expand_path(opts.midi_out)) if opts.midi || !opts.midi_out.to_s.empty?
-    output_paths << "#{out_base}.mp3" if opts.mp3 || opts.out.to_s.end_with?(".mp3") || opts.out.nil?
-    output_paths << "#{out_base}.mp4" if opts.video
-    refuse_existing_outputs!(output_paths, overwrite: opts.overwrite)
-    t0 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    out_base = render_output_base(opts)
+    refuse_existing_outputs!(render_output_paths(opts, out_base), overwrite: opts.overwrite)
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     plan = resolve_render_plan(opts, showcase:)
     rng = Rng.new(opts.seed)
+    performer = pick_performer(plan, rng)
+    groove = build_groove(plan, performer)
+    mixer, instruments, drum_kit = render_engines(plan, groove, rng)
+    events = render_events(plan, groove, rng, performer, opts)
+    render_drums!(mixer, events, drum_kit, plan)
+    render_chords!(mixer, events, plan, instruments)
+    render_bass!(mixer, events, instruments)
+    render_melody!(mixer, events, plan, instruments)
+    render_foley!(mixer, events, plan)
+    sample_report = apply_sample_flip!(mixer, opts, groove, plan, rng:)
+    apply_effects!(mixer, events, opts, plan, rng)
+    mix = mixer.mixdown
+    lufs = master_render!(mix, plan, rng)
+    outputs = write_render_outputs(opts, out_base, plan, performer, events, mix, mixer,
+                                   lufs, sample_report, rng)
+    log = render_log(plan, performer, rng, lufs, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
+    puts log unless quiet
+    outputs.merge(log: log, seed: rng.seed, performer: performer["id"], bpm: plan[:bpm])
+  end
+
+  def render_output_base(opts)
+    base = opts.out ? File.expand_path(opts.out) : File.join(ENGINE_ROOT, "demo")
+    base.sub(/\.(wav|mp3)\z/, "")
+  end
+
+  def render_output_paths(opts, out_base)
+    paths = ["#{out_base}.wav", "#{out_base}.quality.json", "#{out_base}.session.json",
+             "#{out_base}.provenance.json"]
+    if opts.midi || !opts.midi_out.to_s.empty?
+      paths << (opts.midi_out.to_s.empty? ? "#{out_base}.mid" : File.expand_path(opts.midi_out))
+    end
+    paths << "#{out_base}.mp3" if opts.mp3 || opts.out.to_s.end_with?(".mp3") || opts.out.nil?
+    paths << "#{out_base}.mp4" if opts.video
+    paths
+  end
+
+  def pick_performer(plan, rng)
     performers = catalogue.fetch("performers")
-    performer = performers.find { |p| p["id"] == plan[:performer_id] } || rng.pick(performers)
+    performers.find { |p| p["id"] == plan[:performer_id] } || rng.pick(performers)
+  end
+
+  def build_groove(plan, performer)
     profile = catalogue.fetch("groove_profiles").fetch(plan[:profile]).dup
     profile["spread_ms"] = (profile["spread_ms"].to_f * plan[:groove_scale]).round(2)
-    groove = Groove.new(bpm: plan[:bpm], swing: plan[:swing] + performer.fetch("swing_bias", 0.0), profile: profile, performer: performer)
+    Groove.new(bpm: plan[:bpm], swing: plan[:swing] + performer.fetch("swing_bias", 0.0),
+               profile: profile, performer: performer)
+  end
+
+  def render_engines(plan, groove, rng)
     kit = catalogue.fetch("kits").fetch(plan[:kit])
-    voice = catalogue.fetch("voices").fetch(plan[:voice])
     rig = catalogue.fetch("rigs").fetch(plan[:rig])
-    drums_cfg = catalogue.fetch("drum_patterns").fetch(plan[:drums])
-
-    bar_count = plan[:bars]
-    tail_s = 2.6
-    duration = bar_count * groove.bar_s + tail_s
+    duration = plan[:bars] * groove.bar_s + RENDER_TAIL_S
     mixer = Mixer.new(duration, rig, rng, bpm: plan[:bpm])
-    instruments = Instruments.new(kit, voice, theory)
-    drum_kit = DrumKit.new(kit, rng: Random.new(rng.seed ^ 0xD11A))
-    seq = Sequencer.new(
-      progress: plan[:progression], groove:, drums: drums_cfg, rig:, rng:, performer:,
-      opts: { bars: bar_count, arrangement: plan[:arrangement], foley: opts.foley, form: plan[:form] }
-    )
-    events = seq.events
-    if plan[:form]
-      events = CompositionForm.new(plan[:form], bars: bar_count).apply(events, bar_seconds: groove.bar_s, seed: rng.seed)
-    end
+    instruments = Instruments.new(kit, catalogue.fetch("voices").fetch(plan[:voice]), theory)
+    [mixer, instruments, DrumKit.new(kit, rng: Random.new(rng.seed ^ 0xD11A))]
+  end
 
-    # --- drums & sub
-    drum_buf = Hash.new { |_h, k| raise KeyError, "no drum #{k}" }
+  def render_events(plan, groove, rng, performer, opts)
+    sequencer = Sequencer.new(
+      progress: plan[:progression], groove:, drums: catalogue.fetch("drum_patterns").fetch(plan[:drums]),
+      rig: catalogue.fetch("rigs").fetch(plan[:rig]), rng:, performer:,
+      opts: { bars: plan[:bars], arrangement: plan[:arrangement], foley: opts.foley, form: plan[:form] }
+    )
+    events = sequencer.events
+    return events unless plan[:form]
+
+    CompositionForm.new(plan[:form], bars: plan[:bars]).apply(events, bar_seconds: groove.bar_s, seed: rng.seed)
+  end
+
+  def render_drums!(mixer, events, drum_kit, plan)
+    kit = catalogue.fetch("kits").fetch(plan[:kit])
     events.fetch(:drum).each do |ev|
-      samples = case ev.lane
-                when :kick then drum_kit.kick(ev.vel)
-                when :snare, :ghost then drum_kit.snare(ev.vel)
-                when :hats then drum_kit.hat(ev.vel)
-                when :open_hat then drum_kit.hat(ev.vel, open: true)
-                when :ride then drum_kit.ride(ev.vel)
-                when :perc then drum_kit.perc(ev.vel)
-                when :soulclap then drum_kit.soulclap(ev.vel)
-                else next
-                end
+      samples = drum_samples(drum_kit, ev)
+      next unless samples
+
       pan = pan_for_lane(ev.lane, kit)
-      mixer.bus(:drums).add_mono!((ev.time * SAMPLE_RATE).round, samples, 1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
+      mixer.bus(:drums).add_mono!((ev.time * SAMPLE_RATE).round, samples,
+                                  1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
     end
     events.fetch(:drum).each do |ev|
       next unless ev.lane == :kick
 
-      samples = drum_kit.sub(ev.vel)
-      mixer.bus(:sub).add_mono!((ev.time * SAMPLE_RATE).round, samples, 0.9, 0.9)
+      mixer.bus(:sub).add_mono!((ev.time * SAMPLE_RATE).round, drum_kit.sub(ev.vel), 0.9, 0.9)
     end
+  end
 
-    # --- chords, bass, melody and chord-aware electronic accents
-    render_note = lambda do |ev, midi, lane|
-      meta = ev.meta.is_a?(Hash) ? ev.meta : {}
-      voice_name = meta["voice"] || plan[:voice]
-      config = catalogue.fetch("voices").fetch(voice_name)
-      config = config.merge("brightness" => (config.fetch("brightness", 0.5).to_f + (lane == :melody ? 0.22 : 0.0)).clamp(0.0, 0.95))
-      engine = (voice_name == plan[:voice] && lane != :melody) ? instruments : Instruments.new(kit, config, theory)
-      target_name = meta["morph_to"]
-      if target_name && meta.fetch("morph_mix", 0.0).to_f.positive?
-        engine.morph_note(midi, ev.vel, ev.dur, catalogue.fetch("voices").fetch(target_name), meta["morph_mix"])
-      else
-        engine.chord_note(midi, ev.vel, ev.dur)
-      end
+  def drum_samples(drum_kit, event)
+    case event.lane
+    when :kick then drum_kit.kick(event.vel)
+    when :snare, :ghost then drum_kit.snare(event.vel)
+    when :hats then drum_kit.hat(event.vel)
+    when :open_hat then drum_kit.hat(event.vel, open: true)
+    when :ride then drum_kit.ride(event.vel)
+    when :perc then drum_kit.perc(event.vel)
+    when :soulclap then drum_kit.soulclap(event.vel)
     end
+  end
+
+  def render_chords!(mixer, events, plan, instruments)
+    kit = catalogue.fetch("kits").fetch(plan[:kit])
     events.fetch(:chord).each do |ev|
-      voicing = ev.midi; start = (ev.time * SAMPLE_RATE).round
+      start = (ev.time * SAMPLE_RATE).round
       event_voice = (ev.meta.is_a?(Hash) && ev.meta["voice"]) || plan[:voice]
       pan_base = catalogue.fetch("voices").fetch(event_voice).fetch("pan", 0.0).to_f
-      voicing.each_with_index do |midi, idx|
-        spread = voicing.length <= 1 ? 0.0 : (idx.to_f / (voicing.length - 1)) * 0.44 - 0.22
+      ev.midi.each_with_index do |midi, index|
+        spread = ev.midi.length <= 1 ? 0.0 : (index.to_f / (ev.midi.length - 1)) * 0.44 - 0.22
         pan = (spread + pan_base).clamp(-0.7, 0.7)
-        mixer.bus(:chords).add_mono!(start, render_note.call(ev, midi, :chord), 1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
+        mixer.bus(:chords).add_mono!(start, pitched_samples(ev, midi, :chord, kit, plan, instruments),
+                                     1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
       end
     end
+  end
+
+  def render_bass!(mixer, events, instruments)
     events.fetch(:bass).each do |ev|
       start = (ev.time * SAMPLE_RATE).round
-      samples = instruments.bass(ev.midi, ev.vel, ev.dur)
-      mixer.bus(:bass).add_mono!(start, samples, 0.95, 0.95)
+      mixer.bus(:bass).add_mono!(start, instruments.bass(ev.midi, ev.vel, ev.dur), 0.95, 0.95)
     end
+  end
+
+  def render_melody!(mixer, events, plan, instruments)
+    kit = catalogue.fetch("kits").fetch(plan[:kit])
     events.fetch(:melody).each do |ev|
       start = (ev.time * SAMPLE_RATE).round
-      samples = render_note.call(ev, ev.midi, :melody)
       pan = 0.18 + ((ev.midi % 5) - 2) * 0.06
-      mixer.bus(:melody).add_mono!(start, samples, 1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
+      mixer.bus(:melody).add_mono!(start, pitched_samples(ev, ev.midi, :melody, kit, plan, instruments),
+                                   1.0 - [pan, 0.0].max, 1.0 + [pan, 0.0].min)
     end
-    foley_engine = Instruments.new(kit, catalogue.fetch("voices").fetch("fm_glass"), theory)
+  end
+
+  def render_foley!(mixer, events, plan)
+    engine = Instruments.new(catalogue.fetch("kits").fetch(plan[:kit]),
+                             catalogue.fetch("voices").fetch("fm_glass"), theory)
     events.fetch(:foley, []).each do |ev|
       start = (ev.time * SAMPLE_RATE).round
-      samples = foley_engine.chord_note(ev.midi, ev.vel, ev.dur)
       pan = 0.22 + ((ev.midi % 7) - 3) * 0.045
-      mixer.bus(:foley).add_mono!(start, samples, 0.46 - [pan, 0.0].max * 0.12, 0.46 + [pan, 0.0].min * 0.12)
+      mixer.bus(:foley).add_mono!(start, engine.chord_note(ev.midi, ev.vel, ev.dur),
+                                  0.46 - [pan, 0.0].max * 0.12, 0.46 + [pan, 0.0].min * 0.12)
     end
+  end
 
-    # --- sample flip (operator-supplied, rights-cleared audio only)
-    sample_report = apply_sample_flip!(mixer, opts, groove, plan, rng:)
+  # One pitched event through the voice its section declares, including the
+  # section morph. Melody is rendered a touch brighter than its harmony voice.
+  def pitched_samples(event, midi, lane, kit, plan, instruments)
+    meta = event.meta.is_a?(Hash) ? event.meta : {}
+    voice_name = meta["voice"] || plan[:voice]
+    config = catalogue.fetch("voices").fetch(voice_name)
+    brightness = config.fetch("brightness", 0.5).to_f + (lane == :melody ? 0.22 : 0.0)
+    config = config.merge("brightness" => brightness.clamp(0.0, 0.95))
+    engine = voice_name == plan[:voice] && lane != :melody ? instruments : Instruments.new(kit, config, theory)
+    target = meta["morph_to"]
+    if target && meta.fetch("morph_mix", 0.0).to_f.positive?
+      engine.morph_note(midi, event.vel, event.dur, catalogue.fetch("voices").fetch(target), meta["morph_mix"])
+    else
+      engine.chord_note(midi, event.vel, event.dur)
+    end
+  end
 
-    # --- balances & glue
+  def apply_effects!(mixer, events, opts, plan, rng)
+    rig = catalogue.fetch("rigs").fetch(plan[:rig])
     mixer.gain!(:drums, opts.drum_balance.to_f) if opts.drum_balance
     mixer.gain!(:chords, opts.chord_balance.to_f) if opts.chord_balance
-    curve = mixer.sidechain_curve!(events.fetch(:drum), rig.dig("sidechain", "amount"), rig.dig("sidechain", "release_ms") || 120)
-    %i[chords bass melody foley sample].each { |b| mixer.duck!(b, curve) }
-
+    curve = mixer.sidechain_curve!(events.fetch(:drum), rig.dig("sidechain", "amount"),
+                                   rig.dig("sidechain", "release_ms") || 120)
+    %i[chords bass melody foley sample].each { |bus| mixer.duck!(bus, curve) }
     mixer.render_vinyl(plan[:vcs])
-    delay = rig.fetch("delay")
-    mixer.apply_delay(:melody, :melody, delay["time_div"], delay["feedback"], delay["lowpass"], delay["throw_melody"].to_f + 0.02, rng)
-    mixer.apply_delay(:chords, :chords, delay["time_div"] * 2.0, delay["feedback"] * 0.5, delay["lowpass"] * 0.8, delay["throw_chords"].to_f, rng)
-    mixer.apply_delay(:foley, :foley, delay["time_div"] * 0.5, delay["feedback"] * 0.42, delay["lowpass"] * 1.25, 0.24, rng) if events.fetch(:foley, []).any?
-    reverb = rig.fetch("reverb")
-    mixer.bus(:drums).l.each_index { |i| mixer.bus(:drums).l[i] } # no-op keeps arrays materialized
+    apply_delays!(mixer, events, rig.fetch("delay"), rng)
+    apply_reverbs!(mixer, events, rig.fetch("reverb"))
+  end
+
+  def apply_delays!(mixer, events, delay, rng)
+    mixer.apply_delay(:melody, :melody, delay["time_div"], delay["feedback"], delay["lowpass"],
+                      delay["throw_melody"].to_f + 0.02, rng)
+    mixer.apply_delay(:chords, :chords, delay["time_div"] * 2.0, delay["feedback"] * 0.5,
+                      delay["lowpass"] * 0.8, delay["throw_chords"].to_f, rng)
+    return unless events.fetch(:foley, []).any?
+
+    mixer.apply_delay(:foley, :foley, delay["time_div"] * 0.5, delay["feedback"] * 0.42,
+                      delay["lowpass"] * 1.25, 0.24, rng)
+  end
+
+  def apply_reverbs!(mixer, events, reverb)
     mixer.apply_reverb(:melody, :melody, reverb["size"], reverb["level_melody"])
     mixer.apply_reverb(:chords, :chords, reverb["size"], reverb["level_chords"])
-    mixer.apply_reverb(:foley, :foley, [reverb["size"].to_f + 0.12, 1.0].min, reverb["level_melody"].to_f * 1.25) if events.fetch(:foley, []).any?
+    if events.fetch(:foley, []).any?
+      mixer.apply_reverb(:foley, :foley, [reverb["size"].to_f + 0.12, 1.0].min,
+                         reverb["level_melody"].to_f * 1.25)
+    end
     apply_snare_verb!(mixer, events, reverb)
+  end
 
-    mix = mixer.mixdown
+  def master_render!(mix, plan, rng)
+    rig = catalogue.fetch("rigs").fetch(plan[:rig])
     Master.dc_block!(mix)
     Master.tilt!(mix, 0.8)
     Master.wobble!(mix, rig.fetch("wobble", {}), rng)
@@ -2954,46 +3021,50 @@ module Dilla
     Master.dc_block!(mix)
     Master.normalize!(mix)
     Master.fades!(mix)
-    lufs = Master.steer_to_reference!(mix)
+    Master.steer_to_reference!(mix)
+  end
 
-    stem_shares = {
-      "drums" => mixer.rms(:drums), "sub" => mixer.rms(:sub), "bass" => mixer.rms(:bass),
-      "chords" => mixer.rms(:chords), "melody" => mixer.rms(:melody),
-      "foley" => mixer.rms(:foley), "sample" => mixer.rms(:sample)
-    }
-
-    # --- write outputs + sidecars
-    dir = File.dirname(out_base)
-    FileUtils.mkdir_p(dir)
+  def write_render_outputs(opts, out_base, plan, performer, events, mix, mixer, lufs, sample_report, rng)
+    FileUtils.mkdir_p(File.dirname(out_base))
     wav_path = "#{out_base}.wav"
     Wav.write_16bit(wav_path, mix)
-    midi_path = nil
-    if opts.midi || !opts.midi_out.to_s.empty?
-      midi_path = opts.midi_out.to_s.empty? ? "#{out_base}.mid" : File.expand_path(opts.midi_out)
-      FileUtils.mkdir_p(File.dirname(midi_path))
-      MidiWriter.write(midi_path, events, bpm: plan[:bpm])
-    end
-    quality = write_quality(out_base, mix, lufs, stem_shares, duration, plan)
+    midi_path = write_midi(opts, out_base, events, plan)
+    stem_shares = MIX_BUSES.to_h { |bus| [bus.to_s, mixer.rms(bus)] }
+    quality = write_quality(out_base, mix, lufs, stem_shares, mixer.duration_s, plan)
     session = write_session(out_base, plan, performer, events, sample_report, seed: rng.seed)
-    mp3_path = nil
-    if opts.mp3 || opts.out.to_s.end_with?(".mp3") || opts.out.nil?
-      mp3_path = "#{out_base}.mp3"
-      ok, _err = encode_mp3(wav_path, mp3_path, overwrite: opts.overwrite)
-      mp3_path = nil unless ok
-    end
+    mp3_path = write_mp3(opts, out_base, wav_path)
     render_video(opts, wav_path, overwrite: opts.overwrite) if opts.video
-    provenance = write_provenance(
-      out_base, opts, plan, performer, wav_path, session, quality,
-      seed: rng.seed, midi_path:, mp3_path:
-    )
+    provenance = write_provenance(out_base, opts, plan, performer, wav_path, session, quality,
+                                  seed: rng.seed, midi_path:, mp3_path:)
+    { path: mp3_path || wav_path, wav: wav_path, mp3: mp3_path, midi: midi_path, provenance: provenance }
+  end
 
-    seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - t0
-    log = format("dilla %s: %s - %s / %s, %.1f BPM, %d bars, seed %s, performer %s, %.1fs render, LUFS %.1f",
-                 VERSION, plan[:progression]["title"], plan[:drums], plan[:profile], plan[:bpm], bar_count,
-                 rng.seed, performer["id"], seconds, lufs)
-    puts log unless quiet
-    { seed: rng.seed, performer: performer["id"], bpm: plan[:bpm], path: mp3_path || wav_path,
-      wav: wav_path, mp3: mp3_path, midi: midi_path, provenance: provenance, log: log }
+  def write_midi(opts, out_base, events, plan)
+    return nil unless opts.midi || !opts.midi_out.to_s.empty?
+
+    path = opts.midi_out.to_s.empty? ? "#{out_base}.mid" : File.expand_path(opts.midi_out)
+    FileUtils.mkdir_p(File.dirname(path))
+    MidiWriter.write(path, events, bpm: plan[:bpm])
+  end
+
+  # A missing ffmpeg is a reported omission, not a silent one.
+  def write_mp3(opts, out_base, wav_path)
+    return nil unless opts.mp3 || opts.out.to_s.end_with?(".mp3") || opts.out.nil?
+
+    path = "#{out_base}.mp3"
+    ok, err = encode_mp3(wav_path, path, overwrite: opts.overwrite)
+    unless ok
+      detail = err.to_s.strip.empty? ? "ffmpeg is unavailable" : err.to_s.strip.lines.last.to_s.strip
+      warn "dilla: mp3 not written (#{detail})"
+      return nil
+    end
+    path
+  end
+
+  def render_log(plan, performer, rng, lufs, seconds)
+    format("dilla %s: %s - %s / %s, %.1f BPM, %d bars, seed %s, performer %s, %.1fs render, LUFS %.1f",
+           VERSION, plan[:progression]["title"], plan[:drums], plan[:profile], plan[:bpm], plan[:bars],
+           rng.seed, performer["id"], seconds, lufs)
   end
 
   def pan_for_lane(lane, kit)
@@ -3006,10 +3077,10 @@ module Dilla
     return if level <= 0
 
     # Snare tail: a short bright send so the backbeat sits in a room.
-    snare_times = events.fetch(:drum).select { |ev| ev.lane == :snare }
+    snare_events = events.fetch(:drum).select { |ev| ev.lane == :snare }
     n = mixer.bus(:drums).l.length
     send = Stereo.new(n)
-    snare_times.first(96).each do |ev|
+    snare_events.first(96).each do |ev|
       start = (ev.time * SAMPLE_RATE).round
       len = (0.12 * SAMPLE_RATE).to_i
       i = 0
@@ -3023,9 +3094,6 @@ module Dilla
         i += 1
       end
     end
-    tmp = Mixer.new(n.to_f / SAMPLE_RATE, catalogue.fetch("rigs").fetch("dilla_night"), Rng.new(1))
-    tmp.instance_variable_set(:@buses, { melody: send, drums: mixer.bus(:drums) })
-    # Reuse the plate on the send directly into the drums bus.
     plate_into!(send, mixer.bus(:drums), level)
   end
 
@@ -3100,13 +3168,16 @@ module Dilla
     return unless which("ffmpeg")
 
     mp4 = "#{wav_path.sub(/\.wav\z/, '')}.mp4"
-    system(Studio::Subprocess.environment, "ffmpeg", "-hide_banner", "-loglevel", "error", *(overwrite ? ["-y"] : ["-n"]),
-           "-i", wav_path, "-filter_complex",
-           "[0:a]showwaves=s=1280x360:mode=cline:colors=cyan|magenta[v];" \
-           "[0:a]showcqt=s=1280x360:fps=20[cq];[v][cq]vstack[out]",
-           "-map", "[out]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast",
-           "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", mp4)
-    puts "dilla: video -> #{mp4}" if File.file?(mp4)
+    encoded = system(Studio::Subprocess.environment, "ffmpeg", "-hide_banner", "-loglevel", "error",
+                     *(overwrite ? ["-y"] : ["-n"]),
+                     "-i", wav_path, "-filter_complex",
+                     "[0:a]showwaves=s=1280x360:mode=cline:colors=cyan|magenta[v];" \
+                     "[0:a]showcqt=s=1280x360:fps=20[cq];[v][cq]vstack[out]",
+                     "-map", "[out]", "-map", "0:a", "-c:v", "libx264", "-preset", "veryfast",
+                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest", mp4)
+    return warn "dilla: video not written (#{mp4})" unless encoded && File.file?(mp4)
+
+    puts "dilla: video -> #{mp4}"
   end
 end
 
@@ -3129,7 +3200,6 @@ module Dilla
     return nil if samples.nil? || samples.length < SAMPLE_RATE
 
     slice_data = SampleFlip.slices_for(samples, slices)
-    theory_keys = theory.fetch("keys")
     chord_slots = plan[:progression]["chords"].map do |sym|
       parsed = ChordParser.parse(sym, theory)
       pcs = [parsed[:root]] + parsed[:intervals].map { |iv| (parsed[:root] + iv) % 12 }

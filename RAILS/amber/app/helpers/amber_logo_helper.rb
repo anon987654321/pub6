@@ -24,16 +24,10 @@ module AmberLogoHelper
     Rails.configuration.x.amber_logo_variant.to_s.strip.presence
   end
 
-  def amber_variant_logo_asset(variant)
-    VARIANT_ASSETS[variant.to_s]
-  end
-
   def amber_variant_logo_tag(variant)
-    asset = amber_variant_logo_asset(variant)
+    asset = VARIANT_ASSETS[variant.to_s]
     return unless asset
 
-    image_tag(asset, class: "amber-variant-logo",
-                     alt: t("amber.logo_aria"),
-                     aria: { hidden: false })
+    image_tag(asset, class: "amber-variant-logo", alt: t("amber.logo_aria"))
   end
 end

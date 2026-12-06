@@ -4,9 +4,8 @@
 # declutter guide and packing lists. The wardrobe, outfits and the declutter
 # queue stay free.
 #
-# The gate shuts only once a Premium plan can be bought. Until the operator
-# sets STRIPE_SECRET_KEY and a price id, these features stay free, rather than
-# locking readers out of something they have no way to pay for.
+# The gate shuts only once a Premium plan can be bought; until then these
+# features stay free rather than locking readers out of something they cannot pay for.
 module PremiumGate
   extend ActiveSupport::Concern
 

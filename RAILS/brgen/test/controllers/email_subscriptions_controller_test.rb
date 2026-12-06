@@ -29,10 +29,7 @@ class EmailSubscriptionsControllerTest < ActionDispatch::IntegrationTest
     subscription = EmailSubscription.find_by!(email: "consented@example.test")
     assert subscription.agreed_to_marketing?
     refute subscription.confirmed?
-    event = Shared::AuditEvent.where(
-      target_type: "EmailSubscription", target_id: subscription.id,
-      action: "newsletter.marketing_consent.granted"
-    ).order(:occurred_at).last
+    event = last_consent_event(subscription, "granted")
     assert event
     assert_equal "signup_form", event.metadata["source"]
     assert_equal EmailSubscription::MARKETING_CONSENT_VERSION, event.metadata["consent_version"]
@@ -64,10 +61,7 @@ class EmailSubscriptionsControllerTest < ActionDispatch::IntegrationTest
     refute subscription.confirmed?
     assert_nil subscription.confirmed_at
     refute_equal previous_token, subscription.token
-    event = Shared::AuditEvent.where(
-      target_type: "EmailSubscription", target_id: subscription.id,
-      action: "newsletter.marketing_consent.granted"
-    ).order(:occurred_at).last
+    event = last_consent_event(subscription, "granted")
     assert event
     assert_equal "signup_form", event.metadata["source"]
     assert_equal EmailSubscription::MARKETING_CONSENT_VERSION, event.metadata["consent_version"]
@@ -100,10 +94,7 @@ class EmailSubscriptionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to email_subscription_path(token: subscription.token)
     refute subscription.reload.agreed_to_marketing?
-    revoke = Shared::AuditEvent.where(
-      target_type: "EmailSubscription", target_id: subscription.id,
-      action: "newsletter.marketing_consent.revoked"
-    ).order(:occurred_at).last
+    revoke = last_consent_event(subscription, "revoked")
     assert revoke
     assert_equal "preference_center", revoke.metadata["source"]
 
@@ -112,10 +103,7 @@ class EmailSubscriptionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to email_subscription_path(token: subscription.token)
     assert subscription.reload.agreed_to_marketing?
-    grant = Shared::AuditEvent.where(
-      target_type: "EmailSubscription", target_id: subscription.id,
-      action: "newsletter.marketing_consent.granted"
-    ).order(:occurred_at).last
+    grant = last_consent_event(subscription, "granted")
     assert grant
     assert_equal "preference_center", grant.metadata["source"]
     assert_equal EmailSubscription::MARKETING_CONSENT_VERSION, grant.metadata["consent_version"]
@@ -142,16 +130,20 @@ class EmailSubscriptionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert EmailSubscription.exists?(subscription.id)
     refute subscription.reload.agreed_to_marketing?
-    revoke = Shared::AuditEvent.where(
-      target_type: "EmailSubscription", target_id: subscription.id,
-      action: "newsletter.marketing_consent.revoked"
-    ).last
+    revoke = last_consent_event(subscription, "revoked")
     assert_equal "one_click", revoke.metadata["source"]
   end
 
   test "one-click with an unknown token answers 404" do
-    post one_click_email_subscription_path(token: "not-a-token")
+    post one_click_email_subscription_path(token: "unknown")
 
     assert_response :not_found
+  end
+
+  def last_consent_event(subscription, action)
+    Shared::AuditEvent.where(
+      target_type: "EmailSubscription", target_id: subscription.id,
+      action: "newsletter.marketing_consent.#{action}"
+    ).order(:occurred_at).last
   end
 end

@@ -41,14 +41,14 @@
   list-style: none;
   position: relative;
   padding: var(--space-8) 0 var(--space-8) var(--space-28);
-  border-top: 1px solid var(--line);
+  border-top: var(--hairline) solid var(--line);
   font-size: var(--text-meta);
 }
 
 .about-credits li::before {
   content: "✦";
   position: absolute;
-  left: var(--space-4);
+  inset-inline-start: var(--space-4);
   top: var(--space-8);
   color: var(--mint-500);
   font-size: var(--text-meta);
@@ -87,7 +87,8 @@
 }
 
 // Printing the order page prints a receipt: the app's chrome and the page's
-// buttons stay on screen. Last in the cascade so no later display rule wins.
+// buttons are dropped, the cards lose their shadow. Last in the cascade so
+// no later display rule wins.
 @media print {
   .skip-link,
   .brand-bar,

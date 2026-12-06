@@ -20,9 +20,9 @@ class DonationsController < ApplicationController
     @donation = Donation.new(donation_params)
     if @donation.save
       @donation.record_activity!("DonationCreated", source_vertical: "hjerterom")
-      respond_to do |f|
-        f.html { redirect_to @donation }
-        f.turbo_stream
+      respond_to do |format|
+        format.html { redirect_to @donation }
+        format.turbo_stream
       end
     else
       render :new, status: :unprocessable_entity
@@ -32,9 +32,9 @@ class DonationsController < ApplicationController
   def update
     if @donation.update(donation_params)
       @donation.record_activity!("DonationUpdated", source_vertical: "hjerterom")
-      respond_to do |f|
-        f.html { redirect_to @donation }
-        f.turbo_stream
+      respond_to do |format|
+        format.html { redirect_to @donation }
+        format.turbo_stream
       end
     else
       render :show, status: :unprocessable_entity

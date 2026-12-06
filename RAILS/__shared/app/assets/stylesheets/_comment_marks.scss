@@ -1,29 +1,122 @@
-/* Marks on a comment row: a named author is a link to their profile, the
- * post's author carries a badge in their own thread, and the age is the
- * comment's permalink, whose target lights up for a moment on arrival.
- * Loaded by _chat_reactions, which holds the rest of the comment chrome.
+/* The comment row and the marks on it, for the fleet's shared
+ * comments/_comment partial: the author (a link to their profile), the reply
+ * reference, the body, the nested reply thread, the delete control, the post
+ * author's badge in their own thread, and the age, which is the comment's
+ * permalink and lights up for a moment on arrival.
+ *
+ * Loaded by _chat_reactions after its message rules, so the chrome here still
+ * follows them exactly where it stood. Flat: state is border and background,
+ * never a shadow.
  */
+
+.comment.comment_item {
+  display: block;
+  padding: var(--space-3) var(--space-4);
+}
+
+.comment.comment_item:hover {
+  background: var(--hover-subtle);
+}
+
+.comment.comment_item header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  margin-block-end: var(--space-1);
+  font-size: var(--text-small);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+}
+
+.comment.comment_item header time { font-variant-numeric: tabular-nums; }
+
+.comment.comment_item header form { margin-inline-start: auto; }
+
+.comment-author {
+  color: var(--text);
+  font-weight: var(--weight-bold);
+}
+
+/* "Svarer @name": which comment a reply answers, quieter than the author. */
+.comment-replying-to {
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+}
+
+.comment-body {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.comment-replies {
+  margin-inline-start: var(--space-4);
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--border);
+}
+
+.comment-replies:not(:has(*)) { display: none; }
+
+.comment-reply {
+  margin-block-start: var(--space-2);
+}
+
+.comment-reply-toggle {
+  list-style: none;
+  color: var(--accent);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.comment-reply-toggle::-webkit-details-marker { display: none; }
+
+.comment-reply-toggle:hover { text-decoration: underline; }
+
+.comment-reply[open] .comment-reply-toggle { margin-block-end: var(--space-2); }
+
+.comment-delete {
+  display: inline;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
 a.comment-author {
   text-decoration: none;
 }
+
 a.comment-author:hover {
   text-decoration: underline;
 }
+
 .comment-op {
   color: var(--text-secondary);
   font-size: var(--text-small);
   font-weight: var(--weight-bold);
 }
+
 .comment-permalink {
   color: inherit;
   text-decoration: none;
 }
+
 turbo-frame:target > .comment {
   animation: comment-target 1.6s var(--ease-out);
 }
+
 @keyframes comment-target {
   from { background-color: var(--hover); }
 }
+
 @media (prefers-reduced-motion: reduce) {
   turbo-frame:target > .comment {
     animation: none;

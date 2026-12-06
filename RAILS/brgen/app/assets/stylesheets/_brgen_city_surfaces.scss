@@ -220,10 +220,16 @@ time {
   border-radius: var(--radius-small);
   background: var(--surface-elevated);
   padding: var(--space-3) var(--space-4);
-  z-index: var(--z-toast);
 }
 
-.flash-alert { border-color: color-mix(in srgb, var(--danger) 50%, var(--border)); }
+/* The toast tier belongs to what floats over the page. A channel card is
+   positioned on the TV surface, so carrying --z-toast here painted the feed
+   above the search palette's overlay. */
+.flash-alert,
+.toast,
+.nearby-alerts > * {
+  z-index: var(--z-toast);
+}
 
 /* .nav_swiper_bar's scroll-snap lives with the rest of the bar in the nav
    swiper rules. One owner per property: a later scroll-padding-inline here
@@ -294,14 +300,11 @@ body.vertical-playlist input[type="range"] {
   font-weight: var(--weight-heavy);
 }
 
+/* The alert's own part: the card surface above owns its box and padding, this
+   owns the alarm. Margin is the one thing the card group does not give it. */
 .flash-alert {
   margin: var(--space-3) var(--space-4) 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-small);
   font-size: var(--text-small);
-}
-
-.flash-alert {
   background: rgb(from var(--danger) r g b / var(--opacity-soft));
   border: 1px solid color-mix(in srgb, var(--danger) 20%, transparent);
 }

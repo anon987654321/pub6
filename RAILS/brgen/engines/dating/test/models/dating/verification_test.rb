@@ -3,11 +3,13 @@
 require "test_helper"
 
 class Dating::VerificationTest < ActiveSupport::TestCase
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
-    @owner = User.strict_loading(false).create!(email_address: "verify_owner@brgen.no", password: "password123", city: @city)
-    @reviewer = User.strict_loading(false).create!(email_address: "verify_admin@brgen.no", password: "password123", city: @city)
+    @owner = create_user!("verify_owner")
+    @reviewer = create_user!("verify_admin")
     @profile = ActsAsTenant.with_tenant(@city) { Dating::Profile.create!(user: @owner, age: 30, visible: false) }
   end
 
@@ -58,6 +60,19 @@ class Dating::VerificationTest < ActiveSupport::TestCase
     assert_includes Dating::Profile.verified, @profile
   end
 
+  # Photo verification counted for nothing in reputation; it now records a
+  # trust signal and recomputes the owner's score.
+  test "approving a request records a trust signal and rescores the owner" do
+    request!.approve!(by: @reviewer)
+
+    kind = "dating_photo_verified"
+    signal = @owner.trust_signals.find_by(kind:)
+    assert signal
+    assert_equal TrustScore::SIGNAL_WEIGHTS.fetch(kind), signal.weight
+    score = @owner.reputation_scores.find_by(scope: "global")
+    assert_equal @owner.trust_signals.sum(:weight), score.score
+  end
+
   test "rejecting clears verification but preserves location history" do
     @profile.update_column(:verified_at, Time.current)
     ping = Dating::LocationPing.create!(city: @city, user: @owner, latitude: 60.39, longitude: 5.32,
@@ -99,25 +114,18 @@ class Dating::VerificationTest < ActiveSupport::TestCase
 
   private
 
+  def create_user!(handle)
+    User.strict_loading(false).create!(email_address: "#{handle}@brgen.no", password: TEST_PASSWORD, city: @city)
+  end
+
   def build_request
-    Dating::Verification.new(profile: @profile, status: "pending", pose: Dating::Verification::POSES.first).tap do |verification|
+    Dating::Verification.new(profile: @profile, status: "pending",
+                             pose: Dating::Verification::POSES.first).tap do |verification|
       attach_pixel!(verification.selfie)
     end
   end
 
   def request!
     build_request.tap(&:save!)
-  end
-
-  # Photo verification counted for nothing in reputation; it now records a
-  # trust signal and recomputes the owner's score.
-  test "approving a request records a trust signal and rescores the owner" do
-    request!.approve!(by: @reviewer)
-
-    signal = @owner.trust_signals.find_by(kind: "dating_photo_verified")
-    assert signal
-    assert_equal TrustScore::SIGNAL_WEIGHTS.fetch("dating_photo_verified"), signal.weight
-    score = @owner.reputation_scores.find_by(scope: "global")
-    assert_equal @owner.trust_signals.sum(:weight), score.score
   end
 end

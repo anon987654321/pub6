@@ -17,10 +17,10 @@
   color: var(--text-secondary);
 }
 
-/* Collapses a comment and its replies (comment_thread_controller). */
+/* Collapses a comment and its replies (comment_thread_controller). Its box is
+   the text, but the shared floor gives it the 44px target a control needs. */
 .comment-collapse {
   padding: 0;
-  min-height: 0;
   border: 0;
   background: transparent;
   color: var(--text-secondary);

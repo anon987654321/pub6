@@ -1,5 +1,4 @@
-@use "sass:meta";
+// Load anchor for section 15. Its rules live in brgen_city_surfaces; this file
+// keeps one entry per numbered section in the entry stylesheet's order.
 @use "dialect_tokens" as x;
-@use "sass:list";
 @use "surface_chrome_endgame" as endgame;
-// ============================================================ pages: city home and surfaces

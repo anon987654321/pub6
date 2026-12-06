@@ -25,7 +25,7 @@ class CityCatalogueContractTest < Minitest::Test
 
     records.each do |record|
       assert_equal FIELDS, record.keys.sort
-      %w[city country currency domain locale marketplace_subdomain time_zone].each do |field|
+      (FIELDS - %w[latitude longitude]).each do |field|
         refute_empty record.fetch(field).to_s.strip, "#{record["domain"]}: #{field} is empty"
       end
       assert_match(/\A[A-Z]{2}\z/, record.fetch("country"))

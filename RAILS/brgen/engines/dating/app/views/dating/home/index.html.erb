@@ -1,4 +1,8 @@
 <% content_for :title, t("dating.home_title") %>
+<% dating_profile = Current.user&.dating_profile %>
+<%# One action shows: making the profile while there is none, the matches
+    after. The rest sit behind one «Mer». %>
+<% needs_profile = Current.user.present? && dating_profile.nil? %>
 
 <div class="dating-app">
   <header class="dating-page-intro">
@@ -7,10 +11,6 @@
       <h1><%= t("dating.discover") %></h1>
       <p><%= t("dating.home_blurb") %></p>
     </hgroup>
-    <%# One action shows: making the profile while there is none, the matches
-        after. Up to six more pills wrapped into a ragged second row beside the
-        heading at 1440, so the rest sit behind one «Mer». %>
-    <% needs_profile = Current.user.present? && Current.user.dating_profile.blank? %>
     <nav aria-label="<%= t("dating.home_title") %>">
       <% if needs_profile %>
         <%= link_to t("dating.create_profile"), new_profile_path, class: "button button-primary" %>
@@ -29,10 +29,10 @@
             <%= link_to t("dating.picks_title"), picks_path, class: "button button-ghost" %>
             <%= link_to t("dating.path_crossings_title"), path_crossings_path, class: "button button-ghost" %>
           <% end %>
-          <% if Current.user&.dating_profile.present? && Current.user.dating_profile.verified_at.nil? %>
+          <% if dating_profile && dating_profile.verified_at.nil? %>
             <%= link_to t("dating.verify_title"), new_verification_path, class: "button button-ghost" %>
           <% end %>
-          <% if Current.user&.dating_profile.present? %>
+          <% if dating_profile %>
             <%= link_to t("dating.edit_profile"), edit_profile_path, class: "button button-ghost" %>
           <% end %>
         </div>
@@ -63,7 +63,7 @@
           <%= render "shared/empty_state",
                 title: t("empty.no_nearby"),
                 body: t("dating.empty_nearby_body"),
-                action: Current.user&.dating_profile.present? ?
+                action: dating_profile ?
                   { label: t("dating.edit_profile"), path: edit_profile_path } :
                   { label: t("dating.create_profile"), path: new_profile_path } %>
         <% end %>

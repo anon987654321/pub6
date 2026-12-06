@@ -20,11 +20,11 @@ class Dating::PromptsController < Dating::BaseController
 
   private
 
-  # Your own profile only. Scoping through the current user rather than reading
-  # a profile id from the request is what stops someone answering a prompt on
+  # Your own profile only. current_dating_profile reads the profile from
+  # Current.user, so a profile id in the request can never answer a prompt on
   # somebody else's profile.
   def set_profile
-    @profile = Dating::Profile.find_by(user_id: Current.user.id)
+    @profile = current_dating_profile
     redirect_to new_profile_path unless @profile
   end
 

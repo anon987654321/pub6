@@ -7,8 +7,12 @@ class TestVerdict < Minitest::Test
     Master::Ledger.new
   end
 
+  def judge(text, led = ledger)
+    Master::Verdict.judge(text, led, scope: "lib")
+  end
+
   def test_pass_with_empty_ledger_is_inconclusive
-    result = Master::Verdict.judge("All good.\n\nstatus: PASS", ledger, scope: "lib")
+    result = judge("All good.\n\nstatus: PASS")
     assert_equal "INCONCLUSIVE", result.status
     assert_match(/without a successful observation/, result.reason)
   end
@@ -16,19 +20,16 @@ class TestVerdict < Minitest::Test
   def test_pass_with_only_failed_receipt_is_inconclusive
     led = ledger
     led.record(tool: "read", target: "missing.rb", ok: false)
-    result = Master::Verdict.judge("Read it.\n\nstatus: PASS", led, scope: "lib")
-    assert_equal "INCONCLUSIVE", result.status
+    assert_equal "INCONCLUSIVE", judge("Read it.\n\nstatus: PASS", led).status
   end
 
   def test_non_pass_statuses_pass_through
     %w[FAIL INCONCLUSIVE REFUSED].each do |status|
-      result = Master::Verdict.judge("status: #{status}", ledger, scope: "lib")
-      assert_equal status, result.status
+      assert_equal status, judge("status: #{status}").status
     end
   end
 
   def test_missing_status_line_is_inconclusive
-    result = Master::Verdict.judge("Done without a status line", ledger, scope: "lib")
-    assert_equal "INCONCLUSIVE", result.status
+    assert_equal "INCONCLUSIVE", judge("Done without a status line").status
   end
 end

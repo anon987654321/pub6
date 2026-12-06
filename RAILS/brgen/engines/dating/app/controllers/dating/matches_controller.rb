@@ -14,10 +14,10 @@ class Dating::MatchesController < Dating::BaseController
     )
   end
 
+  # Same visibility rule as the list, so an unmatched or blocked match is not
+  # found by id alone.
   def destroy
-    @match = Dating::Match.active
-      .where("initiator_id = ? OR receiver_id = ?", Current.user.id, Current.user.id)
-      .find(params[:id])
+    @match = Dating::Match.active.visible_to(Current.user).find(params[:id])
     @match.unmatch!
 
     respond_to do |format|

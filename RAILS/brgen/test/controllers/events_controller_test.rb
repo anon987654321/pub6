@@ -3,15 +3,13 @@
 require "test_helper"
 
 class EventsControllerTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
-    @organiser = User.strict_loading(false).create!(
-      email_address: "ec_org@brgen.no", password: "password123", username: "ec_org", guest: false
-    )
-    @attendee = User.strict_loading(false).create!(
-      email_address: "ec_att@brgen.no", password: "password123", username: "ec_att", guest: false
-    )
+    @organiser = person("ec_org")
+    @attendee = person("ec_att")
     ActsAsTenant.current_tenant = @city
     @event = Event.create!(user: @organiser, title: "Bybanefest #{SecureRandom.hex(3)}", starts_at: 5.days.from_now)
   end
@@ -20,9 +18,15 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     ActsAsTenant.current_tenant = nil
   end
 
+  def person(handle)
+    User.strict_loading(false).create!(
+      email_address: "#{handle}@brgen.no", password: TEST_PASSWORD, username: handle, guest: false
+    )
+  end
+
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   test "the listing and an event page render for a guest" do
@@ -165,9 +169,9 @@ class EventsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  # Two "going" presses at once each read places_left 1 and both took the last
-  # seat. The capacity check now runs inside event.with_lock, so the second one
-  # waits for the first to write and then sees the event full.
+  # Two simultaneous "going" presses could each read places_left 1 and both
+  # take the last seat; the capacity check runs inside event.with_lock, so the
+  # second waits for the first write and then sees the event full.
   module LockProbe
     def with_lock(*args, &block)
       super(*args) do

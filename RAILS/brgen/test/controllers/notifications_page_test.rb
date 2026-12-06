@@ -6,20 +6,16 @@ require "test_helper"
 # morphs in: the h1 is the page's name alone, the kicker names this city, each
 # card has one link to where it leads, and the reflex redraws the inbox's card.
 class NotificationsPageTest < ActionDispatch::IntegrationTest
+  FIXTURE_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
     host! "brgen.no"
-    @user = User.strict_loading(false).create!(
-      email_address: "np-#{SecureRandom.hex(3)}@brgen.no",
-      password: "password123", username: "np_#{SecureRandom.hex(3)}", city: @city
-    )
-    @actor = User.strict_loading(false).create!(
-      email_address: "np-actor-#{SecureRandom.hex(3)}@brgen.no",
-      password: "password123", username: "np_actor_#{SecureRandom.hex(3)}", city: @city
-    )
-    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    @user = person("np")
+    @actor = person("np-actor")
+    post session_path, params: { email_address: @user.email_address, password: FIXTURE_PASSWORD }
   end
 
   teardown { ActsAsTenant.current_tenant = nil }
@@ -38,7 +34,7 @@ class NotificationsPageTest < ActionDispatch::IntegrationTest
     @actor.update_columns(display_name: "Avsender Navn")
     named = Notification.create!(user: @user, actor: @actor, kind: "follow")
     guest = User.strict_loading(false).create!(email_address: "np-guest-#{SecureRandom.hex(3)}@brgen.no",
-                                               password: "password123", guest: true, city: @city)
+                                               password: FIXTURE_PASSWORD, guest: true, city: @city)
     anonymous = Notification.create!(user: @user, actor: guest, kind: "mention")
 
     get notifications_path
@@ -133,9 +129,7 @@ class NotificationsPageTest < ActionDispatch::IntegrationTest
 
   test "likes on one post and follows fold into one row each, naming the newest" do
     people = Array.new(3) do |i|
-      User.strict_loading(false).create!(email_address: "np-fan#{i}-#{SecureRandom.hex(3)}@brgen.no",
-                                         password: "password123", username: "np_fan#{i}_#{SecureRandom.hex(3)}",
-                                         display_name: "Fan #{i}", city: @city)
+      person("np-fan#{i}", display_name: "Fan #{i}")
     end
     post_a = Post.create!(user: @user, title: "Fjelltur", content: "Ulriken i dag", city: @city)
     post_b = Post.create!(user: @user, title: "Kaffe", content: "Beste i byen", city: @city)
@@ -157,5 +151,18 @@ class NotificationsPageTest < ActionDispatch::IntegrationTest
                   "every single row is still there behind the disclosure"
     assert_select ".notification-group > .notification-card:not(.notification-cluster)", 1,
                   "the lone like on another post stays a row"
+  end
+
+  private
+
+  def person(label, display_name: nil)
+    attributes = {
+      email_address: "#{label}-#{SecureRandom.hex(3)}@brgen.no",
+      password: FIXTURE_PASSWORD,
+      username: "#{label.tr("-", "_")}_#{SecureRandom.hex(3)}",
+      city: @city
+    }
+    attributes[:display_name] = display_name if display_name
+    User.strict_loading(false).create!(**attributes)
   end
 end

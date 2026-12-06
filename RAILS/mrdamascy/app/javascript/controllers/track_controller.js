@@ -1,11 +1,11 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Live tracking (§8): polls the status url (json: { state, eta, updated_at })
-// every 10s, swaps the eta line, and on a state change makes a Turbo replace
-// visit to the page itself, which the layout's refresh morph applies in
-// place with the scroll kept, so the server-rendered timeline stays
-// authoritative. Polls pause while the tab is hidden and stop once the
-// order is delivered or cancelled.
+// Live tracking (§8): polls the status url (json: { state, eta }) every 10s,
+// redraws the eta line, and on a state change makes a Turbo replace visit to
+// the page itself, which the layout's refresh morph applies in place with the
+// scroll kept, so the server-rendered timeline stays authoritative. Polls
+// pause while the tab is hidden and stop once the order is delivered or
+// cancelled.
 const FINAL_STATES = ["delivered", "cancelled"]
 
 export default class extends Controller {
@@ -18,9 +18,10 @@ export default class extends Controller {
   }
 
   connect() {
+    this.timer = null
     this.onVisibility = () => (document.hidden ? this.stop() : this.start())
     document.addEventListener("visibilitychange", this.onVisibility)
-    if (!document.hidden) this.start()
+    this.start()
   }
 
   disconnect() {
@@ -35,7 +36,8 @@ export default class extends Controller {
   }
 
   start() {
-    if (this.timer || document.hidden || FINAL_STATES.includes(this.stateValue)) return
+    if (FINAL_STATES.includes(this.stateValue)) return this.stop()
+    if (this.timer || document.hidden) return
 
     this.timer = setInterval(() => this.poll(), this.intervalValue)
   }
@@ -57,12 +59,14 @@ export default class extends Controller {
           return
         }
 
-        if (this.hasEtaTarget && data.eta != null && this.etaTemplateValue) {
+        if (this.hasEtaTarget && this.etaTemplateValue && data.eta != null) {
           this.etaTarget.textContent = this.etaTemplateValue
             .split("%{eta}")
             .join(String(data.eta))
         }
       })
+      // A dropped poll is nothing the customer can act on: the timeline on
+      // the page stays authoritative and the next tick asks again.
       .catch(() => {})
   }
 

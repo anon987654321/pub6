@@ -46,13 +46,11 @@ class Dating::Like < ApplicationRecord
 
   def check_mutual_match
     return unless Dating::Like.exists?(liker_id: likee_id, likee_id: liker_id)
-    return if Block.where(blocker_id: liker_id, blocked_id: likee_id).or(Block.where(blocker_id: likee_id, blocked_id: liker_id)).exists?
+    # A block in either direction stops the match, and Block owns both directions.
+    return if Block.counterparts_for(liker).exists?(id: likee_id)
 
     match = Dating::Match.between(liker_id, likee_id)
-    if match
-      match.update!(status: "matched") unless match.status == "matched"
-    else
-      Dating::Match.create!(initiator_id: liker_id, receiver_id: likee_id, status: "matched")
-    end
+    match ||= Dating::Match.create!(initiator_id: liker_id, receiver_id: likee_id, status: "matched")
+    match.update!(status: "matched") unless match.status == "matched"
   end
 end

@@ -5,13 +5,15 @@ require "test_helper"
 # An account can choose its language on the account page; the choice is kept
 # on the user and wins over the domain's language until it is cleared.
 class AccountLanguageTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     host! "brgen.no"
     @user = User.strict_loading(false).create!(email_address: "sprak-#{SecureRandom.hex(4)}@brgen.no",
-                                               password: "password123", city: @city)
-    post session_path, params: { email_address: @user.email_address, password: "password123" }
+                                               password: TEST_PASSWORD, city: @city)
+    post session_path, params: { email_address: @user.email_address, password: TEST_PASSWORD }
   end
 
   teardown { ActsAsTenant.current_tenant = nil }

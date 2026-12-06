@@ -15,41 +15,25 @@ class Dating::PathCrossingRecorder
   def call
     return [] unless eligible?
 
-    city_id = @profile.city_id || ActsAsTenant.current_tenant&.id
-    return [] unless city_id
+    city = current_city_id
+    return [] unless city
 
-    ping = {
-      city_id: city_id,
-      user_id: @user.id,
-      neighborhood_id: @profile.neighborhood_id,
-      latitude: @latitude,
-      longitude: @longitude,
-      expires_at: @now + WINDOW,
-      created_at: @now,
-      updated_at: @now,
-    }
-    Dating::LocationPing.upsert(
-      ping,
-      unique_by: :index_dating_location_pings_on_user_id
-    )
+    record_ping(city)
 
-    peers = nearby_pings(city_id)
+    peers = nearby_pings(city)
     return [] if peers.empty?
 
-    profiles = Dating::Profile.where(
-      user_id: peers.map(&:user_id),
-      visible: true,
-      location_discovery_enabled: true
-    ).where.not(verified_at: nil).index_by(&:user_id)
+    profiles = discoverable_profiles(peers)
     return [] if profiles.empty?
 
     blocked_ids = blocked_user_ids(profiles.keys)
     peers.filter_map do |peer|
-      next unless profiles.key?(peer.user_id)
+      profile = profiles[peer.user_id]
+      next unless profile
       next if blocked_ids.include?(peer.user_id)
       next if distance_from(peer) > RADIUS_KM
 
-      record_crossing(city_id, peer, profiles.fetch(peer.user_id))
+      record_crossing(city, peer, profile)
     end
   end
 
@@ -65,6 +49,36 @@ class Dating::PathCrossingRecorder
       @longitude.finite? &&
       (-90..90).cover?(@latitude) &&
       (-180..180).cover?(@longitude)
+  end
+
+  def current_city_id
+    @profile.city_id || ActsAsTenant.current_tenant&.id
+  end
+
+  def record_ping(city_id)
+    Dating::LocationPing.upsert(
+      {
+        city_id: city_id,
+        user_id: @user.id,
+        neighborhood_id: @profile.neighborhood_id,
+        latitude: @latitude,
+        longitude: @longitude,
+        expires_at: @now + WINDOW,
+        created_at: @now,
+        updated_at: @now,
+      },
+      unique_by: :index_dating_location_pings_on_user_id
+    )
+  end
+
+  # Keyed by user_id, so the crossing loop resolves each peer's profile once and
+  # a peer who is not discoverable simply has no entry.
+  def discoverable_profiles(peers)
+    Dating::Profile.where(
+      user_id: peers.map(&:user_id),
+      visible: true,
+      location_discovery_enabled: true
+    ).where.not(verified_at: nil).index_by(&:user_id)
   end
 
   def nearby_pings(city_id)
@@ -98,14 +112,12 @@ class Dating::PathCrossingRecorder
 
   def record_crossing(city_id, peer, peer_profile)
     user_a_id, user_b_id = [ @user.id, peer.user_id ].sort
-    shared_neighborhood_id =
-      @profile.neighborhood_id if @profile.neighborhood_id.present? &&
-                                  @profile.neighborhood_id == peer_profile.neighborhood_id
+    neighborhood_id = @profile.neighborhood_id
+    shared_neighborhood_id = neighborhood_id if neighborhood_id.present? &&
+                                                neighborhood_id == peer_profile.neighborhood_id
 
-    # create_or_find_by! is one statement on the happy path where the old
-    # find_or_create_by! + rescue pair was two or three per peer per ping
-    # flush, with the same race semantics: insert, and on a unique collision
-    # read the winner.
+    # Insert and, on a unique collision, read the winner: one statement where
+    # find_or_create_by! plus rescue cost two or three per peer per ping flush.
     Dating::PathCrossing.create_or_find_by!(
       city_id: city_id,
       user_a_id: user_a_id,

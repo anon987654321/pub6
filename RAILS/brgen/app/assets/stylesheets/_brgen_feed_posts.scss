@@ -83,7 +83,7 @@
 /* Forms — x.com minimal */
 .form-wrap { padding: var(--space-6) var(--space-4); max-width: 480px; }
 .form-wrap--compact { padding: var(--space-3) var(--space-4); max-width: none; }
-.field { flex-direction: column; margin-bottom: var(--space-4); }
+.field { margin-bottom: var(--space-4); }
 /* .field is a one-column grid (city surfaces), which put the box on one row and
    its label centred on the next. A check field is the box and its label side by
    side, so it leaves the grid for a row. */
@@ -436,13 +436,8 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   contain-intrinsic-size: auto 320px;
 }
 
-@media (min-width: 768px) {
-  .post-feed .feed-card {
-    padding: var(--space-5) var(--space-4);
-  }
-}
-
-/* From xs up the card opens out to its full padding. */
+/* From xs up the card opens out to its full padding. One rule, both selectors:
+   the 480 step already carries what a 768 step would restate. */
 @media (min-width: 480px) {
   .feed-card,
   .post-feed .feed-card {

@@ -12,14 +12,13 @@ Integration rules with the monorepo:
 
 - The app lived outside the contract roots while under construction until 2026-11-02. It is now a first-class app at `RAILS/mrdamascy/` with an `apps.yml` entry; it still must not break or be broken by `MASTER/`, or the contract-tested apps (amber, brgen, bsdports, radio …).
 - **Do not touch** `MASTER/`, `apps.yml`, other apps, or anything above the app root. Do not edit `README.md#product-specification` (proposals go through the spec owner).
-- Do not depend on `__shared/` (no `Shared::` libs, no shared coverage/test_defaults tooling) — this app is standalone and self-contained, same pattern as amber's core but with its own plain `test_helper.rb`.
+- App code carries no `Shared::` libs and no shared coverage/test_defaults tooling: this app is standalone and self-contained, with its own plain `test_helper.rb`. The one exception is the system-test harness — `test/application_system_test_case.rb` requires `RAILS/__shared/test/capybara_falcon.rb` and `capybara_chrome_reset.rb`, and `test/javascript/toast_controller_test.rb` reads the shared toast partial. Do not add shared dependencies beyond that harness.
 
 ## File map
 
 ```
 mrdamascy/
-├── README.md#product-specification              # ← source of truth, read first
-├── README.md                # complete product specification and operator guide
+├── README.md                # operator guide + the specification (§1–§16)
 ├── AGENTS.md                # this contract
 ├── config/
 │   ├── routes.rb            # §3 verbatim + §8's checkout/zone + the operator-mandated stripe/* trio
@@ -48,6 +47,8 @@ mrdamascy/
     └── controllers/         # menu, carts, checkout_flow (crown), staff_board, track_tip
 ```
 
+This map is bounded: `bin/`, the `config/` initializers and environments, `lib/`, `public/`, `db/food_photos.yml`, and `test/services`, `test/system`, `test/javascript` follow Rails convention and are not listed.
+
 ## Conventions (hard rules)
 
 - **Money in øre.** Every money column is an integer named `*_ore` (`price_ore`, `fee_ore`, `min_basket_ore`, `total_ore`, …). Helper `money(1500)` → `"15 kr"`. Never floats, never decimal columns.
@@ -55,7 +56,7 @@ mrdamascy/
 - **Origins are lowercase city slugs** stored on `menu_items.origin` (`damaskus, beirut, berlin, adana, bergen, dubai, tel_aviv, bursa, gaziantep, familie, stockholm, sydney`) and resolved in views via `t("origins.#{item.origin}")`.
 - **No gems beyond Rails defaults.** `VippsClient` and `StripeClient` use `Net::HTTP` from stdlib; `PaymentGateway` is the single dispatch seam between the two lanes (`orders.payment_method`, default `vipps`). No OmniAuth, no Devise, no sidekiq, no rspec.
 - **Auth** is phone + mock OTP (`1234` in dev/test) with a plain `Session` model and a `session_token` cookie. Roles are an integer enum on users: customer 0, staff 1, courier 2, admin 3.
-- **Mobile-first 480 px shell.** Bottom tab bar (Meny/Bestill/Klubb/Mer), max-w-[480px] main, desktop shows the phone column on `--bg-page`. Design tokens from §1, aligned with MASTER/data/tokens.yml (flat UI: no box-shadow/blur/gradient ornament; radii ≤ 16px + pill; MASTER shared_chrome type scale via --text-* tokens; 8px spacing rhythm; every interactive target ≥ 44px, primary CTAs 48px; contrast ≥ 4.5:1 for text — mint-700 `#276b55` is the action tone, mint-600 is boundary-only). 8-point star pattern on hero, loyalty card, staff header.
+- **Mobile-first 480 px shell.** Bottom tab bar (Meny/Bestill/Klubb/Mer), max-w-[480px] main, desktop shows the phone column on `--bg-page`. Design tokens from `app/assets/stylesheets/_tokens.scss` (§1), aligned with MASTER/data/tokens.yml (flat UI: no box-shadow/blur/gradient ornament; radii ≤ 16px + pill; MASTER shared_chrome type scale via --text-* tokens; 8px spacing rhythm; every interactive target ≥ 44px, primary CTAs 48px; contrast ≥ 4.5:1 for text — mint-700 `#276b55` is the action tone, mint-600 is boundary-only). 8-point star pattern on hero, loyalty card, staff header.
 - **One Bergen outlet.** Kitchen: Solheimsgaten 60, 5054 Bergen at Danmarksplass (`db/seeds.rb`, `test/test_helper.rb`); delivery zones are central-Bergen postcodes 5003–5221 including the kitchen's own 5054; `config.time_zone = "Europe/Oslo"` is correct for Bergen too — do not "fix" it.
 - **Wolt Drive is the overflow courier lane.** `Staff::BoardController#wolt_dispatch` books a last-mile courier for a ready delivery order via `WoltDriveClient` (mock by default — `WOLT_DRIVE_MOCK=0` + `WOLT_DRIVE_API_TOKEN` + `WOLT_DRIVE_CLIENT_ID` for real mode). The client mirrors the documented two-step Drive flow: `shipment_promise` (POST `/shipment-promises` — availability, fee, ETA, quoted before dispatch) then `request_delivery` (POST `/deliveries`) with `delivery_status` polling until a webhook receiver exists. Orders store `external_delivery_id`/`external_delivery_url`. Foodora's Restaurant Integration API is deliberately NOT integrated (marketplace commission — see README).
 - **CSP is active** (`config/initializers/content_security_policy.rb`): nonce-bearing `script-src 'self'`, `object_src none`, `frame_ancestors self`, report-only until `MRDAMASCY_CSP_ENFORCE=1`. No inline `<script>`/`<style>` blocks and no inline `style=` attributes anywhere — the importmap bootstrap is the only nonce'd inline script.
@@ -94,14 +95,17 @@ Cross-task contracts introduced by task 8's tests (keep these exact or update th
 
 ## Commands
 
-```bash
+```zsh
 bundle install
-rails db:prepare && rails db:seed     # seeds are idempotent (destroy/rebuild)
-rails s                               # http://localhost:3000 — login OTP mock: 1234
-rails test                            # minitest, transactional, no fixtures
+bin/rails db:prepare && bin/rails db:seed   # seeds are idempotent (destroy/rebuild)
+bundle exec falcon serve --bind http://127.0.0.1:3000   # login OTP mock: 1234
+bin/dev                                     # web + Solid Queue together
+bin/rails test                              # minitest, transactional, no fixtures
 ```
 
-Seeds rebuild from scratch: `rails db:seed` (destroys and reseeds kitchen, zones, categories/items/options, promos, demo users incl. admin 90000001 / staff 90000002 / courier 90000003 / customer 90000004 with 6 stamps).
+`rails s` and Puma are not used: Falcon serves development, tests and production.
+
+Seeds rebuild from scratch: `bin/rails db:seed` (destroys and reseeds kitchen, zones, categories/items/options, promos, demo users incl. admin 90000001 / staff 90000002 / courier 90000003 / customer 90000004 with 6 stamps).
 
 ## Vipps mock vs real
 

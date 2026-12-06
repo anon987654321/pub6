@@ -17,7 +17,6 @@ module Ports
       @use_ftp_fallback = use_ftp_fallback
       @pending_deps = []
       @dependency_sync_port_ids = Set.new
-      @imported_ports = {}
       @ports_count = 0
       @package_index_port_ids = []
       @package_index_refresh = false
@@ -41,16 +40,8 @@ module Ports
     def call
       @import_run = platform.import_runs.create!(status: "running", started_at: Time.current)
       root = TreeLocator.resolve(platform:, override: tree_path)
-      source = nil
-
-      if root
-        import_from_tree(root)
-        source = root.to_s
-      end
-
-      if ports_count.zero? && use_ftp_fallback
-        source = import_from_tarball || import_from_package_index
-      end
+      import_from_tree(root) if root
+      source = ports_count.zero? ? remote_source : root.to_s
 
       if ports_count.zero?
         raise "no ports imported for #{platform.slug} " \
@@ -75,7 +66,14 @@ module Ports
     private
 
     attr_reader :platform, :tree_path, :use_ftp_fallback, :pending_deps,
-                :ports_count, :imported_ports, :dependency_sync_port_ids
+                :ports_count, :dependency_sync_port_ids
+
+    # The label of whichever remote source produced rows, or nil.
+    def remote_source
+      return nil unless use_ftp_fallback
+
+      import_from_tarball || import_from_package_index
+    end
 
     # One transaction per port, deliberately. A transaction around the whole
     # import would hold SQLite's single writer lock for the minutes an import
@@ -123,41 +121,44 @@ module Ports
     end
 
     def upsert_port(metadata)
-      category = upsert_category(metadata[:category])
-      maintainer = upsert_maintainer(metadata[:maintainer])
       port = Port.find_or_initialize_by(platform:, pkgpath: metadata[:pkgpath])
       old_version = port.version
-      thin_metadata = metadata.key?(:full_pkgname)
-      attributes = {
-        name: metadata[:name],
-        version: metadata[:version].presence || "unknown",
-        last_updated: Date.current,
-      }
-      if thin_metadata
-        attributes[:category] = category if port.new_record?
-      else
-        attributes.merge!(
-          category: category,
-          comment: metadata[:comment],
-          description: metadata[:description],
-          homepage: safe_homepage(metadata[:homepage], metadata[:pkgpath]),
-          permit_file_distfiles: metadata[:permit_file_distfiles] == true
-        )
-      end
-      # New synthetic rows stay hidden until this complete index run has
-      # succeeded. Existing rows keep their last known availability on failure.
-      attributes[:available] = false if thin_metadata && port.new_record?
-      port.assign_attributes(attributes)
-      unless thin_metadata
-        port[:maintainer] = metadata[:maintainer]
-        port.maintainer_id = maintainer&.id
-      end
+      thin = metadata.key?(:full_pkgname)
+      thin ? assign_thin_attributes(port, metadata) : assign_full_attributes(port, metadata)
       port.save!
-      @package_index_port_ids << port.id if thin_metadata
-      imported_ports[port.id] = port
+      @package_index_port_ids << port.id if thin
       record_version_change(port, old_version)
       queue_dependencies(port, metadata)
       @ports_count += 1
+    end
+
+    # The package index publishes a name and version and nothing else, so a
+    # synthetic row keeps whatever a richer source last said about it.
+    def assign_thin_attributes(port, metadata)
+      attributes = { name: metadata[:name], version: metadata[:version].presence || "unknown",
+                     last_updated: Date.current }
+      if port.new_record?
+        attributes[:category] = upsert_category(metadata[:category])
+        # A new synthetic row stays hidden until this complete index run has
+        # succeeded. Existing rows keep their last known availability on failure.
+        attributes[:available] = false
+      end
+      port.assign_attributes(attributes)
+    end
+
+    def assign_full_attributes(port, metadata)
+      port.assign_attributes(
+        name: metadata[:name],
+        version: metadata[:version].presence || "unknown",
+        last_updated: Date.current,
+        category: upsert_category(metadata[:category]),
+        comment: metadata[:comment],
+        description: metadata[:description],
+        homepage: safe_homepage(metadata[:homepage], metadata[:pkgpath]),
+        permit_file_distfiles: metadata[:permit_file_distfiles] == true
+      )
+      port[:maintainer] = metadata[:maintainer]
+      port.maintainer_id = upsert_maintainer(metadata[:maintainer])&.id
     end
 
     # A package index is a complete snapshot only after every row parsed
@@ -232,43 +233,57 @@ module Ports
     end
 
     def resolve_dependencies
-      # A repeated import is a desired-state sync, not an append-only graph:
-      # retain edges that still match the source, remove edges that disappeared
-      # or changed type, then create the missing desired edges below.
-      desired_dependencies = Hash.new { |hash, port_id| hash[port_id] = Set.new }
+      prune_dependencies
+      record_unresolved_dependencies(create_desired_dependencies)
+    end
+
+    # A repeated import is a desired-state sync, not an append-only graph:
+    # retain edges that still match the source and remove edges that disappeared
+    # or changed type, then create the missing desired edges below.
+    def prune_dependencies
+      desired = Hash.new { |hash, port_id| hash[port_id] = Set.new }
       pending_deps.each do |entry|
-        desired_dependencies[entry[:port].id] << [ entry[:pkgpath], entry[:dep_type] ]
+        desired[entry[:port].id] << [ entry[:pkgpath], entry[:dep_type] ]
       end
 
       Dependency.includes(:depends_on).where(port_id: dependency_sync_port_ids.to_a).find_each do |dependency|
         key = [ dependency.depends_on&.pkgpath, dependency.dep_type ]
-        dependency.destroy! unless desired_dependencies[dependency.port_id].include?(key)
+        dependency.destroy! unless desired[dependency.port_id].include?(key)
       end
+    end
 
+    # Returns the pkgpaths this run could not resolve to an imported port.
+    def create_desired_dependencies
       unresolved = []
       pending_deps.each do |entry|
         depends_on = Port.find_by(platform:, pkgpath: entry[:pkgpath])
-        unless depends_on
+        if depends_on
+          entry[:port].dependencies.find_or_create_by!(depends_on:, dep_type: entry[:dep_type])
+        else
           unresolved << entry[:pkgpath]
-          next
         end
-
-        entry[:port].dependencies.find_or_create_by!(depends_on:, dep_type: entry[:dep_type])
       end
-      return if unresolved.empty?
-
-      message = "unresolved dependencies: #{unresolved.uniq.sort.first(12).join(', ')}"
-      message += " (+#{unresolved.uniq.size - 12} more)" if unresolved.uniq.size > 12
-      Rails.logger.warn("bsdports import: #{message}")
-      @import_run&.update!(error_message: [ @import_run.error_message, message ].compact.join(" | "))
+      unresolved
     end
 
-    # The ports are imported either way, so a failed rebuild does not fail the
-    # run; it is recorded on the run, where a stale search index can be traced.
+    def record_unresolved_dependencies(unresolved)
+      return if unresolved.empty?
+
+      names = unresolved.uniq.sort
+      message = "unresolved dependencies: #{names.first(12).join(', ')}"
+      message += " (+#{names.size - 12} more)" if names.size > 12
+      record_run_error(message)
+    end
+
+    # The ports are imported either way, so these failures do not fail the run;
+    # they are recorded on it, where a stale index can be traced.
     def rebuild_fts
       Port.connection.execute("INSERT INTO ports_fts(ports_fts) VALUES('rebuild')")
     rescue ActiveRecord::StatementInvalid => e
-      message = "fts rebuild failed: #{e.message}"
+      record_run_error("fts rebuild failed: #{e.message}")
+    end
+
+    def record_run_error(message)
       Rails.logger.warn("bsdports import: #{message}")
       @import_run&.update!(error_message: [ @import_run.error_message, message ].compact.join(" | "))
     end

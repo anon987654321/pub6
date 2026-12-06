@@ -50,24 +50,10 @@ module Ports
         end
 
         Dir.mktmpdir("bsdports-ports-", @workdir) do |dir|
-          tarball = File.join(dir, "ports.tar.gz")
-          signature = File.join(dir, "SHA256.sig")
-          return nil unless download("#{base}/#{release}/SHA256.sig", signature, max_bytes: MAX_SIGNATURE_BYTES)
-          return nil unless download(url, tarball, max_bytes: MAX_TARBALL_BYTES)
-          return nil unless verify_tarball(tarball, signature)
+          root = extract_verified_tree(dir)
+          return nil unless root
 
-          out, status = Open3.capture2e("tar", "xzf", tarball, "-C", dir)
-          unless status.success?
-            Rails.logger.warn("bsdports ports.tar.gz extract failed: #{out.lines.last(3).join.strip}")
-            return nil
-          end
-          File.delete(tarball) if File.file?(tarball)
-
-          root = Pathname.new(File.join(dir, "ports"))
-          return yield(root) if root.directory?
-
-          Rails.logger.warn("bsdports ports.tar.gz extracted without a ports/ root")
-          nil
+          yield root
         end
       end
 
@@ -86,6 +72,32 @@ module Ports
       end
 
       private
+
+      # Signature, tarball, verification, extraction: every step must pass before
+      # a tree is offered, and the archive leaves no copy behind.
+      def extract_verified_tree(dir)
+        tarball = File.join(dir, "ports.tar.gz")
+        signature = File.join(dir, "SHA256.sig")
+        return nil unless download("#{base}/#{release}/SHA256.sig", signature, max_bytes: MAX_SIGNATURE_BYTES)
+        return nil unless download(url, tarball, max_bytes: MAX_TARBALL_BYTES)
+        return nil unless verify_tarball(tarball, signature)
+        return nil unless extract(tarball, dir)
+
+        File.delete(tarball) if File.file?(tarball)
+        root = Pathname.new(File.join(dir, "ports"))
+        return root if root.directory?
+
+        Rails.logger.warn("bsdports ports.tar.gz extracted without a ports/ root")
+        nil
+      end
+
+      def extract(tarball, dir)
+        output, status = Open3.capture2e("tar", "xzf", tarball, "-C", dir)
+        return true if status.success?
+
+        Rails.logger.warn("bsdports ports.tar.gz extract failed: #{output.lines.last(3).join.strip}")
+        false
+      end
 
       def free_bytes(path)
         out, status = Open3.capture2e("df", "-k", path)
@@ -134,36 +146,46 @@ module Ports
         raise "too many redirects for #{from}" if limit.negative?
 
         uri = URI.parse(from)
-        unless uri.is_a?(URI::HTTPS) && uri.port == 443 && uri.userinfo.nil?
-          raise URI::InvalidURIError, "ports mirror must use HTTPS on port 443"
-        end
         origin ||= [ uri.scheme, uri.host, uri.port ]
-        unless [ uri.scheme, uri.host, uri.port ] == origin
-          raise URI::InvalidURIError, "ports mirror redirect changed origin"
-        end
+        assert_pinned_mirror!(uri, origin)
 
         # Resolve, reject private/reserved addresses, pin the socket destination,
         # and cap the body before writing it. Never follow a redirect to a new host.
         response = Shared::OutboundHttp.request(
           uri, max_body: max_bytes, open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT
         )
-        if response.is_a?(Net::HTTPRedirection)
-          target = URI.join(from, response["location"].to_s)
-          return download(target.to_s, to, limit: limit - 1, origin:, max_bytes:)
-        end
-        unless response.is_a?(Net::HTTPSuccess)
-          Rails.logger.warn("bsdports ports.tar.gz #{from} returned #{response.code}")
-          return false
-        end
+        return store(response.body, to) if response.is_a?(Net::HTTPSuccess)
+        return follow_redirect(from, response, to, origin, limit, max_bytes) if response.is_a?(Net::HTTPRedirection)
 
-        File.open(to, "wb") { |file| file.write(response.body) }
-        true
+        Rails.logger.warn("bsdports ports.tar.gz #{from} returned #{response.code}")
+        false
       rescue Shared::OutboundHttp::BodyTooLarge => e
         Rails.logger.warn("bsdports ports.tar.gz rejected: #{e.message}")
         false
       rescue StandardError => e
         Rails.logger.warn("bsdports ports.tar.gz download failed: #{e.class}: #{e.message}")
         false
+      end
+
+      # The mirror is remote input: a redirect may move the path, never the host
+      # or the scheme. Anything else is refused rather than followed.
+      def assert_pinned_mirror!(uri, origin)
+        unless uri.is_a?(URI::HTTPS) && uri.port == 443 && uri.userinfo.nil?
+          raise URI::InvalidURIError, "ports mirror must use HTTPS on port 443"
+        end
+        return if [ uri.scheme, uri.host, uri.port ] == origin
+
+        raise URI::InvalidURIError, "ports mirror redirect changed origin"
+      end
+
+      def follow_redirect(from, response, to, origin, limit, max_bytes)
+        target = URI.join(from, response["location"].to_s)
+        download(target.to_s, to, limit: limit - 1, origin:, max_bytes:)
+      end
+
+      def store(body, path)
+        File.open(path, "wb") { |file| file.write(body) }
+        true
       end
     end
   end

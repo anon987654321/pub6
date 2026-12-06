@@ -1,5 +1,7 @@
 <% display_name = profile.user&.display_name.presence || t("chat.anon") %>
-<% prompts = profile.prompts.sort_by { |prompt| [prompt.position.to_i, prompt.id] } %>
+<% viewer = Current.user %>
+<% photo = profile.photos.first %>
+<% prompts = profile.prompts.sort_by { |prompt| [ prompt.position.to_i, prompt.id ] } %>
 <% first_prompt = prompts.first %>
 <article
   class="swipe-card swipe-card--stack-<%= index %>"
@@ -7,8 +9,8 @@
   data-name="<%= display_name %>"
 >
   <div class="swipe-photo">
-    <% if profile.photos.attached? %>
-      <%= lazy_image_tag profile.photos.first, alt: display_name, blurhash: profile.photos.first.try(:metadata).try(:[], "blurhash") %>
+    <% if photo %>
+      <%= lazy_image_tag photo, alt: display_name, blurhash: photo.try(:metadata).try(:[], "blurhash") %>
     <% else %>
       <div class="swipe-placeholder">
         <%= display_name.to_s.first.upcase %>
@@ -22,7 +24,7 @@
       <%= tag.h2 class: "swipe-name" do %>
         <%= display_name %><%= tag.span(", #{profile.age}", class: "swipe-age") if profile.age %>
       <% end %>
-      <% places = [profile.location, profile.neighborhood&.name].compact_blank %>
+      <% places = [ profile.location, profile.neighborhood&.name ].compact_blank %>
       <% if places.any? %>
         <%= tag.p safe_join(places.map { |place| tag.span(place) }), class: "swipe-location" %>
       <% end %>
@@ -46,13 +48,12 @@
       <%= tag.li profile.relationship_goal_label if profile.relationship_goal.present? %>
       <%= tag.li "#{t("dating.looking_for")} #{profile.looking_for_label}" if profile.looking_for.present? %>
     </ul>
-    <% if Current.user.present? && Current.user != profile.user %>
+    <% if viewer.present? && viewer != profile.user %>
       <details data-swipe-ignore="true">
         <summary><%= t("dating.like_specific") %></summary>
-        <% photos = profile.photos.to_a %>
         <div class="photo-strip photo-strip--carousel" tabindex="0" role="group" aria-label="<%= t("dating.photos_tab") %>"
              data-controller="carousel" data-carousel-options-value='{"preserveSizing":true}' data-swipe-ignore="true">
-          <% photos.each_with_index do |photo, number| %>
+          <% profile.photos.each_with_index do |photo, number| %>
             <figure>
               <%= lazy_image_tag photo, alt: t("dating.photo_number", number: number + 1), class: "photo-thumb" %>
               <figcaption><%= t("dating.photo_number", number: number + 1) %></figcaption>
@@ -65,8 +66,8 @@
         <%= form_with url: likes_path, method: :post, data: { turbo_frame: "_top" } do |f| %>
           <%= f.hidden_field :user_id, value: profile.user_id, id: nil %>
           <%= f.label :subject, t("dating.like_subject"), for: "like-subject-#{profile.id}" %>
-          <%= f.select :subject, photos.each_with_index.map { |photo, n| [t("dating.photo_number", number: n + 1), "photo:#{photo.id}"] } +
-                prompts.map { |prompt| [prompt.question_text, "prompt:#{prompt.id}"] }, { include_blank: t("dating.whole_profile") }, { id: "like-subject-#{profile.id}" } %>
+          <%= f.select :subject, profile.photos.each_with_index.map { |photo, n| [ t("dating.photo_number", number: n + 1), "photo:#{photo.id}" ] } +
+                prompts.map { |prompt| [ prompt.question_text, "prompt:#{prompt.id}" ] }, { include_blank: t("dating.whole_profile") }, { id: "like-subject-#{profile.id}" } %>
           <%= f.label :comment, t("dating.like_comment"), for: "like-comment-#{profile.id}" %>
           <%= f.text_area :comment, rows: 2, maxlength: 280, id: "like-comment-#{profile.id}" %>
           <%= f.submit t("actions.like"), class: "button button-primary" %>
@@ -76,7 +77,7 @@
         <summary aria-label="<%= t("dating.more") %>"><%= icon :more, size: 18 %></summary>
         <div class="swipe-overflow-menu">
           <%= render "shared/report_button", target: profile.user, reason: nil %>
-          <% if Current.user.blocking?(profile.user) %>
+          <% if viewer.blocking?(profile.user) %>
             <%# destructive: no-confirm-ok — reversible — the button becomes Block again in place %>
             <%= button_to t("block.unblock"), main_app.unblock_user_path(profile.user), method: :delete, form_class: "button_to dating-block-action", class: "button button-ghost" %>
           <% else %>
@@ -87,7 +88,7 @@
     <% end %>
   </div>
 
-  <% if Current.user.present? %>
+  <% if viewer.present? %>
     <div class="swipe-actions">
       <%= button_tag "✕", type: "button", class: "swipe-action swipe-action--pass", title: t("dating.pass"), aria: { label: t("dating.pass") }, data: { controller: "haptics", action: "click->swipe#pass click->haptics#warning" } %>
       <%= button_to rewind_path, method: :post, class: "swipe-action swipe-action--rewind", title: t("dating.rewind"), aria: { label: t("dating.rewind") }, data: { controller: "haptics", action: "click->haptics#tick" } do %>

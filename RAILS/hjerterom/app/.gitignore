@@ -1,20 +1,6 @@
-/.bundle
-/log/*
-!/log/.keep
-/tmp/*
-!/tmp/.keep
-!/tmp/pids
-/tmp/pids/*
-!/tmp/pids/.keep
-/storage/*
-!/storage/.keep
-/public/assets
-/db/*.sqlite3
-/db/*.sqlite3-journal
-/db/*.sqlite3-shm
-/db/*.sqlite3-wal
-/db/secondary*.sqlite3
-/vendor/bundle
-/.byebug_history
+# Compiled dartsass-rails output; the repo-root .gitignore owns app-wide paths.
+/assets/builds/*
+!/assets/builds/.gitkeep
+
+# Secret-bearing env files at any suffix; the root file names only .env and .env.local.
 .env*
-node_modules/

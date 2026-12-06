@@ -5,6 +5,8 @@ require "test_helper"
 # Ambient chat widget: without GPS → #brgen lobby inline; with GPS → geo room.
 # Soft guests chat without signup (Craigslist-style).
 class NearbyWidgetTest < ActionDispatch::IntegrationTest
+  FIXTURE_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -12,20 +14,6 @@ class NearbyWidgetTest < ActionDispatch::IntegrationTest
   end
 
   teardown { ActsAsTenant.current_tenant = nil }
-
-  def located_user
-    User.strict_loading(false).create!(
-      email_address: "widget-#{SecureRandom.hex(4)}@brgen.no",
-      password: "password123", city: @city,
-      latitude: 60.39, longitude: 5.32,
-    )
-  end
-
-  def get_widget
-    # Frame request — same path the dock uses; avoids the layout's lazy
-    # "Loading…" placeholder matching lobby assertions.
-    get nearby_widget_path, headers: { "Turbo-Frame" => "nearby-chat-widget-frame" }
-  end
 
   test "without coordinates the widget opens #brgen lobby with a composer" do
     get_widget
@@ -67,12 +55,9 @@ class NearbyWidgetTest < ActionDispatch::IntegrationTest
   end
 
   # The composer that comes back after a send has to be usable for the *next*
-  # send. create_widget.turbo_stream.erb passed the persisted @message straight
-  # into form_with, so the reset form carried method="patch" and the text that
-  # had been sent -- and routes.rb declares
-  # `resources :messages, only: [ :create ]`, so there is no PATCH route for it
-  # to post to. Every assertion in the test above passed while the second send
-  # was impossible, which is why this one checks the form's shape.
+  # send: the reset form must be an empty create form, not a PATCH of the
+  # message just persisted, for which no route exists. A content assertion alone
+  # passes while the second send is impossible, so this one checks its shape.
   test "the composer returned after a send is an empty create form" do
     get_widget
     conversation = Conversation.find_by(slug: "brgen")
@@ -126,17 +111,15 @@ class NearbyWidgetTest < ActionDispatch::IntegrationTest
     get_widget
 
     assert_response :success
-    # A turbo-frame body, not a page: rendered inside the layout this answered
-    # 64,640 bytes -- and included a second copy of the chat widget that had
-    # requested it -- for the frame Turbo actually keeps.
+    # A turbo-frame body, not a page: inside the layout this answered 64,640
+    # bytes and carried a second copy of the widget that requested it.
     refute_match(/<!DOCTYPE html>/i, response.body)
     refute_match(/nearby-chat-widget-tab/, response.body)
     assert_select "turbo-frame#nearby-chat-widget-frame"
   end
 
   test "with coordinates the widget renders the nearby room" do
-    user = located_user
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    sign_in_as(located_user)
 
     get_widget
 
@@ -146,17 +129,9 @@ class NearbyWidgetTest < ActionDispatch::IntegrationTest
     assert_select "form textarea, form input[type=text]"
   end
 
-  # The tab used to render t("chat.title") = "chat" and let
-  # nearby_chat_controller#syncLabelsFromFrame rewrite it to the room name once
-  # the turbo-frame arrived. That is a visible relabel a beat after the page
-  # settles, and it made layout_snapshot report
-  # `.nearby-chat-widget-tab: w 92 -> 102` on and off for many runs in both
-  # directions -- re-baselining never converged, because it re-recorded
-  # whichever side of the race that run caught.
-  #
-  # Both sides now read Shared::UiHelper#ambient_chat_room_label, so there is one
-  # source and nothing to swap. These two cases are what keeps them equal: assert
-  # the tab renders the room name, not the generic word.
+  # The tab and the frame's room line both read
+  # Shared::UiHelper#ambient_chat_room_label, so the tab ships the room it will
+  # land in and nothing relabels it after load.
   test "the chat tab renders the room name server-side, so nothing relabels after load" do
     get root_path
 
@@ -179,8 +154,7 @@ class NearbyWidgetTest < ActionDispatch::IntegrationTest
   end
 
   test "the tab label and the frame's room line come from the same source" do
-    user = located_user
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    sign_in_as(located_user)
 
     get root_path
     assert_response :success
@@ -193,5 +167,25 @@ class NearbyWidgetTest < ActionDispatch::IntegrationTest
     assert_equal "nearby", tab_label
     assert_equal "##{tab_label}", frame_room,
                  "syncLabelsFromFrame strips the leading # and assigns; if these disagree the tab relabels on load"
+  end
+
+  private
+
+  def located_user
+    User.strict_loading(false).create!(
+      email_address: "widget-#{SecureRandom.hex(4)}@brgen.no",
+      password: FIXTURE_PASSWORD, city: @city,
+      latitude: 60.39, longitude: 5.32
+    )
+  end
+
+  def sign_in_as(user)
+    post session_path, params: { email_address: user.email_address, password: FIXTURE_PASSWORD }
+  end
+
+  # Frame request — same path the dock uses; avoids the layout's lazy
+  # "Loading…" placeholder matching lobby assertions.
+  def get_widget
+    get nearby_widget_path, headers: { "Turbo-Frame" => "nearby-chat-widget-frame" }
   end
 end

@@ -1,4 +1,6 @@
-// Modal + mobile bottom sheet: the dialog and bottom-sheet rules.
+// Modal, mobile bottom sheet, and the cookie purpose row the sheet renders.
+// @use "post_auth_prompt" is deliberate: brgen loads this partial alone and
+// does not forward _post_auth_prompt, so the prompt arrives with its dialog.
 @use "post_auth_prompt";
 
 .dialog {
@@ -73,13 +75,13 @@
 
 .mobile-sheet-links {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .mobile-sheet-links a {
   display: block;
-  padding: var(--space-3) var(--space-3);
-  border-radius: 0.75rem;
+  padding: var(--space-3);
+  border-radius: var(--radius-medium);
   background: var(--surface-elevated);
   color: var(--text);
   text-decoration: none;
@@ -87,6 +89,9 @@
 
 .mobile-sheet-links a:hover { background: var(--hover); }
 
+/* The sheet renders the purpose rows itself, so their necessary-purpose ink
+   lives here beside the state mark rather than depending on _cookie_banner
+   being loaded. */
 .cookie-purpose[data-purpose="necessary"] {
   color: var(--text-secondary);
 }

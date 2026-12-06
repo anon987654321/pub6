@@ -1,5 +1,4 @@
 .avatar-initials {
-
   display: inline-grid;
   place-items: center;
   width: 100%;
@@ -17,13 +16,13 @@
 
 .empty-state-icon {
   margin-inline: auto;
-  margin-bottom: var(--space-4);
+  margin-block-end: var(--space-4);
 }
 
 .empty-state-body {
   font-size: var(--text-base);
   color: var(--text-secondary);
-  max-width: 66ch;
+  max-width: var(--measure);
   margin-inline: auto;
 }
 
@@ -38,7 +37,7 @@
   border: 1px solid var(--color-border);
   max-width: 360px;
   pointer-events: all;
-  animation: slideInRight 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: slideInRight var(--transition-fast) var(--ease-out);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -70,11 +69,12 @@ article {
   background: var(--scrim);
 }
 
+/* Hung from the anchor's inline start rather than centred by a physical
+   translate, so the tooltip follows the text direction. */
 .tooltip {
   position: absolute;
-  bottom: calc(100% + var(--space-2));
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
+  inset-block-end: calc(100% + var(--space-2));
+  inset-inline-start: 0;
   background: var(--color-primary);
   color: var(--color-highlight);
   font-size: var(--text-extra-small);
@@ -83,6 +83,5 @@ article {
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 160ms var(--ease-out);
+  transition: opacity var(--transition-fast) var(--ease-out);
 }
-

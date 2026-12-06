@@ -2,13 +2,12 @@ import { Controller } from "@hotwired/stimulus"
 
 // One comment in a thread (comments/_comment).
 //
-// Collapse: the toggle is rendered hidden and shown here, so it exists only
-// where it works. It hides the comment's body, reply box and replies, and its
-// label and a polite status say how many replies went out of view.
+// Collapse hides this comment's body, reply box and replies. The toggle is
+// rendered hidden and shown here, so it exists only where it works, and its
+// label plus a polite status report how many replies left the view.
 //
-// Reply: opening the Reply disclosure puts the caret in its editor. Focusing
-// the textarea is what mounts Tiptap (tiptap_editor_controller), which then
-// carries the caret into the editor it mounted.
+// Reply opening puts the caret in the editor: focusing the textarea is what
+// mounts Tiptap, which carries the caret into the editor it mounts.
 export default class extends Controller {
   static targets = ["toggle", "part", "replies", "status"]
   static values = {

@@ -59,31 +59,42 @@ class FlowCoverageTest < Minitest::Test
     end
   end
 
-  def test_every_pattern_compiles_and_every_assertion_names_a_capture
+  def test_every_pattern_compiles
     FLOWS.each do |flow|
-      counts = []
       flow["steps"].each do |step|
         label = "#{flow["id"]}/#{step["name"]}"
-        patterns = Array(step["expect_body"]) + Array(step["expect_any"]) + Array(step["forbid_body"]) +
-                   Array(step["capture"]).map { |c| c["pattern"] } + Array(step["number"]).map { |c| c["pattern"] } +
-                   Array(step["mail"] && step["mail"]["capture"]).map { |c| c["pattern"] }
-        patterns << step["count"]["pattern"] if step["count"]
-        want = step["expect_final_path"]
-        patterns += want.slice("matches", "not_matches").values if want.is_a?(Hash)
-        patterns.each do |pattern|
+        step_patterns(step).each do |pattern|
           Regexp.new(pattern.gsub(/\$[A-Za-z_]\w*/, "x"))
         rescue RegexpError => e
           flunk "#{label}: #{pattern.inspect} does not compile (#{e.message})"
         end
-        counts << step["count"]["as"].to_s if step["count"]
-        counts += Array(step["number"]).map { |c| c["as"].to_s }
       end
+    end
+  end
+
+  def test_every_assertion_names_a_capture
+    FLOWS.each do |flow|
+      counts = flow["steps"].flat_map { |step| step_counts(step) }
       Array(flow["assert"]).each do |rule|
         assert_includes counts, rule["left"].to_s, "#{flow["id"]}: assert left #{rule["left"]} is not a count/number capture"
         right = rule["right"]
         assert_includes counts, right.to_s, "#{flow["id"]}: assert right #{right} is not a capture" unless right.is_a?(Integer)
       end
     end
+  end
+
+  def step_patterns(step)
+    patterns = Array(step["expect_body"]) + Array(step["expect_any"]) + Array(step["forbid_body"]) +
+               Array(step["capture"]).map { |c| c["pattern"] } + Array(step["number"]).map { |c| c["pattern"] } +
+               Array(step["mail"] && step["mail"]["capture"]).map { |c| c["pattern"] }
+    patterns << step["count"]["pattern"] if step["count"]
+    want = step["expect_final_path"]
+    patterns + (want.is_a?(Hash) ? want.slice("matches", "not_matches").values : [])
+  end
+
+  def step_counts(step)
+    counts = step["count"] ? [step["count"]["as"].to_s] : []
+    counts + Array(step["number"]).map { |c| c["as"].to_s }
   end
 
   def test_every_journey_that_writes_without_credentials_is_marked_mutates
@@ -123,8 +134,6 @@ class FlowCoverageTest < Minitest::Test
       assert_includes result.unchecked.first, "serves production"
     end
   end
-
-  # coverage
 
   def test_every_declared_app_has_a_flow_that_writes
     FLEET.each do |app|
@@ -166,13 +175,11 @@ class FlowCoverageTest < Minitest::Test
   end
 
   def test_the_vote_journey_asserts_that_a_repeat_withdraws_and_a_flip_replaces
-    flow = FLOWS.find { |f| f["id"] == "brgen_vote_up_down_toggles" }
-    rules = flow.fetch("assert")
+    rules = FLOWS.find { |f| f["id"] == "brgen_vote_up_down_toggles" }.fetch("assert")
 
-    assert(rules.any? { |r| r["delta"] == 1 }, "an upvote must be asserted to add one")
-    assert(rules.count { |r| r["delta"] == -1 } >= 2, "a downvote and a flip must be asserted to subtract one")
-    assert(rules.count { |r| r["right"] == "s0" && !r.key?("delta") } >= 2, "voting the same way twice must be asserted to withdraw")
+    assert rules.any? { |r| r["delta"] == 1 }, "an upvote must be asserted to add one"
+    assert rules.count { |r| r["delta"] == -1 } >= 2, "a downvote and a flip must be asserted to subtract one"
+    assert rules.count { |r| r["right"] == "s0" && !r.key?("delta") } >= 2,
+           "voting the same way twice must be asserted to withdraw"
   end
-
-  # the skip
 end

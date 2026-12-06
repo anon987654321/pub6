@@ -7,9 +7,9 @@ nb:
     feed_views: Visninger av feeden
     feed_view: Feed
   post:
-    new_steps: Lag innlegg
+    new_steps: Steg for innlegget
     new_step_media: 1 · Media
-    new_step_text: 2 · Innlegg
+    new_step_text: 2 · Tekst
     new_publishing: Publiserer…
     new_media_heading: Start med media
     new_media_hint: Legg til et bilde først, eller fortsett med bare tekst.
@@ -17,7 +17,7 @@ nb:
     new_video_hint: Ta opp eller velg en video
     new_audio_hint: Ta opp eller velg lyd
     new_continue: Fortsett
-    new_text_only: Fortsett uten bilde
+    new_text_only: Fortsett uten media
     new_write_heading: Skriv innlegget ditt
   posts:
     video: Innleggsvideo

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Shared importmap pins for the pub4 Rails family.
+# Shared importmap pins for the pub5 Rails family.
 # Include from each app: eval(File.read(Shared::Engine.root.join("config/importmap_baseline.rb")), binding)
 # Local modules are protected by the asset pipeline's SRI hashes. External pins must opt in explicitly.
 

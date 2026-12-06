@@ -48,6 +48,35 @@ class CssMinifyIntegrityCheckTest < Minitest::Test
     end
   end
 
+  # Compiles both stylesheets for real, then lets a test spoil the compressed
+  # half. The installed compiler no longer loses a selector, so the loss this
+  # check exists to catch is planted in its output instead.
+  def spoiling_compiler(&spoil)
+    lambda do |entry:, load_paths:|
+      expanded = Sass.compile(entry, load_paths:, style: :expanded).css
+      compressed = Sass.compile(entry, load_paths:, style: :compressed).css
+      { "expanded" => expanded, "compressed" => spoil.call(compressed) }
+    end
+  end
+
+  # Records what #compile_stylesheets asked of its runner, and answers with the
+  # payload that carries the compiled CSS. The leading warning line proves the
+  # payload is found among other output rather than being the whole of it.
+  def capture_compiler_argv
+    captured = {}
+    status = Object.new
+    status.define_singleton_method(:success?) { true }
+    payload = "CSS_MINIFY_RESULT:#{Base64.strict_encode64(JSON.generate(
+      "expanded" => ".a { color: red; }", "compressed" => ".a{color:red}"
+    ))}\n"
+    runner = lambda do |*argv, **options|
+      captured[:argv] = argv
+      captured[:options] = options
+      ["Sass warning: fixture warning\n#{payload}", status]
+    end
+    [captured, runner]
+  end
+
   def test_an_entrypoint_that_does_not_compile_fails_and_names_the_app
     result = check(%(@use "no-such-partial";\n.a { color: red; }\n))
 
@@ -105,11 +134,8 @@ class CssMinifyIntegrityCheckTest < Minitest::Test
 
   def test_a_missing_selector_is_not_matched_by_a_longer_selector_prefix
     scss = ".feed-card.listing .feed-card-avatar, .post-card .avatar, .story .avatar { width: 32px; }\n"
-    compiler = lambda do |entry:, load_paths:|
-      expanded = Sass.compile(entry, load_paths:, style: :expanded).css
-      compressed = Sass.compile(entry, load_paths:, style: :compressed).css
-      compressed = compressed.sub(".feed-card.listing .feed-card-avatar", ".feed-card.listing .feed-card-avatar-large")
-      { "expanded" => expanded, "compressed" => compressed }
+    compiler = spoiling_compiler do |compressed|
+      compressed.sub(".feed-card.listing .feed-card-avatar", ".feed-card.listing .feed-card-avatar-large")
     end
 
     result = check(scss, compiler:)
@@ -124,11 +150,8 @@ class CssMinifyIntegrityCheckTest < Minitest::Test
   # the listing qualifier gone, leaving the bare avatar selector.
   def test_a_selector_that_loses_its_qualifier_under_compression_fails
     scss = ".feed-card.listing .feed-card-avatar, .post-card .avatar, .story .avatar { width: 32px; }\n"
-    compiler = lambda do |entry:, load_paths:|
-      expanded = Sass.compile(entry, load_paths:, style: :expanded).css
-      compressed = Sass.compile(entry, load_paths:, style: :compressed).css
-      compressed = compressed.sub(".feed-card.listing .feed-card-avatar", ".feed-card-avatar")
-      { "expanded" => expanded, "compressed" => compressed }
+    compiler = spoiling_compiler do |compressed|
+      compressed.sub(".feed-card.listing .feed-card-avatar", ".feed-card-avatar")
     end
 
     result = check(scss, compiler:)
@@ -140,22 +163,11 @@ class CssMinifyIntegrityCheckTest < Minitest::Test
 
   def test_stylesheet_compilation_uses_the_process_group_deadline
     checker = CHECK.new
-    captured = {}
-    status = Object.new
-    status.define_singleton_method(:success?) { true }
-    payload = "CSS_MINIFY_RESULT:#{Base64.strict_encode64(JSON.generate(
-      "expanded" => ".a { color: red; }", "compressed" => ".a{color:red}"
-    ))}\n"
-
-    runner = lambda do |*argv, **options|
-      captured[:argv] = argv
-      captured[:options] = options
-      ["Sass warning: fixture warning\n#{payload}", status]
-    end
+    captured, runner = capture_compiler_argv
 
     Master::Io::Exec.stub(:capture2e, runner) do
       result = checker.send(:compile_stylesheets, entry: "/tmp/application.scss",
-                                         load_paths: ["/tmp/stylesheets"])
+                                                 load_paths: ["/tmp/stylesheets"])
       assert_equal ".a{color:red}", result.fetch("compressed")
     end
 

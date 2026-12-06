@@ -109,15 +109,15 @@ class TurboJourneysTest < Minitest::Test
     assert_match(/not measured/, result.warnings.join)
   end
 
+  SENTINEL = %(<div class="infinite-scroll-sentinel" data-next-page="2"></div>)
+  NEXT = %(<a class="pager-link" rel="next" href="/events?page=2&amp;sort=new">)
+
   def pager(html, status: 200)
     result = Deploy::CheckResult.new
     followed = []
     measured = J.judge_pager("brgen/events", html, result, follow: ->(href) { followed << href; status })
     [measured, result, followed]
   end
-
-  SENTINEL = %(<div class="infinite-scroll-sentinel" data-next-page="2"></div>)
-  NEXT = %(<a class="pager-link" rel="next" href="/events?page=2&amp;sort=new">)
 
   def test_infinite_scroll_without_a_rel_next_link_is_named
     _, result, = pager("<main>#{SENTINEL}</main>")

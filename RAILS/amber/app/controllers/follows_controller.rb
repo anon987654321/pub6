@@ -7,8 +7,10 @@ class FollowsController < ApplicationController
     # The follow/unfollow routes are members of resources :users, so the
     # followee arrives as params[:id] — not :user_id.
     @user = User.publicly_visible.find(params[:id])
-    Current.user.follows_as_follower.find_or_create_by!(followee: @user) unless Current.user == @user
-    @user.record_activity!("AmberFollowCreated", source_vertical: "amber", actor: Current.user)
+    unless Current.user == @user
+      Current.user.follows_as_follower.find_or_create_by!(followee: @user)
+      @user.record_activity!("AmberFollowCreated", source_vertical: "amber", actor: Current.user)
+    end
     respond_to do |format|
       format.turbo_stream
       format.html { redirect_back fallback_location: user_path(@user) }

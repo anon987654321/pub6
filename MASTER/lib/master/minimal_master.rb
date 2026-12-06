@@ -7,15 +7,23 @@ module Master
     HYPOTHETICAL = /\b(would|could|might|should|will|shall|plan|intend|expect|hope|probably|likely|perhaps|maybe)\b/i
 
     def initialize(task:, evidence:)
-      @task = task
       @claims = Array(evidence[:claims])
       @commands = evidence[:commands] || {}
     end
 
+    # Every claim is checked; a later unsupported claim is never dropped.
     def evaluate
-      claim = @claims.first
-      return verdict("FAIL", "TRUTHFUL_STATUS", "no completion claim to check") unless claim
+      return verdict("FAIL", "TRUTHFUL_STATUS", "no completion claim to check") if @claims.empty?
 
+      unsupported = @claims.filter_map { |claim| objection(claim) }
+      return unsupported.first if unsupported.any?
+
+      verdict("PASS", "TRUTHFUL_STATUS", "claim is supported by #{@claims.map { |c| c[:evidence_id] }.join(', ')}")
+    end
+
+    private
+
+    def objection(claim)
       text = claim[:text].to_s
       if (word = text[HYPOTHETICAL])
         return verdict("FAIL", "ANTI_SIMULATION", "hypothetical language in a completion claim: #{word}")
@@ -25,10 +33,8 @@ module Master
         return verdict("FAIL", "TRUTHFUL_STATUS", "claim cites unknown evidence #{claim[:evidence_id]}")
       end
 
-      verdict("PASS", "TRUTHFUL_STATUS", "claim is supported by #{claim[:evidence_id]}")
+      nil
     end
-
-    private
 
     def verdict(status, rule, detail) = { status: status, rule: rule, detail: detail }
   end

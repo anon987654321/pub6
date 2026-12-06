@@ -2,7 +2,7 @@
 
 require "minitest/autorun"
 require "tmpdir"
-require "stringio"
+require "fileutils"
 require_relative "../lib/master"
 
 # A provider that replays scripted replies and records what it was sent.
@@ -23,9 +23,26 @@ class ScriptedProvider
 end
 
 module TestHelpers
-  def call(name, args, id: "c#{rand(1000)}") = { id: id, name: name, args: args }
+  def call(name, args, id: next_call_id) = { id: id, name: name, args: args }
   def say(text) = { text: text, calls: [] }
   def act(*calls) = { text: "", calls: calls }
+
+  def next_call_id
+    @call_count = @call_count.to_i + 1
+    "c#{@call_count}"
+  end
+
+  def scratch_dir = @dir = File.realpath(Dir.mktmpdir)
+
+  # One wiring of the ledger/tools pair; every test class that drives tools uses it.
+  def wire_tools(root: @dir)
+    @ledger = Master::Ledger.new
+    @tools = Master::Tools.new(root: root, ledger: @ledger)
+  end
+
+  def teardown
+    FileUtils.rm_r(@dir) if @dir
+  end
 
   def git_repo(dir)
     system("git", "-C", dir, "init", "-q", exception: true)

@@ -7,8 +7,8 @@ class LoyaltyController < ApplicationController
   # unredeemed stamp; progress text + how-it-works in the view/locales.
   def show
     @stamp_slots = STAMP_SLOTS
-    @unredeemed = current_user ? current_user.unredeemed_stamp_count : 0
-    @earned = current_user ? current_user.stamp_count : 0
+    @unredeemed = current_user&.unredeemed_stamp_count || 0
+    @earned = current_user&.stamp_count || 0
     @free_wrap_ready = current_user&.free_wrap_ready? || false
   end
 end

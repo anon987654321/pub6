@@ -6,37 +6,39 @@ require "test_helper"
 # listens, party messages and hosted tracks. One happy path each, plus the
 # collaborator block's labels, which rendered the raw role value.
 class PlaylistWritesTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
-    @owner = User.strict_loading(false).create!(
-      email_address: "pw_own@brgen.no", password: "password123", username: "pw_own", guest: false, city: @city
-    )
-    @friend = User.strict_loading(false).create!(
-      email_address: "pw_friend@brgen.no", password: "password123", username: "pw_friend", guest: false, city: @city
-    )
+    @owner = member("pw_own")
+    @friend = member("pw_friend")
     @playlist = Playlist::Playlist.create!(name: "Kveld #{SecureRandom.hex(3)}", user: @owner, public_access: true)
     @set = Playlist::Set.create!(name: "Sett #{SecureRandom.hex(3)}", user: @owner, privacy: "public")
   end
 
-  teardown do
-    ActsAsTenant.current_tenant = nil
+  teardown { ActsAsTenant.current_tenant = nil }
+
+  def member(handle)
+    User.strict_loading(false).create!(
+      email_address: "#{handle}@brgen.no", password: TEST_PASSWORD, username: handle, guest: false, city: @city
+    )
   end
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
     host! "radio.brgen.no"
   end
 
+  def track_for(user, title: "Regnvær", privacy: "public")
+    Playlist::Track.create!(title:, artist: "Bergen", user:, source_type: "direct",
+                            source_url: "https://example.com/#{SecureRandom.hex(3)}.mp3", privacy:)
+  end
+
   test "the owner cannot add a departing account as a collaborator" do
-    leaving = User.strict_loading(false).create!(
-      email_address: "playlist-leaving-#{SecureRandom.hex(4)}@brgen.no",
-      password: "password123",
-      username: "playlist_leaving_#{SecureRandom.hex(3)}",
-      guest: false
-    )
+    leaving = member("playlist_leaving_#{SecureRandom.hex(3)}")
     leaving.update_columns(deleted_at: Time.current, deletion_scheduled_at: 7.days.from_now)
 
     sign_in_as(@owner)
@@ -65,6 +67,7 @@ class PlaylistWritesTest < ActionDispatch::IntegrationTest
   # The set page read @set.tracks and @set.user off a strict-loaded record, so
   # a set page 500'd for everyone.
   test "a set page renders its tracks and sketches in the locale" do
+    # An empty artist is what the page's unknown-artist fallback renders.
     track = Playlist::Track.create!(title: "Regnvær", artist: "", user: @owner, source_type: "direct",
                                     source_url: "https://example.com/regn.mp3", privacy: "public")
     @set.add_track!(track, user: @owner)
@@ -101,8 +104,7 @@ class PlaylistWritesTest < ActionDispatch::IntegrationTest
   end
 
   test "a listen is recorded and counts a play on the playlists holding the track" do
-    track = Playlist::Track.create!(title: "Regnvær", artist: "Bergen", user: @owner, source_type: "direct",
-                                    source_url: "https://example.com/regn.mp3", privacy: "public")
+    track = track_for(@owner)
     @playlist.add_track!(track, user: @owner)
     sign_in_as(@friend)
 
@@ -148,13 +150,8 @@ class PlaylistWritesTest < ActionDispatch::IntegrationTest
     assert_match CGI.escapeHTML(I18n.t("playlist.replace_audio_file")), response.body
   end
 
-  def hosted(privacy)
-    Playlist::Track.create!(title: "Spor #{privacy}", artist: "Bergen", user: @owner, source_type: "direct",
-                            source_url: "https://example.com/#{privacy}.mp3", privacy:)
-  end
-
   test "someone else's hosted track can be played but not edited, changed or deleted" do
-    track = hosted("public")
+    track = track_for(@owner)
     sign_in_as(@friend)
 
     get playlist.hosted_track_path(track)
@@ -168,12 +165,12 @@ class PlaylistWritesTest < ActionDispatch::IntegrationTest
       delete playlist.hosted_track_path(track)
     end
     assert_redirected_to playlist.hosted_tracks_path
-    assert_equal "Spor public", track.reload.title
+    assert_equal "Regnvær", track.reload.title
   end
 
   test "a private hosted track is the owner's alone, while an unlisted one opens by link" do
-    private_track = hosted("private")
-    unlisted = hosted("unlisted")
+    private_track = track_for(@owner, privacy: "private")
+    unlisted = track_for(@owner, privacy: "unlisted")
     sign_in_as(@friend)
 
     get playlist.hosted_track_path(private_track)

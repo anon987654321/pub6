@@ -7,5 +7,4 @@
 | `MASTER/bin/fix-here STUDIO …` | `bin/master fix STUDIO` (optional model) or `bin/master check STUDIO` |
 | Nested `MASTER/` directory | Does not exist; constitutional core is repo-root `constitution.yml` |
 
-Tree contract: [`CLAUDE.md`](CLAUDE.md).  
-Shared cargo map: [`cargo/README.md`](../cargo/README.md).
+Tree contract: [`CLAUDE.md`](CLAUDE.md).

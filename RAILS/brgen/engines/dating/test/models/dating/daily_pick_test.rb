@@ -3,15 +3,14 @@
 require "test_helper"
 
 class Dating::DailyPickTest < ActiveSupport::TestCase
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
-    @viewer = User.strict_loading(false).create!(email_address: "picks_viewer@brgen.no", password: "password123", city: @city)
+    @viewer = create_user!("picks_viewer")
     @profiles = ActsAsTenant.with_tenant(@city) do
-      Array.new(7) do |index|
-        user = User.strict_loading(false).create!(email_address: "picks_#{index}@brgen.no", password: "password123", city: @city)
-        Dating::Profile.create!(user: user, age: 25 + index, visible: false)
-      end
+      Array.new(7) { |index| create_profile!(index) }
     end
   end
 
@@ -63,6 +62,14 @@ class Dating::DailyPickTest < ActiveSupport::TestCase
   end
 
   private
+
+  def create_user!(handle)
+    User.strict_loading(false).create!(email_address: "#{handle}@brgen.no", password: TEST_PASSWORD, city: @city)
+  end
+
+  def create_profile!(index)
+    Dating::Profile.create!(user: create_user!("picks_#{index}"), age: 25 + index, visible: false)
+  end
 
   def pool = Dating::Profile.where(id: @profiles.map(&:id)).order(:id)
 end

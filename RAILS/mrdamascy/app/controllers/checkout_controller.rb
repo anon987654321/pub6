@@ -94,12 +94,17 @@ class CheckoutController < ApplicationController
   end
 
   # An unserved postcode is named beside its field and in the toast; a
-  # basket under the zone minimum in the toast. Nil when the zone takes it.
+  # basket under the zone minimum in the toast. False when the zone takes it.
   def delivery_refused?(postcode, zone, errors)
     if zone.nil?
-      errors[:postcode] = flash.now[:alert] = t("flash.zone_error", postcode: postcode.to_s)
+      errors[:postcode] = t("flash.zone_error", postcode: postcode.to_s)
+      flash.now[:alert] = errors[:postcode]
+      true
     elsif !zone.covers?(@cart.subtotal_ore)
       flash.now[:alert] = t("flash.min_basket", name: zone.name, amount: money(zone.min_basket_ore))
+      true
+    else
+      false
     end
   end
 

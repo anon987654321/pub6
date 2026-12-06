@@ -3,148 +3,31 @@
 require "minitest/autorun"
 require_relative "../../../MASTER/checks/lib/rendered/rendered_geometry"
 require_relative "../../../OPENBSD/lib/check_result"
-require_relative "check_probe_harness"
 
-# The rendered-geometry detectors that read the probe's element list, proved on
-# planted payloads. Each needs Chrome and a booted app to measure anything real,
-# so every test here hands a detector the shape the probe returns and asks two
-# questions: does a payload carrying the defect name it, and does the nearest
-# correct payload stay quiet?
+# The rules RenderedGeometryCheck reads off a probe payload: visual dominance,
+# action weight, duplicate navigation and search, column width drift, and an
+# action lost inside a card.
+#
+# Each rule needs Chrome and a booted app to measure anything real, so every test
+# hands the rule the element list the probe returns and asks two questions: does
+# a payload carrying the defect name it, and does the nearest correct payload
+# stay quiet?
 class GeometryDetectorsTest < Minitest::Test
-  TYPE = Deploy::GeometryType
-
-  def surface(width: 390, label: "core")
-    Deploy::GeometryProbe::Surface.new(app: "brgen", label: label, host: nil, path: "/",
-                                       viewport: width > 480 ? "desktop" : "mobile",
-                                       width: width, height: 844, snapshot: false, port: 38_182)
-  end
-
-  def element(key, tag:, lines:, **extra)
-    { "key" => key, "tag" => tag, "text" => "Lagre endringer", "text_lines" => lines,
-      "visible" => true, "onscreen" => true, "inline_in_text" => false,
-      "frect" => { "x" => 16, "y" => 100, "w" => 120, "h" => 44 }, "line_height" => 20.0 }.merge(extra)
-  end
-
-  def wrap_findings(elements, width: 390)
-    result = Deploy::CheckResult.new
-    TYPE.check_wrap(result, surface(width: width), { "elements" => elements })
-    result.soft_failures
-  end
-
-  def test_wrap_names_a_button_label_on_two_lines
-    found = wrap_findings([element("form>button.button", tag: "button", lines: 2)])
-
-    assert_equal 1, found.size, found.inspect
-    assert_match(/breaks 1 control label.*form>button\.button \(2 lines\)/, found.first)
-  end
-
-  # The case height over line-height gets wrong: 44px of box around one 20px line.
-  def test_wrap_passes_a_padded_button_whose_label_is_one_line
-    assert_empty wrap_findings([element("form>button.button", tag: "button", lines: 1)])
-  end
-
-  def test_wrap_reads_a_span_inside_a_button_as_the_label
-    found = wrap_findings([element("div.actions>a.button>span", tag: "span", lines: 2)])
-
-    assert_match(/a\.button>span/, found.join)
-  end
-
-  def test_wrap_counts_a_repeated_label_once_with_its_instances
-    found = wrap_findings([element("li>button.chip", tag: "button", lines: 2),
-                           element("li>button.chip[2]", tag: "button", lines: 3)])
-
-    assert_match(/breaks 1 control label.*li>button\.chip \(3 lines x2\)/, found.first)
-  end
-
-  def test_wrap_names_a_heading_past_three_lines_and_spares_one_at_three
-    found = wrap_findings([element("main>h1", tag: "h1", lines: 4), element("main>h2", tag: "h2", lines: 3)])
-
-    assert_equal 1, found.size, found.inspect
-    assert_match(/heading.*main>h1 \(4 lines\)/, found.first)
-  end
-
-  def test_wrap_leaves_running_text_and_wide_viewports_alone
-    assert_empty wrap_findings([element("article>p", tag: "p", lines: 6)])
-    assert_empty wrap_findings([element("form>button.button", tag: "button", lines: 2)], width: 1440)
-  end
-
-  def test_wrap_runs_as_part_of_the_worn_type_check
-    result = Deploy::CheckResult.new
-    TYPE.check(result, surface, { "elements" => [element("form>button.button", tag: "button", lines: 2)] })
-
-    assert result.soft_failures.any? { |m| m.start_with?("geometry wrap:") }, result.soft_failures.inspect
-  end
-
-  def glyph_findings(rows)
-    result = Deploy::CheckResult.new
-    TYPE.check_glyphs(result, surface, { "glyphs" => rows })
-    result.soft_failures
-  end
-
-  def test_glyphs_names_a_face_that_draws_latin_but_not_aeoa
-    found = glyph_findings([{ "stack" => '"Caprasimo", serif', "family" => "Caprasimo", "covered" => false },
-                            { "stack" => "Inter, sans-serif", "family" => "Inter", "covered" => true }])
-
-    assert_equal 1, found.size, found.inspect
-    assert_match(/draws æøå from a fallback face - Caprasimo lacks them/, found.first)
-  end
-
-  # No named face the browser has means a generic renders the stack, and a generic draws æøå.
-  def test_glyphs_spares_covered_faces_and_stacks_left_to_a_generic
-    assert_empty glyph_findings([{ "stack" => "Inter, sans-serif", "family" => "Inter", "covered" => true },
-                                 { "stack" => "system-ui", "family" => nil, "covered" => nil }])
-    assert_empty glyph_findings([])
-  end
-
-  def walk_with(glyphs)
-    cdp = CheckProbe::FakeCdp.new do |js, awaited|
-      next glyphs.call(awaited) if js == Deploy::GeometryProbe::GLYPHS
-      next true if js.include?("document.fonts.status")
-
-      js == Deploy::GeometryProbe::WALK ? { "elements" => [] } : {}
-    end
-    Deploy::GeometryProbe.walk(cdp, surface)
-  end
-
-  def test_measurement_stops_when_fonts_never_settle
-    cdp = CheckProbe::FakeCdp.new do |js, _awaited|
-      next false if js.include?("location.protocol")
-      next false if js.include?("document.fonts.status")
-
-      raise "geometry should not be measured before fonts settle"
-    end
-
-    payload = Deploy::GeometryProbe.measure_current(cdp, surface, font_timeout: 0)
-
-    assert_match(/font readiness timeout/, payload.fetch("error"))
-    assert Deploy::GeometryProbe.timeout?(payload)
-    refute payload.key?("elements"), "unsettled fonts must not produce layout measurements"
-  end
-
-  def test_walk_awaits_the_glyph_probe_and_merges_its_rows
-    payload = walk_with(->(awaited) { { "glyphs" => [{ "family" => "Inter", "covered" => awaited }] } })
-
-    assert_equal [{ "family" => "Inter", "covered" => true }], payload["glyphs"]
-    assert_equal [], payload["elements"]
-  end
-
-  def test_walk_keeps_the_surface_when_the_glyph_probe_throws
-    payload = walk_with(->(_) { raise Deploy::CdpSession::JsError, "fonts.load rejected" })
-
-    assert_nil payload["error"]
-    assert_equal 200, payload["status"]
-    refute payload.key?("glyphs")
-  end
-
   CHECK = Deploy::RenderedGeometryCheck
+
+  # A phone-sized surface, fixed so a finding names the rule and not the
+  # viewport it was measured in.
+  def surface
+    Deploy::GeometryProbe::Surface.new(app: "brgen", label: "core", host: nil, path: "/", viewport: "mobile",
+                                       width: 390, height: 844, snapshot: false, port: 38_182)
+  end
 
   def check_findings
     check = CHECK.new
-    result = CHECK::Result.new
-    check.instance_variable_set(:@result, result)
+    check.instance_variable_set(:@result, CHECK::Result.new)
     check.instance_variable_set(:@rules, Operator::MasterDesign.blocks(CHECK::MASTER_RULES))
     yield check
-    result.soft_failures
+    check.instance_variable_get(:@result).soft_failures
   end
 
   # rect is [x, y, w, h].
@@ -189,15 +72,17 @@ class GeometryDetectorsTest < Minitest::Test
                             box("span.badge", [16, 400, 60, 24])])
   end
 
+  PRIMARY = "div.actions>button.button.button--primary"
+  GHOST = "div.actions>button.button.button-ghost"
+
   def action(key, x, w, fill, parent: "div.actions", font_weight: "400")
-    box(key, [x, 700, w, 44], fill: fill, tag: "button", parent: parent, font_weight: font_weight)
+    box(key, [x, 700, w, 44], fill:, tag: "button", parent:, font_weight:)
   end
 
   def action_weight(elements) = check_findings { |check| check.check_action_weight(surface, elements) }
 
   def test_action_weight_names_a_ghost_heavier_than_its_primary
-    found = action_weight([action("div.actions>button.button.button--primary", 16, 100, "#333333"),
-                           action("div.actions>button.button.button-ghost", 132, 140, "#ffffff")])
+    found = action_weight([action(PRIMARY, 16, 100, "#333333"), action(GHOST, 132, 140, "#ffffff")])
 
     assert_equal 1, found.size, found.inspect
     assert_match(/button\.button\.button-ghost over div\.actions>button\.button\.button--primary/, found.first)
@@ -205,17 +90,16 @@ class GeometryDetectorsTest < Minitest::Test
 
   # Larger but paler is a trade, and a trade is the operator's to make.
   def test_action_weight_leaves_a_trade_between_axes_alone
-    assert_empty action_weight([action("div.actions>button.button.button--primary", 16, 100, "#ffffff"),
-                                action("div.actions>button.button.button-ghost", 132, 160, "#333333")])
+    assert_empty action_weight([action(PRIMARY, 16, 100, "#ffffff"), action(GHOST, 132, 160, "#333333")])
   end
 
   def test_action_weight_compares_siblings_only
-    assert_empty action_weight([action("div.actions>button.button.button--primary", 16, 100, "#333333"),
+    assert_empty action_weight([action(PRIMARY, 16, 100, "#333333"),
                                 action("nav>button.button", 132, 140, "#ffffff", parent: "nav")])
   end
 
   def test_action_weight_counts_a_heavier_font_as_an_axis
-    found = action_weight([action("div.actions>button.button.button--primary", 16, 100, "#333333"),
+    found = action_weight([action(PRIMARY, 16, 100, "#333333"),
                            action("div.actions>button.button", 132, 100, "#ffffff", font_weight: "700")])
 
     assert_match(/button\.button over/, found.join)
@@ -223,8 +107,7 @@ class GeometryDetectorsTest < Minitest::Test
 
   def test_layout_runs_the_weight_and_grammar_checks
     elements = page(box("div.promo-banner", [0, 80, 390, 300], fill: "#ffffff"),
-                    action("div.actions>button.button.button--primary", 16, 100, "#333333"),
-                    action("div.actions>button.button.button-ghost", 132, 140, "#ffffff"),
+                    action(PRIMARY, 16, 100, "#333333"), action(GHOST, 132, 140, "#ffffff"),
                     search_field("header>form>input"), search_field("main>form>input"))
     found = check_findings { |check| check.check_layout(surface, { "elements" => elements }) }
 

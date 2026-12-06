@@ -1,4 +1,4 @@
-<% content_for :title, "Ports" %>
+<% content_for :title, t("pages.ports") %>
 <%# The page links the feed in its nav; readers and browsers look in the head. %>
 <% content_for :head, auto_discovery_link_tag(:rss, ports_url(format: :rss), title: t("ports.rss_link")) %>
 <%# search-hotkey was a bsdports-local controller binding / and Cmd-K on this page
@@ -56,22 +56,16 @@
   <% end %>
 </header>
 
-<%# An empty tree and a quiet tree look identical once the category list renders
-    empty, and only one of them is a problem someone can fix. The controller has
-    known which it was all along; nothing asked it. %>
-<% if @catalog_empty %>
-  <section aria-label="<%= t("ports.categories_section_label") %>">
-    <%= tag.p t("ports.empty_unimported") %>
+<%# The list's empty state already names an unimported catalogue; saying it again
+    above the list printed one sentence twice. The empty tree simply has no
+    categories to offer, which is all this section has to know. %>
+<% if @categories&.any? && !@catalog_empty %>
+  <section class="categories" aria-label="<%= t("ports.categories_section_label") %>">
+    <h2><%= t("ports.categories") %></h2>
+    <ul class="category-list">
+      <% @categories.each do |cat| %>
+        <li><%= link_to cat.name, ports_path(q: params[:q].presence, sort: params[:sort].presence, category_id: cat.id), class: "chip" %></li>
+      <% end %>
+    </ul>
   </section>
-<% else %>
-  <% if @categories&.any? %>
-    <section class="categories" aria-label="<%= t("ports.categories_section_label") %>">
-      <h2><%= t("ports.categories") %></h2>
-      <ul class="category-list">
-        <% @categories.each do |cat| %>
-          <li><%= link_to cat.name, ports_path(q: params[:q].presence, sort: params[:sort].presence, category_id: cat.id), class: "chip" %></li>
-        <% end %>
-      </ul>
-    </section>
-  <% end %>
 <% end %>

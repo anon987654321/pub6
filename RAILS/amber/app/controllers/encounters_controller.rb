@@ -29,7 +29,7 @@ class EncountersController < ApplicationController
   # seconds the refresh visit lands here, and the moment the pairing exists
   # the visit follows the redirect into the thread.
   def waiting
-    matched = Current.user.encounters.matched.order(:updated_at).last
+    matched = live_match
     if matched&.partner && matched.fresh?
       matched.close!
       redirect_to messages_path(with: matched.partner_id)
@@ -37,7 +37,7 @@ class EncountersController < ApplicationController
     end
 
     # Re-arm a lapsed wait so a stranger arriving later can still pair.
-    Current.user.encounters.waiting.first_or_create! unless Current.user.encounters.waiting.exists?
+    Current.user.encounters.waiting.first_or_create!
     render :waiting
   end
 

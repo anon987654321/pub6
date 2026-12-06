@@ -16,7 +16,8 @@ class CreatorProfilesController < ApplicationController
   end
 
   def new
-    redirect_to(edit_my_creator_profile_path) if CreatorProfile.exists?(user: Current.user)
+    return redirect_to(edit_my_creator_profile_path) if CreatorProfile.exists?(user: Current.user)
+
     @profile = Current.user.build_creator_profile(
       display_name: Current.user.profile&.display_name.presence || Current.user.email_address.split("@").first,
       handle: default_handle
@@ -67,7 +68,8 @@ class CreatorProfilesController < ApplicationController
   end
 
   def default_handle
-    base = Current.user.email_address.to_s.split("@").first.parameterize(separator: "_")
+    local_part = Current.user.email_address.to_s.split("@").first
+    base = local_part.parameterize(separator: "_").presence || "creator"
     candidate = base
     suffix = 1
     while CreatorProfile.exists?(handle: candidate)

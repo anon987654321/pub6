@@ -19,7 +19,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.account-settings ul { margin: 0 0 var(--space-4); padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.account-settings ul {
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
 .account-settings li { border-bottom: 1px solid var(--border); }
 .account-settings li a {
   display: flex;

@@ -845,13 +845,6 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .deal-cat {
-    transition: none !important;
-  }
-
-}
-
 /* Marketplace chrome — subnav, filters, cats, PDP, store grid. */
 
 .marketplace-actions {
@@ -900,6 +893,15 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   border-color: var(--store-ink, var(--text));
   background: var(--store-ink, var(--text));
   color: var(--store-page, var(--bg));
+}
+
+/* After the pill's own transition declaration: stated earlier it loses on
+   order to that equal-specificity rule, which is why it once carried
+   !important. */
+@media (prefers-reduced-motion: reduce) {
+  .deal-cat {
+    transition: none;
+  }
 }
 
 /* Kaufland's result header: the name at 28px (21px on a phone) with the count

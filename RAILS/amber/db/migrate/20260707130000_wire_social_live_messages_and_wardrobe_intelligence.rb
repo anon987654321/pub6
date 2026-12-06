@@ -2,6 +2,15 @@
 
 class WireSocialLiveMessagesAndWardrobeIntelligence < ActiveRecord::Migration[8.1]
   def change
+    create_connections
+    create_live_streams
+    create_messages
+    ensure_item_analysis_status
+  end
+
+  private
+
+  def create_connections
     create_table :connections do |t|
       t.references :requester, null: false, foreign_key: { to_table: :users }
       t.references :addressee, null: false, foreign_key: { to_table: :users }
@@ -10,7 +19,9 @@ class WireSocialLiveMessagesAndWardrobeIntelligence < ActiveRecord::Migration[8.
     end
     add_index :connections, %i[requester_id addressee_id], unique: true
     add_index :connections, %i[addressee_id status]
+  end
 
+  def create_live_streams
     create_table :live_streams do |t|
       t.references :user, null: false, foreign_key: true
       t.string :title, null: false
@@ -23,7 +34,9 @@ class WireSocialLiveMessagesAndWardrobeIntelligence < ActiveRecord::Migration[8.
       t.timestamps
     end
     add_index :live_streams, %i[status scheduled_at]
+  end
 
+  def create_messages
     create_table :messages do |t|
       t.references :sender, null: false, foreign_key: { to_table: :users }
       t.references :recipient, null: false, foreign_key: { to_table: :users }
@@ -33,10 +46,14 @@ class WireSocialLiveMessagesAndWardrobeIntelligence < ActiveRecord::Migration[8.
     end
     add_index :messages, %i[recipient_id read_at created_at]
     add_index :messages, %i[sender_id recipient_id created_at]
+  end
 
-    add_column :items, :analysis_status, :string, default: "pending", null: false unless column_exists?(:items, :analysis_status)
-    change_column_default :items, :analysis_status, from: nil, to: "pending" if column_exists?(:items, :analysis_status)
-    change_column_null :items, :analysis_status, false, "pending" if column_exists?(:items, :analysis_status)
+  def ensure_item_analysis_status
+    unless column_exists?(:items, :analysis_status)
+      add_column :items, :analysis_status, :string, default: "pending", null: false
+    end
+    change_column_default :items, :analysis_status, from: nil, to: "pending"
+    change_column_null :items, :analysis_status, false, "pending"
     add_index :items, :analysis_status unless index_exists?(:items, :analysis_status)
   end
 end

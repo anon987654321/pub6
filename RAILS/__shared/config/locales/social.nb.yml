@@ -42,7 +42,7 @@ nb:
     op_badge_title: Skrev innlegget
     title: "Kommentarer"
     back: "Tilbake"
-    empty_body: "Vær den første til å svare — gjester kan kommentere uten konto."
+    empty_body: "Vær den første til å svare – gjester kan kommentere uten konto."
     write_reply: "Skriv et svar"
     ai_summary: "Vis AI-sammendrag (via MASTER)"
     master_summary: "MASTER-sammendrag:"
@@ -67,23 +67,17 @@ nb:
       other: "Fortsett tråden (%{count} svar)"
 
   chat:
-    # The eight strings the ambient chat widget shows while it is asking for, or
-    # failing to get, a location. They lived only as t(..., default: "English")
-    # fallbacks in the view, so amber and bsdports rendered the whole recovery
-    # path in English over an nb page — and a `default:` also suppresses
-    # raise_on_missing_translations, so nothing could report it.
-    # The widget's stranger-pairing button, shown wherever the host app routes
-    # encounters (brgen, amber); it lived in brgen's locale only, so amber
-    # raised on every page once it offered pairing.
+    # The ambient chat widget's location and stranger-pairing strings. The
+    # engine owns them so every host app translates the same recovery path.
     random: "tilfeldig"
     nearby_tab: "nærområdet"
     status_asking: "Spør om posisjon …"
-    status_denied: "Posisjon er blokkert — du blir i #brgen. Slå på posisjon i nettleseren for #nearby."
-    status_timeout: "Posisjonen tok for lang tid — du blir i #brgen."
-    status_unavailable: "Posisjon er ikke tilgjengelig — du blir i #brgen."
-    status_blocked: "Denne siden får ikke lese posisjon — #brgen virker fortsatt."
-    status_server: "Kunne ikke lagre posisjonen — prøv igjen."
-    status_network: "Nettverksfeil da posisjonen skulle lagres — prøv igjen."
+    status_denied: "Posisjon er blokkert – du blir i #brgen. Slå på posisjon i nettleseren for #nearby."
+    status_timeout: "Posisjonen tok for lang tid – du blir i #brgen."
+    status_unavailable: "Posisjon er ikke tilgjengelig – du blir i #brgen."
+    status_blocked: "Denne siden får ikke lese posisjon – #brgen virker fortsatt."
+    status_server: "Kunne ikke lagre posisjonen – prøv igjen."
+    status_network: "Nettverksfeil da posisjonen skulle lagres – prøv igjen."
     title: "chat"
     local_room: "lokalt rom"
     actions_label: "Chatthandlinger"
@@ -94,14 +88,14 @@ nb:
     dm_placeholder: "Send en melding…"
     message_label: "Melding"
     anon: "anon"
-    open_brgen: "\u00C5pne Brgen-chat"
-    open_brgen_channel: "\u00C5pne #brgen"
-    on_brgen: "Chat p\u00E5 Brgen"
+    open_brgen: "Åpne Brgen-chat"
+    open_brgen_channel: "Åpne #brgen"
+    on_brgen: "Chat på Brgen"
     lobby_body: "Bylobbyen fungerer uten GPS."
-    open_inbox: "\u00C5pne innboksen for \u00E5 lese og sende meldinger i denne appen."
-    open_messages: "\u00C5pne meldinger"
-    sign_in_inbox: "Logg inn for innboks, eller chat anonymt p\u00E5 Brgen."
-    sending: "sender\u2026"
+    open_inbox: "Åpne innboksen for å lese og sende meldinger i denne appen."
+    open_messages: "Åpne meldinger"
+    sign_in_inbox: "Logg inn for innboks, eller chat anonymt på Brgen."
+    sending: "sender…"
     send_failed: "ikke sendt"
     retry_send: "Prøv igjen"
   account:
@@ -116,9 +110,8 @@ nb:
     enable_2fa: "Slå på 2FA"
     verify_2fa: "Bekreft"
     verification_code: "Verifiseringskode"
-    # shared/_oauth_links renders in all three apps and reads these first,
-    # falling back to nav.oauth_* and then to English. Only brgen carries
-    # nav.oauth_*, so amber and bsdports showed the English sign-in buttons.
+    # Sign-in option labels for shared/_oauth_links, which renders in all three
+    # apps and reads these before falling back to nav.oauth_*.
     options: "Innloggingsvalg"
     or_email: "eller e-post"
     with_google: "Logg inn med Google"
@@ -158,9 +151,7 @@ nb:
     # handed to it as Stimulus values.
     today: I dag
     yesterday: I går
-    # shared/_action_bar renders on every host app but these two keys only
-    # existed in brgen's own locale, so amber shipped "translation missing" as
-    # the aria-label on its reply and share buttons.
+    # shared/_action_bar renders on every host app, so its labels live here.
     reply: "Svar"
     title: "Meldinger"
     choose_recipient: "Velg mottaker"
@@ -179,8 +170,8 @@ nb:
     no_artifacts: "Ingenting delt ennå"
     no_artifacts_body: "Bilder, lydmeldinger og lenkeforhåndsvisninger vises her når de deles i samtalen."
     unread_count:
-      one: "%{count} ulest melding — merkes som lest når du åpner siden."
-      other: "%{count} uleste meldinger — merkes som lest når du åpner siden."
+      one: "%{count} ulest melding – merkes som lest når du åpner siden."
+      other: "%{count} uleste meldinger – merkes som lest når du åpner siden."
     empty_body: "Ny melding, og søk opp den du vil skrive til."
     connections: "Forbindelser"
   newsletter:
@@ -190,7 +181,7 @@ nb:
     subscribe: "Abonner"
     unavailable: "Nyhetsbrevet åpner når e-postrutene er satt opp for denne appen."
     affiliate_disclosure: "Noen lenker er affiliatelenker. Vi kan tjene provisjon."
-  # Plural, and separate from post: — shared/_action_bar asks for posts.share.
+  # Plural, and separate from post: shared/_action_bar asks for posts.share.
   posts:
     share: "Del"
 
@@ -221,7 +212,7 @@ nb:
   reactions:
     aria: "Reager med %{kind}"
     chip_aria: "%{count} %{kind}"
-    chip_mine_aria: "%{count} %{kind} — fjern din"
+    chip_mine_aria: "%{count} %{kind} – fjern din"
     kinds:
       like: "Liker"
       love: "Elsker"
@@ -232,7 +223,7 @@ nb:
       local: "Lokalt"
   # Engine-owned keys. Namespaced under shared: so an app can keep its own
   # flash: block without colliding, and because the call sites say
-  # t("shared.flash.…") — appended at top level they resolved to nothing at all.
+  # t("shared.flash.…").
   shared:
     avatar:
       alt: "Profilbilde"
@@ -240,15 +231,10 @@ nb:
     reported: "Rapportert"
     read_more: "Les mer"
     read_less: "Vis mindre"
-    # Norwegian marks a past span on both sides — "for … siden" — so a relative
-    # time cannot be built by appending a suffix to time_ago_in_words. Fourteen
-    # views did exactly that and every post page read "rundt 2 måneder ago".
-    # Rendered through Shared::UiHelper#time_ago; %{time} is the localised span.
+    # Norwegian marks a past span on both sides, so the whole phrase lives here
+    # and %{time} is the localised span. Rendered through Shared::UiHelper#time_ago.
     time_ago: "for %{time} siden"
-    # Flash messages raised by the engine's own controllers and concerns. These were
-    # 30 hardcoded English strings until 2026-08-11, shown over an nb UI in all three
-    # apps at once — the shared engine was the largest single block of the 169 the
-    # controller_flash lint counts, and the one the original hand count missed.
+    # Flash messages raised by the engine's own controllers and concerns.
     flash:
       account_deletion_scheduled: "Kontoen slettes om 30 dager. Eksport sendes på e-post hvis det er satt opp."
       account_deletion_cancelled: "Sletting av kontoen er avbrutt."
@@ -281,8 +267,7 @@ nb:
     errors_prevented:
       one: "%{count} feil hindret lagringen"
       other: "%{count} feil hindret lagringen"
-  # Chrome these three apps share. Only brgen carried nb entries for them, so
-  # amber and bsdports rendered the English t() defaults over an nb page.
+  # Chrome the three apps share; the engine owns it so every app translates it.
   legal:
     site_id_label: "TradeDoubler Site ID"
     contact_label: "Kontakt"
@@ -301,13 +286,13 @@ nb:
     password_reset_lede: "Noen ba om å tilbakestille passordet ditt. Velg et nytt med knappen under."
     password_reset_action: "Velg nytt passord"
     password_reset_expiry: "Lenken utløper om %{time}."
-    password_reset_ignore: "Har du ikke bedt om dette, kan du se bort fra e-posten — passordet er uendret."
+    password_reset_ignore: "Har du ikke bedt om dette, kan du se bort fra e-posten – passordet er uendret."
     verify_email_subject: "Bekreft e-postadressen"
     sign_in_link_subject: "Innloggingslenke"
     sign_in_link_greeting: "Hei %{name},"
     sign_in_link_action: "Logg inn"
     sign_in_link_expiry: "Lenken virker én gang og utløper om %{minutes} minutter."
-    sign_in_link_ignore: "Har du ikke bedt om dette, kan du se bort fra e-posten — ingenting er endret."
+    sign_in_link_ignore: "Har du ikke bedt om dette, kan du se bort fra e-posten – ingenting er endret."
   pages:
     account: "Konto"
     two_factor: "Tofaktorautentisering"

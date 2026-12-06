@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class LiveStreamsController < ApplicationController
+  # The statuses a listing shows: a finished or cancelled session is history.
+  VISIBLE_STATUSES = %w[scheduled live].freeze
+
   # Anonymous parity with brgen (allow all for anonymous): anyone may watch a
   # free stream and read its chat; owning a broadcast still needs an account.
   # A ticketed stream is the exception the access check answers: host chair,
@@ -10,9 +13,7 @@ class LiveStreamsController < ApplicationController
   before_action :set_live_stream, only: %i[update destroy]
 
   def index
-    @pagy, @live_streams = pagy(
-      LiveStream.publicly_visible.where(status: %w[scheduled live]).includes(:user).order(:scheduled_at, :created_at)
-    )
+    @pagy, @live_streams = pagy(public_streams)
     # The next full hour, the time a session is most often planned for. A
     # guest watches but does not schedule - the composer is an owner's tool.
     @live_stream = Current.user.live_streams.build(scheduled_at: Time.current.beginning_of_hour + 1.hour) unless guest?
@@ -40,15 +41,17 @@ class LiveStreamsController < ApplicationController
     if @live_stream.save
       redirect_to live_streams_path, notice: t("flash.live_stream_scheduled")
     else
-      @live_streams = LiveStream.publicly_visible.where(status: %w[scheduled live]).includes(:user).order(:scheduled_at, :created_at)
+      @live_streams = public_streams
       render :index, status: :unprocessable_entity
     end
   end
 
   def update
-    @live_stream.start! if params[:start] && owns_stream?
-    @live_stream.end! if params[:end] && owns_stream?
-    @live_stream.cancel! if params[:cancel] && owns_stream?
+    if owns_stream?
+      @live_stream.start! if params[:start]
+      @live_stream.end! if params[:end]
+      @live_stream.cancel! if params[:cancel]
+    end
     respond_to do |format|
       format.turbo_stream { load_streams }
       format.html { redirect_to live_streams_path }
@@ -61,6 +64,10 @@ class LiveStreamsController < ApplicationController
   end
 
   private
+
+  def public_streams
+    LiveStream.publicly_visible.where(status: VISIBLE_STATUSES).includes(:user).order(:scheduled_at, :created_at)
+  end
 
   def set_public_live_stream = @live_stream = LiveStream.publicly_visible.find(params[:id])
   def set_live_stream = @live_stream = LiveStream.find(params[:id])
@@ -77,9 +84,11 @@ class LiveStreamsController < ApplicationController
     LiveStreamAccess.valid?(@live_stream, params[:token].to_s, Current.user)
   end
 
+  # The owner's refresh lists every status the owner can act on, not the
+  # public view's subset.
   def load_streams
     @pagy, @live_streams = pagy(
-      LiveStream.where(status: %w[scheduled live]).includes(:user).order(:scheduled_at, :created_at)
+      LiveStream.where(status: VISIBLE_STATUSES).includes(:user).order(:scheduled_at, :created_at)
     )
   end
 end

@@ -1,4 +1,4 @@
-/* Shared interaction craft. These are opt-in physical cues, not a new visual theme. */
+/* Shared interaction craft. Opt-in physical cues, not a new visual theme. */
 
 .interaction-press {
   touch-action: manipulation;
@@ -9,6 +9,12 @@
 
 .interaction-press:active {
   transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interaction-press {
+    transition: opacity var(--transition-fast) var(--ease-out);
+  }
 }
 
 .interaction-success {
@@ -43,16 +49,10 @@
   to { stroke-dashoffset: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .interaction-success[data-state="success"] .interaction-check {
-    stroke-dashoffset: 0;
-  }
-}
-
-// Print resolves the check like reduce does: `animation: none` (the global
-// print guarantee in _animations.scss) would freeze the dash at its undrawn
-// offset and a receipt would print an empty tick.
-@media print {
+/* Reduce and print resolve the check to its drawn state. Print needs the rule
+   because the global print guarantee sets animation: none, which would leave
+   the dash at its undrawn offset and print an empty receipt. */
+@media (prefers-reduced-motion: reduce), print {
   .interaction-success[data-state="success"] .interaction-check {
     stroke-dashoffset: 0;
   }

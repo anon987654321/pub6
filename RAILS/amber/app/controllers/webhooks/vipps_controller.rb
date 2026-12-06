@@ -21,6 +21,8 @@ module Webhooks
       return head :unauthorized unless authorized?
 
       payload = JSON.parse(request.raw_post)
+      return head :bad_request unless payload.is_a?(Hash)
+
       dispatch(payload)
       head :ok
     rescue JSON::ParserError

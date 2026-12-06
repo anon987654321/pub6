@@ -18,15 +18,6 @@ module Brgen
     def mountable?
       enabled? && gems_loaded?
     end
-
-    def status
-      {
-        flag: enabled?,
-        gems: gems_loaded?,
-        mountable: mountable?,
-        fallback: "Marketplace::* native listings remain the runtime until cutover",
-      }
-    end
   end
 end
 

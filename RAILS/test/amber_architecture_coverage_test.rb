@@ -13,7 +13,7 @@ class AmberArchitectureCoverageTest < Minitest::Test
 
   # Concerns are mixins, not components; ApplicationRecord/Job are framework base
   # classes. Everything else owes the document a mention.
-  SKIP = %w[application_record application_job application_controller].freeze
+  FRAMEWORK_BASES = %w[application_record application_job application_controller].freeze
 
   def test_architecture_document_exists
     assert_match(/^## Architecture$/, File.read(DOC),
@@ -32,11 +32,11 @@ class AmberArchitectureCoverageTest < Minitest::Test
   # A JSON vector column reads like something to migrate. The reason it is not
   # sits on the model, where the person about to migrate it looks first.
   def test_vector_decision_stays_recorded
-    model = File.join(ROOT, "app/models/garment_embedding.rb")
     schema = File.read(File.join(ROOT, "db/schema.rb"))
+    json_backed = schema.include?(%(t.json "vector"))
+    skip "GarmentEmbedding#vector is no longer JSON-backed, so no note is owed" unless json_backed
 
-    return unless schema.include?(%(t.json "vector"))
-
+    model = File.join(ROOT, "app/models/garment_embedding.rb")
     assert_includes File.read(model), "pgvector",
                     "GarmentEmbedding#vector is still JSON-backed but garment_embedding.rb no longer says why"
   end
@@ -46,10 +46,10 @@ class AmberArchitectureCoverageTest < Minitest::Test
   def components
     %w[models services jobs].flat_map do |dir|
       Dir[File.join(ROOT, "app", dir, "*.rb")].map { |path| File.basename(path, ".rb") }
-    end.uniq - SKIP
+    end.uniq - FRAMEWORK_BASES
   end
 
   def camelize(name)
-    name.split("_").map { |part| part[0].upcase + part[1..].to_s }.join
+    name.split("_").map { |part| part[0].upcase + part[1..] }.join
   end
 end

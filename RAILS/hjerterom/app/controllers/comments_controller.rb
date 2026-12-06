@@ -16,8 +16,12 @@ class CommentsController < ApplicationController
 
   def destroy
     @comment = @post.comments.find(params[:id])
-    @comment.destroy! if @comment.user == Current.user
-    redirect_to community_show_path(@post), notice: t("flash.comment_removed")
+    if @comment.user == Current.user
+      @comment.destroy!
+      redirect_to community_show_path(@post), notice: t("flash.comment_removed")
+    else
+      redirect_to community_show_path(@post), alert: t("flash.unauthorized")
+    end
   end
 
   private

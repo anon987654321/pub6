@@ -5,10 +5,12 @@ require "test_helper"
 # The inbox's free checks run before its one costly step: fetching the
 # sender's actor document, from a URL the sender's own header names.
 class FediverseInboxOrderTest < ActionDispatch::IntegrationTest
+  ACTOR_URI = "https://unknown.example/users/ola"
+  INBOX_URL = "https://brgen.no/inbox"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @key = OpenSSL::PKey::RSA.new(2048)
-    @actor_uri = "https://unknown.example/users/ola"
     @fetched = []
     fetched = @fetched
     @original_fetch = Fediverse::ActorFetcher.method(:for_key_id)
@@ -21,9 +23,9 @@ class FediverseInboxOrderTest < ActionDispatch::IntegrationTest
   end
 
   def deliver(tamper:)
-    body = { "type" => "Follow", "actor" => @actor_uri, "object" => "https://brgen.no/users/kari" }.to_json
-    headers = Fediverse::Signature.sign(key: @key, key_id: "#{@actor_uri}#main-key", method: :post,
-                                        url: "https://brgen.no/inbox", body:)
+    body = { "type" => "Follow", "actor" => ACTOR_URI, "object" => "https://brgen.no/users/kari" }.to_json
+    headers = Fediverse::Signature.sign(key: @key, key_id: "#{ACTOR_URI}#main-key", method: :post,
+                                        url: INBOX_URL, body:)
     host! "brgen.no"
     post "/inbox", params: body, headers: tamper.call(headers).merge("CONTENT_TYPE" => "application/activity+json")
   end

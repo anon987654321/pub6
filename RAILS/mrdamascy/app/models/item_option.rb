@@ -12,5 +12,4 @@ class ItemOption < ApplicationRecord
   validates :price_ore, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
   scope :ordered, -> { order(:position, :id) }
-  scope :of_kind, ->(kind) { where(kind: kind).ordered }
 end

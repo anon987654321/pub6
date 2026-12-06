@@ -6,8 +6,8 @@ class MessagesController < ApplicationController
 
   # One row per person, latest message first, until a row is opened: then the
   # messages with that person alone (?with=id), the composer addressed to them.
-  # The read marking is unchanged: opening the inbox reads it, so a row's
-  # unread dot is what arrived since the last visit.
+  # Opening the inbox is what marks it read, so a row's unread dot is what
+  # arrived since the last visit.
   def index
     @partner = conversation_partner(params[:with]) if params[:with].present?
     return redirect_to(messages_path) if params[:with].present? && @partner.nil?
@@ -16,10 +16,10 @@ class MessagesController < ApplicationController
     # A connection's Message link names the person; the select starts on them.
     @message = Current.user.sent_messages.build(recipient_id: @partner&.id || params[:recipient_id].presence)
     @master_invited = master_invited?
-    # One UPDATE, not one per message. This issued a write per unread row on a
-    # GET, so opening a large inbox turned a read into an unbounded write burst.
-    # update_all skips callbacks and updated_at by design — read_at is the fact
-    # being recorded, and nothing keys a cache on a message's updated_at.
+    # One UPDATE, not one per unread row: this ran a write per message on a GET,
+    # so a large inbox turned a read into an unbounded write burst. update_all
+    # skips callbacks and updated_at by design — read_at is the fact recorded,
+    # and nothing keys a cache on a message's updated_at.
     Current.user.received_messages.unread.update_all(read_at: Time.current)
   end
 
@@ -47,9 +47,9 @@ class MessagesController < ApplicationController
   end
 
   def invite_master
-    master = User.master_bot
-    unless Current.user.received_messages.where(sender: master).exists?
-      master.sent_messages.create!(recipient: Current.user, body: t("messages.master_joined"))
+    master_bot = User.master_bot
+    unless Current.user.received_messages.where(sender: master_bot).exists?
+      master_bot.sent_messages.create!(recipient: Current.user, body: t("messages.master_joined"))
     end
     redirect_to messages_path, notice: t("flash.master_invited")
   end
@@ -60,9 +60,9 @@ class MessagesController < ApplicationController
 
   def message_params = params.require(:message).permit(:recipient_id, :body)
 
-  # One lookup per request: master_invited?, resolve_recipient and load_inbox
-  # each ran this find_by, up to three times for one send. The ivar is set
-  # even when the row is absent, so nil is remembered too.
+  # One lookup per request: master_invited?, resolve_recipient and load_counts
+  # each ran this find_by, up to three times for one send. The ivar is set even
+  # when the row is absent, so nil is remembered too.
   def master
     return @master if defined?(@master)
 
@@ -82,18 +82,16 @@ class MessagesController < ApplicationController
   end
 
   # A random pairing (EncountersController) accepts a connection between two
-  # strangers, guests included. The public directory stays messageable_users -
-  # the inbox list never grows by accident - but an accepted connection is
+  # strangers, guests included. The public directory stays messageable_users —
+  # the inbox list never grows by accident — but an accepted connection is
   # itself the permission to write, whoever the two people are. The accepted
   # link is not the whole answer: a connection outlives the person leaving, so
   # the row it points at has to still be willing to receive.
   def connected_recipient(id)
     id = id.to_i
-    linked = Connection.accepted.where(requester_id: Current.user.id, addressee_id: id)
-                       .or(Connection.accepted.where(addressee_id: Current.user.id, requester_id: id))
-    return unless linked.exists?
+    return unless connected?(id)
 
-    recipient = User.find_by(id: id)
+    recipient = User.find_by(id:)
     recipient unless recipient&.departing?
   end
 
@@ -107,9 +105,13 @@ class MessagesController < ApplicationController
 
   def connected_partner_id(id)
     id = id.to_i
-    linked = Connection.accepted.where(requester_id: Current.user.id, addressee_id: id)
-                       .or(Connection.accepted.where(addressee_id: Current.user.id, requester_id: id))
-    id if linked.exists?
+    id if connected?(id)
+  end
+
+  def connected?(id)
+    Connection.accepted.where(requester_id: Current.user.id, addressee_id: id)
+              .or(Connection.accepted.where(addressee_id: Current.user.id, requester_id: id))
+              .exists?
   end
 
   def load_conversations
@@ -136,8 +138,6 @@ class MessagesController < ApplicationController
       Message.where(sender: Current.user).or(Message.where(recipient: Current.user))
              .includes(sender: :profile, recipient: :profile).recent
     )
-    @unread_count = Current.user.received_messages.unread.count
-    @recipients = Current.user.messageable_users.to_a
-    @recipients << master if master && master_invited?
+    load_counts
   end
 end

@@ -3,11 +3,10 @@
    over a plain label, matching the house flat/brutalist direction rather than
    a floating card.
 
-   MASTER face embed. A labelled bar over a framed viewport.
-
-   Sizing: the face is a centred head, so it reads badly in a wide letterbox.
-   aspect-ratio gives it a near-square viewport on phones and widens gently on
-   desktop, with a hard max-height so it never pushes the feed below the fold. */
+   The face embed: a labelled bar over a framed viewport. The face is a
+   centred head, so it reads badly in a wide letterbox; aspect-ratio gives it a
+   near-square viewport on phones and widens gently on desktop, with a hard
+   max-height so it never pushes the feed below the fold. */
 .ai-embed {
   /* Bare var(--surface): _tokens.scss declares it on :root for every app, so a
      hex fallback here can only ever be a second copy of the token's value — and
@@ -109,8 +108,7 @@
    whole thumbnail, and the player takes the same box. Each rounds its own
    corners rather than the stage clipping them, so the button's focus ring is
    drawn outside it and stays visible. */
-.link-embed-stage > *,
-.link-embed-stage img.link-embed-thumbnail {
+.link-embed-stage > * {
   grid-area: 1 / 1;
   inline-size: 100%;
   block-size: 100%;

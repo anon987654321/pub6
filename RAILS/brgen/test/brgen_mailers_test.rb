@@ -6,6 +6,7 @@ require "test_helper"
 # multipart mail carry the link the reader has to click.
 class BrgenMailersTest < ActionMailer::TestCase
   include Rails.application.routes.url_helpers
+
   test "subscription confirmation subject is a key and both parts carry the token" do
     sub = EmailSubscription.create!(email: "letters-test@example.com")
     mail = EmailSubscriptionMailer.confirm(sub)
@@ -29,19 +30,8 @@ class BrgenMailersTest < ActionMailer::TestCase
       confirmed: true,
       agreed_to_marketing: true
     )
-    edition = NewsletterEdition.create!(
-      kind: "daily",
-      city: "bergen",
-      edition_date: Date.current,
-      subject: "Bergen today",
-      lede: "A few useful things.",
-      sign_off: "Brgen",
-      permission_line: "You asked for these emails.",
-      stories: [],
-      deals: []
-    )
 
-    mail = NewsletterMailer.edition(sub, edition)
+    mail = NewsletterMailer.edition(sub, newsletter_edition)
     preference_path = email_subscription_path(token: sub.token)
 
     [ mail.html_part, mail.text_part ].each do |part|
@@ -51,14 +41,6 @@ class BrgenMailersTest < ActionMailer::TestCase
     # RFC 8058: the mail client's one-click button POSTs to the token's URL.
     assert_includes mail["List-Unsubscribe"].to_s, one_click_email_subscription_path(token: sub.token)
     assert_equal "List-Unsubscribe=One-Click", mail["List-Unsubscribe-Post"].to_s
-  end
-
-  def newsletter_edition(preheader: nil)
-    NewsletterEdition.create!(
-      kind: "daily", city: "bergen", edition_date: Date.current, subject: "Bergen today",
-      preheader:, lede: "A few useful things.", sign_off: "Brgen",
-      permission_line: "You asked for these emails.", stories: [], deals: []
-    )
   end
 
   test "the newsletter preheader opens the body, not the head" do
@@ -81,7 +63,7 @@ class BrgenMailersTest < ActionMailer::TestCase
   end
 
   test "verification subject is a key and both parts carry the token" do
-    user = User.create!(email_address: "verify-brgen@example.com", password: "password")
+    user = User.create!(email_address: "verify-brgen@example.com", password: SecureRandom.hex(16))
     token = user.generate_email_verification!
     mail = VerificationMailer.verify(user.reload)
 
@@ -97,5 +79,17 @@ class BrgenMailersTest < ActionMailer::TestCase
 
     assert_equal I18n.t("mailer.queue_failure_digest_subject"), mail.subject
     assert_includes mail.body.to_s, "SomeJob bulk 3"
+  end
+
+  private
+
+  # The one edition every newsletter test sends; its content is not the subject
+  # of any of them.
+  def newsletter_edition(preheader: nil)
+    NewsletterEdition.create!(
+      kind: "daily", city: "bergen", edition_date: Date.current, subject: "Bergen today",
+      preheader:, lede: "A few useful things.", sign_off: "Brgen",
+      permission_line: "You asked for these emails.", stories: [], deals: []
+    )
   end
 end

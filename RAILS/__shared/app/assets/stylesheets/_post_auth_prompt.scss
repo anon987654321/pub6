@@ -3,7 +3,8 @@
 // prompt rendered there with no styling at all, its trigger a bare browser button.
 
 /* Small auth interruption: borrow X's focused follow/login popup without
-   turning a read action into a full page detour. */
+   turning a read action into a full page detour. The one width lives on the
+   element, so the [popover] state inherits it instead of restating it. */
 .post-auth-prompt-host {
   display: inline;
 }

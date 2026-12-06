@@ -9,6 +9,8 @@ require_relative "checks/method_swap"
 require_relative "../../MASTER/checks/lib/rendered/browser_diagnostics"
 require_relative "../../MASTER/checks/lib/rendered_suite"
 
+# Answers from its constructor instead of a browser, so a capture can be
+# graded on a machine with no Chrome.
 class BrowserDiagnosticsFakeCdp
   attr_reader :visited_url
 
@@ -26,15 +28,14 @@ class BrowserDiagnosticsFakeCdp
   def clear_events; end
   def navigate(url, settle:); @visited_url = url; end
   def status = @status
-  def evaluate(script, await_promise: false)
-    return "Fixture page" if script == "document.title"
-    return false if script == "location.protocol === 'chrome-error:'"
-
-    nil
-  end
   def console_messages = @messages
   def http_failures = @http_errors
   def request_failures = @request_errors
+
+  # The fixture page's two canned answers; everything else is nil.
+  def evaluate(script, await_promise: false)
+    { "document.title" => "Fixture page", "location.protocol === 'chrome-error:'" => false }[script]
+  end
 
   def screenshot(path)
     raise Deploy::CdpSession::Error, "fixture screenshot failure" if @screenshot_fails
@@ -48,15 +49,62 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
   include MethodSwap
 
   ROOT = File.expand_path("../..", __dir__)
+  SOURCE = File.read(File.join(ROOT, "MASTER", "checks", "lib", "rendered", "browser_diagnostics.rb"))
+  HOST = "http://markedsplass.brgen.no"
   SURFACE = Deploy::GeometryProbe::Surface.new(
     app: "brgen", label: "marketplace_listings", host: "markedsplass.brgen.no",
     path: "/listings", viewport: "mobile", width: 390, height: 844,
     port: 38_182, snapshot: false, profile: nil
   )
 
+  # A healthy page with no findings, so each test states only what it changes.
+  def grade(status: 200, messages: [], http: [], requests: [])
+    Deploy::BrowserDiagnosticsCheck.grade(surface: SURFACE, status: status,
+                                          console_messages: messages,
+                                          http_failures: http, request_failures: requests)
+  end
+
+  def capture_row(dir, cdp: BrowserDiagnosticsFakeCdp.new)
+    check = Deploy::BrowserDiagnosticsCheck.new
+    check.instance_variable_set(:@result, Deploy::CheckResult.new)
+    check.send(:capture_surface, cdp, SURFACE, dir, 0)
+  end
+
+  def write_rgba(path, width:, height:, changed_pixels: [])
+    changed = changed_pixels.to_set
+    pixels = Array.new(width * height) { |i| changed.include?(i) ? [255, 255, 255, 255] : [0, 0, 0, 255] }
+    File.binwrite(path, Deploy::PngDiff.encode_rgba(width, height, pixels.flatten.pack("C*")))
+  end
+
+  # An approved reference and a fresh capture of the same dimensions.
+  def pixel_pair(dir, width:, height:, changed: [])
+    baseline = File.join(dir, "approved.png")
+    current = File.join(dir, "current.png")
+    write_rgba(baseline, width: width, height: height)
+    write_rgba(current, width: width, height: height, changed_pixels: changed)
+    [baseline, current]
+  end
+
+  def with_check_env(values)
+    previous = values.to_h { |key, _| [key, ENV.key?(key) ? ENV[key] : nil] }
+    values.each { |key, value| ENV[key] = value }
+    yield
+  ensure
+    previous.each do |key, value|
+      value.nil? ? ENV.delete(key) : ENV[key] = value
+    end
+  end
+
+  def pixel_evidence(baseline:, current:, dir:)
+    check = Deploy::BrowserDiagnosticsCheck.new
+    swap_value(Deploy::BrowserDiagnosticsCheck, :visual_baseline_path, baseline) do
+      check.send(:pixel_evidence, surface: SURFACE, screenshot: current, screenshot_dir: dir,
+                screenshot_error: nil)
+    end
+  end
+
   def test_check_is_registered_once_and_runs_under_the_rendered_suite
-    registry = YAML.safe_load_file(File.join(ROOT, "MASTER", "checks", "checks.yml"))
-    row = registry.fetch("browser_diagnostics")
+    row = YAML.safe_load_file(File.join(ROOT, "MASTER", "checks", "checks.yml")).fetch("browser_diagnostics")
 
     assert_equal "rendered_suite", row.fetch("covered_by")
     assert_equal "Deploy::BrowserDiagnosticsCheck", row.fetch("class")
@@ -65,23 +113,19 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
 
   def test_live_inventory_covers_each_rails_app_and_brgen_vertical_host
     surfaces = Deploy::GeometryProbe.surfaces
-    apps = surfaces.map(&:app).uniq
 
-    %w[brgen amber bsdports master].each { |app| assert_includes apps, app }
+    %w[brgen amber bsdports master].each { |app| assert_includes surfaces.map(&:app).uniq, app }
     hosts = surfaces.filter_map(&:host)
     %w[brgen.no markedsplass.brgen.no dating.brgen.no tv.brgen.no takeaway.brgen.no maps.brgen.no messenger.brgen.no].each do |host|
       assert_includes hosts, host
     end
-    assert surfaces.any? { |surface| surface.app == "brgen" && surface.label == "core" && surface.viewport == "mobile" }
-    assert surfaces.any? { |surface| surface.app == "brgen" && surface.label == "core" && surface.viewport == "desktop" }
+    %w[mobile desktop].each do |viewport|
+      assert surfaces.any? { |s| s.app == "brgen" && s.label == "core" && s.viewport == viewport }
+    end
   end
 
   def test_uncaught_javascript_exceptions_are_blocking
-    verdict = Deploy::BrowserDiagnosticsCheck.grade(
-      surface: SURFACE, status: 200,
-      console_messages: [{ level: "error", source: "exception", text: "Uncaught TypeError", url: "/app.js" }],
-      http_failures: [], request_failures: []
-    )
+    verdict = grade(messages: [{ level: "error", source: "exception", text: "Uncaught TypeError", url: "/app.js" }])
 
     assert_equal 1, verdict[:hard].length
     assert_match(/Uncaught TypeError/, verdict[:hard].first)
@@ -89,14 +133,10 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
   end
 
   def test_console_errors_and_warnings_are_retained_as_soft_findings_until_strict
-    verdict = Deploy::BrowserDiagnosticsCheck.grade(
-      surface: SURFACE, status: 200,
-      console_messages: [
-        { level: "error", source: "console", text: "handled API fallback", url: "/app.js" },
-        { level: "warning", source: "console", text: "deprecated option", url: "/app.js" }
-      ],
-      http_failures: [], request_failures: []
-    )
+    verdict = grade(messages: [
+      { level: "error", source: "console", text: "handled API fallback", url: "/app.js" },
+      { level: "warning", source: "console", text: "deprecated option", url: "/app.js" }
+    ])
 
     assert_empty verdict[:hard]
     assert_equal 2, verdict[:soft].length
@@ -105,14 +145,8 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
   end
 
   def test_document_errors_and_first_party_server_failures_are_blocking
-    document = Deploy::BrowserDiagnosticsCheck.grade(
-      surface: SURFACE, status: 500, console_messages: [], http_failures: [], request_failures: []
-    )
-    asset = Deploy::BrowserDiagnosticsCheck.grade(
-      surface: SURFACE, status: 200, console_messages: [],
-      http_failures: [{ status: 503, url: "http://markedsplass.brgen.no/assets/app.js", resource_type: "Script" }],
-      request_failures: []
-    )
+    document = grade(status: 500)
+    asset = grade(http: [{ status: 503, url: "#{HOST}/assets/app.js", resource_type: "Script" }])
 
     assert_includes document[:hard], "document returned HTTP 500"
     assert_match(/first-party resource failed/, asset[:hard].first)
@@ -129,18 +163,11 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
     refute Deploy::BrowserDiagnosticsCheck.owned_url?(amber, "https://third-party.invalid/script.js")
   end
 
+  # A missing script breaks the page; a missing image degrades it, and the image
+  # finding is kept as a warning rather than dropped.
   def test_missing_first_party_script_is_blocking_but_missing_image_is_soft
-    script = Deploy::BrowserDiagnosticsCheck.grade(
-      surface: SURFACE, status: 200, console_messages: [],
-      http_failures: [{ status: 404, url: "http://markedsplass.brgen.no/assets/app.js", resource_type: "Script" }],
-      request_failures: []
-    )
-
-    image = Deploy::BrowserDiagnosticsCheck.grade(
-      surface: SURFACE, status: 200, console_messages: [],
-      http_failures: [{ status: 404, url: "http://markedsplass.brgen.no/missing.png", resource_type: "Image" }],
-      request_failures: []
-    )
+    script = grade(http: [{ status: 404, url: "#{HOST}/assets/app.js", resource_type: "Script" }])
+    image = grade(http: [{ status: 404, url: "#{HOST}/missing.png", resource_type: "Image" }])
 
     assert_match(/first-party resource failed/, script[:hard].first)
     assert_empty script[:soft]
@@ -149,33 +176,16 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
   end
 
   def test_failed_first_party_stylesheet_request_is_blocking
-    verdict = Deploy::BrowserDiagnosticsCheck.grade(
-      surface: SURFACE, status: 200, console_messages: [], http_failures: [],
-      request_failures: [{ url: "http://markedsplass.brgen.no/assets/application.css",
-                           resource_type: "Stylesheet", error: "net::ERR_CONNECTION_RESET" }]
-    )
+    verdict = grade(requests: [{ url: "#{HOST}/assets/application.css",
+                                 resource_type: "Stylesheet", error: "net::ERR_CONNECTION_RESET" }])
 
     assert_match(/first-party executable request failed/, verdict[:hard].first)
   end
 
-  def test_resource_404_is_preserved_as_a_warning_not_silently_dropped
-    verdict = Deploy::BrowserDiagnosticsCheck.grade(
-      surface: SURFACE, status: 200, console_messages: [],
-      http_failures: [{ status: 404, url: "http://markedsplass.brgen.no/missing.png", resource_type: "Image" }],
-      request_failures: []
-    )
-
-    assert_empty verdict[:hard]
-    assert_match(/HTTP 404/, verdict[:soft].first)
-  end
-
-  def test_route_capture_writes_a_screenshot_and_manifest_ready_evidence
+  def test_route_capture_records_screenshot_evidence_or_fails_without_it
     Dir.mktmpdir("browser-diagnostics-test") do |dir|
-      check = Deploy::BrowserDiagnosticsCheck.new
-      check.instance_variable_set(:@result, Deploy::CheckResult.new)
       cdp = BrowserDiagnosticsFakeCdp.new
-
-      row = check.send(:capture_surface, cdp, SURFACE, dir, 0)
+      row = capture_row(dir, cdp: cdp)
 
       assert_equal "PASS", row.fetch("status")
       assert_equal SURFACE.url, cdp.visited_url
@@ -183,20 +193,11 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
       assert File.file?(row.fetch("screenshot"))
       assert_equal Digest::SHA256.file(row.fetch("screenshot")).hexdigest, row.fetch("screenshot_sha256")
       assert_equal [], row.fetch("failure_reasons")
-    end
-  end
 
-  def test_route_capture_fails_when_screenshot_delivery_fails
-    Dir.mktmpdir("browser-diagnostics-test") do |dir|
-      check = Deploy::BrowserDiagnosticsCheck.new
-      check.instance_variable_set(:@result, Deploy::CheckResult.new)
-      cdp = BrowserDiagnosticsFakeCdp.new(screenshot_fails: true)
-
-      row = check.send(:capture_surface, cdp, SURFACE, dir, 0)
-
-      assert_equal "FAIL", row.fetch("status")
-      assert_match(/screenshot failed/, row.fetch("failure_reasons").join(" "))
-      assert_nil row.fetch("screenshot")
+      failed = capture_row(dir, cdp: BrowserDiagnosticsFakeCdp.new(screenshot_fails: true))
+      assert_equal "FAIL", failed.fetch("status")
+      assert_match(/screenshot failed/, failed.fetch("failure_reasons").join(" "))
+      assert_nil failed.fetch("screenshot")
     end
   end
 
@@ -221,10 +222,9 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
   def test_pixel_reference_inventory_is_deliberately_smaller_than_structural_inventory
     surfaces = Deploy::GeometryProbe.surfaces
     pixel_surfaces = surfaces.select(&:pixel_snapshot)
-    structural_surfaces = surfaces.select(&:snapshot)
 
     assert_operator pixel_surfaces.size, :>, 0
-    assert_operator pixel_surfaces.size, :<, structural_surfaces.size
+    assert_operator pixel_surfaces.size, :<, surfaces.count(&:snapshot)
     # bsdports/home renders the same structure as bsdports/ports_index
     # (snapshot_aliases), so only ports_index carries the pixel baseline.
     %w[master/chat amber/home amber/wardrobe bsdports/ports_index
@@ -235,125 +235,60 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
   end
 
   def test_pixel_comparison_is_wired_into_route_evidence_and_never_auto_approves
-    source = File.read(File.join(ROOT, "MASTER", "checks", "lib", "rendered", "browser_diagnostics.rb"))
-    assert_includes source, "PixelMatch.compare"
-    refute_includes source, "CHECK_PIXEL_BASELINE_APPROVE"
-    assert_includes source, "CHECK_PIXEL_BASELINE_STRICT"
-    assert_includes source, "pixel_diff_ratio"
-    assert_includes source, "pixel_diff_image"
-    refute_includes source, "CHECK_SNAPSHOT_UPDATE"
+    assert_includes SOURCE, "PixelMatch.compare"
+    refute_includes SOURCE, "CHECK_PIXEL_BASELINE_APPROVE"
+    assert_includes SOURCE, "CHECK_PIXEL_BASELINE_STRICT"
+    assert_includes SOURCE, "pixel_diff_ratio"
+    assert_includes SOURCE, "pixel_diff_image"
+    refute_includes SOURCE, "CHECK_SNAPSHOT_UPDATE"
   end
 
-  def write_rgba(path, width:, height:, changed_pixels: [])
-    changed = changed_pixels.to_set
-    rgba = (0...(width * height)).flat_map do |index|
-      changed.include?(index) ? [255, 255, 255, 255] : [0, 0, 0, 255]
-    end
-    File.binwrite(path, Deploy::PngDiff.encode_rgba(width, height, rgba.pack("C*")))
-  end
-
-  def with_check_env(values)
-    previous = values.to_h { |key, _| [key, ENV.key?(key) ? ENV[key] : nil] }
-    values.each { |key, value| ENV[key] = value }
-    yield
-  ensure
-    previous.each do |key, value|
-      value.nil? ? ENV.delete(key) : ENV[key] = value
-    end
-  end
-
-  def pixel_evidence(check, baseline:, current:, dir:, surface: SURFACE)
-    swap_value(Deploy::BrowserDiagnosticsCheck, :visual_baseline_path, baseline) do
-      check.send(:pixel_evidence, surface:, screenshot: current, screenshot_dir: dir,
-                screenshot_error: nil)
-    end
-  end
-
-  def test_pixel_evidence_blocks_a_change_over_budget_and_preserves_heatmap
+  def test_the_budget_decides_the_pixel_verdict_and_keeps_the_heatmap
     Dir.mktmpdir("pixel-evidence") do |dir|
-      baseline = File.join(dir, "approved.png")
-      current = File.join(dir, "current.png")
-      write_rgba(baseline, width: 10, height: 10)
-      write_rgba(current, width: 10, height: 10, changed_pixels: [0, 1, 2])
+      baseline, current = pixel_pair(dir, width: 10, height: 10, changed: [0, 1, 2])
+      over = with_check_env("CHECK_PIXEL_DIFF_MAX_RATIO" => "0.01") { pixel_evidence(baseline:, current:, dir:) }
 
-      evidence = with_check_env("CHECK_PIXEL_DIFF_MAX_RATIO" => "0.01") do
-        pixel_evidence(Deploy::BrowserDiagnosticsCheck.new, baseline:, current:, dir:)
-      end
+      assert_equal "REGRESSION", over.fetch("status")
+      assert_equal 3, over.fetch("pixel_diff_count")
+      assert_equal 0.03, over.fetch("pixel_diff_ratio")
+      assert File.file?(over.fetch("pixel_diff_image"))
+      assert_match(/exceeds 1.0% budget/, over.fetch("reason"))
 
-      assert_equal "REGRESSION", evidence.fetch("status")
-      assert_equal 3, evidence.fetch("pixel_diff_count")
-      assert_equal 0.03, evidence.fetch("pixel_diff_ratio")
-      assert File.file?(evidence.fetch("pixel_diff_image"))
-      assert_match(/exceeds 1.0% budget/, evidence.fetch("reason"))
+      baseline, current = pixel_pair(dir, width: 100, height: 100, changed: [0])
+      within = pixel_evidence(baseline:, current:, dir:)
+
+      assert_equal "COMPARED", within.fetch("status")
+      assert_equal 1, within.fetch("pixel_diff_count")
+      assert_equal 0.0001, within.fetch("pixel_diff_ratio")
     end
   end
 
-  def test_pixel_evidence_accepts_a_change_within_budget
+  # A pair the check cannot compare is never a match, and the check never writes
+  # the reference it wanted: approval belongs to the operator's own tool.
+  def test_a_pair_it_cannot_compare_is_never_equal_and_never_approved
     Dir.mktmpdir("pixel-evidence") do |dir|
-      baseline = File.join(dir, "approved.png")
-      current = File.join(dir, "current.png")
-      write_rgba(baseline, width: 100, height: 100)
-      write_rgba(current, width: 100, height: 100, changed_pixels: [0])
-
-      evidence = pixel_evidence(Deploy::BrowserDiagnosticsCheck.new, baseline:, current:, dir:)
-
-      assert_equal "COMPARED", evidence.fetch("status")
-      assert_equal 1, evidence.fetch("pixel_diff_count")
-      assert_equal 0.0001, evidence.fetch("pixel_diff_ratio")
-    end
-  end
-
-  def test_pixel_evidence_reports_dimension_mismatch_as_failure
-    Dir.mktmpdir("pixel-evidence") do |dir|
-      baseline = File.join(dir, "approved.png")
-      current = File.join(dir, "current.png")
-      write_rgba(baseline, width: 2, height: 2)
-      write_rgba(current, width: 3, height: 2)
-
-      evidence = pixel_evidence(Deploy::BrowserDiagnosticsCheck.new, baseline:, current:, dir:)
-
-      assert_equal "DIMENSION_MISMATCH", evidence.fetch("status")
-      assert_nil evidence["pixel_diff_count"]
-      assert_match(/dimensions changed/, evidence.fetch("reason"))
-    end
-  end
-
-  def test_pixel_evidence_never_treats_a_missing_or_corrupt_reference_as_equal
-    Dir.mktmpdir("pixel-evidence") do |dir|
-      current = File.join(dir, "current.png")
-      missing = File.join(dir, "missing.png")
+      missing = File.join(dir, "approved.png")
       corrupt = File.join(dir, "corrupt.png")
-      write_rgba(current, width: 2, height: 2)
+      wider = File.join(dir, "wider.png")
+      baseline, current = pixel_pair(dir, width: 2, height: 2, changed: [0])
+      write_rgba(wider, width: 3, height: 2)
       File.write(corrupt, "not a PNG")
 
-      assert_equal "MISSING", pixel_evidence(Deploy::BrowserDiagnosticsCheck.new,
-        baseline: missing, current:, dir:).fetch("status")
-      assert_equal "UNSUPPORTED", pixel_evidence(Deploy::BrowserDiagnosticsCheck.new,
-        baseline: corrupt, current:, dir:).fetch("status")
-    end
-  end
-
-  def test_browser_diagnostics_never_writes_or_approves_pixel_baselines
-    Dir.mktmpdir("pixel-evidence") do |dir|
-      baseline = File.join(dir, "approved.png")
-      current = File.join(dir, "current.png")
-      write_rgba(current, width: 2, height: 2, changed_pixels: [0])
-
-      evidence = pixel_evidence(Deploy::BrowserDiagnosticsCheck.new, baseline:, current:, dir:)
-
-      assert_equal "MISSING", evidence.fetch("status")
-      refute File.exist?(baseline)
-      source = File.read(File.join(ROOT, "MASTER", "checks", "lib", "rendered", "browser_diagnostics.rb"))
-      refute_includes source, "CHECK_PIXEL_BASELINE_APPROVE"
+      mismatch = pixel_evidence(baseline:, current: wider, dir:)
+      assert_equal "DIMENSION_MISMATCH", mismatch.fetch("status")
+      assert_nil mismatch["pixel_diff_count"]
+      assert_match(/dimensions changed/, mismatch.fetch("reason"))
+      assert_equal "MISSING", pixel_evidence(baseline: missing, current:, dir:).fetch("status")
+      assert_equal "UNSUPPORTED", pixel_evidence(baseline: corrupt, current:, dir:).fetch("status")
+      refute File.exist?(missing)
       assert File.file?(File.join(ROOT, "MASTER", "tools", "approve_visual_baselines.rb"))
     end
   end
 
   def test_browser_artifacts_are_external_to_the_repository
-    source = File.read(File.join(ROOT, "MASTER", "checks", "lib", "rendered", "browser_diagnostics.rb"))
-    assert_includes source, "File.join(Dir.tmpdir, \"pub5-browser-diagnostics\")"
-    assert_includes source, "CaptureEngine.still_screenshot(cdp, path"
-    assert_includes source, "manifest.json"
-    refute_match(/Playwright|playwright/i, source)
+    assert_includes SOURCE, "File.join(Dir.tmpdir, \"pub5-browser-diagnostics\")"
+    assert_includes SOURCE, "CaptureEngine.still_screenshot(cdp, path"
+    assert_includes SOURCE, "manifest.json"
+    refute_match(/Playwright|playwright/i, SOURCE)
   end
 end

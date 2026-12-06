@@ -29,6 +29,7 @@ class ContractRunnerContractTest < Minitest::Test
     assert_includes source, "outcome.status == :pass && REPLAY.positive?"
     assert_includes source, "outcome.status != :pass"
   end
+
   class ExitStatus
     def initialize(success) = @success = success
     def success? = @success
@@ -67,5 +68,4 @@ class ContractRunnerContractTest < Minitest::Test
     assert_equal :fail, outcome.status
     assert_includes outcome.output, "Minitest reported 1 failures and 0 errors"
   end
-
 end

@@ -38,14 +38,13 @@ module Master
       Array(@detect.call(text, path)).map { |line, message| Finding.new(id, principle, path, line, message) }
     end
 
-    def fixtures
-      %w[bad good].map do |kind|
-        Dir.glob(File.join(FIXTURES, id, "#{kind}{,.*}")).first
-      end
-    end
-
     def self.matching(text, pattern, message)
       text.each_line.with_index(1).filter_map { |line, n| [n, message] if line.valid_encoding? && pattern.match?(line) }
+    end
+
+    # bad and good are what the fixture test checks: one must be caught, one must not.
+    def fixtures
+      %w[bad good].map { |kind| Dir.glob(File.join(FIXTURES, id, "#{kind}{,.*}")).first }
     end
   end
 end

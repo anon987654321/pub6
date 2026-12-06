@@ -2,7 +2,11 @@
 
 require "test_helper"
 
+# The public activity feed shows an event only while its actor is still here
+# and its subject is still visible to a stranger.
 class ActivityEventsControllerTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -15,7 +19,7 @@ class ActivityEventsControllerTest < ActionDispatch::IntegrationTest
   test "departing actors are omitted from the public activity feed" do
     leaving = User.create!(
       email_address: "activity-leaving-#{SecureRandom.hex(4)}@brgen.no",
-      password: "password123", username: "activity_leaving_#{SecureRandom.hex(3)}",
+      password: TEST_PASSWORD, username: "activity_leaving_#{SecureRandom.hex(3)}",
       city: @city
     )
     ActivityEvent.create!(
@@ -31,7 +35,7 @@ class ActivityEventsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "removed posts and private-community posts leave the public activity feed" do
-    author = User.create!(email_address: "activity-#{SecureRandom.hex(4)}@brgen.no", password: "password123",
+    author = User.create!(email_address: "activity-#{SecureRandom.hex(4)}@brgen.no", password: TEST_PASSWORD,
                           username: "activity_#{SecureRandom.hex(3)}", city: @city)
     club = Community.create!(slug: "klubb-#{SecureRandom.hex(3)}", name: "Klubb", user: author, city: @city,
                              privacy: "private")

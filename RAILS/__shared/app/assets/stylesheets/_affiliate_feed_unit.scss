@@ -244,7 +244,6 @@
   aspect-ratio: 16 / 9;
   border-radius: 0;
   border: 0;
-  background: var(--surface-elevated);
 }
 
 @media (min-width: 480px) {
@@ -509,7 +508,6 @@
 
   .affiliate_feed_post_card {
     grid-template-columns: minmax(136px, 27%) minmax(0, 1fr);
-    min-height: 10rem;
     aspect-ratio: 3.65 / 1;
   }
 
@@ -540,8 +538,6 @@
     width: 36px;
     height: 36px;
   }
-
-  .affiliate_feed_post_copy h2 { font-size: var(--text-large); }
 
   .affiliate_feed_post_copy > p:not(.affiliate_feed_placeholder, .affiliate_feed_link_disclosure) {
     font-size: var(--text-large);

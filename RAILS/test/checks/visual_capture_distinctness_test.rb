@@ -81,42 +81,42 @@ class VisualCaptureDistinctnessTest < Minitest::Test
     assert_empty check.identical_captures(results)
   end
 
-# Routes that differ only after the "#" are one document, and one document
-# screenshots to one set of bytes. bsdports declares detail, advisory and
-# dependency that way against /ports/1 — deliberate, and the first version of
-# this check failed the whole capture on it.
-def test_fragment_only_routes_are_not_a_blind_cell
-  results = [
-    row(state: "detail", route: "/ports/1", sha: "d" * 64),
-    row(state: "advisory", route: "/ports/1#cves-security-advisories", sha: "d" * 64),
-    row(state: "dependency", route: "/ports/1#this-package-requires", sha: "d" * 64),
-  ]
+  # Routes that differ only after the "#" are one document, and one document
+  # screenshots to one set of bytes. bsdports declares detail, advisory and
+  # dependency that way against /ports/1 — deliberate, and the first version of
+  # this check failed the whole capture on it.
+  def test_fragment_only_routes_are_not_a_blind_cell
+    results = [
+      row(state: "detail", route: "/ports/1", sha: "d" * 64),
+      row(state: "advisory", route: "/ports/1#cves-security-advisories", sha: "d" * 64),
+      row(state: "dependency", route: "/ports/1#this-package-requires", sha: "d" * 64),
+    ]
 
-  assert_empty check.identical_captures(results),
-               "a fragment moves the viewport, not the page"
-end
+    assert_empty check.identical_captures(results),
+                 "a fragment moves the viewport, not the page"
+  end
 
-# Reported all the same: those three states contribute one measurement between
-# them, so every count they produce is that page counted three times.
-def test_fragment_only_routes_are_still_reported
-  results = [
-    row(state: "detail", route: "/ports/1", sha: "d" * 64),
-    row(state: "advisory", route: "/ports/1#cves", sha: "d" * 64),
-  ]
+  # Reported all the same: those three states contribute one measurement between
+  # them, so every count they produce is that page counted three times.
+  def test_fragment_only_routes_are_still_reported
+    results = [
+      row(state: "detail", route: "/ports/1", sha: "d" * 64),
+      row(state: "advisory", route: "/ports/1#cves", sha: "d" * 64),
+    ]
 
-  assert_equal 1, check.fragment_only_captures(results).length
-end
+    assert_equal 1, check.fragment_only_captures(results).length
+  end
 
-# A real blind cell hiding among fragment siblings must still fail.
-def test_a_different_path_among_fragments_still_fails
-  results = [
-    row(state: "detail", route: "/ports/1", sha: "d" * 64),
-    row(state: "advisory", route: "/ports/1#cves", sha: "d" * 64),
-    row(state: "results", route: "/ports?q=git", sha: "d" * 64),
-  ]
+  # A real blind cell hiding among fragment siblings must still fail.
+  def test_a_different_path_among_fragments_still_fails
+    results = [
+      row(state: "detail", route: "/ports/1", sha: "d" * 64),
+      row(state: "advisory", route: "/ports/1#cves", sha: "d" * 64),
+      row(state: "results", route: "/ports?q=git", sha: "d" * 64),
+    ]
 
-  assert_equal 1, check.identical_captures(results).length
-end
+    assert_equal 1, check.identical_captures(results).length
+  end
 
   # The historical shape, from bsdports-manifest.json as committed: eight states,
   # one image. If a recapture ever produces this again the check now fails on it.

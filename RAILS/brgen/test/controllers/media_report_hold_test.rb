@@ -6,6 +6,8 @@ require "test_helper"
 # that infringed someone's copyright stayed up until its owner removed it. A
 # copyright, abuse or illegal-content report now hides it pending review.
 class MediaReportHoldTest < ActionDispatch::IntegrationTest
+  FIXTURE_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -84,13 +86,13 @@ class MediaReportHoldTest < ActionDispatch::IntegrationTest
 
   def member(handle)
     name = "#{handle}_#{SecureRandom.hex(3)}"
-    User.strict_loading(false).create!(email_address: "#{name}@brgen.no", password: "password123",
+    User.strict_loading(false).create!(email_address: "#{name}@brgen.no", password: FIXTURE_PASSWORD,
                                        username: name, guest: false, city: @city)
   end
 
   def sign_in_as(user, host:)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: FIXTURE_PASSWORD }
     host! host
   end
 end

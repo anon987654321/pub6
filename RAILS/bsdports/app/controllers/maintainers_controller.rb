@@ -17,14 +17,18 @@ class MaintainersController < ApplicationController
   def show
     @maintainer = Maintainer.find(params[:id])
     @maintainer.record_activity!("MaintainerViewed", source_vertical: "bsdports") unless passive_request?
-    # The page is the maintainer and a page of ports; an import that changes
-    # either moves one of these. The page number lives in the URL, and :usec
-    # keeps a same-second import from expanding to an unchanged key.
-    return unless stale?(etag: [
-      @maintainer.cache_key_with_version,
-      @maintainer.ports.available.maximum(:updated_at)&.to_fs(:usec), @maintainer.ports.available.count
-    ])
+    return unless stale?(etag: page_etag)
 
     @pagy, @ports = pagy(@maintainer.ports.available.order(:name))
+  end
+
+  private
+
+  # The page is the maintainer and a page of ports; an import that changes
+  # either moves one of these. The page number lives in the URL, and :usec
+  # keeps a same-second import from expanding to an unchanged key.
+  def page_etag
+    ports = @maintainer.ports.available
+    [@maintainer.cache_key_with_version, ports.maximum(:updated_at)&.to_fs(:usec), ports.count]
   end
 end

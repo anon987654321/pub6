@@ -406,11 +406,6 @@ body.vertical-marketplace .store-pdp-description a.button {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .listing-ranking-reason {
-    transition: none;
-  }
-}
 // ---- /commerce_polish ----
 
 @include meta.load-css("embeds");
@@ -526,9 +521,6 @@ a.brgen-logo-mark,
   /* Kill every chrome that can look like a border around the wordmark. */
   background: transparent !important;
   border: none !important;
-  border-width: 0 !important;
-  border-style: none !important;
-  border-color: transparent !important;
   border-radius: 0 !important;
   -webkit-tap-highlight-color: transparent;
 }
@@ -538,7 +530,6 @@ a.brgen-logo-mark,
   letter-spacing: inherit;
   font-weight: inherit;
   border: none !important;
-  outline: none !important;
   /* autofix: removed box-shadow (flat UI) */
   background: transparent !important;
 }

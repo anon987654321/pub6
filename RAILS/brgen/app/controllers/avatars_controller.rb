@@ -1,11 +1,9 @@
 # frozen_string_literal: true
 
-# BRGEN_OLD's identicon avatars (pub/__OLD_BACKUPS/BRGEN_OLD), ported from
-# Quilt::Identicon + RMagick/ImageMagick to Quilt's pure-Ruby SVG backend --
-# no native dependency, consistent with this codebase's other image work
-# (ruby-vips, not ImageMagick). Deterministic per user id (not email, so it
-# can't be reverse-hashed toward a real address) -- same pattern renders
-# every time, so it's safe to cache indefinitely.
+# A deterministic identicon per user id, drawn as SVG by Quilt::Identicon, so no
+# native image dependency is needed. Keyed on id rather than email, so it cannot
+# be reversed toward a real address; the same id renders the same pattern every
+# time, so the response caches indefinitely.
 #
 # A person who uploaded a photo (users#edit) gets that instead. Only a public
 # profile's photo is served: a departing, deleted or nonexistent id answers

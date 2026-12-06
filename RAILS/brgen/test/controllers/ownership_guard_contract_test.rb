@@ -2,29 +2,22 @@
 
 require "test_helper"
 
-# Five separate controllers shipped `update`/`destroy` actions with no
-# ownership check, independently, before this session's audit caught them
-# (posts, delivery_drivers, tv/{channels,live_streams,videos},
-# listening_parties). That's the same bug five times, not five unrelated
-# bugs — this test turns "add an ownership check" from a convention someone
-# has to remember into something CI actually verifies for every controller
-# with a mutating action, present and future.
+# A controller with a mutating action must have an ownership check, and CI
+# verifies it for every controller present and future, so the check is not a
+# convention someone has to remember.
 #
-# A controller passes if it has ANY recognizable guard: a before_action
-# naming an authorize/owner/host/admin method, an inline Pundit `authorize`
-# call, an inline `Current.user == ...` / `...== Current.user` /
-# `.owner?(Current.user)` check, or a finder that's already scoped to
-# Current.user (e.g. `Current.user.posts.find(...)`) so no separate check
-# is needed. Controllers with no ownership concept at all (session-only,
-# token-authorized) are named explicitly below with a one-line reason —
-# silence is not an allowlist entry.
+# A controller passes with any recognizable guard: a before_action naming an
+# authorize/owner/admin/host/moderator method, an inline Pundit `authorize`
+# call, an inline `Current.user == ...` / `... == Current.user` /
+# `.owner?(Current.user)` check, or a finder already scoped to Current.user
+# (e.g. `Current.user.posts.find(...)`). A controller with no per-record
+# ownership concept is named in NO_OWNERSHIP_CONCEPT with its reason: silence
+# is not an allowlist entry.
 class OwnershipGuardContractTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
-  # moderator counts: in this app a community's moderators are who may write its
-  # queue, its bans and its wiki, and require_moderator! is that check spelled
-  # the way the domain spells it. Without the word here, adding a moderated
-  # surface reads as an unguarded one.
+  # moderator is a guard name: a community's moderators write its queue, bans
+  # and wiki, and require_moderator! is that check in the domain's words.
   GUARD_BEFORE_ACTION_RE = /before_action\s+(?:->\s*\{.*?\}|:?"?[a-z_!?]*(?:authorize|owner|admin|host|moderator)[a-z_!?]*"?)/i
   INLINE_AUTHORIZE_RE = /\bauthorize[\s(]/
   INLINE_EQUALITY_RE = /Current\.user\s*==|==\s*Current\.user|\.owner\?\(Current\.user\)/
@@ -58,9 +51,8 @@ class OwnershipGuardContractTest < Minitest::Test
       "ownership concept here."
   end
 
-  # Proves the detector itself actually rejects the bug class it exists to
-  # catch, using a fixture shaped exactly like the real bugs this session
-  # found (before_action list with no owner check, direct .find + .destroy).
+  # Proves the detector rejects the bug class it exists to catch: a
+  # before_action list with no owner check and a direct find plus destroy.
   def test_detector_rejects_a_controller_shaped_like_the_known_bug_class
     fixture = <<~RUBY
       class WidgetsController < ApplicationController

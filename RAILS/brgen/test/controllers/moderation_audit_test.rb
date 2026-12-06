@@ -10,6 +10,8 @@ require "test_helper"
 # one, which is exactly the behaviour that used to erase the evidence. These
 # assert the record survives it.
 class ModerationAuditTest < ActionDispatch::IntegrationTest
+  FIXTURE_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -28,14 +30,14 @@ class ModerationAuditTest < ActionDispatch::IntegrationTest
 
   def create_person(name)
     User.strict_loading(false).create!(
-      email_address: "#{name}@brgen.no", password: "password123",
+      email_address: "#{name}@brgen.no", password: FIXTURE_PASSWORD,
       username: "#{name}_#{SecureRandom.hex(2)}", guest: false
     )
   end
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: FIXTURE_PASSWORD }
   end
 
   test "banning someone is recorded with who did it and to whom" do

@@ -6,12 +6,10 @@ class OutfitsController < ApplicationController
 
   before_action :require_real_user
   before_action :set_outfit, only: %i[show edit update destroy like reorder share wear]
-  # reorder mutates outfit_items via update_all and was set_ but never
-  # authorized — any signed-in user could reorder another user's outfit.
+  # reorder mutates outfit_items, so it needs the owner check like the rest.
   before_action :authorize!, only: %i[edit update destroy share wear reorder]
-  # show and like were likewise unauthorized. Check them on viewability rather
-  # than ownership: liking someone else's outfit is legitimate, reading a
-  # private wardrobe is not.
+  # show and like check viewability, not ownership: liking another wardrobe's
+  # outfit is legitimate, reading a private one is not.
   before_action :authorize_view!, only: %i[show like]
 
   def index
@@ -32,18 +30,15 @@ class OutfitsController < ApplicationController
   # behaviour says the owner reaches for — that is the "ever-evolving knowledge
   # of your taste" the feature is named for.
   def dressing_room
-    # in_rotation: the carousels offer garments to wear, and active_wardrobe
-    # keeps declutter-box items, so a garment you had already decided to release
-    # kept riding round the Tops zone.
+    # in_rotation, not active_wardrobe: a garment released to the declutter box
+    # must not keep riding round the carousels.
     base = Current.user.items.in_rotation
     ranker = TasteRanker.new(Current.user)
     @zones = Amber::DressingRoom.zones_for(base, ranker: ranker)
     @taste_reasons = @zones.values.flatten.to_h { |item| [ item.id, ranker.explain(item) ] }
   end
 
-  # Save the four garments the carousels are currently showing. Before this the
-  # button was a bare link to the blank outfit form, so every combination the
-  # user rotated to was thrown away at the moment they tried to keep it.
+  # Save the four garments the carousels are currently showing.
   def save_look
     ids = Array(params[:item_ids]).map(&:to_i).uniq.reject(&:zero?)
     items = Current.user.items.where(id: ids).to_a
@@ -61,7 +56,7 @@ class OutfitsController < ApplicationController
          .each_with_index { |item, index| outfit.outfit_items.build(item: item, position: index) }
 
     if outfit.save
-      Shared::DomainEvent.record!(actor: Current.user, action: "outfit.created", subject: outfit, source_vertical: "amber") if defined?(Shared::DomainEvent)
+      publish_outfit_event("outfit.created", outfit)
       redirect_to outfit, notice: t("flash.look_saved")
     else
       redirect_to dressing_room_outfits_path, alert: outfit.errors.full_messages.to_sentence
@@ -79,7 +74,7 @@ class OutfitsController < ApplicationController
   end
 
   def show
-    @outfit.record_activity!("AmberOutfitViewed", source_vertical: "amber")
+    record_outfit_activity("AmberOutfitViewed")
   end
 
   def new
@@ -90,7 +85,7 @@ class OutfitsController < ApplicationController
   def create
     @outfit = Current.user.outfits.build(outfit_params)
     if @outfit.save
-      Shared::DomainEvent.record!(actor: Current.user, action: "outfit.created", subject: @outfit, source_vertical: "amber") if defined?(Shared::DomainEvent)
+      publish_outfit_event("outfit.created")
       redirect_to(@outfit, notice: t("flash.outfit_created"))
     else
       render(:new, status: :unprocessable_entity)
@@ -104,24 +99,24 @@ class OutfitsController < ApplicationController
   def update
     return render(:edit, status: :unprocessable_entity) unless @outfit.update(outfit_params)
 
-    Shared::DomainEvent.record!(actor: Current.user, action: "outfit.updated", subject: @outfit, source_vertical: "amber") if defined?(Shared::DomainEvent)
+    publish_outfit_event("outfit.updated")
     redirect_to(@outfit, notice: t("flash.updated"))
   end
 
   def destroy
-    @outfit.record_activity!("AmberOutfitRemoved", source_vertical: "amber")
+    record_outfit_activity("AmberOutfitRemoved")
     @outfit.destroy
     redirect_to outfits_path, notice: t("flash.outfit_deleted")
   end
 
   def like
     @outfit.like!(Current.user)
-    @outfit.record_activity!("AmberOutfitLiked", source_vertical: "amber")
+    record_outfit_activity("AmberOutfitLiked")
     respond_to do |format|
       format.turbo_stream do
         render turbo_stream: [
           turbo_stream.replace(helpers.dom_id(@outfit, :like), partial: "outfits/like_button", locals: { outfit: @outfit }),
-          turbo_stream.replace(helpers.dom_id(@outfit, :likes), partial: "outfits/likes_tag", locals: { outfit: @outfit }),
+          turbo_stream.replace(helpers.dom_id(@outfit, :likes), partial: "outfits/likes_tag", locals: { outfit: @outfit })
         ]
       end
       format.html { redirect_to @outfit }
@@ -132,7 +127,7 @@ class OutfitsController < ApplicationController
     body = "Outfit: #{@outfit.name}\n\nItems:\n#{@outfit.items.map { |i| "- #{i.title}" }.join("\n")}"
     post = Current.user.posts.build(body: body, outfit_id: @outfit.id)
     if post.save
-      @outfit.record_activity!("AmberOutfitShared", source_vertical: "amber")
+      record_outfit_activity("AmberOutfitShared")
       redirect_to post, notice: t("flash.outfit_shared_to_brgen")
     else
       redirect_to @outfit, alert: t("flash.outfit_share_failed", errors: post.errors.full_messages.to_sentence)
@@ -141,7 +136,7 @@ class OutfitsController < ApplicationController
 
   def wear
     @outfit.touch
-    @outfit.record_activity!("AmberOutfitWorn", source_vertical: "amber")
+    record_outfit_activity("AmberOutfitWorn")
     redirect_to @outfit, notice: t("flash.marked_as_worn_again")
   end
 
@@ -150,7 +145,7 @@ class OutfitsController < ApplicationController
     positions.each_with_index do |item_id, index|
       @outfit.outfit_items.where(item_id: item_id).update_all(position: index)
     end
-    @outfit.record_activity!("AmberOutfitReordered", source_vertical: "amber")
+    record_outfit_activity("AmberOutfitReordered")
     head :ok
   end
 
@@ -171,6 +166,16 @@ class OutfitsController < ApplicationController
     require_wardrobe_view!(@outfit, outfits_path)
   end
 
+  def record_outfit_activity(action)
+    @outfit.record_activity!(action, source_vertical: "amber")
+  end
+
+  def publish_outfit_event(action, subject = @outfit)
+    return unless defined?(Shared::DomainEvent)
+
+    Shared::DomainEvent.record!(actor: Current.user, action: action, subject: subject, source_vertical: "amber")
+  end
+
   def outfit_params
     params.require(:outfit).permit(:name, :description, :category, :season, :occasion, outfit_items_attributes: %i[id item_id position _destroy])
   end
@@ -181,7 +186,9 @@ class OutfitsController < ApplicationController
 
   def default_look_name(items)
     lead = items.find { |item| item.category.in?(%w[Tops Dresses Outerwear]) } || items.first
-    [ lead.color.presence&.then { |c| c.start_with?("#") ? nil : c }, lead.title, "look" ].compact.join(" ")
+    color = lead.color.presence
+    color = nil if color&.start_with?("#")
+    [ color, lead.title, "look" ].compact.join(" ")
   end
 
   def weather_prompt(weather)

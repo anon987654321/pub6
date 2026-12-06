@@ -6,9 +6,21 @@ module Ports
   class Review
     Result = Data.define(:issues, :source_status, :source_path, :mismatches)
 
-    def self.call(port:, tree_path: nil)
-      new(port:, tree_path:).call
-    end
+    # COMMENT shorter than this is a label, not a description.
+    WEAK_COMMENT_LENGTH = 20
+
+    # The indexed value of each field and its one owner on the port. MAINTAINER
+    # is mirrored from the tree onto ports.maintainer by the importer; the
+    # Maintainer record is a derived relation, not an independent statement, so
+    # reading it here would compare the tree with itself.
+    INDEXED_VALUE = {
+      comment: ->(port) { port.comment },
+      homepage: ->(port) { port.homepage },
+      maintainer: ->(port) { port[:maintainer] },
+      version: ->(port) { port.version },
+    }.freeze
+
+    def self.call(port:, tree_path: nil) = new(port:, tree_path:).call
 
     def initialize(port:, tree_path: nil)
       @port = port
@@ -18,41 +30,32 @@ module Ports
     def call
       issues = metadata_issues
       root = TreeLocator.resolve(platform: @port.platform, override: @tree_path)
-      return Result.new(issues:, source_status: :unavailable, source_path: nil, mismatches: []) unless root
+      return result(issues, :unavailable, nil) unless root
 
       port_dir = port_directory(root)
-      return Result.new(issues: issues + [ :missing_port_directory ], source_status: :missing, source_path: port_dir.to_s, mismatches: []) unless port_dir&.directory?
+      return result(issues << :missing_port_directory, :missing, port_dir.to_s) unless port_dir&.directory?
 
       makefile = port_dir.join("Makefile")
-      return Result.new(
-        issues: issues + [ :missing_makefile ],
-        source_status: :missing,
-        source_path: makefile.to_s,
-        mismatches: []
-      ) unless makefile.file?
+      return result(issues << :missing_makefile, :missing, makefile.to_s) unless makefile.file?
 
       source = Openbsd::MakefileParser.parse(makefile)
-      return Result.new(issues: issues + [ :unreadable_makefile ], source_status: :invalid, source_path: makefile.to_s, mismatches: []) unless source
+      return result(issues << :unreadable_makefile, :invalid, makefile.to_s) unless source
 
       mismatches = metadata_mismatches(source)
-      issues.concat(mismatch_issue_keys(mismatches))
-      issues.concat(empty_patch_issues(port_dir))
-      issues.uniq!
-
-      Result.new(
-        issues:,
-        source_status: :available,
-        source_path: makefile.to_s,
-        mismatches:
-      )
+      issues.concat(mismatch_issue_keys(mismatches), empty_patch_issues(port_dir))
+      result(issues.uniq, :available, makefile.to_s, mismatches)
     end
 
     private
 
+    def result(issues, source_status, source_path, mismatches = [])
+      Result.new(issues:, source_status:, source_path:, mismatches:)
+    end
+
     def metadata_issues
       [
         (:missing_homepage if @port.homepage.blank?),
-        (:weak_comment if @port.comment.to_s.strip.length < 20),
+        (:weak_comment if @port.comment.to_s.strip.length < WEAK_COMMENT_LENGTH),
       ].compact
     end
 
@@ -69,19 +72,16 @@ module Ports
     end
 
     def metadata_mismatches(source)
-      {
-        comment: [ @port.comment.to_s.strip, source[:comment].to_s.strip ],
-        homepage: [ @port.homepage.to_s.strip, source[:homepage].to_s.strip ],
-        maintainer: [ @port[:maintainer].to_s.strip, source[:maintainer].to_s.strip ],
-        version: [ normalized_version(@port.version), normalized_version(source[:version]) ],
-      }.select do |_field, (indexed, source_value)|
-        indexed.present? && source_value.present? && indexed != source_value
+      INDEXED_VALUE.each_with_object({}) do |(field, indexed_value), mismatches|
+        indexed = normalized(indexed_value.call(@port))
+        from_source = normalized(source[field])
+        next unless indexed.present? && from_source.present? && indexed != from_source
+
+        mismatches[field] = [ indexed, from_source ]
       end
     end
 
-    def normalized_version(value)
-      value.to_s.strip
-    end
+    def normalized(value) = value.to_s.strip
 
     def mismatch_issue_keys(mismatches)
       mismatches.keys.map { |field| :"source_#{field}_mismatch" }

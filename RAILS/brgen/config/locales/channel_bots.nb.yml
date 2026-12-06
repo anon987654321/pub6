@@ -1,10 +1,8 @@
 nb:
   channels:
-    # Linjene et roms boter faller tilbake på når modellen ikke svarer;
-    # ChannelBot.canned_lines velger rommets eget språk.
     bots:
       master:
-        - notert — hva er det du står fast på?
+        - notert – hva er det du står fast på?
         - si mer, jeg hører.
         - "det ærlige svaret: det kommer an på nabolaget."
       echo:
@@ -13,10 +11,10 @@ nb:
         - modig. respekt.
       curator:
         - sjekk selgerens andre annonser før du bestemmer deg.
-        - prisen kan alltid prutes på.
+        - prisen kan du alltid prute på.
         - møt på en kafé, betal ved henting.
       cupid:
-        - kaffe et rolig sted slår en lang middag på første date.
+        - kaffe på et rolig sted slår en lang middag på første date.
         - velg et sted der dere kan prate uten å rope.
         - en kort første date gir rom for en andre.
       dj:

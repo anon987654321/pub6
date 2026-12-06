@@ -3,12 +3,14 @@
 require "test_helper"
 
 class Dating::DislikeTest < ActiveSupport::TestCase
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
-    @viewer = User.strict_loading(false).create!(email_address: "dislike_a@brgen.no", password: "password123", city: @city)
-    @other = User.strict_loading(false).create!(email_address: "dislike_b@brgen.no", password: "password123", city: @city)
-    @third = User.strict_loading(false).create!(email_address: "dislike_c@brgen.no", password: "password123", city: @city)
+    @viewer = create_user!("dislike_a")
+    @other = create_user!("dislike_b")
+    @third = create_user!("dislike_c")
   end
 
   test "passing on the same person twice is refused" do
@@ -46,5 +48,11 @@ class Dating::DislikeTest < ActiveSupport::TestCase
 
   test "rewind with nothing to undo returns nil" do
     assert_nil Dating::Dislike.rewind!(@viewer)
+  end
+
+  private
+
+  def create_user!(handle)
+    User.strict_loading(false).create!(email_address: "#{handle}@brgen.no", password: TEST_PASSWORD, city: @city)
   end
 end

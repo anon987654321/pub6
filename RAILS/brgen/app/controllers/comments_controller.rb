@@ -4,19 +4,20 @@ class CommentsController < ApplicationController
   include Shared::FindableBySlug
   # dom_id for the streams and anchors below.
   include ActionView::RecordIdentifier
-  # Named, because unnamed limits in one controller share one counter: the key is
-  # ["rate-limit", controller_path, name, by], so every signed-out commenter's
+
+  # One key for every limit: a signed-in reader by user, everyone else by IP.
+  RATE_LIMIT_KEY = -> { Current.user&.id ? "u#{Current.user.id}" : request.remote_ip }
+
+  # Named limits, because unnamed ones share one counter per controller: the key
+  # is ["rate-limit", controller_path, name, by], so every signed-out commenter's
   # comments and summaries counted against each other. Burst plus sustained, as
   # posts and messages carry. See RAILS/test/rate_limit_naming_test.rb.
-  rate_limit to: 20, within: 1.minute, only: :create, name: "burst",
-             by: -> { Current.user&.id ? "u#{Current.user.id}" : request.remote_ip }
-  rate_limit to: 40, within: 3.minutes, only: :create, name: "sustained",
-             by: -> { Current.user&.id ? "u#{Current.user.id}" : request.remote_ip },
+  rate_limit to: 20, within: 1.minute, only: :create, name: "burst", by: RATE_LIMIT_KEY
+  rate_limit to: 40, within: 3.minutes, only: :create, name: "sustained", by: RATE_LIMIT_KEY,
              with: -> { redirect_back fallback_location: root_path, alert: t("shared.flash.rate_limited") }
   before_action :require_verified_email, only: :create
   before_action :require_real_user, only: [ :edit, :update, :destroy, :remove, :generate_summary ]
-  rate_limit to: 5, within: 1.minute, only: :generate_summary, name: "summary",
-             by: -> { Current.user&.id ? "u#{Current.user.id}" : request.remote_ip }
+  rate_limit to: 5, within: 1.minute, only: :generate_summary, name: "summary", by: RATE_LIMIT_KEY
   before_action :set_commentable, :refuse_banned_commenter, only: :create
   before_action :set_own_comment, only: :destroy
   before_action :set_editable_comment, only: %i[edit update]
@@ -64,7 +65,7 @@ class CommentsController < ApplicationController
     @comment.discard!
     respond_to do |format|
       format.turbo_stream
-      format.html         { redirect_back fallback_location: root_path }
+      format.html { redirect_back fallback_location: root_path }
     end
   end
 
@@ -84,32 +85,39 @@ class CommentsController < ApplicationController
 
   def generate_summary
     return unless @comment.long_thread?
+
     ThreadSummarizer.call(@comment)
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: turbo_stream.replace(dom_id(@comment), partial: "comments/comment", locals: { comment: @comment }) }
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.replace(dom_id(@comment), partial: "comments/comment",
+                                                                    locals: { comment: @comment })
+      end
       format.html { redirect_back fallback_location: root_path }
     end
   end
 
   private
 
-  # user_id, not user. ApplicationRecord sets strict_loading_by_default in
-  # every environment, so reading `@comment.user` on a record found by id with
-  # nothing preloaded raises StrictLoadingViolationError — production included.
-  # Comparing the foreign key answers the same question without a query.
-  # Someone else's comment is refused out loud: a redirect read as if the
-  # delete had worked.
+  # user_id, not user: strict_loading_by_default is on in every environment, so
+  # reading @comment.user off a record found by id with nothing preloaded raises,
+  # production included. Comparing the foreign key answers the same question
+  # without a query. Someone else's comment is refused out loud, so a failed
+  # delete cannot read as if it had worked.
   def set_own_comment
-    # Preloaded: a tombstone renders back in place, thread and all.
-    @comment = Comment.preload(:user, :commentable).find(params[:id])
+    @comment = preloaded_comment
     head :forbidden unless Current.user && @comment.user_id == Current.user.id && !@comment.tombstoned?
   end
 
   # Only the author, only inside Comment::EDIT_WINDOW, never a tombstone or a
-  # removed comment. Preloaded: the comment renders back with its thread.
+  # removed comment.
   def set_editable_comment
-    @comment = Comment.preload(:user, :commentable).find(params[:id])
+    @comment = preloaded_comment
     head :forbidden unless @comment.editable_by?(Current.user)
+  end
+
+  # Preloaded: a comment renders back in place, thread and all.
+  def preloaded_comment
+    Comment.preload(:user, :commentable).find(params[:id])
   end
 
   def set_moderated_comment
@@ -143,30 +151,29 @@ class CommentsController < ApplicationController
 
   def authorize_summary_comment
     readable = case @comment.commentable_type
-    when "Post"
+               when "Post"
                  Post.includes(:community).find(@comment.commentable_id).readable_by?(Current.user)
-    when "Event"
+               when "Event"
                  Event.find(@comment.commentable_id).readable_by?(Current.user)
-    else
+               else
                  false
-    end
+               end
     raise ActiveRecord::RecordNotFound unless readable
   end
 
+  # Posts and events are slug-routed, so a comment form names its parent by slug.
   def set_commentable
-    # Posts and events are slug-routed. Post.find("konsert-pa-landmark") 404s
-    # the comment form on every post show; Event was never even looked up, so
-    # events#show's form_with [@event, @comment] 500'd on comments.build.
-    if params[:event_id]
-      @commentable = find_by_slug_or_id(Event, params[:event_id])
-    elsif params[:post_id]
-      @commentable = find_by_slug_or_id(Post.includes(:community), params[:post_id])
-    elsif params[:comment_id]
-      @commentable = Comment.find(params[:comment_id])
-    end
+    @commentable = if params[:event_id]
+                     find_by_slug_or_id(Event, params[:event_id])
+                   elsif params[:post_id]
+                     find_by_slug_or_id(Post.includes(:community), params[:post_id])
+                   elsif params[:comment_id]
+                     Comment.find(params[:comment_id])
+                   end
     # POST /comments names no parent at all; that is a missing record, not a 500.
     raise ActiveRecord::RecordNotFound unless @commentable
     return unless @commentable.respond_to?(:readable_by?)
+
     raise ActiveRecord::RecordNotFound unless @commentable.readable_by?(Current.user)
   end
 

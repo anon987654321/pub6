@@ -3,15 +3,19 @@
 require "test_helper"
 
 class ListingRenewTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
     @seller = User.strict_loading(false).create!(
-      email_address: "lr_seller@brgen.no", password: "password123", username: "lr_seller", guest: false, city: @city
+      email_address: "lr_seller@brgen.no", password: TEST_PASSWORD,
+      username: "lr_seller", guest: false, city: @city
     )
     @buyer = User.strict_loading(false).create!(
-      email_address: "lr_buyer@brgen.no", password: "password123", username: "lr_buyer", guest: false, city: @city
+      email_address: "lr_buyer@brgen.no", password: TEST_PASSWORD,
+      username: "lr_buyer", guest: false, city: @city
     )
     @category = Marketplace::Category.create!(name: "Diverse-#{SecureRandom.hex(3)}")
     @listing = Marketplace::Listing.create!(
@@ -27,7 +31,7 @@ class ListingRenewTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   test "the owner renews a lapsed listing from the listing page" do

@@ -7,6 +7,8 @@ require "test_helper"
 class AccountNotificationPreferencesTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -18,11 +20,11 @@ class AccountNotificationPreferencesTest < ActionDispatch::IntegrationTest
 
   def person(tag)
     User.strict_loading(false).create!(email_address: "#{tag}-#{SecureRandom.hex(4)}@brgen.no",
-                                       password: "password123", city: @city)
+                                       password: TEST_PASSWORD, city: @city)
   end
 
   test "the account page offers push and email for each kind, with the defaults ticked" do
-    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    post session_path, params: { email_address: @user.email_address, password: TEST_PASSWORD }
 
     get account_path
 
@@ -32,7 +34,7 @@ class AccountNotificationPreferencesTest < ActionDispatch::IntegrationTest
   end
 
   test "saved choices turn email on and push off for a kind" do
-    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    post session_path, params: { email_address: @user.email_address, password: TEST_PASSWORD }
 
     patch account_notification_preferences_path, params: {
       preferences: { follow: { push: "0", email: "1" }, mention: { push: "1", email: "0" } },

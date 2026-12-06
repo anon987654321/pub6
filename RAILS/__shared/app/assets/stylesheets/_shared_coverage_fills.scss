@@ -5,7 +5,7 @@
 // the reverse (selectors with no markup). Each was a hook the author expected to do
 // something, on a live surface: shared/_pager renders from 19 call sites.
 //
-// Rules here are deliberately minimal and token-only. No hex, no !important, no new
+// Rules here are deliberately minimal and token-only. No hex, no cascade override, no new
 // visual language: layout, spacing and type hierarchy from the tokens the app already
 // defines at :root, so a dialect switch carries these with it. Anything that wanted a
 // design decision rather than a default is left alone and stays in the lint's count.

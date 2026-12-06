@@ -1,5 +1,5 @@
 <% content_for :title, @port.name %>
-<%# Each port its own meta and social-card description, not the site blurb. %>
+<%# Each port gets its own meta and social-card description, not the site blurb. %>
 <% content_for :description, t("ports.meta_description", name: @port.name, version: @port.version,
                                comment: @port.comment.presence || t("ports.explore_assistant.no_comment"),
                                pkgpath: @port.pkgpath) %>
@@ -34,15 +34,16 @@
     <%= tag.dt t("ports.exact_identity") %><dd><code><%= @port.pkgpath %>@<%= @port.version %></code></dd>
     <%= tag.dt t("ports.platform") %>
     <%= tag.dd tag.code(@port.platform.name) %>
-    <%= tag.dd t("ports.platform_unknown"), class: "data-state" %>
     <%= tag.dt t("ports.maintainer") %><dd><% if @maintainer %><%= link_to @maintainer.name, maintainer_path(@maintainer) %><% else %><span class="data-state"><%= @port[:maintainer].presence || t("ports.unknown") %></span><% end %></dd>
     <%# nil means pkg_info could not be asked (CI, or a host that is not OpenBSD);
         that is unknown, not "installed (pkg_info not available)". %>
     <%= tag.dt t("ports.local_install") %>
     <% if @pkg_info.nil? %>
       <%= tag.dd t("ports.unknown"), class: "data-state" %>
+    <% elsif @pkg_info.present? %>
+      <%= tag.dd t("ports.installed", info: @pkg_info) %>
     <% else %>
-      <%= tag.dd @pkg_info.present? ? t("ports.installed", info: @pkg_info) : t("ports.not_installed") %>
+      <%= tag.dd t("ports.not_installed") %>
     <% end %>
     <%= tag.dt t("ports.pkgpath") %><dd><code><%= @port.pkgpath %></code></dd>
     <% if @port.homepage.present? %>
@@ -50,9 +51,11 @@
       <%= tag.dd homepage_link(@port.homepage) %>
     <% end %>
     <% update_age = @port.last_updated && (Date.current - @port.last_updated).to_i %>
-    <% stale = update_age.present? && update_age > 365 %>
-    <%= tag.dt t("ports.updated") %><dd><%= tag.span "#{@port.last_updated&.strftime("%Y-%m-%d") || t("ports.unknown")}#{" #{t("ports.stale", count: update_age)}" if stale}",
-                                                  class: class_names("data-state", "data-state--stale": stale) %></dd>
+    <% stale = update_age && update_age > 365 %>
+    <% updated = @port.last_updated&.strftime("%Y-%m-%d") || t("ports.unknown") %>
+    <% updated = "#{updated} #{t("ports.stale", count: update_age)}" if stale %>
+    <%= tag.dt t("ports.updated") %>
+    <%= tag.dd tag.span(updated, class: class_names("data-state", "data-state--stale": stale)) %>
   </dl>
 
   <% if @dependencies.any? %>

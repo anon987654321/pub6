@@ -13,12 +13,8 @@ export default class extends Controller {
     activeClass: { type: String, default: "active" },
     param: { type: String, default: "" },
     paramKey: { type: String, default: "vote[value]" },
-    // shared/_action_bar's like button writes both of these, and neither was
-    // declared — so Stimulus never read them and the POST carried no subject.
-    // Shared::ReactionsController#create opens with
-    // params.require(:target_gid), which raises ParameterMissing → 400, so
-    // every like optimistically toggled, got rejected, and _rollback reverted
-    // it. The button could not work.
+    // shared/_action_bar writes targetGid and kind; Shared::ReactionsController
+    // requires target_gid, so both must be declared and posted.
     targetGid: { type: String, default: "" },
     kind: { type: String, default: "" },
     errorMessage: { type: String, default: "That action could not be saved. Please try again." }
@@ -37,47 +33,50 @@ export default class extends Controller {
   }
 
   toggle(event) {
-
     event.preventDefault()
     const button = event.currentTarget || this.element
-    const isActive = button.classList.contains(this.activeClassValue)
+    const wasActive = button.classList.contains(this.activeClassValue)
+    const previousCount = this.countValue
 
-    button.classList.toggle(this.activeClassValue, !isActive)
+    button.classList.toggle(this.activeClassValue, !wasActive)
+    this._applyCount(wasActive ? -1 : 1)
 
-    if (this.hasCountTarget) {
-      const delta = isActive ? -1 : 1
-      this.countValue = (this.countValue ?? 0) + delta
-      this.countTarget.textContent = this.countValue
+    if (!this.urlValue) {
+      if (button.dataset.interactionState === "pressed") button.dataset.interactionState = "idle"
+      return
     }
 
-    if (this.urlValue) {
-      this.element.classList.add("interaction-stateful")
-      this.element.dataset.interactionState = "working"
-      this.element.setAttribute("aria-busy", "true")
+    this.element.classList.add("interaction-stateful")
+    this.element.dataset.interactionState = "working"
+    this.element.setAttribute("aria-busy", "true")
 
-      const headers = {
-        "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "",
-        "Accept": "text/vnd.turbo-stream.html, application/json"
-      }
-      const init = { method: "POST", headers, credentials: "same-origin" }
-      const body = new URLSearchParams()
-      if (this.paramValue) body.append(this.paramKeyValue, this.paramValue)
-      if (this.targetGidValue) body.append("target_gid", this.targetGidValue)
-      if (this.kindValue) body.append("kind", this.kindValue)
-      if (body.toString()) {
-        headers["Content-Type"] = "application/x-www-form-urlencoded"
-        init.body = body.toString()
-      }
-      fetch(this.urlValue, init).then(res => {
-        if (res.ok) {
-          this._succeeded(button)
-        } else {
-          this._failed(button, isActive)
-        }
-      }).catch(() => this._failed(button, isActive))
-    } else if (button.dataset.interactionState === "pressed") {
-      button.dataset.interactionState = "idle"
+    fetch(this.urlValue, this._postInit())
+      .then(response => (response.ok ? this._succeeded(button) : this._failed(button, wasActive, previousCount)))
+      .catch(() => this._failed(button, wasActive, previousCount))
+  }
+
+  _postInit() {
+    const headers = {
+      "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || "",
+      "Accept": "text/vnd.turbo-stream.html, application/json"
     }
+    const body = new URLSearchParams()
+    if (this.paramValue) body.append(this.paramKeyValue, this.paramValue)
+    if (this.targetGidValue) body.append("target_gid", this.targetGidValue)
+    if (this.kindValue) body.append("kind", this.kindValue)
+
+    const init = { method: "POST", headers, credentials: "same-origin" }
+    if (body.toString()) {
+      headers["Content-Type"] = "application/x-www-form-urlencoded"
+      init.body = body.toString()
+    }
+    return init
+  }
+
+  _applyCount(delta) {
+    if (!this.hasCountTarget) return
+    this.countValue = (this.countValue ?? 0) + delta
+    this.countTarget.textContent = this.countValue
   }
 
   _succeeded(button) {
@@ -91,8 +90,8 @@ export default class extends Controller {
     }, 260)
   }
 
-  _failed(button, wasActive) {
-    this._rollback(button, wasActive)
+  _failed(button, wasActive, previousCount) {
+    this._rollback(button, wasActive, previousCount)
     button.dataset.interactionState = "error"
     button.removeAttribute("aria-busy")
     this._notify(this.errorMessageValue)
@@ -103,12 +102,11 @@ export default class extends Controller {
     }, 400)
   }
 
-  _rollback(button, wasActive) {
+  _rollback(button, wasActive, previousCount) {
     button.classList.toggle(this.activeClassValue, wasActive)
-    if (this.hasCountTarget) {
-      this.countValue = this.originalCount
-      this.countTarget.textContent = this.originalCount
-    }
+    if (!this.hasCountTarget) return
+    this.countValue = previousCount
+    this.countTarget.textContent = previousCount
   }
 
   _notify(message) {

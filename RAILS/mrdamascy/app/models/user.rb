@@ -19,10 +19,9 @@ class User < ApplicationRecord
     name.presence || phone
   end
 
-  # Sahtein-kortet (loyalty)
-  # Ten stamps buy a free wrap; PromoApplier honours >= 9 unredeemed, because
-  # the tenth stamp IS the reward.
-
+  # Sahtein-kortet: ten stamps buy a free wrap. The tenth stamp IS the reward,
+  # so the wrap unlocks at the threshold PromoApplier honours — one number, one
+  # owner (PromoApplier::LOYALTY_STAMP_THRESHOLD).
   def stamp_count
     loyalty_stamps.count
   end
@@ -37,6 +36,6 @@ class User < ApplicationRecord
   end
 
   def free_wrap_ready?
-    unredeemed_stamp_count >= 9
+    unredeemed_stamp_count >= PromoApplier::LOYALTY_STAMP_THRESHOLD
   end
 end

@@ -18,13 +18,13 @@ import BoardController from "controllers/board_controller"
 import CategorySpyController from "controllers/category_spy_controller"
 import PrintController from "controllers/print_controller"
 
-application.register("item-sheet", ItemSheetController)
-application.register("cart-bar", CartBarController)
-application.register("zone-check", ZoneCheckController)
-application.register("vipps-mock", VippsMockController)
-application.register("track", TrackController)
-application.register("toast", ToastController)
-application.register("retry", RetryController)
 application.register("board", BoardController)
+application.register("cart-bar", CartBarController)
 application.register("category-spy", CategorySpyController)
+application.register("item-sheet", ItemSheetController)
 application.register("print", PrintController)
+application.register("retry", RetryController)
+application.register("toast", ToastController)
+application.register("track", TrackController)
+application.register("vipps-mock", VippsMockController)
+application.register("zone-check", ZoneCheckController)

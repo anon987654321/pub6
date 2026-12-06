@@ -6,30 +6,28 @@ class SitemapsController < ApplicationController
   private
 
   def sitemap_entries
-    entries = [
-      Shared::SitemapBuilder::Entry.new(loc: root_url, changefreq: "daily", priority: "1.0"),
-      Shared::SitemapBuilder::Entry.new(loc: resources_url, changefreq: "daily", priority: "0.8"),
-      Shared::SitemapBuilder::Entry.new(loc: food_listings_url, changefreq: "daily", priority: "0.9"),
+    [
+      entry(root_url, changefreq: "daily", priority: "1.0"),
+      entry(resources_url, changefreq: "daily", priority: "0.8"),
+      entry(food_listings_url, changefreq: "daily", priority: "0.9"),
+      *listing_entries,
+      *resource_entries,
     ]
+  end
 
-    FoodListing.available.order(updated_at: :desc).limit(2_000).each do |listing|
-      entries << Shared::SitemapBuilder::Entry.new(
-        loc: food_listing_url(listing),
-        lastmod: listing.updated_at,
-        changefreq: "daily",
-        priority: "0.7"
-      )
+  def listing_entries
+    FoodListing.available.order(updated_at: :desc).limit(2_000).map do |listing|
+      entry(food_listing_url(listing), lastmod: listing.updated_at, changefreq: "daily", priority: "0.7")
     end
+  end
 
-    Resource.verified.order(updated_at: :desc).limit(2_000).each do |resource|
-      entries << Shared::SitemapBuilder::Entry.new(
-        loc: resource_url(resource),
-        lastmod: resource.updated_at,
-        changefreq: "monthly",
-        priority: "0.6"
-      )
+  def resource_entries
+    Resource.verified.order(updated_at: :desc).limit(2_000).map do |resource|
+      entry(resource_url(resource), lastmod: resource.updated_at, changefreq: "monthly", priority: "0.6")
     end
+  end
 
-    entries
+  def entry(loc, **attributes)
+    Shared::SitemapBuilder::Entry.new(loc:, **attributes)
   end
 end

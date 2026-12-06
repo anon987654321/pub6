@@ -3,6 +3,8 @@
 require "test_helper"
 
 class DatingRewindTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -18,14 +20,14 @@ class DatingRewindTest < ActionDispatch::IntegrationTest
 
   def user_named(handle)
     User.strict_loading(false).create!(
-      email_address: "#{handle}@brgen.no", password: "password123",
+      email_address: "#{handle}@brgen.no", password: TEST_PASSWORD,
       username: handle, guest: false, city: @city
     )
   end
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   test "rewind undoes the last pass and leaves earlier ones" do

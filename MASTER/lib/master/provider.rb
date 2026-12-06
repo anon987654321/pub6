@@ -31,20 +31,27 @@ module Master
 
     # The configured provider, or nil when none is usable (offline mode).
     def self.from_env(env = nil, local_only: false, **variables)
-      env = variables.empty? ? (env || ENV) : (env || {}).to_h.merge(variables)
+      env = environment(env, variables)
       spec = env["MASTER_MODEL"] || local_model || (DEFAULT if !local_only && env["ANTHROPIC_API_KEY"])
       return nil unless spec
 
       name, model = spec.split(":", 2)
       raise Error, "model must be provider:model" if model.to_s.strip.empty?
+
       preset = PRESETS.fetch(name) { raise Error, "unknown provider #{name}; known: #{PRESETS.keys.join(', ')}" }
-      base = env[preset[:base_env].to_s] || preset[:base]
-      return nil if local_only && (!%w[ollama gateway].include?(name) || !loopback?(base))
+      base = (preset[:base_env] && env[preset[:base_env]]) || preset[:base]
+      return nil if local_only && !local?(preset, base)
 
       key = preset[:key] && env[preset[:key]]
       raise Error, "#{preset[:key]} is not set for #{spec}" if preset[:key] && key.to_s.empty?
 
       new(name: name, model: model, key: key, base: base, format: preset[:format])
+    end
+
+    # Explicit keywords override the environment; nil env reads ENV.
+    def self.environment(env, variables)
+      base = env || ENV
+      variables.empty? ? base : base.to_h.merge(variables)
     end
 
     # Explicit specialist configuration only. A local service must actually
@@ -63,6 +70,9 @@ module Master
         from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: true)
       end
     end
+
+    # A provider is local when it needs no credential and answers on loopback.
+    def self.local?(preset, base) = preset[:key].nil? && loopback?(base)
 
     def self.loopback?(base)
       uri = URI(base)
@@ -134,7 +144,9 @@ module Master
     def parse_anthropic(data)
       raise Error, "provider stopped before completing its reply: max_tokens" if data["stop_reason"] == "max_tokens"
 
-      blocks = data.fetch("content")
+      blocks = Array(data["content"])
+      raise Error, "#{label} returned no content blocks" if blocks.empty?
+
       { text: blocks.select { |b| b["type"] == "text" }.map { |b| b["text"] }.join("\n"),
         calls: blocks.select { |b| b["type"] == "tool_use" }
                      .map { |b| { id: b["id"], name: b["name"], args: b["input"] || {} } } }
@@ -160,10 +172,12 @@ module Master
     end
 
     def parse_openai(data)
-      choice = data.fetch("choices").first
+      choice = Array(data["choices"]).first
+      raise Error, "#{label} returned no choices" if choice.nil?
       if %w[length content_filter].include?(choice["finish_reason"])
         raise Error, "provider stopped before completing its reply: #{choice["finish_reason"]}"
       end
+
       message = choice.fetch("message")
       calls = Array(message["tool_calls"]).map do |c|
         fn = c.fetch("function")
@@ -199,7 +213,7 @@ module Master
                                                        open_timeout: 15, read_timeout: 300) do |http|
           http.post(uri.path, JSON.generate(body), headers.merge("Content-Type" => "application/json"))
         end
-        return JSON.parse(response.body) if response.is_a?(Net::HTTPSuccess)
+        return decode(response.body) if response.is_a?(Net::HTTPSuccess)
 
         retryable = response.code.to_i == 429 || response.code.to_i >= 500
         unless retryable && attempt < RETRIES
@@ -210,6 +224,12 @@ module Master
         attempt += 1
         sleep(2**attempt)
       end
+    end
+
+    def decode(body)
+      JSON.parse(body)
+    rescue JSON::ParserError
+      raise Error, "#{label} returned a reply that is not JSON (#{body.to_s.bytesize} bytes)"
     end
   end
 end

@@ -18,7 +18,7 @@ class BusinessVerificationsController < ApplicationController
     @verification = BusinessVerification.new(
       business: @business,
       requested_by: Current.user,
-      **params.require(:business_verification).permit(:legal_name, :organisation_number).to_h.symbolize_keys,
+      **business_verification_params,
     )
     if @verification.save
       redirect_to business_page, notice: t("flash.business_verifications.sent")
@@ -29,6 +29,10 @@ class BusinessVerificationsController < ApplicationController
 
   private
 
+  def business_verification_params
+    params.require(:business_verification).permit(:legal_name, :organisation_number).to_h.symbolize_keys
+  end
+
   def business_page
     @business.is_a?(Takeaway::Restaurant) ? takeaway.restaurant_path(@business) : marketplace.shop_path(@business.slug)
   end
@@ -36,10 +40,10 @@ class BusinessVerificationsController < ApplicationController
   # Found under the requesting host's tenant, and refused unless the reader
   # owns it: nobody asks for a badge on somebody else's shop.
   def set_business
-    type = KINDS[params[:kind].to_s]
+    @kind = params[:kind].to_s
+    type = KINDS[@kind]
     owner_key = type && BusinessVerification::OWNER_KEYS[type]
     @business = type&.constantize&.find_by(id: params[:business_id])
-    @kind = params[:kind].to_s
     return if @business && @business.public_send(owner_key) == Current.user.id
 
     redirect_to(main_app.root_path, alert: t("shared.flash.not_authorized"))

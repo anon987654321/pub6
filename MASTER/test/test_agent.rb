@@ -5,16 +5,18 @@ require_relative "helper"
 class TestAgent < Minitest::Test
   include TestHelpers
 
+  # Each specialist answers one proposal turn and two critique rounds, isolated.
+  COUNCIL_TURNS = Master::Agent::SPECIALISTS.size * 3
+
   def setup
-    @dir = File.realpath(Dir.mktmpdir)
+    scratch_dir
     File.write(File.join(@dir, "a.rb"), "x = 1\n")
-    @ledger = Master::Ledger.new
-    @tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    wire_tools
   end
 
-  def teardown = FileUtils.rm_r(@dir)
-
-  def agent(provider) = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log)
+  def agent(provider, **options)
+    Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log, **options)
+  end
 
   def test_system_prompt_is_the_constitution_verbatim
     provider = ScriptedProvider.new(say("status: REFUSED"))
@@ -61,7 +63,8 @@ class TestAgent < Minitest::Test
   end
 
   def test_missing_status_line_is_inconclusive
-    assert_equal "INCONCLUSIVE", agent(ScriptedProvider.new(say("Done!"))).run("x", scope: @dir).status
+    result = agent(ScriptedProvider.new(say("Done!"))).run("x", scope: @dir)
+    assert_equal "INCONCLUSIVE", result.status
   end
 
   def test_tool_results_return_to_the_model
@@ -82,38 +85,40 @@ class TestAgent < Minitest::Test
   end
 
   def test_council_uses_isolated_read_only_histories_and_two_rounds
-    proposals = 3.times.map { |i| say(JSON.generate(4.times.map { |j| "role #{i} proposal #{j}" })) }
-    critiques = 6.times.map { |i| say("Critique #{i}: tradeoffs and evidence.") }
+    roles = Master::Agent::SPECIALISTS.size
+    ideas = Master::Agent::PROPOSALS_PER_ROLE
+    proposals = roles.times.map { |i| say(JSON.generate(ideas.times.map { |j| "role #{i} proposal #{j}" })) }
+    critiques = (roles * 2).times.map { |i| say("Critique #{i}: tradeoffs and evidence.") }
     provider = ScriptedProvider.new(
       act(call("council", { "task" => "Improve the interface" })),
       *proposals, *critiques, say("Review only.\n\nstatus: INCONCLUSIVE")
     )
-    session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log, full_prompt: true)
+    session = agent(provider, full_prompt: true)
     assert_equal "INCONCLUSIVE", session.run("review", scope: @dir).status
     receipt = @ledger.receipts.find { |r| r.tool == "council" }
     assert receipt.ok
     result = JSON.parse(receipt.output)
+    isolated = provider.requests[1, COUNCIL_TURNS].count { |r| r[:tools].empty? && r[:history].size == 1 }
     assert_equal 1, result.fetch("distinct_models")
-    assert_equal 12, result.fetch("proposals").values.flatten.size
+    assert_equal Master::Agent::PROPOSALS, result.fetch("proposals").values.flatten.size
     assert_equal 2, result.fetch("critiques").size
-    assert_equal 9, provider.requests[1, 9].count { |r| r[:tools].empty? && r[:history].size == 1 }
+    assert_equal COUNCIL_TURNS, isolated
     assert_includes provider.requests[7][:history].first[:text], "Critique 0"
   end
 
   def test_council_dispatches_to_distinct_configured_models
     lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
     specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
-      model = ScriptedProvider.new(say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })),
-                                   say("round one #{i}"), say("round two #{i}"))
+      proposals = Master::Agent::PROPOSALS_PER_ROLE.times.map { |j| "proposal #{i}:#{j}" }
+      model = ScriptedProvider.new(say(JSON.generate(proposals)), say("round one #{i}"), say("round two #{i}"))
       model.define_singleton_method(:label) { "local:#{i}" }
       [role, model]
     end
-    session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log,
-                                full_prompt: true, council: specialists)
+    session = agent(lead, full_prompt: true, council: specialists)
     session.run("review", scope: @dir)
     receipt = @ledger.receipts.find { |r| r.tool == "council" }
     assert receipt.ok
-    assert_equal 3, JSON.parse(receipt.output).fetch("distinct_models")
+    assert_equal Master::Agent::SPECIALISTS.size, JSON.parse(receipt.output).fetch("distinct_models")
     assert_equal 2, lead.requests.size
     specialists.each_value do |model|
       assert_equal 3, model.requests.size
@@ -124,12 +129,12 @@ class TestAgent < Minitest::Test
 
   def test_council_configuration_requires_distinct_local_models
     assert_nil Master::Provider.council_from_env({})
-    env = { "MASTER_COUNCIL_MODELS" => "ollama:first,ollama:second,ollama:third" }
-    assert_equal %w[ollama:first ollama:second ollama:third],
-                 Master::Provider.council_from_env(env).values.map(&:label)
-    %w[ollama:first,ollama:first,ollama:third openai:gpt,ollama:second,ollama:third].each do |specs|
+    roles = Master::Agent::SPECIALISTS
+    specs = roles.each_index.map { |i| "ollama:model#{i}" }
+    assert_equal specs, Master::Provider.council_from_env("MASTER_COUNCIL_MODELS" => specs.join(",")).values.map(&:label)
+    [[specs[0], specs[0], *specs[2..]], ["openai:gpt", *specs[1..]]].each do |rejected|
       assert_raises(Master::Provider::Error) do
-        Master::Provider.council_from_env("MASTER_COUNCIL_MODELS" => specs)
+        Master::Provider.council_from_env("MASTER_COUNCIL_MODELS" => rejected.join(","))
       end
     end
   end

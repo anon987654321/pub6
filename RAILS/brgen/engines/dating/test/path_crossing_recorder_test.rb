@@ -18,7 +18,8 @@ class Dating::PathCrossingRecorderTest < ActiveSupport::TestCase
   def make_verified_profile(prefix)
     user = User.strict_loading(false).create!(
       email_address: "#{prefix}-#{SecureRandom.hex(3)}@brgen.no",
-      password: "password123", city: @city
+      # No one signs in as a fixture: the password is a throwaway, not a secret.
+      password: SecureRandom.hex(16), city: @city
     )
     profile = Dating::Profile.new(
       user: user, age: 30, visible: true,

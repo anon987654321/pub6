@@ -3,7 +3,9 @@
 require "test_helper"
 
 class NativePushTokensTest < ActionDispatch::IntegrationTest
+  FIXTURE_PASSWORD = "password123"
   TOKEN = "ab" * 32
+  MALFORMED_TOKEN = "not-a-token"
 
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
@@ -11,7 +13,7 @@ class NativePushTokensTest < ActionDispatch::IntegrationTest
     ActsAsTenant.current_tenant = @city
     host! "brgen.no"
     @user = sign_up("push")
-    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    post session_path, params: { email_address: @user.email_address, password: FIXTURE_PASSWORD }
   end
 
   teardown { ActsAsTenant.current_tenant = nil }
@@ -35,7 +37,7 @@ class NativePushTokensTest < ActionDispatch::IntegrationTest
   end
 
   test "a malformed token or unknown environment is refused" do
-    post native_push_tokens_path, params: { token: "not-a-token" }, as: :json
+    post native_push_tokens_path, params: { token: MALFORMED_TOKEN }, as: :json
     assert_response :unprocessable_entity
     post native_push_tokens_path, params: { token: TOKEN, environment: "beta" }, as: :json
     assert_response :unprocessable_entity
@@ -63,7 +65,7 @@ class NativePushTokensTest < ActionDispatch::IntegrationTest
   def sign_up(label)
     User.strict_loading(false).create!(
       email_address: "#{label}-#{SecureRandom.hex(3)}@brgen.no",
-      password: "password123", username: "#{label}_#{SecureRandom.hex(3)}", city: @city
+      password: FIXTURE_PASSWORD, username: "#{label}_#{SecureRandom.hex(3)}", city: @city
     )
   end
 end

@@ -5,14 +5,16 @@ require "test_helper"
 # The cart's pay buttons POST without an order_id, which now means "pay the
 # whole basket" rather than "pay whichever line happens to be first".
 class MarketplaceBasketTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     @buyer = User.strict_loading(false).create!(
-      email_address: "mb_buyer@brgen.no", password: "password123", username: "mb_buyer", guest: false
+      email_address: "mb_buyer@brgen.no", password: TEST_PASSWORD, username: "mb_buyer", guest: false
     )
     @seller = User.strict_loading(false).create!(
-      email_address: "mb_seller@brgen.no", password: "password123", username: "mb_seller", guest: false
+      email_address: "mb_seller@brgen.no", password: TEST_PASSWORD, username: "mb_seller", guest: false
     )
     ActsAsTenant.current_tenant = @city
     @category = Marketplace::Category.create!(name: "Diverse-#{SecureRandom.hex(3)}")
@@ -31,7 +33,7 @@ class MarketplaceBasketTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   def in_market
@@ -43,7 +45,6 @@ class MarketplaceBasketTest < ActionDispatch::IntegrationTest
     in_market
 
     assert_difference -> { Marketplace::Address.count }, 1 do
-      # marketplace_address: the key the address page's form posts.
       post marketplace.addresses_path, params: { marketplace_address: {
         recipient: "Kari", line1: "Marken 4", postcode: "5017", city_name: "Bergen", country_code: "NO"
       } }

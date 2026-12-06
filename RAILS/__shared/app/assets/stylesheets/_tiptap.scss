@@ -13,9 +13,12 @@
 .tiptap_mount { width: 100%; }
 
 .tiptap_area {
+  /* One padding value, read again by the placeholder below so the prompt sits
+     on the first line the caret will occupy. */
+  --tiptap-pad-block: 12px;
   position: relative;
   min-height: var(--tap-min);
-  padding: 12px 0;
+  padding: var(--tiptap-pad-block) 0;
   color: var(--text);
   font-size: var(--text-title);
   line-height: var(--leading-normal);
@@ -29,7 +32,7 @@
 .tiptap_area:has(> p:only-child > br.ProseMirror-trailingBreak:only-child)::before {
   content: attr(data-placeholder);
   position: absolute;
-  inset-block-start: 12px;
+  inset-block-start: var(--tiptap-pad-block);
   inset-inline-start: 0;
   color: var(--text-secondary);
   pointer-events: none;
@@ -84,8 +87,8 @@
 .tiptap_toolbar { display: flex; gap: 4px; }
 
 .tiptap_button {
-  width: 44px;
-  height: 44px;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -101,4 +104,3 @@
 .tiptap_button:hover { color: var(--text); background: var(--hover); }
 /* A mark that is on where the caret is reads as pressed. */
 .tiptap_button[aria-pressed="true"] { color: var(--text); background: var(--hover); }
-

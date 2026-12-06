@@ -37,7 +37,11 @@ class DeployDriftCheckTest < Minitest::Test
                JSON.generate("sha" => sha, "status" => status, "at" => "2026-09-11T00:00:00Z"))
   end
 
-  def head = `git -C #{CHECK::ROOT} rev-parse HEAD`.strip
+  # No shell: the repository path is an argument, never interpolated into a
+  # command string.
+  def git_output(*args) = Open3.capture2e("git", "-C", CHECK::ROOT.to_s, *args).first.strip
+
+  def head = git_output("rev-parse", "HEAD")
 
   # The third state, in the words the task's other ten checks are measured against.
   def test_with_no_stamps_it_declines_to_judge_rather_than_reporting_ok
@@ -76,7 +80,7 @@ class DeployDriftCheckTest < Minitest::Test
   # The whole point of the check: what is deployed is behind what is committed.
   # HEAD~1 is deployed, so every commit since then that touches the app is drift.
   def test_a_stamp_behind_head_names_the_unshipped_commits
-    previous = `git -C #{CHECK::ROOT} rev-parse HEAD~1`.strip
+    previous = git_output("rev-parse", "HEAD~1")
     skip "shallow checkout" if previous.empty?
 
     stamp("master", sha: previous)

@@ -5,6 +5,9 @@ require "test_helper"
 # Deals are public and searchable by what they sell; delivery addresses are the
 # buyer's own and nobody else's.
 class MarketplaceDealsAndAddressesTest < ActionDispatch::IntegrationTest
+  # Generated per run, never stored: these accounts exist only inside the test.
+  FIXTURE_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists? && !City.exists?(domain: "brgen.no")
     @city = City.find_by!(domain: "brgen.no")
@@ -22,13 +25,13 @@ class MarketplaceDealsAndAddressesTest < ActionDispatch::IntegrationTest
 
   def create_user(name)
     User.strict_loading(false).create!(
-      email_address: "#{name}@brgen.no", password: "password123", username: name, guest: false
+      email_address: "#{name}@brgen.no", password: FIXTURE_PASSWORD, username: name, guest: false
     )
   end
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: FIXTURE_PASSWORD }
     host! "markedsplass.brgen.no"
   end
 
@@ -44,17 +47,17 @@ class MarketplaceDealsAndAddressesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, @listing.title
   end
 
-# The sale red is gated: a deal's discount wears it, a sold listing does not.
-test "only a deal badge wears the sale red" do
-  host! "markedsplass.brgen.no"
+  # The sale red is gated: a deal's discount wears it, a sold listing does not.
+  test "only a deal badge wears the sale red" do
+    host! "markedsplass.brgen.no"
 
-  get marketplace.deals_path
-  assert_select ".deal-badge.deal-badge--sale", text: I18n.t("marketplace.percent_off", percent: 50)
+    get marketplace.deals_path
+    assert_select ".deal-badge.deal-badge--sale", text: I18n.t("marketplace.percent_off", percent: 50)
 
-  @listing.update!(status: "sold")
-  get marketplace.listings_path
-  assert_select ".deal-badge--sale", count: 0
-end
+    @listing.update!(status: "sold")
+    get marketplace.listings_path
+    assert_select ".deal-badge--sale", count: 0
+  end
 
   test "a deal is found by its headline or by the title of what it sells" do
     host! "markedsplass.brgen.no"

@@ -25,10 +25,13 @@ class Dating::Prompt < ApplicationRecord
     "dating.prompts.q_weekend",
   ].freeze
 
+  # Three, because a profile that answers eight is a bio in disguise and the
+  # deck stops being skimmable.
   MAX_PER_PROFILE = 3
+  MAX_ANSWER_LENGTH = 255
 
   validates :question, presence: true, inclusion: { in: QUESTIONS }
-  validates :answer, presence: true, length: { maximum: 255 }
+  validates :answer, presence: true, length: { maximum: MAX_ANSWER_LENGTH }
   validate :within_profile_limit, on: :create
 
   scope :ordered, -> { order(:position, :id) }
@@ -41,8 +44,6 @@ class Dating::Prompt < ApplicationRecord
 
   private
 
-  # Three, because a profile that answers eight is a bio in disguise and the
-  # deck stops being skimmable.
   def within_profile_limit
     return if Dating::Prompt.where(profile_id: profile_id).count < MAX_PER_PROFILE
 

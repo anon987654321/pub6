@@ -1,4 +1,4 @@
-// Typographic foundation — vertical rhythm + optical margins.
+// Typographic foundation — vertical rhythm, reading measure and optical margins.
 //
 // PRESERVE_THEN_IMPROVE_NEVER_BREAK:
 //   • Every line-height here is on design_tokens.yml scale.line_height
@@ -117,10 +117,17 @@
   }
 }
 
-/* Quantities align; running prose remains optically proportioned. */
+/* Quantities align in their columns; running prose stays optically
+   proportioned. This is the one owner of the tabular-figure list — [data-money]
+   is the generic hook, and the named prices are the ones the marketplace and
+   feed actually render in a column. A lone price on a detail page, a card's
+   aria-label, facet chips (a wrapping row) and a select option label are
+   deliberately absent: none of them is a column, and tabular figures there
+   would only space out a single number. */
 [data-money],
 .deal-price,
 .listing-price,
+.variant-price,
 .item-subtotal,
 .feed-action-count {
   font-variant-numeric: lining-nums tabular-nums;

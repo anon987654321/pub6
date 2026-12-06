@@ -9,16 +9,12 @@ pin_all_from "app/javascript/controllers", under: "controllers"
 #
 # pin_all_from resolves a relative path against Rails.root, so the line above
 # covers brgen/app/javascript/controllers and nothing else. Each engine pushes
-# its own app/javascript onto config.assets.paths, which makes the file
-# *servable* — but importmap needs a *pin* for the module specifier to exist,
-# and eagerLoadControllersFrom("controllers") only walks what the importmap
-# declares. So every vertical's Stimulus controller was reachable over HTTP and
-# registered nowhere.
-#
-# Measured on the booted app before this: 92 pins, 20 under controllers/, not
-# one of them from an engine. Dead in production as a result: the playlist audio
-# player (playlist/playlists/_player), the TV video player on all three watch
-# pages, and dating's intro/discover toggle on its landing page.
+# its own app/javascript onto config.assets.paths, which makes a controller
+# *servable*; importmap still needs a *pin* for the module specifier to exist,
+# and eagerLoadControllersFrom("controllers") walks only what is pinned. Without
+# this loop every vertical's Stimulus controller is reachable over HTTP and
+# registered nowhere: the playlist audio player, the TV video player on all
+# three watch pages, and dating's intro/discover toggle.
 %w[Dating Marketplace Playlist Takeaway Tv BrgenMessenger Maps].each do |vertical|
   next unless Object.const_defined?("#{vertical}::Engine")
 
@@ -26,11 +22,11 @@ pin_all_from "app/javascript/controllers", under: "controllers"
   pin_all_from dir.to_s, under: "controllers" if dir.exist?
 end
 
-eval(File.read(Shared::Engine.root.join("config/importmap_baseline.rb")), binding)
+instance_eval(File.read(Shared::Engine.root.join("config/importmap_baseline.rb")))
 
 # stimulus_boot_social.js (shared with amber, not bsdports) and
 # stimulus_boot_brgen.js (brgen only). Pinned per app rather than in
-# importmap_baseline.rb, which bsdports also evals — bsdports imports
+# importmap_baseline.rb, which bsdports also evaluates — bsdports imports
 # neither, so its importmap carries no pin for them.
 pin "pub5/stimulus_boot_social", to: "stimulus_boot_social.js"
 pin "pub5/stimulus_boot_brgen", to: "stimulus_boot_brgen.js"
@@ -46,8 +42,8 @@ pin "radio_brgen_modes", to: "radio_brgen_modes.js"
 pin "css-doodle", to: "css-doodle.js", preload: false
 
 # anime.js 3.2.1 (MIT, animejs.com), its ES build vendored from npm: the
-# marketplace logo's timelines and the parallax ad. It was imported from
-# esm.sh at runtime, a third-party host on the page's critical path.
+# marketplace logo's timelines and the parallax ad. Vendored rather than fetched
+# from esm.sh, which would put a third-party host on the page's critical path.
 pin "animejs", to: "animejs.js", preload: false
 # No tiptap pin here. It is pinned once in shared/config/importmap_baseline.rb,
 # vendored to shared/vendor/javascript/tiptap.js rather than fetched from a CDN.

@@ -15,6 +15,13 @@ class BillingPlansContractTest < Minitest::Test
   USER_APPS = PLANS.values.reject { |plan| plan.key?("quota") }.map { |plan| plan.fetch("app") }.uniq
   API_APPS = PLANS.values.select { |plan| plan.key?("quota") }.map { |plan| plan.fetch("app") }.uniq
 
+  # The master app is not a RAILS tree: since the pub4 migration its web app
+  # lives at MASTER/web, so its billing files read from there.
+  def app_root(app, relative)
+    base = app == "master" ? "../MASTER/web" : app.to_s
+    File.join(base, relative)
+  end
+
   def read(relative) = File.read(File.join(ROOT, relative), encoding: "UTF-8")
 
   def test_every_plan_has_a_price_a_stripe_price_variable_and_entitlements
@@ -105,13 +112,6 @@ class BillingPlansContractTest < Minitest::Test
       assert_includes webhook, "Shared::StripeSignature.verify!", app
       assert_includes webhook, "ApiKey.sync!", app
     end
-  end
-
-  # The master app is not a RAILS tree: since the pub4 migration its web app
-  # lives at MASTER/web, so its billing files read from there.
-  def app_root(app, relative)
-    base = app == "master" ? "../MASTER/web" : app.to_s
-    File.join(base, relative)
   end
 
   # Paid placement is labelled on the card, before the click.

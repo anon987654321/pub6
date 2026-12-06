@@ -279,4 +279,5 @@ ${archiveRows}
 </body>
 </html>`;
 writeFileSync(`${BIZ_ROOT}/index.html`, html);
-console.log(`index.html written; published IN requests NOK ${formatNok(activeAsk)}; draft requests NOK ${formatNok(draftAsk)}`);
+process.stderr.write('bp_index: index.html written; published IN requests NOK ' + formatNok(activeAsk) +
+  '; draft requests NOK ' + formatNok(draftAsk) + '\n');

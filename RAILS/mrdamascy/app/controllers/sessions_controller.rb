@@ -13,6 +13,9 @@ class SessionsController < ApplicationController
   # With real Vipps Login live it would let anyone become any customer.
   def self.sms_mocked? = Rails.env.local? || VippsClient.mock_mode?
 
+  # The local phone form both sign-in routes key a customer on.
+  PHONE_FORMAT = /\A\d{8,12}\z/
+
   # Guessing a code or spraying phone numbers costs a visitor ten tries.
   rate_limit to: 10, within: 10.minutes, only: %i[request_code create], name: "phone_sign_in",
              with: -> { redirect_to new_session_path, alert: t("auth.too_many_attempts") }
@@ -25,8 +28,8 @@ class SessionsController < ApplicationController
   # development the login page shows it as a dev notice (APP_SPEC §6).
   def request_code
     @phone = params[:phone]
-    phone = @phone.to_s.gsub(/\D/, "")
-    if !phone.match?(/\A\d{8,12}\z/)
+    phone = phone_param
+    if !phone.match?(PHONE_FORMAT)
       refuse_sign_in(t("auth.phone_invalid"), :unprocessable_entity)
     elsif !self.class.sms_mocked?
       refuse_sign_in(t("auth.sms_unavailable"), :service_unavailable)
@@ -39,8 +42,12 @@ class SessionsController < ApplicationController
   # the user by phone, and drops a signed permanent session cookie. Posting
   # the fixed code for a phone that never asked for one used to sign in as
   # anybody, so the code is bound to the session that requested it.
+  # Verifies the code this session requested for this phone, then signs the
+  # customer in by phone. Posting the fixed code for a phone that never asked
+  # for one used to sign in as anybody, so the code stays bound to the
+  # session that requested it.
   def create
-    phone = params[:phone].to_s.gsub(/\D/, "")
+    phone = phone_param
     if requested_code?(phone, params[:code].to_s.strip)
       sign_in_by_phone(phone)
     else
@@ -88,31 +95,15 @@ class SessionsController < ApplicationController
   def vipps_callback
     return login_state_mismatch unless valid_login_state?
 
-    profile =
-      if VippsClient.mock_mode?
-        mock_login_profile
-      else
-        real_login_profile
-      end
-
+    profile = login_profile
     return login_state_mismatch if profile.nil? || profile[:phone].blank?
 
-    begin
-      user = User.find_or_create_by!(phone: profile[:phone]) do |fresh|
-        fresh.name = profile[:name]
-      end
-      apply_login_profile!(user, profile)
-    rescue ActiveRecord::RecordInvalid
-      # A phone outside our 8–12 digit rule (odd foreign numbers) is a login
-      # problem, not a 500 — send the visitor back to try the SMS route.
-      return login_state_mismatch
-    end
+    user = upsert_customer(phone: profile[:phone], name: profile[:name], profile:)
+    return login_state_mismatch if user.nil?
 
     sign_in!(user)
     clear_login_state
-
-    destination = session.delete(:vipps_login_to) == "checkout" ? checkout_path : root_path
-    redirect_to destination, notice: t("auth.welcome", name: user.display_name)
+    redirect_to login_destination, notice: t("auth.welcome", name: user.display_name)
   end
 
   def destroy
@@ -137,7 +128,9 @@ class SessionsController < ApplicationController
   end
 
   def sign_in_by_phone(phone)
-    user = User.find_or_create_by!(phone:) { |fresh| fresh.name = params[:name].presence }
+    user = upsert_customer(phone:, name: params[:name].presence)
+    return refuse_sign_in(t("auth.phone_invalid"), :unprocessable_entity) if user.nil?
+
     sign_in!(user)
     session.delete(:otp_phone)
     session.delete(:otp_code)
@@ -154,11 +147,27 @@ class SessionsController < ApplicationController
 
   # The code this session asked for, for this phone, while identity is mocked.
   def requested_code?(phone, code)
-    return false unless self.class.sms_mocked? && phone.match?(/\A\d{8,12}\z/) && code.present?
+    return false unless self.class.sms_mocked? && phone.match?(PHONE_FORMAT) && code.present?
     return false unless Time.current.to_i - session[:otp_sent_at].to_i <= CODE_TTL
 
     phone == session[:otp_phone].to_s &&
       ActiveSupport::SecurityUtils.secure_compare(code, session[:otp_code].to_s)
+  end
+
+  # The digits a visitor typed, for a phone number.
+  def phone_param = params[:phone].to_s.gsub(/\D/, "")
+
+  # One customer row per phone, whichever route proved the phone: created on
+  # first sight, then filled from the profile without clobbering what the
+  # customer already typed. A number outside the local form (odd foreign
+  # ones) is a login problem, not a 500 — nil sends the visitor to the SMS
+  # route instead.
+  def upsert_customer(phone:, name: nil, profile: nil)
+    user = User.find_or_create_by!(phone:) { |fresh| fresh.name = name }
+    apply_login_profile!(user, profile) if profile
+    user
+  rescue ActiveRecord::RecordInvalid
+    nil
   end
 
   def valid_login_state?
@@ -177,10 +186,21 @@ class SessionsController < ApplicationController
     session.delete(:vipps_login_state)
   end
 
+  # Mock mode fakes the profile with the phone the stand-in page posted; real
+  # mode exchanges the code for a userinfo profile.
+  def login_profile
+    VippsClient.mock_mode? ? mock_login_profile : real_login_profile
+  end
+
+  # Back to the confirm screen when the visitor came from checkout.
+  def login_destination
+    session.delete(:vipps_login_to) == "checkout" ? checkout_path : root_path
+  end
+
   # Mock profile: the stand-in page supplies phone (+ optional name).
   def mock_login_profile
-    phone = params[:phone].to_s.gsub(/\D/, "")
-    return nil unless phone.match?(/\A\d{8,12}\z/)
+    phone = phone_param
+    return nil unless phone.match?(PHONE_FORMAT)
 
     { phone: phone, name: params[:name].presence, address: nil, postcode: nil }
   end

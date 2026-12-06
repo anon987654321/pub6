@@ -2,18 +2,14 @@
 
 require "test_helper"
 
-# Two untested authorization boundaries, picked by blast radius rather than by
-# how easy they were to test.
-#
-# brgen has 17 controller tests against 94 controllers, and 52 of the untested
-# ones mutate state. These two are where an untested mistake costs most: the
+# The two authorization boundaries where an untested mistake costs most: the
 # moderation panel decides who can act on reports, and blocks decide whose
-# content a user has to see. Neither had a single test.
-#
-# The properties asserted here are the ones a refactor breaks silently — a
-# redirect that stops happening, or a scope quietly widened from "my blocks" to
-# "any block". A feature test would not catch either.
+# content a user has to see. Each property breaks silently under a refactor -
+# a redirect that stops happening, or a scope quietly widened from "my blocks"
+# to "any block".
 class AuthorizationBoundariesTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -25,12 +21,12 @@ class AuthorizationBoundariesTest < ActionDispatch::IntegrationTest
   def user(prefix, email: nil)
     User.strict_loading(false).create!(
       email_address: email || "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
-      password: "password123", city: @city,
+      password: TEST_PASSWORD, city: @city,
     )
   end
 
   def sign_in(user)
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   def admin_email = ENV.fetch("BRGEN_ADMIN_EMAIL", "admin@brgen.no")
@@ -63,28 +59,26 @@ class AuthorizationBoundariesTest < ActionDispatch::IntegrationTest
       reporter = user("reporter")
       author = user("reported")
       community = Community.create!(name: "Mod #{SecureRandom.hex(3)}", slug: "mod-#{SecureRandom.hex(4)}")
-      post = Post.create!(user: author, community:, title: "Reported", content: "…")
+      reported_post = Post.create!(user: author, community:, title: "Reported",
+                                   content: "Rapportert innlegg")
 
       %w[open open reviewing resolved].each do |status|
-        ModerationReport.create!(user: reporter, reportable: post, reason: "spam", status:)
+        ModerationReport.create!(user: reporter, reportable: reported_post, reason: "spam", status:)
       end
 
-      # require_admin! reads BRGEN_ADMIN_EMAIL and denies when it is unset —
-      # there is deliberately no default, since a default would be an account
-      # that grants itself the queue. The test has to supply what production
-      # supplies, rather than assume a fallback the controller does not have.
+      # require_admin! reads BRGEN_ADMIN_EMAIL and denies when it is unset, with
+      # no default: a default would be an account that grants itself the queue.
       previous = ENV["BRGEN_ADMIN_EMAIL"]
       ENV["BRGEN_ADMIN_EMAIL"] = admin_email
-      admin.update!(email_verified_at: Time.current) if admin.respond_to?(:email_verified_at)
+      admin.update!(email_verified_at: Time.current)
 
       sign_in(admin)
       get admin_reports_path
 
       assert_response :success
-      # 2 open and 1 reviewing, counted by a grouped COUNT rather than by loading
-      # the table twice and counting in Ruby (e4e1e1fe4). The numbers are what
-      # the moderator triages by, so they are worth asserting rather than the
-      # query shape.
+      # 2 open and 1 reviewing, counted by a grouped COUNT rather than by
+      # loading the table twice and counting in Ruby. The numbers are what the
+      # moderator triages by.
       assert_select "body", /2/
       assert_includes response.body, "1"
     ensure
@@ -92,9 +86,9 @@ class AuthorizationBoundariesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # The identicon is drawn from the numeric id alone, never from account state
-  # (0dd0fc2be): a 404 for a departing account would itself reveal the
-  # departure, so its answer must look exactly like any other id's.
+  # The identicon is drawn from the numeric id alone, never from account state:
+  # a 404 for a departing account would itself reveal the departure, so its
+  # answer must look exactly like any other id's.
   test "a departing user's avatar is indistinguishable from any other id" do
     target = user("avatar-target")
     target.update_columns(deleted_at: Time.current, deletion_scheduled_at: 7.days.from_now)
@@ -162,45 +156,49 @@ class AuthorizationBoundariesTest < ActionDispatch::IntegrationTest
   # Messenger: group settings and message edits.
 
   test "a group member who is not an admin cannot change the disappearing timer" do
-    ActsAsTenant.current_tenant = @city
-    founder = user("timer-founder")
-    member = user("timer-member")
-    group = Conversation.create_group!(creator: founder, name: "Timer", users: [ member ])
-    sign_in(member)
+    ActsAsTenant.with_tenant(@city) do
+      founder = user("timer-founder")
+      member = user("timer-member")
+      group = Conversation.create_group!(creator: founder, name: "Timer", users: [ member ])
+      sign_in(member)
 
-    patch conversation_path(group), params: { disappearing: "1h" }
+      patch conversation_path(group), params: { disappearing: "1h" }
 
-    assert_redirected_to conversation_path(group)
-    assert_nil group.reload.disappearing_duration
-    assert_equal I18n.t("flash.settings_update_failed"), flash[:alert]
+      assert_redirected_to conversation_path(group)
+      assert_nil group.reload.disappearing_duration
+      assert_equal I18n.t("flash.settings_update_failed"), flash[:alert]
+    end
   end
 
   # An inline onchange handler stops running once the CSP leaves report-only.
   test "the disappearing timer submits through Stimulus with a no-script Save" do
-    ActsAsTenant.current_tenant = @city
-    founder = user("timer-own")
-    group = Conversation.create_group!(creator: founder, name: "Timer", users: [ user("timer-peer") ])
-    sign_in(founder)
+    ActsAsTenant.with_tenant(@city) do
+      founder = user("timer-own")
+      group = Conversation.create_group!(creator: founder, name: "Timer", users: [ user("timer-peer") ])
+      sign_in(founder)
 
-    get conversation_path(group)
+      get conversation_path(group)
 
-    assert_response :success
-    assert_select "form[data-controller='auto-submit'] select#disappearing[data-action='change->auto-submit#submit']"
-    assert_select "select#disappearing[onchange]", count: 0
-    assert_select "form[data-controller='auto-submit'] noscript", 1
+      assert_response :success
+      assert_select "form[data-controller='auto-submit'] select#disappearing[data-action='change->auto-submit#submit']"
+      assert_select "select#disappearing[onchange]", count: 0
+      assert_select "form[data-controller='auto-submit'] noscript", 1
+    end
   end
 
   test "a blank message edit answers 422 and keeps the text" do
-    ActsAsTenant.current_tenant = @city
-    me = user("edit-me")
-    other = user("edit-other")
-    conversation = Conversation.find_or_create_direct(me, other)
-    message = conversation.messages.create!(sender: me, content: "hei", message_type: "text")
-    sign_in(me)
+    ActsAsTenant.with_tenant(@city) do
+      me = user("edit-me")
+      other = user("edit-other")
+      conversation = Conversation.find_or_create_direct(me, other)
+      message = conversation.messages.create!(sender: me, content: "hei", message_type: "text")
+      sign_in(me)
 
-    patch conversation_message_path(conversation, message), params: { message: { content: "" } }, as: :turbo_stream
+      patch conversation_message_path(conversation, message), params: { message: { content: "" } },
+            as: :turbo_stream
 
-    assert_response :unprocessable_entity
-    assert_equal "hei", message.reload.content
+      assert_response :unprocessable_entity
+      assert_equal "hei", message.reload.content
+    end
   end
 end

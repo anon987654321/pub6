@@ -5,12 +5,15 @@ require "test_helper"
 # The category page names its count, sorts the three ways a buyer asks for,
 # and offers the neighbouring categories beside the results.
 class MarketplaceCategoryPageTest < ActionDispatch::IntegrationTest
+  # Generated per run, never stored: these accounts exist only inside the test.
+  FIXTURE_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists? && !City.exists?(domain: "brgen.no")
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
     @seller = User.strict_loading(false).create!(
-      email_address: "mc_seller@brgen.no", password: "password123", username: "mc_seller", guest: false
+      email_address: "mc_seller@brgen.no", password: FIXTURE_PASSWORD, username: "mc_seller", guest: false
     )
     @parent = Marketplace::Category.create!(name: "Sport", slug: "sport-#{SecureRandom.hex(4)}")
     @bikes = Marketplace::Category.create!(name: "Sykler", slug: "sykler-#{SecureRandom.hex(4)}", parent: @parent)

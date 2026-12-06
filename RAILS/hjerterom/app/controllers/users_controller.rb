@@ -5,8 +5,8 @@ class UsersController < ApplicationController
 
   def show
     @user = User.find(params[:id])
-    @posts = @user.posts.includes(:category).order(created_at: :desc).limit(20)
+    @posts = @user.posts.order(created_at: :desc).limit(20)
     @food_listings = @user.food_listings.order(created_at: :desc).limit(10)
-    @volunteer = Volunteer.find_by(user_id: @user.id)
+    @volunteer = Volunteer.find_by(user: @user)
   end
 end

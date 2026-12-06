@@ -10,7 +10,7 @@
 <div class="page-header">
   <%= tag.h1 @place.name %>
   <nav aria-label="<%= t("aria.place_navigation") %>">
-    <%= link_to t("actions.back"), :back, class: "button" %>
+    <%= link_to t("actions.back"), places_path, class: "button" %>
   </nav>
 </div>
 
@@ -46,9 +46,8 @@
       "#map=16/#{public_latitude}/#{public_longitude}" %>
     <%= link_to t("maps.open_in_map"), map_url,
         class: "button", target: "_blank", rel: "noopener" %>
-    <%# PlacesController#check_in asks for require_user_session -- the check that
-        means "any identity, guests included". Gating the form on authenticated?
-        hid it from exactly the visitors that check exists to admit. %>
+    <%# PlacesController#check_in admits guests through require_user_session, so
+        gating this form on authenticated? alone would hide it from those visitors. %>
     <% if authenticated? || guest? %>
       <% unless @checked_in %>
         <%= form_with url: check_in_place_path(@place), method: :post, local: true, class: "check-in-form" do |f| %>
@@ -61,8 +60,8 @@
     <% end %>
   </div>
 
-  <% # The section shows at most eight of each, so read exactly that and branch
-     # on the loaded rows - any? + limit(8).each asked the database twice. %>
+  <%# Read at most eight of each and branch on the loaded rows: any? plus
+      limit(8).each would ask the database twice. %>
   <% restaurants = @place.restaurants.active.limit(8).to_a %>
   <% stores = @place.stores.active.limit(8).to_a %>
   <% if restaurants.any? || stores.any? %>
@@ -91,7 +90,7 @@
         <% @recent_check_ins.each do |check_in| %>
           <li>
             <%= check_in.user.display_name %>
-            <% if check_in.note.present? %> — <%= check_in.note %><% end %>
+            <% if check_in.note.present? %> – <%= check_in.note %><% end %>
             · <time datetime="<%= check_in.checked_in_at.iso8601 %>"><%= time_ago(check_in.checked_in_at) %></time>
           </li>
         <% end %>

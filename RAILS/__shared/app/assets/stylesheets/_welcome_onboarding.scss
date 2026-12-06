@@ -41,10 +41,12 @@
   object-fit: cover;
 }
 
+/* The mark at watermark weight: a texture on the art panel rather than a word
+   to read, so it keeps its own scale and its own tight tracking. */
 .welcome-onboarding-monogram {
   font-family: var(--font-brand);
   font-size: clamp(10rem, 28vw, 24rem);
-  line-height: 1;
+  line-height: var(--leading-none);
   letter-spacing: -0.06em;
   color: var(--text);
   opacity: 0.08;
@@ -53,19 +55,19 @@
 .welcome-onboarding-copy {
   position: relative;
   overflow-y: auto;
-  padding: clamp(1.5rem, 4vw, 4rem);
+  padding: clamp(var(--space-6), 4vw, var(--space-16));
 }
 
 .welcome-onboarding-close {
   position: absolute;
-  top: var(--space-2);
+  inset-block-start: var(--space-2);
   inset-inline-end: var(--space-2);
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   border: 0;
   background: transparent;
   color: var(--text-secondary);
-  font: 1.5rem/1 var(--font);
+  font: var(--text-extra-large)/var(--leading-none) var(--font);
   cursor: pointer;
 }
 
@@ -118,7 +120,7 @@
 
 .welcome-onboarding-steps strong {
   display: block;
-  margin-top: 0.125rem;
+  margin-block-start: var(--space-0-5);
 }
 
 .welcome-onboarding-steps p {

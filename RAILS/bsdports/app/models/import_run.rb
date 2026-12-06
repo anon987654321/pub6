@@ -18,15 +18,16 @@ class ImportRun < ApplicationRecord
   end
 
   def mark_succeeded!(ports_count:, source_revision: nil)
-    update!(
-      status: "succeeded",
-      finished_at: Time.current,
-      ports_count: ports_count,
-      source_revision: source_revision
-    )
+    finish!("succeeded", ports_count:, source_revision:)
   end
 
   def mark_failed!(error_message)
-    update!(status: "failed", finished_at: Time.current, error_message: error_message)
+    finish!("failed", error_message:)
+  end
+
+  private
+
+  def finish!(status, **attributes)
+    update!(status:, finished_at: Time.current, **attributes)
   end
 end

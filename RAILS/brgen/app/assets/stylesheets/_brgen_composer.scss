@@ -26,12 +26,11 @@
   text-align: start;
   font: inherit;
   color: var(--text-secondary);
-  transition: background var(--transition-fast) var(--ease-out), border-color var(--transition-fast) var(--ease-out);
+  transition: background var(--transition-fast) var(--ease-out);
 }
 
 .compose-trigger:hover {
   background: var(--hover);
-  border-color: var(--border);
 }
 
 .compose-trigger-prompt {
@@ -63,15 +62,6 @@
   background: var(--surface-elevated);
   color: var(--text);
   overflow: hidden;
-  /* Sits high rather than dead-centre, so it lands nearer the trigger than the
-     middle of a tall screen.
-     inset-inline and margin-inline are both needed: margin-block alone would
-     replace the UA's `margin: auto`, which is what centres the dialog, and snap
-     it to the left edge. Stating the inline axis lets the block axis change
-     without taking the horizontal centring with it. */
-  inset-inline: 0;
-  margin-inline: auto;
-  margin-block: 10vh auto;
 }
 
 .composer::backdrop {
@@ -280,18 +270,19 @@
   height: 100dvh;
   max-height: 100dvh;
   margin: 0;
-
   border: 0;
 }
 
 @media (min-width: 768px) {
+  /* Windowed: it sits high rather than dead-centre, so it lands nearer the
+     trigger than the middle of a tall screen. inset-inline and margin-inline
+     are both needed: margin-block alone would replace the UA's `margin: auto`,
+     which centres the dialog, and snap it to the left edge. */
   .composer {
     width: min(500px, calc(100vw - var(--space-4) * 2));
     max-width: none;
     height: auto;
     max-height: min(90vh, 760px);
-
-  border: 0;
     inset-inline: 0;
     margin-inline: auto;
     margin-block: 10vh auto;

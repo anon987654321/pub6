@@ -8,7 +8,8 @@
   <ul role="list" class="verify-queue">
     <% @verifications.each do |verification| %>
       <li role="listitem">
-        <p><%= verification.profile.user&.display_name %> — <%= t("dating.poses.#{verification.pose}") %></p>
+        <p><%= verification.profile.user&.display_name %></p>
+        <p class="verify-pose"><%= t("dating.poses.#{verification.pose}") %></p>
         <% if verification.selfie.attached? %>
           <%= lazy_image_tag verification.selfie, alt: t("dating.selfie_of", name: verification.profile.user&.display_name.presence || t("chat.anon")), width: 320, height: 320 %>
         <% end %>

@@ -1,5 +1,2 @@
-@use "sass:meta";
-@use "dialect_tokens" as x;
-@use "sass:list";
-@use "surface_chrome_endgame" as endgame;
-// ============================================================ components: posts, forms, feed cards
+// components: posts, forms, feed cards. No rules here: the styles are owned by
+// _brgen_feed_posts.scss and _brgen_comment_thread.scss.

@@ -4,8 +4,8 @@
 Each port has its own page with dependencies, security advisories and
 maintainer details. Search returns matching ports as you type.
 
-The app uses Rails 8.2.0.alpha on the installed compatible Ruby runtime
-(3.2+), with SQLite, Falcon and Hotwire. Search reads an FTS5 index of port
+The app uses Rails 8.2.0.alpha on Ruby 3.4 or newer, the floor the Gemfile
+sets, with SQLite, Falcon and Hotwire. Search reads an FTS5 index of port
 names and comments stored in the same database.
 
 The interface is an ultra-minimal white search surface inspired by the

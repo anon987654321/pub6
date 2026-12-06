@@ -10,9 +10,9 @@ class PortsController < ApplicationController
 
   allow_unauthenticated_access only: %i[index show explore]
   before_action :set_port, only: %i[show explore watch unwatch crossref_cves review]
-  # watch/unwatch called require_authentication inside the action body,
-  # where its redirect does not halt the action — so the next line ran
-  # find_or_create_by!(user: Current.user) for an unauthenticated visitor.
+  # require_authentication must run here, not in the action body: a redirect
+  # from the body does not halt the action, so the watch would be recorded for
+  # an unauthenticated visitor.
   before_action :require_authentication, only: %i[crossref_cves review watch unwatch]
   before_action :require_nvd_operator, only: :crossref_cves
 
@@ -20,29 +20,8 @@ class PortsController < ApplicationController
     scope = index_scope
 
     respond_to do |format|
-      # The live search asks for a stream; finish_live_search answers it, and an
-      # html-only branch here made its second respond_to raise a format mismatch.
-      format.any(:html, :turbo_stream) do
-        if (exact = exact_pkgpath_port)
-          redirect_to exact
-          next
-        end
-
-        @pagy, @ports = pagy(scope)
-        @categories = Category.order(:name)
-        @category = Category.find_by(id: params[:category_id]) if params[:category_id].present?
-        @catalog_empty = !Port.exists?
-        @unavailable_count = Port.where(available: false).count
-        @last_import = ImportRun.recent.first if defined?(ImportRun)
-        finish_live_search(partial: "ports/live_search_results")
-      end
-      # The feed has no chrome, so it can be cached for everyone. The HTML index
-      # is root, where sign-in lands, and its nav belongs to one viewer.
-      format.rss do
-        expires_in 10.minutes, public: true if feed_publicly_cacheable?
-        @ports = scope.where("last_updated >= ?", 7.days.ago).order(last_updated: :desc).limit(100)
-        render layout: false
-      end
+      format.any(:html, :turbo_stream) { render_index(scope) }
+      format.rss { render_feed(scope) }
     end
   end
 
@@ -75,7 +54,7 @@ class PortsController < ApplicationController
   end
 
   def unwatch
-    # delete_all avoids Reactable association load (no Reaction model on bsdports).
+    # delete_all skips the association load; bsdports has no Reaction model.
     @port.watches.where(user_id: Current.user.id).delete_all
     @watching = false
     @port.record_activity!("PortUnwatched", source_vertical: "bsdports", actor: Current.user)
@@ -112,8 +91,8 @@ class PortsController < ApplicationController
         source_path: result.source_path,
       }
     )
-    # In place on the page, beside the button; a redirect left the result as
-    # a flash at the top, away from where the review was asked for.
+    # The result belongs in place, beside the button that asked for it; a
+    # redirect would strand it in a flash at the top of the page.
     respond_to do |format|
       format.turbo_stream { render turbo_stream: turbo_stream.update("port-review-result", notice) }
       format.html { redirect_to @port, notice: }
@@ -142,6 +121,32 @@ class PortsController < ApplicationController
   # the language comes from the session or Accept-Language.
   def feed_publicly_cacheable?
     params[:q].blank? && params[:category_id].blank? && I18n.locale == I18n.default_locale
+  end
+
+  # The live search asks for a stream, so this branch answers html and
+  # turbo_stream alike: finish_live_search does the rendering either way.
+  def render_index(scope)
+    if (exact = exact_pkgpath_port)
+      redirect_to exact
+      return
+    end
+
+    @pagy, @ports = pagy(scope)
+    @categories = Category.order(:name)
+    @category = Category.find_by(id: params[:category_id]) if params[:category_id].present?
+    @catalog_empty = !Port.exists?
+    @unavailable_count = Port.where(available: false).count
+    @last_import = ImportRun.recent.first if defined?(ImportRun)
+    finish_live_search(partial: "ports/live_search_results")
+  end
+
+  # The feed carries no viewer-specific chrome, so a cache may serve it to
+  # anyone. The HTML index is root, where sign-in lands, and its nav belongs
+  # to one viewer.
+  def render_feed(scope)
+    expires_in 10.minutes, public: true if feed_publicly_cacheable?
+    @ports = scope.where("last_updated >= ?", 7.days.ago).order(last_updated: :desc).limit(100)
+    render layout: false
   end
 
   def index_scope

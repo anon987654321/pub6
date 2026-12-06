@@ -5,15 +5,14 @@ require "test_helper"
 # /internal/version is the one place that says which commit the serving
 # process booted, behind the same shared token as /internal/status.
 class InternalVersionTest < ActionDispatch::IntegrationTest
-  TOKEN = "internal-version-test-token"
-
   def setup
     # brgen resolves city, locale and branding from the request host; a test's
     # default www.example.com is an unknown host and renders the styled 404
     # before the action runs. MASTER calls the endpoint on brgen.no.
     host! "brgen.no"
+    @token = SecureRandom.hex(32)
     @previous_token = ENV["MASTER_INTERNAL_TOKEN"]
-    ENV["MASTER_INTERNAL_TOKEN"] = TOKEN
+    ENV["MASTER_INTERNAL_TOKEN"] = @token
   end
 
   def teardown
@@ -25,7 +24,7 @@ class InternalVersionTest < ActionDispatch::IntegrationTest
   end
 
   def test_version_reports_the_running_revision_behind_the_token
-    get internal_version_path, headers: { "X-Internal-Token" => TOKEN }
+    get internal_version_path, headers: { "X-Internal-Token" => @token }
 
     assert_response :success
     body = JSON.parse(response.body)
@@ -40,7 +39,7 @@ class InternalVersionTest < ActionDispatch::IntegrationTest
   end
 
   def test_version_refuses_a_wrong_token
-    get internal_version_path, headers: { "X-Internal-Token" => "not-the-token" }
+    get internal_version_path, headers: { "X-Internal-Token" => "#{@token}-wrong" }
 
     assert_response :unauthorized
   end

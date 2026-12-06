@@ -7,6 +7,8 @@ require "test_helper"
 # stayed after the first comment and a reply landed as a sibling of its
 # parent rather than inside it. The stream is the thing a person sees.
 class CommentsControllerTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -19,7 +21,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     User.strict_loading(false).create!(
       email_address: "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
       username: "#{prefix.tr("-", "_")}_#{SecureRandom.hex(3)}",
-      password: "password123", city: @city,
+      password: TEST_PASSWORD, city: @city,
     )
   end
 
@@ -106,7 +108,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     post_record = Post.create!(user: owner, title: "secret", city: @city, community: community)
     comment = Comment.create!(user: owner, commentable: post_record, content: "private thread")
 
-    post session_path, params: { email_address: outsider.email_address, password: "password123" }
+    post session_path, params: { email_address: outsider.email_address, password: TEST_PASSWORD }
     assert_response :redirect
 
     post generate_summary_comment_path(comment)
@@ -139,7 +141,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     post_record = Post.create!(user: owner, title: "open thread", city: @city, community:)
     CommunityBan.create!(community:, user: banned, banned_by: owner, reason: "spam")
 
-    post session_path, params: { email_address: banned.email_address, password: "password123" }
+    post session_path, params: { email_address: banned.email_address, password: TEST_PASSWORD }
     assert_no_difference -> { Comment.count } do
       post post_comments_path(post_record), params: { comment: { content: "still here" } }, as: :turbo_stream
     end

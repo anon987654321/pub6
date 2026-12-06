@@ -2,18 +2,18 @@
 
 require "test_helper"
 
-# The index actions paginated on 2026-08-10 (e4e1e1fe4), and the pager they all
-# render.
+# The index actions that paginate, and the pager they all render.
 #
-# Written because that change had nothing watching it. Eleven controllers grew a
-# `pagy(...)` call and eleven views grew a `render "shared/pager"`, verified by
-# hand at the time and by nothing since — on a day when two other changes of mine
-# broke and were caught by a peer rather than a suite.
-#
-# What these assert is the property the change was for: the page renders, and it
-# renders a bounded number of rows. Not the pagy call, which is an implementation
-# detail — a later move to a different paginator should keep these green.
+# What these assert is the property the change was for: the page renders a
+# bounded number of rows. Not the pagy call, which is an implementation detail
+# — a later move to a different paginator should keep these green.
 class PaginatedIndexTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
+  # A page of rows beyond one screenful, so an unpaginated action is visibly
+  # different from a paginated one.
+  OVERFLOW = 30
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -25,30 +25,31 @@ class PaginatedIndexTest < ActionDispatch::IntegrationTest
   def user(prefix)
     User.strict_loading(false).create!(
       email_address: "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
-      password: "password123", city: @city,
+      password: TEST_PASSWORD, city: @city,
     )
   end
 
   def sign_in(user)
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
-  # A page of rows beyond one screenful, so an unpaginated action is visibly
-  # different from a paginated one.
-  OVERFLOW = 30
+  # A signed-in reader holding more saved posts than one page shows.
+  def reader_with_saved_posts(prefix)
+    reader = user("#{prefix}-reader")
+    author = user("#{prefix}-author")
+    community = Community.create!(name: "Cm #{SecureRandom.hex(3)}", slug: "cm-#{SecureRandom.hex(4)}")
+
+    OVERFLOW.times do |i|
+      saved_post = Post.create!(user: author, community:, title: "#{prefix} post #{i}", content: "…")
+      Bookmark.create!(user: reader, post: saved_post)
+    end
+
+    sign_in(reader)
+  end
 
   test "bookmarks index paginates rather than rendering every bookmark" do
     ActsAsTenant.with_tenant(@city) do
-      reader = user("bookmark-reader")
-      author = user("bookmark-author")
-      community = Community.create!(name: "Bm #{SecureRandom.hex(3)}", slug: "bm-#{SecureRandom.hex(4)}")
-
-      OVERFLOW.times do |i|
-        post = Post.create!(user: author, community:, title: "Post #{i}", content: "…")
-        Bookmark.create!(user: reader, post:)
-      end
-
-      sign_in(reader)
+      reader_with_saved_posts("bm")
       get saved_path
 
       assert_response :success
@@ -66,16 +67,7 @@ class PaginatedIndexTest < ActionDispatch::IntegrationTest
 
   test "the shared pager offers a next page and no dead previous link on page one" do
     ActsAsTenant.with_tenant(@city) do
-      reader = user("pager-reader")
-      author = user("pager-author")
-      community = Community.create!(name: "Pg #{SecureRandom.hex(3)}", slug: "pg-#{SecureRandom.hex(4)}")
-
-      OVERFLOW.times do |i|
-        post = Post.create!(user: author, community:, title: "Paged #{i}", content: "…")
-        Bookmark.create!(user: reader, post:)
-      end
-
-      sign_in(reader)
+      reader_with_saved_posts("pg")
       get saved_path
 
       assert_response :success
@@ -91,16 +83,7 @@ class PaginatedIndexTest < ActionDispatch::IntegrationTest
   # uses page/pages/next only; `prev` is `previous` in pagy 43 and would raise.
   test "the pager renders on a pagy 43 app without calling a pagy 9 helper" do
     ActsAsTenant.with_tenant(@city) do
-      reader = user("major-reader")
-      author = user("major-author")
-      community = Community.create!(name: "Mj #{SecureRandom.hex(3)}", slug: "mj-#{SecureRandom.hex(4)}")
-
-      OVERFLOW.times do |i|
-        post = Post.create!(user: author, community:, title: "Major #{i}", content: "…")
-        Bookmark.create!(user: reader, post:)
-      end
-
-      sign_in(reader)
+      reader_with_saved_posts("mj")
 
       # pagy_nav does not exist on 43; if the pager ever reaches for it this
       # raises NoMethodError rather than rendering, which is the bug that shipped
@@ -110,10 +93,9 @@ class PaginatedIndexTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "an index with one page of results renders no pager at all" do
+  test "a saved list with nothing to paginate renders no pager" do
     ActsAsTenant.with_tenant(@city) do
-      reader = user("single-reader")
-      sign_in(reader)
+      sign_in(user("single"))
       get saved_path
 
       assert_response :success

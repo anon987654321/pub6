@@ -5,11 +5,13 @@ require "test_helper"
 # The inbox is where an unverified string becomes an action. Everything here is
 # a way an attacker gets to act as someone else if a check is missing.
 class FediverseInboxTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     @user = User.strict_loading(false).create!(
-      email_address: "inbox_kari@brgen.no", password: "password123",
+      email_address: "inbox_kari@brgen.no", password: TEST_PASSWORD,
       username: "kari", guest: false, city: @city
     )
     @key = OpenSSL::PKey::RSA.new(2048)
@@ -28,22 +30,23 @@ class FediverseInboxTest < ActionDispatch::IntegrationTest
     ActsAsTenant.current_tenant = nil
   end
 
-  def follow_activity(id: "https://remote.example/activities/#{SecureRandom.uuid}")
+  def remote_activity_id = "https://remote.example/activities/#{SecureRandom.uuid}"
+
+  def follow_activity
     {
       "@context" => "https://www.w3.org/ns/activitystreams",
-      "id" => id,
+      "id" => remote_activity_id,
       "type" => "Follow",
       "actor" => @actor_uri,
       "object" => "https://brgen.no/users/kari",
     }
   end
 
-  def deliver(activity, key: @key, key_id: "#{@actor_uri}#main-key", path: "/inbox", tamper: nil)
+  def deliver(activity, key: @key, path: "/inbox")
     body = activity.to_json
     headers = Fediverse::Signature.sign(
-      key: key, key_id: key_id, method: :post, url: "https://brgen.no#{path}", body: body
+      key: key, key_id: "#{@actor_uri}#main-key", method: :post, url: "https://brgen.no#{path}", body: body
     )
-    headers = tamper.call(headers) if tamper
     host! "brgen.no"
     post path, params: body, headers: headers.merge("CONTENT_TYPE" => "application/activity+json")
   end
@@ -135,7 +138,7 @@ class FediverseInboxTest < ActionDispatch::IntegrationTest
 
     undo = {
       "@context" => "https://www.w3.org/ns/activitystreams",
-      "id" => "https://remote.example/activities/#{SecureRandom.uuid}",
+      "id" => remote_activity_id,
       "type" => "Undo",
       "actor" => @actor_uri,
       "object" => { "type" => "Follow", "actor" => @actor_uri, "object" => "https://brgen.no/users/kari" },
@@ -196,7 +199,7 @@ class FediverseInboxTest < ActionDispatch::IntegrationTest
     )
 
     activity = {
-      "id" => "https://remote.example/activities/#{SecureRandom.uuid}",
+      "id" => remote_activity_id,
       "type" => "Delete",
       "actor" => @actor_uri,
       "object" => { "id" => target_uri },

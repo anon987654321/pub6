@@ -13,25 +13,13 @@ class Dating::LikesController < Dating::BaseController
     # an account with no profile at all, is not somebody to like by id.
     profile = swipe_subjects.includes(:user).find_by!(user_id: params[:user_id])
     like = Dating::Like.find_or_initialize_by(liker: Current.user, likee: profile.user)
-    like.dating_prompt_id = prompt_id_for(profile)
-    like.photo_attachment_id = nil
-    if params[:subject].present?
-      kind, id = params[:subject].to_s.split(":", 2)
-      case kind
-      when "photo"
-        like.photo_attachment_id = profile.photos_attachments.find(id).id
-        like.dating_prompt_id = nil
-      when "prompt"
-        like.dating_prompt_id = profile.prompts.find(id).id
-      else
-        return head :unprocessable_entity
-      end
-    end
+    return head :unprocessable_entity unless assign_subject(like, profile)
+
     like.comment = params[:comment].presence
     if like.save
-      request.format.json? ? head(:no_content) : redirect_back(fallback_location: root_path)
+      respond_to_swipe
     else
-      request.format.json? ? head(:unprocessable_entity) : redirect_back(fallback_location: root_path, alert: like.errors.full_messages.to_sentence)
+      respond_to_swipe(alert: like.errors.full_messages.to_sentence)
     end
   end
 
@@ -49,6 +37,26 @@ class Dating::LikesController < Dating::BaseController
   end
 
   private
+
+  # What the like is about, resolved against the liked person's own rows so a
+  # client cannot point a like at somebody else's answer. Returns false when the
+  # client names a subject kind this controller does not serve.
+  def assign_subject(like, profile)
+    like.dating_prompt_id = prompt_id_for(profile)
+    like.photo_attachment_id = nil
+    return true if params[:subject].blank?
+
+    kind, id = params[:subject].to_s.split(":", 2)
+    return false unless %w[photo prompt].include?(kind)
+
+    if kind == "photo"
+      like.photo_attachment_id = profile.photos_attachments.find(id).id
+      like.dating_prompt_id = nil
+    else
+      like.dating_prompt_id = profile.prompts.find(id).id
+    end
+    true
+  end
 
   # Scoped to the liked person's own prompts, so a client cannot point a like at
   # somebody else's answer. Takes the profile create already loaded, instead of

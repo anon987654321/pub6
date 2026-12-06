@@ -1,6 +1,8 @@
 // Independent BIZ output verification. Common Laws run through MASTER's
-// canonical scanner; this file owns only the business-plan print contract and
-// the financial arithmetic re-read from the published HTML.
+// canonical scanner; this file owns the business-plan print contract and the
+// financial arithmetic, re-read from the published HTML and never copied from
+// the build's inputs. A failing check is written to stderr as it happens, so a
+// plan that cannot be read still reports every finding against it.
 // Usage: node BIZ/tools/bp_check.mjs
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -9,7 +11,6 @@ import { OUTPUT_DIR as OUT, BIZ_ROOT } from './paths.mjs';
 
 const ORDER = ['syre', 'ragnhild', 'nordvakt', 'norwegianfinancial', 'pubhealthcare', 'govt_bergen', 'future_healthcare_os', 'neolimb'];
 const fails = [];
-const notes = [];
 const ROW4 = /<tr><td>([^<]+)<\/td><td>([^<]*)<\/td><td>([^<]*)<\/td><td>([^<]*)<\/td><\/tr>/g;
 const ROW4_ONE = new RegExp(ROW4.source);
 
@@ -30,6 +31,18 @@ function footVals(tableHtml) {
   return cap ? [cap[2], cap[3], cap[4]] : null;
 }
 
+// A budget table read from the published HTML: its body rows and its year
+// columns. Null means the table is absent; a missing foot is inconclusive, and
+// an inconclusive table is a finding, never a pass.
+function budgetTable(source, caption, minimumRows) {
+  const table = source.match(new RegExp('<caption>' + caption + '[^<]*</caption>[\\s\\S]*?</table>'));
+  if (!table) return null;
+  const tbody = table[0].match(/<tbody>([\s\S]*?)<\/tbody>/);
+  const foot = footVals(table[0]);
+  const rows = tbody ? [...tbody[1].matchAll(ROW4)].map(row => [row[1], row[2], row[3], row[4]]) : [];
+  return foot && rows.length >= minimumRows ? { rows, foot } : { rows, foot: null };
+}
+
 const fundingGuide = resolve(BIZ_ROOT, 'ragnhild', 'ragnhild_legater.html');
 const files = [...ORDER.map(plan => resolve(OUT, plan, plan + '.html')), fundingGuide];
 const masterOperator = resolve(BIZ_ROOT, '..', 'MASTER', 'bin', 'operator');
@@ -45,7 +58,7 @@ if (lawRun.error) {
 } else if (lawRun.status !== 0) {
   fails.push('MASTER Law scan failed (exit ' + lawRun.status + '): ' + (lawOutput.slice(-6_000) || 'no output'));
 } else {
-  notes.push('MASTER Laws: ' + files.length + ' BIZ documents checked');
+  process.stderr.write('MASTER Laws: ' + files.length + ' BIZ documents checked\n');
 }
 
 for (const plan of ORDER) {
@@ -109,38 +122,31 @@ for (const plan of ORDER) {
 
   // Arithmetic is independently re-read from the generated HTML, never copied
   // from the build's in-memory inputs.
-  const resultTable = body.match(/<caption>Resultatbudsjett[^<]*<\/caption>[\s\S]*?<\/table>/);
-  if (resultTable) {
-    const tbody = resultTable[0].match(/<tbody>([\s\S]*?)<\/tbody>/);
-    const foot = footVals(resultTable[0]);
-    const rows = tbody ? [...tbody[1].matchAll(ROW4)].map(row => [row[1], row[2], row[3], row[4]]) : [];
-    if (!foot || rows.length < 4) add('inconclusive: resultatbudsjett rows/tfoot not parsed');
-    else for (let column = 0; column < 3; column++) {
-      const income = parseNum(rows[0][column + 1]);
-      const cost = parseNum(rows[1][column + 1]);
-      const operating = parseNum(rows[2][column + 1]);
-      const finance = parseNum(rows[3][column + 1]);
-      const beforeTax = parseNum(foot[column]);
-      if (Math.abs(income + cost - operating) > 0.011) add('resultat col' + column + ': driftsresultat ' + (income + cost) + ' ≠ ' + operating);
-      if (Math.abs(operating + finance - beforeTax) > 0.011) add('resultat col' + column + ': før skatt ' + (operating + finance) + ' ≠ ' + beforeTax);
-    }
-  } else add('resultatbudsjett: table missing');
+  const resultTable = budgetTable(body, 'Resultatbudsjett', 4);
+  if (!resultTable) add('resultatbudsjett: table missing');
+  else if (!resultTable.foot) add('inconclusive: resultatbudsjett rows/tfoot not parsed');
+  else for (let column = 0; column < 3; column++) {
+    const income = parseNum(resultTable.rows[0][column + 1]);
+    const cost = parseNum(resultTable.rows[1][column + 1]);
+    const operating = parseNum(resultTable.rows[2][column + 1]);
+    const finance = parseNum(resultTable.rows[3][column + 1]);
+    const beforeTax = parseNum(resultTable.foot[column]);
+    if (Math.abs(income + cost - operating) > 0.011) add('resultat col' + column + ': driftsresultat ' + (income + cost) + ' ≠ ' + operating);
+    if (Math.abs(operating + finance - beforeTax) > 0.011) add('resultat col' + column + ': før skatt ' + (operating + finance) + ' ≠ ' + beforeTax);
+  }
 
-  const liquidity = body.match(/<caption>Likviditetsbudsjett[^<]*<\/caption>[\s\S]*?<\/table>/);
-  if (liquidity) {
-    const tbody = liquidity[0].match(/<tbody>([\s\S]*?)<\/tbody>/);
-    const foot = footVals(liquidity[0]);
-    const rows = tbody ? [...tbody[1].matchAll(ROW4)].map(row => [row[1], row[2], row[3], row[4]]) : [];
-    if (!foot || rows.length === 0) add('inconclusive: likviditetsbudsjett rows/tfoot not parsed');
-    else for (let column = 0; column < 3; column++) {
-      const total = rows.reduce((sum, row) => sum + parseNum(row[column + 1]), 0);
-      if (Math.abs(total - parseNum(foot[column])) > 0.011) add('likviditet col' + column + ': sum ' + total + ' ≠ ' + foot[column]);
-      if (column < 2 && rows[0][column + 2] !== undefined &&
-          Math.abs(parseNum(foot[column]) - parseNum(rows[0][column + 2])) > 0.011) {
-        add('likviditet: saldo ' + column + '→' + (column + 1) + ' breaks continuity');
-      }
+  const liquidity = budgetTable(body, 'Likviditetsbudsjett', 1);
+  if (!liquidity) add('likviditetsbudsjett: table missing');
+  else if (!liquidity.foot) add('inconclusive: likviditetsbudsjett rows/tfoot not parsed');
+  else for (let column = 0; column < 3; column++) {
+    const total = liquidity.rows.reduce((sum, row) => sum + parseNum(row[column + 1]), 0);
+    const foot = liquidity.foot[column];
+    if (Math.abs(total - parseNum(foot)) > 0.011) add('likviditet col' + column + ': sum ' + total + ' ≠ ' + foot);
+    if (column < 2 && liquidity.rows[0][column + 2] !== undefined &&
+        Math.abs(parseNum(foot) - parseNum(liquidity.rows[0][column + 2])) > 0.011) {
+      add('likviditet: saldo ' + column + '→' + (column + 1) + ' breaks continuity');
     }
-  } else add('likviditetsbudsjett: table missing');
+  }
 
   const financing = body.match(/<caption>Bevegelsens finansiering[^<]*<\/caption>[\s\S]*?<\/table>/);
   if (financing) {
@@ -152,11 +158,11 @@ for (const plan of ORDER) {
     else {
       const sum = rows.reduce((total, value) => total + parseNum(value), 0);
       if (Math.abs(sum - parseNum(caption[2])) > 0.011) add('finansiering: sum ' + sum + ' ≠ ' + caption[2]);
-      notes.push(plan + ': finansiering sum ' + sum + ' = ' + caption[2]);
+      process.stderr.write(plan + ': finansiering sum ' + sum + ' = ' + caption[2] + '\n');
     }
   } else add('finansieringstabell: table missing');
 
-  notes.push(plan + ': sections ' + sections + ', fonts ' + fonts + ', chars ' + src.length);
+  process.stderr.write(plan + ': sections ' + sections + ', fonts ' + fonts + ', chars ' + src.length + '\n');
 }
 
 function checkFundingGuide() {
@@ -239,7 +245,8 @@ function checkFundingGuide() {
     add('unpublished deadlines and unverified applicant eligibility must remain explicit');
   }
 
-  notes.push(label + ': funding-guidance profile, ' + sheets.length + ' sheets, ' + refsCount(src) + ' cited source links');
+  process.stderr.write(label + ': funding-guidance profile, ' + sheets.length + ' sheets, ' +
+    refsCount(src) + ' cited source links\n');
 }
 
 function refsCount(src) {
@@ -249,7 +256,6 @@ function refsCount(src) {
 
 checkFundingGuide();
 
-console.log(notes.join('\n'));
-console.log('=== FAILS ===');
-console.log(fails.length ? fails.join('\n') : 'NONE');
+process.stderr.write('bp_check: ' + (fails.length ? fails.length + ' findings' : 'no findings') + '\n');
+for (const failure of fails) process.stderr.write('bp_check: ' + failure + '\n');
 if (fails.length) process.exitCode = 1;

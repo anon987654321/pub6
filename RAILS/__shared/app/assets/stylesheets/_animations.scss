@@ -19,11 +19,9 @@
   animation-delay: calc(var(--delay) * 40ms);
 }
 
-// The one reduced-motion reset in the family. _stack.scss and _stack_brgen.scss
-// both @forward this file ahead of every component sheet, so each app bundle
-// carries it once and no component needs to restate it — thirty copies of these
-// five lines were removed on 2026-09-03 and the compiled CSS was unchanged but
-// for their absence.
+// One reduced-motion reset for every app bundle: _stack.scss and
+// _stack_brgen.scss both @forward this file ahead of every component sheet, so
+// each bundle carries it once and no component restates it.
 //
 // scroll-behavior belongs here because `animation: none` does not reach it: a
 // sheet that sets `scroll-behavior: smooth` (brgen _dating_media) still animates
@@ -49,11 +47,9 @@
 
 // The print guarantee, beside the reduced-motion one for the same reason both
 // are global: they are promises about motion the page honours no matter what a
-// component asked for. Carried 2026-10-28 from the retired Bergen brand sites
-// (MASTER/data/law/bergen_brand_systems.md), where it was a measured
-// failure: print/PDF never fires IntersectionObserver, and a print can land
-// inside an entrance animation or its --delay stagger window, so below-fold
-// sections and mid-stagger cards came out blank or half-transitioned.
+// component asked for. Print/PDF never fires IntersectionObserver, and a print
+// can land inside an entrance animation or its --delay stagger window, so
+// below-fold sections and mid-stagger cards come out blank or half-transitioned.
 //
 // `animation: none` alone is not enough — an element whose from-keyframe
 // starts at opacity 0 would print at its unanimated declared state, and

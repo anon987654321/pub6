@@ -5,6 +5,8 @@ require "test_helper"
 # A comment could only be deleted, never corrected. Its author may rewrite it
 # for Comment::EDIT_WINDOW, as messages allow, and the thread marks it edited.
 class CommentEditTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -22,11 +24,11 @@ class CommentEditTest < ActionDispatch::IntegrationTest
   def member(prefix)
     User.strict_loading(false).create!(email_address: "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
                                        username: "#{prefix.tr("-", "_")}_#{SecureRandom.hex(3)}",
-                                       password: "password123", guest: false, city: @city)
+                                       password: TEST_PASSWORD, guest: false, city: @city)
   end
 
   def sign_in_as(user)
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   test "the author edits inside the window and the thread marks it edited" do

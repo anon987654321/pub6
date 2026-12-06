@@ -12,13 +12,13 @@
       * { box-sizing: border-box; margin: 0; padding: 0; }
       :root {
         --color-text: #000; --color-muted: #777; --color-link: #005f73; --color-link-bold: #003087;
-        --color-print-muted: #aaa; --color-border: #ddd; --color-icon: #000; --color-background: #fff;
+        --color-border: #ddd; --color-background: #fff;
         --color-footer-text: #888; --font-size-base: 1rem; --font-size-small: 0.9rem;
         --font-size-xsmall: 0.75rem; --font-size-h1: 3.6rem; --font-size-h2: 1.8rem;
         --line-height-normal: 1.5; --line-height-heading: 1.2;
         --line-height-subheading: 1.4; --space-xs: 0.75rem; --space-s: 0.75rem; --space-m: 0.75rem;
         --space-l: 1.5rem; --space-xl: 3rem; --space-xxl: 4.5rem; --space-list-item: 0;
-        --width-content: 33rem; --width-indent: 16.2px; --layout-margin: auto;
+        --width-content: 33rem; --layout-margin: auto;
         --font-text: "Source Serif 4", serif; --font-heading: "EB Garamond", serif;
         --underline-thickness: 1.5px; --underline-offset: 2px;
       }
@@ -32,8 +32,6 @@
       main { padding-inline: var(--space-m); }
       article { margin-bottom: var(--space-xxl); hanging-punctuation: first last; }
       .cover {
-        /* The cover is the page, not a column: full-bleed, pulled out of
-           the 33rem measure by negative margins so the hands fill page one. */
         min-height: 94vh;
         width: min(100vw, 200%);
         margin-inline: calc((100% - min(100vw, 200%)) / 2);

@@ -8,23 +8,35 @@ require "minitest/mock"
 # Stubbed at the provider boundary; the refusal paths run unstubbed because
 # they are the honesty half (an unkeyed provider must refuse, not fake).
 class BuyNowVippsTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password12345"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
     @seller = User.create!(email_address: "sell-#{SecureRandom.hex(4)}@brgen.no",
-                           password: "password12345", username: "sel_#{SecureRandom.hex(3)}", city: @city)
+                           password: TEST_PASSWORD, username: "sel_#{SecureRandom.hex(3)}", city: @city)
     @buyer = User.create!(email_address: "buy-#{SecureRandom.hex(4)}@brgen.no",
-                          password: "password12345", username: "buy_#{SecureRandom.hex(3)}", city: @city,
+                          password: TEST_PASSWORD, username: "buy_#{SecureRandom.hex(3)}", city: @city,
                           email_verified_at: Time.current)
     category = Marketplace::Category.first ||
                Marketplace::Category.create!(name: "Diverse", slug: "diverse-#{SecureRandom.hex(3)}")
     @listing = Marketplace::Listing.create!(user: @seller, title: "Sykkel", description: "Fin bysykkel, lite brukt",
                                             price_cents: 150_000, status: "active", kind: "goods", category: category)
     host! "markedsplass.brgen.no"
-    post main_app.session_path, params: { email_address: @buyer.email_address, password: "password12345" }
+    post main_app.session_path, params: { email_address: @buyer.email_address, password: TEST_PASSWORD }
   end
+
   teardown { ActsAsTenant.current_tenant = nil }
+
+  # Names the order that should not exist, so a failed guard shows what landed.
+  def debris_report(listing)
+    lambda do
+      order = Marketplace::Order.order(:id).last
+      "debris: listing=#{order&.listing_id} own=#{listing.id} " \
+        "buyer=#{order&.buyer_id} me=#{@buyer.id} alert=#{flash[:alert].inspect}"
+    end
+  end
 
   test "one click creates the order and redirects into Vipps" do
     Marketplace::Payments::VippsCheckout.stub(:configured?, true) do
@@ -32,7 +44,8 @@ class BuyNowVippsTest < ActionDispatch::IntegrationTest
         assert_difference -> { @listing.orders.count }, 1 do
           post "/checkout", params: { provider: "vipps", listing_id: @listing.id }
         end
-        assert_redirected_to "https://apitest.vipps.no/pay/abc", "got #{response.redirect_url.inspect} alert=#{flash[:alert].inspect}"
+        assert_redirected_to "https://apitest.vipps.no/pay/abc",
+                             "got #{response.redirect_url.inspect} alert=#{flash[:alert].inspect}"
         order = Marketplace::Order.order(:id).last
         assert_equal @buyer.id, order.buyer_id
         assert_equal 150_000, order.price_cents
@@ -53,7 +66,7 @@ class BuyNowVippsTest < ActionDispatch::IntegrationTest
                                        price_cents: 5_000, status: "active", kind: "goods",
                                        category: @listing.category)
     Marketplace::Payments::VippsCheckout.stub(:configured?, true) do
-      assert_no_difference -> { Marketplace::Order.count }, -> { o = Marketplace::Order.order(:id).last; "debris: listing=#{o&.listing_id} own=#{own.id} buyer=#{o&.buyer_id} me=#{@buyer.id} alert=#{flash[:alert].inspect}" } do
+      assert_no_difference -> { Marketplace::Order.count }, debris_report(own) do
         post "/checkout", params: { provider: "vipps", listing_id: own.id }
       end
     end

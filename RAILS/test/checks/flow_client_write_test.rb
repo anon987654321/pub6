@@ -192,24 +192,35 @@ class FlowClientOverASocketTest < Minitest::Test
   end
 
   def response_for(verb, target, headers)
-    if verb == "GET" && target == "/session/new"
-      page = %(<meta name="csrf-token" content="TOKEN-1">)
-      "HTTP/1.1 200 OK\r\nContent-Length: #{page.bytesize}\r\n\r\n#{page}"
-    elsif verb == "POST" && target == "/session"
-      "HTTP/1.1 303 See Other\r\nLocation: /items\r\n" \
-        "Set-Cookie: session_id=abc; path=/\r\nContent-Length: 0\r\n\r\n"
-elsif verb == "POST"
+    return sign_in_form if verb == "GET" && target == "/session/new"
+    return signed_in_redirect if verb == "POST" && target == "/session"
+    return double_post if verb == "POST"
+    return items_page if headers["cookie"].to_s.include?("session_id=abc")
+
+    "HTTP/1.1 302 Found\r\nLocation: /session/new\r\nContent-Length: 0\r\n\r\n"
+  end
+
+  def sign_in_form
+    page = %(<meta name="csrf-token" content="TOKEN-1">)
+    "HTTP/1.1 200 OK\r\nContent-Length: #{page.bytesize}\r\n\r\n#{page}"
+  end
+
+  def signed_in_redirect
+    "HTTP/1.1 303 See Other\r\nLocation: /items\r\n" \
+      "Set-Cookie: session_id=abc; path=/\r\nContent-Length: 0\r\n\r\n"
+  end
+
   # The hop after a 303 must be a GET. Replaying the body posts the form a
-  # second time, which is a duplicate record rather than an error -- the
-  # kind of bug a check that only reads can never see.
-  page = "<h1>the form was posted twice</h1>"
-  "HTTP/1.1 200 OK\r\nContent-Length: #{page.bytesize}\r\n\r\n#{page}"
-    elsif headers["cookie"].to_s.include?("session_id=abc")
-      page = "<h1>your items</h1>"
-      "HTTP/1.1 200 OK\r\nContent-Length: #{page.bytesize}\r\n\r\n#{page}"
-    else
-      "HTTP/1.1 302 Found\r\nLocation: /session/new\r\nContent-Length: 0\r\n\r\n"
-    end
+  # second time, which is a duplicate record rather than an error -- the kind
+  # of bug a check that only reads can never see.
+  def double_post
+    page = "<h1>the form was posted twice</h1>"
+    "HTTP/1.1 200 OK\r\nContent-Length: #{page.bytesize}\r\n\r\n#{page}"
+  end
+
+  def items_page
+    page = "<h1>your items</h1>"
+    "HTTP/1.1 200 OK\r\nContent-Length: #{page.bytesize}\r\n\r\n#{page}"
   end
 
   def test_a_sign_in_post_follows_its_redirect_and_carries_the_session
@@ -223,7 +234,7 @@ elsif verb == "POST"
     assert_equal 200, response.code, "the POST must follow its 303 and land signed in"
     assert_equal "/items", response.final_path
     assert_includes response.body, "your items"
-      refute_includes response.body, "posted twice", "the hop after a 303 must be a GET"
+    refute_includes response.body, "posted twice", "the hop after a 303 must be a GET"
     assert_equal "TOKEN-1", @posted[:csrf], "the token from the form page must travel with the POST"
     assert_includes @posted[:body], "password=s3cret"
   ensure

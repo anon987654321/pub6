@@ -452,13 +452,13 @@ body.vertical-marketplace :is(.also-nearby h2, .section-heading--md) {
   z-index: 1;
   touch-action: manipulation;
   background: var(--color-bg);
-/* A canvas is a replaced element, so inset:0 anchors it at each edge but
-   does not stretch it: width and height stay auto, which for a replaced
-   element means its intrinsic size, the drawing buffer. That buffer is
-   capped at BUFFER_MAX_W 960 for fill rate, so without an explicit size the
-   tunnel paints a 960px box in the corner of a wide screen.
-   MASTER/web/public/face.css sizes its own full-bleed canvas the same way. */
-display: block;
+  /* A canvas is a replaced element, so inset:0 anchors it at each edge but
+     does not stretch it: width and height stay auto, which for a replaced
+     element means its intrinsic size, the drawing buffer. That buffer is
+     capped at BUFFER_MAX_W 960 for fill rate, so without an explicit size the
+     tunnel paints a 960px box in the corner of a wide screen.
+     MASTER/web/public/face.css sizes its own full-bleed canvas the same way. */
+  display: block;
   width: 100dvw;
   height: 100dvh;
 }
@@ -519,15 +519,15 @@ display: block;
   display: flex;
   align-items: center;
   gap: var(--space-2);
-/* Ramped rather than stepped: the clamp adapts to width by itself, so no
-   width query makes the size jump at one pixel. The floor is px because
-   brgen roots at 18px, where --text-small is 15.75px. */
-font-size: clamp(12px, 3vw, var(--text-small));
-/* Pinned, not themed, and opaque rather than translucent. This panel floats
-   over the tunnel's WebGL canvas, so a translucent background would be
-   whatever the animation happens to render, with no stable contrast to hold.
-   Solid #14141a gives the track title 12.77:1 and the note icon 7.44:1, and
-   cannot drift with the animation. */
+  /* Ramped rather than stepped: the clamp adapts to width by itself, so no
+     width query makes the size jump at one pixel. The floor is px because
+     brgen roots at 18px, where --text-small is 15.75px. */
+  font-size: clamp(12px, 3vw, var(--text-small));
+  /* Pinned, not themed, and opaque rather than translucent. This panel floats
+     over the tunnel's WebGL canvas, so a translucent background would be
+     whatever the animation happens to render, with no stable contrast to hold.
+     Solid #14141a gives the track title 12.77:1 and the note icon 7.44:1, and
+     cannot drift with the animation. */
   color: #d8d6e0; // scan: intentional — stage type on glass, not theme text
   font-family: var(--font);
   background: #14141a; // scan: intentional — the tunnel floor, not a theme surface
@@ -1009,25 +1009,26 @@ body.vertical-playlist {
   --edge-soft: rgba(255, 255, 255, 0.06);
   --edge: rgba(255, 255, 255, 0.08);
   --edge-strong: rgba(255, 255, 255, 0.12);
-/* Playlist — immersive vertical branding (radio tunnel). The vertical shell rules hide the core shell. */
+  /* Playlist — immersive vertical branding (radio tunnel). The vertical shell
+     rules hide the core shell. */
   /* Token-backed — vertical shell sets --accent to playlist teal */
   --color-bg: var(--bg);
   --color-text: var(--text);
   --color-accent: var(--accent);
-// The muted ink is the theme's secondary text, so it cannot drift to a hex
-// no palette defines.
---color-muted: var(--text-secondary);
+  /* The muted ink is the theme's secondary text, so it cannot drift to a hex
+     no palette defines. */
+  --color-muted: var(--text-secondary);
   --color-overlay: color-mix(in srgb, var(--bg) 92%, transparent);
   --color-elevated: var(--surface-elevated);
   background: var(--color-bg);
   color: var(--color-text);
-/* Bottom transport bar.
+  /* Bottom transport bar.
 
-   Height is published as --tab-bar-h on the body rather than kept private,
-   because .nearby-chat-widget lifts itself by that token
-   (shared/_shell_widgets.scss). One token keeps the chat tab's position and
-   the bar's height equal without anyone keeping them equal by hand. */
---transport-bar-h: 60px;
+     Height is published as --tab-bar-h on the body rather than kept private,
+     because .nearby-chat-widget lifts itself by that token
+     (shared/_shell_widgets.scss). One token keeps the chat tab's position and
+     the bar's height equal without anyone keeping them equal by hand. */
+  --transport-bar-h: 60px;
   /* The bar floats a --space-4 gap above the footer, so anything that clears the
      tab area (the chat dock) clears the bar plus that gap. */
   --tab-bar-h: calc(var(--transport-bar-h) + var(--space-4));
@@ -1807,9 +1808,9 @@ body.vertical-tv .show-grid {
   /* dvh, not vh: mobile browser chrome collapses on scroll, and vh leaves a
      strip of the next video showing under the address bar the whole way down. */
   height: 100dvh;
-/* Edge to edge measured from the viewport: this page's main has no padding
-   to undo, so cancelling one would push video past each edge. */
-width: 100dvw;
+  /* Edge to edge measured from the viewport: this page's main has no padding
+     to undo, so cancelling one would push video past each edge. */
+  width: 100dvw;
   margin-inline: calc(50% - 50dvw);
 }
 
@@ -2051,12 +2052,12 @@ body.vertical-maps .map-hud {
   // .app-shell's mobile inset so the search never lands in the nav's hit area.
   // --nav-swiper-h includes the safe area; match the content shell exactly.
   inset-block-start: calc(var(--top-band-block) + var(--nav-swiper-h));
-/* Clear the fixed city brand, which sits on the left edge of #map-search, so
-   a tap meant for the search box does not navigate home (--brand-mark-inline
-   on :root). Additive, matching the brand it clears: the brand is offset by
-   the safe area rather than max()'d against it, so a max() clearance here
-   would stop clearing it on a notched phone in landscape. */
-inset-inline-start: calc(var(--brand-mark-inline) + var(--safe-left));
+  /* Clear the fixed city brand, which sits on the left edge of #map-search, so
+     a tap meant for the search box does not navigate home (--brand-mark-inline
+     on :root). Additive, matching the brand it clears: the brand is offset by
+     the safe area rather than max()'d against it, so a max() clearance here
+     would stop clearing it on a notched phone in landscape. */
+  inset-inline-start: calc(var(--brand-mark-inline) + var(--safe-left));
   inset-inline-end: max(var(--space-4), env(safe-area-inset-right));
   z-index: var(--z-app);
   display: flex;
@@ -2777,10 +2778,10 @@ page would inherit that because its <ul> also carries id="messages".
    (0,1,1,2) and a bare `.channel-log article` (0,0,1,1) loses to them. */
 
 body.vertical-messenger #messages.channel-log {
-/* Hanging indent for wrapped lines. Named because the article's padding and
-   its negative text-indent have to stay equal and opposite, including in the
-   [data-bot] rule below, or the indent drags `19:` off the left edge. */
---irc-hang: 1.6rem;
+  /* Hanging indent for wrapped lines. Named because the article's padding and
+     its negative text-indent have to stay equal and opposite, including in the
+     [data-bot] rule below, or the indent drags `19:` off the left edge. */
+  --irc-hang: 1.6rem;
 
   gap: 0;
   font-family: var(--font-mono);
@@ -2843,10 +2844,10 @@ body.vertical-messenger #messages.channel-log article > header {
   font-size: inherit;
   opacity: 1;
   white-space: nowrap;
-/* text-indent inherits, and inline-flex is a block container, so without this
-   the article's -1.6rem hanging indent applies a second time inside the
-   header and drags `<@ma` off the left edge. */
-text-indent: 0;
+  /* text-indent inherits, and inline-flex is a block container, so without this
+     the article's -1.6rem hanging indent applies a second time inside the
+     header and drags `<@ma` off the left edge. */
+  text-indent: 0;
 }
 
 /* Header order in the ERB is nick, time, chips. IRC reads time first. */

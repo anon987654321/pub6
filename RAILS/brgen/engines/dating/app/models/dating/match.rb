@@ -10,20 +10,6 @@ class Dating::Match < ApplicationRecord
   belongs_to :receiver,  class_name: "User"
   validates :initiator_id, uniqueness: { scope: :receiver_id }
   validates :status, inclusion: { in: %w[pending matched unmatched] }
-  # One registration covering both transitions, not two.
-  #
-  # after_create_commit and after_update_commit are both after_commit, and
-  # Rails identifies a callback by its filter -- so declaring :announce_match
-  # twice does not add a second hook, it replaces the first. Declared as two,
-  # the create hook vanished and a match written straight to "matched"
-  # (Dating::Like makes one when no pending row exists) announced to nobody:
-  # no notification either side, no conversation.
-  #
-  # previously_new_record? is what distinguishes the two cases inside one
-  # callback: true for the row that arrived matched, false for the pending row
-  # that just changed.
-  after_commit :announce_match, on: %i[create update],
-               if: -> { status == "matched" && (previously_new_record? || saved_change_to_status?) }
 
   scope :active, -> { where(status: "matched") }
   scope :visible_to, ->(viewer) {
@@ -32,27 +18,36 @@ class Dating::Match < ApplicationRecord
       .where.not(initiator_id: blocked).where.not(receiver_id: blocked)
   }
 
+  # One registration covers both transitions: Rails identifies a callback by
+  # its filter, so declaring :announce_match for create and update separately
+  # replaces rather than adds the first. previously_new_record? separates a row
+  # that arrived already matched from a pending row that just changed.
+  after_commit :announce_match, on: %i[create update],
+               if: -> { status == "matched" && (previously_new_record? || saved_change_to_status?) }
+
   # Either direction: uniqueness is initiator+receiver, so A→B and B→A are
   # different rows. Mutual likes create one of those; rematch must find it.
   def self.between(user_a, user_b)
-    a_id = user_a.respond_to?(:id) ? user_a.id : user_a
-    b_id = user_b.respond_to?(:id) ? user_b.id : user_b
+    a_id = id_of(user_a)
+    b_id = id_of(user_b)
     where(initiator_id: a_id, receiver_id: b_id)
       .or(where(initiator_id: b_id, receiver_id: a_id))
       .first
   end
 
+  # Views and mailers pass a User; jobs and callbacks pass an id.
+  def self.id_of(user_or_id) = user_or_id.respond_to?(:id) ? user_or_id.id : user_or_id
+
   def involves?(user)
-    user_id = user.respond_to?(:id) ? user.id : user
+    user_id = self.class.id_of(user)
     initiator_id == user_id || receiver_id == user_id
   end
 
-  # Called from views and from announce_match's notification path, on matches
-  # that were found by id — nothing preloaded, and ApplicationRecord is
-  # strict_loading by default, so the plain association read raised. Same shape
-  # as Marketplace::Order#seller and Takeaway::Order#delivery_fee.
+  # Called from views and from announce_match, on matches found by id: nothing
+  # is preloaded and ApplicationRecord is strict_loading, so the plain
+  # association read raised. Same shape as Marketplace::Order#seller.
   def other_user(user)
-    initiator_id == user.id ? strict_safe(:receiver) : strict_safe(:initiator)
+    initiator_id == self.class.id_of(user) ? strict_safe(:receiver) : strict_safe(:initiator)
   end
 
   # Status exists so a match can end without deleting the row. The likes have
@@ -81,19 +76,18 @@ class Dating::Match < ApplicationRecord
     return if initiator_user.nil? || receiver_user.nil?
 
     conversation = Conversation.find_or_create_direct(initiator_user, receiver_user)
-    [ initiator_user, receiver_user ].each do |user|
-      Notification.create!(
-        user: user,
-        actor: other_user(user),
-        kind: "match",
-        notifiable: conversation
-      )
-      Turbo::StreamsChannel.broadcast_append_to(
-        "brgen:matches:#{user.id}",
-        target: "match-overlays",
-        partial: "dating/matches/overlay",
-        locals: { match: self, current_user: user, other_user: other_user(user), conversation: }
-      )
+    [ [ initiator_user, receiver_user ], [ receiver_user, initiator_user ] ].each do |user, counterpart|
+      announce_to(user, counterpart, conversation)
     end
+  end
+
+  def announce_to(user, counterpart, conversation)
+    Notification.create!(user:, actor: counterpart, kind: "match", notifiable: conversation)
+    Turbo::StreamsChannel.broadcast_append_to(
+      "brgen:matches:#{user.id}",
+      target: "match-overlays",
+      partial: "dating/matches/overlay",
+      locals: { match: self, current_user: user, other_user: counterpart, conversation: }
+    )
   end
 end

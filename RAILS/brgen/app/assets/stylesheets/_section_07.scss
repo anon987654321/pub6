@@ -1,5 +1,2 @@
-@use "sass:meta";
-@use "dialect_tokens" as x;
-@use "sass:list";
-@use "surface_chrome_endgame" as endgame;
-// ============================================================ chrome: composer and tabs
+// chrome: composer and tabs. No rules here: the styles are owned by
+// _brgen_composer.scss and _brgen_navigation.scss.

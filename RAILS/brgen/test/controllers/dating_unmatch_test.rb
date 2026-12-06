@@ -3,6 +3,8 @@
 require "test_helper"
 
 class DatingUnmatchTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -18,21 +20,24 @@ class DatingUnmatchTest < ActionDispatch::IntegrationTest
 
   def user_named(handle)
     User.strict_loading(false).create!(
-      email_address: "#{handle}@brgen.no", password: "password123",
+      email_address: "#{handle}@brgen.no", password: TEST_PASSWORD,
       username: handle, guest: false, city: @city
     )
   end
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
+  end
+
+  def matched_pair
+    ActsAsTenant.with_tenant(@city) do
+      Dating::Match.create!(initiator: @me, receiver: @them, status: "matched")
+    end
   end
 
   test "a participant can unmatch and the row leaves the list" do
-    match = nil
-    ActsAsTenant.with_tenant(@city) do
-      match = Dating::Match.create!(initiator: @me, receiver: @them, status: "matched")
-    end
+    match = matched_pair
     sign_in_as(@me)
     host! "dating.brgen.no"
 
@@ -46,10 +51,7 @@ class DatingUnmatchTest < ActionDispatch::IntegrationTest
   end
 
   test "a stranger cannot unmatch someone else's pair" do
-    match = nil
-    ActsAsTenant.with_tenant(@city) do
-      match = Dating::Match.create!(initiator: @me, receiver: @them, status: "matched")
-    end
+    match = matched_pair
     sign_in_as(@stranger)
     host! "dating.brgen.no"
 

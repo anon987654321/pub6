@@ -5,6 +5,8 @@ require "test_helper"
 # A place page is public. A name beside "5 minutes ago" tells anyone where
 # that person stands, so the last hour's check-ins are counted, not named.
 class MapsCheckInPrivacyTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -16,7 +18,7 @@ class MapsCheckInPrivacyTest < ActionDispatch::IntegrationTest
 
   def check_in(name, checked_in_at:)
     user = User.strict_loading(false).create!(
-      email_address: "checkin-#{SecureRandom.hex(4)}@brgen.no", password: "password123",
+      email_address: "checkin-#{SecureRandom.hex(4)}@brgen.no", password: TEST_PASSWORD,
       username: "checkin_#{SecureRandom.hex(4)}", display_name: name, guest: false, city: @city
     )
     @place.place_check_ins.create!(user:, checked_in_at:)

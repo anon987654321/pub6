@@ -33,16 +33,7 @@ class Port < ApplicationRecord
     terms = q.to_s.scan(/[[:alnum:]]+/).uniq
     next none if terms.empty?
 
-    # Prefix matching keeps live search useful before a word is complete. FTS
-    # covers name/comment; correlated lookups cover the other advertised fields.
-    query = terms.map { |term| %("#{term.gsub('"', '""')}"*) }.join(" AND ")
-    ids = begin
-      connection.select_values(sanitize_sql_array([ "SELECT rowid FROM ports_fts WHERE ports_fts MATCH ?", query ]))
-    rescue ActiveRecord::StatementInvalid => e
-      Rails.logger.warn("bsdports search index unavailable: #{e.message}")
-      nil
-    end
-
+    ids = search_index_ids(terms)
     binds = {}
     predicates = terms.each_with_index.map do |term, index|
       key = :"term_#{index}"
@@ -50,31 +41,44 @@ class Port < ApplicationRecord
       like = ->(column) { "#{column} LIKE :#{key}" }
       fields = %w[ports.pkgpath ports.version ports.description ports.maintainer].map(&like)
       fields.concat(%w[ports.name ports.comment].map(&like)) if ids.nil?
-      category_fields = %w[name slug description].map { |column| like.call("categories.#{column}") }
-      fields << "EXISTS (SELECT 1 FROM categories WHERE categories.id = ports.category_id AND (#{category_fields.join(" OR ")}))"
-      fields << "EXISTS (SELECT 1 FROM maintainers WHERE maintainers.id = ports.maintainer_id AND #{like.call('maintainers.name')})"
-      dependency_fields = %w[name pkgpath comment description].map { |column| like.call("dependency_ports.#{column}") }
-      fields << <<~SQL.squish
-        EXISTS (
-          SELECT 1 FROM dependencies
-          JOIN ports AS dependency_ports ON dependency_ports.id = dependencies.depends_on_id
-          WHERE dependencies.port_id = ports.id AND (#{dependency_fields.join(" OR ")})
-        )
-      SQL
-      advisory_fields = %w[identifier title description].map { |column| like.call("security_advisories.#{column}") }
-      fields << <<~SQL.squish
-        EXISTS (
-          SELECT 1 FROM security_advisories
-          JOIN security_advisory_ports ON security_advisory_ports.security_advisory_id = security_advisories.id
-          WHERE security_advisory_ports.port_id = ports.id AND (#{advisory_fields.join(" OR ")})
-        )
-      SQL
+      fields << exists_any("categories", "categories.id = ports.category_id", %w[name slug description], like)
+      fields << exists_any("maintainers", "maintainers.id = ports.maintainer_id", %w[name], like)
+      fields << exists_any(
+        "dependencies JOIN ports AS dependency_ports ON dependency_ports.id = dependencies.depends_on_id",
+        "dependencies.port_id = ports.id",
+        %w[dependency_ports.name dependency_ports.pkgpath dependency_ports.comment dependency_ports.description], like
+      )
+      fields << exists_any(
+        "security_advisories JOIN security_advisory_ports " \
+        "ON security_advisory_ports.security_advisory_id = security_advisories.id",
+        "security_advisory_ports.port_id = ports.id",
+        %w[security_advisories.identifier security_advisories.title security_advisories.description], like
+      )
       "(#{fields.join(' OR ')})"
     end
 
     related = where(predicates.join(" AND "), binds)
     ids&.any? ? related.or(where(id: ids)) : related
   }
+
+  # Prefix matching keeps live search useful before a word is complete. FTS
+  # covers name/comment; the correlated lookups below cover the other
+  # advertised fields. nil means the index could not answer, so name and
+  # comment are matched by LIKE instead.
+  def self.search_index_ids(terms)
+    query = terms.map { |term| %("#{term.gsub('"', '""')}"*) }.join(" AND ")
+    connection.select_values(sanitize_sql_array([ "SELECT rowid FROM ports_fts WHERE ports_fts MATCH ?", query ]))
+  rescue ActiveRecord::StatementInvalid => e
+    Rails.logger.warn("bsdports search index unavailable: #{e.message}")
+    nil
+  end
+
+  # A correlated EXISTS: a row of `from`, joined to this port through `join`,
+  # holds the term in one of `columns`.
+  def self.exists_any(from, join, columns, like)
+    "EXISTS (SELECT 1 FROM #{from} WHERE #{join} AND (#{columns.map(&like).join(' OR ')}))"
+  end
+
   # A port named or pathed exactly as typed leads; "git" listed git-annex,
   # git-crypt and gitea before git itself.
   scope :exact_match_first, ->(q) {
@@ -172,6 +176,6 @@ class Port < ApplicationRecord
   end
 
   def latest_update
-    port_updates.order(committed_at: :desc).first
+    port_updates.recent.first
   end
 end

@@ -7,18 +7,21 @@ require "test_helper"
 class AccountSecurityTest < ActionDispatch::IntegrationTest
   include ActionMailer::TestHelper
 
+  TEST_PASSWORD = "password123"
+  NEW_PASSWORD = "nytt-passord-1"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     host! "brgen.no"
     @user = User.strict_loading(false).create!(email_address: "konto-#{SecureRandom.hex(4)}@brgen.no",
-                                               password: "password123", city: @city)
+                                               password: TEST_PASSWORD, city: @city)
   end
 
   teardown { ActsAsTenant.current_tenant = nil }
 
   def sign_in
-    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    post session_path, params: { email_address: @user.email_address, password: TEST_PASSWORD }
   end
 
   test "the account page lists signed-in devices and the email and password forms" do
@@ -38,12 +41,12 @@ class AccountSecurityTest < ActionDispatch::IntegrationTest
     sign_in
 
     patch email_account_path, params: { email_address: "ny@brgen.no", current_password: "feil" }
-    patch password_account_path, params: { current_password: "feil", password: "nytt-passord",
-                                           password_confirmation: "nytt-passord" }
+    patch password_account_path, params: { current_password: "feil", password: NEW_PASSWORD,
+                                           password_confirmation: NEW_PASSWORD }
 
     assert_equal I18n.t("account_security.wrong_password"), flash[:alert]
     assert_not_equal "ny@brgen.no", @user.reload.email_address
-    assert @user.authenticate("password123")
+    assert @user.authenticate(TEST_PASSWORD)
   end
 
   test "a new email address is saved and has to be confirmed again" do
@@ -51,7 +54,7 @@ class AccountSecurityTest < ActionDispatch::IntegrationTest
     address = "ny-#{SecureRandom.hex(4)}@brgen.no"
 
     assert_enqueued_emails 1 do
-      patch email_account_path, params: { email_address: address, current_password: "password123" }
+      patch email_account_path, params: { email_address: address, current_password: TEST_PASSWORD }
     end
 
     @user.reload
@@ -64,11 +67,11 @@ class AccountSecurityTest < ActionDispatch::IntegrationTest
     other = @user.sessions.create!(user_agent: "Gammel telefon")
     sign_in
 
-    patch password_account_path, params: { current_password: "password123", password: "nytt-passord-1",
-                                           password_confirmation: "nytt-passord-1" }
+    patch password_account_path, params: { current_password: TEST_PASSWORD, password: NEW_PASSWORD,
+                                           password_confirmation: NEW_PASSWORD }
 
     assert_redirected_to account_path
-    assert @user.reload.authenticate("nytt-passord-1")
+    assert @user.reload.authenticate(NEW_PASSWORD)
     assert_not Session.exists?(other.id)
     assert_equal 1, @user.sessions.count
   end

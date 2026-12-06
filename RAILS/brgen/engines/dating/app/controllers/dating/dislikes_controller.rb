@@ -9,6 +9,6 @@ class Dating::DislikesController < Dating::BaseController
   def create
     user = swipe_subjects.includes(:user).find_by!(user_id: params[:user_id]).user
     Dating::Dislike.find_or_create_by!(disliker: Current.user, dislikee: user)
-    request.format.json? ? head(:no_content) : redirect_to(root_path)
+    respond_to_swipe
   end
 end

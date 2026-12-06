@@ -7,6 +7,8 @@ require "test_helper"
 # The thread reads the loaded replies now, in the same best-first order and
 # through the same blocked-author and removed filters.
 class CommentPreloadedRepliesTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -22,7 +24,7 @@ class CommentPreloadedRepliesTest < ActionDispatch::IntegrationTest
   def make_user(prefix)
     User.strict_loading(false).create!(email_address: "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
                                        username: "#{prefix.tr("-", "_")}_#{SecureRandom.hex(3)}",
-                                       password: "password123", city: @city)
+                                       password: TEST_PASSWORD, city: @city)
   end
 
   def reply_queries_for(ids)
@@ -63,7 +65,7 @@ class CommentPreloadedRepliesTest < ActionDispatch::IntegrationTest
                     removed_at: Time.current)
     Comment.create!(user: blocked, commentable: @post, content: "blokkert svar", parent_id: root.id)
 
-    post session_path, params: { email_address: reader.email_address, password: "password123" }
+    post session_path, params: { email_address: reader.email_address, password: TEST_PASSWORD }
     get post_path(@post)
 
     assert_response :success

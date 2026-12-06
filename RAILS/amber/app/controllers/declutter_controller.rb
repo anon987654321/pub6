@@ -1,6 +1,17 @@
 # frozen_string_literal: true
 
 class DeclutterController < ApplicationController
+  LIFECYCLE_STATES = {
+    "keep" => "active",
+    "wear_this_week" => "active",
+    "replace_gradually" => "active",
+    "repair" => "repair",
+    "sell" => "resale",
+    "donate" => "donate",
+    "sentimental_archive" => "sentimental_archive",
+    "release" => "released"
+  }.freeze
+
   before_action :require_real_user
   before_action :set_item, only: %i[review update_review move challenge complete_challenge outcome last_chance create_last_chance_outfit]
 
@@ -9,9 +20,8 @@ class DeclutterController < ApplicationController
     @duplicates = DuplicateDetector.new(Current.user).ranked_groups
     @overdue_challenges = DeclutterChallenge.where(user: Current.user).overdue.includes(:item)
     @active_challenges = DeclutterChallenge.where(user: Current.user).active.includes(:item)
-    # One load, two views of it. box_age_days reads a JSON metadata key with an
-    # updated_at fallback, so the age filter cannot be pushed into SQL — but
-    # querying the same scope twice to do it can be.
+    # One load, two views: box_age_days reads JSON metadata with an updated_at
+    # fallback, so the age filter cannot be pushed into SQL.
     box = Current.user.items.declutter_box.order(updated_at: :asc).to_a
     @aging_box = box.select { |item| box_age_days(item) >= 30 }
     @box_items = box.first(24)
@@ -32,7 +42,7 @@ class DeclutterController < ApplicationController
 
   def move
     action = params[:target].presence || DeclutterActionRouter.new(@item).action[:recommendation]
-    state = lifecycle_state_for(action)
+    state = LIFECYCLE_STATES.fetch(action, "declutter_box")
     attrs = { lifecycle_state: state }
     if state == "declutter_box"
       meta = @item.metadata.is_a?(Hash) ? @item.metadata.dup : {}
@@ -41,10 +51,7 @@ class DeclutterController < ApplicationController
       attrs[:spark_joy] = false if @item.has_attribute?(:spark_joy)
     end
     @item.update!(attrs)
-    # The last hardcoded English flash in the family, and the reason it was last:
-    # String#humanize turns "declutter_box" into "Declutter box" and there is no
-    # locale in which it does anything else, so translating the sentence around it
-    # would have left the state name in English regardless.
+    # Translated, not humanized: String#humanize leaves the state name in English.
     redirect_to declutter_index_path,
                 notice: t("flash.item_moved", title: @item.title, state: t("lifecycle_states.#{state}"))
   end
@@ -59,7 +66,7 @@ class DeclutterController < ApplicationController
   end
 
   def complete_challenge
-    challenge = @item.declutter_challenges.active.order(:due_on).first || @item.declutter_challenges.order(created_at: :desc).first
+    challenge = @item.declutter_challenges.active.order(:due_on).first
     challenge&.complete!
     redirect_to @item, notice: t("flash.challenge_completed")
   end
@@ -81,8 +88,7 @@ class DeclutterController < ApplicationController
     end
 
     outfit = Current.user.outfits.create!(
-      # Through I18n: this string is persisted as an outfit name, so an English
-      # one written today cannot be translated tomorrow.
+      # Persisted as the outfit name, so it comes from the locale file.
       name: t("amber.declutter.last_chance_outfit", title: @item.title),
       description: suggestion[:reason].to_s,
       occasion: @item.occasions.first
@@ -96,9 +102,7 @@ class DeclutterController < ApplicationController
   private
 
   def set_item
-    # Preloaded: strict_loading_by_default is on, so #review reading
-    # @item.declutter_review and #challenge reading @item.declutter_challenges
-    # both raised on a bare find — those two pages 500'd in production.
+    # strict_loading_by_default is on, so #review and #challenge need these preloaded.
     @item = Current.user.items.includes(:declutter_review, :declutter_challenges).find(params[:id])
   end
 
@@ -110,25 +114,11 @@ class DeclutterController < ApplicationController
     params.require(:declutter_outcome).permit(:action, :amount_recovered, :notes)
   end
 
-  def lifecycle_state_for(action)
-    case action
-    when "keep" then "active"
-    when "wear_this_week" then "active"
-    when "replace_gradually" then "active"
-    when "repair" then "repair"
-    when "sell" then "resale"
-    when "donate" then "donate"
-    when "sentimental_archive" then "sentimental_archive"
-    when "release" then "released"
-    else "declutter_box"
-    end
-  end
-
   def box_age_days(item)
     raw = item.metadata.is_a?(Hash) ? item.metadata["declutter_box_at"] : nil
     boxed = begin
       Date.parse(raw.to_s)
-    rescue ArgumentError, TypeError
+    rescue ArgumentError
       item.updated_at.to_date
     end
     (Date.current - boxed).to_i

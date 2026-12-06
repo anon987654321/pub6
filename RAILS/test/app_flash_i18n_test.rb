@@ -4,23 +4,11 @@ require "minitest/autorun"
 require_relative "engine_roots"
 require "yaml"
 
-# the old backlog, rails_flash_strings_untranslated: 169 hardcoded English
-# flash strings across the family, every one of them a toast in English over a
-# Norwegian page, because all three apps set default_locale = :nb.
-
-# This test replaced a first version that could not have caught the bug it was
-# written for. That version compared the KEY NAMES used in code against the key
-# names in the YAML, and the shared engine's block had been appended at the top
-# level while every call site said t("shared.flash.…"): the names matched, the
-# paths did not, and all 30 messages resolved to a translation-missing span.
-#
-# So this walks the actual dotted path into the loaded YAML. A test over key names
-# is a test over spelling; a test over paths is a test over resolution.
-#
-# It also caught the second half of the same mistake: amber's own test asserted
-# `assert_equal I18n.t("shared.flash.not_authorized"), flash[:alert]`, which passes
-# when the key is missing, because both sides are then the same missing-translation
-# string. Comparing two lookups of a broken key is a tautology.
+# Every flash key a controller asks for must resolve, in both locales, along the
+# dotted path Rails actually walks. A test over key names is a test over
+# spelling; a test over paths is a test over resolution — and comparing two
+# lookups of a broken key is a tautology, so the leaves are compared to real
+# values rather than to each other.
 class AppFlashI18nTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
 
@@ -41,6 +29,22 @@ class AppFlashI18nTest < Minitest::Test
     "bsdports" => ["bsdports/app/controllers/**/*.rb"],
     "brgen" => ["brgen/app/controllers/**/*.rb", "#{EngineRoots::GLOB}/app/controllers/**/*.rb"],
   }.freeze
+
+  # I18n pluralisation: a controller asks for flash.x.y and I18n picks the
+  # branch from the count, so the branches are part of one key, not keys.
+  PLURAL_BRANCHES = %w[zero one two few many other].freeze
+
+  def controller_paths(tree)
+    CONTROLLERS.fetch(tree).flat_map { |glob| Dir.glob(File.join(ROOT, glob)) }
+  end
+
+  # One owner for a tree's controller source, comments removed: every scan below
+  # reads the same text.
+  def controller_code(tree)
+    controller_paths(tree).map do |file|
+      File.readlines(file, encoding: "UTF-8").reject { |line| line.strip.start_with?("#") }.join
+    end.join
+  end
 
   def load_locale(relative, locale)
     YAML.safe_load_file(File.join(ROOT, relative)).fetch(locale)
@@ -66,18 +70,14 @@ class AppFlashI18nTest < Minitest::Test
          .reduce({}) { |acc, file| deep_merge(acc, YAML.safe_load_file(file).fetch(locale, {})) }
   end
 
-  # Every "…flash.…" key a tree's controllers actually ask for, comments removed.
+  # Every "…flash.…" key a tree's controllers actually ask for.
   #
-  # Any string literal, not only one directly after `t(`: reactions_controller picks
-  # its key with a ternary INSIDE the call — t(@active ? "…added" : "…removed") — and
-  # a regex anchored on `t("` reported both of those keys as declared-but-unused.
+  # Any string literal, not only one directly after `t(`: reactions_controller
+  # picks its key with a ternary INSIDE the call — t(@active ? "…added" :
+  # "…removed") — and a regex anchored on `t("` reported both of those keys as
+  # declared-but-unused.
   def keys_used_by(tree)
-    CONTROLLERS.fetch(tree).flat_map { |glob| Dir.glob(File.join(ROOT, glob)) }.flat_map do |file|
-      File.readlines(file, encoding: "UTF-8")
-          .reject { |line| line.strip.start_with?("#") }
-          .join
-          .scan(/"((?:[\w.]*\.)?flash\.[\w.]+)"/).flatten
-    end.uniq.sort
+    controller_code(tree).scan(/"((?:[\w.]*\.)?flash\.[\w.]+)"/).flatten.uniq.sort
   end
 
   # Keys built by interpolation — t("flash.marketplace.payment_statuses.#{status}")
@@ -86,12 +86,8 @@ class AppFlashI18nTest < Minitest::Test
   # it is covered. Without this the five payment_statuses read as inert copy
   # while a live redirect renders one of them on every checkout.
   def dynamic_prefixes_used_by(tree)
-    CONTROLLERS.fetch(tree).flat_map { |glob| Dir.glob(File.join(ROOT, glob)) }.flat_map do |file|
-      File.readlines(file, encoding: "UTF-8")
-          .reject { |line| line.strip.start_with?("#") }
-          .join
-          .then { |code| code.scan(/"((?:[\w.]*\.)?flash\.[\w.]*?)\#\{/).flatten + scoped_prefixes(code) }
-    end.uniq
+    code = controller_code(tree)
+    code.scan(/"((?:[\w.]*\.)?flash\.[\w.]*?)\#\{/).flatten + scoped_prefixes(code)
   end
 
   # t(key, scope: "flash.review_issue") resolves every leaf under that scope.
@@ -115,10 +111,6 @@ class AppFlashI18nTest < Minitest::Test
     locale_hash.dig("shared", "flash") || locale_hash["flash"] || {}
   end
 
-  # I18n pluralisation: a controller asks for flash.x.y and I18n picks the
-  # branch from the count, so the branches are part of one key, not keys.
-  PLURAL_BRANCHES = %w[zero one two few many other].freeze
-
   # Dotted paths to the leaves. flash_block.keys only ever returned the top
   # level, so once the verticals gained their own namespaces (flash.dating.*,
   # flash.marketplace.* …) the parents read as keys no controller asks for --
@@ -129,6 +121,10 @@ class AppFlashI18nTest < Minitest::Test
     return [prefix.join(".")] if node.keys.all? { |k| PLURAL_BRANCHES.include?(k.to_s) }
 
     node.flat_map { |key, value| leaf_keys(value, prefix + [key.to_s]) }
+  end
+
+  def flash_prefix(tree)
+    tree == "shared" ? "shared.flash." : "flash."
   end
 
   def test_every_key_a_controller_asks_for_resolves_in_both_locales
@@ -194,7 +190,7 @@ class AppFlashI18nTest < Minitest::Test
       block = flash_block(merged_locale(tree, "nb"))
       next if block.empty?
 
-      prefix = tree == "shared" ? "shared.flash." : "flash."
+      prefix = flash_prefix(tree)
       unused = (leaf_keys(block).map { |key| "#{prefix}#{key}" } - used)
                .reject { |key| dynamic.any? { |stem| key.start_with?(stem) } }
 
@@ -206,9 +202,8 @@ class AppFlashI18nTest < Minitest::Test
   def test_interpolated_keys_are_called_with_arguments
     LOCALES.each do |tree, (nb_file, _)|
       block = flash_block(load_locale(nb_file, "nb"))
-      bodies = CONTROLLERS.fetch(tree).flat_map { |glob| Dir.glob(File.join(ROOT, glob)) }
-                          .map { |file| File.read(file) }.join
-      prefix = tree == "shared" ? "shared.flash." : "flash."
+      bodies = controller_code(tree)
+      prefix = flash_prefix(tree)
 
       block.select { |_, text| text.to_s.include?("%{") }.each_key do |key|
         call = bodies[/t\(\s*"#{Regexp.escape(prefix)}#{key}"[^)]*\)/]

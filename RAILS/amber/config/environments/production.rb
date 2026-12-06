@@ -5,9 +5,10 @@ require File.expand_path("../../../__shared/config/environments/production_basel
 
 Rails.application.configure do
   apply_production_baseline(config,
-    # amberapp.art is amber's one name, so it is the only host accepted here and
-    # the only one relayd routes to amber.
+    # amberapp.art and its www name are the only hosts accepted here, and the
+    # only ones relayd forwards to amber.
     hosts: [ "amberapp.art", "www.amberapp.art" ],
     mailer_host: "amberapp.art",
-    vapid_note: "AN106: VAPID keys in /etc/master.env when enabling push")
+    # The app process reads /etc/amber.env (rc.d/amber); VAPID is per app.
+    vapid_note: "AN106: VAPID keys in /etc/amber.env when enabling push")
 end

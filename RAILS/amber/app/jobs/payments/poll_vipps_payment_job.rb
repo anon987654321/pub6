@@ -26,6 +26,9 @@ module Payments
                                    .perform_later(payment.id, attempt: attempt + 1)
     rescue Payments::VippsClient::Error => e
       Rails.logger.warn("[vipps/poll] payment=#{payment_id} attempt=#{attempt}: #{e.message}")
+      # A 4xx is a permanent answer. Any other error is retried while the poll
+      # budget lasts; the cap stays the bound, so a spent budget is not handed
+      # back to the queue as a second one.
       raise if attempt < MAX_ATTEMPTS && e.message.exclude?("HTTP 4")
     end
 
@@ -33,12 +36,20 @@ module Payments
 
     def apply_state(payment, state)
       payment.update!(state:) if payment.state != state && VippsPayment::STATUSES.include?(state)
-      # AUTHORIZED holds the money but has not moved it; amber's goods unlock
-      # the moment payment lands, so the capture follows in the same run.
-      Payments::VippsAdapter.capture(reference: payment.reference, amount_minor: payment.amount_minor) if
-        payment.state == "AUTHORIZED"
-      return unless payment.captured?
+      capture_authorized(payment)
+      record_capture(payment) if payment.captured?
+    end
 
+    # AUTHORIZED holds the money but has not moved it; amber's goods unlock the
+    # moment payment lands, so the capture follows in the same run.
+    def capture_authorized(payment)
+      return unless payment.state == "AUTHORIZED"
+
+      Payments::VippsAdapter.capture(reference: payment.reference, amount_minor: payment.amount_minor)
+    end
+
+    # The money fact and what it bought are written together or not at all.
+    def record_capture(payment)
       ApplicationRecord.transaction do
         PaymentTransaction.create!(
           user: payment.user, rail: "vipps", reference: payment.reference,
@@ -49,9 +60,8 @@ module Payments
       end
     end
 
-    # What a captured charge buys, by the thing it was for: a Post's unlock,
-    # a live stream's ticket. Anything else records the money fact and waits
-    # for a buyer that names its own grant.
+    # What a captured charge buys, by the thing it was for: a live stream's
+    # ticket, or a Post's pay-per-view unlock.
     def grant_purchasable(payment)
       subject = payment.purchasable
       return if subject.nil?

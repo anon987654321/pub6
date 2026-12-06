@@ -2,6 +2,19 @@
 
 class AddAmberIdentityAndIntelligence < ActiveRecord::Migration[8.1]
   def change
+    create_identity_tables
+    create_creator_tables
+    create_wardrobe_analysis_tables
+    create_sustainability_tables
+    create_recommendation_tables
+    create_packing_tables
+    create_verification_and_consent_tables
+    add_item_columns
+  end
+
+  private
+
+  def create_identity_tables
     create_table :profiles do |t|
       t.references :user, null: false, foreign_key: true, index: { unique: true }
       t.string :display_name
@@ -20,7 +33,9 @@ class AddAmberIdentityAndIntelligence < ActiveRecord::Migration[8.1]
       t.boolean :allow_creator_remix, null: false, default: false
       t.timestamps
     end
+  end
 
+  def create_creator_tables
     create_table :creator_profiles do |t|
       t.references :user, null: false, foreign_key: true, index: { unique: true }
       t.string :handle, null: false
@@ -40,7 +55,9 @@ class AddAmberIdentityAndIntelligence < ActiveRecord::Migration[8.1]
       t.timestamps
     end
     add_index :creator_wardrobe_items, %i[creator_profile_id item_id], unique: true
+  end
 
+  def create_wardrobe_analysis_tables
     create_table :garment_embeddings do |t|
       t.references :item, null: false, foreign_key: true, index: { unique: true }
       t.string :provider, null: false
@@ -61,7 +78,9 @@ class AddAmberIdentityAndIntelligence < ActiveRecord::Migration[8.1]
       t.timestamps
     end
     add_index :wear_logs, :worn_on
+  end
 
+  def create_sustainability_tables
     create_table :sustainability_metrics do |t|
       t.references :item, null: false, foreign_key: true, index: { unique: true }
       t.decimal :resale_value, precision: 10, scale: 2
@@ -79,7 +98,9 @@ class AddAmberIdentityAndIntelligence < ActiveRecord::Migration[8.1]
       t.json :metadata
       t.timestamps
     end
+  end
 
+  def create_recommendation_tables
     create_table :style_preferences do |t|
       t.references :user, null: false, foreign_key: true
       t.string :kind, null: false, default: "aesthetic"
@@ -102,7 +123,9 @@ class AddAmberIdentityAndIntelligence < ActiveRecord::Migration[8.1]
       t.timestamps
     end
     add_index :recommendations, %i[user_id kind dismissed_at]
+  end
 
+  def create_packing_tables
     create_table :packing_lists do |t|
       t.references :user, null: false, foreign_key: true
       t.string :name, null: false
@@ -121,7 +144,9 @@ class AddAmberIdentityAndIntelligence < ActiveRecord::Migration[8.1]
       t.timestamps
     end
     add_index :packing_list_items, %i[packing_list_id item_id], unique: true
+  end
 
+  def create_verification_and_consent_tables
     create_table :identity_verifications do |t|
       t.references :user, null: false, foreign_key: true
       t.string :kind, null: false, default: "human"
@@ -139,7 +164,9 @@ class AddAmberIdentityAndIntelligence < ActiveRecord::Migration[8.1]
       t.json :metadata
       t.timestamps
     end
+  end
 
+  def add_item_columns
     add_column :items, :analysis_status, :string unless column_exists?(:items, :analysis_status)
     add_column :items, :metadata, :json unless column_exists?(:items, :metadata)
   end

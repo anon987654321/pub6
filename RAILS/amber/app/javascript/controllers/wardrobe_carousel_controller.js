@@ -26,7 +26,7 @@ export default class extends Controller {
   static targets = ["pick", "playToggle"]
 
   connect() {
-    this.idx = { head: 0, top: 0, bottom: 0, shoes: 0 }
+    this.idx = Object.fromEntries(ZONES.map(zone => [zone, 0]))
     this.timers = new Map()
     this.paused = false
     this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false
@@ -41,6 +41,9 @@ export default class extends Controller {
     this.element.addEventListener("focusout", this.start)
 
     if (!this.reducedMotion) this.start()
+    // Nothing advances under reduced motion, so a pause control would promise
+    // an action it cannot take.
+    if (this.reducedMotion && this.hasPlayToggleTarget) this.playToggleTarget.hidden = true
   }
 
   disconnect() {
@@ -52,12 +55,15 @@ export default class extends Controller {
     this.element.removeEventListener("focusout", this.start)
   }
 
-  // Arrow functions: these are used directly as listeners above.
+  items(zone) {
+    return this.zonesValue[zone] || []
+  }
+
+  // Bound properties: connect and disconnect pass them straight to listeners.
   start = () => {
     if (this.paused || this.reducedMotion || document.hidden) return
     ZONES.forEach((zone, i) => {
-      if (this.timers.has(zone)) return
-      if ((this.zonesValue[zone] || []).length < 2) return
+      if (this.timers.has(zone) || this.items(zone).length < 2) return
       // Stagger each zone by a quarter interval so all four never flip on the
       // same frame — the point is a shifting combination, not a slideshow.
       const offset = (this.intervalValue / ZONES.length) * i
@@ -88,7 +94,7 @@ export default class extends Controller {
 
   shuffle() {
     ZONES.forEach(zone => {
-      const items = this.zonesValue[zone] || []
+      const items = this.items(zone)
       if (!items.length) return
       this.idx[zone] = Math.floor(Math.random() * items.length)
       this.render(zone)
@@ -99,7 +105,7 @@ export default class extends Controller {
   next({ params: { zone } }) { this.step(zone, 1) }
 
   step(zone, dir) {
-    const items = this.zonesValue[zone] || []
+    const items = this.items(zone)
     if (!items.length) return
     this.idx[zone] = (this.idx[zone] + dir + items.length) % items.length
     this.render(zone)
@@ -115,7 +121,7 @@ export default class extends Controller {
   }
 
   render(zone) {
-    const items = this.zonesValue[zone] || []
+    const items = this.items(zone)
     const item = items[this.idx[zone]]
     const nameEl = this.element.querySelector(`[data-zone-label="${zone}"]`)
     const countEl = this.element.querySelector(`[data-zone-count="${zone}"]`)

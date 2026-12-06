@@ -7,7 +7,7 @@
   --paper: #ffffff;             // the phone column
   --brand-charcoal: #434244;    // exact ground of the restaurant-owned wordmark
   --surface-elevated: #f3fbf7;  // cards, chips, inputs on paper
-  --bg-page: #e4f6ee;           // behind the column (mint-100)
+  --bg-page: var(--mint-100);   // the mint ground behind the column
 
   // Mint scale. mint-700 is the action/text tone: white on it 6.3:1, on
   // mint-100 5.6:1 (contrast law ≥ 4.5 for text). mint-600 is a boundary/UI
@@ -52,7 +52,6 @@
   --stripe-button: #4f45e4;
   --stripe-button-hover: #4338ca;
   --stripe-ink: #4f45e4;  // 5.6:1 on white
-  --on-dark-dim: rgba(255, 255, 255, 0.2);
 
   // Radii — pixel_perfection: nothing above 16px except the pill.
   --radius: 16px;        // cards (MASTER radius_card)
@@ -60,14 +59,15 @@
   --radius-extra-small: 8px;      // badges
   --radius-pill: 9999px; // MASTER radius_pill
 
-  // Type — MASTER shared_chrome scale: six sizes, three weights (400/600/700).
+  // Type — MASTER shared_chrome scale: five text sizes, three weights
+  // (400/600/700), then the tap floor.
   --text-extra-small: 0.75rem;        // 12px — badges, tab labels
-  --tap-min: 44px;           // tap floor (WCAG 2.5.5), shared with MASTER tap_min
   --text-meta: 0.8125rem;    // 13px — meta, captions (MASTER font_size_meta)
   --text-body: 1rem;         // 16px — body, buttons, inputs
   --text-title: 1.25rem;     // 20px — page/section titles (MASTER type_tokens)
   --text-display: clamp(40px, 6vw, 88px); // 40–88px — hero/display (MASTER font_size_display)
   --text-display-extra-large: clamp(2.75rem, 11.5vw, 3.5rem); // star mark — CLAMP_TYPOGRAPHY
+  --tap-min: 44px;           // tap floor (WCAG 2.5.5), shared with MASTER tap_min
 
   --font: "Helvetica Neue Pro", "Helvetica Neue", Arial, sans-serif;
 

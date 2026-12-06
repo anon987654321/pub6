@@ -3,17 +3,19 @@
 require_relative "helper"
 
 class TestTools < Minitest::Test
+  include TestHelpers
+
   def setup
-    @dir = File.realpath(Dir.mktmpdir)
-    File.write(File.join(@dir, "a.rb"), "puts 1\n")
-    File.write(File.join(@dir, "constitution.yml"), "version: 1\n")
-    FileUtils.mkdir_p(File.join(@dir, "lib", "master"))
-    File.write(File.join(@dir, "lib", "master", "x.rb"), "# x\n")
-    @ledger = Master::Ledger.new
-    @tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    scratch_dir
+    File.write(path("a.rb"), "puts 1\n")
+    File.write(path("constitution.yml"), "version: 1\n")
+    FileUtils.mkdir_p(path("lib/master"))
+    File.write(path("lib/master/x.rb"), "# x\n")
+    wire_tools
   end
 
-  def teardown = FileUtils.rm_r(@dir)
+  def path(name) = File.join(@dir, name)
+  def approved(**options) = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true }, **options)
 
   def test_read_records_a_content_hash
     assert_equal "puts 1\n", @tools.call("read", "path" => "a.rb")
@@ -21,23 +23,23 @@ class TestTools < Minitest::Test
   end
 
   def test_write_records_before_and_after_and_keeps_mode
-    File.chmod(0o755, File.join(@dir, "a.rb"))
+    File.chmod(0o755, path("a.rb"))
     @tools.call("write", "path" => "a.rb", "content" => "puts 2\n")
     receipt = @ledger.receipts.last
     assert receipt.write?
     refute_equal receipt.before, receipt.after
-    assert_equal 0o755, File.stat(File.join(@dir, "a.rb")).mode & 0o777
+    assert_equal 0o755, File.stat(path("a.rb")).mode & 0o777
   end
 
   def test_edit_requires_a_unique_match
     assert_match(/occurs 0 times/, @tools.call("edit", "path" => "a.rb", "old" => "nope", "new" => "x"))
     assert_equal "edited a.rb", @tools.call("edit", "path" => "a.rb", "old" => "1", "new" => "2")
-    assert_equal "puts 2\n", File.read(File.join(@dir, "a.rb"))
+    assert_equal "puts 2\n", File.read(path("a.rb"))
   end
 
   def test_paths_cannot_escape_the_root
     assert_match(/outside the project root/, @tools.call("read", "path" => "../../etc/passwd"))
-    File.symlink("/etc", File.join(@dir, "etc"))
+    File.symlink("/etc", path("etc"))
     assert_match(/outside the project root/, @tools.call("write", "path" => "etc/x", "content" => "x"))
   end
 
@@ -48,9 +50,8 @@ class TestTools < Minitest::Test
   end
 
   def test_destructive_commands_are_refused_even_when_approved
-    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
     ["rm -rf build", "git push --force", "git reset --hard", "doas rm x"].each do |cmd|
-      assert_match(/destructive command refused/, tools.call("run", "command" => cmd))
+      assert_match(/destructive command refused/, approved.call("run", "command" => cmd))
     end
   end
 
@@ -63,28 +64,27 @@ class TestTools < Minitest::Test
 
   def test_newline_cannot_smuggle_a_second_command_past_approval
     assert_match(/did not approve/, @tools.call("run", "command" => "ls\ntouch pwned"))
-    refute File.exist?(File.join(@dir, "pwned"))
+    refute File.exist?(path("pwned"))
   end
 
   def test_symlinks_cannot_reach_protected_files
-    File.symlink("constitution.yml", File.join(@dir, "alias.yml"))
-    Dir.mkdir(File.join(@dir, ".git"))
-    File.symlink(".git", File.join(@dir, "g"))
+    File.symlink("constitution.yml", path("alias.yml"))
+    Dir.mkdir(path(".git"))
+    File.symlink(".git", path("g"))
     assert_match(/explicit operator request/, @tools.call("edit", "path" => "alias.yml", "old" => "1", "new" => "2"))
     assert_match(/\.git directory/, @tools.call("write", "path" => "g/config", "content" => "x"))
-    assert_equal "version: 1\n", File.read(File.join(@dir, "constitution.yml"))
+    assert_equal "version: 1\n", File.read(path("constitution.yml"))
   end
 
   def test_timeout_kills_a_process_that_ignores_term
-    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true }, timeout: 0.2)
     started = Time.now
-    assert_match(/killed after ignoring TERM/, tools.call("run", "command" => "trap '' TERM; sleep 30"))
+    output = approved(timeout: 0.2).call("run", "command" => "trap '' TERM; sleep 30")
+    assert_match(/killed after ignoring TERM/, output)
     assert_operator Time.now - started, :<, Master::Tools::GRACE + 2
   end
 
   def test_failed_run_is_recorded_as_failed
-    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
-    assert_match(/\Aexit 3/, tools.call("run", "command" => "exit 3"))
+    assert_match(/\Aexit 3/, approved.call("run", "command" => "exit 3"))
     refute @ledger.receipts.last.passed_run?
   end
 
@@ -100,7 +100,6 @@ class TestTools < Minitest::Test
     assert_includes out, "│   └── master/"
     assert_includes out, "x.rb"
     assert_includes out, "a.rb"
-    # directories appear before files at the root (lib before a.rb alphabetically among dirs-first)
     assert_operator out.index("lib/"), :<, out.index("a.rb")
   end
 
@@ -112,27 +111,27 @@ class TestTools < Minitest::Test
 
   def test_repair_scope_rejects_writes_and_shell_escapes
     @tools.with_write_scope(["a.rb"]) do
-      assert_match(/outside admitted repair scope/, @tools.call("write", "path" => "lib/master/x.rb", "content" => "changed"))
-      assert_match(/repair shell restricted/, @tools.call("run", "command" => "ruby -e 'File.write(\"x\", \"x\")'"))
+      assert_match(/outside admitted repair scope/,
+                   @tools.call("write", "path" => "lib/master/x.rb", "content" => "changed"))
+      assert_match(/repair shell restricted/,
+                   @tools.call("run", "command" => "ruby -e 'File.write(\"x\", \"x\")'"))
       assert_match(/\Aexit 0/, @tools.call("run", "command" => "ruby -c a.rb"))
       assert_equal "edited a.rb", @tools.call("edit", "path" => "a.rb", "old" => "1", "new" => "2")
     end
-    assert_equal "# x\n", File.read(File.join(@dir, "lib/master/x.rb"))
-    assert_equal "puts 2\n", File.read(File.join(@dir, "a.rb"))
+    assert_equal "# x\n", File.read(path("lib/master/x.rb"))
+    assert_equal "puts 2\n", File.read(path("a.rb"))
   end
 
   def test_invalid_utf8_does_not_become_successful_read_evidence
-    File.binwrite(File.join(@dir, "a.rb"), "\xFF")
+    File.binwrite(path("a.rb"), "\xFF")
     assert_match(/not valid UTF-8/, @tools.call("read", "path" => "a.rb"))
     refute @ledger.receipts.last.ok
   end
 
   def test_timeout_preserves_output_before_termination
-    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true }, timeout: 0.5)
-    output = tools.call("run", "command" => "printf 'before timeout\\n'; sleep 30")
+    output = approved(timeout: 0.5).call("run", "command" => "printf 'before timeout\\n'; sleep 30")
     assert_match(/\Aexit 124/, output)
     assert_includes output, "before timeout"
     assert_includes @ledger.receipts.last.output, "before timeout"
   end
-
 end

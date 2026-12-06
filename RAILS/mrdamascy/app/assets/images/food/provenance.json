@@ -1,5 +1,5 @@
 {
-  "pipeline": "MASTER artwork.yml analog \u2014 lane g3 (conditioned diffusion), grade+disclosure+derivatives+promote applied locally",
+  "pipeline": "MASTER artwork.yml analog \u2013 lane g3 (conditioned diffusion), grade+disclosure+derivatives+promote applied locally",
   "house_rules": {
     "text_in_artwork": "forbidden_for_diffusion (prompts forbid text/watermarks)",
     "flat_backgrounds": true,

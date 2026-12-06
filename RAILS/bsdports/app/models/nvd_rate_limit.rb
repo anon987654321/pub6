@@ -2,14 +2,15 @@
 
 class NvdRateLimit < ApplicationRecord
   NAME = "nvd"
+  # NVD serves one request every 6 seconds unkeyed, and ten times that rate keyed.
+  UNKEYED_INTERVAL = 6.seconds
+  KEYED_INTERVAL = 0.6.seconds
 
   validates :name, presence: true, uniqueness: true
 
-  # The one throttle row. create_or_find_by! alone stopped working once the
-  # uniqueness validation landed (3ea26c8b): with the row present, create!
-  # fails validation (RecordInvalid) before the unique index can raise the
-  # RecordNotUnique that create_or_find_by! rescues, so every call after the
-  # first raised. Find first; the rescue covers two workers racing to create.
+  # Find first: with the row present, create! fails validation before the unique
+  # index can raise the RecordNotUnique that create_or_find_by! rescues. The
+  # rescue covers two workers racing to create the first row.
   def self.singleton
     find_by(name: NAME) || create_or_find_by!(name: NAME)
   rescue ActiveRecord::RecordInvalid
@@ -17,7 +18,7 @@ class NvdRateLimit < ApplicationRecord
   end
 
   def self.interval
-    ENV["NVD_API_KEY"].present? ? 0.6.seconds : 6.seconds
+    ENV["NVD_API_KEY"].present? ? KEYED_INTERVAL : UNKEYED_INTERVAL
   end
 
   # Reserve a distinct delayed-job slot with compare-and-swap. This avoids

@@ -5,8 +5,11 @@ require "test_helper"
 # Every buyer used to ask the same thing in a private offer thread, the seller
 # answered it once per buyer, and the answer left with them.
 class MarketplaceQuestionsTest < ActionDispatch::IntegrationTest
+  # Generated per run, never stored: these accounts exist only inside the test.
+  FIXTURE_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
   setup do
-    Brgen::CitySeed.sync! if City.table_exists?
+    Brgen::CitySeed.sync! if City.table_exists? && !City.exists?(domain: "brgen.no")
     @city = City.find_by!(domain: "brgen.no")
     @seller = create_user("mq_seller")
     @buyer = create_user("mq_buyer")
@@ -21,13 +24,14 @@ class MarketplaceQuestionsTest < ActionDispatch::IntegrationTest
 
   def create_user(name)
     User.strict_loading(false).create!(
-      email_address: "#{name}@brgen.no", password: "password123", username: name, guest: false
+      email_address: "#{name}@brgen.no", password: FIXTURE_PASSWORD, username: name, guest: false
     )
   end
 
   def sign_in_as(user)
     host! "markedsplass.brgen.no"
-    post main_app.session_path(host: "brgen.no"), params: { email_address: user.email_address, password: "password123" }
+    post main_app.session_path(host: "brgen.no"),
+         params: { email_address: user.email_address, password: FIXTURE_PASSWORD }
     host! "markedsplass.brgen.no"
   end
 

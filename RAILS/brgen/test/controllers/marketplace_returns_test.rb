@@ -6,14 +6,18 @@ require "test_helper"
 # is offered against a shop's listing and not against somebody selling their own
 # bike.
 class MarketplaceReturnsTest < ActionDispatch::IntegrationTest
+  # Generated per run, never stored: these accounts exist only inside the test.
+  FIXTURE_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
   setup do
-    Brgen::CitySeed.sync! if City.table_exists?
+    Brgen::CitySeed.sync! if City.table_exists? && !City.exists?(domain: "brgen.no")
     @city = City.find_by!(domain: "brgen.no")
     @seller = create_user("mr_seller")
     @buyer = create_user("mr_buyer")
     ActsAsTenant.current_tenant = @city
     @category = Marketplace::Category.create!(name: "Sko", slug: "sko-#{SecureRandom.hex(4)}")
-    @store = Marketplace::Store.create!(owner: @seller, name: "Butikken #{SecureRandom.hex(2)}", slug: "butikk-#{SecureRandom.hex(4)}")
+    @store = Marketplace::Store.create!(owner: @seller, name: "Butikken #{SecureRandom.hex(2)}",
+                                        slug: "butikk-#{SecureRandom.hex(4)}")
     @shop_listing = Marketplace::Listing.create!(user: @seller, category: @category, store: @store,
                                                  title: "Løpesko #{SecureRandom.hex(2)}", price_cents: 120_000, stock: 4)
     @private_listing = Marketplace::Listing.create!(user: @seller, category: @category,
@@ -24,13 +28,13 @@ class MarketplaceReturnsTest < ActionDispatch::IntegrationTest
 
   def create_user(name)
     User.strict_loading(false).create!(
-      email_address: "#{name}@brgen.no", password: "password123", username: name, guest: false
+      email_address: "#{name}@brgen.no", password: FIXTURE_PASSWORD, username: name, guest: false
     )
   end
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: FIXTURE_PASSWORD }
     host! "markedsplass.brgen.no"
   end
 
@@ -115,6 +119,7 @@ class MarketplaceReturnsTest < ActionDispatch::IntegrationTest
     assert_equal "private", event.visibility
     assert_nil event.metadata["reason"], "free-form return reasons must not enter the analytics event"
   end
+
   test "repeated receipt does not restock or emit a second return event" do
     order = delivered_order(@shop_listing)
     sent_back = order.returns.create!(reason: "Feil farge")
@@ -126,6 +131,7 @@ class MarketplaceReturnsTest < ActionDispatch::IntegrationTest
     assert_equal 1, ActivityEvent.where(subject_type: "Marketplace::Listing", subject_id: @shop_listing.id,
                                        event_name: "MarketplaceReturnReceived").count
   end
+
   test "a received return is not a refunded one" do
     order = delivered_order(@shop_listing)
     sent_back = order.returns.create!(reason: "Feil farge")

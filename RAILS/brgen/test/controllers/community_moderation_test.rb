@@ -3,18 +3,14 @@
 require "test_helper"
 
 class CommunityModerationTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
-    @owner = User.strict_loading(false).create!(
-      email_address: "cm_owner@brgen.no", password: "password123", username: "cm_owner", guest: false
-    )
-    @mod = User.strict_loading(false).create!(
-      email_address: "cm_mod@brgen.no", password: "password123", username: "cm_mod", guest: false
-    )
-    @member = User.strict_loading(false).create!(
-      email_address: "cm_member@brgen.no", password: "password123", username: "cm_member", guest: false
-    )
+    @owner = person("cm_owner")
+    @mod = person("cm_mod")
+    @member = person("cm_member")
     ActsAsTenant.current_tenant = @city
     @community = Community.create!(name: "Modby #{SecureRandom.hex(3)}", user: @owner)
     @community.community_memberships.create!(user: @owner, role: "owner")
@@ -28,9 +24,16 @@ class CommunityModerationTest < ActionDispatch::IntegrationTest
     ActsAsTenant.current_tenant = nil
   end
 
+  def person(prefix)
+    User.strict_loading(false).create!(
+      email_address: "#{prefix}_#{SecureRandom.hex(3)}@brgen.no", password: TEST_PASSWORD,
+      username: "#{prefix}_#{SecureRandom.hex(3)}", guest: false
+    )
+  end
+
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   test "a moderator sees and works their community's queue" do
@@ -76,9 +79,7 @@ class CommunityModerationTest < ActionDispatch::IntegrationTest
   end
 
   test "appointing someone who is not a member is refused" do
-    stranger = User.strict_loading(false).create!(
-      email_address: "cm_stranger@brgen.no", password: "password123", username: "cm_stranger", guest: false
-    )
+    stranger = person("cm_stranger")
     sign_in_as(@owner)
 
     post community_moderators_path(@community, user_id: stranger.id)
@@ -96,9 +97,7 @@ class CommunityModerationTest < ActionDispatch::IntegrationTest
   # A hidden compose link is not a permission check.
   test "a restricted community refuses a non-member's post on submit" do
     @community.update!(privacy: "restricted")
-    stranger = User.strict_loading(false).create!(
-      email_address: "cm_nonmember@brgen.no", password: "password123", username: "cm_nonmember", guest: false
-    )
+    stranger = person("cm_nonmember")
     sign_in_as(stranger)
 
     assert_no_difference -> { Post.count } do
@@ -108,9 +107,7 @@ class CommunityModerationTest < ActionDispatch::IntegrationTest
 
   test "a private community is not readable by an outsider" do
     @community.update!(privacy: "private")
-    stranger = User.strict_loading(false).create!(
-      email_address: "cm_private@brgen.no", password: "password123", username: "cm_private", guest: false
-    )
+    stranger = person("cm_private")
     sign_in_as(stranger)
 
     get community_path(@community)

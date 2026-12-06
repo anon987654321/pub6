@@ -2,9 +2,7 @@
 
 <div class="page-header">
   <%= tag.h1 t("dating.matches") %>
-  <nav class="collection-header" aria-label="<%= t("dating.matches") %>">
-    <%= link_to t("dating.discover"), root_path, class: "button button-ghost" %>
-  </nav>
+  <%= link_to t("dating.discover"), root_path, class: "button button-ghost" %>
 </div>
 
 <turbo-frame aria-live="polite" id="dating-matches" data-turbo-action="replace">

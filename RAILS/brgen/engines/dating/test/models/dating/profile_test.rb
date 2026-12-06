@@ -3,14 +3,12 @@
 require "test_helper"
 
 class Dating::ProfileTest < ActiveSupport::TestCase
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
-    @user = User.strict_loading(false).create!(
-      email_address: "date_#{SecureRandom.hex(3)}@brgen.no",
-      password: "password123",
-      city: @city
-    )
+    @user = create_user!("date_#{SecureRandom.hex(3)}")
   end
 
   teardown do

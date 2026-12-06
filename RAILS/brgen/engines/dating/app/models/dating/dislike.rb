@@ -11,7 +11,7 @@ class Dating::Dislike < ApplicationRecord
   # Last pass only. Undoing a like is a different decision (it may have
   # created a match), and a rewind that walks the whole history is a log.
   def self.rewind!(user)
-    where(disliker_id: user.id).order(created_at: :desc).first&.destroy
+    where(disliker_id: user.id).order(created_at: :desc, id: :desc).first&.destroy
   end
 
   private

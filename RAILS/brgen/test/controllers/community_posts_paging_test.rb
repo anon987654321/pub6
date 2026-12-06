@@ -6,20 +6,26 @@ require "test_helper"
 # sentinel, backed by a reflex with the page's own scope, and the pager kept
 # for a reader without JavaScript.
 class CommunityPostsPagingTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
     host! "brgen.no"
-    @owner = User.strict_loading(false).create!(
-      email_address: "cpp_#{SecureRandom.hex(3)}@brgen.no", password: "password123",
-      username: "cpp_#{SecureRandom.hex(3)}", guest: false
-    )
+    @owner = person("cpp")
   end
 
   teardown do
     ActsAsTenant.current_tenant = nil
     Current.reset
+  end
+
+  def person(prefix)
+    User.strict_loading(false).create!(
+      email_address: "#{prefix}_#{SecureRandom.hex(3)}@brgen.no", password: TEST_PASSWORD,
+      username: "#{prefix}_#{SecureRandom.hex(3)}", guest: false
+    )
   end
 
   def community(privacy: "public", posts: 0)

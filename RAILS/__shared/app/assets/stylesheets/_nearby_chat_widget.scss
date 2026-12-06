@@ -1,49 +1,28 @@
-// The nearby/chat dock — the bar in the bottom-right corner, its panel, log,
-// composer, empty state and the sheet it becomes on a narrow screen.
-//
-// Kept apart from _shell_widgets.scss, which stays under its length ceiling
-// without these 360 lines. Every selector carries the .nearby-chat-widget
-// prefix: one component, one file.
-//
-// Loaded by _shell_widgets with @use, which emits it just before the rest of
-// that file. Nothing here shares a selector with anything there, so the move
-// in cascade order changes no computed style — proved by re-capturing the
-// visual contract for all three apps and diffing against the baseline.
+// The nearby/chat dock: the bar in the bottom-right corner, its panel, log,
+// composer, empty state, and the sheet it becomes on a touch screen. Every
+// selector carries the .nearby-chat-widget prefix, so one component owns one
+// file; _shell_widgets loads it with @use.
 
-/* Fleet nearby/chat bar — absolute bottom-right corner (no chrome-inset
-   padding). Safe-area only for notched devices. When the progressive footer
-   tab bar is open, --tab-bar-h lifts it clear of the menu. */
+/* Fleet nearby/chat bar: bottom-right corner. The tab bar publishes its own
+   height as --tab-bar-h, so this offset and that bar are one number. */
 .nearby-chat-widget {
   position: fixed;
   bottom: calc(var(--tab-bar-h) + var(--safe-bottom));
   inset-inline-end: var(--safe-right);
   z-index: var(--z-toast);
-  /* Tab/header keep mono chrome; body/log use primary type for readable chat. */
+  /* Tab and header keep mono chrome; log and composer use primary type. */
   font-family: var(--font-mono);
   pointer-events: auto;
 }
-
-/* No playlist special case here any more.
-   The rule above already lifts the widget by --tab-bar-h, and playlist now
-   publishes its transport bar's height into that token
-   (brgen/engines/playlist/.../_vertical_playlist.scss). This block hardcoded
-   72px, with an 88px mobile override 340 lines below it, so the bar's height and
-   the chat tab's offset were two numbers kept equal by hand — and they had
-   already drifted once, which is what a46dc643e was cleaning up. */
 
 .nearby-chat-widget-tab {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   background: var(--surface-elevated);
-  /* The elevated surface is the separation. Three edges of hairline around a
-     44px tab was the most line-per-pixel chrome on the page. */
+  /* Square: an 8px radius at the viewport edge read as the page having a
+     rounded corner. Nothing else at that edge is rounded. */
   border: 0;
-  /* Square. This 8px sat flush in the bottom-right corner of the viewport, so
-     it did not read as a rounded control — it read as the PAGE having a rounded
-     corner, which is what it was reported as. Nothing else at the viewport edge
-     is rounded: html, body, .theme-root, .app-shell, .layout and main are all 0
-     at every width. */
   border-radius: 0;
   color: var(--text);
   padding: var(--space-2) var(--space-4);
@@ -61,31 +40,23 @@
   position: absolute;
   bottom: 0;
   inset-inline-end: 0;
-  /* 100% of the positioned containing block, not 100vw: vw includes the
-     scrollbar gutter, so the panel is wider than the viewport on a desktop
-     with a classic scrollbar. */
+  /* 100% of the containing block, not 100vw: vw includes the scrollbar
+     gutter, which made the panel wider than a desktop viewport. */
   width: min(420px, calc(100vw - 24px));
   height: min(600px, calc(100dvh - 48px));
   display: flex;
   flex-direction: column;
   background: var(--surface-elevated);
-
-  /* Square, like the tab. The widget is one surface and it now has one
-     treatment: nothing in it is rounded. */
   border: 0;
   overflow: hidden;
   animation: nearby-widget-in 180ms cubic-bezier(.34, 1.56, .64, 1) both;
 }
 
-/* The closed state. This rule has to live here, next to the widget, because
-   the widget is a shared partial rendered by every app's layout: it used to
-   rely on a bare `.hidden { display: none }` utility that only brgen defined,
-   so on amber and bsdports the panel was permanently expanded. The class
-   selector above also outranks the UA sheet's [hidden] rule, so being
-   explicit is required, not merely defensive. */
+/* Explicit, because the class above outranks the UA sheet's [hidden] rule and
+   this partial renders on every app layout. */
 .nearby-chat-widget-panel[hidden] { display: none; }
 
-/* When open, hide the tab under the panel (panel owns the corner). */
+/* Open, the panel owns the corner. */
 .nearby-chat-widget:has(.nearby-chat-widget-panel:not([hidden])) .nearby-chat-widget-tab {
   visibility: hidden;
   pointer-events: none;
@@ -96,42 +67,22 @@
   to { opacity: 1; transform: none; }
 }
 
-/* Touch: the corner widget becomes a bottom sheet.
- *
- * The desktop shape is 360x460 pinned to the corner, which reads as a widget
- * you glance at. On a 390x844 phone that same box left the message log 246px —
- * 29% of the screen — for the surface you are supposed to hold a conversation
- * in, with the feed showing around it. Operator decision 2026-08-07: go
- * near-full-height on touch and keep the corner shape for pointer devices.
- *
- * (hover: none) is the primary condition — this is about the input device, the
- * same signal the reaction picker uses in _chat_reactions.scss. max-width is
- * kept as a second condition because the corner shape is 360px wide and simply
- * does not fit a viewport narrower than that, mouse or not. This is now the
- * ONLY place the panel's small-screen geometry is set.
- */
+/* Touch: the corner widget becomes a near-full-height sheet, because a 360px
+   corner box leaves a phone too little log to hold a conversation in.
+   (hover: none) is the input-device signal; the corner shape also does not fit
+   a viewport narrower than itself. This is the only place the panel's
+   small-screen geometry is set. */
 @media (hover: none) {
-  /* Only while open. Closed, the tab stays a corner chip — and the tab is
-     already visibility:hidden when the panel is open, so widening the container
-     cannot stretch it. The :has() selector is the same one used above. */
   .nearby-chat-widget:has(.nearby-chat-widget-panel:not([hidden])) {
     inset-inline: 0;
-    /* Cover the tab bar the way a sheet should. --safe-bottom moves inside the
-       panel below, so the composer still clears the home indicator. */
     bottom: 0;
   }
 
   .nearby-chat-widget-panel {
     width: 100%;
-    /* dvh, not vh: vh is the tallest viewport, so 92vh sits partly behind the
-       browser's own chrome on a phone and the composer goes under the URL bar.
-       The second term is the guard — the sheet can never exceed the viewport. */
+    /* dvh, not vh: vh is the tallest viewport, so the composer sat under the
+       browser's own chrome. The second term bounds the sheet to the viewport. */
     height: min(92dvh, calc(100dvh - 24px));
-    /* Full bleed: side borders on a sheet that spans the screen are two lines
-       against the screen edge, which is the "separation is space, not lines"
-       rule in design_rules. The top border stays — it is a real edge. */
-
-  border: 0;
     padding-block-end: var(--safe-bottom);
     animation-name: nearby-widget-sheet-in;
   }
@@ -197,7 +148,6 @@
 
 .nearby-chat-widget-messenger:hover,
 .nearby-chat-widget-messenger:focus-visible {
-  border-color: var(--accent);
   text-decoration: none;
 }
 
@@ -205,7 +155,6 @@
   width: fit-content;
   margin-top: var(--space-2);
   color: var(--accent);
-  border-color: var(--accent);
 }
 
 .nearby-chat-widget-close {
@@ -226,7 +175,7 @@
 
 .nearby-chat-widget-close:hover { color: var(--text); }
 
-/* Frame must flex so log scrolls and composer sticks to the bottom. */
+/* The frame flexes so the log scrolls and the composer stays at the bottom. */
 .nearby-chat-widget-frame {
   flex: 1;
   min-height: 0;
@@ -264,7 +213,7 @@
   border: 1px solid var(--border);
   border-radius: 0;
   color: var(--text);
-  padding: var(--space-2) var(--space-2);
+  padding: var(--space-2);
   min-height: var(--tap-min);
   max-height: 6.5rem;
   font-family: var(--font);
@@ -299,20 +248,23 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4) var(--space-4);
+  padding: var(--space-4);
   font-family: var(--font);
   font-size: var(--text-small);
   line-height: var(--leading-normal);
   color: var(--text);
 }
 
-.nearby-chat-widget-empty-item {
+/* The log's row rule sets padding and a border on every li; the empty hint is
+   one block, so it claims both back at higher specificity instead of shouting
+   the cascade down with an override flag. */
+.nearby-chat-widget .nearby-chat-widget-empty-item {
   list-style: none;
-  border-bottom: 0 !important;
-  padding: 0 !important;
+  border: 0;
+  padding: 0;
 }
 
-/* First live message should retire the empty hint without a full reload. */
+/* The first live message retires the empty hint without a reload. */
 .nearby-chat-widget-log:has(li:not(.nearby-chat-widget-empty-item)) .nearby-chat-widget-empty-item {
   display: none;
 }
@@ -320,6 +272,15 @@
 .nearby-chat-widget-empty p {
   margin: 0;
   color: var(--text-secondary);
+}
+
+.nearby-chat-widget-empty strong {
+  color: var(--text);
+  font-weight: var(--weight-bold);
+}
+
+.nearby-chat-widget-empty a {
+  color: var(--accent);
 }
 
 .nearby-chat-widget-status {
@@ -371,32 +332,21 @@
   color: var(--text);
 }
 
-.nearby-chat-widget-empty strong {
-  color: var(--text);
-  font-weight: var(--weight-bold);
-}
-
-.nearby-chat-widget-empty a,
-.nearby-chat-widget-cta {
-  color: var(--accent);
-}
-
 .nearby-chat-widget-cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-height: var(--tap-min);
   padding: var(--space-2) var(--space-3);
-
   border: 0;
   background: var(--bg);
+  color: var(--accent);
   text-decoration: none;
   font: var(--weight-bold) var(--text-extra-small)/1 var(--font-mono);
   width: fit-content;
 }
 
 .nearby-chat-widget-cta:hover {
-  border-color: var(--text-secondary);
   text-decoration: none;
 }
 
@@ -404,8 +354,3 @@
   padding: var(--space-1) 0;
   border: 0;
 }
-
-.nearby-chat-widget-log li:last-child {
-  border-bottom: 0;
-}
-

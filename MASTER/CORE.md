@@ -8,7 +8,3 @@
 | `test/` | Budget + behaviour |
 
 Not MASTER: `RAILS/` `OPENBSD/` `STUDIO/` `BIZ/` at repo root.
-
-```sh
-git mv REFERENCE.yml laws.yml   # from MASTER/, when ready
-```

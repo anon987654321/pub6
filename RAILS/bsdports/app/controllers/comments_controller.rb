@@ -9,15 +9,8 @@ class CommentsController < ApplicationController
     return head(:unprocessable_entity) unless comment_input.is_a?(ActionController::Parameters)
 
     parent_id = comment_input[:parent_id]
-    parent = nil
-    if parent_id.present?
-      valid_id = parent_id.is_a?(Integer) && parent_id.positive? ||
-                 parent_id.is_a?(String) && parent_id.match?(/\A[1-9]\d*\z/)
-      return head(:unprocessable_entity) unless valid_id
-
-      parent = @port.comments.find_by(id: parent_id)
-      return head(:unprocessable_entity) unless parent
-    end
+    parent = parent_id.blank? ? nil : @port.comments.find_by(id: positive_id(parent_id))
+    return head(:unprocessable_entity) if parent_id.present? && parent.nil?
 
     @comment = @port.comments.build(comment_params.merge(user: Current.user, parent: parent))
     if @comment.save
@@ -35,16 +28,13 @@ class CommentsController < ApplicationController
     @comment = @port.comments.find(params[:id])
     removed = nil
     if Current.user && @comment.user_id == Current.user.id
-      # Recorded before the row goes, not after: the activity was being written
-      # against a deleted primary key. amber's twin already did it in this
-      # order, so the two apps disagreed.
+      # Recorded before the row goes: the activity row is keyed on this comment.
       @comment.record_activity!("PortCommentRemoved", source_vertical: "bsdports")
       removed = ActionView::RecordIdentifier.dom_id(@comment)
       @comment.destroy!
     end
     respond_to do |format|
-      # Rendered inline: app/views/comments/ has no destroy.turbo_stream, so
-      # every Turbo deletion ended in a missing-template error.
+      # comments/ carries no destroy template; the removal stream is built here.
       format.turbo_stream do
         removed ? render(turbo_stream: turbo_stream.remove(removed)) : head(:forbidden)
       end
@@ -66,6 +56,10 @@ class CommentsController < ApplicationController
       format.html { render :new, status: :unprocessable_entity }
     end
   end
+
+  # A reply parent is a positive comment id in either an integer or a string
+  # slot; every other shape is a malformed request, not a missing record.
+  def positive_id(value) = value.to_s[/\A[1-9]\d*\z/]&.to_i
 
   def set_port = @port = Port.from_param(params[:port_id])
   def comment_params = params.require(:comment).permit(:content)

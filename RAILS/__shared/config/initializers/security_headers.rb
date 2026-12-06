@@ -2,7 +2,7 @@
 
 require "shared/cross_origin_resource_policy"
 
-# GitHub/Shopify-style baseline security headers for all pub4 Rails apps.
+# Baseline security headers for every Rails app.
 Rails.application.config.action_dispatch.default_headers.merge!(
   "X-Content-Type-Options" => "nosniff",
   "X-Frame-Options" => "SAMEORIGIN",
@@ -13,17 +13,14 @@ Rails.application.config.action_dispatch.default_headers.merge!(
   # other city domains embed.
   "Cross-Origin-Resource-Policy" => "same-origin",
   "X-Permitted-Cross-Domain-Policies" => "none",
-  # geolocation=(self) — nearby/dating radius controllers call navigator.geolocation.
-  # accelerometer/gyroscope=(self) — MASTER's face (tilt + shake) and RAILS
-  # parallax-tilt on phones. Blocking them here while relayd allows (self) meant
-  # local and production disagreed the same way geolocation=() killed #nearby.
-  # browsing-topics=() — no page here asks the browser for ad topics, so none
-  # is offered to the third parties a page embeds.
+  # Nearby and dating pages call navigator.geolocation; MASTER's face (tilt and
+  # shake) and RAILS' parallax read the motion sensors. Closing those here while
+  # relayd allows them made local and production disagree. No page asks the
+  # browser for ad topics, so browsing-topics stays closed.
   #
-  # In production this header never reaches the browser: relayd does
-  # `match response header set "Permissions-Policy"`, which overwrites it for
-  # every backend. Keep the two in agreement — OPENBSD/mirror/etc/relayd.conf is the
-  # one that decides.
+  # In production relayd overwrites this header (`match response header set
+  # "Permissions-Policy"` for every backend), so OPENBSD/mirror/etc/relayd.conf
+  # decides. Keep the two in agreement.
   "Permissions-Policy" => "accelerometer=(self), browsing-topics=(), camera=(), geolocation=(self), gyroscope=(self), microphone=(self), payment=(), usb=()",
   "X-XSS-Protection" => "0",
 )

@@ -20,9 +20,9 @@ class Staff::BoardController < ApplicationController
     @order.cancel!
     if @order.refund_due?
       respond_on_board(:alert, t("staff.cancelled_refund_due", id: @order.id, amount: helpers.money(@order.total_ore),
-                                                                lane: @order.payment_lane_name))
+                                                                lane: @order.payment_lane_name), refunds: true)
     else
-      respond_on_board(:notice, t("staff.cancelled", id: @order.id))
+      respond_on_board(:notice, t("staff.cancelled", id: @order.id), refunds: true)
     end
   rescue Order::InvalidTransition, ActiveRecord::RecordInvalid
     respond_on_board(:alert, t("staff.cannot_cancel"))
@@ -32,7 +32,7 @@ class Staff::BoardController < ApplicationController
   def refunded
     @order = Order.find(params[:id])
     @order.mark_refunded!
-    respond_on_board(:notice, t("staff.refunded", id: @order.id))
+    respond_on_board(:notice, t("staff.refunded", id: @order.id), refunds: true)
   rescue Order::InvalidTransition
     respond_on_board(:alert, t("staff.cannot_refund"))
   end
@@ -42,24 +42,7 @@ class Staff::BoardController < ApplicationController
   def advance
     @order = Order.find(params[:id])
     advanced = advance_order_safely
-
-    respond_to do |format|
-      format.turbo_stream do
-        if advanced
-          flash.now[:notice] = t("staff.advanced")
-        else
-          flash.now[:alert] = t("staff.cannot_advance")
-        end
-        render turbo_stream: [ board_toast_stream ] + board_card_streams
-      end
-      format.html do
-        if advanced
-          redirect_to staff_board_path, notice: t("staff.advanced")
-        else
-          redirect_to staff_board_path, alert: t("staff.cannot_advance")
-        end
-      end
-    end
+    respond_on_board(advanced ? :notice : :alert, t(advanced ? "staff.advanced" : "staff.cannot_advance"))
   end
 
   # Overflow courier lane: hand a READY delivery order to Wolt Drive
@@ -68,37 +51,29 @@ class Staff::BoardController < ApplicationController
   def wolt_dispatch
     @order = Order.find(params[:id])
     dispatched = dispatch_wolt_safely
-
-    respond_to do |format|
-      format.turbo_stream do
-        flash.now[dispatched ? :notice : :alert] =
-          dispatched ? t("staff.wolt_dispatched", courier: @courier) : t("staff.wolt_failed")
-        render turbo_stream: [ board_toast_stream ] + board_card_streams
-      end
-      format.html do
-        if dispatched
-          redirect_to staff_board_path, notice: t("staff.wolt_dispatched", courier: @courier)
-        else
-          redirect_to staff_board_path, alert: t("staff.wolt_failed")
-        end
-      end
-    end
+    message = dispatched ? t("staff.wolt_dispatched", courier: @courier) : t("staff.wolt_failed")
+    respond_on_board(dispatched ? :notice : :alert, message)
   end
 
   private
 
-  # Cancel and refund answer the same way: the toast, the order's card and the
-  # refunds list in place, or a redirect back to the board.
-  def respond_on_board(kind, message)
+  # Every staff answer lands the same way: the toast, the order's card and the
+  # refunds list in place, or a redirect back to the board. The refunds list
+  # is re-rendered on a cancel (refunds:) so a new refund due shows at once.
+  def respond_on_board(kind, message, refunds: false)
     respond_to do |format|
       format.turbo_stream do
         flash.now[kind] = message
-        refunds = turbo_stream.replace("refunds_due", partial: "staff/board/refunds",
-                                                      locals: { refunds: Order.refunds_due })
-        render turbo_stream: [ board_toast_stream, refunds ] + board_card_streams
+        render turbo_stream: [ board_toast_stream, board_refunds_stream(refunds), *board_card_streams ].compact
       end
       format.html { redirect_to staff_board_path, kind => message }
     end
+  end
+
+  def board_refunds_stream(refresh)
+    return unless refresh
+
+    turbo_stream.replace("refunds_due", partial: "staff/board/refunds", locals: { refunds: Order.refunds_due })
   end
 
   def advance_order_safely

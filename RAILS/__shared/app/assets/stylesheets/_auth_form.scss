@@ -179,8 +179,7 @@ body.auth-surface {
   position: relative;
   width: 100%;
   min-height: 3.25rem;
-  justify-content: flex-start !important;
-  padding-inline: 3rem 3rem;
+  padding-inline: 3rem;
   border: 0;
   background: var(--bg);
   color: var(--text);
@@ -188,6 +187,10 @@ body.auth-surface {
   letter-spacing: -0.01em;
   transition: background var(--transition-fast) var(--ease-out), transform var(--transition-fast) var(--ease-spring);
 }
+
+/* Compound, like the shared variants: 0-2-0 beats .button's centring, so the
+   leading icon sits at the start without !important. */
+.oauth-button.button { justify-content: flex-start; }
 
 .oauth-button::before,
 .oauth-button::after {

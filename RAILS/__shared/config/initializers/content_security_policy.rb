@@ -3,6 +3,9 @@
 # Nonce-based CSP with a report-only escape hatch.
 # Set PUB5_CSP_ENFORCE=1 in production to enforce (default: report-only).
 Rails.application.configure do
+  # Enforcing across three live apps is an operator call, not a default.
+  csp_enforced = ENV["PUB5_CSP_ENFORCE"] == "1"
+
   embed_frame_hosts = %w[
     https://www.youtube-nocookie.com
     https://www.youtube.com
@@ -56,10 +59,8 @@ Rails.application.configure do
     # Trusted Types, reported and never enforced: it names the innerHTML sinks
     # (link_preview, offline_page, optimistic_send) a later enforcement would
     # break. Left out of an enforced policy, where it would break them now.
-    policy.require_trusted_types_for :script unless ENV["PUB5_CSP_ENFORCE"] == "1"
+    policy.require_trusted_types_for :script unless csp_enforced
   end
 
-  # Report-only stays the default: flipping enforcement on three live apps is an
-  # operator call, and PUB5_CSP_ENFORCE=1 is how it is made.
-  config.content_security_policy_report_only = ENV["PUB5_CSP_ENFORCE"] != "1"
+  config.content_security_policy_report_only = !csp_enforced
 end

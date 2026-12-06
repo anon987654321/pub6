@@ -12,11 +12,16 @@ require "minitest/autorun"
 class AiReachabilityTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
   AMBER = File.join(ROOT, "amber")
+  ROUTES = File.join(AMBER, "config/routes.rb")
+
+  # One owner for the route file: three checks read it.
+  def routes
+    @routes ||= File.read(ROUTES)
+  end
 
   # Named routes whose target is a page rather than a mutation. A POST-only
   # endpoint is reached by a form, not by a link, so it is not in scope.
   def ai_get_routes
-    routes = File.read(File.join(AMBER, "config/routes.rb"))
     routes.lines.filter_map do |line|
       next unless line =~ /^\s*get\s/
       next unless (name = line[/as: :(ai_\w+)/, 1])
@@ -45,7 +50,7 @@ class AiReachabilityTest < Minitest::Test
   # The inverse: a link to a route that does not exist is a 500 waiting for a
   # click, and `link_to` does not fail until the path helper is called.
   def test_every_ai_link_points_at_a_declared_route
-    declared = File.read(File.join(AMBER, "config/routes.rb")).scan(/as: :(ai_\w+)/).flatten.uniq
+    declared = routes.scan(/as: :(ai_\w+)/).flatten.uniq
     linked = linkable_sources.scan(/\b(ai_\w+)_path\b/).flatten.uniq
 
     assert_empty linked - declared, "linked but not routed"
@@ -53,8 +58,7 @@ class AiReachabilityTest < Minitest::Test
 
   # Each AI page must have a template, or the link 500s on arrival.
   def test_every_ai_page_has_a_template
-    actions = File.read(File.join(AMBER, "config/routes.rb"))
-                  .scan(/get\s+"[^"]*",\s*to:\s*"ai#(\w+)"/).flatten.uniq
+    actions = routes.scan(/get\s+"[^"]*",\s*to:\s*"ai#(\w+)"/).flatten.uniq
     missing = actions.reject do |action|
       Dir.glob(File.join(AMBER, "app/views/ai/#{action}.html*")).any?
     end

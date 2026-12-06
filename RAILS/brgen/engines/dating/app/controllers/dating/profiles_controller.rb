@@ -4,18 +4,14 @@ class Dating::ProfilesController < Dating::BaseController
   before_action :require_user_session
   # Joining is Vipps-only. Everything else on this vertical stays readable to a
   # signed-in person; what a verified identity buys is the right to appear in
-  # front of strangers, which is the exact thing a throwaway account is used
-  # for. The comment that stood here said "soft guest profiles allowed — no
-  # signup to start dating", which this deliberately reverses.
+  # front of strangers, which is the exact thing a throwaway account is used for.
   before_action :require_verified_identity, only: %i[new create edit update]
   before_action :set_profile, only: %i[show edit update]
 
   def show; end
 
   def edit
-    @neighborhoods = available_neighborhoods
-    @prompts = @profile.prompts.ordered.to_a
-    @unanswered_questions = unanswered_questions(@prompts)
+    decorate_edit_form
   end
 
   def new
@@ -38,7 +34,7 @@ class Dating::ProfilesController < Dating::BaseController
     if assign_photos && @profile.save
       redirect_to(root_path, notice: t("flash.dating.profile_updated"))
     else
-      edit
+      decorate_edit_form
       render(:edit, status: :unprocessable_entity)
     end
   end
@@ -46,8 +42,15 @@ class Dating::ProfilesController < Dating::BaseController
   private
 
   def set_profile
-    @profile = Dating::Profile.includes(:user, :neighborhood, photos_attachments: :blob).find_by(user_id: Current.user.id) ||
-               redirect_to(new_profile_path)
+    @profile = Dating::Profile.includes(:user, :neighborhood, photos_attachments: :blob)
+                              .find_by(user_id: Current.user.id)
+    redirect_to(new_profile_path) unless @profile
+  end
+
+  def decorate_edit_form
+    @neighborhoods = available_neighborhoods
+    @prompts = @profile.prompts.ordered.to_a
+    @unanswered_questions = unanswered_questions(@prompts)
   end
 
   # The question choices the prompt form offers: the ones not yet answered, as
@@ -59,7 +62,10 @@ class Dating::ProfilesController < Dating::BaseController
   end
 
   def profile_params
-    params.require(:profile).permit(:bio, :gender, :looking_for, :age, :location, :neighborhood_id, :bydel, :visible, :location_discovery_enabled, :minimum_partner_age, :maximum_partner_age, :relationship_goal)
+    params.require(:profile).permit(
+      :bio, :gender, :looking_for, :age, :location, :neighborhood_id, :bydel, :visible,
+      :location_discovery_enabled, :minimum_partner_age, :maximum_partner_age, :relationship_goal
+    )
   end
 
   # Photos stay out of profile_params because assigning a has_many_attached
@@ -93,19 +99,22 @@ class Dating::ProfilesController < Dating::BaseController
   # Both are held here to the image limits Shared::AttachmentLimits applies on
   # save, so a refused photo fails the whole update before anything is replaced.
   def accepted_photo(upload)
-    limits = Shared::AttachmentLimits::KINDS.fetch(:image)
-    type, size =
-      if upload.respond_to?(:read)
-        [ upload.content_type, upload.size ]
-      else
-        blob = ActiveStorage::Blob.find_signed(upload.to_s)
-        return nil unless blob
-        [ blob.content_type, blob.byte_size ]
-      end
-    return nil if size.to_i > limits[:max_bytes]
-    return nil unless limits[:types].any? { |prefix| type.to_s.downcase.start_with?(prefix) }
+    type, size, blob = upload_shape(upload)
+    return nil if size.to_i > image_limits[:max_bytes]
+    return nil unless image_limits[:types].any? { |prefix| type.to_s.downcase.start_with?(prefix) }
 
     blob || upload
+  end
+
+  def upload_shape(upload)
+    return [ upload.content_type, upload.size, nil ] if upload.respond_to?(:read)
+
+    blob = ActiveStorage::Blob.find_signed(upload.to_s)
+    blob && [ blob.content_type, blob.byte_size, blob ]
+  end
+
+  def image_limits
+    @image_limits ||= Shared::AttachmentLimits::KINDS.fetch(:image)
   end
 
   def available_neighborhoods

@@ -2,14 +2,10 @@
 
 # brgen is one app serving a different city per domain: brgen.no is Bergen,
 # oshlo.no is Oslo, lndon.uk is London. DomainRegistry resolves the host and sets
-# Current.city before any view renders, and it works — oshlo.no returns 200 with
-# rel="canonical" pointing at itself.
+# Current.city before any view renders.
 #
-# It still rendered "Bergen — Brgen", because pages.home_title was the literal
-# string "Bergen" in both locales. Every city in the world got Bergen's name on
-# Bergen's title, on a platform whose entire premise is that it does not.
-#
-# The city name belongs in an interpolation, never in a translated value.
+# The city name belongs in an interpolation, never in a translated value: a
+# literal city in copy renders on every other city too.
 
 require "minitest/autorun"
 require "yaml"
@@ -27,6 +23,13 @@ class CityCopyContractTest < Minitest::Test
   # Prose that legitimately names Bergen: legal text naming a jurisdiction, and
   # bot personas written for the one city that has them.
   ALLOWED_KEYS = %w[terms privacy legal jurisdiction about].freeze
+
+  # Copy that names the current city, so each value must interpolate %{city}.
+  CITY_KEYS = %w[
+    pages.home_title pages.default_description posts.community_platform empty.post_to_city
+    marketplace.home_title marketplace.deals.show_title hashtag.also_in_city
+    communities.also_in_city marketplace.stores.also_in_city
+  ].freeze
 
   def flatten(node, path = [], out = {})
     case node
@@ -52,6 +55,10 @@ class CityCopyContractTest < Minitest::Test
     end
   end
 
+  def view_file(name)
+    File.read(File.join(ROOT, "app/views/#{name}"))
+  end
+
   def test_no_locale_value_names_a_city
     offenders = LOCALES.flat_map do |locale|
       offenders_for(locale).map { |key, value| "#{locale}.yml #{key}: #{value.inspect}" }
@@ -66,7 +73,7 @@ class CityCopyContractTest < Minitest::Test
   def test_the_city_bearing_keys_interpolate
     LOCALES.each do |locale|
       values = values_for(locale)
-      %w[pages.home_title pages.default_description posts.community_platform empty.post_to_city marketplace.home_title marketplace.deals.show_title hashtag.also_in_city communities.also_in_city marketplace.stores.also_in_city].each do |key|
+      CITY_KEYS.each do |key|
         assert values.key?(key), "#{locale}.yml lost #{key}"
         assert_includes values[key], "%{city}", "#{locale}.yml #{key} no longer interpolates the city"
       end
@@ -74,7 +81,7 @@ class CityCopyContractTest < Minitest::Test
   end
 
   def test_layout_does_not_hardcode_bergen_or_a_brgen_title_suffix
-    layout = File.read(File.join(ROOT, "app/views/layouts/application.html.erb"))
+    layout = view_file("layouts/application.html.erb")
     refute_match(/— Brgen/, layout,
                  "the title suffix was the city leak: every host rendered 'Page — Brgen'")
     refute_match(/organization_json_ld\(site_name: "Brgen"/, layout)
@@ -105,7 +112,7 @@ class CityCopyContractTest < Minitest::Test
   end
 
   def test_the_manifest_resolves_its_name_from_the_city
-    manifest = File.read(File.join(ROOT, "app/views/pwa/manifest.json.erb"))
+    manifest = view_file("pwa/manifest.json.erb")
     assert_includes manifest, "city_name",
                     "the manifest is served to the same page as the head; both must resolve the city the same way"
   end

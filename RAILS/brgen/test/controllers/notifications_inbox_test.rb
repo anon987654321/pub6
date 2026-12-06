@@ -3,20 +3,16 @@
 require "test_helper"
 
 class NotificationsInboxTest < ActionDispatch::IntegrationTest
+  FIXTURE_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
     host! "brgen.no"
-    @user = User.strict_loading(false).create!(
-      email_address: "inbox-#{SecureRandom.hex(3)}@brgen.no",
-      password: "password123", username: "inbox_#{SecureRandom.hex(3)}", city: @city
-    )
-    @actor = User.strict_loading(false).create!(
-      email_address: "actor-#{SecureRandom.hex(3)}@brgen.no",
-      password: "password123", username: "actor_#{SecureRandom.hex(3)}", city: @city
-    )
-    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    @user = person("inbox")
+    @actor = person("actor")
+    post session_path, params: { email_address: @user.email_address, password: FIXTURE_PASSWORD }
   end
 
   teardown { ActsAsTenant.current_tenant = nil }
@@ -90,5 +86,14 @@ class NotificationsInboxTest < ActionDispatch::IntegrationTest
 
     get notifications_path
     assert_response :success
+  end
+
+  private
+
+  def person(label)
+    User.strict_loading(false).create!(
+      email_address: "#{label}-#{SecureRandom.hex(3)}@brgen.no",
+      password: FIXTURE_PASSWORD, username: "#{label}_#{SecureRandom.hex(3)}", city: @city
+    )
   end
 end

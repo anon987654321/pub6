@@ -3,12 +3,18 @@
 require "minitest/autorun"
 require "yaml"
 
+# The house artwork law, and the two paths that publish artwork: onboarding and
+# the newsletter. Both must go through Shared::ArtworkPipeline, which fetches
+# over pinned HTTPS and records the seed it used.
 class ArtworkPipelineContractTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
   MASTER_ROOT = File.join(ROOT, "..", "MASTER")
 
+  def read(relative) = File.read(File.join(ROOT, relative))
+
   def test_house_artwork_law_forbids_raw_diffusion_and_requires_grade
     law = YAML.safe_load_file(File.join(MASTER_ROOT, "data/artwork.yml"))
+
     assert_equal true, law.dig("house", "grade_required")
     assert_equal true, law.dig("house", "provenance_required")
     assert_equal false, law.dig("lanes", "g4", "allowed")
@@ -17,8 +23,9 @@ class ArtworkPipelineContractTest < Minitest::Test
   end
 
   def test_onboarding_artwork_uses_shared_publication_boundary
-    source = File.read(File.join(ROOT, "__shared/app/services/shared/onboarding_artwork.rb"))
-    pipeline = File.read(File.join(ROOT, "__shared/app/services/shared/artwork_pipeline.rb"))
+    source = read("__shared/app/services/shared/onboarding_artwork.rb")
+    pipeline = read("__shared/app/services/shared/artwork_pipeline.rb")
+
     assert_includes source, 'VERSION = "v2"'
     assert_includes source, "ArtworkPipeline.publish_remote"
     assert_includes source, 'source.start_with?("https://")'
@@ -29,7 +36,8 @@ class ArtworkPipelineContractTest < Minitest::Test
   end
 
   def test_newsletter_replicate_requests_are_seeded_and_published_through_postpro
-    source = File.read(File.join(ROOT, "__shared/app/services/shared/newsletter_visuals.rb"))
+    source = read("__shared/app/services/shared/newsletter_visuals.rb")
+
     assert_includes source, "seed:"
     assert_includes source, 'output_format: "webp"'
     assert_includes source, "ArtworkPipeline.publish_remote"
@@ -42,7 +50,8 @@ class ArtworkPipelineContractTest < Minitest::Test
   end
 
   def test_seed_ledger_is_append_only_and_hashed
-    source = File.read(File.join(ROOT, "__shared/app/services/shared/artwork_pipeline.rb"))
+    source = read("__shared/app/services/shared/artwork_pipeline.rb")
+
     assert_includes source, "File::WRONLY | File::CREAT | File::APPEND"
     assert_includes source, 'Digest::SHA256.file(destination).hexdigest'
   end

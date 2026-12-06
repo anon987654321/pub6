@@ -19,12 +19,6 @@ class Kitchen < ApplicationRecord
     (I18n.locale == :en && opening_hours_en.presence) || opening_hours
   end
 
-  # Checkout follows the hours only once they are set; empty hours (the
-  # default) leave ordering unlimited by the clock, as before.
-  def hours_set?
-    weekly_hours.present?
-  end
-
   def open_at?(time)
     return true unless hours_set?
 
@@ -35,11 +29,16 @@ class Kitchen < ApplicationRecord
   # The next moment the kitchen opens after time, within a week; nil when no
   # day of the week has hours.
   def next_opening(time)
-    openings = (0..7).filter_map { |ahead| slot_for(time.to_date + ahead).first }
-    openings.find { |opens| opens > time }
+    (0..7).filter_map { |ahead| slot_for(time.to_date + ahead).first }.find { |opens| opens > time }
   end
 
   private
+
+  # weekly_hours is the only clock the checkout follows: empty hours leave
+  # ordering unlimited, as before.
+  def hours_set?
+    weekly_hours.present?
+  end
 
   def slot_for(date)
     open_close = weekly_hours.to_h[DAYS[date.wday]]
@@ -52,10 +51,12 @@ class Kitchen < ApplicationRecord
   def weekly_hours_are_open_close_pairs
     return if weekly_hours.blank?
 
-    valid = weekly_hours.is_a?(Hash) && weekly_hours.all? do |day, pair|
-      DAYS.include?(day) && pair.is_a?(Array) && pair.size == 2 && pair.all? { |clock| CLOCK.match?(clock.to_s) } &&
-        pair.first < pair.last
-    end
+    valid = weekly_hours.is_a?(Hash) && weekly_hours.all? { |day, pair| open_close_pair?(day, pair) }
     errors.add(:weekly_hours, :invalid) unless valid
+  end
+
+  def open_close_pair?(day, pair)
+    DAYS.include?(day) && pair.is_a?(Array) && pair.size == 2 &&
+      pair.all? { |clock| CLOCK.match?(clock.to_s) } && pair.first < pair.last
   end
 end

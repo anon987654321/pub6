@@ -68,15 +68,14 @@
   transition: opacity var(--transition-fast) var(--ease-out), color var(--transition-fast) var(--ease-out);
 }
 
+// The paint stays the base rule's: it already declares the border and the
+// transparent background as the one owner, and important beats every normal
+// declaration, so repeating them here could not change the result.
 .theme-toggle:hover,
 .theme-toggle:focus-visible {
-  background: transparent !important;
-  border: none !important;
   opacity: 1;
   text-decoration: none;
 }
-
-// Pixel-art framing for avatars/thumbnails — hard edges, no smoothing.
 
 /* Unread state on a notification row: weight plus a leading accent dot —
    two signals, so the state survives grayscale and colour-blindness alike

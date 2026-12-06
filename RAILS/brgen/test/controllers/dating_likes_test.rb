@@ -3,6 +3,8 @@
 require "test_helper"
 
 class DatingLikesTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -20,7 +22,7 @@ class DatingLikesTest < ActionDispatch::IntegrationTest
 
   def user_with_profile(handle)
     user = User.strict_loading(false).create!(
-      email_address: "dl_#{handle}@brgen.no", password: "password123",
+      email_address: "dl_#{handle}@brgen.no", password: TEST_PASSWORD,
       username: "dl_#{handle}", guest: false, city: @city
     )
     profile = Dating::Profile.new(user: user, age: 30, bio: "hei", visible: true)
@@ -31,7 +33,7 @@ class DatingLikesTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   def in_dating = host!("dating.brgen.no")

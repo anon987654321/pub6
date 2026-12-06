@@ -3,24 +3,25 @@
 class FoodListingsController < ApplicationController
   include Shared::LiveSearchable
 
+  SEARCH_COLUMNS = %w[title description city dietary_info].freeze
+  DEFAULT_RADIUS_KM = 10
+  RADIUS_KM_RANGE = 1..50
+
   allow_unauthenticated_access only: %i[index show]
   before_action :require_real_user, except: %i[index show]
   before_action :set_listing, only: %i[show edit update destroy]
-  before_action :authorize!, only: %i[edit update destroy]
+  before_action :authorize_owner!, only: %i[edit update destroy]
 
   def index
     scope = FoodListing.available.order(created_at: :desc)
-    scope = apply_live_search(scope, columns: %w[title description city dietary_info], vertical: "food_listings") if live_search_query.present?
-    if params[:lat].present? && params[:lng].present? && scope.respond_to?(:near)
-      scope = scope.near(params[:lat], params[:lng], params[:radius_km] || 10)
-    end
+    scope = apply_live_search(scope, columns: SEARCH_COLUMNS, vertical: "food_listings")
+    scope = scope.nearby(params[:lat], params[:lng], search_radius_km) if params[:lat].present? && params[:lng].present?
     @pagy, @listings = pagy(scope)
     finish_live_search(partial: "food_listings/live_search_results")
   end
 
   def show
-    @request = FoodRequest.new
-    @requests = @listing.food_requests.includes(:user).order(created_at: :desc) if authenticated? && @listing.user == Current.user
+    @requests = @listing.food_requests.includes(:user).order(created_at: :desc) if owner?
     @listing.record_activity!("FoodListingViewed", source_vertical: "hjerterom")
   end
 
@@ -51,15 +52,24 @@ class FoodListingsController < ApplicationController
 
   def destroy
     @listing.record_activity!("FoodListingRemoved", source_vertical: "hjerterom")
-    @listing.destroy
+    @listing.destroy!
     redirect_to food_listings_path, notice: t("flash.listing_removed")
   end
 
   private
 
-  def set_listing  = @listing = FoodListing.find(params[:id])
-  def authorize!
-    redirect_to(food_listings_path, alert: t("flash.unauthorized")) unless @listing.user == Current.user
+  def set_listing = @listing = FoodListing.find(params[:id])
+
+  def owner? = @listing.user == Current.user
+
+  def authorize_owner!
+    redirect_to(food_listings_path, alert: t("flash.unauthorized")) unless owner?
+  end
+
+  def search_radius_km
+    radius = params[:radius_km].to_f
+    radius = DEFAULT_RADIUS_KM unless radius.positive?
+    radius.clamp(RADIUS_KM_RANGE)
   end
 
   def listing_params

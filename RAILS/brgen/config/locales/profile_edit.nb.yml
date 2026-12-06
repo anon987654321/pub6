@@ -1,9 +1,7 @@
 nb:
   profile:
     bio: Om deg
-    bio_hint:
-      one: "Maks %{count} tegn. Vises under navnet ditt på profilen."
-      other: "Maks %{count} tegn. Vises under navnet ditt på profilen."
+    bio_hint: "Maks %{count} tegn. Vises under navnet ditt på profilen."
     avatar: Profilbilde
     avatar_choose: Velg et bilde
     avatar_hint: JPEG, PNG, WebP, GIF, HEIC eller AVIF. Bildet beskjæres til et kvadrat.

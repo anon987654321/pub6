@@ -5,6 +5,8 @@ require "test_helper"
 # What the event pages say about attendance: a full event's markup, the
 # count after an RSVP, a list that stops before everyone, and the form's hints.
 class EventsPageTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -18,14 +20,15 @@ class EventsPageTest < ActionDispatch::IntegrationTest
   teardown { ActsAsTenant.current_tenant = nil }
 
   def person(prefix)
+    suffix = SecureRandom.hex(3)
     User.strict_loading(false).create!(
-      email_address: "#{prefix}_#{SecureRandom.hex(3)}@brgen.no", password: "password123",
-      username: "#{prefix}_#{SecureRandom.hex(3)}", guest: false
+      email_address: "#{prefix}_#{suffix}@brgen.no", password: TEST_PASSWORD,
+      username: "#{prefix}_#{suffix}", guest: false
     )
   end
 
   def sign_in_as(user)
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   def event_json_ld

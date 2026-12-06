@@ -12,7 +12,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
   --color-text: #000; --color-muted: #777; --color-link: #005f73; --color-link-bold: #003087;
-  --color-print-muted: #aaa; --color-border: #ddd; --color-icon: #000; --color-background: #fff;
+  --color-print-muted: #aaa; --color-border: #ddd; --color-background: #fff;
   --color-footer-text: #888; --font-size-base: 1rem; --font-size-small: 0.9rem;
   --font-size-xsmall: 0.75rem; --font-size-h1: 3.6rem; --font-size-h2: 1.8rem;
   --line-height-normal: 1.5; --line-height-heading: 1.2;
@@ -76,14 +76,6 @@ table.numbers td:first-child, table.numbers th:first-child { text-align: left; }
 figure { margin: var(--space-xl) 0; }
 figure svg { display: block; width: 100%; height: auto; }
 figcaption { font-size: 0.8em; font-style: italic; color: var(--color-muted); margin-top: 0.5rem; }
-.mark-plain { font-weight: 400; font-size: 1.3em; letter-spacing: 0.05em; line-height: 1.2; }
-/* The brand wordmark carries its own display font (ragnhild's Nosifer);
-   the rule is the base's, ported so the plan's own mark reads as itself. */
-.mark-brand {
-  font-family: 'Nosifer', 'EB Garamond', Georgia, serif;
-  font-weight: 400; font-size: 2.1em; line-height: 1.45; margin: 0 auto; color: inherit;
-}
-.mark-brand:empty { display: none; }
 .toc {
   font-size: var(--font-size-small); line-height: 1.6;
   margin: 0 auto var(--space-xxl); padding: var(--space-m) 0;

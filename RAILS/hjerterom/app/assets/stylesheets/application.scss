@@ -1,10 +1,10 @@
 // Hjerterom — entry stylesheet.
 //
-// Cascade architecture (MASTER/data/css_architecture.yml): this entry owns
-// the one @layer order statement. The shared foundation sheets load into
-// base; the dialect token rules sit in tokens — the layer after base, the
-// same "dialect beats shared default" precedence the old unlayered source
-// order gave them. Author rules load into components.
+// Cascade architecture (MASTER/data/css_architecture.yml): this entry owns the
+// one @layer order statement. The shared foundation sheets load into base; the
+// dialect token rules sit in tokens — the layer after base, the same "dialect
+// beats shared default" precedence the old unlayered source order gave them.
+// Author rules load into components.
 @use "sass:meta";
 @use "dialect_tokens" as x;
 
@@ -19,21 +19,27 @@
 }
 
 @layer tokens {
-
   :root {
     @include x.app-root-tokens;
     @include x.dark-tokens;
     --turbo-progress-bar-color: var(--accent);
     --app-accent: #e11d48;
     --app-accent-dark: #9f1239;
+    // One trio per marker family: food reads the heart colours, a resource pin
+    // the blue ones, so a family changes in one place.
     --heart-accent-light: #fb7185;
+    --heart-resource-light: #7dd3fc;
+    --heart-resource-mid: #2563eb;
+    --heart-resource-dark: #1e3a8a;
+    --heart-resource-pulse: #38bdf8;
     --accent: var(--app-accent);
     --panel: var(--bg);
     // The pin-card caption ink: the scheme's one dim text tone, so it follows
     // the theme like every other map-home caption.
     --text-dim: var(--text-secondary);
-    // The one keyboard focus indicator, from design_tokens shared_chrome.focus_ring;
-    // the global :focus-visible rule that consumes it comes from _focus_ring.scss.
+    // The one keyboard focus indicator, from design_tokens
+    // shared_chrome.focus_ring; the global :focus-visible rule that consumes it
+    // comes from _focus_ring.scss.
     --focus-ring: 2px solid var(--app-accent);
   }
 
@@ -43,7 +49,6 @@
     --panel-blur-bg: var(--bg);
     --panel: var(--bg);
   }
-
 }
 
 @layer components {
@@ -54,9 +59,7 @@
   pointer-events: none;
 }
 
-.theme-root {
-  min-height: 100vh;
-}
+.theme-root { min-height: 100vh; }
 
 body.map-home-page {
   overflow: hidden;
@@ -64,9 +67,7 @@ body.map-home-page {
 }
 
 .map-home-page .app-shell,
-.map-home-page .theme-toggle {
-  display: none;
-}
+.map-home-page .theme-toggle { display: none; }
 
 .map-home-page main {
   display: block;
@@ -107,10 +108,7 @@ body.map-home-page {
 }
 
 .map-home-canvas .maplibregl-map,
-.map-home-canvas .mapboxgl-map {
-  width: 100%;
-  height: 100%;
-}
+.map-home-canvas .mapboxgl-map { width: 100%; height: 100%; }
 
 .map-home-logo {
   position: fixed;
@@ -120,12 +118,8 @@ body.map-home-page {
   display: block;
   width: 3.25rem;
   line-height: 0;
-}
 
-.map-home-logo svg {
-  display: block;
-  width: 100%;
-  height: auto;
+  svg { display: block; width: 100%; height: auto; }
 }
 
 .map-home-nav {
@@ -152,9 +146,7 @@ body.map-home-page {
   text-decoration: none;
 }
 
-.map-home-nav a:hover {
-  background: var(--hover);
-}
+.map-home-nav a:hover { background: var(--hover); }
 
 .map-home-nav a:focus-visible {
   outline: var(--focus-ring);
@@ -174,7 +166,8 @@ body.map-home-page {
   border: 1px solid var(--border);
 }
 
-.map-home-tagline {
+.map-home-tagline,
+.map-home-crisis {
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--text-small);
@@ -187,16 +180,7 @@ body.map-home-page {
   gap: 0.5rem;
 }
 
-.map-home-crisis {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--text-small);
-  line-height: 1.4;
-}
-
-.map-home-crisis b {
-  font-weight: 700;
-}
+.map-home-crisis b { font-weight: 700; }
 
 .map-home-fallback {
   display: grid;
@@ -231,9 +215,7 @@ body.map-home-page {
   letter-spacing: 0.04em;
 }
 
-.map-home-pin-card small {
-  color: var(--text-dim);
-}
+.map-home-pin-card small { color: var(--text-dim); }
 
 .hjerterom-heart-marker {
   position: relative;
@@ -264,15 +246,9 @@ body.map-home-page {
   background: inherit;
 }
 
-.hjerterom-heart-marker__heart::before {
-  top: -50%;
-  inset-inline-start: 0;
-}
+.hjerterom-heart-marker__heart::before { top: -50%; inset-inline-start: 0; }
 
-.hjerterom-heart-marker__heart::after {
-  top: 0;
-  inset-inline-start: 50%;
-}
+.hjerterom-heart-marker__heart::after { top: 0; inset-inline-start: 50%; }
 
 .hjerterom-heart-marker__pulse {
   position: absolute;
@@ -283,38 +259,15 @@ body.map-home-page {
 }
 
 .hjerterom-heart-marker--resource .hjerterom-heart-marker__heart {
-  background: linear-gradient(145deg, #7dd3fc, #2563eb 58%, #1e3a8a);
+  background: linear-gradient(145deg, var(--heart-resource-light), var(--heart-resource-mid) 58%, var(--heart-resource-dark));
 }
 
 .hjerterom-heart-marker--resource .hjerterom-heart-marker__pulse {
-  border-color: rgb(56 189 248 / 0.45);
+  border-color: color-mix(in srgb, var(--heart-resource-pulse) 45%, transparent);
 }
 
-.maplibregl-popup-content,
-.mapboxgl-popup-content {
-  border-radius: var(--radius-medium);
-  padding: 0.75rem 0.75rem;
-  border: 1px solid var(--extra-light-grey);
-  font-size: 0.82rem;
-}
-
-.map-popup {
-  display: grid;
-  gap: 0.1875rem;
-  min-width: 10rem;
-}
-
-.map-popup p {
-  margin: 0;
-  color: var(--text-secondary);
-}
-
-.map-popup a {
-  color: var(--app-accent);
-  font-weight: 700;
-  text-decoration: none;
-}
-
+// The heartbeat and the pulse are the marker's own signal; the reduced-motion
+// reset below leaves the still marker legible.
 @keyframes hjerterom-heartbeat {
   0%, 100% { transform: rotate(-45deg) scale(1); }
   20% { transform: rotate(-45deg) scale(1.1); }
@@ -328,21 +281,37 @@ body.map-home-page {
   100% { opacity: 0; transform: scale(1.55); }
 }
 
-.home-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 1.5rem;
+.maplibregl-popup-content,
+.mapboxgl-popup-content {
+  border-radius: var(--radius-medium);
+  padding: 0.75rem;
+  border: 1px solid var(--extra-light-grey);
+  font-size: 0.82rem;
 }
 
-.meta {
+.map-popup {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.5rem 1rem;
-  margin: 1.5rem 0;
+  gap: 0.1875rem;
+  min-width: 10rem;
 }
 
-.meta dt {
-  font-weight: 600;
+.map-popup p { margin: 0; color: var(--text-secondary); }
+
+.map-popup a {
+  color: var(--app-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+// The shared .button contract owns padding and the pill; the views still emit
+// these legacy .btn names, so the base adds only what they lack: the 44px
+// touch target from REACH.
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  text-decoration: none;
 }
 
 .btn-primary {
@@ -351,14 +320,7 @@ body.map-home-page {
   border-radius: var(--radius-pill, 9999px);
 }
 
-.btn-primary:hover {
-  background: var(--app-accent-dark);
-}
-
-.btn-danger {
-  background: var(--color-danger);
-  color: #fff;
-}
+.btn-primary:hover { background: var(--app-accent-dark); }
 
 .btn-ghost {
   color: var(--black);
@@ -372,9 +334,7 @@ body.map-home-page {
 }
 
 h1,
-h2 {
-  margin-bottom: 0.5rem;
-}
+h2 { margin-bottom: 0.5rem; }
 
 @media (max-width: 639px) {
   .map-home-nav {
@@ -392,14 +352,10 @@ h2 {
 
 @media (prefers-reduced-motion: reduce) {
   .hjerterom-heart-marker__heart,
-  .hjerterom-heart-marker__pulse {
-    animation: none;
-  }
+  .hjerterom-heart-marker__pulse { animation: none; }
 }
 
-[dir="rtl"] .form .field--check {
-  flex-direction: row-reverse;
-}
+// The shared .form .field--check row does not mirror on its own.
+[dir="rtl"] .form .field--check { flex-direction: row-reverse; }
 
 }
-

@@ -3,6 +3,7 @@
 require "minitest/autorun"
 require "open3"
 require "rbconfig"
+require "tmpdir"
 require "yaml"
 
 # --explain is the answer to "what does --all do and what changes its verdict",
@@ -16,9 +17,12 @@ class RunnerExplainTest < Minitest::Test
 
   def explain
     @explain ||= begin
-      out, status = Open3.capture2e({ "CHECK_LEDGER" => File::NULL }, RbConfig.ruby, RUNNER, "--explain")
-      assert status.success?, out
-      out
+      Dir.mktmpdir("runner-explain") do |dir|
+        out, status = Open3.capture2e({ "CHECK_LEDGER" => File.join(dir, "ledger.yml") },
+                                      RbConfig.ruby, RUNNER, "--explain")
+        assert status.success?, out
+        out
+      end
     end
   end
 

@@ -1,13 +1,13 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Upgrade the light-trail heart only on the splash. Its single 4.6-second
-// pass respects reduced motion, with a static CSS mask before upgrade.
-let doodlePromise = null
+// A swipe anywhere is the way in, so the heart must not wait for the
+// css-doodle element to define itself; the light pass is an upgrade. The
+// 4.6-second animation and its reduced-motion equivalent live in CSS.
+let doodleLoad = null
 
 function loadDoodle() {
-  if (doodlePromise) return doodlePromise
-  doodlePromise = import("css-doodle").catch(() => null)
-  return doodlePromise
+  doodleLoad ??= import("css-doodle").catch(() => null)
+  return doodleLoad
 }
 
 // Dating's first screen: "sveip for å begynne". A swipe in any direction, or the
@@ -15,6 +15,7 @@ function loadDoodle() {
 export default class extends Controller {
   static values = { url: String }
   static targets = ["heart"]
+  static SWIPE_DISTANCE = 48
 
   connect() {
     loadDoodle()
@@ -30,7 +31,7 @@ export default class extends Controller {
 
     const travel = Math.hypot(event.clientX - this.origin.x, event.clientY - this.origin.y)
     this.origin = null
-    if (travel >= 48) this.start()
+    if (travel >= this.constructor.SWIPE_DISTANCE) this.start()
   }
 
   pointerCancel() {

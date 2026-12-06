@@ -542,11 +542,13 @@
     88% { opacity: 0; translate: -72px 30px; }
   }
 
+  /* The doubled class lifts this to (0,2,0), so it outranks every
+     .amber-magic-* animation rule in this layer without a cascade override. */
   @media (prefers-reduced-motion: reduce) {
-    .amber-magic-layer *,
-    .amber-magic-layer *::before,
-    .amber-magic-layer *::after {
-      animation: none !important;
+    .amber-magic-layer.amber-magic-layer *,
+    .amber-magic-layer.amber-magic-layer *::before,
+    .amber-magic-layer.amber-magic-layer *::after {
+      animation: none;
     }
   }
 
@@ -560,16 +562,9 @@
     aspect-ratio: 410 / 108;
   }
 
-  .amber-masthead--home {
-    min-height: 72svh;
-    align-items: center;
-    padding-inline: var(--page-gutter);
-  }
-
-  .amber-masthead--home .amber-logo-home {
-    width: min(100%, 880px);
-  }
-
+  /* The masthead's size, padding and logo width are stated once, in the
+     components layer below (amber's late product finish), which outranks this
+     layer. Only the instance box and the SVG fill have no later owner. */
   .amber-masthead--home .amber-instance {
     width: 100%;
   }
@@ -2075,7 +2070,6 @@
     inline-size: 100%;
     display: flex;
     flex-direction: column;
-    gap: clamp(42px, 7vw, 86px);
     padding-block-end: clamp(72px, 9vw, 120px);
   }
 
@@ -2343,7 +2337,8 @@
   // Classes the markup uses that no component defines, shared and then amber's
   // own, as Operator::CssCoverageLint finds them. They load last so they
   // complement the components above rather than compete with them. amber's are
-  // token-only, no hex and no !important, so a dialect switch carries them.
+  // token-only, with no hex literal and no cascade override, so a dialect
+  // switch carries them.
   @include meta.load-css("shared_coverage_fills");
 
 }

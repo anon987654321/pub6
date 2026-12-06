@@ -2,13 +2,8 @@
 
 class EnableAnonymousPosts < ActiveRecord::Migration[8.1]
   def change
-    unless column_exists?(:users, :guest)
-      add_column :users, :guest, :boolean, default: false, null: false
-    end
-
-    unless column_exists?(:posts, :anonymous)
-      add_column :posts, :anonymous, :boolean, default: false, null: false
-    end
+    add_flag :users, :guest
+    add_flag :posts, :anonymous
 
     change_column_null :posts, :outfit_id, true
     change_column_null :posts, :item_id, true
@@ -22,5 +17,11 @@ class EnableAnonymousPosts < ActiveRecord::Migration[8.1]
     end
 
     add_index :anonymous_post_quotas, :fingerprint, unique: true
+  end
+
+  private
+
+  def add_flag(table, name)
+    add_column table, name, :boolean, default: false, null: false unless column_exists?(table, name)
   end
 end

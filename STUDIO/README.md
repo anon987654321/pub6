@@ -10,13 +10,12 @@ travels with the pinned full-repository checkout on vm23, and the full productio
 release runs STUDIO's check and test suite on the workstation before deployment.
 STUDIO does not have a separate vm23 service target; renders, datasets, source
 photographs and other private working output remain local. Dilla, Postpro,
-photograph, Replicate and the private LoRA tools live here. MASTER may call
-them through compatibility symlinks under `MASTER/tools/`, but STUDIO owns
-the implementations.
+photograph, Replicate and the private LoRA tools live here. MASTER calls these
+entrypoints directly, but STUDIO owns the implementations.
 
 Project notes preserve provenance, source rights, consent, reproducibility
 and the limits of each result. Their prose follows the shared editorial
-standard in [MASTER/AGENTS.md](../MASTER/AGENTS.md), without flattening the
+standard in [AGENTS.md](../AGENTS.md), without flattening the
 voice of the creative work.
 
 ## The tools
@@ -212,7 +211,7 @@ voice of the creative work.
   not gallery publication. `selfies_gallery.rb` has a separate publication-
   consent gate and is not needed to inspect the finished portraits. Identity
   remains a human judgement; Postpro metrics are not face recognition.
-  On the development checkout, run `MASTER/bin/fix-here STUDIO --lane all`
+  On the development checkout, run `bin/master fix STUDIO --lane all`
   after rendering to run MASTER's source, structural, behavioural and visual
   repair lanes over the STUDIO implementation. The review contact sheets and
   HTML reports are local visual evidence; screenshot review is only complete
@@ -282,7 +281,7 @@ The regular verification path is:
 
 ```sh
 replicate/bin/studio doctor --json
-cd STUDIO && rake check test
+cd STUDIO && rake -f replicate/Rakefile check test
 ```
 
 Neither command substitutes for listening to a Dilla render, testing browser

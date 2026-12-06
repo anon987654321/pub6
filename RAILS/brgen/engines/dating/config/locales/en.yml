@@ -1,13 +1,6 @@
-# Engine-local strings.
-#
-# Every engine string used to live in brgen/config/locales, which made a
-# literal in the markup the path of least resistance for engine work and left
-# the engine unmountable anywhere else. Rails::Engine appends
-# config/locales/*.yml to I18n.load_path on its own -- no wiring beyond this
-# file existing -- and I18n deep-merges across load paths, so keys under the
-# same namespace in the host file stay reachable.
-#
-# Keys the host already carries are NOT copied here. Use them.
+# Engine-local strings. Rails::Engine appends config/locales/*.yml to
+# I18n.load_path on its own, and I18n deep-merges across load paths, so a key
+# here overrides the host's for the same namespace.
 en:
   activerecord:
     errors:
@@ -57,7 +50,7 @@ en:
     visibility_visible: "visible"
     visibility_hidden: "hidden"
     visible_note: "Your profile is visible to others in your city."
-    hidden_note: "Your profile is hidden — no one can see it."
+    hidden_note: "Your profile is hidden – no one can see it."
     hide_profile: "Hide profile"
     show_profile: "Show profile"
     genders:

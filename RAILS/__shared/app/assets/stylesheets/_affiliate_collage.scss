@@ -76,11 +76,8 @@
   to { translate: 0 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .affiliate_feed_unit--collage.is-drifting .affiliate_feed_tile {
-    animation: none;
-  }
-}
+// Reduced motion needs no local copy: _animations.scss owns the one reset, and
+// brgen loads it through stack_brgen ahead of this sheet.
 
 @media (min-width: 480px) {
   .affiliate_feed_unit--collage .affiliate_feed_grid {

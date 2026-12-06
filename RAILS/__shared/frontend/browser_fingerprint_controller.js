@@ -1,9 +1,13 @@
 import { Controller } from "@hotwired/stimulus"
 
+// A per-visitor digest the server matches across sessions. Best effort: a
+// browser without crypto.subtle, or an offline page, must not break the page,
+// so the failed POST is dropped rather than retried.
 export default class extends Controller {
   static values = { url: String }
 
   connect() {
+    if (!this.urlValue) return
     this.storeFingerprint().catch(() => {})
   }
 

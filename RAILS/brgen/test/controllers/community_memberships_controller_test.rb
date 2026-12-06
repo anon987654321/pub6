@@ -5,6 +5,8 @@ require "test_helper"
 # Joining and leaving a community: who is let in, who is kept out, and the
 # one leave that is refused.
 class CommunityMembershipsControllerTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -18,7 +20,7 @@ class CommunityMembershipsControllerTest < ActionDispatch::IntegrationTest
 
   def person(prefix)
     User.strict_loading(false).create!(
-      email_address: "#{prefix}_#{SecureRandom.hex(3)}@brgen.no", password: "password123",
+      email_address: "#{prefix}_#{SecureRandom.hex(3)}@brgen.no", password: TEST_PASSWORD,
       username: "#{prefix}_#{SecureRandom.hex(3)}", guest: false
     )
   end
@@ -30,7 +32,7 @@ class CommunityMembershipsControllerTest < ActionDispatch::IntegrationTest
   end
 
   def sign_in_as(user)
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   test "a member of the city joins a public community and leaves it again" do

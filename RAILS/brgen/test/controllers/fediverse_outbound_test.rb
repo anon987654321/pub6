@@ -6,11 +6,13 @@ require "minitest/mock"
 # The outbound half: following somebody, telling the fediverse about an edit,
 # and refusing an instance.
 class FediverseOutboundTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     @user = User.strict_loading(false).create!(
-      email_address: "out_kari@brgen.no", password: "password123", username: "outkari", guest: false, city: @city
+      email_address: "out_kari@brgen.no", password: TEST_PASSWORD, username: "outkari", guest: false, city: @city
     )
     @key = OpenSSL::PKey::RSA.new(2048)
     @actor_uri = "https://remote.example/users/ola"
@@ -28,11 +30,6 @@ class FediverseOutboundTest < ActionDispatch::IntegrationTest
     Rails.cache.clear
   end
 
-  def sign_in
-    host! "brgen.no"
-    post session_path, params: { email_address: @user.email_address, password: "password123" }
-  end
-
   # The row is written before the Follow is sent and stays pending until an
   # Accept arrives: "asked and not answered" is a state a fire-and-forget POST
   # cannot give you.
@@ -47,17 +44,6 @@ class FediverseOutboundTest < ActionDispatch::IntegrationTest
     follow = FediFollow.outbound.last
     assert_equal "pending", follow.state
     assert follow.activity_uri.present?, "the Follow id has to be kept — an Accept names it"
-  end
-
-  def webfinger_for(handle_host, href)
-    lambda do |url|
-      next unless url.start_with?("https://#{handle_host}/.well-known/webfinger?")
-
-      profile = { "rel" => "http://webfinger.net/rel/profile-page", "type" => "text/html",
-                  "href" => "https://#{handle_host}/@ola" }
-      actor = { "rel" => "self", "type" => "application/activity+json", "href" => href }
-      { "subject" => "acct:ola@#{handle_host}", "links" => [ profile, actor ] }
-    end
   end
 
   test "a handle is resolved through WebFinger and followed like its actor URL" do
@@ -157,6 +143,24 @@ class FediverseOutboundTest < ActionDispatch::IntegrationTest
     assert_equal "Update", payload["type"]
     assert_equal post_record.user.actor_uri, payload["actor"]
     assert_includes payload.dig("object", "content").to_s, "Igjen"
+  end
+
+  private
+
+  def sign_in
+    host! "brgen.no"
+    post session_path, params: { email_address: @user.email_address, password: TEST_PASSWORD }
+  end
+
+  def webfinger_for(handle_host, href)
+    lambda do |url|
+      next unless url.start_with?("https://#{handle_host}/.well-known/webfinger?")
+
+      profile = { "rel" => "http://webfinger.net/rel/profile-page", "type" => "text/html",
+                  "href" => "https://#{handle_host}/@ola" }
+      actor = { "rel" => "self", "type" => "application/activity+json", "href" => href }
+      { "subject" => "acct:ola@#{handle_host}", "links" => [ profile, actor ] }
+    end
   end
 
   def process_accept(actor:, object:)

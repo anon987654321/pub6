@@ -1,9 +1,6 @@
-// Opt-in layout primitives after Every Layout. Nothing in the tree carries
-// these class names, so forwarding this partial changes no rendered value; a
-// page chooses one in its markup. .stack and .cluster live in _minimal (brgen
-// states its own .cluster), so they are not repeated here. Each primitive
-// declares its knobs with spacing tokens as defaults; an element overrides a
-// knob with an inline custom property.
+// Opt-in layout primitives after Every Layout: a page chooses a class, and each
+// primitive declares its knobs as custom properties with spacing-token defaults.
+// .stack and .cluster live in _minimal (brgen states its own .cluster).
 
 // Children sit side by side while they fit --switch-at, and stack below it.
 .switcher {

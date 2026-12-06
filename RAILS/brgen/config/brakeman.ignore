@@ -21,7 +21,7 @@
       "cwe_id": [
         89
       ],
-      "note": "Every search token reaches SQL through connection.quote; category ids pass through Integer(); the rest is constant SQL. ORDER BY cannot take bind parameters."
+      "note": "Every search token reaches SQL through connection.quote, category ids through Integer(), and the rest is constant SQL. ORDER BY cannot take bind parameters."
     },
     {
       "warning_type": "SQL Injection",

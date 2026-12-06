@@ -2,8 +2,7 @@
 
 require "test_helper"
 
-# Shared::DraftsActions, promoted out of the identical copies amber and brgen
-# each carried. Nothing covered it in either app.
+# Covers Shared::DraftsActions, the draft-session handler amber and brgen share.
 class DraftsControllerTest < ActionDispatch::IntegrationTest
   # brgen resolves city/branding from the host, and ApplicationController 404s
   # an unknown one — the default www.example.com is not a brgen domain.
@@ -36,7 +35,6 @@ class DraftsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "one", session[:drafts]["post_new"]["title"]
     assert_equal "two", session[:drafts]["comment_9"]["title"]
   end
-end
 
   def test_update_redacts_credential_shaped_fields
     patch draft_path("post_new"), params: {
@@ -58,3 +56,4 @@ end
     assert_response :content_too_large
     assert_nil session[:drafts]&.[]("post_new")
   end
+end

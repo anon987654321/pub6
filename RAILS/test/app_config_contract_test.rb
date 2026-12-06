@@ -30,42 +30,51 @@ class AppConfigContractTest < Minitest::Test
     YAML.safe_load(ERB.new(File.read(path)).result, aliases: true) || {}
   end
 
-  def test_every_recurring_task_names_a_job_that_exists
-    checked = 0
-    missing = APPS.flat_map do |app|
+  # [app, env, task name, task] for every recurring entry an app declares. The
+  # environment hash is a nesting level, not a decision, so it is flattened here
+  # rather than inside each assertion.
+  def recurring_tasks
+    APPS.flat_map do |app|
       path = File.join(ROOT, app, "config", "recurring.yml")
       next [] unless File.file?(path)
 
       load_yaml(path).flat_map do |env, tasks|
         (tasks || {}).filter_map do |name, task|
-          next unless task.is_a?(Hash) && task["class"]
-
-          checked += 1
-          file = job_file(task["class"])
-          next if job_roots(app).any? { |root| File.file?(File.join(root, file)) }
-
-          "#{app} #{env}.#{name}: #{task["class"]} (no #{file})"
+          [app, env, name, task] if task.is_a?(Hash) && task["class"]
         end
       end
     end
-
-    assert_operator checked, :>, 10, "parsed #{checked} recurring tasks — the scan broke, not the tree"
-    assert_empty missing, "recurring tasks naming a job class no app defines"
   end
 
-  def test_every_sqlite_database_runs_in_wal_mode
-    rollback = APPS.flat_map do |app|
+  # [app, env, role, database] for every SQLite database an app declares.
+  def sqlite_databases
+    APPS.flat_map do |app|
       load_yaml(File.join(ROOT, app, "config", "database.yml")).flat_map do |env, dbs|
         next [] unless dbs.is_a?(Hash)
 
         dbs.filter_map do |role, db|
-          next unless db.is_a?(Hash) && db["adapter"] == "sqlite3"
-          next if db["journal_mode"].to_s.casecmp?("wal")
-
-          "#{app} #{env}.#{role}"
+          [app, env, role, db] if db.is_a?(Hash) && db["adapter"] == "sqlite3"
         end
       end
     end
+  end
+
+  def test_every_recurring_task_names_a_job_that_exists
+    tasks = recurring_tasks
+    missing = tasks.filter_map do |app, env, name, task|
+      file = job_file(task["class"])
+      next if job_roots(app).any? { |root| File.file?(File.join(root, file)) }
+
+      "#{app} #{env}.#{name}: #{task["class"]} (no #{file})"
+    end
+
+    assert_operator tasks.size, :>, 10, "parsed #{tasks.size} recurring tasks — the scan broke, not the tree"
+    assert_empty missing, "recurring tasks naming a job class no app defines"
+  end
+
+  def test_every_sqlite_database_runs_in_wal_mode
+    rollback = sqlite_databases.reject { |_app, _env, _role, db| db["journal_mode"].to_s.casecmp?("wal") }
+                               .map { |app, env, role, _db| "#{app} #{env}.#{role}" }
 
     assert_empty rollback, "SQLite databases without journal_mode: WAL"
   end

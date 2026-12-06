@@ -40,18 +40,18 @@ class AddIntegrityConstraints < ActiveRecord::Migration[8.1]
 
   private
 
-  # Keeps the earliest row for each duplicate key and deletes the rest —
-  # these are rows that already violated the model's own `validates
-  # uniqueness:` scope, so they represent duplicate data the app never
-  # intended to allow, not real divergent user records.
+  # Keeps the earliest row for each duplicate key and deletes the rest:
+  # those rows already violated the model's `validates uniqueness:` scope,
+  # so they are duplicates the app never intended to allow.
   def dedup_and_unique_index(table, columns)
     return if index_exists?(table, columns, unique: true)
 
-    cols = columns.join(", ")
+    name = quote_table_name(table)
+    keys = columns.map { |column| quote_column_name(column) }.join(", ")
     execute <<~SQL.squish
-      DELETE FROM #{table}
+      DELETE FROM #{name}
       WHERE id NOT IN (
-        SELECT MIN(id) FROM #{table} GROUP BY #{cols}
+        SELECT MIN(id) FROM #{name} GROUP BY #{keys}
       )
     SQL
     add_index table, columns, unique: true

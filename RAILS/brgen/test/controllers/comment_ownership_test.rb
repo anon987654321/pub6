@@ -15,6 +15,8 @@ require "test_helper"
 # a real Current.user (Craigslist-style, no signup), so "is there a current user"
 # is never the question. The question is only ever whether it is *this* one.
 class CommentOwnershipTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -26,12 +28,12 @@ class CommentOwnershipTest < ActionDispatch::IntegrationTest
   def user(prefix)
     User.strict_loading(false).create!(
       email_address: "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
-      password: "password123", city: @city,
+      password: TEST_PASSWORD, city: @city,
     )
   end
 
   def sign_in(user)
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   def a_post(author)
@@ -128,6 +130,7 @@ class CommentOwnershipTest < ActionDispatch::IntegrationTest
       end
     end
   end
+
   # Comments could not be reported anywhere: the report button sat on posts and
   # messages only. Another member's comment now carries it; your own does not,
   # and neither does any comment for a visitor who has not signed in.

@@ -101,59 +101,72 @@ class UserPurgeJob < ApplicationJob
   end
 
   def detach_deleted_private_content(item_ids:, outfit_ids:, message_ids:)
-    # Foreign-key inventory: items/outfits are referenced by content and
-    # derived suggestions outside the deleted user's own associations.
+    detach_public_references(item_ids:, outfit_ids:)
+    destroy_wardrobe_derivatives(item_ids:, outfit_ids:)
+    destroy_polymorphic_activity(item_ids:, outfit_ids:, message_ids:)
+  end
+
+  # Public rows keep their threads and lose only the pointer to a private
+  # object that is about to disappear.
+  def detach_public_references(item_ids:, outfit_ids:)
     Post.where(item_id: item_ids).update_all(item_id: nil)
     Post.where(outfit_id: outfit_ids).update_all(outfit_id: nil)
+    DeclutterChallenge.where(outfit_id: outfit_ids).update_all(outfit_id: nil)
+  end
+
+  # Per-user records that hang off a private item or outfit. Item declares
+  # these as has_one although the schema lets several users reference one
+  # item, so every user's rows go before the target item is erased.
+  def destroy_wardrobe_derivatives(item_ids:, outfit_ids:)
     destroy_each(CreatorWardrobeItem.where(item_id: item_ids))
     destroy_each(WardrobeItem.where(item_id: item_ids))
     destroy_each(Recommendation.where(item_id: item_ids).or(Recommendation.where(outfit_id: outfit_ids)))
-    # Polymorphic activity has no database foreign keys, so every other user's
-    # reaction, notification or vote on a private object needs explicit removal.
-    reaction_model = canonical_reaction_model
-    notification_model = canonical_notification_model
-    if reaction_model&.table_exists?
-      destroy_each(reaction_model.where(reactable_type: "Item", reactable_id: item_ids))
-      destroy_each(reaction_model.where(reactable_type: "Outfit", reactable_id: outfit_ids))
-    end
-    private_comment_ids = Comment.where(commentable_type: "Item", commentable_id: item_ids)
-                                  .or(Comment.where(commentable_type: "Outfit", commentable_id: outfit_ids))
-                                  .select(:id)
-    if reaction_model&.table_exists?
-      destroy_each(reaction_model.where(reactable_type: "Comment", reactable_id: private_comment_ids))
-      destroy_each(reaction_model.where(reactable_type: "Message", reactable_id: message_ids))
-    end
-    if notification_model&.table_exists?
-      destroy_each(notification_model.where(notifiable_type: "Item", notifiable_id: item_ids))
-      destroy_each(notification_model.where(notifiable_type: "Outfit", notifiable_id: outfit_ids))
-      destroy_each(notification_model.where(notifiable_type: "Comment", notifiable_id: private_comment_ids))
-      destroy_each(notification_model.where(notifiable_type: "Message", notifiable_id: message_ids))
-    end
-    if defined?(Shared::OutboundClick) && Shared::OutboundClick.table_exists?
-      destroy_each(Shared::OutboundClick.where(subject_type: "Comment", subject_id: private_comment_ids))
-      destroy_each(Shared::OutboundClick.where(subject_type: "Message", subject_id: message_ids))
-    end
-    destroy_each(Vote.where(votable_type: "Item", votable_id: item_ids))
-    destroy_each(Vote.where(votable_type: "Outfit", votable_id: outfit_ids))
-    destroy_each(Vote.where(votable_type: "Comment", votable_id: private_comment_ids))
-    destroy_each(Vote.where(votable_type: "Message", votable_id: message_ids))
-    # These are per-user records, but Item declares them as has_one even
-    # though the schema allows multiple users to reference the same item.
-    # Explicitly remove every user's rows before erasing the target item.
     destroy_each(DeclutterReview.where(item_id: item_ids))
     destroy_each(DeclutterOutcome.where(item_id: item_ids))
     destroy_each(DeclutterChallenge.where(item_id: item_ids))
-    DeclutterChallenge.where(outfit_id: outfit_ids).update_all(outfit_id: nil)
+  end
+
+  # Polymorphic activity has no database foreign key, so every other user's
+  # reaction, notification, vote, click or review on a private object needs
+  # explicit removal. Comments go last, after the rows that point at them.
+  def destroy_polymorphic_activity(item_ids:, outfit_ids:, message_ids:)
+    targets = {
+      "Item" => item_ids,
+      "Outfit" => outfit_ids,
+      "Comment" => comments_on(item_ids:, outfit_ids:),
+      "Message" => message_ids,
+    }
+
+    destroy_polymorphic_rows(canonical_reaction_model,
+                             type_column: :reactable_type, id_column: :reactable_id, ids_by_type: targets)
+    destroy_polymorphic_rows(canonical_notification_model,
+                             type_column: :notifiable_type, id_column: :notifiable_id, ids_by_type: targets)
+    destroy_polymorphic_rows(Vote,
+                             type_column: :votable_type, id_column: :votable_id, ids_by_type: targets)
+    destroy_polymorphic_rows("Shared::OutboundClick".safe_constantize,
+                             type_column: :subject_type, id_column: :subject_id, ids_by_type: targets)
+    destroy_polymorphic_rows("Shared::ReviewCase".safe_constantize,
+                             type_column: :reviewable_type, id_column: :reviewable_id,
+                             ids_by_type: targets.slice("Item", "Outfit"))
+
     destroy_each(Comment.where(commentable_type: "Item", commentable_id: item_ids))
     destroy_each(Comment.where(commentable_type: "Outfit", commentable_id: outfit_ids))
-    if defined?(Shared::ReviewCase) && Shared::ReviewCase.table_exists?
-      destroy_each(Shared::ReviewCase.where(reviewable_type: "Item", reviewable_id: item_ids))
-      destroy_each(Shared::ReviewCase.where(reviewable_type: "Outfit", reviewable_id: outfit_ids))
+  end
+
+  # A shared model is optional in this app: an undefined or unmigrated one
+  # holds no rows to erase and must not halt the erasure.
+  def destroy_polymorphic_rows(model, type_column:, id_column:, ids_by_type:)
+    return unless model&.table_exists?
+
+    ids_by_type.each do |type, ids|
+      destroy_each(model.where(type_column => type, id_column => ids))
     end
-    if defined?(Shared::OutboundClick) && Shared::OutboundClick.table_exists?
-      destroy_each(Shared::OutboundClick.where(subject_type: "Item", subject_id: item_ids))
-      destroy_each(Shared::OutboundClick.where(subject_type: "Outfit", subject_id: outfit_ids))
-    end
+  end
+
+  def comments_on(item_ids:, outfit_ids:)
+    Comment.where(commentable_type: "Item", commentable_id: item_ids)
+           .or(Comment.where(commentable_type: "Outfit", commentable_id: outfit_ids))
+           .select(:id)
   end
 
   # One row at a time so callbacks run, loaded without strict loading because

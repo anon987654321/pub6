@@ -12,18 +12,18 @@ require_relative "../../MASTER/tools/asset_url_lint"
 # What it found on the first run was live: amber served a lightgallery.css whose
 # icon font 404'd.
 class AssetUrlLintTest < Minitest::Test
-  L = Operator::AssetUrlLint
+  LINT = Operator::AssetUrlLint
 
   def test_no_kind_exceeds_its_baseline
-    exceeded = L.over_baseline
+    exceeded = LINT.over_baseline
 
     assert_empty exceeded, exceeded.join("; ")
   end
 
   def test_baselines_are_not_stale
-    counts = L.counts
+    counts = LINT.counts
 
-    L::BASELINES.each do |kind, baseline|
+    LINT::BASELINES.each do |kind, baseline|
       assert_equal baseline, counts.fetch(kind),
                    "#{kind} is at #{counts.fetch(kind)} against #{baseline} — lower it in asset_url_lint.rb"
     end
@@ -34,10 +34,10 @@ class AssetUrlLintTest < Minitest::Test
   # Asserted through the resolver rather than by listing files, so moving the
   # assets to a different served root still passes and deleting them fails.
   def test_amber_can_resolve_the_lightgallery_icon_font
-    sheet = File.join(L::RAILS_ROOT, "__shared/public/lightgallery.css")
+    sheet = File.join(LINT::RAILS_ROOT, "__shared/public/lightgallery.css")
 
     %w[../fonts/lg.woff2 ../fonts/lg.woff ../images/loading.gif].each do |ref|
-      assert L.satisfied_everywhere?(ref, sheet),
+      assert LINT.satisfied_everywhere?(ref, sheet),
              "#{ref} must resolve for every app that links shared's lightgallery.css, not just brgen"
     end
   end
@@ -56,19 +56,19 @@ class AssetUrlLintTest < Minitest::Test
         @font-face { src: url("/b-#{'#{$w}'}.woff2"); }
       }
     SCSS
-    blocks = L.each_blocks(body)
+    blocks = LINT.each_blocks(body)
     offset = body.index("/b-")
 
-    assert_equal ["/b-700.woff2"], L.expand('/b-#{$w}.woff2', offset, blocks)
+    assert_equal ["/b-700.woff2"], LINT.expand('/b-#{$w}.woff2', offset, blocks)
   end
 
   # A query string and a fragment are cache-busting and glyph-selecting sugar, not
   # part of the filename: lightGallery ships `lg.woff2?io9a6k` and `lg.svg?io9a6k#lg`.
   def test_query_and_fragment_are_not_part_of_the_filename
-    root = File.join(L::RAILS_ROOT, "__shared/public")
+    root = File.join(LINT::RAILS_ROOT, "__shared/public")
 
-    assert L.satisfied?("/fonts/lg.woff2?io9a6k", [root])
-    assert L.satisfied?("fonts/lg.woff2?io9a6k#lg", [root])
+    assert LINT.satisfied?("/fonts/lg.woff2?io9a6k", [root])
+    assert LINT.satisfied?("fonts/lg.woff2?io9a6k#lg", [root])
   end
 
   def test_remote_and_inline_references_are_not_assets
@@ -83,18 +83,18 @@ class AssetUrlLintTest < Minitest::Test
         }
       SCSS
 
-      assert_equal ["/images/owned.png"], L.refs_in(sheet)
+      assert_equal ["/images/owned.png"], LINT.refs_in(sheet)
     end
   end
 
   # An empty scan reads as a clean tree, which is the failure mode every check here
   # exists to catch.
   def test_it_reads_something
-    assert_operator L.sheets.size, :>, 100, "the stylesheet glob stopped matching"
-    assert_operator L.refs_in(File.join(L::RAILS_ROOT, "__shared/app/assets/stylesheets/_fonts.scss")).size, :>=, 2
-    assert L.sheets.any? { |path| path.include?("/brgen/engines/marketplace/") },
+    assert_operator LINT.sheets.size, :>, 100, "the stylesheet glob stopped matching"
+    assert_operator LINT.refs_in(File.join(LINT::RAILS_ROOT, "__shared/app/assets/stylesheets/_fonts.scss")).size, :>=, 2
+    assert LINT.sheets.any? { |path| path.include?("/brgen/engines/marketplace/") },
            "asset scan misses extracted marketplace engine surfaces"
-    assert L.sheets.any? { |path| path.include?("/__shared/") },
+    assert LINT.sheets.any? { |path| path.include?("/__shared/") },
            "asset scan misses shared-engine surfaces"
   end
 end

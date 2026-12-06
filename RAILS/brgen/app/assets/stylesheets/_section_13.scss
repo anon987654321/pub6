@@ -1,5 +1,2 @@
-@use "sass:meta";
-@use "dialect_tokens" as x;
-@use "sass:list";
-@use "surface_chrome_endgame" as endgame;
-// ============================================================ layout: vertical shell
+// layout: vertical shell. No rules here: the styles are owned by
+// _brgen_vertical_shell.scss.

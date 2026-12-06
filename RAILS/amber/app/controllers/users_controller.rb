@@ -11,14 +11,12 @@ class UsersController < ApplicationController
 
   private
 
+  # Each card reads its photos, so they are preloaded with the record.
   def recent_items
-    items = @user.items.with_photos_for_display
-    items.recent.limit(12)
+    @user.items.with_photos_for_display.recent.limit(12)
   end
 
-  # The outfit card reads each outfit's image and its items' photos.
   def recent_outfits
-    outfits = @user.outfits.with_images_for_display
-    outfits.order(created_at: :desc).limit(6)
+    @user.outfits.with_images_for_display.order(created_at: :desc).limit(6)
   end
 end

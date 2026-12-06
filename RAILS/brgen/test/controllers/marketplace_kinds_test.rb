@@ -5,6 +5,9 @@ require "test_helper"
 # The non-goods half of a classifieds site. They are listings — same city
 # scoping, same search, same expiry, same messaging — and they are not goods.
 class MarketplaceKindsTest < ActionDispatch::IntegrationTest
+  # Generated per run, never stored: these accounts exist only inside the test.
+  FIXTURE_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
   setup do
     # Once, not per test: sync! rewrites every city row, and under parallel
     # test workers two processes doing that into one SQLite file deadlock it
@@ -21,13 +24,13 @@ class MarketplaceKindsTest < ActionDispatch::IntegrationTest
 
   def create_user(name)
     User.strict_loading(false).create!(
-      email_address: "#{name}@brgen.no", password: "password123", username: name, guest: false
+      email_address: "#{name}@brgen.no", password: FIXTURE_PASSWORD, username: name, guest: false
     )
   end
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: FIXTURE_PASSWORD }
     host! "markedsplass.brgen.no"
   end
 
@@ -150,17 +153,17 @@ class MarketplaceKindsTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, I18n.t("actions.sell_something", locale: :nb)
   end
 
-# two_factor_required? turns on the moment an account has an active listing, so
-# the second listing is the first request the guard ever refuses — and from
-# inside the engine the bare helper resolved against the engine's routes and
-# raised UrlGenerationError. Every seller's second listing was a 500.
-test "a seller listing again is sent to the host two-factor page, not a 500" do
-  sign_in_as(@lister)
-  create_listing("goods")
+  # two_factor_required? turns on the moment an account has an active listing, so
+  # the second listing is the first request the guard ever refuses — and from
+  # inside the engine the bare helper resolved against the engine's routes and
+  # raised UrlGenerationError. Every seller's second listing was a 500.
+  test "a seller listing again is sent to the host two-factor page, not a 500" do
+    sign_in_as(@lister)
+    create_listing("goods")
 
-  get marketplace.new_listing_path
-  assert_redirected_to "/two_factor_setup"
-end
+    get marketplace.new_listing_path
+    assert_redirected_to "/two_factor_setup"
+  end
 
   test "the new-listing form asks for the fields of the kind it is on" do
     sign_in_as(@lister)

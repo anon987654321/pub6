@@ -3,27 +3,23 @@
 # What every dating surface needs to know: who the reader is on this vertical,
 # and who they could be shown.
 class Dating::BaseController < ApplicationController
+  IDENTITY_PROVIDERS = { "vipps" => "Vipps", "bankid" => "BankID" }.freeze
+
   private
 
   # A profile is shown to strangers, so the account behind it has to be a
   # person. A verified identity proves it: Vipps Login (a verified Norwegian
   # phone number) or BankID at LOA 4, both of which OmniauthCallbacksController
-  # records as assurance "verified". Vipps MobilePay owns BankID; BankID is billed
-  # per use and a Vipps Login is not, so either is accepted where configured.
-  #
-  # The gate fails closed. With a verifier configured, only a verified account
-  # passes. Without one the writing surfaces lock until the operator sets
-  # DATING_IDENTITY_BYPASS=demo in env: a named, visible decision, never the
-  # absence of keys. It used to open for everyone once Vipps was configured,
-  # because "Vipps is available" was read as "the verification ran".
+  # records as assurance "verified". Vipps MobilePay owns BankID; BankID is
+  # billed per use and a Vipps Login is not, so either is accepted where
+  # configured. The gate fails closed: with no verifier configured the writing
+  # surfaces lock until the operator sets DATING_IDENTITY_BYPASS=demo in env.
   def require_verified_identity
     return if Current.user&.identity_verified?
     return if identity_bypassed?
 
     redirect_to sign_in_path, alert: t("dating.vipps_required")
   end
-
-  IDENTITY_PROVIDERS = { "vipps" => "Vipps", "bankid" => "BankID" }.freeze
 
   # Prefer Vipps on the splash when configured; retain the BankID-only fallback.
   def identity_provider_name
@@ -42,25 +38,37 @@ class Dating::BaseController < ApplicationController
     @current_dating_profile ||= Dating::Profile.find_by(user_id: Current.user.id)
   end
 
-  # Hoisted out of HomeController when the daily picks became a second reader.
-  # Two copies of "who may this person be shown" is two places for orientation
-  # or a block to stop being honoured.
+  # A swipe arrives as a JSON fetch from the deck or as a plain form post; the
+  # refusal message is the only part that differs.
+  def respond_to_swipe(alert: nil)
+    return head(alert ? :unprocessable_entity : :no_content) if request.format.json?
+
+    options = { fallback_location: root_path }
+    options[:alert] = alert if alert
+    redirect_back(**options)
+  end
+
   def dating_blocked_users
     Block.counterparts_for(Current.user)
   end
 
+  # One rule for the deck and the swipe gate: nobody is shown or offered their
+  # own profile, so a client cannot like the reader's own user id.
+  def without_current_user(scope)
+    Current.user ? scope.where.not(user_id: Current.user.id) : scope
+  end
+
   def swipe_subjects
-    scope = Dating::Profile.visible.with_photos
+    scope = without_current_user(Dating::Profile.visible.with_photos)
     return scope unless Current.user
 
-    scope = scope.where.not(user_id: Current.user.id).where.not(user_id: dating_blocked_users)
+    scope = scope.where.not(user_id: dating_blocked_users)
     current_dating_profile ? scope.oriented_for(current_dating_profile).compatible_ages_for(current_dating_profile) : scope
   end
 
   def candidate_scope
-    # joins(:user) drops orphan profiles (visible but user deleted) that crash the card.
     scope = swipe_subjects.includes(:user, :neighborhood, :prompts, photos_attachments: :blob)
-    return scope unless Current.user.present?
+    return scope unless Current.user
 
     profile = current_dating_profile
     # NOT EXISTS rather than plucked ids: someone who has swiped for a year would

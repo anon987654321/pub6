@@ -22,7 +22,7 @@
     <div class="photo-strip photo-strip--carousel" tabindex="0" role="group" aria-label="<%= t("dating.photos_tab") %>"
          data-controller="carousel" data-carousel-options-value='{"preserveSizing":true}' data-swipe-ignore="true">
       <% @profile.photos.each do |photo| %>
-        <%= lazy_image_tag photo, alt: @profile.name, blurhash: photo.try(:metadata).try(:[], "blurhash"), class: "photo-thumb" %>
+        <%= lazy_image_tag photo, alt: t("dating.photo_of", name: @profile.name), blurhash: photo.try(:metadata).try(:[], "blurhash"), class: "photo-thumb" %>
       <% end %>
     </div>
   <% else %>
@@ -38,7 +38,10 @@
     <% if @profile.bio.present? %>
       <%= read_more(@profile.bio, lines: 3, more: t("dating.read_bio"), less: t("dating.show_less")) %>
     <% else %>
-      <p><%= t("dating.bio") %><br>—</p>
+      <p class="profile-meta">
+        <span><%= t("dating.bio") %></span>
+        <span>—</span>
+      </p>
     <% end %>
   </article>
 </section>
@@ -79,9 +82,9 @@
   </article>
 
   <article>
-    <p class="text-sm">
-      <%= t(@profile.visible? ? "dating.visible_note" : "dating.hidden_note") %>
-      <%= link_to(t(@profile.visible? ? "dating.hide_profile" : "dating.show_profile"), edit_profile_path, class: "link-inherit") %>.
-    </p>
+    <%# The state note only. The "hide/show profile" link went to the edit form,
+        so it promised a toggle and delivered a page; the header's Edit profile
+        action is the honest path to changing it. %>
+    <p class="text-sm"><%= t(@profile.visible? ? "dating.visible_note" : "dating.hidden_note") %></p>
   </article>
 </section>

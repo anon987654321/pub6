@@ -8,13 +8,17 @@ require "shared/account_round_trip"
 # attribute by attribute compared by column type. Shared::AccountRoundTrip
 # carries the contract; this proves brgen's classes satisfy it.
 class AccountRoundTripTest < ActiveSupport::TestCase
+  # Nothing in this file signs in, so any password satisfies the record; it is
+  # generated per run rather than shared as a fixture credential.
+  PASSWORD = SecureRandom.hex(16)
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
-    @user = User.new(email_address: "rt-#{SecureRandom.hex(4)}@brgen.no", password: "password12345",
+    @user = User.new(email_address: "rt-#{SecureRandom.hex(4)}@brgen.no", password: PASSWORD,
                      username: "rt_#{SecureRandom.hex(3)}", city: @city)
-    @other = User.new(email_address: "rtb-#{SecureRandom.hex(4)}@brgen.no", password: "password12345",
+    @other = User.new(email_address: "rtb-#{SecureRandom.hex(4)}@brgen.no", password: PASSWORD,
                       username: "rtb_#{SecureRandom.hex(3)}", city: @city)
     @user.strict_loading!(false)
     @other.strict_loading!(false)

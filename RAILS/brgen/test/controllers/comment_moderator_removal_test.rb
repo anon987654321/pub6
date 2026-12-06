@@ -6,6 +6,8 @@ require "test_helper"
 # a comment someone had not reported stayed up. The comment now offers them
 # its removal, recorded as a resolved report in that queue.
 class CommentModeratorRemovalTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -28,11 +30,11 @@ class CommentModeratorRemovalTest < ActionDispatch::IntegrationTest
   def member(prefix)
     User.strict_loading(false).create!(email_address: "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
                                        username: "#{prefix.tr("-", "_")}_#{SecureRandom.hex(3)}",
-                                       password: "password123", guest: false, city: @city)
+                                       password: TEST_PASSWORD, guest: false, city: @city)
   end
 
   def sign_in_as(user)
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   test "a moderator sees Remove on the comment and removing it takes it down" do

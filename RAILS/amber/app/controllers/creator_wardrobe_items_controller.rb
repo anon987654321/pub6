@@ -8,7 +8,7 @@ class CreatorWardrobeItemsController < ApplicationController
     item = Current.user.items.find(params[:item_id])
     showcase = @profile.creator_wardrobe_items.find_or_initialize_by(item: item)
     showcase.caption = params[:caption].to_s.strip.presence
-    showcase.position = @profile.creator_wardrobe_items.count
+    showcase.position = @profile.creator_wardrobe_items.count if showcase.new_record?
     if showcase.save
       redirect_to edit_my_creator_profile_path, notice: t("flash.showcase_item_added")
     else

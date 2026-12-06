@@ -121,46 +121,51 @@ module Master
       tracked
     end
 
-    # One scan per pass: the scan after a pass is the next pass's baseline, and
-    # the last one carries the findings the report judges.
+    # A pass's scan is the next pass's baseline; the last one carries the
+    # findings the report judges.
     def repair(files, baseline)
       outcomes = []
-      current = baseline
-      previous = measure(baseline)
       product = product_scope?(files)
-      passes = product ? 1 : @max_passes
+      current, converged = sweep(files, baseline, outcomes, product ? 1 : @max_passes)
+      log_unconverged(product) unless converged
+      [outcomes, current, product || converged]
+    end
 
+    # A clean pass, or a pass that changed nothing measurable, ends the sweep.
+    def sweep(files, current, outcomes, passes)
+      previous = measure(current)
       passes.times do |pass|
-        current, swept = run_pass(pass, files, current)
+        current, swept = run_pass(pass, passes, files, current)
         outcomes.concat(swept)
         if clean_pass?(current, swept)
           @log.out("fix", "clean pass at #{pass + 1}; stop")
-          return [outcomes, current, true]
+          return [current, true]
         end
 
         measured = measure(current)
         if measured == previous
           @log.out("fix", "plateau at pass #{pass + 1}")
-          return [outcomes, current, true]
+          return [current, true]
         end
 
         previous = measured
       end
+      [current, false]
+    end
 
-      if product
-        @log.out("fix", "one pass for unverified product scope; no clean pass")
-      else
-        @log.out("fix", "safety limit #{@max_passes} reached without plateau")
-      end
-      [outcomes, current, product]
+    # Product scope gets one pass because no test here can verify it.
+    def log_unconverged(product)
+      return @log.out("fix", "one pass for unverified product scope; no clean pass") if product
+
+      @log.out("fix", "safety limit #{@max_passes} reached without plateau")
     end
 
     def product_scope?(files)
       files.any? { |path| PRODUCT_ROOTS.include?(path.split("/").first) }
     end
 
-    def run_pass(index, files, scanned)
-      @log.out("fix", "pass #{index + 1}/#{@max_passes} findings #{scanned.findings.size} files #{files.size}")
+    def run_pass(index, passes, files, scanned)
+      @log.out("fix", "pass #{index + 1}/#{passes} findings #{scanned.findings.size} files #{files.size}")
       outcomes = []
       files.each_slice(CHUNK) { |chunk| @tools.with_write_scope(chunk) { outcomes << ask(chunk, scanned) } }
       current = scan(files)

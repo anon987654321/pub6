@@ -82,5 +82,6 @@ for (const [path, name] of SRC) {
 
   const out = resolve(OUTPUT_DIR, `${name.toLowerCase()}.mjs`);
   writeFileSync(out, emit(plans, name));
-  console.log(`${out}: ${Object.keys(plans).length} plans (${Object.keys(plans).join(', ')})`);
+  process.stderr.write(out + ': ' + Object.keys(plans).length + ' plans (' +
+    Object.keys(plans).join(', ') + ')\n');
 }

@@ -17,8 +17,7 @@ class PostsController < ApplicationController
   def show
     @comments = @post.root_comments
     @comment = Comment.new
-    # A Turbo prefetch on hover or a crawler is not a reader; bsdports skips
-    # those the same way.
+    # A Turbo prefetch or a crawler is not a reader.
     @post.record_activity!("AmberPostViewed", source_vertical: "amber") unless passive_request?
   end
 
@@ -34,8 +33,9 @@ class PostsController < ApplicationController
       return
     end
 
-    @post = Current.user.posts.build(post_params)
-    @post.anonymous = true if guest? || ActiveModel::Type::Boolean.new.cast(post_params[:anonymous])
+    permitted = post_params
+    @post = Current.user.posts.build(permitted)
+    @post.anonymous = true if guest? || ActiveModel::Type::Boolean.new.cast(permitted[:anonymous])
 
     if @post.save
       anon.record_post!
@@ -67,23 +67,25 @@ class PostsController < ApplicationController
 
   private
 
-  # posts#show reads user, outfit and item directly, and the Article schema
-  # reads the author again. Bare `find` left all three to lazy loading, which
-  # strict_loading refuses outright — the page only worked because production
-  # does not enable it.
+  # The page and the Article schema both read the author, and strict_loading
+  # refuses the lazy load, so all three associations are preloaded here.
   def set_post = @post = Post.includes(:user, :outfit, :item).find(params[:id])
+
   def authorize_owner!
     redirect_to(posts_path, alert: t("shared.flash.not_authorized")) unless @post.user == Current.user
   end
 
   def post_params
     permitted = params.require(:post).permit(:body, :outfit_id, :item_id, :anonymous)
-    if permitted[:outfit_id].present? && Current.user.outfits.where(id: permitted[:outfit_id]).none?
-      permitted[:outfit_id] = nil
-    end
-    if permitted[:item_id].present? && Current.user.items.where(id: permitted[:item_id]).none?
-      permitted[:item_id] = nil
-    end
+    permitted[:outfit_id] = owned_id(Current.user.outfits, permitted[:outfit_id])
+    permitted[:item_id] = owned_id(Current.user.items, permitted[:item_id])
     permitted
+  end
+
+  # A post may reference only an outfit or garment its author owns.
+  def owned_id(scope, id)
+    return nil if id.blank?
+
+    scope.exists?(id: id) ? id : nil
   end
 end

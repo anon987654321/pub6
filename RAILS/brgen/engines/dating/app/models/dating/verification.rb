@@ -30,45 +30,41 @@ class Dating::Verification < ApplicationRecord
   def pending? = status == "pending"
 
   def approve!(by:, note: nil)
-    with_lock do
-      raise ActiveRecord::RecordNotFound unless pending?
-
-      reviewed_at = Time.current
-      update!(status: "verified", reviewed_by: by, reviewed_at: reviewed_at, review_note: note.presence)
-      # Denormalised onto the profile: every deck card reads it, and a join per
-      # card is the shape that made this feed slow before.
-      Dating::Profile.where(id: profile_id).update_all(verified_at: reviewed_at)
-    end
-    Shared::Audit.record!(action: "dating.verification.verified", actor: by, target: self,
-                          metadata: { note: note.presence })
+    reviewed_at = Time.current
+    record_review!(status: "verified", by:, note:, reviewed_at:, verified_at: reviewed_at)
     notify(I18n.t("dating.verification_approved_title"), I18n.t("dating.verification_approved_body"))
     record_trust_signal
   end
 
   def reject!(by:, note: nil)
-    with_lock do
-      raise ActiveRecord::RecordNotFound unless pending?
-
-      update!(status: "rejected", reviewed_by: by, reviewed_at: Time.current, review_note: note.presence)
-      Dating::Profile.where(id: profile_id).update_all(verified_at: nil)
-    end
-    Shared::Audit.record!(action: "dating.verification.rejected", actor: by, target: self,
-                          metadata: { note: note.presence })
+    record_review!(status: "rejected", by:, note:, reviewed_at: Time.current, verified_at: nil)
     notify(I18n.t("dating.verification_rejected_title"), note.presence || I18n.t("dating.verification_rejected_body"))
   end
 
   private
 
+  # Both decisions share one shape: lock the pending row, stamp the review, and
+  # mirror verified_at onto the profile that every deck card reads.
+  def record_review!(status:, by:, note:, reviewed_at:, verified_at:)
+    with_lock do
+      raise ActiveRecord::RecordNotFound unless pending?
+
+      update!(status:, reviewed_by: by, reviewed_at:, review_note: note.presence)
+      Dating::Profile.where(id: profile_id).update_all(verified_at:)
+    end
+    Shared::Audit.record!(action: "dating.verification.#{status}", actor: by, target: self,
+                          metadata: { note: note.presence })
+  end
+
   def notify(title, body)
-    owner = User.find_by(id: Dating::Profile.where(id: profile_id).pick(:user_id))
-    deliver_notification(owner, title: title, body: body, source: self, kind: "alert")
+    deliver_notification(profile_owner, title:, body:, source: self, kind: "alert")
   end
 
   # A reviewed photo match is evidence about the person, so it counts toward
   # their reputation as phone or BankID verification does. One signal per
   # approved request: the unique (user, kind, source) index holds a repeat.
   def record_trust_signal
-    owner = User.find_by(id: Dating::Profile.where(id: profile_id).pick(:user_id))
+    owner = profile_owner
     return unless owner
 
     kind = "dating_photo_verified"
@@ -77,6 +73,8 @@ class Dating::Verification < ApplicationRecord
     end
     TrustScore.new(user: owner).call
   end
+
+  def profile_owner = User.find_by(id: Dating::Profile.where(id: profile_id).pick(:user_id))
 
   def selfie_must_be_attached
     errors.add(:selfie, :blank) unless selfie.attached?

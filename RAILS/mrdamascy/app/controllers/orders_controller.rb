@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
 class OrdersController < ApplicationController
-  before_action :set_order, only: [ :show ]
+  before_action :set_order, only: :show
+  # Tips are switched by config.x.tips; off means the endpoint does not exist.
+  before_action -> { head :not_found unless Rails.configuration.x.tips }, only: :tip
+  before_action :set_tracked_order, only: %i[track status tip]
 
   # A tracking tab polls six times a minute; counted per order, not per IP,
   # so customers behind one mobile carrier address never share a budget.
@@ -16,44 +19,36 @@ class OrdersController < ApplicationController
   def show
   end
 
-  # Public live tracking by unguessable token (APP_SPEC §6): state timeline,
-  # ETA, courier blurb, poll feed, tip chips + review form after delivery.
-  # Payment sync on load: the customer lands here straight from the PSP
-  # (Vipps app or Stripe hosted Checkout), so this is where "paid" becomes
-  # true — no refresh, no extra tap. The gateway dispatch picks the right
-  # client for the order's payment lane.
+  # Public live tracking by unguessable token (APP_SPEC §6). The customer
+  # arrives straight from the PSP (Vipps app or Stripe hosted Checkout), so
+  # the load syncs payment and "paid" becomes true without a refresh; the
+  # gateway dispatch picks the client for the order's payment lane. Timeline,
+  # ETA, poll feed, tip chips and the review form are the view's.
   def track
-    @order = Order.find_by!(tracking_token: params[:token].to_s)
     PaymentGateway.sync!(@order)
     @review = @order.review || @order.build_review
   end
 
-  # Polled by the track Stimulus controller every 10 s (APP_SPEC §8); also
-  # the reconciliation heartbeat when the webhook was missed. Reports the
-  # payment state so the page can flip "betaling" → "betalt" live.
+  # Polled by the track Stimulus controller every 10 s (APP_SPEC §8), and the
+  # reconciliation heartbeat when the webhook was missed.
   def status
-    order = Order.find_by!(tracking_token: params[:token].to_s)
-    PaymentGateway.sync!(order)
-    order.reload
-    render json: { state: order.state, eta: order.eta_minutes,
-                   payment_state: order.payment_state,
-                   updated_at: order.updated_at&.iso8601 }
+    PaymentGateway.sync!(@order)
+    @order.reload
+    render json: { state: @order.state, eta: @order.eta_minutes,
+                   payment_state: @order.payment_state,
+                   updated_at: @order.updated_at&.iso8601 }
   end
 
-  # Tip chips on the tracking page (0/20/40 kr), behind config.x.tips. Only a
-  # delivered order takes one, and only once (Order#add_tip!); a refused tip
-  # says so instead of thanking. A tip is thanked for as a tip; "no tip"
-  # gets the order's own thanks.
+  # Tip chips on the tracking page (0/20/40 kr). Only a delivered order takes
+  # one, and only once (Order#add_tip!), so a refused tip says so instead of
+  # thanking.
   def tip
-    return head(:not_found) unless Rails.configuration.x.tips
-
-    order = Order.find_by!(tracking_token: params[:token].to_s)
     amount = tip_ore_param
-    order.add_tip!(amount) if amount.positive?
+    @order.add_tip!(amount) if amount.positive?
 
-    redirect_to track_path(order.tracking_token), notice: amount.positive? ? t("flash.tip_thanks") : t("orders.thanks")
+    redirect_to track_path(@order.tracking_token), notice: amount.positive? ? t("flash.tip_thanks") : t("orders.thanks")
   rescue Order::InvalidTransition
-    redirect_to track_path(order.tracking_token), alert: t("orders.tip_refused")
+    redirect_to track_path(@order.tracking_token), alert: t("orders.tip_refused")
   end
 
   private
@@ -62,6 +57,12 @@ class OrdersController < ApplicationController
     return redirect_to(new_session_path, notice: t("auth.sign_in_first")) unless current_user
 
     @order = current_user.orders.find(params[:id])
+  end
+
+  # The tracking token is the customer's private handle on the order; the
+  # public pages and the tip post all resolve it the same way.
+  def set_tracked_order
+    @order = Order.find_by!(tracking_token: params[:token].to_s)
   end
 
   # Accepts øre (tip_ore) or kroner (tip) — the view picks one; sane cap.

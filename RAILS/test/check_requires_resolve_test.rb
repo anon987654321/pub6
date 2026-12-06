@@ -17,6 +17,15 @@ require "minitest/autorun"
 # several of them do real work at require time, so actually requiring them here
 # would boot Chrome and hit the network.
 class CheckRequiresResolveTest < Minitest::Test
+  CHECKS = File.expand_path("../../MASTER/checks", __dir__)
+
+  REPO = File.expand_path("../..", CHECKS)
+  TREES = {
+    "MASTER/checks" => CHECKS,
+    "MASTER/lib" => File.expand_path("../../MASTER/lib", __dir__),
+    "OPENBSD" => File.expand_path("../../OPENBSD", __dir__),
+  }.freeze
+
   # `needs` moved runner.rb's hardcoded BROWSER_BACKED list into checks.yml,
   # which is the same half-landed-move risk this file already watches: a second
   # table naming the same fourteen checks drifts from the first the moment one is
@@ -36,15 +45,6 @@ class CheckRequiresResolveTest < Minitest::Test
     assert_includes source, 'needs.include?("browser")'
   end
 
-  CHECKS = File.expand_path("../../MASTER/checks", __dir__)
-
-  REPO = File.expand_path("../..", CHECKS)
-  TREES = {
-    "MASTER/checks" => CHECKS,
-    "MASTER/lib" => File.expand_path("../../MASTER/lib", __dir__),
-    "OPENBSD" => File.expand_path("../../OPENBSD", __dir__),
-  }.freeze
-
   # `require_relative "x"` resolves against the requiring file's directory, and
   # matches x.rb or a directory named x. Interpolated paths are skipped rather
   # than guessed at — a require built from a variable is not a claim this test
@@ -57,7 +57,7 @@ class CheckRequiresResolveTest < Minitest::Test
         dir = File.dirname(file)
         heredoc = nil
         File.readlines(file).each_with_index do |line, index|
-          if (marker = line[ /<<[~-]?['"]?(\w+)/, 1 ])
+          if (marker = line[/<<[~-]?['"]?(\w+)/, 1])
             heredoc = marker
             next
           end

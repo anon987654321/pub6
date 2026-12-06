@@ -129,9 +129,10 @@
 
 .post-vote-frame { display: block; inline-size: var(--vote-target); }
 
-/* Shared post-card presentation.
-   Brgen and Amber use the same card geometry and action treatment; their
-   surrounding site chrome and palette tokens remain app-owned. */
+/* Shared post-card presentation. Brgen and Amber use the same card geometry
+   and action treatment; their chrome and palette tokens remain app-owned.
+   The .post-feed rules below restate the same padding at one more class so
+   brgen's later .post-feed .feed-card rule cannot win on source order. */
 .post-reading-card.feed-card {
   display: block;
   margin: 0;
@@ -163,14 +164,14 @@
 }
 .post-reading-card.feed-card .post-reading-preview {
   position: relative;
-  max-inline-size: 66ch;
+  max-inline-size: var(--measure);
 }
 .post-reading-card.feed-card .post-reading-body-preview {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
   overflow: hidden;
-  max-inline-size: 66ch;
+  max-inline-size: var(--measure);
   line-height: var(--leading-normal);
 }
 .post-reading-card.feed-card .post-reading-actions {

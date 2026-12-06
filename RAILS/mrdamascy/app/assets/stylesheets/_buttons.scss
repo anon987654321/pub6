@@ -4,7 +4,7 @@
 // The <button> element is styled directly; a link that acts as a button
 // takes the .button class. :where keeps specificity at zero so any class wins.
 // Unmarked buttons are outlined (secondary); filled variants below. Size
-// comes from where a button sits (see the end of this file), never a class.
+// comes from where a button sits (the context rules below), never a class.
 :where(button, .button) {
   display: inline-flex;
   align-items: center;
@@ -141,6 +141,24 @@ form:not(.button_to) > button[type="submit"],
 
   .button-stripe:hover {
     background: var(--stripe-button-hover);
+  }
+}
+
+// Reduced motion drops the movement and keeps every state. This belongs in
+// the components layer: a base-layer rule loses to a layered transition
+// whatever its specificity.
+@media (prefers-reduced-motion: reduce) {
+  button,
+  .button {
+    transition: none;
+    animation: none;
+  }
+
+  // The shared selector is :where(button, .button) at zero specificity, so a
+  // type and a class selector win its active transform as well.
+  button:active,
+  .button:active {
+    transform: none;
   }
 }
 

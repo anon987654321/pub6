@@ -69,12 +69,17 @@ module Master
     end
 
     def content_policy
-      hashes = %w[script style].map do |tag|
-        source = @html.match(%r{<#{tag}>(.*?)</#{tag}>}m).captures.first
-        "'sha256-#{Digest::SHA256.base64digest(source)}'"
-      end
-      "default-src 'none'; script-src #{hashes[0]}; style-src #{hashes[1]}; " \
+      "default-src 'none'; script-src #{inline_hash('script')}; style-src #{inline_hash('style')}; " \
         "connect-src 'self'; media-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+    end
+
+    # A face with no inline block cannot be hashed; refusing beats a policy that
+    # silently allows nothing or everything.
+    def inline_hash(tag)
+      source = @html[%r{<#{tag}>(.*?)</#{tag}>}m, 1]
+      raise "#{FACE} has no inline <#{tag}> block to hash for its content policy" if source.nil?
+
+      "'sha256-#{Digest::SHA256.base64digest(source)}'"
     end
 
     def turn(request, response)
@@ -87,7 +92,7 @@ module Master
       payload = JSON.parse(request.body)
       return json(response, 400, error: "JSON object required") unless payload.is_a?(Hash)
 
-      line = payload.fetch("text")
+      line = payload["text"]
       return json(response, 400, error: "nonempty text required") unless line.is_a?(String) && !line.strip.empty?
       return json(response, 409, error: "another turn is active") unless @lock.try_lock
 
@@ -99,7 +104,7 @@ module Master
       ensure
         @lock.unlock
       end
-    rescue JSON::ParserError, KeyError, TypeError
+    rescue JSON::ParserError, TypeError
       json(response, 400, error: "invalid JSON request")
     end
 

@@ -52,18 +52,18 @@ class DomSurfaceSchemaTest < Minitest::Test
     assert result.failures.any?
   end
 
-# Was inject_auth_wall against good_live_feed: live_feed was the guest-open
-# surface whose schema forbade a sign-in prompt, and it went with /live. The
-# test is about the schema not being blind to a mutation, not about that one
-# pattern, so it mutates a surface that still exists against a rule that still
-# exists — an unlabelled button, which every surviving schema forbids.
-def test_mutation_inject_unlabelled_button_is_caught
-  good = File.read(File.join(FIXTURES, "good_brgen_home.html"))
-  mutated = good.sub("</main>", "<button></button></main>")
-  findings = @schema.check(mutated, "brgen_home")
+  # Was inject_auth_wall against good_live_feed: live_feed was the guest-open
+  # surface whose schema forbade a sign-in prompt, and it went with /live. The
+  # test is about the schema not being blind to a mutation, not about that one
+  # pattern, so it mutates a surface that still exists against a rule that still
+  # exists — an unlabelled button, which every surviving schema forbids.
+  def test_mutation_inject_unlabelled_button_is_caught
+    good = File.read(File.join(FIXTURES, "good_brgen_home.html"))
+    mutated = good.sub("</main>", "<button></button></main>")
+    findings = @schema.check(mutated, "brgen_home")
 
-  assert findings.any? { |f| f.message.match?(/forbidden/i) }, findings.map(&:message).inspect
-end
+    assert findings.any? { |f| f.message.match?(/forbidden/i) }, findings.map(&:message).inspect
+  end
 
   def test_mutation_strip_nav_is_caught
     good = File.read(File.join(FIXTURES, "good_marketplace_listings.html"))

@@ -2,41 +2,55 @@
 
 class Dating::Profile < ApplicationRecord
   include CityTenantable
-
-  tracks_activity created: "DatingProfileCreated", updated: "DatingProfileUpdated", source_vertical: "dating", visibility: "private", actor: :user
   include Shared::GeoLocatable
-  after_commit :clear_location_ping_when_not_discoverable
   include Shared::MediaProcessable
   include Shared::Reactable
+  include Shared::RichTextLength
+
+  GENDERS = %w[man woman nonbinary other].freeze
+  LOOKING_FOR = (GENDERS + [ "everyone" ]).freeze
+  RELATIONSHIP_GOALS = %w[long_term short_term friendship exploring].freeze
+
+  # A prime modulus with a per-viewer multiplier, not a per-viewer offset:
+  # adding a constant to every id shifts all of them equally and leaves the
+  # order unchanged, which is exactly what the first version of this did.
+  SHUFFLE_MODULUS = 997
+
+  # The deck touches last_active_at on every render, which made the hottest page
+  # in the vertical write twice per open; the recency bucket it feeds moves on
+  # two-hour boundaries, so a five-minute throttle is invisible to the reader.
+  ACTIVE_TOUCH_WINDOW = 5.minutes
+
+  tracks_activity created: "DatingProfileCreated", updated: "DatingProfileUpdated", source_vertical: "dating", visibility: "private", actor: :user
+
   belongs_to :user
   belongs_to :neighborhood, optional: true
   has_many :verifications, class_name: "Dating::Verification", dependent: :destroy
-  # Denormalised from the accepted verification: every deck card reads it.
-  scope :verified, -> { where.not(verified_at: nil) }
-
+  has_many :prompts, class_name: "Dating::Prompt", dependent: :destroy, counter_cache: true
   has_many_attached :photos
   process_media_variants :photos, variants: {
     thumb: { resize_to_limit: [ 400, 600 ], format: :webp },
     card: { resize_to_limit: [ 800, 1_200 ], format: :webp },
   }
 
-  GENDERS = %w[man woman nonbinary other].freeze
-  LOOKING_FOR = (GENDERS + [ "everyone" ]).freeze
-  RELATIONSHIP_GOALS = %w[long_term short_term friendship exploring].freeze
+  validates :age, numericality: { only_integer: true, greater_than_or_equal_to: 18, less_than: 100 }
+  validates :gender,      inclusion: { in: GENDERS },     allow_nil: true
+  validates :looking_for, inclusion: { in: LOOKING_FOR }, allow_nil: true
+  validates :minimum_partner_age, :maximum_partner_age, numericality: { only_integer: true, greater_than_or_equal_to: 18, less_than: 100 }
+  validates :relationship_goal, inclusion: { in: RELATIONSHIP_GOALS }, allow_blank: true
+  # bio holds Tiptap's HTML; the maximum measures the text inside it.
+  validates_rich_text_length :bio, maximum: 500
+  validate :partner_age_range_ordered
+  validate :photos_present_when_visible
 
-  # The stored values are English identifiers; every surface shows the label.
-  def self.gender_options = GENDERS.map { |value| [ I18n.t("dating.genders.#{value}"), value ] }
-  def self.looking_for_options = LOOKING_FOR.map { |value| [ I18n.t("dating.looking_for_options.#{value}"), value ] }
-  def self.relationship_goal_options
-    RELATIONSHIP_GOALS.map { |goal| [ I18n.t("dating.relationship_goals.#{goal}"), goal ] }
-  end
-
-  def relationship_goal_label
-    I18n.t("dating.relationship_goals.#{relationship_goal}") if relationship_goal.present?
-  end
-
-  def gender_label = gender.present? ? I18n.t("dating.genders.#{gender}") : nil
-  def looking_for_label = looking_for.present? ? I18n.t("dating.looking_for_options.#{looking_for}") : nil
+  # Denormalised from the accepted verification: every deck card reads it.
+  scope :verified, -> { where.not(verified_at: nil) }
+  scope :visible, -> { joins(:user).where(visible: true).where("age >= 18").where(users: { deleted_at: nil, deletion_scheduled_at: nil }) }
+  # `visible` is the flag+age filter; deck surfaces add `with_photos`, because a
+  # profile with no photos renders as a blank card.
+  scope :with_photos, -> { joins(:photos_attachments).distinct }
+  # nearby (bbox) and haversine come from Shared::GeoLocatable.
+  scope :in_neighborhood, ->(neigh) { neigh ? where(neighborhood_id: neigh.id) : all }
 
   # Mutual orientation for discovery: show the viewer only the gender they're
   # looking for (unless "everyone"/blank), and only profiles who'd want the
@@ -60,45 +74,17 @@ class Dating::Profile < ApplicationRecord
     end
   }
 
-  include Shared::RichTextLength
-
-  # bio holds Tiptap's HTML; the maximum measures the text inside it.
-  validates_rich_text_length :bio, maximum: 500
-  validates :age, numericality: { only_integer: true, greater_than_or_equal_to: 18, less_than: 100 }
-  validates :gender,      inclusion: { in: GENDERS },     allow_nil: true
-  validates :looking_for, inclusion: { in: LOOKING_FOR }, allow_nil: true
-  validates :minimum_partner_age, :maximum_partner_age, numericality: { only_integer: true, greater_than_or_equal_to: 18, less_than: 100 }
-  validates :relationship_goal, inclusion: { in: RELATIONSHIP_GOALS }, allow_blank: true
-  validate :partner_age_range_ordered
-  validate :photos_present_when_visible
-
-  has_many :prompts, class_name: "Dating::Prompt", dependent: :destroy,
-           counter_cache: true
-
-  scope :visible, -> { joins(:user).where(visible: true).where("age >= 18").where(users: { deleted_at: nil, deletion_scheduled_at: nil }) }
-  # Visible-without-photos used to be creatable (the validation ran on :update
-  # only) and then sat in the deck as a blank card. The attribute-named
-  # `visible` scope stays the flag+age filter; deck surfaces add this.
-  scope :with_photos, -> { joins(:photos_attachments).distinct }
-
   # The deck was ORDER BY RANDOM(). Orientation, neighbourhood and a 20 km
   # radius filtered the pool and nothing ranked it, so someone who last opened
-  # this in March sat beside someone who is online now — and every reload
-  # reshuffled, so a profile you had just seen could not be found again.
+  # this in March sat beside someone who is online now.
   #
-  # Three ingredients, in this order:
-  #
-  #   recency  — who is actually around. A dating app whose deck is full of
-  #              dormant accounts is a dating app nobody matches on.
-  #   effort   — a profile with prompts answered gives the viewer something to
-  #              reply to, which is the whole interaction this vertical is for.
-  #   shuffle  — a per-viewer, per-day deterministic jitter. Without it the same
-  #              profile is top of everyone's deck forever, and with plain
-  #              RANDOM() the order changes on every reload.
-  #
+  # Three ingredients, in this order: recency, because a deck full of dormant
+  # accounts is a deck nobody matches on; effort, because a profile with prompts
+  # answered gives the viewer something to reply to; and a per-viewer, per-day
+  # shuffle, without which the same profile is top of everyone's deck forever.
   # Deliberately not "attractiveness", engagement or any like-count feedback
-  # loop: ranking people by how much attention they already get is how these
-  # products end up with a handful of accounts receiving everything.
+  # loop: ranking people by the attention they already get concentrates the
+  # deck on a handful of accounts.
   RECENCY_SQL = <<~SQL.squish
     CASE
       WHEN dating_profiles.last_active_at IS NULL THEN 3
@@ -107,12 +93,6 @@ class Dating::Profile < ApplicationRecord
       ELSE 2
     END
   SQL
-
-  # A prime modulus with a per-viewer multiplier, not a per-viewer offset:
-  # adding a constant to every id shifts all of them equally and leaves the
-  # order unchanged, which is exactly what the first version of this did.
-  # Multiplying by a different coprime genuinely permutes the deck.
-  SHUFFLE_MODULUS = 997
 
   # The deck order. Its two placeholders are the per-viewer multiplier and the modulus.
   RANKED_ORDER_SQL = <<~SQL.squish
@@ -130,15 +110,22 @@ class Dating::Profile < ApplicationRecord
     order(Arel.sql(sanitize_sql_array([RANKED_ORDER_SQL, multiplier, SHUFFLE_MODULUS])))
   end
 
+  # The stored values are English identifiers; every surface shows the label.
+  def self.gender_options = options_for(GENDERS, "dating.genders")
+  def self.looking_for_options = options_for(LOOKING_FOR, "dating.looking_for_options")
+  def self.relationship_goal_options = options_for(RELATIONSHIP_GOALS, "dating.relationship_goals")
+
+  def self.options_for(values, scope) = values.map { |value| [ I18n.t("#{scope}.#{value}"), value ] }
+  private_class_method :options_for
+
+  def relationship_goal_label = label_for(relationship_goal, "dating.relationship_goals")
+  def gender_label = label_for(gender, "dating.genders")
+  def looking_for_label = label_for(looking_for, "dating.looking_for_options")
+
+  def name = user.display_name
+
   # Distinct from updated_at, which changes when a photo variant is processed in
   # the background and would otherwise read as someone being around.
-  #
-  # The deck touches this on every render, which made the hottest page in the
-  # vertical write twice per open; the recency bucket it feeds moves on
-  # two-hour boundaries, so a five-minute throttle is invisible on the reader's
-  # side and saves almost every write.
-  ACTIVE_TOUCH_WINDOW = 5.minutes
-
   def touch_activity!
     return if last_active_at.present? && last_active_at > ACTIVE_TOUCH_WINDOW.ago
 
@@ -150,10 +137,6 @@ class Dating::Profile < ApplicationRecord
 
     Dating::LocationPing.where(user_id: user_id).delete_all
   end
-  # nearby (bbox) + haversine provided by concern; old approx replaced for consistency
-  scope :in_neighborhood, ->(neigh) { neigh ? where(neighborhood_id: neigh.id) : all }
-
-  def name = user.display_name
 
   def recency_key
     return "dating.recency.unknown" if last_active_at.blank?
@@ -175,6 +158,8 @@ class Dating::Profile < ApplicationRecord
   end
 
   private
+
+  def label_for(value, scope) = I18n.t("#{scope}.#{value}") if value.present?
 
   def partner_age_range_ordered
     return if minimum_partner_age.nil? || maximum_partner_age.nil? || minimum_partner_age <= maximum_partner_age

@@ -33,15 +33,17 @@
       <p role="status" aria-live="polite" data-dating-location-target="status"></p>
     </section>
 
+    <% crossings = @crossings.filter_map do |crossing|
+         profile = @profiles_by_user_id[crossing.other_user_id(Current.user.id)]
+         [crossing, profile] if profile
+       end %>
     <section class="section-divider" aria-label="<%= t("dating.path_crossings_title") %>">
-      <% if @crossings.any? %>
+      <% if crossings.any? %>
         <% neighborhood_names = Neighborhood.where(id: @crossings.filter_map(&:neighborhood_id)).pluck(:id, :name).to_h %>
-        <% @crossings.each do |crossing| %>
-          <% profile = @profiles_by_user_id[crossing.other_user_id(Current.user.id)] %>
-          <% next unless profile %>
+        <% crossings.each do |crossing, profile| %>
           <article class="dating-crossing">
             <% if profile.photos.attached? %>
-              <%= lazy_image_tag profile.photos.first, alt: t("dating.profile_photo"), class: "photo-thumb" %>
+              <%= lazy_image_tag profile.photos.first, alt: profile.name, class: "photo-thumb" %>
             <% end %>
             <div> <%# scan: intentional — the crossing card has a photo column and one text/action column %>
               <h2><%= profile.name %></h2>

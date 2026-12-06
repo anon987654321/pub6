@@ -22,15 +22,21 @@ class AdVisualContractTest < Minitest::Test
     aliases: true
   )
   CONTRACT = TOKENS.fetch("tokens").fetch("ad_visual_contract")
+  PARTIALS = %w[_ad_slot.html.erb _affiliate_feed_unit.html.erb _affiliate_disclosure.html.erb].freeze
+
+  # One owner for the affiliate unit's source: three checks read it.
+  def affiliate_unit
+    @affiliate_unit ||= read("_affiliate_feed_unit.html.erb")
+  end
 
   def test_shared_ad_partials_exist
-    %w[_ad_slot.html.erb _affiliate_feed_unit.html.erb _affiliate_disclosure.html.erb].each do |partial|
+    PARTIALS.each do |partial|
       assert File.file?(File.join(SHARED, partial)), "missing shared ad partial #{partial}"
     end
   end
 
   def test_affiliate_unit_names_the_contract_family_and_carries_the_disclosure
-    text = read("_affiliate_feed_unit.html.erb")
+    text = affiliate_unit
     assert text.include?("affiliate_feed_unit"), "the unit must keep its contract class family"
     assert text.include?("shared/affiliate_disclosure"),
            "the affiliate unit must render the disclosure partial"
@@ -39,13 +45,12 @@ class AdVisualContractTest < Minitest::Test
   end
 
   def test_affiliate_unit_marks_each_paid_link
-    text = read("_affiliate_feed_unit.html.erb")
-    assert text.include?("affiliate_feed_link_disclosure"),
+    assert affiliate_unit.include?("affiliate_feed_link_disclosure"),
            "each affiliate link carries its own paid-link disclosure"
   end
 
   def test_post_feed_variant_uses_native_sponsored_post_anatomy
-    text = read("_affiliate_feed_unit.html.erb")
+    text = affiliate_unit
     %w[
       affiliate_feed_unit--post affiliate_feed_post_intro affiliate_feed_post_card
       affiliate_feed_post_header affiliate_feed_post_avatar affiliate_feed_post_ad
@@ -73,7 +78,7 @@ class AdVisualContractTest < Minitest::Test
   end
 
   def test_ad_partials_carry_no_hard_coded_hex_colors
-    %w[_ad_slot.html.erb _affiliate_feed_unit.html.erb _affiliate_disclosure.html.erb].each do |partial|
+    PARTIALS.each do |partial|
       hexes = read(partial).scan(/#[0-9a-fA-F]{3,8}\b/)
       assert_empty hexes, "#{partial} hard-codes colors #{hexes.uniq}; every color resolves through a token"
     end

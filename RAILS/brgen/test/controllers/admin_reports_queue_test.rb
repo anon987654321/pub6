@@ -5,6 +5,8 @@ require "test_helper"
 # The admin queue opens on open reports, says what each report is about with a
 # link and an excerpt, and words reason and status in the reader's language.
 class AdminReportsQueueTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -21,14 +23,14 @@ class AdminReportsQueueTest < ActionDispatch::IntegrationTest
   def user(prefix, email: nil)
     User.strict_loading(false).create!(
       email_address: email || "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
-      password: "password123", city: @city,
+      password: TEST_PASSWORD, city: @city,
     )
   end
 
   def sign_in_admin
     admin = user("admin", email: ENV.fetch("BRGEN_ADMIN_EMAIL"))
-    admin.update!(email_verified_at: Time.current) if admin.respond_to?(:email_verified_at)
-    post session_path, params: { email_address: admin.email_address, password: "password123" }
+    admin.update!(email_verified_at: Time.current)
+    post session_path, params: { email_address: admin.email_address, password: TEST_PASSWORD }
   end
 
   test "the queue shows open reports by default and every status on request" do
@@ -36,9 +38,9 @@ class AdminReportsQueueTest < ActionDispatch::IntegrationTest
       reporter = user("reporter")
       community = Community.create!(name: "Queue #{SecureRandom.hex(3)}", slug: "queue-#{SecureRandom.hex(4)}")
       open_post = Post.create!(user: user("a"), community:, title: "Åpen sak om sykkeltyveri",
-                               content: "…")
+                               content: "Sykkelen ble stjålet utenfor biblioteket i går.")
       done_post = Post.create!(user: user("b"), community:, title: "Ferdig sak om parkering",
-                               content: "…")
+                               content: "Parkeringsboten er tilbakebetalt.")
       ModerationReport.create!(user: reporter, reportable: open_post, reason: "unsafe", status: "open")
       ModerationReport.create!(user: reporter, reportable: done_post, reason: "spam", status: "resolved")
 
@@ -64,7 +66,8 @@ class AdminReportsQueueTest < ActionDispatch::IntegrationTest
   test "a reported comment links to its post at the comment, with an excerpt" do
     ActsAsTenant.with_tenant(@city) do
       community = Community.create!(name: "Queue #{SecureRandom.hex(3)}", slug: "queue-#{SecureRandom.hex(4)}")
-      post_record = Post.create!(user: user("a"), community:, title: "Tråd", content: "…")
+      post_record = Post.create!(user: user("a"), community:, title: "Tråd",
+                                 content: "Noen har skrevet ufint i denne tråden.")
       comment = Comment.create!(user: user("c"), commentable: post_record,
                                 content: "Dette er en stygg kommentar om naboen")
       ModerationReport.create!(user: user("r"), reportable: comment, reason: "abuse", status: "open")

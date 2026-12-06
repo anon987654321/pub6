@@ -3,22 +3,16 @@
 require "test_helper"
 
 class CommunityBansControllerTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
-    @owner = User.strict_loading(false).create!(
-      email_address: "cbc_owner@brgen.no", password: "password123", username: "cbc_owner", guest: false
-    )
-    @mod = User.strict_loading(false).create!(
-      email_address: "cbc_mod@brgen.no", password: "password123", username: "cbc_mod", guest: false
-    )
-    @member = User.strict_loading(false).create!(
-      email_address: "cbc_member@brgen.no", password: "password123", username: "cbc_member", guest: false
-    )
-    @nuisance = User.strict_loading(false).create!(
-      email_address: "cbc_nuisance@brgen.no", password: "password123", username: "cbc_nuisance", guest: false
-    )
+    @owner = person("cbc_owner")
+    @mod = person("cbc_mod")
+    @member = person("cbc_member")
+    @nuisance = person("cbc_nuisance")
     @community = Community.create!(name: "Bannby #{SecureRandom.hex(3)}", user: @owner)
     @community.community_memberships.create!(user: @owner, role: "owner")
     @community.community_memberships.create!(user: @mod, role: "moderator")
@@ -29,9 +23,16 @@ class CommunityBansControllerTest < ActionDispatch::IntegrationTest
     ActsAsTenant.current_tenant = nil
   end
 
+  def person(prefix)
+    User.strict_loading(false).create!(
+      email_address: "#{prefix}_#{SecureRandom.hex(3)}@brgen.no", password: TEST_PASSWORD,
+      username: "#{prefix}_#{SecureRandom.hex(3)}", guest: false
+    )
+  end
+
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   test "a moderator bans, and the person can no longer post there" do

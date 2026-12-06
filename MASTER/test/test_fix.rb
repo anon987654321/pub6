@@ -6,69 +6,71 @@ class TestFix < Minitest::Test
   include TestHelpers
 
   def setup
-    @dir = File.realpath(Dir.mktmpdir)
+    scratch_dir
     git_repo(@dir)
-    File.write(File.join(@dir, "a.rb"), "def load\n  parse\nrescue StandardError\nend\n")
-    File.write(File.join(@dir, "b.rb"), "x = 1\n")
+    File.write(path("a.rb"), "def load\n  parse\nrescue StandardError\nend\n")
+    File.write(path("b.rb"), "x = 1\n")
     commit_all(@dir)
-    @ledger = Master::Ledger.new
-    @tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    wire_tools
     @log = quiet_log
   end
 
-  def teardown = FileUtils.rm_r(@dir)
+  def path(name) = File.join(@dir, name)
 
   def fix(provider = nil)
     agent = provider && -> { Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: @log) }
     Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log)
   end
 
+  def logged?(text) = @log.lines.any? { |line| line.include?(text) }
+
   def test_refuses_outside_git
-    Dir.mktmpdir { |dir| assert_equal "REFUSED", Master::Fix.new(root: dir, tools: @tools, ledger: @ledger, log: @log).run.status }
+    Dir.mktmpdir do |plain|
+      assert_equal "REFUSED", Master::Fix.new(root: plain, tools: @tools, ledger: @ledger, log: @log).run.status
+    end
   end
 
   def test_offline_lists_findings_and_changes_nothing
     result = fix.run(%w[a.rb b.rb])
     assert_equal "INCONCLUSIVE", result.status
-    assert(@log.lines.any? { |l| l.include?("a.rb:3: ruby_silent_rescue") })
+    assert logged?("a.rb:3: ruby_silent_rescue")
   end
 
   def test_clean_tree_without_core_paths_refuses_whole_repo_default
-    result = fix.run
-    assert_equal "REFUSED", result.status
+    assert_equal "REFUSED", fix.run.status
   end
 
   def test_scope_prefers_uncommitted_changes
-    File.write(File.join(@dir, "b.rb"), "x = 2\n")
+    File.write(path("b.rb"), "x = 2\n")
     fix.run
     assert_includes @log.lines, "fix0: scope 1 files from uncommitted changes"
   end
 
   def test_clean_tree_with_core_layout_prefers_constitutional_core
-    FileUtils.mkdir_p(File.join(@dir, "lib"))
-    File.write(File.join(@dir, "lib", "core.rb"), "x = 1\n")
-    File.write(File.join(@dir, "cargo.rb"), "y = 1\n")
+    FileUtils.mkdir_p(path("lib"))
+    File.write(path("lib/core.rb"), "x = 1\n")
+    File.write(path("cargo.rb"), "y = 1\n")
     commit_all(@dir)
     fix.run
     assert_includes @log.lines, "fix0: scope 1 files from constitutional core"
   end
 
   def test_untracked_files_are_refused_by_name
-    File.write(File.join(@dir, "new.rb"), "y = 1\n")
+    File.write(path("new.rb"), "y = 1\n")
     fix.run(["new.rb"])
     assert_includes @log.lines, "fix0: REFUSED 1 untracked files; commit them first"
   end
 
   def test_deleted_files_are_named_and_left_alone
-    File.delete(File.join(@dir, "a.rb"))
-    File.write(File.join(@dir, "b.rb"), "x = 2\n")
+    File.delete(path("a.rb"))
+    File.write(path("b.rb"), "x = 2\n")
     assert_equal "INCONCLUSIVE", fix.run.status
     assert_includes @log.lines, "fix0: left alone 1 deleted files: a.rb"
-    refute File.exist?(File.join(@dir, "a.rb"))
+    refute File.exist?(path("a.rb"))
   end
 
   def test_inconclusive_review_is_not_reported_as_pass
-    File.write(File.join(@dir, "a.rb"), "x = 3\n")
+    File.write(path("a.rb"), "x = 3\n")
     commit_all(@dir)
     result = fix(ScriptedProvider.new(say("Nothing observed.\n\nstatus: INCONCLUSIVE"))).run(%w[a.rb])
     assert_equal "INCONCLUSIVE", result.status
@@ -83,14 +85,14 @@ class TestFix < Minitest::Test
     )
     result = fix(provider).run(%w[a.rb])
     assert_equal "INCONCLUSIVE", result.status, "no Rakefile, so the change is unverified by tests"
-    assert(@log.lines.any? { |l| l.include?("changed a.rb") })
-    assert(@log.lines.any? { |l| l.include?("clean pass at 1") }, "a clean pass must stop before rewriting")
+    assert logged?("changed a.rb")
+    assert logged?("clean pass at 1"), "a clean pass must stop before rewriting"
     assert_empty Master::Scan.new(%w[a.rb b.rb], root: @dir).run.findings
   end
 
   def test_product_scope_runs_one_pass_without_runtime_verification
-    FileUtils.mkdir_p(File.join(@dir, "RAILS"))
-    File.write(File.join(@dir, "RAILS", "a.rb"), "x = 1\n")
+    FileUtils.mkdir_p(path("RAILS"))
+    File.write(path("RAILS/a.rb"), "x = 1\n")
     commit_all(@dir)
     provider = ScriptedProvider.new(
       act(call("write", { "path" => "RAILS/a.rb", "content" => "x = 2\n" })),
@@ -98,7 +100,7 @@ class TestFix < Minitest::Test
     )
     result = fix(provider).run(%w[RAILS/a.rb])
     assert_equal "INCONCLUSIVE", result.status
-    assert(@log.lines.any? { |l| l.include?("one pass for unverified product scope") })
-    refute(@log.lines.any? { |l| l.include?("pass 2/") })
+    assert logged?("one pass for unverified product scope")
+    refute logged?("pass 2/")
   end
 end

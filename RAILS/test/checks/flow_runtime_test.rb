@@ -6,9 +6,11 @@ require "yaml"
 require_relative "../../../MASTER/checks/lib/live/flow_journey"
 require_relative "../../../MASTER/checks/lib/live/user_flow"
 require_relative "support/flow_coverage_sources"
+require_relative "method_swap"
 
 class FlowRuntimeTest < Minitest::Test
   include FlowCoverageSources
+  include MethodSwap
 
   def test_a_check_whose_apps_are_all_down_names_each_app_and_is_not_green
     result = with_ports_closed do
@@ -194,18 +196,10 @@ class FlowRuntimeTest < Minitest::Test
     flow = { "id" => "needs", "steps" => [{ "name" => "act", "post" => "/likes?user_id=$person", "needs" => ["person"] }] }
     client = Object.new
     def client.accept=(_value); end
-    klass = Deploy::FlowJourneyCheck::FlowClient
-    klass.singleton_class.send(:alias_method, :real_new, :new)
-    klass.define_singleton_method(:new) { |**| client }
-    begin
+    swap_value(Deploy::FlowJourneyCheck::FlowClient, :new, client) do
       assert_equal :inconclusive, check.send(:run_flow, flow, 1, "brgen")
-    ensure
-      klass.singleton_class.send(:alias_method, :new, :real_new)
-      klass.singleton_class.send(:remove_method, :real_new)
     end
     assert_empty check_failures(check)
     assert_includes check.instance_variable_get(:@result).unchecked.first, "dataset is empty"
   end
-
-  private
 end

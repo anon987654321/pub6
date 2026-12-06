@@ -3,14 +3,15 @@
 require "test_helper"
 
 class DatingVerificationAndPicksTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
     @viewer = user_with_profile("dv_viewer", gender: "woman", looking_for: "man")
-    @candidates = 7.times.map { |i| user_with_profile("dv_cand#{i}", gender: "man", looking_for: "woman") }
     @admin = User.strict_loading(false).create!(
-      email_address: "dv_admin@brgen.no", password: "password123", username: "dv_admin", guest: false
+      email_address: "dv_admin@brgen.no", password: TEST_PASSWORD, username: "dv_admin", guest: false
     )
   end
 
@@ -21,7 +22,7 @@ class DatingVerificationAndPicksTest < ActionDispatch::IntegrationTest
 
   def user_with_profile(name, gender:, looking_for:)
     user = User.strict_loading(false).create!(
-      email_address: "#{name}@brgen.no", password: "password123", username: name, guest: false
+      email_address: "#{name}@brgen.no", password: TEST_PASSWORD, username: name, guest: false
     )
     profile = Dating::Profile.new(user: user, age: 30, gender: gender, looking_for: looking_for, visible: true, bio: "Hei")
     attach_pixel!(profile.photos, filename: "#{name}.png")
@@ -31,11 +32,15 @@ class DatingVerificationAndPicksTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
     host! "dating.brgen.no"
   end
 
   def profile_for(user) = Dating::Profile.find_by!(user_id: user.id)
+
+  def seed_candidates(count = 7)
+    count.times.map { |i| user_with_profile("dv_cand#{i}", gender: "man", looking_for: "woman") }
+  end
 
   test "a verification asks for a pose and carries it into the review" do
     sign_in_as(@viewer)
@@ -105,6 +110,7 @@ class DatingVerificationAndPicksTest < ActionDispatch::IntegrationTest
 
   # The point of a daily list is that it is the same list all day.
   test "today's picks are drawn once and stay put" do
+    seed_candidates
     sign_in_as(@viewer)
 
     get dating.picks_path
@@ -118,6 +124,7 @@ class DatingVerificationAndPicksTest < ActionDispatch::IntegrationTest
 
   # And that tomorrow's is different.
   test "tomorrow does not repeat this week's faces" do
+    seed_candidates
     sign_in_as(@viewer)
     get dating.picks_path
     today = Dating::DailyPick.where(user_id: @viewer.id, picked_on: Date.current).pluck(:profile_id)

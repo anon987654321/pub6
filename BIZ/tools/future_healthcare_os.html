@@ -38,11 +38,6 @@ header.cover {
   text-align: center; padding: var(--space-xl) 0;
   break-after: page; page-break-after: always;
 }
-.cover .mark, .cover .mark-brand { margin: 0 auto; }
-.cover h1 {
-  font: 600 2.6rem/1.2 var(--font-heading);
-  margin: auto 0; letter-spacing: -0.015em; text-wrap: balance;
-}
 .cover .byline { font-style: italic; color: var(--color-muted); margin: var(--space-m) 0; }
 h2 {
   font: 600 var(--font-size-h2)/var(--line-height-subheading) var(--font-heading);
@@ -76,14 +71,6 @@ table.numbers td:first-child, table.numbers th:first-child { text-align: left; }
 figure { margin: var(--space-xl) 0; }
 figure svg { display: block; width: 100%; height: auto; }
 figcaption { font-size: 0.8em; font-style: italic; color: var(--color-muted); margin-top: 0.5rem; }
-.mark-plain { font-weight: 400; font-size: 1.3em; letter-spacing: 0.05em; line-height: 1.2; }
-/* The brand wordmark carries its own display font (ragnhild's Nosifer);
-   the rule is the base's, ported so the plan's own mark reads as itself. */
-.mark-brand {
-  font-family: 'Nosifer', 'EB Garamond', Georgia, serif;
-  font-weight: 400; font-size: 2.1em; line-height: 1.45; margin: 0 auto; color: inherit;
-}
-.mark-brand:empty { display: none; }
 .toc {
   font-size: var(--font-size-small); line-height: 1.6;
   margin: 0 auto var(--space-xxl); padding: var(--space-m) 0;
@@ -135,17 +122,17 @@ footer a strong { color: var(--color-link-bold); }
 <h1>Et operativsystem for helsevesenet, bygd med OpenBSDs disiplin</h1>
 <p class="byline">Fremtidens helse-OS · søkt finansiering: NOK 500 000 · november 2026</p>
         </header>
-        <div class="toc" aria-label="Innhold">
+        <nav class="toc" aria-label="Innhold">
           <h2>Innhold</h2>
-<p class="lv1">Sammendrag</p>
-<p class="lv1">Markedsanalyse</p>
-<p class="lv1">Teknologi og innovasjon</p>
-<p class="lv1">Forretningsmodell</p>
-<p class="lv1">Utviklingsveikart</p>
-<p class="lv1">Finansieringsbehov</p>
-<p class="lv1">Team og kompetanse</p>
-<p class="lv1">Bærekraft og samfunnsansvar</p>
-        </div>
+<p class="lv1"><a href="#sammendrag">Sammendrag</a></p>
+<p class="lv1"><a href="#markedsanalyse">Markedsanalyse</a></p>
+<p class="lv1"><a href="#teknologi">Teknologi og innovasjon</a></p>
+<p class="lv1"><a href="#forretningsmodell">Forretningsmodell</a></p>
+<p class="lv1"><a href="#veikart">Utviklingsveikart</a></p>
+<p class="lv1"><a href="#finansiering">Finansieringsbehov</a></p>
+<p class="lv1"><a href="#team">Team og kompetanse</a></p>
+<p class="lv1"><a href="#baerekraft">Bærekraft og samfunnsansvar</a></p>
+        </nav>
 
 <section id="sammendrag">
 <h2>Sammendrag</h2>
@@ -361,10 +348,6 @@ footer a strong { color: var(--color-link-bold); }
 <p>Støtter FNs bærekraftsmål: <strong>3, 8, 9, 16</strong>.</p>
 <figure>
 <svg viewBox="0 0 660 164" role="img" aria-label="Kliniske lover med kjørbare sjekker (antall)" font-family="'EB Garamond',Georgia,serif">
-<line x1="330" y1="6" x2="330" y2="158" stroke="#D9CFBC" stroke-width="1"/>
-<line x1="509" y1="6" x2="509" y2="158" stroke="#D9CFBC" stroke-width="1"/>
-<line x1="598.5" y1="6" x2="598.5" y2="158" stroke="#D9CFBC" stroke-width="1"/>
-<line x1="643.25" y1="6" x2="643.25" y2="158" stroke="#D9CFBC" stroke-width="1"/>
 <text x="0" y="25" font-size="13" fill="#211C15">2028</text>
 <rect x="151" y="13.5" width="445" height="15" fill="#211C15"/>
 <text x="604" y="25" font-size="12.5" fill="#5C5344">400</text>

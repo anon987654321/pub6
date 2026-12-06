@@ -13,10 +13,11 @@ ruby bin/master web    # requires the webrick gem
 rake test
 ```
 
-A local Ollama daemon with exactly one installed model is discovered without
-credentials. Otherwise select `MASTER_MODEL=provider:model` explicitly.
-No configured model means offline checks only. Use a local provider when
-repository contents must stay local.
+`MASTER_MODEL=provider:model` selects the provider. With it unset, a local
+Ollama daemon with exactly one installed model is used without credentials.
+An `ANTHROPIC_API_KEY` alone selects `anthropic:claude-opus-5-5`, so unset
+it when repository contents must stay local. No model and no key means
+offline checks only.
 
 Repair changes are limited to admitted files; arbitrary model shell commands
 cannot bypass that boundary. Closing checks use runtime-owned commands.
@@ -37,5 +38,3 @@ a configured loopback model. The gateway must be operator-controlled; loopback
 alone does not prove that it will not forward prompts. No model tools or repairs
 are exposed. The microphone and camera stay local. Public deployment at
 `ai.brgen.no` requires a separate authenticated service integration and review.
-
-Status: `PASS` · `FAIL` · `INCONCLUSIVE` · `REFUSED`.

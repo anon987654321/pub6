@@ -1,5 +1,6 @@
-/* Shared semantic state signal. It carries one state in text, weight and a
-   leading rule; color is never the only channel. No shadow, blur or glow. */
+/* Shared semantic state signal. The state is named in the text and carried by a
+   leading rule and a dot; color is never the only channel. No shadow, blur or
+   glow. */
 
 .system-signal {
   display: inline-flex;
@@ -10,9 +11,7 @@
   border-inline-start: 3px solid var(--signal-info);
   color: var(--text);
   font-size: var(--text-small);
-  transition:
-    opacity var(--motion-quick) ease,
-    border-color var(--motion-quick) ease;
+  transition: border-inline-color var(--motion-quick) var(--ease-out);
 }
 
 .system-signal::before {

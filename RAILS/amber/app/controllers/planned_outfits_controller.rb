@@ -3,10 +3,7 @@
 class PlannedOutfitsController < ApplicationController
   before_action :require_real_user
 
-  def index
-    @pagy, @planned = pagy(Current.user.planned_outfits.upcoming.includes(:outfit))
-    @outfits = Current.user.outfits.order(:name)
-  end
+  def index = load_planner
 
   def create
     @plan = Current.user.planned_outfits.build(plan_params)
@@ -38,9 +35,7 @@ class PlannedOutfitsController < ApplicationController
 
   def plan_params
     permitted = params.require(:planned_outfit).permit(:outfit_id, :planned_date, :notes)
-    unless Current.user.outfits.exists?(id: permitted[:outfit_id])
-      permitted[:outfit_id] = nil
-    end
+    permitted[:outfit_id] = nil unless Current.user.outfits.exists?(id: permitted[:outfit_id])
     permitted
   end
 

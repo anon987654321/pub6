@@ -5,12 +5,14 @@ module Master
   # only and never blocks: a new utterance stops the previous one.
   # MASTER_TTS=0 silences it; MASTER_TTS=1 forces it on; MASTER_TTS_ENGINE picks one.
   class Voice
+    # Engine order is preference order; each entry is the command prefix the
+    # spoken words are appended to.
     ENGINES = {
-      "termux-tts-speak" => ->(text) { ["termux-tts-speak", text] },
-      "say" => ->(text) { ["say", text] },
-      "espeak-ng" => ->(text) { ["espeak-ng", "-v", "nb", text] },
-      "espeak" => ->(text) { ["espeak", text] },
-      "spd-say" => ->(text) { ["spd-say", "--wait", text] }
+      "termux-tts-speak" => ["termux-tts-speak"],
+      "say" => ["say"],
+      "espeak-ng" => ["espeak-ng", "-v", "nb"],
+      "espeak" => ["espeak"],
+      "spd-say" => ["spd-say", "--wait"]
     }.freeze
     MAX_CHARS = 1_500
 
@@ -42,7 +44,7 @@ module Master
       return if words.empty?
 
       stop
-      @pid = @spawner.call(ENGINES.fetch(@engine).call(words))
+      @pid = @spawner.call(ENGINES.fetch(@engine) + [words])
       Process.detach(@pid) if @pid.is_a?(Integer)
     end
 

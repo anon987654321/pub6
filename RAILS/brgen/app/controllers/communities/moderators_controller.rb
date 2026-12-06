@@ -13,9 +13,7 @@ class Communities::ModeratorsController < ApplicationController
   end
 
   def create
-    # includes(:user): both the audit metadata and the notification below read
-    # the person off this row, and strict_loading_by_default is on everywhere.
-    membership = @community.community_memberships.includes(:user).find_by(user_id: params[:user_id])
+    membership = membership_for(params[:user_id])
     unless membership
       redirect_back fallback_location: community_moderators_path(@community),
                     alert: t("flash.community.not_a_member")
@@ -23,13 +21,7 @@ class Communities::ModeratorsController < ApplicationController
     end
 
     membership.update!(role: "moderator")
-    # A role change leaves no trace of its own: community_memberships.role is
-    # overwritten in place, so the previous value and who changed it are gone.
-    Shared::Audit.record!(
-      action: "community.moderator.appointed", actor: Current.user,
-      target: membership, context: @community,
-      metadata: { subject: membership.user.display_name, subject_id: membership.user_id }
-    )
+    record_role_change(membership, action: "community.moderator.appointed")
     membership.deliver_notification(
       membership.user,
       title: t("community.moderator_appointed", community: @community.name),
@@ -44,22 +36,34 @@ class Communities::ModeratorsController < ApplicationController
   def destroy
     membership = @community.community_memberships.includes(:user).find(params[:id])
     if membership.update(role: "member")
-      Shared::Audit.record!(
-        action: "community.moderator.removed", actor: Current.user,
-        target: membership, context: @community,
-        metadata: { subject: membership.user.display_name, subject_id: membership.user_id }
-      )
+      record_role_change(membership, action: "community.moderator.removed")
       redirect_back fallback_location: community_moderators_path(@community),
                     notice: t("flash.community.moderator_removed")
     else
-      # The last owner cannot be demoted — there would be nobody left who can
-      # appoint anyone.
+      # The last owner cannot be demoted — nobody would be left who can appoint
+      # anyone.
       redirect_back fallback_location: community_moderators_path(@community),
                     alert: membership.errors.full_messages.to_sentence
     end
   end
 
   private
+
+  # includes(:user): the audit metadata and the notification both read the person
+  # off this row, and strict_loading_by_default is on everywhere.
+  def membership_for(user_id)
+    @community.community_memberships.includes(:user).find_by(user_id: user_id)
+  end
+
+  # A role change leaves no trace of its own: community_memberships.role is
+  # overwritten in place, so this line is the only record of the old value and of
+  # who changed it.
+  def record_role_change(membership, action:)
+    Shared::Audit.record!(
+      action: action, actor: Current.user, target: membership, context: @community,
+      metadata: { subject: membership.user.display_name, subject_id: membership.user_id }
+    )
+  end
 
   def set_community
     @community = Community.find(params[:community_id])

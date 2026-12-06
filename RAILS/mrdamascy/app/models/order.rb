@@ -15,9 +15,9 @@ class Order < ApplicationRecord
   # by hand in the provider's portal: manual_due until staff mark it refunded.
   REFUND_STATES = %w[manual_due refunded].freeze
 
-  # The staff board advances only through the kitchen's states; the courier
-  # owns picked_up/delivered, and cancel is mercy before the pan heats up.
-  ADVANCEABLE = %w[placed confirmed preparing].freeze
+  # The kitchen's moves; the courier owns picked_up and delivered.
+  ADVANCE_TO = { "placed" => "confirmed", "confirmed" => "preparing", "preparing" => "ready" }.freeze
+  # Cancel is mercy before the pan heats up.
   CANCELABLE = %w[placed confirmed].freeze
   # The moves whose moment is kept (placed_at is set on create), so ETAs
   # and the board can be measured.
@@ -73,12 +73,9 @@ class Order < ApplicationRecord
     where(state: BOARD_STATES).includes(:order_items).order(:placed_at, :id).group_by(&:state)
   end
 
-  # --- State machine (plain string state + guard methods — APP_SPEC §4) ---
-
-  # Kitchen move: placed → confirmed → preparing → ready. From ready the
-  # board shows "—" and the courier takes over.
+  # State moves are plain string writes guarded here (APP_SPEC §4).
   def advance!
-    next_state = { "placed" => "confirmed", "confirmed" => "preparing", "preparing" => "ready" }[state]
+    next_state = ADVANCE_TO[state]
     raise InvalidTransition, "cannot advance an order from #{state.inspect}" unless next_state
 
     move_to!(next_state)
@@ -136,12 +133,12 @@ class Order < ApplicationRecord
     customer_name.presence || phone
   end
 
-  def delivery?
-    delivery_mode != "pickup"
-  end
-
   def pickup?
     delivery_mode == "pickup"
+  end
+
+  def delivery?
+    !pickup?
   end
 
   # Money (integer øre everywhere)
@@ -265,6 +262,7 @@ class Order < ApplicationRecord
     )
   end
 
+  # The stamp state names its own change; a moved order needs none.
   def move_to!(next_state)
     times = TIMED_STATES.include?(next_state) ? { "#{next_state}_at" => Time.current } : {}
     update!(state: next_state, **times)

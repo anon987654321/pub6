@@ -8,12 +8,14 @@ require "test_helper"
 # accounts with a verified identity, and an unconfigured Vipps closes the gate unless the operator has
 # named the demo bypass — never an open door by accident of missing env.
 class DatingIdentityGateTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
     @user = User.strict_loading(false).create!(
-      email_address: "gate@brgen.no", password: "password123",
+      email_address: "gate@brgen.no", password: TEST_PASSWORD,
       username: "gate", guest: false, city: @city
     )
     @previous_slugs = Rails.application.config.x.oauth_provider_slugs
@@ -32,12 +34,17 @@ class DatingIdentityGateTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
     host! "dating.brgen.no"
   end
 
   def with_vipps(available:)
     Rails.application.config.x.oauth_provider_slugs = available ? %w[vipps] : []
+  end
+
+  def verify(user, slug:, assurance: "verified")
+    provider = IdentityProvider.find_or_create_by!(slug:) { |row| row.name = slug.capitalize }
+    ExternalIdentity.create!(user:, identity_provider: provider, subject: "sub-#{slug}", assurance_level: assurance)
   end
 
   test "without Vipps configured the profile form stays locked" do
@@ -79,10 +86,6 @@ class DatingIdentityGateTest < ActionDispatch::IntegrationTest
     get dating.new_profile_path
 
     assert_redirected_to new_session_path
-  end
-  def verify(user, slug:, assurance: "verified")
-    provider = IdentityProvider.find_or_create_by!(slug:) { |row| row.name = slug.capitalize }
-    ExternalIdentity.create!(user:, identity_provider: provider, subject: "sub-#{slug}", assurance_level: assurance)
   end
 
   test "a BankID identity at LOA 4 opens the gate where BankID is the verifier" do

@@ -33,36 +33,14 @@ class ChromeI18nLintTest < Minitest::Test
   # rule — the string gets translated, the element is deleted, the markup moves —
   # the marker stays and silences whatever occupies those lines next.
   #
-  # Written after deleting FINAL_the old backlog left two MASTER baselines still granting
-  # it exemptions for dimensions and a path that no longer existed. Both were
+  # Written after deleting the old backlog: two MASTER baselines still granted
+  # exemptions for dimensions and a path that no longer existed. Both were
   # caught, by tests that check exactly this. Inline opt-outs are the harder case
   # because they sit next to code that moves under them.
   #
   # 0 today across all 6. This is a ratchet at zero, not a tolerance.
   def test_no_opt_out_has_outlived_what_it_excuses
-    scopes = {
-      Operator::ChromeI18nLint.view_paths => Operator::ChromeI18nLint::VIEW_RULES.values,
-      Operator::ChromeI18nLint.controller_paths => Operator::ChromeI18nLint::CONTROLLER_RULES.values,
-    }
-    scopes.each_key do |paths|
-      refute_empty paths, "a glob stopped matching, which is blindness not cleanliness"
-    end
-
-    stale = scopes.flat_map do |paths, rules|
-      paths.flat_map do |path|
-        lines = File.readlines(path, encoding: "UTF-8")
-        lines.each_with_index.filter_map do |line, i|
-          next unless line.include?(Operator::ChromeI18nLint::OPT_OUT)
-
-          # The marker guards its own line and the next two — the same window
-          # comment_or_opt_out? uses, read forwards.
-          window = lines[i..[i + 2, lines.size - 1].min].join
-          next if rules.any? { |re| window.match?(re) }
-
-          "#{Operator::ChromeI18nLint.rel(path)}:#{i + 1}"
-        end
-      end
-    end
+    stale = guarded_paths.flat_map { |path, rules| stale_markers(path, rules) }
 
     assert_empty stale.sort,
                  "these `#{Operator::ChromeI18nLint::OPT_OUT}` markers no longer excuse anything — " \
@@ -155,5 +133,32 @@ class ChromeI18nLintTest < Minitest::Test
     end
 
     assert_empty missing.map(&:file).uniq
+  end
+
+  private
+
+  # Each scope's globs paired with the rules that can justify an opt-out there.
+  def guarded_paths
+    {
+      Operator::ChromeI18nLint.view_paths => Operator::ChromeI18nLint::VIEW_RULES.values,
+      Operator::ChromeI18nLint.controller_paths => Operator::ChromeI18nLint::CONTROLLER_RULES.values,
+    }.each_with_object({}) do |(paths, rules), scopes|
+      refute_empty paths, "a glob stopped matching, which is blindness not cleanliness"
+      scopes[paths] = rules
+    end
+  end
+
+  def stale_markers(paths, rules)
+    paths.flat_map do |path|
+      lines = File.readlines(path, encoding: "UTF-8")
+      lines.each_with_index.filter_map do |line, i|
+        next unless line.include?(Operator::ChromeI18nLint::OPT_OUT)
+        # The marker guards its own line and the next two — the same window
+        # comment_or_opt_out? uses, read forwards.
+        next if rules.any? { |re| lines[i..[i + 2, lines.size - 1].min].join.match?(re) }
+
+        "#{Operator::ChromeI18nLint.rel(path)}:#{i + 1}"
+      end
+    end
   end
 end

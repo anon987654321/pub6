@@ -12,16 +12,19 @@ class Communities::ModerationController < ApplicationController
   before_action :require_moderator!
 
   def index
-    @pagy, @reports = pagy(@community.moderation_queue.includes(:user, :reportable))
-    by_status = @community.moderation_queue.group(:status).count
+    queue = @community.moderation_queue
+    @pagy, @reports = pagy(queue.includes(:user, :reportable))
+    by_status = queue.group(:status).count
     @open_count = by_status.fetch("open", 0)
     @reviewing_count = by_status.fetch("reviewing", 0)
   end
 
   def update
     report = @community.moderation_queue.find(params[:id])
-    ModerationWorkflow.transition!(report: report, status: params[:status], decision_reason: params[:decision_reason],
-                                   actor: Current.user) if params[:status].present?
+    if params[:status].present?
+      ModerationWorkflow.transition!(report: report, status: params[:status],
+                                     decision_reason: params[:decision_reason], actor: Current.user)
+    end
     redirect_back fallback_location: community_moderation_index_path(@community)
   end
 

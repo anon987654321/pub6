@@ -29,21 +29,26 @@ class ConnectionsController < ApplicationController
 
   PROFILE_WITH_AVATAR = { profile: { avatar_attachment: :blob } }.freeze
 
-  # Accept, block or decline, and the notice that says which. Declined is gone
-  # rather than blocked: a stranger turned down may ask again.
+  # Accept, block or decline, and the notice that says which.
+  # Declined is gone rather than blocked: a stranger turned down may ask again.
   def decide(connection)
-    if params[:accept]
-      connection.accept!
-      return t("flash.connection_accepted")
-    end
+    return accept_connection(connection) if params[:accept]
+    return block_connection(connection) if params[:block]
 
-    if params[:block]
-      connection.block!
-      return t("flash.connection_blocked")
-    end
+    decline_connection(connection) if params[:decline] && connection.status == "pending"
+  end
 
-    return unless params[:decline] && connection.status == "pending"
+  def accept_connection(connection)
+    connection.accept!
+    t("flash.connection_accepted")
+  end
 
+  def block_connection(connection)
+    connection.block!
+    t("flash.connection_blocked")
+  end
+
+  def decline_connection(connection)
     connection.destroy!
     t("flash.connection_declined")
   end

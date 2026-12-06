@@ -1,6 +1,6 @@
-/* Shared empty state — shared/_empty_state.html.erb + legacy .empty-state markup */
+/* Shared empty state — shared/_empty_state.html.erb + legacy .empty-state markup.
+   Separation is space, not a box border (operator 2026-07-28). */
 
-/* Separation is space, not a box border (operator 2026-07-28). */
 .empty,
 .empty-state {
   display: grid;
@@ -34,9 +34,9 @@
 }
 
 /* The stipple mark an empty state wears when its caller has no icon: dots on a
-   fixed grid fading to nothing at the edge, the same dot-and-density language as
-   the MASTER face. Drawn, not typed, so it needs no glyph font; still, so it
-   needs no reduced-motion branch; the 2.5rem box is unchanged, so layout is. */
+   fixed grid fading out at the edge, the same dot-and-density language as the
+   MASTER face. Drawn, not typed, so it needs no glyph font; still, so it needs
+   no reduced-motion branch; the 2.5rem box is unchanged, so layout is. */
 .empty-state:not(:has(.empty-state-icon))::before {
   content: "";
   display: block;
@@ -71,11 +71,10 @@
   overflow-wrap: anywhere;
 }
 
-/* :not(.button) because this rule is more specific (0,1,1) than .button-primary
-   (0,1,0), so it captured the CTA's colour while .button-primary kept supplying the
-   background: the button painted --accent (#f2f2f2) on --text (#e0e0e0), a
-   contrast ratio of 1.17. The label was there and unreadable. Prose links keep
-   the accent; anything styled as a button keeps the colour its own rule set. */
+/* :not(.button) because this rule (0,1,1) outranks .button-primary (0,1,0):
+   without it the CTA took --accent on --text, a 1.17 contrast ratio. Prose links
+   keep the accent; anything styled as a button keeps the colour its own rule
+   set. */
 .empty-state a:not(.button) {
   color: var(--accent);
   font-weight: var(--weight-bold);
@@ -94,7 +93,30 @@ body[data-theme="wscons"] .empty-state,
   background: transparent;
 }
 
-/* Search loading: a short visible status names the wait; skeletons preserve layout. */
+/* .visually-hidden is _components.scss's, alongside the other resets, and every
+   app reaches that sheet through its stack; a second definition here would be
+   an accessibility utility that can be half-fixed. */
+
+/* Skeletons preserve layout while a wait resolves. */
+.skeleton {
+  border-radius: var(--radius-small);
+  background: linear-gradient(
+    90deg,
+    var(--hover-subtle) 0%,
+    var(--hover) 50%,
+    var(--hover-subtle) 100%
+  );
+  background-size: 200% 100%;
+  animation: shared-skeleton-shimmer 1.2s var(--ease-in-out) infinite;
+  min-height: 1rem;
+}
+
+@keyframes shared-skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+/* Search loading: a short visible status names the wait. */
 .search-loading-message {
   margin-inline: var(--space-4);
   color: var(--text-secondary);
@@ -134,30 +156,6 @@ body[data-theme="wscons"] .empty-state,
 
 .search-skeleton-line--short { width: 40%; }
 .search-skeleton-line--mid { width: 70%; }
-
-/* .visually-hidden is _components.scss's, alongside the other resets, and every
-   app reaches that sheet through its stack. It was declared here identically
-   too — an accessibility utility with two definitions is one that can be
-   half-fixed. */
-
-/* Shared skeleton if app did not define one */
-.skeleton {
-  border-radius: var(--radius-small);
-  background: linear-gradient(
-    90deg,
-    var(--hover-subtle) 0%,
-    var(--hover) 50%,
-    var(--hover-subtle) 100%
-  );
-  background-size: 200% 100%;
-  animation: shared-skeleton-shimmer 1.2s var(--ease-in-out) infinite;
-  min-height: 1rem;
-}
-
-@keyframes shared-skeleton-shimmer {
-  0% { background-position: 100% 0; }
-  100% { background-position: -100% 0; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }

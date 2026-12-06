@@ -6,15 +6,13 @@ class Connection < ApplicationRecord
   belongs_to :requester, class_name: "User"
   belongs_to :addressee, class_name: "User"
 
-  validates :status, inclusion: { in: STATUSES }
+  enum :status, STATUSES.index_by(&:itself), validate: true
+
   validates :requester_id, uniqueness: { scope: :addressee_id }
   validate :no_self_connection
 
-  scope :accepted, -> { where(status: "accepted") }
-  scope :pending, -> { where(status: "pending") }
-
-  def accept! = update!(status: "accepted")
-  def block! = update!(status: "blocked")
+  def accept! = update!(status: :accepted)
+  def block! = update!(status: :blocked)
 
   private
 

@@ -1,20 +1,21 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Marks who sent each message, and keeps the log pinned to the newest line.
+// Marks who sent each message, keeps the log pinned to the newest line, and
+// derives the facts only the DOM can answer.
 //
-// Why this can't be done in the partial alone: Message#broadcasts_to renders
-// messages/_message inside Turbo::Streams::ActionBroadcastJob, a background
-// job with no request and therefore no Current.user. Every live-appended
-// message fell through to data-from="peer" — so your own messages appeared as
-// though a stranger had sent them the moment they arrived over the wire, and
-// only looked right after a reload.
-//
-// The server stamps data-sender-id (viewer-independent, so it is correct in a
-// job) and the log carries the viewer's id from the in-request render.
-// Grouping and the unread pill are here for the same reason as the stamping: a
-// broadcast-rendered message has no idea what came before it, so "is this the
-// same speaker as the line above?" can only be answered once it is in the DOM.
+// Message#broadcasts_to renders messages/_message inside
+// Turbo::Streams::ActionBroadcastJob, a background job with no request and so no
+// Current.user: every live-appended line fell through to data-from="peer" and
+// your own message arrived looking like a stranger's until a reload. The server
+// therefore stamps data-sender-id (viewer-independent, correct in a job) and the
+// log carries the viewer's id from the in-request render. Grouping, day breaks
+// and the unread pill live here for the same reason: a broadcast-rendered line
+// has no idea what came before it.
 const GROUP_WINDOW_MS = 5 * 60 * 1000
+const TAIL_TOLERANCE_PX = 80
+const DAY_MS = 86400000
+const READABLE_WEEK_DAYS = 7
+const CONTROL_SELECTOR = "button, a, input, textarea, select"
 
 export default class extends Controller {
   static values = {
@@ -36,105 +37,76 @@ export default class extends Controller {
 
   connect() {
     this.unread = 0
-    // History loading owns two flags, and both exist to keep this controller's
-    // own machinery from misreading its own work: a page of older lines must
-    // not count toward the unread pill (the reader asked for them, so they are
-    // the oldest lines in the room, not new ones), and the scroll pin below
-    // must not yank the reader to the tail in the instant they have scrolled
-    // to the top to walk backward.
+    // History loading owns two flags, and both keep this controller from
+    // misreading its own work: a page of older lines must not count toward the
+    // unread pill, and the scroll pin must not yank the reader to the tail in
+    // the instant they have scrolled to the top to walk backward.
     this.loadingHistory = false
     this.appendingHistory = false
     this.#installHistorySentinel()
     this.#stampAll()
-    this.#dayBreaks()
-    this.#group()
+    renderDayBreaks(this.element, this.#dayLabels)
+    groupConsecutive(this.element)
     this.#pinToNewest()
-    this.followingTail = this.#atTail()
+    this.followingTail = atTail(this.element)
 
     this.observer = new MutationObserver((mutations) => {
-      const added = mutations.flatMap((m) => Array.from(m.addedNodes))
+      const added = mutations.flatMap((mutation) => Array.from(mutation.addedNodes))
       if (!added.length) return
       // A Turbo replacement under the same DOM id is an edit, not an arrival.
-      const replaced = new Set(mutations.flatMap((m) =>
-        Array.from(m.removedNodes, (node) => node.id).filter(Boolean)))
+      const replaced = new Set(mutations.flatMap((mutation) =>
+        Array.from(mutation.removedNodes, (node) => node.id).filter(Boolean)))
       added.forEach((node) => { if (node.nodeType === Node.ELEMENT_NODE) this.#stamp(node) })
-      // #dayBreaks writes children of the element this observer watches, so it
-      // would wake itself forever. Suspending is the whole guard.
+      // renderDayBreaks writes children of the element this observer watches, so
+      // it would wake itself forever. Suspending is the whole guard.
       this.observer.disconnect()
-      this.#dayBreaks()
+      renderDayBreaks(this.element, this.#dayLabels)
       this.observer.observe(this.element, { childList: true })
-      this.#group()
+      groupConsecutive(this.element)
       if (this.appendingHistory) return
-      if (this.followingTail) {
-        this.toTail()
-      } else {
-        const arrivals = new Set(added.filter((node) => {
-          const sender = node.querySelector?.("[data-sender-id]")?.dataset.senderId
-          return node.id && node.parentElement === this.element &&
-            !replaced.has(node.id) && sender && sender !== this.viewerIdValue
-        }).map((node) => node.id))
-        if (arrivals.size) {
-          this.unread += arrivals.size
-          this.#renderPill()
-        }
-      }
+      if (this.followingTail) this.toTail()
+      else this.#countArrivals(added, replaced)
     })
     this.observer.observe(this.element, { childList: true })
 
     // A reaction replaces the chips inside a line, which the observer above
     // does not see: it watches the log's own children, and widening it to the
-    // subtree would re-run grouping and day breaks on every chip. This one
-    // looks only for a fresh chip row and presses the viewer's own reactions.
+    // subtree would re-run grouping and day breaks on every chip. This one looks
+    // only for a fresh chip row and presses the viewer's own reactions.
     this.reactionObserver = new MutationObserver((mutations) => {
-      mutations.forEach((m) => m.addedNodes.forEach((node) => {
+      mutations.forEach((mutation) => mutation.addedNodes.forEach((node) => {
         if (node.nodeType === Node.ELEMENT_NODE && node.matches(".msg_reactions")) this.#markReactions(node)
       }))
     })
     this.reactionObserver.observe(this.element, { childList: true, subtree: true })
 
     this.onScroll = () => {
-      this.followingTail = this.#atTail()
-      if (this.followingTail) { this.unread = 0; this.#renderPill() }
+      this.followingTail = atTail(this.element)
+      if (!this.followingTail) return
+      this.unread = 0
+      this.#renderPill()
     }
     this.element.addEventListener("scroll", this.onScroll, { passive: true })
-    // Below the wide layout the log is as tall as its lines and something
-    // around it scrolls instead, so "scrolled up" is read from any scroll.
+    // Below the wide layout the log is as tall as its lines and something around
+    // it scrolls instead, so "scrolled up" is read from any scroll.
     document.addEventListener("scroll", this.onScroll, { passive: true, capture: true })
 
+    // The window shows the newest page, so the sentinel sits above the first
+    // line, out of view. It enters the viewport exactly when the reader has
+    // walked back to the ceiling of what is loaded, which is the whole trigger.
+    // root is the log itself: it scrolls under a fixed composer, not the page.
     if (this.sentinel) {
-      // The window shows the newest page, so the sentinel sits above the
-      // first line, out of view. It enters the viewport exactly when the
-      // reader has walked back to the ceiling of what is loaded, which is
-      // the whole trigger. root is the scrolling element itself — the log
-      // scrolls under a fixed composer, not under the document.
       this.historyObserver = new IntersectionObserver((entries) => {
         entries.forEach((entry) => { if (entry.isIntersecting) this.loadOlder() })
       }, { root: this.element, rootMargin: "120px 0px 0px 0px" })
       this.historyObserver.observe(this.sentinel)
     }
 
-    // Tap-to-reveal for the reaction picker. On a touch viewport the picker was
-    // permanently visible (`@media (hover: none) { opacity: 1 }`), which put a
-    // 44px row of seven buttons under every single line — the exact cost the
-    // reactions partial says it exists to avoid. Bubbles were tall enough to
-    // hide it; an IRC transcript is not.
-    //
-    // One delegated listener on the log, not a controller per message: there
-    // are already 271 controller instances on a brgen page and a per-line
-    // controller would scale with the transcript. Tapping the line is the
-    // affordance, so this adds no chrome of its own. Hover/focus keeps working
-    // untouched for pointer and keyboard users.
-    this.onLineTap = (event) => {
-      if (!this.#isTouch()) return
-      // Let real controls do their job — chips, the picker itself, links.
-      if (event.target.closest("button, a, input, textarea, select")) return
-
-      const li = event.target.closest("li")
-      if (!li || li.parentElement !== this.element) return
-      const open = li.dataset.reactionsOpen === "true"
-      this.#closeAllPickers()
-      if (!open) li.dataset.reactionsOpen = "true"
-    }
+    // Tap-to-reveal for the reaction picker: on a touch viewport the picker was
+    // permanently visible, putting a 44px row of seven buttons under every line.
+    // One delegated listener on the log, not a controller per message -- a brgen
+    // page already runs 271 controllers. Hover and focus stay untouched.
+    this.onLineTap = (event) => this.#revealPicker(event)
     this.element.addEventListener("click", this.onLineTap)
 
     this.onKeydown = (event) => { if (event.key === "Escape") this.#closeAllPickers() }
@@ -156,18 +128,9 @@ export default class extends Controller {
     this.pill = null
   }
 
-  #isTouch() {
-    return window.matchMedia?.("(hover: none)")?.matches ?? false
-  }
-
-  #closeAllPickers() {
-    this.element.querySelectorAll('li[data-reactions-open="true"]')
-      .forEach((li) => { delete li.dataset.reactionsOpen })
-  }
-
   // Jump back to the newest line. Bound from the pill.
   toTail() {
-    const scroller = this.#pageScrolls() ? this.#outerScroller() : this.element
+    const scroller = pageScrolls(this.element) ? outerScroller(this.element) : this.element
     scroller.scrollTop = scroller.scrollHeight
     this.followingTail = true
     this.unread = 0
@@ -175,13 +138,11 @@ export default class extends Controller {
   }
 
   // One page of history above the cursor. The server renders message partials
-  // alone and names the next cursor in X-History-Next, so the walker here
-  // stays dumb: fetch, insert at the top, re-anchor the scroll to the line the
-  // reader was on, and only re-arm the sentinel when the server said there is
-  // more. The button stays a real control — the observer auto-fires it for
-  // pointer scrolling, and it stays pressable for keyboard and no-observer
-  // paths — and a failed fetch leaves everything in place to press again,
-  // because a control that vanishes on error is lying about what happened.
+  // alone and names the next cursor in X-History-Next, so the walker stays dumb:
+  // fetch, insert at the top, re-anchor the scroll to the line the reader was
+  // on, and only re-arm the sentinel when the server said there is more. The
+  // button stays a real control -- the observer auto-fires it for pointer
+  // scrolling, and it stays pressable for keyboard and no-observer paths.
   async loadOlder() {
     if (!this.historyUrlValue || this.loadingHistory) return
 
@@ -201,15 +162,15 @@ export default class extends Controller {
       this.historyUrlValue = response.headers.get("X-History-Next") || ""
       const heightBefore = this.element.scrollHeight
       this.appendingHistory = true
-      // MutationObserver callbacks run after this synchronous insertion. Do
-      // not let older lines enter the new-message observer at all.
+      // MutationObserver callbacks run after this synchronous insertion. Do not
+      // let older lines enter the new-message observer at all.
       this.observer?.disconnect()
       this.sentinel?.remove()
       this.sentinel = null
       this.element.insertAdjacentHTML("afterbegin", html)
       this.#stampAll()
-      this.#dayBreaks()
-      this.#group()
+      renderDayBreaks(this.element, this.#dayLabels)
+      groupConsecutive(this.element)
       this.#installHistorySentinel()
       // The lines the reader was reading just moved down by the height of the
       // page inserted above them; move the scroll with them, so walking back
@@ -232,6 +193,14 @@ export default class extends Controller {
     }
   }
 
+  get #dayLabels() {
+    return { locale: this.localeValue, today: this.todayLabelValue, yesterday: this.yesterdayLabelValue }
+  }
+
+  get #historyButton() {
+    return this.sentinel?.querySelector(".history-load")
+  }
+
   #installHistorySentinel() {
     if (!this.historyUrlValue) return
 
@@ -247,124 +216,33 @@ export default class extends Controller {
     this.element.prepend(this.sentinel)
   }
 
-  get #historyButton() {
-    return this.sentinel?.querySelector(".history-load")
+  // New lines from other people, counted once each; a line the viewer sent is
+  // not news to the viewer.
+  #countArrivals(added, replaced) {
+    const arrivals = new Set(added.filter((node) => {
+      const sender = node.querySelector?.("[data-sender-id]")?.dataset.senderId
+      return node.id && node.parentElement === this.element &&
+        !replaced.has(node.id) && sender && sender !== this.viewerIdValue
+    }).map((node) => node.id))
+    if (!arrivals.size) return
+    this.unread += arrivals.size
+    this.#renderPill()
   }
 
-  // Consecutive lines from one speaker lose their repeated name/time header, so
-  // a back-and-forth reads as two voices instead of a stack of identical
-  // letterheads. Anything older than the window starts a fresh group even from
-  // the same speaker, because a reply hours later is not the same breath.
-  // The date, once, where the day turns.
-  //
-  // Derived here rather than in the partial for the same reason grouping is: a
-  // message rendered by Turbo::Streams::ActionBroadcastJob has no idea what came
-  // before it, and a thread left open across midnight has to grow a separator
-  // without a reload. Both facts are already in the DOM — every message carries
-  // its own <time datetime> — so this needs nothing from the server.
-  //
-  // Separators are removed and re-derived on every pass rather than patched. The
-  // list is a conversation, not a table: it is short enough that recomputing is
-  // cheaper than reasoning about which break a late-arriving message invalidated.
-  #dayBreaks() {
-    this.element.querySelectorAll(":scope > .day-break").forEach((el) => el.remove())
+  #revealPicker(event) {
+    if (!isTouch()) return
+    if (event.target.closest(CONTROL_SELECTOR)) return
 
-    let prevDay = null
-
-    Array.from(this.element.children).forEach((li) => {
-      const iso = li.querySelector("[data-sender-id] time")?.getAttribute("datetime")
-      if (!iso) return
-
-      const at = new Date(iso)
-      if (Number.isNaN(at.getTime())) return
-
-      const day = at.toDateString()
-      if (day === prevDay) return
-
-      prevDay = day
-      li.insertAdjacentElement("beforebegin", this.#dayBreakFor(at))
-    })
+    const li = event.target.closest("li")
+    if (!li || li.parentElement !== this.element) return
+    const open = li.dataset.reactionsOpen === "true"
+    this.#closeAllPickers()
+    if (!open) li.dataset.reactionsOpen = "true"
   }
 
-  // Today and yesterday by name, the week by weekday, anything older by date.
-  // The ladder is what makes the label worth its line: "onsdag" locates a
-  // message in a way "22.08.2026" does not, right up until the week turns over
-  // and it stops being unambiguous.
-  #dayBreakFor(at) {
-    const li = document.createElement("li")
-    li.className = "day-break"
-    li.setAttribute("role", "separator")
-
-    const full = at.toLocaleDateString(this.localeValue, {
-      weekday: "long", day: "numeric", month: "long", year: "numeric"
-    })
-    li.setAttribute("aria-label", full)
-
-    const label = document.createElement("span")
-    label.textContent = this.#dayLabel(at)
-    li.append(label)
-    return li
-  }
-
-  #dayLabel(at) {
-    const midnight = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-    const days = Math.round((midnight(new Date()) - midnight(at)) / 86400000)
-
-    if (days === 0) return this.todayLabelValue
-    if (days === 1) return this.yesterdayLabelValue
-    if (days > 1 && days < 7) return at.toLocaleDateString(this.localeValue, { weekday: "long" })
-
-    return at.toLocaleDateString(this.localeValue, { day: "numeric", month: "long", year: "numeric" })
-  }
-
-  #group() {
-    let prevSender = null
-    let prevAt = 0
-
-    Array.from(this.element.children).forEach((li) => {
-      const art = li.querySelector("[data-sender-id]")
-      // A day break ends the run: two lines from the same person a minute apart
-      // across midnight are not one utterance, and grouping them would hide the
-      // header directly under the separator that just announced a new day.
-      if (!art) { prevSender = null; prevAt = 0; return }
-      const sender = art.dataset.senderId
-      const at = Date.parse(art.querySelector("time")?.getAttribute("datetime") || "") || 0
-      const continues =
-        sender && sender === prevSender && prevAt && Math.abs(at - prevAt) < GROUP_WINDOW_MS
-
-      art.dataset.grouped = continues ? "true" : "false"
-      prevSender = sender
-      prevAt = at
-    })
-  }
-
-  #atTail() {
-    if (this.#pageScrolls()) {
-      const box = this.element.getBoundingClientRect()
-      return box.bottom - window.innerHeight < 80
-    }
-
-    const { scrollTop, scrollHeight, clientHeight } = this.element
-    return scrollHeight - scrollTop - clientHeight < 80
-  }
-
-  // True when the log is not its own scroller: its overflow is visible, or it
-  // holds less than its height, so something around it carries the scroll.
-  #pageScrolls() {
-    return !this.#scrolls(this.element)
-  }
-
-  // The nearest ancestor that scrolls, or the document.
-  #outerScroller() {
-    for (let node = this.element.parentElement; node; node = node.parentElement) {
-      if (this.#scrolls(node)) return node
-    }
-    return document.scrollingElement
-  }
-
-  #scrolls(node) {
-    const overflow = getComputedStyle(node).overflowY
-    return (overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight + 1
+  #closeAllPickers() {
+    this.element.querySelectorAll('li[data-reactions-open="true"]')
+      .forEach((li) => { delete li.dataset.reactionsOpen })
   }
 
   #renderPill() {
@@ -375,13 +253,12 @@ export default class extends Controller {
       this.pill.type = "button"
       this.pill.className = "conversation_unread_pill"
       this.pill.addEventListener("click", () => this.toTail())
-      const home = this.pillHomeValue && this.#pageScrolls() ? document.querySelector(this.pillHomeValue) : null
+      const home = this.pillHomeValue && pageScrolls(this.element) ? document.querySelector(this.pillHomeValue) : null
       if (home) home.prepend(this.pill)
       else this.element.insertAdjacentElement("afterend", this.pill)
     }
-    const n = this.unread
-    const template = n === 1 ? this.unreadOneValue : this.unreadOtherValue
-    this.pill.textContent = template.replace("%{count}", String(n))
+    const template = this.unread === 1 ? this.unreadOneValue : this.unreadOtherValue
+    this.pill.textContent = template.replace("%{count}", String(this.unread))
     this.pill.setAttribute("aria-live", "polite")
   }
 
@@ -407,8 +284,7 @@ export default class extends Controller {
   }
 
   // A broadcast chip row presses nobody's chip (see messages/_reactions); each
-  // chip names who used it, and the viewer's own is pressed here. The button
-  // carries the attributes; button_to puts it inside a form.
+  // chip names who used it, and the viewer's own is pressed here.
   #markReactions(chips) {
     if (!this.viewerIdValue) return
     chips.querySelectorAll("[data-reactor-ids]").forEach((chip) => {
@@ -420,18 +296,124 @@ export default class extends Controller {
     })
   }
 
-  // Only follow the tail if the reader is already at it — yanking the view
-  // down while someone scrolls back through history is worse than not
-  // following at all.
+  // Only follow the tail if the reader is already at it -- yanking the view down
+  // while someone scrolls back through history is worse than not following.
   #pinToNewest() {
-    // The page carries the scroll: follow the tail only from the observer,
-    // for a reader already at it, so opening a thread does not move the page.
-    if (this.#pageScrolls()) {
-      if (this.observer && this.#atTail()) this.toTail()
+    // The page carries the scroll: follow the tail only from the observer, for a
+    // reader already at it, so opening a thread does not move the page.
+    if (pageScrolls(this.element)) {
+      if (this.observer && atTail(this.element)) this.toTail()
       return
     }
-    if (this.#atTail() || this.element.scrollTop === 0) {
+    if (atTail(this.element) || this.element.scrollTop === 0) {
       this.element.scrollTop = this.element.scrollHeight
     }
   }
+}
+
+// Today and yesterday by name, the week by weekday, anything older by date. The
+// ladder is what makes the label worth its line: "onsdag" locates a message in a
+// way "22.08.2026" does not, right up until the week turns over.
+function dayLabel(at, { locale, today, yesterday }) {
+  const midnight = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  const days = Math.round((midnight(new Date()) - midnight(at)) / DAY_MS)
+
+  if (days === 0) return today
+  if (days === 1) return yesterday
+  if (days > 1 && days < READABLE_WEEK_DAYS) return at.toLocaleDateString(locale, { weekday: "long" })
+
+  return at.toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" })
+}
+
+function dayBreak(at, labels) {
+  const separator = document.createElement("li")
+  separator.className = "day-break"
+  separator.setAttribute("role", "separator")
+  separator.setAttribute("aria-label", at.toLocaleDateString(labels.locale, {
+    weekday: "long", day: "numeric", month: "long", year: "numeric"
+  }))
+
+  const label = document.createElement("span")
+  label.textContent = dayLabel(at, labels)
+  separator.append(label)
+  return separator
+}
+
+// Separators are removed and re-derived on every pass rather than patched. The
+// list is a conversation, not a table: it is short enough that recomputing is
+// cheaper than reasoning about which break a late-arriving message invalidated.
+function renderDayBreaks(element, labels) {
+  element.querySelectorAll(":scope > .day-break").forEach((el) => el.remove())
+
+  let prevDay = null
+
+  Array.from(element.children).forEach((li) => {
+    const iso = li.querySelector("[data-sender-id] time")?.getAttribute("datetime")
+    if (!iso) return
+
+    const at = new Date(iso)
+    if (Number.isNaN(at.getTime())) return
+
+    const day = at.toDateString()
+    if (day === prevDay) return
+
+    prevDay = day
+    li.insertAdjacentElement("beforebegin", dayBreak(at, labels))
+  })
+}
+
+// Consecutive lines from one speaker lose their repeated name/time header, so a
+// back-and-forth reads as two voices instead of a stack of identical letterheads.
+// Anything older than the window starts a fresh group even from the same speaker,
+// because a reply hours later is not the same breath, and a day break ends the
+// run: grouping across midnight would hide the header under the new day's label.
+function groupConsecutive(element) {
+  let prevSender = null
+  let prevAt = 0
+
+  Array.from(element.children).forEach((li) => {
+    const art = li.querySelector("[data-sender-id]")
+    if (!art) { prevSender = null; prevAt = 0; return }
+    const sender = art.dataset.senderId
+    const at = Date.parse(art.querySelector("time")?.getAttribute("datetime") || "") || 0
+    const continues =
+      sender && sender === prevSender && prevAt && Math.abs(at - prevAt) < GROUP_WINDOW_MS
+
+    art.dataset.grouped = continues ? "true" : "false"
+    prevSender = sender
+    prevAt = at
+  })
+}
+
+// True when the log is not its own scroller: its overflow is visible, or it
+// holds less than its height, so something around it carries the scroll.
+function pageScrolls(element) {
+  return !scrolls(element)
+}
+
+function atTail(element) {
+  if (pageScrolls(element)) {
+    const box = element.getBoundingClientRect()
+    return box.bottom - window.innerHeight < TAIL_TOLERANCE_PX
+  }
+
+  const { scrollTop, scrollHeight, clientHeight } = element
+  return scrollHeight - scrollTop - clientHeight < TAIL_TOLERANCE_PX
+}
+
+// The nearest ancestor that scrolls, or the document.
+function outerScroller(element) {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    if (scrolls(node)) return node
+  }
+  return document.scrollingElement
+}
+
+function scrolls(node) {
+  const overflow = getComputedStyle(node).overflowY
+  return (overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight + 1
+}
+
+function isTouch() {
+  return window.matchMedia?.("(hover: none)")?.matches ?? false
 }

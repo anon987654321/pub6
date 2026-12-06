@@ -11,18 +11,20 @@ class PortsImportJob < ApplicationJob
     # Every importer reads the OpenBSD tree or mirror, so an inactive platform
     # would be filled with OpenBSD ports under its own name.
     platform = Platform.active.find_by!(slug: platform_slug)
-    Shared::EventEmitter.call("bsdports.import.started", platform: platform.slug, tree_path:) if defined?(Shared::EventEmitter)
+    emit("bsdports.import.started", platform: platform.slug, tree_path:)
     Rails.logger.info("bsdports import started platform=#{platform.slug} tree_path=#{tree_path}")
 
     result = Ports::Importer.call(platform:, tree_path:, use_ftp_fallback:)
-    Shared::EventEmitter.call(
-      "bsdports.import.finished",
-      platform: platform.slug,
-      ports_count: result.ports_count,
-      tree_path: result.tree_path
-    ) if defined?(Shared::EventEmitter)
+    emit("bsdports.import.finished", platform: platform.slug, ports_count: result.ports_count, tree_path: result.tree_path)
   rescue StandardError => e
-    Shared::EventEmitter.call("bsdports.import.failed", platform: platform_slug, error: e.message) if defined?(Shared::EventEmitter)
+    emit("bsdports.import.failed", platform: platform_slug, error: e.message)
     raise
+  end
+
+  private
+
+  # The event bus is optional in this app; the import runs without it.
+  def emit(event, **payload)
+    Shared::EventEmitter.call(event, **payload) if defined?(Shared::EventEmitter)
   end
 end

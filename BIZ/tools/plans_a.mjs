@@ -1,4 +1,3 @@
-// Ported from bp_content_a.py (data only, parsed as text).
 export const PLANS_A = {
   syre: {
     why_now: `

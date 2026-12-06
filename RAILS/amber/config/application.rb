@@ -3,7 +3,6 @@
 require_relative "boot"
 
 require "rails"
-# Pick the frameworks you want:
 require "active_model/railtie"
 require "active_job/railtie"
 require "active_record/railtie"
@@ -16,45 +15,31 @@ require "action_view/railtie"
 require "action_cable/engine"
 require "rails/test_unit/railtie"
 
-# Require the gems listed in Gemfile, including any gems
-# you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
 module App
   class Application < Rails::Application
-    # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.2
 
     config.assets.integrity_hash_algorithm = "sha256"
 
-    # Please, add to the `ignore` list any other `lib` subdirectories that do
-    # not contain `.rb` files, or that should not be reloaded or eager loaded.
-    # Common ones are `templates`, `generators`, or `middleware`, for example.
+    # lib subdirectories that hold no reloadable Ruby belong in this list.
     config.autoload_lib(ignore: %w[assets tasks])
 
-    # Configuration for the application, engines, and railties goes here.
-    #
-    # These settings can be overridden in specific environments using the files
-    # in config/environments, which are processed later.
-    #
+    # config/environments/*.rb is processed later and overrides this file.
     config.time_zone = "Europe/Oslo"
     config.i18n.default_locale = :nb
     config.i18n.available_locales = %i[nb en]
     config.i18n.fallbacks = { nb: :en }
-    # config.eager_load_paths << Rails.root.join("extras")
 
-    # Don't generate system test files.
     config.generators.system_tests = nil
 
-    # The shared icon sprite is rendered by the layout; icons resolve via
-    # <use> against it. One config value, read by Shared::UiHelper#icon_sprite?
-    # and the layout, so both agree (brgen's arrangement, adopted 2026-08-21).
+    # The layout renders the shared icon sprite and Shared::UiHelper#icon reads
+    # this same flag, so the two agree.
     config.x.icon_sprite = true
 
-    # The nav mark: empty keeps the canonical inline Caprasimo swoosh; a key
-    # from AmberLogoHelper::VARIANT_ASSETS dresses the shop in one of the
-    # reviewed alternative plates (dither4-press, signal-orbit, hue-flow,
-    # starlight, grade-teal-amber, reference).
+    # Empty keeps the canonical inline Caprasimo swoosh; a key from
+    # AmberLogoHelper::VARIANT_ASSETS selects one of the reviewed plates.
     config.x.amber_logo_variant = ENV["AMBER_LOGO_VARIANT"]
   end
 end

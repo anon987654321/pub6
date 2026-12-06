@@ -25,17 +25,18 @@ class MenuItem < ApplicationRecord
   validates :origin, inclusion: { in: ORIGINS }, allow_nil: true
   validate :allergens_are_known
 
-  # The menu only sells what the kitchen can make today.
-  scope :available, -> { where(available: true).order(:position, :id) }
+  # The menu only sells what the kitchen can make today; ordered is the one
+  # list order, and available inherits it.
   scope :ordered, -> { order(:position, :id) }
+  scope :available, -> { where(available: true).ordered }
 
   # badges:string is a comma list ("signature,veg"); views render them as chips.
   def badges_list
-    badges.to_s.split(",").map(&:strip).compact_blank
+    comma_list(badges)
   end
 
   def listed_allergens
-    allergens.to_s.split(",").map(&:strip).compact_blank - [ NO_ALLERGENS ]
+    comma_list(allergens) - [ NO_ALLERGENS ]
   end
 
   def allergens_recorded?
@@ -44,8 +45,13 @@ class MenuItem < ApplicationRecord
 
   private
 
+  # badges and allergens are both comma lists on this row.
+  def comma_list(value)
+    value.to_s.split(",").map(&:strip).compact_blank
+  end
+
   def allergens_are_known
-    listed = allergens.to_s.split(",").map(&:strip).compact_blank
+    listed = comma_list(allergens)
     return if listed == [ NO_ALLERGENS ] || (listed - ALLERGENS).empty?
 
     errors.add(:allergens, :inclusion)

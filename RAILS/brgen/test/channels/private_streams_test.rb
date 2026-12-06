@@ -8,6 +8,9 @@ require "test_helper"
 class PrivateStreamsTest < ActionCable::Channel::TestCase
   tests Turbo::StreamsChannel
 
+  # Nothing here signs in by password; the stub connection carries the user.
+  PASSWORD = SecureRandom.hex(16)
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -19,11 +22,6 @@ class PrivateStreamsTest < ActionCable::Channel::TestCase
   end
 
   teardown { ActsAsTenant.current_tenant = nil }
-
-  def create_user(name)
-    User.strict_loading(false).create!(email_address: "#{name}@brgen.no", password: "password123",
-                                       username: name, city: @city)
-  end
 
   test "a participant reads the conversation's stream" do
     assert_subscribed_as(@member, @group)
@@ -56,6 +54,11 @@ class PrivateStreamsTest < ActionCable::Channel::TestCase
   end
 
   private
+
+  def create_user(name)
+    User.strict_loading(false).create!(email_address: "#{name}@brgen.no", password: PASSWORD,
+                                       username: name, city: @city)
+  end
 
   def assert_subscribed_as(user, streamable)
     stub_connection(current_user: user)

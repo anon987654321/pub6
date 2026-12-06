@@ -25,21 +25,18 @@ Den fullstendige lovteksten nedenfor er satt opp med en konsekvent overskriftshi
 | Kildeopplysninger | Opplysninger i innsendt tekst | Kontrollert mot Lovdata og Norsk Lovtidend |
 | Juridisk status | Kildeinnhold | Fremdeles ikke en juridisk betenkning eller advokatgodkjenning |
 
-## Kontrollerte lovendringer
+### Kontrollerte lovendringer
 
-### § 9-3 a – midlertidig unntak ved utleie av fritidsbolig som bolig
+**§ 9-3 a – midlertidig unntak ved utleie av fritidsbolig som bolig**
 
-**Før:** Den tidligere midlertidige bestemmelsen skulle oppheves 1. juli 2026 etter lov 25. juni 2024 nr. 53.
+- **Før:** Den tidligere midlertidige bestemmelsen skulle oppheves 1. juli 2026 etter lov 25. juni 2024 nr. 53.
+- **Etter:** Bestemmelsen ble tatt inn igjen ved lov 12. juni 2026 nr. 22. Ikraftsettingsvedtak FOR-2026-06-12-1076 satte loven i kraft 1. juli 2026. Bestemmelsen har samme operative ettårsregel: For bygning med tidsbestemt bruksendring fra fritidsbolig til bolig etter plan- og bygningsloven §§ 20-9 og 20-10 kan det inngås tidsbestemt leieavtale med minstetid på ned til ett år. Bestemmelsen skal oppheves 1. juli 2028.
+- **Betydning:** Dette er en tidsbegrenset videreføring av et særskilt unntak. Det er ikke en generell endring av minstetiden i § 9-3.
 
-**Etter:** Bestemmelsen ble tatt inn igjen ved lov 12. juni 2026 nr. 22. Ikraftsettingsvedtak FOR-2026-06-12-1076 satte loven i kraft 1. juli 2026. Bestemmelsen har samme operative ettårsregel: For bygning med tidsbestemt bruksendring fra fritidsbolig til bolig etter plan- og bygningsloven §§ 20-9 og 20-10 kan det inngås tidsbestemt leieavtale med minstetid på ned til ett år. Bestemmelsen skal oppheves 1. juli 2028.
+**§ 12-5 – Husleietvistutvalget**
 
-**Betydning:** Dette er en tidsbegrenset videreføring av et særskilt unntak. Det er ikke en generell endring av minstetiden i § 9-3.
-
-### § 12-5 – Husleietvistutvalget
-
-**Før:** Første og andre ledd hadde den tidligere ordlyden før omorganiseringen av Husleietvistutvalget.
-
-**Etter:** Lov 22. desember 2025 nr. 127 erstattet første og andre ledd. Endringen trådte i kraft 1. januar 2026. Gjeldende ordlyd er:
+- **Før:** Første og andre ledd hadde den tidligere ordlyden før omorganiseringen av Husleietvistutvalget.
+- **Etter:** Lov 22. desember 2025 nr. 127 erstattet første og andre ledd. Endringen trådte i kraft 1. januar 2026. Gjeldende ordlyd er:
 
 > Husleietvistutvalget behandler tvister etter loven her og etter lov 16. juni 1939 nr. 6 om husleie.
 >
@@ -65,7 +62,7 @@ Gjeldende lovtekst er kontrollert mot Lovdatas lov- og endringspublikasjoner. De
 
 Denne kildeutgaven gjengir lovtekst og endringshistorikk for oppslag. Den gir ikke råd om hvordan loven skal anvendes i en konkret tvist. En konkret juridisk vurdering krever at faktum, avtalen, relevante forskrifter, overgangsregler og rettspraksis undersøkes.
 
-## Full lovtekst – etter
+## Full lovtekst
 
 ### Lov om husleieavtaler (husleieloven)
 
@@ -851,9 +848,9 @@ Departementet kan gi forskrift om Husleietvistutvalget.
 
 #### § 13-1. Ikrafttredelse
 
-Denne lov trer i kraft fra den tid Kongen bestemmer.<sup data-fn="1">1</sup>
+Denne lov trer i kraft fra den tid Kongen bestemmer.<sup>1</sup>
 
-*<sup data-fn-note="1">1</sup> Fra 1 jan 2000 iflg. res. 26 mars 1999 nr. 248.*
+*<sup>1</sup> Fra 1 jan 2000 iflg. res. 26 mars 1999 nr. 248.*
 
 #### § 13-2. Overgangsbestemmelser
 

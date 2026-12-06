@@ -5,6 +5,8 @@ require "test_helper"
 # Deleting a comment others had answered took every reply with it
 # (dependent: :destroy). It leaves a tombstone now; a leaf still goes outright.
 class CommentTombstoneTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -23,11 +25,11 @@ class CommentTombstoneTest < ActionDispatch::IntegrationTest
   def member(prefix)
     User.strict_loading(false).create!(email_address: "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
                                        username: "#{prefix.tr("-", "_")}_#{SecureRandom.hex(3)}",
-                                       password: "password123", guest: false, city: @city)
+                                       password: TEST_PASSWORD, guest: false, city: @city)
   end
 
   def sign_in_as(user)
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   test "deleting a comment with replies keeps a tombstone and the replies" do

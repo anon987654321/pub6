@@ -6,19 +6,16 @@ require "tmpdir"
 require_relative "check_probe_harness"
 require_relative "../../../MASTER/checks/lib/rendered/web_vitals_budget"
 
-# PERF-100, and the clearest case in this batch of a check that reported ok while
-# measuring nothing.
-#
 # The check has two halves. The source half reads hotwire.js and asserts the field
 # sampler still observes LCP, CLS and INP; the live half loads a page in Chrome and
 # judges the two paint metrics against a budget. The budget is the check — the pass
 # line is "LCP and CLS within budget" — and the source half is its blindness alarm.
 #
-# Counting the source half as measurement meant that on any machine without Chrome
-# the check read three strings out of a JavaScript file, measured neither metric, and
-# reported PASSED under a line claiming both were within budget. The runner never
-# named it either: it only collects skip reasons from checks whose outcome is
-# inconclusive. The last two tests hold the corrected shape.
+# Reading the sampler is not measuring the budget: on a machine without Chrome the
+# check has measured neither metric and must say so, or it reports PASSED under a
+# line claiming both were within budget. A sampler failure still blocks without a
+# browser to confirm it, and a metric the page never reported is unchecked rather
+# than under budget.
 class WebVitalsBudgetCheckTest < Minitest::Test
   include CheckProbe
 
@@ -59,15 +56,19 @@ class WebVitalsBudgetCheckTest < Minitest::Test
 
   def dark = with_methods(PROBE, available?: proc { false }) { CHECK.run }
 
-  def test_default_surface_matrix_covers_each_product_first_screen
-    rows = [
+  # One surface per product, each labelled with the product's own first screen.
+  def default_surfaces
+    [
       surface,
       PROBE::Surface.new(app: "amber", label: "home", path: "/", viewport: "mobile", pixel_snapshot: true, port: 61_352),
       PROBE::Surface.new(app: "bsdports", label: "home", path: "/", viewport: "mobile", pixel_snapshot: true, port: 47_312),
       PROBE::Surface.new(app: "master", label: "chat", path: "/", viewport: "mobile", pixel_snapshot: true, port: 42_001),
     ]
+  end
+
+  def test_default_surface_matrix_covers_each_product_first_screen
     previous = ENV.delete("CHECK_SURFACES")
-    with_methods(PROBE, surfaces: proc { |*, **| rows }) do
+    with_methods(PROBE, surfaces: proc { |*, **| default_surfaces }) do
       selected = CHECK.new.send(:selected_surfaces)
       assert_equal %w[amber brgen bsdports master], selected.map(&:app)
       assert_equal %w[amber/home/mobile brgen/core/mobile bsdports/home/mobile master/chat/mobile],

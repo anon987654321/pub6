@@ -33,20 +33,18 @@ class VolunteersController < ApplicationController
   def update
     if @volunteer.update(volunteer_params)
       @volunteer.record_activity!("VolunteerUpdated", source_vertical: "hjerterom")
-      respond_to do |f|
-        f.html { redirect_to @volunteer }
-        f.turbo_stream
+      respond_to do |format|
+        format.html { redirect_to @volunteer }
+        format.turbo_stream
       end
     else
-      render :show, status: :unprocessable_entity
+      render :edit, status: :unprocessable_entity
     end
   end
 
   private
 
-  def set_volunteer
-    @volunteer = Volunteer.find(params[:id])
-  end
+  def set_volunteer = @volunteer = Volunteer.find(params[:id])
 
   def volunteer_params
     params.require(:volunteer).permit(:name, :email, :phone, :active, :notes)

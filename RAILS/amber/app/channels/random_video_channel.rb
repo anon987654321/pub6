@@ -14,21 +14,15 @@ class RandomVideoChannel < ApplicationCable::Channel
     encounter = find_encounter
     return reject unless encounter
 
-    stream_from "random_video:#{encounter.id}"
-    ActionCable.server.broadcast(
-      "random_video:#{encounter.id}",
-      { event: "peer_joined", user_id: current_user.id },
-    )
+    stream_from stream_name(encounter)
+    broadcast_to_encounter(encounter, event: "peer_joined", user_id: current_user.id)
   end
 
   def unsubscribed
     encounter = find_encounter
     return unless encounter
 
-    ActionCable.server.broadcast(
-      "random_video:#{encounter.id}",
-      { event: "peer_left", user_id: current_user.id },
-    )
+    broadcast_to_encounter(encounter, event: "peer_left", user_id: current_user.id)
   end
 
   # Relay one signalling message to the other peer. The server never reads
@@ -37,13 +31,18 @@ class RandomVideoChannel < ApplicationCable::Channel
     encounter = find_encounter
     return unless encounter
 
-    ActionCable.server.broadcast(
-      "random_video:#{encounter.id}",
-      { sender: current_user.id, **(data.slice("type", "payload") || {}) },
-    )
+    broadcast_to_encounter(encounter, sender: current_user.id, **data.slice("type", "payload"))
   end
 
   private
+
+  def stream_name(encounter)
+    "random_video:#{encounter.id}"
+  end
+
+  def broadcast_to_encounter(encounter, payload)
+    ActionCable.server.broadcast(stream_name(encounter), payload)
+  end
 
   # The encounter that pairs this connection's user with their matched
   # stranger. Both sides of a pairing own their own MATCHED row (pair!

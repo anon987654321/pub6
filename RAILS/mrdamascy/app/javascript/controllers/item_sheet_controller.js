@@ -1,6 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 import { formatOre } from "money"
 
+// Toum plus tarator plus chili is a trio too far: free sauces cap here.
+const SAUCE_LIMIT = 2
+
 // Item sheet (§8): qty stepper, option chip logic (max two sauces at once),
 // and live recalculation of the sticky "Legg i kurv · pris" total. Extras are
 // priced via data-price-ore on each option; sauces/toppings are free.
@@ -27,10 +30,10 @@ export default class extends Controller {
     const totalOre = Math.max(0, (this.baseValue || 0) + extrasOre) * this.quantity()
 
     if (this.hasPriceTarget) {
-      this.priceTarget.textContent = this.formatOre(totalOre)
+      this.priceTarget.textContent = formatOre(totalOre)
     }
     if (this.hasSubmitTarget && this.templateValue) {
-      this.submitTarget.value = this.templateValue.replace("%{price}", this.formatOre(totalOre))
+      this.submitTarget.value = this.templateValue.replace("%{price}", formatOre(totalOre))
     }
     this.enforceSauceLimit()
   }
@@ -47,12 +50,11 @@ export default class extends Controller {
     this.recalc()
   }
 
-  // Toum plus tarator plus chili is a trio too far — cap free sauces at two.
   // Reaching the cap is said in the polite notice, once, so a screen-reader
   // user hears why the other chips went quiet.
   enforceSauceLimit() {
     const sauces = this.optionTargets.filter((input) => input.dataset.kind === "sauce")
-    const full = sauces.filter((input) => input.checked).length >= 2
+    const full = sauces.filter((input) => input.checked).length >= SAUCE_LIMIT
     sauces.forEach((input) => {
       input.disabled = full && !input.checked
     })
@@ -61,9 +63,5 @@ export default class extends Controller {
       this.sauceNoticeTarget.textContent = full ? this.sauceLimitValue : ""
     }
     this.sauceLimitReached = full
-  }
-
-  formatOre(ore) {
-    return formatOre(ore)
   }
 }

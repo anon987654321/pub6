@@ -5,16 +5,18 @@ require "test_helper"
 # Three "still open" lines were one surface: the courier position, event pins
 # and the story Snap-Map all stored coordinates that nothing drew.
 #
-# And the layer that *was* drawn was mislabelled — the Stimulus controller reads
+# And the layer that was drawn was mislabelled: the Stimulus controller reads
 # point.title/subtitle/url/type and the server sent name/kind/city, so every
 # marker on the live map said "Map point" with an Open link pointing at "#".
 class MapsLayersTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
     @user = User.strict_loading(false).create!(
-      email_address: "ml_user@brgen.no", password: "password123", username: "ml_user", guest: false
+      email_address: "ml_user@brgen.no", password: TEST_PASSWORD, username: "ml_user", guest: false
     )
   end
 
@@ -26,12 +28,17 @@ class MapsLayersTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user, host: "brgen.no")
     host! host
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   def points
     doc = response.body[/data-map-points-value="([^"]*)"/, 1].to_s
     JSON.parse(CGI.unescapeHTML(doc))
+  end
+
+  # Four tests need a signed-in bystander and nothing else about them.
+  def member(address)
+    User.strict_loading(false).create!(email_address: address, password: TEST_PASSWORD, guest: false)
   end
 
   test "a place is drawn with its own name, not the string Map point" do
@@ -95,12 +102,8 @@ class MapsLayersTest < ActionDispatch::IntegrationTest
   # location would be tracking people who never agreed to it, and the person
   # waiting for the food is the only one who needs it.
   test "a courier is drawn for the customer waiting on that order, and for nobody else" do
-    owner = User.strict_loading(false).create!(
-      email_address: "ml_owner@brgen.no", password: "password123", guest: false
-    )
-    rider_user = User.strict_loading(false).create!(
-      email_address: "ml_rider@brgen.no", password: "password123", guest: false
-    )
+    owner = member("ml_owner@brgen.no")
+    rider_user = member("ml_rider@brgen.no")
     restaurant = Takeaway::Restaurant.create!(
       user: owner, name: "Kjokken", address: "Marken 4", cuisine_type: "Norwegian",
       city: @city, active: true, latitude: 60.39, longitude: 5.32
@@ -109,13 +112,11 @@ class MapsLayersTest < ActionDispatch::IntegrationTest
       user: rider_user, vehicle_type: "bicycle", available: true,
       current_lat: 60.3930, current_lng: 5.3250
     )
-    order = place_takeaway_order!(user: @user, restaurant: restaurant, status: "out_for_delivery", delivery_driver: driver)
+    order = place_takeaway_order!(user: @user, restaurant: restaurant, status: "out_for_delivery",
+                                  delivery_driver: driver)
 
     # A stranger sees no courier at all.
-    stranger = User.strict_loading(false).create!(
-      email_address: "ml_stranger@brgen.no", password: "password123", guest: false
-    )
-    sign_in_as(stranger)
+    sign_in_as(member("ml_stranger@brgen.no"))
     in_maps
     get "/"
     assert_nil points.find { |p| p["type"] == "courier" },
@@ -132,12 +133,8 @@ class MapsLayersTest < ActionDispatch::IntegrationTest
   end
 
   test "a delivered order stops drawing its courier" do
-    owner = User.strict_loading(false).create!(
-      email_address: "ml_owner2@brgen.no", password: "password123", guest: false
-    )
-    rider_user = User.strict_loading(false).create!(
-      email_address: "ml_rider2@brgen.no", password: "password123", guest: false
-    )
+    owner = member("ml_owner2@brgen.no")
+    rider_user = member("ml_rider2@brgen.no")
     restaurant = Takeaway::Restaurant.create!(
       user: owner, name: "Kjokken2", address: "Marken 6", cuisine_type: "Norwegian",
       city: @city, active: true, latitude: 60.39, longitude: 5.32
@@ -145,7 +142,8 @@ class MapsLayersTest < ActionDispatch::IntegrationTest
     driver = Takeaway::DeliveryDriver.create!(
       user: rider_user, available: true, current_lat: 60.393, current_lng: 5.325
     )
-    place_takeaway_order!(user: @user, restaurant: restaurant, delivery_address: "Torget 2", status: "delivered", delivery_driver: driver)
+    place_takeaway_order!(user: @user, restaurant: restaurant, delivery_address: "Torget 2",
+                          status: "delivered", delivery_driver: driver)
 
     sign_in_as(@user)
     in_maps
@@ -161,6 +159,7 @@ class MapsLayersTest < ActionDispatch::IntegrationTest
     get "/", params: { sw_lat: 60.39, sw_lng: 5.32, ne_lat: 60.40, ne_lng: 5.33 }
     assert_equal [ "Bryggen" ], points.select { |p| p["type"] == "place" }.map { |p| p["title"] }
   end
+
   test "a place from another city cannot be read or checked into" do
     place = Place.create!(city: @city, name: "Bergen-only place", kind: "attraction",
                           latitude: 60.3974, longitude: 5.3244)

@@ -16,26 +16,33 @@ class WardrobeMediaJob < ApplicationJob
 
   def perform(item_id)
     item = Item.find(item_id)
+    queue_variants(item)
+    record_analysis_status(item, item.photos.attached? ? polish(item) : "no_photos")
+    FingerprintGarmentJob.perform_later(item.id)
+    CalculateSustainabilityJob.perform_later(item.id)
+  end
+
+  private
+
+  def queue_variants(item)
     if defined?(Shared::MediaProcessingJob)
       Shared::MediaProcessingJob.perform_now("Item", item.id, "photos", variants: VARIANTS)
     end
     Shared::EventEmitter.call("amber.photo.queued", item_id: item.id) if defined?(Shared::EventEmitter)
+  end
 
-    if item.photos.attached?
-      item.extract_dominant_color!
-      polish_ok = if defined?(Shared::PostproProcessor)
-        Shared::PostproProcessor.apply_to_record!(item, :photos, preset: "portrait", replace: true)
-      else
-        false
-      end
-      status = polish_ok ? "photo_polish_done" : "photo_polish_skipped"
-      item.update!(analysis_status: status) if item.respond_to?(:analysis_status=)
-      Rails.logger.info("WardrobeMediaJob item=#{item.id} photo_polish=#{status}")
-    else
-      item.update!(analysis_status: "no_photos") if item.respond_to?(:analysis_status=)
-    end
+  # The photo's colour and its one portrait pass, reported as the status word
+  # the item carries. Polish is skipped, never faked, when no processor exists.
+  def polish(item)
+    item.extract_dominant_color!
+    polished = defined?(Shared::PostproProcessor) &&
+      Shared::PostproProcessor.apply_to_record!(item, :photos, preset: "portrait", replace: true)
+    status = polished ? "photo_polish_done" : "photo_polish_skipped"
+    Rails.logger.info("WardrobeMediaJob item=#{item.id} photo_polish=#{status}")
+    status
+  end
 
-    FingerprintGarmentJob.perform_later(item.id)
-    CalculateSustainabilityJob.perform_later(item.id)
+  def record_analysis_status(item, status)
+    item.update!(analysis_status: status) if item.respond_to?(:analysis_status=)
   end
 end

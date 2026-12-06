@@ -38,24 +38,33 @@ module AnalogCore
     def next_value
       return 0.0 if @alpha.zero? || @depth.zero?
 
-      noise = @rng.rand * 2.0 - 1.0
-      @state_a += @alpha * (noise - @state_a)
-      @state_b += @alpha * (@state_a - @state_b)
+      step
       (@state_b * @normalizer).clamp(-LIMIT_SIGMA, LIMIT_SIGMA) * @depth
     end
 
     def run(length)
-      count = Integer(length)
-      raise ArgumentError, "length must not be negative" if count.negative?
-
+      count = sample_count(length)
       Array.new(count) { next_value }
-    rescue TypeError, ArgumentError => e
-      raise e if e.message == "length must not be negative"
-
-      raise ArgumentError, "length must be a nonnegative integer"
     end
 
     private
+
+    def sample_count(length)
+      count = begin
+        Integer(length)
+      rescue TypeError, ArgumentError
+        raise ArgumentError, "length must be a nonnegative integer"
+      end
+      raise ArgumentError, "length must not be negative" if count.negative?
+
+      count
+    end
+
+    def step
+      noise = @rng.rand * 2.0 - 1.0
+      @state_a += @alpha * (noise - @state_a)
+      @state_b += @alpha * (@state_a - @state_b)
+    end
 
     # For two cascaded one-pole filters driven by uniform [-1, 1] noise,
     # this is the exact stationary variance of the discrete process.
@@ -74,11 +83,7 @@ module AnalogCore
       samples = (8.0 / @alpha).ceil
       raise ArgumentError, "rate is too low for this sample rate" if samples > MAX_WARM_UP
 
-      samples.times do
-        noise = @rng.rand * 2.0 - 1.0
-        @state_a += @alpha * (noise - @state_a)
-        @state_b += @alpha * (@state_a - @state_b)
-      end
+      samples.times { step }
     end
   end
 end

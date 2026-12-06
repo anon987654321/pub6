@@ -24,11 +24,9 @@
   a { text-decoration: underline; }
 }
 
-/* Reduced motion — keep identity, kill ambient */
+/* Reduced motion — keep identity, kill ambient. The skeleton's guard sits with
+   its own animation in _brgen_city_surfaces; a copy here was a third owner. */
 @media (prefers-reduced-motion: reduce) {
-  .skeleton {
-    animation: none !important;
-  }
   .feed-action:active { transform: none; }
 }
 
@@ -453,13 +451,18 @@ body.vertical-marketplace .app-shell {
   inset: 0;
 }
 
+/* The storefront replaces this chrome with its own. No !important is needed:
+   every selector below carries body + a class (0,2,1), above the declarations
+   it must beat — .tab-bar and .search_palette_trigger are (0,1,0) — and this
+   sheet loads last, so it also wins the tie with html.drawer-open
+   .tab-bar-peel, which asks for the same display:none. */
 body.vertical-marketplace .nav_swiper,
 body.vertical-marketplace .search_palette_trigger,
 body.vertical-marketplace .tab-bar-coach,
 body.vertical-marketplace .tab-bar-peel,
 body.vertical-marketplace #app-tab-bar,
 body.vertical-marketplace .brgen-logo-mark {
-  display: none !important;
+  display: none;
 }
 
 body.vertical-marketplace .layout {
@@ -1060,7 +1063,7 @@ body.vertical-marketplace .store-buybox .price {
     display: grid;
     gap: 24px;
     padding: 24px 0;
-  border: 0;
+    border: 0;
   }
 
   body.vertical-marketplace #marketplace-listings .deal-card-hit {
@@ -1103,7 +1106,7 @@ body.vertical-marketplace .store-buybox .price {
 @media (max-width: 767px) {
   body.vertical-marketplace #marketplace-listings .deal-card {
     padding-block: 16px;
-  border: 0;
+    border: 0;
   }
 
   body.vertical-marketplace #marketplace-listings .deal-card-body {
@@ -1820,7 +1823,7 @@ body.vertical-marketplace .listing-source-badge--shop {
   body.vertical-marketplace .listing-step {
     display: block;
     padding-bottom: 20px;
-  border: 0;
+    border: 0;
   }
 
   body.vertical-marketplace .listing-step-link {
@@ -2363,9 +2366,6 @@ body.vertical-marketplace .bol-kind-tabs {
   border-color: var(--bol-rule);
 }
 
-body.vertical-marketplace .bol-kind-tabs a {
-}
-
 body.vertical-marketplace .bol-filter-column .listing-filter-group {
   border-color: var(--bol-rule);
 }
@@ -2749,10 +2749,6 @@ html[data-theme="light"] .home-feed-view.is-active {
 .messenger-room-copy,
 .messenger-inbox-main {
   overflow-wrap: anywhere;
-}
-
-.messenger-pane .conversation-log {
-  scrollbar-gutter: stable;
 }
 
 .messenger-composer-field textarea {

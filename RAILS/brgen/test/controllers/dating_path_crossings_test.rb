@@ -6,6 +6,8 @@ require "test_helper"
 # verified profile that opted in, only with real coordinates, and the list
 # never shows someone either side has blocked.
 class DatingPathCrossingsTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -23,7 +25,7 @@ class DatingPathCrossingsTest < ActionDispatch::IntegrationTest
 
   def user_with_profile(handle)
     handle = "#{handle}_#{SecureRandom.hex(3)}"
-    user = User.strict_loading(false).create!(email_address: "#{handle}@brgen.no", password: "password123",
+    user = User.strict_loading(false).create!(email_address: "#{handle}@brgen.no", password: TEST_PASSWORD,
                                               username: handle, guest: false, city: @city)
     vipps = IdentityProvider.find_by(slug: "vipps") || IdentityProvider.create!(slug: "vipps", name: "Vipps")
     ExternalIdentity.create!(user:, identity_provider: vipps, subject: "sub-#{handle}", assurance_level: "verified")
@@ -36,7 +38,7 @@ class DatingPathCrossingsTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
     host! "dating.brgen.no"
   end
 

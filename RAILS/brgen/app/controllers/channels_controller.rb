@@ -11,48 +11,52 @@ class ChannelsController < ApplicationController
 
   def index
     @city = Current.city_record
-rooms = Conversation.channels.where(city_id: @city&.id).to_a
-@channels = rooms.index_by(&:slug)
-# Two queries for the whole list rather than two per room.
-@message_counts = Conversation.message_counts_for(rooms)
-@active_counts = Conversation.active_counts_for(rooms)
+    rooms = Conversation.channels.where(city_id: @city&.id).to_a
+    @channels = rooms.index_by(&:slug)
+    # Two queries for the whole list rather than two per room.
+    @message_counts = Conversation.message_counts_for(rooms)
+    @active_counts = Conversation.active_counts_for(rooms)
   end
 
   def show
-    @conversation = if Conversation.geo_room_slug?(params[:slug])
-                      # Never create from a URL-guessed slug -- geo rooms are only
-                      # created by NearbyController#room from the visitor's own
-                      # real stored location.
-                      Conversation.find_by(slug: params[:slug], city_id: nil)
-    else
-                      Conversation.find_or_create_channel(params[:slug], city: Current.city_record)
-    end
+    @conversation = find_channel
     return redirect_to(channels_path, alert: t("flash.no_such_channel")) unless @conversation
 
-    if Current.user.present?
-      # A GET that writes. ensure_guest_user! persists a soft guest that is still
-      # unsaved on a first visit; a no-op for everyone else.
-      me = ensure_guest_user!
-      @conversation.join!(me)
-      @conversation.mark_read_for!(me)
-    end
-
-    ActsAsTenant.without_tenant do
-# The same preloads conversations#show uses, because the same partial
-# renders here. This included only :sender, while messages/_message also
-# reads message_receipts for the read chip, link_preview for the card,
-# parent.sender for the reply line, message.conversation (channel?,
-# view_once?) and the attachment - five reads per message that the DM
-# view had already paid once for the page, and the attachment pays on
-# every line even for text-only threads.
-@messages = @conversation.messages.visible.unexpired
-                         .includes(:sender, :message_receipts, :link_preview, :reactions, :conversation,
-                                   parent: :sender).with_attached_attachment
-                         .order(:created_at).last(100).to_a
-    end
+    join_channel
+    @messages = recent_messages
     @message = Message.new
   end
+
   private
+
+  # A geo room is never created from a URL-guessed slug: NearbyController#room
+  # creates it from the visitor's own stored location.
+  def find_channel
+    return Conversation.find_by(slug: params[:slug], city_id: nil) if Conversation.geo_room_slug?(params[:slug])
+
+    Conversation.find_or_create_channel(params[:slug], city: Current.city_record)
+  end
+
+  # A GET that writes. ensure_guest_user! persists a soft guest that is still
+  # unsaved on a first visit; a no-op for everyone else.
+  def join_channel
+    return unless Current.user
+
+    me = ensure_guest_user!
+    @conversation.join!(me)
+    @conversation.mark_read_for!(me)
+  end
+
+  # The reads messages/_message makes: sender, receipts, link preview, reactions,
+  # parent sender, the conversation and the attachment.
+  def recent_messages
+    ActsAsTenant.without_tenant do
+      @conversation.messages.visible.unexpired
+                   .includes(:sender, :message_receipts, :link_preview, :reactions, :conversation,
+                             parent: :sender).with_attached_attachment
+                   .order(:created_at).last(100).to_a
+    end
+  end
 
   def load_rail
     reader = Current.user
@@ -63,8 +67,9 @@ rooms = Conversation.channels.where(city_id: @city&.id).to_a
                                       .includes(:participants)
                                       .order(Conversation::INBOX_ORDER)
                                       .limit(30)
-    @rail_last_messages = Conversation.last_messages_for(@rail_conversations.map(&:id))
-    @rail_pinned, @rail_muted = ConversationParticipant.flag_sets_for(reader, @rail_conversations.map(&:id))
+    ids = @rail_conversations.map(&:id)
+    @rail_last_messages = Conversation.last_messages_for(ids)
+    @rail_pinned, @rail_muted = ConversationParticipant.flag_sets_for(reader, ids)
     @rail_unread = Conversation.unread_counts_for(reader)
   end
 end

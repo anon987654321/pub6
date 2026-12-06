@@ -10,8 +10,10 @@ module Master
     FIX_MAX_STEPS = 24
     FINAL = "The tool budget is exhausted. Do not call tools. Answer with a closing " \
             "paragraph and the status line now, based on the receipts you already have."
-    COUNCIL = Tools.spec("council", "Generate 12 distinct proposals in isolated specialist conversations and conduct two reciprocal critique rounds. Read-only; the calling agent selects the final repair.", [:task], task: "Complete scoped problem, constraints, source evidence and alternatives to consider").freeze
     SPECIALISTS = ["software architect", "design and accessibility critic", "reliability and domain critic"].freeze
+    PROPOSALS_PER_ROLE = 4
+    PROPOSALS = SPECIALISTS.size * PROPOSALS_PER_ROLE
+    COUNCIL = Tools.spec("council", "Generate #{PROPOSALS} distinct proposals in isolated specialist conversations and conduct two reciprocal critique rounds. Read-only; the calling agent selects the final repair.", [:task], task: "Complete scoped problem, constraints, source evidence and alternatives to consider").freeze
 
     attr_reader :ledger
 
@@ -79,18 +81,21 @@ module Master
     end
 
     def council_proposals(task)
-      proposals = SPECIALISTS.to_h do |role|
-        text = council_reply(role, "#{task}\nReturn only a JSON array of four distinct repair proposal strings. No prose and no status line.")
-        ideas = JSON.parse(text)
-        unless ideas.is_a?(Array) && ideas.size == 4 && ideas.all? { |idea| idea.is_a?(String) && !idea.strip.empty? }
-          raise Provider::Error, "#{role} did not return four proposals"
-        end
-        [role, ideas]
-      end
-      ideas = proposals.values.flatten
-      raise Provider::Error, "council did not return 12 distinct proposals" unless ideas.map { |idea| idea.downcase.gsub(/\s+/, " ").strip }.uniq.size == 12
+      proposals = SPECIALISTS.to_h { |role| [role, proposal_set(role, task)] }
+      distinct = proposals.values.flatten.map { |idea| idea.downcase.gsub(/\s+/, " ").strip }.uniq
+      raise Provider::Error, "council did not return #{PROPOSALS} distinct proposals" unless distinct.size == PROPOSALS
 
       proposals
+    end
+
+    def proposal_set(role, task)
+      request = "#{task}\nReturn only a JSON array of #{PROPOSALS_PER_ROLE} distinct repair proposal " \
+                "strings. No prose and no status line."
+      ideas = JSON.parse(council_reply(role, request))
+      return ideas if ideas.is_a?(Array) && ideas.size == PROPOSALS_PER_ROLE &&
+                      ideas.all? { |idea| idea.is_a?(String) && !idea.strip.empty? }
+
+      raise Provider::Error, "#{role} did not return #{PROPOSALS_PER_ROLE} proposals"
     end
 
     def council_critiques(task, proposals)
@@ -125,8 +130,8 @@ module Master
                  @tools.call(call[:name], call[:args] || {})
                end
       receipt = @ledger.receipts.last
-      status = result.start_with?("error:") ? result : "ok"
-      @log.out("tool", "#{call[:name]} #{receipt&.target} #{status}")
+      # A failed tool keeps its cause on the line; a successful one states PASS.
+      @log.out("tool", "#{call[:name]} #{receipt&.target} #{result.start_with?('error:') ? result : 'PASS'}")
       @history << { role: :tool, id: call[:id], name: call[:name], result: result }
     end
   end

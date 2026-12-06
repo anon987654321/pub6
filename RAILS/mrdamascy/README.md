@@ -63,6 +63,7 @@ Local setup:
 bundle install
 bin/rails db:prepare
 bin/rails db:seed
+bin/rails dartsass:build      # compile app/assets/builds; bin/dev watches it
 bundle exec falcon serve --bind http://127.0.0.1:3000
 ```
 
@@ -143,22 +144,15 @@ Single source of truth for the **Mr. Damascy** app. Every contributor/agent impl
 
 - Name: **Mr. Damascy** — "Fra Damaskus med kjærlighet". Greetings sprinkled in copy: `Ahlan!`, `Yalla!`, `Sahtein!` (+ Arabic `صحتين` on confirmation only).
 - Logo assets exist in `public/` (icon.svg, logo.svg, icon-*.png, icon-maskable-*.png, apple-touch-icon.png, favicon*, og-card.png). They are a **vector trace of the restaurant's own mark** (commit d27be96e26, restored 2026-11-03) — it is already in use at the restaurant, so it must not be redesigned; regenerate the rasters only from these SVGs.
-- **Palette** (CSS custom properties, white background, light minty pastels derived from the logo):
-
-```css
-:root {
-  --paper:#FFFFFF; --surface:#F3FBF7; --mint-100:#E4F6EE; --mint-200:#C9EDDD;
-  --mint-300:#A6E1CB; --mint-500:#4FB894; --mint-600:#3A9A7B; --mint-700:#2F7D64;
-  --ink:#2E3033; --ink-soft:#6C7076; --gold:#FDC72E; --gold-deep:#E8A81C;
-  --pom:#C94F4F; --line:#E6EAE8; --danger:#C94F4F;
-  --radius:20px; --radius-sm:14px; --shadow:0 10px 30px rgba(46,48,51,.08);
-}
-```
+- **Palette**: white paper, mint pastels and gold derived from the logo.
+  `app/assets/stylesheets/_tokens.scss` is the single owner of every colour,
+  radius, type, spacing and layer value; read it there. Radii stay at or below
+  16 px plus the pill, and surfaces stay flat — no shadow, blur or gradient.
 
 - Heat scale colors: 0 neutral, 1 mint-500 (Mild), 2 gold (Middels), 3 pom (Sterk!).
 - Damascus motif: 8-point star. CSS pattern via inline SVG data-URI background on `.star-pattern` (hero header, loyalty card, staff board header). Keep it subtle (mint-100/mint-200, ~6% visible).
-- Type: system stack `-apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif`. Base 16px, mobile-first, max content width 480px centered (desktop shows phone-width column on `--surface`).
-- Flat, generous white space, 20px radii (`--radius`), no heavy shadows.
+- Type: the `--font` stack in `_tokens.scss`. Base 16 px, mobile-first, max content width 480 px centred (desktop shows the phone-width column on `--bg-page`).
+- Flat, generous white space, 16 px card radii (`--radius`), no shadows.
 
 ## 2. Stack conventions (match amber/pub5)
 
@@ -167,7 +161,7 @@ Single source of truth for the **Mr. Damascy** app. Every contributor/agent impl
 - No gems beyond Rails defaults; `VippsClient` uses `Net::HTTP` (stdlib).
 - Auth: phone-number + mock OTP (dev/test code `1234`), plain `Session` model with token cookie. Roles: `customer/staff/courier/admin` (enum on users).
 - App module namespace `MrDamascy` (mirror `amber/config/application.rb` structure).
-- Runtime: use the installed compatible Ruby 3.2+ selected by MASTER; no app-specific patch pin.
+- Runtime: Ruby 3.4 or newer, as the `Gemfile`'s `ruby ">= 3.4"` declares; `Gemfile.lock` records the running patch (3.4.7). No app-specific pin.
 
 ## 3. Routes (config/routes.rb — final, no deviations)
 
@@ -282,9 +276,9 @@ Delivery-zone rule: order postcode must match an active DeliveryZone and subtota
 - `menu/show.html.erb` — hero (`star-pattern` mint surface): logo mark, "Fra Damaskus med kjærlighet", rating (gold khatam SVG + 4.9), hours, zone/eta line; **Yalla igjen** reorder card (last order, 1-tap rebuild → adds same items to cart → redirect cart); category chips anchor nav (sticky under header); sections per category; `shared/_item_card` per item.
 - `shared/_item_card.html.erb` — card: emoji tile on mint-100, name, origin chip ("Damaskus", flag-free), heat dots, weight badge (e.g. "450 g" — Quarter-Kilo promise), price, "+ Legg til" quick-add button (topping-less items add directly; items with required options go to item page), `data: { turbo_frame: "_top" }`.
 - `menu/item.html.erb` — item sheet: big emoji header on star-pattern, origin story blurb (I18n `origins.<origin>`), description, heat picker (radio chips), salatbar chips (kind=topping, free), extras, qty stepper, note field, sticky "Legg i kurv · {price}".
-- `carts/show.html.erb` — lines (emoji, name, options as small text, qty stepper, remove), subtotal, auto-promo hint ("SAHTEIN10 lagt inn automatisk"), mode toggle, "Betal med Vipps" CTA (gold Vipps-orange? no — Vipps brand orange #FF5B24 button; keep — it's the recognized payment color), under CTA: "3 steg · ingen kortfelter · trygg betaling".
+- `carts/show.html.erb` — lines (emoji, name, options as small text, qty stepper, remove), subtotal, auto-promo hint ("SAHTEIN10 lagt inn automatisk"), mode toggle, "Betal med Vipps" CTA on the `--vipps-button` surface (brand orange for the wordmark, darkened so white label text passes 4.5:1), under CTA: "3 steg · ingen kortfelter · trygg betaling".
 - `checkout/show.html.erb` — confirm: address block (prefilled, postcode with zone check feedback via Stimulus `zone_check`), eta estimate, payment row (Vipps logo text, "Sist brukt" chip when returning), promo line (auto-applied, green), totals, big CTA. One screen only. `checkout/create` posts from here.
-- `vipps/mock.html.erb` — mint header, Vipps wordmark styled text (#FF5B24), merchant, amount, "Godkjenn" button (patch `vipps/mock/approve`), "Avbryt" link → cart. Dev/test only.
+- `vipps/mock.html.erb` — mint header, Vipps wordmark in the `--vipps` brand orange, merchant, amount, "Godkjenn" button (patch `vipps/mock/approve`), "Avbryt" link → cart. Dev/test only.
 - `stripe/mock.html.erb` — same chrome, Stripe blurple wordmark, "Betal med kort" button (patch `stripe/mock/approve`, vipps_mock Stimulus shimmer). Dev/test only.
 - Item photos: `shared/_item_card` renders the dish photo (`.item-photo`) via the `ApplicationHelper#food_photo` map (name → `food/<slug>.jpg`), emoji tile as fallback; `menu/item` sheet head shows `.sheet-photo` hero. Photos are generated studio shots with provenance in `app/assets/images/food/provenance.json`.
 - `orders/index.html.erb`, `orders/show.html.erb` — cards with state chip colors (placed mint, confirmed gold, preparing gold-deep, ready mint-700, delivered ink-soft).
@@ -310,7 +304,7 @@ Delivery-zone rule: order postcode must match an active DeliveryZone and subtota
 
 ## 9. SCSS (app/assets/stylesheets)
 
-`application.scss` imports: `_tokens.scss` (§1 vars + star-pattern data-uri), `_base.scss` (reset-lite, typography, focus rings), `_buttons.scss` (`.btn`, `.btn-primary` mint-600, `.btn-vipps` #FF5B24, `.btn-gold`), `_cards.scss` (item cards, `.chip`, `.badge`), `_tab_bar.scss` (safe-area aware), `_menu.scss`, `_cart.scss` (+cart bar), `_checkout.scss`, `_tracking.scss` (timeline + steps), `_staff.scss`, `_loyalty.scss`, `_forms.scss`, `_utilities.scss`. All flat/mint pastels, no scrollbars visible on mobile, `scroll-behavior: smooth`, `env(safe-area-inset-bottom)` padding on tab bar.
+`application.scss` imports: `_tokens.scss` (§1 vars + star-pattern data-uri), `_base.scss` (reset-lite, typography, focus rings), `_buttons.scss` (`.btn`, `.btn-primary` on mint-700, `.btn-vipps` on the darkened Vipps surface, `.btn-gold`), `_cards.scss` (item cards, `.chip`, `.badge`), `_tab_bar.scss` (safe-area aware), `_menu.scss`, `_cart.scss` (+cart bar), `_checkout.scss`, `_tracking.scss` (timeline + steps), `_staff.scss`, `_loyalty.scss`, `_forms.scss`, `_utilities.scss`. All flat/mint pastels, no scrollbars visible on mobile, `scroll-behavior: smooth`, `env(safe-area-inset-bottom)` padding on tab bar.
 
 ## 10. Locales (config/locales/nb.yml default, en.yml)
 
@@ -383,7 +377,7 @@ Users: admin "Hassan" 90000001, staff "Umm Yusuf" 90000002, courier "Kader" 9000
 
 ## 15. README.md & AGENTS.md (repo docs inside app root)
 
-README: brand story (Damaskus→Bergen), feature list, **comparison table Foodora vs Mr. Damascy steps**, Vipps Express sequence diagram (ASCII), Foodora/Wolt API decision table, world-tour menu w/ research credits (§13 table + shop names), run instructions (`bundle install && rails db:prepare && rails db:seed && rails s`), test instructions, PWA install note, Vipps real-mode env vars. AGENTS.md: app contract — file map, conventions (øre, locales keys, no gems), "read this README's Product specification section first", don't touch MASTER/contract-tested apps.
+README: brand story (Damaskus→Bergen), feature list, **comparison table Foodora vs Mr. Damascy steps**, Vipps Express sequence diagram (ASCII), Foodora/Wolt API decision table, world-tour menu w/ research credits (§13 table + shop names), run instructions (`bundle install && bin/rails db:prepare && bin/rails db:seed && bundle exec falcon serve`), test instructions, PWA install note, Vipps real-mode env vars. AGENTS.md: app contract — file map, conventions (øre, locales keys, no gems), "read this README's Product specification section first", don't touch MASTER/contract-tested apps.
 
 ## 16. Cross-check rules (validator will enforce)
 

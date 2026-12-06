@@ -1,8 +1,6 @@
-/* vYroQxg — shared Yep-style search surface for every RAILS app. */
-/* scan: intentional-colors — exact reference palette and focus treatment.
-   The pen's greys now read through the shared tokens (--search-bg field,
-   --border divider): same surface, one vocabulary (css_constitution
-   magic_hex / ScaleRatchet off_token_color). */
+/* vYroQxg: shared Yep-style search surface for every RAILS app. The reference
+   pen's greys read through the shared tokens (--search-bg field, --border
+   divider), so one vocabulary covers surface, divider and focus. */
 
 .search {
   width: 480px;
@@ -13,7 +11,9 @@
   border: 1px solid var(--search-bg, var(--color-midtone));
   border-radius: var(--radius-pill);
   font-size: 18px;
-  transition: background-color var(--transition-fast) var(--ease-in-out), border-radius var(--transition-fast) var(--ease-in-out);
+  transition:
+    background-color var(--transition-fast) var(--ease-in-out),
+    border-radius var(--transition-fast) var(--ease-in-out);
 }
 
 /* Only the query field gets the transparent inner treatment; submit controls
@@ -32,8 +32,10 @@
 }
 
 /* Keep a keyboard-visible indicator on the shared surface while the input
-   itself remains borderless, as in the original Yep field. */
-.search:has(:focus-visible) {
+   itself remains borderless, as in the original Yep field. The select a live
+   index passes in is focusable too, so it keeps the ring. */
+.search:has(input:focus-visible),
+.search:has(select:focus-visible) {
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
@@ -74,9 +76,9 @@
   background-color: color-mix(in srgb, var(--color-danger, var(--danger)) 10%, var(--surface));
 }
 
-/* Search suggestions and palette results share the expanded field surface.
-   The full index result frame deliberately remains below its field on index
-   pages; those pages are lists, not autocomplete menus. */
+/* Suggestions and palette results share the expanded field surface. The index
+   pages keep their result frame below the field: those pages are lists, not
+   autocomplete menus. */
 .search.active :is(
   #live_results,
   #live_search_results,
@@ -98,7 +100,7 @@
   display: block;
 }
 
-/* Adapt the shared Rails search form to the same surface. */
+/* The shared Rails search form, on the same surface. */
 .search .search-form {
   display: block;
   margin: 0;

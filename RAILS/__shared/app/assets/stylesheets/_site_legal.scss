@@ -33,14 +33,14 @@
   font-weight: var(--weight-bold);
 }
 
- .legal-prose {
+.legal-prose {
   max-inline-size: var(--measure);
   margin-inline: auto;
   padding-block: var(--space-8) var(--space-16);
   padding-inline: var(--page-gutter);
 }
 
- .legal-prose h1 {
+.legal-prose h1 {
   margin: 0;
   font-size: var(--text-extra-extra-large);
   line-height: var(--leading-tight);
@@ -56,7 +56,7 @@
   margin: 0 0 var(--space-6);
 }
 
- .legal-prose h2 {
+.legal-prose h2 {
   font-size: var(--text-title);
   line-height: var(--leading-tight);
   margin-block: var(--space-6) var(--space-2);

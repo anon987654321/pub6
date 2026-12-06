@@ -5,8 +5,11 @@ require "test_helper"
 # The star on every listing card was write-only, and the index could filter but
 # never say how much was behind a filter.
 class MarketplaceSavedAndFacetsTest < ActionDispatch::IntegrationTest
+  # Generated per run, never stored: these accounts exist only inside the test.
+  FIXTURE_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
   setup do
-    Brgen::CitySeed.sync! if City.table_exists?
+    Brgen::CitySeed.sync! if City.table_exists? && !City.exists?(domain: "brgen.no")
     @city = City.find_by!(domain: "brgen.no")
     @seller = create_user("mf_seller")
     @buyer = create_user("mf_buyer")
@@ -22,7 +25,7 @@ class MarketplaceSavedAndFacetsTest < ActionDispatch::IntegrationTest
 
   def create_user(name)
     User.strict_loading(false).create!(
-      email_address: "#{name}@brgen.no", password: "password123", username: name, guest: false
+      email_address: "#{name}@brgen.no", password: FIXTURE_PASSWORD, username: name, guest: false
     )
   end
 
@@ -32,7 +35,7 @@ class MarketplaceSavedAndFacetsTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: FIXTURE_PASSWORD }
     host! "markedsplass.brgen.no"
   end
 
@@ -103,12 +106,13 @@ class MarketplaceSavedAndFacetsTest < ActionDispatch::IntegrationTest
     get marketplace.saved_listings_path
     assert_not_includes response.body, @cheap.title
   end
-# condition is optional on a listing, so "no condition given" is a real group
-# and not a facet anyone can pick.
-test "a listing with no condition is no facet option" do
-  listing("Uspesifisert", category: @bikes, price_cents: 50_000)
 
-  assert_not_includes facets.conditions.keys, nil
-  assert_equal 3, facets.conditions.values.sum
-end
+  # condition is optional on a listing, so "no condition given" is a real group
+  # and not a facet anyone can pick.
+  test "a listing with no condition is no facet option" do
+    listing("Uspesifisert", category: @bikes, price_cents: 50_000)
+
+    assert_not_includes facets.conditions.keys, nil
+    assert_equal 3, facets.conditions.values.sum
+  end
 end

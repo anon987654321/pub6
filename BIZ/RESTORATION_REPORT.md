@@ -27,10 +27,10 @@ documents; nothing is invented.
 
 ## MASTER laws.yml — research and compliance
 
-The whole of `MASTER/data/laws.yml` and the relevant runtime sections of
-`law_runtime.yml` (tool discipline, typography, Norwegian prose, visual
-identity) were read before the build; the dated audit is retained in Git history; the operative source is
-`MASTER/data/laws.yml`. The operative consequences:
+The whole of `MASTER/data/laws.yml` and the runtime sections of the Law
+corpus (tool discipline, typography, Norwegian prose, visual identity) were
+read before the build; the dated audit is retained in Git history; the
+operative source is `MASTER/data/laws.yml`. The operative consequences:
 
 - **REACH_non_native_tool** bans python, bash, sed, awk, head, tail, wc,
   perl; "Use Ruby" — but Ruby/zsh do not exist on the restoration host and
@@ -43,7 +43,7 @@ identity) were read before the build; the dated audit is retained in Git history
   both cosmetic and recorded: CRLF/trailing-space/blank-line normalisation
   of the archived fractal SVG markup, and one Norwegian leech word
   («virkelig») removed from ragnhild's preserved prose under STRUNK_WHITE.
-- **TRUTHFUL_STATUS / FINDING_HYGIENE / VERIFICATION_REQUIRED_FOR_COMPLETION**:
+- **TRUTHFUL_STATUS / FINDING_HYGIENE**:
   checks that cannot parse their subject fail loudly as inconclusive instead
   of passing silently (two such defects were found and fixed in the verifier
   itself during the build).

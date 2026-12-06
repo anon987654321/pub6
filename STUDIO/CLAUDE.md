@@ -2,11 +2,10 @@
 
 This tree is **cargo**: it consumes MASTER; it is not part of the constitutional core or the runtime budget.
 
-## Authority (pub6)
-
-1. Repo-root [`constitution.yml`](../constitution.yml) — identity, absolute rules, method, principles, status vocabulary.
-2. Repo-root [`AGENTS.md`](../AGENTS.md) — short operator card (editorial standard for technical prose).
-3. This file and [`STUDIO/README.md`](README.md) — tree-local purpose and sharp edges.
+Authority order and editorial standard belong to the repository, not to this
+tree: [`constitution.yml`](../constitution.yml) and [`AGENTS.md`](../AGENTS.md).
+This file owns the tree's purpose and sharp edges; [`README.md`](README.md) owns
+the tool map.
 
 There is no nested `MASTER/` directory. Do not look for `MASTER/AGENTS.md`, `MASTER/tools/`, or `MASTER/bin/fix-here`.
 
@@ -17,4 +16,4 @@ There is no nested `MASTER/` directory. Do not look for `MASTER/AGENTS.md`, `MAS
 - Repair: `bin/master fix STUDIO` when a model is configured (replaces the old `MASTER/bin/fix-here STUDIO` path).
 - Tooling ownership stays under `STUDIO/` (`dilla/`, `lora/`, `postpro/`, `replicate/`).
 
-Path migration notes: [`cargo/README.md`](../cargo/README.md).
+Path migration notes: [`PATHS.md`](PATHS.md).

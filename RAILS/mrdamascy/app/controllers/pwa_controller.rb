@@ -31,11 +31,12 @@ class PwaController < ApplicationController
   private
 
   # Changes whenever a digested stylesheet or script, or a precached public
-  # file, changes — no hand-bumped version to forget.
+  # file, changes — no hand-bumped version to forget. Read as bytes, lazily:
+  # only what the digest needs enters memory.
   def cache_version
-    marks = PRECACHE_URLS.filter_map { |url| Rails.public_path.join(url.delete_prefix("/")) }.select(&:file?)
+    marks = PRECACHE_URLS.map { |url| Rails.public_path.join(url.delete_prefix("/")) }.select(&:file?)
     Digest::SHA256.hexdigest(
-      [ helpers.asset_path("application.css"), helpers.asset_path("application.js"), *marks.map(&:read) ].join("\n")
+      [ helpers.asset_path("application.css"), helpers.asset_path("application.js"), *marks.map(&:binread) ].join("\n")
     ).first(12)
   end
 end

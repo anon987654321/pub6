@@ -14,6 +14,17 @@
   margin-bottom: 0;
 }
 
+// A surface that is not a .card still names the card's geometry once. Its
+// ground stays with its own partial: _tokens.scss paints the star motif on
+// the greeting surfaces, and a background shorthand here would erase it.
+.sheet-head,
+.hero,
+.loyalty-card,
+.board-head {
+  border: 0;
+  border-radius: var(--radius);
+}
+
 .chip {
   display: inline-flex;
   align-items: center;
@@ -129,8 +140,8 @@
 
 .empty-star {
   display: block;
-  width: 44px;
-  height: 44px;
+  width: var(--tap-min);
+  height: var(--tap-min);
   margin: 0 auto var(--space-12);
   background: var(--mint-200);
 }

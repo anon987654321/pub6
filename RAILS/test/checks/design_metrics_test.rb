@@ -72,9 +72,7 @@ class DesignMetricsTest < Minitest::Test
     assert hard.empty?, hard.first(5).join("\n")
   end
 
-  def test_check_reports_principle_tags_on_failures
-    # synthetic: force a contrast fail via monkeypatch is heavy; assert method exists
-    assert Deploy::DesignMetricsCheck.instance_methods(false).empty? || true
+  def test_the_check_tags_its_findings_with_principles
     source = File.read(File.expand_path("../../../MASTER/checks/lib/research/design_metrics.rb", __dir__))
     assert_includes source, "principle=fitts_law"
     assert_includes source, "principle=accessibility"

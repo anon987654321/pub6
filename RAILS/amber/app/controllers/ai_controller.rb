@@ -17,15 +17,14 @@ class AiController < ApplicationController
   # limits to one shared counter per controller (see
   # RAILS/test/rate_limit_naming_test.rb). :premium covers the actions that
   # mutate wardrobe state or compose outfits; :read covers the exploratory
-  # GETs — WriteThrottle exempts GET by design, so without this a scripted
-  # loop over /ai/search could spend OpenRouter budget unbounded.
+  # GETs, because WriteThrottle exempts GET by design.
   rate_limit to: 10, within: 10.minutes, name: :premium,
              only: %i[suggest_outfits generate_outfit analyze_item tag_item packing_list style_profile],
-             by: -> { Current.user ? "u#{Current.user.id}" : "ip#{request.remote_ip}" },
+             by: -> { llm_budget_key },
              with: -> { redirect_to items_path, alert: t("shared.flash.rate_limited") }
   rate_limit to: 10, within: 10.minutes, name: :read,
              only: %i[search mood_board capsule color_palette declutter_guide],
-             by: -> { Current.user ? "u#{Current.user.id}" : "ip#{request.remote_ip}" },
+             by: -> { llm_budget_key },
              with: -> { redirect_to items_path, alert: t("shared.flash.rate_limited") }
 
   def analyze_item
@@ -33,8 +32,15 @@ class AiController < ApplicationController
     result = WardrobeAi.new(Current.user).analyze_joy(item)
     item.update!(spark_joy: result["sparks_joy"]) if result["sparks_joy"].in?([ true, false ])
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: turbo_stream.replace("item_#{item.id}_analysis", partial: "ai/analysis", locals: { result: result, item: item }) }
-      format.html { redirect_to item, notice: result["source"] == "heuristic" ? t("flash.joy_analysis_heuristic") : t("flash.joy_analysis_ai") }
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.replace(
+          "item_#{item.id}_analysis", partial: "ai/analysis", locals: { result: result, item: item }
+        )
+      end
+      format.html do
+        notice = result["source"] == "heuristic" ? t("flash.joy_analysis_heuristic") : t("flash.joy_analysis_ai")
+        redirect_to item, notice: notice
+      end
       format.json { render json: result }
     end
   end
@@ -44,7 +50,11 @@ class AiController < ApplicationController
     result = WardrobeAi.new(Current.user).enclothed_cognition_tag(item)
     item.update!(mood_effect: result["mood_effect"], life_phase: result["life_phase"])
     respond_to do |format|
-      format.turbo_stream { render turbo_stream: turbo_stream.replace("item_#{item.id}_tags", partial: "ai/item_tags", locals: { item: item.reload, result: result }) }
+      format.turbo_stream do
+        render turbo_stream: turbo_stream.replace(
+          "item_#{item.id}_tags", partial: "ai/item_tags", locals: { item: item.reload, result: result }
+        )
+      end
       format.html { redirect_to item }
     end
   end
@@ -52,10 +62,7 @@ class AiController < ApplicationController
   def suggest_outfits
     service = WardrobeAi.new(Current.user)
     @ai_available = service.available?
-    @suggestions = service.suggest_outfits(
-      occasion: params[:occasion], season: params[:season]
-    )
-    # GET is read-only. Optional photography belongs to the explicit save POST.
+    @suggestions = service.suggest_outfits(occasion: params[:occasion], season: params[:season])
     @studio_photo = service.external_processing_allowed? && WardrobeAi.studio_photograph_available?
   end
 
@@ -80,8 +87,7 @@ class AiController < ApplicationController
     @ai_available = service.available?
     if @query.present?
       result = service.natural_language_search(@query)
-      ids = Array(result["item_ids"])
-      @items = Current.user.items.where(id: ids)
+      @items = Current.user.items.where(id: item_ids_from(result))
       @explanation = result["explanation"]
       @source = result["source"]
     else
@@ -93,8 +99,7 @@ class AiController < ApplicationController
     @description = params[:description].to_s.strip
     if @description.present?
       result = WardrobeAi.new(Current.user).mood_board_match(@description)
-      ids = Array(result["item_ids"])
-      @items = Current.user.items.where(id: ids)
+      @items = Current.user.items.where(id: item_ids_from(result))
       @outfit_name = result["outfit_name"]
       @reasoning = result["description"]
     end
@@ -106,12 +111,9 @@ class AiController < ApplicationController
     end
   end
 
-  # Writes a StylePreference, not the old table-less StyleProfile: preferences
-  # are the backed concept (style_preferences table, User has_many, consumed by
-  # OutfitCompatibility#preference_fit). The questionnaire sets *the* aesthetic,
-  # so the previous one is replaced rather than accumulated — the table's unique
-  # index is [user_id, kind, name], which would otherwise leave a user holding
-  # several contradictory aesthetics.
+  # The questionnaire sets *the* aesthetic, so the previous one is replaced
+  # rather than accumulated: the unique index is [user_id, kind, name], and
+  # several contradictory aesthetics would otherwise coexist.
   def style_profile
     if request.post?
       answers = params[:answers] || {}
@@ -130,7 +132,6 @@ class AiController < ApplicationController
   end
 
   def packing_list
-    # GET renders the form only. Saving a list is a deliberate POST.
     return unless request.post?
 
     @duration = Integer(params[:duration].to_s, exception: false)
@@ -145,10 +146,7 @@ class AiController < ApplicationController
       ends_on: Date.current + @duration
     )
     Array(@result["outfits"]).each do |outfit|
-      ids = Array(outfit["item_ids"]).filter_map do |value|
-        value.to_s.match?(/\A\d+\z/) ? value.to_i : nil
-      end.uniq
-      Current.user.items.in_rotation.where(id: ids).find_each do |item|
+      Current.user.items.in_rotation.where(id: item_ids_from(outfit)).find_each do |item|
         list.packing_list_items.find_or_create_by!(item:) { |pli| pli.quantity = 1 }
       end
     end
@@ -157,9 +155,7 @@ class AiController < ApplicationController
 
   def generate_outfit
     service = WardrobeAi.new(Current.user)
-    suggestion = Array(service.suggest_outfits(
-      occasion: params[:occasion], season: params[:season]
-    )).first
+    suggestion = Array(service.suggest_outfits(occasion: params[:occasion], season: params[:season])).first
     return redirect_to(ai_suggest_outfits_path, alert: t("flash.no_outfit_suggestion")) unless suggestion
 
     outfit = create_outfit_from_vision_suggestion(suggestion)
@@ -171,11 +167,22 @@ class AiController < ApplicationController
 
   private
 
-  def create_outfit_from_vision_suggestion(suggestion)
-    ids = Array(suggestion["item_ids"]).filter_map do |value|
+  # A scripted loop over /ai/search would spend OpenRouter budget unbounded, so
+  # the ceiling is counted per identity, falling back to the address.
+  def llm_budget_key
+    Current.user ? "u#{Current.user.id}" : "ip#{request.remote_ip}"
+  end
+
+  # The model answers with ids as strings or as prose; keep the digits and drop
+  # duplicates before any query reaches the wardrobe.
+  def item_ids_from(suggestion)
+    Array(suggestion["item_ids"]).filter_map do |value|
       value.to_s.match?(/\A\d+\z/) ? value.to_i : nil
     end.uniq
-    items = Current.user.items.in_rotation.where(id: ids).to_a
+  end
+
+  def create_outfit_from_vision_suggestion(suggestion)
+    items = Current.user.items.in_rotation.where(id: item_ids_from(suggestion)).to_a
     return if items.empty?
 
     outfit = Current.user.outfits.create!(

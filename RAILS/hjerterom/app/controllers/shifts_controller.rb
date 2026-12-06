@@ -30,19 +30,14 @@ class ShiftsController < ApplicationController
         f.turbo_stream
       end
     else
-      render :index, status: :unprocessable_entity
+      render :new, status: :unprocessable_entity
     end
   end
 
   private
 
-  def set_volunteer
-    @volunteer = Volunteer.find(params[:volunteer_id])
-  end
-
-  def set_shift
-    @shift = Shift.find(params[:id])
-  end
+  def set_volunteer = @volunteer = Volunteer.find(params[:volunteer_id])
+  def set_shift = @shift = Shift.find(params[:id])
 
   def shift_params
     params.require(:shift).permit(:starts_at, :ends_at, :kind, :state, :notes)

@@ -2,6 +2,9 @@
 
 # Asking to be verified, and — for whoever reviews — answering.
 class Dating::VerificationsController < Dating::BaseController
+  # What a reviewer may decide, and the method each decision runs.
+  DECISIONS = { "approve" => :approve!, "reject" => :reject! }.freeze
+
   before_action :require_user_session
   before_action :set_profile, only: %i[new create]
   # Each request is a photo a person has to review.
@@ -16,8 +19,9 @@ class Dating::VerificationsController < Dating::BaseController
   end
 
   def create
-    @verification = @profile.verifications.new(pose: params.require(:verification)[:pose])
-    @verification.selfie.attach(params.require(:verification)[:selfie]) if params.dig(:verification, :selfie)
+    pose, selfie = params.require(:verification).values_at(:pose, :selfie)
+    @verification = @profile.verifications.new(pose:)
+    @verification.selfie.attach(selfie) if selfie
     if @verification.save
       redirect_to profile_path, notice: t("flash.dating.verification_sent")
     else
@@ -25,9 +29,6 @@ class Dating::VerificationsController < Dating::BaseController
     end
   end
 
-  # The review queue. Reviewed by a person on purpose: face matching fails on
-  # exactly the people it should not, and a wrong "not verified" on a dating
-  # profile is worse than a slow one.
   def index
     return head :forbidden unless reviewer?
 
@@ -38,11 +39,9 @@ class Dating::VerificationsController < Dating::BaseController
     return head :forbidden unless reviewer?
 
     verification = Dating::Verification.pending.find(params[:id])
-    case params[:decision]
-    when "approve" then verification.approve!(by: Current.user, note: params[:note])
-    when "reject" then verification.reject!(by: Current.user, note: params[:note])
-    else return redirect_to(verifications_path, alert: t("flash.dating.verification_no_decision"))
-    end
+    return redirect_to(verifications_path, alert: t("flash.dating.verification_no_decision")) unless DECISIONS.key?(params[:decision])
+
+    verification.public_send(DECISIONS.fetch(params[:decision]), by: Current.user, note: params[:note])
     redirect_to verifications_path, notice: t("flash.dating.verification_reviewed")
   end
 
@@ -56,5 +55,8 @@ class Dating::VerificationsController < Dating::BaseController
   # The same admin the moderation queue uses. A dating verification is a
   # moderation decision, and inventing a second class of reviewer for it would
   # be a second place to get wrong who may see other people's selfies.
-  def reviewer? = Current.user.present? && Current.user.email_address == ENV["BRGEN_ADMIN_EMAIL"]
+  def reviewer?
+    expected = ENV["BRGEN_ADMIN_EMAIL"].to_s.strip
+    expected.present? && Current.user&.email_address == expected
+  end
 end

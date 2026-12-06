@@ -1,7 +1,6 @@
 // Shared paths for the BIZ build tools.
-// One tree since the 2026-11-08 consolidation: BPLANS and MASTER/tools/biz
-// folded into BIZ. The build bases (the restored pub5 port documents) live
-// beside the tooling in BIZ/tools/<plan>.html; the published pairs the reader
+// The build bases (the restored pub5 port documents) live beside the tooling
+// in BIZ/tools/<plan>.html; the published pairs the reader
 // receives live in BIZ/<plan>/<plan>.html (+ pdf, + svg mark) and are the
 // only copies a build output may replace. Generated HTML/PDF files default
 // to the operating system's temporary directory and can be redirected

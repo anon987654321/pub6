@@ -10,9 +10,8 @@
 @forward "post_voting";
 @forward "layout_chrome";
 @forward "animations";
-// Immediately before components, and that is a cascade position rather than an
-// alphabetical one: _components's forced-colors block ties with `.button` at 0-1-0
-// and has to keep the later word.
+// Cascade position, not alphabet: see the note above `@forward "buttons"` in
+// _stack.scss, which owns that reason for both stacks.
 @forward "buttons" with (
   $base: false,
   // Compact controls are scoped to their semantic action groups.

@@ -12,29 +12,42 @@ export default class extends Controller {
       rootMargin: "-120px 0px -60% 0px",
     })
     this.chipTargets
-      .map((chip) => document.getElementById(chip.getAttribute("href").slice(1)))
+      .map((chip) => this.sectionId(chip))
       .filter(Boolean)
-      .forEach((section) => this.observer.observe(section))
+      .forEach((id) => {
+        const section = document.getElementById(id)
+        if (section) this.observer.observe(section)
+      })
   }
 
   disconnect() {
     this.observer.disconnect()
   }
 
+  // A fast scroll crosses the band with several sections at once; the one
+  // nearest the top of the band is where the reader is.
   seen(entries) {
-    const visible = entries.find((entry) => entry.isIntersecting)
-    if (visible) this.mark(visible.target.id)
+    const [topmost] = entries
+      .filter((entry) => entry.isIntersecting)
+      .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+    if (topmost) this.mark(topmost.target.id)
   }
 
   mark(id) {
     this.chipTargets.forEach((chip) => {
-      const current = chip.getAttribute("href").slice(1) === id
-      if (current) {
-        chip.setAttribute("aria-current", "true")
-        chip.scrollIntoView?.({ block: "nearest", inline: "nearest" })
-      } else {
+      if (this.sectionId(chip) !== id) {
         chip.removeAttribute("aria-current")
+        return
       }
+      if (chip.getAttribute("aria-current") === "true") return
+
+      chip.setAttribute("aria-current", "true")
+      chip.scrollIntoView?.({ block: "nearest", inline: "nearest" })
     })
+  }
+
+  sectionId(chip) {
+    const href = chip.getAttribute("href")
+    return href?.startsWith("#") ? href.slice(1) : null
   }
 }

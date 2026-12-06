@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-# All mechanical detectors. Same behaviour as the former laws/*.rb split.
 module Master
   Law.define("ruby_silent_rescue", principle: "NO_SILENT_RESCUE", files: ["*.rb", "Rakefile"]) do |text|
     lines = text.lines
@@ -18,7 +17,7 @@ module Master
     eval_call = /(?<![.\w])eva[l](\(|\s+(["'][^"']*["']|[@a-z_][\w@.]*)\s*(\)|,|#|$))/
     shell_call = /\b(system|exec|spawn)\s*\(?\s*"[^"]*#\{/
     backtick = /`[^`]*#\{|%x[({\[][^)}\]]*#\{/
-    quoted = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/ 
+    quoted = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/
     text.each_line.with_index(1).filter_map do |line, n|
       next if !line.valid_encoding? || line.match?(/\A\s*#/)
 

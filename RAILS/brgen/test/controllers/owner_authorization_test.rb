@@ -2,24 +2,13 @@
 
 require "test_helper"
 
-# Ownership checks that read a belongs_to off a record found by id.
-#
-# ApplicationRecord sets strict_loading_by_default = true in every environment,
-# production raising rather than logging. So this shape:
-#
-#   @community = Community.find(params[:id])   # set_community
-
-#   return if Current.user == @community.user  # authorize_owner
-#
-# raises StrictLoadingViolationError before the comparison happens. The guard
-# does not deny access — it never runs. Every path behind it, including the
-# owner's own, fails.
-#
-# Four controllers had it: communities, playlist/sets, playlist/dilla_sketches
-# and takeaway/delivery_drivers, all found the same day as the comments one and
-# all fixed by comparing the foreign key instead. This pins the brgen host case;
-# the engine ones share the fix and the shape.
+# An ownership guard that compares Current.user with a belongs_to read off a
+# strict-loaded record raises StrictLoadingViolationError before the comparison
+# happens: the guard never runs, so it denies everyone, the owner included.
+# Comparing the foreign key instead is the fix this pins.
 class OwnerAuthorizationTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -31,12 +20,12 @@ class OwnerAuthorizationTest < ActionDispatch::IntegrationTest
   def user(prefix)
     User.strict_loading(false).create!(
       email_address: "#{prefix}-#{SecureRandom.hex(4)}@brgen.no",
-      password: "password123", city: @city,
+      password: TEST_PASSWORD, city: @city,
     )
   end
 
   def sign_in(user)
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   def community_owned_by(owner)
@@ -49,9 +38,6 @@ class OwnerAuthorizationTest < ActionDispatch::IntegrationTest
       community = community_owned_by(owner)
       sign_in(owner)
 
-      # Before the fix this raised StrictLoadingViolationError rather than
-      # rendering — the owner was locked out of their own community by a guard
-      # that never got as far as comparing anything.
       get edit_community_path(community)
 
       assert_response :success

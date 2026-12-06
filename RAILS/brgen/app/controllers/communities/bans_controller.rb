@@ -1,8 +1,7 @@
 # frozen_string_literal: true
 
-# Moderators ban; only an owner can lift someone else's ban is deliberately NOT
-# the rule here — any moderator can lift any ban, because a mod team that cannot
-# undo each other's mistakes escalates every disagreement to the owner.
+# Any moderator can lift any ban, including another moderator's: a mod team that
+# cannot undo each other's mistakes escalates every disagreement to the owner.
 class Communities::BansController < ApplicationController
   before_action :require_user_session
   before_action :set_community
@@ -10,10 +9,9 @@ class Communities::BansController < ApplicationController
 
   def index
     @bans = @community.community_bans.includes(:user, :banned_by).order(created_at: :desc)
-    # The log is the only place a *lifted* ban is visible: destroy takes the row
+    # The log is the only place a lifted ban stays visible: destroy takes the row
     # and everything on it. Capped rather than paginated because a mod team reads
-    # the last few actions, and a second pagy on this page for a list that is
-    # usually empty is more furniture than it is worth.
+    # the last few actions, and a second pagy on a usually-empty list is furniture.
     @audit_events = Shared::AuditEvent.for_context(@community).includes(:actor).recent.limit(50)
   end
 
@@ -31,14 +29,7 @@ class Communities::BansController < ApplicationController
     )
 
     if ban.save
-      # After the save, not before: an audit log that records attempts is a
-      # different and much noisier instrument, and `not_a_moderator` rejects a
-      # meaningful share of these.
-      Shared::Audit.record!(
-        action: "community.ban.created", actor: Current.user, target: ban, context: @community,
-        metadata: { subject: target.display_name, subject_id: target.id,
-                    reason: ban.reason, permanent: ban.permanent? }
-      )
+      record_ban(ban, target)
       redirect_back fallback_location: community_bans_path(@community),
                     notice: t("flash.community.banned")
     else
@@ -49,16 +40,16 @@ class Communities::BansController < ApplicationController
 
   def destroy
     # includes(:user) rather than a bare find: strict_loading_by_default is on in
-    # every environment, so reading ban.user off a freshly-found row to name it in
-    # the audit record would raise — after the ban had already been lifted.
+    # every environment, so reading ban.user off a freshly-found row would raise —
+    # after the ban had already been lifted.
     ban = @community.community_bans.includes(:user).find(params[:id])
     subject = ban.user
     reason = ban.reason
     ban.destroy
 
     # The row is gone and it held every fact about the ban — who imposed it, why,
-    # and until when. This line is the only reason any of that survives being
-    # lifted, so it reads the values off the record before destroy, not after.
+    # and until when. Its attributes survive in memory, and this line is the only
+    # reason any of that outlives being lifted.
     Shared::Audit.record!(
       action: "community.ban.lifted", actor: Current.user, target: ban, context: @community,
       metadata: { subject: subject.display_name, subject_id: subject.id,
@@ -70,6 +61,17 @@ class Communities::BansController < ApplicationController
   end
 
   private
+
+  # Recorded after the save, not before: an audit log that records attempts is a
+  # different and much noisier instrument, and `not_a_moderator` rejects a
+  # meaningful share of these.
+  def record_ban(ban, target)
+    Shared::Audit.record!(
+      action: "community.ban.created", actor: Current.user, target: ban, context: @community,
+      metadata: { subject: target.display_name, subject_id: target.id,
+                  reason: ban.reason, permanent: ban.permanent? }
+    )
+  end
 
   # Days, because "banned until 2026-09-01T14:22Z" is not how anyone thinks
   # about it, and a free-text date field is a parsing problem nobody needs.

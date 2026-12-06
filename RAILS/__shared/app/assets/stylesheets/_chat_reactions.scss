@@ -19,7 +19,7 @@
 .msg_reaction_add {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   padding: 1px var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -57,7 +57,7 @@
  */
 .msg_reaction_picker {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--space-1);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--transition-fast) var(--ease-out);
@@ -70,18 +70,11 @@ li:focus-within .msg_reaction_picker {
 }
 
 @media (hover: none) {
-  /* Tap the line to reveal it, rather than showing it always.
-   *
-   * "No hover on touch, so never hide it there" was true about hover and wrong
-   * about the cost: it put seven buttons — a 44px block — under every single
-   * line of a chat log, which is precisely what the reactions partial says it
-   * exists to avoid. Bubbles were tall enough to absorb that; the IRC-style
-   * channel transcript is not.
-   *
-   * conversation_log_controller sets data-reactions-open on the tapped <li>
-   * (one delegated listener on the log, no per-message controller). :focus-within
-   * above still covers keyboard, so nothing regresses for pointer or keyboard.
-   */
+  /* A touch screen taps the line open instead, because the picker is a 44px
+     block of seven buttons and the IRC transcript has no bubble height to
+     absorb one per line. conversation_log_controller sets data-reactions-open
+     on the tapped <li> with one delegated listener; :focus-within above still
+     covers the keyboard. */
   .msg_reaction_picker { opacity: 0; pointer-events: none; }
 
   li[data-reactions-open="true"] .msg_reaction_picker {
@@ -151,71 +144,7 @@ li:focus-within .msg_reaction_picker {
 }
 
 /* Fleet comment rows (shared comments/_comment) */
-.comment.comment_item {
-  display: block;
-  padding: var(--space-3) var(--space-4);
-}
-.comment.comment_item:hover {
-  background: var(--hover-subtle);
-}
-.comment.comment_item header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-2);
-  font-size: var(--text-small);
-  line-height: var(--leading-normal);
-  color: var(--text-secondary);
-  margin-bottom: var(--space-1);
-}
-.comment.comment_item header time { font-variant-numeric: tabular-nums; }
-.comment.comment_item header form { margin-inline-start: auto; }
-.comment-author {
-  color: var(--text);
-  font-weight: var(--weight-bold);
-}
-/* "Svarer @name": which comment a reply answers, quieter than the author. */
-.comment-replying-to {
-  color: var(--text-secondary);
-  font-size: var(--text-small);
-}
-.comment-body {
-  color: var(--text);
-  line-height: var(--leading-normal);
-  font-size: var(--text-base);
-  margin: 0;
-  white-space: pre-wrap;
-}
-.comment-replies {
-  margin-inline-start: var(--space-4);
-  padding-inline-start: var(--space-3);
-  border-inline-start: 2px solid var(--border);
-}
-.comment-replies:not(:has(*)) { display: none; }
-.comment-reply {
-  margin-top: var(--space-2);
-}
-.comment-reply-toggle {
-  cursor: pointer;
-  color: var(--accent);
-  font-size: var(--text-small);
-  font-weight: var(--weight-bold);
-  list-style: none;
-}
-.comment-reply-toggle::-webkit-details-marker { display: none; }
-.comment-reply-toggle:hover { text-decoration: underline; }
-.comment-reply[open] .comment-reply-toggle { margin-bottom: var(--space-2); }
-.comment-delete {
-  display: inline;
-  padding: 0;
-  min-height: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-weight: var(--weight-bold);
-  cursor: pointer;
-}
+@include meta.load-css("comment_marks");
 
 /* Optimistic send — the message you just typed, before the server has answered.
  *
@@ -238,8 +167,8 @@ li[data-optimistic="true"] article[data-failed="true"] .send-status {
 }
 
 .send-retry {
-  min-block-size: 44px;
-  min-inline-size: 44px;
+  min-block-size: var(--tap-min);
+  min-inline-size: var(--tap-min);
   padding-inline: var(--space-2);
   border: 0;
   background: transparent;
@@ -250,24 +179,14 @@ li[data-optimistic="true"] article[data-failed="true"] .send-status {
 }
 
 .send-retry:focus-visible {
-  outline: var(--focus-ring, 2px solid Highlight);
+  outline: var(--focus-ring);
 }
 
-/* The day break.
-
-   iMessage sets this centred at about 11px in secondary ink, 16px above and 8
-   below, and WhatsApp adds a tinted pill while Discord runs a rule through the
-   line. The label and its ladder are the part that carries information; the
-   pill and the rule are chrome, and pixel_perfection separates by surface
-   rather than by ornament. So neither came across.
-
-   The margins are smaller than the reference on purpose: the DM list is a flex
-   column with its own 0.65rem gap, which already supplies most of the space,
-   and stacking the full 16px on top of it read as a section break rather than
-   a day. The IRC transcript has no gap and gets the whole of it from here.
-
-   0.08em is the same all-caps tracking .messenger-rail-group uses, inside
-   typography.letter_spacing.all_caps_min_em .. max_em (0.05 .. 0.15). */
+/* The day break: the label and its ladder carry the information, so neither
+   iMessage's tinted pill nor Discord's rule came across. The margins are
+   smaller than the reference because the DM list's own column gap already
+   supplies most of the space above; the IRC transcript has no gap and takes
+   the whole ladder from here. */
 .day-break {
   display: flex;
   justify-content: center;
@@ -277,14 +196,10 @@ li[data-optimistic="true"] article[data-failed="true"] .send-status {
   color: var(--text-secondary);
 }
 
-/* The history sentinel.
-
-   Sits at the head of the log and carries the one control that walks a thread
-   back past the window it opened with. The IntersectionObserver in
-   conversation_log_controller presses it when scrolling reaches the top; the
-   button stays a real, focusable control, because a control that only a scroll
-   gesture can reach is not reachable. Flat like the day break beside it: the
-   affordance is text and position, not ornament. */
+/* The history sentinel: one focusable control that walks a thread back past
+   the window it opened with, pressed by the IntersectionObserver in
+   conversation_log_controller when the top is reached. A control only a
+   scroll gesture can reach is not reachable, so it stays a real button. */
 .history-sentinel {
   display: flex;
   justify-content: center;
@@ -311,5 +226,3 @@ li[data-optimistic="true"] article[data-failed="true"] .send-status {
   cursor: default;
   opacity: 0.62;
 }
-
-@include meta.load-css("comment_marks");

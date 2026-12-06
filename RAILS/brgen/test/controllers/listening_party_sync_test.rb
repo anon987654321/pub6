@@ -7,13 +7,17 @@ require "turbo/broadcastable/test_helper"
 class ListeningPartySyncTest < ActionDispatch::IntegrationTest
   include Turbo::Broadcastable::TestHelper
 
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     ActsAsTenant.current_tenant = @city
     handle = "lps_#{SecureRandom.hex(3)}"
-    @host = User.strict_loading(false).create!(email_address: "#{handle}@brgen.no", password: "password123",
-                                               username: handle, guest: false, city: @city)
+    @host = User.strict_loading(false).create!(
+      email_address: "#{handle}@brgen.no", password: TEST_PASSWORD,
+      username: handle, guest: false, city: @city
+    )
 
     @set = Playlist::Set.create!(name: "Sett #{SecureRandom.hex(3)}", user: @host, privacy: "public")
     @track = Playlist::Track.new(title: "Regn", artist: "Bergen", user: @host, privacy: "public")
@@ -69,7 +73,7 @@ class ListeningPartySyncTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
     host! "radio.brgen.no"
   end
 end

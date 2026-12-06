@@ -1,16 +1,15 @@
 // ============================================================ module: commerce_polish
 /* Commerce polish — recommendations read as editorial product notes, not
-   shopping-app clutter. The wardrobe remains the visual subject. */
-.item-detail--wardrobe .item-detail-layout {
-  gap: clamp(1.5rem, 4vw, 4rem);
-}
+   shopping-app clutter. The wardrobe remains the visual subject.
 
+   The item-detail layout gap and the title's size and measure have one owner:
+   the amber_late_product_finish block in application.scss's components layer,
+   which outranks this base-layer sheet. Rules restating them here were dead. */
 .item-detail--wardrobe .item-detail-facts {
   min-width: 0;
 }
 
 .item-detail--wardrobe .item-detail-title {
-  max-inline-size: 11ch;
   text-wrap: balance;
 }
 
@@ -103,15 +102,6 @@
 }
 
 @media (max-width: 767px) {
-  .item-detail--wardrobe .item-detail-layout {
-    gap: 1.5rem;
-  }
-
-  .item-detail--wardrobe .item-detail-title {
-    max-inline-size: none;
-    font-size: clamp(2rem, 11vw, 3rem);
-  }
-
   .item-detail--wardrobe .item-detail-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

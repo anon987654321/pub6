@@ -3,13 +3,11 @@ import { FetchRequest } from "@rails/request.js"
 
 // An outfit saves its whole order in one request: the garment ids, top to
 // bottom, to OutfitsController#reorder. The shared sortable sends one item's
-// position to that item's own URL, which an outfit's garments do not carry, so
-// this controller has its own identifier rather than the shared one.
+// position to that item's own URL, which an outfit's garments do not carry.
 //
-// Each save says how it went in the status line named by statusId, a live
-// region outside the list (the list's children are the garments). A save that
-// fails puts the garments back in the last order the server accepted, so the
-// page never shows an order that is not the one stored.
+// Each save reports itself in the status line named by statusId, a live region
+// outside the list. A failed save puts the garments back in the last order the
+// server accepted, so the page never shows an order that is not stored.
 export default class extends Sortable {
   static values = { updateUrl: String, statusId: String, savedLabel: String, failedLabel: String }
 
@@ -46,7 +44,7 @@ export default class extends Sortable {
   }
 
   announce(text) {
-    const status = this.hasStatusIdValue && document.getElementById(this.statusIdValue)
+    const status = document.getElementById(this.statusIdValue)
     if (status) status.textContent = text
   }
 }

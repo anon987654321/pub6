@@ -9,16 +9,10 @@ class Dating::HomeController < Dating::BaseController
   def index
     # Guests browse + swipe immediately. Real users with a paused/missing
     # profile are nudged to complete it; guests are never forced to sign up.
-    if authenticated?
-      profile = current_dating_profile
-      unless profile&.visible?
-        redirect_to(profile ? edit_profile_path : new_profile_path)
-        return
-      end
-    end
-    # ranked_for, not RANDOM(): see Dating::Profile. The deck has to be
-    # stable while someone browses, or a profile they just passed cannot be
-    # found again.
+    return if authenticated? && require_completed_profile
+
+    # ranked_for, not RANDOM(): the deck has to be stable while someone browses,
+    # or a profile they just passed cannot be found again.
     @profiles = candidate_scope.ranked_for(Current.user).limit(5)
     @next_profile = @profiles.first
     current_dating_profile&.touch_activity! if authenticated?
@@ -31,6 +25,16 @@ class Dating::HomeController < Dating::BaseController
   end
 
   private
+
+  # Sends a signed-in reader whose profile is paused or missing to finish it, and
+  # answers whether it did.
+  def require_completed_profile
+    profile = current_dating_profile
+    return false if profile&.visible?
+
+    redirect_to(profile ? edit_profile_path : new_profile_path)
+    true
+  end
 
   # The first screen, once: "sveip for å begynne" leads here with ?start=1,
   # which remembers the reader has begun and drops the parameter, so a reload

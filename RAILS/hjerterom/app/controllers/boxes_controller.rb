@@ -43,9 +43,7 @@ class BoxesController < ApplicationController
 
   private
 
-  def set_box
-    @box = Box.find(params[:id])
-  end
+  def set_box = @box = Box.find(params[:id])
 
   def box_params
     params.require(:box).permit(:week_start, :beneficiary_id, :notes, :status)

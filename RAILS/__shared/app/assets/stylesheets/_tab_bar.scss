@@ -1,22 +1,18 @@
 // The bottom tab bar and the chrome that belongs to it: the peel grip it
-// collapses to, the first-visit coach above that, and the tab items.
+// collapses to, the first-visit coach above that, and the tab items. One
+// component, one prefix — .tab-bar, .tab-bar-peel, .tab-bar-coach, .tab-item.
+// The page frame around it (skip link, app-shell, layout, the edge swipers)
+// stays in _shell.scss.
 //
-// Kept apart from _shell.scss, which holds its length ceiling without these
-// 180 lines. One component, one prefix — .tab-bar, .tab-bar-peel,
-// .tab-bar-coach, .tab-item; what stays in _shell is the page frame around it
-// (skip link, app-shell, layout, the edge swipers).
-//
-// Loaded by _shell with @use, which emits it just ahead of the rest of that
-// file. Proved not to change a computed style the way the chat-dock split was:
-// the built CSS holds the same 1687 rules in a different order, and every
-// selector these files share keeps its relative order.
+// _shell.scss loads this file with @use, so these rules emit just ahead of that
+// file's own: moving a selector between the two changes which rule wins.
 
-/* Progressive disclosure: bar starts closed (html.chrome-hidden). Content and
-   bottom-pinned chrome reclaim the space via --tab-bar-h → 0. The [data-theme]
-   twin outranks a theme root that restates app-root-tokens: brgen's
-   :root[data-theme="light"] (0-2-0) set the 44px back over html.chrome-hidden
-   (0-1-1), so with the bar closed the chat tab and the install prompt still
-   stood 44px clear of a bar that was not there. */
+/* Progressive disclosure: the bar starts closed (html.chrome-hidden). Content
+   and bottom-pinned chrome reclaim the space via --tab-bar-h → 0. The
+   [data-theme] twin outranks a theme root that restates app-root-tokens:
+   brgen's :root[data-theme="light"] (0-2-0) sets the bar height back over
+   html.chrome-hidden (0-1-1), leaving the chat tab and the install prompt
+   standing 44px clear of a bar that is not there. */
 html.chrome-hidden,
 html[data-theme].chrome-hidden {
   --tab-bar-h: 0px;
@@ -30,15 +26,16 @@ html {
 
 .tab-bar {
   position: fixed;
-  bottom: 0;
+  inset-block-end: 0;
   inset-inline: 0;
   display: flex;
-  min-height: 54px; /* own height — not the published clearance var (zero when hidden) */
+  /* The bar's own height, not --tab-bar-h: that clearance is zero when the bar
+     is hidden, and a collapsed bar must not collapse to nothing while it
+     animates away. */
+  min-height: 54px;
   background: var(--surface-elevated);
   z-index: var(--z-nav);
-  padding-bottom: var(--safe-bottom);
-  /* "Hide bars on scroll to free up space" -- ported from the real 2014
-     mobile.css footer.slide_down, driven by pub4/scroll_chrome. */
+  padding-block-end: var(--safe-bottom);
   transition: transform var(--transition-normal) var(--ease-out);
 }
 html.chrome-hidden .tab-bar {
@@ -46,22 +43,18 @@ html.chrome-hidden .tab-bar {
   pointer-events: none;
 }
 
-/* Peel grip — flush bottom-center when the bar is closed. 44px hit area,
-   thin visual pill (edge-swiper pattern). Safe-area only (no chrome-inset). */
+/* Peel grip — flush bottom-centre when the bar is closed. 44px hit area,
+   thin visual pill (edge-swiper pattern). Safe-area only (no chrome-inset).
+   Centred by auto margins between zeroed inline insets, so the centring
+   survives a direction flip; a physical offset plus translateX would not. */
 .tab-bar-peel {
   position: fixed;
-  bottom: var(--safe-bottom);
-  /* Centred by auto margins between zeroed inline insets, not by
-     `left: 50%; transform: translateX(-50%)`. The old pair mixed a physical
-     offset with a physical translate, so neither half flipped under
-     [dir="rtl"] — which _minimal.scss supports — and the auditor's
-     logical_properties warning was pointing at a real asymmetry rather than a
-     style preference. Same rendered box in LTR; measured below. */
+  inset-block-end: var(--safe-bottom);
   inset-inline: 0;
   z-index: var(--z-nav);
-  width: 48px;
-  min-height: var(--tap-min);
-  min-width: var(--tap-min);
+  inline-size: 48px;
+  min-block-size: var(--tap-min);
+  min-inline-size: var(--tap-min);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -77,8 +70,8 @@ html.chrome-hidden .tab-bar {
 .tab-bar-peel::before {
   content: "";
   display: block;
-  width: 36px;
-  height: 4px;
+  inline-size: 36px;
+  block-size: 4px;
   border-radius: var(--radius-pill);
   background: currentColor;
   opacity: 0.55;
@@ -97,18 +90,14 @@ html.chrome-hidden .tab-bar {
   display: none;
 }
 
-/* A revealed drawer is min(300px, 85vw) of opaque, full-height panel anchored to
-   an edge. Below md its inner edge is past the horizontal centre, so it lands on
-   top of the bottom-centre peel: the geometry check measured the peel's own centre
-   pixel owned by aside.sidebar on all 16 brgen mobile surfaces, first visit, with
-   the drawer showing itself as the operator asked it to.
-   Withdrawing the peel while a drawer is open states what is already true — it is
-   behind an opaque panel — instead of leaving a control that is painted over,
-   still focusable, and still counted as a target. The drawer's own dismissal
-   brings it back. At md and above the drawer stops short of centre and the peel
-   is reachable, so the min-width step below gives it back — the phone case is the
-   unconditional rule and the wider screen is the enhancement, which is the
-   direction MOBILE_FIRST asks for and the reason this is not a max-width. */
+/* A revealed drawer is min(300px, 85vw) of opaque, full-height panel anchored
+   to an edge. Below md its inner edge is past the horizontal centre, so it
+   lands on top of the bottom-centre peel. Withdrawing the peel while a drawer
+   is open states what is already true — it is behind an opaque panel — instead
+   of leaving a control that is painted over, still focusable and still counted
+   as a target. The drawer's own dismissal brings it back. At md and above the
+   drawer stops short of centre, so the phone rule is unconditional and the
+   wider screen is the enhancement. */
 html.drawer-open .tab-bar-peel {
   display: none;
 }
@@ -122,14 +111,13 @@ html.drawer-open .tab-bar-peel {
 /* First-visit coach — sits just above the flush bottom peel once. */
 .tab-bar-coach {
   position: fixed;
-  bottom: calc(var(--safe-bottom) + 2.75rem);
-  /* See .tab-bar-peel: auto margins between zeroed inline insets, so the
-     centring survives a direction flip. */
+  inset-block-end: calc(var(--safe-bottom) + 2.75rem);
+  /* See .tab-bar-peel: auto margins between zeroed inline insets. */
   inset-inline: 0;
   margin-inline: auto;
   z-index: calc(var(--z-nav) + 1);
-  width: min(20rem, calc(100vw - 2rem));
-  padding: 0.75rem var(--space-3);
+  inline-size: min(20rem, calc(100vw - 2rem));
+  padding: var(--space-3);
   background: var(--surface-elevated);
   border: 0;
   border-radius: var(--radius-small);
@@ -141,9 +129,8 @@ html.drawer-open .tab-bar-peel {
   display: none;
 }
 .tab-bar-coach-text {
-  /* Capped in ch: design_rules.typography.line_length wants prose inside the
-     measure, and this ran past it. */
-  max-width: var(--measure-narrow);
+  /* Capped in ch: prose stays inside the measure. */
+  max-inline-size: var(--measure-narrow);
   margin: 0 0 var(--space-2);
   font-size: var(--text-small);
   line-height: var(--leading-snug);
@@ -151,22 +138,17 @@ html.drawer-open .tab-bar-peel {
 .tab-bar-coach-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   justify-content: flex-end;
 }
+/* Fill, not outline: a button is not a field. .hotkey-coach-dismiss is the
+   sibling that carries the same rule. */
 .tab-bar-coach-dismiss,
 .tab-bar-coach-show {
-  min-height: var(--tap-min);
-  min-width: var(--tap-min);
-  padding: var(--space-1) 0.75rem;
+  min-block-size: var(--tap-min);
+  min-inline-size: var(--tap-min);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-small);
-  /* Fill, not outline. These two buttons were the last eight lines on the
-     rendered front page (measured 390x844: 8 visible borders, all of them
-     here) -- the 2026-08-04 "no lines at all" pass converted .button-ghost,
-     .button-danger and .compose-trigger and missed this pair,
-     because the tab-bar coach renders underneath .hotkey-coach and was never
-     in the screenshot the pass was measured from. A button is not a field.
-     The sibling .hotkey-coach-dismiss below carries the same note. */
   border: 0;
   background: var(--hover);
   color: var(--text);
@@ -181,9 +163,9 @@ html.drawer-open .tab-bar-peel {
 .nearby-locate-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-2);
   align-items: center;
-  margin: 0.75rem 0 0;
+  margin: var(--space-3) 0 0;
 }
 .tab-item {
   position: relative;
@@ -191,7 +173,7 @@ html.drawer-open .tab-bar-peel {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.75rem;
+  padding: var(--space-3);
   color: var(--text);
   touch-action: manipulation;
   transition: background var(--transition-fast) var(--ease-out);
@@ -206,13 +188,16 @@ html.drawer-open .tab-bar-peel {
   background: var(--hover-subtle);
 }
 
+/* The current tab is marked by a dot as well as by ink, so the state does not
+   rest on colour alone. */
 .tab-item[aria-current]::after {
   content: "";
   position: absolute;
   inset-block-end: calc(4px + var(--safe-bottom));
-  width: 5px;
-  height: 5px;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: 5px;
+  block-size: 5px;
   border-radius: var(--radius-pill);
   background: currentColor;
 }
-

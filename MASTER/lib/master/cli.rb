@@ -7,13 +7,13 @@ module Master
   class CLI
     HELP = <<~HELP
       usage: master [command] [paths]
-        (none)   interactive session, also as "repl"; slash commands:
-                 /fix /check /status /prompt /tts /help /quit /exit
-        fix      exhaustive repair of every file in scope until plateau
-        check    run the detectors only; no model, no changes
-        prompt   print constitution (add --full for law corpus)
-        status   show constitution, model, voice and detector state
-        web      start the authenticated local browser face
+        (none)    interactive session, also as "repl"; slash commands:
+                  /fix /check /status /prompt /tts /help /quit /exit
+        fix       exhaustive repair of every file in scope until plateau
+        check     run the detectors only; no model, no changes
+        prompt    print constitution (add --full for law corpus)
+        status    show constitution, model, voice and detector state
+        web       start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model
         (#{Provider::PRESETS.keys.join(', ')})
       MASTER_YES=1 approves non-destructive commands without asking
@@ -41,7 +41,6 @@ module Master
       @tools = Tools.new(root: @root, ledger: @ledger, confirm: method(:confirm))
       @provider = provider == :env ? Provider.from_env(env) : provider
       @voice = voice == :env ? Voice.from_env(env) : voice
-      @conversation = nil
     end
 
     def dispatch(argv)
@@ -67,8 +66,8 @@ module Master
     def check(paths)
       scan = Scan.new(Scan.files(@root, paths.empty? ? core_roots : paths), root: @root).run
       scan.findings.each { |f| Log.finding(f, io: @io) }
-      scan.skipped.values.tally.each do |reason, n|
-        Log.out("law", "skipped #{n} files: #{reason}", io: @io)
+      scan.skipped.group_by { |path, reason| reason }.each do |reason, entries|
+        Log.out("law", "skipped #{entries.size} files: #{reason}: #{entries.map(&:first).join(' ')}", io: @io)
       end
       summary = "#{scan.findings.size} findings in #{scan.files.size} files"
       Result.new(status: check_status(scan), reason: summary, reply: "")
@@ -76,7 +75,7 @@ module Master
 
     def status
       c = Constitution.load
-      Log.out("master", "constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles", io: @io)
+      Log.out("master", "constitution #{c.version} sha #{c.digest}, #{c.law_ids.size} law ids", io: @io)
       Log.out("master", "model #{@provider ? @provider.label : NO_MODEL}", io: @io)
       Log.out("master", "voice #{@voice ? @voice.engine : 'off'}", io: @io)
       Log.out("master", "#{Law.all.size} detectors; root #{@root}; receipts #{state_dir}", io: @io)
@@ -119,6 +118,11 @@ module Master
       present.empty? ? ["."] : present
     end
 
+    def show(text)
+      @io.print(text)
+      0
+    end
+
     def repl
       status
       Log.out("master", "interactive session; /help lists commands, /quit leaves", io: @io)
@@ -154,11 +158,6 @@ module Master
     def prompt_line
       @io.print("master> ")
       @input.gets&.strip
-    end
-
-    def show(text)
-      @io.print(text)
-      0
     end
 
     def new_agent(full_prompt: false, max_steps: Agent::DEFAULT_MAX_STEPS, read_only: false)

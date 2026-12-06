@@ -38,20 +38,14 @@ class LocaleShadowingCheckTest < Minitest::Test
 
   def test_missing_budget_is_inconclusive
     result = check_with_budget(shared: locale('"Home"'), app: locale('"Brgen home"'), budget: nil)
+
     assert_equal :inconclusive, result.outcome
   end
 
-  def test_unreadable_budget_is_inconclusive
-    Dir.mktmpdir do |dir|
-      plant(dir, "RAILS/__shared/config/locales/social.nb.yml", locale('"Home"'))
-      plant(dir, "RAILS/brgen/config/locales/nb.yml", locale('"Brgen home"'))
-      budget = plant(dir, "locale_shadowing.yml", "not: [valid")
-      result = CHECK.run(root: dir, apps: %w[brgen], budget:)
-      assert_equal :inconclusive, result.outcome
-    end
-  end
-
-  def check_with_budget(shared:, app:, budget:)
+  # `budget:` names a file inside the planted tree, or nil for a budget that is
+  # not there at all. Both trees hold the same shared and app locale, so the only
+  # difference between them is the ceiling.
+  def check_with_budget(shared: locale('"Home"'), app: locale('"Brgen home"'), budget: "brgen: 0\n")
     Dir.mktmpdir do |dir|
       plant(dir, "RAILS/__shared/config/locales/social.nb.yml", shared)
       plant(dir, "RAILS/brgen/config/locales/nb.yml", app)
@@ -60,15 +54,21 @@ class LocaleShadowingCheckTest < Minitest::Test
     end
   end
 
+  def test_unreadable_budget_is_inconclusive
+    result = check_with_budget(budget: "not: [valid")
+
+    assert_equal :inconclusive, result.outcome
+  end
+
   def test_unreadable_locale_file_is_inconclusive
-    Dir.mktmpdir do |dir|
-      plant(dir, "RAILS/__shared/config/locales/social.nb.yml", "nb:\n  nav:\n    home: \"Home\"\n")
+    result = Dir.mktmpdir do |dir|
+      plant(dir, "RAILS/__shared/config/locales/social.nb.yml", locale('"Home"'))
       plant(dir, "RAILS/__shared/config/locales/broken.yml", "nb: [broken")
-      plant(dir, "RAILS/brgen/config/locales/nb.yml", "nb:\n  nav:\n    home: \"Home\"\n")
-      budget = plant(dir, "locale_shadowing.yml", "brgen: 0\n")
-      result = CHECK.run(root: dir, apps: %w[brgen], budget:)
-      assert_equal :inconclusive, result.outcome
+      plant(dir, "RAILS/brgen/config/locales/nb.yml", locale('"Home"'))
+      CHECK.run(root: dir, apps: %w[brgen], budget: plant(dir, "locale_shadowing.yml", "brgen: 0\n"))
     end
+
+    assert_equal :inconclusive, result.outcome
   end
 
   def test_an_app_override_of_a_shared_key_fails_against_a_zero_ceiling

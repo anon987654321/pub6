@@ -11,6 +11,10 @@ require_relative "../../__shared/test/capybara_chrome_reset"
 module CityHostSystemTest
   APEX = "brgen.no"
   SIGN_IN_ANSWER_CEILING = 60
+  # The password a browser test's throwaway account is created with. It guards
+  # nothing outside the test database, so it is a fixture value, not a secret;
+  # one constant keeps creation and sign-in from drifting apart.
+  TEST_USER_PASSWORD = "password123"
 
   def self.included(base)
     # Its own driver name: Capybara keeps one session per name, and a session
@@ -42,7 +46,7 @@ module CityHostSystemTest
 
   def visit_city(subdomain, path) = visit(city_url(subdomain, path))
 
-  def sign_in_on_city(user, password: "password123")
+  def sign_in_on_city(user, password: TEST_USER_PASSWORD)
     visit_city(nil, "/session/new")
     fill_in "email_address", with: user.email_address
     fill_in "password", with: password

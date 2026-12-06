@@ -120,7 +120,7 @@ for (const name of ORDER) {
     throw new Error(`${name}: five source sheets should print as five pages; found ${pages}`);
   }
   const bytes = statSync(pdf).size;
-  console.log(`${name}: ${bytes} bytes, ${pages} pages, ${size} pts`);
+  process.stderr.write(name + ': ' + bytes + ' bytes, ' + pages + ' pages, ' + size + ' pts\n');
   if (size !== '442.08 x 663.12') throw new Error(`${name}: unexpected page size ${size}`);
 
   const allPages = spawnSync('pdftoppm', [
@@ -182,7 +182,9 @@ for (const name of ORDER) {
   } finally {
     if (occupied(receiptTemp)) unlinkSync(receiptTemp);
   }
-  console.log(`${name}: print receipt ${basename(printReceipt)}; visual/accessibility review NOT_REVIEWED`);
-  console.log(`${name}: front page png ${name}.png; all ${pages} pages rasterized at 144 dpi in ${AUDIT_DIR} for visual inspection`);
+  process.stderr.write(name + ': print receipt ' + basename(printReceipt) +
+    '; visual/accessibility review NOT_REVIEWED\n');
+  process.stderr.write(name + ': front page png ' + name + '.png; all ' + pages +
+    ' pages rasterized at 144 dpi in ' + AUDIT_DIR + ' for visual inspection\n');
 }
-console.log(`done; full-page visual audit renders: ${AUDIT_DIR}`);
+process.stderr.write('bp_print: done; full-page visual audit renders: ' + AUDIT_DIR + '\n');

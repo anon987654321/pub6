@@ -4,6 +4,9 @@ require_relative "helper"
 require_relative "../lib/master/web"
 
 class TestWeb < Minitest::Test
+  PORT = 53187
+  ORIGIN = "http://127.0.0.1:#{PORT}"
+
   Request = Struct.new(:request_method, :path, :headers, :body) do
     def [](key) = headers[key]
   end
@@ -20,7 +23,7 @@ class TestWeb < Minitest::Test
       act_reply, { text: "No tools used.\n\nstatus: INCONCLUSIVE", calls: [] }
     )
     @token = SecureRandom.hex(32)
-    @app = Master::Web.new(port: 53187, token: @token, root: @dir,
+    @app = Master::Web.new(port: PORT, token: @token, root: @dir,
                            provider: @provider, env: { "XDG_STATE_HOME" => @dir })
   end
 
@@ -33,7 +36,7 @@ class TestWeb < Minitest::Test
   def request(method = "POST", path = "/turn", text: "/status", **overrides)
     body = JSON.generate(text: text)
     headers = {
-      "host" => "127.0.0.1:53187", "origin" => "http://127.0.0.1:53187",
+      "host" => "127.0.0.1:#{PORT}", "origin" => ORIGIN,
       "authorization" => "Bearer #{@token}", "content-type" => "application/json",
       "content-length" => body.bytesize.to_s
     }.merge(overrides.transform_keys(&:to_s))

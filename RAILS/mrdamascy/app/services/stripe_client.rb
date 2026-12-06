@@ -104,18 +104,10 @@ class StripeClient
       raise NotAvailable, "Missing Stripe-Signature header" if header.blank?
       raise NotAvailable, "Missing STRIPE_WEBHOOK_SECRET" if secret.blank?
 
-      timestamp = nil
-      signatures = []
-      header.split(",").each do |part|
-        key, _, value = part.strip.partition("=")
-        timestamp = value if key == "t"
-        signatures << value if key == "v1"
-      end
+      timestamp, signatures = signature_parts(header)
       raise NotAvailable, "Stripe-Signature had no timestamp" if timestamp.blank?
 
-      if (Time.current.to_i - timestamp.to_i).abs > 300
-        raise NotAvailable, "Stripe-Signature timestamp outside tolerance"
-      end
+      assert_recent_timestamp!(timestamp)
 
       expected = OpenSSL::HMAC.hexdigest("SHA256", secret, "#{timestamp}.#{payload}")
       matched = signatures.any? do |sig|
@@ -124,6 +116,25 @@ class StripeClient
       raise NotAvailable, "Stripe signature mismatch" unless matched
 
       true
+    end
+
+    # The header lists t=<unix seconds> and one or more v1=<hmac> pairs.
+    def signature_parts(header)
+      timestamp = nil
+      signatures = []
+      header.split(",").each do |part|
+        key, _, value = part.strip.partition("=")
+        timestamp = value if key == "t"
+        signatures << value if key == "v1"
+      end
+      [ timestamp, signatures ]
+    end
+
+    # ±5 minute tolerance, per Stripe's webhook documentation.
+    def assert_recent_timestamp!(timestamp)
+      return if (Time.current.to_i - timestamp.to_i).abs <= 300
+
+      raise NotAvailable, "Stripe-Signature timestamp outside tolerance"
     end
 
     # Mode & configuration
@@ -135,7 +146,21 @@ class StripeClient
     private
 
     def init_real_payment!(order)
-      params = {
+      body = http_post(
+        "/v1/checkout/sessions",
+        headers: request_headers(idempotency_key: idempotency_key(order, "init")),
+        body: URI.encode_www_form(checkout_params(order).map { |k, v| [ k.to_s, v ] })
+      )
+
+      order.vipps_order_id = body["id"].presence
+      order.vipps_url = body["url"].presence
+      raise NotAvailable, "Stripe session response had no hosted url" unless order.vipps_url.present?
+
+      true
+    end
+
+    def checkout_params(order)
+      {
         mode: "payment",
         success_url: Rails.application.routes.url_helpers.track_url(
           token: order.tracking_token, host: default_host
@@ -149,18 +174,6 @@ class StripeClient
         "line_items[0][price_data][product_data][name]":
           "Mr. Damascy — bestilling #{order.tracking_token}",
       }
-
-      body = http_post(
-        "/v1/checkout/sessions",
-        headers: request_headers(idempotency_key: idempotency_key(order, "init")),
-        body: URI.encode_www_form(params.map { |k, v| [ k.to_s, v ] })
-      )
-
-      order.vipps_order_id = body["id"].presence
-      order.vipps_url = body["url"].presence
-      raise NotAvailable, "Stripe session response had no hosted url" unless order.vipps_url.present?
-
-      true
     end
 
     # GET /v1/checkout/sessions/{id} → payment_status: paid | unpaid | expired

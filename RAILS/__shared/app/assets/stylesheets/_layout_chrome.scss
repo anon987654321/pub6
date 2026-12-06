@@ -5,34 +5,23 @@
 /* Defaults when a surface has not loaded dialect tokens yet (error pages,
    MASTER mission-control). Dialect mixins override these on :root. */
 :root {
+  /* Distance from the screen edge, in px: a gutter should not scale with the
+     reading size. */
   --chrome-inset: 12px;
-  /* The vertical inset for fixed chrome, which is NOT the same number as the
-     horizontal one and was being given it anyway.
-     --nav-swiper-h is tap-min + (space-2 * 2) + safe-top, so a tap-min-tall item
-     centres on that band at exactly space-2 from the top. The brand mark and the
-     theme toggle used --chrome-inset (12px) for `top` instead, which put them
-     3px below the nav links: measured on brgen.no, links centre-y 31, logo and
-     toggle centre-y 34, in a 62px bar. Small enough to read as sloppiness rather
-     than as a bug, which is why it survived.
-     --chrome-inset stays 12px and stays px, for the reason recorded above it: a
-     distance from the screen edge should not scale with the reading size. This
-     one is a different measurement — it aligns to the bar, so it follows the bar. */
+  /* The vertical inset is a different measurement: it aligns to the bar
+     (--nav-swiper-h is tap-min + space-2 * 2 + safe-top), so it follows the bar. */
   --chrome-inset-block: var(--space-2);
   --tap-min: 44px;
-  /* The nav link's box is line-height + padding (47.25px) against the fixed
-     chrome's 44px tap boxes, same top — centres 1.6px apart, which
-     rendered_invariants reads as a band misalignment on every surface. The
-     nudge drops the fixed chrome (brand mark, theme toggle) to the LINK's
-     centre; moving text metrics would visibly reflow, this moves nothing. */
+  /* The nav link's box is 47.25px against the fixed chrome's 44px tap boxes,
+     same top, so their centres sit 1.6px apart and rendered_invariants reads a
+     band misalignment. Moving text metrics would visibly reflow; this moves
+     nothing. */
   --top-band-nudge: 1.6px;
   --bar-height: 44px;
-  /* Total block-size the fixed top band occupies: the chrome inset plus the
-     nav link's 47.25px box, rounded to the next step MASTER's eight_px_rhythm
-     allows. Published so overlays (the edge drawers) can start below the
-     brand mark instead of colliding with it — the first-visit reveal put
-     "Hjem" under the brgen logo. Written as a calc rather than the 56px it
-     evaluates to because 56 is on RAILS' space scale but NOT on MASTER's
-     rhythm allowlist; the two disagree above 48. */
+  /* Total block-size the fixed top band occupies, published so overlays can
+     start below the brand mark instead of colliding with it. A calc rather than
+     the 56px it evaluates to, because 56 is on RAILS' space scale but not on
+     MASTER's rhythm allowlist. */
   --top-band-block: calc(var(--chrome-inset-block) + 48px);
   --page-gutter: clamp(16px, 5vw, 48px);
   /* Filled by viewport-aware from visualViewport. env(keyboard-inset-height)
@@ -42,22 +31,17 @@
 }
 
 /* One refresh gesture, not two. The document is the scroll container on every
-   RAILS surface -- pull_to_refresh_controller checks on window.scrollY -- so
-   .app-shell's own overscroll-behavior:contain (_shell.scss) applies to an
-   element that never scrolls, and <html> measured `auto`. Without containment
-   the browser's native pull-to-refresh runs alongside brgen's custom one, so a
-   single downward drag fires two refreshes, or none when the native gesture
-   claims the touch first.
-
-   Set on <html>, because overscroll-behavior only propagates to the viewport
+   RAILS surface — pull_to_refresh_controller checks window.scrollY — so
+   .app-shell's overscroll-behavior: contain applies to an element that never
+   scrolls and the browser's native pull-to-refresh ran alongside brgen's own.
+   Set on <html>, because overscroll-behavior propagates to the viewport only
    from the root element. A no-op on the MASTER face, which keeps
-   overflow:hidden and never overscrolls. Both stacks forward this file;
-   _stack_brgen deliberately omits _minimal, so that is not a shared home. */
+   overflow: hidden. */
 html {
   overscroll-behavior-y: contain;
 }
 
-/* Document surfaces (RAILS social/luxury/wscons). Face keeps overflow:hidden. */
+/* Document surfaces (RAILS social/luxury/wscons). Face keeps overflow: hidden. */
 body[data-layout="document"] {
   min-height: 100dvh;
   -webkit-tap-highlight-color: transparent;
@@ -89,7 +73,7 @@ body[data-layout="document"] {
   margin: 0;
 }
 
- .page-header h1 {
+.page-header h1 {
   margin: 0;
   max-inline-size: 100%;
   font-size: var(--text-title);
@@ -100,15 +84,12 @@ body[data-layout="document"] {
   text-wrap: balance;
 }
 
-/* Opt-in editorial display scale. Use only for a page's primary focal title;
-   ordinary product screens keep the compact shared heading role. */
+/* Opt-in editorial display scale: a page's primary focal title only. Ordinary
+   product screens keep the compact shared heading role. */
 .page-header h1.primary-title {
   max-inline-size: 14ch;
   font-size: var(--text-display);
-  font-weight: var(--weight-heavy);
-  letter-spacing: var(--tracking-tighter);
   line-height: var(--leading-none);
-  text-wrap: balance;
 }
 
 .page-header p {
@@ -135,19 +116,16 @@ body[data-layout="document"] {
   }
 }
 
-/* Prose / lead blocks share one measure with face HUD caption width discipline. */
+/* Prose and lead blocks share the one measure, as face HUD captions do. */
 .auth-form-lead,
 .vertical-purpose {
   max-width: var(--measure);
 }
 
-/* Touch floor — buttons and primary nav hits (geometry check also measures this).
-   min-height alone is half a floor: Fitts is about area, and an icon-only
-   control can be 44px tall and 24px wide and satisfy this rule while failing
-   the thing it exists to guarantee. The rendered check measured exactly that —
-   pagination arrows at 10x44 and a close control at 34x22 — because the CSS
-   only ever constrained one axis. min-inline-size costs nothing on the
-   full-width members, which are already wider than the floor. */
+/* Touch floor — Fitts is about area, and an icon-only control can be 44px tall
+   and 24px wide and still satisfy a min-height-only rule: the rendered check
+   measured pagination arrows at 10x44 and a close control at 34x22. Constrain
+   both axes; min-inline-size costs nothing on full-width members. */
 :where(
   button,
   .button,
@@ -163,7 +141,7 @@ body[data-layout="document"] {
   min-inline-size: var(--tap-min);
 }
 
-/* Main column gutters — single rule so app shells cannot re-fight each other. */
+/* Main column gutters — one rule, so app shells cannot re-fight each other. */
 main#main-content,
 main[role="main"] {
   padding-inline: var(--page-gutter);
@@ -198,49 +176,29 @@ main[role="main"] {
   pointer-events: none;
 }
 
-/* The one brand mark — shared/_brand_mark, fixed top-left on every surface of
-   every app. Type only: no chip, no border, no background, no shadow.
-   brgen's .brgen-logo-mark is the same treatment and keeps its own selector for
-   the rules that already reference it.
-
-   --brand-mark-inline publishes this footprint so anything anchored to the top
-   inline-start can clear it. That variable exists because the mark takes pointer
-   events, so whatever it lands on stops being clickable: the nav drawer's first
-   link and maps' search input have each had their leading ~63px swallowed, and a
-   tap there navigated home instead. */
+/* Footprints anything anchored to the top inline-start must clear: the brand
+   mark and the theme toggle take pointer events, so a leading ~63px of the nav
+   drawer's first link and maps' search input has been swallowed by them. */
 :root {
   --brand-mark-inline: 4.75rem;
   --chrome-toggle-inline: 4.25rem;
-  /* Height of brgen's permanent nav swiper, published for the same reason as
-     the two above and as --tab-bar-h at the other edge: the shell anchors
-     itself below the bar, and a surface that wants to clear the top chrome
-     should read the number rather than rediscover it. Measured, not guessed
-     -- see the assertion in layout_contract_test. Derived from the bar's own
-     composition (a 44px tap target plus its block padding, plus the safe area
-     the bar itself adds) rather than restated as a constant: at an 18px root a
-     hardcoded 3.5rem measured 63px against a 62px bar and left a 1px seam. */
+  /* brgen's permanent nav swiper height, published as --tab-bar-h is at the
+     other edge: the shell anchors below the bar, and a surface clearing the top
+     chrome should read the number rather than rediscover it. Derived from the
+     bar's own composition — at an 18px root a hardcoded 3.5rem measured 63px
+     against a 62px bar and left a 1px seam. */
   --nav-swiper-h: calc(var(--nav-target, var(--tap-min)) + (var(--space-2) * 2) + var(--safe-top));
-  /* --z-brand moved to _tokens.scss, where the rest of the ladder lives. It was
-     declared here, which made the ladder two sources: a reader sizing a new
-     layer against _tokens saw --z-overlay: 100 then --z-modal: 1000 and could
-     not know 110 and 120 were taken. The reasoning it carried is worth keeping:
-
-     the mark outranks app chrome because it is the one element identical on
-     every surface of every app. 91 (--z-nav + 1) was not enough — _minimal
-     gives every `nav` position: fixed with z-index: 100, so bsdports' own
-     primary nav painted over it and elementFromPoint at the mark centre
-     returned the nav. Below --z-modal and --z-toast; above any nav. */
 }
 
+/* The one brand mark — shared/_brand_mark, fixed top-left on every surface of
+   every app. Type only: no chip, no border, no background, no shadow. brgen's
+   .brgen-logo-mark is the same treatment and keeps its own selector for the
+   rules that already reference it. */
 .brand-mark {
   position: fixed;
-  /* Above app chrome, not merely above the drawer -- see --z-brand. */
+  /* Above app chrome, not merely above the drawer — see --z-brand in
+     _tokens.scss, the one owner of the z ladder. */
   z-index: var(--z-brand);
-  /* +--top-band-nudge: the nav link's box is line-height + padding (47.25px)
-     against this mark's 44px tap box, same top — so their centres sat 1.6px
-     apart and rendered_invariants read the band as misaligned on every
-     surface. The nudge drops the fixed chrome to the LINK's centre, because
-     moving text metrics would visibly reflow and this moves nothing else. */
   top: calc(var(--chrome-inset-block) + var(--safe-top) + var(--top-band-nudge));
   inset-inline-start: calc(var(--chrome-inset) + var(--safe-left));
   display: inline-flex;
@@ -249,18 +207,17 @@ main[role="main"] {
   min-height: var(--tap-min);
   min-width: var(--tap-min);
   /* Shrink to the wordmark. Measured 390px wide in amber, i.e. the full
-     viewport, which makes the whole top strip a link home and swallows taps on
-     anything up there. inset-inline-end: auto is what lets a fixed box
-     shrink-wrap; fit-content states the intent even where a rule fights it. */
+     viewport, which made the whole top strip a link home and swallowed taps up
+     there. inset-inline-end: auto is what lets a fixed box shrink-wrap;
+     fit-content states the intent where a rule fights it. */
   width: fit-content;
   inset-inline-end: auto;
   padding: 0.25rem 4px;
-/* --font-brand, not --font. This read the body face, so the one piece of
-   chrome that is meant to be identical on every surface rendered in a
-   different typeface per app: Inter on brgen, the system face on amber, and
-   JetBrains Mono on bsdports, whose --font is monospace by design. A
-   logotype that exists in print does not follow an app's UI-font choice. */
-font: var(--weight-heavy) clamp(0.9375rem, 2.8vw, 1.125rem) / 1 var(--font-brand);
+  /* --font-brand, not --font: the one piece of chrome meant to be identical on
+     every surface rendered in a different typeface per app (Inter on brgen, the
+     system face on amber, JetBrains Mono on bsdports). A logotype that exists in
+     print does not follow an app's UI-font choice. */
+  font: var(--weight-heavy) clamp(0.9375rem, 2.8vw, 1.125rem) / 1 var(--font-brand);
   letter-spacing: var(--tracking-tightest);
   color: var(--text);
   text-decoration: none;
@@ -277,13 +234,9 @@ font: var(--weight-heavy) clamp(0.9375rem, 2.8vw, 1.125rem) / 1 var(--font-brand
   font-weight: inherit;
 }
 
-/* The mark is one length on every host, so nothing here reserves a gutter for
-   it any more. Until 2026-08-27 a vertical's mark read markedsplass.brgen.no,
-   and that string varying per host needed: a dimmed treatment for the subdomain
-   and TLD, a :has(.brand-sub) inset reservation measured against the widest
-   real host, a narrow-width rule dropping the TLD to buy back gutter, and an
-   overflow bound so a longer host than any measured could not silently eat the
-   first taps on the nav beside it. All four went with the hostname. */
+/* One length on every host, so nothing reserves a gutter for it any more: the
+   per-host subdomain/TLD treatments, the inset reservation and the overflow
+   bound all went with the hostname. */
 
 .brand-mark:hover,
 .brand-mark:focus:not(:focus-visible),
@@ -293,9 +246,9 @@ font: var(--weight-heavy) clamp(0.9375rem, 2.8vw, 1.125rem) / 1 var(--font-brand
   opacity: 0.85;
 }
 
-/* :focus-visible deliberately keeps its ring. The wordmark was the one nav
-   element in brgen with no keyboard indicator at all, because a blanket
-   outline:none swallowed it. */
+/* :focus-visible deliberately keeps its ring: the wordmark was the one nav
+   element in brgen with no keyboard indicator, because a blanket outline: none
+   swallowed it. */
 .brand-mark:focus-visible {
   color: var(--text);
   text-decoration: none;

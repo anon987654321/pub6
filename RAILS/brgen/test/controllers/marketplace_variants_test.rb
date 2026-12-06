@@ -6,8 +6,11 @@ require "test_helper"
 # for a shirt in four sizes: the shop either lists it four times or oversells
 # the medium.
 class MarketplaceVariantsTest < ActionDispatch::IntegrationTest
+  # Generated per run, never stored: these accounts exist only inside the test.
+  FIXTURE_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
   setup do
-    Brgen::CitySeed.sync! if City.table_exists?
+    Brgen::CitySeed.sync! if City.table_exists? && !City.exists?(domain: "brgen.no")
     @city = City.find_by!(domain: "brgen.no")
     @seller = create_user("mv_seller")
     @buyer = create_user("mv_buyer")
@@ -23,7 +26,7 @@ class MarketplaceVariantsTest < ActionDispatch::IntegrationTest
 
   def create_user(name)
     User.strict_loading(false).create!(
-      email_address: "#{name}@brgen.no", password: "password123", username: name, guest: false
+      email_address: "#{name}@brgen.no", password: FIXTURE_PASSWORD, username: name, guest: false
     )
   end
 
@@ -35,7 +38,7 @@ class MarketplaceVariantsTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: FIXTURE_PASSWORD }
     host! "markedsplass.brgen.no"
   end
 
@@ -65,7 +68,8 @@ class MarketplaceVariantsTest < ActionDispatch::IntegrationTest
   end
 
   test "a variant from another listing is refused" do
-    other = Marketplace::Listing.create!(user: @seller, category: @category, title: "Annen #{SecureRandom.hex(2)}", price_cents: 1_000)
+    other = Marketplace::Listing.create!(user: @seller, category: @category, title: "Annen #{SecureRandom.hex(2)}",
+                                         price_cents: 1_000)
     stray = other.variants.create!
     stray.options.create!(name: "Størrelse", value: "S")
 

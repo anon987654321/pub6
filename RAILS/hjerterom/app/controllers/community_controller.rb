@@ -4,16 +4,14 @@ class CommunityController < ApplicationController
   allow_unauthenticated_access only: %i[index show]
 
   def index
-    @categories = Category.order(:name)
     @pagy, @posts = pagy(Post.recent.includes(:user, :category))
   end
 
   def show
-    @post     = Post.find(params[:id])
+    @post = Post.find(params[:id])
     @post.increment!(:views_count)
     @post.record_activity!("CommunityPostViewed", source_vertical: "hjerterom")
     @comments = @post.comments.roots.includes(:user, replies: :user)
-    @comment  = Comment.new
   end
 
   def new

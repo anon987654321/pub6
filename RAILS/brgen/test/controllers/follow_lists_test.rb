@@ -4,6 +4,8 @@ require "test_helper"
 
 # A profile's follower and following counts lead to the people behind them.
 class FollowListsTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     host! "brgen.no"
@@ -18,7 +20,7 @@ class FollowListsTest < ActionDispatch::IntegrationTest
 
   def person(name)
     handle = "#{name}_#{SecureRandom.hex(3)}"
-    User.create!(email_address: "#{handle}@brgen.no", password: "password123", username: handle)
+    User.create!(email_address: "#{handle}@brgen.no", password: TEST_PASSWORD, username: handle)
   end
 
   test "the profile's counts link to the two lists" do
@@ -57,7 +59,7 @@ class FollowListsTest < ActionDispatch::IntegrationTest
 
   test "a reader blocked by a follower does not see that follower" do
     Block.create!(blocker: @per, blocked: @ola)
-    post session_path, params: { email_address: @ola.email_address, password: "password123" }
+    post session_path, params: { email_address: @ola.email_address, password: TEST_PASSWORD }
 
     get user_followers_path(@kari)
 

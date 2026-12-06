@@ -1,6 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 import { PURPOSES, readConsent, saveConsent } from "pub5/cookie_consent"
 
+// The consent banner and its preferences panel. PURPOSES, the cookie format and
+// the registrable-domain rule belong to pub5/cookie_consent; this controller
+// only moves the reader's choice between the checkboxes and that store.
 export default class extends Controller {
   static targets = [ "banner", "preferences", "analytics", "advertising" ]
 
@@ -14,16 +17,14 @@ export default class extends Controller {
     this.showBanner(true)
   }
 
+  manage() {
+    this.open()
+  }
+
   showBanner(showPreferences) {
     this.bannerTarget.hidden = false
     this.preferencesTarget.hidden = !showPreferences
     if (showPreferences) this.preferencesTarget.querySelector("input")?.focus()
-  }
-
-  manage() {
-    this.applyExistingChoices()
-    this.preferencesTarget.hidden = false
-    this.preferencesTarget.querySelector("input")?.focus()
   }
 
   accept() {
@@ -39,10 +40,6 @@ export default class extends Controller {
     if (this.analyticsTarget.checked) selected.push("analytics")
     if (this.advertisingTarget.checked) selected.push("advertising")
     this.persist(selected)
-  }
-
-  close() {
-    this.reject()
   }
 
   applyExistingChoices() {

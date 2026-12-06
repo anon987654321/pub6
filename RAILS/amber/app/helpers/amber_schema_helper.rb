@@ -26,29 +26,15 @@ module AmberSchemaHelper
       "name" => title,
       "numberOfItems" => listed.size,
       "itemListElement" => listed.map.with_index(1) do |item, position|
-        {
-          "@type" => "ListItem",
-          "position" => position,
-          "item" => demo_garment_schema(item, context: false),
-        }
+        { "@type" => "ListItem", "position" => position, "item" => demo_garment_body(item) }
       end,
     }.compact
   end
 
   # A Product without an Offer: schema.org allows it, and it is the honest
   # description of a garment being shown rather than sold.
-  def demo_garment_schema(item, context: true)
-    {
-      "@context" => ("https://schema.org" if context),
-      "@type" => "Product",
-      "name" => item.title,
-      "url" => demo_wardrobe_item_url(item),
-      "category" => item.category.presence,
-      "color" => schema_colour(item),
-      "material" => item.material.presence,
-      "brand" => ({ "@type" => "Brand", "name" => item.brand } if item.brand.present?),
-      "image" => demo_photo_url(item),
-    }.compact
+  def demo_garment_schema(item)
+    { "@context" => "https://schema.org" }.merge(demo_garment_body(item))
   end
 
   # An outfit is a list of garments. Item pages sit behind the owner's
@@ -71,11 +57,25 @@ module AmberSchemaHelper
 
   private
 
+  # The Product fields without @context, so a list entry can embed them.
+  def demo_garment_body(item)
+    {
+      "@type" => "Product",
+      "name" => item.title,
+      "url" => demo_wardrobe_item_url(item),
+      "category" => item.category.presence,
+      "color" => schema_colour(item),
+      "material" => item.material.presence,
+      "brand" => ({ "@type" => "Brand", "name" => item.brand } if item.brand.present?),
+      "image" => demo_photo_url(item),
+    }.compact
+  end
+
   # An outfit names its garments without the demo catalogue's public URL and
   # photo — an outfit page is not a product page — so its garment schema is
-  # the demo garment schema minus what only the catalogue can promise.
+  # the demo garment body minus what only the catalogue can promise.
   def outfit_garment_schema(item)
-    demo_garment_schema(item, context: false).except("url", "image", "material")
+    demo_garment_body(item).except("url", "image", "material")
   end
 
   # Item#color holds either a name or a hex value written by the dominant-colour

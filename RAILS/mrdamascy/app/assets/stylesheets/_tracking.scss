@@ -20,14 +20,15 @@
   position: relative;
 }
 
+// The rule is centred on the stars: half its width back from their centre.
 .timeline::before {
   content: "";
   position: absolute;
   inset-inline-start: var(--space-16);
-  margin-inline-start: calc(-1 * var(--hairline));
+  margin-inline-start: calc(var(--space-2) / -2);
   top: var(--space-16);
   bottom: var(--space-16);
-  width: 2px;
+  width: var(--space-2);
   background: var(--mint-200);
 }
 
@@ -155,7 +156,7 @@
   align-items: center;
   gap: var(--space-8);
   padding: var(--space-8) 0;
-  border-top: 1px solid var(--line);
+  border-top: var(--hairline) solid var(--line);
   font-size: var(--text-meta);
 }
 
@@ -165,7 +166,7 @@
 
 .order-delivery {
   margin-top: var(--space-16);
-  border-top: 1px solid var(--line);
+  border-top: var(--hairline) solid var(--line);
   padding-top: var(--space-8);
   font-size: var(--text-meta);
 }

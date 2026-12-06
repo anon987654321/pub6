@@ -98,26 +98,26 @@ export default class extends Controller {
   async persist(snapshot, revision) {
     const local = await set(this.keyValue, snapshot, STORE)
       .then(() => true).catch(() => false)
-
-    let remote = false
-    if (navigator.onLine && this.hasUrlValue) {
-      const headers = {
-        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
-        "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || ""
-      }
-      const response = await fetch(this.urlValue, {
-        method: "PATCH",
-        headers,
-        credentials: "same-origin",
-        body: new URLSearchParams(snapshot)
-      }).catch(() => null)
-      remote = response?.ok === true && !response.redirected
-    }
+    const remote = await this.saveRemote(snapshot)
 
     if (revision !== this.revision || !this.active) return
     // Offline writes with a server destination remain dirty for reconnection.
     this.dirty = !(remote || (local && !this.hasUrlValue))
     this.setStatus(remote ? this.savedValue : local ? this.savedLocallyValue : this.failedValue)
+  }
+
+  async saveRemote(snapshot) {
+    if (!navigator.onLine || !this.hasUrlValue) return false
+    const response = await fetch(this.urlValue, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+        "X-CSRF-Token": document.querySelector('meta[name="csrf-token"]')?.content || ""
+      },
+      credentials: "same-origin",
+      body: new URLSearchParams(snapshot)
+    }).catch(() => null)
+    return response?.ok === true && !response.redirected
   }
 
   async clearSubmitted() {

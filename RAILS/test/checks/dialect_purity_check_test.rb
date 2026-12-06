@@ -37,8 +37,8 @@ class DialectPurityCheckTest < Minitest::Test
   YAML
 
   DESIGN_DOC = "Dialects: social, luxury, openbsd_wscons, face_root.\n" \
-           "Flat rule: no box-shadow anywhere.\n" \
-           "Vertical accents come from vertical_accents, through _vertical_shell.\n"
+               "Flat rule: no box-shadow anywhere.\n" \
+               "Vertical accents come from vertical_accents, through _vertical_shell.\n"
 
   BRGEN = <<~'SCSS'
     @use "sass:list";

@@ -25,7 +25,7 @@ class CiContractTest < Minitest::Test
   end
 
   test "shared apps delegate to the shared ci contract" do
-    %w[brgen amber bsdports].each do |app|
+    APPS.each do |app|
       source = read(File.join(ROOT, app, "bin", "ci"))
       assert_match(/config\/ci/, source, "#{app}/bin/ci bypassed shared CI")
     end
@@ -48,7 +48,7 @@ class CiContractTest < Minitest::Test
   test "mrdamascy ci runs the static checks the shared apps run" do
     source = read(File.join(ROOT, "mrdamascy", "config", "ci.rb"))
 
-    %w[rubocop bundler-audit brakeman db:test:prepare rails\ test].each do |token|
+    ["rubocop", "bundler-audit", "brakeman", "db:test:prepare", "rails test"].each do |token|
       assert_includes source, token, "mrdamascy CI lost #{token}"
     end
     assert File.file?(File.join(ROOT, "mrdamascy", "config", "bundler-audit.yml")),

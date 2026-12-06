@@ -18,12 +18,15 @@ export default class extends Controller {
   disconnect() {
     this.observer.disconnect()
     clearInterval(this.timer)
+    this.audio?.close()
+    this.audio = undefined
   }
 
   changed() {
     const now = this.placedIds()
-    if ([...now].some((id) => !this.known.has(id))) this.chime()
+    const landed = [...now].some((id) => !this.known.has(id))
     this.known = now
+    if (landed) this.chime()
   }
 
   placedIds() {
@@ -35,23 +38,31 @@ export default class extends Controller {
   // by its own ticks.
   tick() {
     this.element.querySelectorAll("time[data-placed-at]").forEach((time) => {
-      const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(time.dateTime)) / 60_000))
+      const placedAt = Date.parse(time.dateTime)
+      if (Number.isNaN(placedAt)) return
+
+      const minutes = Math.max(0, Math.floor((Date.now() - placedAt) / 60_000))
       const text = this.ageTemplateValue.replace("%{minutes}", minutes)
       if (time.textContent !== text) time.textContent = text
     })
   }
 
+  // One context for the board: browsers cap live contexts, and a context
+  // built inside a broadcast callback starts suspended, so it is resumed
+  // before it is asked to sound.
   chime() {
     const Context = window.AudioContext || window.webkitAudioContext
     if (!Context) return
 
-    const audio = new Context()
-    const tone = audio.createOscillator()
-    const volume = audio.createGain()
+    this.audio ||= new Context()
+    if (this.audio.state === "suspended") this.audio.resume()
+
+    const tone = this.audio.createOscillator()
+    const volume = this.audio.createGain()
     tone.frequency.value = 880
     volume.gain.value = 0.15
-    tone.connect(volume).connect(audio.destination)
+    tone.connect(volume).connect(this.audio.destination)
     tone.start()
-    tone.stop(audio.currentTime + 0.25)
+    tone.stop(this.audio.currentTime + 0.25)
   }
 }

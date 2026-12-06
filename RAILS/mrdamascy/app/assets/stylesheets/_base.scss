@@ -1,6 +1,6 @@
-// Reset-lite, typography, focus rings, the phone shell and brand bar.
-// MASTER laws applied: focus_ring token, allowed line-heights, type tokens,
-// 8px spacing scale, no box-shadow (flat_ui / pixel_perfection).
+// Reset-lite, typography, focus rings, the phone shell, brand bar, footer,
+// toast and the base layer's reduced-motion rule. Tokens only: one focus
+// ring, the type scale, the 8px spacing scale, flat surfaces.
 *,
 *::before,
 *::after {
@@ -137,19 +137,21 @@ main.shell {
   letter-spacing: 0.05em;
 }
 
-// Page titles ride the MASTER type_tokens: var(--text-title), var(--font).
-.page-title {
-  font-size: var(--text-title);
-  margin: var(--space-4) 0 var(--space-12);
-  text-wrap: balance;
-}
-
+// Page and section titles share one set of title metrics.
+.page-title,
 .section-title {
   font-size: var(--text-title);
   margin: var(--space-4) 0 var(--space-12);
+}
+
+.section-title {
   display: flex;
   align-items: center;
   gap: var(--space-8);
+}
+
+.page-title {
+  text-wrap: balance;
 }
 
 // A second section inside one card opens with the same 16px as a new card.
@@ -203,61 +205,21 @@ body.act-item main.shell {
   padding-bottom: calc(var(--bottom-clearance) + var(--sheet-footer-clearance));
 }
 
-// Toasts float under the brand bar. Flat chrome: 1px border + surface,
-// no shadow (pixel_perfection).
-.toast {
-  position: fixed;
-  top: calc(var(--brand-bar-height) + var(--space-16) + env(safe-area-inset-top, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: var(--z-toast);
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  max-width: calc(100% - 32px);
-  padding: var(--space-8) var(--space-12) var(--space-8) var(--space-16);
-  border: 1px solid var(--ink);
-  border-radius: var(--radius-pill);
-  color: var(--paper);
-  font-weight: 600;
-  font-size: var(--text-meta);
-}
+// Reduced motion keeps every state readable and drops the movement. A layer's
+// rules only reach its own layer, so this cancels the transitions the base
+// layer declares; components that animate carry the same override in their
+// own partial. Centering transforms on fixed chrome are layout, not motion.
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 
-.toast-ok {
-  background: var(--mint-700);
-}
-
-.toast-alert {
-  background: var(--danger);
-}
-
-.toast-body {
-  margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-// Fitts: the close control is a 44px target; negative margins keep the
-// toast bar visually compact.
-.toast-close {
-  flex: none;
-  width: 44px;
-  height: 44px;
-  margin: calc(-1 * var(--space-8)) calc(-1 * var(--space-8));
-  border: 0;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--on-dark-dim);
-  color: var(--paper);
-  font-size: var(--text-body);
-  line-height: 1;
-}
-
-.toast-out {
-  opacity: 0;
-  transform: translateX(-50%) translateY(-6px);
-  transition: opacity var(--transition-fast) var(--ease-out), transform var(--transition-fast) var(--ease-out);
+  .skip-link,
+  .toast,
+  .toast-out {
+    transition: none;
+    animation: none;
+  }
 }
 
 // Amounts line up digit under digit in lists, totals and counts.
@@ -271,34 +233,4 @@ body.act-item main.shell {
 .cart-bar-meta,
 .board-count {
   font-variant-numeric: tabular-nums;
-}
-
-// MASTER motion law: honor prefers-reduced-motion — keep every state
-// readable, drop the movement. Enumerated per animated element so no
-// !important is needed (NO_IMPORTANT law). Centering transforms on fixed
-// chrome (.toast, .cart-bar) are layout, not motion — they survive.
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  .skip-link,
-  button,
-  .button,
-  .tab,
-  .step-star,
-  .toast,
-  .toast-out,
-  .cart-bar,
-  .cart-bar-pulse {
-    transition: none;
-    animation: none;
-  }
-
-  // The base button selector is :where(button, .button), so the type selector
-  // here deliberately wins its zero-specificity active transform as well.
-  button:active,
-  .button:active {
-    transform: none;
-  }
 }

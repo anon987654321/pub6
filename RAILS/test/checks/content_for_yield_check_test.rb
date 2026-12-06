@@ -1,22 +1,23 @@
 # frozen_string_literal: true
 
-require "fileutils"
 require "minitest/autorun"
 require "tmpdir"
+require_relative "check_fixture"
 require_relative "check_probe_harness"
 require_relative "../../../MASTER/checks/lib/source/content_for_yield"
 
 class ContentForYieldCheckTest < Minitest::Test
+  include CheckFixture
   include CheckProbe
 
   CHECK = Deploy::ContentForYieldCheck
 
+  # One layout and one view, planted where the check resolves them; CheckFixture
+  # owns the planting so this file does not grow a second way to write a fixture.
   def tree(view:, layout:)
     Dir.mktmpdir("content-for-yield") do |root|
-      FileUtils.mkdir_p(File.join(root, "RAILS/brgen/app/views/layouts"))
-      FileUtils.mkdir_p(File.join(root, "RAILS/brgen/app/views"))
-      File.write(File.join(root, "RAILS/brgen/app/views/layouts/application.html.erb"), layout)
-      File.write(File.join(root, "RAILS/brgen/app/views/home.html.erb"), view)
+      plant(root, "RAILS/brgen/app/views/layouts/application.html.erb", layout)
+      plant(root, "RAILS/brgen/app/views/home.html.erb", view)
       with_const(CHECK, :ROOT, root) { yield root }
     end
   end

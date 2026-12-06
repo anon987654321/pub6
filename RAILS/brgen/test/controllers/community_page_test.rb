@@ -7,6 +7,8 @@ require "test_helper"
 # link to guests and banned users, and the counts and copy were English or
 # counted removed posts.
 class CommunityPageTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -21,13 +23,13 @@ class CommunityPageTest < ActionDispatch::IntegrationTest
 
   def person(prefix)
     User.strict_loading(false).create!(
-      email_address: "#{prefix}_#{SecureRandom.hex(3)}@brgen.no", password: "password123",
+      email_address: "#{prefix}_#{SecureRandom.hex(3)}@brgen.no", password: TEST_PASSWORD,
       username: "#{prefix}_#{SecureRandom.hex(3)}", guest: false
     )
   end
 
   def sign_in_as(user)
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
   end
 
   test "a banned user cannot rejoin the community" do

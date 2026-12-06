@@ -22,30 +22,37 @@ class PromoApplier
       subtotal = subtotal_ore.to_i
       base_fee = delivery_mode == "pickup" ? 0 : delivery_fee_ore.to_i
 
-      candidates = promo_candidates(subtotal, base_fee, delivery_mode)
-      if (loyalty = loyalty_candidate(subtotal, user))
-        candidates << loyalty
-      end
-
-      best = candidates.max_by { |candidate| candidate[:saving] }
+      best = best_candidate(
+        promo_candidates(subtotal, base_fee, delivery_mode),
+        loyalty_candidate(subtotal, user)
+      )
       return none_result(base_fee) if best.nil? || best[:saving] <= 0
 
-      if best[:promo]
-        free_delivery = best[:promo].kind == "free_delivery"
-        {
-          promo: best[:promo],
-          # Free delivery zeroes the fee, not the basket (AGENTS contract):
-          # its "saving" is the fee it removes, never a basket discount.
-          discount_ore: free_delivery ? 0 : best[:saving],
-          delivery_fee_ore: free_delivery ? 0 : base_fee,
-          source: :promo,
-        }
-      else
-        { promo: nil, discount_ore: best[:saving], delivery_fee_ore: base_fee, source: :loyalty }
-      end
+      best[:promo] ? promo_result(best, base_fee) : loyalty_result(best, base_fee)
     end
 
     private
+
+    def best_candidate(candidates, loyalty)
+      candidates << loyalty if loyalty
+      candidates.max_by { |candidate| candidate[:saving] }
+    end
+
+    # Free delivery zeroes the fee, not the basket (AGENTS contract): its
+    # "saving" is the fee it removes, never a basket discount.
+    def promo_result(best, base_fee)
+      free_delivery = best[:promo].kind == "free_delivery"
+      {
+        promo: best[:promo],
+        discount_ore: free_delivery ? 0 : best[:saving],
+        delivery_fee_ore: free_delivery ? 0 : base_fee,
+        source: :promo,
+      }
+    end
+
+    def loyalty_result(best, base_fee)
+      { promo: nil, discount_ore: best[:saving], delivery_fee_ore: base_fee, source: :loyalty }
+    end
 
     def none_result(base_fee)
       { promo: nil, discount_ore: 0, delivery_fee_ore: base_fee, source: :none }

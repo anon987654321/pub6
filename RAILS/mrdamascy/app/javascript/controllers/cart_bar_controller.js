@@ -24,8 +24,8 @@ export default class extends Controller {
   pulse(event) {
     if (!this.cartFormSucceeded(event)) return
 
-    this.element.classList.add("cart-bar-pulse")
     clearTimeout(this.timer)
+    this.element.classList.add("cart-bar-pulse")
     this.timer = setTimeout(() => this.element.classList.remove("cart-bar-pulse"), 600)
   }
 
@@ -33,7 +33,8 @@ export default class extends Controller {
     const form = event?.target
     if (!event?.detail?.success || !form?.action || !this.cartPathValue) return false
 
-    return new URL(form.action, window.location.href).pathname.startsWith(this.cartPathValue)
+    const path = new URL(form.action, window.location.href).pathname
+    return path === this.cartPathValue || path.startsWith(`${this.cartPathValue}/`)
   }
 
   changed(event) {

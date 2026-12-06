@@ -36,14 +36,11 @@ class CommentsController < ApplicationController
     end
 
     @comment.record_activity!("AmberCommentRemoved", source_vertical: "amber")
-    # The id is captured before the row goes: dom_id on a destroyed record
-    # still works, but reading it first is what makes that obvious.
+    # Read the id before the row goes; dom_id is the element the browser removes.
     removed = ActionView::RecordIdentifier.dom_id(@comment)
     @comment.destroy!
     respond_to do |format|
-      # Rendered inline: there is no destroy.turbo_stream template in this
-      # app, so every Turbo deletion ended in a missing-template error and the
-      # comment stayed on the page.
+      # Rendered inline because this app has no destroy.turbo_stream template.
       format.turbo_stream { render turbo_stream: turbo_stream.remove(removed) }
       format.html { redirect_to @post }
     end

@@ -101,10 +101,7 @@ module Master
       path = writable(args.fetch("path"))
       before = File.exist?(path) ? sha(File.binread(path)) : nil
       content = args.fetch("content")
-      FileUtils.mkdir_p(File.dirname(path))
-      File.write("#{path}.master-tmp", content)
-      File.chmod(File.stat(path).mode, "#{path}.master-tmp") if before
-      File.rename("#{path}.master-tmp", path)
+      replace(path, content)
       receipt("write", path, before: before, after: sha(content))
       "wrote #{relative(path)} (#{content.lines.size} lines)"
     end
@@ -117,7 +114,7 @@ module Master
       raise Denied, "old text occurs #{count} times in #{relative(path)}; it must occur exactly once" unless count == 1
 
       updated = text.sub(old) { args.fetch("new") }
-      File.write(path, updated)
+      replace(path, updated)
       receipt("edit", path, before: sha(text), after: sha(updated))
       "edited #{relative(path)}"
     end
@@ -126,9 +123,7 @@ module Master
       base = resolve(args.fetch("path", "."))
       receipt("list", base)
       pattern = args["pattern"]
-      if pattern && !pattern.strip.empty? && pattern != "**/*"
-        return list_flat(base, pattern)
-      end
+      return list_flat(base, pattern) if pattern && !pattern.strip.empty? && pattern != "**/*"
 
       depth = args.fetch("depth", DEFAULT_LIST_DEPTH.to_s).to_i
       depth = DEFAULT_LIST_DEPTH if depth < 1
@@ -204,6 +199,15 @@ module Master
 
     private
 
+    # One atomic replacement, so an interrupted write never truncates the file.
+    def replace(path, content)
+      FileUtils.mkdir_p(File.dirname(path))
+      tmp = "#{path}.master-tmp"
+      File.write(tmp, content)
+      File.chmod(File.stat(path).mode, tmp) if File.exist?(path)
+      File.rename(tmp, path)
+    end
+
     def list_flat(base, pattern)
       files = Dir.glob(File.join(base, pattern)).reject { |f| f.include?("/.git/") }
       shown = files.sort.first(MAX_LIST_ENTRIES).map { |f| relative(f) }
@@ -211,39 +215,38 @@ module Master
       (shown + (extra.positive? ? ["… #{extra} more"] : [])).join("\n")
     end
 
+    # The entry count is the line count: one line per entry, so there is one owner.
     def list_tree(base, max_depth)
       label = relative(base)
       label = "." if label.empty?
       lines = ["#{label}/"]
-      count = { n: 0 }
-      walk_tree(base, "", max_depth, 1, lines, count)
-      lines << "… truncated at #{MAX_LIST_ENTRIES} entries" if count[:n] >= MAX_LIST_ENTRIES
+      walk = lambda do |dir, prefix, depth|
+        return if depth > max_depth || lines.size > MAX_LIST_ENTRIES
+
+        entries = tree_entries(dir)
+        entries.each_with_index do |name, index|
+          break if lines.size > MAX_LIST_ENTRIES
+
+          path = File.join(dir, name)
+          last = index == entries.size - 1
+          branch = last ? "└── " : "├── "
+          if File.directory?(path)
+            lines << "#{prefix}#{branch}#{name}/"
+            walk.call(path, "#{prefix}#{last ? '    ' : '│   '}", depth + 1)
+          else
+            lines << "#{prefix}#{branch}#{name}"
+          end
+        end
+      end
+      walk.call(base, "", 1)
+      lines << "… truncated at #{MAX_LIST_ENTRIES} entries" if lines.size > MAX_LIST_ENTRIES
       lines.join("\n")
     end
 
-    def walk_tree(dir, prefix, max_depth, depth, lines, count)
-      return if count[:n] >= MAX_LIST_ENTRIES
-      return if depth > max_depth
-
-      entries = Dir.children(dir).reject { |name| name == ".git" || name.start_with?(".") && name != ".gitignore" }
-      entries = entries.sort_by { |name| [File.directory?(File.join(dir, name)) ? 0 : 1, name.downcase] }
-
-      entries.each_with_index do |name, i|
-        break if count[:n] >= MAX_LIST_ENTRIES
-
-        path = File.join(dir, name)
-        last = i == entries.size - 1
-        branch = last ? "└── " : "├── "
-        cont = last ? "    " : "│   "
-        if File.directory?(path)
-          lines << "#{prefix}#{branch}#{name}/"
-          count[:n] += 1
-          walk_tree(path, "#{prefix}#{cont}", max_depth, depth + 1, lines, count)
-        else
-          lines << "#{prefix}#{branch}#{name}"
-          count[:n] += 1
-        end
-      end
+    # Directories first, then names; a dotfile is internal unless it is .gitignore.
+    def tree_entries(dir)
+      names = Dir.children(dir).reject { |name| name.start_with?(".") && name != ".gitignore" }
+      names.sort_by { |name| [File.directory?(File.join(dir, name)) ? 0 : 1, name.downcase] }
     end
 
     def capture(argv, cwd: @root) = ProcessRunner.capture(argv, cwd: cwd, timeout: @timeout)
@@ -269,11 +272,13 @@ module Master
 
     def resolve(path)
       full = File.expand_path(path.to_s, @root)
-      inside = [full, canonical(full)].all? { |p| p == @root || p.start_with?("#{@root}/") }
-      raise Denied, "#{path} is outside the project root" unless inside
+      raise Denied, "#{path} is outside the project root" unless inside?(full)
 
       full
     end
+
+    # One owner of the containment rule, for both a request and a glob result.
+    def inside?(full) = [full, canonical(full)].all? { |p| p == @root || p.start_with?("#{@root}/") }
 
     def canonical(full)
       anchor = full

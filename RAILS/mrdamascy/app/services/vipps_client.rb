@@ -3,7 +3,6 @@
 require "net/http"
 require "json"
 require "uri"
-require "securerandom"
 require "base64"
 
 # Vipps client — the whole "fewer steps than Foodora" engine (APP_SPEC §5/§12).
@@ -124,13 +123,17 @@ class VippsClient
         headers: payment_headers(idempotency_key: idempotency_key(order, "capture")),
         body: body
       )
-      if order.payment_state != "captured"
-        attrs = { payment_state: "captured" }
-        # The kitchen may already have advanced the order while Vipps was
-        # authorising — capture confirms payment, it never rewinds the kitchen.
-        attrs[:state] = "confirmed" if order.state == "placed"
-        order.update!(attrs)
-      end
+      mark_captured(order)
+    end
+
+    # Capture confirms payment; it never rewinds the kitchen, which may already
+    # have advanced the order while Vipps was authorising.
+    def mark_captured(order)
+      return true if order.payment_state == "captured"
+
+      attrs = { payment_state: "captured" }
+      attrs[:state] = "confirmed" if order.state == "placed"
+      order.update!(attrs)
       true
     end
 
@@ -142,30 +145,27 @@ class VippsClient
     def login_authorize_url(redirect_uri:, state:, nonce:)
       scopes = %w[openid email phoneNumber address]
       params = {
-        client_id: login_env("VIPPS_CLIENT_ID"),
+        client_id: env!("VIPPS_CLIENT_ID"),
         redirect_uri: redirect_uri,
         response_type: "code",
         scope: scopes.join(" "),
         state: state,
         nonce: nonce,
       }
-      "#{login_base}/access-management-1.0/access/oauth2/auth?#{params.to_query}"
+      "#{api_base}/access-management-1.0/access/oauth2/auth?#{params.to_query}"
     end
 
     # Exchange the ?code= for tokens (form-encoded, HTTP Basic client auth).
     # Returns the raw token hash (access_token, id_token, expires_in, …).
     def exchange_login_code!(code:, redirect_uri:)
-      headers = {
-        "Content-Type" => "application/x-www-form-urlencoded",
-        "Authorization" => "Basic #{Base64.strict_encode64("#{login_env('VIPPS_CLIENT_ID')}:#{login_env('VIPPS_CLIENT_SECRET')}")}",
-      }
-      body = {
-        grant_type: "authorization_code",
-        code: code,
-        redirect_uri: redirect_uri,
-      }.to_query
-      parsed = http_post("/access-management-1.0/access/oauth2/token", headers: headers, body: body)
-      parsed["access_token"].presence or raise NotAvailable, "Vipps Login token response had no access_token"
+      parsed = http_post(
+        "/access-management-1.0/access/oauth2/token",
+        headers: { "Content-Type" => "application/x-www-form-urlencoded",
+                   "Authorization" => login_basic_auth },
+        body: { grant_type: "authorization_code", code: code, redirect_uri: redirect_uri }.to_query
+      )
+      parsed["access_token"].presence or
+        raise NotAvailable, "Vipps Login token response had no access_token"
       parsed
     end
 
@@ -199,6 +199,20 @@ class VippsClient
     # Real payment plumbing
 
     def init_real_payment!(order)
+      body = http_post(
+        "/epayment/v1/payments",
+        headers: payment_headers(idempotency_key: idempotency_key(order, "init")),
+        body: init_payload(order).to_json
+      )
+
+      order.vipps_order_id = body["reference"] || epayment_reference(order)
+      order.vipps_url = body["paymentRedirectUrl"].presence || body["redirectUrl"].presence
+      raise NotAvailable, "Vipps init response had no redirect URL" unless order.vipps_url.present?
+
+      true
+    end
+
+    def init_payload(order)
       payload = {
         amount: { value: order.total_ore.to_i, currency: "NOK" },
         paymentMethod: { type: "WALLET" },
@@ -214,18 +228,7 @@ class VippsClient
       if (phone = vipps_phone(order.phone))
         payload[:customer] = { phoneNumber: phone }
       end
-
-      body = http_post(
-        "/epayment/v1/payments",
-        headers: payment_headers(idempotency_key: idempotency_key(order, "init")),
-        body: payload.to_json
-      )
-
-      order.vipps_order_id = body["reference"] || epayment_reference(order)
-      order.vipps_url = body["paymentRedirectUrl"].presence || body["redirectUrl"].presence
-      raise NotAvailable, "Vipps init response had no redirect URL" unless order.vipps_url.present?
-
-      true
+      payload
     end
 
     # GET /epayment/v1/payments/{reference} → "state": CREATED | AUTHORIZED |
@@ -295,12 +298,8 @@ class VippsClient
 
     # Login plumbing
 
-    def login_base
-      api_base
-    end
-
-    def login_env(key)
-      env!(key)
+    def login_basic_auth
+      "Basic #{Base64.strict_encode64("#{env!('VIPPS_CLIENT_ID')}:#{env!('VIPPS_CLIENT_SECRET')}")}"
     end
 
     # HTTP core (the one seam tests stub)

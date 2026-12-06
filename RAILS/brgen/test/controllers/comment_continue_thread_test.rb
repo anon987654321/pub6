@@ -6,6 +6,8 @@ require "test_helper"
 # back-and-forth read as one undifferentiated column. Replies under a comment at
 # the cap fold behind "Continue thread" instead.
 class CommentContinueThreadTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -13,7 +15,7 @@ class CommentContinueThreadTest < ActionDispatch::IntegrationTest
     host! "brgen.no"
 
     @author = User.strict_loading(false).create!(email_address: "deep-#{SecureRandom.hex(4)}@brgen.no",
-                                                 username: "deep_#{SecureRandom.hex(3)}", password: "password123",
+                                                 username: "deep_#{SecureRandom.hex(3)}", password: TEST_PASSWORD,
                                                  city: @city)
     @post = Post.create!(user: @author, city: @city, title: "Dyp tråd", content: "…")
   end

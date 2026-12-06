@@ -5,10 +5,8 @@ class WardrobeItemsController < ApplicationController
   before_action :set_wardrobe_item, only: %i[show edit update destroy]
   before_action :authorize!, only: %i[show edit update destroy]
 
-  # The wardrobe is the items pages. This list and the show page below drew the
-  # same garments in a design of their own, and robots.txt kept them out of
-  # search; they now hand over to the item, and the wardrobe rows (condition,
-  # acquisition date, notes) stay where they are, editable here.
+  # The garment itself lives on the item page; these actions edit the owner's
+  # care record on it.
   def index
     redirect_to items_path
   end
@@ -50,8 +48,7 @@ class WardrobeItemsController < ApplicationController
     end
   end
 
-  def edit
-  end
+  def edit; end
 
   def update
     return render :edit, status: :unprocessable_entity unless @wardrobe_item.update(wardrobe_item_params)
@@ -68,23 +65,15 @@ class WardrobeItemsController < ApplicationController
 
   private
 
+  # item is preloaded because the show template and both redirects read it, and
+  # strict_loading_by_default raises on a lazy association read.
   def set_wardrobe_item
-    # includes(:item) because the show template opens with
-    # `@wardrobe_item.item&.title`, and strict_loading_by_default raises on a
-    # lazy association read in every environment. Without it this action was
-    # a 500 for everyone, owner included — found the same day as the ownership
-    # guard below, which failed the same way one line further down.
-    #
-    # Preloaded here rather than avoided, unlike the guard: the page genuinely
-    # needs the item, so the fix is to fetch it, not to sidestep it.
     @wardrobe_item = WardrobeItem.includes(:item).find(params[:id])
   end
 
+  # user_id rather than user: strict_loading_by_default raises on a lazy owner
+  # read, and a guard that raises is a guard that never ran.
   def authorize!
-    # user_id, not user: @wardrobe_item comes from WardrobeItem.find(params[:id])
-    # with nothing preloaded, and strict_loading_by_default raises on the
-    # association read before the comparison happens — so this guard never ran,
-    # and every path behind it failed, the owner's included.
     return if Current.user && Current.user.id == @wardrobe_item.user_id
 
     redirect_to(items_path, alert: t("shared.flash.not_authorized"))

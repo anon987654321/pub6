@@ -172,7 +172,7 @@ for (const plan of ORDER) {
     if (!/class="toc" aria-label="Innhold"/.test(src)) throw new Error(`${plan}: completed base lacks the toc`);
     if (!/Satt i Source Serif 4/.test(src)) throw new Error(`${plan}: completed base lacks the bob2 colophon`);
     if (!/@bottom-center \{ content: counter\(page\)/.test(src)) throw new Error(`${plan}: completed base lacks the folio`);
-    console.log(`${plan}: completed base already in the bob2 skin; passed through`);
+    process.stderr.write(plan + ': completed base already in the bob2 skin; passed through\n');
     continue;
   }
   const bodyStart = src.indexOf('<body>');
@@ -246,5 +246,7 @@ ${footer}
 `;
 
   writeFileSync(output, markStandalonePrintStyle(html, plan));
-  console.log(`${plan}: rebob2 (${html.length} chars, toc ${tocItems.split('\n').length}, faces ${faces ? faces.split('@font-face').length - 1 : 0})`);
+  process.stderr.write(plan + ': rebob2 (' + html.length + ' chars, toc ' +
+    tocItems.split('\n').length + ', faces ' +
+    (faces ? faces.split('@font-face').length - 1 : 0) + ')\n');
 }

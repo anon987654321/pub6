@@ -87,15 +87,13 @@ body[class*="vertical-"] main {
    --z-brand and the tunnel's z-index arithmetic. */
 
 /* Playlist uses the same fixed city brand (.brgen-logo-mark) as every other
-   surface. Kill the tunnel's duplicate radio-header wordmark so nothing can sit
-   on top of / push the brand.
+   surface, so nothing sits on top of or pushes the brand. The tunnel's
+   duplicate radio-header wordmark is gone from the markup (logo_placement_test),
+   so there is no rule here hiding what is no longer rendered.
 
    Skip links are left alone: a display:none element cannot receive focus, and
    the shared .skip-link in _shell.scss hides by clipping to 1×1 with clip-path +
    opacity:0, so it still takes focus and reveals itself. */
-body.vertical-playlist .radio-header {
-  display: none !important;
-}
 
 /* Brand mark sits above the tunnel canvas (z:50). Position and size are the
    fleet default — the wordmark lands in the same place on every surface, so it

@@ -14,13 +14,13 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
   --color-text: #000; --color-muted: #777; --color-link: #005f73; --color-link-bold: #003087;
-  --color-print-muted: #aaa; --color-border: #ddd; --color-icon: #000; --color-background: #fff;
+  --color-print-muted: #aaa; --color-border: #ddd; --color-background: #fff;
   --color-footer-text: #888; --font-size-base: 1rem; --font-size-small: 0.9rem;
-  --font-size-xsmall: 0.75rem; --font-size-h1: 3.6rem; --font-size-h2: 1.8rem;
-  --line-height-normal: 1.5; --line-height-heading: 1.2;
+  --font-size-xsmall: 0.75rem; --font-size-h1: 2.6rem; --font-size-h2: 1.8rem;
+  --line-height-normal: 1.5;
   --line-height-subheading: 1.4; --space-xs: 0.75rem; --space-s: 0.75rem; --space-m: 0.75rem;
-  --space-l: 1.5rem; --space-xl: 3rem; --space-xxl: 4.5rem; --space-list-item: 0;
-  --width-content: 33rem; --width-indent: 16.2px; --layout-margin: auto;
+  --space-l: 1.5rem; --space-xl: 3rem; --space-xxl: 4.5rem;
+  --width-content: 33rem; --layout-margin: auto;
   --font-text: "Source Serif 4", serif; --font-heading: "EB Garamond", serif;
   --underline-thickness: 1.5px; --underline-offset: 2px;
 }
@@ -42,7 +42,7 @@ header.cover {
 }
 .cover .mark, .cover .mark-brand { margin: 0 auto; }
 .cover h1 {
-  font: 600 2.6rem/1.2 var(--font-heading);
+  font: 600 var(--font-size-h1)/1.2 var(--font-heading);
   margin: auto 0; letter-spacing: -0.015em; text-wrap: balance;
 }
 .cover .byline { font-style: italic; color: var(--color-muted); margin: var(--space-m) 0; }
@@ -62,7 +62,7 @@ a {
 a:focus { outline: 2px solid var(--color-link); outline-offset: 2px; }
 code { font-family: ui-monospace, Menlo, monospace; font-size: 0.88em; }
 ul { margin: 0 0 var(--space-l); padding-left: 1.1em; }
-li { margin-bottom: var(--space-list-item); text-wrap: pretty; }
+li { text-wrap: pretty; }
 li::marker { color: var(--color-muted); }
 dl { margin: 0 0 var(--space-l); }
 dt { font-weight: 600; margin-top: 0.6em; }
@@ -158,7 +158,7 @@ footer a strong { color: var(--color-link-bold); }
 <h3>Innovasjon</h3>
 <p>LED-belyste kister (Diskokiste), integrerte PA-systemer (Karaokekiste), holografiske minneprosjeksjoner, og performative seremonier med profesjonelle entertainers som pallbærere.</p>
 <h3>Kundefordel</h3>
-<p>Pårørende får en begravelse som gjenspeiler avdødes liv og verdier. Reduserer begravelseskostnader med 30% via digital markedsføring og direkte bestilling. Fjerner taboo rundt død gjennom humor og openness.</p>
+<p>Pårørende får en begravelse som gjenspeiler avdødes liv og verdier. Reduserer begravelseskostnader med 30 % via digital markedsføring og direkte bestilling. Fjerner tabu rundt død gjennom humor og åpenhet.</p>
 
 <h3>Hvorfor nå</h3>
 <p>Etterspørselen etter personaliserte seremonier vokser med generasjonsskiftet: de som nå planlegger egen begravelse, tilhører første generasjon som forventer å velge fritt – mellom religion og humanisme, høytidelighet og humor. Samtidig er bransjen konsolidert i få kjeder med pakkepriser fra 50 000 til 80 000 kroner og liten vilje til avvik. Digitale bestillingsvaner har nådd alle aldersgrupper, og media har vist gang på gang at livsbejaende seremonier engasjerer. Den som bygger det moderne alternativet nå, etablerer kategorien før de etablerte aktørene reagerer.</p>
@@ -177,7 +177,7 @@ footer a strong { color: var(--color-link-bold); }
 <h3>Kundesegmenter</h3>
 <ul>
 <li>Eldre som ønsker å planlegge egen begravelse med personlig touch (60+ år)</li>
-<li>Pårørende til unge avdøde som ønsker livbejaende seremoni (familie 20-50 år)</li>
+<li>Pårørende til unge avdøde som ønsker livbejaende seremoni (familie 20–50 år)</li>
 <li>LGBTQ+ community som søker inkluderende og non-tradisjonelle seremonier</li>
 <li>Humanister og sekulære familier uten religiøs tilknytning</li>
 <li>Kreative yrker (kunstnere, musikere) som ønsker ukonvensjonelle begravelser</li>
@@ -230,16 +230,16 @@ footer a strong { color: var(--color-link-bold); }
 <h2>Forretningsmodell</h2>
 <h3>Inntektskilder</h3>
 <ul>
-<li>Begravelsespakker: NOK 15,000-45,000 per seremoni (vs. NOK 50,000-80,000 tradisjonelt)</li>
-<li>Premium kister: Karaokekiste NOK 25,000, Diskokiste NOK 30,000, Mycelium-kiste NOK 20,000</li>
-<li>Performative tjenester: Klovnepallbærere NOK 8,000, Stand-up taler NOK 5,000, Live-band NOK 15,000</li>
-<li>Holografisk minneprojeksjon: NOK 12,000 per seremoni</li>
-<li>Pre-need salg: Kunder bestiller egen begravelse i forveien – 100% forhåndsbetaling</li>
+<li>Begravelsespakker: NOK 15 000–45 000 per seremoni (vs. NOK 50 000–80 000 tradisjonelt)</li>
+<li>Premium kister: Karaokekiste NOK 25 000, Diskokiste NOK 30 000, Mycelium-kiste NOK 20 000</li>
+<li>Performative tjenester: Klovnepallbærere NOK 8 000, Stand-up taler NOK 5 000, Live-band NOK 15 000</li>
+<li>Holografisk minneprojeksjon: NOK 12 000 per seremoni</li>
+<li>Pre-need salg: Kunder bestiller egen begravelse i forveien – 100 % forhåndsbetaling</li>
 </ul>
 <h3>Lønnsomhet</h3>
-<p>Break-even ved 50 seremonier årlig (ca. 1 per uke). Netto margin 35% på komplette pakker. Pre-need salg gir kontantstrøm før leveranse. Ved 200 seremonier årlig (år 3): NOK 6M omsetning, NOK 2.1M profitt.</p>
+<p>Break-even ved 50 seremonier årlig (ca. 1 per uke). Netto margin 35 % på komplette pakker. Pre-need salg gir kontantstrøm før leveranse. Ved 200 seremonier årlig (år 3): NOK 6 mill. omsetning, NOK 2,1 mill. profitt.</p>
 <h3>Skalerbarhet</h3>
-<p>Franchise-modell for andre norske byer (Bergen, Trondheim, Stavanger) – NOK 250k franchise fee + 8% royalty. Digital markedsføring tillater nasjonal rekkevidde. Performere rekrutteres lokalt.</p>
+<p>Franchise-modell for andre norske byer (Bergen, Trondheim, Stavanger) – NOK 250 000 i franchiseavgift + 8 % royalty. Digital markedsføring tillater nasjonal rekkevidde. Performere rekrutteres lokalt.</p>
 
 <h3>Enhetsøkonomi</h3>
 <p>Snittseremonien i 2026-innbookingen ligger på 25 000 kroner, pakke plus tilleggstjenester. Enhetsøkonomien per seremoni ved full drift:</p>
@@ -355,13 +355,13 @@ footer a strong { color: var(--color-link-bold); }
 <section id="team">
 <h2>Team og Kompetanse</h2>
 <h3>Ragnhild Solvang – Grunnlegger &amp; CEO</h3>
-<p>8 år som begravelseskonsulent hos Fonus. Ble frustrert over bransjen’s manglende innovasjon. Stand-up comedian på si (5 års erfaring). BA i Teatervitenskap fra UiO.</p>
+<p>8 år som begravelseskonsulent hos Fonus. Ble frustrert over bransjens manglende innovasjon. Stand-up comedian på si (5 års erfaring). BA i Teatervitenskap fra UiO.</p>
 <h3>Kristoffer Hanssen – CTO &amp; Product Designer</h3>
 <p>10 år som møbelsnekker og designer. Ekspert i CNC-fresing og LED-integrasjon. Bygget custom stage props for festivaler. Autodidakt elektronikk-hacker.</p>
 <h3>Maria Johansen – Head of Ceremonies</h3>
 <p>Tidligere prest i Den norske kirke (15 år), forlot på grunn av ønske om mer kreative seremonier. Master i Liturgikk. Nettverk av 50+ musikere og performere.</p>
 <h3>Erik ‘The Clown’ Nilsen – Lead Pallbearer &amp; Entertainment Director</h3>
-<p>20 år som profesjonell klovn (sirkus, barnehager, festivaler). Erfaring fra 500+ events. Sertifisert pallbærer (ja, det finnes). Trained in improv comedy.</p>
+<p>20 år som profesjonell klovn (sirkus, barnehager, festivaler). Erfaring fra mer enn 500 oppdrag. Sertifisert pallbærer (ja, det finnes). Utdannet i improvisasjonskomedie.</p>
 
 <h3>Behov for ekstern kompetanse</h3>
 <p>Byrået kjøper inn revisjon og økonomisk rådgivning etter hvert som franchiseinntektene krever konsolidert rapportering, et markedsføringsbyrå med erfaring fra sensitive ytringer, og juridisk kompetanse på franchiseavtaler og pre-need-ordningenes formuesforvaltning. Klovnepallbærer-teamene og seremonimusikerne rekrutteres som faste frilansere gjennom Maria Johansens nettverk.</p>
@@ -371,7 +371,7 @@ footer a strong { color: var(--color-link-bold); }
 <section id="baerekraft">
 <h2>Bærekraft og Samfunnsansvar</h2>
 <h3>Miljøpåvirkning</h3>
-<p>Mycelium-kister er 100% biologisk nedbrytbare på 45 dager (vs. 10-25 år for tre). LED-systemer bruker solcellebatterier (0 strømforbruk under seremoni). Lokal produksjon reduserer transport-utslipp.</p>
+<p>Mycelium-kister er 100 % biologisk nedbrytbare på 45 dager (mot 10–25 år for tre). LED-systemer bruker solcellebatterier (0 strømforbruk under seremoni). Lokal produksjon reduserer transportutslipp.</p>
 <h3>Sosial påvirkning</h3>
 <p>Fjerner stigma rundt død og begravelser. Gir LGBTQ+ og ikke-religiøse grupper inkluderende alternativ. Ansetter performere med nedsatt funksjonsevne. 5% av profitt til Kirkens Bymisjon for begravelser til vanskeligstilte.</p>
 <h3>Økonomisk påvirkning</h3>

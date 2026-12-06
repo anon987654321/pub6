@@ -3,6 +3,8 @@
 require "test_helper"
 
 class DatingProfilesTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -22,7 +24,7 @@ class DatingProfilesTest < ActionDispatch::IntegrationTest
 
   def user_with_profile(handle, visible: true, gender: "woman", looking_for: "man")
     user = User.strict_loading(false).create!(
-      email_address: "#{handle}@brgen.no", password: "password123",
+      email_address: "#{handle}@brgen.no", password: TEST_PASSWORD,
       username: handle, guest: false, city: @city
     )
     vipps = IdentityProvider.find_or_create_by!(slug: "vipps") { |row| row.name = "Vipps" }
@@ -35,7 +37,7 @@ class DatingProfilesTest < ActionDispatch::IntegrationTest
 
   def sign_in_as(user)
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
     host! "dating.brgen.no"
   end
 

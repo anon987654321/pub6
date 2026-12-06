@@ -5,13 +5,15 @@ require "test_helper"
 # The quick composer posts with a nearby toggle. Leaving it off must not cost
 # a signed-in author their name.
 class PostAttributionTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = ENV.fetch("BRGEN_TEST_PASSWORD") { SecureRandom.hex(16) }
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     ActsAsTenant.current_tenant = City.find_by!(domain: "brgen.no")
     host! "brgen.no"
-    @author = User.create!(email_address: "navngitt-#{SecureRandom.hex(4)}@brgen.no", password: "password123",
+    @author = User.create!(email_address: "navngitt-#{SecureRandom.hex(4)}@brgen.no", password: TEST_PASSWORD,
                            username: "navngitt_#{SecureRandom.hex(3)}")
-    post session_path, params: { email_address: @author.email_address, password: "password123" }
+    post session_path, params: { email_address: @author.email_address, password: TEST_PASSWORD }
   end
 
   teardown { ActsAsTenant.current_tenant = nil }

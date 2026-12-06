@@ -17,6 +17,7 @@
 .store-promo-art--tile,
 .store-promo-art--portrait {
   grid-template-columns: 1fr;
+  min-height: 460px;
 }
 
 .store-promo-art-copy {
@@ -58,7 +59,7 @@
   max-width: 38ch;
   margin: 0;
   color: var(--store-ink-soft);
-  font-size: 16px;
+  font-size: var(--text-base);
   line-height: var(--leading-normal);
 }
 
@@ -80,7 +81,7 @@
   background: var(--store-ink);
   color: var(--store-page);
   border-radius: var(--radius-pill);
-  font-size: 16px;
+  font-size: var(--text-base);
   font-weight: var(--weight-bold);
   text-decoration: none;
 }
@@ -118,25 +119,11 @@
   background: color-mix(in srgb, var(--store-ink) 7%, var(--promo-matte));
 }
 
-.store-promo-art--tile,
-.store-promo-art--portrait {
-  min-height: 460px;
-}
-
-.store-promo-art--tile .store-promo-art-copy,
-.store-promo-art--portrait .store-promo-art-copy {
-  justify-content: flex-end;
-}
-
+/* Tile and portrait keep the copy on the matte and let the media overlay it. */
 .store-promo-art--tile .store-promo-art-media,
 .store-promo-art--portrait .store-promo-art-media {
   position: static;
   inset: 0;
-}
-
-.store-promo-art--tile .store-promo-art-copy,
-.store-promo-art--portrait .store-promo-art-copy {
-  background: var(--promo-matte);
 }
 
 @media (min-width: 768px) {
@@ -149,6 +136,7 @@
     grid-template-columns: minmax(0, 40%) minmax(0, 60%);
   }
 
+  /* The image column carries the matte, so the copy sits on it directly. */
   .store-promo-art-copy {
     justify-content: center;
     min-height: auto;

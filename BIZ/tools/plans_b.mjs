@@ -1,4 +1,3 @@
-// Ported from bp_content_b.py (data only, parsed as text).
 export const PLANS_B = {
   norwegianhedge: {
     why_now: `

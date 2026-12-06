@@ -1,14 +1,13 @@
 // plur1bus plates — the amber® mark, eleven directions.
 //
-// One law, taken straight from the shipped mark: the ink is clipped to the
-// glyph mask, and the nine swoosh hairlines ride ON TOP of the ink — clipped
-// to the letter interiors as well, so nothing ever bleeds past the letter
-// edges. A plate may change the ink material, the line colour and the ground;
-// it may not touch the Caprasimo outlines, the hairline family, or the
-// stacking order. Everything a plate adds lives inside the letters.
+// The law every plate obeys: ink is clipped to the glyph mask, and the nine
+// swoosh hairlines ride on top, clipped to the letter interiors too, so nothing
+// bleeds past the letter edges. A plate may change the ink material, the line
+// colour and the ground; it may not touch the Caprasimo outlines, the hairline
+// family or the stacking order. Everything a plate adds lives inside the letters.
 //
-// Every plate extracts the glyph outlines and hairlines live from the logo
-// partial, so font and swoosh can't drift from what ships. Seeded, reproducible.
+// Glyphs and hairlines are extracted live from the logo partial, so font and
+// swoosh cannot drift from what ships. Seeded and reproducible.
 //
 // Usage: node generate.mjs   (writes plates/*.svg and all-plates.html)
 
@@ -26,12 +25,13 @@ const GLYPHS = Object.fromEntries([...ERB.matchAll(/caprasimo-([a-z]+)" d="([^"]
 const TRANSFORMS = Object.fromEntries([...ERB.matchAll(/caprasimo-([a-z]+)" transform="([^"]+)"/g)].map(m => [m[1], m[2]]));
 const HAIRLINES = [...ERB.matchAll(/<path stroke="#FFFFFF" stroke-width="([\d.]+)"[^>]*d="([^"]+)"/g)].map(m => [parseFloat(m[1]), m[2]]);
 
+// Preserve the source partial's nine exact white paths, widths and opacity.
+// Candidate plates clip visibility; they never restyle or redraw the swoosh.
 function canonicalHairlines() {
-  // Preserve the source partial's nine exact white paths, widths and opacity.
-  // Candidate plates clip visibility; they never restyle or redraw the swoosh.
   return HAIRLINES.map(([width, d]) =>
     `<path stroke="#FFFFFF" stroke-width="${width}" stroke-opacity="1.0" fill="none" d="${d}"/>`).join("");
 }
+const LINES = canonicalHairlines();
 
 if (Object.keys(GLYPHS).length !== 6) throw new Error("glyph extraction failed");
 if (HAIRLINES.length !== 9) throw new Error("hairline extraction failed");
@@ -64,7 +64,7 @@ function parseTransform(str) {
 }
 const ap = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 
-// collect all coordinate points of a path (absolute commands only in this font)
+// Absolute M/L/Q/C/V/H/Z coordinates — the only commands this font uses.
 function pathPoints(d) {
   const pts = [];
   const re = /([MQCLVHZ])([^MQCLVHZ]*)/g;
@@ -83,7 +83,6 @@ function pathPoints(d) {
   return pts;
 }
 
-// ---------- glyph rasterisation (for sampling carriers inside the letters) ----------
 // Flatten every glyph outline to polygons in stage space so carriers can be
 // placed only where ink is: the same M/L/Q/C/V/H/Z subset the font uses.
 function flattenGlyph(d, m, steps = 18) {
@@ -139,6 +138,7 @@ function winding(px, py, ring) {
   }
   return w;
 }
+
 const GLYPH_RINGS = Object.fromEntries(Object.entries(GLYPHS).map(([g, d]) => [g, flattenGlyph(d, parseTransform(TRANSFORMS[g]))]));
 const insideGlyph = (g, x, y) => GLYPH_RINGS[g].reduce((s, ring) => s + winding(x, y, ring), 0) !== 0;
 const insideMark = (x, y) => Object.keys(GLYPH_RINGS).some(g => insideGlyph(g, x, y));
@@ -153,7 +153,6 @@ for (const [g, d] of Object.entries(GLYPHS)) {
     LOCK.x1 = Math.max(LOCK.x1, px); LOCK.y1 = Math.max(LOCK.y1, py);
   }
 }
-console.log("lockup bbox:", JSON.stringify(LOCK));
 
 // uniform tight stage centred on the lockup — the word fills the plate the
 // way the frontpage sets it (nav crops to 58 105 410 108), with even margins
@@ -166,30 +165,6 @@ const VB = `${SX.toFixed(1)} ${SY.toFixed(1)} ${W} ${H}`;
 // the glyphs anyway, this just bounds how far textures extend before the clip
 const CX0 = LOCK.x0 - 34;
 const CX1 = LOCK.x1 + 58;
-
-// sample a hairline curve (they are all one base curve translated down)
-function bez(p0, p1, p2, p3, t) {
-  const u = 1 - t;
-  return [
-    u*u*u*p0[0] + 3*u*u*t*p1[0] + 3*u*t*t*p2[0] + t*t*t*p3[0],
-    u*u*u*p0[1] + 3*u*u*t*p1[1] + 3*u*t*t*p2[1] + t*t*t*p3[1],
-  ];
-}
-function hairY(y0, x) {
-  // base curve for width-row y0: M50,y0 C200,y0-80 400,y0+20 600,y0-80 S850,y0-20 950,y0-50
-  const A = [[50, y0], [200, y0 - 80], [400, y0 + 20], [600, y0 - 80]];
-  const r = [800, 2 * (y0 - 80) - (y0 + 20)]; // S reflects the previous control
-  const B = [r, [850, y0 - 20], [950, y0 - 50]];
-  for (let i = 1; i <= 80; i++) {
-    const p = bez(...A, i / 80);
-    if (p[0] >= x) return p[1];
-    if (i === 80 && x > 600) {
-      for (let j = 1; j <= 40; j++) { const q = bez(A[3], ...B, j / 40); if (q[0] >= x) return q[1]; }
-      return B[2][1];
-    }
-  }
-  return y0;
-}
 
 // frozen position of the animated radial ink (reference)
 const RADIAL = [500, 250, 560];
@@ -222,23 +197,59 @@ function doc(num, title, ground, body, extraDefs = "") {
     `<rect x="${SX}" y="${SY}" width="${W}" height="${H}" fill="${ground}"/>` +
     body + `</svg>`;
 }
+
+const PLATES = [];
 function plate(num, slug, note, svg) {
   writeFileSync(join(OUT, `${String(num).padStart(2, "0")}_${slug}.svg`), svg);
   PLATES.push({ num, slug, note });
 }
+// one plate: ground, ink clipped to the glyphs, canonical swoosh above it
+function render(num, slug, note, title, ground, ink, extraDefs = "") {
+  const id = `pl${num}`;
+  plate(num, slug, note, doc(num, title, ground, mark(id, ink, LINES), extraDefs));
+}
+
+// a stop list: [offset, colour] pairs as gradient <stop> elements
+const stops = pairs => pairs.map(([offset, color]) =>
+  `<stop offset="${offset}" stop-color="${color}"/>`).join("");
+// the shipped four-stop ramp, one owner for ink colour and its offsets
+const BRAND_RAMP = ["#ffb999", "#e6cce6", "#cce6cc", "#99e6e6"];
+const RAMP_OFFSETS = [0, 0.33, 0.66, 1];
+const rampStops = () => stops(BRAND_RAMP.map((c, i) => [RAMP_OFFSETS[i], c]));
+
+// a vertical ink gradient spanning the lockup — the shape every graded plate uses
+const vgrad = (id, pairs) =>
+  `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${LOCK.y0}" x2="0" y2="${LOCK.y1}">` +
+  stops(pairs) + `</linearGradient>`;
+// an ink rectangle; the caller's glyph mask decides what of it is visible
+const inkRect = (fill, x = SX, y = SY, w = W, h = H, extra = "") =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"${extra}/>`;
 
 // frozen brand ink (radial, as shipped)
 function brandRadial(id) {
   return `<radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="500" cy="250" r="560">` +
-    `<stop offset="0" stop-color="#ffb999"/><stop offset="0.33" stop-color="#e6cce6"/>` +
-    `<stop offset="0.66" stop-color="#cce6cc"/><stop offset="1" stop-color="#99e6e6"/></radialGradient>`;
+    rampStops() + `</radialGradient>`;
 }
 
-const PLATES = [];
+// bit-reduced ink on a strict grid: the 16-colour palette, quantized by radial
+// distance from the frozen focus. Shared by plate 02 and the bit8 avatar cut.
+const BIT8_PALETTE = ["#FFE9C7", "#F2C7E2", "#CBE6C9", "#A8DDEA", "#8E7BB8"];
+function bit8Cells(x0, x1, y0, y1, grid, r) {
+  let cells = "";
+  for (let x = x0; x < x1; x += grid) {
+    for (let y = y0; y < y1; y += grid) {
+      const t = radT(x + grid / 2, y + grid / 2);
+      let idx = Math.min(4, Math.round(t * 5));
+      if (r() < 0.06) idx = Math.min(4, idx + 1);
+      cells += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${grid}" height="${grid}" fill="${BIT8_PALETTE[idx]}"/>`;
+    }
+  }
+  return cells;
+}
 
 // ---------- 01 unum stipple — many carriers, one readable form ----------
 function p01() {
-  const id = "pl1", r = rng(5701);
+  const r = rng(5701);
   // perforation: carriers on the left dissolve into solid ink on the right
   let holes = "";
   for (let gx = LOCK.x0 - 6; gx < LOCK.x1; gx += 4.4) {
@@ -251,41 +262,28 @@ function p01() {
   }
   let sig = "";
   for (let i = 0; i < 6; i++) sig += `<circle cx="${(LOCK.x0 + 18 + r() * 46).toFixed(1)}" cy="${(LOCK.y0 + 40 + r() * 90).toFixed(1)}" r="1.6" fill="#C8F55F"/>`;
-  // The original nine white swoosh paths ride above the ink unchanged.
-  const lines = canonicalHairlines();
-  const ink = `<rect x="${SX}" y="${SY}" width="${W}" height="${H}" fill="#E8E8E6"/>` + holes + sig;
-  const out = doc(1, "amber mark — many perforated carriers resolve into one readable form",
-    "#0B0B0B", mark(id, ink, lines));
-  plate(1, "unum_stipple", "perforated ink resolving to solid; canonical white swoosh inside the glyphs", out);
+  const ink = inkRect("#E8E8E6") + holes + sig;
+  render(1, "unum_stipple", "perforated ink resolving to solid; canonical white swoosh inside the glyphs",
+    "amber mark — many perforated carriers resolve into one readable form", "#0B0B0B", ink);
 }
 
 // ---------- 02 bit8 pixel — bit-reduction ----------
 function p02() {
-  const id = "pl2", grid = 7, r = rng(5702);
-  const pal = ["#FFE9C7", "#F2C7E2", "#CBE6C9", "#A8DDEA", "#8E7BB8"];
-  let cells = "";
-  for (let x = CX0; x < CX1; x += grid) {
-    for (let y = LOCK.y0 - 8; y < LOCK.y1 + 8; y += grid) {
-      const t = radT(x + grid / 2, y + grid / 2);
-      let idx = Math.min(4, Math.round(t * 5));
-      if (r() < 0.06) idx = Math.min(4, idx + 1);
-      cells += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${grid}" height="${grid}" fill="${pal[idx]}"/>`;
-    }
-  }
+  const grid = 7, r = rng(5702);
+  const cells = bit8Cells(CX0, CX1, LOCK.y0 - 8, LOCK.y1 + 8, grid, r);
   let sig = "";
   for (let i = 0; i < 4; i++) sig += `<rect x="${(LOCK.x0 + 10 + r() * 60).toFixed(0)}" y="${(LOCK.y0 + 30 + r() * 80).toFixed(0)}" width="${grid}" height="${grid}" fill="#C8F55F"/>`;
   // CRT scanlines fall on the phosphor — the ink — not on the ground
   const scan = [];
   for (let y = SY; y < SY + H; y += 6) scan.push(`<rect x="${SX}" y="${y}" width="${W}" height="1.4" fill="#000" opacity="0.12"/>`);
-  const lines = canonicalHairlines();
-  const out = doc(2, "amber mark — 8-bit bit-reduction with the original white swoosh",
-    "#101013", mark(id, cells + sig + scan.join(""), lines));
-  plate(2, "bit8_pixel", "8-bit bit-reduction — quantized ink and scanlines; canonical white swoosh", out);
+  render(2, "bit8_pixel", "8-bit bit-reduction — quantized ink and scanlines; canonical white swoosh",
+    "amber mark — 8-bit bit-reduction with the original white swoosh", "#101013",
+    cells + sig + scan.join(""));
 }
 
 // ---------- 03 dither4 press — 4-bit ordered dither, legible ----------
 function p03() {
-  const id = "pl3", cell = 6.5;
+  const cell = 6.5;
   const bayer = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]].map(row => row.map(v => (v + 0.5) / 16));
   let cells = "";
   for (let x = CX0; x < CX1; x += cell) {
@@ -297,47 +295,36 @@ function p03() {
       if (b < 0.12 + u * 0.92) cells += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cell}" height="${cell}" fill="#17130E"/>`;
     }
   }
-  const lines = canonicalHairlines();
-  const out = doc(3, "amber mark — 4-bit ordered dither on paper",
-    "#F2EFE6", mark(id, cells, lines));
-  plate(3, "dither4_press", "4-bit ordered dither — a halftone ramp inside the glyphs; canonical white swoosh", out);
+  render(3, "dither4_press", "4-bit ordered dither — a halftone ramp inside the glyphs; canonical white swoosh",
+    "amber mark — 4-bit ordered dither on paper", "#F2EFE6", cells);
 }
 
 // ---------- 04 signal orbit — motion: the ink roams ----------
 function p04() {
-  const id = "pl4";
   const g = `<radialGradient id="ink4" gradientUnits="userSpaceOnUse" cx="500" cy="250" r="560">` +
     `<animate attributeName="fx" values="500;330;640;500" dur="18s" repeatCount="indefinite"/>` +
     `<animate attributeName="fy" values="250;200;300;250" dur="18s" repeatCount="indefinite"/>` +
-    `<stop offset="0" stop-color="#ffb999"/><stop offset="0.33" stop-color="#e6cce6"/>` +
-    `<stop offset="0.66" stop-color="#cce6cc"/><stop offset="1" stop-color="#99e6e6"/></radialGradient>`;
-  const lines = canonicalHairlines();
-  const ink = `<rect x="${SX}" y="${SY}" width="${W}" height="${H}" fill="url(#ink4)"/>`;
-  const out = doc(4, "amber mark — the radial ink roams inside the letters",
-    "#0B0B0B", mark(id, ink, lines), g);
-  plate(4, "signal_orbit", "motion — the radial ink roams inside the letters; the hairlines hold still", out);
+    rampStops() + `</radialGradient>`;
+  render(4, "signal_orbit", "motion — the radial ink roams inside the letters; the hairlines hold still",
+    "amber mark — the radial ink roams inside the letters", "#0B0B0B",
+    inkRect("url(#ink4)"), g);
 }
 
 // ---------- 05 hue flow — motion: the ink cycles ----------
 function p05() {
-  const id = "pl5";
-  const stops = ["#ffb999", "#e6cce6", "#cce6cc", "#99e6e6"];
-  const anim = (c, i) => `<stop offset="${i / 3}" stop-color="${c}">` +
-    `<animate attributeName="stop-color" values="${stops.join(";")};${stops[0]}" dur="10s" begin="${-i * 2.5}s" repeatCount="indefinite"/></stop>`;
+  const anim = (c, i) => `<stop offset="${RAMP_OFFSETS[i]}" stop-color="${c}">` +
+    `<animate attributeName="stop-color" values="${BRAND_RAMP.join(";")};${BRAND_RAMP[0]}" dur="10s" begin="${-i * 2.5}s" repeatCount="indefinite"/></stop>`;
   const g = `<linearGradient id="ink5" gradientUnits="userSpaceOnUse" x1="${CX0}" y1="0" x2="${CX1}" y2="0">` +
-    stops.map((c, i) => anim(c, i)).join("") + `</linearGradient>`;
-  const lines = canonicalHairlines();
-  const ink = `<rect x="${SX}" y="${SY}" width="${W}" height="${H}" fill="url(#ink5)"/>`;
-  const out = doc(5, "amber mark — the brand gradient cycles through the letters",
-    "#101013", mark(id, ink, lines), g);
-  plate(5, "hue_flow", "motion — palette cycling: the shipped ramp turns over inside the letters", out);
+    BRAND_RAMP.map((c, i) => anim(c, i)).join("") + `</linearGradient>`;
+  render(5, "hue_flow", "motion — palette cycling: the shipped ramp turns over inside the letters",
+    "amber mark — the brand gradient cycles through the letters", "#101013",
+    inkRect("url(#ink5)"), g);
 }
 
 // ---------- 06 zoetrope frames — motion depicted, not played ----------
 // The ink holds three exposure frames split inside the letters — ghost, ghost,
 // live — separated by slivers of ground, the way a sprite sheet lays a strip.
 function p06() {
-  const id = "pl6";
   const t1 = LOCK.x0 + (LOCK.x1 - LOCK.x0) / 3, t2 = LOCK.x0 + 2 * (LOCK.x1 - LOCK.x0) / 3;
   const sliver = (x0, x1, o) =>
     `<rect x="${x0.toFixed(1)}" y="${SY}" width="${(x1 - x0).toFixed(1)}" height="${H}" fill="#E8833A" opacity="${o}"/>`;
@@ -345,53 +332,38 @@ function p06() {
     sliver(SX, t1, 0.22) + sliver(t1, t2, 0.55) + sliver(t2, SX + W, 1) +
     `<rect x="${(t1 - 1.5).toFixed(1)}" y="${SY}" width="3" height="${H}" fill="#F6F1E3"/>` +
     `<rect x="${(t2 - 1.5).toFixed(1)}" y="${SY}" width="3" height="${H}" fill="#F6F1E3"/>`;
-  const lines = canonicalHairlines();
-  const out = doc(6, "amber mark — three exposure frames of the ink, ghost to live, split inside the letters",
-    "#F6F1E3", mark(id, ink, lines));
-  plate(6, "zoetrope_frames", "sprite-sheet strip — ghost, ghost, live ink frames inside the glyphs; canonical white swoosh", out);
+  render(6, "zoetrope_frames", "sprite-sheet strip — ghost, ghost, live ink frames inside the glyphs; canonical white swoosh",
+    "amber mark — three exposure frames of the ink, ghost to live, split inside the letters", "#F6F1E3", ink);
 }
 
 // ---------- 07 starlight — night-sky ink and stars ----------
 function p07() {
-  const id = "pl7", r = rng(5707);
-  const g = `<linearGradient id="ink7" gradientUnits="userSpaceOnUse" x1="0" y1="${LOCK.y0}" x2="0" y2="${LOCK.y1}">` +
-    `<stop offset="0" stop-color="#F6F8FF"/><stop offset="1" stop-color="#9FAEE0"/></linearGradient>`;
+  const r = rng(5707);
+  const g = vgrad("ink7", [[0, "#F6F8FF"], [1, "#9FAEE0"]]);
   // tiny stars scattered over the lockup; the glyph clip keeps only the ones
   // that fall inside the letters
   let stars = "";
   for (let i = 0; i < 16; i++) {
     stars += `<circle cx="${(LOCK.x0 + r() * (LOCK.x1 - LOCK.x0)).toFixed(1)}" cy="${(LOCK.y0 + r() * (LOCK.y1 - LOCK.y0)).toFixed(1)}" r="${(1.0 + r() * 0.9).toFixed(2)}" fill="#FFFFFF" opacity="${(0.6 + r() * 0.4).toFixed(2)}"/>`;
   }
-  // The original white swoosh remains identical on every plate.
-  const lines = canonicalHairlines();
-  const ink = `<rect x="${SX}" y="${SY}" width="${W}" height="${H}" fill="url(#ink7)"/>` + stars;
-  const out = doc(7, "amber mark — night-sky ink and stars; original white swoosh unchanged",
-    "#0B1020", mark(id, ink, lines), g);
-  plate(7, "starlight", "night-sky ink and stars inside the glyphs; canonical white swoosh", out);
+  render(7, "starlight", "night-sky ink and stars inside the glyphs; canonical white swoosh",
+    "amber mark — night-sky ink and stars; original white swoosh unchanged", "#0B1020",
+    inkRect("url(#ink7)") + stars, g);
 }
 
 // ---------- 08 prism rainbow — candy ink inside the glyphs ----------
+const CANDY_RAMP = [[0, "#F0559C"], [0.55, "#8A4BFF"], [1, "#0FA88A"]];
 function p08() {
-  const id = "pl8";
-  const g = `<linearGradient id="ink8" gradientUnits="userSpaceOnUse" x1="0" y1="${LOCK.y0}" x2="0" y2="${LOCK.y1}">` +
-    `<stop offset="0" stop-color="#F0559C"/><stop offset="0.55" stop-color="#8A4BFF"/><stop offset="1" stop-color="#0FA88A"/></linearGradient>`;
-  const lines = canonicalHairlines();
-  const ink = `<rect x="${SX}" y="${SY}" width="${W}" height="${H}" fill="url(#ink8)"/>`;
-  const out = doc(8, "amber mark — the candy rainbow poured into the letters",
-    "#FFF6E8", mark(id, ink, lines), g);
-  plate(8, "prism_rainbow", "prism ink — the rainbow lives in the letters; canonical white swoosh", out);
+  render(8, "prism_rainbow", "prism ink — the rainbow lives in the letters; canonical white swoosh",
+    "amber mark — the candy rainbow poured into the letters", "#FFF6E8",
+    inkRect("url(#ink8)"), vgrad("ink8", CANDY_RAMP));
 }
 
 // ---------- 09 grade teal/amber — explicit cinematic grade ----------
 function p09() {
-  const id = "pl9";
-  const g = `<linearGradient id="ink9" gradientUnits="userSpaceOnUse" x1="0" y1="${LOCK.y0}" x2="0" y2="${LOCK.y1}">` +
-    `<stop offset="0" stop-color="#FBD1A2"/><stop offset="1" stop-color="#E89A56"/></linearGradient>`;
-  const lines = canonicalHairlines();
-  const ink = `<rect x="${SX}" y="${SY}" width="${W}" height="${H}" fill="url(#ink9)"/>`;
-  const out = doc(9, "amber mark — teal shadows, amber highlights; the grade is explicit",
-    "#0E2B33", mark(id, ink, lines), g);
-  plate(9, "grade_teal_amber", "explicit grade — teal ground, amber ink, canonical white swoosh", out);
+  render(9, "grade_teal_amber", "explicit grade — teal ground, amber ink, canonical white swoosh",
+    "amber mark — teal shadows, amber highlights; the grade is explicit", "#0E2B33",
+    inkRect("url(#ink9)"), vgrad("ink9", [[0, "#FBD1A2"], [1, "#E89A56"]]));
 }
 
 // ---------- 10 duotone riso — two ink passes a hair out of register ----------
@@ -400,17 +372,16 @@ function p09() {
 // rims the right and bottom edges — misregistration held inside the letters.
 function p10() {
   const id = "pl10";
-  const orange = inkG(id, `<rect x="${SX}" y="${SY}" width="${W}" height="${H}" fill="#FF5A3C"/>`);
+  const orange = inkG(id, inkRect("#FF5A3C"));
   const navy = `<g clip-path="url(#${id}-text)"><g transform="translate(-3 -2)" clip-path="url(#${id}-text)">` +
-    `<rect x="${SX}" y="${SY}" width="${W}" height="${H}" fill="#1D2A5C" opacity="0.86"/></g></g>`;
+    inkRect("#1D2A5C", SX, SY, W, H, ` opacity="0.86"`) + `</g></g>`;
   const sig = inkG(id,
     `<circle cx="${LOCK.x0 + 34}" cy="${LOCK.y0 + 52}" r="2.2" fill="#C8F55F"/>` +
     `<circle cx="${LOCK.x0 + 52}" cy="${LOCK.y0 + 96}" r="1.7" fill="#C8F55F"/>` +
     `<circle cx="${LOCK.x0 + 30}" cy="${LOCK.y0 + 120}" r="1.5" fill="#C8F55F"/>`);
-  const lines = canonicalHairlines();
-  const out = doc(10, "amber mark — riso duotone, two ink passes a hair out of register",
-    "#F5F1E6", orange + navy + sig + `<g clip-path="url(#${id}-text)">${lines}</g>`);
-  plate(10, "duotone_riso", "riso duotone — misregistration inside the glyphs; canonical white swoosh", out);
+  plate(10, "duotone_riso", "riso duotone — misregistration inside the glyphs; canonical white swoosh",
+    doc(10, "amber mark — riso duotone, two ink passes a hair out of register", "#F5F1E6",
+      orange + navy + sig + `<g clip-path="url(#${id}-text)">${LINES}</g>`));
 }
 
 // ---------- 11 intro — many carriers condense into the one readable mark ----------
@@ -468,7 +439,7 @@ function p11() {
     `.il{animation:iline 1.2s ease-out 2.1s both}` +
     `@media (prefers-reduced-motion:reduce){.ic,.ia{animation:none;transform:none;opacity:1}.il{animation:none;opacity:1}}` +
     `</style>`;
-  const lines = `<g class="il">${canonicalHairlines()}</g>`;
+  const lines = `<g class="il">${LINES}</g>`;
   const out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VB}" role="img" ` +
     `aria-label="amber mark assembling from a particle field">` +
     `<title>amber mark — a field of carriers condenses into the one readable mark</title>` +
@@ -485,7 +456,7 @@ function pref() {
     `<title>canonical amber mark — production geometry and original full-width swoosh</title>` +
     defs("pl0") + brandRadial("ink0") +
     `<g clip-path="url(#pl0-text)"><rect x="0" y="100" width="1000" height="300" fill="url(#ink0)"/></g>` +
-    canonicalHairlines() +
+    LINES +
     `</svg>`;
   writeFileSync(join(OUT, "reference-original.svg"), out);
 }
@@ -504,35 +475,14 @@ function avatars() {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${AX0.toFixed(1)} ${AY0.toFixed(1)} ${AW.toFixed(1)} ${AH.toFixed(1)}" role="img" aria-label="amber avatar — ${name.replace(".svg", "")}, transparent ground">${inner}</svg>`);
 
   // canon radial ink, white swoosh on top
-  {
-    const lines = canonicalHairlines();
-    wrap("amber-canon.svg", defs("av1") + brandRadial("avink0") +
-      mark("av1", `<rect x="${AX0}" y="${AY0}" width="${AW}" height="${AH}" fill="url(#avink0)"/>`, lines));
-  }
+  wrap("amber-canon.svg", defs("av1") + brandRadial("avink0") +
+    mark("av1", inkRect("url(#avink0)", AX0, AY0, AW, AH), LINES));
   // bit8 quantized ink, original white swoosh on top
-  {
-    const pal = ["#FFE9C7", "#F2C7E2", "#CBE6C9", "#A8DDEA", "#8E7BB8"];
-    const r = rng(57021), grid = 7;
-    let cells = "";
-    for (let x = AX0; x < AX0 + AW; x += grid) {
-      for (let y = AY0; y < AY0 + AH; y += grid) {
-        const t = radT(x + grid / 2, y + grid / 2);
-        let idx = Math.min(4, Math.round(t * 5));
-        if (r() < 0.06) idx = Math.min(4, idx + 1);
-        cells += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${grid}" height="${grid}" fill="${pal[idx]}"/>`;
-      }
-    }
-    const lines = canonicalHairlines();
-    wrap("amber-bit8.svg", defs("av2") + mark("av2", cells, lines));
-  }
+  wrap("amber-bit8.svg", defs("av2") +
+    mark("av2", bit8Cells(AX0, AX0 + AW, AY0, AY0 + AH, 7, rng(57021)), LINES));
   // candy prism ink, white swoosh on top
-  {
-    const g = `<linearGradient id="avink3" gradientUnits="userSpaceOnUse" x1="0" y1="${LOCK.y0}" x2="0" y2="${LOCK.y1}">` +
-      `<stop offset="0" stop-color="#F0559C"/><stop offset="0.55" stop-color="#8A4BFF"/><stop offset="1" stop-color="#0FA88A"/></linearGradient>`;
-    const lines = canonicalHairlines();
-    wrap("amber-candy.svg", defs("av3") + g +
-      mark("av3", `<rect x="${AX0}" y="${AY0}" width="${AW}" height="${AH}" fill="url(#avink3)"/>`, lines));
-  }
+  wrap("amber-candy.svg", defs("av3") + vgrad("avink3", CANDY_RAMP) +
+    mark("av3", inkRect("url(#avink3)", AX0, AY0, AW, AH), LINES));
 }
 
 // ---------- page ----------
@@ -589,4 +539,4 @@ p01(); p02(); p03(); p04(); p05(); p06(); p07(); p08(); p09(); p10(); p11();
 pref();
 avatars();
 writeFileSync(join(DIR, "all-plates.html"), page() + "\n");
-console.log(`wrote ${PLATES.length} plates + reference + page`);
+process.stdout.write(`${PLATES.length} plates, reference, avatars and page written\n`);

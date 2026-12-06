@@ -6,12 +6,14 @@ require "test_helper"
 # like an instance: @kari@brgen.no and @kari@oshlo.no are different accounts.
 # Most of what is pinned here is that the city boundary holds.
 class FediverseTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     @other_city = City.where.not(id: @city.id).first!
     @user = User.strict_loading(false).create!(
-      email_address: "fedi_kari@brgen.no", password: "password123",
+      email_address: "fedi_kari@brgen.no", password: TEST_PASSWORD,
       username: "kari", guest: false, city: @city
     )
     ActsAsTenant.current_tenant = @city
@@ -55,7 +57,7 @@ class FediverseTest < ActionDispatch::IntegrationTest
 
   test "a guest account is not federated" do
     guest = User.strict_loading(false).create!(
-      email_address: "fedi_guest@brgen.no", password: "password123",
+      email_address: "fedi_guest@brgen.no", password: TEST_PASSWORD,
       username: "ghost", guest: true, city: @city
     )
     refute guest.federated?

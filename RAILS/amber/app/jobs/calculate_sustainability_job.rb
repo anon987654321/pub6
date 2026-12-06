@@ -7,10 +7,9 @@ class CalculateSustainabilityJob < ApplicationJob
   limits_concurrency to: 1, key: ->(item_id) { item_id }, duration: 2.hours, on_conflict: :discard
 
   def perform(item_id)
-    # Preloaded, not bare: ApplicationRecord sets strict_loading_by_default in
-    # every environment, so reading the association off a plain find raised
-    # StrictLoadingViolationError on every run of this job — and a job has no
-    # request spec to notice.
+    # Preloaded, not bare: strict_loading_by_default makes a bare find raise
+    # StrictLoadingViolationError on the association read below, and no request
+    # spec covers a job.
     item = Item.includes(:sustainability_metric).find(item_id)
     metric = item.sustainability_metric || item.build_sustainability_metric
     metric.assign_attributes(

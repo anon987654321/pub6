@@ -35,7 +35,7 @@ export default class extends Controller {
     const sheet = this.sheetTarget
     if (!sheet) return
     sheet.dataset.level = String(this.levelValue)
-    sheet.style.transform = `translateY(${100 - (this.levelValue * 50)}%)`
+    sheet.style.transform = `translateY(${this.restingOffset()}%)`
     if (this.hasBackdropTarget) {
       this.backdropTarget.dataset.open = this.levelValue > 0 ? "1" : "0"
     }
@@ -63,9 +63,7 @@ export default class extends Controller {
   pointerMove(event) {
     if (!this.dragging || event.pointerId !== this.pointerId) return
     this.currentY = event.clientY ?? event.touches?.[0]?.clientY ?? 0
-    const delta = this.currentY - this.startY
-    const offset = Math.max(0, Math.min(100, 100 - (this.levelValue * 50) + (delta / 4)))
-    this.sheetTarget.style.transform = `translateY(${offset}%)`
+    this.sheetTarget.style.transform = `translateY(${this.restingOffset() + ((this.currentY - this.startY) / 4)}%)`
   }
 
   pointerUp(event) {
@@ -91,5 +89,10 @@ export default class extends Controller {
       this.sheetTarget.releasePointerCapture(this.pointerId)
     }
     this.pointerId = null
+  }
+
+  // Level 0 is fully shut, level 1 half raised, level 2 fully open.
+  restingOffset() {
+    return 100 - (this.levelValue * 50)
   }
 }

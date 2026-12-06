@@ -3,12 +3,12 @@
 require "open3"
 
 module Ports
-  # What pkg_info says about one package on this host. nil means it could not
-  # be asked (a host without pkg_info) and the page says unknown; "" means not
-  # installed, since a non-zero exit's message is not installation info.
-  #
-  # Each port view forked pkg_info; the answer is cached per package for a few
-  # minutes, which a pkg_add on the host outdates no faster than a reader notices.
+  # What pkg_info says about one package on this host: nil when it could not be
+  # asked (a host without pkg_info, and the page says unknown) and "" when the
+  # package is not installed, since a non-zero exit's message is not installation
+  # information. The answer is cached per package for a few minutes, so the port
+  # views no longer fork pkg_info once each; a pkg_add on the host outdates the
+  # cache no faster than a reader notices.
   class LocalPackage
     TTL = 5.minutes
 
@@ -23,5 +23,7 @@ module Ports
       Rails.logger.info("pkg_info unavailable: #{e.class}")
       nil
     end
+
+    private_class_method :ask
   end
 end

@@ -3,14 +3,26 @@
 // Landing hero follows MASTER reading_patterns: z-pattern, primary area
 // top-left — left-aligned, not centered.
 .hero {
-  border: 0;
-  border-radius: var(--radius);
   padding: var(--space-24) var(--space-20);
 }
 
-.hero-mark {
+// Every tile in the menu — the hero mark, a dish emoji, a food photo — is one
+// 56px square, so the three never drift apart.
+.hero-mark,
+.item-emoji,
+.item-photo {
   width: 56px;
   height: 56px;
+}
+
+.item-emoji,
+.item-photo {
+  flex: none;
+  border-radius: var(--radius-small);
+  background: var(--mint-100);
+}
+
+.hero-mark {
   margin: 0 0 var(--space-8);
 }
 
@@ -77,7 +89,7 @@
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   // The fade says "more this way" where the hidden scrollbar cannot.
-  mask-image: linear-gradient(to right, #000 85%, transparent);
+  mask-image: linear-gradient(to right, var(--ink) 85%, transparent);
 }
 
 .category-chips::-webkit-scrollbar {
@@ -109,11 +121,6 @@
 }
 
 .item-emoji {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-small);
-  background: var(--mint-100);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -193,10 +200,5 @@
 // Food photos — same footprint as the emoji tile. Flat rules only (no
 // shadow/blur/glow).
 .item-photo {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-small);
   object-fit: cover;
-  background: var(--mint-100);
 }

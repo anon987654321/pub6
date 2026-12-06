@@ -3,22 +3,24 @@
 require "test_helper"
 
 # LocationsController#update announced arrival to every nearby user on every
-# ping — one rendered partial and one push lookup each. Measured on production
-# 2026-08-07: ~600 queries and 7-9 seconds per call, arriving continuously, which
-# is what took brgen.no off the air.
+# ping: one rendered partial and one push lookup each. Measured on production
+# 2026-08-07: ~600 queries and 7-9 seconds per call, arriving continuously,
+# which is what took brgen.no off the air.
 #
-# Clients ping on a timer whether or not anyone moved, and the stored position is
-# coarsened to a ~1 km grid, so a stationary user re-announced the identical
+# Clients ping on a timer whether or not anyone moved, and the stored position
+# is coarsened to a ~1 km grid, so a stationary user re-announced the identical
 # arrival every time. Announce on entering a new grid square, or once the
 # cooldown has elapsed; otherwise record the position silently.
 class LocationsBroadcastThrottleTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     host! "brgen.no"
     Brgen::CitySeed.sync! if City.table_exists?
     @user = User.strict_loading(false).create!(
-      email_address: "pinger@brgen.no", password: "password123", username: "pinger", guest: false
+      email_address: "pinger@brgen.no", password: TEST_PASSWORD, username: "pinger", guest: false
     )
-    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    post session_path, params: { email_address: @user.email_address, password: TEST_PASSWORD }
     @user.update_columns(latitude: nil, longitude: nil, location_updated_at: nil)
   end
 
@@ -27,18 +29,18 @@ class LocationsBroadcastThrottleTest < ActionDispatch::IntegrationTest
                          headers: { "ACCEPT" => "application/json" }
   end
 
-# Counting queries, not broadcasts. The production symptom was ~600 queries per
-# call: one rendered partial and one push lookup per nearby user. A subscriber
-# on broadcast.action_cable reported zero either way, which made the first
-# version of this test pass whether or not the throttle existed.
-def queries_during
-  count = 0
-  counter = ->(_n, _s, _f, _i, payload) do
-    count += 1 unless payload[:name].to_s.in?(%w[SCHEMA TRANSACTION CACHE])
+  # Counting queries, not broadcasts. The production symptom was ~600 queries
+  # per call: one rendered partial and one push lookup per nearby user. A
+  # subscriber on broadcast.action_cable reported zero either way, which made
+  # the first version of this test pass whether or not the throttle existed.
+  def queries_during
+    count = 0
+    counter = lambda do |_name, _start, _finish, _id, payload|
+      count += 1 unless payload[:name].to_s.in?(%w[SCHEMA TRANSACTION CACHE])
+    end
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
+    count
   end
-  ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
-  count
-end
 
   test "location alerts only target messageable users" do
     source = File.read(File.expand_path("../../app/controllers/locations_controller.rb", __dir__), encoding: "UTF-8")
@@ -56,7 +58,7 @@ end
     assert_response :success
     assert_operator repeat, :<, first,
                     "a stationary repeat ping cost #{repeat} queries against #{first} for the " \
-                    "announcing ping — the broadcast loop is still running on every ping"
+                    "announcing ping; the broadcast loop is still running on every ping"
   end
 
   # Sub-grid jitter is the common case: GPS wobbles by metres while the phone
@@ -68,7 +70,7 @@ end
 
     assert_operator jitter, :<, moved,
                     "GPS jitter inside one grid square cost #{jitter} queries against #{moved} " \
-                    "for a real move — rounding to LOCATION_PRECISION is not throttling"
+                    "for a real move; rounding to LOCATION_PRECISION is not throttling"
   end
 
   test "the position is still recorded on every ping" do

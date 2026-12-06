@@ -5,14 +5,13 @@ module ApplicationCable
     identified_by :current_user
 
     def connect
-      set_current_user || reject_unauthorized_connection
+      self.current_user = user_from_session || reject_unauthorized_connection
     end
 
     private
-      def set_current_user
-        if session = Session.find_by(id: cookies.signed[:session_id])
-          self.current_user = session.user
-        end
+      def user_from_session
+        session = Session.find_by(id: cookies.signed[:session_id])
+        session&.user
       end
   end
 end

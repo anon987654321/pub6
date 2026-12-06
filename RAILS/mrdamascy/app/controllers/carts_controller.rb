@@ -23,12 +23,14 @@ class CartsController < ApplicationController
       note: params[:note].presence
     )
 
+    notice = t("flash.added", name: item.name)
+
     respond_to do |format|
       format.turbo_stream do
-        flash.now[:notice] = t("flash.added", name: item.name)
+        flash.now[:notice] = notice
         render turbo_stream: cart_streams(bar_appeared: bar_was_hidden)
       end
-      format.html { redirect_to cart_path, notice: t("flash.added", name: item.name) }
+      format.html { redirect_to cart_path, notice: notice }
     end
   end
 

@@ -9,9 +9,10 @@ class RecommendOutfitsJob < ApplicationJob
     suggestions = WardrobeAi.new(user).suggest_outfits(occasion:, season:)
 
     Array(suggestions).each do |suggestion|
+      reason = [ suggestion["description"], suggestion["reason"] ].compact_blank.first
       user.recommendations.create!(
         kind: "outfit",
-        reason: suggestion["description"].presence || suggestion["reason"].presence || "AI outfit suggestion",
+        reason: reason || "AI outfit suggestion",
         metadata: suggestion
       )
     end

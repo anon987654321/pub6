@@ -3,11 +3,13 @@
 require "test_helper"
 
 class Dating::MatchTest < ActiveSupport::TestCase
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
-    @initiator = User.strict_loading(false).create!(email_address: "match_a@brgen.no", password: "password123", city: @city)
-    @receiver = User.strict_loading(false).create!(email_address: "match_b@brgen.no", password: "password123", city: @city)
+    @initiator = create_user!("match_a")
+    @receiver = create_user!("match_b")
   end
 
   teardown do
@@ -33,10 +35,8 @@ class Dating::MatchTest < ActiveSupport::TestCase
     end
   end
 
-  # The test above builds the match with both users already in memory. A match
-  # reached from a controller or a view is found by id with nothing preloaded,
-  # and ApplicationRecord is strict_loading by default — the same shape that
-  # broke Marketplace::Order#mark_paid! and Takeaway::Order#transition_to!.
+  # A match reached from a controller or a view is found by id with nothing
+  # preloaded, and ApplicationRecord is strict_loading by default.
   test "other_user on a freshly-found match does not violate strict loading" do
     ActsAsTenant.with_tenant(@city) do
       id = Dating::Match.create!(initiator: @initiator, receiver: @receiver, status: "matched").id
@@ -84,7 +84,7 @@ class Dating::MatchTest < ActiveSupport::TestCase
       assert match.unmatch!
       assert_equal "unmatched", match.reload.status
       assert_not_includes Dating::Match.active, match
-      assert_equal 0, Dating::Like.where(liker: [ @initiator, @receiver ]).count
+      assert_equal 0, Dating::Like.where(liker: [@initiator, @receiver]).count
 
       Dating::Like.create!(liker: @initiator, likee: @receiver)
       Dating::Like.create!(liker: @receiver, likee: @initiator)
@@ -108,5 +108,11 @@ class Dating::MatchTest < ActiveSupport::TestCase
         Dating::Match.create!(initiator: @initiator, receiver: @receiver, status: "pending")
       end
     end
+  end
+
+  private
+
+  def create_user!(handle)
+    User.strict_loading(false).create!(email_address: "#{handle}@brgen.no", password: TEST_PASSWORD, city: @city)
   end
 end

@@ -42,6 +42,7 @@ module CheckProbe
       @forced << [selector, states]
       true
     end
+
     def viewport(*, **) = nil
     def headers(*) = nil
     def clear_cookies = nil

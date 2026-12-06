@@ -7,29 +7,17 @@ class ItemsController < ApplicationController
   before_action :require_real_user
   before_action :set_item, only: %i[show edit update destroy spark_joy clear_joy declutter wear archive restore]
   before_action :authorize!, only: %i[edit update destroy spark_joy clear_joy declutter wear archive restore]
-  # show was in the set_ list but not the authorize! list, and set_item is an
-  # unscoped Item.find — so GET /items/:id returned any user's item (brand,
-  # price, purchase date, photos). Check on viewability rather than ownership so
-  # public and follower wardrobes still browse.
+  # set_item is an unscoped Item.find, so show carries its own check: on
+  # viewability rather than ownership, so public and follower wardrobes still
+  # browse.
   before_action :authorize_view!, only: %i[show]
   # /share is the PWA Web Share Target: the OS posts multipart form data with no
-  # CSRF token, so the skip below is required rather than optional. That leaves
-  # the action reachable by a cross-site POST, and it creates a record with a
-  # caller-supplied title and attached photos. Guests get a soft Current.user
-  # here (Shared::Authentication), so without an identity check the write
-  # succeeded for anyone. brgen's posts#share has carried require_real_user for
-  # this reason; amber's did not.
-  # NO `only:` here, and no second declaration: `before_action :require_real_user`
-  # above already covers every action including :share, and Rails DEDUPLICATES
-  # callbacks by filter name -- so re-declaring the same filter with
-  # `only: [:share]` did not add a second check, it REPLACED the unrestricted one
-  # and narrowed it to :share. Read off the callback chain rather than the
-  # source: ItemsController had exactly ONE require_real_user callback and it
-  # carried @conditional_key=:only.
-  #
-  # The effect was the reverse of the intent above -- closing the /share hole
-  # opened index, new, create, edit, update and destroy to anyone. Measured on
-  # the running app before this fix: anonymous GET /items/new returned 200.
+  # CSRF token, so the skip is required. That leaves the action open to a
+  # cross-site POST that writes a caller-supplied title and photos, so
+  # require_real_user above must keep covering every action. Rails deduplicates
+  # callbacks by filter name: re-declaring it with `only: [:share]` replaces the
+  # unrestricted one instead of adding to it, which opens the rest of the
+  # controller.
   skip_before_action :verify_authenticity_token, only: [ :share ]
 
   def index
@@ -44,11 +32,9 @@ class ItemsController < ApplicationController
   def show
     @item.record_activity!("AmberItemViewed", source_vertical: "amber") unless passive_request?
     @ai_available = WardrobeAi.new(Current.user).available?
-    # AffiliateLink.new, not @item.affiliate_links.build: build appends the
-    # unsaved record to the loaded association, so the view's
-    # `@item.affiliate_links.any?` became true for items with none and then
-    # built a delete path from link.id == nil, raising "missing required keys:
-    # [:id]". Every item without an affiliate link 500'd.
+    # Not affiliate_links.build: build appends the unsaved record to the loaded
+    # association, so the view's `any?` reads true and its delete path gets a
+    # nil id.
     @affiliate_link = @item.affiliate_links.first || AffiliateLink.new(item: @item)
     @shop_the_look = ShopTheLook.for_item(@item, limit: 6)
   end
@@ -78,7 +64,11 @@ class ItemsController < ApplicationController
 
   def update
     photos_changed = incoming_photos?
-    return render(:edit, status: :unprocessable_entity) unless @item.update(item_params)
+    # commerce_key and source_url are form fields that name metadata keys, not
+    # attributes; assigning them straight from item_params raises.
+    @item.assign_attributes(item_params.except(:commerce_key, :source_url))
+    @item.metadata = commerce_metadata_from_params
+    return render(:edit, status: :unprocessable_entity) unless @item.save
 
     WardrobeMediaJob.perform_later(@item.id) if photos_changed && @item.photos.attached?
     @item.record_activity!("AmberItemUpdated", source_vertical: "amber")
@@ -94,7 +84,7 @@ class ItemsController < ApplicationController
   def share
     @item = Current.user.items.build(
       title: share_title,
-      category: Item::CATEGORIES.first || "Tops",
+      category: Item::CATEGORIES.first,
       price: nil
     )
     attach_shared_photos(@item)
@@ -165,9 +155,7 @@ class ItemsController < ApplicationController
     service.create_recommendations!
     @gaps = service.gaps
     @recommendations = Current.user.recommendations.where(kind: "purchase_gap").recent
-    # "Allows you to include your own affiliate products as well" was only ever
-    # reachable one garment at a time from items#show; there was no view of the
-    # links you had already added.
+    # The links already added, which only show offered one garment at a time.
     @affiliate_links = AffiliateLink.joins(:item).where(items: { user_id: Current.user.id })
                                     .includes(:item).order(:merchant)
     # The other half of shopping smarter: what you already own too much of.

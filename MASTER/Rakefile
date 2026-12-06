@@ -2,8 +2,9 @@
 
 desc "Run the test suite"
 task :test do
-  files = Dir[File.join(__dir__, "test", "test_*.rb")].sort
-  abort "no test files under #{File.join(__dir__, 'test')}" if files.empty?
+  dir = File.join(__dir__, "test")
+  files = Dir[File.join(dir, "test_*.rb")].sort
+  abort "no test files under #{dir}" if files.empty?
 
   files.each { |file| require file }
 end

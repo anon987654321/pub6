@@ -1,13 +1,12 @@
 # frozen_string_literal: true
 
 class ApplicationController < ActionController::Base
-  # The five shared includes, the two shared helper registrations, the browser
-  # floor, morph refreshes and the importmap staleness key are one concern that
-  # amber and bsdports already use. brgen inlined the same list beside a comment
-  # pointing at that concern while the concern's comment pointed back here.
+  # The shared app setup as amber and bsdports use it: includes, helper
+  # registrations, the browser floor, morph refreshes and the importmap
+  # staleness key.
   #
-  # Shared::ConsentHelper is not in it and is not needed: shared/_ad_slot is an
-  # engine partial, so the engine registers the helper for every app in
+  # Shared::ConsentHelper is not needed: shared/_ad_slot is an engine partial,
+  # so the engine registers the helper for every app in
   # shared/lib/shared/engine.rb's "shared.consent_helper" initializer.
   include Shared::ApplicationSetup
 
@@ -20,17 +19,30 @@ class ApplicationController < ActionController::Base
   # exists; then bind them to that account. No raw session id or IP is stored.
   def capture_s2s_attribution
     unless helpers.advertising_consent?
-      Shared::S2sAttribution.where(user: Current.user).delete_all if Current.user.present?
-      session.delete(:s2s_click_ids)
+      forget_attribution
       return
     end
 
-    keys = %w[tracking_id trackingid mediago_trackingid rc_uuid]
-    incoming = keys.filter_map do |key|
+    incoming = incoming_click_ids
+    session[:s2s_click_ids] = session[:s2s_click_ids].to_h.merge(incoming) if incoming.any?
+    bind_attribution_to_account
+  end
+
+  # Consent withdrawn: the stored attribution goes with it.
+  def forget_attribution
+    Shared::S2sAttribution.where(user: Current.user).delete_all if Current.user.present?
+    session.delete(:s2s_click_ids)
+  end
+
+  def incoming_click_ids
+    click_id_params = %w[tracking_id trackingid mediago_trackingid rc_uuid]
+    click_id_params.filter_map do |key|
       value = params[key]
       [ key, value ] if value.is_a?(String) && value.bytesize <= 500 && !value.match?(/[[:cntrl:]]/)
     end.to_h
-    session[:s2s_click_ids] = session[:s2s_click_ids].to_h.merge(incoming) if incoming.any?
+  end
+
+  def bind_attribution_to_account
     click_ids = session[:s2s_click_ids]
     return if click_ids.blank? || Current.user.blank? || Current.user.guest?
 
@@ -39,11 +51,8 @@ class ApplicationController < ActionController::Base
   end
 
   # Someone who arrived on a "message me" link and had to sign in first lands in
-  # the conversation they were invited to, not on the city feed. Without this the
-  # link works only for people who already have an account, which is every person
-  # except the one it was sent to.
-  #
-  # A sign-in asked for by a page (the members-only post) goes back to it.
+  # the conversation they were invited to, not on the city feed. A sign-in asked
+  # for by a page (the members-only post) goes back to it.
   def after_authentication_url
     back = local_return_path(params[:return_to])
     return back if back
@@ -78,16 +87,26 @@ class ApplicationController < ActionController::Base
     Brgen::LocaleBridge.resolve(result.entry.locale)
   end
 
+  # The account's chosen language, when the site still ships it.
   def account_locale
     chosen = Current.user&.try(:locale).presence&.to_sym
     chosen if chosen && I18n.available_locales.include?(chosen)
   end
 
   def set_domain_context
-    # City (and full branding/locale) is resolved automatically from the request's TLD/domain.
-    # The city network footer links peer apexes without changing tenant context.
     result = Brgen::DomainRegistry.resolve(request.host)
+    apply_domain_context(result)
+    apply_locale_context(result)
+    apply_tenant(result)
+  rescue Brgen::DomainRegistry::UnknownHost, Brgen::DomainRegistry::UnknownSubdomain
+    # The app's styled 404, not two words of text/plain. An unknown host is a
+    # typo or a stale link far more often than an attack.
+    render_http_error(:not_found, "unknown_host")
+  end
 
+  # City (and full branding) follows the request's domain; the city network
+  # footer links peer apexes without changing tenant context.
+  def apply_domain_context(result)
     Current.city = result.entry.city
     Current.country = result.entry.country
     Current.currency = result.entry.currency
@@ -95,25 +114,18 @@ class ApplicationController < ActionController::Base
     Current.locale = result.entry.locale
     Current.subapp = result.subapp
     Current.city_record = result.city_record
+  end
 
-    # The domain's language, unless the signed-in account chose one on its
-    # account page (account_languages#update).
-    I18n.locale = account_locale || site_locale(result)
-    # The page says which language it is in: the chosen one when there is one.
-    Current.locale = account_locale.to_s if account_locale
+  # The domain's language, unless the signed-in account chose one on its
+  # account page (account_languages#update); the page says which it is in.
+  def apply_locale_context(result)
+    chosen = account_locale
+    I18n.locale = chosen || site_locale(result)
+    Current.locale = chosen.to_s if chosen
+  end
 
-    # Wire ActsAsTenant if the gem is in use (for row-level city scoping on models)
-    if defined?(ActsAsTenant)
-      # result.city_record is already `City.find_by(domain: entry.domain)` —
-      # DomainRegistry.resolve runs exactly that. The second `City.find_by` that
-      # stood here was the same query again, reachable only when the first had
-      # just returned nil, so it could never return a record. It only ever cost
-      # a round trip per request.
-      ActsAsTenant.current_tenant = result.city_record if result.city_record
-    end
-  rescue Brgen::DomainRegistry::UnknownHost, Brgen::DomainRegistry::UnknownSubdomain
-    # The app's styled 404, not two words of text/plain. An unknown host is a
-    # typo or a stale link far more often than an attack.
-    render_http_error(:not_found, "unknown_host")
+  # Row-level city scoping on models, when ActsAsTenant is in use.
+  def apply_tenant(result)
+    ActsAsTenant.current_tenant = result.city_record if defined?(ActsAsTenant) && result.city_record
   end
 end

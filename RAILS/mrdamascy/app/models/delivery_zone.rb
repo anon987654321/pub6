@@ -7,7 +7,6 @@ class DeliveryZone < ApplicationRecord
             numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
   # The checkout asks by postcode; "0170 " and "0170" are the same zone.
-  # Returns the zone record or nil.
   def self.for_postcode(postcode)
     return nil if postcode.blank?
 

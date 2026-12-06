@@ -7,17 +7,19 @@ require "test_helper"
 # signing in on brgen.no and clicking through to markedsplass.brgen.no landed
 # you there as a fresh guest with an empty cart.
 class CrossSubdomainSessionTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
     @user = User.strict_loading(false).create!(
-      email_address: "spanning@brgen.no", password: "password123", username: "spanning", guest: false
+      email_address: "spanning@brgen.no", password: TEST_PASSWORD, username: "spanning", guest: false
     )
   end
 
   test "the session cookies are scoped to the apex, not to one host" do
     host! "brgen.no"
-    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    post session_path, params: { email_address: @user.email_address, password: TEST_PASSWORD }
 
     set_cookies = Array(response.headers["set-cookie"]).flat_map { |h| h.split("\n") }
     session_id = set_cookies.find { |c| c.start_with?("session_id=") }
@@ -30,7 +32,7 @@ class CrossSubdomainSessionTest < ActionDispatch::IntegrationTest
 
   test "a sign-in on the apex still holds on a vertical subdomain" do
     host! "brgen.no"
-    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    post session_path, params: { email_address: @user.email_address, password: TEST_PASSWORD }
     assert_redirected_to root_path
 
     host! "markedsplass.brgen.no"

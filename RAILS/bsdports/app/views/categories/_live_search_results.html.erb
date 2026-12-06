@@ -7,7 +7,7 @@
  <% @categories.each do |cat| %>
  <li>
  <%= link_to cat.name, category_path(cat) %>
- <%= tag.small cat.description %>
+ <% if cat.description.present? %><%= tag.small cat.description %><% end %>
  <%= tag.small t("ports.port_count", count: @port_counts.fetch(cat.id, 0)) %>
  </li>
  <% end %>

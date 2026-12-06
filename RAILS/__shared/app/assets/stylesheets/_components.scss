@@ -1,8 +1,10 @@
 // Base emits the reset and input floor before shared component rules.
 @use "base";
 
-// Preserve the previous cascade exactly: these partials are emitted in source
-// order, and the final partial retains the late .button media overrides.
+// Source order is the cascade: these partials are emitted in this sequence and
+// no later one may be moved ahead of an earlier one. The .button family is not
+// here — the app stacks forward it immediately before `components`; see
+// _buttons.scss for why that position is the contract.
 @use "components/forms";
 @use "components/overlays";
 @use "components/feedback";

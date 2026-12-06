@@ -5,6 +5,8 @@ require "test_helper"
 # Maps and nearby: what the filter offers, what "checked in recently" means,
 # who counts as nearby, and the words the map draws.
 class MapsRefinementsTest < ActionDispatch::IntegrationTest
+  TEST_PASSWORD = "password123"
+
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
     @city = City.find_by!(domain: "brgen.no")
@@ -17,14 +19,14 @@ class MapsRefinementsTest < ActionDispatch::IntegrationTest
 
   def member(handle, **attrs)
     User.strict_loading(false).create!(
-      email_address: "#{handle}-#{SecureRandom.hex(3)}@brgen.no", password: "password123",
+      email_address: "#{handle}-#{SecureRandom.hex(3)}@brgen.no", password: TEST_PASSWORD,
       username: "#{handle}_#{SecureRandom.hex(3)}", guest: false, city: @city, **attrs
     )
   end
 
   def sign_in_as(user, host: "brgen.no")
     host! "brgen.no"
-    post session_path, params: { email_address: user.email_address, password: "password123" }
+    post session_path, params: { email_address: user.email_address, password: TEST_PASSWORD }
     host! host
   end
 

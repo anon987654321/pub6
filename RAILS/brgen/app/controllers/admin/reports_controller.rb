@@ -18,8 +18,7 @@ class Admin::ReportsController < ApplicationController
     # A reported comment links to its post; load those posts in one query.
     comments = @reports.map(&:reportable).grep(Comment)
     ActiveRecord::Associations::Preloader.new(records: comments, associations: :commentable).call if comments.any?
-    # One grouped COUNT, not a Ruby block count over every row: the block form
-    # loaded the whole table to count it, and did so twice.
+    # One grouped COUNT, rather than a block count that loaded every row.
     by_status = ModerationReport.group(:status).count
     @open_count = by_status.fetch("open", 0)
     @reviewing_count = by_status.fetch("reviewing", 0)

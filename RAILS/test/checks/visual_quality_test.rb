@@ -49,8 +49,8 @@ class VisualQualityTest < Minitest::Test
 
   def test_bad_live_rejects_retail_dialect
     r = @exemplars.score(File.read(File.join(FIX, "bad_live_card.html")), "live_card")
-    refute r.pass?
-    assert_includes r.missing_required, "root_card" if r.missing_required.include?("root_card")
+    refute r.pass?, "a retail card passed the live dialect"
+    refute_empty r.missing_required, "the live dialect must name the retail structure it rejects"
   end
 
   def test_quality_good_first_screen

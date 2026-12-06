@@ -6,7 +6,7 @@ class ResourcesController < ApplicationController
   allow_unauthenticated_access only: %i[index show]
   before_action :require_real_user, except: %i[index show]
   before_action :set_resource, only: %i[show edit update destroy]
-  before_action :authorize!, only: %i[edit update destroy]
+  before_action :require_resource_owner, only: %i[edit update destroy]
 
   def index
     scope = Resource.includes(:category).verified.order(:title)
@@ -54,8 +54,9 @@ class ResourcesController < ApplicationController
 
   private
 
-  def set_resource  = @resource = Resource.find(params[:id])
-  def authorize!
+  def set_resource = @resource = Resource.find(params[:id])
+
+  def require_resource_owner
     redirect_to(resources_path, alert: t("flash.unauthorized")) unless @resource.user == Current.user
   end
 

@@ -20,6 +20,29 @@ class SchemaMigrationCheckTest < Minitest::Test
   CHECK = Deploy::SchemaMigrationCheck
   VERSION = "20260101000000"
 
+  # Sixteen second create_table calls exist across this fleet and every one is
+  # guarded. A check that counted calls would fail all sixteen; this one reads
+  # the guard, so each of the three forms in use here is spared.
+  GUARDS = [
+    "create_table :posts, if_not_exists: true",
+    "return if table_exists?(:posts)\n    create_table :posts",
+    "drop_table :posts if table_exists?(:posts)\n    create_table :posts",
+  ].freeze
+
+  # Amber's identity tables, as the committed schema must declare them.
+  AMBER_COLUMNS = {
+    "account_merges" => %w[guest_user_id user_id status merged_at created_at updated_at],
+    "external_identities" => %w[user_id identity_provider_id subject email_address phone_number assurance_level last_used_at created_at updated_at],
+    "identity_providers" => %w[name slug issuer client_id active created_at updated_at],
+  }.freeze
+
+  AMBER_FOREIGN_KEYS = [
+    'add_foreign_key "account_merges", "users", column: "guest_user_id"',
+    'add_foreign_key "account_merges", "users"',
+    'add_foreign_key "external_identities", "users"',
+    'add_foreign_key "external_identities", "identity_providers"',
+  ].freeze
+
   # A tree the check calls clean, so each test can spoil exactly one thing.
   def sound_tree(dir)
     plant_apps_yml(dir, "demo")
@@ -48,6 +71,28 @@ class SchemaMigrationCheckTest < Minitest::Test
       sound_tree(dir)
       yield dir
       CHECK.run(root: dir)
+    end
+  end
+
+  def repo = File.expand_path("../../..", __dir__)
+
+  def latest_migration_version(app)
+    paths = Dir.glob(File.join(repo, "RAILS/#{app}/db/migrate/*.rb"))
+    paths.filter_map { |path| File.basename(path)[/\A\d+/] }.max
+  end
+
+  def schema_version(schema)
+    schema[/define\(version:\s*([\d_]+)\)/, 1]&.delete("_")
+  end
+
+  def assert_columns(schema, expected)
+    expected.each do |table, columns|
+      definition = schema.match(/^  create_table "#{Regexp.escape(table)}".*?^  end/m)
+      refute_nil definition, "schema is missing #{table}"
+      columns.each do |column|
+        assert_match(/^    t\.\w+ "#{Regexp.escape(column)}"/, definition[0],
+                     "#{table} is missing #{column}")
+      end
     end
   end
 
@@ -92,15 +137,6 @@ class SchemaMigrationCheckTest < Minitest::Test
     refute result.ok?, "a table created twice passed"
     assert(result.failures.any? { |line| line.match?(/second create_table posts/) }, result.failures.join(", "))
   end
-
-# Sixteen second create_table calls exist across this fleet and every one is
-  # guarded. A check that counted calls would fail all sixteen; this one reads
-  # the guard, so each of the three forms in use here is spared.
-  GUARDS = [
-    "create_table :posts, if_not_exists: true",
-    "return if table_exists?(:posts)\n    create_table :posts",
-    "drop_table :posts if table_exists?(:posts)\n    create_table :posts",
-  ].freeze
 
   def test_a_second_create_table_is_spared_when_the_migration_expects_one
     GUARDS.each do |guard|
@@ -157,46 +193,22 @@ class SchemaMigrationCheckTest < Minitest::Test
   end
 
   def test_brgen_schema_matches_the_committed_wholesale_enquiry_migration
-    repo = File.expand_path("../../..", __dir__)
-    migration = File.join(repo, "RAILS/brgen/db/migrate/20261117120000_create_marketplace_wholesale_enquiries.rb")
-    migrations = Dir.glob(File.join(repo, "RAILS/brgen/db/migrate/*.rb"))
-    latest = migrations.filter_map { |path| File.basename(path)[/\A\d+/] }.max
-    schema = File.read(File.join(repo, "RAILS/brgen/db/schema.rb"))
-    version = schema[/define\(version:\s*([\d_]+)\)/, 1]&.delete("_")
+    path = File.join(repo, "RAILS/brgen/db/migrate/20261117120000_create_marketplace_wholesale_enquiries.rb")
+    dump = File.read(File.join(repo, "RAILS/brgen/db/schema.rb"))
 
-    assert_path_exists migration
-    assert_equal latest, version, "Brgen's schema dump must follow the latest committed migration"
-    assert_match(/create_table :marketplace_wholesale_enquiries/, File.read(migration))
-    assert_match(/^  create_table "marketplace_wholesale_enquiries"/, schema)
+    assert_path_exists path
+    assert_equal latest_migration_version("brgen"), schema_version(dump),
+                 "Brgen's schema dump must follow the latest committed migration"
+    assert_match(/create_table :marketplace_wholesale_enquiries/, File.read(path))
+    assert_match(/^  create_table "marketplace_wholesale_enquiries"/, dump)
   end
 
   def test_amber_schema_matches_the_latest_identity_migrations
-    repo = File.expand_path("../../..", __dir__)
-    migration_paths = Dir.glob(File.join(repo, "RAILS/amber/db/migrate/*.rb"))
-    latest = migration_paths.filter_map { |path| File.basename(path)[/\A\d+/] }.max
-    schema = File.read(File.join(repo, "RAILS/amber/db/schema.rb"))
-    version = schema[/define\(version:\s*([\d_]+)\)/, 1]&.delete("_")
+    dump = File.read(File.join(repo, "RAILS/amber/db/schema.rb"))
 
-    assert_equal latest, version, "Amber's schema must be dumped at the latest migration version"
-
-    expected_columns = {
-      "account_merges" => %w[guest_user_id user_id status merged_at created_at updated_at],
-      "external_identities" => %w[user_id identity_provider_id subject email_address phone_number assurance_level last_used_at created_at updated_at],
-      "identity_providers" => %w[name slug issuer client_id active created_at updated_at],
-    }
-    expected_columns.each do |table, columns|
-      definition = schema.match(/^  create_table "#{Regexp.escape(table)}".*?^  end/m)
-      refute_nil definition, "schema is missing #{table}"
-      columns.each do |column|
-        assert_match(/^    t\.\w+ "#{Regexp.escape(column)}"/, definition[0],
-                     "#{table} is missing #{column}")
-      end
-    end
-
-    assert_includes schema, 'add_foreign_key "account_merges", "users", column: "guest_user_id"'
-    assert_includes schema, 'add_foreign_key "account_merges", "users"'
-    assert_includes schema, 'add_foreign_key "external_identities", "users"'
-    assert_includes schema, 'add_foreign_key "external_identities", "identity_providers"'
+    assert_equal latest_migration_version("amber"), schema_version(dump),
+                 "Amber's schema must be dumped at the latest migration version"
+    assert_columns(dump, AMBER_COLUMNS)
+    AMBER_FOREIGN_KEYS.each { |line| assert_includes dump, line }
   end
-
 end

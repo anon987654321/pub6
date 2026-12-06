@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-# The constants and readers flow_coverage_test.rb shares with the tests split
-# out of it to keep each file under its length ceiling.
+# The constants and readers flow_coverage_test.rb and flow_runtime_test.rb share.
 module FlowCoverageSources
   ROOT = File.expand_path("../../../..", __dir__)
   FLOWS = YAML.safe_load_file(File.join(ROOT, "MASTER", "checks", "data", "flows.yml")).fetch("flows")
@@ -16,8 +15,6 @@ module FlowCoverageSources
   FLOW_KEYS = %w[id app host description requires_data requires_credentials mutates steps assert].freeze
 
   def writes?(flow) = flow["steps"].any? { |step| step.key?("post") }
-
-  # the data
 
   # A $name in a path, a parameter or a pattern must have been produced by an
   # earlier step (capture, capture_final_path, a mail capture), be one of the

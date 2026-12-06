@@ -6,6 +6,10 @@ require "test_helper"
 # strict loading raises on that read unless the finder loads the user with it.
 module ApplicationCable
   class ConnectionTest < ActionCable::Connection::TestCase
+    # No test here signs in by password: the cookie names a session row, so the
+    # account's password never leaves this setup. Generated per run, not shared.
+    PASSWORD = SecureRandom.hex(16)
+
     setup do
       @city = City.find_or_initialize_by(domain: "brgen.no")
       @city.name ||= "Bergen"
@@ -24,7 +28,7 @@ module ApplicationCable
     test "a signed-in session connects as its user" do
       user = User.create!(
         email_address: "cable-#{SecureRandom.hex(4)}@brgen.no",
-        password: "password123", password_confirmation: "password123",
+        password: PASSWORD, password_confirmation: PASSWORD,
         username: "cable_#{SecureRandom.hex(3)}", city: @city,
       )
       session = user.sessions.create!(user_agent: "test", ip_address: "127.0.0.1")

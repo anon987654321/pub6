@@ -47,7 +47,7 @@ class ApplicationController < ActionController::Base
   # Badge count for the tab bar + pay-bar — rendered app-wide from the layout,
   # so the aggregation lives here, not in a view.
   def cart_count
-    current_cart.cart_items.sum(:quantity)
+    current_cart.total_quantity
   end
 
   def cart_subtotal_ore
