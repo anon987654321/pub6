@@ -116,22 +116,19 @@ module Master
 
     def repair(files, baseline)
       outcomes = []
-      previous = measure(baseline)
+      current = baseline
+      previous = measure(current)
       seen = { previous => 0 }
-
       @max_passes.times do |pass|
-        current = pass.zero? ? baseline : scan(files)
-        @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
-
-        outcomes = repair_pass(files, current)
-
-        measured = measure(scan(files))
+        outcomes = repair_pass(files, current, pass)
+        current = scan(files)
+        measured = measure(current)
         @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
-        if plateau?(measured, previous)
+        if measured == previous
           closing = close_plateau(files, outcomes, pass, measured)
           return closing if closing
         elsif seen.key?(measured)
-          return report(files, outcomes, cycle_reason(pass, seen.fetch(measured)))
+          return report(files, outcomes, "repair cycle: pass #{pass + 1} repeats state #{seen.fetch(measured)}")
         end
 
         seen[measured] ||= pass + 1
@@ -139,7 +136,6 @@ module Master
       end
 
       reason = "safety limit #{@max_passes} reached without plateau"
-      @log.out("fix", reason)
       report(files, outcomes, reason)
     end
 
@@ -162,13 +158,8 @@ module Master
       nil
     end
 
-    def cycle_reason(pass, prior)
-      reason = "repair cycle: pass #{pass + 1} repeats state #{prior}"
-      @log.out("fix", reason)
-      reason
-    end
-
-    def repair_pass(files, current)
+    def repair_pass(files, current, pass)
+      @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
       repair_scopes(files - current.skipped.keys).map do |chunk|
         @tools.with_write_scope(chunk) { ask(chunk, current) }
       end
@@ -197,8 +188,6 @@ module Master
       bytes = scan.files.sum { |path| File.file?(File.join(@root, path)) ? File.size(File.join(@root, path)) : 0 }
       { findings: scan.findings.map(&:to_s).sort, identities: identities, bytes: bytes }
     end
-
-    def plateau?(measured, previous) = measured == previous
 
     def ask(chunk, scan)
       findings = scan.findings.select { |f| chunk.include?(f.path) }
@@ -241,6 +230,7 @@ module Master
     end
 
     def report(files, outcomes, stop_reason)
+      @log.out("fix", stop_reason) if stop_reason
       changed = git("diff", "--name-only", "-z", "HEAD", "--", *files).to_s.split("\0")
       before = measure(scan(files))
       verified = verify(files)
