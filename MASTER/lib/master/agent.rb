@@ -1,11 +1,15 @@
 # frozen_string_literal: true
 
+require "json"
+
 module Master
   # The loop: ask the model, perform each proposed tool call, record a
   # receipt for it, repeat until the model answers without a call.
   class Agent
     DEFAULT_MAX_STEPS = 40
     FIX_MAX_STEPS = 80
+    COUNCIL = Tools.spec("council", "Generate 12 distinct proposals in isolated specialist conversations and conduct two reciprocal critique rounds. Read-only; the calling agent selects the final repair.", [:task], task: "Complete scoped problem, constraints, source evidence and alternatives to consider").freeze
+    SPECIALISTS = ["software architect", "design and accessibility critic", "reliability and domain critic"].freeze
 
     attr_reader :ledger
 
@@ -22,15 +26,16 @@ module Master
     end
 
     def run(task, scope:)
+      first_receipt = @ledger.receipts.size
       @history << { role: :user, text: task }
       @max_steps.times do
         reply = @provider.chat(
           system: @constitution.system_prompt(full: @full_prompt),
           history: @history,
-          tools: Tools::SPECS
+          tools: @full_prompt ? Tools::SPECS + [COUNCIL] : Tools::SPECS
         )
         @history << { role: :assistant, text: reply[:text], calls: reply[:calls] }
-        return Verdict.judge(reply[:text], @ledger, scope: scope) if reply[:calls].empty?
+        return Verdict.judge(reply[:text], @ledger.since(first_receipt), scope: scope) if reply[:calls].empty?
 
         reply[:calls].each { |call| perform(call) }
       end
@@ -39,12 +44,60 @@ module Master
         reason: "stopped at the #{@max_steps}-step limit without a final status",
         reply: ""
       )
+    rescue Provider::Error => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
 
     private
 
+    # Separate histories prevent a specialist from merely continuing the lead's
+    # answer. The same configured model can fill these roles; do not claim
+    # separate model providers or actual rendered evidence.
+    def deliberate(args)
+      task = args.fetch("task")
+      proposals = SPECIALISTS.to_h do |role|
+        text = council_reply(role, "#{task}\nReturn exactly four distinct repair proposals as a JSON array of strings.")
+        ideas = JSON.parse(text)
+        unless ideas.is_a?(Array) && ideas.size == 4 && ideas.all? { |idea| idea.is_a?(String) && !idea.strip.empty? }
+          raise Provider::Error, "#{role} did not return four proposals"
+        end
+        [role, ideas]
+      end
+      ideas = proposals.values.flatten
+      raise Provider::Error, "council did not return 12 distinct proposals" unless ideas.map { |idea| idea.downcase.gsub(/\s+/, " ").strip }.uniq.size == 12
+
+      rounds = []
+      2.times do |round|
+        evidence = JSON.generate(proposals: proposals, prior_critiques: rounds)
+        rounds << SPECIALISTS.to_h do |role|
+          [role, council_reply(role, "#{task}\nRound #{round + 1}. Challenge other specialists; identify regressions, tradeoffs, complementary ideas and evidence gaps.\n#{evidence}")]
+        end
+      end
+      result = JSON.generate(model: @provider.label, proposals: proposals, critiques: rounds)
+      @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
+      result
+    rescue KeyError, JSON::ParserError, Provider::Error => e
+      @ledger.record(tool: "council", target: @provider.label, ok: false)
+      "error: council incomplete: #{e.message}"
+    end
+
+    def council_reply(role, text)
+      reply = @provider.chat(
+        system: "#{@constitution.system_prompt}\nYou are the #{role}. Work independently, read-only. Never claim to have run tests or viewed renderings.",
+        history: [{ role: :user, text: text }],
+        tools: []
+      )
+      raise Provider::Error, "empty or invalid council reply from #{role}" if reply[:text].to_s.strip.empty? || reply[:calls].any?
+
+      reply[:text]
+    end
+
     def perform(call)
-      result = @tools.call(call[:name], call[:args] || {})
+      result = if @full_prompt && call[:name] == "council"
+                 deliberate(call[:args] || {})
+               else
+                 @tools.call(call[:name], call[:args] || {})
+               end
       receipt = @ledger.receipts.last
       status = result.start_with?("error:") ? result : "ok"
       @log.out("tool", "#{call[:name]} #{receipt&.target} #{status}")
