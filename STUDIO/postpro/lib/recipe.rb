@@ -10,7 +10,7 @@ RECIPE_ALLOWED = %w[
   emulsion_defocus adjacency_effects longitudinal_ca lens_distortion bokeh_rendering
   anamorphic_flare diffraction_blur scan_noise newton_rings dust_and_hair
   film_curl_vignette selenium_tone dye_fade darkroom_print film_base_density
-  paper_texture dodgeburn_artifacts fixing_bath_fog reticulation expired_film
+  paper_texture dodgeburn_artifacts local_dodge_burn fixing_bath_fog reticulation expired_film
   gate_weave lens_ghosting ortho_film tilt_shift stock_matrix
   adaptive_contrast film_shoulder clarity edge_aware_nr selective_sharpen
   vhs_luma_bleed vhs_chroma_delay vhs_head_switch_band vhs_tracking_noise
@@ -78,7 +78,8 @@ def recipe_preset(params)
     age: (opts["age"] || intensity).to_f,
     lens: LENSES.key?((opts["lens"] || opts["type"]).to_s.to_sym) ? (opts["lens"] || opts["type"]).to_s : nil,
     tonemap: opts["tonemap"]&.to_sym, iso: opts["iso"],
-    second_image: opts["second_image_path"] || opts["image"], blend_mode: opts["blend_mode"]
+    second_image: opts["second_image_path"] || opts["image"], blend_mode: opts["blend_mode"],
+    region: opts["region"]
   }.compact
 end
 
