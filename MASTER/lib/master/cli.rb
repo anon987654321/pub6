@@ -82,14 +82,15 @@ module Master
 
     # Browser requests share the same agent and detectors, but cannot mutate
     # the checkout or invoke a shell. A browser session owns its own history.
-    def browser_turn(line)
+    def browser_turn(line, allow_check: true)
       case line
       when "/status"
         status
         Result.new(status: "PASS", reason: "runtime status observed", reply: "")
-      when "/check MASTER" then check(["MASTER"])
+      when "/check MASTER"
+        allow_check ? check(["MASTER"]) : Result.new(status: "REFUSED", reason: "scans are disabled on the public service", reply: "")
       when "/help"
-        Result.new(status: "PASS", reason: "browser commands", reply: "/status, /check MASTER, /help; ordinary text uses the local model.")
+        Result.new(status: "PASS", reason: "browser commands", reply: "#{allow_check ? '/status, /check MASTER, /help' : '/status, /help'}; ordinary text uses the local model.")
       when %r{\A/}
         Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
       else

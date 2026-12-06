@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
+<meta name="master-runtime" content="preview">
 <title>MASTER</title>
 <style>
   * { box-sizing: border-box; }
@@ -159,22 +160,22 @@ const command = document.getElementById("command");
 const send = document.getElementById("send");
 const tokenInput = document.getElementById("token");
 const transcript = document.getElementById("transcript");
-const local = location.protocol === "http:" && location.hostname === "127.0.0.1";
+const connected = document.querySelector('meta[name="master-runtime"]').content === "connected";
 let token = "";
 function append(text) {
   transcript.hidden = false;
   transcript.append(document.createTextNode(text + "\n"));
   transcript.scrollTop = transcript.scrollHeight;
 }
-if (local) {
+if (connected) {
   command.disabled = false;
   send.disabled = false;
   tokenInput.hidden = false;
-  note("Local terminal. Enter the access token and a command.");
+  note("Enter the operator access token and a command.");
 }
 terminal.addEventListener("submit", async event => {
   event.preventDefault();
-  if (!local || turnBusy || !command.value.trim()) return;
+  if (!connected || turnBusy || !command.value.trim()) return;
   const line = command.value.trim();
   const access = token || tokenInput.value.trim();
   if (!access) { tokenInput.focus(); return; }
@@ -204,7 +205,7 @@ terminal.addEventListener("submit", async event => {
     if (result.reply) append(result.reply);
     append(result.status + " " + result.reason);
     command.value = "";
-    note("Local terminal · read-only");
+    note("Terminal · read-only");
   } catch (error) { note("Request failed: " + error.message); }
   finally { turnBusy = false; command.disabled = false; send.disabled = false; (tokenInput.hidden ? command : tokenInput).focus(); }
 });

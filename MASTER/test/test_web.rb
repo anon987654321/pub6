@@ -85,6 +85,37 @@ class TestWeb < Minitest::Test
     refute File.exist?(File.join(@dir, "bad.rb"))
   end
 
+  def test_public_rack_adapter_authenticates_and_disables_production_scans
+    app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                          public_origin: "https://ai.brgen.no", env: { "XDG_STATE_HOME" => @dir })
+    body = JSON.generate(text: "/check MASTER")
+    env = { "REQUEST_METHOD" => "POST", "PATH_INFO" => "/turn",
+            "HTTP_HOST" => "ai.brgen.no", "HTTP_ORIGIN" => "https://ai.brgen.no",
+            "HTTP_AUTHORIZATION" => "Bearer #{@token}", "CONTENT_TYPE" => "application/json",
+            "CONTENT_LENGTH" => body.bytesize.to_s, "rack.input" => StringIO.new(body) }
+    status, headers, payload = app.call(env)
+    assert_equal 200, status
+    assert_equal "REFUSED", JSON.parse(payload.join).fetch("status")
+    assert_equal "application/json; charset=utf-8", headers.fetch("content-type")
+    assert_equal 403, app.call(env.merge("HTTP_ORIGIN" => "https://example.invalid")).first
+    assert_equal 401, app.call(env.merge("HTTP_AUTHORIZATION" => nil)).first
+    assert_equal 403, app.call(env.merge("HTTP_HOST" => "127.0.0.1:53187")).first
+    assert_equal 200, app.call(env.merge("REQUEST_METHOD" => "GET", "PATH_INFO" => "/up",
+                                         "HTTP_HOST" => "127.0.0.1:53187")).first
+  end
+
+  def test_public_configuration_requires_private_token_and_https_origin
+    path = File.join(@dir, "access")
+    File.write(path, "#{@token}\n")
+    File.chmod(0o600, path)
+    assert_equal @token, Master::Web.public_token(path)
+    File.chmod(0o644, path)
+    assert_raises(ArgumentError) { Master::Web.public_token(path) }
+    %w[http://ai.brgen.no https://ai.brgen.no/ https://ai.brgen.no:444 https://user@ai.brgen.no].each do |origin|
+      assert_raises(ArgumentError) { Master::Web.public_host(origin) }
+    end
+  end
+
   def test_browser_rejects_remote_provider_configuration
     assert_nil Master::Provider.from_env({ "MASTER_MODEL" => "openai:model" }, local_only: true)
     assert_nil Master::Provider.from_env({

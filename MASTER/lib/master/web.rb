@@ -4,9 +4,11 @@ require "json"
 require "openssl"
 require "securerandom"
 require "stringio"
+require "uri"
 
 module Master
-  # Local operator surface. Public deployment needs a separate security review.
+  # One read-only operator surface. The public adapter requires HTTPS origin
+  # and a private token file; the reverse proxy supplies TLS.
   class Web
     MAX_BODY = 1_048_576
     FACE = File.join(ROOT, "web", "index.html")
@@ -30,22 +32,84 @@ module Master
       0
     end
 
-    def initialize(port:, token:, env: ENV, root: nil, provider: :env)
-      @origin = "http://127.0.0.1:#{port}"
-      @host = "127.0.0.1:#{port}"
+    def initialize(port:, token:, env: ENV, root: nil, provider: :env, public_origin: nil)
+      @public = !public_origin.nil?
+      @local_host = "127.0.0.1:#{port}"
+      @origin = public_origin || "http://#{@local_host}"
+      @host = public_origin ? self.class.public_host(public_origin) : @local_host
       @token = "Bearer #{token}"
       @lock = Mutex.new
       @output = StringIO.new
-      model = provider == :env ? Provider.from_env(env, local_only: true) : provider
+      model = if provider != :env
+                provider
+              elsif !@public || env["MASTER_MODEL"]
+                Provider.from_env(env, local_only: true)
+              end
       @cli = CLI.new(io: @output, root: root, env: env, provider: model, voice: nil)
-      @html = File.read(FACE, encoding: "UTF-8")
+      @html = File.read(FACE, encoding: "UTF-8").sub('name="master-runtime" content="preview"',
+                                                    'name="master-runtime" content="connected"')
       @particles = File.read(PARTICLES, encoding: "UTF-8")
       @policy = content_policy
     end
 
+    def self.public_host(origin)
+      uri = URI(origin)
+      if uri.scheme != "https" || !uri.host || uri.port != 443 || uri.userinfo ||
+         !uri.path.empty? || uri.query || uri.fragment || origin != "https://#{uri.host}"
+        raise ArgumentError, "MASTER_WEB_ORIGIN must be a canonical HTTPS origin"
+      end
+
+      uri.host
+    end
+
+    def self.public_token(path)
+      File.open(path, File::RDONLY | File::NOFOLLOW) do |file|
+        stat = file.stat
+        unless stat.file? && stat.uid == Process.euid && (stat.mode & 0o077).zero?
+          raise ArgumentError, "MASTER_WEB_TOKEN_FILE must be private and owned by the service user"
+        end
+
+        token = file.read(66).to_s.chomp
+        raise ArgumentError, "MASTER_WEB_TOKEN_FILE must contain 64 lowercase hexadecimal digits" unless token.match?(/\A[0-9a-f]{64}\z/) && file.eof?
+
+        token
+      end
+    end
+
+    def self.public_from_env(env = ENV)
+      origin = env.fetch("MASTER_WEB_ORIGIN")
+      public_host(origin)
+      new(port: Integer(env.fetch("MASTER_WEB_PORT", "53187")), public_origin: origin,
+          token: public_token(env.fetch("MASTER_WEB_TOKEN_FILE")), env: env)
+    end
+
+    # Rack and WEBrick share exactly the same request dispatch.
+    RackRequest = Struct.new(:request_method, :path, :headers, :input) do
+      def [](key) = headers[key]
+      def body = input.read(Web::MAX_BODY + 1)
+    end
+
+    RackResponse = Struct.new(:status, :headers, :body) do
+      def []=(key, value)
+        headers[key.downcase] = value
+      end
+    end
+
+    def call(env)
+      fields = %w[host origin authorization transfer-encoding].to_h do |name|
+        [name, env["HTTP_#{name.upcase.tr('-', '_')}"]]
+      end
+      fields["content-type"] = env["CONTENT_TYPE"]
+      fields["content-length"] = env["CONTENT_LENGTH"]
+      request = RackRequest.new(env.fetch("REQUEST_METHOD"), env.fetch("PATH_INFO"), fields, env.fetch("rack.input"))
+      response = RackResponse.new(200, {}, "")
+      serve(request, response)
+      [response.status, response.headers, [response.body]]
+    end
+
     def serve(request, response)
       headers(response)
-      return json(response, 403, error: "invalid host") unless request["host"] == @host
+      return json(response, 403, error: "invalid host") unless allowed_host?(request)
 
       case [request.request_method, request.path]
       when ["GET", "/"]
@@ -55,7 +119,7 @@ module Master
         response["Content-Type"] = "text/javascript; charset=utf-8"
         response.body = @particles
       when ["GET", "/up"]
-        json(response, 200, status: "ready", mode: "local read-only")
+        json(response, 200, status: "ready", mode: @public ? "public read-only" : "local read-only")
       when ["POST", "/turn"]
         turn(request, response)
       else
@@ -64,6 +128,15 @@ module Master
     end
 
     private
+
+    def allowed_host?(request)
+      host = request["host"]
+      return true if host == @host
+      return false unless @public
+
+      host == "#{@host}:443" ||
+        (request.request_method == "GET" && request.path == "/up" && [nil, "", @local_host, "127.0.0.1"].include?(host))
+    end
 
     def headers(response)
       response["Cache-Control"] = "no-store"
@@ -89,7 +162,10 @@ module Master
 
       return json(response, 413, error: "request exceeds limit or has no fixed length") unless valid_length?(request)
 
-      payload = JSON.parse(request.body)
+      body = request.body
+      return json(response, 413, error: "request length mismatch") unless body && body.bytesize == request["content-length"].to_i
+
+      payload = JSON.parse(body)
       return json(response, 400, error: "JSON object required") unless payload.is_a?(Hash)
 
       line = payload.fetch("text")
@@ -99,7 +175,7 @@ module Master
       begin
         @output.truncate(0)
         @output.rewind
-        result = @cli.browser_turn(line.strip)
+        result = @cli.browser_turn(line.strip, allow_check: !@public)
         json(response, 200, status: result.status, reason: result.reason, reply: result.reply, output: @output.string)
       ensure
         @lock.unlock

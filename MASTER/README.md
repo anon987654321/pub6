@@ -40,7 +40,16 @@ loopback URL printed by MASTER and enter its one-session access token. Browser
 commands: `/status`, `/check MASTER`, `/help`, and ordinary conversation through
 a configured loopback model. The gateway must be operator-controlled; loopback
 alone does not prove that it will not forward prompts. No model tools or repairs
-are exposed. The microphone and camera stay local. Public deployment at
-`ai.brgen.no` requires a separate authenticated service integration and review.
+are exposed. The microphone and camera stay local. The Rack adapter in `web/config.ru` supports Falcon behind a TLS proxy.
+It requires `MASTER_WEB_ORIGIN=https://ai.brgen.no` and a service-user-owned
+0600 `MASTER_WEB_TOKEN_FILE` containing 64 random hex digits. Set
+`MASTER_WEB_PORT` to the bound loopback port. No token is printed by the Rack
+adapter. Public mode refuses scans and repairs and does not discover models.
+A model is enabled only by an explicit loopback model configuration; keep
+heavy inference off vm23.
+
+The inherited OpenBSD service and deployer still expect pub5's Rails bundles,
+assets and API contracts. Do not replace them with the Rack adapter until
+staging, capability migration, proxy checks and rollback have been verified.
 
 Status: `PASS` · `FAIL` · `INCONCLUSIVE` · `REFUSED`.
