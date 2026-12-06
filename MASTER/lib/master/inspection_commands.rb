@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+
+module Master
+  # Explicit inspection commands; share the CLI's root, ledger and output.
+  module InspectionCommands
+    def check(paths)
+      files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
+      scan = Scan.new(files, root: @root).run
+      scan.findings.each { |f| Log.finding(f, io: @io) }
+      scan.skipped.each { |path, reason| Log.out("law", "not scanned #{path}: #{reason}", io: @io) }
+      gaps = scan.skipped.reject { |_, reason| reason == "law fixture, written to be caught" }
+      measured = files.size - scan.skipped.size
+      status = scan.findings.any? ? "FAIL" : measured.zero? || gaps.any? ? "INCONCLUSIVE" : "PASS"
+      summary = "#{scan.findings.size} findings; #{measured} measured, #{gaps.size} unmeasured, #{scan.skipped.size - gaps.size} intentional fixtures"
+      Result.new(status: status, reason: summary, reply: "")
+    rescue ArgumentError, SystemCallError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    # Build tools can check explicitly named artifacts outside the checkout.
+    # No directory walk, model, write or implicit scope is permitted.
+    def lint(paths)
+      return Result.new(status: "REFUSED", reason: "lint requires explicit files", reply: "") if paths.empty?
+
+      findings = []
+      skipped = {}
+      paths.map { |path| File.expand_path(path) }.uniq.each do |file|
+        scan = Scan.new([File.basename(file)], root: File.dirname(file)).run
+        scan.findings.each do |finding|
+          finding.path = file
+          findings << finding
+          Log.finding(finding, io: @io)
+        end
+        scan.skipped.each { |_, reason| skipped[file] = reason }
+      end
+      skipped.each { |file, reason| Log.out("law", "not scanned #{file}: #{reason}", io: @io) }
+      status = findings.any? ? "FAIL" : skipped.any? ? "INCONCLUSIVE" : "PASS"
+      Result.new(status: status, reason: "#{findings.size} findings; #{skipped.size} unmeasured files", reply: "")
+    end
+
+    def photo_review(paths)
+      if ENV["MASTER_PRODUCTION"] == "1" || Socket.gethostname.split(".").first.downcase == "vm23"
+        return finish(Result.new(status: "REFUSED", reason: "photographic review is prohibited on vm23", reply: ""))
+      end
+
+      council = Provider.council_from_env(@env)
+      perception = Perception.from_env(root: @root, ledger: @ledger, env: @env,
+                                       council: council, photos_only: true)
+      unless perception && council
+        return finish(Result.new(status: "INCONCLUSIVE", reason: "configure MASTER_VISION_MODEL and three local MASTER_COUNCIL_MODELS", reply: ""))
+      end
+
+      review = perception.compare_photographs(paths)
+      @io.puts JSON.pretty_generate(review)
+      EXIT_CODES.fetch(review.fetch(:status))
+    rescue Provider::Error, ArgumentError, SystemCallError => e
+      finish(Result.new(status: "INCONCLUSIVE", reason: e.message, reply: ""))
+    end
+
+    def sandbox(args)
+      unless [[], ["--images"]].include?(args)
+        Log.out("sandbox", "usage: sandbox [--images]", io: @io)
+        return 1
+      end
+
+      require_relative "sandbox"
+      report = Sandbox.inspect_host(images: args.include?("--images"))
+      report.each { |name, value| Log.out("sandbox", "#{name}: #{value}", io: @io) }
+      EXIT_CODES.fetch(report.fetch(:status))
+    end
+
+    def agent_contracts(args)
+      constitution = Constitution.load
+      case args
+      when ["--write"]
+        constitution.write_contracts(@root)
+      when ["--check"], []
+        # Verify against the canonical source; no provider or model is needed.
+      else
+        Log.out("law", "usage: agent-contracts --check | --write", io: @io)
+        return 1
+      end
+      errors = constitution.contract_errors(read: ->(path) do
+        file = File.join(@root, path)
+        File.file?(file) ? File.read(file, encoding: "UTF-8") : nil
+      end)
+      errors.each { |path| Log.out("law", "stale or missing agent contract: #{path}", io: @io) }
+      Log.out("law", "constitution #{constitution.version} sha #{constitution.digest}: #{errors.empty? ? 'PASS' : 'FAIL'}", io: @io)
+      errors.empty? ? 0 : 1
+    end
+
+  end
+end

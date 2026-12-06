@@ -119,14 +119,16 @@ class TestPerception < Minitest::Test
     assert_equal "INCONCLUSIVE", result.fetch(:status)
     assert_equal ["c1"], result.fetch(:shortlist)
     assert_equal "c1", result.fetch(:selected).fetch("selected")
-    reviewers.each do |reviewer|
-      assert_equal 2, reviewer.requests.size
-      reviewer.requests.each do |request|
-        assert_equal images, request.fetch(:history).first.fetch(:image_pngs).map { |encoded| Base64.strict_decode64(encoded) }
-      end
-    end
+    reviewers.each { |reviewer| assert_collection_reviews(reviewer, images) }
     assert_equal [images.first], editor.requests.first.fetch(:history).first.fetch(:image_pngs).map { |encoded| Base64.strict_decode64(encoded) }
     refute @ledger.receipts.last.ok
+  end
+
+  def assert_collection_reviews(reviewer, images)
+    assert_equal 2, reviewer.requests.size
+    reviewer.requests.each do |request|
+      assert_equal images, request.fetch(:history).first.fetch(:image_pngs).map { |encoded| Base64.strict_decode64(encoded) }
+    end
   end
 
   def test_comparison_rejects_duplicate_image_content
