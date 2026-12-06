@@ -8,9 +8,6 @@ module Shared
   # ingress, so brgen and Amber invite the same runtime rather than
   # maintaining separate assistant personalities or memory.
   class MasterMessenger
-    MAX_CONTEXT = 24
-    MAX_PROMPT_BYTES = 12_000
-
     def initialize(client: ::Contracts::MasterClient::Client.new)
       @client = client
     end
@@ -34,11 +31,11 @@ module Shared
     private
 
     def prompt(messages:, sender:, message:, context:)
-      <<~TEXT.byteslice(0, MAX_PROMPT_BYTES)
+      <<~TEXT
         You are MASTER, the shared assistant invited into a messenger conversation.
         You are a participant, not the owner of the conversation. Answer the latest human
         message directly, preserve participant privacy, and never invent access to data or actions.
-        Re-read or research when the question needs current evidence.
+        Use the supplied context; acknowledge when current evidence is unavailable.
         #{context_section(context)}
         Conversation:
         #{transcript(messages)}
@@ -55,7 +52,7 @@ module Shared
     end
 
     def transcript(messages)
-      Array(messages).last(MAX_CONTEXT).map { |row| "#{sender_name(row.sender)}: #{message_text(row)}" }.join("\n")
+      Array(messages).map { |row| "#{sender_name(row.sender)}: #{message_text(row)}" }.join("\n")
     end
 
     def message_text(message)
