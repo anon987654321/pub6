@@ -246,50 +246,7 @@ module Master
       end
     end
 
-    def capture(argv, cwd: @root)
-      Open3.popen2e(*argv, chdir: cwd, pgroup: true) do |stdin, out, wait|
-        stdin.close
-        text = +""
-        reader = Thread.new do
-          loop { text << out.readpartial(16_384) }
-        rescue EOFError
-          nil
-        end
-        reader.report_on_exception = false
-        unless wait.join(@timeout)
-          note = terminate(wait)
-          unless reader.join(GRACE)
-            reader.kill
-            reader.join
-            note += "; output drain incomplete"
-          end
-          return ["#{text}\n#{note}", 124]
-        end
-
-        unless reader.join(GRACE)
-          signal(wait.pid, "KILL")
-          reader.kill
-          reader.join
-          return ["#{text}\noutput drain incomplete", 124]
-        end
-        [text, wait.value.exitstatus || 1]
-      end
-    end
-
-    def terminate(wait)
-      signal(wait.pid, "TERM")
-      return "timed out after #{@timeout}s; process group terminated" if wait.join(GRACE)
-
-      signal(wait.pid, "KILL")
-      wait.join
-      "timed out after #{@timeout}s; process group killed after ignoring TERM"
-    end
-
-    def signal(pid, name)
-      Process.kill(name, -pid)
-    rescue Errno::ESRCH
-      false
-    end
+    def capture(argv, cwd: @root) = ProcessRunner.capture(argv, cwd: cwd, timeout: @timeout)
 
     def receipt(tool, path, before: nil, after: nil)
       @ledger.record(tool: tool, target: relative(path), ok: true, before: before, after: after)
