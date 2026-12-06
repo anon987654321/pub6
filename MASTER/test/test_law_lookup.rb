@@ -54,6 +54,18 @@ class TestLawLookup < Minitest::Test
     assert_raises(ArgumentError) { @constitution.related_laws("NONEXISTENT_LAW") }
   end
 
+  def test_evidence_guide_covers_every_current_law
+    guide = @constitution.evidence_guide
+    assert_equal @constitution.law_ids.sort, guide.keys.sort
+    guide.each_value do |row|
+      refute_empty row.fetch("criterion")
+      refute_empty row.fetch("types")
+      assert_empty row.fetch("types") - %w[mechanical semantic perceptual human]
+    end
+    assert_includes guide.fetch("REACH").fetch("types"), "perceptual"
+    assert_includes guide.fetch("MAIN_PUBLICATION_AUTHORITY").fetch("types"), "human"
+  end
+
   def test_cli_reads_without_model_and_rejects_unknown_id
     output = StringIO.new
     cli = Master::CLI.new(io: output, root: Master::ROOT, provider: nil, voice: nil)

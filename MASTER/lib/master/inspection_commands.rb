@@ -80,6 +80,8 @@ module Master
       constitution = Constitution.load
       if args.empty?
         @io.puts constitution.all_law_ids
+      elsif args.first == "--evidence"
+        law_evidence(constitution, args.drop(1))
       elsif args == ["--audit"]
         law_audit(constitution)
       elsif args.first == "--related" && args.size == 2
@@ -93,6 +95,18 @@ module Master
     rescue ArgumentError, SystemCallError => e
       Log.out("law", "INCONCLUSIVE #{e.message}", io: @io)
       2
+    end
+
+    def law_evidence(constitution, ids)
+      guide = constitution.evidence_guide
+      ids = guide.keys.sort if ids.empty?
+      ids.each do |id|
+        raise ArgumentError, "unknown law #{id}" unless constitution.all_law_ids.include?(id)
+
+        row = guide[id]
+        fact = row ? "#{row.fetch('types').join(', ')}; #{row.fetch('criterion')}" : "historical-only; no current acceptance guide"
+        Log.out("law", "#{id}: #{fact}", io: @io)
+      end
     end
 
     def law_audit(constitution)

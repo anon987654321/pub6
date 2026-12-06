@@ -1,0 +1,393 @@
+# Evidence guide derived from the current constitution; not a second policy.
+# Classes describe required evidence when applicable, never measured compliance.
+# Preserve the full law and historical depth. Missing proof stays INCONCLUSIVE.
+ANTI_SIMULATION:
+  types: [mechanical, semantic]
+  criterion: "Match claims to complete read, write, test and delivery receipts; distinguish unexecuted proposals."
+PRESERVE_FIRST:
+  types: [mechanical, semantic]
+  criterion: "Compare before and after behavior, data, interfaces and operator intent; prove authorized changes safe."
+NO_TRUNCATION:
+  types: [mechanical, semantic]
+  criterion: "Verify full evidence bytes or lossless parts; inspect every declared omission and privacy redaction."
+TRUTHFUL_STATUS:
+  types: [mechanical, semantic]
+  criterion: "Trace each status to evidence of that exact class and revision; name missing evidence."
+REFUSE_RATHER_THAN_INVENT:
+  types: [semantic]
+  criterion: "Check that uncertainty, unsafe changes and unresolved authority produce refusal or clarification rather than invented facts."
+MAIN_PUBLICATION_AUTHORITY:
+  types: [mechanical, human]
+  criterion: "Check authenticated identity, branch permissions, PR review and actual publication receipt."
+CONSTITUTIONAL_PROPAGATION:
+  types: [mechanical, semantic]
+  criterion: "Verify current source revision at entry and in managed prompts; inspect actual agent behavior."
+CONSTITUTIONAL_INTEGRITY:
+  types: [mechanical, semantic]
+  criterion: "Compare projections to canonical source and inspect policy changes for weakened requirements."
+ZERO_PROMPT_ADOPTION:
+  types: [mechanical, semantic]
+  criterion: "Exercise ordinary requests without special invocation; inspect actual tools, language and native contracts."
+TRANSITIVE_ADHERENCE:
+  types: [mechanical, semantic]
+  criterion: "Inspect delegate requests for current governing source, scope, privacy and authority."
+CONSTITUTIONAL_CONTINUITY:
+  types: [mechanical, semantic]
+  criterion: "Verify context reload after restart and stale projection rejection before publication."
+CONSTITUTIONAL_PROOF:
+  types: [mechanical, semantic, perceptual]
+  criterion: "Match changed artifacts and claims to relevant tests, contextual review and perceptual evidence."
+SANDBOX_BOOTSTRAP:
+  types: [mechanical]
+  criterion: "Record host, Ruby, shell, dependencies and provisioning locality; verify no production builds."
+LIBRESSL_FIRST:
+  types: [mechanical]
+  criterion: "Measure the actual loaded TLS library and supported Ruby; record incompatibility rather than substitute silently."
+VIPS_FIRST:
+  types: [mechanical, perceptual]
+  criterion: "Exercise native libvips and Ruby binding; compare image output, metadata and color handling."
+CONSTITUTIONAL_ECONOMY:
+  types: [semantic]
+  criterion: "Review canonical owners and projection generator; identify avoidable frameworks and parallel policy."
+DO_THE_WORK_NOW:
+  types: [mechanical, semantic]
+  criterion: "Compare authorized executable steps with completed receipts and explicit blockers."
+ONE_OWNER:
+  types: [mechanical, semantic]
+  criterion: "Inventory authoritative sources and path owners; detect duplicated policy and unexpected root entries."
+SEAMLESS_INTEGRATION:
+  types: [mechanical, semantic, perceptual]
+  criterion: "Read whole change and callers; compare ownership, complexity, alternatives and affected behavior or surface."
+SMALLEST_EFFECTIVE_CHANGE:
+  types: [semantic]
+  criterion: "Compare direct correction, deletion and reuse; justify each added boundary against the task."
+EVIDENCE_BEFORE_CLAIM:
+  types: [mechanical, semantic]
+  criterion: "Check that evidence exists before each completion claim and matches its scope."
+SCOPE_IS_CONTRACT:
+  types: [mechanical, semantic]
+  criterion: "Compare admitted paths, writes and commands; review any explicit expansion and reversibility."
+RUBY_IDIOMS:
+  types: [mechanical, semantic]
+  criterion: "Check syntax and supported interpreter; inspect native Ruby naming, flow and standard-library reuse."
+RUBY_VALUE_SEMANTICS:
+  types: [mechanical, semantic]
+  criterion: "Exercise equality, mutation, identity and value-boundary behavior."
+RUBY_API_BOUNDARIES:
+  types: [mechanical, semantic]
+  criterion: "Inspect public interfaces and callers; exercise errors and argument contracts."
+RUBY_RESOURCE_OWNERSHIP:
+  types: [mechanical, semantic]
+  criterion: "Exercise failure, timeout and interruption; check files, processes and handles are released."
+RAILS_REQUEST_BOUNDARY:
+  types: [mechanical, semantic]
+  criterion: "Exercise request authorization, inputs and response behavior; inspect controller responsibility."
+RAILS_PERSISTENCE:
+  types: [mechanical, semantic]
+  criterion: "Test validations, constraints, transactions and concurrent integrity in a disposable database."
+RAILS_QUERY_ECONOMY:
+  types: [mechanical, semantic]
+  criterion: "Measure queries and representative data loads; inspect unnecessary fetching and repeated queries."
+RAILS_SCHEMA_EVOLUTION:
+  types: [mechanical, semantic]
+  criterion: "Rehearse migration and rollback or recovery with representative data; verify integrity."
+RAILS_PRESENTATION_AND_JOBS:
+  types: [mechanical, semantic]
+  criterion: "Test rendering and job behavior, including retry and ownership boundaries."
+RAILS_BEHAVIOR_TESTS:
+  types: [mechanical, semantic]
+  criterion: "Exercise observable routes, state transitions and failure paths without brittle implementation assumptions."
+REFACTORING_PROOF:
+  types: [mechanical, semantic]
+  criterion: "Compare preserved contracts and tests before and after the complete diff."
+REFACTORING_REPERTOIRE:
+  types: [semantic]
+  criterion: "Compare named transformations and their effects; choose a direct justified improvement."
+DEEP_MODULES:
+  types: [semantic]
+  criterion: "Inspect interface complexity against hidden implementation responsibilities and caller burden."
+MESSAGE_ORIENTED_DESIGN:
+  types: [semantic]
+  criterion: "Review collaborators, responsibility and coupling; exercise their public messages."
+COMPLEXITY_AND_CHANGE:
+  types: [semantic]
+  criterion: "Trace a representative change through the implementation; identify unnecessary dependencies and state."
+CONCURRENCY_AND_FAILURE:
+  types: [mechanical, semantic]
+  criterion: "Exercise concurrent operations, interrupted execution and recovery with observed outcomes."
+DRY:
+  types: [semantic]
+  criterion: "Trace each repeated decision to its authoritative source; distinguish repetition of syntax from knowledge."
+KISS:
+  types: [semantic]
+  criterion: "Compare simpler working alternatives and justify retained layers and options."
+YAGNI:
+  types: [semantic]
+  criterion: "Trace new code and options to current requirements and actual consumers."
+POLA:
+  types: [semantic, human]
+  criterion: "Review behavior against user and caller expectations; test necessary surprises."
+SOLID:
+  types: [semantic]
+  criterion: "Review responsibility, extension, substitutability, interface size and dependency direction in context."
+CQS:
+  types: [mechanical, semantic]
+  criterion: "Inspect query side effects and command return contracts; exercise observed mutations."
+LAW_OF_DEMETER:
+  types: [semantic]
+  criterion: "Trace collaborator calls and dependency reach; justify necessary external boundaries."
+UNIX_PHILOSOPHY:
+  types: [mechanical, semantic]
+  criterion: "Exercise composability, exit codes, standard streams and small independent responsibilities."
+RAILS_DOCTRINE:
+  types: [semantic]
+  criterion: "Review framework conventions against extra configuration and local abstractions."
+ABSTRACTION:
+  types: [semantic]
+  criterion: "Review names, exposed concepts and caller burden against the implementation."
+BOUNDED_LOAD:
+  types: [mechanical, semantic]
+  criterion: "Measure size, nesting and parameters as signals; inspect actual responsibility and cognitive load."
+SPARE_COMMENTS:
+  types: [semantic]
+  criterion: "Read comments with their code; retain useful reasons, remove redundant explanations."
+NAMING:
+  types: [mechanical, semantic]
+  criterion: "Check identifier conventions and read names against actual behavior."
+TEST_DRIVEN:
+  types: [mechanical, semantic]
+  criterion: "Inspect failing-before evidence where feasible and passing regression tests; check isolation."
+ENGINEERING_FIT:
+  types: [mechanical, semantic]
+  criterion: "Measure expected load and failure modes; justify complexity against those demands."
+STEWARDSHIP:
+  types: [mechanical, semantic]
+  criterion: "Trace why existing behavior exists and verify affected contracts before removal."
+LINT_BEAUTIFY:
+  types: [mechanical, semantic]
+  criterion: "Review whole touched files and adjacent idioms; inspect detector results and diff scope."
+FAIL_SAFE:
+  types: [mechanical, semantic]
+  criterion: "Exercise denied access, invalid input and unavailable dependencies; check least privilege."
+NO_SILENT_RESCUE:
+  types: [mechanical, semantic]
+  criterion: "Inspect rescue paths and exercise errors; confirm visible diagnostics without secret leakage."
+SECRETS_STAY_OUT:
+  types: [mechanical, semantic]
+  criterion: "Scan changed artifacts and logs for credential exposure; inspect runtime secret handling without revealing values."
+UNSAFE_CALLS:
+  types: [mechanical, semantic]
+  criterion: "Inspect input boundaries and exercise injection cases; verify safe argument and parameter binding."
+NEVER_BATCH_DELETE:
+  types: [mechanical, semantic]
+  criterion: "Inspect deletion commands and exact targets; verify intended files and protected data."
+BOUNDED_OPERATIONS:
+  types: [mechanical, semantic]
+  criterion: "Exercise timeout, retry exhaustion and output limits; distinguish bounded views from evidence."
+STRICT_SHELL:
+  types: [mechanical, semantic]
+  criterion: "Check native shell selection and syntax; exercise failure propagation and quoting."
+RUBY_FIRST:
+  types: [mechanical, semantic]
+  criterion: "Inspect new automation language and any justified native contract."
+PINNED_FETCH:
+  types: [mechanical, semantic]
+  criterion: "Verify fetched versions or digests and integrity; inspect provenance."
+OPENBSD:
+  types: [mechanical, semantic]
+  criterion: "Test actual native configuration and service behavior on OpenBSD; distinguish Linux rehearsal."
+PROSE_USAGE:
+  types: [semantic]
+  criterion: "Read complete copy for grammar, word choice and concrete meaning in the intended language."
+PROSE_COMPOSITION:
+  types: [semantic]
+  criterion: "Read paragraphs and argument in sequence; inspect topic, emphasis and coherence."
+STRUNK_WHITE:
+  types: [semantic]
+  criterion: "Compare edits for brevity, active voice, precision and preserved meaning."
+ENGLISH_FIRST:
+  types: [semantic]
+  criterion: "Inspect authored operator communication and retain quoted or localized language."
+GRICE:
+  types: [semantic]
+  criterion: "Check relevance, evidence, completeness and order against the question."
+BE_CONCISE:
+  types: [semantic]
+  criterion: "Compare the shortest complete answer against required context and evidence."
+DMESG_TRANSCRIPT:
+  types: [mechanical, semantic]
+  criterion: "Check authored records for one separator space and no alignment padding; compare verbatim evidence unchanged."
+CHROME_COPY_CALM:
+  types: [semantic, perceptual]
+  criterion: "Read visible labels in context; remove unsupported hype without losing meaning."
+ACTION_LABEL_BRIEF:
+  types: [mechanical, semantic, perceptual]
+  criterion: "Inspect visible action labels for verb, length and unambiguous intent."
+SIGNAL_OVER_NOISE:
+  types: [semantic, perceptual]
+  criterion: "Compare information carried by each element with distraction and redundancy."
+OPTICAL_TYPESETTING:
+  types: [mechanical, perceptual]
+  criterion: "Inspect actual rendered text, spacing, marks and optical corrections across target sizes."
+TYPE_SYSTEM_FIT:
+  types: [mechanical, perceptual]
+  criterion: "Measure rendered type roles and scale; inspect readability and hierarchy in context."
+EDITORIAL_GRID:
+  types: [mechanical, perceptual]
+  criterion: "Measure grid, margins and baselines; inspect justified optical departures at target sizes."
+BRINGHURST:
+  types: [mechanical, perceptual]
+  criterion: "Inspect rendered measure, leading, hierarchy, rhythm and optical relationships together."
+MEASURE:
+  types: [mechanical, perceptual]
+  criterion: "Measure representative rendered line lengths and column geometry; inspect reading comfort."
+RHYTHM:
+  types: [mechanical, perceptual]
+  criterion: "Measure actual leading and spacing relationships; inspect grouping and size compensation."
+SCALE:
+  types: [mechanical, perceptual]
+  criterion: "Count rendered sizes and weights; inspect hierarchy and declared scale."
+TYPEFACE_PER_ROLE:
+  types: [mechanical, perceptual]
+  criterion: "Verify resolved font families by role and inspect pairing and contrast."
+NO_FAUX_TYPE:
+  types: [mechanical, perceptual]
+  criterion: "Verify loaded font cuts and synthetic styles; inspect visible type."
+CAPS:
+  types: [mechanical, perceptual]
+  criterion: "Measure tracking and uppercase runs; inspect legibility."
+EMPHASIS_ONE_DEVICE:
+  types: [mechanical, perceptual]
+  criterion: "Inspect rendered emphasis and link affordances; verify no unnecessary combinations."
+TRUE_MARKS:
+  types: [mechanical, semantic, perceptual]
+  criterion: "Check actual localized text and rendering of punctuation and symbols."
+DASHES:
+  types: [mechanical, semantic]
+  criterion: "Check Norwegian prose punctuation and range usage without rewriting verbatim material."
+NUMBERS:
+  types: [mechanical, perceptual]
+  criterion: "Inspect rendered tabular figures, nonbreaking units and digit grouping."
+BREAKS:
+  types: [mechanical, perceptual]
+  criterion: "Inspect line and page breaks, heading wraps and punctuation in actual renders."
+PRINT:
+  types: [mechanical, perceptual]
+  criterion: "Inspect every page for margin relationships and folios."
+VISUAL_HIERARCHY:
+  types: [perceptual, human]
+  criterion: "Compare rendered priorities with user tasks; inspect salience and reading order."
+COLOR_RELATIONSHIPS:
+  types: [mechanical, perceptual]
+  criterion: "Measure contrast and token relationships; inspect light and dark surfaces."
+INFORMATION_INTEGRITY:
+  types: [mechanical, semantic, perceptual]
+  criterion: "Compare displayed data, labels and visual encodings to the underlying facts."
+MATERIAL_AND_SPACE:
+  types: [perceptual]
+  criterion: "Inspect rendered surfaces, negative space and honest visual structure."
+RESPONSIBLE_DESIGN:
+  types: [semantic, perceptual, human]
+  criterion: "Review accessibility, consequences, consent and actual user task outcomes."
+RAMS:
+  types: [semantic, perceptual, human]
+  criterion: "Review usefulness, clarity, restraint, truthfulness and detail against real use."
+KANSO:
+  types: [semantic, perceptual]
+  criterion: "Compare subtractive alternatives and inspect what can disappear without loss."
+MA:
+  types: [mechanical, perceptual]
+  criterion: "Measure within-group and between-group spacing; inspect meaningful negative space."
+SHIBUI_WABI_SABI:
+  types: [perceptual, human]
+  criterion: "Inspect restraint, material character and deliberate imperfection in context."
+GESTALT:
+  types: [perceptual]
+  criterion: "Inspect grouping, proximity, similarity and figure-ground in actual renders."
+PROPORTION:
+  types: [mechanical, perceptual]
+  criterion: "Measure declared spatial scale and rendered geometry; justify optical corrections."
+ALIGNMENT:
+  types: [mechanical, perceptual]
+  criterion: "Measure actual edges and inspect perceived alignment at narrow widths."
+ONE_PRIMARY_ACTION:
+  types: [semantic, perceptual]
+  criterion: "Trace the primary task and inspect visual priority of its action."
+SMALLEST_EFFECTIVE_DIFFERENCE:
+  types: [perceptual]
+  criterion: "Compare quieter structural marks against legibility and content hierarchy."
+PROGRESSIVE_DISCLOSURE:
+  types: [mechanical, perceptual, human]
+  criterion: "Exercise common and advanced paths; inspect when controls appear and whether users find them."
+DATA_INK:
+  types: [mechanical, semantic, perceptual]
+  criterion: "Compare chart values and scales with source data; inspect redundant visual ink."
+TOKENS:
+  types: [mechanical, semantic]
+  criterion: "Trace component roles and generated projections to canonical values; inspect deliberate exceptions."
+CSS:
+  types: [mechanical, semantic]
+  criterion: "Inspect cascade ordering, specificity and reset exceptions; test actual affected styles."
+COLOUR:
+  types: [mechanical, perceptual]
+  criterion: "Verify secondary-ink relationship and contrast; inspect noncolor state cues."
+OPERATOR_RENDERED:
+  types: [perceptual, human]
+  criterion: "Compare prior approved appearance with new output; obtain authority for intentional departures."
+ARCHITECTURE:
+  types: [semantic, perceptual]
+  criterion: "Compare function, structure, durability and aesthetic form in context."
+AVEDON:
+  types: [perceptual, human]
+  criterion: "Inspect expression, subject presence and frame; separate observation from consent or intent."
+PHOTOGRAPHIC_RESTRAINT:
+  types: [perceptual, human]
+  criterion: "Compare original and developed frames; inspect texture, tone, identity and excessive processing."
+EDITORIAL_SELECTION:
+  types: [perceptual, human]
+  criterion: "Compare actual candidate frames and rationale; retain operator authority over selection."
+REINISCH:
+  types: [perceptual]
+  criterion: "Inspect actual motion, timing, continuity and form rather than a static concept alone."
+PHOTOGRAPHIC_OBSERVATION:
+  types: [perceptual, human]
+  criterion: "Ground observations in visible pixels; require separate evidence for consent, provenance and intent."
+INTERACTION_MODEL:
+  types: [mechanical, perceptual, human]
+  criterion: "Exercise complete user flows, states and recovery; observe whether interactions match expectations."
+WAYFINDING:
+  types: [mechanical, perceptual, human]
+  criterion: "Exercise navigation, orientation and return paths; inspect current-location cues."
+PATTERNS_IN_CONTEXT:
+  types: [semantic, perceptual, human]
+  criterion: "Compare established patterns against actual local needs, accessibility and task outcomes."
+NIELSEN:
+  types: [mechanical, perceptual, human]
+  criterion: "Review all applicable heuristics in rendered task flows; record observed issues and recovery."
+COMMERCE:
+  types: [mechanical, perceptual, human]
+  criterion: "Exercise checkout cost disclosure, guest flow, field necessity and user agency."
+TRUTHFUL_INTERFACE:
+  types: [mechanical, perceptual]
+  criterion: "Compare visible progress and success states with actual runtime events and error paths."
+REACH:
+  types: [mechanical, perceptual, human]
+  criterion: "Test keyboard, screen reader, voice, color and touch tasks; record missing modes explicitly."
+CONTRAST:
+  types: [mechanical, perceptual]
+  criterion: "Measure actual text and control contrast in both themes; inspect state visibility."
+STRUCTURE:
+  types: [mechanical, perceptual]
+  criterion: "Inspect document language, labels, alt text, navigation and accessibility tree."
+FOCUS:
+  types: [mechanical, perceptual]
+  criterion: "Exercise keyboard order and focus visibility including sticky elements and dialogs."
+TOUCH:
+  types: [mechanical, perceptual]
+  criterion: "Measure target geometry; exercise single-tap alternatives and orientation."
+MOTION:
+  types: [mechanical, perceptual]
+  criterion: "Exercise reduced motion and pause controls; measure flashing in actual playback."
+AUTH:
+  types: [mechanical, perceptual]
+  criterion: "Exercise sign-in paste, password manager and one-time-code autofill behavior."

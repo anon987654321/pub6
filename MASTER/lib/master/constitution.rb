@@ -144,6 +144,15 @@ module Master
       end
     end
 
+    def evidence_guide
+      return @evidence_guide if @evidence_guide
+
+      rows = YAML.safe_load_file(File.join(ROOT, "data", "law_evidence.yml"))
+      raise ArgumentError, "law evidence guide does not match current IDs" unless rows.keys.sort == law_ids.sort
+
+      @evidence_guide = rows
+    end
+
     def related_laws(id)
       raise ArgumentError, "unknown law #{id}" unless all_law_ids.include?(id)
 
