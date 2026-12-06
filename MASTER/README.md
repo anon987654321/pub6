@@ -59,6 +59,7 @@ Before work in an authorized disposable development sandbox:
 ```zsh
 ruby MASTER/bin/master sandbox
 ruby MASTER/bin/master sandbox --images # only for image work
+ruby MASTER/bin/master sandbox --json   # structured observations and deviations
 ```
 
 Prefer OpenBSD; on Linux, reuse or build a compatible portable LibreSSL in a

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "rbconfig"
+require "socket"
 
 module Master
   # Read-only probe. Provisioning belongs to the authorized sandbox owner.
@@ -11,19 +12,33 @@ module Master
       report = {
         os: RbConfig::CONFIG.fetch("host_os"),
         ruby: RUBY_DESCRIPTION,
+        ruby_version: RUBY_VERSION,
         zsh: executable?("zsh") ? "available" : "missing",
-        tls: tls_library
+        tls: tls_library,
+        production: production?
       }
-      report[:images] = image_probe if images
-      report[:status] = compliant?(report) ? "PASS" : "INCONCLUSIVE"
+      report[:images] = report[:production] ? "not run on production" : image_probe if images
+      report[:deviations] = deviations(report)
+      report[:status] = report[:deviations].empty? ? "PASS" : "INCONCLUSIVE"
       report
     end
 
-    def compliant?(report)
-      report.fetch(:os).match?(/openbsd|linux|darwin/i) &&
-        report.fetch(:zsh) == "available" &&
-        report.fetch(:tls).start_with?("LibreSSL ") &&
-        (!report.key?(:images) || report.fetch(:images).start_with?("libvips "))
+    def production?
+      ENV["MASTER_PRODUCTION"] == "1" || Socket.gethostname.split(".").first.downcase == "vm23"
+    end
+
+    def compliant?(report) = deviations(report).empty?
+
+    def deviations(report)
+      gaps = []
+      gaps << { rule: "SANDBOX_BOOTSTRAP", observed: report.fetch(:os), expected: "OpenBSD, Linux or Darwin" } unless report.fetch(:os).match?(/openbsd|linux|darwin/i)
+      gaps << { rule: "SANDBOX_BOOTSTRAP", observed: "production host", expected: "development host" } if report[:production]
+      gaps << { rule: "STRICT_SHELL", observed: report.fetch(:zsh), expected: "zsh available" } unless report.fetch(:zsh) == "available"
+      gaps << { rule: "LIBRESSL_FIRST", observed: report.fetch(:tls), expected: "LibreSSL" } unless report.fetch(:tls).start_with?("LibreSSL ")
+      if report.key?(:images) && !report.fetch(:images).start_with?("libvips ")
+        gaps << { rule: "VIPS_FIRST", observed: report.fetch(:images), expected: "libvips image probe" }
+      end
+      gaps
     end
 
     def executable?(name)

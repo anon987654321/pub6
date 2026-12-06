@@ -19,7 +19,7 @@ module Master
         law      list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit
         status   show constitution, model, voice and detector state
         agent-contracts --check | --write   verify or regenerate native agent instructions
-        sandbox [--images]   inspect the development toolchain; no installation
+        sandbox [--images] [--json]   inspect the development toolchain; no installation
         photo-review PNG PNG ...   compare explicitly selected local photographs
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})

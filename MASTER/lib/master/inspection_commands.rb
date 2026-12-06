@@ -58,14 +58,21 @@ module Master
     end
 
     def sandbox(args)
-      unless [[], ["--images"]].include?(args)
-        Log.out("sandbox", "usage: sandbox [--images]", io: @io)
+      unless args.uniq == args && (args - %w[--images --json]).empty?
+        Log.out("sandbox", "usage: sandbox [--images] [--json]", io: @io)
         return 1
       end
 
       require_relative "sandbox"
       report = Sandbox.inspect_host(images: args.include?("--images"))
-      report.each { |name, value| Log.out("sandbox", "#{name}: #{value}", io: @io) }
+      if args.include?("--json")
+        @io.puts JSON.pretty_generate(report)
+      else
+        report.each { |name, value| Log.out("sandbox", "#{name}: #{value}", io: @io) unless name == :deviations }
+        report.fetch(:deviations).each do |gap|
+          Log.out("sandbox", "#{gap.fetch(:rule)}: observed #{gap.fetch(:observed)}; expected #{gap.fetch(:expected)}", io: @io)
+        end
+      end
       EXIT_CODES.fetch(report.fetch(:status))
     end
 
