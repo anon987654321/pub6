@@ -74,10 +74,16 @@ RAILS contracts and affected app tests, OPENBSD contracts, STUDIO check/test,
 and BIZ output checks. Missing tools, failed checks and incomplete visual or
 listening evidence remain visible; one tree's green suite cannot clear another.
 
-Repair changes are limited to admitted files; arbitrary model shell commands
-cannot bypass that boundary. Closing checks use runtime-owned commands.
-Consequential redesign can invoke a read-only council: three separate
-specialist conversations, twelve proposals, two reciprocal critique rounds.
+Repair changes are limited to admitted files, grouped by owner with named tests
+where present. Arbitrary model shell commands cannot bypass that repair boundary.
+Closing checks use runtime-owned commands. Managed writes ask for contextual
+review before accepting a model's PASS. The receipt records self-review, not
+independent evidence of aesthetic quality. Size signals are advisory; no fixed
+file or line budget substitutes for design judgment.
+Consequential redesign can invoke the existing read-only council in ordinary
+or /fix turns: three separate specialist conversations, twelve proposals and
+two reciprocal critique rounds. Compare subtraction, direct correction and
+reuse before adding new machinery.
 Set `MASTER_COUNCIL_MODELS=ollama:first,ollama:second,ollama:third` to route
 specialists to three distinct installed model names on the local daemon.
 Without it, one configured model fills all roles. The receipt records each

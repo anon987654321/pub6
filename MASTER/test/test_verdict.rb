@@ -51,6 +51,18 @@ class TestVerdict < Minitest::Test
     assert_empty led.unread_changes
   end
 
+  def test_review_is_bound_to_each_artifact_and_final_content
+    led = ledger
+    led.record(tool: "edit", target: "a.rb", ok: true, before: "a", after: "b")
+    led.record(tool: "edit", target: "b.rb", ok: true, before: "x", after: "y")
+    led.record_integration_review([led.writes.first], "integration: existing owner")
+    assert_equal ["b.rb"], led.unreviewed_changes.map(&:target)
+    led.record_integration_review(led.unreviewed_changes, "integration: existing owner")
+    assert_empty led.unreviewed_changes
+    led.record(tool: "edit", target: "a.rb", ok: true, before: "b", after: "c")
+    assert_equal ["a.rb"], led.unreviewed_changes.map(&:target)
+  end
+
   def test_non_pass_statuses_pass_through
     %w[FAIL INCONCLUSIVE REFUSED].each do |status|
       result = Master::Verdict.judge("status: #{status}", ledger, scope: "lib")

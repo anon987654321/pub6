@@ -99,14 +99,15 @@ module Master
 
     def tool_write(args)
       path = writable(args.fetch("path"))
-      before = File.exist?(path) ? sha(File.binread(path)) : nil
+      original = File.exist?(path) ? File.binread(path) : nil
+      before = original && sha(original)
       content = args.fetch("content")
       if before.nil? && (violation = Constitution.automation_violation(relative(path), content))
         raise Denied, violation
       end
       FileUtils.mkdir_p(File.dirname(path))
       replace_file(path, content)
-      receipt("write", path, before: before, after: sha(content))
+      receipt("write", path, before: before, after: sha(content), output: size_change(original, content))
       "wrote #{relative(path)} (#{content.lines.size} lines)"
     end
 
@@ -119,7 +120,7 @@ module Master
 
       updated = text.sub(old) { args.fetch("new") }
       replace_file(path, updated)
-      receipt("edit", path, before: sha(text), after: sha(updated))
+      receipt("edit", path, before: sha(text), after: sha(updated), output: size_change(text, updated))
       "edited #{relative(path)}"
     end
 
@@ -219,8 +220,12 @@ module Master
 
     def capture(argv, cwd: @root) = ProcessRunner.capture(argv, cwd: cwd, timeout: @timeout)
 
-    def receipt(tool, path, before: nil, after: nil)
-      @ledger.record(tool: tool, target: relative(path), ok: true, before: before, after: after)
+    def size_change(before, after)
+      "lines #{before ? before.lines.size : 0} -> #{after.lines.size}; bytes #{before ? before.bytesize : 0} -> #{after.bytesize}"
+    end
+
+    def receipt(tool, path, before: nil, after: nil, output: nil)
+      @ledger.record(tool: tool, target: relative(path), ok: true, before: before, after: after, output: output)
     end
 
     def sha(bytes) = Digest::SHA256.hexdigest(bytes)

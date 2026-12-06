@@ -101,7 +101,7 @@ class TestFix < Minitest::Test
       act(call("edit", { "path" => "b.rb", "old" => "1", "new" => "2" })),
       say("Need final read.\n\nstatus: INCONCLUSIVE"),
       act(call("read", { "path" => "b.rb" })),
-      say("Reviewed final content.\n\nstatus: PASS")
+      say("integration: b.rb owns the value; no new abstraction.\n\nReviewed final content.\n\nstatus: PASS")
     )
     assert_equal "PASS", fix(provider).run(["b.rb"]).status
     assert_equal "x = 2\n", File.read(File.join(@dir, "b.rb"))
@@ -129,12 +129,25 @@ class TestFix < Minitest::Test
     ENV["MASTER_PRODUCTION"] = old
   end
 
+  def test_scopes_preserve_owners_and_named_tests
+    paths = %w[MASTER/lib/master/a.rb MASTER/lib/master/b.rb MASTER/test/test_a.rb RAILS/app/a.rb]
+    groups = fix.send(:repair_scopes, paths)
+    assert_equal paths.sort, groups.flatten.sort
+    assert groups.any? { |group| group.include?(paths[0]) && group.include?(paths[2]) }
+    refute groups.any? { |group| group.include?(paths[3]) && group.size > 1 }
+    assert groups.all? { |group| group.size <= Master::Fix::MAX_SCOPE_FILES }
+  end
+
   def test_repair_then_rescan_reaches_pass
     good = "def load\n  parse\nrescue JSON::ParserError => e\n  warn(e.message)\nend\n"
     provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })),
       act(call("write", { "path" => "a.rb", "content" => good })),
+      act(call("read", { "path" => "a.rb" })),
+      act(call("read", { "path" => "b.rb" })),
       act(call("run", { "command" => "ruby -c a.rb" })),
-      say("Rescue now names its error and reports it; ruby -c passes.\n\nstatus: PASS")
+      say("Rescue now names its error and reports it; ruby -c passes.\n\nstatus: PASS"),
+      say("integration: the existing rescue owns error handling; no wrapper.\n\nSyntax passes.\n\nstatus: PASS")
     )
     result = fix(provider).run(%w[a.rb])
     assert_equal "INCONCLUSIVE", result.status, "no Rakefile, so the change is unverified by tests"

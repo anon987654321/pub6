@@ -33,6 +33,7 @@ module Master
       @constitution = @fixed_constitution || Constitution.load
       @log.out("law", "constitution #{@constitution.version} sha #{@constitution.digest}")
       first_receipt = @ledger.receipts.size
+      review_requested = nil
       @history << { role: :user, text: task }
       @max_steps.times do
         reply = @provider.chat(
@@ -41,7 +42,19 @@ module Master
           tools: available_tools
         )
         @history << { role: :assistant, text: reply[:text], calls: reply[:calls] }
-        return Verdict.judge(reply[:text], @ledger.since(first_receipt), scope: scope) if reply[:calls].empty?
+        if reply[:calls].empty?
+          evidence = @ledger.since(first_receipt)
+          last = evidence.writes.last
+          if last && reply[:text].to_s[Verdict::STATUS_LINE, 1]&.upcase == "PASS"
+            if review_requested != last.id
+              review_requested = last.id
+              @history << { role: :user, text: review_prompt(evidence) }
+              next
+            end
+            @ledger.record_integration_review(evidence.latest_writes, reply[:text]) if evidence.unread_changes.empty?
+          end
+          return Verdict.judge(reply[:text], @ledger.since(first_receipt), scope: scope)
+        end
 
         reply[:calls].each { |call| perform(call) }
       end
@@ -56,10 +69,18 @@ module Master
 
     private
 
+    def review_prompt(evidence)
+      changes = evidence.writes.map { |r| "#{r.target}: #{r.output}" }.join("\n")
+      "#{@constitution.integration_review}\nObserved writes (size signals only):\n#{changes}\n" \
+        "Review the final work against the original task and surrounding code. Fix remaining issues; " \
+        "otherwise include one concrete integration: line naming the owner, subtraction or justified growth, " \
+        "and give the final status. This is your contextual review, not independent proof."
+    end
+
     def available_tools
       return [] if @read_only
 
-      @full_prompt ? Tools::SPECS + [COUNCIL] : Tools::SPECS
+      Tools::SPECS + [COUNCIL]
     end
 
     # Each role has its own history and configured model. Labels identify
@@ -80,7 +101,7 @@ module Master
 
     def council_proposals(task)
       proposals = SPECIALISTS.to_h do |role|
-        text = council_reply(role, "#{task}\nReturn exactly four distinct repair proposals as a JSON array of strings.")
+        text = council_reply(role, "#{task}\nCompare deletion, direct correction, reuse and changed boundaries as applicable. Return exactly four materially distinct repair proposals as a JSON array of strings.")
         ideas = JSON.parse(text)
         unless ideas.is_a?(Array) && ideas.size == 4 && ideas.all? { |idea| idea.is_a?(String) && !idea.strip.empty? }
           raise Provider::Error, "#{role} did not return four proposals"
@@ -98,7 +119,7 @@ module Master
       2.times do |round|
         evidence = JSON.generate(proposals: proposals, prior_critiques: rounds)
         rounds << SPECIALISTS.to_h do |role|
-          [role, council_reply(role, "#{task}\nRound #{round + 1}. Challenge other specialists; identify regressions, tradeoffs, complementary ideas and evidence gaps.\n#{evidence}")]
+          [role, council_reply(role, "#{task}\nRound #{round + 1}. Challenge other specialists; identify regressions, needless complexity, subtractive alternatives, tradeoffs, complementary ideas and evidence gaps.\n#{evidence}")]
         end
       end
       rounds
@@ -119,7 +140,7 @@ module Master
       result = if @read_only
                  @ledger.record(tool: call[:name], target: "read-only session", ok: false)
                  "error: tools disabled in read-only session"
-               elsif @full_prompt && call[:name] == "council"
+               elsif call[:name] == "council"
                  deliberate(call[:args] || {})
                else
                  @tools.call(call[:name], call[:args] || {})

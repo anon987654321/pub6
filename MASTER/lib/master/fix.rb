@@ -9,7 +9,7 @@ module Master
   # /fix: exhaustive constitutional adherence until plateau.
   class Fix
     DEFAULT_MAX_PASSES = 32
-    CHUNK = 8
+    MAX_SCOPE_FILES = 8
     CORE_PATHS = %w[
       MASTER
       constitution.yml laws.yml REFERENCE.yml
@@ -24,16 +24,17 @@ module Master
       - Apply every applicable core law. Surface laws only if this artifact is that surface.
       - Use the craft_sources mappings to review Ruby/Rails, prose, typography and design as applicable.
         Distinguish evidence of a violation from a stylistic preference; verify the affected behavior.
-      - Transformations when useful: SPLIT, FLATTEN, DEFRAG, HOIST, MERGE, RELOCATE,
-        DECOUPLE, RENAME, REORDER, SIMPLIFY, REFLOW, REMOVE.
+      - Select transformations from principles.transformations in the constitution;
+        prefer subtraction, absorption and recomposition to adding machinery.
       - SEAMLESS_INTEGRATION: inspect the natural owner, callers, tests and adjacent idioms.
-        Integrate repairs into the existing structure; remove redundant shims and branches.
-        Compare the final diff in context; preserve deliberate design and behavior.
+        Correct causes, absorb behavior and remove redundancy. Review the whole diff,
+        including justified growth. Do not optimize line counts at the cost of clarity.
       - DRY/KISS: delete second owners; prefer deletion over new layers. Law ids UPPER_SNAKE.
       - PRESERVE_FIRST. Smallest effective change. No write to constitution or law corpus
         unless the operator asked. Verify after last change. No PASS without receipts.
       - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
-      - Call council for consequential semantic or perceptual redesign; select and synthesize its proposals.
+      - Call council for consequential semantic or perceptual redesign; challenge additions,
+        compare deletion and reuse, then select the simplest complete solution.
       - Never claim independent council or perceptual proof that did not occur.
     TEXT
 
@@ -120,7 +121,7 @@ module Master
         outcomes = repair_pass(files, current)
 
         measured = measure(scan(files))
-        @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}")
+        @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
         if plateau?(measured, previous)
           @log.out("fix", "plateau at pass #{pass + 1}")
           return [outcomes, true]
@@ -134,8 +135,22 @@ module Master
     end
 
     def repair_pass(files, current)
-      (files - current.skipped.keys).each_slice(CHUNK).map do |chunk|
+      repair_scopes(files - current.skipped.keys).map do |chunk|
         @tools.with_write_scope(chunk) { ask(chunk, current) }
+      end
+    end
+
+    # Keep named MASTER tests with their implementation; bound large owner groups.
+    def repair_scopes(files)
+      units = files.group_by do |path|
+        owner = path.sub(%r{\AMASTER/test/test_(.+)\.rb\z}, 'MASTER/lib/master/\1.rb')
+        files.include?(owner) ? owner : path
+      end
+      units.group_by { |owner, _| File.dirname(owner) }.values.flat_map do |group|
+        group.each_with_object([]) do |(_, paths), batches|
+          batches << [] if batches.empty? || batches.last.size + paths.size > MAX_SCOPE_FILES
+          batches.last.concat(paths)
+        end
       end
     end
 
@@ -145,7 +160,8 @@ module Master
         full = File.join(@root, path)
         [path, File.file?(full) ? Digest::SHA256.file(full).hexdigest : nil]
       end
-      { findings: scan.findings.map(&:to_s).sort, identities: identities }
+      bytes = scan.files.sum { |path| File.file?(File.join(@root, path)) ? File.size(File.join(@root, path)) : 0 }
+      { findings: scan.findings.map(&:to_s).sort, identities: identities, bytes: bytes }
     end
 
     def plateau?(measured, previous) = measured == previous
@@ -155,9 +171,17 @@ module Master
       task = "/fix\nscope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
              "Detector findings (seeds only):\n#{findings.empty? ? 'none' : findings.join("\n")}\n" \
              "#{EXHAUSTIVE}"
+      pending = @ledger.since(@first_receipt).unreviewed_changes.select { |write| chunk.include?(write.target) }
+      unless pending.empty?
+        task += "\nFinish contextual review for #{pending.map(&:target).join(', ')}. Read final contents and include an integration: line naming ownership and subtraction or justified growth."
+      end
       first = @ledger.receipts.size
       outcome = @agent.call.run(task, scope: chunk.join(" "))
-      outcome = review_coverage(chunk, outcome, @ledger.since(first))
+      evidence = @ledger.since(first)
+      outcome = review_coverage(chunk, outcome, evidence)
+      if outcome.status == "PASS"
+        @ledger.record_integration_review(pending.select { |write| evidence.read_content?(write.target, write.after) }, outcome.reply)
+      end
       @log.out("fix", "#{outcome.status} #{chunk.size} files: #{outcome.reason}")
       outcome
     end
@@ -166,10 +190,9 @@ module Master
     def review_coverage(chunk, outcome, evidence)
       return outcome unless %w[PASS INCONCLUSIVE].include?(outcome.status)
 
-      reads = evidence.receipts.select { |r| r.tool == "read" && r.ok }
       missing = chunk.reject do |path|
         full = File.join(@root, path)
-        File.file?(full) && reads.any? { |r| r.target == path && r.before == Digest::SHA256.file(full).hexdigest }
+        File.file?(full) && evidence.read_content?(path, Digest::SHA256.file(full).hexdigest)
       end
       return outcome if missing.empty?
 
@@ -198,8 +221,11 @@ module Master
       return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run") unless verified
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
       return result("INCONCLUSIVE", "unadmitted paths: #{@unadmitted.join(', ')}") if @unadmitted.any?
-      unread = @ledger.since(@first_receipt).unread_changes
+      evidence = @ledger.since(@first_receipt)
+      unread = evidence.unread_changes
       return result("INCONCLUSIVE", "repair lacks original or final read: #{unread.join(', ')}") if unread.any?
+      unreviewed = evidence.unreviewed_changes.map(&:target)
+      return result("INCONCLUSIVE", "repair lacks contextual review: #{unreviewed.join(', ')}") if unreviewed.any?
 
       surfaces = remaining.files.select { |path| perceptual?(path) }
       return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?
@@ -207,7 +233,7 @@ module Master
       open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !(verified && o.reason.end_with?(Verdict::UNVERIFIED)) }
       return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
 
-      result("PASS", changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed and verified")
+      result("PASS", changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed; checks passed, not independent design proof")
     end
 
     def perceptual?(path)

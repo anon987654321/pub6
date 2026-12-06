@@ -39,6 +39,30 @@ module Master
     def writes = receipts.select(&:write?)
     def written_paths = writes.map(&:target).uniq
 
+    def read_content?(path, digest, events: receipts)
+      events.any? { |r| r.tool == "read" && r.ok && r.target == path && r.before == digest }
+    end
+
+    def latest_writes = writes.reverse.uniq(&:target).reverse
+
+    def unreviewed_changes
+      latest_writes.reject do |write|
+        receipts.drop_while { |r| r.id != write.id }.any? do |r|
+          r.tool == "integration_review" && r.ok && r.target == write.target &&
+            r.after == write.after && !r.output.to_s.strip.empty?
+        end
+      end
+    end
+
+    def record_integration_review(changes, reply)
+      review = reply.to_s[/^integration:[ \t]*(\S[^\n]*)/i, 1]
+      return unless review
+
+      changes.each do |write|
+        record(tool: "integration_review", target: write.target, after: write.after, ok: true, output: review)
+      end
+    end
+
     # A changed artifact needs observed context, not merely a passing command.
     def unread_changes
       written_paths.reject do |path|
@@ -47,8 +71,8 @@ module Master
         last = events.rindex(&:write?)
         before = events[first].before
         after = events[last].after
-        (before.nil? || events.take(first).any? { |r| r.tool == "read" && r.ok && r.before == before }) &&
-          events.drop(last + 1).any? { |r| r.tool == "read" && r.ok && r.before == after }
+        (before.nil? || read_content?(path, before, events: events.take(first))) &&
+          read_content?(path, after, events: events.drop(last + 1))
       end
     end
 

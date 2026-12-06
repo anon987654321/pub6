@@ -20,6 +20,10 @@ module Master
         return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: missing original or final read: #{unread.join(', ')}", reply)
       end
 
+      if ledger.unreviewed_changes.any?
+        return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: contextual review missing after last change", reply)
+      end
+
       check = ledger.verification
       if ledger.writes.any? && check.nil?
         return result("INCONCLUSIVE", "changed #{ledger.written_paths.join(', ')}; #{UNVERIFIED}", reply)
@@ -38,7 +42,8 @@ module Master
       minimal = MinimalMaster.new(task: "scope: #{scope}", evidence: { claims: claims, commands: commands }).evaluate
       return result(minimal[:status], "#{minimal[:rule]}: #{minimal[:detail]}", reply) unless minimal[:status] == "PASS"
 
-      result("PASS", "supported by #{evidence_id} (#{ledger.receipts.size} receipts)", reply)
+      review = ledger.writes.any? ? "; model contextual review recorded, not independent proof" : ""
+      result("PASS", "supported by #{evidence_id} (#{ledger.receipts.size} receipts)#{review}", reply)
     end
 
     # The paragraph that states the outcome: the last one before the status line.

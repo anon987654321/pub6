@@ -50,7 +50,8 @@ class TestAgent < Minitest::Test
       act(call("read", { "path" => "a.rb" })),
       act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
       act(call("read", { "path" => "a.rb" })),
-      say("Changed a.rb.\n\nstatus: PASS")
+      say("Changed a.rb.\n\nstatus: PASS"),
+      say("integration: a.rb owns the value; no extra layer.\n\nChanged a.rb.\n\nstatus: PASS")
     )
     result = agent(provider).run("fix", scope: @dir)
     assert_equal "INCONCLUSIVE", result.status
@@ -63,17 +64,37 @@ class TestAgent < Minitest::Test
       act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
       act(call("read", { "path" => "a.rb" })),
       act(call("run", { "command" => "ruby -c a.rb" })),
-      say("Changed a.rb; ruby -c reports Syntax OK.\n\nstatus: PASS")
+      say("Changed a.rb; ruby -c reports Syntax OK.\n\nstatus: PASS"),
+      say("integration: a.rb owns the value; no extra layer.\n\nChanged a.rb; ruby -c reports Syntax OK.\n\nstatus: PASS")
     )
     result = agent(provider).run("fix", scope: @dir)
     assert_equal "PASS", result.status, result.reason
+    assert_empty @ledger.unreviewed_changes
+    assert_includes result.reason, "not independent proof"
+  end
+
+  def test_ordinary_patch_requires_contextual_review
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })),
+      act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
+      act(call("read", { "path" => "a.rb" })),
+      act(call("run", { "command" => "ruby -c a.rb" })),
+      say("Changed.\n\nstatus: PASS"),
+      say("Changed.\n\nstatus: PASS")
+    )
+    result = agent(provider).run("Change the value", scope: @dir)
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/contextual review missing/, result.reason)
+    assert_includes provider.requests.last[:history].last[:text], "Observed writes"
+    assert_includes provider.requests.last[:history].last[:text], "lines 1 -> 1"
   end
 
   def test_exit_zero_listing_does_not_verify_a_write
     provider = ScriptedProvider.new(
       act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
       act(call("run", { "command" => "ls" })),
-      say("Changed and listed.\n\nstatus: PASS")
+      say("Changed and listed.\n\nstatus: PASS"),
+      say("integration: a.rb owns the value; no extra layer.\n\nChanged and listed.\n\nstatus: PASS")
     )
     assert_equal "INCONCLUSIVE", agent(provider).run("fix", scope: @dir).status
   end
@@ -105,6 +126,12 @@ class TestAgent < Minitest::Test
     session = agent(provider)
     assert_equal "PASS", session.run("read", scope: @dir).status
     assert_equal "INCONCLUSIVE", session.run("check again", scope: @dir).status
+  end
+
+  def test_ordinary_turn_has_council_available
+    provider = ScriptedProvider.new(say("status: REFUSED"))
+    agent(provider).run("Review architecture", scope: @dir)
+    assert provider.requests.first[:tools].any? { |tool| tool[:name] == "council" }
   end
 
   def test_council_uses_isolated_read_only_histories_and_two_rounds
