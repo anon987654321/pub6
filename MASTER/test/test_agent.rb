@@ -52,6 +52,15 @@ class TestAgent < Minitest::Test
     assert_equal "PASS", result.status, result.reason
   end
 
+  def test_exit_zero_listing_does_not_verify_a_write
+    provider = ScriptedProvider.new(
+      act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
+      act(call("run", { "command" => "ls" })),
+      say("Changed and listed.\n\nstatus: PASS")
+    )
+    assert_equal "INCONCLUSIVE", agent(provider).run("fix", scope: @dir).status
+  end
+
   def test_hypothetical_completion_claim_fails
     provider = ScriptedProvider.new(
       act(call("run", { "command" => "ruby -c a.rb" })),

@@ -4,6 +4,7 @@ require_relative "process_runner"
 require "digest"
 require "fileutils"
 require "shellwords"
+require "tempfile"
 
 module Master
   # The only way the model touches the world. Every call leaves a receipt.
@@ -102,9 +103,7 @@ module Master
       before = File.exist?(path) ? sha(File.binread(path)) : nil
       content = args.fetch("content")
       FileUtils.mkdir_p(File.dirname(path))
-      File.write("#{path}.master-tmp", content)
-      File.chmod(File.stat(path).mode, "#{path}.master-tmp") if before
-      File.rename("#{path}.master-tmp", path)
+      replace_file(path, content)
       receipt("write", path, before: before, after: sha(content))
       "wrote #{relative(path)} (#{content.lines.size} lines)"
     end
@@ -117,7 +116,7 @@ module Master
       raise Denied, "old text occurs #{count} times in #{relative(path)}; it must occur exactly once" unless count == 1
 
       updated = text.sub(old) { args.fetch("new") }
-      File.write(path, updated)
+      replace_file(path, updated)
       receipt("edit", path, before: sha(text), after: sha(updated))
       "edited #{relative(path)}"
     end
@@ -203,6 +202,20 @@ module Master
     end
 
     private
+
+    # An exclusive temporary file avoids following a pre-existing temporary
+    # symlink. Rename commits either the entire new file or none of it.
+    def replace_file(path, content)
+      mode = File.exist?(path) ? File.stat(path).mode & 0o777 : 0o666 & ~File.umask
+      Tempfile.create([".master-", ".tmp"], File.dirname(path)) do |file|
+        file.binmode
+        file.write(content)
+        file.flush
+        file.chmod(mode)
+        file.fsync
+        File.rename(file.path, path)
+      end
+    end
 
     def list_flat(base, pattern)
       files = Dir.glob(File.join(base, pattern)).reject { |f| f.include?("/.git/") }
