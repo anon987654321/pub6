@@ -34,6 +34,20 @@ class MasterMessageReplyJobTest < ActiveSupport::TestCase
     assert_equal "The navy one.", reply.body
   end
 
+  test "preserves the complete generated reply while retaining the user input limit" do
+    user = User.strict_loading(false).create!(
+      email_address: "master-long-job-user@example.test", password: "password"
+    )
+    master = User.master_bot
+    message = user.sent_messages.create!(recipient: master, body: "Please explain.")
+    answer = "blå " * 800 + "Final sentence."
+    Shared::MasterMessenger.stub(:new, FakeMessenger.new(answer)) do
+      MasterMessageReplyJob.new.perform(message.id)
+    end
+    assert_equal answer, master.sent_messages.where(recipient: user).order(:id).last.body
+    refute user.sent_messages.build(recipient: master, body: answer).valid?
+  end
+
   test "does nothing for messages that are not addressed to MASTER" do
     user = User.strict_loading(false).create!(
       email_address: "ordinary-job-user@example.test", password: "password"

@@ -74,6 +74,22 @@ reusable scientific method; STUDIO owns generic fabrication tools.
 The original concept is a research direction. The first deliverable is a
 traceable evidence review, not a propulsion blueprint or an operational craft.
 
+## MASTER web continuity
+
+The native face, preview and Rails ingress are independently opt-in. Preserve
+the legacy production origin and service until their successors have evidence.
+The inspected pub5 reference is `beb242470c82327376a61d822cea1692443953d8`;
+its routes are in `MASTER/web/config/routes.rb` and customer schema in
+`MASTER/web/db/schema.rb` at that revision. A source inventory is not a data
+backup, proof of the running revision, or permission to perform paid actions.
+
+- [ ] Verify the native face on an independent HTTPS origin and real browser; leave legacy routing intact.
+- [ ] Verify Rails preview and ingress independently, including credential separation, transcript isolation, full reply delivery and rollback of each configuration override.
+- [ ] Preserve the paid API's existing `api_keys` and `api_copy_reviews` records, token digests, subscription identifiers, usage periods/counts, and receipt provenance. Compare against an authorized read-only snapshot before considering migration.
+- [ ] Prove the existing API contracts for lint, copy review, key status/rotation, portal, checkout and authenticated Stripe webhooks on isolated fixtures. Test atomic quota accounting, replay, invalid signatures, revoked keys and failed operations without real charges.
+- [ ] Preserve pairing issue/list/revoke and administrative authorization, persistent chat/session isolation and history, cancellation, dashboard, TTS and event streams; verify actual legacy owners and data before migrating them.
+- [ ] Prove native OpenBSD startup, TLS routing, resource limits and restoration of the retained release before any production cutover. Do not run the rehearsal or heavy tests on vm23.
+
 ## Recent /fix and product requirements
 
 ### /fix transition supervision

@@ -23,7 +23,9 @@ module Contracts
     end
 
     def base_url
-      value = ENV["MASTER_WEB_URL"].to_s.strip.sub(%r{/\z}, "")
+      value = ENV["MASTER_WEB_INGRESS_URL"].to_s.strip
+      value = ENV["MASTER_WEB_URL"].to_s.strip if value.empty?
+      value = value.delete_suffix("/")
       value.empty? ? "http://127.0.0.1:53187" : value
     end
 
