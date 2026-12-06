@@ -1,0 +1,6 @@
+#!/bin/sh
+# Nearest-owner verification for changes under RAILS/: the contract suite,
+# one process per file. The known-failures ledger applies; PUB5_SUITE_ENV
+# passes through for stripped sandboxes.
+cd "$(dirname "$0")/.." || exit 1
+exec ruby test/run_all.rb --jobs 4

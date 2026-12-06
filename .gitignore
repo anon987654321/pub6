@@ -61,7 +61,8 @@ memory/*.jsonl
 # Per-check outcome history (OPENBSD/mirror/lib/check_ledger.rb). Append-only and written
 # by every check run, so a committed copy would conflict in a shared checkout.
 .check_ledger.jsonl
-.master/
+.master/*
+!.master/verify
 MASTER/reports/
 MASTER/.constitutional_locks/
 MASTER/output/
