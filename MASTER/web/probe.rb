@@ -93,7 +93,9 @@ module FaceProbe
       ensure
         stop_child(pid)
       end
+      TCPServer.open("127.0.0.1", PORT) { |listener| listener.close }
     end
+    puts "web0: isolated staging rehearsal and listener release PASS"
   end
 
   def refuse_production!
@@ -118,6 +120,9 @@ module FaceProbe
   end
 
   def stop_child(pid)
+    # Never signal a process group after its leader has been reaped.
+    return if Process.waitpid(pid, Process::WNOHANG)
+
     Process.kill("TERM", -pid)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 5
     loop do
@@ -128,9 +133,12 @@ module FaceProbe
     end
     Process.kill("KILL", -pid)
     Process.waitpid(pid)
-  rescue Errno::ECHILD, Errno::ESRCH
-    # The supervised child may already have exited before readiness.
-    Process.waitpid(pid) rescue nil
+  rescue Errno::ECHILD
+    # Already reaped by the readiness check.
+    nil
+  rescue Errno::ESRCH
+    # The supervised process exited between the wait and signal.
+    Process.waitpid(pid)
   end
 
   def verify_asset(response, expected, path)
