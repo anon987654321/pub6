@@ -155,7 +155,7 @@ def write_chain_sidecar(input_path, output_path, chain, take: nil, original: nil
     seed: $postpro_seed,
     take: take&.number,
     look: take&.look&.to_s,
-    lane: (take&.lane || random_chain_lane(chain)).to_s,
+    lane: chain == [] ? "control" : (take&.lane || random_chain_lane(chain)).to_s,
     chain: chain.map { |fx, params| { fx => params } },
   }
   if take
