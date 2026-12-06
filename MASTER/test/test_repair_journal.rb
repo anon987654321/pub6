@@ -1,0 +1,101 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+
+class TestRepairJournal < Minitest::Test
+  include TestHelpers
+
+  def setup
+    @tmp = File.realpath(Dir.mktmpdir)
+    @root = File.join(@tmp, "checkout")
+    Dir.mkdir(@root)
+    git_repo(@root)
+    @path = File.join(@root, "a.rb")
+    File.write(@path, "x = 1\n")
+    File.chmod(0o755, @path)
+    commit_all(@root)
+    File.write(@path, "x = 2\n") # Existing operator edit, not the HEAD version.
+  end
+
+  def teardown = FileUtils.rm_r(@tmp)
+
+  def journal
+    Master::RepairJournal.new(root: @root, base: File.join(@tmp, "state"))
+  end
+
+  def done = Master::Result.new(status: "INCONCLUSIVE", reason: "fixture finished", reply: "")
+
+  def interrupt_before_receipt(apply:)
+    session = journal
+    assert_raises(Interrupt) do
+      session.run(["a.rb"]) do |j, ledger|
+        j.admit(["a.rb"], [])
+        tools = Master::Tools.new(root: @root, ledger: ledger)
+        tools.call("read", "path" => "a.rb")
+        j.prepare("edit", "a.rb", File.binread(@path), "x = 3\n", 0o755)
+        File.write(@path, "x = 3\n") if apply
+        raise Interrupt
+      end
+    end
+    session.dir
+  end
+
+  def test_resume_recovers_rename_without_receipt_and_preserves_operator_preimage
+    dir = interrupt_before_receipt(apply: true)
+    assert_equal "x = 2\n", File.binread(File.join(dir, "00000001.before"))
+    journal.run([]) do |j, ledger|
+      assert_equal dir, j.dir
+      assert_equal ["a.rb"], j.scope
+      assert_equal "r2", ledger.receipts.last.id
+      assert ledger.receipts.last.write?
+      assert_equal Digest::SHA256.hexdigest("x = 3\n"), ledger.receipts.last.after
+      assert_match(/recovered/, ledger.receipts.last.output)
+      assert_equal ["a.rb"], ledger.unread_changes
+      done
+    end
+  end
+
+  def test_resume_aborts_unapplied_intent_and_can_write_again
+    interrupt_before_receipt(apply: false)
+    journal.run(["a.rb"]) do |j, ledger|
+      assert_equal "write_aborted", ledger.receipts.last.tool
+      assert_empty ledger.writes
+      tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
+      assert_equal "edited a.rb", tools.call("edit", "path" => "a.rb", "old" => "2", "new" => "4")
+      assert_equal 0o755, File.stat(@path).mode & 0o777
+      assert_equal "00000002", ledger.receipts.last.intent
+      done
+    end
+    assert_equal "x = 4\n", File.read(@path)
+  end
+
+  def test_external_edit_never_overwritten_during_resume
+    dir = interrupt_before_receipt(apply: true)
+    File.write(@path, "operator changed\n")
+    error = assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk "unsafe resume" } }
+    assert_includes error.message, dir
+    assert_equal "operator changed\n", File.read(@path)
+  end
+
+  def test_checkout_lock_refuses_parallel_repairs
+    journal.run(["a.rb"]) do |_j, _ledger|
+      error = assert_raises(Master::RepairJournal::Error) { journal.run(["a.rb"]) { flunk "parallel repair" } }
+      assert_match(/another repair/, error.message)
+      done
+    end
+  end
+
+  def test_receipts_do_not_reuse_ids_after_resume
+    session = journal
+    assert_raises(Interrupt) do
+      session.run(["a.rb"]) do |_j, ledger|
+        ledger.record(tool: "read", target: "a.rb", ok: true)
+        raise Interrupt
+      end
+    end
+    journal.run(["a.rb"]) do |_j, ledger|
+      assert_equal "r2", ledger.record(tool: "read", target: "a.rb", ok: true).id
+      done
+    end
+  end
+end

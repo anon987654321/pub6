@@ -31,11 +31,13 @@ module Master
         ledger = Ledger.new(dir: @dir, resume: true)
         reconcile(ledger)
         result = yield self, ledger
+        reconcile(ledger)
         checkpoint("finished", status: result.status, reason: result.reason)
         result
       end
     end
 
+    def args = @state.fetch("args")
     def scope = @state["files"]
     def omitted = @state.fetch("omitted", [])
 
@@ -43,6 +45,17 @@ module Master
       return if scope
 
       checkpoint("admitted", files: files, omitted: omitted)
+    end
+
+    def rejected_feedback(ledger, measured)
+      receipt = ledger.receipts.reverse.find { |r| r.tool == "council_patch" }
+      return unless Council.rejected_patch?(receipt)
+
+      patch = Council.current_patch(@root, ledger.latest_writes)
+      rejected = Digest::SHA256.hexdigest(patch) == receipt.before
+      { state: rejected ? measured : nil, reason: "prior council rejection", votes: receipt.output }
+    rescue Provider::Error
+      { state: nil, reason: "prior council rejection", votes: receipt.output }
     end
 
     def checkpoint(phase, **fields)
@@ -109,7 +122,7 @@ module Master
     end
 
     def reconcile(ledger)
-      intents.group_by { |intent| intent.fetch("path") }.each do |path, entries|
+      intents.group_by { |intent| intent.fetch("path") }.each_value do |entries|
         entries[0...-1].each { |entry| verify_receipt(ledger, entry) }
         reconcile_last(ledger, entries.last)
       end
@@ -118,8 +131,9 @@ module Master
     end
 
     def verify_receipt(ledger, entry)
-      receipt = ledger.receipts.find { |r| r.intent == entry.fetch("id") && r.write? }
-      unless receipt && receipt.target == entry.fetch("path") && receipt.before == entry["before"] &&
+      receipt = ledger.receipts.find { |r| r.intent == entry.fetch("id") }
+      return receipt if receipt && receipt.tool == "write_aborted" && receipt.target == entry.fetch("path") && receipt.before == entry["before"]
+      unless receipt && receipt.write? && receipt.target == entry.fetch("path") && receipt.before == entry["before"] &&
              receipt.after == entry.fetch("after") && receipt.tool == entry.fetch("tool")
         raise Error, "unresolved earlier write for #{entry.fetch('path')}; inspect #{@dir}"
       end
@@ -135,14 +149,15 @@ module Master
       actual = Digest::SHA256.file(full).hexdigest
       completed = ledger.receipts.any? { |r| r.intent == entry.fetch("id") }
       if completed
-        verify_receipt(ledger, entry)
-        raise Error, "source changed since checkpoint: #{path}; preserved at #{@dir}" unless actual == entry.fetch("after")
+        receipt = verify_receipt(ledger, entry)
+        expected = receipt.tool == "write_aborted" ? entry["before"] : entry.fetch("after")
+        raise Error, "source changed since checkpoint: #{path}; preserved at #{@dir}" unless actual == expected
       elsif actual == entry.fetch("after")
         ledger.record(tool: entry.fetch("tool"), target: path, before: entry["before"], after: actual,
                       ok: true, intent: entry.fetch("id"), output: "recovered from durable write intent and observed source digest")
       elsif actual == entry["before"]
-        # Rename never happened. Retain the preimage and intent as history.
-        raise Error, "interrupted write not applied: #{path}; inspect #{@dir} before a fresh repair"
+        ledger.record(tool: "write_aborted", target: path, before: actual, ok: false,
+                      intent: entry.fetch("id"), output: "rename did not occur; preimage still present")
       else
         raise Error, "source changed during interrupted write: #{path}; preserved at #{@dir}"
       end
