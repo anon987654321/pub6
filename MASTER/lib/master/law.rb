@@ -29,7 +29,7 @@ module Master
       name = File.basename(path)
       return true if @files.any? { |glob| File.fnmatch?(glob, name, File::FNM_EXTGLOB) }
 
-      !@shebang.nil? && text.lines.first.to_s.start_with?("#!") && @shebang.match?(text.lines.first)
+      !@shebang.nil? && text.start_with?("#!") && @shebang.match?(text.each_line.first)
     end
 
     def check(path, text)

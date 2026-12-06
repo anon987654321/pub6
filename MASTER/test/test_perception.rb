@@ -87,15 +87,17 @@ class TestPerception < Minitest::Test
     assert_equal "REVIEWED", council.fetch(:status)
     assert_equal 3, council.fetch(:models).values.uniq.size
     assert_equal Digest::SHA256.hexdigest(bytes), council.fetch(:sha256)
-    reviewers.each do |model|
-      assert_equal 2, model.requests.size
-      model.requests.each do |request|
-        assert_equal bytes, Base64.strict_decode64(request.fetch(:history).first.fetch(:image_png))
-      end
-      assert_includes model.requests.last.fetch(:history).first.fetch(:text), "Challenge these peer observations"
-    end
+    reviewers.each { |model| assert_photo_reviews(model, bytes) }
     assert_equal "INCONCLUSIVE", review.fetch(:status)
     refute @ledger.receipts.last.ok
+  end
+
+  def assert_photo_reviews(model, bytes)
+    assert_equal 2, model.requests.size
+    model.requests.each do |request|
+      assert_equal bytes, Base64.strict_decode64(request.fetch(:history).first.fetch(:image_png))
+    end
+    assert_includes model.requests.last.fetch(:history).first.fetch(:text), "Challenge these peer observations"
   end
 
   def test_photo_council_cannot_use_the_same_model_three_times

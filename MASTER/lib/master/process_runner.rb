@@ -14,13 +14,7 @@ module Master
         stdin.close
         text = +""
         reader = drain(out, text)
-        if wait.join(timeout)
-          return [text, wait.value.exitstatus || 1] if reader.join(GRACE)
-
-          signal(wait.pid, "KILL")
-          stop_reader(reader)
-          return ["#{text}\noutput drain incomplete", 124]
-        end
+        return completed(wait, reader, text) if wait.join(timeout)
 
         note = terminate(wait, timeout)
         unless reader.join(GRACE)
@@ -35,6 +29,14 @@ module Master
           stop_reader(reader) if reader&.alive?
         end
       end
+    end
+
+    def completed(wait, reader, text)
+      return [text, wait.value.exitstatus || 1] if reader.join(GRACE)
+
+      signal(wait.pid, "KILL")
+      stop_reader(reader)
+      ["#{text}\noutput drain incomplete", 124]
     end
 
     def drain(out, text)

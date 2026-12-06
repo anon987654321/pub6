@@ -135,15 +135,14 @@ module Master
           closing = close_plateau(files, outcomes, pass, measured)
           return closing if closing
         elsif seen.key?(measured)
-          return report(files, outcomes, "repair cycle: pass #{pass + 1} repeats state #{seen.fetch(measured)}")
+          return report(files, outcomes, "repair cycle: pass #{pass + 1} repeats state #{seen.fetch(measured)}", measured)
         end
 
         seen[measured] ||= pass + 1
         previous = measured
       end
 
-      reason = "safety limit #{@max_passes} reached without plateau"
-      report(files, outcomes, reason)
+      report(files, outcomes, "safety limit #{@max_passes} reached without plateau", previous)
     end
 
     # Every revision shares the original pass budget. Do not poll the
@@ -155,7 +154,7 @@ module Master
       end
 
       first = @ledger.receipts.size
-      closing = report(files, outcomes, nil)
+      closing = report(files, outcomes, nil, measured)
       receipt = @ledger.since(first).receipts.last
       return closing unless Council.rejected_patch?(receipt) && closing.status == "INCONCLUSIVE" &&
                             closing.reason.start_with?("council patch not accepted:")
@@ -230,11 +229,10 @@ module Master
       result("INCONCLUSIVE", "final content not read: #{missing.join(', ')}")
     end
 
-    def report(files, outcomes, stop_reason)
-      @journal&.checkpoint("verification")
+    def report(files, outcomes, stop_reason, before)
       @log.out("fix", stop_reason) if stop_reason
+      @journal&.checkpoint("verification")
       changed = git("diff", "--name-only", "-z", "HEAD", "--", *files).to_s.split("\0")
-      before = measure(scan(files))
       verified = verify(files)
       remaining = scan(files)
       return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless measure(remaining) == before

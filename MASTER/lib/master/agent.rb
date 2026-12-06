@@ -32,7 +32,6 @@ module Master
 
     def run(task, scope:)
       @constitution = @fixed_constitution || Constitution.load
-      @system_prompt = @constitution.system_prompt(full: @full_prompt)
       @log.out("law", "constitution #{@constitution.version} sha #{@constitution.digest}")
       first_receipt = @ledger.receipts.size
       review_requested = nil
@@ -60,7 +59,7 @@ module Master
     private
 
     def next_reply
-      reply = @provider.chat(system: @system_prompt,
+      reply = @provider.chat(system: @constitution.system_prompt(full: @full_prompt),
                              history: @history, tools: available_tools)
       @history << { role: :assistant, text: reply[:text], calls: reply[:calls] }
       reply
@@ -141,7 +140,7 @@ module Master
 
     def council_reply(role, text)
       reply = @council.fetch(role).chat(
-        system: "#{@system_prompt}\nYou are the #{role}. Work independently, read-only. Never claim to have run tests or viewed renderings.",
+        system: "#{@constitution.system_prompt(full: @full_prompt)}\nYou are the #{role}. Work independently, read-only. Never claim to have run tests or viewed renderings.",
         history: [{ role: :user, text: text }],
         tools: []
       )

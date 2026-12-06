@@ -8,7 +8,9 @@ module Master
       if line.match?(/\srescue\s+nil\s*$/)
         [i + 1, "rescue nil swallows every error"]
       elsif line.match?(/^\s*rescue\b/)
-        body = lines[(i + 1)..].find { |l| !l.strip.empty? }.to_s
+        next_line = i + 1
+        next_line += 1 while next_line < lines.size && lines[next_line].strip.empty?
+        body = lines[next_line].to_s
         [i + 1, "empty rescue block swallows the error"] if body.match?(/^\s*(end|ensure|else)\b/)
       end
     end
@@ -44,20 +46,23 @@ module Master
       indent = line[/\A(\s*)def\s+[\w.?!=\[\]<>+-]+(\(.*\))?\s*(#.*)?\z/, 1]
       next unless indent
 
-      length = lines[(i + 1)..].index { |l| l.match?(/\A#{indent}end\b/) }
-      [i + 1, "method is #{length + 2} lines (limit #{limit})"] if length && length + 2 > limit
+      closing = /\A#{indent}end\b/
+      finish = i + 1
+      finish += 1 while finish < lines.size && !closing.match?(lines[finish])
+      length = finish - i + 1
+      [i + 1, "method is #{length} lines (limit #{limit})"] if finish < lines.size && length > limit
     end
   end
 
   Law.define("long_file", principle: "BOUNDED_LOAD",
                           files: ["*.{rb,js,mjs,ts,css,scss,sh,zsh,erb,py}"]) do |text|
-    count = text.lines.size
+    count = text.each_line.count
     [[1, "file is #{count} lines (limit 300); split it by concept"]] if count > 300
   end
 
   Law.define("shell_strict_mode", principle: "STRICT_SHELL", files: ["*.{sh,zsh}"],
                                   shebang: /\b(ba|z|k)?sh\b/) do |text|
-    head = text.lines.first(15).join
+    head = text.each_line.take(15).join
     strict = /set\s+-[a-z]*e|set\s+-o\s+errexit|setopt\s+(err_exit|errexit)/
     [[1, "script does not fail fast (set -eu or setopt err_exit)"]] unless strict.match?(head)
   end
