@@ -51,6 +51,15 @@ class TestWeb < Minitest::Test
     assert_includes response.headers.fetch("Content-Security-Policy"), "'sha256-"
   end
 
+  def test_particle_script_is_served_from_the_canonical_surface
+    response = request("GET", "/particles.js")
+    assert_equal 200, response.status
+    assert_equal "text/javascript; charset=utf-8", response.headers.fetch("Content-Type")
+    assert_includes response.body, "gl.drawArrays(gl.POINTS"
+    assert_includes response.body, "webglcontextlost"
+    assert_includes request("GET", "/").body, 'src="particles.js"'
+  end
+
   def test_origin_host_token_and_body_limits_fail_closed
     assert_equal 403, request(host: "attacker.invalid").status
     assert_equal 403, request(origin: "http://attacker.invalid").status

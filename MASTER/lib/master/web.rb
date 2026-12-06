@@ -10,6 +10,7 @@ module Master
   class Web
     MAX_BODY = 1_048_576
     FACE = File.join(ROOT, "web", "index.html")
+    PARTICLES = File.join(ROOT, "web", "particles.js")
 
     def self.start(env: ENV, output: $stdout)
       require "webrick"
@@ -38,6 +39,7 @@ module Master
       model = provider == :env ? Provider.from_env(env, local_only: true) : provider
       @cli = CLI.new(io: @output, root: root, env: env, provider: model, voice: nil)
       @html = File.read(FACE, encoding: "UTF-8")
+      @particles = File.read(PARTICLES, encoding: "UTF-8")
       @policy = content_policy
     end
 
@@ -49,6 +51,9 @@ module Master
       when ["GET", "/"]
         response["Content-Type"] = "text/html; charset=utf-8"
         response.body = @html
+      when ["GET", "/particles.js"]
+        response["Content-Type"] = "text/javascript; charset=utf-8"
+        response.body = @particles
       when ["GET", "/up"]
         json(response, 200, status: "ready", mode: "local read-only")
       when ["POST", "/turn"]
@@ -73,7 +78,7 @@ module Master
         source = @html.match(%r{<#{tag}>(.*?)</#{tag}>}m).captures.first
         "'sha256-#{Digest::SHA256.base64digest(source)}'"
       end
-      "default-src 'none'; script-src #{hashes[0]}; style-src #{hashes[1]}; " \
+      "default-src 'none'; script-src 'self' #{hashes[0]}; style-src #{hashes[1]}; " \
         "connect-src 'self'; media-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
     end
 

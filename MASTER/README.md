@@ -32,7 +32,9 @@ role and model label; neither labels nor separate histories attest to model
 weights, local execution or rendered and listening evidence. Use only a daemon
 configured to keep repository information on the device.
 
-[Face preview](web/index.html) works standalone. To connect the terminal, install
+[Face preview](web/index.html) works standalone with its adjacent `particles.js`.
+A persistent 3D point field uses WebGL when available and Canvas2D otherwise,
+including after GPU context loss. Reduced motion and hidden-tab handling remain. To connect the terminal, install
 `webrick` with `gem install webrick`, then run `ruby bin/master web`. Open the
 loopback URL printed by MASTER and enter its one-session access token. Browser
 commands: `/status`, `/check MASTER`, `/help`, and ordinary conversation through
