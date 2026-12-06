@@ -33,6 +33,9 @@ module Master
       - DRY/KISS: delete second owners; prefer deletion over new layers. Law ids UPPER_SNAKE.
       - PRESERVE_FIRST. Smallest effective change. No write to constitution or law corpus
         unless the operator asked. Verify after last change. No PASS without receipts.
+      - You have at most 24 tool calls. Do not list directories, run git status, or
+        run the test suite; the verifier runs after you. Read the scope files, make
+        the smallest edits, and answer.
       - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
       - Call council for consequential semantic or perceptual redesign; select and synthesize its proposals.
       - Never claim independent council or perceptual proof that did not occur.
@@ -149,7 +152,8 @@ module Master
 
     def report(files, outcomes, converged)
       changed = git("diff", "--name-only", "HEAD", "--", *files).to_s.lines.map(&:strip)
-      verified = verify(files)
+      # Nothing changed means nothing to verify; a clean no-op is not inconclusive.
+      verified = changed.empty? || verify(files)
       remaining = scan(files)
       log_changes(changed, remaining, files)
       verdict(changed, verified, remaining, outcomes, converged)

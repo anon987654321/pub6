@@ -7,7 +7,9 @@ module Master
   # receipt for it, repeat until the model answers without a call.
   class Agent
     DEFAULT_MAX_STEPS = 40
-    FIX_MAX_STEPS = 80
+    FIX_MAX_STEPS = 24
+    FINAL = "The tool budget is exhausted. Do not call tools. Answer with a closing " \
+            "paragraph and the status line now, based on the receipts you already have."
     COUNCIL = Tools.spec("council", "Generate 12 distinct proposals in isolated specialist conversations and conduct two reciprocal critique rounds. Read-only; the calling agent selects the final repair.", [:task], task: "Complete scoped problem, constraints, source evidence and alternatives to consider").freeze
     SPECIALISTS = ["software architect", "design and accessibility critic", "reliability and domain critic"].freeze
 
@@ -32,31 +34,32 @@ module Master
       first_receipt = @ledger.receipts.size
       @history << { role: :user, text: task }
       @max_steps.times do
-        reply = @provider.chat(
-          system: @constitution.system_prompt(full: @full_prompt),
-          history: @history,
-          tools: available_tools
-        )
+        reply = @provider.chat(system: system_prompt, history: @history, tools: available_tools)
         @history << { role: :assistant, text: reply[:text], calls: reply[:calls] }
         return Verdict.judge(reply[:text], @ledger.since(first_receipt), scope: scope) if reply[:calls].empty?
 
         reply[:calls].each { |call| perform(call) }
       end
-      Result.new(
-        status: "INCONCLUSIVE",
-        reason: "stopped at the #{@max_steps}-step limit without a final status",
-        reply: ""
-      )
+      conclude(scope, first_receipt)
     rescue Provider::Error => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
 
     private
 
+    def system_prompt = @constitution.system_prompt(full: @full_prompt)
+
     def available_tools
       return [] if @read_only
 
       @full_prompt ? Tools::SPECS + [COUNCIL] : Tools::SPECS
+    end
+
+    # A tool budget must end in a decision, not a silent step-limit result.
+    def conclude(scope, first_receipt)
+      reply = @provider.chat(system: system_prompt, history: @history + [{ role: :user, text: FINAL }], tools: [])
+      @history << { role: :assistant, text: reply[:text], calls: [] }
+      Verdict.judge(reply[:text], @ledger.since(first_receipt), scope: scope)
     end
 
     # Each role has its own history and configured model. Labels identify
