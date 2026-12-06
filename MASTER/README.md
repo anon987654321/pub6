@@ -33,7 +33,33 @@ contracts, not their unstaged copies. Local hooks are optional Git mechanisms,
 not server-side enforcement. Restrict main credentials to trusted GPT, Claude
 and Grok integrations; require PR review for all other or unidentified agents.
 Direct interpreter checks and new MASTER automation checks do not establish
-complete shell confinement, prose quality or live model adherence.
+complete shell confinement, prose quality or live model adherence. Each native
+entry contains the Git blob fingerprint of the full constitution.
+
+### Sandbox setup
+
+Before work in an authorized disposable development sandbox:
+
+```zsh
+ruby MASTER/bin/master sandbox
+ruby MASTER/bin/master sandbox --images # only for image work
+```
+
+Prefer OpenBSD; on Linux, reuse or build a compatible portable LibreSSL in a
+private prefix, then configure the supported Ruby with
+`--with-openssl-dir="$LIBRESSL_PREFIX"`. Pin releases and verify their checksums.
+Never replace system TLS libraries. Verify the loaded library, not the CLI:
+
+```zsh
+ruby -ropenssl -e 'puts OpenSSL::OPENSSL_LIBRARY_VERSION'
+ruby -rvips -e 'p [Vips.version_string, Vips::Image.black(2, 2).width]'
+```
+
+Install native libvips and the `ruby-vips` gem only when needed. The probe does
+not install anything or claim OpenBSD is available from a particular provider.
+If a hosted sandbox cannot meet the contract, report the observed deviation.
+Never provision vm23. A local probe PASS is not proof of an actual Ruby build,
+all image operations, model behavior or production compatibility.
 
 A local Ollama daemon with exactly one installed model is discovered without
 credentials. Otherwise select `MASTER_MODEL=provider:model` explicitly.

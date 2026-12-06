@@ -8,6 +8,8 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
+Source: constitution v1.3.7; Git blob 99ff7ea60da6ad7dbdb7445b118fbc81f76b80f4.
+
 ```yaml
 CONSTITUTIONAL_PROPAGATION:
   statement: >-
@@ -48,6 +50,36 @@ CONSTITUTIONAL_PROOF: >-
 CONSTITUTIONAL_ECONOMY: >-
   Keep one canonical constitution and one projection generator. Prefer
   native integrations and deterministic checks over new frameworks.
+
+SANDBOX_BOOTSTRAP: >-
+  On entry to an authorized disposable development sandbox, inspect the
+  available operating system, Ruby, shell and relevant native libraries.
+  Prefer OpenBSD when the provider offers a suitable image. Otherwise use
+  the available Linux or native host; never emulate OpenBSD merely to claim
+  compliance. Use Ruby and zsh for new automation; keep native contracts.
+  Reuse conforming installations. Provision missing dependencies only when
+  needed and authorized. Use pinned, verified upstream releases and a
+  sandbox-local prefix; never replace host TLS libraries or system Ruby.
+  Never provision or run heavy builds on vm23.
+
+LIBRESSL_FIRST: >-
+  On OpenBSD prefer base LibreSSL. On Linux development sandboxes build
+  the project's supported Ruby against compatible portable LibreSSL from
+  OpenBSD, using --with-openssl-dir pointing to its private prefix.
+  Ruby's openssl extension name remains unchanged. Check the actual
+  loaded library with OpenSSL::OPENSSL_LIBRARY_VERSION, not the extension
+  name or command-line openssl binary. If the provider forbids provisioning
+  or the supported versions are incompatible, report the deviation and
+  incomplete compliance; do not weaken TLS or fake a passing build.
+
+VIPS_FIRST: >-
+  Use libvips with ruby-vips for new Ruby image manipulation; prefer Rails
+  Active Storage's vips variant processor where applicable. Install only
+  for image tasks. Prove the binding and native library with an in-memory
+  image operation. Do not introduce ImageMagick, RMagick, MiniMagick or
+  Python imaging for new work when libvips meets the requirement. Preserve
+  existing pipelines until output parity, metadata and color handling are
+  verified; disclose necessary format or platform exceptions.
 
 RUBY_FIRST: >-
   Reason about and implement automation in Ruby. Prefer Ruby's standard

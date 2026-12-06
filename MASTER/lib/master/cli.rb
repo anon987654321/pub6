@@ -13,6 +13,7 @@ module Master
         prompt   print constitution (add --full for law corpus)
         status   show constitution, model, voice and detector state
         agent-contracts --check | --write   verify or regenerate native agent instructions
+        sandbox [--images]   inspect the development toolchain; no installation
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       MASTER_YES=1 approves non-destructive commands without asking
@@ -27,7 +28,7 @@ module Master
         return Web.start
       end
 
-      if argv.first == "agent-contracts"
+      if %w[agent-contracts sandbox].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -55,6 +56,7 @@ module Master
       when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
       when "status" then status
       when "agent-contracts" then agent_contracts(paths)
+      when "sandbox" then sandbox(paths)
       when "help", "-h", "--help" then show(HELP)
       else
         Log.out("master", "unknown command #{command}; see master help")
@@ -75,6 +77,18 @@ module Master
       end
       summary = "#{scan.findings.size} findings in #{scan.files.size} files"
       Result.new(status: scan.findings.empty? ? "PASS" : "FAIL", reason: summary, reply: "")
+    end
+
+    def sandbox(args)
+      unless [[], ["--images"]].include?(args)
+        Log.out("sandbox", "usage: sandbox [--images]", io: @io)
+        return 1
+      end
+
+      require_relative "sandbox"
+      report = Sandbox.inspect_host(images: args.include?("--images"))
+      report.each { |name, value| Log.out("sandbox", "#{name}: #{value}", io: @io) }
+      EXIT_CODES.fetch(report.fetch(:status))
     end
 
     def agent_contracts(args)

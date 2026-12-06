@@ -24,6 +24,8 @@ class TestConstitution < Minitest::Test
       %w[RUBY_FIRST STRICT_SHELL STRUNK_WHITE MAIN_PUBLICATION_AUTHORITY TRANSITIVE_ADHERENCE].each do |law|
         assert_includes text, law, path
       end
+      assert_includes text, constitution.source_blob
+      %w[SANDBOX_BOOTSTRAP LIBRESSL_FIRST VIPS_FIRST].each { |law| assert_includes text, law }
       refute_includes text, "MASTER/data/soul.yml"
     end
   end
@@ -33,6 +35,13 @@ class TestConstitution < Minitest::Test
     errors = constitution.contract_errors(read: ->(path) { constitution.agent_contract(path) + "drift" })
     assert_includes errors, "QWEN.md"
     assert_includes errors, "CLAUDE.md"
+  end
+
+  def test_non_excerpt_source_changes_invalidate_projections
+    current = Master::Constitution.load
+    newer = Master::Constitution.new(current.text + "\n# source revision changed\n")
+    errors = newer.contract_errors(read: ->(path) { current.agent_contract(path) })
+    assert_equal Master::Constitution::ENTRY_PATHS, errors
   end
 
   def test_golden_law_is_preserve_first

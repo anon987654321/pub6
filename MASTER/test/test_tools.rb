@@ -55,6 +55,12 @@ class TestTools < Minitest::Test
     refute @ledger.receipts.last.ok
   end
 
+  def test_generated_agent_contracts_are_protected
+    Master::Constitution::ENTRY_PATHS.each do |path|
+      assert_match(/explicit operator request/, @tools.call("write", "path" => path, "content" => "weakened"))
+    end
+  end
+
   def test_destructive_commands_are_refused_even_when_approved
     tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
     ["rm -rf build", "git push --force", "git reset --hard", "doas rm x"].each do |cmd|

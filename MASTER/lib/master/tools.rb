@@ -17,15 +17,14 @@ module Master
     MAX_TEXT_BYTES = 1_000_000
 
     # Normative files: only on explicit operator request (PRESERVE_FIRST / ONE_OWNER).
-    DEFAULT_PROTECT = %w[
+    DEFAULT_PROTECT = (%w[
       constitution.yml
       MASTER/constitution.yml
       laws.yml
       MASTER/laws.yml
       REFERENCE.yml
       MASTER/REFERENCE.yml
-      *Constitution::ENTRY_PATHS
-    ].freeze
+    ] + Constitution::ENTRY_PATHS).freeze
 
     DESTRUCTIVE = %r{
       \brm\s+-\S*[rRf] | \bgit\s+(push|reset\s+--hard|clean|rebase|filter-branch|update-ref|restore) |
@@ -171,9 +170,10 @@ module Master
       # Catch direct interpreter invocations, including common env/path forms.
       # This is a policy check, not a sandbox or complete shell parser.
       command = cmd.lstrip
-      return unless command.match?(%r{\A(?:env\s+(?:\w+=\S+\s+)*)?(?:\S*/)?(?:python[0-9.]*|bash)(?=\s|\z)})
+      interpreter = command[%r{\A(?:env\s+(?:\w+=\S+\s+)*)?(?:\S*/)?(python[0-9.]*|bash)(?=\s|\z)}, 1]
+      return unless interpreter
 
-      law = command.match?(/\bpython[0-9.]*\b/) ? "RUBY_FIRST: use Ruby" : "STRICT_SHELL: use zsh"
+      law = interpreter.start_with?("python") ? "RUBY_FIRST: use Ruby" : "STRICT_SHELL: use zsh"
       raise Denied, "#{law} for new automation; preserve existing native contracts"
     end
 
