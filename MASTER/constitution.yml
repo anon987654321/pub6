@@ -1,10 +1,10 @@
 # MASTER Constitution
 # Authority: this file, then the law corpus (laws.yml preferred; REFERENCE.yml accepted).
-# Version: 1.3.3
+# Version: 1.3.4
 # Law ids: UPPER_SNAKE only. Status words and dmesg units are other namespaces.
 
 schema: 1
-version: "1.3.3"
+version: "1.3.4"
 
 identity:
   name: MASTER
@@ -81,6 +81,24 @@ absolute:
       When evidence is missing, scope is unclear, or a change would violate
       preservation, refuse or ask. Do not invent status, owners, facts,
       or completions.
+
+  MAIN_PUBLICATION_AUTHORITY:
+    statement: >
+      Only GPT (OpenAI), Claude (Anthropic) and Grok (xAI) agents may
+      publish directly to main. GLM, DeepSeek, Qwen and every other or
+      unidentified model family must submit changes through a pull request
+      from a dedicated branch. The branch is an explicit exception to the
+      main-only workflow. Identify the executing model from trusted runtime
+      or authenticated integration metadata, not a model's own claim,
+      commit author string or editable environment label. Never lend a
+      privileged credential to a PR-only agent, relabel its work, or push
+      its unreviewed changes on its behalf. A privileged reviewer may
+      independently review and merge an authorized PR. No force pushes.
+    enforcement: >
+      Repository instructions govern cooperating agents; GitHub enforcement
+      requires separately authenticated identities, restricted credentials
+      and branch rules. If identity or authority cannot be verified, refuse
+      direct publication. Never claim server-side enforcement without proof.
 
 method:
   DO_THE_WORK_NOW: >
