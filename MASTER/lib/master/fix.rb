@@ -101,7 +101,9 @@ module Master
         current = pass.zero? ? baseline : scan(files)
         @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
 
-        files.each_slice(CHUNK) { |chunk| outcomes << ask(chunk, current) }
+        files.each_slice(CHUNK) do |chunk|
+          @tools.with_write_scope(chunk) { outcomes << ask(chunk, current) }
+        end
 
         measured = measure(scan(files))
         @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings]}")
