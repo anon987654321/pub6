@@ -177,6 +177,10 @@ HTTPS origins (for example `https://brgen.no,https://amberapp.no`); the default
 allows no framing. The preview cannot connect to the API or access devices.
 Open MASTER in its own tab for operator access. Configure the origin list and
 verify the preview on staging before switching any Rails iframe URLs in production.
+Rails keeps its legacy embed contract by default. After the native preview is
+verified, set `MASTER_WEB_PREVIEW=1` in each consuming Rails service and restart
+it. To revert the Rails side, unset the flag and restart against the retained
+legacy service. This flag is not proof of the native service's readiness.
 
 The inherited OpenBSD service and deployer still expect pub5's Rails bundles,
 assets and API contracts. The legacy deployer refuses a missing Rails runtime
