@@ -383,6 +383,7 @@ module Studio
       # A shot is a capture plan and a single laboratory decision, not a stack
       # of filters. These are existing Postpro presets, not new film stocks.
       LABORATORY = %w[house portrait cinematic neon_night reportage silver_gelatin
+                      silver_presence silver_depth chromatic_restraint
                       pastel_portrait instant_pack aged_kodachrome street noir
                       saturated_negative golden_age contact_print analog_scan
                       vhs_tape crt_broadcast].freeze
@@ -737,10 +738,10 @@ module Studio
 
       DIRECTIONS = {
         "presence" => [
-          ["overcast", "resting", "85mm", "silver_gelatin"],
-          ["soft", "after_gesture", "85mm", "portrait"],
-          ["window", "unguarded", "50mm", "silver_gelatin"],
-          ["open_shade", "mid_word", "85mm", "portrait"]
+          ["overcast", "resting", "85mm", "silver_presence"],
+          ["soft", "after_gesture", "85mm", "chromatic_restraint"],
+          ["window", "unguarded", "50mm", "silver_depth"],
+          ["open_shade", "mid_word", "85mm", "chromatic_restraint"]
         ],
         "gesture" => [
           ["window", "after_gesture", "50mm", "portrait"],
