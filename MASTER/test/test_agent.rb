@@ -35,6 +35,37 @@ class TestAgent < Minitest::Test
     end
   end
 
+  def test_provider_failure_leaves_a_failed_receipt
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "transport unavailable" }
+    result = agent(provider).run("fix", scope: @dir)
+    assert_equal "INCONCLUSIVE", result.status
+    assert_equal "transport unavailable", result.reason
+    assert_equal "provider_error", @ledger.receipts.last.tool
+    refute @ledger.receipts.last.ok
+  end
+
+  def test_unexpected_provider_failure_preserves_local_trace_without_response_body
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat) { |**| raise RuntimeError, "private provider body" }
+    result = agent(provider).run("fix", scope: @dir)
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/internal provider error \(RuntimeError\)/, result.reason)
+    receipt = @ledger.receipts.last
+    assert_equal "provider_error", receipt.tool
+    refute receipt.ok
+    assert_match(/RuntimeError\n.*test_agent.rb/, receipt.output)
+    refute_includes receipt.output, "private provider body"
+  end
+
+  def test_tool_failure_is_not_disguised_as_provider_failure
+    @tools.define_singleton_method(:call) { |*| raise IOError, "journal unavailable" }
+    provider = ScriptedProvider.new(act(call("read", { "path" => "a.rb" })))
+    error = assert_raises(IOError) { agent(provider).run("fix", scope: @dir) }
+    assert_equal "journal unavailable", error.message
+    refute @ledger.receipts.any? { |receipt| receipt.tool == "provider_error" }
+  end
+
   def test_pass_without_observation_is_inconclusive
     result = agent(ScriptedProvider.new(say("All good.\n\nstatus: PASS"))).run("check", scope: @dir)
     assert_equal "INCONCLUSIVE", result.status

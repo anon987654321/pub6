@@ -59,10 +59,22 @@ module Master
     private
 
     def next_reply
-      reply = @provider.chat(system: @constitution.system_prompt(full: @full_prompt),
+      reply = provider_reply(@provider, system: @constitution.system_prompt(full: @full_prompt),
                              history: @history, tools: available_tools)
       @history << { role: :assistant, text: reply[:text], calls: reply[:calls] }
       reply
+    end
+
+    # Recover at the provider boundary, not around writes or the evidence journal.
+    def provider_reply(provider, **request)
+      provider.chat(**request)
+    rescue Provider::Error => error
+      @ledger.record(tool: "provider_error", target: provider.label, ok: false, output: error.message)
+      raise
+    rescue StandardError => error
+      diagnostic = [error.class.name, *Array(error.backtrace)].join("\n")
+      @ledger.record(tool: "provider_error", target: provider.label, ok: false, output: diagnostic)
+      raise Provider::Error, "#{provider.label}: internal provider error (#{error.class})"
     end
 
     def request_integration_review(reply, evidence, requested, first_receipt)
@@ -139,7 +151,7 @@ module Master
     end
 
     def council_reply(role, text)
-      reply = @council.fetch(role).chat(
+      reply = provider_reply(@council.fetch(role),
         system: "#{@constitution.system_prompt(full: @full_prompt)}\nYou are the #{role}. Work independently, read-only. Never claim to have run tests or viewed renderings.",
         history: [{ role: :user, text: text }],
         tools: []
