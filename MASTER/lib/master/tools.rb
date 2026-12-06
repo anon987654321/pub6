@@ -62,12 +62,13 @@ module Master
            command: "shell command")
     ].freeze
 
-    def initialize(root:, ledger:, protect: DEFAULT_PROTECT, confirm: ->(_cmd) { false }, timeout: 300)
+    def initialize(root:, ledger:, protect: DEFAULT_PROTECT, confirm: ->(_cmd) { false }, timeout: 300, journal: nil)
       @root = File.realpath(root)
       @ledger = ledger
       @protect = protect
       @confirm = confirm
       @timeout = timeout
+      @journal = journal
     end
 
     def call(name, args)
@@ -106,8 +107,7 @@ module Master
         raise Denied, violation
       end
       FileUtils.mkdir_p(File.dirname(path))
-      replace_file(path, content)
-      receipt("write", path, before: before, after: sha(content), output: size_change(original, content))
+      commit_file("write", path, original, content)
       "wrote #{relative(path)} (#{content.lines.size} lines)"
     end
 
@@ -119,8 +119,7 @@ module Master
       raise Denied, "old text occurs #{count} times in #{relative(path)}; it must occur exactly once" unless count == 1
 
       updated = text.sub(old) { args.fetch("new") }
-      replace_file(path, updated)
-      receipt("edit", path, before: sha(text), after: sha(updated), output: size_change(text, updated))
+      commit_file("edit", path, text, updated)
       "edited #{relative(path)}"
     end
 
@@ -206,16 +205,26 @@ module Master
 
     # An exclusive temporary file avoids following a pre-existing temporary
     # symlink. Rename commits either the entire new file or none of it.
-    def replace_file(path, content)
+    def commit_file(tool, path, original, content)
       mode = File.exist?(path) ? File.stat(path).mode & 0o777 : 0o666 & ~File.umask
+      intent = @journal&.prepare(tool, relative(path), original, content, mode)
+      replace_file(path, content, mode, original)
+      receipt(tool, path, before: original && sha(original), after: sha(content), output: size_change(original, content), intent: intent)
+    end
+
+    def replace_file(path, content, mode, original)
       Tempfile.create([".master-", ".tmp"], File.dirname(path)) do |file|
         file.binmode
         file.write(content)
         file.flush
         file.chmod(mode)
         file.fsync
+        current = File.exist?(path) ? File.binread(path) : nil
+        raise Denied, "source changed before replacement: #{relative(path)}" unless current == original&.b
+
         File.rename(file.path, path)
       end
+      File.open(File.dirname(path), File::RDONLY, &:fsync) if @journal
     end
 
     def capture(argv, cwd: @root) = ProcessRunner.capture(argv, cwd: cwd, timeout: @timeout)
@@ -224,8 +233,8 @@ module Master
       "lines #{before ? before.lines.size : 0} -> #{after.lines.size}; bytes #{before ? before.bytesize : 0} -> #{after.bytesize}"
     end
 
-    def receipt(tool, path, before: nil, after: nil, output: nil)
-      @ledger.record(tool: tool, target: relative(path), ok: true, before: before, after: after, output: output)
+    def receipt(tool, path, before: nil, after: nil, output: nil, intent: nil)
+      @ledger.record(tool: tool, target: relative(path), ok: true, before: before, after: after, output: output, intent: intent)
     end
 
     def sha(bytes) = Digest::SHA256.hexdigest(bytes)

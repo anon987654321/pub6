@@ -2,6 +2,7 @@
 
 require "digest"
 require "open3"
+require_relative "repair_journal"
 
 module Master
   class CLI
@@ -72,12 +73,26 @@ module Master
         Log.out("fix", "external or unverified gateway model refused; repair requires local inference")
         model = nil
       end
-      agent = model && -> { new_agent(full_prompt: true, max_steps: Agent::FIX_MAX_STEPS) }
-      perception = Perception.from_env(root: @root, ledger: @ledger, env: @env) if agent
-      council = Provider.council_from_env(@env) if agent
-      Fix.new(root: @root, tools: @tools, ledger: @ledger, agent: agent, perception: perception, council: council).run(paths)
-    rescue Provider::Error => e
+      return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(paths) unless model
+      return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if ENV["MASTER_PRODUCTION"] == "1" || Socket.gethostname.split(".").first.downcase == "vm23"
+
+      RepairJournal.new(root: @root, base: state_dir).run(paths) do |journal, ledger|
+        repair_with_journal(paths, model, journal, ledger)
+      end
+    rescue Interrupt
+      Result.new(status: "INCONCLUSIVE", reason: "repair interrupted; checkpoint and preimages retained", reply: "")
+    rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
+    def repair_with_journal(paths, model, journal, ledger)
+      tools = Tools.new(root: @root, ledger: ledger, confirm: method(:confirm), journal: journal)
+      council = Provider.council_from_env(@env)
+      agent = -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true,
+                             max_steps: Agent::FIX_MAX_STEPS, council: council) }
+      perception = Perception.from_env(root: @root, ledger: ledger, env: @env)
+      Fix.new(root: @root, tools: tools, ledger: ledger, agent: agent, perception: perception,
+              council: council, journal: journal).run(paths)
     end
 
     def check(paths)

@@ -101,6 +101,15 @@ routes, external assets, PDFs and listening still require separate evidence. Mod
 The operator must enforce network isolation: browser proxy flags alone cannot
 establish it. Do not disable Chromium's sandbox or run this on vm23.
 
+Each CLI repair has a private checkpoint under the reported state directory,
+with a per-checkout lock, original bytes and modes before every changed write,
+plus durable receipts. After interruption, repeat the same `/fix` scope; MASTER
+reopens that mission and reviews its original admitted files again. A changed
+HEAD, conflicting edit, incomplete receipt or ambiguous write is reported with
+the recovery directory rather than overwritten. No automatic rollback or
+reuse of a previous test result. The pass budget restarts on a new process;
+this is whole-scope recovery, not exact model-turn resumption.
+
 Repair changes are limited to admitted files, grouped by owner with named tests
 where present. Arbitrary model shell commands cannot bypass that repair boundary.
 Closing checks use runtime-owned commands. Managed writes ask for contextual

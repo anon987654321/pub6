@@ -43,13 +43,14 @@ module Master
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
-    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil)
+    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil)
       @root = root
       @tools = tools
       @ledger = ledger
       @agent = agent
       @perception = perception
       @council = council
+      @journal = journal
       @log = log
       @max_passes = Integer(max_passes)
       raise ArgumentError, "max_passes must be positive" unless @max_passes.positive?
@@ -59,12 +60,13 @@ module Master
       return result("REFUSED", "/fix is prohibited on vm23") if production_host?
       return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless git("rev-parse", "--is-inside-work-tree") == "true\n"
 
-      files, source = scope(args)
-      @unadmitted = []
+      files, source = @journal&.scope ? [@journal.scope, "interrupted repair"] : scope(args)
+      @unadmitted = @journal&.omitted&.dup || []
       files = admit(files)
+      @journal&.admit(files, @unadmitted)
       return result("REFUSED", "nothing restorable in scope") if files.empty?
 
-      @first_receipt = @ledger.receipts.size
+      @first_receipt = @journal ? 0 : @ledger.receipts.size
       @log.out("fix", "scope #{files.size} files from #{source}")
       baseline = scan(files)
       @log.out("fix", "baseline #{baseline.findings.size} findings")
@@ -161,6 +163,7 @@ module Master
     end
 
     def repair_pass(files, current, pass)
+      @journal&.checkpoint("repair", pass: pass + 1)
       @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
       repair_scopes(files - current.skipped.keys).map do |chunk|
         @tools.with_write_scope(chunk) { ask(chunk, current) }
@@ -232,6 +235,7 @@ module Master
     end
 
     def report(files, outcomes, stop_reason)
+      @journal&.checkpoint("verification")
       @log.out("fix", stop_reason) if stop_reason
       changed = git("diff", "--name-only", "-z", "HEAD", "--", *files).to_s.split("\0")
       before = measure(scan(files))

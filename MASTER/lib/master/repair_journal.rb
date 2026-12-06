@@ -1,0 +1,172 @@
+# frozen_string_literal: true
+
+require "digest"
+require "fileutils"
+require "json"
+require "open3"
+require "securerandom"
+require "tempfile"
+
+module Master
+  # Private, per-checkout repair history. Keep interrupted preimages and receipts;
+  # never reset, stash, or restore an operator's work automatically.
+  class RepairJournal
+    Error = Class.new(StandardError)
+    attr_reader :dir, :state
+
+    def initialize(root:, base:)
+      @root = File.realpath(root)
+      @base = File.expand_path("repair", base)
+      raise Error, "repair state must live outside checkout" if @base.start_with?("#{@root}/")
+
+      private_directory(@base)
+      raise Error, "repair state must live outside checkout" if File.realpath(@base).start_with?("#{@root}/")
+    end
+
+    def run(args)
+      File.open(File.join(@base, "lock"), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lock|
+        raise Error, "another repair owns this checkout" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
+
+        open_mission(args)
+        ledger = Ledger.new(dir: @dir, resume: true)
+        reconcile(ledger)
+        result = yield self, ledger
+        checkpoint("finished", status: result.status, reason: result.reason)
+        result
+      end
+    end
+
+    def scope = @state["files"]
+    def omitted = @state.fetch("omitted", [])
+
+    def admit(files, omitted)
+      return if scope
+
+      checkpoint("admitted", files: files, omitted: omitted)
+    end
+
+    def checkpoint(phase, **fields)
+      @state = @state.merge(fields.transform_keys(&:to_s), "phase" => phase, "updated" => Time.now.utc.iso8601)
+      atomic(File.join(@dir, "mission.json"), JSON.generate(@state))
+    end
+
+    # Persist original bytes and the intended digest before the atomic rename.
+    # The receipt includes the intent ID only after the source is replaced.
+    def prepare(tool, path, original, content, mode)
+      return if original == content
+
+      id = format("%08d", intents.size + 1)
+      data = { "id" => id, "tool" => tool, "path" => path, "before" => digest(original),
+               "after" => digest(content), "mode" => mode }
+      atomic(File.join(@dir, "#{id}.before"), original) unless original.nil?
+      atomic(File.join(@dir, "#{id}.json"), JSON.generate(data))
+      id
+    end
+
+    private
+
+    def open_mission(args)
+      pointer = File.join(@base, "current")
+      previous = File.read(pointer).strip if File.file?(pointer)
+      if previous && previous.match?(/\A[0-9a-f]{32}\z/)
+        @dir = File.join(@base, previous)
+        private_directory(@dir)
+        @state = JSON.parse(File.read(File.join(@dir, "mission.json")))
+        return resume(args) unless @state.fetch("phase") == "finished"
+      elsif previous
+        raise Error, "invalid repair checkpoint pointer"
+      end
+
+      id = SecureRandom.hex(16)
+      @dir = File.join(@base, id)
+      private_directory(@dir)
+      @state = { "root" => @root, "head" => head, "args" => args }
+      checkpoint("started")
+      atomic(pointer, id)
+    rescue JSON::ParserError, KeyError => e
+      raise Error, "invalid repair checkpoint: #{e.class}"
+    end
+
+    def resume(args)
+      unless @state.fetch("root") == @root && @state.fetch("head") == head &&
+             (args.empty? || args == @state.fetch("args"))
+        raise Error, "interrupted repair belongs to another HEAD or scope; inspect #{@dir}/mission.json"
+      end
+      checkpoint("resuming")
+    end
+
+    def head
+      out, status = Open3.capture2("git", "-C", @root, "rev-parse", "HEAD")
+      raise Error, "repair requires a committed Git HEAD" unless status.success?
+
+      out.strip
+    end
+
+    def intents
+      Dir.glob("[0-9]*.json", base: @dir).sort.map do |name|
+        JSON.parse(File.read(File.join(@dir, name)))
+      end
+    end
+
+    def reconcile(ledger)
+      intents.group_by { |intent| intent.fetch("path") }.each do |path, entries|
+        entries[0...-1].each { |entry| verify_receipt(ledger, entry) }
+        reconcile_last(ledger, entries.last)
+      end
+    rescue JSON::ParserError, KeyError => e
+      raise Error, "invalid write journal: #{e.class}"
+    end
+
+    def verify_receipt(ledger, entry)
+      receipt = ledger.receipts.find { |r| r.intent == entry.fetch("id") && r.write? }
+      unless receipt && receipt.target == entry.fetch("path") && receipt.before == entry["before"] &&
+             receipt.after == entry.fetch("after") && receipt.tool == entry.fetch("tool")
+        raise Error, "unresolved earlier write for #{entry.fetch('path')}; inspect #{@dir}"
+      end
+      receipt
+    end
+
+    def reconcile_last(ledger, entry)
+      path = entry.fetch("path")
+      full = File.expand_path(path, @root)
+      unless full.start_with?("#{@root}/") && File.file?(full) && File.realpath(full) == full
+        raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
+      end
+      actual = Digest::SHA256.file(full).hexdigest
+      completed = ledger.receipts.any? { |r| r.intent == entry.fetch("id") }
+      if completed
+        verify_receipt(ledger, entry)
+        raise Error, "source changed since checkpoint: #{path}; preserved at #{@dir}" unless actual == entry.fetch("after")
+      elsif actual == entry.fetch("after")
+        ledger.record(tool: entry.fetch("tool"), target: path, before: entry["before"], after: actual,
+                      ok: true, intent: entry.fetch("id"), output: "recovered from durable write intent and observed source digest")
+      elsif actual == entry["before"]
+        # Rename never happened. Retain the preimage and intent as history.
+        raise Error, "interrupted write not applied: #{path}; inspect #{@dir} before a fresh repair"
+      else
+        raise Error, "source changed during interrupted write: #{path}; preserved at #{@dir}"
+      end
+    end
+
+    def digest(bytes) = bytes && Digest::SHA256.hexdigest(bytes)
+
+    def private_directory(path)
+      FileUtils.mkdir_p(path, mode: 0o700)
+      stat = File.lstat(path)
+      unless stat.directory? && stat.uid == Process.euid && (stat.mode & 0o077).zero?
+        raise Error, "repair state directory must be private: #{path}"
+      end
+    end
+
+    def atomic(path, bytes)
+      Tempfile.create([".checkpoint-", ".tmp"], File.dirname(path)) do |file|
+        file.binmode
+        file.write(bytes)
+        file.flush
+        file.fsync
+        File.rename(file.path, path)
+      end
+      File.open(File.dirname(path), File::RDONLY, &:fsync)
+    end
+  end
+end

@@ -6,7 +6,7 @@ require "fileutils"
 
 module Master
   # Evidence the runtime observes itself. The model never writes a receipt.
-  Receipt = Struct.new(:id, :tool, :target, :ok, :exit, :output, :before, :after, :at, keyword_init: true) do
+  Receipt = Struct.new(:id, :tool, :target, :ok, :exit, :output, :before, :after, :at, :intent, keyword_init: true) do
     def write? = %w[write edit].include?(tool) && ok && before != after
     def run? = tool == "run"
     def passed_run? = run? && ok && self.exit == 0
@@ -16,17 +16,41 @@ module Master
   class Ledger
     attr_reader :receipts
 
-    def initialize(dir: nil)
+    def initialize(dir: nil, resume: false)
       @receipts = []
       @path = dir && File.join(dir, "receipts.jsonl")
-      FileUtils.mkdir_p(dir) if dir
+      FileUtils.mkdir_p(dir, mode: 0o700) if dir
+      @durable = resume
+      load_receipts if resume && @path && File.file?(@path)
     end
 
     def record(**fields)
       receipt = Receipt.new(id: "r#{@receipts.size + 1}", at: Time.now.utc.iso8601, **fields)
+      persist(receipt) if @path
       @receipts << receipt
-      File.open(@path, "a") { |f| f.puts(JSON.generate(receipt.to_h)) } if @path
       receipt
+    end
+
+    def persist(receipt)
+      File.open(@path, File::WRONLY | File::APPEND | File::CREAT | File::NOFOLLOW, 0o600) do |file|
+        file.flock(File::LOCK_EX)
+        file.puts(JSON.generate(receipt.to_h))
+        file.flush
+        file.fsync if @durable
+      end
+    end
+
+    def load_receipts
+      File.foreach(@path) do |line|
+        raise ArgumentError, "incomplete repair receipt journal" unless line.end_with?("\n")
+
+        receipt = Receipt.new(**JSON.parse(line, symbolize_names: true))
+        raise ArgumentError, "nonsequential repair receipt journal" unless receipt.id == "r#{@receipts.size + 1}"
+
+        @receipts << receipt
+      end
+    rescue JSON::ParserError
+      raise ArgumentError, "invalid repair receipt journal"
     end
 
     # Verdicts must not reuse another task's successful observations.
