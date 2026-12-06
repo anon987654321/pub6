@@ -17,11 +17,6 @@ ownership:
     purpose: this map
     risk: low
     check: ruby OPENBSD/test/test_path_ownership.rb
-  ../MASTER/data/operator_seams.yml:
-    purpose: operator-only work and its closing evidence; features live in RAILS/apps.yml,
-      operator recipes in data/operator.yml
-    risk: medium
-    check: MASTER/bin/operator status
   ../RAILS/apps.yml:
     purpose: canonical app/domain/port/deploy inventory
     risk: critical
@@ -29,15 +24,6 @@ ownership:
   ../RAILS/apps.horizon.yml:
     purpose: aspirational features (agent ignore)
     risk: low
-    check: OPENBSD/bin/check-rails
-  ../MASTER/checks/checks.yml:
-    purpose: the check registry - every RAILS and OPENBSD/checks check is declared
-      there and run through MASTER/checks/runner.rb
-    risk: critical
-    check: OPENBSD/bin/check-rails
-  ../MASTER/checks/lib/production.rb:
-    purpose: production Rails contract
-    risk: high
     check: OPENBSD/bin/check-rails
   ../RAILS/__shared/:
     purpose: shared Rails engine and deploy helpers
@@ -108,14 +94,12 @@ ownership:
     risk: critical
     check: OPENBSD/bin/check-openbsd
   lib/:
-    purpose: the path every tree's checks require for the check kernel (a reader of
-      MASTER/checks/support/check_result.rb) plus the shared shell helpers
+    purpose: shared deployment, inventory and check helpers
     risk: critical
     check: ruby OPENBSD/test/test_check_lib.rb
   checks/:
-    purpose: the check scripts (health check, config drift, installed targets,
-      safety, smoke, identity, integrity chain) and the domain, DNS and port
-      check classes MASTER/checks/checks.yml registers
+    purpose: local health, config drift, installed targets, safety, smoke,
+      identity, integrity, domain, DNS and port checks
     risk: high
     check: OPENBSD/bin/check-openbsd
   data/:
