@@ -23,6 +23,20 @@ class MasterEmbedHelperTest < ActionView::TestCase
     assert_equal "https://ai.example.test/preview", master_web_url(embed: true)
   end
 
+  def test_native_origin_can_be_rehearsed_without_changing_legacy_origin
+    config = Rails.application.config.x
+    previous = config.master_web_preview_url
+    config.master_web_url = "https://legacy.example.test"
+    config.master_web_preview_url = "https://native.example.test"
+    config.master_web_preview = true
+    assert_equal "https://native.example.test/preview", master_web_url(embed: true)
+    assert_equal "https://native.example.test", master_web_url
+    config.master_web_preview = false
+    assert_equal "https://legacy.example.test", master_web_url
+  ensure
+    config.master_web_preview_url = previous
+  end
+
   def test_legacy_embed_is_preserved_until_cutover
     Rails.application.config.x.master_web_preview = false
     Rails.application.config.x.master_web_url = "https://ai.example.test"

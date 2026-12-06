@@ -8,6 +8,10 @@ module Shared
     # Legacy keyword arguments remain accepted by existing callers.
     def master_web_url(autostart: false, embed: false)
       base = Rails.application.config.x.master_web_url.to_s
+      if master_preview_enabled?
+        native = Rails.application.config.x.master_web_preview_url.to_s.strip
+        base = native unless native.empty?
+      end
       return base unless autostart || embed
 
       uri = URI.parse(base)

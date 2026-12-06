@@ -60,6 +60,12 @@ persistent data. A successful loopback probe is not authorization to cut over:
 OpenBSD startup and rollback, TLS routing, Rails preview and all legacy API
 contracts still need independent proof. Follow RUNBOOK.md for native operations.
 
+Retain the legacy origin and database while staging the native face on a
+separate approved HTTPS origin. Rails can select that face with
+`MASTER_WEB_PREVIEW_URL` and `MASTER_WEB_PREVIEW=1`; its server-side ingress
+can be moved independently with `MASTER_WEB_INGRESS_URL`. No relayd, DNS,
+service or database changes are implied by these application settings.
+
 ## Ownership
 
 - `OPENBSD/mirror/` contains tracked filesystem payload, not operator tools.
