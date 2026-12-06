@@ -1,33 +1,27 @@
 # frozen_string_literal: true
 
 module Shared
-  # Locates MASTER/contracts for the repo checkout and for the deploy copy-tree,
-  # where __shared sits beside app/ under /home/<app> and MASTER is outside it.
-  # PUB5_ROOT (exported by rc.d and vps_ci.sh) names the checkout that holds
-  # MASTER. A task started as the app user without it (for example db:prepare during
-  # a pinned deployment) has no PUB5_ROOT, and the repo-relative walk lands
-  # on /home/MASTER, which killed the first deploy that reached the migration and
-  # left the app stopped. So the root is the first candidate that holds
-  # MASTER/contracts: PUB5_ROOT, the repo root four levels above this file, then
-  # the box's own checkout.
+  # A checkout owns its contracts. A deployed copy may name its checkout
+  # explicitly, but must never borrow code from a different repository.
   module Contracts
-    CHECKOUT_ON_BOX = "/home/dev/pub5"
-
     module_function
 
     def root
-      candidates = [ENV["PUB5_ROOT"].to_s.strip, File.expand_path("../../../..", __dir__), CHECKOUT_ON_BOX].reject(&:empty?)
-      candidates.find { |path| File.directory?(File.join(path, "MASTER", "contracts")) } || candidates.first
+      checkout = File.expand_path("../../../..", __dir__)
+      return checkout if File.file?(File.join(checkout, "MASTER", "constitution.yml"))
+
+      configured = ENV["PUB6_ROOT"].to_s.strip
+      configured = ENV["PUB5_ROOT"].to_s.strip if configured.empty?
+      if !configured.empty? && File.file?(File.join(configured, "MASTER", "constitution.yml"))
+        return File.realpath(configured)
+      end
+
+      raise LoadError, "pub6 checkout not found; configure PUB6_ROOT for a deployed copy"
     end
 
-    def dir
-      File.join(root, "MASTER", "contracts")
-    end
+    def dir = File.join(root, "MASTER", "contracts")
 
-    # MASTER/tools holds the plain-Ruby audits the shared test examples run.
-    def tool_path(name)
-      File.join(root, "MASTER", "tools", name.to_s)
-    end
+    def tool_path(name) = File.join(root, "MASTER", "tools", name.to_s)
 
     def require_contract(name)
       require File.join(dir, name.to_s)

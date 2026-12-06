@@ -15,6 +15,7 @@ class StudioContractTest < Minitest::Test
       File.write(File.join(root, "lora", "photograph.rb"), <<~RUBY)
         # frozen_string_literal: true
         require "json"
+        abort "prompt interpreted as flags" unless ARGV.last == "test" && ARGV[-2] == "--"
         puts JSON.generate("still" => "/tmp/still.jpg")
       RUBY
 
@@ -36,7 +37,7 @@ class StudioContractTest < Minitest::Test
     elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
 
     assert_includes output, "started"
-    refute status.success?
+    assert_equal 124, status
     assert_operator elapsed, :<, 3
   end
 

@@ -39,6 +39,25 @@ class MasterClientTest < Minitest::Test
     assert_equal "brgen-messenger", body.fetch(:channel)
   end
 
+  def test_refuses_non_origin_configuration
+    assert_raises(URI::InvalidURIError) do
+      Contracts::MasterClient::Client.new(base_url: "https://master.test/other", token: "t")
+    end
+  end
+
+  def test_no_token_has_consistent_failure_shape
+    client = Contracts::MasterClient::Client.new(token: nil)
+    refute client.turn("hello")["ok"]
+    refute client.available?
+  end
+
+  def test_unavailable_legacy_ingress_does_not_fall_back_to_browser
+    client = Contracts::MasterClient::Client.new(token: "t")
+    client.stub(:get, ->(_path) { { "ok" => false, "error" => "HTTP 404" } }) do
+      refute client.available?
+    end
+  end
+
   def test_uses_only_the_ingress_token
     previous = %w[MASTER_INGRESS_TOKEN MASTER_BRIDGE_TOKEN MASTER_INTERNAL_TOKEN].to_h { |k| [k, ENV.fetch(k, nil)] }
 
