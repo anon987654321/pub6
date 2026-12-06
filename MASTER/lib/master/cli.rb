@@ -7,18 +7,21 @@ module Master
   class CLI
     HELP = <<~HELP
       usage: master [command] [paths]
-        (none)   interactive session; also /fix, /check, /status, /prompt, /tts, /quit
+        (none)   interactive session, also as "repl"; slash commands:
+                 /fix /check /status /prompt /tts /help /quit
         fix      exhaustive repair of every file in scope until plateau
         check    run the detectors only; no model, no changes
         prompt   print constitution (add --full for law corpus)
         status   show constitution, model, voice and detector state
         web      start the authenticated local browser face
-      MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
+      MASTER_MODEL=provider:model chooses the model
+        (#{Provider::PRESETS.keys.join(', ')})
       MASTER_YES=1 approves non-destructive commands without asking
       MASTER_TTS=0 silences speech, which is on by default in a terminal
     HELP
 
     NO_MODEL = "none configured; set MASTER_MODEL=provider:model"
+    SLASH_COMMANDS = %w[/fix /check /status /prompt /help].freeze
 
     def self.start(argv)
       if argv == ["web"]
@@ -44,15 +47,15 @@ module Master
     def dispatch(argv)
       command, *paths = argv
       case command
-      when nil then repl
+      when nil, "repl" then repl
       when "fix" then finish(fix(paths))
       when "check" then finish(check(paths))
       when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
       when "status" then status
       when "help", "-h", "--help" then show(HELP)
       else
-        Log.out("master", "unknown command #{command}; see master help")
-        1
+        Log.out("master", "unknown command #{command}; see master help", io: @io)
+        EXIT_CODES.fetch("FAIL")
       end
     end
 
@@ -118,6 +121,7 @@ module Master
 
     def repl
       status
+      Log.out("master", "interactive session; /help lists commands, /quit leaves", io: @io)
       while (line = prompt_line)
         break if %w[/quit /exit].include?(line)
 
@@ -126,18 +130,15 @@ module Master
       0
     end
 
+    # A slash command runs its argv form; dispatch owns that table. /quit and
+    # /tts exist only here, so the repl handles them itself.
     def run_command(line)
-      case line
-      when "" then nil
-      when %r{\A/fix\b} then finish(fix(line.split.drop(1)))
-      when %r{\A/check\b} then finish(check(line.split.drop(1)))
-      when "/status" then status
-      when "/prompt" then show(Constitution.load.system_prompt(full: false))
-      when %r{\A/prompt\s+--full\b} then show(Constitution.load.system_prompt(full: true))
-      when "/tts" then toggle_voice
-      when "/help" then show(HELP)
-      else converse(line)
-      end
+      word, *args = line.split
+      return if word.nil?
+      return toggle_voice if word == "/tts"
+      return converse(line) unless SLASH_COMMANDS.include?(word)
+
+      dispatch([word.delete_prefix("/"), *args])
     end
 
     def converse(line)
@@ -168,8 +169,12 @@ module Master
 
     def finish(outcome)
       Log.out("master", "#{outcome.status} #{outcome.reason}")
-      @voice&.speak("#{outcome.status.downcase}. #{outcome.reason}") if outcome.reply.to_s.empty?
+      speak_outcome(outcome) if outcome.reply.to_s.empty?
       EXIT_CODES.fetch(outcome.status)
+    end
+
+    def speak_outcome(outcome)
+      @voice&.speak("#{outcome.status.downcase}. #{outcome.reason}")
     end
 
     def toggle_voice

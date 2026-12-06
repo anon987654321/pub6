@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require "open3"
 require "digest"
+require "open3"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -33,7 +33,7 @@ module Master
       - DRY/KISS: delete second owners; prefer deletion over new layers. Law ids UPPER_SNAKE.
       - PRESERVE_FIRST. Smallest effective change. No write to constitution or law corpus
         unless the operator asked. Verify after last change. No PASS without receipts.
-      - You have at most 24 tool calls. Do not list directories, run git status, or
+      - You have at most #{Agent::FIX_MAX_STEPS} tool calls. Do not list directories, run git status, or
         run the test suite; the verifier runs after you. Read the scope files, make
         the smallest edits, and answer.
       - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
@@ -67,8 +67,8 @@ module Master
       @log.out("fix", "baseline #{baseline.findings.size} findings")
       return offline(baseline) unless @agent
 
-      outcomes, converged = repair(files, baseline)
-      report(files, outcomes, converged)
+      outcomes, remaining, converged = repair(files, baseline)
+      report(files, outcomes, remaining, converged)
     end
 
     private
@@ -89,60 +89,63 @@ module Master
 
     def admit(files)
       deleted = files.reject { |f| File.exist?(File.join(@root, f)) }
-      @log.out("fix", "left alone #{deleted.size} deleted files: #{deleted.join(' ')}") if deleted.any?
-      files -= deleted
-      return [] if files.empty?
-
       fixtures = files.select { |path| path.start_with?(Scan::FIXTURE_DIR, "MASTER/#{Scan::FIXTURE_DIR}") }
+      @log.out("fix", "left alone #{deleted.size} deleted files: #{deleted.join(' ')}") if deleted.any?
       @log.out("fix", "preserved #{fixtures.size} intentional detector fixtures") if fixtures.any?
-      files -= fixtures
-      return [] if files.empty?
 
-      tracked = git("ls-files", "--", *files).to_s.lines.map(&:strip)
-      untracked = files - tracked
+      kept = files - deleted - fixtures
+      # git ls-files with no paths lists the whole index, so an empty scope must not reach it.
+      return [] if kept.empty?
+
+      tracked = git("ls-files", "--", *kept).to_s.lines.map(&:strip)
+      untracked = kept - tracked
       @log.out("fix", "REFUSED #{untracked.size} untracked files; commit them first") if untracked.any?
       tracked
     end
 
+    # One scan per pass: the scan after a pass is the next pass's baseline, and
+    # the last one carries the findings the report judges.
     def repair(files, baseline)
       outcomes = []
+      current = baseline
       previous = measure(baseline)
 
       @max_passes.times do |pass|
-        current = pass.zero? ? baseline : scan(files)
-        @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
-
-        files.each_slice(CHUNK) do |chunk|
-          @tools.with_write_scope(chunk) { outcomes << ask(chunk, current) }
-        end
-
-        measured = measure(scan(files))
-        @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}")
-        if plateau?(measured, previous)
+        current, swept = run_pass(pass, files, current)
+        outcomes.concat(swept)
+        measured = measure(current)
+        if measured == previous
           @log.out("fix", "plateau at pass #{pass + 1}")
-          return [outcomes, true]
+          return [outcomes, current, true]
         end
 
         previous = measured
       end
 
       @log.out("fix", "safety limit #{@max_passes} reached without plateau")
-      [outcomes, false]
+      [outcomes, current, false]
+    end
+
+    def run_pass(index, files, scanned)
+      @log.out("fix", "pass #{index + 1}/#{@max_passes} findings #{scanned.findings.size} files #{files.size}")
+      outcomes = []
+      files.each_slice(CHUNK) { |chunk| @tools.with_write_scope(chunk) { outcomes << ask(chunk, scanned) } }
+      current = scan(files)
+      @log.out("fix", "pass #{index + 1} after: findings #{current.findings.size}")
+      [current, outcomes]
     end
 
     # Equal diff statistics can conceal completely different source contents.
-    def measure(scan)
-      identities = scan.files.map do |path|
+    def measure(scanned)
+      identities = scanned.files.map do |path|
         full = File.join(@root, path)
         [path, File.file?(full) ? Digest::SHA256.file(full).hexdigest : nil]
       end
-      { findings: scan.findings.map(&:to_s).sort, identities: identities }
+      { findings: scanned.findings.map(&:to_s).sort, identities: identities }
     end
 
-    def plateau?(measured, previous) = measured == previous
-
-    def ask(chunk, scan)
-      findings = scan.findings.select { |f| chunk.include?(f.path) }
+    def ask(chunk, scanned)
+      findings = scanned.findings.select { |f| chunk.include?(f.path) }
       task = "/fix\nscope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
              "Detector findings (seeds only):\n#{findings.empty? ? 'none' : findings.join("\n")}\n" \
              "#{EXHAUSTIVE}"
@@ -151,11 +154,12 @@ module Master
       outcome
     end
 
-    def report(files, outcomes, converged)
-      changed = git("diff", "--name-only", "HEAD", "--", *files).to_s.lines.map(&:strip)
-      # Nothing changed means nothing to verify; a clean no-op is not inconclusive.
-      verified = changed.empty? || verify(files)
-      remaining = scan(files)
+    def report(files, outcomes, remaining, converged)
+      diff = git("diff", "--name-only", "HEAD", "--", *files)
+      changed = diff.to_s.lines.map(&:strip)
+      @log.out("fix", "could not read the change set; nothing here is verified") if diff.nil?
+      # A clean no-op needs no test run; an unreadable diff is not proof that nothing changed.
+      verified = diff && (changed.empty? || verify(files))
       log_changes(changed, remaining, files)
       verdict(changed, verified, remaining, outcomes, converged)
     end
@@ -163,7 +167,8 @@ module Master
     def log_changes(changed, remaining, files)
       remaining.findings.each { |f| @log.out("law", f.to_s) }
       changed.each { |path| @log.out("fix", "changed #{path}") }
-      @log.out("fix", git("diff", "--stat", "--", *files).to_s.lines.last.to_s.strip) unless changed.empty?
+      stat = git("diff", "--stat", "--", *files).to_s.lines.last.to_s.strip
+      @log.out("fix", stat) unless changed.empty? || stat.empty?
     end
 
     def verdict(changed, verified, remaining, outcomes, converged)
@@ -171,10 +176,12 @@ module Master
       return result(worst, "the model reported #{worst}") if worst
       return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
       return result("INCONCLUSIVE", "safety limit reached without plateau") unless converged
+      return result("INCONCLUSIVE", "the change set could not be read; nothing here is verified") if verified.nil?
       return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run") unless verified
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
 
-      open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !(verified && o.reason.end_with?(Verdict::UNVERIFIED)) }
+      # The tree is verified now, so a pass excused only for missing verification is not open.
+      open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !o.reason.end_with?(Verdict::UNVERIFIED) }
       return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
 
       result("PASS", changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed and verified")
@@ -206,7 +213,7 @@ module Master
     def scan(files) = Scan.new(files, root: @root).run
 
     def git(*args)
-      out, status = Open3.capture2("git", "-C", @root, *args)
+      out, status = Open3.capture2("git", "-C", @root, *args, err: File::NULL)
       status.success? ? out : nil
     end
 
