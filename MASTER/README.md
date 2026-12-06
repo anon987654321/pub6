@@ -171,6 +171,13 @@ adapter. Public mode refuses scans and repairs and does not discover models.
 A model is enabled only by an explicit loopback model configuration; keep
 heavy inference off vm23.
 
+Rails embeds the same renderer at `/preview`, not the authenticated terminal.
+Set `MASTER_WEB_EMBED_ORIGINS` to a comma-separated list of explicitly approved
+HTTPS origins (for example `https://brgen.no,https://amberapp.no`); the default
+allows no framing. The preview cannot connect to the API or access devices.
+Open MASTER in its own tab for operator access. Configure the origin list and
+verify the preview on staging before switching any Rails iframe URLs in production.
+
 The inherited OpenBSD service and deployer still expect pub5's Rails bundles,
 assets and API contracts. The legacy deployer refuses a missing Rails runtime
 before migration. Keep the production service on its existing verified release.
