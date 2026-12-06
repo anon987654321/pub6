@@ -109,4 +109,30 @@ class TestTools < Minitest::Test
     assert_includes out, "a.rb"
     refute_includes out, "├──"
   end
+
+  def test_repair_scope_rejects_writes_and_shell_escapes
+    @tools.with_write_scope(["a.rb"]) do
+      assert_match(/outside admitted repair scope/, @tools.call("write", "path" => "lib/master/x.rb", "content" => "changed"))
+      assert_match(/repair shell restricted/, @tools.call("run", "command" => "ruby -e 'File.write(\"x\", \"x\")'"))
+      assert_match(/\Aexit 0/, @tools.call("run", "command" => "ruby -c a.rb"))
+      assert_equal "edited a.rb", @tools.call("edit", "path" => "a.rb", "old" => "1", "new" => "2")
+    end
+    assert_equal "# x\n", File.read(File.join(@dir, "lib/master/x.rb"))
+    assert_equal "puts 2\n", File.read(File.join(@dir, "a.rb"))
+  end
+
+  def test_invalid_utf8_does_not_become_successful_read_evidence
+    File.binwrite(File.join(@dir, "a.rb"), "\xFF")
+    assert_match(/not valid UTF-8/, @tools.call("read", "path" => "a.rb"))
+    refute @ledger.receipts.last.ok
+  end
+
+  def test_timeout_preserves_output_before_termination
+    tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true }, timeout: 0.5)
+    output = tools.call("run", "command" => "printf 'before timeout\\n'; sleep 30")
+    assert_match(/\Aexit 124/, output)
+    assert_includes output, "before timeout"
+    assert_includes @ledger.receipts.last.output, "before timeout"
+  end
+
 end
