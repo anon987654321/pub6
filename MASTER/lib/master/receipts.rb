@@ -68,6 +68,13 @@ module Master
       events.any? { |r| r.tool == "read" && r.ok && r.target == path && r.before == digest }
     end
 
+    def missing_current_reads(root, paths)
+      paths.reject do |path|
+        full = File.join(root, path)
+        File.file?(full) && read_content?(path, Digest::SHA256.file(full).hexdigest)
+      end
+    end
+
     def latest_writes = writes.reverse.uniq(&:target).reverse
 
     def unreviewed_changes
