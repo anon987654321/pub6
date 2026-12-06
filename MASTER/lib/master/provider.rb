@@ -30,8 +30,8 @@ module Master
     attr_reader :name, :model
 
     # The configured provider, or nil when none is usable (offline mode).
-    def self.from_env(env = ENV)
-      spec = env["MASTER_MODEL"] || local_model || (DEFAULT if env["ANTHROPIC_API_KEY"])
+    def self.from_env(env = ENV, local_only: false)
+      spec = env["MASTER_MODEL"] || local_model || (DEFAULT if !local_only && env["ANTHROPIC_API_KEY"])
       return nil unless spec
 
       name, model = spec.split(":", 2)
@@ -40,8 +40,17 @@ module Master
       key = preset[:key] && env[preset[:key]]
       raise Error, "#{preset[:key]} is not set for #{spec}" if preset[:key] && key.to_s.empty?
 
-      new(name: name, model: model, key: key, base: env[preset[:base_env].to_s] || preset[:base],
-          format: preset[:format])
+      base = env[preset[:base_env].to_s] || preset[:base]
+      return nil if local_only && (!%w[ollama gateway].include?(name) || !loopback?(base))
+
+      new(name: name, model: model, key: key, base: base, format: preset[:format])
+    end
+
+    def self.loopback?(base)
+      uri = URI(base)
+      uri.scheme == "http" && uri.host == "127.0.0.1" && !uri.userinfo && !uri.query && !uri.fragment
+    rescue URI::InvalidURIError
+      false
     end
 
     # Discovery reads model names only from the local Ollama daemon. Never send
@@ -167,7 +176,8 @@ module Master
       uri = URI(url)
       attempt = 0
       loop do
-        response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
+        proxy = self.class.loopback?(@base) ? nil : :ENV
+        response = Net::HTTP.start(uri.host, uri.port, proxy, use_ssl: uri.scheme == "https",
                                                        open_timeout: 15, read_timeout: 300) do |http|
           http.post(uri.path, JSON.generate(body), headers.merge("Content-Type" => "application/json"))
         end
