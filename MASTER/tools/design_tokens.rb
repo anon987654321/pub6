@@ -124,11 +124,8 @@ module DesignTokens
 
     scss = read_utf8(path)
     data = load
-    face_anchors = data.fetch("face_root").fetch("anchors")
-    social = data.fetch("social")
     drifted = []
-
-    face_anchors.each do |key, value|
+    data.fetch("face_root").fetch("anchors").each do |key, value|
       # These are not all dialect defaults: the face's signal accent is an
       # intentional projection from visual_identity, not the palette mixin's
       # separate --c-accent default. The face root is generated directly from
@@ -139,7 +136,7 @@ module DesignTokens
       drifted << "#{key}=#{value}" unless scss.include?(needle)
     end
 
-    social_text = social.fetch("text")
+    social_text = data.fetch("social").fetch("text")
     drifted << "text=#{social_text}" unless scss.include?("$text: #{social_text}")
 
     return if drifted.empty?
@@ -191,8 +188,7 @@ module DesignTokens
     true
   end
 
-  def property_drift(path, css_var, expected_value)
-    body = read_utf8(path)
+  def property_drift(path, css_var, expected_value, body: read_utf8(path))
     m = body.match(property_pattern(css_var))
     return unless m
     return if normalize(m[2]) == normalize(expected_value)
@@ -207,11 +203,12 @@ module DesignTokens
     findings = []
 
     all_scss_files.each do |path|
+      body = read_utf8(path) unless sync
       mapped_properties(data, path).each do |css_var, expected|
         if sync
           findings << "#{path.sub("#{ROOT}/", '')}: synced --#{css_var} -> #{expected}" if sync_property!(path, css_var, expected)
         else
-          drift = property_drift(path, css_var, expected)
+          drift = property_drift(path, css_var, expected, body: body)
           findings << drift if drift
         end
       end
