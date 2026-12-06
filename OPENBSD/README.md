@@ -50,6 +50,16 @@ Live-operation prerequisites and the direct `doas`/`rcctl` workflow are document
 in [RUNBOOK.md](RUNBOOK.md). Read it before SSH, `doas`, deployment, DNS, service
 changes or recovery.
 
+## Native MASTER service migration
+
+On a separate development host with Falcon installed, rehearse the native
+face from the repository root with `ruby MASTER/web/probe.rb --rehearse`.
+This does not install packages, change the mirror, start production services,
+or read production credentials. Retain the existing pub5 service and its
+persistent data. A successful loopback probe is not authorization to cut over:
+OpenBSD startup and rollback, TLS routing, Rails preview and all legacy API
+contracts still need independent proof. Follow RUNBOOK.md for native operations.
+
 ## Ownership
 
 - `OPENBSD/mirror/` contains tracked filesystem payload, not operator tools.
