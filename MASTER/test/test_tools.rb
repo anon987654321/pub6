@@ -63,8 +63,19 @@ class TestTools < Minitest::Test
 
   def test_destructive_commands_are_refused_even_when_approved
     tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
-    ["rm -rf build", "git push --force", "git reset --hard", "doas rm x"].each do |cmd|
+    [
+      "rm -rf build", "git push --force", "git reset --hard", "doas rm x",
+      "rm --recursive --force build", "rm --verbose --recursive build",
+      "git -C sub push", "git -C 'sub dir' push", "git --git-dir=.git clean -fd",
+      "git -c x=y -C sub reset --hard", "git -C sub checkout -- a.rb",
+    ].each do |cmd|
       assert_match(/destructive command refused/, tools.call("run", "command" => cmd))
+    end
+  end
+
+  def test_command_guard_does_not_mistake_read_only_git_options_for_mutation
+    ["git status", "git -C sub status", "git --no-pager diff", "git log", "rm --verbose note"].each do |cmd|
+      refute_match Master::Tools::DESTRUCTIVE, cmd
     end
   end
 
@@ -180,6 +191,30 @@ class TestTools < Minitest::Test
     File.binwrite(File.join(@dir, "a.rb"), "\xFF")
     assert_match(/not valid UTF-8/, @tools.call("read", "path" => "a.rb"))
     refute @ledger.receipts.last.ok
+  end
+
+  def test_process_runner_preserves_utf8_across_read_boundaries
+    argv = [RbConfig.ruby, "-e", 'STDOUT.binmode; print [230,248,229].pack("U*") * 12_000']
+    output, status = Master::ProcessRunner.capture(argv, cwd: @dir, timeout: 3)
+    assert_equal 0, status
+    assert_equal "æøå" * 12_000, output
+  end
+
+  def test_non_utf8_process_output_is_reversible_and_keeps_exit_status
+    argv = [RbConfig.ruby, "-e", 'STDOUT.binmode; print [255, 0, 254].pack("C*"); exit 7']
+    output, status = Master::ProcessRunner.capture(argv, cwd: @dir, timeout: 3)
+    assert_equal 7, status
+    assert_equal "non-UTF-8 process output (3 bytes; base64):", output.lines.first.chomp
+    assert_equal [255, 0, 254], Base64.strict_decode64(output.lines.last.chomp).bytes
+    assert_equal output, JSON.parse(JSON.generate(output))
+  end
+
+  def test_binary_timeout_preserves_observed_bytes
+    argv = [RbConfig.ruby, "-e", 'STDOUT.binmode; STDOUT.sync = true; print [255].pack("C*"); sleep 30']
+    output, status = Master::ProcessRunner.capture(argv, cwd: @dir, timeout: 0.5)
+    assert_equal 124, status
+    assert_equal [255], Base64.strict_decode64(output.lines[1].chomp).bytes
+    assert_match(/timed out/, output)
   end
 
   def test_timeout_preserves_output_before_termination

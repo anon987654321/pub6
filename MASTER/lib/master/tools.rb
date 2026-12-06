@@ -27,8 +27,10 @@ module Master
     ] + Constitution::ENTRY_PATHS).freeze
 
     DESTRUCTIVE = %r{
-      \brm\s+-\S*[rRf] | \bgit\s+(push|reset\s+--hard|clean|rebase|filter-branch|update-ref|restore) |
-      \bgit\s+checkout\s+(--|\.) | \bmkfs | \bdd\s | \bch(mod|own)\s+-R | \b(doas|sudo|su)\s |
+      \brm(?:\s+-\S+)*\s+(?:-(?!-)\S*[rRf]|--(?:recursive|force)\b) |
+      \bgit\s+(?:(?:-C|-c|--git-dir|--work-tree)\s+(?:"[^"]*"|'[^']*'|\S+)\s+|--(?:git-dir|work-tree)=\S+\s+|--no-pager\s+)*
+        (?:push\b|reset\s+--hard\b|clean\b|rebase\b|filter-branch\b|update-ref\b|restore\b|checkout\s+(?:--|\.)) |
+      \bmkfs | \bdd\s | \bch(mod|own)\s+-R | \b(doas|sudo|su)\s |
       \bshred\b | \btruncate\b | >\s*/dev/(?!null)
     }x
     AUTO = %r{\A\s*(ls|cat|head|tail|wc|grep|rg|stat|git\s+(status|diff|log|show|ls-files|blame)|
