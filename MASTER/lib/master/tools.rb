@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "process_runner"
+require_relative "directory_listing"
 require "digest"
 require "fileutils"
 require "shellwords"
@@ -9,11 +10,9 @@ require "tempfile"
 module Master
   # The only way the model touches the world. Every call leaves a receipt.
   class Tools
+    include DirectoryListing
     Denied = Class.new(StandardError)
 
-    MAX_LIST_ENTRIES = 200
-    DEFAULT_LIST_DEPTH = 4
-    MAX_LIST_DEPTH = 8
     MAX_SEARCH_HITS = 200
     MAX_TEXT_BYTES = 1_000_000
 
@@ -125,20 +124,6 @@ module Master
       "edited #{relative(path)}"
     end
 
-    def tool_list(args)
-      base = resolve(args.fetch("path", "."))
-      receipt("list", base)
-      pattern = args["pattern"]
-      if pattern && !pattern.strip.empty? && pattern != "**/*"
-        return list_flat(base, pattern)
-      end
-
-      depth = args.fetch("depth", DEFAULT_LIST_DEPTH.to_s).to_i
-      depth = DEFAULT_LIST_DEPTH if depth < 1
-      depth = MAX_LIST_DEPTH if depth > MAX_LIST_DEPTH
-      list_tree(base, depth)
-    end
-
     def tool_search(args)
       regex = Regexp.new(args.fetch("pattern"))
       base = resolve(args.fetch("path", "."))
@@ -229,48 +214,6 @@ module Master
         file.chmod(mode)
         file.fsync
         File.rename(file.path, path)
-      end
-    end
-
-    def list_flat(base, pattern)
-      files = Dir.glob(File.join(base, pattern)).reject { |f| f.include?("/.git/") }
-      shown = files.sort.first(MAX_LIST_ENTRIES).map { |f| relative(f) }
-      extra = files.size - shown.size
-      (shown + (extra.positive? ? ["… #{extra} more"] : [])).join("\n")
-    end
-
-    def list_tree(base, max_depth)
-      label = relative(base)
-      label = "." if label.empty?
-      lines = ["#{label}/"]
-      count = { n: 0 }
-      walk_tree(base, "", max_depth, 1, lines, count)
-      lines << "… truncated at #{MAX_LIST_ENTRIES} entries" if count[:n] >= MAX_LIST_ENTRIES
-      lines.join("\n")
-    end
-
-    def walk_tree(dir, prefix, max_depth, depth, lines, count)
-      return if count[:n] >= MAX_LIST_ENTRIES
-      return if depth > max_depth
-
-      entries = Dir.children(dir).reject { |name| name == ".git" || name.start_with?(".") && name != ".gitignore" }
-      entries = entries.sort_by { |name| [File.directory?(File.join(dir, name)) ? 0 : 1, name.downcase] }
-
-      entries.each_with_index do |name, i|
-        break if count[:n] >= MAX_LIST_ENTRIES
-
-        path = File.join(dir, name)
-        last = i == entries.size - 1
-        branch = last ? "└── " : "├── "
-        cont = last ? "    " : "│   "
-        if File.directory?(path)
-          lines << "#{prefix}#{branch}#{name}/"
-          count[:n] += 1
-          walk_tree(path, "#{prefix}#{cont}", max_depth, depth + 1, lines, count)
-        else
-          lines << "#{prefix}#{branch}#{name}"
-          count[:n] += 1
-        end
       end
     end
 

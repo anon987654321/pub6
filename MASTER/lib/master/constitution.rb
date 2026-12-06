@@ -148,7 +148,7 @@ module Master
       return unless path.start_with?("MASTER/")
 
       return "RUBY_FIRST: use Ruby for new automation" if path.match?(/\.(?:py|pyw)\z/i) ||
-        content.lines.first.to_s.match?(/\A#!.*\bpython(?:[0-9.]+)?\b/)
+        content.lines.first.to_s.match?(/\A#!.*\bpython[0-9.]*\b/)
       return "STRICT_SHELL: use zsh for new shell automation" if path.end_with?(".bash") ||
         content.lines.first.to_s.match?(/\A#!.*\bbash\b/)
     end
