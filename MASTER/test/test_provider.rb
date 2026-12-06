@@ -77,6 +77,21 @@ class TestProvider < Minitest::Test
     assert_equal "data:image/png;base64,fixture", content.last[:image_url][:url]
   end
 
+  def test_ordered_multi_image_payload_is_local_only
+    history = [{ role: :user, text: "compare", image_pngs: %w[first second third] }]
+    local = Master::Provider.new(name: "ollama", model: "vision", key: nil,
+                                 base: "http://127.0.0.1:11434/v1", format: :openai)
+    parts = local.openai_body("S", history, [])[:messages].last[:content]
+    assert_equal %w[first second third].map { |value| "data:image/png;base64,#{value}" },
+                 parts.drop(1).map { |part| part.fetch(:image_url).fetch(:url) }
+    assert_raises(Master::Provider::Error) do
+      provider(:openai, ->(*) {}).chat(system: "S", history: history, tools: [])
+    end
+    assert_raises(Master::Provider::Error) do
+      local.anthropic_body("S", history, [])
+    end
+  end
+
   def test_incomplete_provider_replies_are_not_accepted
     p = provider(:openai, ->(*) { { "choices" => [{ "finish_reason" => "length", "message" => { "content" => "partial" } }] } })
     assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }
