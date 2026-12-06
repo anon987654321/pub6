@@ -14,13 +14,14 @@ module Master
     attr_reader :ledger
 
     def initialize(provider:, tools:, ledger:, constitution: Constitution.load, log: Log,
-                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS)
+                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false)
       @provider = provider
       @tools = tools
       @ledger = ledger
       @constitution = constitution
       @log = log
       @full_prompt = full_prompt
+      @read_only = read_only
       @max_steps = max_steps
       @history = []
     end
@@ -32,7 +33,7 @@ module Master
         reply = @provider.chat(
           system: @constitution.system_prompt(full: @full_prompt),
           history: @history,
-          tools: @full_prompt ? Tools::SPECS + [COUNCIL] : Tools::SPECS
+          tools: available_tools
         )
         @history << { role: :assistant, text: reply[:text], calls: reply[:calls] }
         return Verdict.judge(reply[:text], @ledger.since(first_receipt), scope: scope) if reply[:calls].empty?
@@ -49,6 +50,12 @@ module Master
     end
 
     private
+
+    def available_tools
+      return [] if @read_only
+
+      @full_prompt ? Tools::SPECS + [COUNCIL] : Tools::SPECS
+    end
 
     # Separate histories prevent a specialist from merely continuing the lead's
     # answer. The same configured model can fill these roles; do not claim
@@ -103,7 +110,10 @@ module Master
     end
 
     def perform(call)
-      result = if @full_prompt && call[:name] == "council"
+      result = if @read_only
+                 @ledger.record(tool: call[:name], target: "read-only session", ok: false)
+                 "error: tools disabled in read-only session"
+               elsif @full_prompt && call[:name] == "council"
                  deliberate(call[:args] || {})
                else
                  @tools.call(call[:name], call[:args] || {})
