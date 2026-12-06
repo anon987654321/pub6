@@ -49,10 +49,28 @@ class ViewportSpillCheckTest < Minitest::Test
   # edge, and a check that cannot tell the two apart would fail every surface.
   def test_the_probe_sees_a_spill_and_forgives_a_scroller
     skip "no Chrome" unless Deploy::CdpSession.available?
-    ports = Deploy::GeometryProbe.app_ports(root: REPO)
-    port = ports["brgen"].to_i
+    port = Deploy::GeometryProbe.app_ports(root: REPO)["brgen"].to_i
     skip "brgen not listening" unless CrawlSupport.port_open?("127.0.0.1", port)
 
+    Deploy::CdpSession.open(host_map: { "brgen.no" => "127.0.0.1:#{port}" }, timeout: 45) do |cdp|
+      cdp.viewport(Deploy::ViewportSpillCheck::WIDTH, Deploy::ViewportSpillCheck::HEIGHT, mobile: true)
+      cdp.navigate("http://brgen.no/session/new", settle: 0.8)
+
+      found = spilled(cdp, %(<div class="spill_wide" style="width:900px;height:8px"></div>))
+
+      assert(found.any? { |f| f.include?("spill_wide") }, "a 900px box on a 390px screen has to register: #{found}")
+
+      scroller = %(<div style="overflow-x:auto;width:100%">) +
+                 %(<div class="spill_rail" style="width:900px;height:8px"></div></div>)
+      rail = spilled(cdp, scroller)
+
+      refute(rail.any? { |f| f.include?("spill_rail") }, "content inside a sideways scroller is not a spill: #{rail}")
+    end
+  end
+
+  # Inject markup into the live page and read what the check's own probe reports
+  # about it, so the probe is asked rather than re-implemented here.
+  def spilled(cdp, html)
     inject = <<~JS
       (html => {
         const host = document.createElement("div");
@@ -63,23 +81,8 @@ class ViewportSpillCheckTest < Minitest::Test
       })
     JS
 
-    Deploy::CdpSession.open(host_map: { "brgen.no" => "127.0.0.1:#{port}" }, timeout: 45) do |cdp|
-      cdp.viewport(Deploy::ViewportSpillCheck::WIDTH, Deploy::ViewportSpillCheck::HEIGHT, mobile: true)
-      cdp.navigate("http://brgen.no/session/new", settle: 0.8)
-
-      bare = %(<div class="spill_wide" style="width:900px;height:8px"></div>)
-      cdp.evaluate("(#{inject})(#{bare.inspect})")
-      found = JSON.parse(cdp.evaluate(Deploy::ViewportSpillCheck::PROBE).to_s)
-
-      assert(found.any? { |f| f.include?("spill_wide") }, "a 900px box on a 390px screen has to register: #{found}")
-
-      scrolled = %(<div style="overflow-x:auto;width:100%">) +
-                 %(<div class="spill_rail" style="width:900px;height:8px"></div></div>)
-      cdp.evaluate(%(document.querySelector("#spill_probe_fixture").remove()))
-      cdp.evaluate("(#{inject})(#{scrolled.inspect})")
-      rail = JSON.parse(cdp.evaluate(Deploy::ViewportSpillCheck::PROBE).to_s)
-
-      refute(rail.any? { |f| f.include?("spill_rail") }, "content inside a sideways scroller is not a spill: #{rail}")
-    end
+    cdp.evaluate(%(document.querySelector("#spill_probe_fixture")&.remove()))
+    cdp.evaluate("(#{inject})(#{html.inspect})")
+    JSON.parse(cdp.evaluate(Deploy::ViewportSpillCheck::PROBE).to_s)
   end
 end

@@ -40,44 +40,21 @@ module Operator
     TEXT_PAIRS = [ %w[--text --bg], %w[--text-secondary --surface], %w[--text-secondary --bg] ].freeze
     UI_PAIRS = [ %w[--accent --bg], %w[--danger --bg] ].freeze
 
-    # `delete` and `fav` name controls this list could not see. `.comment-delete`
-    # is a transparent bordereless button with `cursor: pointer`, and
-    # `.deal-fav--on` is the on-state of a favourite button that carries
-    # --tap-min in both axes. Both are the state-indicator case the 3:1 non-text
-    # floor exists for, so both were reported as prose the moment the glob below
-    # widened far enough to reach them.
-    # `share`, `trigger` and `cta` are the same case again: a share button with
-    # cursor: pointer and a pill radius, an auth prompt raised to the tap floor,
-    # and an empty-state call-to-action the file's own comment had already judged
-    # correct. `art` names the monogram box a radio card paints its station
-    # initials in — brand art, not a reading surface. `empty` names the
-    # empty-state call-to-action box, the surface the accent invites a
-    # first action from.
+    # A selector naming a control is interactive whatever it looks like:
+    # `.comment-delete` is a borderless button, `.deal-fav--on` a favourite's
+    # on-state, `share`/`trigger`/`cta` real targets, and `art`/`empty` brand and
+    # empty-state surfaces. Listing them keeps the accent rule on prose.
     INTERACTIVE_SELECTOR = /\ba\b|button|link|tab|chip|badge|action|:hover|:focus|active|vote|toggle|nav|pill|switch|control|icon|spinner|progress|ring|cursor|caret|brand|logo|accent|input|select|textarea|summary|delete|fav|share|trigger|cta|art|empty/i
 
-    # All four measure 0: the light-theme vertical accents carry darkened
-    # same-hue variants, the image helpers reserve intrinsically, and every raw
-    # call site carries its pair or a reserved: container marker. Never raise
-    # to silence.
+    # Every check sits at zero and may only descend: the light-theme vertical
+    # accents carry darkened same-hue variants, the image helpers reserve
+    # intrinsically, and every raw call site carries its pair or a
+    # `reserved: container` marker. Never raise a baseline to silence a finding.
     #
-    # .price is not one of the four, and the reason written here was the wrong
-    # one. It said INTERACTIVE_SELECTOR does not match .price — true, and beside
-    # the point: accent_findings never opened the file. The glob was brgen's
-    # stylesheet directory and .price's colour is at shared/_minimal.scss:474.
-    #
-    # Measured against the three built bundles rather than the sources, because
-    # the build is what production wears. brgen's .price carries no colour at
-    # all: _stack_brgen does not forward _minimal, and brgen redeclares .price in
-    # its own stylesheet with weight and size and nothing else, its own comment
-    # saying the accent stays with interactive elements. amber's and bsdports'
-    # .price do wear var(--accent), through _stack. So "does .price still wear
-    # the accent" has two answers, and the one this file could have an opinion
-    # about is already no.
-    #
-    # The other two are not brgen's to judge. amber is the luxury dialect and
-    # bsdports is a green terminal; accent on text may be their identity, and
-    # accent_on_prose is a claim about brgen's grayscale one. That is why
-    # brgen_bundle_sources follows the bundle and not the tree.
+    # The bundles are measured, not the sources, because the build is what
+    # production wears. accent_on_prose judges brgen alone: _stack_brgen never
+    # forwards _minimal, so the accented `.price` in amber and bsdports is their
+    # own dialect rather than brgen's grayscale rule.
     BASELINES = {
       "low_contrast" => 0,
       "unreserved_image" => 0,
@@ -98,12 +75,11 @@ module Operator
 
     def run
       findings = scan
-      over = counts(findings).select { |kind, count| count > BASELINES.fetch(kind) }
-      counts(findings).each do |kind, count|
- puts "visual_contract_lint: #{kind} #{count} (baseline #{BASELINES.fetch(kind)})" end
-      findings.each { |f| puts "  #{f.kind} #{f.file}: #{f.detail}" }
-      over.each do |kind, count|
- warn "visual_contract_lint: #{kind} #{count} exceeds baseline #{BASELINES.fetch(kind)}" end
+      counts = counts(findings)
+      counts.each { |kind, count| puts "visual_contract_lint: #{kind} #{count} (baseline #{BASELINES.fetch(kind)})" }
+      findings.each { |finding| puts "  #{finding.kind} #{finding.file}: #{finding.detail}" }
+      over = counts.select { |kind, count| count > BASELINES.fetch(kind) }
+      over.each { |kind, count| warn "visual_contract_lint: #{kind} #{count} exceeds baseline #{BASELINES.fetch(kind)}" }
       over.empty?
     end
 
@@ -142,9 +118,9 @@ module Operator
         ratio = contrast_ratio(hex, surface)
         next unless ratio < 3.0
         Finding.new("low_contrast", rel,
-"vertical-#{vertical} accent #{hex} on #{surface} = #{ratio.round(2)}:1 (needs 3:1)")
+                    "vertical-#{vertical} accent #{hex} on #{surface} = #{ratio.round(2)}:1 (needs 3:1)")
       end
-end
+    end
 
     def root_tokens(css)
       tokens = {}
@@ -207,17 +183,32 @@ end
     # frame — so the call site cannot shift layout and carries no pair.
     RESERVED_MARKER = "reserved: container"
 
+    # Every advertising and product view, once. The engines are a separate glob
+    # because brgen's verticals are mountable engines living outside brgen/app;
+    # `depth` keeps each check's historical reach (`**` for images, `*` for
+    # buttons) rather than quietly widening a zero-baseline population.
+    APP_VIEWS = "{brgen,amber,bsdports,__shared}/app/views/**/*.erb".freeze
+    ENGINE_VIEWS = "brgen/engines/%s/app/views/**/*.erb".freeze
+
+    def view_paths(depth = "*")
+      [ APP_VIEWS, format(ENGINE_VIEWS, depth) ]
+        .flat_map { |glob| Dir.glob(File.join(RAILS_ROOT, glob)) }
+        .uniq
+    end
+
+    def relative(path)
+      path.sub("#{RAILS_ROOT}/", "")
+    end
+
     def image_findings
-      views = Dir.glob(File.join(RAILS_ROOT, "{brgen,amber,bsdports,__shared}/app/views/**/*.erb")) +
-              Dir.glob(File.join(RAILS_ROOT, "brgen/engines/**/app/views/**/*.erb"))
-      views.flat_map do |path|
+      view_paths("**").flat_map do |path|
         lines = File.read(path, encoding: "UTF-8").lines
         lines.each_with_index.filter_map do |line, idx|
           next if line.lstrip.start_with?("<%#")
           next unless line.match?(IMAGE_CALL)
           next if line.match?(/width|height|aspect|size:/)
           next if line.include?(RESERVED_MARKER) || (idx.positive? && lines[idx - 1].include?(RESERVED_MARKER))
-          Finding.new("unreserved_image", path.sub("#{RAILS_ROOT}/", ""), "line #{idx + 1}")
+          Finding.new("unreserved_image", relative(path), "line #{idx + 1}")
         end
       end
     end
@@ -225,18 +216,9 @@ end
     # accent scope
 
     # brgen's verticals are mountable engines, so a glob at brgen/app/** reads
-    # the host and none of the six. This one did, and reported 0 over a third of
-    # its own subject: `.market-hero-kicker` and `.deal-rating` were outside it,
-    # and the first is the site design_tokens.yml names when it explains why the
-    # taupe accent cannot be darkened. image_findings above was widened for this
-    # reason already; accent_findings was not.
-    #
-    # brgen only, and that is the rule rather than the glob. The rationale is
-    # brgen's grayscale identity — "the direction itself, not a rotated hue"
-    # (brgen's :root) — so a hue on prose spends the surface's one accent. amber's
-    # identity IS its warm taupe, and its `.sustainability-grade` and
-    # `.weather-bar` are that identity rather than debt. Widening to amber would
-    # apply brgen's rule to a surface it was never written for.
+    # the host and none of the six. This check follows brgen's bundle instead:
+    # shared partials reach brgen through _stack_brgen, and the other two
+    # dialects keep their own accent identity.
     def accent_findings
       brgen_bundle_sources.flat_map do |path|
         src = File.read(path, encoding: "UTF-8")
@@ -244,7 +226,7 @@ end
           next unless line.match?(/(?<!-)color:\s*var\(--accent\)/)
           selector = nearest_selector(src, n)
           next if selector.nil? || selector.match?(INTERACTIVE_SELECTOR)
-          Finding.new("accent_on_prose", path.sub("#{RAILS_ROOT}/", ""), "line #{n} under #{selector.strip[0, 60]}")
+          Finding.new("accent_on_prose", relative(path), "line #{n} under #{selector.strip[0, 60]}")
         end
       end
     end
@@ -326,13 +308,11 @@ end
     STRAY_BUTTON = /(?<![\w-])button--?[\w-]+/
 
     def button_findings
-      views = Dir.glob(File.join(RAILS_ROOT, "{brgen,amber,bsdports,__shared}/app/views/**/*.erb")) +
-              Dir.glob(File.join(RAILS_ROOT, "brgen/engines/*/app/views/**/*.erb"))
-      views.flat_map do |path|
+      view_paths.flat_map do |path|
         File.read(path, encoding: "UTF-8").each_line.with_index(1).filter_map do |line, n|
           stray = line.scan(STRAY_BUTTON).uniq.reject { |c| BUTTON_VOCABULARY.include?(c) }
           next if stray.empty?
-          Finding.new("button_vocabulary", path.sub("#{RAILS_ROOT}/", ""), "line #{n}: #{stray.join(" ")}")
+          Finding.new("button_vocabulary", relative(path), "line #{n}: #{stray.join(" ")}")
         end
       end
     end

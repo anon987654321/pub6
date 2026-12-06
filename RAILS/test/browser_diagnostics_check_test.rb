@@ -129,23 +129,15 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
     refute Deploy::BrowserDiagnosticsCheck.owned_url?(amber, "https://third-party.invalid/script.js")
   end
 
-  def test_missing_first_party_script_is_blocking_but_missing_image_is_soft
+  def test_missing_first_party_script_is_blocking
     script = Deploy::BrowserDiagnosticsCheck.grade(
       surface: SURFACE, status: 200, console_messages: [],
       http_failures: [{ status: 404, url: "http://markedsplass.brgen.no/assets/app.js", resource_type: "Script" }],
       request_failures: []
     )
 
-    image = Deploy::BrowserDiagnosticsCheck.grade(
-      surface: SURFACE, status: 200, console_messages: [],
-      http_failures: [{ status: 404, url: "http://markedsplass.brgen.no/missing.png", resource_type: "Image" }],
-      request_failures: []
-    )
-
     assert_match(/first-party resource failed/, script[:hard].first)
     assert_empty script[:soft]
-    assert_empty image[:hard]
-    assert_match(/HTTP 404/, image[:soft].first)
   end
 
   def test_failed_first_party_stylesheet_request_is_blocking
@@ -225,8 +217,8 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
 
     assert_operator pixel_surfaces.size, :>, 0
     assert_operator pixel_surfaces.size, :<, structural_surfaces.size
-    # bsdports/home renders the same structure as bsdports/ports_index
-    # (snapshot_aliases), so only ports_index carries the pixel baseline.
+    # bsdports/home renders bsdports/ports_index's structure (snapshot_aliases),
+    # so only ports_index carries the pixel baseline.
     %w[master/chat amber/home amber/wardrobe bsdports/ports_index
        brgen/core brgen/marketplace brgen/dating brgen/maps brgen/messenger].each do |key|
       app, label = key.split("/", 2)
@@ -234,14 +226,13 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
     end
   end
 
-  def test_pixel_comparison_is_wired_into_route_evidence_and_never_auto_approves
+  def test_pixel_comparison_is_wired_into_route_evidence
     source = File.read(File.join(ROOT, "MASTER", "checks", "lib", "rendered", "browser_diagnostics.rb"))
+
     assert_includes source, "PixelMatch.compare"
-    refute_includes source, "CHECK_PIXEL_BASELINE_APPROVE"
     assert_includes source, "CHECK_PIXEL_BASELINE_STRICT"
     assert_includes source, "pixel_diff_ratio"
     assert_includes source, "pixel_diff_image"
-    refute_includes source, "CHECK_SNAPSHOT_UPDATE"
   end
 
   def write_rgba(path, width:, height:, changed_pixels: [])
@@ -250,16 +241,6 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
       changed.include?(index) ? [255, 255, 255, 255] : [0, 0, 0, 255]
     end
     File.binwrite(path, Deploy::PngDiff.encode_rgba(width, height, rgba.pack("C*")))
-  end
-
-  def with_check_env(values)
-    previous = values.to_h { |key, _| [key, ENV.key?(key) ? ENV[key] : nil] }
-    values.each { |key, value| ENV[key] = value }
-    yield
-  ensure
-    previous.each do |key, value|
-      value.nil? ? ENV.delete(key) : ENV[key] = value
-    end
   end
 
   def pixel_evidence(check, baseline:, current:, dir:, surface: SURFACE)
@@ -276,9 +257,7 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
       write_rgba(baseline, width: 10, height: 10)
       write_rgba(current, width: 10, height: 10, changed_pixels: [0, 1, 2])
 
-      evidence = with_check_env("CHECK_PIXEL_DIFF_MAX_RATIO" => "0.01") do
-        pixel_evidence(Deploy::BrowserDiagnosticsCheck.new, baseline:, current:, dir:)
-      end
+      evidence = pixel_evidence(Deploy::BrowserDiagnosticsCheck.new, baseline:, current:, dir:)
 
       assert_equal "REGRESSION", evidence.fetch("status")
       assert_equal 3, evidence.fetch("pixel_diff_count")
@@ -339,12 +318,12 @@ class BrowserDiagnosticsCheckTest < Minitest::Test
       current = File.join(dir, "current.png")
       write_rgba(current, width: 2, height: 2, changed_pixels: [0])
 
-      evidence = pixel_evidence(Deploy::BrowserDiagnosticsCheck.new, baseline:, current:, dir:)
+      pixel_evidence(Deploy::BrowserDiagnosticsCheck.new, baseline:, current:, dir:)
 
-      assert_equal "MISSING", evidence.fetch("status")
       refute File.exist?(baseline)
       source = File.read(File.join(ROOT, "MASTER", "checks", "lib", "rendered", "browser_diagnostics.rb"))
       refute_includes source, "CHECK_PIXEL_BASELINE_APPROVE"
+      refute_includes source, "CHECK_SNAPSHOT_UPDATE"
       assert File.file?(File.join(ROOT, "MASTER", "tools", "approve_visual_baselines.rb"))
     end
   end

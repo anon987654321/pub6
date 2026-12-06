@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "../lib/master"
-require_relative "../lib/master/web"
+# This file is used by Rack-based servers to start the application.
 
-run Master::Web.public_from_env
+# Serialize concurrent parse_file evals from Falcon --threaded workers
+($rails_init_mutex ||= Thread::Mutex.new).synchronize { require_relative "config/environment" }
+
+run Rails.application
+Rails.application.load_server

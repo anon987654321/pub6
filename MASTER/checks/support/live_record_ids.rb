@@ -84,10 +84,9 @@ module Deploy
     module_function
 
     def unresolved_reason(page)
-      return "the sqlite3 gem is unavailable under the check's ruby, so seeded record ids could not be read" unless SQLITE3
-
       id = page[:id].to_s
       UNRESOLVED_REASONS.each { |pattern, reason| return reason if id.match?(pattern) }
+      return "the sqlite3 gem is unavailable under the check's ruby, so seeded record ids could not be read" unless SQLITE3
       return "no resolver is registered for this parameterised guest route" unless RESOLVERS.key?(id)
 
       "resolver is registered, but no suitable seeded record exists in the app database"

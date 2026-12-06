@@ -4,6 +4,12 @@ require "minitest/autorun"
 require_relative "../../MASTER/checks/visual_contract"
 
 class VisualContractCheckTest < Minitest::Test
+  CHECK_SOURCE = File.expand_path("../../MASTER/checks/visual_contract.rb", __dir__)
+  MANIFEST_FIELDS = %w[
+    status title screenshot_sha256 console_errors accessibility_violations
+    pixel_diff_count pixel_diff_ratio pixel_diff_image
+  ].freeze
+
   def test_each_app_covers_failure_states_and_all_viewports
     VisualContractCheck::ROUTES.each_key do |app|
       rows = VisualContractCheck.matrix(app)
@@ -13,49 +19,28 @@ class VisualContractCheckTest < Minitest::Test
   end
 
   def test_manifest_schema_records_render_and_accessibility_evidence
-    source = File.read(File.expand_path("../../MASTER/checks/visual_contract.rb", __dir__))
-    %w[status title screenshot_sha256 console_errors accessibility_violations pixel_diff_count pixel_diff_ratio pixel_diff_image].each do |field|
-      assert_includes source, "#{field}:"
-    end
+    source = File.read(CHECK_SOURCE)
+    MANIFEST_FIELDS.each { |field| assert_includes source, "#{field}:" }
     assert_equal 5, VisualContractCheck::LENSES.length
   end
 
-  def test_pixel_diff_counts_changed_pixels_and_ignores_dimension_mismatch
-    require "chunky_png"
-    require "tmpdir"
-
-    baseline = ChunkyPNG::Image.new(2, 2, ChunkyPNG::Color::BLACK)
-    changed = ChunkyPNG::Image.new(2, 2, ChunkyPNG::Color::BLACK)
-    changed[0, 0] = ChunkyPNG::Color::WHITE
-
-    Dir.mktmpdir do |dir|
-      screenshot_path = File.join(dir, "current.png")
-      diff_path = File.join(dir, "diff.png")
-      changed.save(screenshot_path)
-
-      result = VisualContractCheck.pixel_diff(baseline_bytes: baseline.to_blob, screenshot_path:, diff_path:)
+  def test_pixel_diff_counts_the_pixels_that_changed
+    with_pixel_diff(baseline: 2, current: 2) do |result, diff_path|
       assert_equal 1, result[:pixel_diff_count]
       assert_equal 0.25, result[:pixel_diff_ratio]
       assert File.file?(diff_path)
-
-      resized = ChunkyPNG::Image.new(3, 3, ChunkyPNG::Color::BLACK)
-      resized.save(screenshot_path)
-      mismatch = VisualContractCheck.pixel_diff(baseline_bytes: baseline.to_blob, screenshot_path:, diff_path:)
-      assert_nil mismatch[:pixel_diff_count]
-      assert_nil mismatch[:pixel_diff_image]
     end
-  rescue LoadError
-    skip "chunky_png not available outside an app bundle"
   end
 
-  # The check used to print its drift/a11y counts and exit 0 regardless, so a
-  # deploy could not fail on anything it saw. These pin what each severity means.
-  def row(state:, status:, a11y: [], console: [], diff: nil, ratio: nil)
-    { app: :brgen, state:, viewport: :mobile, route: "/x", status:,
-      accessibility_violations: a11y, console_errors: console,
-      pixel_diff_count: diff, pixel_diff_ratio: ratio }
+  def test_pixel_diff_leaves_a_dimension_mismatch_unmeasured
+    with_pixel_diff(baseline: 2, current: 3) do |result, _diff_path|
+      assert_nil result[:pixel_diff_count]
+      assert_nil result[:pixel_diff_image]
+    end
   end
 
+  # Severity is the contract: a route answering 500 blocks, a 404 error cell
+  # does not, and an unmeasured cell is neither. These pin each rule.
   def test_server_error_on_a_contract_route_blocks
     verdict = VisualContractCheck.grade([row(state: :sign_in, status: 500)])
 
@@ -127,14 +112,47 @@ class VisualContractCheckTest < Minitest::Test
     refute_includes runner, "unsetenv_others"
     %w[VISUAL_CAPTURE VISUAL_CAPTURE_APP VISUAL_CAPTURE_BASE].each { |name| assert_includes explain, name }
   end
-end
 
-class VisualContractBrowserTest < Minitest::Test
+  # The shared CDP browser is how every capture runs, so it is pinned beside
+  # the capture contract it carries.
   def test_visual_contract_uses_the_shared_cdp_browser
-    source = File.read(File.expand_path("../../MASTER/checks/visual_contract.rb", __dir__))
+    source = File.read(CHECK_SOURCE)
     assert_includes source, 'require_relative "support/geometry_probe"'
     assert_includes source, "GeometryProbe.with_browser"
     refute_includes source, "selenium-webdriver"
     refute_match(/Selenium::WebDriver/, source)
+  end
+
+  private
+
+  # One contract row, so each severity rule below varies one field and asserts
+  # one verdict.
+  def row(state:, status:, a11y: [], console: [], diff: nil, ratio: nil)
+    { app: :brgen, state:, viewport: :mobile, route: "/x", status:,
+      accessibility_violations: a11y, console_errors: console,
+      pixel_diff_count: diff, pixel_diff_ratio: ratio }
+  end
+
+  # Both pixel-diff tests need the same scratch capture; only the sizes and the
+  # assertions differ. chunky_png ships inside an app bundle, so its absence
+  # skips rather than fails.
+  def with_pixel_diff(baseline:, current:)
+    require "chunky_png"
+    require "tmpdir"
+
+    baseline_image = ChunkyPNG::Image.new(baseline, baseline, ChunkyPNG::Color::BLACK)
+    capture = ChunkyPNG::Image.new(current, current, ChunkyPNG::Color::BLACK)
+    capture[0, 0] = ChunkyPNG::Color::WHITE
+
+    Dir.mktmpdir do |dir|
+      screenshot_path = File.join(dir, "current.png")
+      diff_path = File.join(dir, "diff.png")
+      capture.save(screenshot_path)
+
+      result = VisualContractCheck.pixel_diff(baseline_bytes: baseline_image.to_blob, screenshot_path:, diff_path:)
+      yield result, diff_path
+    end
+  rescue LoadError
+    skip "chunky_png not available outside an app bundle"
   end
 end

@@ -10,14 +10,9 @@ require_relative "../../../MASTER/checks/lib/live/page_simulation"
 # page_simulation walks every full-page view twice: once as source text, always,
 # and once over HTTP when the app's port is open.
 #
-# It is the one check in this batch whose checks.yml row was simply wrong. It was
-# declared `needs: [browser]`, which is the runner's only signal for "this check
-# measures nothing without Chrome" — and page_simulation never opens Chrome. It
-# fetches over Net::HTTP through CrawlSupport. So the runner counted it among the
-# checks that "could measure" when Chrome was present and among the ones degrading
-# to warnings when it was not, and neither sentence was about this check. The row
-# now declares no precondition; what it actually needs is a listening port, and
-# that it reports per app through skipped_live.
+# Its checks.yml row declares no precondition, and must not: it never opens
+# Chrome, it fetches over Net::HTTP through CrawlSupport. What it needs is a
+# listening port, and it reports per app through skipped_live.
 #
 # The inventory and the report path are both stubbed here. `run` writes
 # page_sim_report.yml into the repo, and a test that dirties the tree it measures

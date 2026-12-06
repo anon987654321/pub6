@@ -44,43 +44,48 @@ unless CHECKS.is_a?(Hash)
 end
 
 # Every declaration resolves inside the tree that owns it. A registry row is
-# executable configuration, but it is not a path-traversal escape hatch into
-# arbitrary Ruby files on the host. Require exactly one execution mechanism.
+# executable configuration, not a path-traversal escape hatch into arbitrary
+# Ruby files on the host. Require exactly one execution mechanism.
 def declared_path_problem(name, kind, value)
   unless value.is_a?(String) && !value.strip.empty?
     return "#{name} #{kind}: must be a non-empty relative path"
   end
-  if value.start_with?(File::SEPARATOR) || value.include?("\\") ||
-     value.split(File::SEPARATOR).include?("..")
-    return "#{name} #{kind}: parent or absolute paths are not allowed"
-  end
+  return "#{name} #{kind}: parent or absolute paths are not allowed" unless inside_tree?(value)
 
-  base = if kind == "require" && value.start_with?("MASTER/", "OPENBSD/")
-           ROOT
-         else
-           CHECKS_DIR
-         end
-  base = File.expand_path(base)
+  base = path_base(kind, value)
   expanded = File.expand_path(value, base)
-  prefix = "#{base}#{File::SEPARATOR}"
-  return "#{name} #{kind}: path escapes its declared tree" unless expanded.start_with?(prefix)
+  return "#{name} #{kind}: path escapes its declared tree" unless expanded.start_with?("#{base}#{File::SEPARATOR}")
 
-  candidates = if kind == "script"
-                 [expanded]
-               else
-                 [expanded, "#{expanded}.rb", File.join(expanded, "init.rb")]
-               end
-  existing = candidates.find { |candidate| File.file?(candidate) || File.symlink?(candidate) }
+  existing = candidate_paths(kind, expanded).find { |candidate| File.file?(candidate) || File.symlink?(candidate) }
   return "#{name} #{kind}: path does not identify an existing file" unless existing
 
-  resolved = File.realpath(existing)
-  real_base = File.realpath(base)
-  real_prefix = "#{real_base}#{File::SEPARATOR}"
-  return "#{name} #{kind}: symlink resolves outside its declared tree" unless resolved.start_with?(real_prefix)
-
-  nil
+  resolved_problem(name, kind, base, existing)
 rescue SystemCallError => e
   "#{name} #{kind}: cannot safely resolve path: #{e.class}: #{e.message}"
+end
+
+def inside_tree?(value)
+  !value.start_with?(File::SEPARATOR) && !value.include?("\\") &&
+    !value.split(File::SEPARATOR).include?("..")
+end
+
+def path_base(kind, value)
+  tree_root = kind == "require" && value.start_with?("MASTER/", "OPENBSD/") ? ROOT : CHECKS_DIR
+  File.expand_path(tree_root)
+end
+
+def candidate_paths(kind, expanded)
+  return [expanded] if kind == "script"
+
+  [expanded, "#{expanded}.rb", File.join(expanded, "init.rb")]
+end
+
+# A symlink that resolves outside the tree it was declared in is the same escape
+# by another name.
+def resolved_problem(name, kind, base, existing)
+  resolved = File.realpath(existing)
+  real_prefix = "#{File.realpath(base)}#{File::SEPARATOR}"
+  "#{name} #{kind}: symlink resolves outside its declared tree" unless resolved.start_with?(real_prefix)
 end
 
 # A row that cannot identify exactly one executable was historically recorded
@@ -260,19 +265,27 @@ rescue StandardError
 end
 
 def run_script(path, args, gap: nil, timeout: SCRIPT_TIMEOUT_S)
-  command = [RbConfig.ruby, path, *args]
-  begin
-    run = -> { Master::Io::Exec.capture2e(ENV.to_h, *command, chdir: ROOT, timeout:, raise_on_timeout: true) }
-    stdout, status = defined?(Bundler) ? Bundler.with_unbundled_env(&run) : run.call
-  rescue Master::Io::Exec::TimeoutError => e
-    result = Deploy::CheckResult.new
-    result.fail("#{File.basename(path)} timed out after #{timeout}s")
-    return [result, e.result&.first.to_s]
-  end
-
+  stdout, status = capture_script(path, args, timeout)
   stdout.to_s.lines.each { |line| log_retired(line.chomp) }
-  result = Deploy::CheckResult.new
+  [script_result(path, status, stdout, gap:), stdout]
+rescue Master::Io::Exec::TimeoutError => e
+  [timed_out(path, timeout), e.result&.first.to_s]
+rescue StandardError => e
+  [Deploy::CheckResult.from_error(e, check: File.basename(path)), ""]
+end
 
+def capture_script(path, args, timeout)
+  command = [RbConfig.ruby, path, *args]
+  run = -> { Master::Io::Exec.capture2e(ENV.to_h, *command, chdir: ROOT, timeout:, raise_on_timeout: true) }
+  defined?(Bundler) ? Bundler.with_unbundled_env(&run) : run.call
+end
+
+def timed_out(path, timeout)
+  Deploy::CheckResult.new.tap { |result| result.fail("#{File.basename(path)} timed out after #{timeout}s") }
+end
+
+def script_result(path, status, stdout, gap:)
+  result = Deploy::CheckResult.new
   if status.exitstatus == SUBPROCESS_INCONCLUSIVE
     result.inconclusive!("#{File.basename(path)}: subprocess measured nothing", gap:)
   elsif status.success?
@@ -282,37 +295,36 @@ def run_script(path, args, gap: nil, timeout: SCRIPT_TIMEOUT_S)
     detail = excerpt.empty? ? "" : ": #{excerpt}"
     result.fail("#{File.basename(path)} exited #{status.exitstatus}#{detail}")
   end
-
-  [result, stdout]
-rescue StandardError => e
-  [Deploy::CheckResult.from_error(e, check: File.basename(path)), ""]
+  result
 end
 
 def run_check(name, row, args)
   started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-  result = precondition_result(name, row)
-  output = +""
+  blocked = precondition_result(name, row)
+  result, output = blocked ? [blocked, ""] : execute_check(name, row, args)
+  [result, elapsed_ms(started), output]
+end
 
-  if result.nil?
-    begin
-      require_check(row)
-      if row["script"]
-        path = File.join(CHECKS_DIR, row["script"].to_s)
-        timeout = row["timeout_seconds"].to_i.positive? ? row["timeout_seconds"].to_i : SCRIPT_TIMEOUT_S
-        result, output = run_script(path, args, gap: declared_gap(row), timeout:)
-      else
-        klass = constant_for(row.fetch("class"))
+def elapsed_ms(started) = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
 
-        result = klass.run
-        raise TypeError, "#{row['class']} did not return Deploy::CheckResult" unless result.is_a?(Deploy::CheckResult)
-      end
-    rescue StandardError, LoadError, NameError => e
-      result = Deploy::CheckResult.from_error(e, check: name)
-    end
-  end
+# A check that cannot load or answer is a failure of that check, not of the
+# runner, so it is reported as one check's error rather than an aborted run.
+def execute_check(name, row, args)
+  require_check(row)
+  row["script"] ? run_script(script_path(row), args, gap: declared_gap(row), timeout: script_timeout(row)) : run_class(row)
+rescue StandardError, LoadError, NameError => e
+  [Deploy::CheckResult.from_error(e, check: name), ""]
+end
 
-  duration_ms = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
-  [result, duration_ms, output]
+def script_path(row) = File.join(CHECKS_DIR, row["script"].to_s)
+
+def script_timeout(row) = row["timeout_seconds"].to_i.positive? ? row["timeout_seconds"].to_i : SCRIPT_TIMEOUT_S
+
+def run_class(row)
+  result = constant_for(row.fetch("class")).run
+  raise TypeError, "#{row['class']} did not return Deploy::CheckResult" unless result.is_a?(Deploy::CheckResult)
+
+  [result, ""]
 end
 
 def record(name, result, duration_ms)

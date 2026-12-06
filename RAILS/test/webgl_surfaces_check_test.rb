@@ -4,18 +4,17 @@ require "minitest/autorun"
 require "yaml"
 require_relative "../../MASTER/checks/lib/rendered/webgl_surfaces"
 
-# the old backlog section 4: the rendered checks launch Chrome with --disable-gpu,
-# which turns WebGL off outright, so MapLibre and the MASTER face both measure
-# as an empty canvas. Nothing asserted that a WebGL surface ever drew, and
-# nothing could — a check built on that instrument would have passed or failed
-# for reasons that had nothing to do with the map.
+# The rendered checks launch Chrome with --disable-gpu, which turns WebGL off
+# outright, so MapLibre and the MASTER face both measure as an empty canvas and
+# a check built on that instrument would pass or fail for reasons that have
+# nothing to do with the surface. These pin the opt-in and the failure.
 class WebglSurfacesCheckTest < Minitest::Test
-  ROOT = File.expand_path("..", __dir__)
   # The check resolves paths from the repo root, not from RAILS/.
   REPO = File.expand_path("../..", __dir__)
+  CHECKS = File.join(REPO, "MASTER", "checks")
 
   def test_the_manifest_registers_it_under_the_rendered_suite
-    row = YAML.safe_load_file(File.join(REPO, "MASTER", "checks", "checks.yml")).fetch("webgl_surfaces")
+    row = YAML.safe_load_file(File.join(CHECKS, "checks.yml")).fetch("webgl_surfaces")
 
     assert_equal "lib/rendered/webgl_surfaces", row.fetch("require")
     assert_equal "Deploy::WebglSurfacesCheck", row.fetch("class")
@@ -23,20 +22,19 @@ class WebglSurfacesCheckTest < Minitest::Test
   end
 
   def test_the_suite_runs_it
-    source = File.read(File.join(REPO, "MASTER", "checks", "lib", "rendered_suite.rb"))
+    source = File.read(File.join(CHECKS, "lib", "rendered_suite.rb"))
 
     assert_includes source, "rendered/webgl_surfaces"
     assert_includes source, "WebglSurfacesCheck"
   end
 
   # The opt-in is per session. Every other check keeps --disable-gpu, because
-  # software GL is slow and rasterises text differently — dropping it globally
-  # would change what the layout and CSS checks measure.
+  # software GL is slow and rasterises text differently: dropping it globally
+  # would change what the layout and CSS checks measure. The flags are built
+  # where Chrome is launched; the session takes the keyword that selects them.
   def test_swiftshader_is_opt_in_and_disable_gpu_is_the_default
-    # Two files since the split: the flags are built where Chrome is launched,
-    # the session still takes the keyword that selects between them.
-    flags = File.read(File.join(REPO, "MASTER", "checks", "support", "chrome_process.rb"))
-    session = File.read(File.join(REPO, "MASTER", "checks", "support", "cdp_session.rb"))
+    flags = File.read(File.join(CHECKS, "support", "chrome_process.rb"))
+    session = File.read(File.join(CHECKS, "support", "cdp_session.rb"))
 
     assert_match(/@webgl \?.*swiftshader.*disable-gpu/m, flags,
                  "the flag has to be a branch, not a replacement")
@@ -51,7 +49,8 @@ class WebglSurfacesCheckTest < Minitest::Test
     skip "brgen not listening" unless CrawlSupport.port_open?("127.0.0.1", ports["brgen"].to_i)
 
     check = Class.new(Deploy::WebglSurfacesCheck) do
-      const_set(:SURFACES, [ { app: "brgen", host: "brgen.no", path: "/session/new", label: "no_canvas_here" } ].freeze)
+      surface = { app: "brgen", host: "brgen.no", path: "/session/new", label: "no_canvas_here" }
+      const_set(:SURFACES, [surface].freeze)
       def host_map(ports) = { "brgen.no" => "127.0.0.1:#{ports['brgen']}" }
     end
 

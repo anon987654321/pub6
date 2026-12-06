@@ -14,18 +14,6 @@ require "uri"
 require "time"
 require "yaml"
 
-# Drift past which a run blocks rather than reports. VISUAL_DRIFT_MAX_RATIO
-# overrides it; nothing set it before, so drift_max was nil and drift was purely
-# informational — the ratio was computed on every run and could never fail one.
-#
-# Deliberately loose. The baseline is the previous run's screenshot, so any
-# intended change drifts once and then re-baselines to zero on the next run; a
-# tight ceiling would fire on every deliberate tweak and teach people to ignore
-# it. A quarter of the viewport changing is not a tweak — it is a stylesheet
-# that failed to load or a grid that collapsed, which is the class of failure
-# worth blocking on and the one a geometry check can miss entirely.
-DEFAULT_DRIFT_MAX_RATIO = "0.25"
-
 # Seeded screenshot contract for every product grammar and failure state. Run
 # under any Rails app bundle:
 #   bundle exec ruby ../visual_contract_check.rb --capture --base http://127.0.0.1:3000 --app brgen
@@ -69,6 +57,13 @@ module VisualContractCheck
   DEFAULT_OUTPUT = File.join(Dir.tmpdir, "pub5-visual-contract").freeze
 
   SURFACES = File.expand_path("data/geometry_surfaces.yml", __dir__)
+
+  # Drift past which a run blocks. Deliberately loose: the baseline is the
+  # previous run's screenshot, so an intended change drifts once and then
+  # re-baselines, while a quarter of the viewport changing is a stylesheet that
+  # failed to load or a grid that collapsed.
+  DEFAULT_DRIFT_MAX_RATIO = "0.25"
+  NO_DIFF = { pixel_diff_count: nil, pixel_diff_ratio: nil, pixel_diff_image: nil }.freeze
 
   module_function
 
@@ -114,7 +109,7 @@ module VisualContractCheck
     require "chunky_png"
     baseline = ChunkyPNG::Image.from_blob(baseline_bytes)
     current = ChunkyPNG::Image.from_file(screenshot_path)
-    return { pixel_diff_count: nil, pixel_diff_ratio: nil, pixel_diff_image: nil } unless baseline.width == current.width && baseline.height == current.height
+    return NO_DIFF unless baseline.width == current.width && baseline.height == current.height
 
     baseline_pixels = baseline.pixels
     current_pixels = current.pixels
@@ -126,81 +121,79 @@ module VisualContractCheck
       end
       ChunkyPNG::Image.new(current.width, current.height, pixels).save(diff_path)
     end
-    { pixel_diff_count: diff_count, pixel_diff_ratio: (diff_count.to_f / baseline_pixels.length).round(6), pixel_diff_image: diff_count.positive? ? diff_path : nil }
+    { pixel_diff_count: diff_count, pixel_diff_ratio: (diff_count.to_f / baseline_pixels.length).round(6),
+      pixel_diff_image: diff_count.positive? ? diff_path : nil }
   end
 
-  # Grades a capture. Extracted from the script body so the three severities are
-  # assertable without Chrome and a running app — the reason the old version
-  # never failed on anything was that nothing could see what it decided.
+  # Grades a capture without Chrome or a running app, so the three severities
+  # stay assertable:
   #
-  #   hard  — blocks. A contract route answering 5xx, or drift past an explicit
-  #           VISUAL_DRIFT_MAX_RATIO.
-  #   soft  — real defects whose live counts have never been measured from this
+  #   hard  - blocks. A contract route answering 5xx, or drift past drift_max.
+  #   soft  - real defects whose live counts have never been measured from this
   #           tree, so they block only under strict:. Same shape as
   #           CheckResult's soft failures.
-  #   drift — reported always; a rolling baseline makes any intended change drift.
+  #   drift - reported always; a rolling baseline makes any intended change drift.
   def grade(results, strict: false, drift_max: nil)
     drift_max = normalize_drift_max(drift_max) unless drift_max.nil?
-
-    hard = []
-    soft = []
-
-    results.each do |row|
-      status = row[:status].to_i
-      next if status.zero? # navigation timing unavailable — nothing measured
-      next if row[:state].to_s == "error" && status == 404 # this cell asks for a 404
-      next if status < 500
-
-      hard << "#{row[:state]}/#{row[:viewport]} #{row[:route]} returned #{status}"
-    end
-
-    a11y = results.sum { |row| row[:accessibility_violations].to_a.length }
-    console = results.sum { |row| row[:console_errors].to_a.length }
-    soft << "#{a11y} accessibility violation(s)" if a11y.positive?
-    soft << "#{console} severe console error(s)" if console.positive?
-
-    drifted = results.select { |row| row[:pixel_diff_count].to_i.positive? }
-    worst = drifted.map { |row| row[:pixel_diff_ratio].to_f }.max || 0.0
-    if drift_max && worst > drift_max
-      hard << "pixel drift ratio #{worst.round(6)} exceeds VISUAL_DRIFT_MAX_RATIO=#{drift_max}"
-    end
-
+    soft = quality_findings(results)
+    hard = status_failures(results) + drift_failures(results, drift_max)
     hard += soft.map { |message| "[strict] #{message}" } if strict
 
-    {
-      hard:, soft: strict ? [] : soft,
-      drift: { states: drifted.length, pixels: drifted.sum { |row| row[:pixel_diff_count].to_i }, worst_ratio: worst }
-    }
+    { hard:, soft: strict ? [] : soft, drift: drift_summary(results) }
   end
 
-  # States that fetched the same bytes from different routes.
-  #
-  # `grade` answers "did any cell fail"; `measured.zero?` answers "did anything
-  # navigate". Neither answers "did each cell measure its own page", and the
-  # committed manifests say several did not: bsdports carried one screenshot SHA
-  # across all eight of its states, amber across eight of its ten, and brgen's
-  # marketplace lenses recorded the apex routes, because a vertical lives on a
-  # subdomain this crawl cannot reach by port on 127.0.0.1. One live row covered
-  # for seventeen dead ones, and every accessibility and drift number was then
-  # one page counted eighteen times.
-  #
+  # A cell that asked for a 404 gets one; a cell that navigated nothing measured
+  # nothing, and is not a pass.
+  def status_failures(results)
+    results.filter_map do |row|
+      status = row[:status].to_i
+      next if status.zero?
+      next if row[:state].to_s == "error" && status == 404
+      next if status < 500
+
+      "#{row[:state]}/#{row[:viewport]} #{row[:route]} returned #{status}"
+    end
+  end
+
+  def quality_findings(results)
+    a11y = results.sum { |row| row[:accessibility_violations].to_a.length }
+    console = results.sum { |row| row[:console_errors].to_a.length }
+    findings = []
+    findings << "#{a11y} accessibility violation(s)" if a11y.positive?
+    findings << "#{console} severe console error(s)" if console.positive?
+    findings
+  end
+
+  def drifted_rows(results) = results.select { |row| row[:pixel_diff_count].to_i.positive? }
+
+  def worst_drift(results) = drifted_rows(results).map { |row| row[:pixel_diff_ratio].to_f }.max || 0.0
+
+  def drift_failures(results, drift_max)
+    worst = worst_drift(results)
+    return [] unless drift_max && worst > drift_max
+
+    ["pixel drift ratio #{worst.round(6)} exceeds VISUAL_DRIFT_MAX_RATIO=#{drift_max}"]
+  end
+
+  def drift_summary(results)
+    drifted = drifted_rows(results)
+    { states: drifted.length, pixels: drifted.sum { |row| row[:pixel_diff_count].to_i },
+      worst_ratio: worst_drift(results) }
+  end
+
+  # States that fetched the same bytes from different routes. `grade` answers
+  # "did any cell fail"; this answers "did each cell measure its own page".
   # Grouped per viewport, because the same route at two widths is the matrix
-  # doing its job. Two routes and one image is not.
+  # doing its job, and two routes behind one image is not.
   def identical_captures(results)
     results.group_by { |row| [ row[:viewport], row[:screenshot_sha256] ] }
            .select { |(_, sha), rows| sha && distinct_documents(rows) > 1 }
   end
 
-  # Two cells whose routes differ only after the "#" asked for the same
-  # document, and a screenshot of one document is the same bytes twice — a
-  # fragment moves the viewport, not the page. bsdports declares three lenses
-  # that way (detail, advisory and dependency all fetch /ports/1), and calling
-  # those a blind cell would be wrong: it is one document, deliberately looked
-  # at three times.
-  #
-  # Worth knowing all the same, because those three states contribute one
-  # measurement between them rather than three, so any count they produce is
-  # tripled. fragment_only_captures reports that, as a warning.
+  # Two cells whose routes differ only after the "#" fetched one document, and
+  # a screenshot of one document is the same bytes twice. bsdports declares
+  # three lenses that way, so those cells are one measurement between them
+  # rather than three; fragment_only_captures reports the tripling.
   def distinct_documents(rows)
     rows.map { |row| row[:route].to_s.split("#").first }.uniq.length
   end
@@ -210,11 +203,9 @@ module VisualContractCheck
            .select { |(_, sha), rows| sha && rows.length > 1 && distinct_documents(rows) == 1 }
   end
 
-  # Raised, not returned, so the caller decides the exit code. A missing driver
-  # gem or an unreachable Chrome is a precondition this machine does not meet —
-  # not a verdict about the tree — and it used to surface as an uncaught
-  # LoadError, which exits 1 and reads as FAILED. Wrong in both directions: it
-  # blocks on nothing, and it hides that nothing was measured.
+  # Raised, not returned, so the caller decides the exit code: a missing driver
+  # gem or an unreachable Chrome is a precondition this machine does not meet,
+  # not a verdict about the tree.
   CannotMeasure = Class.new(StandardError)
 
   def capture(base:, app:, output: ENV.fetch("VISUAL_CONTRACT_OUTPUT", DEFAULT_OUTPUT))
@@ -222,39 +213,7 @@ module VisualContractCheck
     results = []
 
     Deploy::GeometryProbe.with_browser(root: ROOT, warm: []) do |cdp|
-      matrix(app).each do |cell|
-        width, height = cell[:dimensions]
-        cdp.viewport(width, height, mobile: width < 500)
-        cdp.headers(Deploy::GeometryProbe::PROBE_HEADERS)
-
-        cdp.clear_cookies
-        cdp.clear_events
-        url = URI.join(base, cell[:route]).to_s
-        cdp.navigate(url)
-        slug = [cell[:app], cell[:state], cell[:viewport]].join("-")
-
-        screenshot = File.join(output, "#{slug}.png")
-        baseline_bytes = File.binread(screenshot) if File.file?(screenshot)
-        cdp.evaluate(mask_script)
-        cdp.screenshot(screenshot)
-        diff = baseline_bytes ? pixel_diff(
-          baseline_bytes:,
-          screenshot_path: screenshot,
-          diff_path: File.join(output, "#{slug}-diff.png"),
-        ) : { pixel_diff_count: nil, pixel_diff_ratio: nil, pixel_diff_image: nil }
-
-        results << {
-          app: cell[:app], state: cell[:state], viewport: cell[:viewport], route: cell[:route],
-          status: cdp.status,
-          title: cdp.evaluate("document.title"),
-          screenshot:,
-          screenshot_sha256: Digest::SHA256.file(screenshot).hexdigest,
-          **diff,
-          console_errors: cdp.console_errors,
-          accessibility_violations: accessibility_violations(cdp),
-          lenses: LENSES
-        }
-      end
+      matrix(app).each { |cell| results << capture_cell(cdp, cell, base:, output:) }
     end
 
     results
@@ -262,6 +221,41 @@ module VisualContractCheck
     raise CannotMeasure, "could not measure with Chrome/CDP (#{e.class}: #{e.message})"
   end
 
+  # One cell: clean guest navigation, one screenshot, and its own evidence.
+  def capture_cell(cdp, cell, base:, output:)
+    width, height = cell[:dimensions]
+    cdp.viewport(width, height, mobile: width < 500)
+    cdp.headers(Deploy::GeometryProbe::PROBE_HEADERS)
+    cdp.clear_cookies
+    cdp.clear_events
+    cdp.navigate(URI.join(base, cell[:route]).to_s)
+
+    slug = [cell[:app], cell[:state], cell[:viewport]].join("-")
+    screenshot = File.join(output, "#{slug}.png")
+    {
+      app: cell[:app], state: cell[:state], viewport: cell[:viewport], route: cell[:route],
+      status: cdp.status,
+      title: cdp.evaluate("document.title"),
+      screenshot:,
+      screenshot_sha256: Digest::SHA256.file(screenshot).hexdigest,
+      **screenshot_diff(cdp, screenshot, slug:, output:),
+      console_errors: cdp.console_errors,
+      accessibility_violations: accessibility_violations(cdp),
+      lenses: LENSES,
+    }
+  end
+
+  # The bytes at the same path before this capture are the baseline; the masked
+  # screenshot then overwrites them.
+  def screenshot_diff(cdp, screenshot, slug:, output:)
+    baseline = File.binread(screenshot) if File.file?(screenshot)
+    cdp.evaluate(mask_script)
+    cdp.screenshot(screenshot)
+    return NO_DIFF unless baseline
+
+    pixel_diff(baseline_bytes: baseline, screenshot_path: screenshot,
+               diff_path: File.join(output, "#{slug}-diff.png"))
+  end
 end
 
 # The tests require this file to exercise grade, identical_captures and
@@ -273,17 +267,8 @@ return unless $PROGRAM_NAME == __FILE__
 rows = VisualContractCheck.validate!
 
 unless ARGV.delete("--capture")
-  # Exit 3, not 0. Without --capture this run reads the matrix declaration and
-  # navigates nothing: no screenshot, no status, no drift. It reported that as a
-  # clean pass under a runner line reading "Chrome present — 1 browser-backed
-  # check(s) could measure", which is the false green this check's own
-  # identical_captures check exists to catch one level down.
-  #
-  # validate! above is still a real check and still exits 1 when the matrix is
-  # malformed; 3 is the runner's code for "I could not measure", which never
-  # blocks by default and is counted apart from the passes. No line here starts
-  # with "ok", because a reader skimming for it would take a declaration for a
-  # measurement.
+  # Exit 3, not 0. Without --capture this run reads the matrix and navigates
+  # nothing, so nothing is claimed; 3 is the runner's "could not measure".
   warn "visual_contract: matrix declares #{rows.length} cells across #{VisualContractCheck::ROUTES.length} apps; " \
        "none was captured (VISUAL_CAPTURE=1 with a booted app captures)"
   warn "visual_contract: nothing measured, so nothing is claimed"
@@ -302,27 +287,19 @@ rescue VisualContractCheck::CannotMeasure => e
   warn "visual_contract: nothing measured, so nothing is claimed"
   exit 3
 end
-path = File.join(ENV.fetch("VISUAL_CONTRACT_OUTPUT", DEFAULT_OUTPUT), "#{app}-manifest.json")
+path = File.join(ENV.fetch("VISUAL_CONTRACT_OUTPUT", VisualContractCheck::DEFAULT_OUTPUT), "#{app}-manifest.json")
 File.write(path, JSON.pretty_generate(generated_at: Time.now.utc.iso8601, results:) + "\n")
 
-# This used to end at `puts "ok: captured …"` with exit 0 no matter what the
-# capture measured (the old backlog: rails_checks_not_wired —
-# "visual_contract_check computes drift/a11y counts and never exits non-zero").
-# A check that sees a 500 on the sign-in page and reports "ok" is a report.
 verdict = VisualContractCheck.grade(
   results,
   strict: %w[1 true yes on].include?(ENV["VISUAL_STRICT"].to_s.strip.downcase),
   drift_max: VisualContractCheck.normalize_drift_max(
-    ENV.fetch("VISUAL_DRIFT_MAX_RATIO", DEFAULT_DRIFT_MAX_RATIO),
+    ENV.fetch("VISUAL_DRIFT_MAX_RATIO", VisualContractCheck::DEFAULT_DRIFT_MAX_RATIO),
   ),
 )
 
-# Nothing navigated, so nothing was compared. `grade` already skips a row whose
-# status is 0 as "navigation timing unavailable", and if every row is that row
-# the run has no opinion about the tree: no 5xx found because no page loaded, no
-# drift found because no pixels were diffed. Exiting 0 here reported that as a
-# clean pass, and Chrome-absent is the normal state on a machine that has not
-# booted the apps. 3 is the runner's code for inconclusive.
+# Nothing navigated, so nothing was compared: no 5xx found because no page
+# loaded, no drift found because no pixels were diffed.
 measured = results.count { |row| row[:status].to_i.positive? }
 
 if measured.zero?
@@ -331,10 +308,8 @@ if measured.zero?
   exit 3
 end
 
-# The other half of the same question, and the half that was missing: a run can
-# navigate every cell and still measure nothing by fetching the same page for
-# each of them. See VisualContractCheck.identical_captures for what the
-# committed manifests recorded.
+# A run can navigate every cell and still measure nothing by fetching the same
+# page for each of them.
 duplicates = VisualContractCheck.identical_captures(results)
 unless duplicates.empty?
   warn "visual_contract: states that captured an identical page from different routes -"

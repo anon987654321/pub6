@@ -31,6 +31,41 @@ module Master
       end
 
       module VoiceProfile
+        PAUSE = ->(text) { text.gsub(/,\s+/, ", ... ") }
+        BREATH = ->(text) { text.sub(/([.!?])\s+/, "\\1 ... ") }
+        SENTENCE = ->(text) { text.gsub(/;\s*/, ". ") }
+        CLAUSE_DASH = ->(text) { text.gsub(/;\s*/, " - ") }
+        COMMA_DASH = ->(text) { text.gsub(/,\s+/, " - ") }
+        OPENER = ->(words) { ->(text) { "#{words} #{text}" } }
+
+        SPEECH_PATTERNS = {
+          false_start: lambda { |text|
+            words = text.split
+            words.empty? ? text : "#{words.first} - no, #{text}"
+          },
+          self_correcting: ->(text) { text.sub(/\b(is|are|was|were)\b/i) { |match| "#{match} - more precisely," } },
+          pause_heavy: PAUSE,
+          deliberate: PAUSE,
+          breathy: BREATH,
+          long_pause: BREATH,
+          hesitant: OPENER.call("Well,"),
+          staccato: SENTENCE,
+          compressed: ->(text) { text.gsub(/\b(?:really|quite|very|actually)\b\s*/i, "") },
+          emphatic: OPENER.call("Look -"),
+          colloquial: OPENER.call("Right,"),
+          beat_locked: CLAUSE_DASH,
+          cadenced: COMMA_DASH,
+          reflective: OPENER.call("Mm."),
+          formal: OPENER.call("The point is:"),
+          careful: OPENER.call("To be precise,"),
+          explaining: OPENER.call("The load here is"),
+          technical: OPENER.call("Measured reading:"),
+          precise: OPENER.call("Concretely,"),
+          questioning: OPENER.call("The question is:"),
+          dry: OPENER.call("At three in the morning:"),
+          methodical: OPENER.call("Step by step,"),
+        }.freeze
+
         module_function
 
         def profile(voice, rate, pitch, style, vernacular, speech_pattern, pause_after)
@@ -112,55 +147,8 @@ module Master
         end
 
         def apply_speech_pattern(text, pattern)
-          case pattern.to_sym
-          when :false_start
-            words = text.split
-            words.empty? ? text : "#{words.first} - no, #{text}"
-          when :self_correcting
-            text.sub(/\b(is|are|was|were)\b/i) { |match| "#{match} - more precisely," }
-          when :pause_heavy
-            text.gsub(/,\s+/, ", ... ")
-          when :breathy
-            text.sub(/([.!?])\s+/, "\\1 ... ")
-          when :hesitant
-            "Well, #{text}"
-          when :staccato
-            text.gsub(/;\s*/, ". ")
-          when :compressed
-            text.gsub(/\b(?:really|quite|very|actually)\b\s*/i, "")
-          when :emphatic
-            text.sub(/\A/, "Look - ")
-          when :colloquial
-            text.sub(/\A/, "Right, ")
-          when :deliberate
-            text.gsub(/,\s+/, ", ... ")
-          when :beat_locked
-            text.gsub(/;\s*/, " - ")
-          when :cadenced
-            text.gsub(/,\s+/, " - ")
-          when :reflective
-            text.sub(/\A/, "Mm. ")
-          when :formal
-            text.sub(/\A/, "The point is: ")
-          when :long_pause
-            text.gsub(/([.!?])\s+/, "\\1 ... ")
-          when :careful
-            text.sub(/\A/, "To be precise, ")
-          when :explaining
-            text.sub(/\A/, "The load here is ")
-          when :technical
-            text.sub(/\A/, "Measured reading: ")
-          when :precise
-            text.sub(/\A/, "Concretely, ")
-          when :questioning
-            text.sub(/\A/, "The question is: ")
-          when :dry
-            text.sub(/\A/, "At three in the morning: ")
-          when :methodical
-            text.sub(/\A/, "Step by step, ")
-          else
-            text
-          end
+          transform = SPEECH_PATTERNS[pattern.to_sym]
+          transform ? transform.call(text) : text
         end
       end
     end

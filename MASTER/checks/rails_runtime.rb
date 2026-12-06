@@ -81,29 +81,7 @@ def runtime_check!(apps)
     return true
   end
 
-  failures = []
-  apps.each do |name, _metadata|
-    app_dir = File.join(RAILS_ROOT, name)
-    next unless File.directory?(app_dir)
-
-    ok, out = run!([bundle_cmd, "check"], chdir: app_dir)
-    failures << "#{name}: bundle check failed - #{out}" unless ok
-
-    ok, out = run!([rails_cmd, "-S", bundle_cmd, "exec", "rails", "db:prepare"],
-      chdir: app_dir, env: { "RAILS_ENV" => "test" })
-    failures << "#{name}: db:prepare failed - #{out}" unless ok
-
-    ok, out = run!([rails_cmd, "-S", bundle_cmd, "exec", "rails", "runner", DEAD_ROUTE_PROBE],
-      chdir: app_dir, env: { "RAILS_ENV" => "test" })
-    failures << "#{name}: #{out.lines.grep(/dead routes/).first&.strip || out}" unless ok
-
-    ci = File.join(app_dir, "bin", "ci")
-    next unless File.executable?(ci)
-
-    ok, out = run!([ci], chdir: app_dir, env: { "PUB5_CI_GUARD" => "1" })
-    failures << "#{name}: bin/ci failed - #{out.lines.first(8).join}" unless ok
-  end
-
+  failures = apps.flat_map { |name, _metadata| app_failures(name) }
   if failures.any?
     warn "Rails runtime check failures:"
     failures.each { |failure| warn "  - #{failure}" }
@@ -112,6 +90,36 @@ def runtime_check!(apps)
 
   puts "Rails runtime check passed for #{apps.size} apps."
   true
+end
+
+# One app's runtime evidence: its bundle, schema, real controllers, and bin/ci.
+# Every step runs, so one app reports all of its failures rather than the first.
+def app_failures(name)
+  app_dir = File.join(RAILS_ROOT, name)
+  return [] unless File.directory?(app_dir)
+
+  test_env = { "RAILS_ENV" => "test" }
+  ok, out = run!([bundle_cmd, "check"], chdir: app_dir)
+  failures = ok ? [] : ["#{name}: bundle check failed - #{out}"]
+
+  ok, out = run!([rails_cmd, "-S", bundle_cmd, "exec", "rails", "db:prepare"], chdir: app_dir, env: test_env)
+  failures << "#{name}: db:prepare failed - #{out}" unless ok
+
+  ok, out = run!([rails_cmd, "-S", bundle_cmd, "exec", "rails", "runner", DEAD_ROUTE_PROBE],
+    chdir: app_dir, env: test_env)
+  failures << "#{name}: #{out.lines.grep(/dead routes/).first&.strip || out}" unless ok
+
+  ci_failure = ci_failure(name, app_dir)
+  failures << ci_failure if ci_failure
+  failures
+end
+
+def ci_failure(name, app_dir)
+  ci = File.join(app_dir, "bin", "ci")
+  return unless File.executable?(ci)
+
+  ok, out = run!([ci], chdir: app_dir, env: { "PUB5_CI_GUARD" => "1" })
+  "#{name}: bin/ci failed - #{out.lines.first(8).join}" unless ok
 end
 
 apps = YAML.safe_load(File.read(APPS_YML)).fetch("apps")
@@ -123,7 +131,7 @@ runtime = ARGV.include?("--runtime")
 # their bundles checked, their routes proved against real controllers and their
 # bin/ci green — none of which this run touched.
 unless runtime
-  warn "rails_runtime: static half only — pass --runtime to boot each app " \
+  warn "rails_runtime: static half only - pass --runtime to boot each app " \
        "(bundle check, db:prepare, dead routes, bin/ci)"
 end
 

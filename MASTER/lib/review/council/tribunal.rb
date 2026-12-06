@@ -20,16 +20,31 @@ module Master
 
         def review(evidence:, personas:, context:, image: nil, required_veto_roles: [])
           bundle = normalize(evidence)
-          return inconclusive(bundle, "no evidence") if bundle.empty?
-
-          if bundle.none?(&:actionable?) && bundle.none? { |item| item.status == :observed }
-            return inconclusive(bundle, "all probes failed or are inconclusive")
-          end
+          blocker = blocker_for(bundle)
+          return inconclusive(bundle, blocker) if blocker
 
           payload = bundle.map(&:prompt).join("\n\n")
           @bus&.publish(:tribunal_observed, evidence: bundle.map(&:to_h))
 
-          result = Deliberation.new(
+          result = deliberate(payload, personas:, context:, image:, required_veto_roles:)
+          return result unless result.ok?
+
+          publish_synthesis(result.value!, bundle)
+          result
+        end
+
+        private
+
+        def blocker_for(bundle)
+          return "no evidence" if bundle.empty?
+          return "all probes failed or are inconclusive" if
+            bundle.none?(&:actionable?) && bundle.none? { |item| item.status == :observed }
+
+          nil
+        end
+
+        def deliberate(payload, personas:, context:, image:, required_veto_roles:)
+          Deliberation.new(
             personas:,
             agent: @agent,
             event_bus: @bus,
@@ -38,10 +53,9 @@ module Master
             candidate_limit: @candidate_limit,
             local_only: true,
           ).review_convergent(payload, context:, image:, required_veto_roles:)
+        end
 
-          return result unless result.ok?
-
-          value = result.value!
+        def publish_synthesis(value, bundle)
           @bus&.publish(
             :tribunal_synthesized,
             evidence_count: bundle.size,
@@ -49,10 +63,7 @@ module Master
             feedback_count: Array(value).size,
             voice_personas: @speak_personas,
           )
-          result
         end
-
-        private
 
         def normalize(value)
           # Array() turns a lone Hash into key/value pairs, so one record is wrapped first.

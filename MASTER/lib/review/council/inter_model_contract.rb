@@ -9,14 +9,24 @@ require_relative "../../trace/log"
 module Master
   module Review
     module Council
-      # Request/response contract for peer-model turns. The ledger keeps hashes
-      # and outcomes only; raw model text is never persisted as a metric.
+      # Request/response contract for peer-model turns, and the ledger that
+      # measures them. The ledger keeps hashes and outcomes only; raw model text
+      # is never persisted as a metric.
       module InterModelContract
         MASTER_ROOT = File.expand_path("../../..", __dir__).freeze
         REPO_ROOT = File.expand_path("../../../..", __dir__).freeze
         LEDGER_RELATIVE_PATH = File.join(".master", "metrics", "inter_model.jsonl").freeze
         MAX_RESPONSE_BYTES = 32_768
         LEDGER_MAX_BYTES = 5 * 1024 * 1024
+        RATE_PLACES = 4
+        NO_ACTIONABLE_CLAIM = "no actionable issue under charge"
+        NO_ACTIONABLE_REPAIR = "none"
+        POSITIONS_AGAINST_PRIOR = %w[concur dissent mixed].freeze
+        AUTHORITY_BOUNDARIES = {
+          "judge" => "Synthesize supplied findings only; do not invent evidence or claim tests passed.",
+          "repair" => "Return a schema-valid repair response only; do not edit files or widen scope.",
+        }.freeze
+        PEER_AUTHORITY = "Return evidence-backed findings only; do not edit files or claim completion."
 
         class InvalidResponse < StandardError
           attr_reader :violations
@@ -53,16 +63,20 @@ module Master
           message["prior_findings"] = Array(prior_findings) if prior_findings && !Array(prior_findings).empty?
           message["budget"] = budget.to_s if budget
           message["forbidden"] = Array(forbidden).map(&:to_s) unless Array(forbidden).empty?
-
-          required = Array(schema.dig("message", "required"))
-          missing = required.select { |key| message[key].to_s.strip.empty? }
-          invalid_role = !Array(schema.dig("message", "roles")).include?(message["role"])
-          invalid_constraints = !message["constraints"].is_a?(Array) || message["constraints"].empty?
-          raise ArgumentError, "invalid outbound envelope: missing #{missing.join(', ')}" unless missing.empty?
-          raise ArgumentError, "invalid outbound envelope: unsupported role" if invalid_role
-          raise ArgumentError, "invalid outbound envelope: constraints must be a non-empty list" if invalid_constraints
-
+          validate_envelope(message, schema)
           message
+        end
+
+        def validate_envelope(message, schema)
+          missing = Array(schema.dig("message", "required")).reject { |key| !message[key].to_s.strip.empty? }
+          unless missing.empty?
+            raise ArgumentError, "invalid outbound envelope: missing #{missing.join(', ')}"
+          end
+          raise ArgumentError, "invalid outbound envelope: unsupported role" unless
+            Array(schema.dig("message", "roles")).include?(message["role"])
+          return unless message["constraints"].is_a?(Array) && message["constraints"].empty?
+
+          raise ArgumentError, "invalid outbound envelope: constraints must be a non-empty list"
         end
 
         def wrap_prompt(prompt, role:, task:, success_criteria:, constraints:, artifact:, prior_findings: nil,
@@ -98,7 +112,7 @@ module Master
             choose concur, dissent, or mixed and state the evidence for that position. Vague
             agreement, greeting, thanks, self-description, or shared-team language is not a finding.
             If no actionable issue exists, return exactly one info finding whose claim is
-            "no actionable issue under charge" and whose proposed_repair is "none".
+            "#{NO_ACTIONABLE_CLAIM}" and whose proposed_repair is "#{NO_ACTIONABLE_REPAIR}".
           PROMPT
         end
 
@@ -114,72 +128,92 @@ module Master
           end
           return invalid("response_must_be_object") unless data.is_a?(Hash)
 
+          errors = response_errors(data, schema, prior_findings:).uniq
+          return { "ok" => false, "errors" => errors } unless errors.empty?
+
+          { "ok" => true, "errors" => [], "data" => data, "feedback" => render_feedback(data) }
+        rescue StandardError => e
+          raise "inter-model validation failed: #{e.class}: #{e.message}"
+        end
+
+        def response_errors(data, schema, prior_findings:)
           response_schema = schema.fetch("response")
-          finding_schema = schema.fetch("finding")
           required = Array(response_schema.fetch("required"))
           errors = required.reject { |key| data.key?(key) }.map { |key| "missing_response_field:#{key}" }
           errors << "unexpected_response_field" unless (data.keys - required).empty?
-          return { "ok" => false, "errors" => errors.uniq } unless errors.empty?
+          return errors unless errors.empty?
 
+          position_errors(data, response_schema, prior_findings:) +
+            finding_errors(data["findings"], schema.fetch("finding"))
+        end
+
+        def position_errors(data, response_schema, prior_findings:)
           position = data["position"]
+          errors = []
           errors << "invalid_position" unless Array(response_schema.fetch("positions")).include?(position)
           errors << "empty_position_reason" unless nonblank?(data["position_reason"])
+          errors.concat(evidence_errors(data["position_evidence"], response_schema))
+          errors.concat(alignment_errors(position, prior_findings))
+          errors
+        end
 
-          position_evidence = data["position_evidence"]
+        def evidence_errors(position_evidence, response_schema)
+          required = Array(response_schema.dig("position_evidence", "required"))
+          errors = []
           unless position_evidence.is_a?(Array)
             errors << "position_evidence_must_be_array"
             position_evidence = []
           end
           errors << "position_evidence_missing" if position_evidence.empty?
-          position_evidence.each do |entry|
-            required_evidence = Array(response_schema.dig("position_evidence", "required"))
-            unless entry.is_a?(Hash) &&
-                   (required_evidence - entry.keys).empty? &&
-                   (entry.keys - required_evidence).empty? &&
-                   nonblank?(entry["location"]) && nonblank?(entry["evidence"])
-              errors << "invalid_position_evidence"
-              break
-            end
+          return errors unless errors.empty?
+
+          complete = position_evidence.all? do |entry|
+            entry.is_a?(Hash) && (required - entry.keys).empty? && (entry.keys - required).empty? &&
+              nonblank?(entry["location"]) && nonblank?(entry["evidence"])
           end
+          complete ? [] : ["invalid_position_evidence"]
+        end
+
+        def alignment_errors(position, prior_findings)
           if Array(prior_findings).any?
-            errors << "position_not_explicit_against_prior_findings" unless %w[concur dissent mixed].include?(position)
+            POSITIONS_AGAINST_PRIOR.include?(position) ? [] : ["position_not_explicit_against_prior_findings"]
           else
-            errors << "position_must_be_independent_without_prior_findings" unless position == "independent"
+            position == "independent" ? [] : ["position_must_be_independent_without_prior_findings"]
           end
+        end
 
-          findings = data["findings"]
-          unless findings.is_a?(Array) && !findings.empty?
-            errors << "findings_must_be_nonempty_array"
-            findings = []
-          end
-          allowed_severities = Array(finding_schema.fetch("severity"))
-          finding_required = Array(finding_schema.fetch("required"))
-          findings.each do |finding|
-            unless finding.is_a?(Hash)
-              errors << "finding_must_be_object"
-              next
-            end
-            errors.concat((finding_required - finding.keys).map { |key| "missing_finding_field:#{key}" })
-            errors << "unexpected_finding_field" unless (finding.keys - finding_required).empty?
-            errors << "invalid_finding_severity" unless allowed_severities.include?(finding["severity"])
-            (finding_required - ["severity"]).each do |key|
-              errors << "empty_finding_field:#{key}" unless nonblank?(finding[key])
-            end
-          end
+        def finding_errors(findings, finding_schema)
+          return ["findings_must_be_nonempty_array"] unless findings.is_a?(Array) && !findings.empty?
 
-          no_actionable = findings.select do |finding|
-            finding.is_a?(Hash) && finding["claim"] == "no actionable issue under charge"
-          end
-          if no_actionable.any?
-            errors << "no_actionable_must_be_single_info_finding" unless
-              findings.size == 1 && no_actionable.first["severity"] == "info" &&
-              no_actionable.first["proposed_repair"] == "none"
-          end
-          return { "ok" => false, "errors" => errors.uniq } unless errors.empty?
+          required = Array(finding_schema.fetch("required"))
+          allowed = Array(finding_schema.fetch("severity"))
+          findings.flat_map { |finding| one_finding_errors(finding, required:, allowed:) } +
+            no_actionable_errors(findings)
+        end
 
-          { "ok" => true, "errors" => [], "data" => data, "feedback" => render_feedback(data) }
-        rescue StandardError => e
-          raise "inter-model validation failed: #{e.class}: #{e.message}"
+        def one_finding_errors(finding, required:, allowed:)
+          return ["finding_must_be_object"] unless finding.is_a?(Hash)
+
+          errors = (required - finding.keys).map { |key| "missing_finding_field:#{key}" }
+          errors << "unexpected_finding_field" unless (finding.keys - required).empty?
+          errors << "invalid_finding_severity" unless allowed.include?(finding["severity"])
+          (required - ["severity"]).each do |key|
+            errors << "empty_finding_field:#{key}" unless nonblank?(finding[key])
+          end
+          errors
+        end
+
+        def no_actionable_errors(findings)
+          claims = findings.select do |finding|
+            finding.is_a?(Hash) && finding["claim"] == NO_ACTIONABLE_CLAIM
+          end
+          return [] if claims.empty?
+
+          single = claims.first
+          return [] if findings.size == 1 && single["severity"] == "info" &&
+                       single["proposed_repair"] == NO_ACTIONABLE_REPAIR
+
+          ["no_actionable_must_be_single_info_finding"]
         end
 
         # `spent` is the caller's own wall-clock budget as a predicate. A repair
@@ -190,52 +224,67 @@ module Master
         # default and a caller with its own budget passes its own predicate.
         def exchange(prompt:, role:, bus: nil, root: REPO_ROOT, master_root: MASTER_ROOT,
                      prior_findings: nil, model: nil, spent: -> { spent_by_pass_budget? })
-          started = false
-          repaired = false
-          first_valid = false
-          accepted = false
-          response_hashes = []
+          state = {
+            role:, bus:, root:, master_root:, prior_findings:, model:, spent:,
+            started: false, repaired: false, first_valid: false, accepted: false, hashes: [],
+          }
           begin
-            started = true
-            response = yield(prompt, false)
-            response_hashes << Digest::SHA256.hexdigest(response.to_s)
-            result = validate_response(response, prior_findings:, master_root:)
-            first_valid = result["ok"]
-            unless first_valid
-              repaired = true
-              # The receipt says whether a repair will actually be tried. A
-              # rejection reported as retryable after the budget was spent
-              # would make a cut-short council look like a stalled one.
-              retry_allowed = !spent&.call
-              rejection = rejection_payload(observed: response, errors: result["errors"], master_root:)
-              bus&.publish(
-                :inter_model_rejected, role: role.to_s, model: model.to_s,
-                violated_rule: rejection["violated_rule"], violations: result["errors"], retry_allowed:
-              )
-              raise InvalidResponse.new(result["errors"]) unless retry_allowed
-
-              retry_prompt = repair_prompt(prompt, rejection:, master_root:)
-              response = yield(retry_prompt, true)
-              response_hashes << Digest::SHA256.hexdigest(response.to_s)
-              result = validate_response(response, prior_findings:, master_root:)
-            end
-            accepted = result["ok"]
-            raise InvalidResponse.new(result["errors"]) unless accepted
-
-            result.merge("repair_attempted" => repaired, "first_response_valid" => first_valid)
+            state[:started] = true
+            result = negotiate(prompt, state) { |text, repair| yield(text, repair) }
+            result.merge("repair_attempted" => state[:repaired], "first_response_valid" => state[:first_valid])
           ensure
-            if started
-              record_turn(
-                root:, role:, model:, outbound_schema_valid: true, first_response_valid: first_valid,
-                accepted:, repair_attempted: repaired, response_hashes:, bus:
-              )
-              bus&.publish(
-                :inter_model_turn, role: role.to_s, model: model.to_s,
-                first_response_valid: first_valid, accepted:, repair_attempted: repaired,
-                response_hashes:
-              )
-            end
+            record_outcome(state) if state[:started]
           end
+        end
+
+        def negotiate(prompt, state, &send_turn)
+          response = send_turn.call(prompt, false)
+          state[:hashes] << Digest::SHA256.hexdigest(response.to_s)
+          result = check_response(response, state)
+          state[:first_valid] = result["ok"]
+          unless result["ok"]
+            state[:repaired] = true
+            response = repair_turn(prompt, response, result["errors"], state, &send_turn)
+            result = check_response(response, state)
+          end
+          state[:accepted] = result["ok"]
+          raise InvalidResponse.new(result["errors"]) unless result["ok"]
+
+          result
+        end
+
+        def check_response(response, state)
+          validate_response(response, prior_findings: state[:prior_findings], master_root: state[:master_root])
+        end
+
+        def repair_turn(prompt, observed, errors, state, &send_turn)
+          # The receipt says whether a repair will actually be tried. A rejection
+          # reported as retryable after the budget was spent would make a
+          # cut-short council look like a stalled one.
+          retry_allowed = !state[:spent]&.call
+          rejection = rejection_payload(observed:, errors:, master_root: state[:master_root])
+          state[:bus]&.publish(
+            :inter_model_rejected, role: state[:role].to_s, model: state[:model].to_s,
+            violated_rule: rejection["violated_rule"], violations: errors, retry_allowed:
+          )
+          raise InvalidResponse.new(errors) unless retry_allowed
+
+          response = send_turn.call(repair_prompt(prompt, rejection:, master_root: state[:master_root]), true)
+          state[:hashes] << Digest::SHA256.hexdigest(response.to_s)
+          response
+        end
+
+        def record_outcome(state)
+          record_turn(
+            root: state[:root], role: state[:role], model: state[:model], outbound_schema_valid: true,
+            first_response_valid: state[:first_valid], accepted: state[:accepted],
+            repair_attempted: state[:repaired], response_hashes: state[:hashes], bus: state[:bus]
+          )
+          state[:bus]&.publish(
+            :inter_model_turn, role: state[:role].to_s, model: state[:model].to_s,
+            first_response_valid: state[:first_valid], accepted: state[:accepted],
+            repair_attempted: state[:repaired], response_hashes: state[:hashes]
+          )
         end
 
         def spent_by_pass_budget?
@@ -279,9 +328,9 @@ module Master
             "accepted" => !!accepted, "repair_attempted" => !!repair_attempted,
             "response_sha256" => Array(response_hashes).last(2)
           }
-          path = File.join(root, LEDGER_RELATIVE_PATH)
           Master::Trace::Log.append_jsonl(
-            path, record, max_bytes: LEDGER_MAX_BYTES, mode: 0o600, directory_mode: 0o700
+            File.join(root, LEDGER_RELATIVE_PATH),
+            record, max_bytes: LEDGER_MAX_BYTES, mode: 0o600, directory_mode: 0o700
           )
           true
         rescue StandardError => e
@@ -291,59 +340,20 @@ module Master
 
         def measure(root: REPO_ROOT, master_root: MASTER_ROOT)
           path = File.join(root, LEDGER_RELATIVE_PATH)
-          return {
-            "status" => "not_measured", "turns" => 0, "handoff_cleanliness_rate" => nil,
-            "schema_compliance_rate" => nil, "first_response_schema_compliance_rate" => nil,
-            "ratchet" => "baseline_pending"
-          } unless File.file?(path)
+          return unmeasured unless File.file?(path)
 
-          stat = File.lstat(path)
-          unless stat.file? && !stat.symlink? && stat.nlink == 1
-            raise ArgumentError, "inter-model ledger must be a singly linked regular file"
-          end
-          raise ArgumentError, "inter-model ledger exceeds #{LEDGER_MAX_BYTES}-byte cap" if stat.size > LEDGER_MAX_BYTES
+          records = ledger_records(path)
+          return unmeasured if records.empty?
 
-          records = Master::Trace::Log.with_private_file(
-            path, File::RDONLY, mode: 0o600, label: "inter-model ledger"
-          ) do |file|
-            Master::Trace::Log.verify_file_identity!(file, path, "inter-model ledger")
-            file.each_line.filter_map do |line|
-              next if line.strip.empty?
-
-              JSON.parse(line)
-            end
-          end
-          turns = records.size
-          return { "status" => "not_measured", "turns" => 0, "ratchet" => "baseline_pending" } if turns.zero?
-
-          cleanliness = rate(records.count { |record| record["repair_attempted"] }, turns)
-          outbound = rate(records.count { |record| record["outbound_schema_valid"] }, turns)
-          first_response = rate(records.count { |record| record["first_response_valid"] }, turns)
-          ceiling = config(master_root:).dig("measures", "handoff_cleanliness", "ceiling")
-          ratchet = if ceiling.nil?
-                      "baseline_pending"
-                    elsif cleanliness <= Float(ceiling)
-                      "within_ceiling"
-                    else
-                      "ceiling_exceeded"
-                    end
-          {
-            "status" => "measured", "turns" => turns,
-            "repair_turns" => records.count { |record| record["repair_attempted"] },
-            "handoff_cleanliness_rate" => cleanliness,
-            "schema_compliance_rate" => outbound,
-            "first_response_schema_compliance_rate" => first_response,
-            "ratchet_ceiling" => ceiling, "ratchet" => ratchet
-          }
+          rates(records, handoff_ceiling(master_root:))
         rescue StandardError => e
           { "status" => "unreadable", "error_class" => e.class.name, "ratchet" => "inconclusive" }
         end
 
         def measure_line(root: REPO_ROOT, master_root: MASTER_ROOT)
           report = measure(root:, master_root:)
-          if report["status"] == "not_measured"
-            return "not measured; inter-model ledger has no turns; ratchet baseline pending"
-          end
+          return "not measured; inter-model ledger has no turns; ratchet baseline pending" if
+            report["status"] == "not_measured"
           return "unreadable; inter-model metric is inconclusive" unless report["status"] == "measured"
 
           "turns=#{report.fetch('turns')} " \
@@ -353,15 +363,55 @@ module Master
             "ratchet=#{report.fetch('ratchet')}"
         end
 
-        def authority_boundary(role)
-          case role.to_s
-          when "judge"
-            "Synthesize supplied findings only; do not invent evidence or claim tests passed."
-          when "repair"
-            "Return a schema-valid repair response only; do not edit files or widen scope."
-          else
-            "Return evidence-backed findings only; do not edit files or claim completion."
+        def ledger_records(path)
+          stat = File.lstat(path)
+          unless stat.file? && !stat.symlink? && stat.nlink == 1
+            raise ArgumentError, "inter-model ledger must be a singly linked regular file"
           end
+          raise ArgumentError, "inter-model ledger exceeds #{LEDGER_MAX_BYTES}-byte cap" if stat.size > LEDGER_MAX_BYTES
+
+          Master::Trace::Log.with_private_file(
+            path, File::RDONLY, mode: 0o600, label: "inter-model ledger"
+          ) do |file|
+            Master::Trace::Log.verify_file_identity!(file, path, "inter-model ledger")
+            file.each_line.filter_map { |line| JSON.parse(line) unless line.strip.empty? }
+          end
+        end
+
+        def rates(records, ceiling)
+          turns = records.size
+          repairs = records.count { |record| record["repair_attempted"] }
+          cleanliness = rate(repairs, turns)
+          {
+            "status" => "measured", "turns" => turns, "repair_turns" => repairs,
+            "handoff_cleanliness_rate" => cleanliness,
+            "schema_compliance_rate" => rate(records.count { |record| record["outbound_schema_valid"] }, turns),
+            "first_response_schema_compliance_rate" =>
+              rate(records.count { |record| record["first_response_valid"] }, turns),
+            "ratchet_ceiling" => ceiling, "ratchet" => ratchet(cleanliness, ceiling)
+          }
+        end
+
+        def ratchet(cleanliness, ceiling)
+          return "baseline_pending" if ceiling.nil?
+
+          cleanliness <= Float(ceiling) ? "within_ceiling" : "ceiling_exceeded"
+        end
+
+        def unmeasured
+          {
+            "status" => "not_measured", "turns" => 0, "handoff_cleanliness_rate" => nil,
+            "schema_compliance_rate" => nil, "first_response_schema_compliance_rate" => nil,
+            "ratchet" => "baseline_pending"
+          }
+        end
+
+        def handoff_ceiling(master_root: MASTER_ROOT)
+          config(master_root:).dig("measures", "handoff_cleanliness", "ceiling")
+        end
+
+        def authority_boundary(role)
+          AUTHORITY_BOUNDARIES.fetch(role.to_s, PEER_AUTHORITY)
         end
 
         def render_feedback(data)
@@ -384,7 +434,7 @@ module Master
         def rate(numerator, denominator)
           return if denominator.zero?
 
-          (numerator.to_f / denominator).round(4)
+          (numerator.to_f / denominator).round(RATE_PLACES)
         end
 
         def format_rate(value)

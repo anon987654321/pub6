@@ -20,8 +20,6 @@ class RenderedInvariantsCheckTest < Minitest::Test
 
   G = Deploy::RenderedInvariants
 
-  def subject = G.new(result: Deploy::CheckResult.new)
-
   # right/bottom are distances from the viewport edge; cy is a centre line.
   def payload(declared: "dark", luma: 0.05, chat: { "right" => 0, "bottom" => 0 }, band: nil)
     {

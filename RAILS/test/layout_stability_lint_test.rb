@@ -183,7 +183,7 @@ class LayoutStabilityLintTest < Minitest::Test
 
   def test_every_finding_points_at_a_real_line
     LINT.findings.first(40).each do |finding|
-      path = File.join(Operator::LayoutStabilityLint::RAILS_ROOT, finding.file)
+      path = File.join(LINT::RAILS_ROOT, finding.file)
       assert File.file?(path), "#{finding.file} is not on disk"
       assert_operator finding.line, :>, 0
       assert_operator finding.line, :<=, File.readlines(path).size

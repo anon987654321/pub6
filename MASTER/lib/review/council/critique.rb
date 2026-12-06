@@ -55,30 +55,30 @@ module Master
           judge = Array(feedback).find { |entry| entry[:persona] == "Judge" }
           return Master::Result.err("critique: final judge missing", category: :inconclusive) unless judge
 
+          picks = repair_picks(payload, judge, issues)
+          @bus&.publish(@mode[:done_event], status: picks[:status], diversity: picks[:diversity],
+                        cherry_picks: picks[:cherry].size, visual_clean: picks[:visual_clean])
+          harvest = harvest_path(payload:, feedback:, ideas: picks[:ideas], cherry: picks[:cherry], reason: picks[:reason]) if @harvest
+          Master::Result.ok({
+            feedback:, issues:, visual_clean: picks[:visual_clean], ideas: picks[:ideas],
+            cherry_picks: picks[:cherry], diversity: picks[:diversity], status: picks[:status],
+            reason: picks[:reason], metrics: payload[:metrics], coverage: payload[:coverage],
+            mode: @mode[:preset_key], harvest:,
+          })
+        end
+
+        # What the judge kept, why that is conclusive, and the ideas it weighed.
+        def repair_picks(payload, judge, issues)
           candidates = Array(judge[:candidates])
           selected = Array(judge[:structured_findings]).select { |finding| CherryPick.proposed?(finding) }
           reason = selection_error(candidates, selected, judge, issues:) if @candidate_limit
           cherry = reason ? [] : selected.map { |finding| format_repair(finding) }.uniq
-          ideas = { ideas: candidates.map { |finding| format_repair(finding) }, final: judge[:feedback] }
           visual_clean = !reason && issues.empty? && cherry.empty? && clean_visual_review?(payload, judge)
-          status = reason ? :inconclusive : :observed
-          diversity = { requested: @candidate_limit, distinct: candidates.size, comparison_rounds: judge[:comparison_rounds], method: :anchored_lexical_overlap }
-          @bus&.publish(@mode[:done_event], status:, diversity:, cherry_picks: cherry.size, visual_clean:)
-          harvest = harvest_path(payload:, feedback:, ideas:, cherry:, reason:) if @harvest
-          Master::Result.ok({
-            feedback:,
-            issues:,
-            visual_clean:,
-            ideas:,
-            cherry_picks: cherry,
-            diversity:,
-            status:,
-            reason:,
-            metrics: payload[:metrics],
-            coverage: payload[:coverage],
-            mode: @mode[:preset_key],
-            harvest:,
-          })
+          { cherry:, reason:, visual_clean:,
+            ideas: { ideas: candidates.map { |finding| format_repair(finding) }, final: judge[:feedback] },
+            status: reason ? :inconclusive : :observed,
+            diversity: { requested: @candidate_limit, distinct: candidates.size,
+                         comparison_rounds: judge[:comparison_rounds], method: :anchored_lexical_overlap } }
         end
 
         def clean_visual_review?(payload, judge)
@@ -251,18 +251,23 @@ module Master
           localize_panel(panel)
         end
 
+        # Which specialists a path kind convenes. One table, so a new artefact
+        # kind adds a row instead of a sixth near-identical conditional.
+        SPECIALIST_TRIGGERS = [
+          [%r{\.(?:css|scss|html|erb|svg)\z}i, ["Typographer", "Graphic Designer", "Web Designer", "Accessibility"]],
+          [%r{(?:/|\A)dilla/|\.(?:wav|flac|mid|mp3)\z}i, ["Sound Engineer", "Hip-Hop Producer", "Sound Designer"]],
+          [%r{(?:/|\A)(?:photography|cinema|lora|postpro|replicate)(?:/|\z)|\.(?:png|jpe?g|webp|mov|mp4)\z}i,
+           ["Photographer", "Colourist", "Cinematographer", "Graphic Designer", "Design Lead"]],
+          [%r{(?:motion|film|video)[^/]*\.rb\z|\.(?:mov|mp4)\z}i, ["Film Editor"]],
+          [%r{(?:/|\A)BIZ/|\.pdf\z}i, ["Typographer"]],
+        ].freeze
+
         # Prefer relevant specialists without removing configured veto reviewers.
         def contextual_panel(panel, all)
           paths = Array(@files_override).map(&:to_s)
-          names = []
-          names.concat(%w[Typographer] + ["Graphic Designer", "Web Designer", "Accessibility"]) if paths.any? { |path| path.match?(%r{\.(?:css|scss|html|erb|svg)\z}i) }
-          names.concat(["Sound Engineer", "Hip-Hop Producer", "Sound Designer"]) if paths.any? { |path| path.match?(%r{(?:/|\A)dilla/|\.(?:wav|flac|mid|mp3)\z}i) }
-          names.concat(["Photographer", "Colourist", "Cinematographer", "Graphic Designer", "Design Lead"]) if paths.any? { |path| path.match?(%r{(?:/|\A)(?:photography|cinema|lora|postpro|replicate)(?:/|\z)|\.(?:png|jpe?g|webp|mov|mp4)\z}i) }
-          names << "Film Editor" if paths.any? { |path| path.match?(%r{(?:motion|film|video)[^/]*\.rb\z|\.(?:mov|mp4)\z}i) }
-          names << "Typographer" if paths.any? { |path| path.match?(%r{(?:/|\A)BIZ/|\.pdf\z}i) }
+          names = SPECIALIST_TRIGGERS.flat_map { |pattern, roles| paths.any? { |path| path.match?(pattern) } ? roles : [] }
           specialists = names.uniq.filter_map { |name| all.find { |persona| persona.name == name } }
-          veto = panel.select(&:veto?)
-          (veto + specialists + panel).uniq
+          (panel.select(&:veto?) + specialists + panel).uniq
         end
 
         # Local-capacity sizing (see Deliberation.local_posture?): the full
