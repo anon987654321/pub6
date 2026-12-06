@@ -83,6 +83,8 @@ its routes are in `MASTER/web/config/routes.rb` and customer schema in
 `MASTER/web/db/schema.rb` at that revision. A source inventory is not a data
 backup, proof of the running revision, or permission to perform paid actions.
 
+Verified on a disposable Linux sandbox, revision `6893681d1c4fcef8278bedd74f253bc3c7902a27`, Ruby 3.3.8 and zsh 5.9: MASTER regression suite 184 tests, 4,106 assertions, zero failures/errors/skips; live WEBrick rehearsal passed asset identity, HTTP authorization, preview isolation and listener release. Earlier revision `64a2598b08c454f443bc02ebd25cfbdfe8e12ed5` additionally passed the Rails face contract (5 tests, 90 assertions) and browser speech unit tests (2 tests). The current constitutional scan measured 79 files and reported four remaining structural findings in the constitution test and Rails lint tools. These receipts do not establish real browser rendering, Falcon/Rack transport, native OpenBSD, paid API migration or production cutover.
+
 - [ ] Verify the native face on an independent HTTPS origin and real browser; leave legacy routing intact.
 - [ ] Verify Rails preview and ingress independently, including credential separation, transcript isolation, full reply delivery and rollback of each configuration override.
 - [ ] Preserve the paid API's existing `api_keys` and `api_copy_reviews` records, token digests, subscription identifiers, usage periods/counts, and receipt provenance. Compare against an authorized read-only snapshot before considering migration.
