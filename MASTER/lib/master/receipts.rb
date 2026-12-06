@@ -39,6 +39,19 @@ module Master
     def writes = receipts.select(&:write?)
     def written_paths = writes.map(&:target).uniq
 
+    # A changed artifact needs observed context, not merely a passing command.
+    def unread_changes
+      written_paths.reject do |path|
+        events = receipts.select { |receipt| receipt.target == path }
+        first = events.index(&:write?)
+        last = events.rindex(&:write?)
+        before = events[first].before
+        after = events[last].after
+        (before.nil? || events.take(first).any? { |r| r.tool == "read" && r.ok && r.before == before }) &&
+          events.drop(last + 1).any? { |r| r.tool == "read" && r.ok && r.before == after }
+      end
+    end
+
     # A test or check that passed after the last change, or nil.
     def verification
       last_write = receipts.rindex(&:write?) || -1

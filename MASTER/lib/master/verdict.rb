@@ -15,6 +15,11 @@ module Master
       return result("INCONCLUSIVE", "reply carries no status line", reply) unless claimed
       return result(claimed, "reported by the model", reply) unless claimed == "PASS"
 
+      unread = ledger.unread_changes
+      unless unread.empty?
+        return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: missing original or final read: #{unread.join(', ')}", reply)
+      end
+
       check = ledger.verification
       if ledger.writes.any? && check.nil?
         return result("INCONCLUSIVE", "changed #{ledger.written_paths.join(', ')}; #{UNVERIFIED}", reply)

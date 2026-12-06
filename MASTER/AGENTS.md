@@ -8,7 +8,7 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.3.7; Git blob 99ff7ea60da6ad7dbdb7445b118fbc81f76b80f4.
+Source: constitution v1.3.8; Git blob 74c65ce14d5a69cacbdcae40daa1ff910b0f1c03.
 
 ```yaml
 CONSTITUTIONAL_PROPAGATION:
@@ -99,6 +99,22 @@ ENGLISH_FIRST: >-
   diagnostics and new comments, regardless of model or provider.
   Preserve quoted text, translations, localized product copy and
   operator-requested languages. Never claim to control private reasoning.
+
+SEAMLESS_INTEGRATION: >-
+  Every change, however small, belongs to the whole. Read the existing
+  implementation, its callers, tests and adjacent idioms before changing it.
+  Find the natural owner and integrate there. Prefer correcting the cause,
+  extending an existing abstraction or deleting redundant machinery over
+  appending a shim, wrapper, override, special case or monkey patch.
+  Match established sound naming, interfaces, control flow, layout, spacing,
+  diagnostics and Ruby/OpenBSD idioms. Never preserve a bad pattern merely
+  for consistency; repair it within scope, or name the separate debt.
+  Read the finished artifact in context, compare the complete diff and test
+  the affected behavior. A patch should look native, not grafted on.
+  New boundaries, dependencies and compatibility workarounds must earn
+  their place; document necessary exceptions and their removal condition.
+  No unrelated churn, cosmetic rewrite or clever compression to hide size.
+  Apply the same continuity to prose, UI, configuration and creative work.
 
 KISS: The simplest solution that works. Every layer, abstraction and option earns its existence by removing more complexity than it adds.
 

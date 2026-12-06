@@ -32,6 +32,9 @@ module Master
         Distinguish evidence of a violation from a stylistic preference; verify the affected behavior.
       - Transformations when useful: SPLIT, FLATTEN, DEFRAG, HOIST, MERGE, RELOCATE,
         DECOUPLE, RENAME, REORDER, SIMPLIFY, REFLOW, REMOVE.
+      - SEAMLESS_INTEGRATION: inspect the natural owner, callers, tests and adjacent idioms.
+        Integrate repairs into the existing structure; remove redundant shims and branches.
+        Compare the final diff in context; preserve deliberate design and behavior.
       - DRY/KISS: delete second owners; prefer deletion over new layers. Law ids UPPER_SNAKE.
       - PRESERVE_FIRST. Smallest effective change. No write to constitution or law corpus
         unless the operator asked. Verify after last change. No PASS without receipts.

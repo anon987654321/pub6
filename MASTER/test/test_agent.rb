@@ -28,7 +28,7 @@ class TestAgent < Minitest::Test
     session.run("Inspect the logs", scope: @dir)
     session.run("Improve the design", scope: @dir)
     provider.requests.each do |request|
-      %w[RUBY_FIRST STRICT_SHELL STRUNK_WHITE CONSTITUTIONAL_PROPAGATION TRANSITIVE_ADHERENCE].each do |law|
+      %w[RUBY_FIRST STRICT_SHELL STRUNK_WHITE CONSTITUTIONAL_PROPAGATION TRANSITIVE_ADHERENCE SEAMLESS_INTEGRATION].each do |law|
         assert_includes request[:system], law
       end
       assert_includes request[:system], Master::Constitution.load.digest
@@ -47,7 +47,9 @@ class TestAgent < Minitest::Test
 
   def test_change_without_verification_is_inconclusive
     provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })),
       act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
+      act(call("read", { "path" => "a.rb" })),
       say("Changed a.rb.\n\nstatus: PASS")
     )
     result = agent(provider).run("fix", scope: @dir)
@@ -57,7 +59,9 @@ class TestAgent < Minitest::Test
 
   def test_change_then_passing_check_is_pass
     provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })),
       act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
+      act(call("read", { "path" => "a.rb" })),
       act(call("run", { "command" => "ruby -c a.rb" })),
       say("Changed a.rb; ruby -c reports Syntax OK.\n\nstatus: PASS")
     )

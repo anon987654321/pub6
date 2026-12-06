@@ -25,7 +25,7 @@ class TestConstitution < Minitest::Test
         assert_includes text, law, path
       end
       assert_includes text, constitution.source_blob
-      %w[SANDBOX_BOOTSTRAP LIBRESSL_FIRST VIPS_FIRST].each { |law| assert_includes text, law }
+      %w[SANDBOX_BOOTSTRAP LIBRESSL_FIRST VIPS_FIRST SEAMLESS_INTEGRATION].each { |law| assert_includes text, law }
       refute_includes text, "MASTER/data/soul.yml"
     end
   end
