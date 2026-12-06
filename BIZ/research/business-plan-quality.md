@@ -113,3 +113,25 @@ and compoundsøk in syre, echoed in speis).
 Nothing was invented: every number either derives from the plan's own figures
 (recomputed and machine-checked) or is a clearly labelled estimate built from
 them.
+
+## 6. 2026 refresh (December 2026)
+
+Innovasjon Norge Oppstartstilskudd landscape tightened:
+
+- Oppstartstilskudd 2 frame reduced by approximately 60 % for 2026 → stricter prioritisation and more rejections.
+- Explicit requirements remain: documented customer dialogue that establishes a real, costly problem; concrete hypotheses; understanding of current alternatives; plan to test; for OT2 also documented market acceptance / willingness to pay and a demanding technology path with IP strategy.
+- Legal form: AS (or NUF) required before application; company younger than five years; own matching capital at least equal to the grant for OT2.
+- Evaluation axes continue to emphasise lasting value creation in Norway, realistic scaling ambition, and international competitiveness of the solution.
+
+Implication for BIZ drafts (NORDVAKT, Norwegian Financial, NEOLIMB):
+- Evidence registers must move from NOT_CHECKED to VERIFIED (or PARTIAL with explicit gaps) before any funding submission is prepared.
+- Customer-insight minimum remains 3–5 concrete, dated insights; paid pilots are stronger evidence than polite interviews.
+- Unit economics and the three Norwegian budgets stay mandatory; sensitivity / falsification conditions should be stated.
+- No plan is presumed eligible; scheme rules, applicant identity, eligible costs and state-aid limits must be re-checked against the live service page on the day of application.
+
+Sources consulted for this refresh (retrieval 2026-12-06):
+- https://www.innovasjonnorge.no/tjeneste/oppstartstilskudd-1
+- https://www.innovasjonnorge.no/tjeneste/oppstartstilskudd-2
+- https://www.innovasjonnorge.no/artikkel/slik-hjelper-vi-deg-som-starter-bedrift
+
+This section is research, not a claim that any BIZ plan currently meets the 2026 bar.

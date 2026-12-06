@@ -40,3 +40,17 @@ Ingen kommersiell bruk av familiemedlemmers medisinske historie uten deres uttry
 - EPIK-P4, NCT06997588: https://www.novartis.com/clinicaltrials/study/nct06997588
 
 Eksterne kilder er evidens, ikke autoritet. Vurder metode, populasjon, dato og begrensninger.
+
+## Evidence register (draft stub — NOT_CHECKED)
+
+Per BIZ README “Evidence register for legal and funding work”. One record per material claim. Status values: NOT_CHECKED | VERIFIED | PARTIAL | CONTRADICTED | SUPERSEDED | OUT_OF_SCOPE.
+
+| ID | Claim / clause | Document section | Source title & authority | Jurisdiction | Canonical URI / ID | Version / effective | Locator | Retrieval | Last verification | Method & result | Limitations / contrary | Reviewer | Status | Next review |
+|----|----------------|------------------|---------------------------|--------------|--------------------|---------------------|---------|-----------|-------------------|-----------------|------------------------|----------|--------|-------------|
+| NL-01 | Complete limb regeneration is long-term research, not a clinical product or time-bound promise | Scope / ethics | Operator decision 2026-11-22 | NO | internal | 2026-11-22 | this file | 2026-11-22 | — | statement only | none recorded | — | NOT_CHECKED | continuous |
+| NL-02 | First deliverables limited to structured anatomy model, patient-specific imaging support, traceable prior interventions, one limited tissue research collaboration, independent evaluation before clinical claims | First delivery | Operator decision 2026-11-22 | NO | internal | 2026-11-22 | this file | 2026-11-22 | — | statement only | clinical partners unconfirmed | — | NOT_CHECKED | before any external collaboration |
+| NL-03 | NOK 5.9 M is internal three-year planning scenario, not confirmed financing; each phase has a stop decision | Capital | Operator scenario 2026-11-22 | NO | internal | 2026-11-22 | this file | 2026-11-22 | — | statement only | cost basis and eligibility unvalidated | — | NOT_CHECKED | before any funding submission |
+| NL-04 | No commercial use of family medical history without explicit consent; no identifying patient history in public material; no gene editing / cell therapy / invasive samples in phase 1 | Ethics | Operator decision 2026-11-22 | NO | internal | 2026-11-22 | this file | 2026-11-22 | — | statement only | none recorded | — | NOT_CHECKED | continuous |
+| NL-05 | Cited external sources (GeneReviews, PROS consensus, Nature BME 2025, etc.) are evidence leads only; method, population, date and limitations must be inspected before any claim is treated as VERIFIED | Sources | listed URLs | international | see proposal body | various | proposal body | 2026-11-22 | — | secondary listing | primary passages not yet inspected for this draft | — | NOT_CHECKED | before any scientific claim in a published plan |
+
+History is append-only. External literature remains NOT_CHECKED until primary passage inspection and jurisdiction/version confirmation.
