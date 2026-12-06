@@ -86,4 +86,64 @@ class TestFix < Minitest::Test
     assert(@log.lines.any? { |l| l.include?("changed a.rb") })
     assert_empty Master::Scan.new(%w[a.rb b.rb], root: @dir).run.findings
   end
+
+  def test_verify_walks_up_to_the_nearest_owner
+    app = File.join(@dir, "amber")
+    FileUtils.mkdir_p(File.join(app, "lib"))
+    File.write(File.join(app, "Rakefile"), "task :default\n")
+    File.write(File.join(app, "lib", "x.rb"), "x = 1\n")
+    commit_all(@dir)
+    File.write(File.join(app, "lib", "x.rb"), "x = 2\n")
+    result = fix(ScriptedProvider.new(say("Nothing to change.\n\nstatus: INCONCLUSIVE"))).run(%w[amber/lib/x.rb])
+    assert_equal "INCONCLUSIVE", result.status, "amber's suite owns the change, not the repository root"
+    assert(@log.lines.any? { |l| l.start_with?("fix0: verify amber: rake test:") })
+  end
+
+  def test_verify_prefers_the_operator_hook_and_runs_it
+    app = File.join(@dir, "amber")
+    FileUtils.mkdir_p(File.join(app, ".master"))
+    File.write(File.join(app, "Rakefile"), "task :default\n")
+    hook = File.join(app, ".master", "verify")
+    File.write(hook, "#!/bin/sh\nexit 0\n")
+    File.chmod(0o755, hook)
+    File.write(File.join(app, "x.rb"), "x = 1\n")
+    commit_all(@dir)
+    File.write(File.join(app, "x.rb"), "x = 2\n")
+    fix(ScriptedProvider.new(say("status: INCONCLUSIVE"))).run(%w[amber/x.rb])
+    assert(@log.lines.any? { |l| l.start_with?("fix0: verify amber: ./.master/verify: PASS") })
+  end
+
+  def test_verify_without_any_marker_reports_no_test_command
+    File.write(File.join(@dir, "b.rb"), "x = 2\n")
+    fix(ScriptedProvider.new(say("status: INCONCLUSIVE"))).run(%w[b.rb])
+    assert(@log.lines.any? { |l| l.include?("no test command found") })
+  end
+
+  def test_verify_covers_each_changed_owner
+    FileUtils.mkdir_p([File.join(@dir, "amber"), File.join(@dir, "brgen")])
+    %w[amber brgen].each do |app|
+      File.write(File.join(@dir, app, "Rakefile"), "task :default\n")
+      File.write(File.join(@dir, app, "x.rb"), "x = 1\n")
+    end
+    commit_all(@dir)
+    File.write(File.join(@dir, "amber", "x.rb"), "x = 2\n")
+    File.write(File.join(@dir, "brgen", "x.rb"), "x = 2\n")
+    fix(ScriptedProvider.new(say("status: INCONCLUSIVE"))).run(%w[amber/x.rb brgen/x.rb])
+    %w[amber brgen].each do |app|
+      assert(@log.lines.any? { |l| l.include?("verify #{app}: rake test:") })
+    end
+  end
+
+  def test_verify_runs_every_owner_even_when_one_fails
+    FileUtils.mkdir_p([File.join(@dir, "amber"), File.join(@dir, "brgen")])
+    File.write(File.join(@dir, "amber", "Rakefile"), "task :default\n") # rake test: no such task, fails
+    File.write(File.join(@dir, "brgen", "Rakefile"), "task :test\n")    # no-op task, exits 0
+    %w[amber brgen].each { |app| File.write(File.join(@dir, app, "x.rb"), "x = 1\n") }
+    commit_all(@dir)
+    File.write(File.join(@dir, "amber", "x.rb"), "x = 2\n")
+    File.write(File.join(@dir, "brgen", "x.rb"), "x = 2\n")
+    fix(ScriptedProvider.new(say("status: INCONCLUSIVE"))).run(%w[amber/x.rb brgen/x.rb])
+    assert(@log.lines.any? { |l| l.include?("verify amber: rake test: FAIL") })
+    assert(@log.lines.any? { |l| l.include?("verify brgen: rake test: PASS") }, "a failed owner must not stop the others")
+  end
 end

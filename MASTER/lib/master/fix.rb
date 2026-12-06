@@ -14,12 +14,18 @@ module Master
       AGENTS.md CORE.md README.md Rakefile
       lib bin test
     ].freeze
-    PRODUCT_ROOTS = %w[RAILS OPENBSD STUDIO BIZ].freeze
-    VERIFY = {
-      "MASTER/Rakefile" => ["MASTER", %w[rake test]],
-      "Rakefile" => [".", %w[rake test]],
-      "bin/rails" => [".", %w[bin/rails test]],
-      ".rspec" => [".", %w[bundle exec rspec]]
+    # Verification owners, checked nearest-first along each changed path: a
+    # change under RAILS/amber is verified by amber's own suite, not by the
+    # first marker that happens to exist at the repository root. The operator
+    # hook wins at its level; the rest are the standard suite markers. Each
+    # owner runs via Tools#run_verification with the marker's directory as
+    # cwd, so verification leaves the same receipts as any other observation.
+    VERIFY_HOOK = ".master/verify"
+    VERIFY_MARKERS = {
+      VERIFY_HOOK => %w[./.master/verify],
+      "bin/rails" => %w[bin/rails test],
+      ".rspec" => %w[bundle exec rspec],
+      "Rakefile" => %w[rake test]
     }.freeze
 
     EXHAUSTIVE = <<~TEXT.freeze
@@ -149,7 +155,9 @@ module Master
 
     def report(files, outcomes, converged)
       changed = git("diff", "--name-only", "HEAD", "--", *files).to_s.lines.map(&:strip)
-      verified = verify(files)
+      # Verify the owners of what actually changed; with nothing changed, the
+      # scope's own owner still has to pass to evidence a clean run.
+      verified = verify(changed.empty? ? files : changed)
       remaining = scan(files)
       log_changes(changed, remaining, files)
       verdict(changed, verified, remaining, outcomes, converged)
@@ -175,22 +183,51 @@ module Master
       result("PASS", changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed and verified")
     end
 
+    # Run every changed file's nearest verification owner; all must pass.
     def verify(files)
-      if files.any? { |path| PRODUCT_ROOTS.include?(path.split("/").first) }
-        @log.out("fix", "no runtime-owned verification configured for this product scope")
+      plan = verification_plan(files)
+      if plan.empty?
+        @log.out("fix", "no test command found (looked for #{VERIFY_MARKERS.keys.join(', ')} along each changed path)")
         return false
       end
 
-      file, entry = VERIFY.find { |f, _| File.file?(File.join(@root, f)) }
-      unless file
-        @log.out("fix", "no test command found (looked for #{VERIFY.keys.join(', ')})")
-        return false
-      end
+      # map, not all?: one failed owner must not stop the others from running.
+      plan.keys.sort.map do |directory|
+        argv = plan[directory]
+        verified = @tools.run_verification(argv, directory: directory)
+        @log.out("fix", "verify #{directory}: #{argv.join(' ')}: #{verified ? 'PASS' : 'FAIL'}")
+        verified
+      end.all?
+    end
 
-      directory, argv = entry
-      verified = @tools.run_verification(argv, directory: directory)
-      @log.out("fix", "verify #{directory}: #{argv.join(' ')}: #{verified ? 'PASS' : 'FAIL'}")
-      verified
+    # The nearest verification owner for each changed file: walk up from the
+    # file and stop at the first directory carrying a hook or suite marker.
+    def verification_plan(files)
+      files.each_with_object({}) do |file, plan|
+        dir = File.dirname(file)
+        loop do
+          break if plan.key?(dir)
+
+          if (argv = verification_argv(dir))
+            plan[dir] = argv
+            break
+          end
+          break if dir == File.dirname(dir) # no marker up to the root
+
+          dir = File.dirname(dir)
+        end
+      end
+    end
+
+    def verification_argv(dir)
+      VERIFY_MARKERS.each do |marker, argv|
+        path = File.join(@root, dir, marker)
+        present = marker == VERIFY_HOOK ? File.file?(path) && File.executable?(path) : File.file?(path)
+        next unless present
+
+        return argv
+      end
+      nil
     end
 
     def offline(baseline)
