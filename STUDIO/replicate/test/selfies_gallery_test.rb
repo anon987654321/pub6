@@ -296,3 +296,12 @@ class TestSelfiesBrowserContract < Minitest::Test
     assert_includes html, "dilla.mp3"
   end
 end
+
+
+  def test_gallery_refuses_blank_captions
+    gallery = Studio::Lora::SelfiesGallery.allocate
+    error = assert_raises(ArgumentError) do
+      gallery.send(:caption, "  ", "/tmp/x.jpg")
+    end
+    assert_match(/subject must be present/, error.message)
+  end

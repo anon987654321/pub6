@@ -109,6 +109,12 @@ module Studio
           }
         end
 
+        blank = items.reject { |item| item["caption"].to_s.strip != "" }
+        unless blank.empty?
+          raise ArgumentError,
+                "gallery items require non-empty captions; blank for: "                 "#{blank.map { |item| item["src"] }.join(", ")}"
+        end
+
         manifest = {
           "generated_by" => "STUDIO/lora/selfies_gallery.rb",
           "publication_state" => blocked_subjects.zero? ? "READY" : "PARTIAL",
@@ -161,8 +167,12 @@ module Studio
       end
 
       def caption(subject, path)
+        raise ArgumentError, "gallery caption subject must be present" if subject.to_s.strip.empty?
+
         index = File.basename(path)[/_selfie_(\d+)/, 1]
-        index ? "#{subject} selfie #{index}" : "#{subject} still"
+        text = index ? "#{subject} selfie #{index}" : "#{subject} still"
+        raise ArgumentError, "gallery caption must be non-empty for #{path}" if text.strip.empty?
+        text
       end
 
       def relative(path)
