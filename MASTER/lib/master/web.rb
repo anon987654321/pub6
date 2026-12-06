@@ -59,7 +59,11 @@ module Master
     # Only exact configured HTTPS origins may frame the noninteractive preview.
     def self.embed_origins(env)
       env.fetch("MASTER_WEB_EMBED_ORIGINS", "").split(",").map(&:strip).reject(&:empty?).uniq.map do |origin|
-        public_host(origin)
+        host = public_host(origin)
+        unless host.match?(/\A[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\z/i)
+          raise ArgumentError, "MASTER_WEB_EMBED_ORIGINS requires exact HTTPS hostnames"
+        end
+
         origin
       end
     end
