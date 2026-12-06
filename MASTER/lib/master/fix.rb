@@ -89,6 +89,11 @@ module Master
       files -= deleted
       return [] if files.empty?
 
+      fixtures = files.select { |path| path.start_with?(Scan::FIXTURE_DIR, "MASTER/#{Scan::FIXTURE_DIR}") }
+      @log.out("fix", "preserved #{fixtures.size} intentional detector fixtures") if fixtures.any?
+      files -= fixtures
+      return [] if files.empty?
+
       tracked = git("ls-files", "--", *files).to_s.lines.map(&:strip)
       untracked = files - tracked
       @log.out("fix", "REFUSED #{untracked.size} untracked files; commit them first") if untracked.any?
