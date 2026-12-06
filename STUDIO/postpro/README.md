@@ -58,6 +58,16 @@ and regression test establish readiness; `catalog_complete` means the inventory 
 while `complete` means all reported directions are verified and enabled. A log named
 `postpro.log` is output, and git should not carry it.
 
+## Restrained editorial prints
+
+`silver_presence` uses a quiet monochrome curve, highlight roll-off and grain.
+`silver_depth` adds local tonal separation. `chromatic_restraint` retains
+colour and uses a weaker development. These are named experiments, not
+claims of calibrated historical print equivalence. Compare actual output
+against the original, especially skin texture and highlight detail.
+The constitution permits a recipe without a compulsory effect count;
+the existing random-take renderer still adds finishing grain.
+
 ## Restored historical creative vocabulary
 
 The `pub` v12.9/v13.3.14 and `pub2` v14.2 vocabularies are preserved as
