@@ -17,6 +17,12 @@ pub6's minimal kernel is retained. The pub5 `MASTER/lib/master.rb` and
 `MASTER/lib/master/` implementation were not overwritten; only missing
 support files were added.
 
+The restoration and refit were rebased onto pub6 `main` at `c322eab` on
+2026-12-06. Main's newer `Agent` council path, `design_tokens`/
+`design_projections` split and `build_all_css` were kept; the restored checks
+and web face sit beside them. `test_budget` now allows the optional support
+Gemfile while still checking that the minimal kernel requires no gems.
+
 ## Restored from pub5
 
 - `MASTER/checks/` — the rendered/browser check suite, route and surface data,
@@ -77,7 +83,7 @@ pub3, pub2 and pub are earlier prototypes with different layouts:
 
 ## Evidence
 
-- `cd MASTER && rake test` — 75 runs, 523 assertions, 0 failures, 0 errors.
+- `cd MASTER && rake test` — 146 runs, 1624 assertions, 0 failures, 0 errors.
 - `RAILS/test/browser_diagnostics_check_test.rb` — 20 runs, 127 assertions,
   0 failures.
 - `RAILS/test/browser_diagnostics_live_test.rb` — 1 run, 7 assertions,
@@ -139,7 +145,7 @@ council files copied in:
 `test_council_harvest` has six failures with `peer deliberation incomplete
 (0/2)` in this environment. The pristine pub5 checkout shows the same failure,
 so it is a local-model/test-fixture issue, not a refit regression. The pub6
-`Agent` council tests pass as part of the 75/523 suite.
+`Agent` council tests pass as part of the 146/1624 suite.
 
 ## Remaining gaps
 
@@ -153,6 +159,8 @@ so it is a local-model/test-fixture issue, not a refit regression. The pub6
   Rails fleet and Chrome. The restored route/surface data and check code are the
   foundation for that run.
 - The restored pub5 code has not been brought to a zero-finding `check MASTER`
-  state. A focused check still reports 22 `BOUNDED_LOAD` findings (long methods
-  and long files). Treat the test evidence above as the current proof, not a
-  claim that the whole restored corpus is law-clean.
+  state. The minimal `long_file` detector is retired to match the restored pub5
+  SmallFilesLaw, and `ruby_long_method` counts code lines rather than comments
+  and blanks. Remaining findings are real long methods, mostly in the restored
+  web and legacy reference code. Treat the test evidence above as the current
+  proof, not a claim that the whole restored corpus is law-clean.
