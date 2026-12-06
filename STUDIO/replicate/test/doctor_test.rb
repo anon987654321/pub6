@@ -2,9 +2,60 @@
 
 require_relative "minitest_helper"
 require "tmpdir"
+require "fileutils"
 require_relative "../doctor"
 
 class TestStudioDoctor < Minitest::Test
+  def test_catalogue_reports_local_age_and_promotion_transition
+    Dir.mktmpdir do |root|
+      FileUtils.mkdir_p(File.join(root, "replicate"))
+      File.write(File.join(root, "replicate", "models.yml"), <<~YAML)
+        verified_on: "2026-11-24"
+        default_engine: example/image
+        text_to_image:
+          example/image: {}
+        image_to_video:
+          example/video:
+            pricing:
+              promotion_until: "2026-12-31"
+          example/unpriced: {}
+      YAML
+      doctor = Studio::Doctor.new(root:)
+      checks = []
+      doctor.send(:catalogue_check, checks, today: Date.new(2026, 12, 31))
+      assert_equal %w[models_catalogue video_pricing_window], checks.map { |check| check.fetch("id") }
+      assert_includes checks.first.fetch("detail"), "37 days ago"
+      assert_includes checks.first.fetch("detail"), "live catalogue not checked"
+      assert_includes checks.last.fetch("detail"), "promotional pricing"
+      refute_includes checks.last.fetch("detail"), "example/unpriced"
+      assert Studio::Doctor.ready?(checks)
+
+      checks.clear
+      doctor.send(:catalogue_check, checks, today: Date.new(2027, 1, 1))
+      assert_includes checks.last.fetch("detail"), "list pricing"
+      assert Studio::Doctor.ready?(checks)
+
+      checks.clear
+      doctor.send(:catalogue_check, checks, today: Date.new(2026, 11, 23))
+      assert_equal "FAIL", checks.first.fetch("state")
+      refute Studio::Doctor.ready?(checks)
+    end
+  end
+
+  def test_missing_or_malformed_catalogue_is_not_ready
+    Dir.mktmpdir do |root|
+      doctor = Studio::Doctor.new(root:)
+      checks = []
+      doctor.send(:catalogue_check, checks)
+      assert_equal "FAIL", checks.first.fetch("state")
+      FileUtils.mkdir_p(File.join(root, "replicate"))
+      File.write(File.join(root, "replicate", "models.yml"), "- invalid")
+      checks.clear
+      doctor.send(:catalogue_check, checks)
+      assert_equal "FAIL", checks.first.fetch("state")
+    end
+  end
+
   def test_ruby_floor_is_numeric_not_lexical
     assert Studio::Doctor.ruby_supported?("3.2.0")
     assert Studio::Doctor.ruby_supported?("3.2.99")

@@ -119,6 +119,8 @@ module Studio
           missing.empty? ? "#{REQUIRED_FILES.length} required files are present" :
             "Missing required files: #{missing.join(', ')}")
 
+      catalogue_check(checks)
+
       begin
         render_path = OutputPaths.render_directory
         safe = render_path.start_with?(File::SEPARATOR) && !OutputPaths.inside_repository?(render_path)
@@ -187,6 +189,17 @@ module Studio
 
     def add(checks, id, state, detail)
       checks << { "id" => id, "state" => state, "detail" => detail }
+    end
+
+    # Report the dated local evidence without treating age as a provider outage.
+    def catalogue_check(checks, today: Date.today)
+      models = ReplicateClient::Models
+      data = models.load_catalogue(File.join(@root, "replicate", "models.yml"))
+      stamp, windows = models.catalogue_diagnostics(data, today:)
+      add(checks, "models_catalogue", "PASS", stamp)
+      add(checks, "video_pricing_window", "PASS", windows.empty? ? "No promotions declared" : windows.join("; "))
+    rescue SystemCallError, Psych::Exception, ArgumentError, KeyError, TypeError, NoMethodError => error
+      add(checks, "models_catalogue", "FAIL", "Invalid or missing catalogue metadata: #{error.class}")
     end
 
     def provider_credential_check(checks, paths: [ReplicateClient::CONFIG_PATH, File.expand_path("~/.config/master/env")])

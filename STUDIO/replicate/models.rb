@@ -19,7 +19,32 @@ module Studio
       module_function
 
       def catalogue
-        @catalogue ||= YAML.safe_load_file(PATH)
+        @catalogue ||= load_catalogue(PATH)
+      end
+
+      def load_catalogue(path)
+        data = YAML.safe_load_file(path)
+        raise ArgumentError, "model catalogue must be a mapping" unless data.is_a?(Hash)
+
+        data
+      end
+
+      def catalogue_diagnostics(data, today: Date.today)
+        verified = Date.iso8601(data.fetch("verified_on"))
+        age = (today - verified).to_i
+        raise ArgumentError, "catalogue verification date is in the future" if age.negative?
+
+        engine = data.fetch("default_engine")
+        raise ArgumentError, "default engine missing from image catalogue" unless data.fetch("text_to_image").key?(engine)
+
+        windows = data.fetch("image_to_video").filter_map do |name, spec|
+          next unless spec.key?("pricing")
+
+          expiry = Date.iso8601(spec.fetch("pricing").fetch("promotion_until"))
+          days = (expiry - today).to_i
+          "#{name}: #{days.negative? ? 'list pricing' : 'promotional pricing'}; promotion through #{expiry} (#{days} days remaining)"
+        end
+        ["verified #{verified} (#{age} days ago); default #{engine}; live catalogue not checked", windows]
       end
 
       def engines = catalogue.fetch("text_to_image")
