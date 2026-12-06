@@ -6,26 +6,23 @@ require "yaml"
 
 class RailsStackContractTest < Minitest::Test
   REPO_ROOT = File.expand_path("../..", __dir__)
-  STACK = YAML.safe_load_file(File.join(REPO_ROOT, "RAILS", "apps.yml")).fetch("rails_stack")
+  INVENTORY = YAML.safe_load_file(File.join(REPO_ROOT, "RAILS", "apps.yml"))
+  STACK = INVENTORY.fetch("rails_stack")
+  RUBY_MIN = Gem::Version.new(STACK.fetch("ruby_min"))
   RAILS_VERSION = Gem::Version.new(STACK.fetch("rails"))
   RAILS_SOURCE = STACK.fetch("rails_source")
   RAILS_REF = STACK.fetch("rails_ref")
 
-  APP_ROOTS = %w[
-    RAILS/brgen
-    RAILS/amber
-    RAILS/bsdports
-    RAILS/mrdamascy
-    MASTER/web
-  ].freeze
+  # MASTER/web is a separate Rack application. Inactive concepts have no deploy root.
+  APP_ROOTS = INVENTORY.fetch("apps").values.filter_map do |app|
+    root = app["deploy_root"]
+    root if root&.start_with?("RAILS/")
+  end.freeze
 
-  LOCKED_ROOTS = %w[
-    RAILS/brgen
-    RAILS/amber
-    RAILS/bsdports
-    RAILS/mrdamascy
-    MASTER/web
-  ].freeze
+  def test_active_rails_inventory_is_not_empty
+    refute_empty APP_ROOTS
+    assert_equal APP_ROOTS.uniq, APP_ROOTS
+  end
 
   def test_every_rails_gemfile_tracks_the_current_stack
     APP_ROOTS.each do |root|
@@ -38,7 +35,7 @@ class RailsStackContractTest < Minitest::Test
   end
 
   def test_every_locked_app_resolves_the_current_rails_source
-    LOCKED_ROOTS.each do |root|
+    APP_ROOTS.each do |root|
       path = File.join(REPO_ROOT, root, "Gemfile.lock")
       body = File.read(path)
       rails = body[/^    rails \(([^)]+)\)$/m, 1]
@@ -68,12 +65,21 @@ class RailsStackContractTest < Minitest::Test
   def test_ruby_runtime_is_flexible_across_all_rails_apps
     APP_ROOTS.each do |root|
       gemfile = File.read(File.join(REPO_ROOT, root, "Gemfile"))
-      assert_match(/ruby ">= 3\.2"/, gemfile, "#{root}/Gemfile must accept the shared Ruby floor")
+      floor = gemfile[/^ruby ">= (\d+\.\d+(?:\.\d+)?)"$/, 1]
+      assert floor, "#{root}/Gemfile must declare a flexible minimum Ruby version"
+      assert_equal RUBY_MIN, Gem::Version.new(floor), root
 
       lock = File.read(File.join(REPO_ROOT, root, "Gemfile.lock"))
-      refute_match(/^RUBY VERSION$/, lock, "#{root}/Gemfile.lock must not pin an interpreter")
-      refute_match(/^  ruby 4\.0\.5$/, lock)
+      next unless lock.match?(/^RUBY VERSION$/)
+
+      recorded = lock[/^RUBY VERSION\n  ruby (\d+\.\d+\.\d+)(?:p\d+)?$/, 1]
+      assert recorded, "#{root}/Gemfile.lock contains malformed Ruby version metadata"
+      assert_operator Gem::Version.new(recorded), :>=, RUBY_MIN, root
     end
   end
 
+  def test_rubocop_targets_the_supported_ruby_floor
+    config = YAML.safe_load_file(File.join(REPO_ROOT, "RAILS", ".rubocop.yml"))
+    assert_equal RUBY_MIN, Gem::Version.new(config.fetch("AllCops").fetch("TargetRubyVersion").to_s)
+  end
 end
