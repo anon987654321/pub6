@@ -29,6 +29,51 @@ Paid operations and external rights decisions retain their existing gates.
 - [ ] Deploy and verify vm23 when authorized.
 - [ ] Run /fix across all five roots until measured convergence.
 
+## December proposal disposition
+
+Review of PRs #30–34 and #40, 2026-12-06. Source integrations are not acceptance.
+The PRs retain their original proposal text and history. This is the single
+execution index; do not create proposal directories or a parallel admission
+registry. Reconcile each item with the current owner and actual test evidence
+before closing the corresponding PR. Numbers refer to sections of the PR.
+
+| PR | Disposition by section |
+| --- | --- |
+| #30 MASTER | 1: extend existing receipt types/journal and document their schema, not a second YAML authority; 2: distinguish observations, model critique and independent proof in existing council receipts; 3: add read-only law-ID diff through the constitution owner; 4: existing source-blob/agent parity tests cover intent, verify; 5: capability-specific test outcomes, no duplicate file manifest or silently skipped tests; 6: distinguish quotes, paraphrases and thematic synthesis in existing law source records; 7: verify existing sandbox report and expose machine-readable deviations if absent. |
+| #31 RAILS | 1: extend inventory/stack contracts for active roots, statuses and ports; 2: audit direct HTTP callers through existing outbound boundary; 3: representative strict-loading regression per active app; 4: extend existing i18n checks with context, not a speculative new cop; 5: verify actual health response semantics, do not impose an invented shape; 6: prove worker artifact equivalence before deduplicating; 7: put verified app-specific operational facts in existing README/runbook owners; 8: verify horizon exclusion by actual discovery and admission, not marker alone. |
+| #32 OPENBSD | 1: compare plan/apply evidence and exact configuration identity in existing installer, no arbitrary TTL; 2: verify native relayd parser before activation; 3: read-only signing metadata report without keys; 4: verify generated inventory byte parity through existing generator/check; 5: extend ownership proof without adding a second privileged parser; 6: retain recovery receipts and hashes in existing deploy records, host clock is not a signature; 7: guard heavy work, not all legitimate host operations; 8: isolated restore rehearsal, no live DNS or vm23 mutation. |
+| #33 STUDIO | 1: reconcile existing provenance sidecars without rewriting historical receipts; 2: expose existing read-only action-specific consent validation; 3: catalogue pricing and spend receipts now own this, verify before adding anything; 4: existing vendor checks, add digest evidence only where missing; 5: audit atomic no-overwrite behavior, no marker bypass; 6: document and test actual provider failure/retry semantics; 7: private controlled candidate comparison with no invented quality scores; 8: verify soundtrack duration/hash/provenance through existing film/music integration. |
+| #34 BIZ | 1: machine-check evidence status in existing working sources, no competing register; 2: verify explicit Innovasjon Norge funding rows; 3: reconcile model amounts, units and periods with output; 4: consolidate actual release gates and retain independent visual review, no parallel status table; 5: appropriate legal scope disclaimer plus qualified review; 6: verify historical/current index labels; 7: existing aerospace research brief owns boundary, no new CONTRACT directory; 8: verify renderer/template parity by document class in existing build. |
+| #40 | Index duplicates this file and introduces an extra visible repository root. Reject the structure; retain proposal provenance here and in PR history. |
+
+- [ ] Complete the still-unproved parts of #30 in the existing MASTER runtime and tests.
+- [ ] Complete the still-unproved parts of #31 in the existing RAILS inventory, shared code and contracts.
+- [ ] Complete the still-unproved parts of #32 in the existing OPENBSD installer, checks and recovery path.
+- [ ] Complete the still-unproved parts of #33 in the existing STUDIO consent, provenance, catalogue and render paths.
+- [ ] Complete the still-unproved parts of #34 in the existing BIZ research, source, build and verification owners.
+- [ ] Resolve #29 with truthful accessible media descriptions and rendered review; nonempty generated labels are not sufficient evidence.
+- [ ] Review remaining legacy-restoration PRs #13–16 for unique capabilities not retained in current owners, without wholesale restoration.
+- [ ] Reconcile all PR dispositions against exact current revisions and close only with truthful evidence; retain rejected diffs in GitHub history.
+
+## Scientific invention and physical embodiment
+
+Future operator brief, 2026-12-06: explore whether MASTER can support physical
+embodiment, civil spacecraft and ocean research, additive fabrication and
+non-chemical propulsion. This is research, not an approved vehicle, budget,
+engineering baseline or autonomous actuator authority. BIZ owns the mission
+research; use its existing aerospace additive-manufacturing brief. MASTER owns
+reusable scientific method; STUDIO owns generic fabrication tools.
+
+- [ ] Design a domain-neutral research workflow using existing provenance, council, receipts and verification: exact source, claim identity, scope, assumptions, uncertainty, contrary evidence, next discriminating test and revision history.
+- [ ] Separate mathematical consistency, testable hypothesis, controlled observation, independent replication and qualified subsystem/mission acceptance. Preserve null and negative results; never elevate simulation, model votes or publication into experimental evidence.
+- [ ] Investigate established non-chemical momentum exchange separately from speculative metric, vacuum and reactionless claims. Require conservation-law accounting, unresolved-physics disclosure and independent review; no asserted thrust, transmedium capability or flight readiness without evidence.
+- [ ] Research benign physical embodiment, materials qualification, digital twins, process traceability and non-flight prototypes, with explicit interface, energy, environmental and safety constraints. Compare conventional manufacture with additive processes; no claim of complete self-replication.
+- [ ] Develop literature/source verification and adversarial artifact review before proposing controlled research; record null hypotheses, uncertainty and plausible conventional explanations. Human experts retain experimental authorization and safety-critical control.
+- [ ] Scope BIZ feasibility and business case by customer need, qualified partners, regulatory/safety review, costs, stop conditions and evidence gates. No hardware procurement, powered flight, deep-water operation or funding submission is authorized by this entry.
+
+The original concept is a research direction. The first deliverable is a
+traceable evidence review, not a propulsion blueprint or an operational craft.
+
 ## Recent /fix and product requirements
 
 ### /fix transition supervision

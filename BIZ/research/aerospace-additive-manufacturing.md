@@ -78,6 +78,24 @@ The commercial case must distinguish actual customer commitments from interviews
 
 Potential business models—contract manufacturing, design-for-additive engineering, qualified process development, component supply or partnerships—must be compared against customer demand, capital requirements, liability and realistic utilisation. Do not present grants, partners, machines, customers or revenue as secured unless documentary evidence supports the statement.
 
+## Future physical embodiment research
+
+The operator's 2026-12-06 brief extends discovery to physical embodiment of
+MASTER, non-chemical propulsion and possible civil air, space and ocean
+research. It does not change the programme's present maturity. Investigate
+each environment and subsystem separately before assessing any combined
+vehicle. Established momentum-exchange methods and speculative physics must
+remain distinct; a mathematical model, numerical simulation or literature
+claim is not an observed propulsion effect.
+
+MASTER should preserve exact source references, hypotheses, null results,
+uncertainty, competing explanations and independent review in its reusable
+scientific workflow. The responsible engineering authority retains
+qualification and safety-critical decisions. Research begins with literature
+review and benign non-flight demonstrations; no autonomous fabrication or
+hazardous test authority is granted. See the scientific invention workstream
+in [MASTER/TODO.md](../../MASTER/TODO.md).
+
 ## Immediate research tasks
 
 1. Define a civil mission/customer problem before selecting a spacecraft concept.
