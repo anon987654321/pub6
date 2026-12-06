@@ -3,6 +3,8 @@
 require_relative "minitest_helper"
 require "tmpdir"
 require_relative "../doctor"
+require "date"
+require "fileutils"
 
 class TestStudioDoctor < Minitest::Test
   def test_ruby_floor_is_numeric_not_lexical
@@ -146,3 +148,54 @@ class TestStudioDoctor < Minitest::Test
     assert_includes history_check.fetch("detail"), "repository is shallow"
   end
 end
+
+  def test_models_catalogue_reports_verified_on_age
+    Dir.mktmpdir do |root|
+      FileUtils.mkdir_p(File.join(root, "replicate"))
+      models = File.join(root, "replicate", "models.yml")
+      File.write(models, <<~YML)
+        verified_on: "#{Date.today - 5}"
+        default_engine: example/model
+      YML
+
+      doctor = Studio::Doctor.new(root: root)
+      checks = []
+      doctor.send(:models_catalogue_check, checks)
+      check = checks.fetch(0)
+      assert_equal "models_catalogue", check.fetch("id")
+      assert_equal "PASS", check.fetch("state")
+      assert_includes check.fetch("detail"), "default_engine=example/model"
+    end
+  end
+
+  def test_models_catalogue_warns_when_verification_is_old
+    Dir.mktmpdir do |root|
+      FileUtils.mkdir_p(File.join(root, "replicate"))
+      models = File.join(root, "replicate", "models.yml")
+      File.write(models, <<~YML)
+        verified_on: "#{Date.today - 40}"
+        default_engine: example/model
+      YML
+
+      doctor = Studio::Doctor.new(root: root)
+      checks = []
+      doctor.send(:models_catalogue_check, checks)
+      check = checks.fetch(0)
+      assert_equal "models_catalogue", check.fetch("id")
+      assert_equal "WARN", check.fetch("state")
+    end
+  end
+
+  def test_models_catalogue_fails_when_verified_on_missing
+    Dir.mktmpdir do |root|
+      FileUtils.mkdir_p(File.join(root, "replicate"))
+      File.write(File.join(root, "replicate", "models.yml"), "default_engine: x\n")
+
+      doctor = Studio::Doctor.new(root: root)
+      checks = []
+      doctor.send(:models_catalogue_check, checks)
+      check = checks.fetch(0)
+      assert_equal "models_catalogue", check.fetch("id")
+      assert_equal "FAIL", check.fetch("state")
+    end
+  end

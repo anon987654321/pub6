@@ -5,6 +5,8 @@
 # upload, train, fetch model schemas, change consent, or rewrite Git history.
 
 require "json"
+require "yaml"
+require "date"
 require "optparse"
 require "rubygems/version"
 require_relative "output_paths"
@@ -118,6 +120,8 @@ module Studio
       add(checks, "entrypoints", missing.empty? ? "PASS" : "FAIL",
           missing.empty? ? "#{REQUIRED_FILES.length} required files are present" :
             "Missing required files: #{missing.join(', ')}")
+
+      models_catalogue_check(checks)
 
       begin
         render_path = OutputPaths.render_directory
@@ -255,6 +259,65 @@ module Studio
     rescue StandardError => error
       add(checks, "private_subject_history", "INCONCLUSIVE",
           "Private-media history could not be inspected: #{error.class}: #{error.message}")
+    end
+
+
+    # Read-only: report how old the local models.yml verification stamp is.
+    # Does not call Replicate. A stale stamp is a WARN, not a hard failure;
+    # the operator still decides when to re-verify the public catalogue.
+    MODELS_YML = File.join("replicate", "models.yml").freeze
+    MODELS_STALE_AFTER_DAYS = 45
+    MODELS_WARN_AFTER_DAYS = 30
+
+    def models_catalogue_check(checks)
+      path = File.join(@root, MODELS_YML)
+      unless File.file?(path)
+        add(checks, "models_catalogue", "FAIL", "#{MODELS_YML} is missing")
+        return
+      end
+
+      begin
+        data = YAML.safe_load(File.read(path), permitted_classes: [Date], aliases: true)
+      rescue StandardError => error
+        add(checks, "models_catalogue", "FAIL", "Could not parse #{MODELS_YML}: #{error.class}: #{error.message}")
+        return
+      end
+
+      unless data.is_a?(Hash)
+        add(checks, "models_catalogue", "FAIL", "#{MODELS_YML} did not load as a mapping")
+        return
+      end
+
+      raw = data["verified_on"] || data[:verified_on]
+      if raw.nil? || raw.to_s.strip.empty?
+        add(checks, "models_catalogue", "FAIL", "#{MODELS_YML} has no verified_on date")
+        return
+      end
+
+      begin
+        verified = Date.parse(raw.to_s)
+      rescue ArgumentError, TypeError => error
+        add(checks, "models_catalogue", "FAIL",
+            "verified_on=#{raw.inspect} is not a parseable date: #{error.class}")
+        return
+      end
+
+      age_days = (Date.today - verified).to_i
+      default_engine = data["default_engine"] || data[:default_engine] || "(unset)"
+      detail = "verified_on=#{verified} (#{age_days} day(s) ago); default_engine=#{default_engine}"
+
+      if age_days < 0
+        add(checks, "models_catalogue", "FAIL",
+            "#{detail}; verification date is in the future")
+      elsif age_days > MODELS_STALE_AFTER_DAYS
+        add(checks, "models_catalogue", "WARN",
+            "#{detail}; older than #{MODELS_STALE_AFTER_DAYS} days — re-verify against Replicate before relying on engine choice")
+      elsif age_days > MODELS_WARN_AFTER_DAYS
+        add(checks, "models_catalogue", "WARN",
+            "#{detail}; older than #{MODELS_WARN_AFTER_DAYS} days — schedule a catalogue refresh")
+      else
+        add(checks, "models_catalogue", "PASS", detail)
+      end
     end
 
     def private_path?(path)
