@@ -1,6 +1,9 @@
 # MASTER
 
 Constitutional agent. Rules: [`constitution.yml`](constitution.yml). Map: [`CORE.md`](CORE.md).
+The constitution's `craft_sources` section maps the Ruby and Rails guides and
+classic engineering, prose, typography and design references to applicable laws.
+It is a thematic synthesis, not a verified rule-by-rule edition concordance.
 
 ```zsh
 cd MASTER

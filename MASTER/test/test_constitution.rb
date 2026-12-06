@@ -79,4 +79,27 @@ class TestConstitution < Minitest::Test
     path = Master::Constitution.load.laws_path
     assert_includes(prompt, "LAW CORPUS (governing)") if path
   end
+  def test_craft_sources_reference_existing_laws
+    constitution = Master::Constitution.load
+    sources = @c.fetch("craft_sources")
+    assert_match(/thematic/, sources.fetch("coverage"))
+    references = sources.fetch("references")
+    %w[ruby_style rails_style rails_guides clean_code refactoring elements_style
+       elements_typographic_style poodr grid_systems everyday_things wcag].each do |key|
+      assert references.key?(key), "missing craft source #{key}"
+    end
+    references.each do |key, entry|
+      refute_empty entry.fetch("work"), key
+      refute_empty entry.fetch("laws"), key
+      entry.fetch("laws").each { |law| assert_includes constitution.law_ids, law, key }
+    end
+  end
+
+  def test_repair_prompt_includes_craft_review_and_evidence
+    assert_includes Master::Fix::EXHAUSTIVE, "craft_sources"
+    assert_includes Master::Fix::EXHAUSTIVE, "stylistic preference"
+    prompt = Master::Constitution.load.system_prompt(full: true)
+    %w[RUBY_IDIOMS RAILS_REQUEST_BOUNDARY REFACTORING_PROOF OPTICAL_TYPESETTING
+       INTERACTION_MODEL RESPONSIBLE_DESIGN].each { |law| assert_includes prompt, law }
+  end
 end

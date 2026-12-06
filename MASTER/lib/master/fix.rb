@@ -34,6 +34,8 @@ module Master
       FOR EVERY FILE IN SCOPE (listed below):
       - Read the entire file with the read tool (whole file, not a slice).
       - Apply every applicable core law. Surface laws only if this artifact is that surface.
+      - Use the craft_sources mappings to review Ruby/Rails, prose, typography and design as applicable.
+        Distinguish evidence of a violation from a stylistic preference; verify the affected behavior.
       - Transformations when useful: SPLIT, FLATTEN, DEFRAG, HOIST, MERGE, RELOCATE,
         DECOUPLE, RENAME, REORDER, SIMPLIFY, REFLOW, REMOVE.
       - DRY/KISS: delete second owners; prefer deletion over new layers. Law ids UPPER_SNAKE.
