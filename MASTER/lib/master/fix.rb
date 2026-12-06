@@ -37,7 +37,8 @@ module Master
         run the test suite; the verifier runs after you. Read the scope files, make
         the smallest edits, and answer.
       - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
-      - Call council for consequential semantic or perceptual redesign; select and synthesize its proposals.
+      - Call council only for consequential semantic or perceptual redesign, not for routine
+        cleanup or detector fixes. If the scope is clean, do not call council.
       - Never claim independent council or perceptual proof that did not occur.
     TEXT
 
