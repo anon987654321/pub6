@@ -3,6 +3,7 @@
 require "net/http"
 require "json"
 require "uri"
+require "digest"
 
 module Master
   # Transport only: turns the neutral history into one provider's wire format
@@ -30,16 +31,31 @@ module Master
 
     # The configured provider, or nil when none is usable (offline mode).
     def self.from_env(env = ENV)
-      spec = env["MASTER_MODEL"] || (DEFAULT if env["ANTHROPIC_API_KEY"])
+      spec = env["MASTER_MODEL"] || local_model || (DEFAULT if env["ANTHROPIC_API_KEY"])
       return nil unless spec
 
       name, model = spec.split(":", 2)
+      raise Error, "model must be provider:model" if model.to_s.strip.empty?
       preset = PRESETS.fetch(name) { raise Error, "unknown provider #{name}; known: #{PRESETS.keys.join(', ')}" }
       key = preset[:key] && env[preset[:key]]
       raise Error, "#{preset[:key]} is not set for #{spec}" if preset[:key] && key.to_s.empty?
 
       new(name: name, model: model, key: key, base: env[preset[:base_env].to_s] || preset[:base],
           format: preset[:format])
+    end
+
+    # Discovery reads model names only from the local Ollama daemon. Never send
+    # source or prompts while discovering providers.
+    def self.local_model
+      response = Net::HTTP.start("127.0.0.1", 11434, nil, open_timeout: 0.5, read_timeout: 1) do |http|
+        http.get("/api/tags")
+      end
+      return nil unless response.is_a?(Net::HTTPSuccess)
+
+      names = Array(JSON.parse(response.body)["models"]).filter_map { |entry| entry["name"] if entry.is_a?(Hash) }
+      "ollama:#{names.first}" if names.size == 1 && !names.first.to_s.empty?
+    rescue SystemCallError, IOError, Net::OpenTimeout, Net::ReadTimeout, JSON::ParserError
+      nil
     end
 
     def initialize(name:, model:, key:, base:, format:, http: nil)
@@ -89,6 +105,8 @@ module Master
     end
 
     def parse_anthropic(data)
+      raise Error, "provider stopped before completing its reply: max_tokens" if data["stop_reason"] == "max_tokens"
+
       blocks = data.fetch("content")
       { text: blocks.select { |b| b["type"] == "text" }.map { |b| b["text"] }.join("\n"),
         calls: blocks.select { |b| b["type"] == "tool_use" }
@@ -115,7 +133,11 @@ module Master
     end
 
     def parse_openai(data)
-      message = data.fetch("choices").first.fetch("message")
+      choice = data.fetch("choices").first
+      if %w[length content_filter].include?(choice["finish_reason"])
+        raise Error, "provider stopped before completing its reply: #{choice["finish_reason"]}"
+      end
+      message = choice.fetch("message")
       calls = Array(message["tool_calls"]).map do |c|
         fn = c.fetch("function")
         { id: c["id"], name: fn["name"], args: arguments(fn["arguments"]) }
@@ -152,7 +174,10 @@ module Master
         return JSON.parse(response.body) if response.is_a?(Net::HTTPSuccess)
 
         retryable = response.code.to_i == 429 || response.code.to_i >= 500
-        raise Error, "#{label} HTTP #{response.code}: #{response.body.to_s[0, 300]}" unless retryable && attempt < RETRIES
+        unless retryable && attempt < RETRIES
+          bytes = response.body.to_s
+          raise Error, "#{label} HTTP #{response.code}; body withheld for privacy (#{bytes.bytesize} bytes, sha256 #{Digest::SHA256.hexdigest(bytes)})"
+        end
 
         attempt += 1
         sleep(2**attempt)
