@@ -13,7 +13,7 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.3.10; Git blob bb6e40ef1fef6d783b502edfc287eabcc50e5765.
+Source: constitution v1.3.11; Git blob d7c387df64bbe88dd54c2431dabe26bbee1e2cc1.
 
 ```yaml
 CONSTITUTIONAL_PROPAGATION:
