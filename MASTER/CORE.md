@@ -10,5 +10,5 @@
 Not MASTER: `RAILS/` `OPENBSD/` `STUDIO/` `BIZ/` at repo root.
 
 ```sh
-git mv MASTER/REFERENCE.yml MASTER/laws.yml   # when ready
+git mv REFERENCE.yml laws.yml   # from MASTER/, when ready
 ```

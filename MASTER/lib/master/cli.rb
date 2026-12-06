@@ -68,7 +68,7 @@ module Master
         Log.out("law", "skipped #{n} files: #{reason}", io: @io)
       end
       summary = "#{scan.findings.size} findings in #{scan.files.size} files"
-      Result.new(status: scan.findings.empty? ? "PASS" : "FAIL", reason: summary, reply: "")
+      Result.new(status: check_status(scan), reason: summary, reply: "")
     end
 
     def status
@@ -101,6 +101,14 @@ module Master
     end
 
     private
+
+    # A scan that measured no file has not passed; it is inconclusive.
+    def check_status(scan)
+      return "FAIL" if scan.findings.any?
+      return "PASS" if scan.files.size > scan.skipped.size
+
+      "INCONCLUSIVE"
+    end
 
     # /check with no argument scopes the core paths /fix would, or the whole tree.
     def core_roots

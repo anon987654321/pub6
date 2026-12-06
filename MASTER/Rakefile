@@ -2,7 +2,10 @@
 
 desc "Run the test suite"
 task :test do
-  Dir[File.join(__dir__, "test", "test_*.rb")].sort.each { |file| require file }
+  files = Dir[File.join(__dir__, "test", "test_*.rb")].sort
+  abort "no test files under #{File.join(__dir__, 'test')}" if files.empty?
+
+  files.each { |file| require file }
 end
 
 desc "Apply MASTER's detectors to the constitutional core"
