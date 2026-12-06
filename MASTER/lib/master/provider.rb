@@ -30,7 +30,8 @@ module Master
     attr_reader :name, :model
 
     # The configured provider, or nil when none is usable (offline mode).
-    def self.from_env(env = ENV, local_only: false)
+    def self.from_env(env = nil, local_only: false, **variables)
+      env = variables.empty? ? (env || ENV) : (env || {}).to_h.merge(variables)
       spec = env["MASTER_MODEL"] || local_model || (DEFAULT if !local_only && env["ANTHROPIC_API_KEY"])
       return nil unless spec
 
