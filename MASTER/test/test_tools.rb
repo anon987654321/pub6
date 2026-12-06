@@ -176,6 +176,16 @@ class TestTools < Minitest::Test
     assert_equal "puts 2\n", File.read(File.join(@dir, "a.rb"))
   end
 
+  def test_repair_scope_allows_new_files_under_an_admitted_directory
+    @tools.with_write_scope(["lib/master/x.rb"]) do
+      assert_match(/wrote lib\/master\/new\.rb/,
+                   @tools.call("write", "path" => "lib/master/new.rb", "content" => "# new\n"))
+      assert_match(/outside admitted repair scope/,
+                   @tools.call("write", "path" => "other/new.rb", "content" => "x"))
+    end
+    assert_equal "# new\n", File.read(File.join(@dir, "lib/master/new.rb"))
+  end
+
   def test_invalid_utf8_does_not_become_successful_read_evidence
     File.binwrite(File.join(@dir, "a.rb"), "\xFF")
     assert_match(/not valid UTF-8/, @tools.call("read", "path" => "a.rb"))

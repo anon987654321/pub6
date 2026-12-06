@@ -20,6 +20,18 @@ class TestLaws < Minitest::Test
     end
   end
 
+  def test_long_method_counts_code_lines_not_comments
+    law = Master::Law::REGISTRY.fetch("ruby_long_method")
+    comment_heavy = "def noisy\n" + ("  # explanation\n" * 30) + "  x = 1\nend\n"
+    assert_empty law.check("noisy.rb", comment_heavy)
+    long = "def long\n" + ("  x = 1\n" * 26) + "end\n"
+    refute_empty law.check("long.rb", long)
+  end
+
+  def test_long_file_budget_is_retired
+    refute Master::Law::REGISTRY.key?("long_file"), "file length alone is not mixed responsibility"
+  end
+
   def test_shebang_scripts_without_extension_are_checked
     law = Master::Law::REGISTRY.fetch("shell_strict_mode")
     refute_empty law.check("bin/deploy", "#!/bin/zsh\necho go\n")

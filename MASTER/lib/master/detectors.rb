@@ -39,6 +39,10 @@ module Master
     Law.matching(text, /^\s*(binding\.(pry|irb)|byebug|debugger)\b/, "debugger call left in source")
   end
 
+  # The retired pub5 SmallFilesLaw remains the authority on file length: length
+  # alone is not evidence of mixed responsibility. A long file may be one
+  # coherent table or a restored module; splitting it to satisfy a line budget
+  # would trade behavior for a number. No long_file detector is registered.
   Law.define("ruby_long_method", principle: "BOUNDED_LOAD", files: ["*.rb"]) do |text|
     limit = 25
     lines = text.lines
@@ -49,15 +53,12 @@ module Master
       closing = /\A#{indent}end\b/
       finish = i + 1
       finish += 1 while finish < lines.size && !closing.match?(lines[finish])
-      length = finish - i + 1
-      [i + 1, "method is #{length} lines (limit #{limit})"] if finish < lines.size && length > limit
-    end
-  end
+      next unless finish < lines.size
 
-  Law.define("long_file", principle: "BOUNDED_LOAD",
-                          files: ["*.{rb,js,mjs,ts,css,scss,sh,zsh,erb,py}"]) do |text|
-    count = text.each_line.count
-    [[1, "file is #{count} lines (limit 300); split it by concept"]] if count > 300
+      body = lines[(i + 1)...finish]
+      code = body.count { |l| !l.strip.empty? && !l.lstrip.start_with?("#") }
+      [i + 1, "method is #{code} code lines (limit #{limit})"] if code > limit
+    end
   end
 
   Law.define("shell_strict_mode", principle: "STRICT_SHELL", files: ["*.{sh,zsh}"],

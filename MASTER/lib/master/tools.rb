@@ -242,8 +242,13 @@ module Master
     def writable(path)
       full = resolve(path)
       target = canonical(full)
-      if @write_scope && (!@write_scope.include?(full) || full != target)
-        raise Denied, "outside admitted repair scope: #{relative(full)}"
+      if @write_scope
+        admitted = @write_scope.include?(full)
+        new_in_admitted_dir = !File.exist?(full) &&
+                              @write_scope.any? { |file| full.start_with?("#{File.dirname(file)}/") }
+        unless (admitted || new_in_admitted_dir) && full == target
+          raise Denied, "outside admitted repair scope: #{relative(full)}"
+        end
       end
       [relative(full), relative(target)].each do |rel|
         raise Denied, "#{rel} is written only on an explicit operator request" if @protect.include?(rel)
