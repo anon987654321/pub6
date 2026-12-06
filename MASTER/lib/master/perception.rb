@@ -7,7 +7,7 @@ require "uri"
 require "fileutils"
 
 module Master
-  # Static pages only. Browser execution is opt-in on a network-isolated
+  # Static pages and direct PNG observations. Browser execution is opt-in on a network-isolated
   # development host. A proxy flag is not a substitute for OS isolation.
   class Perception
     VIEWPORTS = [[1280, 800], [390, 844]].freeze
@@ -49,7 +49,9 @@ module Master
       targets = self.class.targets(files)
       pages = targets.grep(/\.html?\z/i)
       pages |= [FACE_FILES.first] if (targets & FACE_FILES).any?
-      pages.to_h { |page| [page, review(page)] }
+      reviews = pages.to_h { |page| [page, review(page)] }
+      targets.grep(/\.png\z/i).each { |path| reviews[path] = review_photograph(path) }
+      reviews
     end
 
     def unresolved(files, reviews)
@@ -102,6 +104,31 @@ module Master
       { status: "INCONCLUSIVE", reason: e.message }
     end
 
+    # Direct observations cannot establish consent, likeness or documentary truth.
+    # Keep the release gate unresolved until independent evidence exists.
+    def review_photograph(path)
+      files = inputs(path)
+      bytes = files.fetch(path)
+      before = fingerprint(files)
+      dimensions = bytes.byteslice(16, 8)&.unpack("NN")
+      unless bytes.start_with?("\x89PNG\r\n\x1a\n".b) && bytes.byteslice(12, 4) == "IHDR" &&
+             dimensions&.size == 2 && dimensions.all?(&:positive?)
+        raise ArgumentError, "invalid PNG photograph"
+      end
+
+      view = critique(bytes, path, dimensions, photograph: true)
+      raise ArgumentError, "photograph changed during review" unless fingerprint(inputs(path)) == before
+
+      evidence = { status: "INCONCLUSIVE", model: @model.label, photographic_observation: view,
+                   reason: "identity, consent and independent editorial review not established" }
+      @ledger.record(tool: "perceptual_review", target: path, ok: false,
+                     before: before, output: JSON.generate(evidence))
+      evidence
+    rescue ArgumentError, SystemCallError, Provider::Error => e
+      @ledger.record(tool: "perceptual_review", target: path, ok: false, output: e.message)
+      { status: "INCONCLUSIVE", reason: e.message }
+    end
+
     def capture_review(dir, page, width, height)
       png = File.join(dir, "view-#{width}.png")
       argv = [@browser, "--headless", "--disable-background-networking",
@@ -121,11 +148,18 @@ module Master
       critique(bytes, page, expected)
     end
 
-    def critique(bytes, page, viewport)
-      task = "Review this actual screenshot of #{page} at #{viewport.join('x')}. " \
-             "Assess visible hierarchy, alignment, clipping, contrast, legibility and interaction cues. " \
-             "Identify concrete visible observations and repairs. Do not infer unseen behavior. " \
-             "Return JSON with status PASS or INCONCLUSIVE and a nonempty observations array of strings."
+    def critique(bytes, page, viewport, photograph: false)
+      task = if photograph
+               "Review this actual photograph at #{viewport.join('x')}. Assess composition, gesture, light, " \
+                 "tonal separation, skin texture where visible, and purposeful restraint. " \
+                 "Distinguish intentional white backgrounds from lost subject highlights. " \
+                 "Do not infer identity, consent, personality or unseen provenance. "
+             else
+               "Review this actual screenshot of #{page} at #{viewport.join('x')}. " \
+                 "Assess visible hierarchy, alignment, clipping, contrast, legibility and interaction cues. " \
+                 "Identify concrete visible observations and repairs. Do not infer unseen behavior. "
+             end
+      task += "Return JSON with status PASS or INCONCLUSIVE and a nonempty observations array of strings."
       reply = @model.chat(system: Constitution.load.system_prompt(full: false),
                           history: [{ role: :user, text: task, image_png: Base64.strict_encode64(bytes) }], tools: [])
       data = JSON.parse(reply.fetch(:text))
