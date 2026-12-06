@@ -17,8 +17,18 @@ module Master
       end.each_with_index.to_h { |candidate, i| ["c#{i + 1}", candidate] }
     end
 
+    # Accept one complete Markdown fence, never surrounding prose or partial JSON.
+    def parse_json(text)
+      JSON.parse(text)
+    rescue JSON::ParserError
+      match = /\A\s*\x60{3}(?:json)?[ \t]*\r?\n(.*?)\r?\n\x60{3}\s*\z/mi.match(text)
+      raise unless match
+
+      JSON.parse(match[1])
+    end
+
     def parse_votes(text, ids)
-      votes = JSON.parse(text)
+      votes = parse_json(text)
       unless votes.is_a?(Hash) && votes.keys.sort == ids.sort && votes.values.all? { |vote| valid_vote?(vote) }
         raise Provider::Error, "council ballot must cover every candidate with a decision and reason"
       end
@@ -111,7 +121,7 @@ module Master
                "Do not claim tests or rendering you did not observe.\n\n#{patch}"
       reply = model.chat(system: Constitution.load.system_prompt(full: true),
                          history: [{ role: :user, text: prompt }], tools: [])
-      vote = JSON.parse(reply.fetch(:text))
+      vote = parse_json(reply.fetch(:text))
       raise Provider::Error, "invalid patch vote from #{role}" unless valid_vote?(vote) && reply.fetch(:calls).empty?
 
       vote

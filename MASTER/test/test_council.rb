@@ -17,6 +17,9 @@ class TestCouncil < Minitest::Test
   def test_ballot_requires_complete_ids_and_specific_reasons
     valid = votes("KEEP", "INCONCLUSIVE", "REJECT")
     assert_equal valid, Master::Council.parse_votes(JSON.generate(valid), %w[c1 c2 c3])
+    assert_equal valid, Master::Council.parse_votes("```json\n#{JSON.generate(valid)}\n```", %w[c1 c2 c3])
+    assert_raises(Master::Provider::Error) { Master::Council.parse_votes("```json\n{}\n```", %w[c1]) }
+    assert_raises(Master::Provider::Error) { Master::Council.parse_votes("extra\n```json\n#{JSON.generate(valid)}\n```", %w[c1 c2 c3]) }
     assert_raises(Master::Provider::Error) { Master::Council.parse_votes("{}", %w[c1]) }
     assert_raises(Master::Provider::Error) { Master::Council.parse_votes("not JSON", %w[c1]) }
     invalid = { "c1" => { "decision" => "KEEP", "reason" => "" } }

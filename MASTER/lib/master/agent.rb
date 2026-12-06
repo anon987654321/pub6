@@ -113,7 +113,7 @@ module Master
     def council_proposals(task)
       proposals = SPECIALISTS.to_h do |role|
         text = council_reply(role, "#{task}\nCompare deletion, direct correction, reuse and changed boundaries as applicable. Return exactly four materially distinct repair proposals as a JSON array of strings.")
-        ideas = JSON.parse(text)
+        ideas = Council.parse_json(text)
         unless ideas.is_a?(Array) && ideas.size == 4 && ideas.all? { |idea| idea.is_a?(String) && !idea.strip.empty? }
           raise Provider::Error, "#{role} did not return four proposals"
         end
