@@ -73,7 +73,8 @@ module Master
         model = nil
       end
       agent = model && -> { new_agent(full_prompt: true, max_steps: Agent::FIX_MAX_STEPS) }
-      Fix.new(root: @root, tools: @tools, ledger: @ledger, agent: agent).run(paths)
+      perception = Perception.from_env(root: @root, ledger: @ledger, env: @env) if agent
+      Fix.new(root: @root, tools: @tools, ledger: @ledger, agent: agent, perception: perception).run(paths)
     rescue Provider::Error => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end

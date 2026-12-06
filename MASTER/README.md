@@ -74,6 +74,18 @@ RAILS contracts and affected app tests, OPENBSD contracts, STUDIO check/test,
 and BIZ output checks. Missing tools, failed checks and incomplete visual or
 listening evidence remain visible; one tree's green suite cannot clear another.
 
+Optional static-page perceptual repair: on a network-isolated development host,
+set `MASTER_BROWSER_ISOLATED=1`, `MASTER_CHROME_BIN` to an absolute Chromium
+executable, and `MASTER_VISION_MODEL=ollama:<installed-vision-model>`. MASTER
+renders a fresh isolated copy of each supported page at desktop and mobile
+sizes, passes the actual PNGs to the local vision model, and feeds observations
+back into repair. The closing review is content-hashed and repeated after tests.
+Only the canonical face includes its owned scripts; other static pages are
+reviewed standalone, and Rails routes, external assets, PDFs and listening
+still require separate evidence. Model review is not human visual approval.
+The operator must enforce network isolation: browser proxy flags alone cannot
+establish it. Do not disable Chromium's sandbox or run this on vm23.
+
 Repair changes are limited to admitted files, grouped by owner with named tests
 where present. Arbitrary model shell commands cannot bypass that repair boundary.
 Closing checks use runtime-owned commands. Managed writes ask for contextual

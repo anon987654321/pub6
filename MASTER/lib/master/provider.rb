@@ -155,7 +155,7 @@ module Master
       messages = [{ role: "system", content: system }]
       history.each do |m|
         case m[:role]
-        when :user then messages << { role: "user", content: m[:text] }
+        when :user then messages << { role: "user", content: user_content(m) }
         when :assistant
           msg = { role: "assistant", content: m[:text].to_s }
           unless m[:calls].empty?
@@ -168,6 +168,14 @@ module Master
         end
       end
       { model: model, messages: messages, tools: tools.map { |t| { type: "function", function: t } } }
+    end
+
+    def user_content(message)
+      return message[:text] unless message[:image_png]
+      raise Error, "image review requires a loopback provider" unless self.class.loopback?(@base)
+
+      [{ type: "text", text: message[:text] },
+       { type: "image_url", image_url: { url: "data:image/png;base64,#{message[:image_png]}" } }]
     end
 
     def parse_openai(data)

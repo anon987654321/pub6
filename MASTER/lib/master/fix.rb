@@ -4,6 +4,7 @@ require "open3"
 require "digest"
 require "socket"
 require_relative "verification"
+require_relative "perception"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -41,11 +42,12 @@ module Master
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
-    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES)
+    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil)
       @root = root
       @tools = tools
       @ledger = ledger
       @agent = agent
+      @perception = perception
       @log = log
       @max_passes = Integer(max_passes)
       raise ArgumentError, "max_passes must be positive" unless @max_passes.positive?
@@ -175,6 +177,7 @@ module Master
       unless pending.empty?
         task += "\nFinish contextual review for #{pending.map(&:target).join(', ')}. Read final contents and include an integration: line naming ownership and subtraction or justified growth."
       end
+      task += "\nRendered observations (model review, not independent proof): #{JSON.generate(@perception.inspect(chunk))}" if @perception && Perception.targets(chunk).any?
       first = @ledger.receipts.size
       outcome = @agent.call.run(task, scope: chunk.join(" "))
       evidence = @ledger.since(first)
@@ -227,7 +230,7 @@ module Master
       unreviewed = evidence.unreviewed_changes.map(&:target)
       return result("INCONCLUSIVE", "repair lacks contextual review: #{unreviewed.join(', ')}") if unreviewed.any?
 
-      surfaces = remaining.files.select { |path| perceptual?(path) }
+      surfaces = unresolved_surfaces(remaining.files)
       return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?
 
       open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !(verified && o.reason.end_with?(Verdict::UNVERIFIED)) }
@@ -236,8 +239,10 @@ module Master
       result("PASS", changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed; checks passed, not independent design proof")
     end
 
-    def perceptual?(path)
-      path.match?(/\.(?:html?|erb|haml|slim|css|scss|sass|svg|wav|mp3|ogg|flac|mp4|webm)\z/i)
+    def unresolved_surfaces(files)
+      return Perception.targets(files) unless @perception
+
+      @perception.unresolved(files, @perception.inspect(files))
     end
 
     def verify(files)
