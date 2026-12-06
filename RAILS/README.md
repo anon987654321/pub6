@@ -198,6 +198,13 @@ Bundler and Dart Sass, without installing dependencies or downloading fonts.
 The check reads built artifacts and shared tokens, not visual quality or
 freshness. A missing artifact or failed compiler is a failure. Never build on vm23.
 
+The six inherited interface lints are restored: spacing rhythm, CSS fallback
+and declaration drift, shared empty-state actions and coverage, ad-hoc empty
+copy, localization of interface text and accessible labels, and dialect token
+drift. They retain the inherited baselines; those counts require a fresh
+measurement. The remaining operator guards and full release runner are not
+restored merely by recovering these checks.
+
 
 From the repository root on a development machine:
 

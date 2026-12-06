@@ -17,17 +17,20 @@ module Operator
   module MasterDesign
     module_function
 
-    # Prefer an explicit monorepo root when a deployed app provides one.
-    # Otherwise derive the source checkout from this file; never assume a
-    # developer's home directory.
+    # Read the owning checkout first. A deployed copy may explicitly name
+    # its pub6 Rails tree, but must not borrow tokens from a pub5 checkout.
     def tokens_path
       source = File.expand_path("../data/tokens.yml", __dir__)
-      configured = ENV["PUB5_RAILS_ROOT"].to_s.strip
-      candidates = [
-        (File.join(File.dirname(configured), "MASTER/data/tokens.yml") unless configured.empty?),
-        source,
-      ].compact
-      candidates.find { |candidate| File.readable?(candidate) }
+      return source if File.file?(File.expand_path("../constitution.yml", __dir__)) || File.readable?(source)
+
+      configured = ENV["PUB6_RAILS_ROOT"].to_s.strip
+      configured = ENV["PUB5_RAILS_ROOT"].to_s.strip if configured.empty?
+      return if configured.empty?
+
+      master = File.expand_path("../MASTER", configured)
+      return unless File.file?(File.join(master, "constitution.yml"))
+
+      File.join(master, "data", "tokens.yml")
     end
 
     def document(path = tokens_path)

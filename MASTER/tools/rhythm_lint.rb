@@ -41,11 +41,14 @@ module Operator
         )
         return false
       end
-      allowed = allowed.map(&:to_i).to_set
+      allowed = allowed.map { |value| Float(value) }.to_set
 
       violations = []
       violations.concat(scan_tokens_yml(allowed))
-      return false if scss_paths.empty?
+      if scss_paths.empty?
+        Master::Log.out("rhythm", "no stylesheets found; measurement unavailable")
+        return false
+      end
 
       violations.concat(scan_scss(allowed))
 

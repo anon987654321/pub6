@@ -7,6 +7,7 @@
 
 require_relative "../../design_tokens"
 
+abort "dialect_token_drift_check: design tokens missing" if DesignTokens.load.empty?
 abort "dialect_token_drift_check: no stylesheets found" if DesignTokens.all_scss_files.empty?
 findings = DesignTokens.dialect_token_drift
 if findings.empty?
