@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require "minitest/mock"
 
 class TestFix < Minitest::Test
   include TestHelpers
@@ -139,6 +140,19 @@ class TestFix < Minitest::Test
     result = fix(provider).run(["b.rb"])
     assert_equal "PASS", result.status
     assert_includes result.reason, "scoped checks only, not proof of every law"
+    assert_equal "x = 2\n", File.read(File.join(@dir, "b.rb"))
+  end
+
+  def test_source_changed_during_final_review_cannot_pass
+    File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'ok' }\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(act(call("read", { "path" => "b.rb" })), say("Reviewed.\n\nstatus: PASS"))
+    mutate = ->(**_args) { File.write(File.join(@dir, "b.rb"), "x = 2\n"); nil }
+    Master::Council.stub(:review_patch, mutate) do
+      outcome = fix(provider).run(["b.rb"])
+      assert_equal "INCONCLUSIVE", outcome.status
+      assert_includes outcome.reason, "scope changed during final review"
+    end
     assert_equal "x = 2\n", File.read(File.join(@dir, "b.rb"))
   end
 

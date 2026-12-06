@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require "digest"
 
 module Master
   # Runs every applicable detector over a set of files. Nothing leaves the
@@ -57,6 +58,17 @@ module Master
     end
 
     def by_file = findings.group_by(&:path)
+
+    # Reobserve file identity even when reusing an existing detector result.
+    # Equal diff statistics alone cannot establish unchanged source.
+    def measure
+      identities = files.map do |path|
+        full = File.join(@root, path)
+        [path, File.file?(full) ? Digest::SHA256.file(full).hexdigest : nil]
+      end
+      bytes = files.sum { |path| File.file?(File.join(@root, path)) ? File.size(File.join(@root, path)) : 0 }
+      { findings: findings.map(&:to_s).sort, identities: identities, bytes: bytes }
+    end
 
     private
 

@@ -79,7 +79,7 @@ module Master
       baseline.skipped.each { |path, reason| @log.out("fix", "not scanned #{path}: #{reason}") }
       return offline(baseline) unless @agent
 
-      @council_feedback = @journal&.rejected_feedback(@ledger, measure(baseline))
+      @council_feedback = @journal&.rejected_feedback(@ledger, baseline.measure)
       repair(files, baseline)
     rescue ArgumentError, SystemCallError => e
       result("INCONCLUSIVE", e.message)
@@ -127,13 +127,13 @@ module Master
     def repair(files, baseline)
       outcomes = []
       current = baseline
-      previous = measure(current)
+      previous = current.measure
       seen = { previous => 0 }
       @max_passes.times do |pass|
         outcomes = repair_pass(files, current, pass)
         @journal&.checkpoint("rescan", pass: pass + 1)
         current = scan(files)
-        measured = measure(current)
+        measured = current.measure
         @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
         if measured == previous
           closing = close_plateau(files, outcomes, pass, measured)
@@ -190,16 +190,6 @@ module Master
       end
     end
 
-    # Equal diff statistics can conceal completely different source contents.
-    def measure(scan)
-      identities = scan.files.map do |path|
-        full = File.join(@root, path)
-        [path, File.file?(full) ? Digest::SHA256.file(full).hexdigest : nil]
-      end
-      bytes = scan.files.sum { |path| File.file?(File.join(@root, path)) ? File.size(File.join(@root, path)) : 0 }
-      { findings: scan.findings.map(&:to_s).sort, identities: identities, bytes: bytes }
-    end
-
     def ask(chunk, scan)
       findings = scan.findings.select { |f| chunk.include?(f.path) }
       task = "/fix\nscope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
@@ -237,10 +227,10 @@ module Master
       changed = git("diff", "--name-only", "-z", "HEAD", "--", *files).to_s.split("\0")
       verified = verify(files)
       remaining = scan(files)
-      return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless measure(remaining) == before
+      return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless remaining.measure == before
       log_changes(changed, remaining, files)
       closing = verdict(changed, verified, remaining, outcomes, stop_reason)
-      return result("INCONCLUSIVE", "scope changed during final review; rerun on stable inputs") unless measure(remaining) == before
+      return result("INCONCLUSIVE", "scope changed during final review; rerun on stable inputs") unless remaining.measure == before
       closing
     end
 
