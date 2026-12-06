@@ -28,7 +28,9 @@ def get_input
 
     when "Custom JSON Recipe"
       file = PROMPT.ask("Recipe file path:").strip
-      recipe_data = File.exist?(file) ? JSON.parse(File.read(file)) : {}
+      raise ArgumentError, "recipe file not found: #{file}" unless File.file?(file)
+      recipe_data = JSON.parse(File.read(file))
+      raise ArgumentError, "recipe must be an array or an effect map" unless recipe_data.is_a?(Array) || recipe_data.is_a?(Hash)
       [patterns, variations, { type: :recipe, recipe: recipe_data }]
     end
   else
