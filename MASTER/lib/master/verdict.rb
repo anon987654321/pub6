@@ -28,6 +28,10 @@ module Master
       observed = ledger.receipts.select(&:observation?)
       return result("INCONCLUSIVE", "PASS reported without a successful observation", reply) if observed.empty?
 
+      assess_claim(reply, scope, ledger, check, observed)
+    end
+
+    def assess_claim(reply, scope, ledger, check, observed)
       evidence_id = (check || observed.last).id
       claims = [{ kind: "completion", text: closing(reply), evidence_id: evidence_id }]
       commands = observed.to_h { |r| [r.id, r.to_h] }

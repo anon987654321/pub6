@@ -59,6 +59,7 @@ module Master
       files = admit(files)
       return result("REFUSED", "nothing restorable in scope") if files.empty?
 
+      @first_receipt = @ledger.receipts.size
       @log.out("fix", "scope #{files.size} files from #{source}")
       baseline = scan(files)
       @log.out("fix", "baseline #{baseline.findings.size} findings")
@@ -116,11 +117,7 @@ module Master
         current = pass.zero? ? baseline : scan(files)
         @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
 
-        outcomes = []
-        readable = files - current.skipped.keys
-        readable.each_slice(CHUNK) do |chunk|
-          @tools.with_write_scope(chunk) { outcomes << ask(chunk, current) }
-        end
+        outcomes = repair_pass(files, current)
 
         measured = measure(scan(files))
         @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}")
@@ -134,6 +131,12 @@ module Master
 
       @log.out("fix", "safety limit #{@max_passes} reached without plateau")
       [outcomes, false]
+    end
+
+    def repair_pass(files, current)
+      (files - current.skipped.keys).each_slice(CHUNK).map do |chunk|
+        @tools.with_write_scope(chunk) { ask(chunk, current) }
+      end
     end
 
     # Equal diff statistics can conceal completely different source contents.
@@ -195,6 +198,8 @@ module Master
       return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run") unless verified
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
       return result("INCONCLUSIVE", "unadmitted paths: #{@unadmitted.join(', ')}") if @unadmitted.any?
+      unread = @ledger.since(@first_receipt).unread_changes
+      return result("INCONCLUSIVE", "repair lacks original or final read: #{unread.join(', ')}") if unread.any?
 
       surfaces = remaining.files.select { |path| perceptual?(path) }
       return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?
