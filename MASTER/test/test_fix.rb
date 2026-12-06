@@ -84,6 +84,7 @@ class TestFix < Minitest::Test
     result = fix(provider).run(%w[a.rb])
     assert_equal "INCONCLUSIVE", result.status, "no Rakefile, so the change is unverified by tests"
     assert(@log.lines.any? { |l| l.include?("changed a.rb") })
+    assert(@log.lines.any? { |l| l.include?("clean pass at 1") }, "a clean pass must stop before rewriting")
     assert_empty Master::Scan.new(%w[a.rb b.rb], root: @dir).run.findings
   end
 end

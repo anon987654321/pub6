@@ -113,6 +113,11 @@ module Master
       @max_passes.times do |pass|
         current, swept = run_pass(pass, files, current)
         outcomes.concat(swept)
+        if clean_pass?(current, swept)
+          @log.out("fix", "clean pass at #{pass + 1}; stop")
+          return [outcomes, current, true]
+        end
+
         measured = measure(current)
         if measured == previous
           @log.out("fix", "plateau at pass #{pass + 1}")
@@ -133,6 +138,12 @@ module Master
       current = scan(files)
       @log.out("fix", "pass #{index + 1} after: findings #{current.findings.size}")
       [current, outcomes]
+    end
+
+    # A pass where every chunk reports PASS and no finding remains is done; a
+    # further pass would only rewrite files that already satisfy the laws.
+    def clean_pass?(scanned, outcomes)
+      scanned.findings.empty? && !outcomes.empty? && outcomes.all? { |outcome| outcome.status == "PASS" }
     end
 
     # Equal diff statistics can conceal completely different source contents.
