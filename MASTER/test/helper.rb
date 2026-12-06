@@ -22,6 +22,16 @@ class ScriptedProvider
   end
 end
 
+# A provider whose chat call always raises, simulating a transport or
+# backend failure (rate limit, prompt too long, unreachable host).
+class RaisingProvider
+  def initialize(error) = @error = error
+
+  def label = "raising:test"
+
+  def chat(system:, history:, tools:) = raise(@error)
+end
+
 module TestHelpers
   def call(name, args, id: "c#{rand(1000)}") = { id: id, name: name, args: args }
   def say(text) = { text: text, calls: [] }

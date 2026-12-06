@@ -64,6 +64,19 @@ class TestAgent < Minitest::Test
     assert_equal "INCONCLUSIVE", agent(ScriptedProvider.new(say("Done!"))).run("x", scope: @dir).status
   end
 
+  def test_provider_error_becomes_inconclusive_not_a_crash
+    error = Master::Provider::Error.new("gateway:glm HTTP 429: Too many requests")
+    result = agent(RaisingProvider.new(error)).run("fix", scope: @dir)
+    assert_equal "INCONCLUSIVE", result.status
+    assert_equal "gateway:glm HTTP 429: Too many requests", result.reason
+  end
+
+  def test_unexpected_error_becomes_inconclusive_not_a_crash
+    result = agent(RaisingProvider.new(RuntimeError.new("boom"))).run("fix", scope: @dir)
+    assert_equal "INCONCLUSIVE", result.status
+    assert_equal "internal_error: RuntimeError: boom", result.reason
+  end
+
   def test_tool_results_return_to_the_model
     provider = ScriptedProvider.new(act(call("read", { "path" => "a.rb" }, id: "r1")), say("status: REFUSED"))
     agent(provider).run("read", scope: @dir)

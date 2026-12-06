@@ -49,6 +49,11 @@ module Master
       )
     rescue Provider::Error => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    rescue StandardError => e
+      # A transport failure is handled above; any other unexpected error must
+      # also not kill the run: /fix carries receipts for the steps already
+      # taken and a truthful status keeps them judgeable by Fix#verdict.
+      Result.new(status: "INCONCLUSIVE", reason: "internal_error: #{e.class}: #{e.message}", reply: "")
     end
 
     private
