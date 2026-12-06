@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { OUTPUT_DIR as OUT, BIZ_ROOT } from './paths.mjs';
+import { proseHygiene } from './bp_hygiene.mjs';
 
 const ORDER = ['syre', 'ragnhild', 'nordvakt', 'norwegianfinancial', 'pubhealthcare', 'govt_bergen', 'future_healthcare_os', 'neolimb'];
 const fails = [];
@@ -59,6 +60,7 @@ for (const plan of ORDER) {
   }
   const body = src.replace(/base64,[^"']+/g, '');
   const add = message => fails.push(plan + ': ' + message);
+  for (const finding of proseHygiene(src)) add(finding);
 
   // The plan's own mark is artwork, not a typeface for semantic headings.
   const sections = [...src.matchAll(/<section id="([^"]+)"/g)].length;
@@ -169,6 +171,7 @@ function checkFundingGuide() {
     return;
   }
   const add = message => fails.push(label + ': ' + message);
+  for (const finding of proseHygiene(src)) add(finding);
 
   // This is a funding-guidance brief, not one of the Bob2 business plans and
   // not a submitted application. Keep its own layout while verifying the
