@@ -7,12 +7,14 @@ require "uri"
 require "fileutils"
 require "strscan"
 require_relative "photographic_review"
+require_relative "visual_candidates"
 
 module Master
   # Static pages and direct PNG observations. Browser execution is opt-in on a network-isolated
   # development host. A proxy flag is not a substitute for OS isolation.
   class Perception
     include PhotographicReview
+    include VisualCandidates
 
     VIEWPORTS = [[1280, 800], [390, 844]].freeze
     SCREEN_ROLES = [
@@ -219,6 +221,15 @@ module Master
     end
 
     def capture_review(dir, page, width, height)
+      bytes = capture_image(dir, page, width, height)
+      expected = [width, height]
+      observation = critique(bytes, page, expected)
+      council = screenshot_council(bytes, page, expected)
+      observation.merge(status: visual_status([observation, council]),
+                        observation_status: observation[:status], council: council)
+    end
+
+    def capture_image(dir, page, width, height)
       png = File.join(dir, "view-#{width}.png")
       argv = [@browser, "--headless", "--disable-background-networking",
               "--disable-extensions", "--no-first-run", "--no-default-browser-check",
@@ -234,10 +245,7 @@ module Master
       expected = [width, height]
       raise ArgumentError, "invalid screenshot dimensions" unless bytes.start_with?("\x89PNG\r\n\x1a\n".b) && bytes.byteslice(12, 4) == "IHDR" && bytes.byteslice(16, 8)&.unpack("NN") == expected
 
-      observation = critique(bytes, page, expected)
-      council = screenshot_council(bytes, page, expected)
-      observation.merge(status: visual_status([observation, council]),
-                        observation_status: observation[:status], council: council)
+      bytes
     end
 
     def screenshot_council(bytes, page, viewport)

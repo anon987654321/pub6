@@ -10,16 +10,18 @@ module Master
     DEFAULT_MAX_STEPS = 40
     FIX_MAX_STEPS = 80
     COUNCIL = Tools.spec("council", "Generate 12 distinct proposals, reciprocal critique and candidate ballots. Read-only; the lead selects a qualified candidate or requests another council.", [:task], task: "Complete scoped problem, constraints, source evidence and alternatives to consider").freeze
+    VISUAL_CANDIDATES = Tools.spec("visual_candidates", "Render and compare 10–50 distinct complete scoped alternatives against the unchanged control. Read-only; apply only a recommended candidate through normal repair tools.", %i[page alternatives], page: "Scoped static HTML entry or MASTER/web/index.html", alternatives: "JSON array of objects mapping admitted source paths to complete replacement text").freeze
     SPECIALISTS = ["software architect", "design and accessibility critic", "reliability and domain critic"].freeze
 
     attr_reader :ledger
 
     def initialize(provider:, tools:, ledger:, constitution: nil, log: Log,
-                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, council: nil)
+                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, council: nil, perception: nil)
       @provider = provider
       @council = council || SPECIALISTS.to_h { |role| [role, provider] }
       raise ArgumentError, "council roles must match specialist roles" unless @council.keys.sort == SPECIALISTS.sort
       @tools = tools
+      @perception = perception
       @ledger = ledger
       @fixed_constitution = constitution
       @constitution = constitution
@@ -30,7 +32,8 @@ module Master
       @history = []
     end
 
-    def run(task, scope:)
+    def run(task, scope:, visual_scope: [])
+      @visual_scope = visual_scope
       @constitution = @fixed_constitution || Constitution.load
       @log.out("law", "constitution #{@constitution.version} sha #{@constitution.digest}")
       first_receipt = @ledger.receipts.size
@@ -100,7 +103,9 @@ module Master
     def available_tools
       return [] if @read_only
 
-      Tools::SPECS + [COUNCIL]
+      tools = Tools::SPECS + [COUNCIL]
+      tools << VISUAL_CANDIDATES if @perception && @perception.candidate_scope?(@visual_scope)
+      tools
     end
 
     # Each role has its own history and configured model. Labels identify
@@ -161,12 +166,27 @@ module Master
       reply[:text]
     end
 
+    def compare_visual_candidates(args)
+      unless @perception && @perception.candidate_scope?(@visual_scope)
+        @ledger.record(tool: "visual_candidates", target: "outside visual scope", ok: false)
+        return "error: visual candidate comparison unavailable"
+      end
+
+      JSON.generate(@perception.compare_candidates(page: args.fetch("page"),
+        alternatives: Council.parse_json(args.fetch("alternatives")), scope: @visual_scope))
+    rescue KeyError, JSON::ParserError, TypeError => e
+      @ledger.record(tool: "visual_candidates", target: "invalid arguments", ok: false)
+      "error: #{e.message}"
+    end
+
     def perform(call)
       result = if @read_only
                  @ledger.record(tool: call[:name], target: "read-only session", ok: false)
                  "error: tools disabled in read-only session"
                elsif call[:name] == "council"
                  deliberate(call[:args] || {})
+               elsif call[:name] == "visual_candidates"
+                 compare_visual_candidates(call[:args] || {})
                else
                  @tools.call(call[:name], call[:args] || {})
                end

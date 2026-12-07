@@ -41,6 +41,9 @@ module Master
       - Call council for consequential semantic or perceptual redesign; challenge additions,
         compare deletion and reuse, then select the simplest qualified candidate. If no
         candidate qualifies, refine alternatives and reconvene; do not claim approval.
+      - For consequential visual redesign, use visual_candidates when available before changing source.
+        Supply 10–50 materially distinct scoped implementations (12 normally), not just descriptions.
+        Preserve the unchanged control; apply only a recommended alternative and run final checks.
       - Never claim independent council or perceptual proof that did not occur.
     TEXT
 
@@ -224,7 +227,7 @@ module Master
       end
       task += Council.revision_prompt(@council_feedback.fetch(:votes)) if @council_feedback
       first = @ledger.receipts.size
-      outcome = @agent.call.run(task, scope: chunk.join(" "))
+      outcome = @agent.call.run(task, scope: chunk.join(" "), visual_scope: chunk)
       evidence = @ledger.since(first)
       outcome = review_coverage(chunk, outcome, evidence)
       @ledger.record_integration_review(pending, outcome.reply) if outcome.status == "PASS"

@@ -95,9 +95,9 @@ module Master
     def repair_with_journal(paths, model, journal, ledger)
       tools = Tools.new(root: @root, ledger: ledger, confirm: method(:confirm), journal: journal)
       council = Provider.council_from_env(@env)
-      agent = -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true,
-                             max_steps: Agent::FIX_MAX_STEPS, council: council) }
       perception = Perception.from_env(root: @root, ledger: ledger, env: @env, council: council)
+      agent = -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true,
+                             max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception) }
       Fix.new(root: @root, tools: tools, ledger: ledger, agent: agent, perception: perception,
               council: council, journal: journal).run(paths)
     end
