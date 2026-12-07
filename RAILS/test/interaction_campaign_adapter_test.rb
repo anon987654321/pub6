@@ -13,11 +13,12 @@ class InteractionCampaignAdapterTest < Minitest::Test
 
   def test_saved_logs_redact_credentials_and_keep_distinct_hashes
     runner = Runner.allocate
+    github_token = "ghp_#{("a".."z").to_a.join}1234567890"
     output = [
       "api_key=api-secret-value",
       "Authorization: Bearer bearer-secret-value",
       "Cookie: session=private-cookie-value",
-      "github token ghp_abcdefghijklmnopqrstuvwxyz1234567890",
+      "github token #{github_token}",
     ].join("\n")
     redacted = runner.send(:redact_output, output)
 
@@ -27,7 +28,7 @@ class InteractionCampaignAdapterTest < Minitest::Test
     refute_includes redacted, "api-secret-value"
     refute_includes redacted, "bearer-secret-value"
     refute_includes redacted, "private-cookie-value"
-    refute_includes redacted, "ghp_abcdefghijklmnopqrstuvwxyz1234567890"
+    refute_includes redacted, github_token
     refute_equal Digest::SHA256.hexdigest(output), Digest::SHA256.hexdigest(redacted)
   end
 

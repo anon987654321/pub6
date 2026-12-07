@@ -32,6 +32,20 @@ class TestLaws < Minitest::Test
     assert_includes findings.first.message, "review threshold"
   end
 
+  def test_named_credentials_are_test_data_in_tests_but_keys_are_secrets_everywhere
+    law = Master::Law::REGISTRY.fetch("secret_in_source")
+    named = %(user = User.new(password: "password123")\n)
+    key = %(token = "ghp_#{'a' * 36}"\n)
+    refute_empty law.check("app/models/user.rb", named)
+    refute_empty law.check("db/seeds.rb", named)
+    assert_empty law.check("RAILS/brgen/test/models/user_test.rb", named)
+    assert_empty law.check("RAILS/brgen/config/locales/en.yml", %(  password: "Password1"\n))
+    refute_empty law.check("RAILS/brgen/test/models/user_test.rb", key)
+    refute_empty law.check("RAILS/brgen/config/locales/en.yml", key)
+    refute_empty law.check("contest/app.rb", named)
+    refute_empty law.check("RAILS/brgen/test/fixtures/users.yml", %(password: "hunter2hunter2"\n))
+  end
+
   def test_file_length_alone_does_not_require_a_split
     refute Master::Law::REGISTRY.key?("long_file")
     path = File.join(Master::Law::FIXTURES, "long_file", "bad.rb")
@@ -61,7 +75,7 @@ class TestLaws < Minitest::Test
 
   def test_scan_does_not_read_a_symlink_outside_the_checkout
     Dir.mktmpdir do |dir|
-      File.symlink(__FILE__, File.join(dir, "outside.rb"))
+      File.symlink(File.expand_path(__FILE__), File.join(dir, "outside.rb"))
       scan = Master::Scan.new(["outside.rb"], root: dir).run
       assert_equal({ "outside.rb" => "outside checkout" }, scan.skipped)
     end

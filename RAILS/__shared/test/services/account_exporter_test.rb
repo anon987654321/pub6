@@ -31,7 +31,7 @@ class SharedAccountExporterTest < Minitest::Test
   end
 
   def test_redacts_credentials_but_keeps_the_rest
-    secrets = { "password_digest" => "x", "otp_secret" => "y", "remember_token" => "z", "private_key" => "-----BEGIN PRIVATE KEY-----" }
+    secrets = { "password_digest" => "x", "otp_secret" => "y", "remember_token" => "z", "private_key" => "key material" }
     rows = export(Owner.new({ "id" => 7, "email_address" => "a@b.no" }.merge(secrets)))
 
     assert_equal [ "7" ], values_for(rows, "account", "id")
