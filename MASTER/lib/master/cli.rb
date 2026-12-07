@@ -16,6 +16,7 @@ module Master
         check    run the detectors only; no model, no changes
         deploy TARGET [--plan]   inspect local release admission; live deployment not restored
         deploy master --stage DIRECTORY   stage native MASTER source off-host; no deployment
+        deploy master --verify-stage DIRECTORY SHA   verify staged bytes against an exact Git commit
         lint     scan explicitly named files, including external build outputs
         prompt   print constitution (add --full for law corpus)
         law      list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --evidence [ID ...], --diff REF
@@ -91,8 +92,13 @@ module Master
         directory = Deploy::MasterRelease.new(root: @root).stage(args.last)
         return Result.new(status: "INCONCLUSIVE", reason: "source staged at #{directory}; remote identity, compatible runtime, activation and rollback unverified", reply: "")
       end
+      if args.size == 4 && args.first == "master" && args[1] == "--verify-stage"
+        require_relative "../../../OPENBSD/lib/master_release"
+        manifest = Deploy::MasterRelease.new(root: @root).verify(args[2], revision: args[3])
+        return Result.new(status: "INCONCLUSIVE", reason: "#{manifest.fetch(:files).size} staged files verified at #{manifest.fetch(:revision)}; live deployment unverified", reply: "")
+      end
       unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")
-        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan] | deploy master --stage DIRECTORY", reply: "")
+        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan] | deploy master --stage DIRECTORY | deploy master --verify-stage DIRECTORY SHA", reply: "")
       end
 
       require_relative "release_plan"
