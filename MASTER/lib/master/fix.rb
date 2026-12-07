@@ -228,6 +228,7 @@ module Master
           task += "\nThe preceding visual gate found concrete visible defects. Compare scoped alternatives, address the observations and verify changed bytes. Do not seek a different verdict on an unchanged surface."
         end
       end
+      task += candidate_context(chunk)
       task += Council.revision_prompt(@council_feedback.fetch(:votes)) if @council_feedback
       first = @ledger.receipts.size
       outcome = @agent.call.run(task, scope: chunk.join(" "), visual_scope: chunk)
@@ -236,6 +237,18 @@ module Master
       @ledger.record_integration_review(pending, outcome.reply) if outcome.status == "PASS"
       @log.out("fix", "#{outcome.status} #{chunk.size} files: #{outcome.reason}")
       outcome
+    end
+
+    def candidate_context(chunk)
+      receipts = @ledger.since(@first_receipt).receipts
+      return "" unless @perception && receipts.any? { |receipt| receipt.tool == "visual_candidates" && receipt.before }
+
+      context = @perception.candidate_context(receipts, chunk)
+      return "" if context.empty?
+
+      "\nRecorded visual selections (do not poll unchanged work): #{JSON.generate(context)}. " \
+        "If current matches control, apply the recorded selection by receipt; if current matches selected, preserve it. " \
+        "A stale control requires fresh comparison, not reconstructing or silently modifying the selected bytes."
     end
 
     # A model's review claim cannot establish that it saw the final bytes.

@@ -214,6 +214,33 @@ class TestVisualCandidates < Minitest::Test
     assert_nil view.candidate_application_gap(@ledger.receipts)
   end
 
+  def test_selection_survives_durable_receipt_reload
+    state = File.join(@dir, "receipt-state")
+    @ledger = Master::Ledger.new(dir: state, resume: true)
+    result = compare
+    @ledger = Master::Ledger.new(dir: state, resume: true)
+    context = view.candidate_context(@ledger.receipts, [PAGE]).first
+    assert_equal result.fetch(:receipt), context.fetch(:receipt)
+    assert_equal context.fetch(:control_sha256), context.fetch(:current_sha256)
+    tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    applied = view.apply_visual_candidate(receipt_id: context.fetch(:receipt), scope: [PAGE], tools: tools)
+    assert_equal context.fetch(:receipt), applied.fetch(:applied)
+    assert_equal page(2), File.read(File.join(@dir, PAGE))
+    assert_nil view.candidate_application_gap(@ledger.receipts)
+  end
+
+  def test_superseded_selection_is_not_applied
+    result = compare
+    previous = @ledger.receipts.last
+    @ledger.record(tool: previous.tool, target: previous.target, before: previous.before,
+                   after: previous.after, ok: false, output: previous.output)
+    tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    applied = view.apply_visual_candidate(receipt_id: result.fetch(:receipt), scope: [PAGE], tools: tools)
+    assert_includes applied.fetch(:reason), "superseded candidate selection"
+    assert_empty @ledger.writes
+    assert_equal @original, File.read(File.join(@dir, PAGE))
+  end
+
   def test_apply_refuses_stale_control_before_any_write
     result = compare
     File.write(File.join(@dir, PAGE), page(3))

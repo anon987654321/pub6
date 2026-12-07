@@ -63,8 +63,7 @@ module Master
     # A completed comparison remains binding across repair passes and journal
     # recovery. An unsuccessful later comparison cannot erase that evidence.
     def candidate_application_gap(receipts)
-      comparisons = receipts.select { |receipt| receipt.tool == "visual_candidates" && receipt.before }
-      comparisons.reverse.uniq(&:target).each do |receipt|
+      completed_candidates(receipts).each do |receipt|
         expected = candidate_expected_digest(receipt)
         actual = fingerprint(inputs(receipt.target))
         next if actual == expected
@@ -76,7 +75,23 @@ module Master
       "visual candidate evidence unavailable: #{e.message}"
     end
 
+    def candidate_context(receipts, scope)
+      completed_candidates(receipts).filter_map do |receipt|
+        owned = receipt.target == Perception::FACE_FILES.first ? Perception::FACE_FILES : [receipt.target]
+        next if (owned & scope).empty?
+
+        { receipt: receipt.id, page: receipt.target, control_sha256: receipt.before,
+          selected_sha256: receipt.after, current_sha256: fingerprint(inputs(receipt.target)) }
+      end
+    rescue ArgumentError, SystemCallError => e
+      [{ error: e.message }]
+    end
+
     private
+
+    def completed_candidates(receipts)
+      receipts.select { |receipt| receipt.tool == "visual_candidates" && receipt.before }.reverse.uniq(&:target)
+    end
 
     def record_candidate_selection(page, owned, variants, evidence)
       selected = evidence.dig(:selected, "selected")
@@ -107,9 +122,13 @@ module Master
     def candidate_expected_digest(receipt)
       evidence = JSON.parse(receipt.output)
       candidates = evidence.fetch("candidates")
-      selected = evidence.fetch("selected")&.fetch("selected")
-      unless candidates.fetch("control") == receipt.before && evidence.fetch("source_sha256") == receipt.before &&
-             (!selected || (selected != "control" && evidence.fetch("shortlist").include?(selected)))
+      selection = evidence.fetch("selected")
+      raise ArgumentError, "invalid visual candidate selection" unless selection.nil? || selection.is_a?(Hash)
+
+      selected = selection&.fetch("selected")
+      unless candidates.is_a?(Hash) && candidates.fetch("control") == receipt.before &&
+             evidence.fetch("source_sha256") == receipt.before && evidence.fetch("shortlist").is_a?(Array) &&
+             (selected.nil? || (selected.is_a?(String) && selected != "control" && evidence.fetch("shortlist").include?(selected)))
         raise ArgumentError, "invalid visual candidate receipt #{receipt.id}"
       end
 
