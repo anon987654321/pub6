@@ -62,10 +62,10 @@ module Deploy
     private
 
     def git(*args)
-      out, err, status = Open3.capture3("git", "-C", @root, *args)
+      out, err, status = Open3.capture3({ "GIT_OPTIONAL_LOCKS" => "0" }, "git", "-C", @root, *args)
       raise ArgumentError, "git #{args.join(' ')}: #{err.strip}" unless status.success?
 
-      out.strip
+      out.chomp
     end
   end
 end
