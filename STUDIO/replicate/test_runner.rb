@@ -30,10 +30,12 @@ module Studio
     def classify(output, status)
       summary = parse_summary(output)
       return Result.new(state: :blocked, reason: "no valid Minitest summary") unless summary
-      if summary.fetch(:runs).zero?
-        return Result.new(state: :blocked, reason: "Minitest reported zero runs", summary:)
-      end
+      return Result.new(state: :blocked, reason: "Minitest reported zero runs", summary:) if summary.fetch(:runs).zero?
 
+      classify_failure(summary, status) || classify_blocked(summary) || Result.new(state: :pass, summary:)
+    end
+
+    def classify_failure(summary, status)
       failures = summary.fetch(:failures)
       errors = summary.fetch(:errors)
       if failures.positive? || errors.positive?
@@ -41,20 +43,18 @@ module Studio
         return Result.new(state: :fail, reason:, summary:)
       end
 
-      unless status&.success?
-        exit_status = status&.exitstatus
-        reason = "test process exited #{exit_status || "unsuccessfully"}"
-        return Result.new(state: :fail, reason:, summary:)
-      end
+      return Result.new(state: :fail, reason: "test process exited #{status&.exitstatus || "unsuccessfully"}", summary:) unless status&.success?
 
+      nil
+    end
+
+    def classify_blocked(summary)
       if summary.fetch(:skips) >= summary.fetch(:runs)
         return Result.new(state: :blocked, reason: "Minitest reported no completed tests", summary:)
       end
-      if summary.fetch(:assertions).zero?
-        return Result.new(state: :blocked, reason: "Minitest reported zero assertions", summary:)
-      end
+      return Result.new(state: :blocked, reason: "Minitest reported zero assertions", summary:) if summary.fetch(:assertions).zero?
 
-      Result.new(state: :pass, summary:)
+      nil
     end
 
     def summary_line(summary)

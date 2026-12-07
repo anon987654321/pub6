@@ -167,6 +167,11 @@ class VisualIdentityContractTest < Minitest::Test
     assert_includes adapters.fetch("openbsd"), "plain operational text"
     assert_includes adapters.fetch("studio"), "operator-owned"
 
+    assert_art_direction_and_typography(identity)
+    assert_family_contract(identity)
+  end
+
+  def assert_art_direction_and_typography(identity)
     art = identity.fetch("art_direction")
     type_roles = identity.fetch("typography_roles")
     assert_equal 1, art.fetch("subject_count")
@@ -178,7 +183,9 @@ class VisualIdentityContractTest < Minitest::Test
     assert_equal "text-base", type_roles.fetch("body")
     assert_equal "font-mono", type_roles.fetch("technical")
     assert_includes type_roles.fetch("wordmark"), "original"
+  end
 
+  def assert_family_contract(identity)
     family = identity.fetch("family_contract")
     assert_equal %w[MASTER RAILS OPENBSD STUDIO], family.fetch("scope")
     assert_includes family.fetch("material_boundary"), "MASTER face"
