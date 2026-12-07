@@ -155,6 +155,16 @@ class TestTools < Minitest::Test
     assert_operator Time.now - started, :<, Master::Tools::GRACE + 2
   end
 
+  def test_verification_requires_completed_tests_when_requested
+    ["0 runs, 0 assertions, 0 failures, 0 errors, 0 skips",
+     "2 runs, 0 assertions, 0 failures, 0 errors, 2 skips",
+     "no summary",
+     "2 runs, 2 assertions, 1 failures, 0 errors, 0 skips"].each do |summary|
+      refute @tools.run_verification(["ruby", "-e", "puts #{summary.inspect}"], require_tests: true)
+    end
+    assert @tools.run_verification(["ruby", "-e", 'puts "2 runs, 3 assertions, 0 failures, 0 errors, 0 skips"'], require_tests: true)
+  end
+
   def test_failed_run_is_recorded_as_failed
     tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true })
     assert_match(/\Aexit 3/, tools.call("run", "command" => "exit 3"))

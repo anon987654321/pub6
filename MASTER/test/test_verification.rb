@@ -31,6 +31,51 @@ class TestVerification < Minitest::Test
     end
   end
 
+  def test_ui_changes_dispatch_affected_system_suites
+    with_system_verifier do |verifier, calls|
+      assert verifier.run(["RAILS/brgen/app/javascript/controllers/menu_controller.js"])
+      assert_equal [["RAILS/brgen", %w[env RAILS_ENV=test RACK_ENV=test bin/rails test:system]]],
+                   calls.select { |_, argv| argv.include?("test:system") }
+      calls.clear
+      assert verifier.run(["RAILS/__shared/frontend/menu_controller.js"])
+      assert_equal %w[RAILS/amber RAILS/brgen], calls.select { |_, argv| argv.include?("test:system") }.map(&:first)
+      calls.clear
+      assert verifier.run(["RAILS/brgen/app/models/user.rb"])
+      refute calls.any? { |_, argv| argv.include?("test:system") }
+    end
+  end
+
+  def test_system_tests_require_isolation
+    with_system_verifier do |verifier, calls|
+      ENV.delete("MASTER_BROWSER_ISOLATED")
+      refute verifier.run(["RAILS/brgen/app/views/home/index.html.erb"])
+      refute calls.any? { |_, argv| argv.include?("test:system") }
+    end
+  end
+
+  def with_system_verifier
+    Dir.mktmpdir do |dir|
+      old = ENV["MASTER_BROWSER_ISOLATED"]
+      markers = %w[RAILS/test/run_all.rb MASTER/tools/design_tokens.rb
+                   RAILS/brgen/bin/rails RAILS/amber/bin/rails
+                   RAILS/brgen/test/system/navigation_test.rb RAILS/amber/test/system/navigation_test.rb]
+      markers.each do |path|
+        FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
+        File.write(File.join(dir, path), "")
+      end
+      calls = []
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) do |argv, directory:, **_options|
+        calls << [directory, argv]
+        true
+      end
+      ENV["MASTER_BROWSER_ISOLATED"] = "1"
+      yield Master::Verification.new(root: dir, tools: tools, log: quiet_log), calls
+    ensure
+      old ? ENV["MASTER_BROWSER_ISOLATED"] = old : ENV.delete("MASTER_BROWSER_ISOLATED")
+    end
+  end
+
   def test_missing_product_runner_cannot_borrow_master_tests
     Dir.mktmpdir do |dir|
       FileUtils.mkdir_p(File.join(dir, "MASTER"))

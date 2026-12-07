@@ -148,14 +148,25 @@ module Master
     end
 
     # Only runtime-owned verification calls this entrypoint; it is not a model tool.
-    def run_verification(argv, directory: ".")
+    def run_verification(argv, directory: ".", require_tests: false)
       cwd = resolve(directory)
       output, status = capture(argv, cwd: cwd)
-      @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: status.zero?, exit: status, output: output)
-      status.zero?
+      ok = status.zero? && (!require_tests || completed_tests?(output))
+      @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: ok, exit: status, output: output)
+      ok
     rescue Denied, SystemCallError => e
       @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: false, output: e.message)
       false
+    end
+
+    def completed_tests?(output)
+      summary = output.lines.filter_map do |line|
+        line.match(/\A(\d+) runs, (\d+) assertions, (\d+) failures, (\d+) errors, (\d+) skips\s*\z/)
+      end.last
+      return false unless summary
+
+      runs, assertions, failures, errors, skips = summary.captures.map(&:to_i)
+      runs > skips && assertions.positive? && failures.zero? && errors.zero?
     end
 
     def tool_run(args)

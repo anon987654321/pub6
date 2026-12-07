@@ -24,7 +24,12 @@ module Master
     SURFACE = /\.(?:html?|erb|haml|slim|css|scss|sass|svg|pdf|png|jpe?g|webp|wav|mp3|ogg|flac|mp4|webm)\z/i
 
     def self.targets(files)
-      files.select { |path| SURFACE.match?(path) || FACE_FILES.include?(path) }
+      files.select { |path| SURFACE.match?(path) || FACE_FILES.include?(path) || rails_ui?(path) }
+    end
+
+    def self.rails_ui?(path)
+      path.start_with?("RAILS/") &&
+        path.match?(%r{/(?:app/(?:views|assets|javascript|helpers)/|frontend/|config/(?:routes(?:\.rb\z|/)|importmap\.rb\z))})
     end
 
     def self.from_env(root:, ledger:, env:, log: Log, council: nil, photos_only: false)

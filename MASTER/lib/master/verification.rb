@@ -26,7 +26,8 @@ module Master
       if roots.include?("RAILS") || files.any? { |path| path == "MASTER/data/tokens.yml" || path.start_with?("MASTER/tools/design_") }
         entries += [[".", %w[ruby MASTER/tools/design_tokens.rb --check], "MASTER/tools/design_tokens.rb"]]
       end
-      entries += rails_apps(files) if roots.include?("RAILS")
+      apps = roots.include?("RAILS") ? rails_apps(files) : []
+      entries += apps
       if entries.empty?
         local = LOCAL.find { |directory, _, marker| present?(directory, marker) }
         entries = [local].compact
@@ -37,7 +38,11 @@ module Master
       end
 
       # Evaluate every independent suite even when an earlier one fails.
-      entries.uniq.map { |entry| verify(*entry) }.all?
+      results = entries.uniq.map { |entry| verify(*entry) }
+      apps.each do |directory, _, _|
+        results << verify_system(directory) if files.any? { |path| system_scope?(path, directory) }
+      end
+      results.all?
     end
 
     private
@@ -51,6 +56,28 @@ module Master
 
         [directory, %w[bin/rails test], "bin/rails"]
       end
+    end
+
+    def system_scope?(path, directory)
+      owned = path.start_with?("#{directory}/", "RAILS/__shared/", "RAILS/plugins/")
+      owned && (Perception.rails_ui?(path) || path.include?("/test/system/"))
+    end
+
+    def verify_system(directory)
+      unless ENV["MASTER_BROWSER_ISOLATED"] == "1"
+        @log.out("fix", "verify #{directory}: system tests require network-isolated development host")
+        return false
+      end
+      if Dir.glob("#{directory}/test/system/**/*_test.rb", base: @root).empty?
+        @log.out("fix", "verify #{directory}: no system tests found")
+        return false
+      end
+
+      argv = %w[env RAILS_ENV=test RACK_ENV=test bin/rails test:system]
+      @log.out("fix", "verify #{directory}: #{argv.join(' ')} starting")
+      ok = @tools.run_verification(argv, directory: directory, require_tests: true)
+      @log.out("fix", "verify #{directory}: system tests #{ok ? 'PASS' : 'FAIL'}")
+      ok
     end
 
     def present?(directory, marker) = File.file?(File.join(@root, directory, marker))

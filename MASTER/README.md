@@ -104,7 +104,10 @@ and repeated after tests.
 The canonical face has an owned-input mapping. Other pages may clear the gate
 when their complete source is passive HTML with dependency-free basic CSS.
 Unknown markup, CSS functions, scripts and linked assets remain observation-only.
-Rails routes, PDFs and listening still require separate evidence. Model review is not human visual approval.
+Rails UI changes also run affected app system tests (shared UI changes run all
+affected apps), on a network-isolated development host only. An empty or entirely
+skipped system suite cannot pass. System tests establish exercised behavior,
+not visual quality; Rails routes, PDFs and listening still require separate evidence. Model review is not human visual approval.
 The operator must enforce network isolation: browser proxy flags alone cannot
 establish it. Do not disable Chromium's sandbox or run this on vm23.
 
