@@ -35,6 +35,38 @@ class TestAgent < Minitest::Test
     end
   end
 
+  def test_indexed_context_preserves_spine_and_returns_complete_law
+    constitution = Master::Constitution.load
+    id = "PRESERVE_FIRST"
+    expected = constitution.lookup_law(id)
+    provider = ScriptedProvider.new(act(call("law", { "id" => id })), say("status: REFUSED"))
+    session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger,
+                                log: quiet_log, constitution: constitution, indexed_prompt: true)
+    assert_equal "REFUSED", session.run("Consult the law", scope: @dir).status
+    first = provider.requests.first
+    assert first[:system].start_with?(constitution.text)
+    assert_includes first[:system], constitution.all_law_ids.join(", ")
+    assert_operator first[:system].bytesize, :<, constitution.system_prompt(full: true).bytesize
+    assert first[:tools].any? { |tool| tool[:name] == "law" }
+    assert_equal expected, provider.requests.last[:history].find { |entry| entry[:role] == :tool }[:result]
+    receipt = @ledger.receipts.last
+    assert_equal "law", receipt.tool
+    assert_equal id, receipt.target
+    assert receipt.ok
+    assert_equal expected, receipt.output
+    assert_equal Digest::SHA256.hexdigest(expected), receipt.after
+    refute receipt.observation?
+  end
+
+  def test_indexed_lookup_rejects_unknown_id_and_path
+    provider = ScriptedProvider.new(act(call("law", { "id" => "UNKNOWN_LAW" })),
+                                    act(call("law", { "id" => "../a.rb" })), say("status: PASS"))
+    session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log, indexed_prompt: true)
+    assert_equal "INCONCLUSIVE", session.run("Consult the law", scope: @dir).status
+    assert_equal 2, @ledger.receipts.count { |receipt| receipt.tool == "law" && !receipt.ok }
+    assert_empty @ledger.writes
+  end
+
   def test_provider_failure_leaves_a_failed_receipt
     provider = ScriptedProvider.new
     provider.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "transport unavailable" }

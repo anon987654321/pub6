@@ -11,6 +11,7 @@ module Master
     DEFAULT_MAX_STEPS = 40
     FIX_MAX_STEPS = 80
     REPEATED_FAILURE_LIMIT = 3
+    LAW_LOOKUP = Tools.spec("law", "Retrieve one complete governing law from the current canonical snapshot. Read-only.", [:id], id: "Exact UPPER_SNAKE law ID from the index").freeze
     COUNCIL = Tools.spec("council", "Generate 12 distinct proposals, reciprocal critique and candidate ballots. Read-only; the lead selects a qualified candidate or requests another council.", [:task], task: "Complete scoped problem, constraints, source evidence and alternatives to consider").freeze
     VISUAL_CANDIDATES = Tools.spec("visual_candidates", "Render and compare 10–50 distinct complete scoped alternatives against the unchanged control. Read-only; apply only a recommended candidate through normal repair tools.", %i[page alternatives], page: "Scoped static HTML entry or MASTER/web/index.html", alternatives: "JSON array of objects mapping admitted source paths to complete replacement text").freeze
     APPLY_VISUAL_CANDIDATE = Tools.spec("apply_visual_candidate", "Apply the exact selected implementation from a completed visual_candidates receipt using normal scoped writes. Refuses stale or superseded selections.", [:receipt], receipt: "visual_candidates receipt ID").freeze
@@ -19,7 +20,7 @@ module Master
     attr_reader :ledger
 
     def initialize(provider:, tools:, ledger:, constitution: nil, log: Log,
-                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, council: nil, perception: nil)
+                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, council: nil, perception: nil, indexed_prompt: false)
       @provider = provider
       @council = council || SPECIALISTS.to_h { |role| [role, provider] }
       raise ArgumentError, "council roles must match specialist roles" unless @council.keys.sort == SPECIALISTS.sort
@@ -30,6 +31,7 @@ module Master
       @constitution = constitution
       @log = log
       @full_prompt = full_prompt
+      @indexed_prompt = indexed_prompt
       @read_only = read_only
       @max_steps = max_steps
       @history = []
@@ -67,7 +69,8 @@ module Master
     private
 
     def next_reply
-      reply = provider_reply(@provider, system: @constitution.system_prompt(full: @full_prompt),
+      system = @indexed_prompt ? @constitution.indexed_prompt : @constitution.system_prompt(full: @full_prompt)
+      reply = provider_reply(@provider, system: system,
                              history: @history, tools: available_tools)
       @history << { role: :assistant, text: reply[:text], calls: reply[:calls] }
       reply
@@ -109,6 +112,7 @@ module Master
       return [] if @read_only
 
       tools = Tools::SPECS + [COUNCIL]
+      tools << LAW_LOOKUP if @indexed_prompt
       tools += [VISUAL_CANDIDATES, APPLY_VISUAL_CANDIDATE] if @perception && @perception.candidate_scope?(@visual_scope)
       tools
     end
@@ -169,6 +173,20 @@ module Master
       raise Provider::Error, "empty or invalid council reply from #{role}" if reply[:text].to_s.strip.empty? || reply[:calls].any?
 
       reply[:text]
+    end
+
+    def lookup_law(args)
+      id = args.fetch("id")
+      raise ArgumentError, "law requires an exact UPPER_SNAKE ID" unless id.is_a?(String) && Constitution::LAW_ID.match?(id)
+
+      content = @constitution.lookup_law(id)
+      @ledger.record(tool: "law", target: id, ok: true, output: content,
+                     before: Digest::SHA256.hexdigest(@constitution.reference_source),
+                     after: Digest::SHA256.hexdigest(content))
+      content
+    rescue ArgumentError, KeyError => error
+      @ledger.record(tool: "law", target: id.to_s, ok: false, output: error.message)
+      "error: #{error.message}"
     end
 
     def compare_visual_candidates(args)
@@ -237,6 +255,8 @@ module Master
       result = if @read_only
                  @ledger.record(tool: call[:name], target: "read-only session", ok: false)
                  "error: tools disabled in read-only session"
+               elsif call[:name] == "law" && @indexed_prompt
+                 lookup_law(call[:args] || {})
                elsif call[:name] == "council"
                  deliberate(call[:args] || {})
                elsif call[:name] == "visual_candidates"

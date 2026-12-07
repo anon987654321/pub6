@@ -127,10 +127,18 @@ module Master
       tools = Tools.new(root: @root, ledger: ledger, confirm: method(:confirm), journal: journal)
       council = Provider.council_from_env(@env)
       perception = Perception.from_env(root: @root, ledger: ledger, env: @env, council: council)
+      context = @env.fetch("MASTER_REPAIR_CONTEXT", "full")
+      raise ArgumentError, "MASTER_REPAIR_CONTEXT must be full or indexed" unless %w[full indexed].include?(context)
+
+      indexed = context == "indexed"
+      Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
       agent = -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true,
-                             max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception) }
-      Fix.new(root: @root, tools: tools, ledger: ledger, agent: agent, perception: perception,
-              council: council, journal: journal).run(paths)
+                             max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed) }
+      outcome = Fix.new(root: @root, tools: tools, ledger: ledger, agent: agent, perception: perception,
+                        council: council, journal: journal).run(paths)
+      return outcome unless indexed && outcome.status == "PASS"
+
+      Result.new(status: "INCONCLUSIVE", reason: "indexed rehearsal: #{outcome.reason}; exhaustive law coverage unproved", reply: outcome.reply)
     end
 
     def status(repair: true)

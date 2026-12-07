@@ -281,6 +281,16 @@ module Master
         content.lines.first.to_s.match?(/\A#!.*\bbash\b/)
     end
 
+    # The complete source remains available through exact, receipt-backed lookups.
+    def indexed_prompt
+      @indexed_prompt ||= "#{system_prompt}\n---\n" \
+        "Historical governing corpus SHA-256: #{Digest::SHA256.hexdigest(reference_source)}. " \
+        "Full statements are not embedded in this experimental projection. Use law with exact IDs " \
+        "to consult complete applicable statements before deciding or changing source. " \
+        "Report evidence gaps; retrieval is not proof of compliance.\n" \
+        "Law IDs: #{all_law_ids.join(', ')}".freeze
+    end
+
     # A fresh Constitution instance is loaded at each agent turn. Within
     # that snapshot the complete governing prompt is byte-identical.
     def system_prompt(full: false)

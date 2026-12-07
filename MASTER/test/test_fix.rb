@@ -351,6 +351,28 @@ class TestFix < Minitest::Test
     assert_behavior_repaired
   end
 
+  def test_indexed_repair_journal_does_not_claim_exhaustive_acceptance
+    behavioral_defect
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })),
+      act(call("edit", { "path" => "a.rb", "old" => "price - shipping", "new" => "price + shipping" })),
+      act(call("read", { "path" => "a.rb" })),
+      say("integration: a.rb owns arithmetic.\n\nCorrected addition.\n\nstatus: PASS"),
+      act(call("read", { "path" => "a.rb" })),
+      say("Read corrected calculation.\n\nstatus: PASS")
+    )
+    Dir.mktmpdir do |state|
+      env = { "XDG_STATE_HOME" => state, "MASTER_REPAIR_CONTEXT" => "indexed" }
+      cli = Master::CLI.new(root: @dir, provider: provider, env: env, voice: nil)
+      result = cli.fix(["a.rb"])
+      assert_equal "INCONCLUSIVE", result.status
+      assert_includes result.reason, "exhaustive law coverage unproved"
+      journal = Dir.glob(File.join(state, "**", "mission.json")).fetch(0)
+      assert_equal "INCONCLUSIVE", JSON.parse(File.read(journal)).fetch("status")
+      assert_behavior_repaired
+    end
+  end
+
   # Opt-in: no scripted replies, no remote model, actual CLI repair and journal.
   if ENV["MASTER_LIVE_REPAIR_REHEARSAL"] == "1"
     def test_live_model_rehearsal
