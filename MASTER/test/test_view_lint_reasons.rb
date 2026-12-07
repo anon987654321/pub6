@@ -4,6 +4,7 @@ require_relative "helper"
 require_relative "../tools/adhoc_empty_lint"
 require_relative "../tools/empty_state_lint"
 require_relative "../tools/chrome_i18n_lint"
+require_relative "../tools/rails/operator/fallback_drift_lint"
 
 # A lint that cannot measure must say so; a bare exit 1 reads as a finding.
 class ViewLintReasonsTest < Minitest::Test
@@ -19,6 +20,13 @@ class ViewLintReasonsTest < Minitest::Test
         _, err = capture_io { refute lint.run, unit }
         assert_includes err, "#{unit}: no Rails views found; measurement unavailable"
       end
+    end
+  end
+
+  def test_missing_stylesheets_fail_with_a_stated_reason
+    Operator::FallbackDriftLint.stub(:scss_files, []) do
+      _, err = capture_io { refute Operator::FallbackDriftLint.run }
+      assert_includes err, "fallback_drift0: no stylesheets or tokens found; measurement unavailable"
     end
   end
 end
