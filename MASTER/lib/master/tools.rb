@@ -168,7 +168,7 @@ module Master
       kind = require_tests || test_command?(argv) ? "test_suite" : "check"
       start = @ledger.record(tool: "run_started", target: target, ok: false, verification: kind) if @journal
       output, status = if start
-                         capture(argv, cwd: cwd) do |chunk|
+                         ProcessRunner.guarded_capture(argv, cwd: cwd, timeout: @timeout, lease: @journal.lease) do |chunk|
                            @ledger.record(tool: "run_output", target: target, ok: false, intent: start.id,
                                           output: Base64.strict_encode64(chunk))
                          end

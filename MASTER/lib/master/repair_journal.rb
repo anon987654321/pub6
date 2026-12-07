@@ -14,7 +14,7 @@ module Master
   # never reset, stash, or restore an operator's work automatically.
   class RepairJournal
     Error = Class.new(StandardError)
-    attr_reader :dir, :state
+    attr_reader :dir, :state, :lease
 
     def initialize(root:, base:)
       @root = File.realpath(root)
@@ -29,6 +29,7 @@ module Master
       File.open(File.join(@base, "lock"), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lock|
         raise Error, "another repair owns this checkout" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 
+        @lease = lock
         open_mission(args)
         begin
           ledger = Ledger.new(dir: @dir, resume: true)
@@ -51,6 +52,8 @@ module Master
           raise
         end
       end
+    ensure
+      @lease = nil
     end
 
     # Read the last durable state without taking the repair lease or changing it.

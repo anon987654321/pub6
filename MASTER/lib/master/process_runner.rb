@@ -2,6 +2,8 @@
 
 require "open3"
 require "base64"
+require "json"
+require "rbconfig"
 
 module Master
   # Owns process-group lifetime and lossless output collection.
@@ -55,6 +57,100 @@ module Master
       end
     end
 
+    # A separate group leader holds the checkout lease until cleanup. The
+    # private pipe closes on parent death; no PID from a journal is signalled.
+    def guarded_capture(argv, cwd:, timeout:, lease:)
+      parent_read, parent_write = IO.pipe
+      output_read, output_write = IO.pipe
+      status_read, status_write = IO.pipe
+      pid = Process.spawn(RbConfig.ruby, __FILE__, JSON.generate(argv), timeout.to_s,
+                          chdir: cwd, pgroup: true, in: parent_read, out: output_write,
+                          err: output_write, 3 => status_write, 4 => lease, close_others: true)
+      parent_read.close
+      output_write.close
+      status_write.close
+      text = +"".b
+      status = +""
+      deadline = clock + timeout
+      readers = [output_read, status_read]
+      while readers.any? && clock < deadline
+        ready = IO.select(readers, nil, nil, [deadline - clock, 0].max)
+        break unless ready
+
+        ready.first.each do |io|
+          chunk = io.read_nonblock(16_384, exception: false)
+          next if chunk == :wait_readable
+          if chunk.nil?
+            readers.delete(io)
+          elsif io == output_read
+            text << chunk
+            yield chunk if block_given?
+          else
+            status << chunk
+          end
+        end
+        # A completed leader can leave descendants holding its output open.
+        if status.end_with?("\n") && readers.include?(output_read)
+          deadline = [deadline, clock + GRACE].min
+        end
+      end
+      complete = readers.empty? && status.match?(/\A\d+\n\z/)
+      parent_write.close
+      Process.waitpid(pid)
+      pid = nil
+      # Preserve bytes emitted during cancellation, without waiting on a
+      # descendant that deliberately escaped the owned process group.
+      until output_read.closed?
+        chunk = output_read.read_nonblock(16_384, exception: false)
+        break if chunk.nil? || chunk == :wait_readable
+
+        text << chunk
+        yield chunk if block_given?
+      end
+      return [output_text(text), Integer(status)] if complete
+
+      [ "#{output_text(text)}\ncommand deadline or output drain incomplete", 124 ]
+    ensure
+      parent_write&.close unless parent_write&.closed?
+      Process.waitpid(pid) if pid
+      [parent_read, output_read, output_write, status_read, status_write].compact.each { |io| io.close unless io.closed? }
+    end
+
+    # Executed in a fresh Ruby process, never forked from a threaded runtime.
+    def guard_command(argv, timeout)
+      status = IO.for_fd(3)
+      lease = IO.for_fd(4)
+      lease.close_on_exec = true
+      status.close_on_exec = true
+      Signal.trap("TERM") {}
+      child = Process.spawn(*argv, in: File::NULL, close_others: true)
+      STDOUT.close
+      STDERR.close
+      deadline = clock + timeout
+      completed = false
+      loop do
+        unless completed
+          result = Process.waitpid2(child, Process::WNOHANG)
+          if result
+            status.puts(result.last.exitstatus || 1)
+            status.close
+            completed = true
+          end
+        end
+        break if clock >= deadline
+        break if IO.select([STDIN], nil, nil, [deadline - clock, 0.1].min) &&
+                 STDIN.read_nonblock(1, exception: false).nil?
+      end
+      unless completed
+        Process.kill("TERM", 0)
+        sleep GRACE
+      end
+    ensure
+      # The guardian is itself the group leader and remains alive until this
+      # signal; the group identity cannot have been recycled.
+      Process.kill("KILL", 0)
+    end
+
     def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
     # Encode the original bytes rather than silently replacing invalid sequences.
@@ -83,4 +179,8 @@ module Master
       false
     end
   end
+end
+
+if $PROGRAM_NAME == __FILE__
+  Master::ProcessRunner.guard_command(JSON.parse(ARGV.fetch(0)), Float(ARGV.fetch(1)))
 end
