@@ -22,23 +22,9 @@ class CheckRequiresResolveTest < Minitest::Test
   # table naming the same fourteen checks drifts from the first the moment one is
   # added. Both halves — no precondition word nothing checks, and no copy of the
   # list left behind in the runner.
-  KNOWN_PRECONDITIONS = %w[browser].freeze
-
-  def test_preconditions_are_declared_once_and_read_from_the_registry
-    require "yaml"
-    rows = YAML.safe_load_file(File.expand_path("../../MASTER/checks/checks.yml", __dir__))
-    strays = rows.flat_map { |name, row| (Array(row["needs"]) - KNOWN_PRECONDITIONS).map { |n| "#{name}: #{n}" } }
-    source = File.read(File.expand_path("../../MASTER/checks/runner.rb", __dir__))
-
-    assert_empty strays, "declared preconditions nothing checks"
-    refute_empty rows.select { |_, row| Array(row["needs"]).include?("browser") }
-    refute_includes source, "BROWSER_BACKED", "the list belongs in checks.yml; a copy here drifts from it"
-    assert_includes source, 'needs.include?("browser")'
-  end
 
   CHECKS = File.expand_path("../../MASTER/checks", __dir__)
 
-  REPO = File.expand_path("../..", CHECKS)
   TREES = {
     "MASTER/checks" => CHECKS,
     "MASTER/lib" => File.expand_path("../../MASTER/lib", __dir__),
@@ -91,36 +77,7 @@ class CheckRequiresResolveTest < Minitest::Test
       "#{file.sub("#{root}/", "#{label}/")}:#{line} requires #{target.inspect}, which does not exist"
     }, "a file that cannot load measures nothing, and fails without naming a finding"
   end
-
-  # The runner names each check's file in checks.yml. A row pointing at a file that
-  # is not there is the same failure one level up: the composite goes red and the
   # reason is a missing path rather than a finding.
-  def test_every_check_row_names_a_file_that_exists
-    require "yaml"
-    rows = YAML.safe_load_file(File.join(CHECKS, "checks.yml"))
-    entries = rows.is_a?(Hash) ? rows.fetch("checks", rows) : rows
-    skip "checks.yml is not a mapping of check rows" unless entries.is_a?(Hash)
-
-    missing = entries.filter_map do |name, row|
-      next unless row.is_a?(Hash)
-
-      required = row["require"]
-      next if required.nil? || required.to_s.empty?
-
-      # A require that names a tree resolves from the repo root, the way the
-      # runner resolves it. Six checks moved to the tree they measure on
-      # 2026-09-11 — MASTER's face and scan chain, the box's DNS and ports — and
-      # this read every one of them as a missing file.
-      base = required.to_s.start_with?("MASTER/", "OPENBSD/", "STUDIO/") ? REPO : CHECKS
-      path = File.expand_path(required.to_s, base)
-      next if File.exist?(path) || File.exist?("#{path}.rb")
-
-      "#{name} -> #{required}"
-    end
-
-    assert_empty missing, "checks.yml rows naming a file that is not on disk"
-  end
-
   # The same half-landed move, one layer down: JavaScript that used to live in a
   # Ruby heredoc and now lives in a .js file the check reads.
   #

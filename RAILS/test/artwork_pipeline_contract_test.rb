@@ -5,16 +5,6 @@ require "yaml"
 
 class ArtworkPipelineContractTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
-  MASTER_ROOT = File.join(ROOT, "..", "MASTER")
-
-  def test_house_artwork_law_forbids_raw_diffusion_and_requires_grade
-    law = YAML.safe_load_file(File.join(MASTER_ROOT, "data/artwork.yml"))
-    assert_equal true, law.dig("house", "grade_required")
-    assert_equal true, law.dig("house", "provenance_required")
-    assert_equal false, law.dig("lanes", "g4", "allowed")
-    assert_equal 3, law.dig("rubric", "max_accent_zones")
-    assert_includes law.dig("exports", "web"), "webp"
-  end
 
   def test_onboarding_artwork_uses_shared_publication_boundary
     source = File.read(File.join(ROOT, "__shared/app/services/shared/onboarding_artwork.rb"))

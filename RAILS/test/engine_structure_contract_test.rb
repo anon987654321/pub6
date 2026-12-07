@@ -33,10 +33,4 @@ class EngineStructureContractTest < Minitest::Test
                 .sort
     assert_equal [EXPECTED_NESTED_ENGINE], nested
   end
-
-  def test_architecture_contract_keeps_the_nested_food_boundary_explicit
-    contract = File.read(File.join(ROOT, "..", "MASTER", "data", "law", "TREE_CONTRACTS.md"))
-    assert_includes contract, "RAILS/brgen/engines/marketplace/engines/takeaway"
-    assert_includes contract, "exposed at `/food`"
-  end
 end

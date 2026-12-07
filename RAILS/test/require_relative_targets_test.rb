@@ -23,13 +23,16 @@ class RequireRelativeTargetsTest < Minitest::Test
     assert_empty missing.map { |f, n, t| "#{rel(f)}:#{n} -> #{rel(t)}" }
   end
 
-def test_runtime_requires_stay_inside_rails
-  escaping = each_require.select do |file, _line, target|
-    parts = rel(file).split("/")
-    !parts.include?("test") && parts[1] != "master" && !rel(target).start_with?("RAILS/")
+  # config/ci.rb is development CI run from the checkout; the deploy never loads it.
+  def test_runtime_requires_stay_inside_rails
+    escaping = each_require.select do |file, _line, target|
+      path = rel(file)
+      parts = path.split("/")
+      !parts.include?("test") && parts[1] != "master" && !path.end_with?("/config/ci.rb") &&
+        !rel(target).start_with?("RAILS/")
+    end
+    assert_empty escaping.map { |f, n, t| "#{rel(f)}:#{n} -> #{rel(t)}" }
   end
-  assert_empty escaping.map { |f, n, t| "#{rel(f)}:#{n} -> #{rel(t)}" }
-end
 
   private
 

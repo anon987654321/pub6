@@ -68,7 +68,7 @@ class TrackedSecretsTest < Minitest::Test
   # making it tracked in the first place, which is the layer that was missing when
   # MASTER/web/config/master.key was committed.
   # The public apps have separate Rails boots, so a shared initializer
-  # does not protect the standalone mrdamascy or MASTER web process.
+  # does not protect the standalone mrdamascy process.
   # Keep the same sensitive key families filtered at each boundary.
   def test_each_public_app_filters_the_sensitive_parameter_family
     expected = %i[
@@ -78,7 +78,6 @@ class TrackedSecretsTest < Minitest::Test
     initializers = %w[
       RAILS/__shared/config/initializers/filter_parameter_logging.rb
       RAILS/mrdamascy/config/initializers/filter_parameter_logging.rb
-      MASTER/web/config/initializers/filter_parameter_logging.rb
     ]
 
     initializers.each do |path|

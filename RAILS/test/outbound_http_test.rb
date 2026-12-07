@@ -68,17 +68,11 @@ class FediverseSsrfTest < Minitest::Test
 
   def test_single_label_resolver_names_are_refused_before_dns
     called = false
-    resolver = Shared::OutboundHttp.singleton_class
-    resolver.alias_method(:saved_single_label_resolver, :resolve_addresses)
-    Shared::OutboundHttp.define_singleton_method(:resolve_addresses) do |_host|
-      called = true
-      ["93.184.216.34"]
+    resolver = ->(_host) { called = true; ["93.184.216.34"] }
+    with_singleton(Shared::OutboundHttp, :resolve_addresses, resolver) do
+      assert_nil Shared::OutboundHttp.public_address("instance-data")
     end
-    assert_nil Shared::OutboundHttp.public_address("instance-data")
     refute called, "single-label names must not use resolver search domains"
-  ensure
-    resolver.alias_method(:resolve_addresses, :saved_single_label_resolver)
-    resolver.remove_method(:saved_single_label_resolver)
   end
 
   def test_pinned_connection_ignores_environment_proxy
@@ -224,7 +218,7 @@ class FediverseSsrfTest < Minitest::Test
 
   def test_total_deadline_interrupts_dns_before_connecting
     resolver = ->(*) { sleep 1; [] }
-    Addrinfo.stub(:getaddrinfo, resolver) do
+    with_singleton(Addrinfo, :getaddrinfo, resolver) do
       with_stubbed_request(->(*) { flunk "expired DNS deadline must not connect" }) do
         error = assert_raises(Shared::OutboundHttp::DeadlineExceeded) do
           Shared::OutboundHttp.request(URI("https://rebind.test/actor"), total_timeout: 0.01)
@@ -237,7 +231,7 @@ class FediverseSsrfTest < Minitest::Test
   def test_total_deadline_rejects_values_above_the_global_cap_before_dns
     resolved = false
     resolver = ->(_host) { resolved = true; ["93.184.216.34"] }
-    Shared::OutboundHttp.stub(:resolve_addresses, resolver) do
+    with_singleton(Shared::OutboundHttp, :resolve_addresses, resolver) do
       assert_raises(ArgumentError) do
         Shared::OutboundHttp.request(
           URI("https://rebind.test/actor"), total_timeout: Shared::OutboundHttp::MAX_TOTAL_TIMEOUT + 1
@@ -313,14 +307,18 @@ class FediverseSsrfTest < Minitest::Test
 
   # Answers the lookup with fixed addresses and reports the ipaddr Net::HTTP was
   # left holding, instead of opening a socket.
-  def with_stubbed_dns(*addresses)
-    resolver = Shared::OutboundHttp.singleton_class
-    resolver.alias_method(:saved_outbound_test_resolver, :resolve_addresses)
-    Shared::OutboundHttp.define_singleton_method(:resolve_addresses) { |_host| addresses }
+  def with_stubbed_dns(*addresses, &)
+    with_singleton(Shared::OutboundHttp, :resolve_addresses, ->(_host) { addresses }, &)
+  end
+
+  def with_singleton(target, name, impl)
+    saved = :"saved_outbound_test_#{name}"
+    target.singleton_class.alias_method(saved, name)
+    target.define_singleton_method(name) { |*args, **kwargs| impl.call(*args, **kwargs) }
     yield
   ensure
-    resolver.alias_method(:resolve_addresses, :saved_outbound_test_resolver)
-    resolver.remove_method(:saved_outbound_test_resolver)
+    target.singleton_class.alias_method(name, saved)
+    target.singleton_class.remove_method(saved)
   end
 end
 

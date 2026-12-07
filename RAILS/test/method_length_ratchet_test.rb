@@ -97,7 +97,8 @@ class MethodLengthRatchetTest < Minitest::Test
     # 2026-11-15: first ceiling — dependency graph_for grew past 30.
     "bsdports" => [2, 46],
     # RAILS/test and lib, first measured 2026-10-20 when the area gained a ceiling; the longest is a fixture-heavy test.
-    "test" => [16, 109],
+    # 16/109 -> 3/43 on 2026-12-07 when the tests of pub5-only MASTER tooling left.
+    "test" => [3, 43],
   }.freeze
 
   def ruby_files

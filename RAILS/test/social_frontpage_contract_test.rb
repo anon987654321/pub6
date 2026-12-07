@@ -12,7 +12,6 @@ class SocialFrontpageContractTest < Minitest::Test
   MODAL = File.join(ROOT, "__shared/app/assets/stylesheets/_modal.scss")
   BRGEN_SHOW = File.join(ROOT, "brgen/app/views/posts/show.html.erb")
   AMBER_SHOW = File.join(ROOT, "amber/app/views/posts/show.html.erb")
-  MASTER_RUNTIME = File.join(ROOT, "..", "MASTER/data/runtime.yml")
 
   def test_cookie_preferences_name_necessary_storage_separately
     body = File.read(COOKIE)
@@ -39,13 +38,5 @@ class SocialFrontpageContractTest < Minitest::Test
     assert_includes File.read(AMBER_SHOW), 'shared/post_auth_prompt'
     assert_includes File.read(BRGEN_SHOW), 'anchor: "comments-section"'
     assert_includes File.read(AMBER_SHOW), 'anchor: "comments"'
-  end
-
-  def test_master_carries_the_reference_as_runtime_knowledge
-    body = File.read(MASTER_RUNTIME)
-    assert_includes body, "social_frontpage_reference:"
-    assert_includes body, "support.reddithelp.com"
-    assert_includes body, "help.x.com/en/rules-and-policies/x-cookies"
-    assert_includes body, "support.tiktok.com/en/getting-started/for-you/test-for-you"
   end
 end

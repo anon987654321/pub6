@@ -67,28 +67,6 @@ class SharedTopologyContractTest < Minitest::Test
     end
   end
 
-  def test_deployed_shared_engine_path_matches_the_local_gemfile_path
-    helper = File.read(File.join(REPO, "OPENBSD", "mirror", "usr", "local", "libexec", "rails-sync.ksh"), encoding: "UTF-8")
-    readme = File.read(File.join(ROOT, "README.md"), encoding: "UTF-8")
-    tree_contract = File.read(File.join(REPO, "MASTER", "data", "law", "TREE_CONTRACTS.md"), encoding: "UTF-8")
-    shared_ci = File.read(File.join(ROOT, "__shared", "config", "ci.rb"), encoding: "UTF-8")
-
-    assert_includes helper, 'sync_tree_stage "$rails_root/__shared" "$app_home/__shared" no'
-    [readme, tree_contract, shared_ci].each do |source|
-      assert_includes source, "/home/<app>/__shared"
-      refute_includes source, "/home/<app>/shared"
-    end
-  end
-
-  def test_pwa_builder_uses_the_canonical_shared_tree
-    builder = File.join(REPO, "MASTER", "tools", "rails", "build_workbox.mjs")
-    source = File.read(builder, encoding: "UTF-8")
-
-    assert_includes source, 'join(root, "__shared", "pwa", "service_worker.js")'
-    assert_includes source, 'join(root, "__shared", "public")'
-    refute_match(/join\(root,\s*["']shared["']/, source)
-  end
-
   def test_active_shared_engine_references_use_the_pub5_identity
     operator = File.read(File.join(REPO, "OPENBSD", "data", "operator.yml"), encoding: "UTF-8")
     apps = File.read(File.join(ROOT, "apps.yml"), encoding: "UTF-8")

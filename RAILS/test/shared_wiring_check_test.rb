@@ -5,41 +5,6 @@ require "yaml"
 
 class SharedWiringCheckTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
-  CHECKS = File.expand_path("../../MASTER/checks", __dir__)
-
-  def test_shared_wiring_check_lib_exists
-    path = File.join(CHECKS, "lib/source/shared_wiring.rb")
-    assert File.file?(path)
-  end
-
-  def test_release_check_calls_domain_alignment_in_process
-    source = File.read(File.join(CHECKS, "release.rb"))
-    assert_includes source, "Deploy::DomainAlignmentCheck"
-    assert_includes source, "check.run"
-    refute_includes source, '"domain_alignment_check.rb"'
-  end
-
-  def test_manifest_registers_shared_wiring_check
-    row = YAML.safe_load_file(File.join(CHECKS, "checks.yml")).fetch("shared_wiring")
-
-    assert_equal "lib/source/shared_wiring", row.fetch("require")
-    assert_equal "Deploy::SharedWiringCheck", row.fetch("class")
-  end
-
-  def test_shared_wiring_check_checks_extended_shared_artifacts
-    source = File.read(File.join(CHECKS, "lib/source/shared_wiring.rb"))
-    %w[
-      omniauth.rb
-      auth_extensions.rb
-      Shared::ReactionsController
-      Shared::OutboundClicksController
-      production_baseline.rb
-      REQUIRED_SHARED_CONTROLLERS
-      SHARED_CONTROLLER_SHIMS
-    ].each do |needle|
-      assert_includes source, needle
-    end
-  end
 
   def test_shared_controller_shims_remain_thin_adapters
     expected = {
@@ -54,19 +19,6 @@ class SharedWiringCheckTest < Minitest::Test
                      source,
                      "#{app}/#{name} drifted from its shared implementation adapter"
       end
-    end
-  end
-
-  def test_shared_wiring_check_forbids_local_orphan_js_copies
-    source = File.read(File.join(CHECKS, "lib/source/shared_wiring.rb"))
-    %w[
-      FORBIDDEN_APP_JS
-      controllers/hello_controller.js
-      idb-keyval.js
-      controllers/bottom_sheet_controller.js
-      controllers/offline_feed_controller.js
-    ].each do |needle|
-      assert_includes source, needle
     end
   end
 

@@ -118,17 +118,6 @@ class DeploySmokeContractTest < Minitest::Test
     end
   end
 
-  def test_master_rc_precompile_guard_present
-    master = File.read(File.join(OPENBSD_ROOT, "mirror/etc/rc.d/master"))
-    assert_includes master, "public/assets/assets"
-    assert_includes master, "assets:precompile"
-    # The container warm-up GETs the face page; a chat turn is POST only.
-    assert_includes master, %("http://127.0.0.1:${PORT}/")
-    assert_includes master, %(grep -q 'id="face"')
-    refute_includes master, "chat/message"
-    refute_match(/chat\/metrics.*"model"/, master)
-  end
-
   def test_rails_runtime_check_precompiles_assets
     shared = read(File.join(ROOT, "_assets.sh"))
     assert_includes shared, "rails_assets_precompile_as_app"

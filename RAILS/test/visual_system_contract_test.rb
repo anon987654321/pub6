@@ -9,7 +9,6 @@ class VisualSystemContractTest < Minitest::Test
 
   VISUAL_FIELD = ROOT.join("__shared/frontend/visual_field.js")
   VISUAL_SURFACE = ROOT.join("__shared/frontend/visual_surface_controller.js")
-  GRAVITY_FIELD = ROOT.parent.join("MASTER/web/public/gravity_field.js")
   IMPORTMAP = ROOT.join("__shared/config/importmap_baseline.rb")
   SOCIAL_BOOT = ROOT.join("__shared/frontend/stimulus_boot_social.js")
   BRGEN_LAYOUT = ROOT.join("brgen/app/views/layouts/application.html.erb")
@@ -148,15 +147,6 @@ class VisualSystemContractTest < Minitest::Test
     out, err, status = Open3.capture3(env, "node", "--input-type=module", "-e", NODE_HARNESS)
     assert status.success?, "node visual field harness failed:\n#{out}\n#{err}"
     assert_match(/visual_field: ok/, out)
-  end
-
-  def test_master_gravity_field_is_deterministic_and_reactive
-    source = GRAVITY_FIELD.read
-    assert_includes source, "GOLDEN_ANGLE"
-    assert_includes source, "master:visual"
-    assert_includes source, "master:emotion"
-    assert_includes source, "gravity:signal"
-    refute_includes source, "Math.random"
   end
 
   def test_shared_surface_controller_covers_every_surface_signal

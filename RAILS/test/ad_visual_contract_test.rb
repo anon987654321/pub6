@@ -21,7 +21,6 @@ class AdVisualContractTest < Minitest::Test
     File.read(File.expand_path("../../MASTER/data/tokens.yml", __dir__), encoding: "UTF-8"),
     aliases: true
   )
-  CONTRACT = TOKENS.fetch("tokens").fetch("ad_visual_contract")
 
   def test_shared_ad_partials_exist
     %w[_ad_slot.html.erb _affiliate_feed_unit.html.erb _affiliate_disclosure.html.erb].each do |partial|
@@ -82,15 +81,6 @@ class AdVisualContractTest < Minitest::Test
   def test_disclosure_partial_says_what_the_contract_requires
     assert read("_affiliate_disclosure.html.erb").match?(/affiliate|sponsor|advertis/i),
            "the disclosure must name the relationship: affiliate, sponsored or advertising"
-  end
-
-  def test_master_audit_tool_covers_the_manifest_contract
-    tool = File.read(File.expand_path("../../MASTER/tools/visual/audit_ad.rb", __dir__), encoding: "UTF-8")
-    %w[html css placement].each do |key|
-      assert tool.include?(key), "tools/visual/audit_ad.rb must require #{key} evidence in every manifest"
-    end
-    assert tool.include?("BrowserlessMeasurements"),
-           "the audit must measure from source when no render evidence is supplied"
   end
 
   def test_tradedoubler_service_and_conversion_model_survive_the_contract

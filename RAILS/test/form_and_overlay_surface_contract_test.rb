@@ -17,8 +17,21 @@ class FormAndOverlaySurfaceContractTest < Minitest::Test
     assert_includes CSS, "border: 1px solid var(--border)"
     assert_includes CSS, "border-color: var(--accent)"
     # Fields pair a persistent boundary with the shared keyboard focus ring.
-    assert_match(/\):not\(\.button\):focus-visible \{[^}]*outline: var\(--focus-ring\);/m, CSS)
-    assert_includes CSS, ":not(.button):user-invalid"
+    field = field_block
+    assert_match(/&:focus-visible \{[^}]*outline: var\(--focus-ring\);/, field)
+    assert_includes field, "&:user-invalid"
+  end
+
+  # The shared text-field rule, from `):not(.button) {` to its matching brace.
+  def field_block
+    start = CSS.index("):not(.button) {") or flunk "shared text-field rule is missing"
+    depth = 0
+    CSS[start..].each_char.with_index do |char, i|
+      depth += 1 if char == "{"
+      depth -= 1 if char == "}"
+      return CSS[start, i + 1] if char == "}" && depth.zero?
+    end
+    flunk "shared text-field rule is not closed"
   end
 
   def test_default_submit_is_phone_width_without_becoming_a_desktop_bar

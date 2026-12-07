@@ -22,7 +22,8 @@ require_relative "engine_roots"
 #
 # So this checks what the platform actually computes a name from: a <label for>,
 # a wrapping <label> with text in it, aria-label, aria-labelledby, or -- for the
-# Rails helpers this tree writes in -- f.label :attr / label_tag :name.
+# Rails helpers this tree writes in -- f.label :attr, label_tag :name, a label
+# helper's block, or a label_tag whose target matches the control's id:.
 class FormControlNamesTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
 
@@ -38,32 +39,6 @@ class FormControlNamesTest < Minitest::Test
   ].freeze
 
   TAG_HELPERS = FORM_HELPERS.map { |h| "#{h}_tag" }.freeze
-
-  # Two controls this checker cannot read, both named in the markup, both cases
-  # where a regex over ERB source is the wrong tool rather than the view being
-  # wrong. Kept explicit so the list cannot quietly grow.
-  #
-  #   playlist/playlists/show.html.erb:42 — the input's value= holds an escaped
-  #     <iframe …> whose `>` ends the tag match early, before its aria-label.
-  #   takeaway/orders/new.html.erb:41 — label_tag and the field's id: are both
-  #     "takeaway_order_items_#{item.id}", and the interpolation only resolves
-  #     at render time.
-  KNOWN_UNREADABLE = [
-    "brgen/engines/radio/playlist/app/views/playlist/playlists/show.html.erb",
-    "brgen/engines/marketplace/engines/takeaway/app/views/takeaway/orders/new.html.erb",
-    # These name their controls at render time in shapes a regex over ERB
-    # source cannot read — the same two shapes the two entries above document:
-    # a label written by a `tag.label do` wrapper (strip_erb blanks the helper
-    # call, so no <label> exists to read), and a label_tag whose for= value is
-    # a runtime interpolation. Each pairing is visible in the file itself.
-    "brgen/app/views/account_settings/_language_choice.html.erb",
-    "brgen/app/views/account_settings/_notification_channel.html.erb",
-    "brgen/app/views/posts/_gallery_editor.html.erb",
-    "brgen/app/views/shared/_report_button.html.erb",
-    "brgen/app/views/shared/_report_reason.html.erb",
-    "brgen/app/views/users/edit.html.erb",
-    "brgen/engines/marketplace/engines/takeaway/app/views/takeaway/menu_items/_allergen_fields.html.erb",
-  ].freeze
 
   def views
     own = %w[amber brgen bsdports __shared].flat_map { |app| Dir.glob(File.join(ROOT, app, "app/views/**/*.erb")) }
@@ -96,7 +71,9 @@ class FormControlNamesTest < Minitest::Test
     Doc.new(
       src,
       stripped,
-      stripped.scan(/<label[^>]*\bfor=["']([^"']+)/).flatten.to_set,
+      stripped.scan(/<label[^>]*\bfor=["']([^"']+)/).flatten.to_set +
+        src.scan(/(?:\.label|label_tag)\b[^%]*?\bfor:\s*["']([^"']+)/).flatten.to_set +
+        src.scan(/label_tag\s*\(?\s*(?:"([^"]+)"|'([^']+)'|([a-z_]\w*)\b)/).flatten.compact.to_set,
       src.scan(/\.label\s+:([a-z_0-9]+)/).flatten.to_set +
         src.scan(/label_tag\s+[:"']([a-z_0-9]+)/).flatten.to_set,
       named_label_spans(src, stripped),
@@ -115,7 +92,34 @@ class FormControlNamesTest < Minitest::Test
                inner.match?(/<%=\s*(?:t\(|.*?\.capitalize|.*?\.humanize)/m)
       spans << { from: md.begin(0), to: md.end(0) } if prints
     end
-    spans
+    spans + block_label_spans(src)
+  end
+
+  # `tag.label do`, `label_tag … do` and `f.label :x do` wrap their block the way
+  # a literal <label> wraps its children; the block ends at its matching end.
+  def block_label_spans(src)
+    opener = /<%=\s*(?:tag\.label|label_tag|\w+\.label)\b[^%]*?\bdo\b[^%]*%>/m
+    src.to_enum(:scan, opener).filter_map do
+      from = Regexp.last_match.begin(0)
+      to = block_end(src, Regexp.last_match.end(0))
+      next unless to
+
+      inner = src[from...to].sub(opener, "")
+      text = inner.gsub(/<%.*?%>/m, " ").gsub(/<[^>]*>/m, " ")
+      prints = text.strip.length.positive? || inner.match?(/<%=\s*t\(/)
+      { from: from, to: to } if prints
+    end
+  end
+
+  def block_end(src, pos)
+    depth = 1
+    tags = /<%-?=?\s*(?:end\b|(?:if|unless|case|while|until|for)\b|[^%]*?\bdo\b(?:\s*\|[^|]*\|)?\s*-?%>)/m
+    src[pos..].to_enum(:scan, tags).each do
+      md = Regexp.last_match
+      depth += md[0].match?(/\A<%-?=?\s*end\b/) ? -1 : 1
+      return pos + md.begin(0) if depth.zero?
+    end
+    nil
   end
 
   def unnamed_html_controls(doc)
@@ -163,8 +167,9 @@ class FormControlNamesTest < Minitest::Test
 
     # An explicit id: is what a <label for> points at, not the attribute name --
     # five selects all called :answers each need their own.
-    explicit_id = body[/\bid:\s*["']([^"']+)["']/, 1]
-    !explicit_id.nil? && doc.label_for.include?(explicit_id)
+    # A variable or interpolated id matches the label_tag that names the same one.
+    id = body.match(/\bid:\s*(?:["']([^"']+)["']|([a-z_]\w*))/)
+    !id.nil? && doc.label_for.include?(id[1] || id[2])
   end
 
   def unnamed_controls(path)
@@ -201,11 +206,33 @@ class FormControlNamesTest < Minitest::Test
     end
   end
 
+  def test_a_block_label_names_its_control_only_when_it_prints_text
+    Dir.mktmpdir do |dir|
+      named = File.join(dir, "named.html.erb")
+      File.write(named, "<%= tag.label do %>\n  <%= check_box_tag :accept_age %>\n  <%= t(\"legal.accept_age\") %>\n<% end %>\n")
+      assert_empty unnamed_controls(named)
+
+      empty = File.join(dir, "empty.html.erb")
+      File.write(empty, "<%= tag.label do %>\n  <%= check_box_tag :accept_age %>\n<% end %>\n<p>Age</p>\n")
+      refute_empty unnamed_controls(empty)
+    end
+  end
+
+def test_a_label_tag_names_only_the_control_carrying_its_id
+  Dir.mktmpdir do |dir|
+    wired = File.join(dir, "wired.html.erb")
+    File.write(wired, "<%= label_tag field_id, t(\"x\") %>\n<%= text_area_tag :details, nil, id: field_id %>\n")
+    assert_empty unnamed_controls(wired)
+
+    crossed = File.join(dir, "crossed.html.erb")
+    File.write(crossed, "<%= label_tag field_id, t(\"x\") %>\n<%= text_area_tag :details, nil, id: other_id %>\n")
+    refute_empty unnamed_controls(crossed)
+  end
+end
+
   def test_every_form_control_has_an_accessible_name
     offenders = views.filter_map do |path|
       rel = path.delete_prefix("#{ROOT}/")
-      next if KNOWN_UNREADABLE.include?(rel)
-
       found = unnamed_controls(path)
       "#{rel}\n    #{found.join("\n    ")}" if found.any?
     end

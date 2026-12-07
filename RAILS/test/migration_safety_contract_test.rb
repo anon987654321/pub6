@@ -5,8 +5,14 @@ require "minitest/autorun"
 class MigrationSafetyContractTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
 
+  def migrations
+    Dir.glob(File.join(ROOT, "{brgen,amber,bsdports}", "db/migrate/*.rb")).tap do |paths|
+      refute_empty paths, "no application migrations found; the rules below would pass vacuously"
+    end
+  end
+
   def test_concurrent_index_migrations_disable_transactions
-    Dir.glob(File.join(ROOT, "{brgen,amber,bsdports}", "db/migrate/*.rb")).each do |path|
+    migrations.each do |path|
       source = File.read(path)
       next unless source.include?("algorithm: :concurrently")
 
@@ -21,7 +27,7 @@ class MigrationSafetyContractTest < Minitest::Test
   REVIEW_RULE_SINCE = "20261025154230"
 
   def test_migrations_review_each_destructive_table_drop
-    Dir.glob(File.join(ROOT, "{brgen,amber,bsdports}", "db/migrate/*.rb")).each do |path|
+    migrations.each do |path|
       next if File.basename(path) < REVIEW_RULE_SINCE
 
       lines = File.readlines(path, chomp: true)

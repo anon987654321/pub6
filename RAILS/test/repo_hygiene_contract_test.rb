@@ -16,7 +16,6 @@ require "yaml"
 class RepoHygieneContractTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
   REPO_ROOT = File.expand_path("../..", __dir__)
-  OPENBSD_ROOT = File.join(REPO_ROOT, "OPENBSD")
 
   # Rails schema files create their tables with `force: :cascade`, so
   # `db:schema:load:queue` drops every table and recreates it empty. Running it
@@ -66,21 +65,7 @@ class RepoHygieneContractTest < Minitest::Test
     start = index.downto(0).find { |n| lines[n].match?(/\A[\w:.-]+\s*\(\)\s*\{/) } || 0
     lines[start..index].any? { |line| line.match?(/command -v\s+(?:lockf|flock)\b/) }
   end
-
-  # One CI mutex, not two. The Ruby guard and the shell helper have to name the
-  # same file or neither excludes the other, which is what happened: CiGuard
-  # locked /var/tmp/pub5-ci.lock while ci_lock.sh pointed three scripts at
   # /var/db/pub5/ci.lock and called itself the single source.
-  def test_the_ruby_and_shell_ci_locks_are_the_same_file
-    shell = File.read(File.expand_path("../OPENBSD/lib/ci_lock.sh", ROOT), encoding: "UTF-8")
-    ruby = File.read(File.join(REPO_ROOT, "MASTER/tools/rails/operator/ci_guard.rb"), encoding: "UTF-8")
-
-    assert_includes shell, "PUB5_CI_LOCK_DIR=/var/db/pub5"
-    assert_includes shell, "PUB5_CI_LOCK_NAME=ci.lock"
-    assert_includes ruby, 'LOCK_DIR = "/var/db/pub5"'
-    assert_includes ruby, 'DEFAULT_LOCK_PATH = File.join(LOCK_DIR, "ci.lock")'
-  end
-
   def test_secondary_schema_load_is_guarded_by_an_initialisation_check
     source = File.read(File.join(ROOT, "_database.sh"), encoding: "UTF-8")
 
@@ -200,5 +185,4 @@ class RepoHygieneContractTest < Minitest::Test
     assert status.success?, "git ls-files failed for #{path}"
     output.lines.map(&:chomp).reject(&:empty?).sort
   end
-
 end

@@ -9,7 +9,6 @@ class RailsUpgradeContractTest < Minitest::Test
 
   ROOT = File.expand_path("..", __dir__)
   APPS = %w[brgen amber bsdports].freeze
-  ROOTS = APPS + ["../MASTER/web"]
   RAILS_REF = "c9e85dbe297e248dd2f217d04f84a94881ac046a"
 
   def read(path)
@@ -96,8 +95,8 @@ class RailsUpgradeContractTest < Minitest::Test
   end
 
   test "every Rails Gemfile pins the audited 8.2 source" do
-    ROOTS.each do |root|
-      source = File.read(File.expand_path(File.join(root, "Gemfile"), ROOT))
+    APPS.each do |root|
+      source = read("#{root}/Gemfile")
       match = source.match(/gem "rails", github: "([^"]+)", ref: "([^"]+)"/)
       assert match, "#{root}/Gemfile must pin Rails from the audited git source"
       assert_equal "rails/rails", match[1]
@@ -117,13 +116,6 @@ class RailsUpgradeContractTest < Minitest::Test
       assert_includes source, "    globalid (1.4.0)"
     end
 
-    master = File.read(File.expand_path("../MASTER/web/Gemfile.lock", ROOT))
-    assert_match(/^  revision: #{Regexp.escape(RAILS_REF)}$/m, master)
-    assert_match(/^    rails \(8\.2\.0\.alpha\)$/m, master)
-    assert_includes master, "    herb (0.11.0)"
-    assert_includes master, "    ractor-dispatch (0.3.0)"
-    assert_includes master, "    marcel (2.1.0)"
-    assert_includes master, "    globalid (1.4.0)"
   end
 
   test "Rails 8.2 locks keep dependency specs out of PLATFORMS" do
@@ -139,13 +131,5 @@ class RailsUpgradeContractTest < Minitest::Test
       assert_includes gem, "    ractor-dispatch (0.3.0)"
       refute_match(/^    (herb|ractor-dispatch) \(/, platform)
     end
-
-    source = read("../MASTER/web/Gemfile.lock")
-    assert_equal 1, source.lines.count { |line| line.chomp == "GEM" }
-    gem = source.split("\nGEM\n", 2).fetch(1).split("\nPLATFORMS\n", 2).fetch(0)
-    assert_includes gem, "    herb (0.11.0)"
-    assert_includes gem, "    herb (0.11.0-x86_64-linux-gnu)"
-    assert_includes gem, "    ractor-dispatch (0.3.0)"
   end
-
 end

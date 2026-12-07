@@ -13,7 +13,6 @@ class BillingPlansContractTest < Minitest::Test
   CURRENCIES = %w[NOK EUR GBP USD SEK DKK].freeze
   # A plan with a quota is an API plan, sold as a key rather than to a user.
   USER_APPS = PLANS.values.reject { |plan| plan.key?("quota") }.map { |plan| plan.fetch("app") }.uniq
-  API_APPS = PLANS.values.select { |plan| plan.key?("quota") }.map { |plan| plan.fetch("app") }.uniq
 
   def read(relative) = File.read(File.join(ROOT, relative), encoding: "UTF-8")
 
@@ -92,21 +91,7 @@ class BillingPlansContractTest < Minitest::Test
       assert_includes controller, "Shared::StripeBilling.handle(event)", app
     end
   end
-
-  # An API plan has a positive monthly quota, and its app holds the keys
   # table, the ApiKey model, the routes, and a webhook that keeps keys in step.
-  def test_every_api_plan_has_a_quota_and_its_app_sells_keys
-    PLANS.each { |key, plan| assert_operator Integer(plan["quota"]), :>, 0, key if plan.key?("quota") }
-    API_APPS.each do |app|
-      assert_includes read(app_root(app, "db/schema.rb")), %(create_table "api_keys"), app
-      assert_includes read(app_root(app, "app/models/api_key.rb")), "Shared::BillingPlan.for_app(\"#{app}\")", app
-      assert_includes read(app_root(app, "config/routes.rb")), %(post "lint" => "lint#create"), app
-      webhook = read(app_root(app, "app/controllers/api/stripe_webhooks_controller.rb"))
-      assert_includes webhook, "Shared::StripeSignature.verify!", app
-      assert_includes webhook, "ApiKey.sync!", app
-    end
-  end
-
   # The master app is not a RAILS tree: since the pub4 migration its web app
   # lives at MASTER/web, so its billing files read from there.
   def app_root(app, relative)

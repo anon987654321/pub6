@@ -7,9 +7,11 @@
 # escapes for an exploratory run. A red registered here is still red —
 # register it, then fix it; the reason line is the work order.
 # Purged 2026-11-16 to the tree's own law: green files leave the ledger.
-# One row remains: the operator-identity check a stripped sandbox cannot run.
+# 2026-12-07: both rows are OPENBSD debts for /fix OPENBSD; RAILS cannot repair them.
 ---
 test/integrity_locale_test.rb:
-  reason: "the integrity chain runs OPENBSD/checks/verify_deploy_identity.rb, which verifies the operator deploy identity; a stripped sandbox holds none, so the chain exits on deploy_identity fail before the locale assertion can pass. Green where the operator identity exists."
-  registered: "2026-11-16"
-  envs: [sandbox]
+  reason: "OPENBSD/checks/integrity_check.rb still verifies the pub5 deploy identity: it wants MASTER/web/Gemfile and a shared bundler deployment config, which pub6's standard-library MASTER web face does not have, so the chain exits on deploy_identity fail before the locale assertion. Owner: /fix OPENBSD."
+  registered: "2026-12-07"
+test/check_requires_resolve_test.rb:
+  reason: "OPENBSD/checks/pf_policy_check.rb, OPENBSD/lib/check_result.rb and OPENBSD/lib/check_runner.rb require MASTER/checks/support/check_result and MASTER/lib/io/exec, which pub6 does not carry. Owner: /fix OPENBSD."
+  registered: "2026-12-07"
