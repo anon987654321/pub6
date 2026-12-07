@@ -1,0 +1,57 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+require_relative "../lib/master/research"
+
+class TestResearch < Minitest::Test
+  def setup
+    @ledger = Master::Ledger.new
+    @io = StringIO.new
+    @seen = []
+  end
+
+  def search(args, body, env: {}, code: "200")
+    type = code == "200" ? Net::HTTPOK : Net::HTTPForbidden
+    request = lambda do |uri, outgoing|
+      @seen << [uri, outgoing]
+      response = type.new("1.1", code, "fixture")
+      response.define_singleton_method(:body) { body }
+      response
+    end
+    Master::Research.new(env: env, io: @io, ledger: @ledger, request: request).run(args)
+  end
+
+  def test_github_metadata_is_observed_without_execution
+    body = JSON.generate(incomplete_results: false, items: [{full_name: "example/repo", description: "untrusted", stargazers_count: 12}])
+    assert_equal "PASS", search(%w[github ruby], body).status
+    assert_equal "api.github.com", @seen.first.first.host
+    assert_includes URI.decode_www_form(@seen.first.first.query).to_h.fetch("q"), "is:public"
+    evidence = JSON.parse(@ledger.receipts.last.output)
+    assert_equal Digest::SHA256.hexdigest(body), evidence.fetch("sha256")
+    assert_equal "example/repo", evidence.fetch("entries").first.fetch("full_name")
+  end
+
+  def test_arxiv_and_codepen_feeds_are_metadata
+    atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>https://arxiv.org/abs/2601.00001</id><title>Example paper</title></entry></feed>'
+    rss = '<rss><channel><item><title>Example pen</title><link>https://codepen.io/example/pen/abc</link></item></channel></rss>'
+    assert_equal "PASS", search(%w[arxiv inference], atom).status
+    assert_equal "PASS", search(%w[codepen], rss).status
+    assert_equal %w[export.arxiv.org codepen.io], @seen.map { |uri, _| uri.host }
+  end
+
+  def test_huggingface_and_missing_evidence
+    assert_equal "PASS", search(%w[huggingface gguf], '[{"id":"example/model","sha":"abc"}]').status
+    assert_equal "INCONCLUSIVE", search(%w[huggingface gguf], "[]").status
+    assert_equal "INCONCLUSIVE", search(%w[github ruby], '{"incomplete_results":true}').status
+    assert_equal "INCONCLUSIVE", search(%w[codepen], "<html/>").status
+    assert_equal "INCONCLUSIVE", search(%w[arxiv ruby], '<!DOCTYPE feed><feed/>').status
+    assert_equal "INCONCLUSIVE", search(%w[github ruby], "{}", code: "403").status
+  end
+
+  def test_refusals_do_not_contact_sources
+    assert_equal "REFUSED", search(%w[github ruby], "", env: {"MASTER_PRODUCTION" => "1"}).status
+    assert_equal "REFUSED", search(["github", "/private/source.rb"], "").status
+    assert_equal "REFUSED", search(["https://localhost", "ruby"], "").status
+    assert_empty @seen
+  end
+end

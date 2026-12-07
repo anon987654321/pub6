@@ -22,6 +22,7 @@ module Master
         agent-contracts --check | --write   verify or regenerate native agent instructions
         sandbox [--images] [--json]   inspect the development toolchain; no installation
         models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ...   local model readiness
+        research SOURCE PUBLIC WORDS   discover public metadata; codepen takes no query
         photo-review PNG PNG ...   compare explicitly selected local photographs
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
@@ -37,7 +38,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint check prompt law models photo-review deploy help -h --help].include?(argv.first)
+      if %w[agent-contracts sandbox lint check prompt law models research photo-review deploy help -h --help].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -71,6 +72,9 @@ module Master
       when "agent-contracts" then agent_contracts(paths)
       when "sandbox" then sandbox(paths)
       when "models" then finish(prepare_models(paths))
+      when "research"
+        require_relative "research"
+        finish(Research.new(env: @env, io: @io, ledger: @ledger).run(paths))
       when "photo-review" then photo_review(paths)
       when "help", "-h", "--help" then show(HELP)
       else
