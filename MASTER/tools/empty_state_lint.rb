@@ -2,6 +2,7 @@
 
 require_relative "../lib/operator/baseline_ratchet"
 require_relative "../checks/support/brgen_vertical_surfaces"
+require_relative "../lib/master/log"
 
 module Operator
   # Empty states, in both directions.
@@ -47,7 +48,10 @@ module Operator
     module_function
 
     def run
-      return false if view_files.empty?
+      if view_files.empty?
+        Master::Log.out("empty_state", "no Rails views found; measurement unavailable")
+        return false
+      end
 
       findings = scan
       over = counts(findings).select { |kind, count| count > BASELINES.fetch(kind) }

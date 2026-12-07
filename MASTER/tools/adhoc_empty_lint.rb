@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../checks/support/brgen_vertical_surfaces"
+require_relative "../lib/master/log"
 
 module Operator
   # Ratchet for free-form empty copy that never uses shared/empty_state.
@@ -21,7 +22,10 @@ module Operator
     module_function
 
     def run
-      return false if EngineRoots.app_view_paths(rails_root).empty?
+      if EngineRoots.app_view_paths(rails_root).empty?
+        Master::Log.out("adhoc_empty", "no Rails views found; measurement unavailable")
+        return false
+      end
 
       findings = scan
       puts "adhoc_empty_lint: #{findings.size} free-form empty line#{'s' unless findings.size == 1} " \

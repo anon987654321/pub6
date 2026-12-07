@@ -2,6 +2,7 @@
 
 require_relative "../lib/operator/baseline_ratchet"
 require_relative "../checks/support/brgen_vertical_surfaces"
+require_relative "../lib/master/log"
 
 module Operator
   # Ratchet: empty-state titles and live-search placeholders must go through
@@ -11,7 +12,7 @@ module Operator
   # Mirrors empty_state_lint: baseline 0, never raise to silence new debt.
   # Opt out a deliberate EN-only string with: <%# chrome_i18n: ok %>
   #
-  # MASTER playbook: laws.yml#ui_polish + surface_rules ERB_HARDCODED_CHROME.
+  # Laws: PROSE_COMPOSITION (each product's locale) and REACH.
   module ChromeI18nLint
     # title: "No …" / title: "Nothing …" without t(
     EMPTY_TITLE = /
@@ -33,17 +34,8 @@ module Operator
       )
     /x
 
-    # aria-label="…" / aria: { label: "…" } with a literal string.
-    #
-    # The lint once covered only empty titles and search placeholders, so secondary
-    # aria-labels stayed English. A screen-reader user on
-    # :nb hears English for every one of them, and until this rule existed the number
-    # was unknown — which is the actual problem. It is 172 (measured 2026-08-01, all
-    # three apps plus the shared engine), so the baseline is 172, not 0: translating
-    # them needs Norwegian copy, not a regex, and 172 is the debt this measures rather
-    # than pretends away.
-    #
-    # Same ratchet contract as empty_state_lint, which went 48 → 0 this way.
+    # aria-label="…" / aria: { label: "…" } with a literal string. A screen-reader
+    # user on :nb hears English for every one.
     ARIA_LABEL = /
       (?:aria-label|aria-roledescription)\s*=\s*"[^"<%]{2,80}"
       |
@@ -108,7 +100,7 @@ module Operator
     /x
     OPT_OUT = "chrome_i18n: ok"
 
-    # All six categories reached zero in pub5. Zero is a ban, not a target
+    # All six categories hold at zero. Zero is a ban, not a target
     # to relax. Measure on a settled tree: concurrent edits previously caused
     # false ratchet regressions that blocked unrelated deployments.
     # Historical measurements and reasons remain in Git, including the
@@ -129,7 +121,10 @@ module Operator
     module_function
 
     def run
-      return false if view_paths.empty? || controller_paths.empty?
+      if view_paths.empty? || controller_paths.empty?
+        Master::Log.out("chrome_i18n", "no Rails views found; measurement unavailable")
+        return false
+      end
 
       findings = scan
       report_counts(findings)
