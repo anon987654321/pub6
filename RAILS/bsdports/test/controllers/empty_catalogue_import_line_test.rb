@@ -11,7 +11,7 @@ class EmptyCatalogueImportLineTest < ActionDispatch::IntegrationTest
     started = 3.hours.ago
     ImportRun.create!(platform: platforms(:openbsd), status: "failed", started_at: started, ports_count: 0)
 
-    get root_url(locale: "nb")
+    get ports_url(locale: "nb")
     assert_response :success
     status = I18n.t("ports.import_status.failed", locale: :nb)
     ago = ApplicationController.helpers.time_ago_in_words(started, locale: :nb)

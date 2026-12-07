@@ -75,7 +75,10 @@
 
 }
 
-@layer tokens {
+// The dialect's tokens follow the shared stack inside base, as amber's do: in
+// the tokens layer, which precedes base, the stack's :root defaults replaced
+// every one of them (#1a0dab links, square corners, the wordmark gutter).
+@layer base {
 
   :root {
     // White paper whatever the OS asks for. The shared minimal base is dark
@@ -86,7 +89,8 @@
     // The classic frontpage palette.
     --text: #202124;
     --text-secondary: #4d5156;
-    --accent: #1a0dab;
+    // The 2024 bsdports link blue: 7.3:1 on white.
+    --accent: #5623ee;
     --accent-ink: #ffffff;
     --font: Arial, "Helvetica Neue", Helvetica, sans-serif;
     // The status ambers are picked for a light ground: each clears WCAG AA
@@ -94,33 +98,26 @@
     --status-stale-border: #a1660a;
     --status-stale-text: #6b4405;
     color-scheme: light;
-    // rem, not px, so the dense listing keeps the auditor's body_font_px floor.
-    --font-size: var(--text-extra-small);
-    --line-height: 1rem;
     --radius-pill: 0;
     --radius-card: 0;
     --radius-small: 0;
     --radius-medium: 0;
     --focus-ring: 2px solid var(--accent);
-    // The shared 4.75rem footprint assumes a 16px root; this dialect's root is
-    // --text-extra-small, so it measured 57px while the wordmark (sized in vw, up to
-    // 1.125rem) reached 61px at 390px and 70px at 500px: "bsdportsPorter".
+    // The shared 4.75rem is too narrow for an eight-letter mark: at a 21px root
+    // it reserved 100px while the wordmark ended at 115px, over "Ports".
     // 6.25rem clears the mark at its largest.
     --brand-mark-inline: 6.25rem;
     background: var(--bg);
     color: var(--text);
     font-family: var(--font);
-    font-size: var(--font-size);
-    line-height: var(--line-height);
   }
 
 }
 
 @layer components {
 
-  /* The frontpage's serpentine: every link is #1a0dab, visited goes the classic
-     purple #609, and the underline appears on hover only — the 2005–2017
-     frontpage behaviour. 12.4:1 and 7.3:1 on white, both clear. */
+  /* Every link is the accent, visited content links go purple #609, and the
+     underline appears on hover only. 7.3:1 and 7.3:1 on white, both clear. */
   a {
     color: var(--accent);
     text-decoration: none;
@@ -130,7 +127,9 @@
     text-decoration: underline;
   }
 
-  a:visited {
+  // Content links only: the wordmark and nav are chrome, and on the frontpage
+  // they never turned purple.
+  main a:visited {
     color: #609;
   }
 
@@ -157,20 +156,27 @@
 
   // The nav lives inside .app-shell and uses a localized accessible name.
   // Its stable identity is the shared PWA marker, not its DOM ancestry or copy.
+  // Tabs sit at the inline end, as the 2024 header had them.
   nav[data-pwa-primary-nav] {
     min-height: var(--nav-swiper-h);
     padding-block-start: calc(0.5rem + var(--safe-top));
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: var(--space-2) var(--space-4);
+  }
+
+  // The 2024 tabs: grey until current, then ink on a 1px ink rule. The grey
+  // is --text-secondary, not the original #ababab, which measured 2.3:1.
+  nav[data-pwa-primary-nav] a:not(.button-ghost) {
+    color: var(--text-secondary);
   }
 
   nav[data-pwa-primary-nav] a[aria-current] {
     color: var(--text);
-    font-weight: var(--weight-bold);
     text-decoration: underline;
-    text-decoration-color: var(--accent);
-    text-underline-offset: 6px;
-    text-decoration-thickness: 2px;
+    text-decoration-color: var(--text);
+    text-underline-offset: 8px;
+    text-decoration-thickness: 1px;
   }
 
   main#main-content {
@@ -578,6 +584,91 @@
   // The review and watch buttons stacked edge to edge with no gap.
   article > nav {
     margin-block-start: var(--space-3);
+  }
+
+  // The 2024 front page, refit: the wordmark and a 584px pill centred on the
+  // page, small links under it. The fixed corner mark would say bsdports twice.
+  .ports-landing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    min-block-size: 60dvh;
+    text-align: center;
+  }
+
+  body:has(.ports-landing) .brand-mark {
+    visibility: hidden;
+  }
+
+  .ports-landing-mark {
+    margin: 0;
+    font-size: clamp(2.75rem, 10vw, 4rem);
+    font-weight: var(--weight-heavy);
+    letter-spacing: var(--tracking-tightest);
+    line-height: 1;
+  }
+
+  .ports-landing .ports-purpose {
+    max-width: 44ch;
+    color: var(--text-secondary);
+  }
+
+  .ports-landing [role="search"] {
+    width: min(100%, 584px);
+    text-align: start;
+    border: 0;
+    background: transparent;
+  }
+
+  .ports-landing .search-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-inline: 1.25rem 0.25rem;
+    border: 1px solid var(--border);
+    border-radius: 1.5rem;
+    background: var(--bg);
+  }
+
+  .ports-landing .search-form:focus-within {
+    border-color: var(--text-secondary);
+  }
+
+  .ports-landing .search-form :is(input[type="search"], input[type="submit"]) {
+    border: 0;
+    background: transparent;
+  }
+
+  .ports-landing-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-2) var(--space-6);
+    margin-block-start: var(--space-4);
+  }
+
+  .ports-landing-status {
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+  }
+
+  // The 2024 footer: small grey type, centred. The shared footer has no layout
+  // of its own here, and its four columns ran into each other at 390px.
+  .site-legal {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3) var(--space-6);
+    padding: var(--space-6) var(--space-4);
+    color: var(--text-secondary);
+    font-size: var(--text-small);
+  }
+
+  .site-legal :is(nav, .site-footer-col) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-1) var(--space-3);
   }
   // ============================================================ /module: bsdports_pages
 

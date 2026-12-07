@@ -4,6 +4,37 @@
 <%# search-hotkey was a bsdports-local controller binding / and Cmd-K on this page
     only, so the rest of the app had no search shortcut at all. Both keys are in the
     shared feed-hotkey controller now, declared once on the layout body. %>
+<%# The 2024 bsdports front page: the wordmark, one field, a way to browse,
+    and nothing else. Results arrive under the field as you type; /ports
+    holds the listing. %>
+<% if @landing %>
+<section class="ports-landing" aria-labelledby="ports-landing-title">
+  <h1 id="ports-landing-title" class="ports-landing-mark">bsdports</h1>
+  <p class="ports-purpose"><%= t("ports.purpose") %></p>
+  <%= live_search_index url: ports_path,
+                        results_partial: "ports/live_search_results",
+                        placeholder: t("ports.search_placeholder"),
+                        label: t("ports.search_label"),
+                        frame_id: "bsdports-ports" %>
+  <p class="ports-landing-links">
+    <%= link_to t("ports.browse_all"), ports_path %>
+    <%= link_to t("ports.categories"), categories_path %>
+    <%= link_to t("ports.rss_link"), ports_path(format: :rss) %>
+  </p>
+  <p class="ports-landing-status">
+    <% if @catalog_empty %>
+      <%= t("ports.empty_unimported") %>
+    <% elsif @last_import %>
+      <%= t("ports.last_import",
+            status: t("ports.import_status.#{@last_import.status}", default: @last_import.status),
+            count: @last_import.ports_count.to_i,
+            when: time_ago_in_words(@last_import.started_at)) %>
+    <% else %>
+      <%= t("ports.never_imported") %>
+    <% end %>
+  </p>
+</section>
+<% else %>
 <header class="page-header" aria-label="<%= t("ports.header_page_label") %>" data-visitor-orientation>
   <%= tag.h1 t("pages.ports") %>
   <p class="ports-purpose"><%= t("ports.purpose") %></p>
@@ -74,4 +105,5 @@
       </ul>
     </section>
   <% end %>
+<% end %>
 <% end %>

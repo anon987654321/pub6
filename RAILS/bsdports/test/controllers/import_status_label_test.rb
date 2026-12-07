@@ -14,7 +14,7 @@ class ImportStatusLabelTest < ActionDispatch::IntegrationTest
       source_revision: "https://cdn.openbsd.org/pub/OpenBSD/7.8/packages/amd64/index.txt"
     )
 
-    get root_url(locale: "nb")
+    get ports_url(locale: "nb")
     assert_response :success
     assert_includes response.body, I18n.t("ports.package_index_only", locale: :nb)
   end
@@ -44,7 +44,7 @@ class ImportStatusLabelTest < ActionDispatch::IntegrationTest
       source_revision: "https://cdn.openbsd.org/pub/OpenBSD/7.8/packages/amd64/index.txt"
     )
 
-    get root_url(locale: "en")
+    get ports_url(locale: "en")
     assert_response :success
     assert_includes response.body, I18n.t("ports.unavailable_count", count: 1, locale: :en)
     assert_includes response.body, "git"

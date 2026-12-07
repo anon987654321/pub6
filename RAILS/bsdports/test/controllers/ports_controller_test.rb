@@ -46,7 +46,7 @@ class PortsControllerTest < ActionDispatch::IntegrationTest
 
   def test_a_row_states_its_update_age_in_the_reader_s_language
     seed_port.update!(last_updated: 400.days.ago.to_date)
-    get root_url
+    get ports_url
     assert_response :success
     assert_select "span.data-state.data-state--stale", text: I18n.t("ports.age_stale", count: 400)
     assert_not_includes response.body, "stale · 400d"
@@ -85,7 +85,7 @@ class PortsControllerTest < ActionDispatch::IntegrationTest
 
   def test_the_updated_sort_has_a_control_on_the_page
     seed_port
-    get root_url
+    get ports_url
     assert_response :success
     assert_includes response.body, ports_path(sort: "updated")
   end

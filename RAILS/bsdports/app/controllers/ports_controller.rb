@@ -34,6 +34,7 @@ class PortsController < ApplicationController
         @catalog_empty = !Port.exists?
         @unavailable_count = Port.where(available: false).count
         @last_import = ImportRun.recent.first if defined?(ImportRun)
+        @landing = landing?
         finish_live_search(partial: "ports/live_search_results")
       end
       # The feed has no chrome, so it can be cached for everyone. The HTML index
@@ -121,6 +122,12 @@ class PortsController < ApplicationController
   end
 
   private
+
+  # The bare root is the search page: wordmark, field, nothing else. /ports and
+  # any query, filter, order or page is the listing.
+  def landing?
+    request.path == root_path && params.values_at(:q, :category_id, :sort, :page).all?(&:blank?)
+  end
 
   def issue_labels(issues)
     labels = issues.map(&:to_s).index_with(&:humanize)
