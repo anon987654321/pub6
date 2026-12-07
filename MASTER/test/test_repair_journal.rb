@@ -133,6 +133,23 @@ class TestRepairJournal < Minitest::Test
     assert_equal "finished", Master::RepairJournal.current(base: base).fetch("phase")
   end
 
+  def test_missing_transition_does_not_inherit_an_earlier_exception_class
+    assert_raises(IOError) { journal.run(["a.rb"]) { raise IOError } }
+    pid = fork do
+      journal.run([]) do |j, _ledger|
+        j.checkpoint("verification")
+        exit! 17
+      end
+    end
+    _, status = Process.wait2(pid)
+    assert_equal 17, status.exitstatus
+    journal.run([]) do |j, _ledger|
+      assert_equal "transition_missing", j.state.fetch("interruption_reason")
+      assert_nil j.state.fetch("failure_class")
+      done
+    end
+  end
+
   def test_checkout_lock_refuses_parallel_repairs
     journal.run(["a.rb"]) do |_j, _ledger|
       error = assert_raises(Master::RepairJournal::Error) { journal.run(["a.rb"]) { flunk "parallel repair" } }

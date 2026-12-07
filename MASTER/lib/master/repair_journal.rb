@@ -143,9 +143,9 @@ module Master
       checkpoint("resuming", status: nil, reason: nil)
     end
 
-    def interrupt_phase(reason, **fields)
+    def interrupt_phase(reason, failure_class: nil)
       checkpoint("interrupted", interrupted_phase: @state.fetch("phase"),
-                 interruption_reason: reason, status: "INCONCLUSIVE", **fields)
+                 interruption_reason: reason, status: "INCONCLUSIVE", failure_class: failure_class)
     end
 
     def head
