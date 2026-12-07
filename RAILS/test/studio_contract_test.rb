@@ -19,11 +19,24 @@ class StudioContractTest < Minitest::Test
         puts JSON.generate("still" => "/tmp/still.jpg")
       RUBY
 
-      original = ENV["PUB5_STUDIO_ROOT"]
-      ENV["PUB5_STUDIO_ROOT"] = root
+      original = ENV["STUDIO_ROOT"]
+      ENV["STUDIO_ROOT"] = root
       assert_equal({ "still" => "/tmp/still.jpg" }, Contracts::Studio.photograph(prompt: "test"))
     ensure
-      ENV["PUB5_STUDIO_ROOT"] = original
+      ENV["STUDIO_ROOT"] = original
+    end
+  end
+
+  def test_photograph_api_reports_a_crash_that_prints_no_json
+    Dir.mktmpdir do |root|
+      FileUtils.mkdir_p(File.join(root, "lora"))
+      File.write(File.join(root, "lora", "photograph.rb"), "abort 'renderer exploded'\n")
+      original = ENV["STUDIO_ROOT"]
+      ENV["STUDIO_ROOT"] = root
+      error = assert_raises(RuntimeError) { Contracts::Studio.photograph_plan(shot: {}) }
+      assert_includes error.message, "STUDIO photograph failed: renderer exploded"
+    ensure
+      ENV["STUDIO_ROOT"] = original
     end
   end
 
@@ -49,11 +62,11 @@ class StudioContractTest < Minitest::Test
   end
 
   def test_output_path_contract_delegates_to_studio_and_uses_utc_dates
-    original = %w[PUB5_STUDIO_ROOT XDG_DATA_HOME DILLA_OUTPUT_DIR]
+    original = %w[STUDIO_ROOT XDG_DATA_HOME DILLA_OUTPUT_DIR]
       .to_h { |name| [name, ENV[name]] }
 
     Dir.mktmpdir do |dir|
-      ENV.delete("PUB5_STUDIO_ROOT")
+      ENV.delete("STUDIO_ROOT")
       ENV["XDG_DATA_HOME"] = File.join(dir, "xdg-data")
       ENV.delete("DILLA_OUTPUT_DIR")
 

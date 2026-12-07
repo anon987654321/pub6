@@ -17,7 +17,7 @@ module Contracts
     module_function
 
     def root
-      value = ENV["PUB5_STUDIO_ROOT"].to_s.strip
+      value = ENV["STUDIO_ROOT"].to_s.strip
       return File.expand_path(value) unless value.empty?
 
       File.expand_path("../../STUDIO", __dir__)
@@ -88,8 +88,16 @@ module Contracts
     def photograph_api(request, timeout: PHOTOGRAPH_TIMEOUT)
       script = photograph_script or raise "STUDIO photograph entrypoint is unavailable"
       output, status = run_bounded([RbConfig.ruby, script, "api", JSON.generate(request)], chdir: root, timeout:)
-      response = JSON.parse(output.lines.map(&:strip).reject(&:empty?).last.to_s)
-      raise "STUDIO photograph failed: #{response['error'] || status}" unless status.zero? && response["ok"]
+      last = output.lines.map(&:strip).reject(&:empty?).last.to_s
+      response = begin
+        JSON.parse(last)
+      rescue JSON::ParserError
+        nil
+      end
+      unless status.zero? && response.is_a?(Hash) && response["ok"]
+        detail = (response["error"] if response.is_a?(Hash)) || last
+        raise "STUDIO photograph failed: #{detail.to_s.empty? ? "exit #{status}" : detail}"
+      end
 
       response.fetch("result")
     end
