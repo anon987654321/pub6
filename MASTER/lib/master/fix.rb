@@ -224,7 +224,10 @@ module Master
     def report(files, outcomes, stop_reason, before)
       @log.out("fix", stop_reason) if stop_reason
       @journal&.checkpoint("verification")
-      changed = git("diff", "--name-only", "-z", "HEAD", "--", *files).to_s.split("\0")
+      diff = git("diff", "--name-only", "-z", "HEAD", "--", *files)
+      return result("INCONCLUSIVE", "complete scoped Git diff unavailable") unless diff
+
+      changed = diff.split("\0")
       verified = verify(files)
       remaining = scan(files)
       return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless remaining.measure == before
@@ -249,8 +252,7 @@ module Master
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
       return result("INCONCLUSIVE", "unadmitted paths: #{@unadmitted.join(', ')}") if @unadmitted.any?
       evidence = @ledger.since(@first_receipt)
-      gap = evidence.integration_gap
-      return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}") if gap
+      return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}") if (gap = evidence.integration_gap)
 
       surfaces = unresolved_surfaces(remaining.files)
       return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?
