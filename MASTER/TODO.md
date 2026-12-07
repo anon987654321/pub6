@@ -52,6 +52,8 @@ plateau not reached. Unread: `tools/design_tokens.rb`,
   stylesheet globs (DesignTokens, fallback and rhythm lints; 105 files each)
   into `EngineRoots`.
 
+2026-12-07: BIZ subtree matches PR #47 path/blob for path/blob at `05a399f`; the PR is closed, not accepted as native rendered proof. The Rails workstation runner at `ad89510` replaces missing `ci_guard`, `dmesg` and `ci_step_cache` entrypoint dependencies without restoring production CI. The focused guard/runner test at `ba6688a` passed on isolated Ruby 3.3.8 (6 runs, 32 assertions, zero failures/errors/skips), with Git blob identity verified for the test, runner, process/log/production dependencies and four app entrypoints. Full app CI, legacy CI-mirror vendor paths, native OpenBSD and BIZ verifier replacement remain outstanding. Direct Rails/OpenBSD contract runners now refuse production and print complete failed-test output (`3a6bda0`, `7fd3fc2`); their full suites have not been executed.
+
 ## December proposal disposition
 
 Review of PRs #30–34 and #40, 2026-12-06. Source integrations are not acceptance.
