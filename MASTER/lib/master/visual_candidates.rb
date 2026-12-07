@@ -10,11 +10,12 @@ module Master
 
     def compare_candidates(page:, alternatives:, scope:)
       raise ArgumentError, "visual candidate comparison unavailable" unless candidate_scope?(scope)
-      owned = inputs(page)
       face = page == Perception::FACE_FILES.first
-      unless (face && (owned.keys & scope).any?) || (scope.include?(page) && page.match?(/\.html?\z/i) && self_contained?(owned.fetch(page)))
+      unless (face && (Perception::FACE_FILES & scope).any?) || (scope.include?(page) && page.match?(/\.html?\z/i))
         raise ArgumentError, "candidate page outside admitted static surface"
       end
+      owned = inputs(page)
+      raise ArgumentError, "candidate page has unsupported dependencies" unless face || self_contained?(owned.fetch(page))
 
       variants = candidate_sources(owned, alternatives, scope, face)
       captures = variants.transform_values { |files| candidate_capture(page, files) }
