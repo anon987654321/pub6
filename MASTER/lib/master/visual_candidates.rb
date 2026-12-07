@@ -28,12 +28,35 @@ module Master
       evidence = comparison.merge(status: "INCONCLUSIVE", source_sha256: fingerprint(owned),
         candidates: variants.transform_values { |files| fingerprint(files) }, screenshots: fingerprints,
         reason: "candidate recommendation only; apply scoped changes and verify final source")
-      selected = comparison.dig(:selected, "selected")
-      receipt = @ledger.record(tool: "visual_candidates", target: page, ok: false, before: fingerprint(owned),
-                               after: selected && evidence.fetch(:candidates).fetch(selected), output: JSON.generate(evidence))
-      evidence.merge(receipt: receipt.id)
+      record_candidate_selection(page, owned, variants, evidence)
     rescue ArgumentError, SystemCallError, Provider::Error => e
       @ledger.record(tool: "visual_candidates", target: page, ok: false, output: e.message)
+      { status: "INCONCLUSIVE", reason: e.message }
+    end
+
+    # Only the exact reviewed replacement bytes may be applied. The normal
+    # scoped tools own writes, read receipts, preimages and crash recovery.
+    def apply_visual_candidate(receipt_id:, scope:, tools:)
+      receipt = @ledger.receipts.find { |entry| entry.id == receipt_id && entry.tool == "visual_candidates" && entry.before }
+      raise ArgumentError, "unknown candidate selection receipt" unless receipt && candidate_scope?(scope)
+      latest = @ledger.receipts.reverse.find { |entry| entry.tool == receipt.tool && entry.target == receipt.target && entry.before }
+      raise ArgumentError, "superseded candidate selection" unless latest == receipt
+
+      owned, edits = candidate_application_inputs(receipt, scope)
+      edits.each do |path, bytes|
+        tools.call("read", { "path" => path })
+        raise ArgumentError, "candidate original read failed: #{path}" unless @ledger.receipts.last.ok
+
+        tools.call("write", { "path" => path, "content" => bytes, "expected_sha256" => Digest::SHA256.hexdigest(owned.fetch(path)) })
+        raise ArgumentError, "candidate write refused: #{path}; inspect journal" unless @ledger.receipts.last.ok
+      end
+      raise ArgumentError, "candidate source changed during application" unless fingerprint(inputs(receipt.target)) == receipt.after
+
+      @ledger.record(tool: "visual_candidate_apply", target: receipt.target, ok: true, before: receipt.before,
+                     after: receipt.after, output: receipt.id)
+      { status: "INCONCLUSIVE", applied: receipt.id, reason: "exact candidate applied; final verification still required" }
+    rescue ArgumentError, SystemCallError, JSON::ParserError, KeyError, TypeError => e
+      @ledger.record(tool: "visual_candidate_apply", target: receipt_id, ok: false, output: e.message)
       { status: "INCONCLUSIVE", reason: e.message }
     end
 
@@ -54,6 +77,32 @@ module Master
     end
 
     private
+
+    def record_candidate_selection(page, owned, variants, evidence)
+      selected = evidence.dig(:selected, "selected")
+      edits = selected && variants.fetch(selected).reject { |path, bytes| bytes.b == owned.fetch(path).b }
+      receipt = @ledger.record(tool: "visual_candidates", target: page, ok: false, before: fingerprint(owned),
+                               after: selected && evidence.fetch(:candidates).fetch(selected),
+                               output: JSON.generate(evidence.merge(selected_edits: edits)))
+      evidence.merge(receipt: receipt.id)
+    end
+
+    def candidate_application_inputs(receipt, scope)
+      expected = candidate_expected_digest(receipt)
+      edits = JSON.parse(receipt.output).fetch("selected_edits")
+      unless receipt.after && edits.is_a?(Hash) && !edits.empty? && (edits.keys - scope).empty? &&
+             edits.values.all? { |bytes| bytes.is_a?(String) && bytes.valid_encoding? }
+        raise ArgumentError, "no applicable selection within current repair scope"
+      end
+
+      owned = inputs(receipt.target)
+      raise ArgumentError, "stale candidate control; compare again" unless fingerprint(owned) == receipt.before
+      unless (edits.keys - owned.keys).empty? && fingerprint(owned.merge(edits)) == expected
+        raise ArgumentError, "candidate replacement bytes do not match selection"
+      end
+
+      [owned, edits]
+    end
 
     def candidate_expected_digest(receipt)
       evidence = JSON.parse(receipt.output)

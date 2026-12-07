@@ -13,6 +13,7 @@ module Master
     REPEATED_FAILURE_LIMIT = 3
     COUNCIL = Tools.spec("council", "Generate 12 distinct proposals, reciprocal critique and candidate ballots. Read-only; the lead selects a qualified candidate or requests another council.", [:task], task: "Complete scoped problem, constraints, source evidence and alternatives to consider").freeze
     VISUAL_CANDIDATES = Tools.spec("visual_candidates", "Render and compare 10–50 distinct complete scoped alternatives against the unchanged control. Read-only; apply only a recommended candidate through normal repair tools.", %i[page alternatives], page: "Scoped static HTML entry or MASTER/web/index.html", alternatives: "JSON array of objects mapping admitted source paths to complete replacement text").freeze
+    APPLY_VISUAL_CANDIDATE = Tools.spec("apply_visual_candidate", "Apply the exact selected implementation from a completed visual_candidates receipt using normal scoped writes. Refuses stale or superseded selections.", [:receipt], receipt: "visual_candidates receipt ID").freeze
     SPECIALISTS = ["software architect", "design and accessibility critic", "reliability and domain critic"].freeze
 
     attr_reader :ledger
@@ -108,7 +109,7 @@ module Master
       return [] if @read_only
 
       tools = Tools::SPECS + [COUNCIL]
-      tools << VISUAL_CANDIDATES if @perception && @perception.candidate_scope?(@visual_scope)
+      tools += [VISUAL_CANDIDATES, APPLY_VISUAL_CANDIDATE] if @perception && @perception.candidate_scope?(@visual_scope)
       tools
     end
 
@@ -219,6 +220,18 @@ module Master
       end
     end
 
+    def apply_visual_candidate(args)
+      unless @perception && @perception.candidate_scope?(@visual_scope)
+        @ledger.record(tool: "visual_candidate_apply", target: "outside visual scope", ok: false)
+        return "error: visual candidate application unavailable"
+      end
+
+      JSON.generate(@perception.apply_visual_candidate(receipt_id: args.fetch("receipt"), scope: @visual_scope, tools: @tools))
+    rescue KeyError, TypeError => e
+      @ledger.record(tool: "visual_candidate_apply", target: "invalid arguments", ok: false)
+      "error: #{e.message}"
+    end
+
     def perform(call)
       first_receipt = @ledger.receipts.size
       result = if @read_only
@@ -228,6 +241,8 @@ module Master
                  deliberate(call[:args] || {})
                elsif call[:name] == "visual_candidates"
                  compare_visual_candidates(call[:args] || {})
+               elsif call[:name] == "apply_visual_candidate"
+                 apply_visual_candidate(call[:args] || {})
                else
                  @tools.call(call[:name], call[:args] || {})
                end

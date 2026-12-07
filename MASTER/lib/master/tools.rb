@@ -106,6 +106,9 @@ module Master
       path = writable(args.fetch("path"))
       original = File.exist?(path) ? File.binread(path) : nil
       before = original && sha(original)
+      if args.key?("expected_sha256") && args["expected_sha256"] != before
+        raise Denied, "source differs from expected digest: #{relative(path)}"
+      end
       content = args.fetch("content")
       if before.nil? && (violation = Constitution.automation_violation(relative(path), content))
         raise Denied, violation

@@ -43,7 +43,8 @@ module Master
         candidate qualifies, refine alternatives and reconvene; do not claim approval.
       - For consequential visual redesign, use visual_candidates when available before changing source.
         Supply 10–50 materially distinct scoped implementations (12 normally), not just descriptions.
-        Preserve the unchanged control; apply only a recommended alternative and run final checks.
+        Preserve the unchanged control; use apply_visual_candidate with its receipt ID to apply
+        the exact recommended bytes. Read final contents and run final checks.
       - Never claim independent council or perceptual proof that did not occur.
     TEXT
 
