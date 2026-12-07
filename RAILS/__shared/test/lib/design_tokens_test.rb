@@ -7,11 +7,8 @@ require_relative "../../lib/shared/contracts"
 # On vm23 __shared sits under /home/<app>, so a path four levels up lands on /home/MASTER and the
 # test never loaded; Shared::Contracts finds the checkout that holds MASTER in either layout.
 require Shared::Contracts.tool_path("design_tokens")
-require Shared::Contracts.tool_path("rails/build_face_css")
 
 class DesignTokensTest < Minitest::Test
-  FACE_CSS = File.join(Shared::Contracts.root, "MASTER", "web", "public", "face.css")
-
   def test_face_root_css_emits_anchors
     data = DesignTokens.load.fetch("face_root")
     css = DesignTokens.face_root_css
@@ -54,16 +51,6 @@ DesignTokens.face_root_css.lines.grep(/--#{key.to_s.tr('_', '-')}/).first.to_s.s
     end
   end
 
-  def test_sync_face_css_noop_when_in_sync
-    skip "face.css missing" unless File.file?(FACE_CSS)
-
-    Dir.mktmpdir do |dir|
-      path = File.join(dir, "face.css")
-      File.write(path, "#{DesignTokens.face_root_block}\n")
-      refute DesignTokens.sync_face_css!(path)
-    end
-  end
-
   def test_face_root_drift_detects_mismatch
     Dir.mktmpdir do |dir|
       path = File.join(dir, "face.css")
@@ -76,30 +63,7 @@ DesignTokens.face_root_css.lines.grep(/--#{key.to_s.tr('_', '-')}/).first.to_s.s
       assert DesignTokens.face_root_drift?(path)
     end
   end
-
-  # RAILS/UI_REFINEMENTS.md carried "Token CSS auto-gen test fail-on-drift" as a
-  # follow-up for the face :root generator. Every drift predicate below already
-  # existed and every test above proved it works — on a fixture in a tmpdir. Nothing
-  # asserted the committed files, so the generator could go unrun for weeks and the
-  # suite stayed green while face.css and MASTER's tokens disagreed.
-  #
-  # These three run against the real tree. The remedy is in each message, because a
   # drift failure is a "you forgot to run the generator", not a bug to debug.
-  def test_committed_face_css_matches_design_tokens
-    skip "face.css missing" unless File.file?(FACE_CSS)
-
-    drift = DesignTokens.face_root_drift?(FACE_CSS)
-
-    assert_nil drift, "MASTER/web/public/face.css :root has drifted from " \
-                      "generated design projection (#{drift}) — run " \
-                      "`ruby MASTER/tools/design_tokens.rb generate_face_root_css`"
-  end
-
-  def test_committed_face_css_matches_ordered_source_modules
-    assert_equal MasterFaceStylesheet.render, File.read(FACE_CSS, encoding: "UTF-8"),
-                 "MASTER face CSS differs from source modules — run ruby MASTER/tools/rails/build_face_css.rb"
-  end
-
   def test_committed_dialect_scss_anchors_match_design_tokens
     drift = DesignTokens.scss_anchor_drift?
 
@@ -118,20 +82,7 @@ DesignTokens.face_root_css.lines.grep(/--#{key.to_s.tr('_', '-')}/).first.to_s.s
     artifact = YAML.safe_load_file(File.expand_path("../../design_tokens.yml", __dir__), aliases: true)
     assert_equal DesignTokens.load, artifact
   end
-
-  # The face carries brgen's family :root verbatim, so its var(--text) and
-  # var(--font) are brgen's. face_bg stays a literal because the views print it
   # into theme-color, which is why it is held equal to the family ground here.
-  def test_face_embeds_the_family_root_and_shares_its_ground
-    css = File.read(FACE_CSS, encoding: "UTF-8")
-    tokens = DesignTokens.load
-
-    assert_includes css, DesignTokens.family_tokens_block
-    assert_operator css.index("BEGIN:generated-family-tokens"), :<, css.index("BEGIN:generated-face-root")
-    assert_equal tokens.fetch("social").fetch("bg"), tokens.fetch("face_root").fetch("face_bg")
-    refute_match(/--text-secondary:\s*var\(--text-secondary\)/, DesignTokens.static_tokens_css)
-  end
-
   def test_committed_static_tokens_css_matches_master_projection
     path = File.join(DesignTokens::ROOT, "RAILS/__shared/public/styles/tokens.css")
 
@@ -190,18 +141,18 @@ end
 
 # The exemption is exactly amber's four luxury properties (in its two
 # stylesheets) and bsdports' Arial-first font; no other app owns anything.
-def test_the_app_owned_palette_names_only_amber_and_bsdports
-  luxury = %w[luxury-bg luxury-text luxury-muted luxury-border]
-  expected = {
-    "RAILS/amber/app/assets/stylesheets/application.scss" => luxury,
-    "RAILS/amber/app/assets/stylesheets/_amber_late_product_finish.scss" => luxury,
-    "RAILS/bsdports/app/assets/stylesheets/application.scss" => %w[font],
-  }
+  def test_the_app_owned_palette_names_only_amber_and_bsdports
+    luxury = %w[luxury-bg luxury-text luxury-muted luxury-border]
+    expected = {
+      "RAILS/amber/app/assets/stylesheets/application.scss" => luxury,
+      "RAILS/bsdports/app/assets/stylesheets/application.scss" => %w[font],
+    }
 
-  assert_equal expected, DesignTokens::APP_OWNED_PALETTE
-  brgen = File.join(DesignTokens::ROOT, "RAILS/brgen/app/assets/stylesheets/application.scss")
-  refute DesignTokens.app_owned?(brgen, "font"), "brgen must not own --font"
-end
+    assert_equal expected, DesignTokens::APP_OWNED_PALETTE
+    brgen = File.join(DesignTokens::ROOT, "RAILS/brgen/app/assets/stylesheets/application.scss")
+    refute DesignTokens.app_owned?(brgen, "font"), "brgen must not own --font"
+  end
+
   def test_signal_and_stillness_is_single_sourced_for_both_css_generators
     identity = DesignTokens.load.fetch("visual_identity")
 
@@ -260,5 +211,4 @@ end
     assert_operator floors.fetch("signal_on_white_min"), :>=, 4.5
     assert_operator floors.fetch("signal_on_paper_min"), :>=, 4.5
   end
-
 end

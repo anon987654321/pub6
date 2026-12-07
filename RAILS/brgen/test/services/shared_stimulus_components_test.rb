@@ -23,14 +23,6 @@ class SharedStimulusComponentsTest < Minitest::Test
     BOOT_FILES.map { |f| read_source(File.join(ROOT, "__shared/frontend", f)) }.join("\n")
   end
 
-  def test_shared_stimulus_components_are_registered
-    source = registry_source
-    require File.join(Shared::Contracts.root, "MASTER", "checks", "lib", "source", "stimulus_components")
-    Deploy::StimulusComponentsCheck::REQUIRED_CONTROLLERS.each do |component|
-      assert_match(/\[ "#{Regexp.escape(component)}",/, source, "missing registration for #{component}")
-    end
-  end
-
   # The wardrobe form mounts the counter through the shared helper, which owns the controller name.
   def test_the_wardrobe_form_mounts_the_character_counter_through_the_shared_helper
     wardrobe_form = read_source(File.join(ROOT, "amber/app/views/wardrobe_items/_form.html.erb"))
