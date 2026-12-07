@@ -12,8 +12,13 @@
 #
 # Usage: OPENBSD/bin/rehearse   (exit 0 only when every check passes)
 
-require "open3"
 require "rbconfig"
+require_relative "../../MASTER/lib/master/production_host"
+
+if Master::ProductionHost.detected?
+  warn "rehearsal: REFUSED on production"
+  exit 69
+end
 
 ROOT = File.expand_path("../..", __dir__)
 RUBY = RbConfig.ruby
@@ -40,25 +45,14 @@ CONTRACTS = %w[
   RAILS/test/typography_lint_test.rb
 ].freeze
 
-FAILURE_OUTPUT_LIMIT = 32_768
-
 def run(label, *argv, chdir: ROOT)
   started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-  out, status = Open3.capture2e(*argv, chdir: chdir)
+  puts "rehearsal: start #{label}"
+  $stdout.flush
+  ok = system(*argv, chdir: chdir, err: [:child, :out])
   secs = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-  puts format("%-4s %5.1fs  %s", status.success? ? "ok" : "FAIL", secs, label)
-  unless status.success?
-    detail = out.to_s
-    if detail.bytesize > FAILURE_OUTPUT_LIMIT
-      half = FAILURE_OUTPUT_LIMIT / 2
-      head = detail.byteslice(0, half).to_s.scrub
-      tail = detail.byteslice(-half, half).to_s.scrub
-      omitted = detail.bytesize - head.bytesize - tail.bytesize
-      detail = "#{head}\n... failure output truncated; omitted #{omitted} bytes ...\n#{tail}"
-    end
-    detail.lines.each { |line| puts "       #{line.rstrip}" }
-  end
-  status.success?
+  puts "rehearsal: #{ok ? 'ok' : 'FAIL'} #{label} (#{format('%.1f', secs)}s)"
+  ok == true
 end
 
 results = []

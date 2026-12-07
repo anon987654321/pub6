@@ -16,6 +16,7 @@ ruby bin/master
 ruby bin/master check MASTER
 ruby bin/master fix MASTER
 ruby bin/master status
+ruby bin/master deploy all --plan
 ruby bin/master prompt --full
 ruby bin/master web
 rake test

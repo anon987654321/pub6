@@ -2,7 +2,7 @@
 
 require "open3"
 require "digest"
-require "socket"
+require_relative "production_host"
 require_relative "verification"
 require_relative "perception"
 
@@ -66,8 +66,7 @@ module Master
 
     # The service hostname can differ from the hypervisor's VM identifier.
     def self.production_host?(hostname: Socket.gethostname, env: ENV)
-      ENV["MASTER_PRODUCTION"] == "1" || env["MASTER_PRODUCTION"] == "1" ||
-        %w[vm23 brgen].include?(hostname.to_s.downcase.split(".").first)
+      ProductionHost.detected?(hostname: hostname, env: env)
     end
 
     def run(args = [])

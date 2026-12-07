@@ -14,6 +14,7 @@ module Master
         (none)   interactive session; also /fix, /check, /status, /prompt, /tts, /quit
         fix      exhaustive repair of every file in scope until plateau
         check    run the detectors only; no model, no changes
+        deploy TARGET [--plan]   inspect local release admission; live deployment not restored
         lint     scan explicitly named files, including external build outputs
         prompt   print constitution (add --full for law corpus)
         law      list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --evidence [ID ...], --diff REF
@@ -35,7 +36,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint check prompt law photo-review help -h --help].include?(argv.first)
+      if %w[agent-contracts sandbox lint check prompt law photo-review deploy help -h --help].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -60,6 +61,7 @@ module Master
       when nil then repl
       when "fix" then finish(fix(paths))
       when "check" then finish(check(paths))
+      when "deploy" then finish(deploy(paths))
       when "lint" then finish(lint(paths))
       when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
       when "law" then law(paths)
@@ -72,6 +74,19 @@ module Master
         Log.out("master", "unknown command #{command}; see master help")
         1
       end
+    end
+
+    def deploy(args)
+      return Result.new(status: "REFUSED", reason: "deploy is prohibited on vm23", reply: "") if Fix.production_host?(env: @env)
+      unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")
+        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan]", reply: "")
+      end
+
+      require_relative "../../../OPENBSD/lib/release_plan"
+      Deploy::ReleasePlan.new(root: @root, io: @io).run(args.first)
+      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; deployment blocked", reply: "")
+    rescue ArgumentError, KeyError, SystemCallError, Psych::Exception => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
     end
 
     def fix(paths)
@@ -173,6 +188,7 @@ module Master
       when "" then nil
       when %r{\A/fix\b} then finish(fix(line.split.drop(1)))
       when %r{\A/check\b} then finish(check(line.split.drop(1)))
+      when %r{\A/deploy\b} then finish(deploy(line.split.drop(1)))
       when %r{\A/law(?:\s|\z)} then law(line.split.drop(1))
       when "/status" then status
       when "/prompt" then show(Constitution.load.system_prompt(full: false))

@@ -42,6 +42,10 @@ path; the managed root crontab is merged rather than copied as a file.
 
 ## Full production release
 
+Inspect local release admission with `ruby MASTER/bin/master deploy all --plan`
+from the repository root. This reads Git, inventory and SSH identity availability;
+it never connects, builds or deploys and returns an incomplete release status.
+
 The inherited pub5 full-release command was `MASTER/bin/operator vps deploy all --remote`.
 That entrypoint is not present in pub6. Do not run a substitute or deploy this
 checkout until the release and rollback workflow is restored and verified.

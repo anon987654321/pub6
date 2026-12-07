@@ -1,0 +1,71 @@
+# frozen_string_literal: true
+
+require "open3"
+require "yaml"
+require_relative "deploy_inventory"
+require_relative "../../MASTER/lib/master/production_host"
+
+module Deploy
+  # Local admission only. Never contacts or changes the production host.
+  class ReleasePlan
+    def initialize(root:, io: $stdout)
+      @root = root
+      @io = io
+    end
+
+    def run(target)
+      raise ArgumentError, "production host: release preparation prohibited" if Master::ProductionHost.detected?
+
+      inventory = Inventory.new(root: @root)
+      target = target.to_s.downcase
+      selected = case inventory.target_kind(target)
+                 when :all then inventory.ordered_apps
+                 when :group then inventory.ordered_apps(group: target)
+                 when :app then inventory.apps.select { |app| app.name == target }
+                 else raise ArgumentError, "unknown deployment target: #{target}"
+                 end
+      raise ArgumentError, "empty deployment scope" if selected.empty?
+
+      config = YAML.safe_load_file(File.join(@root, "OPENBSD/data/operator.yml"))
+      host = config.fetch("meta").fetch("vps")
+      identity = File.expand_path(config.fetch("meta").fetch("ssh_identity_file"))
+      sha = git("rev-parse", "--verify", "HEAD")
+      upstream = git("rev-parse", "--verify", "refs/remotes/origin/main")
+      branch = git("branch", "--show-current")
+      dirty = git("status", "--porcelain=v1", "--untracked-files=all")
+      @io.puts "deploy0: target #{target}", "host0: #{host}", "git0: #{sha}",
+               "git0: cached origin/main #{upstream}", "git0: branch #{branch}",
+               "git0: #{dirty.empty? ? 'clean' : 'dirty'}"
+      @io.puts dirty unless dirty.empty?
+      selected.each do |app|
+        @io.puts "app0: #{app.name} #{app.deploy_root} #{app.domain}"
+      end
+
+      gaps = []
+      gaps << "checkout must be clean on main at cached origin/main" unless dirty.empty? && branch == "main" && sha == upstream
+      gaps << "configured SSH identity unavailable" unless File.file?(identity) && File.readable?(identity)
+      selected.each do |app|
+        if app.deploy_group == "rails" && !File.executable?(File.join(@root, app.deploy_root, "bin/ci"))
+          gaps << "#{app.name}: executable workstation CI entrypoint missing"
+        end
+        if app.deploy_group == "master" && !File.file?(File.join(@root, app.deploy_root, "config/application.rb"))
+          gaps << "#{app.name}: native web migration and rollback not verified"
+        end
+      end
+      gaps << "fresh origin/main and target host identity not verified"
+      gaps << "off-host build, compatible artifacts, transfer and rollback workflow not restored"
+      gaps.each { |gap| @io.puts "deploy0: BLOCKED #{gap}" }
+      @io.puts "deploy0: local plan only; no SSH, builds or production changes"
+      gaps
+    end
+
+    private
+
+    def git(*args)
+      out, err, status = Open3.capture3("git", "-C", @root, *args)
+      raise ArgumentError, "git #{args.join(' ')}: #{err.strip}" unless status.success?
+
+      out.strip
+    end
+  end
+end
