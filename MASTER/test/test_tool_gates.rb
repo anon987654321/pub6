@@ -1,0 +1,78 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+
+# Deterministic gates outside the model (12-factor: tools execute in code).
+# These tests document and lock the tool boundary; expand when gates change.
+class TestToolGates < Minitest::Test
+  include TestHelpers
+
+  def setup
+    @dir = Dir.mktmpdir("master-gates-")
+    File.write(File.join(@dir, "ok.txt"), "hello\n")
+    File.write(File.join(@dir, "constitution.yml"), "version: test\n")
+    @ledger = Master::Ledger.new
+    @tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { false })
+  end
+
+  def teardown
+    FileUtils.remove_entry(@dir) if @dir && File.directory?(@dir)
+  end
+
+  def test_unknown_tool_is_denied
+    out = @tools.call("explode", {})
+    assert_match(/error: unknown tool/, out)
+  end
+
+  def test_path_escape_outside_root_is_denied
+    out = @tools.call("read", { "path" => "../outside" })
+    assert_match(/error:.*outside the project root/i, out)
+  end
+
+  def test_protected_constitution_write_is_denied
+    out = @tools.call("write", { "path" => "constitution.yml", "content" => "x\n" })
+    assert_match(/error:.*explicit operator request/i, out)
+    assert_equal "version: test\n", File.read(File.join(@dir, "constitution.yml"))
+  end
+
+  def test_destructive_rm_rf_is_denied
+    out = @tools.call("run", { "command" => "rm -rf /tmp/nope" })
+    assert_match(/error:.*destructive/i, out)
+  end
+
+  def test_python_automation_is_denied
+    out = @tools.call("run", { "command" => "python3 -c 'print(1)'" })
+    assert_match(/error:.*RUBY_FIRST|use Ruby/i, out)
+  end
+
+  def test_bash_automation_is_denied
+    out = @tools.call("run", { "command" => "bash -c 'echo 1'" })
+    assert_match(/error:.*STRICT_SHELL|use zsh/i, out)
+  end
+
+  def test_unapproved_shell_is_denied_without_confirm
+    out = @tools.call("run", { "command" => "echo unapproved" })
+    assert_match(/error:.*operator did not approve/i, out)
+  end
+
+  def test_repair_scope_blocks_write_outside_admitted_files
+    @tools.with_write_scope(["ok.txt"]) do
+      out = @tools.call("write", { "path" => "other.txt", "content" => "no\n" })
+      assert_match(/error:.*admitted repair scope/i, out)
+      refute File.exist?(File.join(@dir, "other.txt"))
+    end
+  end
+
+  def test_repair_shell_only_allows_ruby_c_on_admitted_file
+    @tools.with_write_scope(["ok.txt"]) do
+      out = @tools.call("run", { "command" => "ls" })
+      assert_match(/error:.*repair shell restricted/i, out)
+    end
+  end
+
+  def test_read_records_receipt
+    text = @tools.call("read", { "path" => "ok.txt" })
+    assert_equal "hello\n", text
+    assert @ledger.receipts.any? { |r| r.tool == "read" && r.ok }
+  end
+end
