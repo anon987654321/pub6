@@ -363,6 +363,47 @@ class TestFix < Minitest::Test
     assert_behavior_repaired
   end
 
+  def test_model_preflight_holds_the_repair_lease_and_retains_a_failed_attempt
+    Dir.mktmpdir do |state|
+      env = { "MASTER_AUTO_INSTALL_MODELS" => "1" }
+      cli = Master::CLI.new(root: @dir, provider: nil, env: env, voice: nil, state_dir: state)
+      prepare = lambda do |auto:|
+        assert auto
+        checkpoint = Master::RepairJournal.current(base: state)
+        assert_equal "model preflight", checkpoint.fetch("phase")
+        competing = Master::RepairJournal.new(root: @dir, base: state)
+        assert_raises(Master::RepairJournal::Error) { competing.run(["a.rb"]) { flunk "parallel repair" } }
+        Master::Result.new(status: "INCONCLUSIVE", reason: "fixture unavailable", reply: "")
+      end
+      cli.stub(:with_local_models, prepare) do
+        assert_equal "INCONCLUSIVE", cli.fix(["a.rb"]).status
+      end
+      checkpoint = Master::RepairJournal.current(base: state)
+      assert_equal "interrupted", checkpoint.fetch("phase")
+      assert_equal "model preflight", checkpoint.fetch("interrupted_phase")
+      assert_equal "preflight_failed", checkpoint.fetch("interruption_reason")
+      assert_equal "fixture unavailable", checkpoint.fetch("reason")
+      assert_equal ["a.rb"], checkpoint.fetch("args")
+      Master::RepairJournal.new(root: @dir, base: state).run([]) do |journal, _ledger|
+        assert_equal ["a.rb"], journal.args
+        Master::Result.new(status: "INCONCLUSIVE", reason: "fixture resumed", reply: "")
+      end
+    end
+  end
+
+  def test_model_selection_interrupt_is_recorded_before_the_baseline
+    Dir.mktmpdir do |state|
+      cli = Master::CLI.new(root: @dir, provider: ScriptedProvider.new, env: {}, voice: nil, state_dir: state)
+      cli.stub(:repair_lead, ->(*) { raise Interrupt }) do
+        assert_equal "INCONCLUSIVE", cli.fix(["a.rb"]).status
+      end
+      checkpoint = Master::RepairJournal.current(base: state)
+      assert_equal "interrupted", checkpoint.fetch("phase")
+      assert_equal "model preflight", checkpoint.fetch("interrupted_phase")
+      assert_equal "operator_interrupt", checkpoint.fetch("interruption_reason")
+    end
+  end
+
   def test_indexed_repair_journal_does_not_claim_exhaustive_acceptance
     behavioral_defect
     provider = ScriptedProvider.new(

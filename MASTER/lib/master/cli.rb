@@ -95,11 +95,21 @@ module Master
     def fix(paths)
       return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if Fix.production_host?(env: @env)
 
-      if @env["MASTER_AUTO_INSTALL_MODELS"] == "1"
-        return with_local_models(auto: true) { repair_with_model(paths, repair_lead(Provider.from_env(@env, local_only: true))) }
+      auto = @env["MASTER_AUTO_INSTALL_MODELS"] == "1"
+      if !auto && !@provider && @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?
+        return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(paths)
       end
 
-      repair_with_model(paths, repair_lead(@provider))
+      RepairJournal.new(root: @root, base: state_dir).run(paths) do |journal, ledger|
+        journal.checkpoint("model preflight")
+        if auto
+          with_local_models(auto: true) do
+            repair_with_model(repair_lead(Provider.from_env(@env, local_only: true)), journal, ledger)
+          end
+        else
+          repair_with_model(repair_lead(@provider), journal, ledger)
+        end
+      end
     rescue Interrupt
       Result.new(status: "INCONCLUSIVE", reason: "repair interrupted; checkpoint and preimages retained", reply: "")
     rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError => e
@@ -114,16 +124,19 @@ module Master
       ModelProbe.new(env: @env, io: @io).select_lead(preferences.split(","))
     end
 
-    def repair_with_model(paths, model)
+    def repair_with_model(model, journal, ledger)
       if model.is_a?(Provider) && !model.local_repair?(@env)
         Log.out("fix", "external or unverified gateway model refused; repair requires local inference")
         model = nil
       end
-      return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(paths) unless model
+      unless model
+        return Result.new(status: "INCONCLUSIVE", reason: "local repair model unavailable; admitted repair retained", reply: "") if journal.scope
 
-      RepairJournal.new(root: @root, base: state_dir).run(paths) do |journal, ledger|
-        repair_with_journal(paths, model, journal, ledger)
+        return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(journal.args)
       end
+
+      journal.checkpoint("repair setup")
+      repair_with_journal(journal.args, model, journal, ledger)
     end
 
     def prepare_models(args)

@@ -34,7 +34,12 @@ module Master
           reconcile(ledger)
           result = yield self, ledger
           reconcile(ledger)
-          checkpoint("finished", status: result.status, reason: result.reason)
+          if @state.fetch("phase") == "model preflight"
+            interrupt_phase("preflight_failed")
+            checkpoint("interrupted", status: result.status, reason: result.reason)
+          else
+            checkpoint("finished", status: result.status, reason: result.reason)
+          end
           result
         rescue Interrupt
           interrupt_phase("operator_interrupt")
