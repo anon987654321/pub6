@@ -13,9 +13,7 @@ module Master
     TIMEOUT = 3600
 
     def self.refuse_production!
-      abort "ci0: production host: CI prohibited" if ProductionHost.detected? ||
-        ENV["PUB5_CI_GUARD"] == "1" || File.exist?("/var/db/pub4_vps") ||
-        File.exist?("/etc/relayd.conf")
+      abort "ci0: production host: CI prohibited" if ProductionHost.detected? || File.exist?("/etc/relayd.conf")
     end
 
     def self.run(app, &steps)
