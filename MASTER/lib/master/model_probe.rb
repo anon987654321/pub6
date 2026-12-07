@@ -1,0 +1,92 @@
+# frozen_string_literal: true
+
+require "zlib"
+require "base64"
+require "securerandom"
+
+module Master
+  # Synthetic challenges establish basic capabilities, not creative judgment,
+  # full constitutional context, model independence or repair acceptance.
+  class ModelProbe
+    COLORS = { "red" => [255, 0, 0], "green" => [0, 255, 0],
+               "blue" => [0, 0, 255], "yellow" => [255, 255, 0] }.freeze
+
+    def initialize(env: ENV, io: $stdout, lead: nil, reviewers: nil, vision: nil)
+      @env, @io = env, io
+      @lead, @reviewers, @vision = lead, reviewers, vision
+    end
+
+    def run
+      return result("REFUSED", "model verification is prohibited on production") if ProductionHost.detected?(env: @env)
+
+      lead = @lead || Provider.from_env(@env, local_only: true)
+      return result("INCONCLUSIVE", "no admitted lead model") unless local?(lead)
+
+      council = @reviewers || Provider.council_from_env(@env)&.values || []
+      vision = @vision || vision_provider
+      checks = [observe(lead, "tool") { tool_probe(lead) }]
+      if council.size != 3 || council.map(&:label).uniq.size != 3 || !([vision] + council).all? { |model| local?(model) }
+        return result("INCONCLUSIVE", "three distinct installed council models and a vision model required; lead probe recorded")
+      end
+
+      ([vision] + council).uniq(&:label).each do |model|
+        checks << observe(model, "ordered images") { image_probe(model) }
+      end
+      status = checks.all? ? "PASS" : "INCONCLUSIVE"
+      result(status, "synthetic capability probes only; full context, repair and aesthetic acceptance unverified")
+    rescue Provider::Error, ArgumentError => e
+      result("INCONCLUSIVE", e.message)
+    end
+
+    private
+
+    def local?(model) = model && model.local_repair?(@env)
+
+    def vision_provider
+      spec = @env["MASTER_VISION_MODEL"].to_s.strip
+      return if spec.empty?
+
+      Provider.from_env(@env.to_h.merge("MASTER_MODEL" => spec), local_only: true)
+    end
+
+    def observe(model, capability)
+      passed = yield
+      Log.out("model", "#{model.label} #{capability}: #{passed ? 'PASS' : 'INCONCLUSIVE'}", io: @io)
+      passed
+    rescue Provider::Error, JSON::ParserError, KeyError, TypeError => e
+      Log.out("model", "#{model.label} #{capability}: INCONCLUSIVE (#{e.class})", io: @io)
+      false
+    end
+
+    def tool_probe(model)
+      nonce = SecureRandom.hex(8)
+      tool = Tools.spec("probe_echo", "Echo the supplied nonce; no side effects.", [:nonce], nonce: "Exact supplied nonce")
+      reply = model.chat(system: "Synthetic capability test. Call only the provided tool.",
+                         history: [{ role: :user, text: "Call probe_echo with nonce #{nonce}." }], tools: [tool])
+      calls = reply.fetch(:calls)
+      calls.size == 1 && calls.first[:name] == "probe_echo" && calls.first[:args] == { "nonce" => nonce }
+    end
+
+    def image_probe(model)
+      expected = COLORS.keys.shuffle(random: Random.new(SecureRandom.random_number(2**32)))
+      images = expected.map { |name| Base64.strict_encode64(color_png(COLORS.fetch(name))) }
+      reply = model.chat(system: "Synthetic vision test. Report what you see, not assumptions.",
+        history: [{ role: :user, text: "Return only a JSON array of the four image colors in order. Use red, green, blue, yellow.",
+                    image_pngs: images }], tools: [])
+      reply.fetch(:calls).empty? && Council.parse_json(reply.fetch(:text)) == expected
+    end
+
+    def color_png(rgb)
+      size = 224
+      row = "\0".b + rgb.pack("C*") * size
+      "\x89PNG\r\n\x1a\n".b + png_chunk("IHDR", [size, size, 8, 2, 0, 0, 0].pack("NNCCCCC")) +
+        png_chunk("IDAT", Zlib.deflate(row * size)) + png_chunk("IEND", "".b)
+    end
+
+    def png_chunk(type, bytes)
+      [bytes.bytesize].pack("N") + type + bytes + [Zlib.crc32(type + bytes)].pack("N")
+    end
+
+    def result(status, reason) = Result.new(status: status, reason: reason, reply: "")
+  end
+end

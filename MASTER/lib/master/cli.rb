@@ -21,7 +21,7 @@ module Master
         status   show constitution, model, voice and detector state
         agent-contracts --check | --write   verify or regenerate native agent instructions
         sandbox [--images] [--json]   inspect the development toolchain; no installation
-        models plan | prepare [--auto]   inspect or prepare local Ollama models
+        models plan | prepare [--auto] | verify [--auto]   prepare and probe local models
         photo-review PNG PNG ...   compare explicitly selected local photographs
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
@@ -121,11 +121,14 @@ module Master
     def prepare_models(args)
       require_relative "local_runtime"
       return LocalRuntime.new(env: @env, io: @io).plan if args == ["plan"]
-      unless args == ["prepare"] || args == ["prepare", "--auto"]
-        return Result.new(status: "REFUSED", reason: "usage: master models plan | prepare [--auto]", reply: "")
+      unless %w[prepare verify].include?(args.first) && [[], ["--auto"]].include?(args.drop(1))
+        return Result.new(status: "REFUSED", reason: "usage: master models plan | prepare [--auto] | verify [--auto]", reply: "")
       end
 
-      with_local_models(auto: args.include?("--auto"))
+      return with_local_models(auto: args.include?("--auto")) if args.first == "prepare"
+
+      require_relative "model_probe"
+      with_local_models(auto: args.include?("--auto")) { ModelProbe.new(env: @env, io: @io).run }
     end
 
     def with_local_models(auto:)
