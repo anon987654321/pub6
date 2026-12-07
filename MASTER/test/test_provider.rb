@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require "minitest/mock"
 
 class TestProvider < Minitest::Test
   HISTORY = [
@@ -62,10 +63,39 @@ class TestProvider < Minitest::Test
 
   def test_repair_provider_rejects_remote_or_unattested_gateway
     refute provider(:openai, ->(*) {}).local_repair?({})
-    assert Master::Provider.from_env("MASTER_MODEL" => "ollama:local").local_repair?({})
+    Master::Provider.stub(:ollama_models, [{ "name" => "local:latest" }]) do
+      assert Master::Provider.from_env("MASTER_MODEL" => "ollama:local").local_repair?({})
+    end
     gateway = Master::Provider.from_env("MASTER_MODEL" => "gateway:local")
     refute gateway.local_repair?({})
     assert gateway.local_repair?("MASTER_GATEWAY_LOCAL_ONLY" => "1")
+  end
+
+  def test_preference_order_selects_only_installed_local_models
+    models = [{ "name" => "qwen:2b" }, { "name" => "gemma:latest" },
+              { "name" => "alias:latest", "remote_host" => "https://example.invalid" },
+              { "name" => "large:cloud" }, { "name" => "proxy:latest", "remote_model" => "remote" }]
+    Master::Provider.stub(:ollama_models, models) do
+      assert_nil Master::Provider.from_env({})
+      env = { "MASTER_LOCAL_MODELS" => "alias,large:cloud,proxy,missing,gemma,qwen:2b" }
+      assert_equal "ollama:gemma:latest", Master::Provider.from_env(env).label
+      assert_equal "ollama:qwen:2b", Master::Provider.from_env(env.merge("MASTER_MODEL" => "ollama:qwen:2b")).label
+      assert_nil Master::Provider.from_env("MASTER_LOCAL_MODELS" => "missing", "ANTHROPIC_API_KEY" => "fixture")
+    end
+  end
+
+  def test_ollama_cloud_alias_or_missing_model_never_receives_a_prompt
+    models = [{ "name" => "alias:latest", "remote_model" => "remote" }, { "name" => "local:latest" }]
+    Master::Provider.stub(:ollama_models, models) do
+      assert_equal "ollama:local:latest", Master::Provider.from_env({}).label
+      %w[alias missing large:cloud].each do |model|
+        p = Master::Provider.new(name: "ollama", model: model, key: nil,
+                                 base: "http://127.0.0.1:11434/v1", format: :openai,
+                                 http: ->(*) { flunk "unverified model received a prompt" })
+        refute p.local_repair?({})
+        assert_raises(Master::Provider::Error) { p.chat(system: "S", history: HISTORY, tools: []) }
+      end
+    end
   end
 
   def test_image_payload_requires_local_transport

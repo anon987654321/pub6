@@ -295,7 +295,7 @@ class TestAgent < Minitest::Test
     env = { "MASTER_COUNCIL_MODELS" => "ollama:first,ollama:second,ollama:third" }
     assert_equal %w[ollama:first ollama:second ollama:third],
                  Master::Provider.council_from_env(env).values.map(&:label)
-    %w[ollama:first,ollama:first,ollama:third openai:gpt,ollama:second,ollama:third].each do |specs|
+    %w[ollama:first,ollama:first,ollama:third ollama:first,ollama:first:latest,ollama:third ollama:first:cloud,ollama:second,ollama:third openai:gpt,ollama:second,ollama:third].each do |specs|
       assert_raises(Master::Provider::Error) do
         Master::Provider.council_from_env("MASTER_COUNCIL_MODELS" => specs)
       end

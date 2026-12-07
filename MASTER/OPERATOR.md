@@ -54,7 +54,13 @@ all image operations, model behavior or production compatibility.
 ## Local models and repair
 
 A local Ollama daemon with exactly one installed model is discovered without
-credentials. Otherwise select `MASTER_MODEL=provider:model` explicitly.
+credentials. Otherwise select `MASTER_MODEL=provider:model` explicitly, or set
+`MASTER_LOCAL_MODELS=qwen3.5:2b,gemma:latest` to select the first installed
+local Ollama model in preference order. Use exact installed tags (untagged
+names mean `latest`). An exhausted preference list stays offline; it does
+not fall through to a cloud provider. Selection is at startup, not during
+a repair, and does not select vision or council models. Remote model metadata,
+cloud tags and missing installations are refused before Ollama inference.
 No configured model means offline checks only. Repair accepts a loopback
 Ollama model, or a loopback gateway explicitly attested by the operator with
 `MASTER_GATEWAY_LOCAL_ONLY=1`. Remote models are refused for repair. A gateway

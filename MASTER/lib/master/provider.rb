@@ -34,8 +34,7 @@ module Master
     # The configured provider, or nil when none is usable (offline mode).
     def self.from_env(env = nil, local_only: false, **variables)
       env = variables.empty? ? (env || ENV) : (env || {}).to_h.merge(variables)
-      explicit = env["MASTER_MODEL"].to_s.strip
-      spec = (explicit unless explicit.empty?) || local_model || (DEFAULT if !local_only && env["ANTHROPIC_API_KEY"])
+      spec = configured_spec(env, local_only)
       return nil unless spec
 
       name, model = spec.split(":", 2)
@@ -58,7 +57,8 @@ module Master
 
       specs = configured.split(",", -1).map(&:strip)
       unless specs.size == Agent::SPECIALISTS.size && specs.uniq.size == specs.size &&
-             specs.all? { |spec| spec.match?(/\Aollama:[^\s,]+\z/) }
+             specs.all? { |spec| spec.match?(/\Aollama:[^\s,]+\z/) && !cloud_model?(spec.delete_prefix("ollama:")) } &&
+             specs.map { |spec| canonical_ollama_name(spec.delete_prefix("ollama:")) }.uniq.size == specs.size
         raise Error, "MASTER_COUNCIL_MODELS requires three distinct ollama:model specifications"
       end
 
@@ -74,17 +74,59 @@ module Master
       false
     end
 
-    # Discovery reads model names only from the local Ollama daemon. Never send
-    # source or prompts while discovering providers.
-    def self.local_model
+    def self.configured_spec(env, local_only)
+      explicit = env["MASTER_MODEL"].to_s.strip
+      return explicit unless explicit.empty?
+
+      preferred = env["MASTER_LOCAL_MODELS"].to_s.strip
+      return local_model(preferences: preferred.split(",", -1).map(&:strip)) unless preferred.empty?
+
+      local_model || (DEFAULT if !local_only && env["ANTHROPIC_API_KEY"])
+    end
+
+    def self.canonical_ollama_name(name)
+      name.split("/").last.to_s.include?(":") ? name : "#{name}:latest"
+    end
+
+    def self.cloud_model?(name)
+      name.match?(/(?:\A|[-:])cloud(?:\z|[-:])/i)
+    end
+
+    # Discovery reads only model metadata. Cloud aliases can have local names.
+    def self.ollama_models
       response = Net::HTTP.start("127.0.0.1", 11434, nil, open_timeout: 0.5, read_timeout: 1) do |http|
         http.get("/api/tags")
       end
-      return nil unless response.is_a?(Net::HTTPSuccess)
+      return [] unless response.is_a?(Net::HTTPSuccess)
 
-      names = Array(JSON.parse(response.body)["models"]).filter_map { |entry| entry["name"] if entry.is_a?(Hash) }
-      "ollama:#{names.first}" if names.size == 1 && !names.first.to_s.empty?
+      data = JSON.parse(response.body)
+      return [] unless data.is_a?(Hash) && data["models"].is_a?(Array)
+
+      data["models"]
     rescue SystemCallError, IOError, Net::OpenTimeout, Net::ReadTimeout, JSON::ParserError
+      []
+    end
+
+    def self.installed_local_models
+      ollama_models.filter_map do |entry|
+        next unless entry.is_a?(Hash)
+
+        name = entry["name"]
+        next unless name.is_a?(String) && !name.empty? && !cloud_model?(name)
+        next unless entry["remote_host"].to_s.empty? && entry["remote_model"].to_s.empty?
+
+        canonical_ollama_name(name)
+      end.uniq
+    end
+
+    def self.local_model(preferences: nil)
+      names = installed_local_models
+      if preferences
+        selected = preferences.reject(&:empty?).map { |name| canonical_ollama_name(name) }.find { |name| names.include?(name) }
+        return "ollama:#{selected}" if selected
+      elsif names.size == 1
+        return "ollama:#{names.first}"
+      end
       nil
     end
 
@@ -100,12 +142,24 @@ module Master
     def label = "#{name}:#{model}"
 
     def local_repair?(env = ENV)
-      self.class.loopback?(@base) && (name == "ollama" || (name == "gateway" && env["MASTER_GATEWAY_LOCAL_ONLY"] == "1"))
+      return false unless self.class.loopback?(@base)
+      return installed_ollama? if name == "ollama"
+
+      name == "gateway" && env["MASTER_GATEWAY_LOCAL_ONLY"] == "1"
+    end
+
+    def installed_ollama?
+      !self.class.cloud_model?(model) &&
+        self.class.installed_local_models.include?(self.class.canonical_ollama_name(model))
     end
 
     # history: [{role: :user|:assistant|:tool, text:, calls:, id:, name:, result:}]
     # returns {text:, calls: [{id:, name:, args:}]}
     def chat(system:, history:, tools:)
+      if name == "ollama" && !installed_ollama?
+        raise Error, "#{label} is not an installed local model"
+      end
+
       if @format == :anthropic
         body = anthropic_body(system, history, tools)
         parse_anthropic(@http.call("#{@base}/messages", body, anthropic_headers))
