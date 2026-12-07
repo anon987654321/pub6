@@ -150,7 +150,7 @@ class ScheduledJobsTest < Minitest::Test
   # signer: true puts a stand-in ldns-signzone first on PATH. Like the real one,
   # it writes ZONE.signed beside the zone; the host may not have ldns installed.
   def resign(*args, signer: false)
-    env = { "NSD_ZONES_DIR" => @tmp }
+    env = { "NSD_ZONES_DIR" => @tmp, "OPENBSD_APPLY_LOCK_DIR" => File.join(@tmp, "apply.lock") }
     env["PATH"] = [stand_in_signer, ENV.fetch("PATH")].join(":") if signer
     Open3.capture2e(env, RbConfig.ruby, File.join(BIN, "nsd-resign"), *args)
   end
@@ -177,6 +177,20 @@ class ScheduledJobsTest < Minitest::Test
     write("K#{zone}.+013+05242.key", "#{zone}. IN DNSKEY 256 3 13 #{zsk}\n")
     write("K#{zone}.+013+04242.private", "Private-key-format: v1.3\n")
     write("K#{zone}.+013+05242.private", "Private-key-format: v1.3\n")
+  end
+
+  def test_scheduled_jobs_refuse_an_active_apply_without_touching_it
+    lock = File.join(@tmp, "apply.lock")
+    Dir.mkdir(lock, 0o700)
+    owner = write("apply.lock/owner", "pid=1 started=fixture\n")
+    out, status = resign
+    assert_equal 75, status.exitstatus, out
+    assert_includes out, "shared apply lock unavailable"
+
+    _, err, status = renew("")
+    assert_equal 75, status.exitstatus, err
+    assert_includes err, "shared apply lock unavailable"
+    assert_equal "pid=1 started=fixture\n", File.read(owner)
   end
 
   def test_nsd_resign_reads_the_earliest_signature_expiry
@@ -237,7 +251,8 @@ class ScheduledJobsTest < Minitest::Test
   # ---- renew-certs.sh -------------------------------------------------------
 
   def renew(conf)
-    env = { "RENEW_CERTS_ACME_CONF" => write("acme-client.conf", conf), "RENEW_CERTS_SSL_DIR" => File.join(@tmp, "ssl") }
+    env = { "RENEW_CERTS_ACME_CONF" => write("acme-client.conf", conf), "RENEW_CERTS_SSL_DIR" => File.join(@tmp, "ssl"),
+            "OPENBSD_APPLY_LOCK_DIR" => File.join(@tmp, "apply.lock") }
     Open3.capture3(env, ENV.fetch("PUB5_ZSH", "zsh"), File.join(BIN, "renew-certs.sh"))
   end
 

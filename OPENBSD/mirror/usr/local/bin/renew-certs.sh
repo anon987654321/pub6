@@ -10,6 +10,22 @@ if [[ ${1:-} == -h || ${1:-} == --help ]]; then
   exit 0
 fi
 
+# Serialize with mirror installation and DNSSEC renewal, including relayd restart.
+LOCK_DIR=${OPENBSD_APPLY_LOCK_DIR:-/var/run/pub5-openbsd-apply.lock}
+if ! mkdir -m 700 "$LOCK_DIR" 2>/dev/null; then
+  print -ru2 -- "renew-certs: shared apply lock unavailable: $LOCK_DIR"
+  exit 75
+fi
+release_apply_lock() {
+  rm -f "$LOCK_DIR/owner"
+  rmdir "$LOCK_DIR" || print -ru2 -- "renew-certs: stale lock remains: $LOCK_DIR"
+}
+trap release_apply_lock EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+print -r -- "pid=$ started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$LOCK_DIR/owner"
+
 # Overridable so the intersection below can be run against a fixture.
 ACME_CONF=${RENEW_CERTS_ACME_CONF:-/etc/acme-client.conf}
 SSL_DIR=${RENEW_CERTS_SSL_DIR:-/etc/ssl}

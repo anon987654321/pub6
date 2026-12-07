@@ -5,6 +5,21 @@ require "tmpdir"
 load File.expand_path("../mirror/usr/local/bin/nsd-resign", __dir__)
 
 class NsdResignTest < Minitest::Test
+  def test_existing_apply_lock_is_not_taken_over
+    Dir.mktmpdir do |dir|
+      lock = File.join(dir, "apply.lock")
+      Dir.mkdir(lock, 0o700)
+      owner = File.join(lock, "owner")
+      File.write(owner, "pid=#{Process.ppid} started=fixture\n")
+
+      refute acquire_apply_lock(lock)
+      refute acquire_apply_lock(lock, parent_pid: Process.ppid.to_s)
+      refute acquire_apply_lock(lock, parent_pid: "0", delegated: true)
+      assert acquire_apply_lock(lock, parent_pid: Process.ppid.to_s, delegated: true)
+      assert_equal "pid=#{Process.ppid} started=fixture\n", File.read(owner)
+    end
+  end
+
   def test_key_continuity_uses_complete_rdata
     ksk = dnskey_records("example.org. 3600 IN DNSKEY 257 3 13 YQ==\n").first
     zsk = dnskey_records("example.org. 3600 IN DNSKEY 256 3 13 Yg==\n").first

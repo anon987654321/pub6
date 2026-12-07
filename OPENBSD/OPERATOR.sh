@@ -448,6 +448,7 @@ case "$ACTION" in
     (( failures == 0 )) || exit 1
     ;;
   apply)
+    acquire_apply_lock || exit 75
     print "OPENBSD mirror apply"
     print_plan
     # --doas installs doas.conf by itself and nothing else. It refused while any
@@ -460,7 +461,6 @@ case "$ACTION" in
         exit 78
       }
       (( DOAS_NEEDED )) || { print "SAME      /etc/doas.conf already matches; nothing to install"; exit 0; }
-      acquire_apply_lock || exit 75
       "$SCRIPT_DIR/bin/validate_doas.ksh" install "$MIRROR/etc/doas.conf" "pub5-openbsd" || {
         print -u2 -- "OPERATOR: guarded doas configuration change failed (helper restored the prior policy)"
         exit 1
@@ -479,7 +479,6 @@ case "$ACTION" in
       print -u2 -- "OPERATOR: BLOCKED - native OpenBSD configuration validation failed; nothing was copied"
       exit 1
     }
-    acquire_apply_lock || exit 75
     RUN_ID=$(date -u +%Y%m%dT%H%M%SZ)-$$
     install -d -o root -g wheel -m 700 "$BACKUP_ROOT/$RUN_ID"
     # Every recovery input is captured and verified before the first live write.
@@ -540,7 +539,8 @@ case "$ACTION" in
       /usr/sbin/rcctl restart smtpd || failures=1
     fi
     if (( failures == 0 && NSD_CHANGED )); then
-      /usr/local/bin/nsd-resign --force --no-reload || failures=1
+      OPENBSD_APPLY_LOCK_DIR="$LOCK_DIR" OPENBSD_APPLY_PARENT_PID=$ \
+        /usr/local/bin/nsd-resign --force --no-reload || failures=1
       if (( failures == 0 )); then
         for source_zone in /var/nsd/zones/master/*.zone(N); do
           signed_zone="${source_zone}.signed"
