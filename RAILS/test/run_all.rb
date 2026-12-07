@@ -52,6 +52,7 @@ require "time"
 require "tmpdir"
 require "yaml"
 require_relative "../__shared/lib/shared/subprocess"
+require_relative "../../MASTER/tools/rails/ci"
 
 module Operator
   class ContractSuite
@@ -187,29 +188,13 @@ module Operator
               end
       Outcome.new(rel(path), state, runs, assertions, failures + errors, output)
     end
-    MARK = { pass: "ok  ", fail: "FAIL", timeout: "HUNG", flake: "FLAKE" }.freeze
+    MARK = { pass: "PASS", fail: "FAIL", timeout: "HUNG", flake: "FLAKE" }.freeze
 
     def report(outcome)
-      @io.puts(format("contracts: %s %-56s %4d runs, %5d assertions",
-                      MARK.fetch(outcome.status), outcome.file.sub("test/", ""), outcome.runs, outcome.assertions))
-      @io.puts(indent(detail(outcome))) unless outcome.status == :pass
+      @io.puts("contracts: #{MARK.fetch(outcome.status)} #{outcome.file.sub("test/", "")}: #{outcome.runs} runs, #{outcome.assertions} assertions")
+      @io.puts(outcome.output) unless outcome.status == :pass
       outcome
     end
-
-    # The failure lines and nothing else. A runner that reprints four hundred
-    # lines of backtrace per red file is a runner people stop reading, and the
-    # whole reason these tests went unread is that running them was expensive.
-    def detail(outcome)
-      return "exceeded #{TIMEOUT}s and was killed" if outcome.status == :timeout
-
-      lines = outcome.output.lines
-      starts = lines.each_index.select { |i| lines[i].match?(/^\s*\d+\)\s+(Failure|Error):/) }
-      return outcome.output.lines.last(4).join.strip if starts.empty?
-
-      starts.first(4).flat_map { |i| lines[i, 4] }.join.rstrip
-    end
-
-    def indent(text) = text.to_s.lines.map { |line| "        #{line}" }.join
 
     def summarise(outcomes)
       red = outcomes.reject { |o| o.status == :pass }
@@ -271,6 +256,7 @@ module Operator
 end
 
 if __FILE__ == $PROGRAM_NAME
+  Master::RailsCI.refuse_production!
   # Positional filter stays first-class (`run_all.rb scale`); flags mix freely.
   filter = nil
   json_path = nil
