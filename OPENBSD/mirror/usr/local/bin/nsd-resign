@@ -15,6 +15,7 @@
 require "base64"
 require "date"
 require "open3"
+require "tempfile"
 
 ZONES_DIR = ENV.fetch("NSD_ZONES_DIR", "/var/nsd/zones/master")
 RESIGN_DAYS = 14
@@ -98,22 +99,42 @@ def keys_for(zone, signed_zone)
 end
 
 def sign(zone, zone_file, keys, expiry)
-  exp = expiry.strftime("%Y%m%d000000")
-  _out, err, status = Open3.capture3("ldns-signzone", "-e", exp, zone_file, *keys, chdir: ZONES_DIR)
-  unless status.success?
-    log "FAIL #{zone}: #{err.to_s.strip}"
+  signed = "#{zone_file}.signed"
+  if File.symlink?(signed)
+    log "FAIL #{zone}: signed zone is a symlink"
     return false
   end
 
-  signed = "#{zone_file}.signed"
-  unless File.file?(signed) && !File.symlink?(signed) && File.size?(signed)
-    log "FAIL #{zone}: signer returned success without a regular non-empty signed zone"
-    return false
+  exp = expiry.strftime("%Y%m%d000000")
+  Tempfile.create([".nsd-sign-", ".zone"], ZONES_DIR) do |candidate|
+    path = candidate.path
+    candidate.close
+    commands = [
+      ["nsd-checkzone", zone, zone_file],
+      ["ldns-signzone", "-e", exp, "-f", path, zone_file, *keys],
+      ["nsd-checkzone", zone, path],
+      ["ldns-verify-zone", path]
+    ]
+    commands.each do |argv|
+      out, err, status = Open3.capture3(*argv, chdir: ZONES_DIR)
+      unless status.success?
+        log "FAIL #{zone}: #{argv.first}: #{out}#{err}"
+        return false
+      end
+    end
+    unless File.file?(path) && !File.symlink?(path) && File.size?(path)
+      log "FAIL #{zone}: signer produced no regular non-empty signed zone"
+      return false
+    end
+    source = File.stat(zone_file)
+    File.chown(source.uid, source.gid, path) if Process.uid.zero?
+    File.chmod(0o640, path)
+    File.rename(path, signed)
   end
   log "signed #{zone} -> expires #{expiry}"
   true
 rescue SystemCallError => e
-  log "FAIL #{zone}: ldns-signzone #{e.class}: #{e.message}"
+  log "FAIL #{zone}: #{e.class}: #{e.message}"
   false
 end
 
