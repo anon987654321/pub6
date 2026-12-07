@@ -26,6 +26,7 @@ module Master
     end
 
     def run(args)
+      previous_lease = @lease
       File.open(File.join(@base, "lock"), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lock|
         raise Error, "another repair owns this checkout" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 
@@ -53,7 +54,7 @@ module Master
         end
       end
     ensure
-      @lease = nil
+      @lease = previous_lease
     end
 
     # Read the last durable state without taking the repair lease or changing it.

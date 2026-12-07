@@ -100,7 +100,8 @@ module Master
       pid = nil
       # Preserve bytes emitted during cancellation, without waiting on a
       # descendant that deliberately escaped the owned process group.
-      until output_read.closed?
+      drain_deadline = clock + GRACE
+      until output_read.closed? || clock >= drain_deadline
         chunk = output_read.read_nonblock(16_384, exception: false)
         break if chunk.nil? || chunk == :wait_readable
 
@@ -123,6 +124,8 @@ module Master
     # Executed in a fresh Ruby process, never forked from a threaded runtime.
     def guard_command(argv, timeout)
       raise ArgumentError, "guardian must own its process group" unless Process.getpgrp == Process.pid
+
+      raise ArgumentError, "invalid guardian timeout" unless timeout.finite? && timeout.positive?
 
       supervise_group(argv, timeout)
     end
