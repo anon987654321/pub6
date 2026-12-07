@@ -66,7 +66,8 @@ module Master
       raise ArgumentError, "physical RAM unavailable or below 4 GiB; configure models explicitly" unless ram && ram >= 4 * GIB
 
       profile = ram >= 8 * GIB ? PROFILE : SMALL
-      missing = profile.reject { |name, _| Provider.installed_local_models.include?(name) }
+      installed = Provider.installed_local_models
+      missing = profile.reject { |name, _| installed.include?(name) }
       required = missing.values.sum
       free = @disk.call
       if required.positive? && (!free || free < required + 2 * GIB)
@@ -123,7 +124,7 @@ module Master
     def daemon_ready?
       response = Net::HTTP.start("127.0.0.1", 11434, nil, open_timeout: 0.5, read_timeout: 1) { |http| http.get("/api/version") }
       response.is_a?(Net::HTTPSuccess) && JSON.parse(response.body).fetch("version").is_a?(String)
-    rescue SystemCallError, IOError, Net::OpenTimeout, Net::ReadTimeout, JSON::ParserError, KeyError
+    rescue SystemCallError, IOError, Net::OpenTimeout, Net::ReadTimeout, JSON::ParserError, KeyError, TypeError
       false
     end
 
@@ -144,7 +145,8 @@ module Master
       child_env = { "OLLAMA_HOST" => "127.0.0.1:11434", "OLLAMA_NO_CLOUD" => "1",
                     "OLLAMA_NUM_PARALLEL" => "1", "OLLAMA_MAX_LOADED_MODELS" => "1" }
       child_env["OLLAMA_MODELS"] = @env["OLLAMA_MODELS"] if @env["OLLAMA_MODELS"]
-      pid = Process.spawn(child_env, binary, "serve", pgroup: true, out: @io, err: @io)
+      log = @io.respond_to?(:fileno) && @io.fileno ? @io : $stderr
+      pid = Process.spawn(child_env, binary, "serve", pgroup: true, out: log, err: log)
       wait = Process.detach(pid)
       await_daemon(wait)
       yield
