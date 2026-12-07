@@ -103,7 +103,7 @@ module Master
       RepairJournal.new(root: @root, base: state_dir).run(paths) do |journal, ledger|
         journal.checkpoint("model preflight")
         if auto
-          with_local_models(auto: true) do
+          with_local_models(auto: true, propagate_consumer_errors: true) do
             repair_with_model(repair_lead(Provider.from_env(@env, local_only: true)), journal, ledger)
           end
         else
@@ -157,11 +157,11 @@ module Master
       with_local_models(auto: args.include?("--auto")) { ModelProbe.new(env: @env, io: @io).run }
     end
 
-    def with_local_models(auto:)
+    def with_local_models(auto:, propagate_consumer_errors: false)
       require_relative "local_runtime"
       previous = @env
       runtime = LocalRuntime.new(env: @env, io: @io)
-      runtime.prepare(auto: auto) do |configured, prepared|
+      runtime.prepare(auto: auto, propagate_consumer_errors: propagate_consumer_errors) do |configured, prepared|
         @env = configured
         block_given? ? yield : prepared
       end

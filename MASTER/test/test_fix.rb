@@ -367,8 +367,9 @@ class TestFix < Minitest::Test
     Dir.mktmpdir do |state|
       env = { "MASTER_AUTO_INSTALL_MODELS" => "1" }
       cli = Master::CLI.new(root: @dir, provider: nil, env: env, voice: nil, state_dir: state)
-      prepare = lambda do |auto:|
+      prepare = lambda do |auto:, propagate_consumer_errors:|
         assert auto
+        assert propagate_consumer_errors
         checkpoint = Master::RepairJournal.current(base: state)
         assert_equal "model preflight", checkpoint.fetch("phase")
         competing = Master::RepairJournal.new(root: @dir, base: state)

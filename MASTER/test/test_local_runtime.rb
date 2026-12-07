@@ -57,6 +57,26 @@ class TestLocalRuntime < Minitest::Test
     assert_equal "REFUSED", result.status
   end
 
+  def test_repair_consumer_errors_propagate_after_preparation
+    env = { "MASTER_MODEL" => "ollama:qwen3.5:2b" }
+    instance = runtime(env: env, ready: -> { true })
+    prepared = Master::Result.new(status: "PASS", reason: "fixture prepared", reply: "")
+    models = Object.new
+    def models.configured_names = ["qwen3.5:2b"]
+    models.define_singleton_method(:prepare) { prepared }
+    Process.stub(:euid, 1000) do
+      Master::LocalModels.stub(:new, models) do
+        assert_raises(Interrupt) do
+          instance.prepare(auto: true, propagate_consumer_errors: true) { raise Interrupt }
+        end
+        assert_raises(IOError) do
+          instance.prepare(auto: true, propagate_consumer_errors: true) { raise IOError }
+        end
+        assert_equal "INCONCLUSIVE", instance.prepare(auto: true) { raise IOError }.status
+      end
+    end
+  end
+
   def test_missing_executable_is_not_silently_installed_without_auto
     instance = runtime(ready: -> { false }, executable: ->(_) { nil }, install: -> { flunk })
     assert_raises(ArgumentError) { instance.send(:with_service, auto: false) { flunk } }

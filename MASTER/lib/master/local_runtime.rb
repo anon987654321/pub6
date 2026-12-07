@@ -36,7 +36,8 @@ module Master
       result("INCONCLUSIVE", e.message)
     end
 
-    def prepare(auto:)
+    def prepare(auto:, propagate_consumer_errors: false)
+      consumer_started = false
       return result("REFUSED", "model provisioning is prohibited on production") if ProductionHost.detected?(env: @env)
 
       configured = @env.to_h
@@ -52,11 +53,16 @@ module Master
         prepared = LocalModels.new(env: configured, io: @io).prepare
         return prepared unless prepared.status == "PASS"
 
+        consumer_started = true
         yield configured, prepared
       end
     rescue ArgumentError, SystemCallError, IOError, Provider::Error => e
+      raise if consumer_started && propagate_consumer_errors
+
       result("INCONCLUSIVE", "model provisioning: #{e.message}")
     rescue Interrupt
+      raise if consumer_started && propagate_consumer_errors
+
       result("INCONCLUSIVE", "model provisioning interrupted")
     end
 
