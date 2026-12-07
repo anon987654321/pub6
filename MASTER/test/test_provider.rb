@@ -53,10 +53,13 @@ class TestProvider < Minitest::Test
 
   def test_relay_hands_each_turn_to_an_attended_session
     Dir.mktmpdir do |dir|
-      env = { "MASTER_MODEL" => "relay:claude", "MASTER_RELAY_DIR" => dir }
-      relay = Master::Provider.from_env(env, local_only: true)
+      env = { "MASTER_MODEL" => "relay:claude", "MASTER_RELAY_DIR" => dir, "MASTER_RELAY_ALLOW_EXTERNAL" => "1" }
+      assert_nil Master::Provider.from_env(env, local_only: true)
+      relay = Master::Provider.from_env(env)
       assert_equal "relay:claude", relay.label
-      assert relay.local_repair?(env)
+      refute relay.local_repair?(env)
+      assert relay.attended_repair?(env)
+      refute relay.attended_repair?(env.merge("MASTER_RELAY_ALLOW_EXTERNAL" => "0"))
       answer = Thread.new do
         sleep 0.05 until File.file?(File.join(dir, "request-0001.json"))
         File.write(File.join(dir, "reply-0001.json"), JSON.generate("choices" => [{ "message" => { "content" => "PASS" } }]))
@@ -69,6 +72,22 @@ class TestProvider < Minitest::Test
       assert_raises(Master::Provider::Error) { late.chat(system: "S", history: [], tools: []) }
     end
     assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "relay:claude") }
+  end
+
+  def test_relay_refuses_unapproved_or_reused_directories
+    Dir.mktmpdir do |dir|
+      env = { "MASTER_MODEL" => "relay:claude", "MASTER_RELAY_DIR" => dir }
+      assert_raises(Master::Provider::Error) { Master::Provider.from_env(env) }
+      env["MASTER_RELAY_ALLOW_EXTERNAL"] = "1"
+      File.write(File.join(dir, "reply-0001.json"), "{}")
+      relay = Master::Provider.from_env(env)
+      assert_raises(Master::Provider::Error) { relay.chat(system: "private", history: [], tools: []) }
+      refute File.exist?(File.join(dir, "request-0001.json"))
+      File.unlink(File.join(dir, "reply-0001.json"))
+      File.chmod(0o755, dir)
+      assert_raises(Master::Provider::Error) { relay.chat(system: "private", history: [], tools: []) }
+      refute File.exist?(File.join(dir, "request-0001.json"))
+    end
   end
 
   def test_transport_errors_are_typed_and_do_not_disclose_response_data

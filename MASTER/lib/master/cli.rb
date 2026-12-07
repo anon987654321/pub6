@@ -125,8 +125,8 @@ module Master
     end
 
     def repair_with_model(model, journal, ledger)
-      if model.is_a?(Provider) && !model.local_repair?(@env)
-        Log.out("fix", "external or unverified gateway model refused; repair requires local inference")
+      if model.is_a?(Provider) && !model.local_repair?(@env) && !model.attended_repair?(@env)
+        Log.out("fix", "unverified model refused; repair requires local inference or an authorized attended relay")
         model = nil
       end
       unless model

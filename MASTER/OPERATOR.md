@@ -66,13 +66,14 @@ attested with MASTER_GATEWAY_LOCAL_ONLY=1, or an attended relay. Cloud tags,
 remote metadata and missing installations are refused. Attestation is not
 proof of confinement.
 
-MASTER_MODEL=relay:name with MASTER_RELAY_DIR=dir hands each model turn to
+MASTER_MODEL=relay:name with MASTER_RELAY_ALLOW_EXTERNAL=1 and
+MASTER_RELAY_DIR set to a fresh private directory hands each model turn to
 an attended session: MASTER writes request-N.json and waits up to
 MASTER_RELAY_TIMEOUT seconds (3600 by default) for reply-N.json, an OpenAI
 chat-completion body. The relay is not local inference; whoever answers it
 sees the repository content. Receipts record the relay label. The public web
-face and Rails ingress refuse a relay: third-party messages never leave for an
-attended session.
+face, Rails ingress, local benchmarks and local vision refuse relays. Use a
+new directory for each session. Write replies atomically.
 Never repair or provision on vm23 or with MASTER_PRODUCTION=1.
 
 From the repository root:

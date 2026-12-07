@@ -44,9 +44,12 @@ module Master
       preset = PRESETS.fetch(name) { raise Error, "unknown provider #{name}; known: #{PRESETS.keys.join(', ')}" }
       base = env[preset[:base_env].to_s] || preset[:base]
       if name == "relay"
+        return nil if local_only
+        raise Error, "relay requires MASTER_RELAY_ALLOW_EXTERNAL=1" unless env["MASTER_RELAY_ALLOW_EXTERNAL"] == "1"
         raise Error, "MASTER_RELAY_DIR is not set for #{spec}" if base.to_s.strip.empty?
 
         timeout = Float(env.fetch("MASTER_RELAY_TIMEOUT", "3600"))
+        raise Error, "invalid relay timeout" unless timeout.finite? && timeout >= 0
         return new(name: name, model: model, key: nil, base: base, format: :openai, http: relay(base, timeout))
       end
       return nil if local_only && (!%w[ollama gateway].include?(name) || !loopback?(base))
@@ -61,21 +64,48 @@ module Master
     # An attended session answers each request: MASTER writes request-N.json
     # and waits for reply-N.json, an OpenAI chat-completion body, in dir.
     def self.relay(dir, timeout)
+      session = nil
+      turn = 0
       lambda do |_url, body, _headers|
-        FileUtils.mkdir_p(dir, mode: 0o700)
-        turn = format("%04d", Dir.children(dir).count { |entry| entry.match?(/\Arequest-\d+\.json\z/) } + 1)
-        request = File.join(dir, "request-#{turn}.json")
-        File.write("#{request}.tmp", JSON.pretty_generate(body), perm: 0o600)
-        File.rename("#{request}.tmp", request)
-        reply = File.join(dir, "reply-#{turn}.json")
+        session ||= claim_relay(dir)
+        turn += 1
+        number = format("%04d", turn)
+        request = File.join(session, "request-#{number}.json")
+        reply = File.join(session, "reply-#{number}.json")
+        raise Error, "stale relay reply" if File.exist?(reply) || File.symlink?(reply)
+
+        File.open("#{request}.tmp", File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+          file.write(JSON.pretty_generate(body))
+        end
+        File.link("#{request}.tmp", request)
+        File.unlink("#{request}.tmp")
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
-        until File.file?(reply)
+        until File.exist?(reply) || File.symlink?(reply)
           raise Timeout::Error if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
           sleep 0.5
         end
-        JSON.parse(File.read(reply))
+        File.open(reply, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+          stat = file.stat
+          raise Error, "unsafe relay reply" unless stat.file? && stat.uid == Process.euid && (stat.mode & 0o022).zero?
+
+          JSON.parse(file.read)
+        end
       end
+    end
+
+    def self.claim_relay(dir)
+      FileUtils.mkdir_p(dir, mode: 0o700)
+      stat = File.lstat(dir)
+      unless stat.directory? && stat.uid == Process.euid && (stat.mode & 0o077).zero?
+        raise Error, "relay directory must be private and owned by the operator"
+      end
+
+      dir = File.realpath(dir)
+      raise Error, "relay requires a fresh empty directory" unless Dir.empty?(dir)
+
+      File.open(File.join(dir, ".session"), File::WRONLY | File::CREAT | File::EXCL, 0o600) { |f| f.puts(Process.pid) }
+      dir
     end
 
     def self.gateway_reserve(name, base, env)
@@ -186,11 +216,15 @@ module Master
     def label = "#{name}:#{model}"
 
     def local_repair?(env = ENV)
-      return true if name == "relay"
+      return false if name == "relay"
       return false unless self.class.loopback?(@base)
       return installed_ollama? if name == "ollama"
 
       name == "gateway" && env["MASTER_GATEWAY_LOCAL_ONLY"] == "1"
+    end
+
+    def attended_repair?(env)
+      name == "relay" && env["MASTER_RELAY_ALLOW_EXTERNAL"] == "1" && env["MASTER_MODEL"] == label
     end
 
     def installed_ollama?
