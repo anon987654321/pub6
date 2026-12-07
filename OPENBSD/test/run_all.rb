@@ -14,6 +14,7 @@
 
 require "open3"
 require "rbconfig"
+require_relative "../../MASTER/lib/master/production_host"
 
 module OpenBSDTestRunner
   SUMMARY_RE = /\A\s*(\d+) runs?, (\d+) assertions?, (\d+) failures?, (\d+) errors?(?:, (\d+) skips?)?\s*\z/
@@ -70,6 +71,7 @@ module OpenBSDTestRunner
 end
 
 if $PROGRAM_NAME == __FILE__
+  abort "openbsd contracts: production host: tests prohibited" if Master::ProductionHost.detected?
   root = File.expand_path("../..", __dir__)
   filter = ARGV.first
   files = Dir.glob(File.join(root, "OPENBSD/test/**/test_*.rb")).sort
@@ -81,12 +83,12 @@ if $PROGRAM_NAME == __FILE__
       { "MT_NO_PLUGINS" => "1" }, RbConfig.ruby, path, chdir: root
     )
     state, reason, summary = OpenBSDTestRunner.classify(output, status)
-    label = { pass: "ok  ", fail: "FAIL", blocked: "BLOCKED" }.fetch(state)
+    label = { pass: "PASS", fail: "FAIL", blocked: "BLOCKED" }.fetch(state)
     tally = summary ? OpenBSDTestRunner.summary_line(summary) : "no valid Minitest summary"
-    puts format("openbsd contracts: %s %-40s %s", label, File.basename(path), tally)
+    puts "openbsd contracts: #{label} #{File.basename(path)}: #{tally}"
     unless state == :pass
-      puts "        #{reason}"
-      output.to_s.lines.last(4).each { |line| puts "        #{line.rstrip}" }
+      puts "openbsd contracts: #{reason}"
+      puts output
     end
     [path, state]
   end
