@@ -112,6 +112,95 @@ class TestVisualCandidates < Minitest::Test
     assert_equal @original, File.read(File.join(@dir, PAGE))
   end
 
+  def test_selection_requires_exact_final_bytes_and_survives_failed_comparison
+    result = compare
+    receipt = @ledger.receipts.last
+    assert_equal result.fetch(:receipt), receipt.id
+    assert_equal result.fetch(:candidates).fetch("c2"), receipt.after
+    assert_includes view.candidate_application_gap(@ledger.receipts), "source mismatch"
+    File.write(File.join(@dir, PAGE), page(1))
+    assert_includes view.candidate_application_gap(@ledger.receipts), "source mismatch"
+    File.write(File.join(@dir, PAGE), page(2))
+    assert_nil view.candidate_application_gap(@ledger.receipts)
+    File.write(File.join(@dir, PAGE), page(2) + "\n")
+    assert_includes view.candidate_application_gap(@ledger.receipts), "source mismatch"
+    compare([])
+    assert_includes view.candidate_application_gap(@ledger.receipts), receipt.id
+  end
+
+  def test_abstention_preserves_the_control
+    editor = ScriptedProvider.new(say(JSON.generate(selected: nil, reason: "fixture abstention")))
+    result = compare(editor: editor)
+    assert_nil result.fetch(:selected).fetch("selected")
+    assert_nil @ledger.receipts.last.after
+    assert_nil view.candidate_application_gap(@ledger.receipts)
+    File.write(File.join(@dir, PAGE), page(2))
+    assert_includes view.candidate_application_gap(@ledger.receipts), "source mismatch"
+  end
+
+  def test_changed_owned_dependency_invalidates_selection
+    files = Master::Perception::FACE_FILES
+    files.each do |path|
+      FileUtils.mkdir_p(File.dirname(File.join(@dir, path)))
+      File.write(File.join(@dir, path), "fixture")
+    end
+    view = self.view
+    original = view.send(:inputs, files.first)
+    selected = original.merge(files[1] => "selected")
+    before = view.send(:fingerprint, original)
+    after = view.send(:fingerprint, selected)
+    evidence = { source_sha256: before, candidates: { control: before, c1: after },
+                 selected: { selected: "c1" }, shortlist: ["c1"] }
+    @ledger.record(tool: "visual_candidates", target: files.first, before: before, after: after,
+                   ok: false, output: JSON.generate(evidence))
+    File.write(File.join(@dir, files[1]), "selected")
+    assert_nil view.candidate_application_gap(@ledger.receipts)
+    File.write(File.join(@dir, files.last), "unexpected dependency change")
+    assert_includes view.candidate_application_gap(@ledger.receipts), "source mismatch"
+  end
+
+  def repair_candidate(value)
+    git_repo(@dir)
+    File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'fixture check' }\n")
+    commit_all(@dir)
+    view = self.view
+    # Isolate the final candidate gate from the separate screenshot quality gate.
+    view.define_singleton_method(:review_pages) { |_| { PAGE => { status: "PASS" } } }
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => PAGE })),
+      act(call("visual_candidates", { "page" => PAGE, "alternatives" => JSON.generate(@alternatives) })),
+      act(call("write", { "path" => PAGE, "content" => page(value) })),
+      act(call("read", { "path" => PAGE })),
+      act(call("run", { "command" => "rake test" })),
+      say("integration: page.html owns its copy; direct correction.\n\nstatus: PASS"),
+      act(call("read", { "path" => PAGE })),
+      say("Reviewed.\n\nstatus: PASS")
+    )
+    council = Master::Agent::SPECIALISTS.to_h do |role|
+      model = ScriptedProvider.new(say(JSON.generate(decision: "KEEP", reason: "fixture")))
+      model.define_singleton_method(:label) { "local:#{role}" }
+      [role, model]
+    end
+    tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    agent = -> { Master::Agent.new(provider: provider, tools: tools, ledger: @ledger, perception: view, log: quiet_log) }
+    Master::Fix.new(root: @dir, tools: tools, ledger: @ledger, agent: agent,
+                    perception: view, council: council, log: quiet_log).run([PAGE])
+  end
+
+  def test_fix_accepts_selected_source_after_other_gates
+    result = repair_candidate(2)
+    assert_equal "PASS", result.status, result.reason
+    assert_equal page(2), File.read(File.join(@dir, PAGE))
+  end
+
+  def test_fix_refuses_unselected_source_despite_other_passing_gates
+    result = repair_candidate(3)
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "visual candidate source mismatch"
+    assert @ledger.receipts.any? { |receipt| receipt.tool == "council_patch" && receipt.ok }
+    assert_equal page(3), File.read(File.join(@dir, PAGE))
+  end
+
   def test_agent_exposes_comparison_only_for_admitted_visual_scope
     provider = ScriptedProvider.new(say("status: INCONCLUSIVE"), say("status: INCONCLUSIVE"))
     tools = Master::Tools.new(root: @dir, ledger: @ledger)
