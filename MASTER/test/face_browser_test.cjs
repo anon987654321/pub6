@@ -1,0 +1,178 @@
+"use strict";
+
+// Opt-in integration test: Node, Playwright Chromium, Ruby and WEBrick.
+// Uses only loopback services and temporary test credentials.
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+const { spawn } = require("node:child_process");
+const { mkdtemp, rm } = require("node:fs/promises");
+const { randomBytes } = require("node:crypto");
+const { tmpdir, hostname } = require("node:os");
+const { join } = require("node:path");
+const { setTimeout: delay } = require("node:timers/promises");
+
+const root = join(__dirname, "../..");
+const origin = "http://127.0.0.1:53188";
+const token = randomBytes(32).toString("hex");
+
+function refuseProduction() {
+  assert.notEqual(hostname().split(".")[0].toLowerCase(), "vm23");
+  assert.notEqual(process.env.MASTER_PRODUCTION, "1");
+  assert.notEqual(process.getuid?.(), 0, "run as an unprivileged user");
+}
+
+async function startService(state) {
+  const command = 'app = Master::Web.new(port: 53188, token: ENV.fetch("FACE_TEST_TOKEN"), provider: nil); ' +
+    'Master::Web.serve_loopback(app, port: 53188)';
+  const service = spawn("ruby", ["-I", "MASTER/lib", "-r", "master", "-r", "master/web", "-e", command], {
+    cwd: root,
+    env: { PATH: process.env.PATH, HOME: state, XDG_STATE_HOME: state, FACE_TEST_TOKEN: token },
+    stdio: "inherit"
+  });
+  return service;
+}
+
+async function ready(service) {
+  for (let i = 0; i < 60; i++) {
+    assert.equal(service.exitCode, null, "Ruby server exited before readiness");
+    try {
+      const response = await fetch(origin + "/up");
+      if (response.ok) return;
+    } catch (error) {
+      if (!(error instanceof TypeError)) throw error;
+    }
+    await delay(100);
+  }
+  throw new Error("Ruby server did not become ready");
+}
+
+async function stopService(service) {
+  if (!service || service.exitCode !== null || service.signalCode !== null) return;
+  const exited = new Promise(resolve => service.once("exit", resolve));
+  service.kill("SIGTERM");
+  await Promise.race([exited, delay(3000, undefined, { ref: false })]);
+  if (service.exitCode === null && service.signalCode === null) {
+    service.kill("SIGKILL");
+    await exited;
+  }
+}
+
+async function pageFor(browser, viewport, reducedMotion = "no-preference") {
+  const page = await browser.newPage({ viewport, reducedMotion });
+  await page.route("**/*", route => route.request().url().startsWith(origin + "/") ? route.continue() : route.abort());
+  return page;
+}
+
+async function checkLayouts(browser) {
+  for (const [width, height] of [[1280, 800], [390, 844], [320, 568]]) {
+    const page = await pageFor(browser, { width, height }, "reduce");
+    try {
+      await page.goto(origin);
+      const state = await page.evaluate(() => ({
+        mode: renderer.mode(), frame, signal,
+        canvases: document.querySelectorAll("canvas").length,
+        overflow: document.documentElement.scrollWidth > innerWidth
+      }));
+      assert.equal(state.canvases, 1);
+      assert.equal(state.overflow, false);
+      assert.equal(state.frame, 0);
+      assert.equal(state.signal, 0);
+      assert.ok(["webgl", "canvas2d"].includes(state.mode));
+      assert.equal(await page.getByRole("button", { name: "Resume motion" }).count(), 1);
+      console.log("face0: " + width + "x" + height + " " + state.mode + " PASS");
+    } finally {
+      await page.close();
+    }
+  }
+}
+
+async function authenticate(page) {
+  await page.locator("#token").fill("wrong");
+  await page.locator("#command").fill("/help");
+  await page.locator("#send").click();
+  await page.waitForFunction(() => document.querySelector("#status").textContent === "Access token rejected.");
+  await page.locator("#token").fill(token);
+  await page.locator("#command").fill("/help");
+}
+
+async function checkRequest(page) {
+  let release, seen;
+  const pending = new Promise(resolve => { release = resolve; });
+  const intercepted = new Promise(resolve => { seen = resolve; });
+  await page.route("**/turn", async route => { seen(); await pending; await route.continue(); });
+  try {
+    await page.locator("#send").click();
+    await intercepted;
+    await page.waitForFunction(() => turnBusy && signal > .8);
+    assert.equal(await page.locator("#send").isDisabled(), true);
+  } finally {
+    release();
+  }
+  await page.waitForFunction(() => !turnBusy && document.querySelector("#transcript").textContent.includes("PASS"));
+  assert.equal(await page.locator("#token").isVisible(), false);
+  assert.equal(await page.locator("#token").inputValue(), "");
+  await page.waitForFunction(() => frame === 0 && signal === 0);
+}
+
+async function checkFallback(page) {
+  assert.equal(await page.evaluate(() => renderer.mode()), "webgl", "WebGL required to prove context-loss recovery");
+  await page.evaluate(() => {
+    document.querySelector("canvas").getContext("webgl").getExtension("WEBGL_lose_context").loseContext();
+  });
+  await page.waitForFunction(() => renderer.mode() === "canvas2d");
+  assert.equal(await page.locator("canvas").count(), 1);
+}
+
+async function checkPreview(page) {
+  await page.goto(origin + "/preview");
+  for (const id of ["terminal", "mic", "cam", "battery"]) {
+    assert.equal(await page.locator("#" + id).isVisible(), false);
+  }
+  assert.equal(await page.locator("#open-master").isVisible(), true);
+}
+
+async function checkInteraction(browser) {
+  const page = await pageFor(browser, { width: 390, height: 844 });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  try {
+    await page.goto(origin);
+    await page.waitForFunction(() => frame === 0);
+    assert.equal(await page.evaluate(() => signal), 0);
+    await authenticate(page);
+    await checkRequest(page);
+    await page.getByRole("button", { name: "Pause motion" }).click();
+    assert.equal(await page.evaluate(() => frame), 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await checkFallback(page);
+    await checkPreview(page);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
+test("MASTER renders, rests, authenticates and recovers in Chromium", { timeout: 60000 }, async () => {
+  refuseProduction();
+  // An existing listener must never be mistaken for this test's service.
+  try {
+    await fetch(origin + "/up", { signal: AbortSignal.timeout(1000) });
+    assert.fail("staging port already in use");
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+  }
+  const state = await mkdtemp(join(tmpdir(), "master-face-test-"));
+  let service, browser;
+  try {
+    service = await startService(state);
+    await ready(service);
+    browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    await checkLayouts(browser);
+    await checkInteraction(browser);
+  } finally {
+    if (browser) await browser.close();
+    await stopService(service);
+    await rm(state, { recursive: true, force: true });
+  }
+});
