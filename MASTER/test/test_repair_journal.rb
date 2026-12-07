@@ -94,6 +94,45 @@ class TestRepairJournal < Minitest::Test
     assert_equal "finished", Master::RepairJournal.current(base: base).fetch("phase")
   end
 
+  def test_exception_terminalizes_the_current_phase_and_releases_the_lease
+    base = File.join(@tmp, "state")
+    assert_raises(IOError) do
+      journal.run(["a.rb"]) do |j, _ledger|
+        j.checkpoint("baseline")
+        raise IOError, "private diagnostic"
+      end
+    end
+    state = Master::RepairJournal.current(base: base)
+    assert_equal "interrupted", state.fetch("phase")
+    assert_equal "baseline", state.fetch("interrupted_phase")
+    assert_equal "phase_error", state.fetch("interruption_reason")
+    assert_equal "IOError", state.fetch("failure_class")
+    assert_equal "INCONCLUSIVE", state.fetch("status")
+    refute_includes JSON.generate(state), "private diagnostic"
+    journal.run([]) { |_j, _ledger| done }
+  end
+
+  def test_abrupt_exit_records_missing_transition_on_resume
+    base = File.join(@tmp, "state")
+    pid = fork do
+      journal.run(["a.rb"]) do |j, _ledger|
+        j.checkpoint("verification")
+        exit! 17
+      end
+    end
+    _, status = Process.wait2(pid)
+    assert_equal 17, status.exitstatus
+    assert_equal "verification", Master::RepairJournal.current(base: base).fetch("phase")
+    journal.run([]) do |j, _ledger|
+      assert_equal "resuming", j.state.fetch("phase")
+      assert_equal "verification", j.state.fetch("interrupted_phase")
+      assert_equal "transition_missing", j.state.fetch("interruption_reason")
+      assert_nil j.state.fetch("status")
+      done
+    end
+    assert_equal "finished", Master::RepairJournal.current(base: base).fetch("phase")
+  end
+
   def test_checkout_lock_refuses_parallel_repairs
     journal.run(["a.rb"]) do |_j, _ledger|
       error = assert_raises(Master::RepairJournal::Error) { journal.run(["a.rb"]) { flunk "parallel repair" } }

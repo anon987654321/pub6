@@ -6,6 +6,7 @@ require "json"
 require "open3"
 require "securerandom"
 require "tempfile"
+require "time"
 
 module Master
   # Private, per-checkout repair history. Keep interrupted preimages and receipts;
@@ -36,7 +37,10 @@ module Master
           checkpoint("finished", status: result.status, reason: result.reason)
           result
         rescue Interrupt
-          checkpoint("interrupted", interrupted_phase: @state.fetch("phase"), status: "INCONCLUSIVE")
+          interrupt_phase("operator_interrupt")
+          raise
+        rescue StandardError => e
+          interrupt_phase("phase_error", failure_class: e.class.name)
           raise
         end
       end
@@ -132,7 +136,16 @@ module Master
              (args.empty? || args == @state.fetch("args"))
         raise Error, "interrupted repair belongs to another HEAD or scope; inspect #{@dir}/mission.json"
       end
+      # Holding the lease proves the old writer no longer owns it, not that
+      # its unfinished phase succeeded. Preserve the missing transition before
+      # attempting reconciliation; never infer completion from a dead process.
+      interrupt_phase("transition_missing") unless @state.fetch("phase") == "interrupted"
       checkpoint("resuming", status: nil, reason: nil)
+    end
+
+    def interrupt_phase(reason, **fields)
+      checkpoint("interrupted", interrupted_phase: @state.fetch("phase"),
+                 interruption_reason: reason, status: "INCONCLUSIVE", **fields)
     end
 
     def head
