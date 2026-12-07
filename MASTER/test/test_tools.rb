@@ -19,6 +19,8 @@ class TestTools < Minitest::Test
   def test_read_records_a_content_hash
     assert_equal "puts 1\n", @tools.call("read", "path" => "a.rb")
     assert_equal Digest::SHA256.hexdigest("puts 1\n"), @ledger.receipts.last.before
+    assert_equal({ evidence_class: "full_source_read_receipt", evidence: { receipt: @ledger.receipts.last.id,
+      sha256: Digest::SHA256.hexdigest("puts 1\n") } }, @ledger.receipts.last.review_evidence)
   end
 
   def test_write_records_before_and_after_and_keeps_mode
@@ -185,6 +187,23 @@ class TestTools < Minitest::Test
       refute @tools.run_verification(["ruby", "-e", "puts #{summary.inspect}"], require_tests: true)
     end
     assert @tools.run_verification(["ruby", "-e", 'puts "2 runs, 3 assertions, 0 failures, 0 errors, 0 skips"'], require_tests: true)
+    receipt = @ledger.receipts.last
+    assert_equal "test_suite_receipt", receipt.review_evidence.fetch(:evidence_class)
+    assert_equal Digest::SHA256.hexdigest(receipt.output), receipt.review_evidence.dig(:evidence, :output_sha256)
+    assert_equal receipt.id, receipt.review_evidence.dig(:evidence, :receipt)
+    refute @tools.run_verification(["ruby", "-e", 'puts "1 runs, 1 assertions, 1 failures, 0 errors, 0 skips"; puts "2 runs, 3 assertions, 0 failures, 0 errors, 0 skips"'], require_tests: true)
+    assert @tools.run_verification(["ruby", "-e", "puts :ok"])
+    assert_nil @ledger.receipts.last.review_evidence
+  end
+
+  def test_runtime_verification_refuses_production_before_execution
+    old = ENV["MASTER_PRODUCTION"]
+    ENV["MASTER_PRODUCTION"] = "1"
+    refute @tools.run_verification(["ruby", "-e", "abort :unexpected"], require_tests: true)
+    assert_includes @ledger.receipts.last.output, "prohibited on production"
+    assert_nil @ledger.receipts.last.review_evidence
+  ensure
+    ENV["MASTER_PRODUCTION"] = old
   end
 
   def test_failed_run_is_recorded_as_failed

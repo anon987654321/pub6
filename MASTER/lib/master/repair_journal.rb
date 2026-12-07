@@ -97,8 +97,14 @@ module Master
     end
 
     def checkpoint(phase, **fields)
-      @state = ReceiptSchema.mission!(@state.merge(fields.transform_keys(&:to_s), "phase" => phase, "updated" => Time.now.utc.iso8601))
-      atomic(File.join(@dir, "mission.json"), JSON.generate(@state))
+      now = Time.now.utc.iso8601
+      transition = { "from" => @state["phase"], "to" => phase, "at" => now }
+      %i[status pass interruption_reason].each { |key| transition[key.to_s] = fields[key] if fields.key?(key) }
+      history = @state.fetch("phase_history", []) + [transition]
+      next_state = ReceiptSchema.mission!(@state.merge(fields.transform_keys(&:to_s), "phase" => phase,
+                                                       "updated" => now, "phase_history" => history))
+      atomic(File.join(@dir, "mission.json"), JSON.generate(next_state))
+      @state = next_state
     end
 
     # Persist original bytes and the intended digest before the atomic rename.
@@ -194,10 +200,16 @@ module Master
     def reconcile_last(ledger, entry)
       path = entry.fetch("path")
       full = File.expand_path(path, @root)
-      unless full.start_with?("#{@root}/") && File.file?(full) && File.realpath(full) == full
+      unless full.start_with?("#{@root}/") && !File.symlink?(full) && File.realpath(File.dirname(full)) == File.dirname(full)
         raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
       end
-      actual = Digest::SHA256.file(full).hexdigest
+      actual = if File.file?(full) && File.realpath(full) == full
+                 Digest::SHA256.file(full).hexdigest
+               elsif !File.exist?(full) && entry["before"].nil?
+                 nil # A new file whose atomic rename never occurred.
+               else
+                 raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
+               end
       completed = ledger.receipts.any? { |r| r.intent == entry.fetch("id") }
       if completed
         receipt = verify_receipt(ledger, entry)

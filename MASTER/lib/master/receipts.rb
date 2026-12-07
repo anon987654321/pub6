@@ -33,6 +33,20 @@ module Master
              (record["status"].nil? || STATUSES.include?(record["status"]))
         raise ArgumentError, "invalid repair checkpoint phase or status"
       end
+      history = record["phase_history"]
+      if history
+        unless history.is_a?(Array) && !history.empty?
+          raise ArgumentError, "invalid repair phase history"
+        end
+        history.each { |transition| validate!("phase_transition", transition) }
+        phases = DATA.fetch("mission").fetch("phases")
+        unless history.all? { |entry| phases.include?(entry["to"]) && (entry["from"].nil? || phases.include?(entry["from"])) &&
+                                     (entry["status"].nil? || STATUSES.include?(entry["status"])) } &&
+               history.each_cons(2).all? { |previous, current| previous["to"] == current["from"] } &&
+               history.last.fetch("to") == record.fetch("phase")
+          raise ArgumentError, "invalid repair phase history chain"
+        end
+      end
       record
     end
   end
@@ -43,6 +57,17 @@ module Master
     def run? = tool == "run"
     def passed_run? = run? && ok && self.exit == 0
     def observation? = ok && %w[read list search run].include?(tool)
+
+    # Derived from observed receipts, not a second copy of their content.
+    def review_evidence
+      if ok && tool == "read" && before.to_s.match?(/\A[0-9a-f]{64}\z/)
+        { evidence_class: "full_source_read_receipt", evidence: { receipt: id, sha256: before } }
+      elsif verification == "test_suite" && run? && exit.is_a?(Integer) && output.is_a?(String)
+        { evidence_class: "test_suite_receipt", evidence: { receipt: id, tests: target, exit: self.exit, output_sha256: Digest::SHA256.hexdigest(output) } }
+      elsif tool == "sandbox_probe" && output.is_a?(String)
+        { evidence_class: "sandbox_probe", evidence: { receipt: id } }
+      end
+    end
   end
 
   class Ledger

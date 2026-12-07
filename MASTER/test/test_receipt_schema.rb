@@ -21,6 +21,15 @@ class TestReceiptSchema < Minitest::Test
     end
   end
 
+  def test_untrusted_run_does_not_become_test_evidence
+    ledger = Master::Ledger.new
+    receipt = ledger.record(tool: "run", target: "rake test", ok: true, exit: 0, output: "PASS")
+    assert_nil receipt.review_evidence
+    receipt = ledger.record(tool: "run", target: "owner tests", ok: false, exit: 1, output: "FAIL", verification: "test_suite")
+    assert_equal 1, receipt.review_evidence.dig(:evidence, :exit)
+    refute receipt.ok
+  end
+
   def test_invalid_checkpoint_and_intent_are_refused
     state = { "root" => "/fixture", "head" => "a", "args" => [], "phase" => "verification", "updated" => "now" }
     assert_equal state, Master::ReceiptSchema.mission!(state)
@@ -29,5 +38,6 @@ class TestReceiptSchema < Minitest::Test
     assert_raises(ArgumentError) { Master::ReceiptSchema.validate!("write_intent", { "path" => "a.rb" }) }
     assert_raises(ArgumentError) { Master::ReceiptSchema.validate!("receipt", []) }
     assert_raises(ArgumentError) { Master::ReceiptSchema.mission!(nil) }
+    assert_raises(ArgumentError) { Master::ReceiptSchema.mission!(state.merge("phase_history" => [{ "from" => nil, "to" => "baseline", "at" => "now" }])) }
   end
 end

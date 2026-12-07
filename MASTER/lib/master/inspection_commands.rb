@@ -68,6 +68,7 @@ module Master
 
       require_relative "sandbox"
       report = Sandbox.inspect_host(images: args.include?("--images"))
+      @ledger.record(tool: "sandbox_probe", target: "sandbox", ok: report.fetch(:status) == "PASS", output: JSON.generate(report))
       if args.include?("--json")
         @io.puts JSON.pretty_generate(report)
       else

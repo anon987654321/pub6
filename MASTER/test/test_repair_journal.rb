@@ -164,6 +164,42 @@ class TestRepairJournal < Minitest::Test
     end
   end
 
+  def test_phase_history_preserves_interruption_and_resume_without_claiming_completion
+    assert_raises(Interrupt) do
+      journal.run(["a.rb"]) do |j, _ledger|
+        j.checkpoint("baseline")
+        raise Interrupt
+      end
+    end
+    journal.run([]) do |j, _ledger|
+      history = j.state.fetch("phase_history")
+      assert_equal %w[started baseline interrupted resuming], history.map { |entry| entry.fetch("to") }
+      assert_equal "INCONCLUSIVE", history[2].fetch("status")
+      assert_equal "operator_interrupt", history[2].fetch("interruption_reason")
+      refute history[1].key?("status")
+      done
+    end
+    state = Master::RepairJournal.current(base: File.join(@tmp, "state"))
+    assert_equal "finished", state.fetch("phase_history").last.fetch("to")
+    assert_equal "INCONCLUSIVE", state.fetch("phase_history").last.fetch("status")
+  end
+
+  def test_interrupted_new_file_intent_can_resume_without_inventing_a_write
+    assert_raises(Interrupt) do
+      journal.run(["a.rb"]) do |j, _ledger|
+        j.prepare("write", "new.rb", nil, "new\n", 0o644)
+        raise Interrupt
+      end
+    end
+    journal.run([]) do |_j, ledger|
+      assert_equal "write_aborted", ledger.receipts.last.tool
+      assert_nil ledger.receipts.last.before
+      assert_empty ledger.writes
+      refute File.exist?(File.join(@root, "new.rb"))
+      done
+    end
+  end
+
   def test_checkout_lock_refuses_parallel_repairs
     journal.run(["a.rb"]) do |_j, _ledger|
       error = assert_raises(Master::RepairJournal::Error) { journal.run(["a.rb"]) { flunk "parallel repair" } }

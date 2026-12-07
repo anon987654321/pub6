@@ -5,15 +5,20 @@ status_values: [PASS, FAIL, INCONCLUSIVE, REFUSED]
 
 receipt:
   required: [id, tool, target, ok, at]
-  optional: [exit, output, before, after, intent]
+  optional: [exit, output, before, after, intent, verification]
   # Preserve the existing JSONL field order.
-  fields: [id, tool, target, ok, exit, output, before, after, at, intent]
+  fields: [id, tool, target, ok, exit, output, before, after, at, intent, verification]
 
 # mission.json is a current checkpoint, not a completed phase receipt.
 mission:
   required: [root, head, args, phase, updated]
-  optional: [files, omitted, pass, status, reason, interrupted_phase, interruption_reason, failure_class]
+  optional: [files, omitted, pass, status, reason, interrupted_phase, interruption_reason, failure_class, phase_history]
   phases: [started, resuming, model preflight, repair setup, scope, admitted, baseline, repair, rescan, verification, perceptual review, council review, interrupted, finished]
+
+# A transition records an entered checkpoint, not successful work in that phase.
+phase_transition:
+  required: [from, to, at]
+  optional: [status, pass, interruption_reason]
 
 write_intent:
   required: [id, tool, path, before, after, mode]
