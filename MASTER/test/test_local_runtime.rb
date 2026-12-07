@@ -77,7 +77,7 @@ class TestLocalRuntime < Minitest::Test
       instance = runtime(ready: -> { File.file?(marker) }, executable: ->(_) { executable })
       pid = nil
       # The fixture does not bind a port; don't depend on the user's daemon.
-      result = TCPServer.stub(:open, nil) do
+      result = TCPServer.stub(:open, ->(*) { nil }) do
         instance.send(:with_service, auto: false) do
           observed = JSON.parse(File.read(marker))
           pid = observed.fetch("pid")
