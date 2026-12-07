@@ -62,7 +62,7 @@ module Deploy
              git("rev-parse", "--verify", "#{revision}^{commit}").chomp == revision
         raise ArgumentError, "exact Git commit required"
       end
-      raise ArgumentError, "unsafe release directory" unless File.lstat(directory).directory?
+      check_directory!(directory)
 
       rows = entries(revision)
       expected = rows.map(&:first) + ["release.json"]
@@ -75,13 +75,13 @@ module Deploy
         raise ArgumentError, "release paths differ from pinned source"
       end
       directories.each do |path|
-        raise ArgumentError, "unsafe release directory: #{path}" unless File.lstat(File.join(directory, path)).directory?
+        check_directory!(File.join(directory, path))
       end
 
       files = rows.map do |path, mode, oid|
         destination = File.join(directory, path)
         stat = File.lstat(destination)
-        unless stat.file? && stat.nlink == 1 && (stat.mode & 0o7777) == (mode == "100755" ? 0o555 : 0o444)
+        unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o7777) == (mode == "100755" ? 0o555 : 0o444)
           raise ArgumentError, "unsafe release file: #{path}"
         end
 
@@ -92,7 +92,7 @@ module Deploy
       end
       manifest = File.join(directory, "release.json")
       stat = File.lstat(manifest)
-      unless stat.file? && stat.nlink == 1 && (stat.mode & 0o7777) == 0o444
+      unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o7777) == 0o444
         raise ArgumentError, "unsafe release manifest"
       end
 
@@ -108,8 +108,16 @@ module Deploy
 
     private
 
+    def check_directory!(path)
+      stat = File.lstat(path)
+      unless stat.directory? && stat.uid == Process.euid && (stat.mode & 0o022).zero?
+        raise ArgumentError, "unsafe release directory: #{path}"
+      end
+    end
+
     def require_clean_main!(sha)
-      unless git("rev-parse", "--verify", "HEAD").chomp == sha &&
+      unless File.realpath(git("rev-parse", "--show-toplevel").chomp) == @root &&
+             git("rev-parse", "--verify", "HEAD").chomp == sha &&
              git("branch", "--show-current").chomp == "main" &&
              git("rev-parse", "--verify", "refs/remotes/origin/main").chomp == sha &&
              git("status", "--porcelain=v1", "--untracked-files=all").empty?
@@ -153,7 +161,8 @@ module Deploy
     end
 
     def git(*args)
-      out, err, status = Open3.capture3({ "GIT_OPTIONAL_LOCKS" => "0" }, "git", "-C", @root, *args, binmode: true)
+      env = { "GIT_OPTIONAL_LOCKS" => "0", "GIT_DIR" => nil, "GIT_WORK_TREE" => nil, "GIT_INDEX_FILE" => nil }
+      out, err, status = Open3.capture3(env, "git", "--no-replace-objects", "--literal-pathspecs", "-C", @root, *args, binmode: true)
       raise ArgumentError, "git #{args.first}: #{err.strip}" unless status.success?
 
       out
