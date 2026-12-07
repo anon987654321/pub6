@@ -1,7 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Maintain signatures for the pregenerated NSD zone inventory.
+# Maintain signatures for static unsigned NSD zone sources.
 # Run by daily.local or the single OPERATOR.sh apply transaction.
 # Usage: nsd-resign [--force] [--no-reload]
 # --force re-signs all zones after tracked zone/config changes.
@@ -98,6 +98,36 @@ def keys_for(zone, signed_zone)
   selected.map { |entry| entry[:path].delete_suffix(".key") }
 end
 
+# RFC 1982: serials are unsigned 32-bit values, not wall-clock timestamps.
+def serial_newer?(candidate, previous)
+  ((candidate - previous) % (1 << 32)).between?(1, (1 << 31) - 1)
+end
+
+def next_serial(source, previous)
+  return source if previous.nil? || serial_newer?(source, previous)
+  raise ArgumentError, "ambiguous SOA serial ordering" if ((source - previous) % (1 << 32)) == (1 << 31)
+
+  (previous + 1) % (1 << 32)
+end
+
+def native_output(*argv)
+  out, err, status = Open3.capture3(*argv, chdir: ZONES_DIR)
+  raise IOError, "#{argv.first}: #{out}#{err}" unless status.success?
+
+  out
+end
+
+def soa_serial(path)
+  output = native_output("ldns-read-zone", "-E", "SOA", path)
+  serials = output.scan(/^\S+\s+\d+\s+IN\s+SOA\s+\S+\s+\S+\s+(\d+)\b/i).flatten
+  raise ArgumentError, "expected one valid SOA serial in #{path}" unless serials.one?
+
+  serial = Integer(serials.first, 10)
+  raise ArgumentError, "SOA serial out of range in #{path}" unless serial.between?(0, (1 << 32) - 1)
+
+  serial
+end
+
 def sign(zone, zone_file, keys, expiry)
   signed = "#{zone_file}.signed"
   if File.symlink?(signed)
@@ -106,34 +136,48 @@ def sign(zone, zone_file, keys, expiry)
   end
 
   exp = expiry.strftime("%Y%m%d000000")
-  Tempfile.create([".nsd-sign-", ".zone"], ZONES_DIR) do |candidate|
-    path = candidate.path
-    candidate.close
-    commands = [
-      ["nsd-checkzone", zone, zone_file],
-      ["ldns-signzone", "-e", exp, "-f", path, zone_file, *keys],
-      ["nsd-checkzone", zone, path],
-      ["ldns-verify-zone", path]
-    ]
-    commands.each do |argv|
-      out, err, status = Open3.capture3(*argv, chdir: ZONES_DIR)
-      unless status.success?
-        log "FAIL #{zone}: #{argv.first}: #{out}#{err}"
+  source_serial = soa_serial(zone_file)
+  previous = soa_serial(signed) if File.exist?(signed)
+  serial = next_serial(source_serial, previous)
+
+  Tempfile.create([".nsd-source-", ".tmp"], ZONES_DIR) do |input|
+    # Only the runtime copy is changed. Never rewrite the tracked unsigned zone.
+    body = serial == source_serial ? File.binread(zone_file) :
+      native_output("ldns-read-zone", "-S", serial.to_s, zone_file)
+    input.write(body)
+    input.flush
+    raise IOError, "staged SOA serial mismatch" unless soa_serial(input.path) == serial
+
+    Tempfile.create([".nsd-sign-", ".zone"], ZONES_DIR) do |candidate|
+      path = candidate.path
+      candidate.close
+      commands = [
+        ["nsd-checkzone", zone, zone_file],
+        ["ldns-signzone", "-e", exp, "-f", path, input.path, *keys],
+        ["nsd-checkzone", zone, path],
+        ["ldns-verify-zone", path]
+      ]
+      commands.each do |argv|
+        out, err, status = Open3.capture3(*argv, chdir: ZONES_DIR)
+        unless status.success?
+          log "FAIL #{zone}: #{argv.first}: #{out}#{err}"
+          return false
+        end
+      end
+      unless File.file?(path) && !File.symlink?(path) && File.size?(path)
+        log "FAIL #{zone}: signer produced no regular non-empty signed zone"
         return false
       end
+      raise IOError, "signed SOA serial mismatch" unless soa_serial(path) == serial
+      source = File.stat(zone_file)
+      File.chown(source.uid, source.gid, path) if Process.uid.zero?
+      File.chmod(0o640, path)
+      File.rename(path, signed)
     end
-    unless File.file?(path) && !File.symlink?(path) && File.size?(path)
-      log "FAIL #{zone}: signer produced no regular non-empty signed zone"
-      return false
-    end
-    source = File.stat(zone_file)
-    File.chown(source.uid, source.gid, path) if Process.uid.zero?
-    File.chmod(0o640, path)
-    File.rename(path, signed)
   end
-  log "signed #{zone} -> expires #{expiry}"
+  log "signed #{zone}: serial #{serial}, expires #{expiry}"
   true
-rescue SystemCallError => e
+rescue SystemCallError, IOError, ArgumentError => e
   log "FAIL #{zone}: #{e.class}: #{e.message}"
   false
 end
@@ -163,7 +207,7 @@ zones.each do |zone_file|
   keyed += 1
   needs_sign = FORCE
   unless needs_sign
-    exp = expiry_date(signed) if File.file?(signed)
+    exp = File.file?(signed) ? expiry_date(signed) : nil
     needs_sign = exp.nil? || (exp - Date.today) < RESIGN_DAYS
     next unless needs_sign
     log "#{zone} expires #{exp || "unknown"} - resigning"
