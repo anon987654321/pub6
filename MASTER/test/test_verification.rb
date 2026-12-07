@@ -41,7 +41,7 @@ class TestVerification < Minitest::Test
       markers.each do |path|
         full = File.join(dir, path)
         FileUtils.mkdir_p(File.dirname(full))
-        File.write(full, path == acme ? "domain \"example.org\" {\n}\n" : "")
+        File.write(full, path == acme ? "domain \"example.org\" {\n}\ndomain \"other.org\" {\n}\n" : "")
       end
       calls = []
       tools = Object.new
@@ -59,7 +59,8 @@ class TestVerification < Minitest::Test
         [".", ["nsd-checkzone", "example.org", zone]],
         [".", ["nsd-checkconf", nsd]],
         [".", ["pfctl", "-n", "-f", pf]],
-        [".", ["acme-client", "-n", "-f", acme, "example.org"]]
+        [".", ["acme-client", "-n", "-f", acme, "example.org"]],
+        [".", ["acme-client", "-n", "-f", acme, "other.org"]]
       ], calls
       calls.clear
       verifier.stub(:openbsd?, false) do
@@ -67,6 +68,10 @@ class TestVerification < Minitest::Test
       end
       assert calls.any? { |_, argv| argv.first == "nsd-checkzone" }
       refute calls.any? { |_, argv| argv.first == "pfctl" }
+      calls.clear
+      File.write(File.join(dir, acme), "domain \"example.org\" {\n}\ndomain \"example.org\" {\n}\n")
+      verifier.stub(:openbsd?, true) { refute verifier.run([acme]) }
+      refute calls.any? { |_, argv| argv.first == "acme-client" }
     end
   end
 
