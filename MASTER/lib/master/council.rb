@@ -62,21 +62,20 @@ module Master
 
     # Review the actual final diff, not a previously approved proposal.
     # HEAD includes pre-existing operator changes; label that provenance.
-    def review_patch(root:, writes:, specialists:, ledger:)
-      paths = writes.map(&:target)
+    def review_patch(root:, writes:, specialists:, ledger:, paths: writes.map(&:target))
       return nil unless consequential?(paths)
       unless specialists && specialists.keys.sort == Agent::SPECIALISTS.sort && specialists.values.map(&:label).uniq.size == 3
         return "consequential repair requires three separately configured local council models"
       end
 
-      patch = current_patch(root, writes)
+      patch = current_patch(root, writes, paths: paths)
       digest = Digest::SHA256.hexdigest(patch)
       votes = specialists.to_h { |role, model| [role, patch_vote(role, model, patch)] }
-      raise Provider::Error, "patch changed during council review" unless current_patch(root, writes) == patch
+      raise Provider::Error, "patch changed during council review" unless current_patch(root, writes, paths: paths) == patch
 
       accepted = votes.values.all? { |vote| vote.fetch("decision") == "KEEP" }
       ledger.record(tool: "council_patch", target: paths.join(", "), before: digest,
-                    ok: accepted, output: JSON.generate(models: specialists.transform_values(&:label), votes: votes))
+                    ok: accepted, output: JSON.generate(paths: paths, models: specialists.transform_values(&:label), votes: votes))
       return nil if accepted
 
       "council patch not accepted: #{votes.map { |role, vote| "#{role}: #{vote.fetch('decision')} — #{vote.fetch('reason')}" }.join('; ')}"
@@ -100,7 +99,7 @@ module Master
       false
     end
 
-    def current_patch(root, writes)
+    def current_patch(root, writes, paths: writes.map(&:target))
       writes.each do |write|
         path = File.expand_path(write.target, root)
         unless path.start_with?("#{root}/") && File.realpath(path) == path && Digest::SHA256.file(path).hexdigest == write.after
@@ -108,7 +107,7 @@ module Master
         end
       end
       patch, status = Open3.capture2("git", "--literal-pathspecs", "-C", root, "diff", "--no-ext-diff",
-                                     "--no-textconv", "--no-color", "--no-renames", "--binary", "HEAD", "--", *writes.map(&:target))
+                                     "--no-textconv", "--no-color", "--no-renames", "--binary", "HEAD", "--", *paths)
       raise Provider::Error, "no complete final Git diff available" unless status.success? && !patch.empty? && patch.valid_encoding?
 
       patch

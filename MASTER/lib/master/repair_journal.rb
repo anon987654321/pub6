@@ -76,7 +76,8 @@ module Master
       receipt = ledger.receipts.reverse.find { |r| r.tool == "council_patch" }
       return unless Council.rejected_patch?(receipt)
 
-      patch = Council.current_patch(@root, ledger.latest_writes)
+      paths = JSON.parse(receipt.output).fetch("paths", ledger.written_paths)
+      patch = Council.current_patch(@root, ledger.latest_writes, paths: paths)
       rejected = Digest::SHA256.hexdigest(patch) == receipt.before
       { state: rejected ? measured : nil, reason: "prior council rejection", votes: receipt.output }
     rescue Provider::Error

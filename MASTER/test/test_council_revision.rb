@@ -60,6 +60,34 @@ class TestCouncilRevision < Minitest::Test
     assert provider.requests.any? { |request| request[:history].any? { |entry| entry[:text].to_s.include?("fixture: use value 3") } }
   end
 
+  def test_preexisting_consequential_change_cannot_bypass_council
+    File.write(File.join(@dir, "auth.rb"), "VALUE = 2\n")
+    outcome = repair(ScriptedProvider.new(*review_steps), nil)
+    assert_equal "INCONCLUSIVE", outcome.status
+    assert_includes outcome.reason, "requires three"
+    assert_empty @ledger.writes
+  end
+
+  def test_preexisting_patch_is_reviewed_and_rejection_is_not_polled
+    File.write(File.join(@dir, "auth.rb"), "VALUE = 2\n")
+    council = reviewers
+    outcome = repair(ScriptedProvider.new(*review_steps, *review_steps), council)
+    assert_equal "INCONCLUSIVE", outcome.status
+    assert_includes outcome.reason, "no revised patch"
+    assert council.values.all? { |model| model.requests.size == 1 }
+    assert council.values.all? { |model| model.requests.first[:history].first[:text].include?("+VALUE = 2") }
+    assert_empty @ledger.writes
+  end
+
+  def test_reverted_change_has_no_final_patch_to_review
+    File.write(File.join(@dir, "auth.rb"), "VALUE = 2\n")
+    outcome = repair(ScriptedProvider.new(*edit_steps("2", "1"), *review_steps), nil)
+    assert_equal "PASS", outcome.status, outcome.reason
+    assert_equal "VALUE = 1\n", File.read(File.join(@dir, "auth.rb"))
+    refute_empty @ledger.writes
+    refute @ledger.receipts.any? { |receipt| receipt.tool == "council_patch" }
+  end
+
   def test_unchanged_rejected_patch_is_not_reviewed_again
     provider = ScriptedProvider.new(*edit_steps("1", "2"), *review_steps, *review_steps)
     council = reviewers

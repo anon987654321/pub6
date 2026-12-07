@@ -259,7 +259,8 @@ module Master
       return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
 
       @journal&.checkpoint("council review")
-      council_gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes, specialists: @council, ledger: @ledger)
+      council_gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
+                                         paths: changed, specialists: @council, ledger: @ledger)
       return result("INCONCLUSIVE", council_gap) if council_gap
 
       summary = changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed; checks passed"
