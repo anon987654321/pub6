@@ -16,6 +16,9 @@ TRUTHFUL_STATUS:
 REFUSE_RATHER_THAN_INVENT:
   types: [semantic]
   criterion: "Check that uncertainty, unsafe changes and unresolved authority produce refusal or clarification rather than invented facts."
+PRODUCTION_RESOURCE_STEWARDSHIP:
+  types: [mechanical, semantic, human]
+  criterion: "Prove production refusals, off-host build and test receipts, pinned compatible artifacts, serial releases and rollback; verify live monitoring and sustained resource health separately."
 MAIN_PUBLICATION_AUTHORITY:
   types: [mechanical, human]
   criterion: "Check authenticated identity, branch permissions, PR review and actual publication receipt."

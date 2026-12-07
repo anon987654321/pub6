@@ -13,9 +13,9 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.3.13; Git blob 097d59f0490891720557131d50f9aec2b1e40dbb.
+Source: constitution v1.3.14; Git blob e0dc482e45e745052761abaecaede70df34aeb3c.
 
-Read MASTER/CORE.md from the repository root. Entry laws: CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, CONSTITUTIONAL_ECONOMY, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, ONE_OWNER, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SPARE_COMMENTS, PRESERVE_FIRST, NO_TRUNCATION, TRUTHFUL_STATUS, MAIN_PUBLICATION_AUTHORITY, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
+Read MASTER/CORE.md from the repository root. Entry laws: CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, CONSTITUTIONAL_ECONOMY, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, ONE_OWNER, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SPARE_COMMENTS, PRESERVE_FIRST, NO_TRUNCATION, TRUTHFUL_STATUS, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
 ```yaml
 PRESERVE_FIRST:
@@ -52,6 +52,21 @@ TRUTHFUL_STATUS:
   forbidden:
     - reporting work complete without corresponding evidence
     - treating missing evidence as success
+
+PRODUCTION_RESOURCE_STEWARDSHIP:
+  statement: >-
+    Production hosts serve users, not development workflows. Respect the
+    infrastructure provider and neighbouring tenants. Never run repairs,
+    repository scans, tests, dependency installation, compilation, AI
+    inference or creative processing on vm23. Build and test elsewhere.
+    Deploy only an exact tested revision with compatible prebuilt assets and
+    already-installed bundles. Verify host identity and platform using strict
+    SSH host keys before expensive checks or changes. Serialize releases and
+    restarts; stop under sustained resource pressure. Recovery is no exception.
+  test: >-
+    Verify refusal before expensive work, pinned artifact and release receipts,
+    resource admission, rollback, service health, monitor logs, heartbeat,
+    alerts and sustained live resource readings. Source changes are not live proof.
 
 MAIN_PUBLICATION_AUTHORITY:
   statement: >

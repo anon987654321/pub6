@@ -112,7 +112,7 @@ class TestConstitution < Minitest::Test
 
   def test_absolute_section_contains_core_constraints
     absolute = @c.fetch("absolute")
-    %w[PRESERVE_FIRST TRUTHFUL_STATUS ANTI_SIMULATION REFUSE_RATHER_THAN_INVENT NO_TRUNCATION].each do |key|
+    %w[PRESERVE_FIRST TRUTHFUL_STATUS ANTI_SIMULATION REFUSE_RATHER_THAN_INVENT NO_TRUNCATION PRODUCTION_RESOURCE_STEWARDSHIP].each do |key|
       assert absolute.key?(key), "missing absolute.#{key}"
     end
   end
