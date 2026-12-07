@@ -26,6 +26,10 @@ module Master
       MASTER/laws.yml
       MASTER/data/law_evidence.yml
       data/law_evidence.yml
+      MASTER/data/receipt_schema.yml
+      data/receipt_schema.yml
+      MASTER/data/review_evidence_classes.yml
+      data/review_evidence_classes.yml
     ] + Constitution::ENTRY_PATHS).freeze
 
     DESTRUCTIVE = %r{
@@ -160,14 +164,32 @@ module Master
       raise Denied, "verification prohibited on production" if ProductionHost.detected?
 
       cwd = resolve(directory)
-      output, status = capture(argv, cwd: cwd)
+      target = "#{directory}: #{argv.shelljoin}"
+      kind = require_tests || test_command?(argv) ? "test_suite" : "check"
+      start = @ledger.record(tool: "run_started", target: target, ok: false, verification: kind) if @journal
+      output, status = if start
+                         capture(argv, cwd: cwd) do |chunk|
+                           @ledger.record(tool: "run_output", target: target, ok: false, intent: start.id,
+                                          output: Base64.strict_encode64(chunk))
+                         end
+                       else
+                         capture(argv, cwd: cwd)
+                       end
       ok = status.zero? && (!require_tests || completed_tests?(output))
-      @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: ok, exit: status, output: output,
-                     verification: require_tests ? "test_suite" : "check")
+      @ledger.record(tool: "run", target: target, ok: ok, exit: status, output: output,
+                     verification: kind, intent: start&.id)
       ok
+    rescue Interrupt
+      @ledger.record(tool: "run_interrupted", target: target, ok: false, intent: start.id, output: "operator interrupt") if start
+      raise
     rescue Denied, SystemCallError => e
-      @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: false, output: e.message)
+      @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: false, output: e.message, intent: start&.id)
       false
+    end
+
+    def test_command?(argv)
+      [%w[rake test], %w[rake check test], %w[bin/rails test], %w[bundle exec rspec],
+       %w[ruby RAILS/test/run_all.rb], %w[ruby OPENBSD/test/run_all.rb]].include?(argv)
     end
 
     def completed_tests?(output)
@@ -291,7 +313,7 @@ module Master
       File.open(File.dirname(path), File::RDONLY, &:fsync) if @journal
     end
 
-    def capture(argv, cwd: @root) = ProcessRunner.capture(argv, cwd: cwd, timeout: @timeout)
+    def capture(argv, cwd: @root, &block) = ProcessRunner.capture(argv, cwd: cwd, timeout: @timeout, &block)
 
     def size_change(before, after)
       "lines #{before ? before.lines.size : 0} -> #{after.lines.size}; bytes #{before ? before.bytesize : 0} -> #{after.bytesize}"

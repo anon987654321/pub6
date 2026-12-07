@@ -32,6 +32,7 @@ module Master
         open_mission(args)
         begin
           ledger = Ledger.new(dir: @dir, resume: true)
+          reconcile_commands(ledger)
           reconcile(ledger)
           result = yield self, ledger
           reconcile(ledger)
@@ -173,6 +174,17 @@ module Master
     def intents
       Dir.glob("[0-9]*.json", base: @dir).sort.map do |name|
         ReceiptSchema.validate!("write_intent", JSON.parse(File.read(File.join(@dir, name))))
+      end
+    end
+
+    # An orphaned command is missing its terminal receipt, not a passing check.
+    # Do not signal an unverified PID or presume its descendants have exited.
+    def reconcile_commands(ledger)
+      starts = ledger.receipts.select { |receipt| receipt.tool == "run_started" }
+      terminal = ledger.receipts.select { |receipt| %w[run run_interrupted].include?(receipt.tool) }.map(&:intent)
+      starts.reject { |receipt| terminal.include?(receipt.id) }.each do |receipt|
+        ledger.record(tool: "run_interrupted", target: receipt.target, ok: false, intent: receipt.id,
+                      output: "transition_missing: command exit unobserved; child termination unverified")
       end
     end
 

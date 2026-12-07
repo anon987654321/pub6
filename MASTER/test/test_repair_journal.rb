@@ -200,6 +200,30 @@ class TestRepairJournal < Minitest::Test
     end
   end
 
+  def test_missing_command_exit_preserves_streamed_bytes_and_terminalizes_once
+    assert_raises(Interrupt) do
+      journal.run(["a.rb"]) do |j, ledger|
+        j.checkpoint("verification")
+        start = ledger.record(tool: "run_started", target: "owner tests", ok: false, verification: "test_suite")
+        ledger.record(tool: "run_output", target: start.target, ok: false, intent: start.id, output: "YWJj")
+        raise Interrupt
+      end
+    end
+    journal.run([]) do |_j, ledger|
+      assert_equal %w[run_started run_output run_interrupted], ledger.receipts.map(&:tool)
+      assert_equal "r1", ledger.receipts.last.intent
+      assert_includes ledger.receipts.last.output, "transition_missing"
+      refute ledger.receipts.last.ok
+      assert_nil ledger.verification
+      raise Interrupt
+    end
+  rescue Interrupt
+    journal.run([]) do |_j, ledger|
+      assert_equal 1, ledger.receipts.count { |receipt| receipt.tool == "run_interrupted" }
+      done
+    end
+  end
+
   def test_checkout_lock_refuses_parallel_repairs
     journal.run(["a.rb"]) do |_j, _ledger|
       error = assert_raises(Master::RepairJournal::Error) { journal.run(["a.rb"]) { flunk "parallel repair" } }

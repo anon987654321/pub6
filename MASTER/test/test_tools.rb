@@ -172,6 +172,15 @@ class TestTools < Minitest::Test
     end
   end
 
+  def test_process_runner_streams_original_bytes_without_changing_output
+    bytes = +"".b
+    output, status = Master::ProcessRunner.capture([RbConfig.ruby, "-e", "STDOUT.binmode; STDOUT.write([0, 255, 10].pack(%q[C*]))"],
+      cwd: @dir, timeout: 5) { |chunk| bytes << chunk }
+    assert_equal [0, 255, 10], bytes.bytes
+    assert_equal 0, status
+    assert_equal "non-UTF-8 process output (3 bytes; base64):\nAP8K", output
+  end
+
   def test_timeout_kills_a_process_that_ignores_term
     tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true }, timeout: 0.2)
     started = Time.now

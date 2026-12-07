@@ -10,12 +10,12 @@ module Master
 
     module_function
 
-    def capture(argv, cwd:, timeout:)
+    def capture(argv, cwd:, timeout:, &on_output)
       Open3.popen2e(*argv, chdir: cwd, pgroup: true) do |stdin, out, wait|
         stdin.close
         out.binmode
         text = +"".b
-        reader = drain(out, text)
+        reader = drain(out, text, &on_output)
         return completed(wait, reader, text) if wait.join(timeout)
 
         note = terminate(wait, timeout)
@@ -34,7 +34,10 @@ module Master
     end
 
     def completed(wait, reader, text)
-      return [output_text(text), wait.value.exitstatus || 1] if reader.join(GRACE)
+      if reader.join(GRACE)
+        reader.value # Propagate a failed output sink, never certify lost evidence.
+        return [output_text(text), wait.value.exitstatus || 1]
+      end
 
       signal(wait.pid, "KILL")
       stop_reader(reader)
@@ -43,7 +46,11 @@ module Master
 
     def drain(out, text)
       reader = Thread.new do
-        loop { text << out.readpartial(16_384) }
+        loop do
+          chunk = out.readpartial(16_384)
+          text << chunk
+          yield chunk if block_given?
+        end
       rescue EOFError
         nil
       end
