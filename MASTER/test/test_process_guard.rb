@@ -27,6 +27,48 @@ class TestProcessGuard < Minitest::Test
     end
   end
 
+  def test_binary_output_is_preserved_and_success_is_not_lost
+    with_lease do |dir, lease|
+      chunks = +"".b
+      output, status = Master::ProcessRunner.guarded_capture(
+        [RbConfig.ruby, "-e", "STDOUT.binmode; STDOUT.write([0, 255, 10].pack(%q[C*]))"],
+        cwd: dir, timeout: 5, lease: lease
+      ) { |chunk| chunks << chunk }
+      assert_equal 0, status
+      assert_equal [0, 255, 10], chunks.bytes
+      assert_equal "non-UTF-8 process output (3 bytes; base64):\nAP8K", output
+    end
+  end
+
+  def test_output_sink_failure_cancels_and_reaps_child
+    with_lease do |dir, lease|
+      child = nil
+      assert_raises(IOError) do
+        Master::ProcessRunner.guarded_capture(
+          [RbConfig.ruby, "-e", "STDOUT.sync = true; puts Process.pid; sleep 30"],
+          cwd: dir, timeout: 5, lease: lease
+        ) do |chunk|
+          child = Integer(chunk)
+          raise IOError, "fixture sink failure"
+        end
+      end
+      assert child
+      assert_raises(Errno::ESRCH) { Process.kill(0, child) }
+    end
+  end
+
+  def test_leader_exit_with_descendant_pipe_does_not_pass
+    with_lease do |dir, lease|
+      output, status = Master::ProcessRunner.guarded_capture(
+        [RbConfig.ruby, "-e", "fork { sleep 30 }; STDOUT.sync = true; puts 'leader'; exit! 0"],
+        cwd: dir, timeout: 5, lease: lease
+      )
+      assert_equal 124, status
+      assert_includes output, "output drain incomplete"
+      assert_includes output, "leader"
+    end
+  end
+
   def test_deadline_reaps_direct_child
     with_lease do |dir, lease|
       pid = nil
