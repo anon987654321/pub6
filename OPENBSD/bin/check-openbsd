@@ -24,12 +24,8 @@ failures << "installed targets" unless runner.run("installed targets", RUBY, "OP
 # zone reaches a file the tree ships.
 failures << "reach" unless runner.run("reach", RUBY, "OPENBSD/bin/reach")
 failures << "ports" unless runner.run("ports", RUBY, "MASTER/checks/runner.rb", "port_inventory")
-# The generator's own --check first, so a DNS edit is judged without the Rails
-# check registry; dns_zones then adds the live query to our own nameserver.
-failures << "dns render" unless runner.run("dns render", RUBY, "OPENBSD/bin/render_dns.rb", "--check")
-# dns_zones is registered in MASTER/checks/checks.yml. It belongs here rather than
-# in check-rails: what it compares is OPENBSD/mirror/var/nsd/zones against what
-# bin/render_dns.rb generates, plus a live query to our own nameserver.
+# Check the literal mirror before asking the live nameserver.
+failures << "static DNS" unless runner.run("static DNS", RUBY, "MASTER/tools/openbsd_dns.rb", "--check")
 failures << "dns_zones" unless runner.run("dns zones", RUBY, "MASTER/checks/runner.rb", "dns_zones", env: LIVE_ENV)
 failures << "deploy_smoke" unless runner.run("deploy smoke", RUBY, "OPENBSD/checks/deploy_smoke_check.rb")
 # The shed ladder decides which site goes down under memory pressure.

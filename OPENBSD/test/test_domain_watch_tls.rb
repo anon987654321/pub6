@@ -66,7 +66,7 @@ class TestDomainWatchTls < Minitest::Test
 
   def test_unserved_city_certificates_are_not_added_to_the_tls_probe
     hosts = Deploy::DomainWatch.tls_hosts
-    pending = RenderDns.city_zones.find { |domain, subdomains| subdomains.any? && !relayd_keypairs.include?(domain) }
+    pending = StaticDns.city_zones.find { |domain, subdomains| subdomains.any? && !relayd_keypairs.include?(domain) }
 
     refute_nil pending, "fixture needs at least one city zone without a relayd keypair"
     refute_includes hosts, "www.#{pending.first}"

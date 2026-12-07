@@ -3,18 +3,9 @@
 require "minitest/autorun"
 require "open3"
 require "yaml"
-require_relative "../bin/render_dns"
+require_relative "../../MASTER/tools/openbsd_dns"
 
-# DNS policy facts are declared in data/dns.yml. BOOTSTRAP.sh retains the fleet's
-# legacy ALL_DOMAINS list because its bootstrap path still consumes that array;
-# render_dns reads that same list, while routine OPERATOR.sh remains a file
-# installer and does not own domain routing. The resolver and nameserver checks
-# compare policy values independently.
-#
-# The check reads data/dns.yml. BOOTSTRAP.sh still declares the nameserver,
-# transfer peers, resolver list and legacy city array for its shell startup path;
-# this test pins those retained facts to the policy without making the shell
-# bootstrap invoke Ruby or changing its startup order.
+# Legacy bootstrap facts must agree with the static mirror.
 class DnsFactsAgreeTest < Minitest::Test
   OPENBSD = File.expand_path("..", __dir__)
   POLICY = YAML.safe_load_file(File.join(OPENBSD, "data", "dns.yml"))
@@ -42,9 +33,8 @@ class DnsFactsAgreeTest < Minitest::Test
     assert_equal POLICY.fetch("resolvers").fetch("public"), shell_array("PUBLIC_RESOLVERS")
   end
 
-  # The bootstrap's legacy fleet declaration is the source read by render_dns.
-  # Evaluate it as zsh does so the generator and bootstrap cannot silently diverge.
-  def test_all_domains_reads_the_same_in_zsh_and_in_render_dns
+  # Compare the retained bootstrap list against actual address records.
+  def test_bootstrap_domains_agree_with_static_zones
     block = BOOTSTRAP[/^ALL_DOMAINS=\(\n.*?\n\)$/m]
     refute_nil block, "no ALL_DOMAINS block in BOOTSTRAP.sh"
 
@@ -56,7 +46,7 @@ class DnsFactsAgreeTest < Minitest::Test
     end
 
     assert_operator expanded.size, :>, 40, "zsh expanded only #{expanded.size} domains"
-    assert_equal expanded, RenderDns.city_zones
+    assert_equal expanded.transform_values(&:sort), StaticDns.city_zones.transform_values(&:sort)
   end
 
   # If the two readers above stop finding anything, every assertion passes by
@@ -72,20 +62,20 @@ require_relative "../checks/dns_zones"
 require_relative "../checks/domain_alignment"
 require_relative "../bin/domain_watch"
 
-# domain_watch asks the registry about every zone the policy declares, including
+# domain_watch asks the registry about every zone the mirror contains, including
 # one not yet rendered into nsd.conf.
 class DomainWatchPopulationTest < Minitest::Test
   def test_a_zone_the_policy_declares_is_watched_before_nsd_conf_has_it
-    original = RenderDns.method(:zones)
-    RenderDns.define_singleton_method(:zones) { original.call.merge("ghost.example" => []) }
+    original = StaticDns.method(:zones)
+    StaticDns.define_singleton_method(:zones) { original.call.merge("ghost.example" => []) }
 
     assert_includes Deploy::DomainWatch.zones, "ghost.example"
   ensure
-    RenderDns.define_singleton_method(:zones, original)
+    StaticDns.define_singleton_method(:zones, original)
   end
 
-  def test_the_watched_zones_include_every_rendered_zone_and_every_owned_domain
-    assert_empty RenderDns.zones.keys - Deploy::DomainWatch.zones
+  def test_the_watched_zones_include_every_static_zone_and_every_owned_domain
+    assert_empty StaticDns.zones.keys - Deploy::DomainWatch.zones
     assert_empty Deploy::DomainWatch.owned_domains - Deploy::DomainWatch.zones
     assert_operator Deploy::DomainWatch.zones.size, :>, 40
   end
@@ -110,14 +100,14 @@ class DnsZonesCheckFixtureTest < Minitest::Test
 
   def result = subject.instance_variable_get(:@result)
 
-  # RenderDns answers `name` with `replacement` applied to its real answer while
+  # StaticDns answers `name` with `replacement` applied to its real answer while
   # the check runs `check`.
   def with_render(name, replacement, check)
-    original = RenderDns.method(name)
-    RenderDns.define_singleton_method(name) { replacement.call(original.call) }
+    original = StaticDns.method(name)
+    StaticDns.define_singleton_method(name) { |**kw| replacement.call(original.call(**kw)) }
     subject.send(check)
   ensure
-    RenderDns.define_singleton_method(name, original)
+    StaticDns.define_singleton_method(name, original)
   end
 
   # bsdports.org, owned and paid and parked at the registrar.
@@ -161,16 +151,13 @@ class DnsZonesCheckFixtureTest < Minitest::Test
     assert_match(/nsd\.conf has no zone block for ghost\.example/, result.failures.join)
   end
 
-  # The hand-edit the generator exists to stop: nsd.conf on disk is no longer
-  # what data/dns.yml renders.
-  def test_an_nsd_conf_the_generator_would_not_write_fails
-    with_render(:nsd_conf_body, ->(body) { "#{body}# hand-edited\n" }, :generated_output_matches)
+  def test_duplicate_zone_declaration_fails
+    with_render(:zone_declarations, ->(rows) { rows + [rows.first] }, :every_domain_has_a_zone)
 
-    assert_match(/generated file\(s\) differ .*nsd\.conf/, result.failures.join)
+    assert_match(/duplicate zones/, result.failures.join)
   end
 
-  def test_the_committed_zones_match_what_the_generator_renders
-    subject.send(:generated_output_matches)
+  def test_the_committed_static_zones_agree
     subject.send(:every_domain_has_a_zone)
 
     assert_empty result.failures
@@ -219,15 +206,14 @@ class DomainAlignmentCheckFixtureTest < Minitest::Test
     assert_match(/LIVE_DOMAINS names #{Regexp.escape(@declared.last)} with no tls keypair/, alignment_failures(keys))
   end
 
-  # The check compares the registry against the fleet render_dns writes zones for,
-  # and the zsh expansion test above holds that reader to OPERATOR.sh.
-  def test_the_check_reads_all_domains_through_render_dns
-    original = RenderDns.method(:city_zones)
-    RenderDns.define_singleton_method(:city_zones) { original.call.except("brgen.no") }
+  # The registry must agree with actual zone sources.
+  def test_the_check_reads_all_domains_from_static_dns
+    original = StaticDns.method(:city_zones)
+    StaticDns.define_singleton_method(:city_zones) { original.call.except("brgen.no") }
 
     assert_match(/missing DNS brgen\.no/, CHECK.run.failures.join(" | "))
   ensure
-    RenderDns.define_singleton_method(:city_zones, original)
+    StaticDns.define_singleton_method(:city_zones, original)
   end
 
   def test_the_committed_tree_passes
@@ -277,6 +263,6 @@ class OwnedDomainFactsAgreeTest < Minitest::Test
   def test_domain_watch_includes_owned_domains_without_turning_them_into_zones
     owned = Deploy::DomainWatch.owned_domains
     assert_equal EXPECTED.sort, owned.sort
-    assert_equal (RenderDns.zones.keys - owned).sort, (Deploy::DomainWatch.zones - owned).sort
+    assert_equal (StaticDns.zones.keys - owned).sort, (Deploy::DomainWatch.zones - owned).sort
   end
 end

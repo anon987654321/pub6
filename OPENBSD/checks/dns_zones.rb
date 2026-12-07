@@ -2,37 +2,18 @@
 
 require "resolv"
 require_relative "../../OPENBSD/lib/check_result"
-require_relative "../../OPENBSD/bin/render_dns"
+require "yaml"
+require_relative "../../MASTER/tools/openbsd_dns"
 
 module Deploy
-  # The DNS the repo describes has to be the DNS the box serves.
-  #
-  # Before 2026-08-12 there were four hand-written descriptions of the same set
-  # of names and no two agreed: ALL_DOMAINS had 53 domains, /var/nsd/zones/master
-  # had 61 zone files, nsd.conf declared 54, and acme-client.conf carried a fifth,
-  # older subdomain list. Nothing compared them, so the drift was only visible by
-  # reading all four — and the cost of it was that oshlo.no, a live certificated
-  # city, had no www record, no SPF and no DMARC while brgen.no had all three.
-  #
-  # Now bin/render_dns.rb writes all of it from ALL_DOMAINS plus data/dns.yml.
-  # This check is what makes the generator load-bearing rather than optional: it
-  # fails if the committed output is not what the generator produces, which is
-  # the moment someone hand-edits a zone file.
-  #
-  # The live half is a DNS query, not a file read. /var/nsd/zones/master is 640
-  # _nsd:_nsd, so a check running as dev cannot read a zone on the box either —
-  # but anyone can ask the nameserver. Signature freshness needs the files and
-  # lives in OPENBSD/checks/health_check.rb, which runs as root on vm23.
+  # Compare static DNS files and independently observe live delegation.
   class DnsZonesCheck
     ROOT = File.expand_path("../..", __dir__)
 
     REGISTRY = File.join(ROOT, "RAILS", "brgen", "lib", "brgen", "domain_registry.rb")
-    # Both come from data/dns.yml, which is the file that renders the delegation
-    # these checks then verify. A literal here could disagree with the zones it
-    # is checking and the check would pass on both halves of the disagreement.
-    NAMESERVER = RenderDns.policy.fetch("nameserver").fetch("ip")
+    NAMESERVER = StaticDns.nameserver
     INVENTORY = File.join(ROOT, "OPENBSD", "deploy_inventory.json")
-    PUBLIC_RESOLVERS = RenderDns.policy.fetch("resolvers").fetch("public").freeze
+    PUBLIC_RESOLVERS = YAML.safe_load_file(File.join(ROOT, "OPENBSD/data/dns.yml")).fetch("resolvers").fetch("public").freeze
 
     def self.run
       new.run
@@ -40,7 +21,6 @@ module Deploy
 
     def run
       @result = CheckResult.new
-      generated_output_matches
       every_domain_has_a_zone
       nameserver_answers
       app_domains_delegate_to_us
@@ -112,33 +92,9 @@ module Deploy
       []
     end
 
-    def generated_output_matches
-      _written, stale = RenderDns.render_zones(check: true)
-      %w[nsd.conf acme-client.conf].zip([RenderDns::NSD_CONF, RenderDns::ACME_CONF]).each do |label, path|
-        body = label == "nsd.conf" ? RenderDns.nsd_conf_body : RenderDns.acme_conf_body
-        stale << label unless File.exist?(path) && File.read(path, encoding: "UTF-8") == body
-      end
-
-      if stale.empty?
-        @result.checked!(RenderDns.zones.size + 2)
-      else
-        @result.fail("dns_zones: #{stale.size} generated file(s) differ from what data/dns.yml renders " \
-                     "(#{stale.sort.first(5).join(', ')}) - run `ruby OPENBSD/bin/render_dns.rb`")
-      end
-    end
-
-    # Every domain the installer deploys must have a zone file and a zone block.
-    # Seven zone files reached no server for months because nsd.conf and the
-    # directory were maintained separately.
     def every_domain_has_a_zone
-      declared = RenderDns.zones.keys
-      conf = File.read(RenderDns::NSD_CONF, encoding: "UTF-8").scan(/name:\s+"([^"]+)"/).flatten
-
-      missing_block = declared - conf
-      orphan_block = conf - declared
-      @result.fail("dns_zones: nsd.conf has no zone block for #{missing_block.sort.join(', ')}") if missing_block.any?
-      @result.fail("dns_zones: nsd.conf declares #{orphan_block.sort.join(', ')} with no zone file") if orphan_block.any?
-      @result.checked!(declared.size)
+      StaticDns.errors.each { |error| @result.fail("dns_zones: #{error}") }
+      @result.checked!(StaticDns.zones.size)
     end
 
     # A city the registry calls live must actually be answered for by our
@@ -159,7 +115,7 @@ module Deploy
                                     "live half not measured")
       end
 
-      subdomains = RenderDns.city_zones
+      subdomains = StaticDns.city_zones
       live.each { |domain| check_domain(resolver, domain, Array(subdomains[domain])) }
     end
 

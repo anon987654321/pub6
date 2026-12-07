@@ -9,7 +9,7 @@
 # nothing was watching. lndon.uk dropped the same way. Four .uk domains sit in
 # Nominet's grace window right now.
 #
-# RenderDns.zones lists the zones we serve; RAILS/apps.yml also lists every domain we own.
+# StaticDns.zones lists the zones we serve; RAILS/apps.yml also lists every domain we own.
 # This asks each registry whether we still hold the name, and diffs the answer against a committed snapshot so a domain
 # changing hands shows up as a reviewable diff instead of an outage.
 #
@@ -37,7 +37,7 @@ require "resolv"
 require "socket"
 require "yaml"
 require_relative "../../MASTER/lib/io/ssrf_guard"
-require_relative "render_dns"
+require_relative "../../MASTER/tools/openbsd_dns"
 
 module Deploy
   module DomainWatch
@@ -65,14 +65,12 @@ module Deploy
 
     module_function
 
-    # The zones data/dns.yml and the legacy domain list in BOOTSTRAP.sh are the
-    # source for generated nsd.conf, so a zone declared and not yet rendered
-    # is still watched.
+    # Watch literal zone sources even before nsd.conf declares them.
     def zones
       # Watch both served zones and every registrar-held domain. Ownership is not
       # service exposure: a parked/DNS-only name must be watched without becoming
       # an nsd/relayd/acme zone merely because we own it.
-      (RenderDns.zones.keys + owned_domains).uniq.sort
+      (StaticDns.zones.keys + owned_domains).uniq.sort
     end
 
     def owned_domains
@@ -254,9 +252,9 @@ module Deploy
 
 
     # What a visitor sees, per host relayd holds a keypair for, plus every
-    # generated host beneath those served zones: nameservers and DS from the
+    # configured host beneath those served zones: nameservers and DS from the
     # public resolver, A/AAAA answers, certificate coverage and HTTPS status.
-    # The keypairs decide which apexes are served; RenderDns supplies their hosts.
+    # The keypairs decide which apexes are served; StaticDns supplies their hosts.
     # Reads only. A host that does not answer is reported as that, never healthy.
     RELAYD_CONF = File.join(ROOT, "OPENBSD/mirror/etc/relayd.conf")
     ACME_CONF = File.join(ROOT, "OPENBSD/mirror/etc/acme-client.conf")

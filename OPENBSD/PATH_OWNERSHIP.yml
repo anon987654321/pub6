@@ -159,9 +159,9 @@ ownership:
     risk: critical
     check: ruby OPENBSD/checks/installed_targets_check.rb
   mirror/var/:
-    purpose: "copy-ready /var payload: NSD configuration and unsigned zones generated before commit"
+    purpose: "copy-ready /var payload: static NSD configuration and unsigned zone sources"
     risk: critical
-    check: ruby OPENBSD/bin/render_dns.rb --check
+    check: ruby MASTER/tools/openbsd_dns.rb --check
   mirror/home/:
     purpose: copy-ready /home payload for johann's mail client (.muttrc, .mailcap, bin/mailimg)
     risk: low

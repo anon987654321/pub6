@@ -27,11 +27,8 @@ class TestInventoriesAgree < Minitest::Test
     assert_equal 0, status, out
   end
 
-  def test_dns_zones_are_what_the_policy_renders
-    generator = File.join(ROOT, "OPENBSD", "bin", "render_dns.rb")
-    assert File.file?(generator), "the DNS generator must remain in OPENBSD/bin"
-
-    out, status = run_tool("OPENBSD/bin/render_dns.rb", "--check")
+  def test_static_dns_relationships
+    out, status = run_tool("MASTER/tools/openbsd_dns.rb", "--check")
 
     assert_equal 0, status, out
   end

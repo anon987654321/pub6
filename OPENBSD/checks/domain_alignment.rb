@@ -5,7 +5,7 @@ require "pathname"
 require "yaml"
 require_relative "../../OPENBSD/lib/deploy_inventory"
 require_relative "../../OPENBSD/lib/check_result"
-require_relative "../../OPENBSD/bin/render_dns"
+require_relative "../../MASTER/tools/openbsd_dns"
 
 module Deploy
   class DomainAlignmentCheck
@@ -23,9 +23,8 @@ module Deploy
 
     def run
       result = CheckResult.new
-      # The fleet render_dns writes zones for, read by the one parser that a test
-      # holds to how zsh expands the same block.
-      openbsd = RenderDns.city_zones
+      # Read actual address records from the static mirror.
+      openbsd = StaticDns.city_zones
       registry = parse_registry_entries
       routes = parse_registry_subdomains
 
