@@ -143,7 +143,8 @@ correct patch or independent model weights. After tests and applicable
 perceptual review, /fix sends the complete final Git diff against HEAD to
 three separately configured local council models for consequential edits
 (three or more changed files, security/deployment/migration paths or perceptual
-surfaces). These conservative path signals are not a semantic classifier.
+surfaces), or whenever the repair invoked the council. These conservative
+path signals are not a semantic classifier.
 All three must KEEP the actual diff; rejection, missing evidence or changed
 source leaves the repair inconclusive, with edits preserved for inspection.
 A concrete REJECT ballot feeds its full rationale back into the scoped repair

@@ -263,7 +263,8 @@ module Master
 
       @journal&.checkpoint("council review")
       council_gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
-                                         paths: changed, specialists: @council, ledger: @ledger)
+                                         paths: changed, specialists: @council, ledger: @ledger,
+                                         required: evidence.receipts.any? { |r| r.tool == "council" })
       return result("INCONCLUSIVE", council_gap) if council_gap
 
       result("PASS", acceptance_summary(changed))

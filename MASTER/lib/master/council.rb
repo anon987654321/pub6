@@ -62,8 +62,9 @@ module Master
 
     # Review the actual final diff, not a previously approved proposal.
     # HEAD includes pre-existing operator changes; label that provenance.
-    def review_patch(root:, writes:, specialists:, ledger:, paths: writes.map(&:target))
-      return nil unless consequential?(paths)
+    def review_patch(root:, writes:, specialists:, ledger:, paths: writes.map(&:target), required: false)
+      return nil if paths.empty?
+      return nil unless required || consequential?(paths)
       unless specialists && specialists.keys.sort == Agent::SPECIALISTS.sort && specialists.values.map(&:label).uniq.size == 3
         return "consequential repair requires three separately configured local council models"
       end

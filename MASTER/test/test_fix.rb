@@ -161,6 +161,25 @@ class TestFix < Minitest::Test
     assert_equal "x = 2\n", File.read(File.join(@dir, "b.rb"))
   end
 
+  def test_council_deliberation_requires_final_review_even_for_one_file
+    File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'ok' }\n")
+    commit_all(@dir)
+    File.write(File.join(@dir, "b.rb"), "x = 2\n")
+    proposals = 3.times.map { |i| say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })) }
+    critiques = 3.times.map { |i| say("critique #{i}") }
+    ballot = JSON.generate((1..12).to_h { |i| ["c#{i}", { decision: "KEEP", reason: "fixture rationale" }] })
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "b.rb" })),
+      act(call("council", { "task" => "Review the change" })),
+      *proposals, *critiques, *Array.new(3) { say(ballot) },
+      say("Reviewed.\n\nstatus: PASS")
+    )
+    result = fix(provider).run(["b.rb"])
+    assert @ledger.receipts.any? { |r| r.tool == "council" && r.ok }
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/three separately configured/, result.reason)
+  end
+
   def test_source_changed_during_final_review_cannot_pass
     File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'ok' }\n")
     commit_all(@dir)
