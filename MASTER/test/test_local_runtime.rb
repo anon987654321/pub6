@@ -73,18 +73,7 @@ class TestLocalRuntime < Minitest::Test
     Dir.mktmpdir("master-daemon-fixture-") do |dir|
       marker = File.join(dir, "ready")
       executable = File.join(dir, "ollama")
-      File.write(executable, <<~RUBY)
-        #!#{RbConfig.ruby}
-        require "json"
-        File.write(#{marker.inspect}, JSON.generate({
-          host: ENV["OLLAMA_HOST"], cloud: ENV["OLLAMA_NO_CLOUD"],
-          parallel: ENV["OLLAMA_NUM_PARALLEL"], loaded: ENV["OLLAMA_MAX_LOADED_MODELS"],
-          pid: Process.pid
-        }))
-        trap("TERM") { exit }
-        sleep
-      RUBY
-      File.chmod(0o700, executable)
+      write_daemon_fixture(executable, marker)
       instance = runtime(ready: -> { File.file?(marker) }, executable: ->(_) { executable })
       pid = nil
       result = instance.send(:with_service, auto: false) do
@@ -100,6 +89,21 @@ class TestLocalRuntime < Minitest::Test
       assert_equal :prepared, result
       assert_raises(Errno::ESRCH) { Process.kill(0, pid) }
     end
+  end
+
+  def write_daemon_fixture(executable, marker)
+    File.write(executable, <<~RUBY)
+      #!#{RbConfig.ruby}
+      require "json"
+      File.write(#{marker.inspect}, JSON.generate({
+        host: ENV["OLLAMA_HOST"], cloud: ENV["OLLAMA_NO_CLOUD"],
+        parallel: ENV["OLLAMA_NUM_PARALLEL"], loaded: ENV["OLLAMA_MAX_LOADED_MODELS"],
+        pid: Process.pid
+      }))
+      trap("TERM") { exit }
+      sleep
+    RUBY
+    File.chmod(0o700, executable)
   end
 
   def test_missing_runtime_auto_install_still_requires_executable
