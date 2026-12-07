@@ -9,10 +9,10 @@ module Master
   module Io
     # Blocks tool-driven HTTP fetches from reaching loopback, link-local
     # (including the 169.254.169.254 cloud metadata endpoint), private, and
-    # other non-routable ranges. web_fetch/dynamic_http results flow back
-    # into agent context as untrusted output, so a prompt-injection payload
-    # that directs a fetch at the runtime's own internal network must not
-    # succeed silently.
+    # other non-routable ranges. Its callers (contracts/master_client.rb and
+    # the OPENBSD domain and PTR checks) fetch URLs that untrusted input can
+    # name, so a request aimed at the host's own internal network must fail
+    # closed, never succeed silently.
     #
     # The connection is pinned to the address this check approved. Net::HTTP
     # resolves a hostname again when it connects, so a DNS-rebinding domain
