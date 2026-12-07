@@ -246,6 +246,17 @@ class TestWeb < Minitest::Test
                            })
   end
 
+  def test_public_face_never_relays_third_party_messages
+    @ingress_token = SecureRandom.hex(32)
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, public_origin: "https://ai.brgen.no", env: {
+                             "XDG_STATE_HOME" => @dir, "MASTER_WEB_INGRESS" => "1", "MASTER_INGRESS_TOKEN" => @ingress_token,
+                             "MASTER_MODEL" => "relay:claude", "MASTER_RELAY_DIR" => File.join(@dir, "relay")
+                           })
+    assert_equal 503, request("GET", "/ingress/health").status
+    assert_equal 503, ingress_request.status
+    refute Dir.exist?(File.join(@dir, "relay"))
+  end
+
   def test_ingress_is_disabled_by_default
     assert_equal 404, request("GET", "/ingress/health").status
     assert_empty @provider.requests

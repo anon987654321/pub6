@@ -56,6 +56,8 @@ module Master
                 Provider.from_env(env, local_only: true)
               end
       model = nil if model.is_a?(Provider) && !model.local_repair?(env)
+      # A relay serves the operator's own repair; third-party text never leaves for an attended session.
+      model = nil if @public && model.is_a?(Provider) && model.name == "relay"
       @ingress = WebIngress.new(env: env, operator_token: token, model: model, lock: @lock)
       @cli = CLI.new(io: @output, root: root, env: env, provider: model, voice: nil, state_dir: state_dir)
       source = File.read(FACE, encoding: "UTF-8")

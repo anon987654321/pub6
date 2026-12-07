@@ -70,7 +70,9 @@ MASTER_MODEL=relay:name with MASTER_RELAY_DIR=dir hands each model turn to
 an attended session: MASTER writes request-N.json and waits up to
 MASTER_RELAY_TIMEOUT seconds (3600 by default) for reply-N.json, an OpenAI
 chat-completion body. The relay is not local inference; whoever answers it
-sees the repository content. Receipts record the relay label.
+sees the repository content. Receipts record the relay label. The public web
+face and Rails ingress refuse a relay: third-party messages never leave for an
+attended session.
 Never repair or provision on vm23 or with MASTER_PRODUCTION=1.
 
 From the repository root:
