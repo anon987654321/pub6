@@ -12,7 +12,7 @@ module Master
       "RAILS" => [[".", %w[ruby RAILS/test/run_all.rb], "RAILS/test/run_all.rb"]],
       "OPENBSD" => [[".", %w[ruby OPENBSD/test/run_all.rb], "OPENBSD/test/run_all.rb"]],
       "STUDIO" => [["STUDIO/replicate", %w[rake check test], "Rakefile"]],
-      "BIZ" => [[".", %w[ruby BIZ/tools/bp_verify.rb], "BIZ/tools/bp_verify.rb"]]
+      "BIZ" => [[".", %w[ruby MASTER/tools/biz_verify.rb], "MASTER/tools/biz_verify.rb"]]
     }.freeze
     LOCAL = [[".", %w[rake test], "Rakefile"], [".", %w[bin/rails test], "bin/rails"],
              [".", %w[bundle exec rspec], ".rspec"]].freeze
