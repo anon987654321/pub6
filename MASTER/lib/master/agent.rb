@@ -15,7 +15,7 @@ module Master
     COUNCIL = Tools.spec("council", "Generate 12 proposals and reciprocal ballots, or review a synthesis of the latest council's proposals. Read-only.", [:task],
                          task: "Complete scoped problem, constraints and evidence; unchanged for synthesis",
                          synthesis: "Optional JSON object with parents (two or more candidate IDs) and proposal (complete combined approach)").freeze
-    VISUAL_CANDIDATES = Tools.spec("visual_candidates", "Render and compare 10–50 distinct complete scoped alternatives against the unchanged control. Read-only; apply only a recommended candidate through normal repair tools.", %i[page alternatives], page: "Scoped static HTML entry or MASTER/web/index.html", alternatives: "JSON array of objects mapping admitted source paths to complete replacement text").freeze
+    VISUAL_CANDIDATES = Tools.spec("visual_candidates", "Render and compare 10–50 distinct complete scoped alternatives against the unchanged control. Read-only; apply only a recommended candidate through normal repair tools.", %i[page alternatives], page: "Scoped static HTML entry or MASTER/web/index.html", alternatives: "JSON array of objects mapping admitted source paths to complete replacement text", synthesis: "Optional JSON object with basis (latest selection receipt), parents (two or more candidate IDs), edits (complete replacement text by path); resupply the original alternatives").freeze
     APPLY_VISUAL_CANDIDATE = Tools.spec("apply_visual_candidate", "Apply the exact selected implementation from a completed visual_candidates receipt using normal scoped writes. Refuses stale or superseded selections.", [:receipt], receipt: "visual_candidates receipt ID").freeze
     SPECIALISTS = ["software architect", "design and accessibility critic", "reliability and domain critic"].freeze
 
@@ -267,7 +267,8 @@ module Master
       end
 
       JSON.generate(@perception.compare_candidates(page: args.fetch("page"),
-        alternatives: Council.parse_json(args.fetch("alternatives")), scope: @visual_scope))
+        alternatives: Council.parse_json(args.fetch("alternatives")), scope: @visual_scope,
+        synthesis: args.key?("synthesis") ? Council.parse_json(args.fetch("synthesis")) : nil))
     rescue KeyError, JSON::ParserError, TypeError => e
       @ledger.record(tool: "visual_candidates", target: "invalid arguments", ok: false)
       "error: #{e.message}"

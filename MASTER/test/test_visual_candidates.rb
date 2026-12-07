@@ -89,6 +89,49 @@ class TestVisualCandidates < Minitest::Test
     end
   end
 
+  def test_visual_synthesis_requires_fresh_comparative_votes
+    first = compare
+    reviewers = synthesis_reviewers
+    result = view(reviewers: reviewers).compare_candidates(page: PAGE, alternatives: @alternatives, scope: [PAGE],
+      synthesis: { "basis" => first.fetch(:receipt), "parents" => %w[c1 c2], "edits" => { PAGE => page(11) } })
+    assert_equal "synthesis", result.fetch(:selected).fetch("selected")
+    assert_equal first.fetch(:receipt), result.fetch(:basis)
+    assert_equal %w[control c2 c1], result.fetch(:ballots).keys
+    assert_equal 30, @captures.size
+    assert_equal @original, File.read(File.join(@dir, PAGE))
+    reviewers.each do |model|
+      assert_equal 6, model.requests.size
+      assert model.requests.all? { |request| request[:history].first.fetch(:image_pngs).size == 4 }
+    end
+    tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    applied = view.apply_visual_candidate(receipt_id: result.fetch(:receipt), scope: [PAGE], tools: tools)
+    assert_equal result.fetch(:receipt), applied.fetch(:applied)
+    assert_equal page(11), File.read(File.join(@dir, PAGE))
+  end
+
+  def test_failed_synthesis_retains_previous_selection
+    first = compare
+    synthesis = { "basis" => first.fetch(:receipt), "parents" => %w[c1 c2], "edits" => { PAGE => page(11) } }
+    reviewer = view(reviewers: synthesis_reviewers("REJECT"))
+    invalid = reviewer.compare_candidates(page: PAGE, alternatives: @alternatives.reverse, scope: [PAGE], synthesis: synthesis)
+    assert_includes invalid.fetch(:reason), "unchanged original"
+    assert_equal 22, @captures.size
+    rejected = reviewer.compare_candidates(page: PAGE, alternatives: @alternatives, scope: [PAGE], synthesis: synthesis)
+    assert_includes rejected.fetch(:reason), "previous selection retained"
+    assert_equal 3, JSON.parse(@ledger.receipts.last.output).fetch("ballots").size
+    assert_nil @ledger.receipts.last.before
+    assert_equal first.fetch(:receipt), view.candidate_context(@ledger.receipts, [PAGE]).first.fetch(:receipt)
+    assert_empty @ledger.writes
+  end
+
+  def synthesis_reviewers(decision = "KEEP")
+    3.times.map do |index|
+      model = ScriptedProvider.new(*Array.new(6) { say(JSON.generate(decision: decision, reason: "fixture comparison")) })
+      model.define_singleton_method(:label) { "synthesis:#{index}" }
+      model
+    end
+  end
+
   def test_out_of_scope_or_duplicate_source_is_rejected_before_rendering
     bad = @alternatives.map(&:dup)
     bad[0]["outside.html"] = page(15)
