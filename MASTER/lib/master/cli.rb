@@ -15,6 +15,7 @@ module Master
         fix      exhaustive repair of every file in scope until plateau
         check    run the detectors only; no model, no changes
         deploy TARGET [--plan]   inspect local release admission; live deployment not restored
+        deploy master --stage DIRECTORY   stage native MASTER source off-host; no deployment
         lint     scan explicitly named files, including external build outputs
         prompt   print constitution (add --full for law corpus)
         law      list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --evidence [ID ...], --diff REF
@@ -85,8 +86,13 @@ module Master
 
     def deploy(args)
       return Result.new(status: "REFUSED", reason: "deploy is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      if args.size == 3 && args.first == "master" && args[1] == "--stage"
+        require_relative "../../../OPENBSD/lib/master_release"
+        directory = Deploy::MasterRelease.new(root: @root).stage(args.last)
+        return Result.new(status: "INCONCLUSIVE", reason: "source staged at #{directory}; remote identity, compatible runtime, activation and rollback unverified", reply: "")
+      end
       unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")
-        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan]", reply: "")
+        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan] | deploy master --stage DIRECTORY", reply: "")
       end
 
       require_relative "release_plan"
