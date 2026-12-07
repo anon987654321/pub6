@@ -12,11 +12,11 @@ function particleRenderer(canvas) {
     const front = z > 0;
     // Negative space is projected through the field: rear points must not
     // fill the eye sockets and mouth when viewed head-on.
-    const eye = Math.exp(-((Math.abs(x) - .27) ** 2 / .018 + (y + .17) ** 2 / .012));
+    const eye = Math.exp(-((Math.abs(x) - .27) ** 2 / .023 + (y + .17) ** 2 / .017));
     const nose = Math.exp(-(x ** 2 / .009 + (y - .02) ** 2 / .065));
     const mouth = Math.exp(-(x ** 2 / .055 + (y - .37) ** 2 / .0035));
     if (front) z += .25 * nose - .19 * eye - .09 * mouth;
-    const shade = (front ? .9 + .45 * nose : .36) * (1 - .94 * eye) * (1 - .8 * mouth);
+    const shade = (front ? .42 + 1.3 * Math.max(0, z) + .7 * nose : .08) * (1 - eye) ** 3 * (1 - mouth) ** 2;
     const seed = ((i * 2654435761) >>> 0) / 4294967296;
     // Every face point has one stable destination in the signal aperture.
     const ring = .64 + .18 * (seed - .5);
@@ -59,7 +59,7 @@ function particleRenderer(canvas) {
       const depth = z * c - x * s;
       const perspective = 1 / (1 - depth * .25);
       const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * (p.shade * (1 - signal) + signal)));
-      const dot = pixel * (.7 + .5 * p.seed);
+      const dot = pixel * (1.4 + .55 * p.seed);
       ctx.fillStyle = "rgba(235,235,235," + light.toFixed(3) + ")";
       ctx.fillRect(width / 2 + (x * c + z * s) * perspective * scale, height / 2 + y * perspective * scale, dot, dot);
     }
@@ -102,7 +102,7 @@ function webgl(canvas, points) {
       float perspective = 1.0 / (1.0 - depth * 0.25);
       vec2 p = vec2(x * c + z * s, -y) * perspective * scale.x;
       gl_Position = vec4(2.0 * p / resolution, 0.0, 1.0);
-      gl_PointSize = scale.y * (0.7 + 0.5 * detail.x);
+      gl_PointSize = scale.y * (1.4 + 0.55 * detail.x);
       light = clamp((0.12 + 0.79 * (depth + 0.65) / 1.3) * mix(detail.z, 1.0, signal), 0.025, 0.95);
     }`;
   const fragment = `
