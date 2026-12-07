@@ -147,18 +147,27 @@ class ScheduledJobsTest < Minitest::Test
 
   def rrsig(expiry) = "brgen.no. 3600 IN RRSIG SOA 13 2 3600 #{expiry} 20260901000000 4242 brgen.no. c2ln\n"
 
-  # signer: true puts a stand-in ldns-signzone first on PATH. Like the real one,
-  # it writes ZONE.signed beside the zone; the host may not have ldns installed.
-  def resign(*args, signer: false)
-    env = { "NSD_ZONES_DIR" => @tmp, "OPENBSD_APPLY_LOCK_DIR" => File.join(@tmp, "apply.lock") }
-    env["PATH"] = [stand_in_signer, ENV.fetch("PATH")].join(":") if signer
+  # Fixture reader only. Never pretend a signature was cryptographically verified.
+  def resign(*args)
+    env = { "NSD_ZONES_DIR" => @tmp, "OPENBSD_APPLY_LOCK_DIR" => File.join(@tmp, "apply.lock"),
+            "PATH" => [stand_in_reader, ENV.fetch("PATH")].join(":") }
     Open3.capture2e(env, RbConfig.ruby, File.join(BIN, "nsd-resign"), *args)
   end
 
-  def stand_in_signer
-    path = write("fakebin/ldns-signzone", "#!/bin/sh\nprintf 'signed\\n' > \"$3.signed\"\n")
+  def stand_in_reader
+    path = write("fakebin/ldns-read-zone", <<~SH)
+      #!/bin/sh
+      [ "$1" = "-E" ] && [ "$2" = "DNSKEY" ] || exit 1
+      grep ' IN DNSKEY ' "$3"
+    SH
     File.chmod(0o755, path)
     File.dirname(path)
+  end
+
+  def signed_fixture(expiry)
+    active = File.read(File.join(@tmp, "Kbrgen.no.+013+04242.key"))
+    zsk = File.read(File.join(@tmp, "Kbrgen.no.+013+05242.key"))
+    active + zsk + rrsig(expiry)
   end
 
   # nsd-resign reads NSD_ZONES_DIR once, when it is loaded.
@@ -200,22 +209,23 @@ class ScheduledJobsTest < Minitest::Test
     assert_equal Date.new(2026, 10, 15), expiry_date(signed)
   end
 
-  # Garbage has no expiry, and no expiry means re-sign, never "still valid".
-  def test_nsd_resign_treats_an_unparseable_signed_zone_as_due
+  # An unreadable signed zone cannot establish continuity with the parent DS.
+  def test_nsd_resign_refuses_an_unparseable_signed_zone
     write("brgen.no.zone", "$ORIGIN brgen.no.\n")
     write_zone_keys
     write("brgen.no.zone.signed", "\x00\xFF not a zone")
     out, status = resign
 
-    assert_includes out, "brgen.no expires unknown - resigning"
-    refute status.success?, "no ldns-signzone here, so the zone must count as failed: #{out}"
+    assert_includes out, "cannot establish DNSKEY continuity"
+    refute status.success?, out
+    assert_equal "\x00\xFF not a zone".b, File.binread(File.join(@tmp, "brgen.no.zone.signed"))
     assert_includes out, "FAIL 1 zone(s) not signed: brgen.no"
   end
 
   def test_nsd_resign_leaves_a_fresh_zone_alone
     write("brgen.no.zone", "$ORIGIN brgen.no.\n")
     write_zone_keys
-    write("brgen.no.zone.signed", rrsig((Date.today + 25).strftime("%Y%m%d000000")))
+    write("brgen.no.zone.signed", signed_fixture((Date.today + 25).strftime("%Y%m%d000000")))
     out, status = resign
 
     assert status.success?, out
@@ -225,8 +235,9 @@ class ScheduledJobsTest < Minitest::Test
   def test_nsd_resign_fails_when_any_zone_lacks_a_complete_key_pair
     write("brgen.no.zone", "$ORIGIN brgen.no.\n")
     write_zone_keys
+    write("brgen.no.zone.signed", signed_fixture((Date.today + 25).strftime("%Y%m%d000000")))
     write("other.example.zone", "$ORIGIN other.example.\n")
-    out, status = resign(signer: true)
+    out, status = resign
 
     refute status.success?
     assert_includes out, "other.example: missing, ambiguous or unpublished active KSK/ZSK key material"
@@ -242,7 +253,9 @@ class ScheduledJobsTest < Minitest::Test
     zsk = File.read(File.join(@tmp, "Kbrgen.no.+013+05242.key"))
     signed = write("brgen.no.zone.signed", active + zsk + rrsig((Date.today + 25).strftime("%Y%m%d000000")))
 
-    selected = with_zones_dir { keys_for("brgen.no", signed) }
+    selected = with_zones_dir do
+      stub(:native_output, active + zsk) { keys_for("brgen.no", signed) }
+    end
 
     assert_includes selected, File.join(@tmp, "Kbrgen.no.+013+04242")
     refute_includes selected, File.join(@tmp, "Kbrgen.no.+013+06242")
