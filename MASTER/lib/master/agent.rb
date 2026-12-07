@@ -98,7 +98,10 @@ module Master
     end
 
     def next_reply
-      system = @indexed_prompt ? @constitution.indexed_prompt : @constitution.system_prompt(full: @full_prompt)
+      system = @indexed_prompt ? @constitution.indexed_prompt : @constitution.system_prompt(full: @full_prompt || @read_only)
+      unless @indexed_prompt || @full_prompt || @read_only
+        system += "\nUse the law tool to consult complete applicable statements before deciding or changing source."
+      end
       reply = provider_reply(@provider, system: system,
                              history: @history, tools: available_tools)
       @law_delivery_boundary = @ledger.receipts.size if @indexed_prompt
@@ -141,8 +144,7 @@ module Master
     def available_tools
       return [] if @read_only
 
-      tools = Tools::SPECS + [COUNCIL]
-      tools << LAW_LOOKUP if @indexed_prompt
+      tools = Tools::SPECS + [COUNCIL, LAW_LOOKUP]
       tools += [VISUAL_CANDIDATES, APPLY_VISUAL_CANDIDATE] if @perception && @perception.candidate_scope?(@visual_scope)
       tools
     end
@@ -247,7 +249,7 @@ module Master
 
     def council_reply(role, text)
       reply = provider_reply(@council.fetch(role),
-        system: "#{@constitution.system_prompt(full: @full_prompt)}\nYou are the #{role}. Work independently, read-only. Never claim to have run tests or viewed renderings.",
+        system: "#{@constitution.system_prompt(full: true)}\nYou are the #{role}. Work independently, read-only. Never claim to have run tests or viewed renderings.",
         history: [{ role: :user, text: text }],
         tools: []
       )
@@ -337,7 +339,7 @@ module Master
       result = if @read_only
                  @ledger.record(tool: call[:name], target: "read-only session", ok: false)
                  "error: tools disabled in read-only session"
-               elsif call[:name] == "law" && @indexed_prompt
+               elsif call[:name] == "law"
                  lookup_law(call[:args] || {})
                elsif call[:name] == "council"
                  deliberate(call[:args] || {})

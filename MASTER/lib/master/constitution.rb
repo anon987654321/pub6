@@ -50,8 +50,7 @@ module Master
 
     LAWS_BANNER = <<~NOTE
       # LAW CORPUS (governing)
-      # Full statements for current constitution laws. Absolute rules in the
-      # constitution win on conflict.
+      # These statements elaborate current laws. The constitution wins on conflict.
     NOTE
 
     attr_reader :text, :data
@@ -63,7 +62,14 @@ module Master
     def initialize(text)
       @text = text.dup.freeze
       @data = YAML.safe_load(@text)
-      @lines = @text.lines.freeze
+      @document = Psych.parse(@text)
+      validate_mapping_keys(@document)
+      @law_locations = build_law_locations.freeze
+      duplicates = @law_locations.keys.group_by { |location| location.split(".").last }
+                                 .select { |_, locations| locations.size > 1 }
+      unless duplicates.empty?
+        raise ArgumentError, "duplicate law IDs: #{duplicates.keys.join(", ")}"
+      end
       @excerpts = {}
       @prompts = {}
     end
@@ -73,13 +79,15 @@ module Master
     def source_blob = @source_blob ||= Digest::SHA1.hexdigest("blob #{text.bytesize}\0#{text}").freeze
 
     # All public law ids: absolutes, method, and principle index (UPPER_SNAKE).
-    def law_ids = law_locations.keys.map { |location| location.split(".").last }.uniq
+    def law_ids = law_locations.keys.map { |location| location.split(".").last }
 
     def principle_names = law_ids
 
     # Compare by location, not just ID: moving a law between authority
     # groups is itself a change, even when the statement is identical.
-    def law_locations
+    def law_locations = @law_locations
+
+    def build_law_locations
       groups = { "absolute" => data.fetch("absolute", {}), "method" => data.fetch("method", {}) }
       data.fetch("principles", {}).each do |name, group|
         groups["principles.#{name}"] = group if group.is_a?(Hash)
@@ -90,6 +98,21 @@ module Master
         end
       end.to_h
     end
+
+    def validate_mapping_keys(node)
+      if node.is_a?(Psych::Nodes::Mapping)
+        keys = node.children.each_slice(2).map(&:first)
+        unless keys.all? { |key| key.is_a?(Psych::Nodes::Scalar) }
+          raise ArgumentError, "constitution requires scalar mapping keys"
+        end
+
+        duplicate = keys.group_by(&:value).find { |_, matches| matches.size > 1 }
+        raise ArgumentError, "duplicate YAML key: #{duplicate.first}" if duplicate
+      end
+      node.children&.each { |child| validate_mapping_keys(child) }
+    end
+
+    private :validate_mapping_keys, :build_law_locations
 
     def changes_from(base)
       before = base.law_locations
@@ -209,7 +232,7 @@ module Master
       ids = path == "MASTER/AGENTS.md" ? ENTRY_LAWS : ENTRY_CRITICAL
       excerpts = ids.map { |id| law_excerpt(id) }.join("\n\n")
       index = "Read MASTER/CORE.md from the repository root. Entry laws: #{ENTRY_LAWS.join(', ')}."
-      "#{header}#{ENTRY_BEGIN}\n#{ENTRY_HEADER}\nSource: constitution v#{version}; Git blob #{source_blob}.\n\n#{index}\n\n```yaml\n#{excerpts}\n```\n\n" \
+      "#{header}#{ENTRY_BEGIN}\n#{ENTRY_HEADER}\nSource: constitution v#{version}; Git blob #{source_blob}; governing SHA-256 #{snapshot_digest}.\n\n#{index}\n\n```yaml\n#{excerpts}\n```\n\n" \
         "Regenerate: `ruby MASTER/bin/master agent-contracts --write`.\n" \
         "Verify: `ruby MASTER/bin/master agent-contracts --check`.\n#{ENTRY_END}\n#{suffix}"
     end
@@ -240,15 +263,24 @@ module Master
     def law_excerpt(id)
       return @excerpts.fetch(id) if @excerpts.key?(id)
 
-      lines = @lines
-      start = lines.index { |line| line.match?(/\A +#{Regexp.escape(id)}:/) }
-      raise KeyError, "missing entry law #{id}" unless start
+      location = law_locations.keys.find { |path| path.end_with?(".#{id}") }
+      raise KeyError, "missing entry law #{id}" unless location
 
-      indent = lines[start][/ +/].size
-      continuation = lines.drop(start + 1).take_while do |line|
-        line.strip.empty? || line[/\A */].size > indent
+      keys = location.split(".")
+      group = keys[0...-1].reduce(@document.root) do |mapping, name|
+        mapping.children.each_slice(2).find { |key, _| key.value == name }.last
       end
-      @excerpts[id] = ([lines[start]] + continuation).join.rstrip.lines.map { |line| line.delete_prefix(" " * indent) }.join.freeze
+      key, = group.children.each_slice(2).find { |entry, _| entry.value == id }
+      if group.style == Psych::Nodes::Mapping::FLOW
+        return @excerpts[id] = YAML.dump(id => law_locations.fetch(location)).delete_prefix("---\n").rstrip.freeze
+      end
+
+      lines = text.lines
+      continuation = lines.drop(key.start_line + 1).take_while do |line|
+        line.strip.empty? || line[/\A */].size > key.start_column
+      end
+      lines = [lines.fetch(key.start_line)] + continuation
+      @excerpts[id] = lines.map { |line| line.delete_prefix(" " * key.start_column) }.join.rstrip.freeze
     end
 
     # A narrow mechanical rule for new MASTER automation, not a language

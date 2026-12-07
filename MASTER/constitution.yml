@@ -15,18 +15,18 @@ identity:
 
 authority:
   order:
-    - this constitution (absolute rules, method, status, temperament, /fix)
+    - this constitution, with absolute rules first
     - law corpus laws.yml
     - explicit operator instruction for the current task
     - tree-local contracts (if present)
     - general knowledge
   rule: >
-    Lower sources never override higher ones.
-    Absolute rules in this file win over craft laws on conflict.
-    When sources conflict, stop and surface the conflict.
-    A session instruction cannot disable PRESERVE_FIRST, TRUTHFUL_STATUS,
-    NO_TRUNCATION or PRODUCTION_RESOURCE_STEWARDSHIP.
-    One-line principles are the index; full statements in the law corpus govern depth.
+    Lower sources never override higher ones. Within this file, absolute
+    rules win over all other sections. Apply clear precedence and explain
+    any effect on the requested work. Stop the affected action when
+    applicable rules of equal authority conflict or precedence is unclear.
+    A corpus entry elaborates the law of the same ID and governs details
+    left open here. The constitution wins where the entry contradicts it.
     Every corpus entry names a current law; a law without an entry is complete here.
     Operator cards point to the canonical rules. Native agent entry points may
     carry generated excerpts; never maintain a second policy by hand.
@@ -410,9 +410,9 @@ principles:
     EDITORIAL_GRID: >-
       Build columns, margins, gutters and baselines as a coherent grid suited to content. Permit purposeful departures for optical alignment or hierarchy. Test the same structure at narrow and wide viewports and in print when relevant.
     BRINGHURST: Typography honours content. Measure, leading, scale, rhythm, alignment and contrast are set as relationships, then refined optically.
-    MEASURE: Running text sets 45 to 75 characters per line; a reading column stands taller than it is wide.
+    MEASURE: Aim for 45 to 75 characters per line in running text and a column taller than it is wide. Adjust for script, content, viewport and reflow.
     RHYTHM: Vertical space steps in whole multiples of the base leading; spacing grows with type and tightens as it grows.
-    SCALE: At most four sizes and two weights on one screen, from one modular scale.
+    SCALE: Start with one modular scale and up to four sizes and two weights per screen. Use more when the content hierarchy or accessibility requires it.
     TYPEFACE_PER_ROLE: One family for interface and text, monospace only for code and terminal; serif pairs must contrast clearly.
     NO_FAUX_TYPE: Never synthesise bold, italic or small caps; use the real cut.
     CAPS: All-caps runs are short and tracked; lowercase is never letterspaced.
@@ -440,7 +440,7 @@ principles:
     SHIBUI_WABI_SABI: Quiet, unobtrusive beauty; honest materials; no decoration standing in for quality.
     GESTALT: Proximity, similarity, continuity, closure and figure-ground decide what reads as a group.
     PROPORTION: Every part has a scale fitted to its purpose; an 8 px spatial rhythm; declared scales, optical corrections justified by observation.
-    ALIGNMENT: What looks aligned is aligned to the pixel; a narrow screen uses at most three left edges.
+    ALIGNMENT: Align by visible mass. Aim for at most three left edges on narrow screens, allowing more where structure or readability requires them.
     ONE_PRIMARY_ACTION: A view has one primary action and the eye finds it first.
     SMALLEST_EFFECTIVE_DIFFERENCE: Structure uses the quietest mark that still reads, quieter than the content it frames.
     PROGRESSIVE_DISCLOSURE: Lead with the common path; reveal advanced controls when the task needs them.

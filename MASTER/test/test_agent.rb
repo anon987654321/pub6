@@ -35,6 +35,17 @@ class TestAgent < Minitest::Test
     end
   end
 
+  def test_ordinary_turn_can_retrieve_complete_law
+    id = "PRESERVE_FIRST"
+    provider = ScriptedProvider.new(act(call("law", { "id" => id })), say("status: REFUSED"))
+    assert_equal "REFUSED", agent(provider).run("Consult the law", scope: @dir).status
+    first = provider.requests.first
+    assert first[:tools].any? { |tool| tool[:name] == "law" }
+    assert_includes first[:system], "Use the law tool"
+    result = provider.requests.last[:history].find { |entry| entry[:role] == :tool }
+    assert_equal Master::Constitution.load.lookup_law(id), result[:result]
+  end
+
   def test_indexed_context_preserves_spine_and_returns_complete_law
     constitution = Master::Constitution.load
     id = "PRESERVE_FIRST"

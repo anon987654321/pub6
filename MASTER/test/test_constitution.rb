@@ -92,6 +92,7 @@ class TestConstitution < Minitest::Test
         assert_includes text, law, path
       end
       assert_includes text, constitution.source_blob
+      assert_includes text, constitution.snapshot_digest
       %w[SANDBOX_BOOTSTRAP LIBRESSL_FIRST VIPS_FIRST SEAMLESS_INTEGRATION].each { |law| assert_includes text, law }
       refute_includes text, "MASTER/data/soul.yml"
     end
@@ -155,22 +156,54 @@ class TestConstitution < Minitest::Test
     end
   end
 
-  def test_law_ids_preserve_order_deduplicate_and_ignore_metadata
+  def test_law_ids_preserve_order_and_ignore_metadata
     constitution = Master::Constitution.new(<<~YAML)
       absolute:
         A: first
         lower: metadata
         42: numeric
       method:
-        A: duplicate
         B_2: second
       principles:
         order: [C]
         craft:
           C: third
-          B_2: duplicate
     YAML
     assert_equal %w[A B_2 C], constitution.law_ids
+  end
+
+  def test_duplicate_mapping_keys_and_law_ids_are_rejected
+    duplicate_key = assert_raises(ArgumentError) do
+      Master::Constitution.new("absolute: {A: first, 'A': second}")
+    end
+    assert_includes duplicate_key.message, "duplicate YAML key: A"
+
+    duplicate_id = assert_raises(ArgumentError) do
+      Master::Constitution.new("absolute: {A: first}\nprinciples: {craft: {A: second}}")
+    end
+    assert_includes duplicate_id.message, "duplicate law IDs: A"
+  end
+
+  def test_lookup_uses_the_governing_definition_and_preserves_the_excerpt
+    constitution = Master::Constitution.new(<<~YAML)
+      metadata:
+        A: incidental
+      absolute:
+        A:
+          statement: governs
+        B: next
+    YAML
+    assert_equal "A:\n  statement: governs", constitution.law_excerpt("A")
+  end
+
+  def test_corpus_only_changes_invalidate_projections
+    current = Master::Constitution.load
+    newer = Master::Constitution.new(current.text)
+    changed_corpus = current.reference_source + "\n# corpus revision changed\n"
+    newer.define_singleton_method(:reference_source) { changed_corpus }
+    assert_equal current.source_blob, newer.source_blob
+    errors = newer.contract_errors(read: ->(path) { current.agent_contract(path) })
+    assert_equal Master::Constitution::ENTRY_PATHS, errors
   end
 
   def test_law_ids_are_upper_snake
