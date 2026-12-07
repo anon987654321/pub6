@@ -4,7 +4,7 @@ nb:
   skip_to_content: "Hopp til hovedinnhold"
   nav:
     # Referenced by the engine chat widget. bsdports has no messages route, so the
-    # branch that shows it never renders here — but a key the view can name must
+    # branch that shows it never renders here – but a key the view can name must
     # resolve, or it ships as a translation_missing span the day it does.
     messages: "Meldinger"
     # Same shape as messages above: shared/_inbox_link names it, and that partial
@@ -127,7 +127,7 @@ nb:
     browse_all: "Vis alle porter"
     categories: "Kategorier"
     categories_section_label: "Portkategorier"
-    empty_body: "Prøv et annet søk — for eksempel git, python eller en kategori."
+    empty_body: "Prøv et annet søk – for eksempel git, python eller en kategori."
     empty_unimported: "Katalogen er tom fordi OpenBSD-indeksen ikke er importert på denne serveren ennå. Det er ikke et søk uten treff."
     last_import: "Siste import: %{status}, %{count} porter, %{when}"
     package_index_only: "Denne oppdateringen brukte binærpakkeindeksen, som bare viser navn og versjoner. Beskrivelser og avhengighetsdata kan mangle eller være videreført fra en tidligere full import av portstreet."
@@ -149,7 +149,7 @@ nb:
     watch: "Følg"
     confirm_delete_comment: "Slette denne kommentaren?"
     explore_assistant:
-      identity: "%{name} (%{version}) i %{category} — %{comment}."
+      identity: "%{name} (%{version}) i %{category} – %{comment}."
       no_comment: "ingen beskrivelse registrert"
       uncategorized: "ukategorisert"
       maintainer: "Vedlikeholder: %{name}."

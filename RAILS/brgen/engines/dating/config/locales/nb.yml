@@ -57,7 +57,7 @@ nb:
     visibility_visible: "synlig"
     visibility_hidden: "skjult"
     visible_note: "Profilen din er synlig for andre i byen din."
-    hidden_note: "Profilen din er skjult — ingen kan se den."
+    hidden_note: "Profilen din er skjult – ingen kan se den."
     hide_profile: "Skjul profilen"
     show_profile: "Vis profilen"
     genders:

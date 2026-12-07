@@ -140,7 +140,7 @@ nb:
     payout_release: Send utbetaling
     payout_release_confirm: Sende denne utbetalingen til den tilkoblede Stripe-kontoen?
     payout_sent: Utbetaling sendt
-    payout_not_configured: Stripe Connect er ikke satt opp — utbetalingen blir stående.
+    payout_not_configured: Stripe Connect er ikke satt opp – utbetalingen blir stående.
     payout_not_pending: Den utbetalingen venter ikke på sending.
     payout_held: Holdes til fjorten dager etter levering, uten åpen retur.
     payout_statuses:
