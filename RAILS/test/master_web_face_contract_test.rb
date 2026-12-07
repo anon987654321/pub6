@@ -27,6 +27,7 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, "((turnBusy ? 1 : 0) - signal)"
     assert_includes page, "prefers-reduced-motion: reduce"
     assert_includes page, "signal = still ? 0 :"
+    assert_includes page, "!turnBusy && !analyser && signal < .001"
     assert_includes page, "document.hidden"
     assert_equal 1, page.scan(/function tick\(/).size
   end

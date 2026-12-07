@@ -10,14 +10,17 @@ function particleRenderer(canvas) {
     const x = radial * Math.cos(phase) * .73 * (1 - .28 * Math.max(0, y));
     let z = radial * Math.sin(phase);
     const front = z > 0;
-    const eye = front ? Math.exp(-((Math.abs(x) - .27) ** 2 / .009 + (y + .17) ** 2 / .008)) : 0;
-    const nose = Math.exp(-(x ** 2 / .012 + (y - .02) ** 2 / .065));
-    const mouth = front ? Math.exp(-(x ** 2 / .050 + (y - .37) ** 2 / .0018)) : 0;
+    // Negative space is projected through the field: rear points must not
+    // fill the eye sockets and mouth when viewed head-on.
+    const eye = Math.exp(-((Math.abs(x) - .27) ** 2 / .018 + (y + .17) ** 2 / .012));
+    const nose = Math.exp(-(x ** 2 / .009 + (y - .02) ** 2 / .065));
+    const mouth = Math.exp(-(x ** 2 / .055 + (y - .37) ** 2 / .0035));
     if (front) z += .25 * nose - .19 * eye - .09 * mouth;
+    const shade = (front ? .9 + .45 * nose : .36) * (1 - .94 * eye) * (1 - .8 * mouth);
     const seed = ((i * 2654435761) >>> 0) / 4294967296;
     // Every face point has one stable destination in the signal aperture.
     const ring = .64 + .18 * (seed - .5);
-    return { x, y, z: z * .65, seed, phase, shade: (1 - .82 * eye) * (1 - .63 * mouth),
+    return { x, y, z: z * .65, seed, phase, shade,
       sx: ring * Math.cos(phase), sy: ring * Math.sin(phase), sz: .08 * (seed - .5) };
   });
   const gpuCanvas = canvas.cloneNode(false);

@@ -83,7 +83,7 @@ function setMotion(value) {
   motion.setAttribute("aria-pressed", String(paused));
   motion.setAttribute("aria-label", paused ? "Resume motion" : "Pause motion");
   motion.querySelector("path").setAttribute("d", paused ? "M8 5l12 7-12 7z" : "M9 5v14M15 5v14");
-  if (paused) { cancelAnimationFrame(frame); draw(performance.now(), true); }
+  if (paused) { cancelAnimationFrame(frame); frame = 0; draw(performance.now(), true); }
   else { origin = performance.now() - 5200; start(); }
 }
 function draw(now, still = false) {
@@ -100,15 +100,28 @@ function draw(now, still = false) {
   }
   const gather = still ? 1 : Math.min(1, Math.max(0, t / 5.2));
   const settle = 1 - (1 - gather) ** 3;
-  const turn = still ? 0 : .14 * Math.sin(t * .19) * (1 - signal);
-  const breath = still ? 1 : 1 + .012 * Math.sin(t * 1.05) + Math.min(level, .25) * .25;
-  renderer.draw({ t, settle, turn, breath, signal, ripple: still ? 0 : turnBusy ? .025 : .007 });
+  const arrival = still ? 0 : 1 - settle;
+  const turn = .14 * Math.sin(t * .19) * arrival * (1 - signal);
+  const breath = 1 + .012 * Math.sin(t * 1.05) * arrival + (still ? 0 : Math.min(level, .25) * .25);
+  renderer.draw({ t, settle, turn, breath, signal, ripple: still ? 0 : .025 * signal + .007 * arrival });
 }
-function tick(now) { draw(now); if (!paused && !document.hidden) frame = requestAnimationFrame(tick); }
-function start() { cancelAnimationFrame(frame); if (!paused && !document.hidden) frame = requestAnimationFrame(tick); }
+function tick(now) {
+  frame = 0;
+  if (paused || document.hidden) return;
+  if (now - origin >= 5200 && !turnBusy && !analyser && signal < .001) {
+    draw(now, true);
+    return;
+  }
+  draw(now);
+  frame = requestAnimationFrame(tick);
+}
+function start() { if (!frame && !paused && !document.hidden) frame = requestAnimationFrame(tick); }
 motion.addEventListener("click", () => setMotion(!paused));
 preference.addEventListener("change", event => setMotion(event.matches));
-document.addEventListener("visibilitychange", () => { if (document.hidden) cancelAnimationFrame(frame); else start(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { cancelAnimationFrame(frame); frame = 0; }
+  else start();
+});
 
 function stopMic() {
   speech.stopRecognition();
@@ -138,6 +151,7 @@ mic.addEventListener("click", async () => {
     analyser = audio.createAnalyser();
     analyser.fftSize = 256;
     audio.createMediaStreamSource(micStream).connect(analyser);
+    start();
     samples = new Uint8Array(analyser.fftSize);
     mic.setAttribute("aria-pressed", "true");
     note("Microphone active locally. No recording or upload.");
@@ -204,6 +218,7 @@ terminal.addEventListener("submit", async event => {
   const access = token || tokenInput.value.trim();
   if (!access) { tokenInput.focus(); return; }
   turnBusy = true;
+  start();
   command.disabled = true;
   send.disabled = true;
   note("Processing");
@@ -231,7 +246,7 @@ terminal.addEventListener("submit", async event => {
     command.value = "";
     note("Terminal · read-only");
   } catch (error) { note("Request failed: " + error.message); }
-  finally { turnBusy = false; command.disabled = false; send.disabled = false; (tokenInput.hidden ? command : tokenInput).focus(); }
+  finally { turnBusy = false; start(); command.disabled = false; send.disabled = false; (tokenInput.hidden ? command : tokenInput).focus(); }
 });
 addEventListener("pagehide", () => { speech.stop(); token = ""; tokenInput.value = ""; stopMic(); stopCamera(); cancelAnimationFrame(frame); });
 renderer.resize();

@@ -63,6 +63,7 @@ class TestWeb < Minitest::Test
     page = request("GET", "/").body
     assert_includes page, "((turnBusy ? 1 : 0) - signal)"
     assert_includes page, "signal = still ? 0 :"
+    assert_includes page, "!turnBusy && !analyser && signal < .001"
     assert_includes request("GET", "/").body, 'src="particles.js"'
     assert_includes request("GET", "/").body, 'src="speech.js"'
     assert_includes request("GET", "/speech.js").body, "processLocally: true"
