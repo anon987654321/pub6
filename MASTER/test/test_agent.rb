@@ -370,6 +370,14 @@ class TestAgent < Minitest::Test
     end
     session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log, council: specialists)
     session.run(task, scope: @dir)
+    assert_synthesis_review(specialists)
+    refute @ledger.receipts.last.ok # Repeated synthesis was refused.
+    session.run(task, scope: @dir)
+    refute @ledger.receipts.last.ok
+    assert specialists.values.all? { |model| model.requests.size == 4 }
+  end
+
+  def assert_synthesis_review(specialists)
     first, second = @ledger.receipts.select { |receipt| receipt.tool == "council" }
     result = JSON.parse(second.output)
     assert_equal first.id, result.fetch("basis")
@@ -381,10 +389,6 @@ class TestAgent < Minitest::Test
       assert_includes model.requests.last[:history].first[:text], "prior objections"
       assert_empty model.requests.last[:tools]
     end
-    refute @ledger.receipts.last.ok # Repeated synthesis was refused.
-    session.run(task, scope: @dir)
-    refute @ledger.receipts.last.ok
-    assert specialists.values.all? { |model| model.requests.size == 4 }
   end
 
   def ballot

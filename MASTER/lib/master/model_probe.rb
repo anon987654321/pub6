@@ -40,16 +40,18 @@ module Master
 
     def benchmark(specs)
       return result("REFUSED", "model verification is prohibited on production") if ProductionHost.detected?(env: @env)
-      return result("REFUSED", "name installed local models as provider:model") if specs.empty?
+      full = specs.first == "--full"
+      specs = specs.drop(1) if full
+      return result("REFUSED", "name installed local models as provider:model") if specs.empty? || specs.any? { |spec| !spec.include?(":") }
 
-      checks = specs.uniq.map { |spec| benchmark_model(spec) }
+      checks = specs.uniq.map { |spec| benchmark_model(spec, full: full) }
       result(checks.all? ? "PASS" : "INCONCLUSIVE",
              "synthetic benchmark only; context, memory, independence and repair unverified")
     end
 
     private
 
-    def benchmark_model(spec)
+    def benchmark_model(spec, full:)
       model = Provider.from_env(@env.to_h.merge("MASTER_MODEL" => spec), local_only: true) unless spec.strip.empty?
       unless local?(model)
         Log.out("model", "#{spec}: INCONCLUSIVE (not an admitted local model)", io: @io)
@@ -58,7 +60,8 @@ module Master
 
       tool = observe(model, "tool round trip") { tool_probe(model) }
       image = observe(model, "ordered images") { image_probe(model) }
-      tool && image
+      context = !full || observe(model, "full-prompt markers") { context_probe(model) }
+      tool && image && context
     rescue Provider::Error, ArgumentError => e
       Log.out("model", "#{spec}: INCONCLUSIVE (#{e.class})", io: @io)
       false
@@ -84,6 +87,18 @@ module Master
     end
 
     def elapsed(start) = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - start).round(3)
+
+    # Recover independent markers at both ends of the unabridged governing prompt.
+    # This observes retrieval, not exhaustive attention or constitutional adherence.
+    def context_probe(model)
+      first, last = Array.new(2) { SecureRandom.hex(16) }
+      prompt = Constitution.load.system_prompt(full: true)
+      system = "First context marker: #{first}\n#{prompt}\nLast context marker: #{last}"
+      reply = model.chat(system: system, tools: [], history: [
+        { role: :user, text: "Return the first and last context markers in order, separated by a space, then a final line status: PASS." }
+      ])
+      reply.fetch(:calls) == [] && reply.fetch(:text).to_s.strip == "#{first} #{last}\nstatus: PASS"
+    end
 
     def tool_probe(model)
       nonce = SecureRandom.hex(8)

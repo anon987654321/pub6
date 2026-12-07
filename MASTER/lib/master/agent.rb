@@ -165,22 +165,7 @@ module Master
       raise Provider::Error, "synthesis requires a completed council for the same task in this turn" unless basis && basis[:task] == task
 
       evidence = JSON.parse(basis.fetch(:evidence))
-      candidates = evidence.fetch("candidates")
-      raise Provider::Error, "synthesis must be JSON text" unless text.is_a?(String)
-
-      proposal = Council.parse_json(text)
-      parents = proposal["parents"] if proposal.is_a?(Hash)
-      combined = proposal["proposal"] if proposal.is_a?(Hash)
-      unless parents.is_a?(Array) && parents.size >= 2 && parents.uniq == parents &&
-             parents.all? { |id| candidates.key?(id) } && combined.is_a?(String) && !combined.strip.empty?
-        raise Provider::Error, "synthesis requires distinct known parent IDs and a complete proposal"
-      end
-      normalize = ->(idea) { idea.downcase.gsub(/\s+/, " ").strip }
-      if candidates.values.any? { |candidate| normalize.call(candidate.fetch("proposal")) == normalize.call(combined) }
-        raise Provider::Error, "synthesis repeats an existing proposal"
-      end
-
-      normalized = normalize.call(combined)
+      proposal, normalized = synthesis_proposal(text, evidence.fetch("candidates"))
       raise Provider::Error, "synthesis already reviewed; revise the proposal before reconvening" if basis.fetch(:reviewed).include?(normalized)
 
       context = JSON.generate(original: evidence, synthesis: proposal)
@@ -197,6 +182,25 @@ module Master
                              acceptance: "comparative model judgment only; verify the implemented repair")
       @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
       result
+    end
+
+    def synthesis_proposal(text, candidates)
+      raise Provider::Error, "synthesis must be JSON text" unless text.is_a?(String)
+
+      proposal = Council.parse_json(text)
+      parents = proposal["parents"] if proposal.is_a?(Hash)
+      combined = proposal["proposal"] if proposal.is_a?(Hash)
+      unless parents.is_a?(Array) && parents.size >= 2 && parents.uniq == parents &&
+             parents.all? { |id| candidates.key?(id) } && combined.is_a?(String) && !combined.strip.empty?
+        raise Provider::Error, "synthesis requires distinct known parent IDs and a complete proposal"
+      end
+      normalize = ->(idea) { idea.downcase.gsub(/\s+/, " ").strip }
+      normalized = normalize.call(combined)
+      if candidates.values.any? { |candidate| normalize.call(candidate.fetch("proposal")) == normalized }
+        raise Provider::Error, "synthesis repeats an existing proposal"
+      end
+
+      [proposal, normalized]
     end
 
     def council_proposals(task)

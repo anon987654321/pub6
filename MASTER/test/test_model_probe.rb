@@ -119,6 +119,42 @@ class TestModelProbe < Minitest::Test
     assert_match(/ordered images: PASS \([\d.]+s\)/, @io.string)
   end
 
+  def full_context_fixture(correct:)
+    model = @lead
+    original = model.method(:chat)
+    expected = Master::Constitution.load.system_prompt(full: true)
+    model.define_singleton_method(:chat) do |system:, history:, tools:|
+      return original.call(system: system, history: history, tools: tools) unless system.start_with?("First context marker:")
+
+      requests << { system: system, history: history, tools: tools }
+      first, body, last = system.split(/\n/, 2).then { |head, rest| [head, rest[0...rest.rindex("\n")], rest.lines.last] }
+      raise "constitution omitted" unless body == expected
+      markers = [first, last].map { |line| line.split.last }
+      { text: "#{correct ? markers.join(' ') : markers.last}\nstatus: PASS", calls: [] }
+    end
+    model
+  end
+
+  def test_full_benchmark_sends_complete_governing_prompt_only_when_requested
+    model = full_context_fixture(correct: true)
+    Master::Provider.stub(:from_env, model) do
+      result = Master::ModelProbe.new(env: {}, io: @io).benchmark(["--full", "ollama:local"])
+      assert_equal "PASS", result.status
+      assert_includes result.reason, "context, memory, independence and repair unverified"
+    end
+    assert_equal 5, model.requests.size
+    assert_empty model.requests.last.fetch(:tools)
+    assert_match(/full-prompt markers: PASS/, @io.string)
+  end
+
+  def test_full_benchmark_cannot_pass_with_one_missing_marker
+    Master::Provider.stub(:from_env, full_context_fixture(correct: false)) do
+      result = Master::ModelProbe.new(env: {}, io: @io).benchmark(["--full", "ollama:local"])
+      assert_equal "INCONCLUSIVE", result.status
+    end
+    assert_match(/full-prompt markers: INCONCLUSIVE/, @io.string)
+  end
+
   def test_benchmark_retains_local_results_when_another_model_is_unavailable
     bad = Fixture.new("fixture:remote", local: false)
     models = { "ollama:bad" => bad, "ollama:good" => @lead }

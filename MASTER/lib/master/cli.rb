@@ -21,7 +21,7 @@ module Master
         status   show constitution, model, voice and detector state
         agent-contracts --check | --write   verify or regenerate native agent instructions
         sandbox [--images] [--json]   inspect the development toolchain; no installation
-        models plan | prepare [--auto] | verify [--auto] | benchmark MODEL ...   local model readiness
+        models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ...   local model readiness
         photo-review PNG PNG ...   compare explicitly selected local photographs
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
@@ -127,7 +127,7 @@ module Master
       require_relative "local_runtime"
       return LocalRuntime.new(env: @env, io: @io).plan if args == ["plan"]
       unless %w[prepare verify].include?(args.first) && [[], ["--auto"]].include?(args.drop(1))
-        return Result.new(status: "REFUSED", reason: "usage: master models plan | prepare [--auto] | verify [--auto] | benchmark MODEL ...", reply: "")
+        return Result.new(status: "REFUSED", reason: "usage: master models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ...", reply: "")
       end
 
       return with_local_models(auto: args.include?("--auto")) if args.first == "prepare"

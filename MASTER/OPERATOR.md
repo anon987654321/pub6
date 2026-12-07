@@ -98,7 +98,10 @@ Compare installed candidates without provisioning or a council:
 
 Each model gets independent synthetic tool and image probes, with elapsed
 seconds per capability. A failed probe does not erase another model's result.
-No downloads, source prompts, automatic ranking or repair approval.
+No downloads, source prompts, automatic ranking or repair approval by default.
+Add --full before model names to send the complete governing prompt to each
+admitted local model and test retrieval of two random boundary markers. This
+measures retrieval, not attention to every law or repair readiness.
 
 For llama.cpp, oMLX or mlx-serve, use an operator-controlled loopback
 OpenAI-compatible endpoint with MASTER_GATEWAY_URL and
