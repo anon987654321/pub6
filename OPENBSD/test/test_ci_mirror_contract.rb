@@ -41,8 +41,11 @@ class CiMirrorContractTest < Minitest::Test
     lints = names.map do |name|
       roots.map { |r| "#{r}/#{name}.rb" }.find { |p| File.file?(File.join(ROOT, p)) } or flunk("#{name}.rb is in no tool root")
     end
-    lints + %w[MASTER/tools/rails/build_all_css.rb MASTER/tools/rails/operator/ci_guard.rb
-               MASTER/tools/rails/operator/dmesg.rb]
+    required = lints + %w[MASTER/tools/rails/build_all_css.rb MASTER/tools/rails/operator/ci_guard.rb
+                          MASTER/tools/rails/operator/dmesg.rb MASTER/tools/rails/operator/ci_step_cache.rb]
+    missing = required.reject { |path| File.file?(File.join(ROOT, path)) }
+    assert_empty missing, "required CI files absent; restore their capabilities or replace their callers"
+    required
   end
 
   def closure(starts)
@@ -57,7 +60,8 @@ class CiMirrorContractTest < Minitest::Test
         match = text.match(LITERAL) or next
         target = File.expand_path(match[1], File.dirname(File.join(ROOT, rel)))
         target += ".rb" unless File.file?(target)
-        queue << target.delete_prefix("#{ROOT}/") if File.file?(target)
+        assert File.file?(target), "#{rel} requires missing #{target.delete_prefix("#{ROOT}/")}"
+        queue << target.delete_prefix("#{ROOT}/")
       end
     end
     seen.keys
