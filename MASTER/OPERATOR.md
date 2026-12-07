@@ -302,6 +302,22 @@ own verification. Unset these overrides to restore the preceding contract.
 Do not replace the legacy origin or redirect billing, pairing or chat routes
 merely because the new face passes its staging probe.
 
+## Native source staging
+
+From clean `main` at cached `origin/main`, choose an existing directory outside
+the checkout:
+
+```zsh
+ruby MASTER/bin/master deploy master --stage /path/to/staging
+ruby MASTER/bin/master deploy master --verify-stage /path/to/staged-release FULL_COMMIT_SHA
+```
+
+The stage contains committed native source and a read-only manifest of Git
+blobs and SHA-256 hashes. Verify against a trusted full commit ID, not one
+read from the staged manifest. Staging and verification are local-only and
+refuse production. They do not prove current remote HEAD, runtime compatibility,
+artifact transfer, activation, rollback or health; deployment remains INCONCLUSIVE.
+
 ## Staging rehearsal
 
 The inherited OpenBSD service and deployer still expect pub5's Rails bundles,
