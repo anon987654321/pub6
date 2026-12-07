@@ -67,18 +67,37 @@ Ollama model, or a loopback gateway explicitly attested by the operator with
 attestation is not proof of its behavior. The runtime never runs `/fix` on
 vm23 or when `MASTER_PRODUCTION=1`.
 
-Run `MASTER/bin/master models prepare` from the checkout to download missing
-explicitly configured local Ollama library models. It uses the existing
-loopback daemon and reports download status, rechecking installed metadata
-after each pull. An installed preference is reused; otherwise only the first
-configured preference is pulled. `MASTER_AUTO_INSTALL_MODELS=1` enables the
-same preparation at the beginning of /fix, before local provider admission.
-Ordinary startup and chat never download models. No default weights, runtime
-installer, cloud models, external registry names or production provisioning
-are implied. The operator must install and start Ollama and disable cloud
-features on the daemon (`OLLAMA_NO_CLOUD=1`, then restart), approve the chosen
-model sizes, and maintain network isolation during repair. Installation alone
-does not establish sufficient RAM, constitutional context or visual capability.
+Run `MASTER/bin/master models plan` to inspect the advisory automatic profile
+without installing anything. On an 8 GiB or larger host the initial profile
+is Qwen3.5 2B (lead), Qwen3-VL 2B (vision), and Gemma 3 4B (third critic);
+all three are configured as council members. At 4–8 GiB the profile uses
+Qwen3.5 0.8B alone, without claiming independent council coverage. Unknown or
+smaller RAM requires explicit configuration. Published weight-size estimates
+and a 2 GiB disk reserve guide automatic admission, not context or RAM proof.
+
+Run `MASTER/bin/master models prepare --auto` to select the profile when
+unconfigured, install Ollama through an existing Homebrew installation if
+missing, start a temporary loopback daemon if needed, and pull missing weights.
+Explicit model configuration takes precedence. Without --auto, preparation
+uses explicitly configured names and an installed runtime. The supervised
+daemon disables cloud and limits concurrent requests and loaded models to one;
+it is stopped when preparation or repair ends. An existing daemon is reused,
+not restarted or reconfigured. Its cloud and network policy remains the
+operator's responsibility. On hosts without Homebrew, install Ollama first.
+Ordinary startup and chat never provision models.
+
+Run `MASTER/bin/master models verify --auto` to prepare and exercise a
+synthetic exact tool-call challenge and four ordered PNG colors per visual
+model. No repository prompts are sent. Failed or missing capabilities remain
+INCONCLUSIVE. This is not proof of artistic judgment, independent weights,
+full constitutional context or successful repair.
+
+Set `MASTER_AUTO_INSTALL_MODELS=1` to enable the same preparation before
+/fix. Automatic selections exist for that invocation only; the downloaded
+weights remain installed. Model pulls may require outbound registry access;
+enforce network isolation before inference. No cloud model names, external
+registry names or production provisioning are admitted. Installation on
+vm23 is refused. Real model and full-context verification remain required.
 
 Closing repair checks use each project's existing tests: MASTER, RAILS,
 OPENBSD, STUDIO and BIZ. Missing tools, failed checks and incomplete visual or
