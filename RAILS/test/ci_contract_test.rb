@@ -19,9 +19,10 @@ class CiContractTest < Minitest::Test
     source = read(File.join(ROOT, "..", "MASTER", "tools", "rails", "ci.rb"))
 
     assert_includes source, 'File.join(ROOT, "test", "run_all.rb")'
-    APPS.each do |app|
-      assert_includes source, 'File.join(ROOT, app, "bin", "ci")'
-    end
+    assert_includes source, 'YAML.safe_load_file(File.join(ROOT, "apps.yml"))'
+    assert_includes source, 'File.join(directory, "bin", "ci")'
+    assert_operator source.index('runner.step("contracts"'), :<, source.index("runner.app_suite(app, directory)")
+    APPS.each { |app| assert File.file?(File.join(ROOT, app, "bin", "ci")) }
   end
 
   test "shared apps delegate to the shared ci contract" do
@@ -31,14 +32,7 @@ class CiContractTest < Minitest::Test
     end
 
     shared = read(SHARED_CI)
-    %w[
-      bin/setup --skip-server
-      rubocop
-      bundler-audit
-      brakeman
-      db:test:prepare
-      rails test
-    ].each do |token|
+    %w[bin/setup --skip-server css_build importmap_audit rubocop bundler-audit brakeman db:test:prepare rails_test system_test seeds].each do |token|
       assert_includes shared, token, "shared CI lost #{token}"
     end
   end
@@ -48,7 +42,7 @@ class CiContractTest < Minitest::Test
   test "mrdamascy ci runs the static checks the shared apps run" do
     source = read(File.join(ROOT, "mrdamascy", "config", "ci.rb"))
 
-    %w[rubocop bundler-audit brakeman db:test:prepare rails\ test].each do |token|
+    %w[rubocop bundler-audit brakeman db:test:prepare tests system_tests].each do |token|
       assert_includes source, token, "mrdamascy CI lost #{token}"
     end
     assert File.file?(File.join(ROOT, "mrdamascy", "config", "bundler-audit.yml")),
@@ -60,29 +54,23 @@ class CiContractTest < Minitest::Test
   test "mrdamascy ci runs its system tests off the box" do
     source = read(File.join(ROOT, "mrdamascy", "config", "ci.rb"))
 
-    assert_match(/step\("system_tests", .*bin\/rails test:system"\) unless vps_host/, source)
-    assert_includes source, 'ENV["PUB5_CI_GUARD"] == "1"'
+    assert_match(/step "system_tests".*"bin\/rails", "test:system"/, source)
+    assert_operator source.index("Master::RailsCI.refuse_production!"), :<, source.index("Master::RailsCI.run")
     assert File.file?(File.join(ROOT, "mrdamascy", "test", "application_system_test_case.rb"))
   end
 
-  # Every RAILS suite runs on a prepared test database, wherever its steps
-  # live: brgen, amber and bsdports through the shared contract above, master
-  # and mrdamascy through their own config/ci.rb. The step must also sit
-  # before the suite's step — preparing after the run would only document the
-  # failures a missing schema produced.
-  test "every app's ci prepares the test database before its rails suite" do
-    shared = read(SHARED_CI)
-    assert_includes shared, "db:test:prepare", "shared CI never prepares the test database"
-    assert_operator shared.index("db:test:prepare"), :<, shared.index("rails test"),
-                   "shared CI prepares the test database after its suite"
-
-    app_dirs = { "master" => File.join(ROOT, "..", "MASTER", "web"), "mrdamascy" => File.join(ROOT, "mrdamascy") }
-    app_dirs.each do |app, dir|
-      source = read(File.join(dir, "config", "ci.rb"))
-      assert_includes source, "db:test:prepare", "#{app}/config/ci.rb never prepares the test database"
-      assert_operator source.index("db:test:prepare"), :<, source.index("rails test"),
-                      "#{app}/config/ci.rb prepares the test database after its suite"
+  test "every Rails CI prepares the test database before its Rails suite" do
+    [[SHARED_CI, "rails_test"], [File.join(ROOT, "mrdamascy", "config", "ci.rb"), "tests"]].each do |path, name|
+      source = read(path)
+      prepare = source.index('step "test_db_prepare"')
+      suite = source.index(%(step "#{name}"))
+      refute_nil prepare, path
+      refute_nil suite, path
+      assert_operator prepare, :<, suite, path
+      assert_includes source, '"RAILS_ENV=test", "bin/rails", "db:test:prepare"'
     end
+    # MASTER is now a native Ruby runtime, not an app with a Rails CI file.
+    assert File.file?(File.join(ROOT, "..", "MASTER", "Rakefile"))
   end
 
   test "shared ci resolves tooling from MASTER, never RAILS/tools" do
