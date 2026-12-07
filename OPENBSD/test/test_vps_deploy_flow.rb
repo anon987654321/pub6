@@ -162,15 +162,14 @@ class VpsDeployFlowTest < Minitest::Test
     end
   end
 
-  def test_the_break_glass_skip_needs_the_human_acknowledgement
+  def test_preflight_cannot_be_bypassed_by_recovery_flags
     with_box do |_dir, box, work, git|
       push_commit(work, git, "BOOM")
-      out, status = run_pin(box, VPS_DEPLOY_SKIP_PREFLIGHT: "1")
-      assert_equal 1, status
-      assert_includes out, "needs the human-only I_UNDERSTAND_FAST_DEPLOY=1"
-      out, status = run_pin(box, VPS_DEPLOY_SKIP_PREFLIGHT: "1", I_UNDERSTAND_FAST_DEPLOY: "1")
-      assert_equal 0, status, out
-      assert_includes out, "preflight skipped (break-glass)"
+      [{}, { I_UNDERSTAND_FAST_DEPLOY: "1" }].each do |flags|
+        out, status = run_pin(box, **flags.merge(VPS_DEPLOY_SKIP_PREFLIGHT: "1"))
+        assert_equal 1, status
+        assert_includes out, "no workstation preflight attestation"
+      end
     end
   end
 

@@ -17,7 +17,6 @@ usage() {
   VPS_DEPLOY_SHA=<sha>   deploy exactly this commit (default: origin/main, fetched once)
   VPS_DEPLOY_PREFLIGHT_SHA=<sha>   the operator's machine already proved this commit boots
   VPS_DEPLOY_CI_SHA=<sha>   every selected Rails app passed bin/ci on the workstation; vm23 checks installed bundles
-  VPS_DEPLOY_SKIP_PREFLIGHT=1      break-glass, needs I_UNDERSTAND_FAST_DEPLOY=1
   VPS_DEPLOY_DRIFT=fail   refuse to deploy when the box's configs differ from the repo
   PUB5_DEPLOY_BROWSER_CHECKS=1   add the browser checks after restart
   VPS_DEPLOY_LOG_REF=local://deploys/name.log
@@ -1188,10 +1187,6 @@ if (( lock_owner )); then
     [[ $VPS_DEPLOY_PREFLIGHT_SHA == $pin ]] \
       || deploy_refuse "preflight ran on $VPS_DEPLOY_PREFLIGHT_SHA but this run would deploy $pin"
     print "vps-deploy: workstation preflight passed for $pin"
-  elif [[ ${VPS_DEPLOY_SKIP_PREFLIGHT:-} == 1 ]]; then
-    [[ ${I_UNDERSTAND_FAST_DEPLOY:-} == 1 ]] \
-      || deploy_refuse "VPS_DEPLOY_SKIP_PREFLIGHT=1 needs the human-only I_UNDERSTAND_FAST_DEPLOY=1"
-    print "vps-deploy: WARNING - workstation preflight skipped (break-glass); $pin was not proven to boot"
   else
     deploy_refuse "no workstation preflight attestation for $pin; vm23 will not run repository scans or boot checks"
   fi

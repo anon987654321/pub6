@@ -588,7 +588,9 @@ class VpsDeployContractTest < Minitest::Test
     assert_source CI_SOURCE, %q{[[ ${VPS_DEPLOY_ADMITTED_SHA:-} == "$head" ]]}
     assert_source CI_SOURCE, %q{if [[ -n ${VPS_DEPLOY_PREFLIGHT_SHA:-} ]]; then}
     assert_source CI_SOURCE, "workstation preflight SHA does not match"
-    assert_source CI_SOURCE, %q{VPS_DEPLOY_SKIP_PREFLIGHT:-0}
+    refute_includes CI_SOURCE, "VPS_DEPLOY_SKIP_PREFLIGHT"
+    refute_includes MASTER_DEPLOY, "VPS_DEPLOY_SKIP_PREFLIGHT"
+    refute_includes SOURCE, "VPS_DEPLOY_SKIP_PREFLIGHT"
     sync = CI_SOURCE.index("sync_from_repo" + "\n")
     %w[VPS_DEPLOY_LOCK_HELD VPS_DEPLOY_SHA VPS_DEPLOY_CI_SHA VPS_DEPLOY_ADMITTED_SHA VPS_DEPLOY_PREFLIGHT_SHA].each do |name|
       position = CI_SOURCE.index(name)

@@ -106,10 +106,8 @@ if [[ -n ${VPS_DEPLOY_PREFLIGHT_SHA:-} ]]; then
     exit 1
   }
 else
-  [[ ${VPS_DEPLOY_SKIP_PREFLIGHT:-0} == 1 && ${I_UNDERSTAND_FAST_DEPLOY:-0} == 1 ]] || {
-    print -u2 "vps_ci: refused - no matching workstation preflight for $head; no sync was started"
-    exit 1
-  }
+  print -u2 "vps_ci: refused - no matching workstation preflight for $head; no sync was started"
+  exit 1
 fi
 
 app_dir=/home/${app}/app

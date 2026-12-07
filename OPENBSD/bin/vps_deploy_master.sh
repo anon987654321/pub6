@@ -84,10 +84,8 @@ if [ -n "${VPS_DEPLOY_PREFLIGHT_SHA:-}" ]; then
     exit 69
   }
 else
-  [ "${VPS_DEPLOY_SKIP_PREFLIGHT:-}" = 1 ] && [ "${I_UNDERSTAND_FAST_DEPLOY:-}" = 1 ] || {
-    echo "vps_deploy_master: no workstation preflight; refusing direct execution" >&2
-    exit 69
-  }
+  echo "vps_deploy_master: no workstation preflight; refusing direct execution" >&2
+  exit 69
 fi
 echo "==> pinned checkout and parent admission verified: $VPS_DEPLOY_SHA"
 
