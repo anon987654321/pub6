@@ -18,6 +18,10 @@ module Master
         return false
       end
 
+      if File.symlink?(@root)
+        report("FAIL: symbolic link document root")
+        return false
+      end
       @root = File.realpath(@root)
       paths = Dir.glob("**/*", base: @root).sort
       links = paths.select { |path| File.symlink?(File.join(@root, path)) }
@@ -48,12 +52,12 @@ module Master
         return false
       end
 
-      verify_pdf(name, html, pdf)
+      verify_pdf(name, html, pdf, Digest::SHA256.hexdigest(source))
     end
 
-    def verify_pdf(name, html, pdf)
-      hashes = [html, pdf].map { |path| digest(path) }
-      output, status = @runner.capture(["pdfinfo", File.join(@root, pdf)], cwd: @root, timeout: 30)
+    def verify_pdf(name, html, pdf, source_hash)
+      hashes = [source_hash, digest(pdf)]
+      output, status = @runner.capture([{ "LC_ALL" => "C" }, "pdfinfo", File.join(@root, pdf)], cwd: @root, timeout: 30)
       pages = output[/^Pages:\s+(\d+)\s*$/, 1].to_i
       if !status.zero? || pages.zero? || output.match?(/^Encrypted:\s+yes\b/i)
         report("FAIL: #{name}: unreadable, empty or encrypted PDF")
