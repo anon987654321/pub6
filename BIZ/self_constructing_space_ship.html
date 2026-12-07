@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="nb">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Selvkonstruerende romfartøy – MASTER-programmet, PubHealthcare">
+    <title>Selvkonstruerende romfartøy – MASTER-programmet</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&display=swap">
+    <style>
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --color-text: #000; --color-muted: #777; --color-link: #005f73; --color-link-bold: #003087;
+  --color-print-muted: #aaa; --color-border: #ddd; --color-icon: #000; --color-background: #fff;
+  --color-footer-text: #888; --font-size-base: 1rem; --font-size-small: 0.9rem;
+  --font-size-xsmall: 0.75rem; --font-size-h1: 3.6rem; --font-size-h2: 1.8rem;
+  --line-height-normal: 1.5; --line-height-heading: 1.2;
+  --line-height-subheading: 1.4; --space-xs: 0.75rem; --space-s: 0.75rem; --space-m: 0.75rem;
+  --space-l: 1.5rem; --space-xl: 3rem; --space-xxl: 4.5rem; --space-list-item: 0;
+  --width-content: 33rem; --width-indent: 16.2px; --layout-margin: auto;
+  --font-text: "Source Serif 4", serif; --font-heading: "EB Garamond", serif;
+  --underline-thickness: 1.5px; --underline-offset: 2px;
+}
+html { font-size: 16px; }
+body {
+  font: 400 var(--font-size-base)/var(--line-height-normal) var(--font-text);
+  color: var(--color-text); background: var(--color-background);
+  width: 90%; max-width: var(--width-content); margin: var(--layout-margin);
+  text-rendering: optimizeLegibility; letter-spacing: -0.01em;
+}
+main { padding-inline: var(--space-m); }
+article { margin-bottom: var(--space-xxl); hanging-punctuation: first last; }
+/* The cover is the page, not a column: the plan mark, the title pushed to
+   the foot of the page and the byline carry page one as on fetat. */
+header.cover {
+  min-height: 94vh; display: flex; flex-direction: column;
+  text-align: center; padding: var(--space-xl) 0;
+  break-after: page; page-break-after: always;
+}
+.cover .mark, .cover .mark-brand { margin: 0 auto; }
+.cover h1 {
+  font: 600 2.6rem/1.2 var(--font-heading);
+  margin: auto 0; letter-spacing: -0.015em; text-wrap: balance;
+}
+.cover .byline { font-style: italic; color: var(--color-muted); margin: var(--space-m) 0; }
+h2 {
+  font: 600 var(--font-size-h2)/var(--line-height-subheading) var(--font-heading);
+  margin: var(--space-xl) 0; letter-spacing: -0.01em; text-wrap: balance;
+}
+h3 { font: 600 1.3rem/1.3 var(--font-heading); margin: var(--space-l) 0 var(--space-s); text-wrap: balance; }
+h4 { font: 400 1.05rem/1.3 var(--font-heading); margin: var(--space-m) 0 var(--space-xs); color: var(--color-text); }
+p { margin-bottom: var(--space-l); orphans: 2; widows: 2; }
+strong { font-weight: 600; }
+.count { font-variant-numeric: tabular-nums; }
+a {
+  color: var(--color-link); text-decoration: underline;
+  text-decoration-thickness: var(--underline-thickness); text-underline-offset: var(--underline-offset);
+}
+a:focus { outline: 2px solid var(--color-link); outline-offset: 2px; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 0.88em; }
+ul { margin: 0 0 var(--space-l); padding-left: 1.1em; }
+li { margin-bottom: var(--space-list-item); text-wrap: pretty; }
+li::marker { color: var(--color-muted); }
+dl { margin: 0 0 var(--space-l); }
+dt { font-weight: 600; margin-top: 0.6em; }
+dd { margin: 0 0 0.35em; padding-left: 1.1em; text-wrap: pretty; }
+/* Tables and figures: the archive rules, retokenised onto bob2's colors. */
+table { width: 100%; border-collapse: collapse; margin: var(--space-l) 0; font-size: 0.9em; font-variant-numeric: tabular-nums lining-nums; }
+caption { caption-side: top; text-align: left; font-style: italic; color: var(--color-muted); font-size: 0.8em; padding-bottom: 0.5rem; }
+th, td { padding: 0.3rem 0.6rem 0.3rem 0; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: baseline; hyphens: auto; }
+thead th { border-top: 2px solid var(--color-text); border-bottom: 1px solid var(--color-text); font-weight: 600; }
+tfoot td { border-top: 1px solid var(--color-text); border-bottom: 2px solid var(--color-text); font-weight: 600; }
+table.numbers td, table.numbers th { text-align: right; }
+table.numbers td:first-child, table.numbers th:first-child { text-align: left; }
+figure { margin: var(--space-xl) 0; }
+figure svg { display: block; width: 100%; height: auto; }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { font-size: 0.8em; font-style: italic; color: var(--color-muted); margin-top: 0.5rem; }
+.mark-plain { font-weight: 400; font-size: 1.3em; letter-spacing: 0.05em; line-height: 1.2; }
+.toc {
+  font-size: var(--font-size-small); line-height: 1.6;
+  margin: 0 auto var(--space-xxl); padding: var(--space-m) 0;
+  break-after: page; page-break-after: always;
+}
+.toc .lv1 { font-family: var(--font-heading); font-weight: 600; margin: var(--space-s) 0 2px; }
+.toc p { margin: 0; }
+.toc h2 { font: 600 1.4rem/1.3 var(--font-heading); margin: 0 0 var(--space-s); }
+footer {
+  font-size: var(--font-size-xsmall); color: var(--color-footer-text);
+  margin-top: var(--space-xl); padding: var(--space-m) 0;
+}
+footer p { margin: 0 0 var(--space-s); }
+footer a { color: var(--color-footer-text); }
+footer a strong { color: var(--color-link-bold); }
+@media (max-width: 768px) {
+  :root { --font-size-h1: 2.1rem; --font-size-h2: 1.35rem; }
+}
+@media print {
+  /* The printed document is the Chrome render, paged, exactly as fetat:
+     the @page box adds the hefte size, the folio and break hygiene only.
+     A zero top margin on the first page makes the cover the page. */
+  @page {
+    size: 156mm 234mm;
+    margin: 6mm 0 12mm;
+    @bottom-center { content: counter(page); font: 0.75rem/1.4 var(--font-heading); color: var(--color-print-muted); }
+  }
+  @page :first { margin-top: 0; }
+  /* body keeps its auto margins in print: the browser centres the 33rem
+     column on the page box, and the pdf must be laid out by the same
+     algorithm - pinning body margin to 0 shifted every printed page to
+     the left edge and broke the html/pdf twin. */
+  header.cover { min-height: 221mm; }
+  h2, h3, h4 { break-after: avoid; }
+  table, li, figure { break-inside: avoid; }
+  h1 { page-break-inside: avoid; }
+  footer { page-break-before: always; }
+  a { color: inherit; text-decoration: none; }
+  a[target="_blank"]::after, a[href^="mailto:"]::after { content: none; }
+  a:focus { outline: none; }
+}
+
+    </style>
+  </head>
+  <body>
+    <main>
+      <article>
+        <header class="cover">
+<h1>Selvkonstruerende romfartøy</h1>
+<p class="byline">MASTER-programmet · PubHealthcare · søkt finansiering: NOK 400 000 · desember 2026</p>
+        </header>
+        <div class="toc" aria-label="Innhold">
+          <h2>Innhold</h2>
+<p class="lv1">Sammendrag</p>
+<p class="lv1">Markedsanalyse</p>
+<p class="lv1">Teknologi og Innovasjon</p>
+<p class="lv1">Forretningsmodell</p>
+<p class="lv1">Utviklingsveikart</p>
+<p class="lv1">Finansieringsbehov</p>
+<p class="lv1">Team og Kompetanse</p>
+<p class="lv1">Bærekraft og Samfunnsansvar</p>
+        </div>
+<section id="sammendrag">
+<h2>Sammendrag</h2>
+<h3>Visjon</h3>
+<p>MASTER er en konstitusjonell programvarestakk som allerede finnes i depotet – forfatning i yaml, lovregister, kvitteringer og en «/fix»-prosess som reparerer til målt platå – og som skal bli design- og verifiseringsintelligensen bak et selvkonstruerende romfartøy: en printerfarm som produserer deler til seg selv og til fartøyet, styrt av en lovkatalog der hvert krav har kjørbare sjekker. Romfartøyet er ikke en skisse i denne planen; det er programmets langsiktige mål, og planen selger disiplinen som gjør veien dit etterprøvbar.</p>
+<h3>Misjon</h3>
+<p>Gjøre det mulig å konstruere, kvalifisere og – der bevisene bærer det – bygge romfartøykomponenter, uten kjemiske raketter som eneste fremdriftsgrunnlag. Printerfarmen skal betjene tre produktfamilier fra samme plattform: parametrisk fottøy (SYRE™), modulære sykehus og romfartøykomponenter. Farmen styres av MASTER-stakken, og farmen printer også vedlikeholdsdeler og neste generasjon printere til seg selv – selvreplikasjonen står under de samme portene som alt annet programmet bygger.</p>
+<h3>Innovasjon</h3>
+<p>Forfatningen som produksjonslov. Hvor en konvensjonell fabriklogikk stoler på kontroll, konverterer MASTER krav til maskinlesbare lover med kjørbare sjekker, dokumenterer hver beslutning i kvitteringsregistre og nekter å rapportere status den ikke kan bevise. For eksotisk fremdrift er dette lovfestet som bevisstigen L0–L4: hvert krav rapporteres på det høyeste nivået bevisene faktisk bærer, og standardstatusen er «inkonklusiv» til bevisene sier noe annet.</p>
+<h3>Kundefordel</h3>
+<p>Romfarts- og industrilkunder får kvalifiserte additivt produserte deler med full sporbarhet fra råstoff til prøveemne, et bevisregister de kan revidere selv, og en verifiseringsmekanisme som sier «inkonklusiv» i stedet for å love. Fottøy- og sykehusprogrammene gir farmen kommersiell takt mellom romfartsleveransene – de samme maskinene, samme lovregister, samme sporbarhet.</p>
+
+<h3>Hvorfor nå</h3>
+<p>Den globale romøkonomien nådde 686 milliarder dollar i 2025 med tosifret vekst (Space Foundation), markedet for romfarts-3D-print vokser mot 20 milliarder dollar i løpet av ti år (Fortune Business Insights), og den norske romsektoren omsetter for 11,7 milliarder kroner årlig (Romdirektoratet). Samtidig vokser verifikasjonskravene til additiv produksjon (NASA-STD-6030) frem som anbudskriterium, og ingen leverer etterlevelse som kjørbare sjekker i stedet for papir. Vinduet gjelder for den som gjør kvalifikasjonen til programvare før kravene blir obligatoriske.</p>
+</section>
+<section id="markedsanalyse">
+<h2>Markedsanalyse</h2>
+<table class="numbers">
+<caption>Marked og vekst</caption>
+<thead><tr><th>Omfang</th><th>Verdi</th></tr></thead>
+<tbody>
+<tr><td>Verdens romøkonomi (2025)</td><td>USD 686 mrd, vekst 12 %</td></tr>
+<tr><td>Marked for romfarts-3D-print (2025)</td><td>USD 4,04 mrd</td></tr>
+<tr><td>Prognose romfarts-3D-print (2033)</td><td>USD 20,4 mrd, vekst ca. 20 % årlig</td></tr>
+<tr><td>Norsk romsektor, samlet aktivitet</td><td>NOK 11,7 mrd årlig</td></tr>
+</tbody>
+</table>
+<h3>Kundesegmenter</h3>
+<ul>
+<li>Romfartsorganisasjoner og nasjonale miljøer som trenger kvalifiserte prototyper og prøveemner</li>
+<li>Private romfartsselskaper med komponentbehov i refraktære materialer</li>
+<li>Industrielle produsenter som skal dokumentere prosesskontroll mot NASA-STD-6030 og ISO/ASTM 52900</li>
+<li>SYRE og sykehusprogrammet – de to andre produktfamiliene på samme printerfarm</li>
+<li>Forskningsmiljøer som vil leie verifiseringsdisiplinen (bevisstigen L0–L4) til egne fremdriftspåstander</li>
+</ul>
+<h3>Konkurranse</h3>
+<ul>
+<li>Etablerte AM-leverandører i romfart: prosesskompetanse, men etterlevelse som papir, ikke som kjørbare sjekker</li>
+<li>3D-printmaskinleverandører: verktøy uten lovregister eller bevisgraf</li>
+<li>Konsulenthuser: verifisering som prosjektrapport, ikke som plattform</li>
+<li>Åpen kildekode-miljøer: byggeklosser, men ingen forfatning som gjør status rapporterbar</li>
+</ul>
+<h3>Konkurransefortrinn</h3>
+<ul>
+<li>Konstitusjonell stakk som allerede er bygget og kjører i depotet – ikke en skisse</li>
+<li>Bevisstigen L0–L4 gjør fremdriftspåstander sammenlignbare og etterprøvbare</li>
+<li>Én printerfarm, tre produktfamilier: fottøy og sykehusmoduler bærer driftskostnaden mellom romfartsleveransene</li>
+<li>«/fix»-prosessen med kvitteringer og rådsløp gir faglig etterprøvbarhet konkurrentene ikke har</li>
+<li>Norge som base: romsektor i vekst og tilgang til testmiljøene på Andøya og NTNU</li>
+</ul>
+</section>
+<section id="teknologi">
+<h2>Teknologi og Innovasjon</h2>
+<h3>Teknologibeskrivelse</h3>
+<p>Programmet bygger på MASTER-stakken slik den faktisk finnes i depotet i dag: en forfatning (<code>constitution.yml</code>, versjon 1.4.0) med absolutte og metodiske lover, et lovregister der hver lov peker på kildearbeidet sitt, en kvitterings- og journalekanikk som lagrer verifikasjonskommandoer sammen med resultatene, en motpartsrådsmekanisme (council) som kan forkaste endringer, og «/fix»-prosessen som leser, reparerer og re-måler hele treet til platå. Det er den samme stakken som styrer printerfarmen og kvalifiserer det farmen produserer.</p>
+<h3>Farmen som printer sko, sykehus og romskip</h3>
+<p>Printerfarmen er programmets fysiske kjerne. Fra samme plattform printes parametrisk fottøy (SYRE™, dokumentert i sin egen plan), modulære sykehuskomponenter (dokumentert i sykehusplanen) og romfartøykomponenter i refraktære materialer. Parametermodellene er forskjellige; lovregisteret, sporbarheten og verifiseringskontraktene er de samme. Hver sko og hver sykehusmodul er dermed en produksjonsøvelse for romfartskravene – og farmens kapasitetsutvikling betales av de kommersielle familiene mens romfartskvalifikasjonen modnes.</p>
+<h3>Selvkonstruksjon under porter</h3>
+<p>Farmen printer vedlikeholdsdeler og neste generasjon printere til seg selv. Selvreplikasjonen følger de samme G0–G4-portene som alt annet i programmet: fra misjonsbehov og digitalt ingenørsarbeid, via printede prototyper og godkjente bakketestemner, til – kun der det er uavhengig godkjent – brukte deler. Standardrammeverkene (NASA-STD-6030/6033, ISO/ASTM 52900) følges som del av kvalifikasjonsloven, ikke som sertifiseringsvedlegg.</p>
+<h3>Fremdrift uten kjemiske raketter: bevisstigen L0–L4</h3>
+<p>Programmet undersøker fremdriftsområder som ikke bygger på utstøt av kjemisk reaksjonsmasse. For at forskningen ikke skal kollapse i enten overdrevne løfter eller grådig avvisning, er bevisstigen lovfestet: hvert krav rapporteres på det høyeste nivået det faktisk har bevis for – ikke nivået det hevder.</p>
+<figure>
+<svg viewBox="0 0 660 168" role="img" aria-label="Bevisstigen L0 til L4" font-family="'EB Garamond',Georgia,serif">
+<line x1="121" y1="6" x2="121" y2="148" stroke="#211C15" stroke-width="1"/>
+<text x="0" y="25" font-size="13" fill="#211C15">L0 matematisk</text>
+<rect x="121" y="13.5" width="88" height="15" fill="#211C15"/>
+<text x="0" y="55" font-size="13" fill="#211C15">L1 eksperimentelt krav</text>
+<rect x="121" y="43.5" width="176" height="15" fill="#211C15"/>
+<text x="0" y="85" font-size="13" fill="#211C15">L2 artefakteksklusjon</text>
+<rect x="121" y="73.5" width="264" height="15" fill="#211C15"/>
+<text x="0" y="115" font-size="13" fill="#211C15">L3 uavhengig replikasjon</text>
+<rect x="121" y="103.5" width="352" height="15" fill="#211C15"/>
+<text x="0" y="145" font-size="13" fill="#211C15">L4 ingeniørskalering</text>
+<rect x="121" y="133.5" width="440" height="15" fill="#211C15"/>
+</svg>
+<figcaption>Figur 1. Bevisstigen for eksotisk fremdrift: hvert trinn forutsetter de foregående, og standardstatusen er «inkonklusiv».</figcaption>
+</figure>
+<table>
+<caption>Bevisstigen: hva hvert nivå krever</caption>
+<thead><tr><th>Nivå</th><th>Beviskrav</th></tr></thead>
+<tbody>
+<tr><td>L0 matematisk</td><td>Publiserbar utledning med eksplisitte forutsetninger, bekreftet uavhengig</td></tr>
+<tr><td>L1 eksperimentelt krav</td><td>Navngitt apparat, full skjematikk, kalibreringsjournal, råtidsdata og nulltest uten det aktive elementet</td></tr>
+<tr><td>L2 artefakteksklusjon</td><td>Varmdrift, vibrasjon, elektromagnetisk kobling, avgassing og strålingstrykk er kvantifisert og vist utilstrekkelige</td></tr>
+<tr><td>L3 uavhengig replikasjon</td><td>Annen gruppe, annet apparat, effektstørrelse målt mot støybunnen</td></tr>
+<tr><td>L4 ingeniørskalering</td><td>Effektstørrelse og energitetthet oppgitt, avstanden til flyvennlig system kvantifisert</td></tr>
+</tbody>
+</table>
+<h3>Fremdriftsfamiliene slik de står i dag</h3>
+<table>
+<caption>Fremdriftsfamilier, bevisstatus og hva programmet gjør med dem</caption>
+<thead><tr><th>Familie</th><th>Status</th><th>Programmet gjør</th></tr></thead>
+<tbody>
+<tr><td>Metrikkingeniørkunst: Alcubierre-etterkommere, interiørflate nacelle-geometrier, rotasjonsfrie varianter med redusert energideficit</td><td>L0 – matematisk resultat</td><td>Sporer energikravene, sammenligner geometriene, identifiserer det minste bordskala-analogen</td></tr>
+<tr><td>Kvantumvakuum- og Casimir-baserte forslag: asymmetriske grensebetingelser, «vacuum propellion»-klassen</td><td>L1-klasse forslag</td><td>Krever nulltest og artefaktbudsjett før noe videre; statusen forblir inkonklusiv til da</td></tr>
+<tr><td>Mach-effekt- og EmDrive-påstander</td><td>Artefaktdominert i uavhengig litteratur</td><td>Vedlikeholder tilbakerefusjonsregisteret; krever replikasjon med vibrasjons- og varmekontroll</td></tr>
+<tr><td>Etablert propellantløs teknologi: solseil, elektrodynamiske trosseilere</td><td>Etablert fysikk, dels flydemodent</td><td>Brukes i misjonsfaser der de passer; de er feltavhengige, ikke selvstendige romfartøydrivverk</td></tr>
+</tbody>
+</table>
+<h3>Hvordan MASTER forsker, oppfinner og beviser</h3>
+<ul>
+<li>Lagdelt bevismodell: et teorem er ikke en motor, og en motor uten nulltest er ikke replikert. Status rapporteres på høyest oppnådde nivå, med manglende bevis til neste nivå oppgitt eksplisitt.</li>
+<li>Motstanderanalyse før ny fysikk: for hver rapportert anomalkraft stilles varmedrift-, vibrasjonsspekter-, elektromagnetisk koblings- og dummy-run-spørsmålene før noen nyfysikk-hypotese aksepteres.</li>
+<li>Teorikonsistens-screening: negativ energitetthet, eksotisk materie eller brudd på impulsbalansen er uavklarte fysiske forutsetninger – merket som slike, ikke som «ingeniørutfordringer».</li>
+<li>Levende bevisregister: hvert krav har stabil identifikator, kilde (DOI, arXiv, patent), nivå, manglende bevis, alvorligste motstandsfunn og neste test – som versjonskontrollert graf, ikke som litteraturgjennomgang.</li>
+<li>Oppfinnelse som hypotesegenerering under restriksjoner: utbyttet er en rangert liste over diskriminerende eksperimenter – den minste bordskala-analogen av en metrisk signatur, den enkleste kavitet som maksimerer asymmetrien, den laveste materialtesten som skiller påstått kraft fra oppvarming – hver med nullhypotese og artefaktbudsjett.</li>
+</ul>
+<h3>Kvalifikasjonsregler for det farmen printer</h3>
+<p>Hver kandidatdel har kontrollert identitet og revisjon, kravsporbarhet, råstoff- og pulverprovenens, maskin- og fasilitetsidentitet, godkjente prosessparametre, byggjournaler, etterbehandlingshistorikk, inspeksjonsresultater og avviksbehandling. Kvalifikasjonsargumentet dekker – etter delens faktiske miljø – anisotropi, porøsitet, restspenning, varmebehandling, dimensjonsinspeksjon og NDE-kapasitet. Additiv produksjon er ikke lettere, billigere eller sterkere per antakelse: den sammenlignes mot bearbeidede, støpte og innkjøpte alternativer under samme krav og levetidsantagelser.</p>
+<h3>Immaterielle rettigheter</h3>
+<p>Forfatningen og lovregistermodellen er åpen kildekode – åpenheten er en del av tilliten programmet selger. Konkurransetoværet ligger i de konkrete lovkatalogene, det versjonskontrollerte bevisregisteret og de kvalifiserte prosessparametrene som akkumuleres, og i «lovmaskinen som tjeneste»-leveransen til kunder som vil ha etterlevelse uten å stille koden.</p>
+<h3>Utviklingsstadium</h3>
+<p>Programvarestakken er bygget og brukes i depotet i dag: forfatningen er versjonert og genererer agentinngangene, kvitteringsregistrene lagrer verifikasjonskommandoer med resultater, og «/fix»-prosessen har nådd målt platå på konstitusjonell kjerne med grønne portmålinger. Produksjonssiden er i konsept- og prototypfasen: farmadaptasjonen (tre måneders Ruby-arbeid, dokumentert i SYRE-planen) er ikke utført ennå. Ingen del av planen påstår at romfartøykomponenter er kvalifiserte eller at fremdrift er bevist – det er dette bevisstigen finnes for å si presis.</p>
+</section>
+<section id="forretningsmodell">
+<h2>Forretningsmodell</h2>
+<h3>Inntektskilder</h3>
+<ul>
+<li>Komponentproduksjon og prøveemner for romfarts- og industridiler, per kvalifisert del</li>
+<li>Verifisering som tjeneste: L0–L4-gjennomgang av fremdrifts- og produksjonspåstander med kvitteringer</li>
+<li>Lisensiering av lovregister og bevisgraf til produsenter som vil kjøre etterlevelsesregelen selv</li>
+<li>Farmens to andre produktfamilier – fottøy og sykehusmoduler – som bærer basistakt og kapasitetsutvikling</li>
+<li>Forskningspartnerskap med miljøer som trenger konstitusjonell forskningsdisiplin</li>
+</ul>
+<h3>Lønnsomhet</h3>
+<p>Verifiseringstjenesten og komponentproduksjonen dekker farmens drift ved beskjedent volum, fordi farmen samtidig produserer de to kommersielle familiene. Programmet er ikke avhengig av at eksotisk fremdrift blir realitet for å være en forretning: verdiskapningen ligger i kvalifikasjonsdisiplinen, og fremdriftsforskningen er den langsiktige opsjonen som bevisstigen gjør etterprøvbar.</p>
+<h3>Skalerbarhet</h3>
+<p>Farmen skalerer ved flere printere uten endringer i lovregisteret – hver ny maskin arver de samme portene og kvitteringsreglene. Bevisregisteret vokser med hver påstand og hver test og blir bedre jo mer det brukes. Norden- og EU-markedet åpnes gjennom de samme standardrammeverkene programmet allerede følger.</p>
+</section>
+<section id="utviklingsveikart">
+<h2>Utviklingsveikart</h2>
+<dl>
+<dt>Q1 2027</dt>
+<dd>Første bevisregisterport: alle fremdriftspåstander i programnotatet ført inn med kilde, nivå og neste test. «/fix»-konvergens på tvers av depotets fem trær til målt platå.</dd>
+<dt>Q2 2027</dt>
+<dd>Farmadaptasjonen ferdig: MASTER-stakken styrer printerfarmen direkte, med produksjonslover i lovregisteret og kvitteringer per bygg.</dd>
+<dt>Q3 2027</dt>
+<dd>Første selvreplikasjonsloop under G0–G4: farmen printer en vedlikeholdsdel til seg selv, kvalifisert som prøveemne med full sporbarhet. Testprotokoll for de refraktære materialene med SINTEF.</dd>
+<dt>Q4 2027</dt>
+<dd>Bevisgrafen publisert åpent: nivå, manglende bevis og neste test for hver påstand. Første eksterne L0–L4-verifisering levert som tjeneste.</dd>
+<dt>2028 og videre</dt>
+<dd>Demonstratorer per familietabell – bordskala-analoger der bevisene bærer dem. Ingen flydemo er lovet: intet flyr før en påstand står på L4, og programmet markedsfører det aldri annerledes.</dd>
+</dl>
+</section>
+<section id="finansieringsbehov">
+<h2>Finansieringsbehov</h2>
+<p>Totalt kapitalbehov: NOK 400 000.</p>
+<h3>Finansieringskilder</h3>
+<table class="numbers">
+<caption>Finansieringskilder, NOK</caption>
+<thead><tr><th>Kilde</th><th>Beløp</th></tr></thead>
+<tbody>
+<tr><td>Innovasjon Norge (innovasjonsstøtte)</td><td>400 000</td></tr>
+<tr><td>Egeninnsats (operatørens utviklingsarbeid, ukompensert)</td><td>bærende</td></tr>
+<tr><td>Samlet kapitalbehov</td><td>400 000</td></tr>
+</tbody>
+</table>
+<h3>Budsjettallokering</h3>
+<table class="numbers">
+<caption>Budsjettallokering</caption>
+<thead><tr><th>Kategori</th><th>Beløp (NOK)</th><th>Andel</th></tr></thead>
+<tbody>
+<tr><td>Konstitusjonell utvikling (Ruby)</td><td>160 000</td><td>40 %</td></tr>
+<tr><td>Bevisregister og rådsløp (L0–L4)</td><td>80 000</td><td>20 %</td></tr>
+<tr><td>Printer-farm-adaptasjon</td><td>80 000</td><td>20 %</td></tr>
+<tr><td>Verifikasjons- og testinfrastruktur</td><td>40 000</td><td>10 %</td></tr>
+<tr><td>Drift og dokumentasjon</td><td>40 000</td><td>10 %</td></tr>
+<tr><td>Sum</td><td>400 000</td><td>100 %</td></tr>
+</tbody>
+</table>
+<p>Fullskala metallprintere i EOS M 400-4-klassen er en senere kapitalinvestering utenfor dette søknadsbeløpet, og innhentes først når kvalifikasjonsportene bærer den. Fottøy- og sykehusprogrammene har egne søknader og egne budsjetter.</p>
+</section>
+<section id="team">
+<h2>Team og Kompetanse</h2>
+<h3>Johann Manaf Tepstad – eier og daglig leder</h3>
+<p>PubHealthcare er registrert som enkeltpersonforetak (org.nr 924 920 300, Kanalveien 10, 5068 Bergen, næringskode 62.100 Dataprogrammering) og eies og ledes av grunnleggeren. Programvarestakken er bygget av operatøren; det er beviset som gjør planen troverdig – stakken finnes, i depotet, med forfatning, lovregister og kjørende prosess.</p>
+<h3>Partnere og kjøpt kompetanse</h3>
+<p>Programmet står på de partnerskapene som allerede er dokumentert i de tilhørende planene: SINTEF for materialestesting og prøveemnekvalifikasjon, ABB Robotics som robotsystemleverandør for farmautomatiseringen, og romfartsmiljøene på Andøya og NTNU som misjons- og testmiljø. Enkeltpersonforetaket konverteres til aksjeselskap før risikokapitalen tas inn; det er planlagt i veikartet.</p>
+<h3>Behov for ekstern kompetanse</h3>
+<p>Programmet kjøper inn uavhengig matematisk og fysisk granskning av L0-påstander, akkreditert NDE-kompetanse for prøveemneinspeksjon, regulatorisk rådgivning for romfartslisensiering per marked, og penetrasjonstesting av selve konstitusjonsmaskineriet. De vitenskapelige granskningene er bevisst kjøpt utenfor huset – uavhengighet er en del av beviset.</p>
+</section>
+<section id="baerekraft">
+<h2>Bærekraft og Samfunnsansvar</h2>
+<h3>Miljøpåvirkning</h3>
+<p>Additiv produksjon bygger deler lag på lag i stedet for å bearbeide dem ut av emne, og reduserer råstoffbruken på geometrier der dette er vist for den aktuelle delen – programmet dokumenterer besparelsen per del i stedet for å hevde den generelt. Farmen deler maskintid mellom tre produktfamilier, så maskinparken utnyttes i stedet for dupliseres, og pulverrettene følger ISO/ASTM 52900-regelen om provenens og gjenbruk.</p>
+<h3>Sosial påvirkning</h3>
+<p>Bevisgrafen er åpen: hva programmet påstår, hva det har bevis for og hva som mangler, ligger i depotet for alle å lese. Den åpenheten er en motgift mot hypekulturen rundt fremdriftsforskning – og et læringsverktøy for norske studentmiljøer i ingeniørfag og programvare.</p>
+<h3>Økonomisk påvirkning</h3>
+<p>Norsk teknologileveranse til en voksende verdensindustri: kvalifikasjonsdisiplin som programvare, produksjon i Norge og eksport av verifiseringstjenesten. Den samme stakken styrker de to andre programfamiliene – fottøy og helseinfrastruktur – som hver har sin plan, sine kunder og sitt arbeid i farmen.</p>
+<p>Støtter FNs bærekraftsmål: 9, 12, 13.</p>
+</section>
+      </article>
+      <footer>
+<p>Satt i EB Garamond (titler) og Source Serif 4 (brødtekst) · mål 66 tegn · linjeavstand 1,5 · tabelltall i tabeller · titler i setningscase uten versaler – etter Robert Bringhurst, <em>The Elements of Typographic Style</em>.</p>
+<p>Kilder til markedstallene: <a href="https://www.spacefoundation.org/2025/07/22/the-space-report-2025-q2">Space Foundation, The Space Report 2025 Q2</a> (romøkonomien 2024–2025); <a href="https://www.fortunebusinessinsights.com/industry-reports/aerospace-3d-printing-market-101613">Fortune Business Insights, Aerospace 3D Printing Market</a>; <a href="https://romdirektoratet.no/aktuelt/norske-rombedrifter-omsetter-for-11-milliarder">Romdirektoratet: norske rombedrifter omsetter for 11 milliarder</a>.</p>
+<p>Kilde: konsolidert fra <code>BIZ/research/aerospace-additive-manufacturing.md</code>, DeepSeek-programnotat desember 2026 (bevisstigen L0–L4, fremdriftsfamiliene, motstanderanalysen) og pub6 MASTER (<code>constitution.yml</code> v1.4.0, lovregisteret, «/fix», rådsløp) · konsolidert som <code>BIZ/self_constructing_space_ship.html</code> · desember 2026.</p>
+<p>PubHealthcare · org.nr 924 920 300 · Kanalveien 10, 5068 Bergen · <a href="https://www.pub.healthcare">www.pub.healthcare</a>.</p>
+<p>Ingen egen merkegrafikk fantes i arkivene; intet er tilføyd.</p>
+      </footer>
+    </main>
+  </body>
+</html>

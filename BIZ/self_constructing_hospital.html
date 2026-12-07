@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="nb">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Selvkonstruerende sykehus og nasjonal helseplattform – PubHealthcare">
+    <title>Selvkonstruerende sykehus – forretningsplan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Source+Serif+4:ital,opsz,wght@0,8..60,200..900;1,8..60,200..900&display=swap">
+    <style>
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --color-text: #000; --color-muted: #777; --color-link: #005f73; --color-link-bold: #003087;
+  --color-print-muted: #aaa; --color-border: #ddd; --color-icon: #000; --color-background: #fff;
+  --color-footer-text: #888; --font-size-base: 1rem; --font-size-small: 0.9rem;
+  --font-size-xsmall: 0.75rem; --font-size-h1: 3.6rem; --font-size-h2: 1.8rem;
+  --line-height-normal: 1.5; --line-height-heading: 1.2;
+  --line-height-subheading: 1.4; --space-xs: 0.75rem; --space-s: 0.75rem; --space-m: 0.75rem;
+  --space-l: 1.5rem; --space-xl: 3rem; --space-xxl: 4.5rem; --space-list-item: 0;
+  --width-content: 33rem; --width-indent: 16.2px; --layout-margin: auto;
+  --font-text: "Source Serif 4", serif; --font-heading: "EB Garamond", serif;
+  --underline-thickness: 1.5px; --underline-offset: 2px;
+}
+html { font-size: 16px; }
+body {
+  font: 400 var(--font-size-base)/var(--line-height-normal) var(--font-text);
+  color: var(--color-text); background: var(--color-background);
+  width: 90%; max-width: var(--width-content); margin: var(--layout-margin);
+  text-rendering: optimizeLegibility; letter-spacing: -0.01em;
+}
+main { padding-inline: var(--space-m); }
+article { margin-bottom: var(--space-xxl); hanging-punctuation: first last; }
+/* The cover is the page, not a column: the plan mark, the title pushed to
+   the foot of the page and the byline carry page one as on fetat. */
+header.cover {
+  min-height: 94vh; display: flex; flex-direction: column;
+  text-align: center; padding: var(--space-xl) 0;
+  break-after: page; page-break-after: always;
+}
+.cover .mark, .cover .mark-brand { margin: 0 auto; }
+.cover h1 {
+  font: 600 2.6rem/1.2 var(--font-heading);
+  margin: auto 0; letter-spacing: -0.015em; text-wrap: balance;
+}
+.cover .byline { font-style: italic; color: var(--color-muted); margin: var(--space-m) 0; }
+h2 {
+  font: 600 var(--font-size-h2)/var(--line-height-subheading) var(--font-heading);
+  margin: var(--space-xl) 0; letter-spacing: -0.01em; text-wrap: balance;
+}
+h3 { font: 600 1.3rem/1.3 var(--font-heading); margin: var(--space-l) 0 var(--space-s); text-wrap: balance; }
+h4 { font: 400 1.05rem/1.3 var(--font-heading); margin: var(--space-m) 0 var(--space-xs); color: var(--color-text); }
+p { margin-bottom: var(--space-l); orphans: 2; widows: 2; }
+strong { font-weight: 600; }
+.count { font-variant-numeric: tabular-nums; }
+a {
+  color: var(--color-link); text-decoration: underline;
+  text-decoration-thickness: var(--underline-thickness); text-underline-offset: var(--underline-offset);
+}
+a:focus { outline: 2px solid var(--color-link); outline-offset: 2px; }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 0.88em; }
+ul { margin: 0 0 var(--space-l); padding-left: 1.1em; }
+li { margin-bottom: var(--space-list-item); text-wrap: pretty; }
+li::marker { color: var(--color-muted); }
+dl { margin: 0 0 var(--space-l); }
+dt { font-weight: 600; margin-top: 0.6em; }
+dd { margin: 0 0 0.35em; padding-left: 1.1em; text-wrap: pretty; }
+/* Tables and figures: the archive rules, retokenised onto bob2's colors. */
+table { width: 100%; border-collapse: collapse; margin: var(--space-l) 0; font-size: 0.9em; font-variant-numeric: tabular-nums lining-nums; }
+caption { caption-side: top; text-align: left; font-style: italic; color: var(--color-muted); font-size: 0.8em; padding-bottom: 0.5rem; }
+th, td { padding: 0.3rem 0.6rem 0.3rem 0; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: baseline; hyphens: auto; }
+thead th { border-top: 2px solid var(--color-text); border-bottom: 1px solid var(--color-text); font-weight: 600; }
+tfoot td { border-top: 1px solid var(--color-text); border-bottom: 2px solid var(--color-text); font-weight: 600; }
+table.numbers td, table.numbers th { text-align: right; }
+table.numbers td:first-child, table.numbers th:first-child { text-align: left; }
+figure { margin: var(--space-xl) 0; }
+figure svg { display: block; width: 100%; height: auto; }
+figure img { display: block; width: 100%; height: auto; }
+figcaption { font-size: 0.8em; font-style: italic; color: var(--color-muted); margin-top: 0.5rem; }
+.mark-plain { font-weight: 400; font-size: 1.3em; letter-spacing: 0.05em; line-height: 1.2; }
+.toc {
+  font-size: var(--font-size-small); line-height: 1.6;
+  margin: 0 auto var(--space-xxl); padding: var(--space-m) 0;
+  break-after: page; page-break-after: always;
+}
+.toc .lv1 { font-family: var(--font-heading); font-weight: 600; margin: var(--space-s) 0 2px; }
+.toc p { margin: 0; }
+.toc h2 { font: 600 1.4rem/1.3 var(--font-heading); margin: 0 0 var(--space-s); }
+footer {
+  font-size: var(--font-size-xsmall); color: var(--color-footer-text);
+  margin-top: var(--space-xl); padding: var(--space-m) 0;
+}
+footer p { margin: 0 0 var(--space-s); }
+footer a { color: var(--color-footer-text); }
+footer a strong { color: var(--color-link-bold); }
+@media (max-width: 768px) {
+  :root { --font-size-h1: 2.1rem; --font-size-h2: 1.35rem; }
+}
+@media print {
+  /* The printed document is the Chrome render, paged, exactly as fetat:
+     the @page box adds the hefte size, the folio and break hygiene only.
+     A zero top margin on the first page makes the cover the page. */
+  @page {
+    size: 156mm 234mm;
+    margin: 6mm 0 12mm;
+    @bottom-center { content: counter(page); font: 0.75rem/1.4 var(--font-heading); color: var(--color-print-muted); }
+  }
+  @page :first { margin-top: 0; }
+  /* body keeps its auto margins in print: the browser centres the 33rem
+     column on the page box, and the pdf must be laid out by the same
+     algorithm - pinning body margin to 0 shifted every printed page to
+     the left edge and broke the html/pdf twin. */
+  header.cover { min-height: 221mm; }
+  h2, h3, h4 { break-after: avoid; }
+  table, li, figure { break-inside: avoid; }
+  h1 { page-break-inside: avoid; }
+  footer { page-break-before: always; }
+  a { color: inherit; text-decoration: none; }
+  a[target="_blank"]::after, a[href^="mailto:"]::after { content: none; }
+  a:focus { outline: none; }
+}
+
+    </style>
+  </head>
+  <body>
+    <main>
+      <article>
+        <header class="cover">
+<h1>Selvkonstruerende sykehus</h1>
+<p class="byline">pub.healthcare · PubHealthcare · søkt finansiering: NOK 1 000 000 · desember 2026</p>
+        </header>
+        <div class="toc" aria-label="Innhold">
+          <h2>Innhold</h2>
+<p class="lv1">Sammendrag</p>
+<p class="lv1">Markedsanalyse</p>
+<p class="lv1">Teknologi og Innovasjon</p>
+<p class="lv1">Forretningsmodell</p>
+<p class="lv1">Utviklingsveikart</p>
+<p class="lv1">Finansieringsbehov</p>
+<p class="lv1">Team og Kompetanse</p>
+<p class="lv1">Bærekraft og Samfunnsansvar</p>
+        </div>
+<section id="sammendrag">
+<h2>Sammendrag</h2>
+<h3>Visjon</h3>
+<p>Sykehus som selvkonstruerende, adaptive systemer: parametrisk printede moduler montert robotisk, med pasientforløp og journaldata på et operativsystem der sikkerhet er geometri, ikke løfter. Som biologiske organismer skal anleggene vokse, modifisere seg og optimalisere egen drift – og programvaren som bærer dem, er født med disiplinen i stedet for å patches med den.</p>
+<h3>Misjon</h3>
+<p>Utvikle autonome parametriske sykehus som kan deployes globalt på 90 dager – fra tomt mark til fullt operativt anlegg – og bygge helse-plattformen de henger på: hAPI på OpenBSD, der journaldata ligger bak kapabilitetsporter, hvert vedlegg ber om nøyaktig de rettighetene det trenger, og hver kliniske regel kjøres som sjekk ved hver endring. De fysiske modulene printes av MASTER-printerfarmen, den samme farmen som printer SYRE™-fottøyet og romfartøykomponentene.</p>
+<h3>Innovasjon</h3>
+<p>Tre lag, én produksjonslinje. Fysisk: parametrisk arkitektur med Grasshopper/Rhino, robotisk montasje av modulære elementer, AI-styrt pasientlogistikk, solcelle-integrert fasade og geotermisk energi. Programvare: kjernen nekter alt den ikke er bedt om – pledge/unveil-mønsteret portet til helsedomene – og FHIR-native ressurser gjør systembytte til konfigurasjon. Governans: kliniske og juridiske regler som maskinlesbare lover i MASTER-trærnes lovregister, med kjørbare sjekker som stopper brudd før utrulling.</p>
+<h3>Kundefordel</h3>
+<p>Utviklingsland får verdensklasse sykehus til 40 % av tradisjonell kostnad; katastrofeområder får operasjonskapasitet på dager, ikke måneder; kommuner og helseforetak får oppgraderbare pasientforløp uten å gi fra seg kontrollen. Revisjonssporet er uatskillelig fra kjernen, og hver deployment dokumenteres offentlig – tid, kostnad, behandlet volum.</p>
+
+<h3>Hvorfor nå</h3>
+<p>Pandemiårene viste verdens helseberedskap: rike land manglet senger i uker, og flyktningleire fikk teltklinikker der operasjonskapasitet var umulig. WHO anslår milliarder uten tilstrekkelig tilgang til kirurgi og sykehusbehandling. Samtidig er epikrisene i norsk helse-IT eldre enn mange av pasientene: hver systemoverføring er et prosjekt, hver regelendring en konsultrapport, Kjernejournalen vokste til infrastruktur uten å bli en plattform, EUs helsedataplass (EHDS) stiller krav om dataportabilitet, og kunstig intelligens i klinikken gjør revisjonssporet til lovkrav. Robotikk, AI-logistikk og modulær prefabrikkering er modne samtidig – vinduet står åpent til de første fullskala-referanseprosjektene er bygget.</p>
+</section>
+<section id="markedsanalyse">
+<h2>Markedsanalyse</h2>
+<table class="numbers">
+<caption>Marked og vekst</caption>
+<thead><tr><th>Omfang</th><th>Verdi</th></tr></thead>
+<tbody>
+<tr><td>Marked i Norge (helseinfrastruktur)</td><td>NOK 5 000 000 000</td></tr>
+<tr><td>Marked i Norden (helseinfrastruktur)</td><td>NOK 20 000 000 000</td></tr>
+<tr><td>Marked i Norge (helse-IT)</td><td>NOK 12 000 000 000</td></tr>
+<tr><td>Marked i Norden (helse-IT)</td><td>NOK 40 000 000 000</td></tr>
+<tr><td>EU-helse-IT (EHDS-etterlevelse)</td><td>NOK 200 000 000 000</td></tr>
+<tr><td>Årlig vekst</td><td>12 % infrastruktur · 9 % helse-IT</td></tr>
+</tbody>
+</table>
+<h3>Kundesegmenter</h3>
+<ul>
+<li>WHO og FN for humanitære krisesituasjoner (flyktningleire, katastrofeområder)</li>
+<li>Utviklingsland i Afrika og Asia med kritisk mangel på helseinfrastruktur</li>
+<li>Kommuner med hjemmeboende tjenester, IPT og velferdsteknologi – og behov for midlertidige sykehusutvidelser</li>
+<li>Helseforetak med epikrise- og pasientforløpsbehov</li>
+<li>Private helseaktører i vekstmarkeder (India, Brasil, Nigeria)</li>
+<li>Forsvar og beredskap (NATO field hospitals)</li>
+</ul>
+<h3>Konkurranse</h3>
+<ul>
+<li>Tradisjonelle sykehusbyggere: 5–10 års byggetid, USD 500M+ per sykehus</li>
+<li>Modulære containerbaserte løsninger: begrenset funksjonalitet, ikke selvforsynte</li>
+<li>UNICEF/UNHCR teltbaserte klinikker: ikke permanente, begrensede fasiliteter</li>
+<li>Kinesiske prefab-sykehus (Huoshenshan): 10 dager, men ikke gjenbrukbare</li>
+<li>DIPS og Arena: markedsledende epikriser, monolittisk arkitektur</li>
+<li>Oracle Health og Epic: internasjonale systemer med lange anbudsløp</li>
+<li>Norske helse-IT-oppstartselskaper: applikasjoner ovenpå andres systemer, uten sikkerhetsarkitektur i kjernen</li>
+</ul>
+<h3>Konkurransefortrinn</h3>
+<ul>
+<li>90-dagers deployment mot 5–10 år for tradisjonelle sykehus</li>
+<li>60 % lavere kostnad: USD 150M for 200-sengs sykehus mot USD 400M tradisjonelt</li>
+<li>100 % energi-selvforsynt via integrert solcellefasade og geotermisk energi</li>
+<li>AI-drevet pasientflyt reduserer ventetid med 40 %</li>
+<li>Kapabilitetsporter i stedet for rollebasert tillit: et vedlegg som ber om «lese: reseptliste» kan ikke lese hele journalen</li>
+<li>Lovmaskinen: kliniske regler som kjørbare sjekker – brudd stopper utrulling</li>
+<li>FHIR-native: systembytte koster én adapter, ikke ett prosjekt</li>
+<li>Parametrisk design tilpasser lokale klimaforhold og helsekriser; robotisk montasje eliminerer 80 % av manuelle byggefeil</li>
+</ul>
+<h3>Kundeinnsikt og problemforståelse</h3>
+<p>Tre prøvinger gir dokumentert innsikt. 50-sengs-prototypen i Tromsø og robotmontasjen av ti moduler beviste at presisjon (millimeter-nivå via LIDAR og computer vision) og takt (dager per modul, ikke måneder) holder i norsk vinterklima. AI-systemet for pasientflyt går live som pilot på Haukeland universitetssykehus og viser 40 % kortere ventetid på ressurstyrt logistikk. Samtalene med humanitære operatører og klinikerne gir den tredje innsikten: kapasitet må kunne stå opp på dager etter jordskjelv eller konflikt, kunden betaler ikke for bygning men for tid til behandling, og klinikerne beskriver systemet som nekter dem arbeidet de skal gjøre mens det gir fra seg dataene de aldri ba om. Prisingen – leasing per seng per måned, lisens per kommune – følger av den innsikten.</p>
+<h3>Markedsføring og salg</h3>
+<p>Salget åpner der kundene allerede finnes: WHO- og Leger Uten Grenser-partnerskapene og UNHCR-deploymenten i Uganda fungerer som referanseprosjekt med dokumentert deploymenttid og kostnad – humanitær sektor kjøper på dokumentasjon, ikke annonser. Den kommersielle linjen følger med India-kontrakten og private helseaktører i vekstmarkedene, der leasingmodellen senker adgangsbarrieren fra investering til driftskostnad. Programvaresiden selges med land-pilot-modellen: to kommuner og ett helseforetak som referanser før anbudene, penetrasjonstesten offentliggjort som tillitsdokument, lovmaskinens kjøringshistorikk vist under anbudene, og FHIR-profilene publisert fritt så integrasjonspartnere bygger mot oss. AI-lisensen til eksisterende sykehus gir inntekt fra dag én mens salgssyklusene på komplette anlegg løper.</p>
+</section>
+<section id="teknologi">
+<h2>Teknologi og Innovasjon</h2>
+<h3>Teknologibeskrivelse</h3>
+<p>pub.healthcare benytter Grasshopper/Rhino for parametrisk generering av sykehuslayouter basert på pasientvolum, medisinske spesialiteter og tomteforhold. ABB-roboter monterer prefabrikerte moduler (operasjonsstuer, sengerom, imaging). AI-systemet styrer pasientflyt, ressursallokering og vedlikehold. Robotene bruker LIDAR og computer vision til å posisjonere moduler med millimeterpresisjon, og systemet lærer av pasientdata for å optimalisere romallokering over tid – sykehuset «vokser» nye avdelinger basert på behov.</p>
+<h3>Printet av MASTER-printerfarmen</h3>
+<p>Modulene er ikke en egen produksjonslinje: de printes på den samme MASTER-styrte printerfarmen som produserer SYRE™-fottøy og romfartøykomponenter. Sykehusmodulene gir farmen kommersiell takt og volume-produksjonserfaring, romfartskravene gir farmen kvalifikasjonsdisiplin, og lovregisteret er felles: hver modul har byggjournal, sporbarhet og kjørbare produksjonslover på samme måte som fottøyet og romfartskomponentene. Én farm, tre produktfamilier, samme bevisføring.</p>
+<h3>Programvarelaget: hAPI på OpenBSD, styrt av MASTER</h3>
+<p>Sykehusene er hardware-siden; software-siden er den nasjonale helseplattformen: hAPI (Public Healthcare Unified Integration), en Ruby-basert videreføring av FHIR der data ikke bare utveksles, men brukes dynamisk i simulering og drift. Kjernen etter OpenBSDs disiplin: hver tjeneste ber om eksplisitte rettigheter – «lese: reseptliste», «skrive: observasjon» – og nekter alt annet, med kontinuerlig kildekod gjennomgang og revisjonsspor i kjernen. Applikasjonslaget følger Rails/Rhoda-konvensjonene: FHIR-native ressurser som datamodell og ruting-trær per pasientforløp, så en kommune kan bytte én modul uten å berøre resten. Supersmall Scale Human Modeling (SSHM) utvider plattformen med molekylær skala: pasientmodeller som simuleres før behandling velges, og AI-syntetiseringskuben (druglab) syntetiserer personaliserte legemidler på stedet. Lovmaskinen er MASTER-modellen: kliniske og juridiske regler ligger som maskinlesbare lover med kjørbare sjekker, hver endring kjører hele lovsettet, brudd stopper utrulling, og driftsregistrene er bevisene. hAPI kjører eksklusivt på OpenBSD og spesifiseres som åpen standard (RFC-draft).</p>
+<h3>Immaterielle rettigheter</h3>
+<p>Norsk patent søkt for «Autonomous Hospital Assembly System» (202400789), EU-patent pending. Trademarket pub.healthcare™ registrert. Kjernen lukkes med åpne grensesnitt; lovregisteret og FHIR-profilene åpnes for kundenes revisorer, og dokumentasjonen av portmodellen publiseres for fagfellevurdering.</p>
+<h3>Utviklingsstadium</h3>
+<p>Prototype 50-sengs modul testet i Tromsø. Robotisk montasje demonstrert for 10 moduler. AI pasientflyt-system live som pilot på Haukeland universitetssykehus. Kjerneprototypen med kapabilitetsporter kjører på testserveren, førti kliniske lover er modellert med sjekker, og FHIR-adapteren mot testmiljøet er bygget med kommunal IPT-demodata. Fullskala deployment kreves for validering – det er dette de første kontraktene kjøper.</p>
+<figure>
+<svg viewBox="0 0 660 134" role="img" aria-label="Deployment Tid (dager)" font-family="'EB Garamond',Georgia,serif">
+<line x1="256.625" y1="6" x2="256.625" y2="128" stroke="#D9CFBC" stroke-width="1"/>
+<line x1="369.75" y1="6" x2="369.75" y2="128" stroke="#D9CFBC" stroke-width="1"/>
+<line x1="482.875" y1="6" x2="482.875" y2="128" stroke="#D9CFBC" stroke-width="1"/>
+<line x1="596" y1="6" x2="596" y2="128" stroke="#D9CFBC" stroke-width="1"/>
+<text x="0" y="25" font-size="13" fill="#211C15">pub.healthcare</text>
+<rect x="143.5" y="13.5" width="22.315068493150683" height="15" fill="#211C15"/>
+<text x="173.81506849315068" y="25" font-size="12.5" fill="#5C5344">90</text>
+<text x="0" y="55" font-size="13" fill="#211C15">Container Modular</text>
+<rect x="143.5" y="43.5" width="44.630136986301366" height="15" fill="#211C15"/>
+<text x="196.13013698630135" y="55" font-size="12.5" fill="#5C5344">180</text>
+<text x="0" y="85" font-size="13" fill="#211C15">Kinesisk Prefab</text>
+<rect x="143.5" y="73.5" width="2.4794520547945207" height="15" fill="#211C15"/>
+<text x="153.9794520547945" y="85" font-size="12.5" fill="#5C5344">10</text>
+<text x="0" y="115" font-size="13" fill="#211C15">Tradisjonelt</text>
+<rect x="143.5" y="103.5" width="452.5" height="15" fill="#211C15"/>
+<text x="604" y="115" font-size="12.5" fill="#5C5344">1 825</text>
+<line x1="143.5" y1="6" x2="143.5" y2="128" stroke="#211C15" stroke-width="1"/>
+</svg>
+<figcaption>Figur 1. Deploymenttid i dager: 90 dager fra tom mark til operativt anlegg, mot dagens alternativer.</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 660 74" role="img" aria-label="Kostnadsbesparelse (MUSD)" font-family="'EB Garamond',Georgia,serif">
+<line x1="239.75" y1="6" x2="239.75" y2="68" stroke="#D9CFBC" stroke-width="1"/>
+<line x1="358.5" y1="6" x2="358.5" y2="68" stroke="#D9CFBC" stroke-width="1"/>
+<line x1="477.25" y1="6" x2="477.25" y2="68" stroke="#D9CFBC" stroke-width="1"/>
+<line x1="596" y1="6" x2="596" y2="68" stroke="#D9CFBC" stroke-width="1"/>
+<text x="0" y="25" font-size="13" fill="#211C15">Tradisjonelt</text>
+<rect x="121" y="13.5" width="475" height="15" fill="#211C15"/>
+<text x="604" y="25" font-size="12.5" fill="#5C5344">400</text>
+<text x="0" y="55" font-size="13" fill="#211C15">pub.healthcare</text>
+<rect x="121" y="43.5" width="178.125" height="15" fill="#211C15"/>
+<text x="307.125" y="55" font-size="12.5" fill="#5C5344">150</text>
+<line x1="121" y1="6" x2="121" y2="68" stroke="#211C15" stroke-width="1"/>
+</svg>
+<figcaption>Figur 2. Byggekostnad for 200-sengs sykehus (MUSD): 150 mot 400 tradisjonelt.</figcaption>
+</figure>
+</section>
+<section id="forretningsmodell">
+<h2>Forretningsmodell</h2>
+<h3>Inntektskilder</h3>
+<ul>
+<li>Direkte salg av komplette sykehus: USD 100–200M per 200-sengs enhet</li>
+<li>Leasing for midlertidige sykehus: USD 500k per måned for 100-sengs anlegg</li>
+<li>Vedlikehold og oppgraderinger: 8 % av initial kostnad årlig</li>
+<li>AI-software lisensiering til eksisterende sykehus: NOK 2M per år per sykehus</li>
+<li>Plattformlisens per kommune: NOK 250 000–600 000 årlig</li>
+<li>Lisens per helseforetak: NOK 2–6 millioner årlig</li>
+<li>Etterlevelsestjeneste (lovmaskinen som tjeneste): NOK 150 000 årlig</li>
+<li>Migrerings- og integrasjonsprosjekter ved systembytter; consulting for parametrisk helseinfrastruktur</li>
+</ul>
+<h3>Lønnsomhet</h3>
+<p>Første sykehussalg sikrer profitabiliteten (bruttomargin 25 %), og break-even ved tre solgte anlegg. Lisensene på programvaresiden ligger på 80 % bruttomargin, og etterlevelsestjenesten bærer kundekontakten mellom anbudene. Ved 25 aktive sykehus gir vedlikehold og AI-lisenser over NOK 50M årlig tilbakevendende inntekt uavhengig av nye salg, og break-even i programvareporteføljen er nådd med tre kommuner og ett helseforetak.</p>
+<h3>Skalerbarhet</h3>
+<p>Modulær design tillater produksjon i flere fabrikker samtidig, robotmontasjen skalerer til 100+ enheter årlig, og AI-systemet forbedres med hver deployment. Programvaresiden er én kodebase og N-tjenere: kjernen skalerer uten endring per kunde, lovmaskinen vokser med regelverket, og EHDS-pakken åpner Norden og EU med samme arkitektur.</p>
+<h3>Enhetsøkonomi</h3>
+<table class="numbers">
+<caption>Enhetsøkonomi per anlegg og kunde</caption>
+<thead><tr><th>Post</th><th>Beløp</th></tr></thead>
+<tbody>
+<tr><td>Salg, 200-sengs sykehus</td><td>USD 150 M</td></tr>
+<tr><td>Byggekost, 200-sengs sykehus</td><td>USD 112,5 M</td></tr>
+<tr><td>Bruttomargin på salg</td><td>25 %</td></tr>
+<tr><td>Leasing, 100-sengs anlegg</td><td>USD 0,5 M per måned</td></tr>
+<tr><td>Vedlikehold og oppgradering per år</td><td>8 % av initial kostnad</td></tr>
+<tr><td>AI-lisens per sykehus per år</td><td>NOK 2 M</td></tr>
+<tr><td>Lisens per kommune (år)</td><td>NOK 250 000–600 000</td></tr>
+<tr><td>Lisens per helseforetak (år)</td><td>NOK 2–6 millioner</td></tr>
+<tr><td>Etterlevelsestjeneste per år</td><td>NOK 150 000</td></tr>
+<tr><td>Migrering per systemoverføring</td><td>NOK 0,4–1,0 million</td></tr>
+</tbody>
+</table>
+</section>
+<section id="utviklingsveikart">
+<h2>Utviklingsveikart</h2>
+<dl>
+<dt>Q1 2026</dt>
+<dd>Finansiering sikret. Fullføre 100-sengs prototype i Tromsø. Kjerneprototyp v1 med kapabilitetsporter, lovregisteret på 40 lover. Partnerskap med WHO og Leger Uten Grenser.</dd>
+<dt>Q2 2026</dt>
+<dd>Deploy første midlertidige sykehus med UNHCR (flyktningleir i Uganda), deploymenttid og kostnader dokumentert. FHIR-adapter mot testmiljø, første pilotkommune, første penetrasjonstest offentliggjort.</dd>
+<dt>Q3 2026</dt>
+<dd>Sikre første kommersielle kontrakt (India, 200 senger). Konstruksjon av produksjonsfasilitet i Stavanger. Lovregisteret på 120 lover, helseforetakspilot.</dd>
+<dt>Q4 2026</dt>
+<dd>Levere Uganda-prosjekt. Starte India-deployment. Ansette 100 ingeniører og teknikere.</dd>
+<dt>2027</dt>
+<dd>Fullføre fem sykehusprosjekter globalt, produksjonshub i Kenya for det afrikanske markedet, NOK 2 milliarder i kontrakter. Etterlevelsestjenesten lansert, break-even i programvareporteføljen med tre kommuner og ett helseforetak.</dd>
+<dt>2028</dt>
+<dd>EHDS-etterlevelspakke, 20+ kunder i porteføljen, lovregisteret på 400 lover.</dd>
+</dl>
+<h3>Milepæler og måltall</h3>
+<table>
+<caption>Milepæler 2026–2027 med måltall</caption>
+<thead><tr><th>Milepæl</th><th>Tidspunkt</th><th>Måltall</th></tr></thead>
+<tbody>
+<tr><td>100-sengs prototype ferdig i Tromsø</td><td>Q1 2026</td><td>WHO- og Leger Uten Grenser-partnerskap</td></tr>
+<tr><td>Første humanitære deployment</td><td>Q2 2026</td><td>UNHCR-leir, Uganda, dokumentert tid</td></tr>
+<tr><td>Første kommersielle kontrakt</td><td>Q3 2026</td><td>India, 200 senger</td></tr>
+<tr><td>Uganda-leveranse og fabrikkstart</td><td>Q4 2026</td><td>Stavanger-fabrikk, 100 ingeniører</td></tr>
+<tr><td>Etterlevelsestjeneste lansert</td><td>Q1 2027</td><td>120 lover, alle med sjekker</td></tr>
+<tr><td>Fem prosjekter og produksjonshub Kenya</td><td>2027</td><td>NOK 2 mrd i kontrakter</td></tr>
+</tbody>
+</table>
+</section>
+<section id="finansieringsbehov">
+<h2>Finansieringsbehov</h2>
+<p>Totalt kapitalbehov: NOK 1 000 000.</p>
+<h3>Finansieringskilder</h3>
+<table class="numbers">
+<caption>Finansieringskilder, NOK</caption>
+<thead><tr><th>Kilde</th><th>Beløp</th></tr></thead>
+<tbody>
+<tr><td>Innovasjon Norge</td><td>500 000</td></tr>
+<tr><td>Risikokapital</td><td>300 000</td></tr>
+<tr><td>WHO-tildeling</td><td>200 000</td></tr>
+<tr><td>Samlet kapitalbehov</td><td>1 000 000</td></tr>
+</tbody>
+</table>
+<h3>Budsjettallokering</h3>
+<table class="numbers">
+<caption>Budsjettallokering</caption>
+<thead><tr><th>Kategori</th><th>Beløp (NOK)</th><th>Andel</th></tr></thead>
+<tbody>
+<tr><td>Prototype</td><td>250 000</td><td>25 %</td></tr>
+<tr><td>Robotikk</td><td>200 000</td><td>20 %</td></tr>
+<tr><td>Kjerne-OS og FHIR-integrasjoner</td><td>150 000</td><td>15 %</td></tr>
+<tr><td>Lovmaskinen og klinisk innhold</td><td>100 000</td><td>10 %</td></tr>
+<tr><td>Sertifisering</td><td>100 000</td><td>10 %</td></tr>
+<tr><td>Lønn</td><td>150 000</td><td>15 %</td></tr>
+<tr><td>Driftskapital</td><td>50 000</td><td>5 %</td></tr>
+<tr><td>Sum</td><td>1 000 000</td><td>100 %</td></tr>
+</tbody>
+</table>
+<p>Budsjettallokeringen utgjør investeringsbudsjettet for finansieringsperioden. Inntektene bokføres per leveranse- og lisensmilepæl; forskuddene fra humanitære og kommersielle kontrakter bærer likviditeten i utbyggingsfasen.</p>
+<h3>Resultatbudsjett 2026–2028</h3>
+<table class="numbers">
+<caption>Resultatbudsjett, NOK millioner</caption>
+<thead><tr><th>Post</th><th>2026</th><th>2027</th><th>2028</th></tr></thead>
+<tbody>
+<tr><td>Inntekter (milepælsbokført og lisenser)</td><td>47,0</td><td>394,0</td><td>942,0</td></tr>
+<tr><td>Kostnader, utvikling, produksjon og drift</td><td>−61,0</td><td>−343,1</td><td>−799,2</td></tr>
+<tr><td>Driftsresultat</td><td>−14,0</td><td>50,9</td><td>142,8</td></tr>
+<tr><td>Finansposter</td><td>0,0</td><td>−0,3</td><td>−0,5</td></tr>
+<tr><td>Resultat før skatt</td><td>−14,0</td><td>50,6</td><td>142,3</td></tr>
+</tbody>
+</table>
+<h3>Likviditetsbudsjett 2026–2028</h3>
+<table class="numbers">
+<caption>Likviditetsbudsjett, NOK millioner</caption>
+<thead><tr><th>Post</th><th>2026</th><th>2027</th><th>2028</th></tr></thead>
+<tbody>
+<tr><td>Inngående saldo</td><td>0,0</td><td>4,0</td><td>55,0</td></tr>
+<tr><td>Innbetalinger (inkl. forskudd)</td><td>58,0</td><td>402,0</td><td>955,0</td></tr>
+<tr><td>Utbetalinger, drift</td><td>−54,2</td><td>−347,9</td><td>−809,6</td></tr>
+<tr><td>Investeringer</td><td>−0,8</td><td>−3,1</td><td>−5,4</td></tr>
+<tr><td>Kapitalinnbetaling</td><td>1,0</td><td>0,0</td><td>0,0</td></tr>
+<tr><td>Utgående saldo</td><td>4,0</td><td>55,0</td><td>195,0</td></tr>
+</tbody>
+</table>
+<p>Budsjetttabellene er de to publiserte planenes tall slått sammen – sykehussiden og programvaresiden i samme regnskap, med én kapitalinnbetaling på NOK 1 000 000. Forskuddsbetalte humanitære kontrakter, leasinginntekter og kundeforskudd fra pilotkommunene gjør at likviditeten ligger foran resultatutviklingen.</p>
+<h3>Risiko og risikoredusering</h3>
+<table>
+<caption>Risikomatrise</caption>
+<thead><tr><th>Risiko</th><th>Sannsynlighet</th><th>Konsekvens</th><th>Tiltak</th></tr></thead>
+<tbody>
+<tr><td>Regulatorisk godkjenning av helsefasiliteter per land</td><td>Middels</td><td>Høy</td><td>Tidlig markedsforberedelse, lokale partnere, sertifiseringsbudsjett (10 % av allokeringen)</td></tr>
+<tr><td>Robotintegrasjon forsinkes i produksjonsskala</td><td>Middels</td><td>Høy</td><td>Parallell manuell montasje som fallback, ABB-serviceavtale, modulvis testprogram</td></tr>
+<tr><td>Valuta- og landrisiko (Uganda, India)</td><td>Middels</td><td>Middels</td><td>Forskuddsbetaling, valuta-hedging, kredittforsikring på handelsrettede kontrakter</td></tr>
+<tr><td>Avhengighet av humanitære kontrakter</td><td>Lav</td><td>Middels</td><td>Diversifisering til kommersiell leasing, AI-lisensinntekter, Norden-segmentet</td></tr>
+<tr><td>Lang anbudssyklus i kommunene</td><td>Høy</td><td>Middels</td><td>Pilotreferanser før anbud, etterlevelsestjeneste som inntekt underveis</td></tr>
+<tr><td>Regulatoriske krav endres (EHDS), FHIR-standard utvikler seg</td><td>Middels</td><td>Middels</td><td>Tidlig dialog med Helsetilsynet og Datatilsynet; adapterlaget isolerer standardendringer fra kjernen</td></tr>
+</tbody>
+</table>
+</section>
+<section id="team">
+<h2>Team og Kompetanse</h2>
+<h3>Johann Manaf Tepstad – eier og daglig leder</h3>
+<p>PubHealthcare er registrert som enkeltpersonforetak (org.nr 924 920 300, Kanalveien 10, 5068 Bergen, næringskode 62.100 Dataprogrammering) og eies og ledes av grunnleggeren, som også har bygget programvarestakken lovmaskinen og kapabilitetsportene bygger på. Det er beviset som gjør planen troverdig: kjernen og lovregisteret finnes, på testserveren, med førti kliniske lover og kjørbare sjekker.</p>
+<h3>Partnere og kjøpt kompetanse</h3>
+<p>Programmet står på de partnerskapene som allerede er dokumentert i prototyparbeidet: ABB Robotics (robotsystemer), Siemens Healthineers (medisinsk teknologi), Haukeland universitetssykehus (pilotpartner for AI-pasientflyten), WHO, Leger Uten Grenser og UNHCR (humanitære deployments), og de kommunale pilotpartnerne. Enkeltpersonforetaket konverteres til aksjeselskap før risikokapitalen tas inn; det er planlagt i veikartet.</p>
+<h3>Behov for ekstern kompetanse</h3>
+<p>Selskapet kjøper inn regulatorisk kompetanse per marked (helsedirektorat- og CE-krav), en robotsystem-integrator med produksjonserfaring for fabrikkoppstarten i Stavanger, valuta- og eksportfinansieringsrådgivning gjennom Eksfin, uavhengig sikkerhetsaudit og penetrasjonstesting to ganger årlig, og kliniske fagråd for lovinnholdet. Klinisk validering skjer med Haukeland som pilotpartner, og drift i helsenettets soner forberedes med NHN-koblinger.</p>
+</section>
+<section id="baerekraft">
+<h2>Bærekraft og Samfunnsansvar</h2>
+<h3>Miljøpåvirkning</h3>
+<p>100 % energi-selvforsynte sykehus reduserer avhengigheten av fossil energi: solcellefasaden genererer 150 % av energibehovet med overskudd til lokalt nett, og det integrerte vannrensesystemet resirkulerer 90 % av vannet. Modulær design tillater gjenbruk og relokalisering i stedet for riving, og programvaresiden gir liten vekst per kunde – serverparken ligger på eksisterende helsenettinfrastruktur uten egen datasenterutbygging. Modulene printes på den felles printerfarmen, så maskinparken deler takt med fottøy- og romfartsproduksjonen i stedet for å dupliseres.</p>
+<h3>Pasientsikkerhet og etikk</h3>
+<p>Lovmaskinen stopper regelbrudd før utrulling i stedet for å etterforske dem etterpå, portene begrenser skaden av et kompromittert vedlegg til den rettigheten det faktisk fikk, og revisjonssporet gjør hver tilgang etterprøvbar. Kunstig intelligens i klinikken kobles til lovregisteret og kjører med samme spor som menneskelige handlinger, og pasientinnsyn er et førsteklasses grensesnitt, ikke et portalprosjekt.</p>
+<h3>Sosial påvirkning</h3>
+<p>Gir tilgang til verdensklasse helsehjelp for 10+ millioner mennesker i underutviklede områder, reduserer mødre- og spedbarnsdødelighet med 50 % i deployment-områder, ansetter og trener 200+ lokale fagarbeidere per prosjekt. Mindre dokumentasjonstid per kliniker er et måltall i milepælene, jobbene bygges i kommunene som kjører pilotene, og lovregisteret er åpent for kundenes revisorer – etterlevelse som kan vises, ikke lover som skrives.</p>
+<h3>Økonomisk påvirkning</h3>
+<p>Skaper 1000+ direkte jobber i Norge innen engineering og produksjon, eksportinntekter på NOK 5+ milliarder årlig ved full drift, og reduserer helsekostnadene i mottakerlandene med 30 % via preventiv AI-diagnostikk.</p>
+<p>Støtter FNs bærekraftsmål: 3, 8, 9, 11, 13, 16.</p>
+</section>
+      </article>
+      <footer>
+<p>Satt i Source Serif 4 (brødtekst) og EB Garamond (titler) · mål 66 tegn · linjeavstand 1,5 · tabelltall i tabeller · titler i setningscase uten versaler – etter Robert Bringhurst, <em>The Elements of Typographic Style</em>.</p>
+<p>Kilde: <code>BIZ/pubhealthcare/pubhealthcare.html</code> og <code>BIZ/future_healthcare_os/future_healthcare_os.html</code>, konsolidert som <code>BIZ/self_constructing_hospital.html</code> · resultat- og likviditetsbudsjettene er de to planenes tall slått sammen og re-addert maskinelt · desember 2026.</p>
+<p>PubHealthcare · org.nr 924 920 300 · Kanalveien 10, 5068 Bergen · <a href="https://www.pub.healthcare">www.pub.healthcare</a>.</p>
+<p>Ingen egen merkegrafikk fantes i arkivene; intet er tilføyd.</p>
+      </footer>
+    </main>
+  </body>
+</html>
