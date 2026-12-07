@@ -51,7 +51,7 @@ class VpsSafetyCheckTest < Minitest::Test
                  File.join(openbsd, "lib", "deploy_records.rb"))
     %w[
       vps_deploy_master.sh deploy-smoke.sh resource_guard.sh validate_doas.ksh
-      vps_console.exp vps-deploy vps_install_all.sh
+      vps_console.exp vps-deploy vps_install_all.sh vps_on_vm_install.sh vps_run_remote.sh
       vps-state restore_litestream.sh start_all_apps.sh
     ].each do |name|
       FileUtils.cp(File.join(ROOT, "bin", name), File.join(openbsd, "bin", name))
@@ -364,17 +364,41 @@ class VpsSafetyCheckTest < Minitest::Test
       assert_includes out, "deploy-smoke must use native rcctl"
     end
   end
-  def test_vps_install_all_service_control_uses_native_rcctl
-    with_fixture do |dir, _|
-      path = File.join(dir, "OPENBSD", "bin", "vps_install_all.sh")
-      text = File.read(path).sub('doas /usr/sbin/rcctl "$action" "$service"', 'doas rcctl "$action" "$service"')
-      File.write(path, text)
-      out, status = run_check(dir)
+  def test_retired_installers_cannot_be_reenabled
+    %w[vps_install_all.sh vps_on_vm_install.sh vps_run_remote.sh].each do |name|
+      with_fixture do |dir, _|
+        path = File.join(dir, "OPENBSD", "bin", name)
+        File.write(path, "#!/bin/sh\nbundle install\n")
+        out, status = run_check(dir)
 
-      refute status.success?
-      assert_includes out, "fresh-box install must use native rcctl"
+        refute status.success?
+        assert_includes out, "#{name}: retired installer must refuse all execution"
+      end
     end
   end
+
+  def test_retired_installers_fail_closed_without_contacting_host
+    %w[vps_install_all.sh vps_on_vm_install.sh vps_run_remote.sh].each do |name|
+      [[], ["--help"], ["--force"]].each do |args|
+        out, status = Open3.capture2e("/bin/sh", File.join(ROOT, "bin", name), *args)
+        assert_equal 69, status.exitstatus
+        assert_includes out, "REFUSING"
+      end
+    end
+  end
+
+  def test_console_recovery_rejects_legacy_install_modes
+    expect = %w[/usr/bin/expect /usr/local/bin/expect].find { |path| File.executable?(path) }
+    skip "expect not installed" unless expect
+
+    env = { "I_UNDERSTAND_CONSOLE_RISK" => "1" }
+    %w[start_install install sync_and_install drop_install].each do |mode|
+      out, status = Open3.capture2e(env, expect, "-f", File.join(ROOT, "bin", "vps_console.exp"), mode)
+      assert_equal 69, status.exitstatus
+      assert_includes out, "REFUSING"
+    end
+  end
+
   def test_master_web_deploy_uses_native_filesystem_and_rcctl
     with_fixture do |dir, _|
       path = File.join(dir, "OPENBSD", "bin", "vps_deploy_master.sh")

@@ -1,7 +1,4 @@
-#!/usr/bin/env zsh
-# Run on vm23 as dev. The console recovery path (vps_console.exp start_install
-# and drop_install) drops this file into /tmp by name, so it stays; the work
-# is vps_install_all.sh's, which is the one bootstrap-on-box script.
-# Usage: zsh OPENBSD/bin/vps_on_vm_install.sh
-set -euo pipefail
-exec zsh "${PUB5_ROOT:-/home/dev/pub5}/OPENBSD/bin/vps_install_all.sh" "$@"
+#!/bin/sh
+# Retain the retired entrypoint so old automation fails closed.
+printf '%s\n' 'REFUSING: on-host builds are retired; use a verified off-host release.' >&2
+exit 69

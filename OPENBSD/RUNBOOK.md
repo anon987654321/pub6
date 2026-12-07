@@ -1,6 +1,14 @@
 # Operator
 
-Production runbook for pub5. Read it before any live operation.
+Production runbook for the existing pub5 release. Read it before any live operation.
+
+**pub6 is not approved for production.** The legacy workstation operator below
+is absent from pub6; its examples describe the inherited pub5 workflow, not a
+working pub6 entrypoint. Keep the running release until the pinned off-host
+release, rollback and live health checks have been independently verified.
+Never run repository scans, repairs, builds, tests, dependency installation or
+asset compilation on vm23. Recovery is not an exception. Serialize deployments
+and restarts; stop on sustained resource pressure.
 [MASTER/README.md](../MASTER/README.md) covers the agent runtime; this runbook
 owns the VPS, deployment and recovery procedures.
 
@@ -191,7 +199,7 @@ command text. Bundle directories and caches are app-owned. `relayd` route
 verification is read-only: it checks the installed root-owned
 `/etc/relayd.conf`, the TLS keypair and the app backend/port. New hostnames must
 be added to `OPENBSD/mirror/etc/relayd.conf` in a deliberate `OPERATOR.sh`
-change first. `deploy-smoke` and `vps_install_all.sh` use native `rcctl`.
+change first. `deploy-smoke` uses native `rcctl`; the legacy installer is retired.
 
 The retired `pub5-admin` program and manual page are not tracked. Do not restore
 them. The active deployer, helpers, doas policy, mirror, tests, safety check and
@@ -886,7 +894,7 @@ dead one until it is written down.
 |--------|----------|----------------|
 | `ruby OPENBSD/sync.rb` (as `doas ruby`) | vm23 | Mirror live `/etc` config **back into** `OPENBSD/`, with secret redaction. The repo→live direction is well travelled; this is the return leg, and skipping it is how `relayd.conf` drifted for weeks (see the warning under *OpenBSD deploy*). |
 | `ruby OPENBSD/ptr_openbsd_amsterdam.rb --ipv4 … --hostname …` | anywhere | Set the PTR record via openbsd.amsterdam's `ptr4`/`ptr6` endpoints; `--ipv6` sets the v6 record. Needed only if the VM's IP changes. It prints the request as a dry run unless `APPLY_PTR=1` is set. |
-| `zsh OPENBSD/bin/vps_run_remote.sh` | workstation | Bootstrap a *fresh* VM: copies `vps_install_all.sh` up through the server4 hypervisor jump and runs it. Not for routine deploys — use `vps-deploy`. |
+| `vps_run_remote.sh`, `vps_install_all.sh`, `vps_on_vm_install.sh` | nowhere | Retired; refuse all execution. Prepare compatible artifacts off-host. |
 | `sh OPENBSD/bin/amber_queue_sweep.sh [APP]` | vm23 | **Deletes** finished jobs, orphaned executions, unfinished Turbo broadcasts and duplicate media jobs from a Solid Queue backlog (amber by default); drain-jobs.sh runs due jobs, this removes what should never run. Named in `RAILS/amber/README.md` |
 | `zsh OPENBSD/bin/deploy-diff.sh` | workstation | Read-only: runs `config_drift_check.rb --remote`, then diffs `relayd.conf` (which the check excludes) and prints `rcctl check`. It changes nothing in either direction; `sync.rb` above is what pulls the live side back into the repo. |
 | `sh OPENBSD/bin/amber_queue_sweep.sh [APP]` | vm23 | Delete a stale Solid Queue backlog (finished jobs, orphaned executions, unfinished Turbo broadcasts, duplicate media jobs) with sqlite3, no Rails boot. `drain-jobs.sh` runs due jobs hourly; this removes what should never run. |
@@ -1009,15 +1017,12 @@ as its first argument: `expect -f OPENBSD/bin/vps_console.exp <mode>`.
 
 | Mode | Purpose |
 |------|---------|
-| `short [cmd]` | One console command (default `uptime`); 15s timeout |
+| `short [cmd]` | Bounded diagnostics: `uptime`, `hostname`, `uname -srm`, `vmstat 1 5`; 15s timeout |
 | `status` | Tail install log + `rcctl check` master/brgen/amber/bsdports |
 | `probe` | Raw console banner/login probe (debug connectivity) |
-| `fix_key` | Install vm23 `authorized_keys` + flush pf `bruteforce` |
-| `start_install` | `nohup /tmp/vps_on_vm_install.sh` from console |
-| `poll_install` | Tail on-vm install log + process/rcctl snapshot |
-| `install` | Full MASTER bundle + per-app deploy from console (long) |
-| `sync_and_install` | Base64 tarball sync to `/home/dev/pub5` then on-vm install |
-| `drop_install` | Base64-embed `vps_on_vm_install.sh` only; it execs `vps_install_all.sh`, so the tree must already be at `/home/dev/pub5` |
+| `fix_key` | Install vm23 `authorized_keys` |
+| `poll_install` | Inspect historic install log and process/rcctl snapshot; starts nothing |
+| `start_install`, `install`, `sync_and_install`, `drop_install` | Retired; refuse before SSH, even with recovery approval |
 
 Laptop SSH to vm23: `source OPENBSD/lib/ssh_vm23.sh` or `zsh
 OPENBSD/lib/ssh_vm23.sh <cmd>`. Long deploys: `vm23_tmux deploy 'doas zsh
@@ -1053,9 +1058,7 @@ source code from the dev-writable checkout. Do not run them with `doas`.
 The production bundle must already be installed; a missing bundle is an
 off-host build blocker, not permission to install gems on vm23.
 
-```zsh
-cd /home/dev/pub5 && git gc --quiet && git count-objects -v
-```
+Run Git maintenance only on a non-production checkout.
 
 ## Checks
 
@@ -1064,7 +1067,7 @@ OPENBSD/bin/check                         # local static deploy checks
 OPENBSD/bin/check-vps                     # vm23/live health checks; skips off-VPS
 ruby OPENBSD/checks/integrity_check.rb              # full chain: production, phantom_fk, frontend, relayd, domain_align, crawl
 ruby MASTER/tools/rails/crawl_probe.rb           # HTTP manifest + apps.yml ↔ deploy_inventory.json sync
-MASTER_CRAWL_BROWSER=1 ruby MASTER/tools/rails/crawl_browser.rb   # Ferrum element crawl (VPS)
+MASTER_CRAWL_BROWSER=1 ruby MASTER/tools/rails/crawl_browser.rb   # Ferrum element crawl (workstation only)
 cd MASTER && bundle exec ruby bin/probe integrity deploy crawl crawl-browser
 ```
 

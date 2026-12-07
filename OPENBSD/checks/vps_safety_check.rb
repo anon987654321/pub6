@@ -345,9 +345,12 @@ smoke_source = File.read(File.join(OPENBSD, "bin", "deploy-smoke.sh"))
 failures << "deploy-smoke must use native rcctl" unless
   smoke_source.include?('doas -n /usr/sbin/rcctl check "$svc"') && !smoke_source.include?("pub5-admin")
 
-install_all_source = File.read(File.join(OPENBSD, "bin", "vps_install_all.sh"))
-failures << "fresh-box install must use native rcctl" unless
-  install_all_source.include?('doas /usr/sbin/rcctl "$action" "$service"') && !install_all_source.include?("pub5-admin")
+%w[vps_install_all.sh vps_on_vm_install.sh vps_run_remote.sh].each do |name|
+  path = File.join(TOOLING, name)
+  code = File.file?(path) && !File.symlink?(path) ? File.readlines(path).reject { |line| line.strip.empty? || line.lstrip.start_with?("#") }.map(&:strip) : []
+  expected = ["printf '%s\\n' 'REFUSING: on-host builds are retired; use a verified off-host release.' >&2", "exit 69"]
+  failures << "#{name}: retired installer must refuse all execution" unless code == expected
+end
 
 start_all_apps_path = File.join(OPENBSD, "bin", "start_all_apps.sh")
 if File.file?(start_all_apps_path)
@@ -406,6 +409,10 @@ if File.file?(console_main)
   unless text.include?("proc require_console_risk_ack") && text.match?(/^require_console_risk_ack$/)
     failures << "OPENBSD/bin/vps_console.exp must define and call require_console_risk_ack"
   end
+  failures << "console recovery must refuse legacy install modes and use strict SSH host keys" unless
+    text.include?(%q[if {$mode ni {short status probe fix_key poll_install}}]) &&
+    text.include?("StrictHostKeyChecking=yes") && !text.include?("StrictHostKeyChecking=accept-new") &&
+    !text.match?(/^\s*(?:start_install|install|sync_and_install|drop_install) \{/)
   failures << "OPENBSD/bin/vps_console.exp must target vm23 only (found vm27)" if text.include?("vm27")
 else
   failures << "missing OPENBSD/bin/vps_console.exp"

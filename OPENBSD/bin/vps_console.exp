@@ -1,7 +1,7 @@
 #!/usr/bin/expect -f
 # Parameterized vm23 console automation. Modes:
-#   short [cmd]  status  probe  fix_key  start_install  poll_install
-#   install  sync_and_install  drop_install
+#   short [cmd]  status  probe  fix_key  poll_install
+#   Legacy install modes are retired; use a verified off-host release.
 #
 # This is the only console script, so the mode is an argument rather than a
 # file per mode: one door means one place the ack below can be bypassed from.
@@ -13,7 +13,7 @@
 set mode [lindex $argv 0]
 if {$mode eq "" || $mode eq "-h" || $mode eq "--help"} {
   puts "usage: I_UNDERSTAND_CONSOLE_RISK=1 vps_console.exp <mode> \[args...\]"
-  puts "modes: short \[cmd\] | status | probe | fix_key | start_install | poll_install | install | sync_and_install | drop_install"
+  puts "modes: short \[cmd\] | status | probe | fix_key | poll_install"
   puts "recovery-only; see OPENBSD/RUNBOOK.md, \"vps_console.exp modes\""
   exit [expr {$mode eq "" ? 1 : 0}]
 }
@@ -30,6 +30,12 @@ proc require_console_risk_ack {} {
   }
 }
 require_console_risk_ack
+
+# Refuse retired and unknown modes before opening an SSH connection.
+if {$mode ni {short status probe fix_key poll_install}} {
+  puts stderr "REFUSING: unsupported console mode; on-host builds are retired."
+  exit 69
+}
 
 # Host, port and key live here once; console_spawn is the only ssh line.
 set keyfile [expr {[info exists env(SSH_KEY)] ? $env(SSH_KEY) : "$env(HOME)/.ssh/id_ed25519_brgen"}]
@@ -56,7 +62,7 @@ proc at_prompt_loose {} {
 
 proc console_spawn {} {
   global keyfile console_host console_port
-  spawn ssh -tt -i $keyfile -p $console_port -o StrictHostKeyChecking=accept-new $console_host vmctl console vm23
+  spawn ssh -tt -i $keyfile -p $console_port -o StrictHostKeyChecking=yes $console_host vmctl console vm23
 }
 
 proc console_open {} {
@@ -75,6 +81,10 @@ switch -- $mode {
     set timeout 15
     set cmd [lindex $argv 1]
     if {$cmd eq ""} { set cmd "uptime" }
+    if {$cmd ni {uptime hostname {uname -srm} {vmstat 1 5}}} {
+      puts stderr "REFUSING: short accepts bounded diagnostics only."
+      exit 69
+    }
     console_open
     at_prompt_loose
     send "$cmd\r"
@@ -120,16 +130,6 @@ switch -- $mode {
     at_prompt
     console_close
   }
-  start_install {
-    set timeout 20
-    console_open
-    at_prompt_loose
-    send "nohup /tmp/vps_on_vm_install.sh >/tmp/pub4_on_vm_install.log 2>&1 &\r"
-    at_prompt_loose
-    send "sleep 1; ruby -e 'p=ARGV.fetch(0); puts File.readlines(p).first(3) if File.file?(p)' /tmp/pub4_on_vm_install.log\r"
-    at_prompt_loose
-    console_close
-  }
   poll_install {
     set timeout 25
     console_open
@@ -138,62 +138,6 @@ switch -- $mode {
     at_prompt
     send "doas rcctl check master brgen amber bsdports 2>&1\r"
     at_prompt
-    console_close
-  }
-  install {
-    set timeout 600
-    console_open
-    at_prompt
-    send "cd /home/dev/pub5/MASTER && bundle install\r"
-    at_prompt
-    send "cd /home/dev/pub5/MASTER/web && bundle install && RAILS_ENV=production SECRET_KEY_BASE_DUMMY=1 bundle exec rails assets:precompile && bundle exec ruby /home/dev/pub5/MASTER/checks/runner.rb master_web_assets && doas rcctl restart master\r"
-    at_prompt
-
-    at_prompt
-    send "for a in brgen amber bsdports; do echo ====\$a====; zsh /home/dev/pub5/RAILS/\$a/\$a.sh || echo FAIL_\$a; done 2>&1 | tee /tmp/console_install.log\r"
-    set timeout 3600
-    expect {
-      timeout { puts "INSTALL_TIMEOUT"; }
-    }
-    at_prompt
-    send "doas rcctl check master brgen amber bsdports 2>&1\r"
-    at_prompt
-    send "ruby -e 'p=ARGV.fetch(0); puts File.readlines(p).last(20) if File.file?(p)' /tmp/console_install.log\r"
-    at_prompt
-    console_close
-  }
-  sync_and_install {
-    set timeout 30
-    set tgzfile /tmp/pub4_deploy_sync.tgz
-    set b64 [exec base64 -i $tgzfile]
-    console_open
-    at_prompt
-    send "doas pfctl -t bruteforce -T flush 2>/dev/null; echo PF_FLUSH_OK\r"
-    at_prompt
-    send "echo $b64 | base64 -d > /tmp/pub4_deploy_sync.tgz && tar xzf /tmp/pub4_deploy_sync.tgz -C /home/dev/pub5 && echo SYNC_OK\r"
-    at_prompt
-    send "chmod +x /home/dev/pub5/OPENBSD/bin/vps_on_vm_install.sh /home/dev/pub5/OPENBSD/bin/vps_install_all.sh\r"
-    at_prompt
-    send "pkill -f vps_on_vm_install.sh 2>/dev/null; pkill -f vps_install_all.sh 2>/dev/null; true\r"
-    at_prompt
-    send "nohup zsh /home/dev/pub5/OPENBSD/bin/vps_on_vm_install.sh > /tmp/pub4_on_vm_install.log 2>&1 & echo INSTALL_PID:\$!\r"
-    at_prompt
-    send "sleep 2; ruby -e 'p=ARGV.fetch(0); puts File.readlines(p).first(8) if File.file?(p)' /tmp/pub4_on_vm_install.log\r"
-    at_prompt
-    console_close
-  }
-  drop_install {
-    set timeout 30
-    set scriptfile [file join [file dirname $argv0] vps_on_vm_install.sh]
-    set b64 [exec base64 < $scriptfile]
-    console_open
-    at_prompt_loose
-    send "doas pfctl -t bruteforce -T flush 2>/dev/null; echo PF_FLUSH_OK\r"
-    at_prompt_loose
-    send "echo $b64 | base64 -d > /tmp/vps_on_vm_install.sh && chmod +x /tmp/vps_on_vm_install.sh && echo SCRIPT_OK\r"
-    at_prompt_loose
-    send "nohup /tmp/vps_on_vm_install.sh > /tmp/on_vm_install.log 2>&1 & echo STARTED\r"
-    at_prompt_loose
     console_close
   }
   default {
