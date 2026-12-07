@@ -64,6 +64,7 @@ class TestProvider < Minitest::Test
       assert_equal({ text: "PASS", calls: [] }, relay.chat(system: "S", history: HISTORY, tools: []))
       answer.join
       assert_equal "S", JSON.parse(File.read(File.join(dir, "request-0001.json"))).dig("messages", 0, "content")
+      assert_equal 0o600, File.stat(File.join(dir, "request-0001.json")).mode & 0o777
       late = Master::Provider.from_env(env.merge("MASTER_RELAY_TIMEOUT" => "0"))
       assert_raises(Master::Provider::Error) { late.chat(system: "S", history: [], tools: []) }
     end

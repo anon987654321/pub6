@@ -65,7 +65,7 @@ module Master
         FileUtils.mkdir_p(dir, mode: 0o700)
         turn = format("%04d", Dir.children(dir).count { |entry| entry.match?(/\Arequest-\d+\.json\z/) } + 1)
         request = File.join(dir, "request-#{turn}.json")
-        File.write("#{request}.tmp", JSON.pretty_generate(body))
+        File.write("#{request}.tmp", JSON.pretty_generate(body), perm: 0o600)
         File.rename("#{request}.tmp", request)
         reply = File.join(dir, "reply-#{turn}.json")
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
