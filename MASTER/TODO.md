@@ -55,6 +55,30 @@ before closing the corresponding PR. Numbers refer to sections of the PR.
 - [ ] Review remaining legacy-restoration PRs #13–16 for unique capabilities not retained in current owners, without wholesale restoration.
 - [ ] Reconcile all PR dispositions against exact current revisions and close only with truthful evidence; retain rejected diffs in GitHub history.
 
+### Offline repair receipts, 2026-12-06
+
+PRs #41–45 report scans at `e8f9dd690be84a58189603354804f6990771f3a4`.
+Reported findings: MASTER 8, RAILS 1719, OPENBSD 117, STUDIO 307, BIZ 20
+(total 2171). Each reports exit 2, no local model, no repair, no closing
+verification or council. These are historical detector observations, not
+confirmed violations or current-revision acceptance. PR #42 also preserves
+an earlier 1718-finding Rails run at `99950e0`. Retain the logs in the PR
+history rather than adding dated transcripts to the project trees.
+
+- [ ] Reproduce on current main with a supported local model and toolchain;
+  compare findings by rule, scope and revision. Review the 1039 reported
+  Rails credential-pattern hits without exposing candidate secret values.
+  Distinguish fixtures and false positives from actual credentials.
+- [ ] Verify behavior after mechanical, semantic and perceptual repair;
+  do not split coherent files or delete legitimate diagnostic output to
+  improve a detector count.
+
+PR #2: retire the unconditional 300-line file finding; retain method-body
+length as a review signal, excluding blank and comment-only lines. Preserve
+strict admitted-file write scope instead of granting recursive directory
+creation authority. Existing historical fixtures remain as counterexamples.
+Current-revision full-suite acceptance remains outstanding.
+
 ## Scientific invention and physical embodiment
 
 Future operator brief, 2026-12-06: explore whether MASTER can support physical

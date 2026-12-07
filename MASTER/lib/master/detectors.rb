@@ -51,16 +51,15 @@ module Master
       closing = /\A#{indent}end\b/
       finish = i + 1
       finish += 1 while finish < lines.size && !closing.match?(lines[finish])
-      length = finish - i + 1
-      [i + 1, "method is #{length} lines (limit #{limit})"] if finish < lines.size && length > limit
+      next unless finish < lines.size
+
+      length = lines[(i + 1)...finish].count { |body| !body.strip.empty? && !body.lstrip.start_with?("#") }
+      [i + 1, "method has #{length} body lines (review threshold #{limit}); inspect cognitive load"] if length > limit
     end
   end
 
-  Law.define("long_file", principle: "BOUNDED_LOAD",
-                          files: ["*.{rb,js,mjs,ts,css,scss,sh,zsh,erb,py}"]) do |text|
-    count = text.each_line.count
-    [[1, "file is #{count} lines (limit 300); split it by concept"]] if count > 300
-  end
+  # File size alone does not establish mixed responsibility. BOUNDED_LOAD
+  # still requires semantic review; retain the old fixtures as counterexamples.
 
   Law.define("shell_strict_mode", principle: "STRICT_SHELL", files: ["*.{sh,zsh}"],
                                   shebang: /\b(ba|z|k)?sh\b/) do |text|

@@ -20,6 +20,26 @@ class TestLaws < Minitest::Test
     end
   end
 
+  def test_method_length_is_a_review_signal_not_a_comment_budget
+    law = Master::Law::REGISTRY.fetch("ruby_long_method")
+    short = "def short\n" + ("  # explanation\n\n" * 30) + "  1\nend\n"
+    assert_empty law.check("short.rb", short)
+    body = "  x = 1\n" * 25
+    assert_empty law.check("boundary.rb", "def boundary\n#{body}end\n")
+    findings = law.check("long.rb", "def long\n#{body}  x = 2\nend\n")
+    assert_equal 1, findings.size
+    assert_includes findings.first.message, "26 body lines"
+    assert_includes findings.first.message, "review threshold"
+  end
+
+  def test_file_length_alone_does_not_require_a_split
+    refute Master::Law::REGISTRY.key?("long_file")
+    path = File.join(Master::Law::FIXTURES, "long_file", "bad.rb")
+    assert_operator File.foreach(path).count, :>, 300
+    text = File.read(path, encoding: "UTF-8")
+    assert_empty Master::Law.all.flat_map { |law| law.check(path, text) }
+  end
+
   def test_shebang_scripts_without_extension_are_checked
     law = Master::Law::REGISTRY.fetch("shell_strict_mode")
     refute_empty law.check("bin/deploy", "#!/bin/zsh\necho go\n")
