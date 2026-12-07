@@ -84,7 +84,7 @@ module Master
     end
 
     def deploy(args)
-      return Result.new(status: "REFUSED", reason: "deploy is prohibited on vm23", reply: "") if Fix.production_host?(env: @env)
+      return Result.new(status: "REFUSED", reason: "deploy is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
       unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")
         return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan]", reply: "")
       end
@@ -97,7 +97,7 @@ module Master
     end
 
     def fix(paths)
-      return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if Fix.production_host?(env: @env)
+      return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
       auto = @env["MASTER_AUTO_INSTALL_MODELS"] == "1"
       if !auto && !@provider && @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?
