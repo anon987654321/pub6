@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
-require "minitest/mock"
 require "tmpdir"
 require_relative "../tools/empty_state_lint"
 

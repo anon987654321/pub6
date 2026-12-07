@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require_relative "helper"
-require "minitest/mock"
 
 class TestFix < Minitest::Test
   include TestHelpers

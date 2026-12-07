@@ -2,7 +2,6 @@
 
 require_relative "helper"
 require_relative "../lib/master/local_models"
-require "minitest/mock"
 
 class TestLocalModels < Minitest::Test
   def setup

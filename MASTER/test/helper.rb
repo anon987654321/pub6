@@ -5,6 +5,21 @@ require "tmpdir"
 require "stringio"
 require_relative "../lib/master"
 
+# Minitest 6 dropped minitest/mock; the suite needs only Object#stub.
+class Object
+  def stub(name, value)
+    owner = singleton_class
+    original = owner.instance_method(name) if owner.method_defined?(name, false) || owner.private_method_defined?(name, false)
+    owner.define_method(name) { |*args, **kw, &blk| value.respond_to?(:call) ? value.call(*args, **kw, &blk) : value }
+    begin
+      yield self
+    ensure
+      owner.remove_method(name)
+      owner.define_method(name, original) if original
+    end
+  end
+end
+
 # A provider that replays scripted replies and records what it was sent.
 class ScriptedProvider
   attr_reader :requests

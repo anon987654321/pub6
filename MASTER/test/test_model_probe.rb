@@ -2,7 +2,6 @@
 
 require_relative "helper"
 require_relative "../lib/master/model_probe"
-require "minitest/mock"
 
 class TestModelProbe < Minitest::Test
   class Fixture
