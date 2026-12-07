@@ -2,6 +2,7 @@
 
 require "open3"
 require "digest"
+require "set"
 require_relative "production_host"
 require_relative "verification"
 require_relative "perception"
@@ -122,7 +123,7 @@ module Master
       files -= deleted
       return [] if files.empty?
 
-      fixtures = files.select { |path| path.start_with?(Scan::FIXTURE_DIR, "MASTER/#{Scan::FIXTURE_DIR}") }
+      fixtures = files.select { |path| Scan.fixture?(path) }
       @log.out("fix", "preserved #{fixtures.size} intentional detector fixtures") if fixtures.any?
       files -= fixtures
       return [] if files.empty?
@@ -220,9 +221,10 @@ module Master
 
     # Keep named MASTER tests with their implementation; bound large owner groups.
     def repair_scopes(files)
+      admitted = files.to_set
       units = files.group_by do |path|
         owner = path.sub(%r{\AMASTER/test/test_(.+)\.rb\z}, 'MASTER/lib/master/\1.rb')
-        files.include?(owner) ? owner : path
+        admitted.include?(owner) ? owner : path
       end
       units.group_by { |owner, _| File.dirname(owner) }.values.flat_map do |group|
         group.each_with_object([]) do |(_, paths), batches|

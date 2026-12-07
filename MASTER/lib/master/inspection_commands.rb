@@ -10,7 +10,7 @@ module Master
       scan = Scan.new(files, root: @root).run
       scan.findings.each { |f| Log.finding(f, io: @io) }
       scan.skipped.each { |path, reason| Log.out("law", "not scanned #{path}: #{reason}", io: @io) }
-      gaps = scan.skipped.reject { |_, reason| reason == "law fixture, written to be caught" }
+      gaps = scan.skipped.reject { |_, reason| reason == Scan::FIXTURE_REASON }
       measured = files.size - scan.skipped.size
       status = scan.findings.any? ? "FAIL" : measured.zero? || gaps.any? ? "INCONCLUSIVE" : "PASS"
       summary = "#{scan.findings.size} findings; #{measured} measured, #{gaps.size} unmeasured, #{scan.skipped.size - gaps.size} intentional fixtures"

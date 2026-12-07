@@ -272,6 +272,18 @@ class TestFix < Minitest::Test
     assert groups.all? { |group| group.size <= Master::Fix::MAX_SCOPE_FILES }
   end
 
+  def test_large_scopes_keep_every_file_once_and_named_tests_with_owners
+    owners = Array.new(30) { |n| "MASTER/lib/master/unit_#{n}.rb" }
+    tests = Array.new(30) { |n| "MASTER/test/test_unit_#{n}.rb" }
+    paths = owners + tests + ["MASTER/test/test_unpaired.rb"]
+    groups = fix.send(:repair_scopes, paths)
+    assert_equal paths.sort, groups.flatten.sort
+    assert groups.all? { |group| group.size <= Master::Fix::MAX_SCOPE_FILES }
+    owners.zip(tests).each do |owner, test|
+      assert groups.any? { |group| group.include?(owner) && group.include?(test) }
+    end
+  end
+
   # The test belongs to the product, not to the repairable scope.
   def behavioral_defect
     File.write(File.join(@dir, "a.rb"), "def total(price, shipping)\n  price - shipping\nend\n")

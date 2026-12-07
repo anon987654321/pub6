@@ -9,6 +9,9 @@ module Master
   class Scan
     MAX_BYTES = 1_000_000
     FIXTURE_DIR = "test/fixtures/laws/"
+    FIXTURE_REASON = "law fixture, written to be caught"
+
+    def self.fixture?(path) = path.start_with?(FIXTURE_DIR, "MASTER/#{FIXTURE_DIR}")
 
     attr_reader :findings, :skipped, :files, :detector_laws
 
@@ -85,7 +88,7 @@ module Master
 
     def readable(path)
       full = File.join(@root, path)
-      return skip(path, "law fixture, written to be caught") if path.start_with?(FIXTURE_DIR, "MASTER/#{FIXTURE_DIR}")
+      return skip(path, FIXTURE_REASON) if self.class.fixture?(path)
       return skip(path, "missing or not a regular file") unless File.file?(full)
       return skip(path, "outside checkout") unless File.realpath(full).start_with?("#{File.realpath(@root)}/")
       return skip(path, "larger than #{MAX_BYTES} bytes") if File.size(full) > MAX_BYTES

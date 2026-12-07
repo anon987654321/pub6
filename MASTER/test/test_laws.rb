@@ -67,6 +67,21 @@ class TestLaws < Minitest::Test
     end
   end
 
+  def test_only_intentional_law_fixture_paths_are_excluded
+    fixtures = %w[test/fixtures/laws/bad.rb MASTER/test/fixtures/laws/bad.rb]
+    ordinary = %w[RAILS/test/fixtures/laws/bad.rb MASTER/test/fixtures/laws_extra/bad.rb]
+    Dir.mktmpdir do |dir|
+      (fixtures + ordinary).each do |path|
+        full = File.join(dir, path)
+        FileUtils.mkdir_p(File.dirname(full))
+        File.write(full, "x = 1\n")
+      end
+      scan = Master::Scan.new(fixtures + ordinary, root: dir).run
+      assert_equal fixtures.to_h { |path| [path, Master::Scan::FIXTURE_REASON] }, scan.skipped
+      assert_equal ordinary.sort, scan.detector_laws.keys.sort
+    end
+  end
+
   def test_scan_reports_skipped_files_instead_of_dropping_them
     Dir.mktmpdir do |dir|
       File.binwrite(File.join(dir, "logo.png"), "\x89PNG\0\0")
