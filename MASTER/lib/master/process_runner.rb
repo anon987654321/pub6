@@ -109,15 +109,25 @@ module Master
       end
       return [output_text(text), Integer(status)] if complete
 
-      [ "#{output_text(text)}\ncommand deadline or output drain incomplete", 124 ]
+      ["#{output_text(text)}\ncommand deadline or output drain incomplete", 124]
     ensure
       parent_write&.close unless parent_write&.closed?
-      Process.waitpid(pid) if pid
+      begin
+        Process.waitpid(pid) if pid
+      rescue Errno::ECHILD
+        # The interrupt may arrive just after waitpid reaped the guardian.
+      end
       [parent_read, output_read, output_write, status_read, status_write].compact.each { |io| io.close unless io.closed? }
     end
 
     # Executed in a fresh Ruby process, never forked from a threaded runtime.
     def guard_command(argv, timeout)
+      raise ArgumentError, "guardian must own its process group" unless Process.getpgrp == Process.pid
+
+      supervise_group(argv, timeout)
+    end
+
+    def supervise_group(argv, timeout)
       status = IO.for_fd(3)
       lease = IO.for_fd(4)
       lease.close_on_exec = true
@@ -142,13 +152,24 @@ module Master
                  STDIN.read_nonblock(1, exception: false).nil?
       end
       unless completed
-        Process.kill("TERM", 0)
-        sleep GRACE
+        signal(Process.pid, "TERM")
+        deadline = clock + GRACE
+        until clock >= deadline
+          if Process.waitpid(child, Process::WNOHANG)
+            completed = true
+            break
+          end
+          sleep 0.05
+        end
+        unless completed
+          Process.kill("KILL", child)
+          Process.waitpid(child)
+        end
       end
     ensure
       # The guardian is itself the group leader and remains alive until this
       # signal; the group identity cannot have been recycled.
-      Process.kill("KILL", 0)
+      signal(Process.pid, "KILL")
     end
 
     def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
