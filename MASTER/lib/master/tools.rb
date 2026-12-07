@@ -33,10 +33,13 @@ module Master
       \bmkfs | \bdd\s | \bch(mod|own)\s+-R | \b(doas|sudo|su)\s |
       \bshred\b | \btruncate\b | >\s*/dev/(?!null)
     }x
+    # Read-only inspection approved without asking. Test runners and linters
+    # execute or rewrite code, so they need the operator (or MASTER_YES=1).
     AUTO = %r{\A\s*(ls|cat|head|tail|wc|grep|rg|stat|git\s+(status|diff|log|show|ls-files|blame)|
-      ruby\s+-w?c\s|sh\s+-n\s|zsh\s+-n\s|(bundle\s+exec\s+)?rake\s+test\b|bin/rails\s+test\b|
-      (bundle\s+exec\s+)?rspec\b|(bundle\s+exec\s+)?rubocop\b)}x
+      ruby\s+-w?c\s|sh\s+-n\s|zsh\s+-n\s)}x
     SHELL_META = /[;&|><`$\n\r]|-delete\b|-exec\b/
+    # Options that run programs or write files despite a read-only command name.
+    AUTO_UNSAFE_OPTION = /\A--(?:pre|pre-glob|output|ext-diff)(?:=|\z)/
     GRACE = ProcessRunner::GRACE
 
     def self.spec(name, description, required = [], **props)
@@ -193,7 +196,25 @@ module Master
       raise Denied, "#{law} for new automation; preserve existing native contracts"
     end
 
-    def auto?(cmd) = AUTO.match?(cmd) && !SHELL_META.match?(cmd)
+    def auto?(cmd)
+      return false unless AUTO.match?(cmd) && !SHELL_META.match?(cmd)
+
+      Shellwords.split(cmd).drop(1).all? { |arg| !AUTO_UNSAFE_OPTION.match?(arg) && inside_root?(arg) }
+    rescue ArgumentError
+      false
+    end
+
+    # A bare word is a pattern or a root-relative path; anything that could
+    # name a file outside the root must resolve inside it.
+    def inside_root?(arg)
+      value = arg.sub(/\A--?[\w-]+=/, "")
+      return true unless value.include?("/") || value.start_with?("~") || value == ".."
+
+      full = File.expand_path(value, @root)
+      [full, canonical(full)].all? { |p| p == @root || p.start_with?("#{@root}/") }
+    rescue SystemCallError
+      false
+    end
 
     # Only a syntax check can run from an untrusted repair turn. Arbitrary shell
     # commands would bypass the file boundary. Closing tests run separately.

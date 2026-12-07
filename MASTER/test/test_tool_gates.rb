@@ -55,6 +55,20 @@ class TestToolGates < Minitest::Test
     assert_match(/error:.*operator did not approve/i, out)
   end
 
+  def test_read_only_command_inside_root_runs_without_confirm
+    out = @tools.call("run", { "command" => "cat ok.txt" })
+    assert_equal "exit 0\nhello\n", out
+  end
+
+  def test_auto_approval_never_reaches_outside_root_or_executes_code
+    ["cat ../outside", "cat /etc/hosts", "head ~/.ssh/id_ed25519", "grep -r token ~",
+     "rg --pre=./x.sh hello", "git diff --output=../x", "git log --output=x",
+     "rake test", "rubocop -a", "rspec"].each do |command|
+      out = @tools.call("run", { "command" => command })
+      assert_match(/error:.*operator did not approve/i, out, command)
+    end
+  end
+
   def test_repair_scope_blocks_write_outside_admitted_files
     @tools.with_write_scope(["ok.txt"]) do
       out = @tools.call("write", { "path" => "other.txt", "content" => "no\n" })
