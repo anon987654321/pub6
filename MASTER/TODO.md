@@ -124,7 +124,9 @@ Browser acceptance, 2026-12-07: at `5b47460ccf617ce24b203b9f855ea4679f0c5d1f`, a
 
 ## Recent /fix and product requirements
 
-2026-12-07: revision `66939975462e928400b224c5294aa89ebab4d3cd` passed 216 MASTER tests, 4,268 assertions, no failures/errors/skips, and zero findings across 84 measured files. Static perceptual review distinguishes explicit visible FAIL from absent evidence, binds reviews to owned input fingerprints, and feeds concrete visual rejection into another scoped repair pass. Scripted lifecycle tests prove revision and unchanged-rejection termination; they do not prove a live local model can produce a successful visual repair. Independent rendered candidate comparison and live model acceptance remain open.
+2026-12-07: revision `66939975462e928400b224c5294aa89ebab4d3cd` passed 216 MASTER tests, 4,268 assertions, no failures/errors/skips, and zero findings across 84 measured files. Static perceptual review distinguishes explicit visible FAIL from absent evidence, binds reviews to owned input fingerprints, and feeds concrete visual rejection into another scoped repair pass. Scripted lifecycle tests prove revision and unchanged-rejection termination; they do not prove a live local model can produce a successful visual repair. Independent rendered candidate comparison and live model acceptance remained open at that revision.
+
+2026-12-07: revision `44cd17e9bb0365f77a04421e711d6553929d5ef4` passed 222 MASTER tests, 4,487 assertions, zero failures/errors/skips and zero findings across 86 measured files. `visual_candidates` now renders 10–50 complete scoped alternatives plus unchanged control, compares actual screenshot pairs through three independent configured reviewers and reciprocal ballots, and permits the lead to recommend only a shortlisted candidate. Fixture tests exercise 22 distinct captures, 60 specialist votes and final selection without checkout writes. Live Chromium candidate rendering and actual local multimodel inference remain unverified; Rails-wide candidate admission and binding final application to the selected digest remain outstanding.
 
 ### /fix transition supervision
 
