@@ -261,6 +261,83 @@ class TestFix < Minitest::Test
     assert groups.all? { |group| group.size <= Master::Fix::MAX_SCOPE_FILES }
   end
 
+  # The test belongs to the product, not to the repairable scope.
+  def behavioral_defect
+    File.write(File.join(@dir, "a.rb"), "def total(price, shipping)\n  price - shipping\nend\n")
+    File.write(File.join(@dir, "Rakefile"), 'task(:test) { ruby "test_behavior.rb" }' + "\n")
+    File.write(File.join(@dir, "test_behavior.rb"), <<~RUBY)
+      require "minitest/autorun"
+      require_relative "a"
+
+      class TestTotal < Minitest::Test
+        def test_shipping_is_added
+          assert_equal 120, total(100, 20)
+          assert_equal 100, total(100, 0)
+        end
+      end
+    RUBY
+    commit_all(@dir)
+    assert_empty Master::Scan.new(["a.rb"], root: @dir).run.findings
+    refute @tools.run_verification(%w[rake test])
+    assert_equal 1, @ledger.receipts.last.exit
+  end
+
+  def assert_behavior_repaired
+    assert @tools.run_verification(%w[rake test])
+    diff, status = Open3.capture2("git", "-C", @dir, "diff", "--name-only", "HEAD")
+    assert status.success?
+    assert_equal ["a.rb"], diff.lines.map(&:strip)
+    assert_empty Master::Scan.new(["a.rb"], root: @dir).run.findings
+  end
+
+  def test_semantic_repair_requires_a_real_behavioral_test
+    behavioral_defect
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })),
+      act(call("read", { "path" => "test_behavior.rb" })),
+      act(call("edit", { "path" => "a.rb", "old" => "price - shipping", "new" => "price + shipping" })),
+      act(call("read", { "path" => "a.rb" })),
+      act(call("run", { "command" => "ruby -c a.rb" })),
+      say("integration: a.rb owns the arithmetic; no new layer.\n\nCorrected addition.\n\nstatus: PASS"),
+      act(call("read", { "path" => "a.rb" })),
+      say("Read the corrected calculation.\n\nstatus: PASS")
+    )
+    result = fix(provider).run(["a.rb"])
+    assert_equal "PASS", result.status, result.reason
+    assert @log.lines.any? { |line| line.include?("plateau at pass 2") }
+    assert_equal 8, provider.requests.size
+    assert @ledger.verification.passed_run?
+    assert_equal "a.rb", @ledger.latest_writes.fetch(0).target
+    assert_behavior_repaired
+  end
+
+  def test_clean_detectors_and_model_pass_cannot_hide_failed_behavior
+    behavioral_defect
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })),
+      say("Read the calculation.\n\nstatus: PASS")
+    )
+    result = fix(provider).run(["a.rb"])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_match(/no passing test run/, result.reason)
+    refute @ledger.receipts.last.ok
+    assert_empty @ledger.writes
+  end
+
+  # Opt-in: no scripted replies, no remote model, actual CLI repair and journal.
+  if ENV["MASTER_LIVE_REPAIR_REHEARSAL"] == "1"
+    def test_live_model_rehearsal
+      behavioral_defect
+      model = Master::Provider.from_env(ENV, local_only: true)
+      assert model&.local_repair?, "configure an actual local repair model"
+      cli = Master::CLI.new(root: @dir, provider: model, voice: nil)
+      result = cli.fix(["a.rb"])
+      cli.status
+      assert_equal "PASS", result.status, result.reason
+      assert_behavior_repaired
+    end
+  end
+
   def test_repair_then_rescan_reaches_pass
     good = "def load\n  parse\nrescue JSON::ParserError => e\n  warn(e.message)\nend\n"
     provider = ScriptedProvider.new(
