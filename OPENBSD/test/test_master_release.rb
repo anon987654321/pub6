@@ -42,6 +42,11 @@ class TestMasterRelease < Minitest::Test
       File.chmod(0o444, manifest)
       assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
       File.chmod(0o644, manifest)
+      File.write(manifest, "{")
+      File.chmod(0o444, manifest)
+      error = assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+      assert_equal "malformed release manifest", error.message
+      File.chmod(0o644, manifest)
       File.write(manifest, original)
       File.chmod(0o444, manifest)
 
@@ -75,6 +80,27 @@ class TestMasterRelease < Minitest::Test
       end
       assert_raises(ArgumentError) { release.stage(output) }
       assert_empty Dir.children(output)
+    end
+  end
+
+  def test_group_writable_release_directory_is_refused
+    fixture do |root, output|
+      release = Deploy::MasterRelease.new(root: root)
+      dir = release.stage(output)
+      revision = git(root, "rev-parse", "HEAD").strip
+      File.chmod(0o775, File.join(dir, "MASTER/web"))
+      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+    end
+  end
+
+  def test_wrong_git_environment_cannot_redirect_staging
+    fixture do |root, output|
+      previous = ENV["GIT_DIR"]
+      ENV["GIT_DIR"] = File.join(root, "nonexistent")
+      dir = Deploy::MasterRelease.new(root: root).stage(output)
+      assert File.file?(File.join(dir, "release.json"))
+    ensure
+      ENV["GIT_DIR"] = previous
     end
   end
 
