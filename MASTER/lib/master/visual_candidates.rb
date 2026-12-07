@@ -28,14 +28,49 @@ module Master
       evidence = comparison.merge(status: "INCONCLUSIVE", source_sha256: fingerprint(owned),
         candidates: variants.transform_values { |files| fingerprint(files) }, screenshots: fingerprints,
         reason: "candidate recommendation only; apply scoped changes and verify final source")
-      @ledger.record(tool: "visual_candidates", target: page, ok: false, before: fingerprint(owned), output: JSON.generate(evidence))
-      evidence
+      selected = comparison.dig(:selected, "selected")
+      receipt = @ledger.record(tool: "visual_candidates", target: page, ok: false, before: fingerprint(owned),
+                               after: selected && evidence.fetch(:candidates).fetch(selected), output: JSON.generate(evidence))
+      evidence.merge(receipt: receipt.id)
     rescue ArgumentError, SystemCallError, Provider::Error => e
       @ledger.record(tool: "visual_candidates", target: page, ok: false, output: e.message)
       { status: "INCONCLUSIVE", reason: e.message }
     end
 
+    # A completed comparison remains binding across repair passes and journal
+    # recovery. An unsuccessful later comparison cannot erase that evidence.
+    def candidate_application_gap(receipts)
+      comparisons = receipts.select { |receipt| receipt.tool == "visual_candidates" && receipt.before }
+      comparisons.reverse.uniq(&:target).each do |receipt|
+        expected = candidate_expected_digest(receipt)
+        actual = fingerprint(inputs(receipt.target))
+        next if actual == expected
+
+        return "visual candidate source mismatch: #{receipt.target} (#{receipt.id}); apply the selected bytes or compare again"
+      end
+      nil
+    rescue ArgumentError, SystemCallError, JSON::ParserError, KeyError, TypeError => e
+      "visual candidate evidence unavailable: #{e.message}"
+    end
+
     private
+
+    def candidate_expected_digest(receipt)
+      evidence = JSON.parse(receipt.output)
+      candidates = evidence.fetch("candidates")
+      selected = evidence.fetch("selected")&.fetch("selected")
+      unless candidates.fetch("control") == receipt.before && evidence.fetch("source_sha256") == receipt.before &&
+             (!selected || (selected != "control" && evidence.fetch("shortlist").include?(selected)))
+        raise ArgumentError, "invalid visual candidate receipt #{receipt.id}"
+      end
+
+      expected = selected ? candidates.fetch(selected) : receipt.before
+      if receipt.after && receipt.after != expected
+        raise ArgumentError, "inconsistent visual candidate digest #{receipt.id}"
+      end
+
+      expected
+    end
 
     def candidate_sources(owned, alternatives, scope, face)
       unless alternatives.is_a?(Array) && alternatives.size.between?(10, 50)

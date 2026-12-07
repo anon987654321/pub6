@@ -258,6 +258,10 @@ module Master
       log_changes(changed, remaining, files)
       closing = verdict(changed, verified, remaining, outcomes, stop_reason)
       return result("INCONCLUSIVE", "scope changed during final review; rerun on stable inputs") unless remaining.measure == before
+      if closing.status == "PASS"
+        gap = candidate_application_gap
+        return result("INCONCLUSIVE", gap) if gap
+      end
       closing
     end
 
@@ -292,6 +296,14 @@ module Master
       return result("INCONCLUSIVE", council_gap) if council_gap
 
       result("PASS", acceptance_summary(changed))
+    end
+
+    def candidate_application_gap
+      receipts = @ledger.since(@first_receipt).receipts
+      return unless receipts.any? { |receipt| receipt.tool == "visual_candidates" && receipt.before }
+      return "visual candidate evidence unavailable: perceptual reviewer unavailable" unless @perception
+
+      @perception.candidate_application_gap(receipts)
     end
 
     def acceptance_summary(changed)
