@@ -7,6 +7,18 @@ class TestVerdict < Minitest::Test
     Master::Ledger.new
   end
 
+  def test_observed_completion_passes_but_hypothetical_completion_fails
+    led = ledger
+    led.record(tool: "read", target: "a.rb", ok: true)
+    result = Master::Verdict.judge("Read a.rb.\n\nstatus: PASS", led, scope: "a.rb")
+    assert_equal "PASS", result.status
+    assert_match(/supported by r1/, result.reason)
+
+    result = Master::Verdict.judge("This would fix it.\n\nstatus: PASS", led, scope: "a.rb")
+    assert_equal "FAIL", result.status
+    assert_equal "ANTI_SIMULATION: hypothetical language in a completion claim: would", result.reason
+  end
+
   def test_pass_with_empty_ledger_is_inconclusive
     result = Master::Verdict.judge("All good.\n\nstatus: PASS", ledger, scope: "lib")
     assert_equal "INCONCLUSIVE", result.status

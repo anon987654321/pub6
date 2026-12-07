@@ -9,7 +9,6 @@ end
 require_relative "master/log"
 require_relative "master/constitution"
 require_relative "master/receipts"
-require_relative "master/minimal_master"
 require_relative "master/verdict"
 require_relative "master/tools"
 require_relative "master/provider"

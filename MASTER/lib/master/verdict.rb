@@ -2,10 +2,10 @@
 
 module Master
   # Turns a reply plus observed receipts into a status. The model proposes a
-  # status; receipts decide whether PASS stands. Claim checks are delegated to
-  # MinimalMaster so the claim rules keep one owner.
+  # status; receipts decide whether PASS stands.
   module Verdict
     STATUS_LINE = /^[ \t]*status:[ \t]*(PASS|FAIL|INCONCLUSIVE|REFUSED)[ \t]*\r?$/i
+    HYPOTHETICAL = /\b(would|could|might|should|will|shall|plan|intend|expect|hope|probably|likely|perhaps|maybe)\b/i
     UNVERIFIED = "no passing check ran after the last change"
 
     module_function
@@ -30,7 +30,7 @@ module Master
       observed = ledger.receipts.select(&:observation?)
       return result("INCONCLUSIVE", "PASS reported without a successful observation", reply) if observed.empty?
 
-      assess_claim(reply, scope, ledger, check, observed)
+      assess_claim(reply, ledger, check, observed)
     end
 
     # A model can identify a missing observation, not manufacture its proof.
@@ -57,12 +57,15 @@ module Master
         outcome.reason.end_with?("; #{UNVERIFIED}")
     end
 
-    def assess_claim(reply, scope, ledger, check, observed)
+    def assess_claim(reply, ledger, check, observed)
       evidence_id = (check || observed.last).id
-      claims = [{ kind: "completion", text: closing(reply), evidence_id: evidence_id }]
-      commands = observed.to_h { |r| [r.id, r.to_h] }
-      minimal = MinimalMaster.new(task: "scope: #{scope}", evidence: { claims: claims, commands: commands }).evaluate
-      return result(minimal[:status], "#{minimal[:rule]}: #{minimal[:detail]}", reply) unless minimal[:status] == "PASS"
+      if (word = closing(reply)[HYPOTHETICAL])
+        return result("FAIL", "ANTI_SIMULATION: hypothetical language in a completion claim: #{word}", reply)
+      end
+      return result("FAIL", "TRUTHFUL_STATUS: claim cites no evidence", reply) unless evidence_id
+      unless observed.any? { |receipt| receipt.id == evidence_id }
+        return result("FAIL", "TRUTHFUL_STATUS: claim cites unknown evidence #{evidence_id}", reply)
+      end
 
       review = ledger.writes.any? ? "; model contextual review recorded, not independent proof" : ""
       result("PASS", "supported by #{evidence_id} (#{ledger.receipts.size} receipts)#{review}", reply)
