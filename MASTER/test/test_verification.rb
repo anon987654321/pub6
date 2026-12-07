@@ -33,22 +33,9 @@ class TestVerification < Minitest::Test
 
   def test_native_config_checks_are_runtime_owned_and_all_must_pass
     Dir.mktmpdir do |dir|
-      zone = "OPENBSD/mirror/var/nsd/zones/master/example.org.zone"
-      nsd = "OPENBSD/mirror/var/nsd/etc/nsd.conf"
-      pf = "OPENBSD/mirror/etc/pf.conf"
-      acme = "OPENBSD/mirror/etc/acme-client.conf"
-      markers = ["OPENBSD/test/run_all.rb", "MASTER/tools/openbsd_dns.rb", zone, nsd, pf, acme]
-      markers.each do |path|
-        full = File.join(dir, path)
-        FileUtils.mkdir_p(File.dirname(full))
-        File.write(full, path == acme ? "domain \"example.org\" {\n}\n" : "")
-      end
+      zone, nsd, pf, acme = native_mirror_fixture(dir)
       calls = []
-      tools = Object.new
-      tools.define_singleton_method(:run_verification) do |argv, directory:|
-        calls << [directory, argv]
-        argv.first != "nsd-checkzone"
-      end
+      tools = recording_tools(calls) { |argv| argv.first != "nsd-checkzone" }
       verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
       verifier.stub(:openbsd?, true) do
         refute verifier.run([zone, nsd, pf, acme])
@@ -135,5 +122,33 @@ class TestVerification < Minitest::Test
       tools.define_singleton_method(:run_verification) { |*| raise "wrong verification owner" }
       refute Master::Verification.new(root: dir, tools: tools, log: quiet_log).run(["RAILS/a.rb"])
     end
+  end
+
+  private
+
+  # The mirror files the native configtest contract needs, written in place.
+  def native_mirror_fixture(dir)
+    zone = "OPENBSD/mirror/var/nsd/zones/master/example.org.zone"
+    nsd = "OPENBSD/mirror/var/nsd/etc/nsd.conf"
+    pf = "OPENBSD/mirror/etc/pf.conf"
+    acme = "OPENBSD/mirror/etc/acme-client.conf"
+    markers = ["OPENBSD/test/run_all.rb", "MASTER/tools/openbsd_dns.rb", zone, nsd, pf, acme]
+    markers.each do |path|
+      full = File.join(dir, path)
+      FileUtils.mkdir_p(File.dirname(full))
+      File.write(full, path == acme ? "domain \"example.org\" {\n}\n" : "")
+    end
+    [zone, nsd, pf, acme]
+  end
+
+  # A tools double that records every [directory, argv] pair and returns the
+  # block's verdict per call.
+  def recording_tools(calls, &verdict)
+    tools = Object.new
+    tools.define_singleton_method(:run_verification) do |argv, directory:|
+      calls << [directory, argv]
+      verdict.call(argv)
+    end
+    tools
   end
 end

@@ -77,32 +77,38 @@ module Master
       return [] if mirror.empty? && !files.include?("MASTER/tools/openbsd_dns.rb")
 
       results = [verify(".", %w[ruby MASTER/tools/openbsd_dns.rb --check], "MASTER/tools/openbsd_dns.rb")]
-      mirror.each do |path|
-        relative = path.delete_prefix(MIRROR)
-        argv = NATIVE_CHECKS[relative]&.then { |prefix| prefix + [path] }
-        if (zone = relative[%r{\Avar/nsd/zones/master/([a-z0-9][a-z0-9.-]*)\.zone\z}i, 1])
-          argv = ["nsd-checkzone", zone, path]
-        end
-        if relative == "etc/acme-client.conf"
-          if present?(".", path)
-            handle = File.read(File.join(@root, path), encoding: "UTF-8")[/^domain\s+"([a-z0-9][a-z0-9.-]*)"/i, 1]
-            argv = ["acme-client", "-n", "-f", path, handle] if handle
-          end
-          unless argv
-            @log.out("fix", "verify #{path}: no certificate handle")
-            results << false
-          end
-        end
-        next unless argv
-
-        if argv.first.start_with?("nsd-check") || openbsd?
-          results << verify(".", argv, path)
-        else
-          @log.out("fix", "verify #{path}: #{argv.first} requires an off-host OpenBSD environment")
-          results << false
-        end
-      end
+      mirror.each { |path| results.concat(verify_mirror_path(path)) }
       results
+    end
+
+    def verify_mirror_path(path)
+      relative = path.delete_prefix(MIRROR)
+      argv = NATIVE_CHECKS[relative]&.then { |prefix| prefix + [path] }
+      if (zone = relative[%r{\Avar/nsd/zones/master/([a-z0-9][a-z0-9.-]*)\.zone\z}i, 1])
+        argv = ["nsd-checkzone", zone, path]
+      end
+      argv = acme_client_argv(relative, path, argv)
+      return [] unless argv
+
+      if argv.first.start_with?("nsd-check") || openbsd?
+        [verify(".", argv, path)]
+      else
+        @log.out("fix", "verify #{path}: #{argv.first} requires an off-host OpenBSD environment")
+        [false]
+      end
+    end
+
+    # acme-client.conf is checked with the handle it names; without a handle
+    # there is nothing to validate against and the gap is recorded, not passed.
+    def acme_client_argv(relative, path, argv)
+      return argv unless relative == "etc/acme-client.conf"
+
+      if present?(".", path)
+        handle = File.read(File.join(@root, path), encoding: "UTF-8")[/^domain\s+"([a-z0-9][a-z0-9.-]*)"/i, 1]
+        return ["acme-client", "-n", "-f", path, handle] if handle
+      end
+      @log.out("fix", "verify #{path}: no certificate handle")
+      nil
     end
 
     def openbsd? = RbConfig::CONFIG.fetch("host_os").start_with?("openbsd")

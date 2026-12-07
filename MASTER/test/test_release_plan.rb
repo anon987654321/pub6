@@ -56,35 +56,40 @@ class TestReleasePlan < Minitest::Test
   def with_checkout
     skip "production" if Master::ProductionHost.detected?
     Dir.mktmpdir do |root|
-      FileUtils.mkdir_p(File.join(root, "OPENBSD/data"))
-      FileUtils.mkdir_p(File.join(root, "RAILS/brgen/bin"))
-      FileUtils.mkdir_p(File.join(root, "MASTER/web"))
-      File.write(File.join(root, "RAILS/brgen/bin/ci"), "#!/bin/sh\nexit 0\n")
-      File.chmod(0o755, File.join(root, "RAILS/brgen/bin/ci"))
-      File.write(File.join(root, "RAILS/apps.yml"), <<~YAML)
-        apps:
-          master:
-            domain: ai.brgen.no
-            port: 53187
-            deploy_script: OPENBSD/bin/vps_deploy_master.sh
-            deploy_root: MASTER/web
-          brgen:
-            domain: brgen.no
-            port: 38182
-            deploy_script: RAILS/brgen/brgen.sh
-            deploy_root: RAILS/brgen
-      YAML
-      File.write(File.join(root, "OPENBSD/data/operator.yml"), <<~YAML)
-        meta:
-          vps: dev@brgen.no
-          ssh_identity_file: /nonexistent/test-key
-      YAML
+      write_checkout_fixture(root)
       git(root, "init", "-q", "-b", "main")
       git(root, "add", ".")
       git(root, "commit", "-qm", "fixture")
       git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
       yield root
     end
+  end
+
+  # Inventory, operator config, CI entrypoint and MASTER web tree for one app.
+  def write_checkout_fixture(root)
+    FileUtils.mkdir_p(File.join(root, "OPENBSD/data"))
+    FileUtils.mkdir_p(File.join(root, "RAILS/brgen/bin"))
+    FileUtils.mkdir_p(File.join(root, "MASTER/web"))
+    File.write(File.join(root, "RAILS/brgen/bin/ci"), "#!/bin/sh\nexit 0\n")
+    File.chmod(0o755, File.join(root, "RAILS/brgen/bin/ci"))
+    File.write(File.join(root, "RAILS/apps.yml"), <<~YAML)
+      apps:
+        master:
+          domain: ai.brgen.no
+          port: 53187
+          deploy_script: OPENBSD/bin/vps_deploy_master.sh
+          deploy_root: MASTER/web
+        brgen:
+          domain: brgen.no
+          port: 38182
+          deploy_script: RAILS/brgen/brgen.sh
+          deploy_root: RAILS/brgen
+    YAML
+    File.write(File.join(root, "OPENBSD/data/operator.yml"), <<~YAML)
+      meta:
+        vps: dev@brgen.no
+        ssh_identity_file: /nonexistent/test-key
+    YAML
   end
 
   def git(root, *args)

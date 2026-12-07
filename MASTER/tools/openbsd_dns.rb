@@ -76,17 +76,31 @@ module StaticDns
       errors << "#{domain}: expected #{domain}.zone.signed" unless file == "#{domain}.zone.signed"
     end
 
-    zone_paths(root: root).each do |path|
+    errors.concat(zone_errors(root: root))
+    errors.concat(certificate_errors(root: root, files: files))
+    errors
+  end
+
+  # Every zone file must carry a coherent apex: origin, one SOA, two distinct
+  # nameservers, one SPF record and one DMARC record.
+  def zone_errors(root: ROOT)
+    zone_paths(root: root).flat_map do |path|
       domain = File.basename(path, ".zone")
       body = File.read(path, encoding: "UTF-8")
-      errors << "#{domain}: origin mismatch" unless body[/^\$ORIGIN\s+(\S+)/, 1] == "#{domain}."
-      errors << "#{domain}: expected one apex SOA" unless body.scan(/^@\s+IN\s+SOA\s+/).size == 1
-      errors << "#{domain}: expected two distinct apex nameservers" unless body.scan(/^@\s+IN\s+NS\s+(\S+)/).flatten.uniq.size == 2
-      errors << "#{domain}: expected one apex SPF record" unless body.scan(/^@\s+IN\s+TXT\s+"v=spf1\b/).size == 1
-      errors << "#{domain}: expected one DMARC record" unless body.scan(/^_dmarc\s+IN\s+TXT\b/).size == 1
+      {
+        "origin mismatch" => body[/^\$ORIGIN\s+(\S+)/, 1] == "#{domain}.",
+        "expected one apex SOA" => body.scan(/^@\s+IN\s+SOA\s+/).size == 1,
+        "expected two distinct apex nameservers" => body.scan(/^@\s+IN\s+NS\s+(\S+)/).flatten.uniq.size == 2,
+        "expected one apex SPF record" => body.scan(/^@\s+IN\s+TXT\s+"v=spf1\b/).size == 1,
+        "expected one DMARC record" => body.scan(/^_dmarc\s+IN\s+TXT\b/).size == 1
+      }.filter_map { |message, ok| "#{domain}: #{message}" unless ok }
     end
+  end
 
+  # Certificates must resolve against the zone files' address records.
+  def certificate_errors(root: ROOT, files:)
     certs = certificates(root: root)
+    errors = []
     errors << "acme-client.conf has no certificate declarations" if certs.empty?
     certs.each do |domain, sans|
       labels = files.fetch(domain, [])
@@ -97,7 +111,6 @@ module StaticDns
         errors << "#{domain}: certificate name #{host} has no address record" unless label != host && labels.include?(label)
       end
     end
-
     errors
   end
 
