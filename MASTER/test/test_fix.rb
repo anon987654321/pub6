@@ -42,6 +42,7 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_oscillation_is_not_convergence
     provider = ScriptedProvider.new(
       act(call("read", { "path" => "b.rb" })),
       act(call("edit", { "path" => "b.rb", "old" => "1", "new" => "2" })),
