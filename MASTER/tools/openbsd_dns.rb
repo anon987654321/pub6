@@ -10,6 +10,8 @@ module StaticDns
   NSD_CONF = "OPENBSD/mirror/var/nsd/etc/nsd.conf"
   ZONES_DIR = "OPENBSD/mirror/var/nsd/zones/master"
   ACME_CONF = "OPENBSD/mirror/etc/acme-client.conf"
+  # Independent recursive resolvers for public delegation checks.
+  PUBLIC_RESOLVERS = %w[1.1.1.1 9.9.9.9].freeze
 
   module_function
 
@@ -22,7 +24,11 @@ module StaticDns
   end
 
   def nameserver(root: ROOT)
-    read(NSD_CONF, root: root)[/^\s*ip-address:\s*"?([^"\s]+)"?/, 1] or
+    nameserver_address(read(NSD_CONF, root: root))
+  end
+
+  def nameserver_address(text)
+    text[/^\s*ip-address:\s*"?([^"\s]+)"?/, 1] or
       raise ArgumentError, "nsd.conf has no ip-address"
   end
 

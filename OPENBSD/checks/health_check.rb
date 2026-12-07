@@ -11,6 +11,7 @@ require_relative "../lib/permission_audit"
 require_relative "../lib/disk_usage"
 require_relative "../lib/deploy_stamp"
 require_relative "../lib/deploy_inventory"
+require_relative "../../MASTER/tools/openbsd_dns"
 
 ROOT = File.expand_path("../..", __dir__)
 APPS_YML = File.join(ROOT, "RAILS", "apps.yml")
@@ -184,14 +185,14 @@ if File.exist?(warm_beat)
   failures << "keep-warm: heartbeat #{age_h}h old - the ten-minute job is not running" if age_h > 1
 end
 
-  # The address nsd listens on, from the file render_dns.rb writes nsd.conf's
-  # ip-address from. nsd binds that address and nothing else, so asking
+  # Read the installed NSD configuration, not the desired checkout state.
+  # NSD binds its configured address, so asking
   # 127.0.0.1 timed out on a healthy server and this reported "no local SOA
   # (nsd reports ok)" on every run.
   nameserver = begin
-    YAML.safe_load_file(File.join(__dir__, "..", "data", "dns.yml")).fetch("nameserver").fetch("ip").to_s
+    StaticDns.nameserver_address(File.read("/var/nsd/etc/nsd.conf", encoding: "UTF-8"))
   rescue StandardError => e
-    failures << "dns: data/dns.yml nameserver.ip unreadable: #{e.class}: #{e.message}"
+    failures << "dns: installed nsd.conf ip-address unreadable: #{e.class}: #{e.message}"
 
     ""
   end

@@ -103,7 +103,6 @@ module Deploy
       "OPENBSD/mirror/etc/litestream.yml",
       "OPENBSD/mirror/etc/relayd.conf",
       "OPENBSD/mirror/etc/acme-client.conf",
-      "OPENBSD/data/dns.yml",
       "OPENBSD/mirror/var/nsd/etc/nsd.conf",
     ].freeze
 

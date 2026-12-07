@@ -2,7 +2,6 @@
 
 require "resolv"
 require_relative "../../OPENBSD/lib/check_result"
-require "yaml"
 require_relative "../../MASTER/tools/openbsd_dns"
 
 module Deploy
@@ -13,7 +12,7 @@ module Deploy
     REGISTRY = File.join(ROOT, "RAILS", "brgen", "lib", "brgen", "domain_registry.rb")
     NAMESERVER = StaticDns.nameserver
     INVENTORY = File.join(ROOT, "OPENBSD", "deploy_inventory.json")
-    PUBLIC_RESOLVERS = YAML.safe_load_file(File.join(ROOT, "OPENBSD/data/dns.yml")).fetch("resolvers").fetch("public").freeze
+    PUBLIC_RESOLVERS = StaticDns::PUBLIC_RESOLVERS
 
     def self.run
       new.run

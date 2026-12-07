@@ -444,7 +444,7 @@ classes, certificate symlinks and DNS zones were removed from vm23, and their
 own domains (`baibl.no`, `blognet.no`, `hjerterom.no`) with them. Databases are
 kept at `/var/backups/pub4/{hjerterom,deleted-apps}-20260812`. `foodielicio.us`
 and the `anti{casino,gambling,betting}blog.com` trio were not removed: they stay
-in `data/dns.yml`'s `extra_zones`, and nsd still serves them.
+as static zone sources under `mirror/var/nsd/zones/master/`, and NSD still serves them.
 
 The repo recorded baibl and blognet as removed two months before the box lost
 them, which is why `port_inventory` scans the config files where that kind of
@@ -529,8 +529,8 @@ doas relayd -n -f /etc/relayd.conf && doas rcctl restart relayd
 
 Then in the repo: put `deployed: false` back on mrdamascy in RAILS/apps.yml
 (drop its `domain` and `deploy_script`), run `ruby OPENBSD/bin/sync_deploy_inventory.rb`,
-take `mrd` out of `extra_hosts` and `cert_extra_names` in `OPENBSD/data/dns.yml`,
-run `ruby OPENBSD/bin/render_dns.rb`, and remove the same lines from
+edit the `mrd` record in `mirror/var/nsd/zones/master/brgen.no.zone` (advance its SOA serial),
+remove the matching SAN from `mirror/etc/acme-client.conf`, and remove the route from
 `OPENBSD/mirror/etc/relayd.conf`, so the tree matches the box. The DNS record and the
 SAN can stay until the next certificate renewal; neither serves anything.
 

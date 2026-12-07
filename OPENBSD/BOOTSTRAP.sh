@@ -9,8 +9,7 @@
 # IDEMPOTENCY NOTES (CC14):
 # - Safe to re-run: bootstrap_rails_app (cp tree, bundle install, db:prepare), sync_openbsd_configs
 #   (backs up /etc first), relayd/pf template installs when configs already match, rcctl enable/start.
-# - DESTRUCTIVE on re-run: stage_1 deletes /var/nsd/etc/* and /var/nsd/zones/master/* before
-#   regenerating signed zones. Never re-run stage_1 on a live authoritative server without backup.
+# - DNS setup preserves existing keys and control credentials; never run bootstrap on production.
 # - State tracking: STATE_FILE=/var/db/openbsd_setup.state — is_step_completed/mark_step_completed
 #   helpers exist for future --resume support; certificate-renewal cron must stay append-idempotent.
 # - Data preserved: Rails SQLite under /home/<app>/app/storage, ~/priv, acme certs in /etc/ssl when
@@ -558,12 +557,8 @@ source "${SCRIPT_DIR}/dev/operator_stage_2.zsh"
 trap 'cleanup' EXIT
 trap 'error_handler $? $LINENO' ERR INT TERM
 
-# These four restate facts data/dns.yml already declares — BRGEN_IP is its
-# nameserver.ip, HYP_IP the first of its xfr_peers, PUBLIC_RESOLVERS its
-# resolvers.public. They stay as literals because this block is sourced before
-# anything, and making it shell out to ruby to boot would put the deploy
-# script behind an interpreter it also installs. test_dns_facts_agree fails if
-# either copy moves without the other.
+# Bootstrap literals are checked against the static NSD configuration and
+# MASTER public resolver selection. Bootstrap does not generate DNS.
 typeset -r BRGEN_IP="46.23.89.226"
 typeset -r HYP_IP="194.63.248.53"
 typeset -r LOCALHOST="127.0.0.1"
@@ -617,9 +612,8 @@ OWNED_DOMAINS=(
 
 # playlist.brgen.no returned 2026-11-19 as a second host for the radio engine
 # (operator request: the playlist address is the one people share). brgen.no
-# only — the other cities keep radio.<city> alone. render_dns.rb derives the
-# zone record and the acme SAN from this list; relayd.conf carries the route.
-# No comments inside the array: render_dns.rb parses every non-empty line.
+# only — the other cities keep radio.<city> alone. Static zone, ACME and
+# relayd files carry these names; tests check their agreement.
 ALL_DOMAINS=(
   brgen.no:markedsplass,radio,playlist,dating,tv,takeaway,maps,messenger,ai
   longyearbyn.no:markedsplass,radio,dating,tv,takeaway,maps,messenger

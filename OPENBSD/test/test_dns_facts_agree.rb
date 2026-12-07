@@ -8,7 +8,7 @@ require_relative "../../MASTER/tools/openbsd_dns"
 # Legacy bootstrap facts must agree with the static mirror.
 class DnsFactsAgreeTest < Minitest::Test
   OPENBSD = File.expand_path("..", __dir__)
-  POLICY = YAML.safe_load_file(File.join(OPENBSD, "data", "dns.yml"))
+  NSD_CONF = StaticDns.read(StaticDns::NSD_CONF)
   BOOTSTRAP = File.read(File.join(OPENBSD, "BOOTSTRAP.sh"), encoding: "UTF-8")
 
   def shell_scalar(name)
@@ -19,18 +19,18 @@ class DnsFactsAgreeTest < Minitest::Test
     BOOTSTRAP[/^typeset -a #{name}=\(([^)]*)\)/, 1]&.split
   end
 
-  def test_brgen_ip_is_the_nameserver_the_policy_declares
-    assert_equal POLICY.fetch("nameserver").fetch("ip"), shell_scalar("BRGEN_IP")
+  def test_brgen_ip_matches_static_nameserver
+    assert_equal StaticDns.nameserver, shell_scalar("BRGEN_IP")
   end
 
   # ns.hyp.net is Domeneshop's secondary and pulls by AXFR, so it is the first
-  # peer the policy lists rather than a separate fact.
+  # peer NSD declares rather than a separate fact.
   def test_hyp_ip_is_the_first_transfer_peer
-    assert_equal POLICY.fetch("xfr_peers").first, shell_scalar("HYP_IP")
+    assert_equal NSD_CONF[/^\s*provide-xfr:\s+(\S+)/, 1], shell_scalar("HYP_IP")
   end
 
   def test_the_public_resolvers_are_one_list
-    assert_equal POLICY.fetch("resolvers").fetch("public"), shell_array("PUBLIC_RESOLVERS")
+    assert_equal StaticDns::PUBLIC_RESOLVERS, shell_array("PUBLIC_RESOLVERS")
   end
 
   # Compare the retained bootstrap list against actual address records.
@@ -54,7 +54,7 @@ class DnsFactsAgreeTest < Minitest::Test
   def test_the_scan_reads_real_values
     refute_nil shell_scalar("BRGEN_IP"), "the typeset scan found no BRGEN_IP"
     refute_nil shell_array("PUBLIC_RESOLVERS"), "the typeset scan found no PUBLIC_RESOLVERS"
-    refute_empty POLICY.fetch("resolvers").fetch("public")
+    refute_empty StaticDns::PUBLIC_RESOLVERS
   end
 end
 
