@@ -71,7 +71,7 @@ module Master
 
       patch = current_patch(root, writes, paths: paths)
       digest = Digest::SHA256.hexdigest(patch)
-      votes = specialists.to_h { |role, model| [role, patch_vote(role, model, patch)] }
+      votes = specialists.to_h { |role, model| [role, observed_patch_vote(role, model, patch)] }
       raise Provider::Error, "patch changed during council review" unless current_patch(root, writes, paths: paths) == patch
 
       accepted = votes.values.all? { |vote| vote.fetch("decision") == "KEEP" }
@@ -112,6 +112,13 @@ module Master
       raise Provider::Error, "no complete final Git diff available" unless status.success? && !patch.empty? && patch.valid_encoding?
 
       patch
+    end
+
+    # One unavailable reviewer must not erase the others' independent findings.
+    def observed_patch_vote(role, model, patch)
+      patch_vote(role, model, patch)
+    rescue Provider::Error => e
+      { "decision" => "INCONCLUSIVE", "reason" => e.message, "observed" => false }
     end
 
     def patch_vote(role, model, patch)

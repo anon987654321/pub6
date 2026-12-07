@@ -48,6 +48,41 @@ class TestCouncil < Minitest::Test
     end
   end
 
+  def test_unavailable_reviewer_preserves_other_votes_without_approval
+    Dir.mktmpdir do |dir|
+      dir = File.realpath(dir)
+      git_repo(dir)
+      File.write(File.join(dir, "auth.rb"), "x = 1\n")
+      commit_all(dir)
+      ledger = Master::Ledger.new
+      Master::Tools.new(root: dir, ledger: ledger).call("edit", "path" => "auth.rb", "old" => "1", "new" => "2")
+      specialists = reviewers("KEEP", "KEEP", "REJECT")
+      unavailable = specialists.values.first
+      unavailable.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "model unavailable" }
+
+      gap = Master::Council.review_patch(root: dir, writes: ledger.latest_writes,
+                                         specialists: specialists, ledger: ledger)
+      assert_match(/council patch not accepted:/, gap)
+      assert_match(/model unavailable/, gap)
+      receipt = ledger.receipts.last
+      refute receipt.ok
+      assert Master::Council.rejected_patch?(receipt)
+      votes = JSON.parse(receipt.output).fetch("votes")
+      assert_equal "INCONCLUSIVE", votes.values.first.fetch("decision")
+      assert_equal false, votes.values.first.fetch("observed")
+      assert_equal %w[INCONCLUSIVE KEEP REJECT], votes.values.map { |vote| vote.fetch("decision") }
+      assert specialists.values.drop(1).all? { |reviewer| reviewer.requests.size == 1 }
+
+      specialists = reviewers("KEEP", "KEEP", "KEEP")
+      specialists.values.last.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "model unavailable" }
+      gap = Master::Council.review_patch(root: dir, writes: ledger.latest_writes,
+                                         specialists: specialists, ledger: ledger)
+      assert_match(/council patch not accepted:/, gap)
+      refute ledger.receipts.last.ok
+      refute Master::Council.rejected_patch?(ledger.receipts.last)
+    end
+  end
+
   def assert_patch_receipt(receipt, specialists)
     assert_equal "council_patch", receipt.tool
     assert receipt.ok
