@@ -24,7 +24,24 @@ class TestFix < Minitest::Test
     Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log)
   end
 
-  def test_oscillation_is_not_convergence
+  def test_convergence_measure_ignores_external_symlink_contents
+    Dir.mktmpdir do |outside|
+      secret = File.join(outside, "external.rb")
+      File.write(secret, "external")
+      File.symlink(secret, File.join(@dir, "external.rb"))
+      File.symlink(File.join(@dir, "b.rb"), File.join(@dir, "inside.rb"))
+      scan = Master::Scan.new(%w[b.rb external.rb inside.rb], root: @dir).run
+      assert_equal "outside checkout", scan.skipped.fetch("external.rb")
+      before = scan.measure
+      assert_equal ["external.rb", nil], before[:identities].assoc("external.rb")
+      assert_equal 2 * File.size(File.join(@dir, "b.rb")), before[:bytes]
+      File.write(secret, "external changed")
+      assert_equal before, scan.measure
+      File.write(File.join(@dir, "b.rb"), "x = 2\n")
+      refute_equal before, scan.measure
+    end
+  end
+
     provider = ScriptedProvider.new(
       act(call("read", { "path" => "b.rb" })),
       act(call("edit", { "path" => "b.rb", "old" => "1", "new" => "2" })),

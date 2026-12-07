@@ -62,11 +62,19 @@ module Master
     # Reobserve file identity even when reusing an existing detector result.
     # Equal diff statistics alone cannot establish unchanged source.
     def measure
+      root = File.realpath(@root)
+      bytes = 0
       identities = files.map do |path|
-        full = File.join(@root, path)
-        [path, File.file?(full) ? Digest::SHA256.file(full).hexdigest : nil]
+        full = File.join(root, path)
+        resolved = File.file?(full) ? File.realpath(full) : nil
+        # A skipped external target must not enter the convergence receipt.
+        if resolved && resolved.start_with?("#{root}/")
+          bytes += File.size(resolved)
+          [path, Digest::SHA256.file(resolved).hexdigest]
+        else
+          [path, nil]
+        end
       end
-      bytes = files.sum { |path| File.file?(File.join(@root, path)) ? File.size(File.join(@root, path)) : 0 }
       { findings: findings.map(&:to_s).sort, identities: identities, bytes: bytes }
     end
 
