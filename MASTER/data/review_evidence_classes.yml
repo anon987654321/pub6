@@ -1,0 +1,35 @@
+# Evidence vocabulary, not acceptance policy. Only runtime observations
+# establish an evidence class; a model's declaration is not proof.
+schema: 1
+version: "1.0.0"
+classes:
+  rendered_png_hash:
+    description: Fresh render of the owned source under browser isolation.
+    requires: [sha256, viewport, source_hash]
+  image_input_hash:
+    description: Exact image bytes supplied to a reviewer; no rendering or provenance claim.
+    requires: [sha256, dimensions]
+  listening_annotation:
+    description: Independent listening observations, bound to the audio reviewed.
+    requires: [sha256, annotations]
+  independent_operator_signoff:
+    description: Explicit operator approval recorded outside the model loop.
+    requires: [receipt]
+  local_model_weight_digest:
+    description: Observed digest of the exact model weights, not a model label.
+    requires: [sha256]
+  test_suite_receipt:
+    description: Selected owner tests, exit status and output hash.
+    requires: [receipt, tests, exit, output_sha256]
+  git_diff_hash:
+    description: Complete Git diff actually supplied to the reviewer.
+    requires: [sha256]
+  full_source_read_receipt:
+    description: Complete authorized source read, bound to its content hash.
+    requires: [receipt, sha256]
+  sandbox_probe:
+    description: Runtime sandbox report and observed deviations.
+    requires: [receipt]
+  none:
+    description: No runtime evidence class established.
+    requires: []

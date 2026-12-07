@@ -7,6 +7,7 @@ require "open3"
 require "securerandom"
 require "tempfile"
 require "time"
+require_relative "receipts"
 
 module Master
   # Private, per-checkout repair history. Keep interrupted preimages and receipts;
@@ -68,8 +69,8 @@ module Master
       state = JSON.parse(File.open(path, File::RDONLY | File::NOFOLLOW, &:read))
       raise Error, "invalid repair checkpoint" unless state.is_a?(Hash)
 
-      state
-    rescue JSON::ParserError, SystemCallError => e
+      ReceiptSchema.mission!(state)
+    rescue JSON::ParserError, SystemCallError, ArgumentError => e
       raise Error, "unreadable repair checkpoint: #{e.class}"
     end
 
@@ -96,7 +97,7 @@ module Master
     end
 
     def checkpoint(phase, **fields)
-      @state = @state.merge(fields.transform_keys(&:to_s), "phase" => phase, "updated" => Time.now.utc.iso8601)
+      @state = ReceiptSchema.mission!(@state.merge(fields.transform_keys(&:to_s), "phase" => phase, "updated" => Time.now.utc.iso8601))
       atomic(File.join(@dir, "mission.json"), JSON.generate(@state))
     end
 
@@ -109,6 +110,7 @@ module Master
       @next_intent += 1
       data = { "id" => id, "tool" => tool, "path" => path, "before" => digest(original),
                "after" => digest(content), "mode" => mode }
+      ReceiptSchema.validate!("write_intent", data)
       atomic(File.join(@dir, "#{id}.before"), original) unless original.nil?
       atomic(File.join(@dir, "#{id}.json"), JSON.generate(data))
       id
@@ -122,7 +124,7 @@ module Master
       if previous && previous.match?(/\A[0-9a-f]{32}\z/)
         @dir = File.join(@base, previous)
         private_directory(@dir)
-        @state = JSON.parse(File.read(File.join(@dir, "mission.json")))
+        @state = ReceiptSchema.mission!(JSON.parse(File.read(File.join(@dir, "mission.json"))))
         return resume(args) unless @state.fetch("phase") == "finished"
       elsif previous
         raise Error, "invalid repair checkpoint pointer"
@@ -134,7 +136,7 @@ module Master
       @state = { "root" => @root, "head" => head, "args" => args }
       checkpoint("started")
       atomic(pointer, id)
-    rescue JSON::ParserError, KeyError => e
+    rescue JSON::ParserError, KeyError, ArgumentError => e
       raise Error, "invalid repair checkpoint: #{e.class}"
     end
 
@@ -164,7 +166,7 @@ module Master
 
     def intents
       Dir.glob("[0-9]*.json", base: @dir).sort.map do |name|
-        JSON.parse(File.read(File.join(@dir, name)))
+        ReceiptSchema.validate!("write_intent", JSON.parse(File.read(File.join(@dir, name))))
       end
     end
 
@@ -175,7 +177,7 @@ module Master
         entries[0...-1].each { |entry| verify_receipt(ledger, entry) }
         reconcile_last(ledger, entries.last)
       end
-    rescue JSON::ParserError, KeyError => e
+    rescue JSON::ParserError, KeyError, ArgumentError => e
       raise Error, "invalid write journal: #{e.class}"
     end
 

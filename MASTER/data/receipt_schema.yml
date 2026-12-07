@@ -1,0 +1,25 @@
+# Runtime record shapes, not governing policy. See constitution.yml.
+schema: 1
+version: "1.0.0"
+status_values: [PASS, FAIL, INCONCLUSIVE, REFUSED]
+
+receipt:
+  required: [id, tool, target, ok, at]
+  optional: [exit, output, before, after, intent]
+  # Preserve the existing JSONL field order.
+  fields: [id, tool, target, ok, exit, output, before, after, at, intent]
+
+# mission.json is a current checkpoint, not a completed phase receipt.
+mission:
+  required: [root, head, args, phase, updated]
+  optional: [files, omitted, pass, status, reason, interrupted_phase, interruption_reason, failure_class]
+  phases: [started, resuming, model preflight, repair setup, scope, admitted, baseline, repair, rescan, verification, perceptual review, council review, interrupted, finished]
+
+write_intent:
+  required: [id, tool, path, before, after, mode]
+  optional: []
+
+ballot:
+  required: [decision, reason]
+  optional: [declared_evidence_class, evidence_class, evidence_class_status, evidence, observed]
+  vote_values: [KEEP, REJECT, INCONCLUSIVE]

@@ -3,11 +3,13 @@
 require "json"
 require "digest"
 require "open3"
+require_relative "receipts"
 
 module Master
   # Candidate qualification is a model judgment, not execution evidence.
   module Council
-    DECISIONS = %w[KEEP REJECT INCONCLUSIVE].freeze
+    DECISIONS = ReceiptSchema::DATA.fetch("ballot").fetch("vote_values").freeze
+    EVIDENCE_CLASSES = YAML.safe_load_file(File.expand_path("../../data/review_evidence_classes.yml", __dir__)).fetch("classes").freeze
 
     module_function
 
@@ -39,13 +41,13 @@ module Master
       raise Provider::Error, "invalid council critique JSON"
     end
 
-    def parse_votes(text, ids)
+    def parse_votes(text, ids, evidence_class: "none", evidence: {})
       votes = parse_json(text)
       unless votes.is_a?(Hash) && votes.keys.sort == ids.sort && votes.values.all? { |vote| valid_vote?(vote) }
         raise Provider::Error, "council ballot must cover every candidate with a decision and reason"
       end
 
-      votes
+      votes.transform_values { |vote| qualify_vote(vote, evidence_class: evidence_class, evidence: evidence) }
     rescue JSON::ParserError
       raise Provider::Error, "invalid council ballot JSON"
     end
@@ -53,6 +55,21 @@ module Master
     def valid_vote?(vote)
       vote.is_a?(Hash) && DECISIONS.include?(vote["decision"]) &&
         vote["reason"].is_a?(String) && !vote["reason"].strip.empty?
+    end
+
+    # Evidence describes what was supplied, never what the model claims to have done.
+    def qualify_vote(vote, evidence_class: "none", evidence: {})
+      required = EVIDENCE_CLASSES.fetch(evidence_class).fetch("requires")
+      unless evidence_class == "none" || required.all? { |key| evidence.key?(key) }
+        raise ArgumentError, "missing runtime evidence for #{evidence_class}"
+      end
+
+      result = vote.slice("decision", "reason")
+      result["declared_evidence_class"] = vote["evidence_class"] if vote["evidence_class"].is_a?(String)
+      result["evidence_class"] = evidence_class
+      result["evidence_class_status"] = evidence_class == "none" ? "inconclusive_evidence_class" : "observed_input"
+      result["evidence"] = evidence unless evidence_class == "none"
+      ReceiptSchema.validate!("ballot", result)
     end
 
     # Two affirmative votes and no explicit veto. Abstention is not consent.
@@ -130,7 +147,7 @@ module Master
     def observed_patch_vote(role, model, patch)
       patch_vote(role, model, patch)
     rescue Provider::Error => e
-      { "decision" => "INCONCLUSIVE", "reason" => e.message, "observed" => false }
+      qualify_vote({ "decision" => "INCONCLUSIVE", "reason" => e.message }).merge("observed" => false)
     end
 
     def patch_vote(role, model, patch)
@@ -143,7 +160,7 @@ module Master
       vote = parse_json(reply.fetch(:text))
       raise Provider::Error, "invalid patch vote from #{role}" unless valid_vote?(vote) && reply.fetch(:calls).empty?
 
-      vote
+      qualify_vote(vote, evidence_class: "git_diff_hash", evidence: { "sha256" => Digest::SHA256.hexdigest(patch) })
     rescue JSON::ParserError, KeyError, TypeError
       raise Provider::Error, "invalid patch vote from #{role}"
     end
@@ -152,6 +169,7 @@ module Master
       "Vote on every candidate (#{ids.join(', ')}). Return only a JSON object keyed by candidate ID. " \
         'Each value must have "decision": "KEEP", "REJECT", or "INCONCLUSIVE", and a specific "reason". ' \
         "Reject regressions or redundant complexity; mark missing evidence inconclusive. " \
+        "Optional evidence_class identifies claimed evidence (#{EVIDENCE_CLASSES.keys.join(', ')}); the runtime records actual inputs. " \
         "Do not claim tests, visual approval or independent verification."
     end
   end

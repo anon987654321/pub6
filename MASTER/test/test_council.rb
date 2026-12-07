@@ -27,8 +27,9 @@ class TestCouncil < Minitest::Test
 
   def test_ballot_requires_complete_ids_and_specific_reasons
     valid = votes("KEEP", "INCONCLUSIVE", "REJECT")
-    assert_equal valid, Master::Council.parse_votes(JSON.generate(valid), %w[c1 c2 c3])
-    assert_equal valid, Master::Council.parse_votes("```json\n#{JSON.generate(valid)}\n```", %w[c1 c2 c3])
+    expected = valid.transform_values { |vote| vote.merge("evidence_class" => "none", "evidence_class_status" => "inconclusive_evidence_class") }
+    assert_equal expected, Master::Council.parse_votes(JSON.generate(valid), %w[c1 c2 c3])
+    assert_equal expected, Master::Council.parse_votes("```json\n#{JSON.generate(valid)}\n```", %w[c1 c2 c3])
     assert_raises(Master::Provider::Error) { Master::Council.parse_votes("```json\n{}\n```", %w[c1]) }
     assert_raises(Master::Provider::Error) { Master::Council.parse_votes("extra\n```json\n#{JSON.generate(valid)}\n```", %w[c1 c2 c3]) }
     assert_raises(Master::Provider::Error) { Master::Council.parse_votes("{}", %w[c1]) }
@@ -98,10 +99,27 @@ class TestCouncil < Minitest::Test
     assert_equal "council_patch", receipt.tool
     assert receipt.ok
     assert_equal 64, receipt.before.size
+    JSON.parse(receipt.output).fetch("votes").each_value do |vote|
+      assert_equal "git_diff_hash", vote.fetch("evidence_class")
+      assert_equal receipt.before, vote.dig("evidence", "sha256")
+      assert_equal "observed_input", vote.fetch("evidence_class_status")
+    end
     specialists.each_value do |reviewer|
       assert_includes reviewer.requests.first[:history].first[:text], "+x = 2"
       assert_empty reviewer.requests.first[:tools]
     end
+  end
+
+  def test_model_cannot_certify_its_own_evidence
+    vote = { "decision" => "KEEP", "reason" => "fixture", "evidence_class" => "test_suite_receipt",
+             "evidence" => { "receipt" => "invented" }, "evidence_class_status" => "observed_input" }
+    result = Master::Council.parse_votes(JSON.generate("c1" => vote), ["c1"]).fetch("c1")
+    assert_equal "KEEP", result.fetch("decision")
+    assert_equal "test_suite_receipt", result.fetch("declared_evidence_class")
+    assert_equal "none", result.fetch("evidence_class")
+    assert_equal "inconclusive_evidence_class", result.fetch("evidence_class_status")
+    refute result.key?("evidence")
+    assert_raises(ArgumentError) { Master::Council.qualify_vote(vote, evidence_class: "git_diff_hash") }
   end
 
   def test_small_source_change_needs_no_council

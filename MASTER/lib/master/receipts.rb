@@ -4,10 +4,39 @@ require "json"
 require "time"
 require "fileutils"
 require "digest"
+require "yaml"
 
 module Master
+  module ReceiptSchema
+    DATA = YAML.safe_load_file(File.expand_path("../../data/receipt_schema.yml", __dir__))
+    STATUSES = DATA.fetch("status_values").freeze
+
+    module_function
+
+    def validate!(kind, record)
+      definition = DATA.fetch(kind)
+      keys = record.keys.map(&:to_s)
+      required = definition.fetch("required")
+      missing = required - keys
+      unknown = keys - required - definition.fetch("optional")
+      unless missing.empty? && unknown.empty?
+        raise ArgumentError, "invalid #{kind} fields: missing #{missing.join(', ')}; unknown #{unknown.join(', ')}"
+      end
+      record
+    end
+
+    def mission!(record)
+      validate!("mission", record)
+      unless DATA.fetch("mission").fetch("phases").include?(record.fetch("phase")) &&
+             (record["status"].nil? || STATUSES.include?(record["status"]))
+        raise ArgumentError, "invalid repair checkpoint phase or status"
+      end
+      record
+    end
+  end
+
   # Evidence the runtime observes itself. The model never writes a receipt.
-  Receipt = Struct.new(:id, :tool, :target, :ok, :exit, :output, :before, :after, :at, :intent, keyword_init: true) do
+  Receipt = Struct.new(*ReceiptSchema::DATA.fetch("receipt").fetch("fields").map(&:to_sym), keyword_init: true) do
     def write? = %w[write edit].include?(tool) && ok && before != after
     def run? = tool == "run"
     def passed_run? = run? && ok && self.exit == 0
@@ -27,6 +56,7 @@ module Master
 
     def record(**fields)
       receipt = Receipt.new(id: "r#{@receipts.size + 1}", at: Time.now.utc.iso8601, **fields)
+      ReceiptSchema.validate!("receipt", receipt.to_h)
       persist(receipt) if @path
       @receipts << receipt
       receipt
@@ -45,7 +75,8 @@ module Master
       File.foreach(@path) do |line|
         raise ArgumentError, "incomplete repair receipt journal" unless line.end_with?("\n")
 
-        receipt = Receipt.new(**JSON.parse(line, symbolize_names: true))
+        fields = ReceiptSchema.validate!("receipt", JSON.parse(line, symbolize_names: true))
+        receipt = Receipt.new(**fields)
         raise ArgumentError, "nonsequential repair receipt journal" unless receipt.id == "r#{@receipts.size + 1}"
 
         @receipts << receipt

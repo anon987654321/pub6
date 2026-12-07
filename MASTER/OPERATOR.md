@@ -2,6 +2,8 @@
 
 See [constitution.yml](constitution.yml) for governing rules and [README.md](README.md) for the quick start.
 
+[Receipt shapes](data/receipt_schema.yml) and [review evidence classes](data/review_evidence_classes.yml) describe runtime records. Model-declared classes are not proof. Untagged or unsupported candidate ballots retain their decision and are marked `inconclusive_evidence_class`; runtime-bound diff and image inputs are recorded separately. Neither is independent release acceptance.
+
 ## Agent integration
 
 Native agent entry files (including `QWEN.md`) are generated excerpts of the

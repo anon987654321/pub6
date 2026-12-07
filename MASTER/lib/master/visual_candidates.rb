@@ -272,7 +272,9 @@ module Master
       vote = Council.parse_json(candidate_reply(model, task, images))
       raise Provider::Error, "invalid candidate ballot" unless Council.valid_vote?(vote)
 
-      vote
+      Council.qualify_vote(vote, evidence_class: "image_input_hash",
+        evidence: { "sha256" => images.map { |bytes| Digest::SHA256.hexdigest(bytes) },
+                    "dimensions" => images.map { |bytes| photograph_dimensions(bytes) } })
     rescue JSON::ParserError
       raise Provider::Error, "invalid candidate ballot JSON"
     end

@@ -60,7 +60,9 @@ module Master
              "#{instruction} Assess visual evidence, not identity, consent or unseen provenance. " \
              "#{Council.ballot_prompt(candidates.keys)}"
       reply = collection_reply(model, candidates, task)
-      Council.parse_votes(reply, candidates.keys)
+      Council.parse_votes(reply, candidates.keys, evidence_class: "image_input_hash",
+        evidence: { "sha256" => candidates.values.map { |candidate| Digest::SHA256.hexdigest(candidate.fetch(:bytes)) },
+                    "dimensions" => candidates.values.map { |candidate| candidate.fetch(:dimensions) } })
     end
 
     def select_finalist(candidates, ballots)
@@ -164,7 +166,8 @@ module Master
         raise Provider::Error, "invalid photographic ballot from #{model.label}"
       end
 
-      vote
+      Council.qualify_vote(vote, evidence_class: "image_input_hash",
+        evidence: { "sha256" => [Digest::SHA256.hexdigest(bytes)], "dimensions" => [dimensions] })
     rescue JSON::ParserError, KeyError, TypeError
       raise Provider::Error, "invalid photographic ballot from #{model.label}"
     end

@@ -1,7 +1,9 @@
 # MASTER — proposals, 2026-12
 
-Status: PROPOSAL. Items 3 and 7 now exist as `master law --diff REF` and
-`master sandbox --json`; the rest are unimplemented, unmeasured and unverified.
+Status: PROPOSAL. Items 1 and 2 now have runtime-backed record schemas and
+council evidence classification. Items 3 and 7 exist as `master law --diff REF`
+and `master sandbox --json`. Remaining items require reconciliation; runtime
+integration is not full acceptance.
 Each entry below is a suggestion for later Law-gated admission through the
 normal `/fix` and operator-approval flow. These are not completions, and
 `TODO.md` is not updated by this document alone.
@@ -11,6 +13,9 @@ its absolute rules. Any admitted item must pass `PRESERVE_FIRST`,
 `ANTI_SIMULATION` and `SCOPE_IS_CONTRACT` on its own.
 
 ## 1. Receipt schema lives beside the constitution
+
+Status: implemented against the existing JSONL, mission and write-intent shapes.
+No fictitious completed phase receipts or historical field renames.
 
 Observation: `TODO.md` lists several /fix transition supervision items that
 depend on a stable phase-receipt shape, but the receipt's canonical schema is
@@ -28,6 +33,10 @@ schema records current reality first; evolution happens through later PRs
 with before/after diffs and migration notes.
 
 ## 2. Measurement for the "review" boundary
+
+Status: implemented for proposal, patch and image ballots. Model declarations
+remain unverified; the runtime binds actual diff or image input hashes. Other
+classes remain vocabulary until the corresponding owner establishes evidence.
 
 Observation: the constitution already distinguishes `measurement`, `inference`,
 `proposal` and `verified delivery`. The council and /fix receipts record role

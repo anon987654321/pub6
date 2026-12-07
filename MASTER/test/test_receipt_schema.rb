@@ -1,0 +1,31 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+
+class TestReceiptSchema < Minitest::Test
+  def test_schema_matches_existing_runtime_shapes
+    schema = Master::ReceiptSchema
+    assert_equal Master::EXIT_CODES.keys, schema::STATUSES
+    assert_equal schema::DATA.fetch("receipt").fetch("fields"), Master::Receipt.members.map(&:to_s)
+    assert_equal %w[KEEP REJECT INCONCLUSIVE], Master::Council::DECISIONS
+  end
+
+  def test_existing_receipts_load_and_append_without_field_migration
+    Dir.mktmpdir do |dir|
+      legacy = { id: "r1", tool: "read", target: "a.rb", ok: true, at: "2026-12-07T00:00:00Z" }
+      File.write(File.join(dir, "receipts.jsonl"), JSON.generate(legacy) + "\n")
+      ledger = Master::Ledger.new(dir: dir, resume: true)
+      assert_equal "r1", ledger.receipts.first.id
+      assert_equal "r2", ledger.record(tool: "read", target: "b.rb", ok: true).id
+      assert_equal %w[r1 r2], Master::Ledger.new(dir: dir, resume: true).receipts.map(&:id)
+    end
+  end
+
+  def test_invalid_checkpoint_and_intent_are_refused
+    state = { "root" => "/fixture", "head" => "a", "args" => [], "phase" => "verification", "updated" => "now" }
+    assert_equal state, Master::ReceiptSchema.mission!(state)
+    assert_raises(ArgumentError) { Master::ReceiptSchema.mission!(state.merge("status" => "DONE")) }
+    assert_raises(ArgumentError) { Master::ReceiptSchema.mission!(state.merge("phase" => "invented")) }
+    assert_raises(ArgumentError) { Master::ReceiptSchema.validate!("write_intent", { "path" => "a.rb" }) }
+  end
+end
