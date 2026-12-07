@@ -118,7 +118,7 @@ module DesignTokens
     true
   end
 
-  def scss_anchor_drift?(path = File.join(ROOT, "RAILS", "__shared", "app", "assets", "stylesheets", "_dialect_tokens.scss"))
+  def scss_anchor_drift?(path = DIALECT_PATH)
     return "missing #{path}" unless File.file?(path)
 
     scss = read_utf8(path)
@@ -177,40 +177,27 @@ module DesignTokens
   # as drift when the value is otherwise identical.
   def normalize(value) = value.to_s.gsub(/\s+/, "")
 
-  def sync_property!(path, css_var, expected_value)
-    body = read_utf8(path)
-    pattern = property_pattern(css_var)
-    return false unless (m = body.match(pattern))
-    return false if normalize(m[2]) == normalize(expected_value)
-
-    File.write(path, body.sub(pattern) { "#{m[1]}#{expected_value}#{m[3]}" })
-    true
-  end
-
-  def property_drift(path, css_var, expected_value, body: read_utf8(path))
-    m = body.match(property_pattern(css_var))
-    return unless m
-    return if normalize(m[2]) == normalize(expected_value)
-
-    "#{path.sub("#{ROOT}/", '')}: --#{css_var} is #{m[2].strip}, MASTER/data/tokens.yml says #{expected_value}"
-  end
-
-  # sync: true writes corrections and returns changed paths; sync: false
-  # (the CI drift check) only reports, changing nothing.
+  # Check and sync use the same comparison. Write each changed stylesheet once.
   def reconcile_dialect_maps(sync:)
     data = load
     findings = []
 
     all_scss_files.each do |path|
-      body = read_utf8(path) unless sync
+      original = body = read_utf8(path)
+      relative = path.sub("#{ROOT}/", "")
       mapped_properties(data, path).each do |css_var, expected|
+        pattern = property_pattern(css_var)
+        next unless (m = body.match(pattern))
+        next if normalize(m[2]) == normalize(expected)
+
         if sync
-          findings << "#{path.sub("#{ROOT}/", '')}: synced --#{css_var} -> #{expected}" if sync_property!(path, css_var, expected)
+          body = body.sub(pattern) { "#{m[1]}#{expected}#{m[3]}" }
+          findings << "#{relative}: synced --#{css_var} -> #{expected}"
         else
-          drift = property_drift(path, css_var, expected, body: body)
-          findings << drift if drift
+          findings << "#{relative}: --#{css_var} is #{m[2].strip}, MASTER/data/tokens.yml says #{expected}"
         end
       end
+      File.write(path, body) if sync && body != original
     end
     findings
   end
