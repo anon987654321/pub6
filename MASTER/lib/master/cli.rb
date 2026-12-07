@@ -21,6 +21,7 @@ module Master
         status   show constitution, model, voice and detector state
         agent-contracts --check | --write   verify or regenerate native agent instructions
         sandbox [--images] [--json]   inspect the development toolchain; no installation
+        models prepare   install missing explicitly configured local Ollama models
         photo-review PNG PNG ...   compare explicitly selected local photographs
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
@@ -36,7 +37,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint check prompt law photo-review deploy help -h --help].include?(argv.first)
+      if %w[agent-contracts sandbox lint check prompt law models photo-review deploy help -h --help].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -68,6 +69,7 @@ module Master
       when "status" then status
       when "agent-contracts" then agent_contracts(paths)
       when "sandbox" then sandbox(paths)
+      when "models" then finish(prepare_models(paths))
       when "photo-review" then photo_review(paths)
       when "help", "-h", "--help" then show(HELP)
       else
@@ -93,6 +95,12 @@ module Master
       return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if Fix.production_host?(env: @env)
 
       model = @provider
+      if @env["MASTER_AUTO_INSTALL_MODELS"] == "1"
+        prepared = prepare_models(["prepare"])
+        return prepared unless prepared.status == "PASS"
+
+        model = Provider.from_env(@env, local_only: true)
+      end
       if model.is_a?(Provider) && !model.local_repair?(@env)
         Log.out("fix", "external or unverified gateway model refused; repair requires local inference")
         model = nil
@@ -106,6 +114,13 @@ module Master
       Result.new(status: "INCONCLUSIVE", reason: "repair interrupted; checkpoint and preimages retained", reply: "")
     rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
+    def prepare_models(args)
+      return Result.new(status: "REFUSED", reason: "usage: master models prepare", reply: "") unless args == ["prepare"]
+
+      require_relative "local_models"
+      LocalModels.new(env: @env, io: @io).prepare
     end
 
     def repair_with_journal(paths, model, journal, ledger)

@@ -107,8 +107,8 @@ module Master
       []
     end
 
-    def self.installed_local_models
-      ollama_models.filter_map do |entry|
+    def self.installed_local_models(models = ollama_models)
+      models.filter_map do |entry|
         next unless entry.is_a?(Hash)
 
         name = entry["name"]
