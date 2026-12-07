@@ -44,11 +44,12 @@ module Master
       new.dispatch(argv)
     end
 
-    def initialize(io: $stdout, input: $stdin, env: ENV, root: nil, provider: :env, voice: :env)
+    def initialize(io: $stdout, input: $stdin, env: ENV, root: nil, provider: :env, voice: :env, state_dir: nil)
       @io = io
       @input = input
       @env = env
       @root = root || project_root
+      @state_dir = state_dir
       @ledger = Ledger.new(dir: state_dir)
       @tools = Tools.new(root: @root, ledger: @ledger, confirm: method(:confirm))
       @provider = configured_provider(provider)
@@ -274,6 +275,8 @@ module Master
     end
 
     def state_dir
+      return @state_dir if @state_dir
+
       base = @env["XDG_STATE_HOME"] || File.join(Dir.home, ".local", "state")
       File.join(base, "master", "#{File.basename(@root)}-#{Digest::SHA256.hexdigest(@root)[0, 8]}")
     end

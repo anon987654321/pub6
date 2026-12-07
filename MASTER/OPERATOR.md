@@ -264,7 +264,10 @@ It refuses production and is not yet a production service configuration.
 See https://socketry.github.io/falcon/guides/deployment/index.
 
 For a manually supervised listener, set the public origin, private staging
-token file and MASTER_WEB_PORT=53188, then run from web/:
+token file, MASTER_WEB_PORT=53188 and an existing absolute XDG_STATE_HOME
+outside the source tree, then run from web/. Public runtime state is stored
+under master/web in that state directory, independent of release revision.
+Production public web runs without local model inference.
 
 ```zsh
 falcon host

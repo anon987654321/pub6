@@ -40,7 +40,7 @@ module Master
       0
     end
 
-    def initialize(port:, token:, env: ENV, root: nil, provider: :env, public_origin: nil)
+    def initialize(port:, token:, env: ENV, root: nil, provider: :env, public_origin: nil, state_dir: nil)
       @public = !public_origin.nil?
       @local_host = "127.0.0.1:#{port}"
       @origin = public_origin || "http://#{@local_host}"
@@ -48,14 +48,16 @@ module Master
       @token = "Bearer #{token}"
       @lock = Mutex.new
       @output = StringIO.new
-      model = if provider != :env
+      model = if @public && ProductionHost.detected?(env: env)
+                nil
+              elsif provider != :env
                 provider
               elsif !@public || env["MASTER_MODEL"]
                 Provider.from_env(env, local_only: true)
               end
       model = nil if model.is_a?(Provider) && !model.local_repair?(env)
       @ingress = WebIngress.new(env: env, operator_token: token, model: model, lock: @lock)
-      @cli = CLI.new(io: @output, root: root, env: env, provider: model, voice: nil)
+      @cli = CLI.new(io: @output, root: root, env: env, provider: model, voice: nil, state_dir: state_dir)
       source = File.read(FACE, encoding: "UTF-8")
       @html = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"')
       @preview = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="embedded"')
@@ -104,8 +106,18 @@ module Master
     def self.public_from_env(env = ENV)
       origin = env.fetch("MASTER_WEB_ORIGIN")
       public_host(origin)
+      state_home = env.fetch("XDG_STATE_HOME")
+      raise ArgumentError, "XDG_STATE_HOME must be absolute" unless state_home.start_with?("/")
+
+      state_home = File.realpath(state_home)
+      release_root = File.realpath(File.dirname(ROOT))
+      if state_home == release_root || state_home.start_with?("#{release_root}/")
+        raise ArgumentError, "public web state must be outside the source release"
+      end
+
       new(port: Integer(env.fetch("MASTER_WEB_PORT", "53187")), public_origin: origin,
-          token: public_token(env.fetch("MASTER_WEB_TOKEN_FILE")), env: env)
+          token: public_token(env.fetch("MASTER_WEB_TOKEN_FILE")), env: env,
+          root: release_root, state_dir: File.join(state_home, "master", "web"))
     end
 
     # Rack and WEBrick share exactly the same request dispatch.

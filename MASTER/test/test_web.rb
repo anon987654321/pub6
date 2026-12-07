@@ -150,6 +150,22 @@ class TestWeb < Minitest::Test
     assert_equal 413, @app.call(post).first
   end
 
+  def test_public_runtime_uses_release_root_and_stable_external_state
+    path = File.join(@dir, "access")
+    File.write(path, "#{@token}\n")
+    File.chmod(0o600, path)
+    env = { "MASTER_WEB_ORIGIN" => "https://ai.brgen.no",
+            "MASTER_WEB_TOKEN_FILE" => path, "XDG_STATE_HOME" => @dir,
+            "MASTER_PRODUCTION" => "1", "MASTER_MODEL" => "not-a-provider" }
+    app = Master::Web.public_from_env(env)
+    cli = app.instance_variable_get(:@cli)
+    assert_equal File.realpath(File.dirname(Master::ROOT)), cli.instance_variable_get(:@root)
+    assert_equal File.join(File.realpath(@dir), "master", "web"), cli.send(:state_dir)
+    assert_nil cli.instance_variable_get(:@provider)
+    assert_raises(ArgumentError) { Master::Web.public_from_env(env.merge("XDG_STATE_HOME" => ".")) }
+    assert_raises(ArgumentError) { Master::Web.public_from_env(env.merge("XDG_STATE_HOME" => Master::ROOT)) }
+  end
+
   def test_public_configuration_requires_private_token_and_https_origin
     path = File.join(@dir, "access")
     File.write(path, "#{@token}\n")
