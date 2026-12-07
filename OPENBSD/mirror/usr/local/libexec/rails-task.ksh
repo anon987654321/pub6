@@ -19,7 +19,10 @@ case "$app" in
   *) echo "rails-task: refused unknown app: $app" >&2; exit 64 ;;
 esac
 case "$task" in
-  bundle-check|bundle-sibling-hydrate|bundle-install|db-prepare|db-seed|db-storage-migrate|npm-cache|\
+  bundle-install)
+    echo "rails-task: refused dependency installation; prepare the bundle off-host" >&2
+    exit 69 ;;
+  bundle-check|bundle-sibling-hydrate|db-prepare|db-seed|db-storage-migrate|npm-cache|\
 overlay-initializers|overlay-public) [[ "$#" -eq 2 ]] || exit 64 ;;
   bundle-cas-hydrate)
     [ "$#" -eq 3 ] || exit 64
@@ -117,7 +120,7 @@ candidate="/usr/local/bin/bundle$suffix"
 # A lockfile bump must not fail a deploy that could borrow same-version built
 # gems from a sibling on the same box - proven by hand for brgen and mrdamascy
 # on 2026-11-25 before this step existed. Nothing is compiled here; gems no
-# sibling carries are left to the bounded bundle-install task.
+# sibling carries must be prepared off-host.
 if [[ "$task" == bundle-sibling-hydrate ]]; then
   bundle_install_root() {
     (
@@ -231,24 +234,6 @@ database_timeout='timeout -k 30s 30m'
 case "$task" in
   bundle-check)
     command="BUNDLE_FROZEN=true $bundle check" ;;
-  bundle-install)
-    # Bounded: 15 wall-clock minutes under nice for everything hydration
-    # could not borrow, then a precise still-missing list instead of a
-    # vague bundler backtrace. BUNDLE_FROZEN: a deploy installs exactly its
-    # lockfile or refuses.
-    command='BUNDLE_FROZEN=true nice -n 15 timeout 900 "$PUB4_TASK_BUNDLE" install --jobs 1
-missing=$("$PUB4_TASK_RUBY" -e "
-  require \"bundler\"
-  need = Bundler.load.specs.map { |s| \"#{s.name}-#{s.version}\" }
-  dir = Bundler.bundle_path.join(\"specifications\")
-  have = Dir.glob(File.join(dir.to_s, \"*.gemspec\")).map { |f| File.basename(f, \".gemspec\") }
-  puts (need - have).sort
-")
-if [[ -n "\$missing" ]]; then
-  printf "rails-task: production bundle still missing:\\n%s\\n" "\$missing" >&2
-  exit 1
-fi
-exit 0' ;;
   npm-cache)
     command="mkdir -p /home/$app/.npm /home/$app/.cache" ;;
   bundle-cas-hydrate)

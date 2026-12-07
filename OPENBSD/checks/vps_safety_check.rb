@@ -239,6 +239,8 @@ if File.file?(rails_task_path) && !File.symlink?(rails_task_path)
                         # A fixed task list that refuses anything else; CI and asset builds left vm23.
                         rails_task.include?("refused task: $task") &&
                         %w[bundle-install db-prepare db-seed].all? { |task| rails_task.include?(task) } &&
+                        rails_task.match?(/bundle-install\)\s+echo "rails-task: refused dependency installation; prepare the bundle off-host" >&2\s+exit 69 ;;/) &&
+                        !rails_task.match?(/\binstall --jobs\b/) &&
                         %w[ci-bundle-install assets-precompile].none? { |task| rails_task.include?(task) } &&
                         rails_task.include?("db-storage-migrate") &&
                         rails_task.include?("secondary-db-check)") &&

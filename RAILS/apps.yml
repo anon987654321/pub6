@@ -337,8 +337,8 @@ apps:
     stack_now: Ruby Rack, Falcon, MASTER runtime (pub6 candidate; legacy production migration pending), OpenBSD, relayd
     # master is not copied to /home/master/app. vps_deploy_master.sh pulls and
     # restarts it in place under /home/dev/pub5/MASTER/web, so deploy_root
-    # names the tree that runs rather than a copy source, and vps-deploy and
-    # the pinned deployment flow uses that script, never the brgen way.
+    # names the tree that runs rather than a copy source. The pinned deployment
+    # flow uses that script, never the brgen way.
     deploy_script: OPENBSD/bin/vps_deploy_master.sh
     deploy_root: MASTER/web
     public: true

@@ -375,9 +375,7 @@ class VpsDeployContractTest < Minitest::Test
     refute_includes deploy, "bundle-cache-prepare"
     refute_includes deploy, "bundle_install_as_app"
     refute_includes helper, "bundle-cache-prepare)"
-    # Bounded provisioning only (operator, 2026-11-25): niced, time-limited,
-    # one job, frozen to the pinned lockfile.
-    assert_includes helper[/^\s+bundle-install\)\n.*?;;/m].to_s, "nice -n 15 timeout 900"
+    assert_includes helper[/^\s+bundle-install\)\n.*?;;/m].to_s, "exit 69"
     assert_includes deploy, '"bundle-check"'
   end
 
@@ -391,10 +389,9 @@ class VpsDeployContractTest < Minitest::Test
     refute_includes deploy, "bundle_install_as_app"
     assert_includes deploy, '"bundle-check"'
     assert_includes runtime, '"bundle-check"'
-    # Provisioning is allowed now (operator, 2026-11-25), but only bounded: niced,
-    # time-limited, one job, and frozen to the pinned lockfile.
     install = tasks[/^\s+bundle-install\)\n.*?;;/m].to_s
-    assert_includes install, "nice -n 15 timeout 900"
+    assert_includes install, "exit 69"
+    refute_includes tasks, "install --jobs"
     refute_includes tasks, "ci-bundle-install)"
   end
 
@@ -1072,16 +1069,13 @@ class VpsDeployContractTest < Minitest::Test
     assert_source SOURCE, "resource shedding stays active"
   end
 
-  # Deploy-time gem installs are allowed only bounded (operator, 2026-11-25).
-  def test_deploy_time_gem_install_stays_bounded
+  def test_production_gem_install_is_refused_before_privileged_work
     path = File.join(ROOT, "OPENBSD", "mirror", "usr", "local", "libexec", "rails-task.ksh")
-    install = File.read(path, encoding: "UTF-8")[/^\s+bundle-install\)\n.*?;;/m].to_s
+    skip "ksh is not installed" unless File.executable?("/bin/ksh")
+    out, status = Open3.capture2e("/bin/ksh", path, "bsdports", "bundle-install")
 
-    assert_includes install, "nice -n 15 timeout 900"
-    # Bundler 4 removed --frozen; vm23 re-execs into it from the lockfile.
-    assert_includes install, "BUNDLE_FROZEN=true nice -n 15"
-    assert_includes install, "install --jobs 1"
-    refute_includes install, "--frozen"
+    assert_equal 69, status.exitstatus
+    assert_includes out, "prepare the bundle off-host"
   end
 
   # c7c69d670 inverted the arity check, so every two-argument task, the only
@@ -1093,7 +1087,7 @@ class VpsDeployContractTest < Minitest::Test
     skip "the root check cannot be observed as root" if Process.uid.zero?
     status = ->(*argv) { Open3.capture2e("/bin/ksh", path, *argv).last.exitstatus }
 
-    %w[bundle-check bundle-sibling-hydrate bundle-install db-prepare].each do |task|
+    %w[bundle-check bundle-sibling-hydrate db-prepare].each do |task|
       assert_equal 77, status.call("bsdports", task), task
     end
     assert_equal 64, status.call("bsdports", "bundle-check", "extra")
