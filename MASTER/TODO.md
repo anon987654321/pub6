@@ -308,14 +308,14 @@ Historical owner: `MASTER/data/gaps.yml` (pub5), absent from pub6. Picked items 
 
 ## Active Rails refinements
 
-Owner: [RAILS/refinements.yml](RAILS/refinements.yml).
+Owner: [RAILS/refinements.yml](../RAILS/refinements.yml).
 
 - [ ] `shared-010` — Retire the .button-small class in favour of $compact-contexts; markup is meant
 - [ ] `shared-029` — Serve embed thumbnails from a first-party cache; loading them from the provider
 
 ## Product horizon (aspirational; reconcile overlapping or already implemented slices)
 
-Owner: [RAILS/apps.horizon.yml](RAILS/apps.horizon.yml).
+Owner: [RAILS/apps.horizon.yml](../RAILS/apps.horizon.yml).
 
 - [ ] brgen/core: AI feed ranking
 - [ ] brgen/core: cold-start feed as follows ∪ city popular, home and local tabs

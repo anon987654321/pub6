@@ -6,13 +6,9 @@ module Deploy
   module BrgenVerticalSurfaces
     APEX = "brgen.no"
 
-    # The header's "must match DomainRegistry" was a sentence, not a check, and
-    # the rename of playlist.<apex> to radio.<apex> walked straight past it: a
-    # sweep over literal hostnames cannot see one built by interpolation. Read
-    # the subdomain out of the registry source the way
-    # OPENBSD/checks/domain_alignment.rb does, so the sentence is enforced by
-    # being the only way the host is spelled. Source text rather than the
-    # constant, because a check must not need the Rails app booted.
+    # Read the subdomain from the registry source, as
+    # OPENBSD/checks/domain_alignment.rb does, so a renamed host cannot drift.
+    # Source text, because a check must not boot the Rails app.
     REGISTRY = File.expand_path("../../../RAILS/brgen/lib/brgen/domain_registry.rb", __dir__)
 
     def self.registry_subdomain(constant)
@@ -55,12 +51,6 @@ module Deploy
         path: "/",
         expect_body: [/dating|swipe|Oppdag|profile|main|swipe-action/i],
       },
-      # One entry, not two. This was "playlist" on spilleliste.brgen.no and
-      # "playlist_en" on radio.brgen.no, a pair that existed to prove the
-      # Norwegian alias and the English name both reached the engine. The alias
-      # is gone (see Brgen::DomainRegistry::RADIO_SUBDOMAINS) and, for as long
-      # as it had been declared, spilleliste.brgen.no was NXDOMAIN — so the half
-      # of the pair that justified the split had never once resolved.
       {
         label: "playlist",
         host: RADIO,
@@ -204,7 +194,7 @@ module Deploy
         # Controller answers JSON catalogue (not HTML shell) for place list API.
         expect_body: [/"name"\s*:|"lat"\s*:|"kind"\s*:|cafe|park|\[/i],
       },
-      # Messenger secondary (host + apex already covered)
+      # Apex secondary
       {
         label: "posts_index",
         host: APEX,
@@ -252,15 +242,8 @@ module EngineRoots
     Dir.glob(File.join(rails_root, GLOB, rest))
   end
 
-  # The one traversal answer for the family's app-shaped trees — every app's
-  # own views, then engines at any depth. This exists because the depth has
-  # already bitten twice: a single-level glob went blind to all five engines
-  # when they moved under engines/<name>/, and a bare trailing ** matches one
-  # level in a Ruby glob, so when takeaway nested at
-  # engines/marketplace/engines/ the same blindness came back and the flash
-  # contract reported its locale keys as unresolvable while the mounted engine
-  # served them fine. ** followed by a path segment recurses; keep every
-  # traversal here so the third copy never gets written.
+  # Engines nest at any depth (takeaway sits under marketplace/engines/); a
+  # ** followed by a path segment recurses. Keep every traversal here.
   def self.app_view_paths(rails_root)
     Dir.glob(File.join(rails_root, "*/app/views/**/*.erb")) +
       Dir.glob(File.join(rails_root, "*/engines/**/app/views/**/*.erb"))

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "rbconfig"
-require "socket"
+require_relative "production_host"
 
 module Master
   # Read-only probe. Provisioning belongs to the authorized sandbox owner.
@@ -23,9 +23,7 @@ module Master
       report
     end
 
-    def production?
-      ENV["MASTER_PRODUCTION"] == "1" || Socket.gethostname.split(".").first.downcase == "vm23"
-    end
+    def production? = ProductionHost.detected?
 
     def compliant?(report) = deviations(report).empty?
 

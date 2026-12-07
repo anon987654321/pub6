@@ -242,8 +242,7 @@ module Master
       raise ArgumentError, "browser capture failed at #{width}x#{height} (exit #{exit_code})" unless exit_code.zero? && File.file?(png)
 
       bytes = File.binread(png)
-      expected = [width, height]
-      raise ArgumentError, "invalid screenshot dimensions" unless bytes.start_with?("\x89PNG\r\n\x1a\n".b) && bytes.byteslice(12, 4) == "IHDR" && bytes.byteslice(16, 8)&.unpack("NN") == expected
+      raise ArgumentError, "invalid screenshot dimensions" unless photograph_dimensions(bytes) == [width, height]
 
       bytes
     end

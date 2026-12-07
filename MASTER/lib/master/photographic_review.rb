@@ -168,6 +168,5 @@ module Master
     rescue JSON::ParserError, KeyError, TypeError
       raise Provider::Error, "invalid photographic ballot from #{model.label}"
     end
-
   end
 end

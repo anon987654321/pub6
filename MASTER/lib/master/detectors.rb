@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# All mechanical detectors. Same behaviour as the former laws/*.rb split.
+# All mechanical detectors.
 module Master
   Law.define("ruby_silent_rescue", principle: "NO_SILENT_RESCUE", files: ["*.rb", "Rakefile"]) do |text|
     lines = text.lines

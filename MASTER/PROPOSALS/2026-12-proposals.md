@@ -1,6 +1,7 @@
 # MASTER — proposals, 2026-12
 
-Status: PROPOSAL. Nothing in this file is implemented, measured or verified.
+Status: PROPOSAL. Items 3 and 7 now exist as `master law --diff REF` and
+`master sandbox --json`; the rest are unimplemented, unmeasured and unverified.
 Each entry below is a suggestion for later Law-gated admission through the
 normal `/fix` and operator-approval flow. These are not completions, and
 `TODO.md` is not updated by this document alone.
@@ -57,10 +58,10 @@ Observation: generated agent entry files (`CLAUDE.md`, `GEMINI.md`, `GLM.md`,
 `QWEN.md`, `AGENTS.md`) must remain in sync with the constitution. The
 pre-commit hook covers staged files; CI does not.
 
-Proposal: extend `MASTER/checks/checks.yml` with an `agent_contracts_parity`
-check that fails when any generated entry lacks the current Git blob
-fingerprint of `constitution.yml`. Existing authority is unchanged; the
-check only reports the drift the hook already prevents locally.
+Proposal: add an `agent_contracts_parity` CI check that fails when any
+generated entry lacks the current Git blob fingerprint of
+`constitution.yml`. Existing authority is unchanged; the check only
+reports the drift the hook already prevents locally.
 
 ## 5. Explicit test corpus manifest
 

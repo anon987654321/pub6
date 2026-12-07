@@ -176,6 +176,5 @@ module Master
       Log.out("law", "constitution #{constitution.version} sha #{constitution.digest}: #{errors.empty? ? 'PASS' : 'FAIL'}", io: @io)
       errors.empty? ? 0 : 1
     end
-
   end
 end

@@ -185,7 +185,7 @@ module Dilla
       args.shift
       opts.source = args.shift or abort "output-path: name dilla-render-directory or reference-root"
       # MASTER's contract appends the query time after the kind
-      # (Contracts::Studio#query_output_path). Thread it into the path
+      # (Contracts::Studio.output_path). Thread it into the path
       # authority, which scopes the default render root one folder per UTC
       # day -- the date the output-path contract test pins. The timestamp
       # stays optional: a bare query keeps the flat default directory.

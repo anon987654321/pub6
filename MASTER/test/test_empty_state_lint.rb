@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-require "minitest/autorun"
-require "tmpdir"
+require_relative "helper"
 require_relative "../tools/empty_state_lint"
 
 class EmptyStateLintTest < Minitest::Test

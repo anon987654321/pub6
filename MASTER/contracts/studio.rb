@@ -36,10 +36,6 @@ module Contracts
     # Query STUDIO's own path authority over the executable boundary. MASTER
     # must not load STUDIO/replicate/output_paths.rb as a sibling implementation.
     def output_path(kind:, at: Time.now.utc)
-      query_output_path(kind:, at:)
-    end
-
-    def query_output_path(kind:, at:)
       command = OUTPUT_PATH_COMMANDS.fetch(kind.to_sym) do
         raise ArgumentError, "unknown STUDIO output path kind: #{kind.inspect}"
       end

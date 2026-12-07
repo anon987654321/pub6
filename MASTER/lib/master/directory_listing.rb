@@ -44,7 +44,7 @@ module Master
       return if count[:n] >= MAX_LIST_ENTRIES
       return if depth > max_depth
 
-      entries = Dir.children(dir).reject { |name| name == ".git" || name.start_with?(".") && name != ".gitignore" }
+      entries = Dir.children(dir).reject { |name| name.start_with?(".") && name != ".gitignore" }
       entries = entries.sort_by { |name| [File.directory?(File.join(dir, name)) ? 0 : 1, name.downcase] }
 
       entries.each_with_index do |name, i|
@@ -64,6 +64,5 @@ module Master
         end
       end
     end
-
   end
 end
