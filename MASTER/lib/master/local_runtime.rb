@@ -1,0 +1,174 @@
+# frozen_string_literal: true
+
+require_relative "local_models"
+require_relative "production_host"
+require "rbconfig"
+
+module Master
+  # Provision only on explicit preparation or opted-in repair, never at login.
+  # Small profiles are estimates, not evidence of usable context or vision.
+  class LocalRuntime
+    GIB = 1024**3
+    PROFILE = {
+      "qwen3.5:2b" => 3_100_000_000,
+      "qwen3-vl:2b" => 1_900_000_000,
+      "gemma3:4b" => 3_400_000_000
+    }.freeze
+    SMALL = { "qwen3.5:0.8b" => 1_300_000_000 }.freeze
+    CONFIG_KEYS = %w[MASTER_MODEL MASTER_LOCAL_MODELS MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].freeze
+
+    def initialize(env: ENV, io: $stdout, memory: nil, disk: nil, ready: nil, executable: nil, install: nil)
+      @env, @io = env, io
+      @memory = memory || method(:memory_bytes)
+      @disk = disk || method(:disk_bytes)
+      @ready = ready || method(:daemon_ready?)
+      @executable = executable || method(:find_executable)
+      @install = install || method(:install_runtime)
+    end
+
+    def plan
+      return result("REFUSED", "model provisioning is prohibited on production") if ProductionHost.detected?(env: @env)
+
+      config = automatic_configuration
+      config.each { |key, value| Log.out("model", "#{key}=#{value}", io: @io) }
+      result("PASS", "advisory model plan; no downloads or inference")
+    rescue ArgumentError, SystemCallError, Provider::Error => e
+      result("INCONCLUSIVE", e.message)
+    end
+
+    def prepare(auto:)
+      return result("REFUSED", "model provisioning is prohibited on production") if ProductionHost.detected?(env: @env)
+
+      configured = @env.to_h
+      if CONFIG_KEYS.none? { |key| !configured[key].to_s.strip.empty? }
+        return result("REFUSED", "configure local models or use models prepare --auto") unless auto
+
+        configured = configured.merge(automatic_configuration)
+      end
+      return result("REFUSED", "run model preparation as an unprivileged user") if Process.euid.zero?
+
+      with_service(auto: auto) do
+        prepared = LocalModels.new(env: configured, io: @io).prepare
+        return prepared unless prepared.status == "PASS"
+
+        yield configured, prepared
+      end
+    rescue ArgumentError, SystemCallError, IOError, Provider::Error => e
+      result("INCONCLUSIVE", "model provisioning: #{e.message}")
+    rescue Interrupt
+      result("INCONCLUSIVE", "model provisioning interrupted")
+    end
+
+    private
+
+    def automatic_configuration
+      ram = @memory.call
+      raise ArgumentError, "physical RAM unavailable or below 4 GiB; configure models explicitly" unless ram && ram >= 4 * GIB
+
+      profile = ram >= 8 * GIB ? PROFILE : SMALL
+      missing = profile.reject { |name, _| Provider.installed_local_models.include?(name) }
+      required = missing.values.sum
+      free = @disk.call
+      if required.positive? && (!free || free < required + 2 * GIB)
+        raise ArgumentError, "insufficient or unknown model-store disk space (estimated #{required} bytes plus 2 GiB reserve)"
+      end
+      names = profile.keys.map { |name| "ollama:#{name}" }
+      Log.out("model", "RAM #{ram} bytes; missing weights estimated #{required} bytes; context fit unproved", io: @io)
+      config = { "MASTER_MODEL" => names.first }
+      if names.size == 3
+        config["MASTER_VISION_MODEL"] = names[1]
+        config["MASTER_COUNCIL_MODELS"] = names.join(",")
+      end
+      config
+    end
+
+    def memory_bytes
+      if RbConfig::CONFIG["host_os"].include?("darwin")
+        Integer(Open3.capture2("/usr/sbin/sysctl", "-n", "hw.memsize").first.strip)
+      elsif File.file?("/proc/meminfo")
+        total = Integer(File.read("/proc/meminfo")[/^MemTotal:\s+(\d+) kB/, 1]) * 1024
+        limit = "/sys/fs/cgroup/memory.max"
+        value = File.read(limit).strip if File.file?(limit)
+        value&.match?(/\A\d+\z/) ? [total, Integer(value)].min : total
+      end
+    rescue ArgumentError, TypeError, SystemCallError
+      nil
+    end
+
+    def disk_bytes
+      store = File.expand_path(@env.fetch("OLLAMA_MODELS", File.join(Dir.home, ".ollama", "models")))
+      store = File.dirname(store) until File.directory?(store)
+      output, status = Open3.capture2("df", "-Pk", store)
+      return unless status.success?
+
+      Integer(output.lines.last.split.fetch(3)) * 1024
+    rescue ArgumentError, IndexError, SystemCallError
+      nil
+    end
+
+    def find_executable(name)
+      paths = @env.fetch("PATH", ENV.fetch("PATH", "")).split(File::PATH_SEPARATOR)
+      (paths + %w[/opt/homebrew/bin /usr/local/bin]).map { |dir| File.join(dir, name) }
+        .find { |path| path.start_with?("/") && File.file?(path) && File.executable?(path) }
+    end
+
+    def install_runtime
+      brew = @executable.call("brew")
+      raise ArgumentError, "Ollama missing; automatic installation requires an existing Homebrew installation" unless brew
+
+      Log.out("model", "installing Ollama through Homebrew", io: @io)
+      raise ArgumentError, "Homebrew installation failed" unless system(brew, "install", "ollama")
+    end
+
+    def daemon_ready?
+      response = Net::HTTP.start("127.0.0.1", 11434, nil, open_timeout: 0.5, read_timeout: 1) { |http| http.get("/api/version") }
+      response.is_a?(Net::HTTPSuccess) && JSON.parse(response.body).fetch("version").is_a?(String)
+    rescue SystemCallError, IOError, Net::OpenTimeout, Net::ReadTimeout, JSON::ParserError, KeyError
+      false
+    end
+
+    def with_service(auto:)
+      if @ready.call
+        Log.out("model", "existing daemon; operator owns cloud and network settings", io: @io)
+        return yield
+      end
+      binary = @executable.call("ollama")
+      unless binary
+        raise ArgumentError, "Ollama is not installed; use --auto or install it first" unless auto
+
+        @install.call
+        binary = @executable.call("ollama")
+      end
+      raise ArgumentError, "Ollama executable unavailable after installation" unless binary
+
+      child_env = { "OLLAMA_HOST" => "127.0.0.1:11434", "OLLAMA_NO_CLOUD" => "1",
+                    "OLLAMA_NUM_PARALLEL" => "1", "OLLAMA_MAX_LOADED_MODELS" => "1" }
+      child_env["OLLAMA_MODELS"] = @env["OLLAMA_MODELS"] if @env["OLLAMA_MODELS"]
+      pid = Process.spawn(child_env, binary, "serve", pgroup: true, out: @io, err: @io)
+      wait = Process.detach(pid)
+      await_daemon(wait)
+      yield
+    ensure
+      if wait&.alive?
+        ProcessRunner.signal(pid, "TERM")
+        unless wait.join(5)
+          ProcessRunner.signal(pid, "KILL")
+          wait.join
+        end
+      end
+    end
+
+    def await_daemon(wait)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
+      loop do
+        raise ArgumentError, "Ollama exited before readiness" unless wait.alive?
+        return if @ready.call
+        raise ArgumentError, "Ollama readiness timeout" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+
+        sleep 0.25
+      end
+    end
+
+    def result(status, reason) = Result.new(status: status, reason: reason, reply: "")
+  end
+end

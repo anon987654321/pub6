@@ -21,7 +21,7 @@ module Master
         status   show constitution, model, voice and detector state
         agent-contracts --check | --write   verify or regenerate native agent instructions
         sandbox [--images] [--json]   inspect the development toolchain; no installation
-        models prepare   install missing explicitly configured local Ollama models
+        models plan | prepare [--auto]   inspect or prepare local Ollama models
         photo-review PNG PNG ...   compare explicitly selected local photographs
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
@@ -95,13 +95,18 @@ module Master
     def fix(paths)
       return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if Fix.production_host?(env: @env)
 
-      model = @provider
       if @env["MASTER_AUTO_INSTALL_MODELS"] == "1"
-        prepared = prepare_models(["prepare"])
-        return prepared unless prepared.status == "PASS"
-
-        model = Provider.from_env(@env, local_only: true)
+        return with_local_models(auto: true) { repair_with_model(paths, Provider.from_env(@env, local_only: true)) }
       end
+
+      repair_with_model(paths, @provider)
+    rescue Interrupt
+      Result.new(status: "INCONCLUSIVE", reason: "repair interrupted; checkpoint and preimages retained", reply: "")
+    rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
+    def repair_with_model(paths, model)
       if model.is_a?(Provider) && !model.local_repair?(@env)
         Log.out("fix", "external or unverified gateway model refused; repair requires local inference")
         model = nil
@@ -111,17 +116,28 @@ module Master
       RepairJournal.new(root: @root, base: state_dir).run(paths) do |journal, ledger|
         repair_with_journal(paths, model, journal, ledger)
       end
-    rescue Interrupt
-      Result.new(status: "INCONCLUSIVE", reason: "repair interrupted; checkpoint and preimages retained", reply: "")
-    rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError => e
-      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
 
     def prepare_models(args)
-      return Result.new(status: "REFUSED", reason: "usage: master models prepare", reply: "") unless args == ["prepare"]
+      require_relative "local_runtime"
+      return LocalRuntime.new(env: @env, io: @io).plan if args == ["plan"]
+      unless args == ["prepare"] || args == ["prepare", "--auto"]
+        return Result.new(status: "REFUSED", reason: "usage: master models plan | prepare [--auto]", reply: "")
+      end
 
-      require_relative "local_models"
-      LocalModels.new(env: @env, io: @io).prepare
+      with_local_models(auto: args.include?("--auto"))
+    end
+
+    def with_local_models(auto:)
+      require_relative "local_runtime"
+      previous = @env
+      runtime = LocalRuntime.new(env: @env, io: @io)
+      runtime.prepare(auto: auto) do |configured, prepared|
+        @env = configured
+        block_given? ? yield : prepared
+      end
+    ensure
+      @env = previous
     end
 
     def repair_with_journal(paths, model, journal, ledger)
