@@ -216,8 +216,11 @@ module Master
         task += "\nFinish contextual review for #{pending.map(&:target).join(', ')}. Read final contents and include an integration: line naming ownership and subtraction or justified growth."
       end
       if @perception && Perception.targets(chunk).any?
-        task += "\nRendered observations (model review, not independent proof): #{JSON.generate(@perception.review_pages(chunk))}"
-        task += "\nThe preceding visual gate found concrete visible defects. Compare scoped alternatives, address the observations and verify changed bytes. Do not seek a different verdict on an unchanged surface." if @visual_feedback
+        reviews = @perception.review_pages(chunk)
+        task += "\nRendered observations (model review, not independent proof): #{JSON.generate(reviews)}"
+        if @visual_feedback && reviews.values.any? { |review| review[:status] == "FAIL" }
+          task += "\nThe preceding visual gate found concrete visible defects. Compare scoped alternatives, address the observations and verify changed bytes. Do not seek a different verdict on an unchanged surface."
+        end
       end
       task += Council.revision_prompt(@council_feedback.fetch(:votes)) if @council_feedback
       first = @ledger.receipts.size

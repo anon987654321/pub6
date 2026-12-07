@@ -180,19 +180,19 @@ module Master
       files = inputs(page)
       before = fingerprint(files)
       complete = page == FACE_FILES.first || self_contained?(files.fetch(page))
-      cached = @page_reviews[page]
-      return cached.last if complete && cached&.first == before
+      cached = @page_reviews[[page, before]]
+      return cached if complete && cached
 
       reviews = capture_views(page, files)
       raise ArgumentError, "render inputs changed during review" unless fingerprint(inputs(page)) == before
 
       status = complete ? visual_status(reviews) : "INCONCLUSIVE"
-      evidence = { status: status, model: @model.label, views: reviews }
+      evidence = { status: status, model: @model.label, source_sha256: before, views: reviews }
       evidence[:reason] = "render dependencies not established" unless complete
       @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
                      before: before, output: JSON.generate(evidence))
       @log.out("view", "#{page}: #{status} (#{@model.label})")
-      @page_reviews[page] = [before, evidence] if complete
+      @page_reviews[[page, before]] = evidence if complete
       evidence
     rescue ArgumentError, SystemCallError, Provider::Error => e
       @ledger.record(tool: "perceptual_review", target: page, ok: false, output: e.message)
@@ -272,15 +272,19 @@ module Master
               "and a nonempty observations array of specific strings. For FAIL, name the visible defect and its location."
       reply = model.chat(system: Constitution.load.system_prompt(full: false),
                           history: [{ role: :user, text: task, image_png: Base64.strict_encode64(bytes) }], tools: [])
+      visual_reply(reply).merge(viewport: viewport, sha256: Digest::SHA256.hexdigest(bytes))
+    end
+
+    def visual_reply(reply)
       data = Council.parse_json(reply.fetch(:text))
       observations = data.fetch("observations")
       status = data.fetch("status")
       unless %w[PASS FAIL INCONCLUSIVE].include?(status) && observations.is_a?(Array) &&
              observations.any? && observations.all? { |entry| entry.is_a?(String) && !entry.strip.empty? } &&
-             reply.fetch(:calls).empty?
+             reply.fetch(:calls) == []
         raise Provider::Error, "invalid visual review response"
       end
-      { status: status, viewport: viewport, sha256: Digest::SHA256.hexdigest(bytes), observations: observations }
+      { status: status, observations: observations }
     rescue JSON::ParserError, KeyError, TypeError
       raise Provider::Error, "invalid visual review response"
     end
