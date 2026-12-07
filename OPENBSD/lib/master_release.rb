@@ -31,11 +31,7 @@ module Deploy
       end
 
       sha = git("rev-parse", "--verify", "HEAD").chomp
-      unless git("branch", "--show-current").chomp == "main" &&
-             git("rev-parse", "--verify", "refs/remotes/origin/main").chomp == sha &&
-             git("status", "--porcelain=v1", "--untracked-files=all").empty?
-        raise ArgumentError, "clean main at cached origin/main required"
-      end
+      require_clean_main!(sha)
 
       rows = entries(sha)
       directory = Dir.mktmpdir("master-#{sha}-", parent)
@@ -43,8 +39,15 @@ module Deploy
       begin
         files = rows.map { |row| copy(directory, row) }
         manifest = { revision: sha, scope: "native MASTER source only", files: files }
-        File.write(File.join(directory, "release.json"), JSON.pretty_generate(manifest) + "\n")
+        manifest_path = File.join(directory, "release.json")
+        File.open(manifest_path, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+          file.write(JSON.pretty_generate(manifest) + "\n")
+          file.flush
+          file.fsync
+        end
+        File.chmod(0o444, manifest_path)
         verify(directory, revision: sha)
+        require_clean_main!(sha)
         complete = true
         directory
       ensure
@@ -88,7 +91,10 @@ module Deploy
         { path: path, mode: mode, git_blob: oid, sha256: Digest::SHA256.hexdigest(bytes), bytes: bytes.bytesize }
       end
       manifest = File.join(directory, "release.json")
-      raise ArgumentError, "unsafe release manifest" unless File.lstat(manifest).file?
+      stat = File.lstat(manifest)
+      unless stat.file? && stat.nlink == 1 && (stat.mode & 0o7777) == 0o444
+        raise ArgumentError, "unsafe release manifest"
+      end
 
       expected_manifest = { revision: revision, scope: "native MASTER source only", files: files }
       unless JSON.parse(File.read(manifest), symbolize_names: true) == expected_manifest
@@ -99,6 +105,15 @@ module Deploy
     end
 
     private
+
+    def require_clean_main!(sha)
+      unless git("rev-parse", "--verify", "HEAD").chomp == sha &&
+             git("branch", "--show-current").chomp == "main" &&
+             git("rev-parse", "--verify", "refs/remotes/origin/main").chomp == sha &&
+             git("status", "--porcelain=v1", "--untracked-files=all").empty?
+        raise ArgumentError, "clean main at cached origin/main required"
+      end
+    end
 
     def entries(sha)
       rows = git("ls-tree", "-r", "-z", sha, "--", *SCOPE).split("\0").map do |line|
