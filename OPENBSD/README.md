@@ -60,6 +60,19 @@ changes or recovery.
 
 ## Native MASTER service migration
 
+Prepare a separate local source snapshot from clean main at cached origin/main:
+
+```zsh
+ruby OPENBSD/bin/stage-master /path/to/existing/output-directory
+```
+
+The directory is created outside the checkout and contains the native runtime,
+static face assets, constitution and a file-by-file Git blob and SHA-256 manifest.
+No credentials, dependency installation, remote transfer, service activation or
+production state are included. The snapshot is not a platform-tested release.
+Keep the current service and its state until startup and rollback are proven.
+
+
 On a separate development host with Falcon installed, rehearse the native
 face from the repository root with `ruby MASTER/web/probe.rb --rehearse`.
 This does not install packages, change the mirror, start production services,

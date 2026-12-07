@@ -1,0 +1,83 @@
+# frozen_string_literal: true
+
+require "minitest/autorun"
+require_relative "../lib/master_release"
+
+class TestMasterRelease < Minitest::Test
+  def test_stage_pinned_bytes_without_secrets_or_mutable_checkout
+    fixture do |root, output|
+      dir = Deploy::MasterRelease.new(root: root).stage(output)
+      receipt = JSON.parse(File.read(File.join(dir, "release.json")))
+      assert_equal git(root, "rev-parse", "HEAD").strip, receipt.fetch("revision")
+      assert_equal Deploy::MasterRelease::REQUIRED.sort, receipt.fetch("files").map { |f| f.fetch("path") }.sort
+      receipt.fetch("files").each do |file|
+        path = File.join(dir, file.fetch("path"))
+        assert_equal file.fetch("sha256"), Digest::SHA256.file(path).hexdigest
+        assert_equal file.fetch("bytes"), File.size(path)
+      end
+      refute File.exist?(File.join(dir, "MASTER/.master/token"))
+      File.write(File.join(root, "MASTER/web/index.html"), "changed")
+      assert_equal "MASTER/web/index.html\n", File.read(File.join(dir, "MASTER/web/index.html"))
+    end
+  end
+
+  def test_dirty_tree_and_inside_checkout_refused
+    fixture do |root, output|
+      release = Deploy::MasterRelease.new(root: root)
+      assert_raises(ArgumentError) { release.stage(root) }
+      File.write(File.join(root, "untracked"), "dirty")
+      assert_raises(ArgumentError) { release.stage(output) }
+      assert_empty Dir.children(output)
+    end
+  end
+
+  def test_symlink_refused_even_when_tracked
+    fixture do |root, output|
+      File.symlink("/etc/passwd", File.join(root, "MASTER/lib/unsafe.rb"))
+      git(root, "add", ".")
+      git(root, "commit", "-qm", "link")
+      git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+      assert_raises(ArgumentError) { Deploy::MasterRelease.new(root: root).stage(output) }
+      assert_empty Dir.children(output)
+    end
+  end
+
+  def test_production_refusal
+    fixture do |root, output|
+      old = ENV["MASTER_PRODUCTION"]
+      ENV["MASTER_PRODUCTION"] = "1"
+      assert_raises(ArgumentError) { Deploy::MasterRelease.new(root: root).stage(output) }
+      assert_empty Dir.children(output)
+    ensure
+      ENV["MASTER_PRODUCTION"] = old
+    end
+  end
+
+  private
+
+  def fixture
+    Dir.mktmpdir do |dir|
+      root = File.join(dir, "source")
+      output = File.join(dir, "output")
+      FileUtils.mkdir_p([root, output])
+      paths = Deploy::MasterRelease::REQUIRED + ["MASTER/.master/token"]
+      paths.each do |path|
+        target = File.join(root, path)
+        FileUtils.mkdir_p(File.dirname(target))
+        File.write(target, "#{path}\n")
+      end
+      git(root, "init", "-q", "-b", "main")
+      git(root, "add", ".")
+      git(root, "commit", "-qm", "fixture")
+      git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+      yield root, output
+    end
+  end
+
+  def git(root, *args)
+    out, status = Open3.capture2e("git", "-C", root, "-c", "user.name=fixture",
+                                 "-c", "user.email=fixture@example.invalid", *args)
+    assert status.success?, out
+    out
+  end
+end

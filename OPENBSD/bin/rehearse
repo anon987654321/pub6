@@ -36,6 +36,7 @@ CONTRACTS = %w[
   OPENBSD/test/test_deploy_paths_exist.rb
   OPENBSD/test/test_vps_deploy_contract.rb
   OPENBSD/test/test_release_plan.rb
+  OPENBSD/test/test_master_release.rb
   OPENBSD/test/test_ssh_vm23_contract.rb
   OPENBSD/test/test_vps_safety_check.rb
   OPENBSD/test/test_vps_deploy_flow.rb
