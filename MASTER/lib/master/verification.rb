@@ -110,8 +110,8 @@ module Master
       end
 
       source = File.read(File.join(@root, path), encoding: "UTF-8")
-      handles = source.scan(/^\s*domain\s+"([a-z0-9][a-z0-9.-]*)"\s*\{/i).flatten
-      declarations = source.scan(/^\s*domain\s+/).size
+      handles = source.scan(/^domain[ \t]+"([a-z0-9][a-z0-9.-]*)"[ \t]*\{/i).flatten
+      declarations = source.scan(/^domain[ \t]+/).size
       if handles.empty? || handles.size != declarations || handles.uniq != handles
         @log.out("fix", "verify #{path}: missing, unsupported or duplicate certificate handles")
         return [false]
