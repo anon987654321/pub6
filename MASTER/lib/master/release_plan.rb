@@ -18,13 +18,14 @@ module Deploy
 
       inventory = Inventory.new(root: @root)
       target = target.to_s.downcase
-      selected = case inventory.target_kind(target)
+      selected = case target == "openbsd" ? :mirror : inventory.target_kind(target)
+                 when :mirror then []
                  when :all then inventory.ordered_apps
                  when :group then inventory.ordered_apps(group: target)
                  when :app then inventory.apps.select { |app| app.name == target }
                  else raise ArgumentError, "unknown deployment target: #{target}"
                  end
-      raise ArgumentError, "empty deployment scope" if selected.empty?
+      raise ArgumentError, "empty deployment scope" if selected.empty? && target != "openbsd"
 
       config = YAML.safe_load_file(File.join(@root, "OPENBSD/data/operator.yml"))
       host = config.fetch("meta").fetch("vps")
@@ -42,6 +43,23 @@ module Deploy
       end
 
       gaps = []
+      roots = selected.map(&:deploy_root)
+      roots << "OPENBSD/mirror" if %w[all openbsd].include?(target)
+      roots << "RAILS/__shared" if selected.any? { |app| app.deploy_group == "rails" }
+      roots.uniq.each do |path|
+        tree = tree_at(sha, path)
+        if tree
+          @io.puts "source0: #{path} tree #{tree}"
+        else
+          gaps << "#{path}: committed source tree missing or unsafe"
+        end
+      end
+      inventory.apps.group_by(&:port).each do |port, apps|
+        gaps << "invalid or shared port #{port}: #{apps.map(&:name).join(', ')}" unless port.between?(1, 65535) && apps.one?
+      end
+      inventory.apps.group_by(&:domain).each do |domain, apps|
+        gaps << "invalid or shared domain #{domain}: #{apps.map(&:name).join(', ')}" unless domain.to_s.match?(/\A[a-z0-9][a-z0-9.-]*[a-z0-9]\z/i) && apps.one?
+      end
       gaps << "checkout must be clean on main at cached origin/main" unless dirty.empty? && branch == "main" && sha == upstream
       gaps << "configured SSH identity unavailable" unless File.file?(identity) && File.readable?(identity)
       selected.each do |app|
@@ -63,6 +81,14 @@ module Deploy
     end
 
     private
+
+    def tree_at(commit, path)
+      return unless path.is_a?(String) && path.match?(%r{\A(?:MASTER|RAILS|OPENBSD)/[a-zA-Z0-9_/-]+\z})
+
+      entry = git("--literal-pathspecs", "ls-tree", commit, "--", path)
+      match = entry.match(/\A040000 tree ([0-9a-f]{40,64})\t(.+)\z/)
+      match[1] if match && match[2] == path
+    end
 
     def git(*args)
       out, err, status = Open3.capture3({ "GIT_OPTIONAL_LOCKS" => "0" }, "git", "-C", @root, *args)
