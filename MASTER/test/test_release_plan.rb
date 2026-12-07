@@ -4,7 +4,7 @@ require "minitest/autorun"
 require "stringio"
 require "tmpdir"
 require "fileutils"
-require_relative "../lib/release_plan"
+require_relative "../lib/master/release_plan"
 
 class TestReleasePlan < Minitest::Test
   def test_unknown_target_is_refused

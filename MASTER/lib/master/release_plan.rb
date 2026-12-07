@@ -2,8 +2,8 @@
 
 require "open3"
 require "yaml"
-require_relative "deploy_inventory"
-require_relative "../../MASTER/lib/master/production_host"
+require_relative "../../../OPENBSD/lib/deploy_inventory"
+require_relative "production_host"
 
 module Deploy
   # Local admission only. Never contacts or changes the production host.

@@ -89,7 +89,7 @@ module Master
         return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan]", reply: "")
       end
 
-      require_relative "../../../OPENBSD/lib/release_plan"
+      require_relative "release_plan"
       Deploy::ReleasePlan.new(root: @root, io: @io).run(args.first)
       Result.new(status: "INCONCLUSIVE", reason: "local release plan only; deployment blocked", reply: "")
     rescue ArgumentError, KeyError, SystemCallError, Psych::Exception => e

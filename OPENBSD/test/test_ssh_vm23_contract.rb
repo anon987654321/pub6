@@ -38,7 +38,7 @@ class SshVm23ContractTest < Minitest::Test
 
   def test_local_release_plan_reads_canonical_endpoint_and_identity
     authority = YAML.safe_load_file(File.join(ROOT, "OPENBSD/data/operator.yml"))
-    plan = File.read(File.join(ROOT, "OPENBSD/lib/release_plan.rb"))
+    plan = File.read(File.join(ROOT, "MASTER/lib/master/release_plan.rb"))
 
     assert_equal "dev@brgen.no", authority.dig("meta", "vps")
     assert_equal "~/.ssh/id_ed25519_brgen", authority.dig("meta", "ssh_identity_file")
