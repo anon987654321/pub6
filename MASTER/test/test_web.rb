@@ -131,6 +131,15 @@ class TestWeb < Minitest::Test
     refute File.exist?(File.join(@dir, "bad.rb"))
   end
 
+  def test_browser_refuses_native_release_staging_and_verification
+    %w[--stage --verify-stage].each do |option|
+      response = request(text: "/deploy master #{option} /nonexistent #{'a' * 40}")
+      assert_equal 200, response.status
+      assert_equal "REFUSED", JSON.parse(response.body).fetch("status")
+    end
+    assert_empty @provider.requests
+  end
+
   def test_public_rack_adapter_authenticates_and_disables_production_scans
     app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
                           public_origin: "https://ai.brgen.no", env: { "XDG_STATE_HOME" => @dir })
