@@ -35,9 +35,15 @@ class TestMasterRelease < Minitest::Test
 
       manifest = File.join(dir, "release.json")
       original = File.read(manifest)
-      File.write(manifest, "{}")
+      assert_equal 0o444, File.stat(manifest).mode & 0o7777
+      File.chmod(0o644, manifest)
       assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+      File.write(manifest, "{}")
+      File.chmod(0o444, manifest)
+      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+      File.chmod(0o644, manifest)
       File.write(manifest, original)
+      File.chmod(0o444, manifest)
 
       path = File.join(dir, "MASTER/web/index.html")
       File.chmod(0o644, path)
@@ -45,6 +51,30 @@ class TestMasterRelease < Minitest::Test
       File.write(path, "tampered")
       File.chmod(0o444, path)
       assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+    end
+  end
+
+  def test_manifest_hardlink_is_refused
+    fixture do |root, output|
+      release = Deploy::MasterRelease.new(root: root)
+      dir = release.stage(output)
+      revision = git(root, "rev-parse", "HEAD").strip
+      File.link(File.join(dir, "release.json"), File.join(output, "linked.json"))
+      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+    end
+  end
+
+  def test_source_change_during_stage_refuses_and_removes_partial_release
+    fixture do |root, output|
+      release = Deploy::MasterRelease.new(root: root)
+      original = release.method(:verify)
+      release.define_singleton_method(:verify) do |directory, revision:|
+        result = original.call(directory, revision: revision)
+        File.write(File.join(root, "untracked"), "concurrent edit")
+        result
+      end
+      assert_raises(ArgumentError) { release.stage(output) }
+      assert_empty Dir.children(output)
     end
   end
 
