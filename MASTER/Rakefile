@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require_relative "lib/master/production_host"
+abort "master0: production host: tests and scans prohibited" if Master::ProductionHost.detected?
+
 desc "Run the test suite"
 task :test do
   Dir[File.join(__dir__, "test", "test_*.rb")].sort.each { |file| require file }
