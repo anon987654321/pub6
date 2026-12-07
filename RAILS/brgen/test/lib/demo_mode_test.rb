@@ -23,4 +23,12 @@ class DemoModeTest < ActiveSupport::TestCase
     assert Brgen::DemoMode.seed_allowed?(environment: "development", env: {})
     assert Brgen::DemoMode.seed_allowed?(environment: "test", env: {})
   end
+
+  test "only local fixtures use the shared demo password" do
+    assert_equal "password123", Brgen::DemoMode.account_password(environment: "test")
+    deployed = Brgen::DemoMode.account_password(environment: "production")
+    refute_equal "password123", deployed
+    assert_operator deployed.length, :>=, 32
+    refute_equal deployed, Brgen::DemoMode.account_password(environment: "production")
+  end
 end

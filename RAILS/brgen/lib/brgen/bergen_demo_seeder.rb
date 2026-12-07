@@ -60,8 +60,8 @@ module Brgen
           User.strict_loading(false).create!(
             email_address: "admin@#{@city.domain}",
             username: "admin_#{@city.slug}",
-            password: "password123",
-            password_confirmation: "password123",
+            password: (password = DemoMode.account_password),
+            password_confirmation: password,
             city: @city
           )
       end
@@ -82,7 +82,7 @@ module Brgen
           email_address: "#{username}@#{@city.domain}"
         ) do |user|
           user.username = username
-          user.password = user.password_confirmation = "password123"
+          user.password = user.password_confirmation = DemoMode.account_password
           user.city = @city
           user.latitude = @city.latitude.to_f + rand(-0.04..0.04)
           user.longitude = @city.longitude.to_f + rand(-0.04..0.04)
