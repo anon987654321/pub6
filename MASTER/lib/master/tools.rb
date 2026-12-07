@@ -233,8 +233,8 @@ module Master
 
     def text_files(base)
       Dir.glob(File.join(base, "**/*")).select do |f|
-        !f.include?("/.git/") && File.file?(f) && File.size(f) < MAX_TEXT_BYTES &&
-          !File.binread(f, 4096).include?("\0")
+        !f.include?("/.git/") && File.file?(f) && canonical(f).start_with?("#{@root}/") &&
+          File.size(f) < MAX_TEXT_BYTES && !File.binread(f, 4096).include?("\0")
       end
     end
 

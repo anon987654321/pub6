@@ -49,6 +49,14 @@ class TestTools < Minitest::Test
     assert_match(/outside the project root/, @tools.call("write", "path" => "etc/x", "content" => "x"))
   end
 
+  def test_search_does_not_follow_links_outside_the_root
+    Dir.mktmpdir do |outside|
+      File.write(File.join(outside, "secret.txt"), "SECRET_TOKEN=abc\n")
+      File.symlink(File.join(outside, "secret.txt"), File.join(@dir, "link.txt"))
+      assert_equal "no matches", @tools.call("search", "pattern" => "SECRET_TOKEN")
+    end
+  end
+
   def test_constitution_and_git_internals_are_not_writable
     assert_match(/explicit operator request/, @tools.call("write", "path" => "constitution.yml", "content" => "x"))
     assert_match(/\.git directory/, @tools.call("write", "path" => ".git/config", "content" => "x"))
