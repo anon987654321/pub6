@@ -132,8 +132,8 @@ class TestWeb < Minitest::Test
   end
 
   def test_browser_refuses_native_release_staging_and_verification
-    %w[--stage --verify-stage].each do |option|
-      response = request(text: "/deploy master #{option} /nonexistent #{'a' * 40}")
+    ["/deploy master --stage /nonexistent", "/deploy master --verify-stage /nonexistent #{'a' * 40}"].each do |command|
+      response = request(text: command)
       assert_equal 200, response.status
       assert_equal "REFUSED", JSON.parse(response.body).fetch("status")
     end
