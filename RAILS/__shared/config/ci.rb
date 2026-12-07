@@ -6,6 +6,11 @@
 require "rbconfig"
 require_relative "test_scope"
 
+abort "ci0: production host: CI prohibited" if ENV["PUB5_CI_GUARD"] == "1" ||
+  File.exist?("/var/db/pub4_vps") || File.exist?("/etc/relayd.conf")
+require_relative "../../../MASTER/lib/master/production_host"
+abort "ci0: production host: CI prohibited" if Master::ProductionHost.detected?
+
 ENV["GIT_CEILING_DIRECTORIES"] ||= "/"
 # Refresh by default. This was "0", and the step below only passes --update
 # when it is "1", so a clean bundler-audit meant "clean against whatever
