@@ -7,8 +7,8 @@ character where it matters.
 
 - [Brgen](brgen/README.md) is a local network for conversations, places,
   marketplace listings, dating and media across cities.
-- [Amber](amber/) helps people organize their wardrobes and put outfits together.
-- [BSDPorts](bsdports/) helps people find and explore BSD software packages.
+- [Amber](amber/README.md) helps people organize their wardrobes and put outfits together.
+- [BSDPorts](bsdports/README.md) helps people find and explore BSD software packages.
 - [MASTER](../MASTER/README.md) provides an assistant with a web face.
 - [Mr Damascy](mrdamascy/) handles ordering for a Bergen kitchen.
 
@@ -74,6 +74,7 @@ repository root, use `MASTER/bin/operator cities` to list the owned apexes in
 the live entries on their declared ports. `premerge` runs premerge proof,
 `coverage` runs the full coverage pass, and `ci` delegates to the
 `bin/ci` in each app for RuboCop, Brakeman, bundler-audit and tests.
+
 ## Authority and derived copies
 
 RAILS owns application behavior, data and deploy inventory. MASTER owns shared
@@ -197,7 +198,6 @@ copy, localization of interface text and accessible labels, and dialect token
 drift. They retain the inherited baselines; those counts require a fresh
 measurement. The remaining operator guards and full release runner are not
 restored merely by recovering these checks.
-
 
 From the repository root on a development machine:
 
