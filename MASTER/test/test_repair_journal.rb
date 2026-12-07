@@ -94,6 +94,20 @@ class TestRepairJournal < Minitest::Test
     assert_equal "finished", Master::RepairJournal.current(base: base).fetch("phase")
   end
 
+  def test_status_trusts_symlinked_ancestors_but_not_checkpoint_links
+    File.symlink(@tmp, File.join(@tmp, "alias"))
+    linked = File.join(@tmp, "alias", "state")
+    journal.run(["a.rb"]) { done }
+    assert_equal "finished", Master::RepairJournal.current(base: linked).fetch("phase")
+
+    repair = File.join(@tmp, "state", "repair")
+    id = File.read(File.join(repair, "current")).strip
+    File.rename(File.join(repair, id), File.join(@tmp, "moved"))
+    File.symlink(File.join(@tmp, "moved"), File.join(repair, id))
+    error = assert_raises(Master::RepairJournal::Error) { Master::RepairJournal.current(base: linked) }
+    assert_equal "unsafe repair checkpoint path", error.message
+  end
+
   def test_exception_terminalizes_the_current_phase_and_releases_the_lease
     base = File.join(@tmp, "state")
     assert_raises(IOError) do

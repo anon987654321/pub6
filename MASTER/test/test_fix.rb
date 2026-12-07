@@ -378,17 +378,20 @@ class TestFix < Minitest::Test
       cli.stub(:with_local_models, prepare) do
         assert_equal "INCONCLUSIVE", cli.fix(["a.rb"]).status
       end
-      checkpoint = Master::RepairJournal.current(base: state)
-      assert_equal "interrupted", checkpoint.fetch("phase")
-      assert_equal "model preflight", checkpoint.fetch("interrupted_phase")
-      assert_equal "preflight_failed", checkpoint.fetch("interruption_reason")
-      assert_equal "fixture unavailable", checkpoint.fetch("reason")
-      assert_equal ["a.rb"], checkpoint.fetch("args")
+      assert_preflight_failed(Master::RepairJournal.current(base: state))
       Master::RepairJournal.new(root: @dir, base: state).run([]) do |journal, _ledger|
         assert_equal ["a.rb"], journal.args
         Master::Result.new(status: "INCONCLUSIVE", reason: "fixture resumed", reply: "")
       end
     end
+  end
+
+  def assert_preflight_failed(checkpoint)
+    assert_equal "interrupted", checkpoint.fetch("phase")
+    assert_equal "model preflight", checkpoint.fetch("interrupted_phase")
+    assert_equal "preflight_failed", checkpoint.fetch("interruption_reason")
+    assert_equal "fixture unavailable", checkpoint.fetch("reason")
+    assert_equal ["a.rb"], checkpoint.fetch("args")
   end
 
   def test_model_selection_interrupt_is_recorded_before_the_baseline

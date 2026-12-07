@@ -47,7 +47,10 @@ class TestModelProbe < Minitest::Test
     @io = StringIO.new
     @lead = Fixture.new("fixture:lead")
     @reviewers = 3.times.map { |i| Fixture.new("fixture:#{i}") }
+    @state = Dir.mktmpdir
   end
+
+  def teardown = FileUtils.rm_r(@state)
 
   def probe(reviewers: @reviewers, lead: @lead, env: {})
     Master::ModelProbe.new(env: env, io: @io, lead: lead,
@@ -186,15 +189,25 @@ class TestModelProbe < Minitest::Test
     env = { "MASTER_LOCAL_MODELS" => "missing,good" }
     resolve = ->(config, local_only:) { selected if config["MASTER_MODEL"] == "ollama:good:latest" }
     Master::Provider.stub(:from_env, resolve) do
-      cli = Master::CLI.new(env: env, provider: nil, voice: nil, io: @io)
-      cli.define_singleton_method(:repair_with_model) { |_, model| model }
-      assert_same selected, cli.fix(["MASTER"])
+      cli = Master::CLI.new(env: env, provider: nil, voice: nil, io: @io, state_dir: @state)
+      assert_same selected, repair_model(cli)
     end
     Master::Provider.stub(:from_env, ->(*) { flunk "explicit model replaced" }) do
-      cli = Master::CLI.new(env: env.merge("MASTER_MODEL" => "ollama:explicit"), provider: selected, voice: nil, io: @io)
-      cli.define_singleton_method(:repair_with_model) { |_, model| model }
-      assert_same selected, cli.fix(["MASTER"])
+      cli = Master::CLI.new(env: env.merge("MASTER_MODEL" => "ollama:explicit"), provider: selected, voice: nil, io: @io,
+                            state_dir: @state)
+      assert_same selected, repair_model(cli)
     end
+  end
+
+  def repair_model(cli)
+    chosen = nil
+    cli.define_singleton_method(:repair_with_model) do |model, journal, _ledger|
+      chosen = model
+      journal.checkpoint("repair")
+      Master::Result.new(status: "INCONCLUSIVE", reason: "fixture repair", reply: "")
+    end
+    assert_equal "fixture repair", cli.fix(["MASTER"]).reason
+    chosen
   end
 
   def test_benchmark_retains_local_results_when_another_model_is_unavailable

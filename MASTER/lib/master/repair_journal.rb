@@ -61,7 +61,9 @@ module Master
       raise Error, "invalid repair checkpoint pointer" unless id.match?(/\A[0-9a-f]{32}\z/)
 
       path = File.join(directory, id, "mission.json")
-      raise Error, "unsafe repair checkpoint path" unless File.realpath(path) == File.expand_path(path)
+      # Ancestors of base may be links (macOS /var); nothing below it may be.
+      trusted = File.join(File.realpath(base), "repair", id, "mission.json")
+      raise Error, "unsafe repair checkpoint path" unless File.realpath(path) == trusted
 
       state = JSON.parse(File.open(path, File::RDONLY | File::NOFOLLOW, &:read))
       raise Error, "invalid repair checkpoint" unless state.is_a?(Hash)
