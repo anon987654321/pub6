@@ -317,7 +317,9 @@ if __FILE__ == $PROGRAM_NAME
       slice_size = (list.size.to_f / jobs).ceil
       fragments = Array.new(jobs) { |index| File.join(Dir.tmpdir, "contracts-#{Process.pid}-#{index}.json") }
       workers = jobs.times.map do |index|
-        child = [RbConfig.ruby, __FILE__]
+        # Absolute: the worker runs from repo_root, where a relative path
+        # given by the caller does not resolve.
+        child = [RbConfig.ruby, File.expand_path(__FILE__)]
         child << filter if filter
         child += ["--json", fragments[index], "--slice", index.to_s, jobs.to_s]
         begin
@@ -341,8 +343,12 @@ if __FILE__ == $PROGRAM_NAME
       write_json.call(json_path, outcomes, violations)
       red = outcomes.count { |o| o.status != :pass }
       clean = statuses.count { |ok| ok == true }
+      # A worker that died before writing its fragment reports nothing, and
+      # nothing must not read as green.
+      missing = list.size - outcomes.size
+      warn "contracts: #{missing} of #{list.size} file(s) produced no outcome" if missing.positive?
       puts("contracts: #{outcomes.size} file(s) across #{jobs} workers, #{red} red, #{violations.size} ledger violation(s), #{clean}/#{jobs} workers clean")
-      (red + violations.size).clamp(0, 255)
+      (red + violations.size + missing.abs).clamp(0, 255)
     else
       suite = Operator::ContractSuite.new(filter:, slice:)
       code = suite.run
