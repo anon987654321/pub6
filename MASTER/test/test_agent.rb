@@ -355,6 +355,38 @@ class TestAgent < Minitest::Test
     end
   end
 
+  def test_synthesis_is_reviewed_against_its_original_council
+    task = "Review"
+    proposal = JSON.generate(parents: %w[c1 c5], proposal: "Combine the shared boundary with direct correction")
+    lead = ScriptedProvider.new(act(call("council", { "task" => task })),
+      act(call("council", { "task" => task, "synthesis" => proposal })),
+      act(call("council", { "task" => task, "synthesis" => proposal })), say("status: INCONCLUSIVE"),
+      act(call("council", { "task" => task, "synthesis" => proposal })), say("status: INCONCLUSIVE"))
+    specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
+      synthesis_vote = JSON.generate(synthesis: { decision: i == 2 ? "REJECT" : "KEEP", reason: "Specific tradeoff" })
+      model = ScriptedProvider.new(say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })),
+                                   say(council_critique(i)), say(ballot), say(synthesis_vote))
+      [role, model]
+    end
+    session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log, council: specialists)
+    session.run(task, scope: @dir)
+    first, second = @ledger.receipts.select { |receipt| receipt.tool == "council" }
+    result = JSON.parse(second.output)
+    assert_equal first.id, result.fetch("basis")
+    assert_equal %w[c1 c5], result.dig("synthesis", "parents")
+    assert_empty result.fetch("qualified")
+    assert_equal %w[KEEP KEEP REJECT], result.fetch("votes").values.map { |vote| vote.fetch("decision") }
+    specialists.each_value do |model|
+      assert_equal 4, model.requests.size
+      assert_includes model.requests.last[:history].first[:text], "prior objections"
+      assert_empty model.requests.last[:tools]
+    end
+    refute @ledger.receipts.last.ok # Repeated synthesis was refused.
+    session.run(task, scope: @dir)
+    refute @ledger.receipts.last.ok
+    assert specialists.values.all? { |model| model.requests.size == 4 }
+  end
+
   def ballot
     JSON.generate((1..12).to_h do |i|
       ["c#{i}", { decision: i == 1 ? "KEEP" : "INCONCLUSIVE", reason: "fixture rationale #{i}" }]

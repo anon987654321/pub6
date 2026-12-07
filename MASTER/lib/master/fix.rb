@@ -39,8 +39,9 @@ module Master
         For each unresolved requirement, write evidence-gap: LAW_ID concrete missing proof.
         Use status: INCONCLUSIVE when any such gap remains. Assertions are not receipts.
       - Call council for consequential semantic or perceptual redesign; challenge additions,
-        compare deletion and reuse, then select the simplest qualified candidate. If no
-        candidate qualifies, refine alternatives and reconvene; do not claim approval.
+        compare deletion and reuse, then select the simplest qualified candidate. When a combination
+        could improve it, submit the synthesis with parent IDs to the same council before selecting it.
+        If none qualifies, refine alternatives and reconvene; do not claim approval.
       - For consequential visual redesign, use visual_candidates when available before changing source.
         Supply 10–50 materially distinct scoped implementations (12 normally), not just descriptions.
         Preserve the unchanged control; use apply_visual_candidate with its receipt ID to apply
