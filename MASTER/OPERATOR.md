@@ -61,9 +61,16 @@ offline. For /fix, when MASTER_MODEL is unset, try installed preferences in
 order until one passes tool round-trip and full-prompt marker probes. This
 lead is fixed for the run. Never substitute vision or council models.
 
-Repair accepts only installed local Ollama models or a loopback gateway
-attested with MASTER_GATEWAY_LOCAL_ONLY=1. Cloud tags, remote metadata and
-missing installations are refused. Attestation is not proof of confinement.
+Repair accepts only installed local Ollama models, a loopback gateway
+attested with MASTER_GATEWAY_LOCAL_ONLY=1, or an attended relay. Cloud tags,
+remote metadata and missing installations are refused. Attestation is not
+proof of confinement.
+
+MASTER_MODEL=relay:name with MASTER_RELAY_DIR=dir hands each model turn to
+an attended session: MASTER writes request-N.json and waits up to
+MASTER_RELAY_TIMEOUT seconds (3600 by default) for reply-N.json, an OpenAI
+chat-completion body. The relay is not local inference; whoever answers it
+sees the repository content. Receipts record the relay label.
 Never repair or provision on vm23 or with MASTER_PRODUCTION=1.
 
 From the repository root:

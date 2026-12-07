@@ -51,6 +51,25 @@ class TestProvider < Minitest::Test
     assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "nope:x") }
   end
 
+  def test_relay_hands_each_turn_to_an_attended_session
+    Dir.mktmpdir do |dir|
+      env = { "MASTER_MODEL" => "relay:claude", "MASTER_RELAY_DIR" => dir }
+      relay = Master::Provider.from_env(env, local_only: true)
+      assert_equal "relay:claude", relay.label
+      assert relay.local_repair?(env)
+      answer = Thread.new do
+        sleep 0.05 until File.file?(File.join(dir, "request-0001.json"))
+        File.write(File.join(dir, "reply-0001.json"), JSON.generate("choices" => [{ "message" => { "content" => "PASS" } }]))
+      end
+      assert_equal({ text: "PASS", calls: [] }, relay.chat(system: "S", history: HISTORY, tools: []))
+      answer.join
+      assert_equal "S", JSON.parse(File.read(File.join(dir, "request-0001.json"))).dig("messages", 0, "content")
+      late = Master::Provider.from_env(env.merge("MASTER_RELAY_TIMEOUT" => "0"))
+      assert_raises(Master::Provider::Error) { late.chat(system: "S", history: [], tools: []) }
+    end
+    assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "relay:claude") }
+  end
+
   def test_transport_errors_are_typed_and_do_not_disclose_response_data
     p = provider(:openai, ->(*) { raise Errno::ECONNREFUSED })
     error = assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }

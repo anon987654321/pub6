@@ -6,6 +6,7 @@ require "uri"
 require "digest"
 require "openssl"
 require "timeout"
+require "fileutils"
 
 module Master
   # Transport only: turns the neutral history into one provider's wire format
@@ -24,7 +25,8 @@ module Master
       "gemini" => { format: :openai, base: "https://generativelanguage.googleapis.com/v1beta/openai",
                     key: "GEMINI_API_KEY" },
       "ollama" => { format: :openai, base: "http://127.0.0.1:11434/v1", key: nil },
-      "gateway" => { format: :openai, base: "http://127.0.0.1:8080/v1", key: nil, base_env: "MASTER_GATEWAY_URL" }
+      "gateway" => { format: :openai, base: "http://127.0.0.1:8080/v1", key: nil, base_env: "MASTER_GATEWAY_URL" },
+      "relay" => { format: :openai, base: nil, key: nil, base_env: "MASTER_RELAY_DIR" }
     }.freeze
     DEFAULT = "anthropic:claude-opus-5-5"
     RETRIES = 2
@@ -41,6 +43,12 @@ module Master
       raise Error, "model must be provider:model" if model.to_s.strip.empty?
       preset = PRESETS.fetch(name) { raise Error, "unknown provider #{name}; known: #{PRESETS.keys.join(', ')}" }
       base = env[preset[:base_env].to_s] || preset[:base]
+      if name == "relay"
+        raise Error, "MASTER_RELAY_DIR is not set for #{spec}" if base.to_s.strip.empty?
+
+        timeout = Float(env.fetch("MASTER_RELAY_TIMEOUT", "3600"))
+        return new(name: name, model: model, key: nil, base: base, format: :openai, http: relay(base, timeout))
+      end
       return nil if local_only && (!%w[ollama gateway].include?(name) || !loopback?(base))
 
       key = preset[:key] && env[preset[:key]]
@@ -48,6 +56,26 @@ module Master
 
       reserve = gateway_reserve(name, base, env)
       new(name: name, model: model, key: key, base: base, format: preset[:format], gateway_reserve: reserve)
+    end
+
+    # An attended session answers each request: MASTER writes request-N.json
+    # and waits for reply-N.json, an OpenAI chat-completion body, in dir.
+    def self.relay(dir, timeout)
+      lambda do |_url, body, _headers|
+        FileUtils.mkdir_p(dir, mode: 0o700)
+        turn = format("%04d", Dir.children(dir).count { |entry| entry.match?(/\Arequest-\d+\.json\z/) } + 1)
+        request = File.join(dir, "request-#{turn}.json")
+        File.write("#{request}.tmp", JSON.pretty_generate(body))
+        File.rename("#{request}.tmp", request)
+        reply = File.join(dir, "reply-#{turn}.json")
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+        until File.file?(reply)
+          raise Timeout::Error if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+
+          sleep 0.5
+        end
+        JSON.parse(File.read(reply))
+      end
     end
 
     def self.gateway_reserve(name, base, env)
@@ -158,6 +186,7 @@ module Master
     def label = "#{name}:#{model}"
 
     def local_repair?(env = ENV)
+      return true if name == "relay"
       return false unless self.class.loopback?(@base)
       return installed_ollama? if name == "ollama"
 
