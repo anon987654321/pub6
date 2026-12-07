@@ -80,6 +80,7 @@ module Master
       return offline(baseline) unless @agent
 
       @council_feedback = @journal&.rejected_feedback(@ledger, baseline.measure)
+      @visual_feedback = nil
       repair(files, baseline)
     rescue ArgumentError, SystemCallError => e
       result("INCONCLUSIVE", e.message)
@@ -157,8 +158,14 @@ module Master
         return result("INCONCLUSIVE", "council objections unresolved; no revised patch: #{@council_feedback[:reason]}")
       end
 
+      if @visual_feedback == measured
+        return result("INCONCLUSIVE", "visible objections unresolved; no revised surface")
+      end
+
       first = @ledger.receipts.size
       closing = report(files, outcomes, nil, measured)
+      return nil if revise_surface?(closing, measured)
+
       receipt = @ledger.since(first).receipts.last
       return closing unless Council.rejected_patch?(receipt) && closing.status == "INCONCLUSIVE" &&
                             closing.reason.start_with?("council patch not accepted:")
@@ -166,6 +173,14 @@ module Master
       @council_feedback = { state: measured, reason: closing.reason, votes: receipt.output }
       @log.out("fix", "council rejected final diff; revising within remaining pass budget")
       nil
+    end
+
+    def revise_surface?(closing, measured)
+      return false unless closing.reason.start_with?("rendered or listening evidence unavailable") && @visual_rejections&.any?
+
+      @visual_feedback = measured
+      @log.out("fix", "visible defects in #{@visual_rejections.join(', ')}; revising within remaining pass budget")
+      true
     end
 
     def repair_pass(files, current, pass)
@@ -200,7 +215,10 @@ module Master
       unless pending.empty?
         task += "\nFinish contextual review for #{pending.map(&:target).join(', ')}. Read final contents and include an integration: line naming ownership and subtraction or justified growth."
       end
-      task += "\nRendered observations (model review, not independent proof): #{JSON.generate(@perception.review_pages(chunk))}" if @perception && Perception.targets(chunk).any?
+      if @perception && Perception.targets(chunk).any?
+        task += "\nRendered observations (model review, not independent proof): #{JSON.generate(@perception.review_pages(chunk))}"
+        task += "\nThe preceding visual gate found concrete visible defects. Compare scoped alternatives, address the observations and verify changed bytes. Do not seek a different verdict on an unchanged surface." if @visual_feedback
+      end
       task += Council.revision_prompt(@council_feedback.fetch(:votes)) if @council_feedback
       first = @ledger.receipts.size
       outcome = @agent.call.run(task, scope: chunk.join(" "))
@@ -279,7 +297,9 @@ module Master
       @journal&.checkpoint("perceptual review")
       return Perception.targets(files) unless @perception
 
-      @perception.unresolved(files, @perception.review_pages(files))
+      reviews = @perception.review_pages(files)
+      @visual_rejections = reviews.select { |_, review| review[:status] == "FAIL" }.keys
+      @perception.unresolved(files, reviews)
     end
 
     def verify(files)

@@ -144,6 +144,22 @@ class TestPerception < Minitest::Test
     refute @ledger.receipts.last.ok
   end
 
+  def test_visible_defects_are_distinct_from_missing_proof_and_not_polled
+    files = Master::Perception::FACE_FILES
+    reviewers = screen_reviewers(status: "FAIL")
+    view = perception(reviewers: reviewers)
+    first = view.review_pages(files)
+    assert_equal "FAIL", first.fetch(files.first).fetch(:status)
+    assert_equal files, view.unresolved(files, first)
+    assert_equal first, view.review_pages(files)
+    assert_equal 2, @model.requests.size
+    assert reviewers.all? { |model| model.requests.size == 4 }
+    assert_equal 1, @ledger.receipts.size
+    File.write(File.join(@dir, files.last), "changed")
+    view.review_pages(files)
+    assert_operator @model.requests.size, :>, 2
+  end
+
   def test_photograph_is_reviewed_directly_without_certifying_likeness
     path = "portrait.png"
     bytes = png(3, 4)
