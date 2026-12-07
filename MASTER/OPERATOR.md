@@ -75,8 +75,12 @@ sizes, passes the actual PNGs to the local vision model, and feeds observations
 back into repair. To clear the perceptual gate, three separately configured local
 vision-capable council models must independently review each image, then all
 accept after challenging peer observations. Without that council, observations
-remain available but cannot certify a page. The closing review is content-hashed
-and repeated after tests.
+remain available but cannot certify a page. Complete static-page reviews are content-hashed and reused only for the same
+owned input bytes within the current repair. Changed bytes require new renders
+and review. A concrete visible FAIL can trigger another scoped pass; missing
+evidence remains INCONCLUSIVE. An unchanged rejected surface stops rather than
+polling reviewers. This does not yet compare independently rendered candidate
+implementations before selection.
 The canonical face has an owned-input mapping. Other pages may clear the gate
 when their complete source is passive HTML with dependency-free basic CSS.
 Unknown markup, CSS functions, scripts and linked assets remain observation-only.
