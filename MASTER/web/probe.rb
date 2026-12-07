@@ -115,7 +115,7 @@ module FaceProbe
 
   def rehearsal_command(transport)
     if transport == "falcon"
-                ["falcon", "serve", "-n", "1", "--bind", "http://127.0.0.1:#{PORT}"]
+                ["falcon", "host"]
               else
                 [RbConfig.ruby, File.join(WEB, "probe.rb"), "--webrick-child"]
               end
@@ -130,7 +130,7 @@ module FaceProbe
   end
 
   def refuse_production!
-    if ENV["MASTER_PRODUCTION"] == "1" || Socket.gethostname.split(".").first.downcase == "vm23"
+    if Master::ProductionHost.detected?
       raise ArgumentError, "staging rehearsal is prohibited on vm23"
     end
   end

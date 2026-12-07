@@ -13,7 +13,8 @@ module Deploy
     REQUIRED = %w[
       MASTER/lib/master.rb MASTER/lib/master/web.rb
       MASTER/constitution.yml MASTER/REFERENCE.yml MASTER/data/law_evidence.yml
-      MASTER/web/config.ru MASTER/web/index.html MASTER/web/particles.js MASTER/web/speech.js
+      MASTER/web/config.ru MASTER/web/falcon.rb MASTER/web/probe.rb
+      MASTER/web/index.html MASTER/web/particles.js MASTER/web/speech.js
     ].freeze
     SCOPE = (REQUIRED + ["MASTER/lib"]).uniq.freeze
 

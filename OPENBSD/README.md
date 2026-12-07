@@ -84,7 +84,10 @@ and rollback are proven.
 
 On a separate development host with Falcon installed, rehearse the native
 face from the repository root with `ruby MASTER/web/probe.rb --rehearse`.
-This does not install packages, change the mirror, start production services,
+The probe exercises the staged `falcon.rb` configuration through `falcon host`
+with one worker on loopback port 53188. The same probe and configuration are
+included in the verified source snapshot. This does not install packages,
+change the mirror, start production services,
 or read production credentials. Retain the existing pub5 service and its
 persistent data. A successful loopback probe is not authorization to cut over:
 OpenBSD startup and rollback, TLS routing, Rails preview and all legacy API

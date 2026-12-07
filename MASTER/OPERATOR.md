@@ -257,11 +257,17 @@ and verifies that its listener is released. It refuses vm23 and root. The
 result proves loopback transport only, not browser rendering, TLS, native
 OpenBSD service startup, legacy API compatibility or rollback.
 
+The staging configuration follows Falcon's documented production interface,
+`falcon host`, rather than the development-only `falcon serve` command.
+It binds HTTP/1.1 on loopback, disables the cache and uses one worker.
+It refuses production and is not yet a production service configuration.
+See https://socketry.github.io/falcon/guides/deployment/index.
+
 For a manually supervised listener, set the public origin, private staging
 token file and MASTER_WEB_PORT=53188, then run from web/:
 
 ```zsh
-falcon serve -n 1 --bind http://127.0.0.1:53188
+falcon host
 ```
 
 In another terminal with the same staging configuration, run

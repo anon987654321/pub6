@@ -181,6 +181,15 @@ class TestWeb < Minitest::Test
     assert_raises(RuntimeError) { FaceProbe.verify_inline_policy(response) }
   end
 
+  def test_falcon_rehearsal_uses_the_host_configuration
+    assert_equal ["falcon", "host"], FaceProbe.rehearsal_command("falcon")
+    config = File.read(File.join(FaceProbe::WEB, "falcon.rb"))
+    assert_includes config, "count 1"
+    assert_includes config, "127.0.0.1"
+    assert_includes config, "Master::ProductionHost.detected?"
+    assert_includes config, "port == 53188"
+  end
+
   def test_staging_transport_rejects_unknown_adapter
     assert_raises(ArgumentError) { FaceProbe.rehearse({}, transport: "unknown") }
   end
