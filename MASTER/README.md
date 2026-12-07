@@ -97,9 +97,10 @@ executable, and `MASTER_VISION_MODEL=ollama:<installed-vision-model>`. MASTER
 renders a fresh isolated copy of each supported page at desktop and mobile
 sizes, passes the actual PNGs to the local vision model, and feeds observations
 back into repair. The closing review is content-hashed and repeated after tests.
-Only the canonical face has an owned-input mapping and can clear this gate;
-other static pages provide observations but cannot clear acceptance. Rails
-routes, external assets, PDFs and listening still require separate evidence. Model review is not human visual approval.
+The canonical face has an owned-input mapping. Other pages may clear the gate
+when their complete source is passive HTML with dependency-free basic CSS.
+Unknown markup, CSS functions, scripts and linked assets remain observation-only.
+Rails routes, PDFs and listening still require separate evidence. Model review is not human visual approval.
 The operator must enforce network isolation: browser proxy flags alone cannot
 establish it. Do not disable Chromium's sandbox or run this on vm23.
 

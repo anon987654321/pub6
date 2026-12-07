@@ -5,6 +5,7 @@ require "digest"
 require "tmpdir"
 require "uri"
 require "fileutils"
+require "strscan"
 require_relative "photographic_review"
 
 module Master
@@ -66,13 +67,31 @@ module Master
     def unresolved(files, reviews)
       self.class.targets(files).reject do |path|
         page = FACE_FILES.include?(path) ? FACE_FILES.first : path
-        # Only the known face has a complete owned-input mapping. Other pages
-        # can supply useful observations but cannot clear the release gate.
-        page == FACE_FILES.first && reviews[page]&.fetch(:status) == "PASS"
+        page.match?(/\.html?\z/i) && reviews[page]&.fetch(:status) == "PASS"
       end
     end
 
     private
+
+    # Admit only passive markup with no possible resource references. Unknown
+    # HTML or CSS syntax remains observation-only; this is not an HTML validator.
+    def self_contained?(bytes)
+      html = bytes.dup.force_encoding(Encoding::UTF_8)
+      return false unless html.valid_encoding? && !html.match?(/[\x00-\x08\x0b\x0e-\x1f]/)
+
+      scanner = StringScanner.new(html)
+      until scanner.eos?
+        next if scanner.scan(/[^<]+|<!doctype html>|<meta charset="utf-8">/i)
+        if scanner.scan(%r{<style\s*>([^<]*)</style\s*>}i)
+          return false if scanner[1].match?(/[@()\\]/)
+          next
+        end
+        next if scanner.scan(%r{</?(?:html|head|title|body|main|header|footer|nav|article|section|aside|div|span|p|h[1-6]|ul|ol|li|dl|dt|dd|strong|em|small|b|i|br|hr|pre|code|blockquote|figure|figcaption|table|thead|tbody|tfoot|tr|th|td)(?:\s+(?:id|class|lang|dir|role|aria-[a-z-]+|style)="[^"<>&@()\\]*")*\s*/?>}i)
+
+        return false
+      end
+      true
+    end
 
     def inputs(page)
       files = page == FACE_FILES.first ? FACE_FILES : [page]
@@ -101,8 +120,10 @@ module Master
       end
       raise ArgumentError, "render inputs changed during review" unless fingerprint(inputs(page)) == before
 
-      status = page == FACE_FILES.first && reviews.all? { |r| r.fetch(:status) == "PASS" } ? "PASS" : "INCONCLUSIVE"
+      complete = page == FACE_FILES.first || self_contained?(files.fetch(page))
+      status = complete && reviews.all? { |r| r.fetch(:status) == "PASS" } ? "PASS" : "INCONCLUSIVE"
       evidence = { status: status, model: @model.label, views: reviews }
+      evidence[:reason] = "render dependencies not established" unless complete
       @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
                      before: before, output: JSON.generate(evidence))
       @log.out("view", "#{page}: #{status} (#{@model.label})")

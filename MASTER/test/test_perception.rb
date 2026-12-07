@@ -175,11 +175,32 @@ class TestPerception < Minitest::Test
     refute @ledger.receipts.last.ok
   end
 
+  def test_self_contained_page_can_clear_perceptual_gate
+    File.write(File.join(@dir, "page.html"), '<!doctype html><html lang="en"><head><meta charset="utf-8"><style>p { color: #222; }</style></head><body><p>Example</p></body></html>')
+    review = perception.review_pages(["page.html"])
+    assert_empty perception.unresolved(["page.html"], review)
+    assert @ledger.receipts.last.ok
+    assert_equal 2, @model.requests.size
+  end
+
   def test_unknown_dependencies_cannot_clear_perceptual_gate
-    File.write(File.join(@dir, "page.html"), "<p>Example</p>")
+    File.write(File.join(@dir, "page.html"), '<link rel="stylesheet" href="page.css"><p>Example</p>')
     review = perception.review_pages(["page.html"])
     assert_equal ["page.html"], perception.unresolved(["page.html"], review)
     refute @ledger.receipts.last.ok
+  end
+
+  def test_other_static_page_dependencies_fail_closed
+    examples = [
+      '<img src="photo.png">', '<script>fetch("data.json")</script>',
+      '<style>@import "page.css";</style>', '<style>p { background: url(photo.png); }</style>',
+      '<p style="background: &#117;rl(photo.png)">Example</p>',
+      '<iframe src="page.html"></iframe>', '<p onclick="run()">Example</p>',
+      '<meta http-equiv="refresh" content="0;url=other.html">', '<svg><image href="photo.png"/></svg>'
+    ]
+    examples.each do |html|
+      refute perception.send(:self_contained?, html), html
+    end
   end
 
   def test_changed_inputs_invalidate_capture
