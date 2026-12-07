@@ -10,14 +10,14 @@
 # Refresh the advisory database by default, as the shared CI does: a clean audit
 # against whatever ruby-advisory-db shipped inside the installed gem says nothing
 # about this tree. Set BUNDLER_AUDIT_UPDATE=0 where there is no network.
+abort "ci0: production host: CI prohibited" if ENV["PUB5_CI_GUARD"] == "1" ||
+  File.exist?("/var/db/pub4_vps") || File.exist?("/etc/relayd.conf")
+require_relative "../../../MASTER/lib/master/production_host"
+abort "ci0: production host: CI prohibited" if Master::ProductionHost.detected?
+
 ENV["BUNDLER_AUDIT_UPDATE"] ||= "1"
 audit = "bundle exec bundler-audit check --config config/bundler-audit.yml"
 audit += " --update" if ENV["BUNDLER_AUDIT_UPDATE"] == "1"
-
-# vm23, by the same test the shared CI uses: ci-run.ksh exports
-# PUB5_CI_GUARD=1. The box has no browser, so the system tests (headless
-# Chrome, axe-core) run in local CI only, as brgen's do.
-vps_host = ENV["PUB5_CI_GUARD"] == "1" || File.exist?("/var/db/pub4_vps") || File.exist?("/etc/relayd.conf")
 
 CI.run do
   step "rubocop", "bundle exec rubocop app config db/migrate test"
@@ -25,5 +25,5 @@ CI.run do
   step "brakeman", "bundle exec brakeman --quiet --no-pager --exit-on-warn --exit-on-error"
   step "test_db_prepare", "env RAILS_ENV=test bin/rails db:test:prepare"
   step "tests", "env RAILS_ENV=test bin/rails test"
-  step("system_tests", "env RAILS_ENV=test bin/rails test:system") unless vps_host
+  step "system_tests", "env RAILS_ENV=test bin/rails test:system"
 end
