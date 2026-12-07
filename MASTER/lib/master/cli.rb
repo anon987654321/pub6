@@ -112,7 +112,7 @@ module Master
       end
     rescue Interrupt
       Result.new(status: "INCONCLUSIVE", reason: "repair interrupted; checkpoint and preimages retained", reply: "")
-    rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError => e
+    rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
 
