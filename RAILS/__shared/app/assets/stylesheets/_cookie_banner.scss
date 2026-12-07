@@ -52,6 +52,12 @@
   margin-top: var(--space-2);
 }
 
+/* Underlined like .cookie-settings-trigger: an app that strips link
+   decoration left the policy link as plain prose in the consent copy. */
+.cookie-banner-policy a {
+  text-decoration: underline;
+}
+
 /* Equal columns, so on a phone the third choice wraps into a cell as wide
    as the other two instead of a full row that outweighed reject. */
 .cookie-banner-actions {
@@ -68,7 +74,9 @@
   padding: 0 var(--control-pad-inline);
   border: 0;
   border-radius: 0;
-  background: var(--surface);
+  /* The ghost button's fill: on --surface, the panel's own colour, the
+     three choices read as loose bold text rather than as buttons. */
+  background: var(--hover-subtle);
   color: var(--text);
   font: inherit;
   font-weight: var(--weight-bold);
