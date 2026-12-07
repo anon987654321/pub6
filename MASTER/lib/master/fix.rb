@@ -252,7 +252,8 @@ module Master
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
       return result("INCONCLUSIVE", "unadmitted paths: #{@unadmitted.join(', ')}") if @unadmitted.any?
       evidence = @ledger.since(@first_receipt)
-      return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}") if (gap = evidence.integration_gap)
+      gap = evidence.integration_gap
+      return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}") if gap
 
       surfaces = unresolved_surfaces(remaining.files)
       return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?
@@ -265,8 +266,12 @@ module Master
                                          paths: changed, specialists: @council, ledger: @ledger)
       return result("INCONCLUSIVE", council_gap) if council_gap
 
+      result("PASS", acceptance_summary(changed))
+    end
+
+    def acceptance_summary(changed)
       summary = changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed; checks passed"
-      result("PASS", "#{summary}; scoped checks only, not proof of every law")
+      "#{summary}; scoped checks only, not proof of every law"
     end
 
     def unresolved_surfaces(files)
