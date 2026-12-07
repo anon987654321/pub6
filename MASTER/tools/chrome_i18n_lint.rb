@@ -35,8 +35,8 @@ module Operator
 
     # aria-label="…" / aria: { label: "…" } with a literal string.
     #
-    # MASTER/checks/CHECK_ADEQUACY.md gap 2: "chrome_i18n_lint only empty titles +
-    # search placeholders; secondary aria-labels still EN." A screen-reader user on
+    # The lint once covered only empty titles and search placeholders, so secondary
+    # aria-labels stayed English. A screen-reader user on
     # :nb hears English for every one of them, and until this rule existed the number
     # was unknown — which is the actual problem. It is 172 (measured 2026-08-01, all
     # three apps plus the shared engine), so the baseline is 172, not 0: translating

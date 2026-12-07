@@ -2144,8 +2144,8 @@ ui_polish:
       '
   button_family:
     action: 'One family, spelled out: button with button-primary, button-ghost, button-danger,
-      button-link, button-block and button-share. The button--primary
-      BEM twins are retired; emit one class name per role.
+      button-link, button-block and button-share. The button--primary BEM twins are
+      retired; emit one class name per role.
 
       '
   playbook_order:
@@ -2169,8 +2169,8 @@ pwa:
       engineering afterthoughts. The apps already ship a manifest, a service worker
       and offline controllers; the budget is what is missing.
   weight:
-    ceiling_lives_in: MASTER/checks/data/, in the css_budget.yml ratchet shape - a
-      number measured from a real run that only ever ratchets down.
+    ceiling_lives_in: nowhere yet; no budget has been measured in pub6. A ceiling
+      is a number measured from a real run that only ever ratchets down.
     baseline_source: generated application.css is deliberately untracked and rebuilt
       from the checked-in SCSS before asset checks or deployment. JS builds are also
       ignored, so budgets are measured only after an explicit source-to-build pass.

@@ -257,7 +257,7 @@ that the retired registry exists or mark historical work complete without proof.
 
 ## Capability gaps
 
-Owner: [MASTER/data/gaps.yml](MASTER/data/gaps.yml). Picked items are not automatically accepted.
+Historical owner: `MASTER/data/gaps.yml` (pub5), absent from pub6. Picked items are not automatically accepted.
 
 - [ ] `brgen_ai_feed_ranking` (picked) — AI feed ranking
 - [ ] `brgen_cold_start_feed` (open) — cold-start feed as follows union city popular
@@ -367,7 +367,7 @@ Owner: [RAILS/apps.horizon.yml](RAILS/apps.horizon.yml).
 
 ## Operator-dependent acceptance
 
-Owner: [MASTER/data/operator_seams.yml](MASTER/data/operator_seams.yml).
+Historical owner: `MASTER/data/operator_seams.yml` (pub5), absent from pub6.
 These require the named external environment, evidence or decision, not silent implementation.
 
 ### MASTER
@@ -455,7 +455,7 @@ These require the named external environment, evidence or decision, not silent i
 
 ## UX acceptance
 
-Owner: [MASTER/data/law/ux_refinements.yml](MASTER/data/law/ux_refinements.yml).
+Historical owner: `MASTER/data/law/ux_refinements.yml` (pub5), absent from pub6.
 
 ### input
 

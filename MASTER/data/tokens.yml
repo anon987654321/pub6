@@ -843,16 +843,13 @@ tokens:
     #  8 depth class: rz*scale as a fraction of the visible range, at least `near` bold,
     #    at most `far` dim.
     #  The ramp is ordered by ink: `ink` holds each glyph's measured share of a
-    #  character cell (`ruby tools/face_ascii_fixtures.rb ink`, Menlo at 72 px), and a test holds
-    #  `chars` ascending in it. MASTER_FACE_CHARS replaces the ramp.
+    #  character cell (Menlo at 72 px); `chars` ascends in it.
+    #  MASTER_FACE_CHARS replaces the ramp.
     #  A port keeps three habits of the Ruby that plain arithmetic would not: a
     #  sum is a plain left-to-right loop (never Array#sum, which compensates); min_by
     #  and max_by keep the first of equal elements; and Float#% is fmod moved into
     #  the divisor's sign. sin, cos, asin, atan2 and exp may differ in the last
-    #  bit between runtimes (the fixtures allow 0.01 on the Look and nothing on a
-    #  character). The web port, MASTER/web/public/face_ascii.js, rebuilds
-    #  the mesh from the depth map and morphology here rather than receiving it,
-    #  and test/face_ascii.test.mjs holds it to test/fixtures/face_ascii_frames.json.
+    #  bit between runtimes. Pub6 carries no port or fixtures yet.
     #  Pose.at(state, t, seed) gives the Look for a still frame: turn = spin * t in
     #  the spin states, else 0; scale = 1 + breath*sin(breath_rate*t); pitch =
     #  pitch_sway*sin(pitch_rate*t); roll and bob likewise; light = light.start +
@@ -923,7 +920,7 @@ tokens:
       dither_gain: 0.55
       dither: [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
       depth: { near: 0.62, far: 0.30, tone: 0.08 }
-      # Read by the web view only (face_ascii.js): the rows a viewport is divided
+      # For a web view: the rows a viewport is divided
       # into, the font size bounds in px, and the alpha of far, mid and near ink.
       # The terminal has the window it is given and needs none of it.
       web: { rows: 44, font: [9, 20], tone: [0.45, 0.75, 1.0] }
@@ -1970,8 +1967,8 @@ tokens:
         engineering afterthoughts. The apps already ship a manifest, a service worker
         and offline controllers; the budget is what is missing.
     weight:
-      ceiling_lives_in: MASTER/checks/data/, in the css_budget.yml ratchet shape -
-        a number measured from a real run that only ever ratchets down.
+      ceiling_lives_in: nowhere yet; no budget has been measured in pub6. A ceiling
+        is a number measured from a real run that only ever ratchets down.
       baseline_source: generated application.css is deliberately untracked and rebuilt
         from the checked-in SCSS before asset checks or deployment. JS builds are also
         ignored, so budgets are measured only after an explicit source-to-build pass.
