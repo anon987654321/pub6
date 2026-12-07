@@ -40,6 +40,7 @@ module Master
 
     def benchmark(specs)
       return result("REFUSED", "model verification is prohibited on production") if ProductionHost.detected?(env: @env)
+
       full = specs.first == "--full"
       specs = specs.drop(1) if full
       return result("REFUSED", "name installed local models as provider:model") if specs.empty? || specs.any? { |spec| !spec.include?(":") }

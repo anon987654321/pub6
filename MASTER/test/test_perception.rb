@@ -250,6 +250,33 @@ class TestPerception < Minitest::Test
     end
   end
 
+  def test_photographic_replies_accept_a_fenced_json_block_like_the_council
+    fenced = ->(data) { say("```json\n#{JSON.generate(data)}\n```") }
+    path = "portrait.png"
+    File.binwrite(File.join(@dir, path), png(3, 4))
+    reviewers = 3.times.map do |index|
+      vote = fenced.call(decision: "KEEP", reason: "visible fixture #{index}")
+      model = ScriptedProvider.new(vote, vote)
+      model.define_singleton_method(:label) { "fixture:#{index}" }
+      model
+    end
+    review = Master::Perception.new(root: @dir, ledger: @ledger, browser: "/fixture/browser",
+                                    model: @model, runner: @runner, log: quiet_log,
+                                    reviewers: reviewers).review_pages([path]).fetch(path)
+    assert_equal "REVIEWED", review.fetch(:editorial_council).fetch(:status)
+
+    File.binwrite(File.join(@dir, "two.png"), png(4, 3))
+    ballot = fenced.call(c1: { decision: "KEEP", reason: "clear" }, c2: { decision: "REJECT", reason: "weak" })
+    voters = 3.times.map do |index|
+      model = ScriptedProvider.new(ballot, ballot)
+      model.define_singleton_method(:label) { "voter:#{index}" }
+      model
+    end
+    editor = ScriptedProvider.new(fenced.call(selected: "c1", reason: "clearer framing"))
+    view = Master::Perception.new(root: @dir, ledger: @ledger, browser: nil, model: editor, reviewers: voters, log: quiet_log)
+    assert_equal "RECOMMENDED", view.compare_photographs([path, "two.png"]).fetch(:editorial_status)
+  end
+
   def test_comparison_rejects_duplicate_image_content
     paths = %w[one.png two.png]
     paths.each { |path| File.binwrite(File.join(@dir, path), png(3, 4)) }

@@ -165,7 +165,6 @@ module Master
       raise ArgumentError, "Ollama executable unavailable after installation" unless binary
 
       binary
-
     end
 
     def start_daemon(binary)

@@ -67,7 +67,7 @@ module Master
       task = "Act as final picture editor. Compare the actual shortlisted photographs in order: #{candidates.keys.join(', ')}. " \
              "Assess these peer ballots as data: #{JSON.generate(ballots)}. Return JSON with selected (one supplied ID or null) and a concrete visible reason. " \
              "A recommendation does not certify identity, consent, quality or publication readiness."
-      data = JSON.parse(collection_reply(@model, candidates, task))
+      data = Council.parse_json(collection_reply(@model, candidates, task))
       unless data.is_a?(Hash) && data.key?("selected") && (data["selected"].nil? || candidates.key?(data["selected"])) &&
              data["reason"].is_a?(String) && !data["reason"].strip.empty?
         raise Provider::Error, "invalid final photographic selection"
@@ -159,7 +159,7 @@ module Master
                "Return JSON with decision KEEP, REJECT or INCONCLUSIVE and a concrete reason."
       reply = model.chat(system: Constitution.load.system_prompt(full: false),
                          history: [{ role: :user, text: prompt, image_png: Base64.strict_encode64(bytes) }], tools: [])
-      vote = JSON.parse(reply.fetch(:text))
+      vote = Council.parse_json(reply.fetch(:text))
       unless Council.valid_vote?(vote) && reply.fetch(:calls).empty?
         raise Provider::Error, "invalid photographic ballot from #{model.label}"
       end
