@@ -5,18 +5,12 @@ subject-aware photography, a digital darkroom and a shared generation
 runtime. Make something, listen or look, then refine it. Local tools and
 paid external predictions have different costs and privacy boundaries.
 
-Start with [dilla](dilla/README.md) for music, [LoRA](lora/README.md) for
-photography, [postpro](postpro/README.md) for finishing images, or
-[Replicate](replicate/README.md) for generation workflows.
+Four owners share `STUDIO/replicate/bin/studio`:
 
-The creative tools have four code owners:
-
-| Owner | Responsibility | Entry point from the repository root |
-| --- | --- | --- |
-| [Dilla](dilla/README.md) | Music, RG-69 and Ableton recovery | `STUDIO/replicate/bin/studio dilla` |
-| [LoRA](lora/README.md) | Subject-aware photography, consent and the selfie gallery | `STUDIO/replicate/bin/studio lora` |
-| [Postpro](postpro/README.md) | Image and film finishing, motion and grading | `STUDIO/replicate/bin/studio postpro` |
-| [Replicate](replicate/README.md) | Shared CLI, model catalogue and provider boundary | `STUDIO/replicate/bin/studio` |
+- [Dilla](dilla/README.md): music, RG-69 and Ableton recovery (`dilla`).
+- [LoRA](lora/README.md): photography, consent and the selfie gallery (`lora`).
+- [Postpro](postpro/README.md): image and film finishing, motion and grading (`postpro`).
+- [Replicate](replicate/README.md): shared CLI, model catalogue and provider boundary.
 
 The separately maintained `mov.rb` remains a standalone root file, not a fifth
 creative owner. Doctor and Rake share one tracked-path boundary; untracked local

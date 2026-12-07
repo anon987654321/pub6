@@ -1,25 +1,20 @@
-# CORE
+# Core map
 
-| Tree | Owns | Start |
-|---|---|---|
-| MASTER | Constitution, repair, agent runtime, shared contracts | [README](README.md) |
-| RAILS | Web applications and their shared engine | [README](../RAILS/README.md) |
-| OPENBSD | Infrastructure and deployment | [README](../OPENBSD/README.md) |
-| STUDIO | Music, photography and film tools | [README](../STUDIO/README.md) |
-| BIZ | Plans, proposals and document production | [README](../BIZ/README.md) |
+- [MASTER](README.md): constitution, repair, agent runtime and shared contracts.
+- [RAILS](../RAILS/README.md): web applications and shared engine.
+- [OPENBSD](../OPENBSD/README.md): infrastructure and deployment.
+- [STUDIO](../STUDIO/README.md): music, photography and film.
+- [BIZ](../BIZ/README.md): plans, proposals and documents.
 
-| Path | Role |
-|---|---|
-| [constitution.yml](constitution.yml) | Governing authority |
-| [REFERENCE.yml](REFERENCE.yml) | Full law corpus |
-| bin/, lib/, test/ | Runtime and behavioral proof |
-| data/tokens.yml | Shared design values; product palettes remain owned |
-| data/law_evidence.yml | Law evidence guide |
-| tools/design_tokens.rb | Design projections |
-| tools/rails/build_all_css.rb | Off-production stylesheet builds and checks |
-| contracts/ | Cross-tree interfaces |
-| [OPERATOR.md](OPERATOR.md) | Operations |
-| [TODO.md](TODO.md) | Execution index |
-| [PROPOSALS/](PROPOSALS/) | Unadmitted proposals |
-| VERSION | Repository version |
-| ../.github/, ../.cursor/, ../.githooks/ | Native integration |
+[constitution.yml](constitution.yml) governs; [REFERENCE.yml](REFERENCE.yml)
+holds the full law corpus. Runtime and behavioral proof live in bin/, lib/
+and test/. contracts/ owns cross-tree interfaces.
+
+data/tokens.yml owns shared design values, not product palettes.
+data/law_evidence.yml guides evidence. tools/design_tokens.rb projects design
+values; tools/rails/build_all_css.rb builds and checks stylesheets off-host.
+
+[Operator guide](OPERATOR.md), [backlog](TODO.md), [proposals](PROPOSALS/)
+(unadmitted). VERSION records the repository version.
+
+Root .github/, .cursor/ and .githooks/ serve native integration.

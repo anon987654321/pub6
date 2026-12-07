@@ -37,14 +37,29 @@ execution index; do not create proposal directories or a parallel admission
 registry. Reconcile each item with the current owner and actual test evidence
 before closing the corresponding PR. Numbers refer to sections of the PR.
 
-| PR | Disposition by section |
-| --- | --- |
-| #30 MASTER | 1: extend existing receipt types/journal and document their schema, not a second YAML authority; 2: distinguish observations, model critique and independent proof in existing council receipts; 3: add read-only law-ID diff through the constitution owner; 4: existing source-blob/agent parity tests cover intent, verify; 5: capability-specific test outcomes, no duplicate file manifest or silently skipped tests; 6: distinguish quotes, paraphrases and thematic synthesis in existing law source records; 7: verify existing sandbox report and expose machine-readable deviations if absent. |
-| #31 RAILS | 1: extend inventory/stack contracts for active roots, statuses and ports; 2: audit direct HTTP callers through existing outbound boundary; 3: representative strict-loading regression per active app; 4: extend existing i18n checks with context, not a speculative new cop; 5: verify actual health response semantics, do not impose an invented shape; 6: prove worker artifact equivalence before deduplicating; 7: put verified app-specific operational facts in existing README/runbook owners; 8: verify horizon exclusion by actual discovery and admission, not marker alone. |
-| #32 OPENBSD | 1: compare plan/apply evidence and exact configuration identity in existing installer, no arbitrary TTL; 2: verify native relayd parser before activation; 3: read-only signing metadata report without keys; 4: verify generated inventory byte parity through existing generator/check; 5: extend ownership proof without adding a second privileged parser; 6: retain recovery receipts and hashes in existing deploy records, host clock is not a signature; 7: guard heavy work, not all legitimate host operations; 8: isolated restore rehearsal, no live DNS or vm23 mutation. |
-| #33 STUDIO | 1: reconcile existing provenance sidecars without rewriting historical receipts; 2: expose existing read-only action-specific consent validation; 3: catalogue pricing and spend receipts now own this, verify before adding anything; 4: existing vendor checks, add digest evidence only where missing; 5: audit atomic no-overwrite behavior, no marker bypass; 6: document and test actual provider failure/retry semantics; 7: private controlled candidate comparison with no invented quality scores; 8: verify soundtrack duration/hash/provenance through existing film/music integration. |
-| #34 BIZ | 1: machine-check evidence status in existing working sources, no competing register; 2: verify explicit Innovasjon Norge funding rows; 3: reconcile model amounts, units and periods with output; 4: consolidate actual release gates and retain independent visual review, no parallel status table; 5: appropriate legal scope disclaimer plus qualified review; 6: verify historical/current index labels; 7: existing aerospace research brief owns boundary, no new CONTRACT directory; 8: verify renderer/template parity by document class in existing build. |
-| #40 | Index duplicates this file and introduces an extra visible repository root. Reject the structure; retain proposal provenance here and in PR history. |
+#30 MASTER
+
+1: extend existing receipt types/journal and document their schema, not a second YAML authority; 2: distinguish observations, model critique and independent proof in existing council receipts; 3: add read-only law-ID diff through the constitution owner; 4: existing source-blob/agent parity tests cover intent, verify; 5: capability-specific test outcomes, no duplicate file manifest or silently skipped tests; 6: distinguish quotes, paraphrases and thematic synthesis in existing law source records; 7: verify existing sandbox report and expose machine-readable deviations if absent.
+
+#31 RAILS
+
+1: extend inventory/stack contracts for active roots, statuses and ports; 2: audit direct HTTP callers through existing outbound boundary; 3: representative strict-loading regression per active app; 4: extend existing i18n checks with context, not a speculative new cop; 5: verify actual health response semantics, do not impose an invented shape; 6: prove worker artifact equivalence before deduplicating; 7: put verified app-specific operational facts in existing README/runbook owners; 8: verify horizon exclusion by actual discovery and admission, not marker alone.
+
+#32 OPENBSD
+
+1: compare plan/apply evidence and exact configuration identity in existing installer, no arbitrary TTL; 2: verify native relayd parser before activation; 3: read-only signing metadata report without keys; 4: verify generated inventory byte parity through existing generator/check; 5: extend ownership proof without adding a second privileged parser; 6: retain recovery receipts and hashes in existing deploy records, host clock is not a signature; 7: guard heavy work, not all legitimate host operations; 8: isolated restore rehearsal, no live DNS or vm23 mutation.
+
+#33 STUDIO
+
+1: reconcile existing provenance sidecars without rewriting historical receipts; 2: expose existing read-only action-specific consent validation; 3: catalogue pricing and spend receipts now own this, verify before adding anything; 4: existing vendor checks, add digest evidence only where missing; 5: audit atomic no-overwrite behavior, no marker bypass; 6: document and test actual provider failure/retry semantics; 7: private controlled candidate comparison with no invented quality scores; 8: verify soundtrack duration/hash/provenance through existing film/music integration.
+
+#34 BIZ
+
+1: machine-check evidence status in existing working sources, no competing register; 2: verify explicit Innovasjon Norge funding rows; 3: reconcile model amounts, units and periods with output; 4: consolidate actual release gates and retain independent visual review, no parallel status table; 5: appropriate legal scope disclaimer plus qualified review; 6: verify historical/current index labels; 7: existing aerospace research brief owns boundary, no new CONTRACT directory; 8: verify renderer/template parity by document class in existing build.
+
+#40
+
+Index duplicates this file and introduces an extra visible repository root. Reject the structure; retain proposal provenance here and in PR history.
 
 - [ ] Complete the still-unproved parts of #30 in the existing MASTER runtime and tests.
 - [ ] Complete the still-unproved parts of #31 in the existing RAILS inventory, shared code and contracts.

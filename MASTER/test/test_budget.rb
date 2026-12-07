@@ -17,7 +17,7 @@ class TestBudget < Minitest::Test
     roots = paths.map { |path| path.split("/").first }.uniq.sort
     projects = %w[BIZ MASTER OPENBSD RAILS STUDIO]
     native = %w[.claude .cursor .cursorlaws .editorconfig .gitattributes .githooks .github .gitignore
-                AGENTS.md CLAUDE.md GEMINI.md GLM.md QWEN.md]
+                AGENTS.md CLAUDE.md GEMINI.md GLM.md QWEN.md README.md]
     assert_equal projects, roots & projects
     assert_empty roots - projects - native, "unexpected repository root entries"
   end

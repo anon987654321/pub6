@@ -16,11 +16,7 @@ isolated non-production hosts only.
 `OPENBSD/mirror/` is a filesystem image: each path beneath it maps to the
 same path beneath the host root.
 
-```text
-mirror/etc/relayd.conf                  -> /etc/relayd.conf
-mirror/usr/local/bin/resource_guard.sh  -> /usr/local/bin/resource_guard.sh
-mirror/var/nsd/etc/nsd.conf              -> /var/nsd/etc/nsd.conf
-```
+For example, `mirror/etc/relayd.conf` maps to `/etc/relayd.conf`.
 
 The old `doas cp -R mirror/* /` command expresses the same basic idea. The
 routine installer is its guarded equivalent; do not replace it with a blind
