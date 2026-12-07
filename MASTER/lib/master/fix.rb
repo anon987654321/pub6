@@ -246,7 +246,7 @@ module Master
       task += candidate_context(chunk)
       task += Council.revision_prompt(@council_feedback.fetch(:votes)) if @council_feedback
       first = @ledger.receipts.size
-      outcome = @agent.call.run(task, scope: chunk.join(" "), visual_scope: chunk)
+      outcome = @agent.call.run(task, scope: chunk.join(" "), visual_scope: chunk, detector_laws: scan.detector_laws.slice(*chunk))
       evidence = @ledger.since(first)
       outcome = review_coverage(chunk, outcome, evidence)
       @ledger.record_integration_review(pending, outcome.reply) if outcome.status == "PASS"

@@ -298,8 +298,42 @@ module Master
       end.uniq.sort
     end
 
+    # Positive review hints only. Artifact names cannot establish exclusions.
+    def review_seeds(detector_laws)
+      known = law_ids
+      detector_laws.sort.to_h do |path, ids|
+        names = review_groups(path).flat_map { |group| data.fetch("principles").fetch(group).keys }
+        [path, ((ids + names.select { |id| review_hint?(path, id) }) & known).sort]
+      end
+    end
+
+    def review_groups(path)
+      extension = File.extname(path).downcase
+      basename = File.basename(path)
+      groups = []
+      groups += %w[code robustness] if %w[.rb .gemspec .erb .js .ts .sh .zsh .ksh].include?(extension) ||
+                                      %w[Rakefile Gemfile].include?(basename)
+      groups << "robustness" if path.start_with?("OPENBSD/")
+      groups << "prose" if %w[.md .txt .rst .adoc].include?(extension)
+      groups += %w[prose typography design usability accessibility] if %w[.html .erb .css .scss .svg .js .ts].include?(extension)
+      groups.uniq
+    end
+
+    def review_hint?(path, id)
+      case id
+      when /\ARAILS_/
+        path.start_with?("RAILS/", "app/", "db/migrate/") || path.end_with?("/routes.rb", ".erb")
+      when /\ARUBY_/
+        path.match?(/\.(?:rb|gemspec|erb)\z/i) || %w[Gemfile Rakefile].include?(File.basename(path))
+      when "OPENBSD"
+        path.start_with?("OPENBSD/")
+      else
+        true
+      end
+    end
+
     # Inventory only. An unrequested law is not necessarily inapplicable.
-    def indexed_coverage(retrieved:, returned:)
+    def indexed_coverage(retrieved:, returned:, seeds: {})
       ids = law_retrieval_ids(retrieved)
       returned_ids = law_retrieval_ids(returned) & ids
       {
@@ -307,6 +341,8 @@ module Master
         spine_ids: law_ids.sort,
         retrieved_ids: ids,
         returned_ids: returned_ids,
+        review_seeds: seeds,
+        seed_historical_not_returned_ids: (seeds.values.flatten.uniq & reference_entries.keys).sort - returned_ids,
         historical_not_returned_ids: reference_entries.keys.sort - returned_ids,
         applicability: "unproved",
         adherence: "unproved"

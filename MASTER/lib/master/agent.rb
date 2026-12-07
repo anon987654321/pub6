@@ -39,11 +39,11 @@ module Master
       @history = []
     end
 
-    def run(task, scope:, visual_scope: [])
-      first_receipt = begin_turn(visual_scope)
+    def run(task, scope:, visual_scope: [], detector_laws: {})
+      first_receipt = begin_turn(visual_scope, detector_laws)
       review_requested = nil
       failures = Hash.new(0)
-      @history << { role: :user, text: task }
+      @history << { role: :user, text: task + review_seed_context }
       @max_steps.times do
         reply = next_reply
         unless reply[:calls].empty?
@@ -69,18 +69,27 @@ module Master
 
     private
 
-    def begin_turn(visual_scope)
+    def begin_turn(visual_scope, detector_laws)
       @visual_scope = visual_scope
       @council_basis = nil
       @constitution = @fixed_constitution || Constitution.load
+      @review_seeds = @constitution.review_seeds(detector_laws)
       @log.out("law", "constitution #{@constitution.version} sha #{@constitution.digest}")
       @law_delivery_boundary = @ledger.receipts.size
+    end
+
+    def review_seed_context
+      return "" if @review_seeds.empty?
+
+      groups = @review_seeds.group_by { |_, ids| ids }.map { |ids, rows| { paths: rows.map(&:first), laws: ids } }
+      "\nPositive law review hints by path (detector applicability and artifact type, not proof or exemptions): " \
+          "#{JSON.generate(groups)}. Examine relevant full statements; other laws remain in scope."
     end
 
     def record_law_coverage(scope, first)
       events = @ledger.since(first).receipts
       returned = events.take(@law_delivery_boundary - first)
-      coverage = @constitution.indexed_coverage(retrieved: events, returned: returned)
+      coverage = @constitution.indexed_coverage(retrieved: events, returned: returned, seeds: @review_seeds)
       output = JSON.generate(coverage)
       @ledger.record(tool: "law_coverage", target: scope, ok: true, output: output,
                      before: @constitution.snapshot_digest, after: Digest::SHA256.hexdigest(output))

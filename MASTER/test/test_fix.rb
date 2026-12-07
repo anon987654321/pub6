@@ -57,6 +57,18 @@ class TestFix < Minitest::Test
     assert_equal 6, provider.requests.size
   end
 
+  def test_clean_scan_retains_detector_applicability_and_excludes_skipped_paths
+    scan = Master::Scan.new(%w[b.rb missing.rb], root: @dir).run
+    assert_empty scan.findings
+    assert_includes scan.detector_laws.fetch("b.rb"), "BOUNDED_LOAD"
+    refute scan.detector_laws.key?("missing.rb")
+    provider = ScriptedProvider.new(say("status: REFUSED"))
+    fix(provider).run(["b.rb"])
+    task = provider.requests.first.fetch(:history).first.fetch(:text)
+    assert_includes task, "Positive law review hints by path"
+    assert_includes task, "RUBY_IDIOMS"
+  end
+
   def test_repair_receives_every_current_evidence_requirement
     provider = ScriptedProvider.new(say("status: REFUSED"))
     fix(provider).run(["b.rb"])

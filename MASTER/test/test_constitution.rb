@@ -11,6 +11,21 @@ class TestConstitution < Minitest::Test
     @text = File.read(@path, encoding: "UTF-8")
   end
 
+  def test_review_seeds_use_canonical_groups_and_keep_unknown_artifacts_open
+    constitution = Master::Constitution.load
+    seeds = constitution.review_seeds("a.rb" => [], "site.html" => [], "README.md" => [],
+                                      "OPENBSD/mirror/etc/pf.conf" => [], "unknown" => ["PRESERVE_FIRST"])
+    assert_includes seeds.fetch("a.rb"), "RUBY_IDIOMS"
+    refute_includes seeds.fetch("a.rb"), "RAILS_REQUEST_BOUNDARY"
+    refute_includes seeds.fetch("a.rb"), "OPENBSD"
+    assert_includes seeds.fetch("site.html"), "REACH"
+    assert_includes seeds.fetch("site.html"), "BRINGHURST"
+    assert_includes seeds.fetch("README.md"), "STRUNK_WHITE"
+    assert_includes seeds.fetch("OPENBSD/mirror/etc/pf.conf"), "OPENBSD"
+    assert_equal ["PRESERVE_FIRST"], seeds.fetch("unknown")
+    assert_empty seeds.values.flatten.uniq - constitution.law_ids
+  end
+
   def test_indexed_inventory_rejects_stale_or_incomplete_retrieval_receipts
     constitution = Master::Constitution.load
     id = "PRESERVE_FIRST"

@@ -10,7 +10,7 @@ module Master
     MAX_BYTES = 1_000_000
     FIXTURE_DIR = "test/fixtures/laws/"
 
-    attr_reader :findings, :skipped, :files
+    attr_reader :findings, :skipped, :files, :detector_laws
 
     # Files under the given paths: git's view (tracked plus unignored) when
     # inside a work tree, the filesystem otherwise.
@@ -45,6 +45,7 @@ module Master
       @files = files
       @findings = []
       @skipped = {}
+      @detector_laws = {}
     end
 
     def run(laws = Law.all)
@@ -52,7 +53,9 @@ module Master
         text = readable(path)
         next unless text
 
-        laws.each { |law| @findings.concat(law.check(path, text)) }
+        applicable = laws.select { |law| law.applies?(path, text) }
+        @detector_laws[path] = applicable.map(&:principle).uniq.sort
+        applicable.each { |law| @findings.concat(law.check(path, text)) }
       end
       self
     end

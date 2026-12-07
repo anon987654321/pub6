@@ -95,6 +95,24 @@ class TestAgent < Minitest::Test
     assert_empty last.fetch("returned_ids")
   end
 
+  def test_indexed_turn_records_review_seeds_without_exempting_other_laws
+    provider = ScriptedProvider.new(act(call("law", { "id" => "PRESERVE_FIRST" })), say("status: REFUSED"))
+    constitution = Master::Constitution.load
+    session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log,
+                                constitution: constitution, indexed_prompt: true)
+    session.run("Inspect", scope: "a.rb", detector_laws: { "a.rb" => ["PRESERVE_FIRST"] })
+    prompt = provider.requests.first.fetch(:history).first.fetch(:text)
+    assert_includes prompt, "Positive law review hints by path"
+    assert_includes prompt, "other laws remain in scope"
+    coverage = JSON.parse(@ledger.receipts.last.output)
+    seeds = coverage.fetch("review_seeds").fetch("a.rb")
+    assert_includes seeds, "PRESERVE_FIRST"
+    assert_includes seeds, "RUBY_IDIOMS"
+    assert_equal (seeds & constitution.reference_entries.keys).sort - ["PRESERVE_FIRST"],
+                 coverage.fetch("seed_historical_not_returned_ids")
+    assert_equal "unproved", coverage.fetch("applicability")
+  end
+
   def test_indexed_lookup_rejects_unknown_id_and_path
     provider = ScriptedProvider.new(act(call("law", { "id" => "UNKNOWN_LAW" })),
                                     act(call("law", { "id" => "../a.rb" })), say("status: PASS"))
