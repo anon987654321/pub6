@@ -46,7 +46,22 @@ module Master
       key = preset[:key] && env[preset[:key]]
       raise Error, "#{preset[:key]} is not set for #{spec}" if preset[:key] && key.to_s.empty?
 
-      new(name: name, model: model, key: key, base: base, format: preset[:format])
+      reserve = gateway_reserve(name, base, env)
+      new(name: name, model: model, key: key, base: base, format: preset[:format], gateway_reserve: reserve)
+    end
+
+    def self.gateway_reserve(name, base, env)
+      return unless name == "gateway" && env["MASTER_GATEWAY_PREFLIGHT"] == "1"
+      unless env["MASTER_GATEWAY_LOCAL_ONLY"] == "1" && loopback?(base) && URI(base).path == "/v1"
+        raise Error, "context preflight requires an attested loopback llama.cpp gateway at /v1"
+      end
+
+      reserve = Integer(env.fetch("MASTER_GATEWAY_REPLY_TOKENS", "4096"), 10)
+      raise Error, "gateway reply token reservation must be positive" unless reserve.positive?
+
+      reserve
+    rescue ArgumentError
+      raise Error, "gateway reply token reservation must be a positive integer"
     end
 
     # Explicit specialist configuration only. A local service must actually
@@ -130,13 +145,14 @@ module Master
       nil
     end
 
-    def initialize(name:, model:, key:, base:, format:, http: nil)
+    def initialize(name:, model:, key:, base:, format:, http: nil, gateway_reserve: nil)
       @name = name
       @model = model
       @key = key
       @base = base
       @format = format
       @http = http || method(:post)
+      @gateway_reserve = gateway_reserve
     end
 
     def label = "#{name}:#{model}"
@@ -165,6 +181,7 @@ module Master
         parse_anthropic(@http.call("#{@base}/messages", body, anthropic_headers))
       else
         body = openai_body(system, history, tools)
+        preflight_context(body) if @gateway_reserve
         parse_openai(@http.call("#{@base}#{OPENAI_PATH}", body, openai_headers))
       end
     rescue SystemCallError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, SocketError => e
@@ -253,6 +270,43 @@ module Master
     end
 
     private
+
+    # Ask the selected server to render and tokenize the entire text request.
+    # No estimated token counts, source omission or automatic context shifting.
+    def preflight_context(body)
+      unless name == "gateway" && self.class.loopback?(@base) && URI(@base).path == "/v1"
+        raise Error, "context preflight requires a loopback llama.cpp gateway"
+      end
+      unless body.fetch(:messages).all? { |message| message[:content].is_a?(String) }
+        raise Error, "text context preflight cannot account for image tokens"
+      end
+
+      capacity = context_request("/props").dig("default_generation_settings", "n_ctx")
+      body[:max_tokens] = @gateway_reserve
+      rendered = context_request("/apply-template", body).fetch("prompt")
+      raise Error, "invalid rendered context" unless rendered.is_a?(String) && !rendered.empty?
+
+      tokens = context_request("/tokenize", { content: rendered, add_special: true, parse_special: true }).fetch("tokens")
+      unless capacity.is_a?(Integer) && capacity.positive? && tokens.is_a?(Array) &&
+             !tokens.empty? && tokens.all? { |token| token.is_a?(Integer) && token >= 0 }
+        raise Error, "invalid context capacity or tokenizer result"
+      end
+
+      detail = "#{tokens.size} prompt tokens + #{@gateway_reserve} reply tokens; capacity #{capacity}"
+      raise Error, "#{label}: context does not fit (#{detail}); no generation sent" if tokens.size + @gateway_reserve > capacity
+
+      Log.out("model", "#{label}: context preflight #{detail}")
+    end
+
+    def context_request(path, body = nil)
+      uri = URI(@base)
+      Net::HTTP.start(uri.host, uri.port, nil, open_timeout: 5, read_timeout: 15) do |http|
+        response = body ? http.post(path, JSON.generate(body), "Content-Type" => "application/json") : http.get(path)
+        raise Error, "context preflight #{path} returned HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+        JSON.parse(response.body)
+      end
+    end
 
     def arguments(raw)
       return raw if raw.is_a?(Hash)

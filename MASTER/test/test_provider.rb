@@ -122,6 +122,70 @@ class TestProvider < Minitest::Test
     end
   end
 
+  def preflight_provider(http, reserve: 4, base: "http://127.0.0.1:8080/v1")
+    Master::Provider.new(name: "gateway", model: "fixture", key: nil, base: base,
+                         format: :openai, http: http, gateway_reserve: reserve)
+  end
+
+  def preflight_response(path, body, capacity: 12)
+    case path
+    when "/props" then { "default_generation_settings" => { "n_ctx" => capacity } }
+    when "/apply-template"
+      assert_equal %w[system user assistant tool], body.fetch(:messages).map { |message| message[:role] }
+      assert_equal Master::Tools::SPECS.size, body.fetch(:tools).size
+      assert_equal 4, body.fetch(:max_tokens)
+      { "prompt" => "rendered full fixture" }
+    when "/tokenize"
+      assert_equal({ content: "rendered full fixture", add_special: true, parse_special: true }, body)
+      { "tokens" => Array.new(8, 1) }
+    else flunk "unexpected context request"
+    end
+  end
+
+  def test_local_preflight_admits_only_complete_request_with_reply_reservation
+    sent = nil
+    p = preflight_provider(->(_url, body, _headers) { sent = body; { "choices" => [{ "message" => { "content" => "ok" } }] } })
+    p.stub(:context_request, ->(path, body = nil) { preflight_response(path, body) }) do
+      assert_equal "ok", p.chat(system: "S", history: HISTORY, tools: Master::Tools::SPECS)[:text]
+    end
+    assert_equal 4, sent[:max_tokens]
+    assert_equal "S", sent[:messages].first[:content]
+    assert_equal "x = 1", sent[:messages].last[:content]
+  end
+
+  def test_local_preflight_refuses_oversized_request_before_generation
+    p = preflight_provider(->(*) { flunk "generation must not run" })
+    p.stub(:context_request, ->(path, body = nil) { preflight_response(path, body, capacity: 11) }) do
+      error = assert_raises(Master::Provider::Error) { p.chat(system: "S", history: HISTORY, tools: Master::Tools::SPECS) }
+      assert_match(/8 prompt tokens \+ 4 reply tokens; capacity 11/, error.message)
+      assert_includes error.message, "no generation sent"
+    end
+  end
+
+  def test_local_preflight_refuses_unmeasurable_context
+    p = preflight_provider(->(*) { flunk "generation must not run" })
+    p.stub(:context_request, ->(*) { {} }) do
+      assert_raises(Master::Provider::Error) { p.chat(system: "S", history: HISTORY, tools: []) }
+    end
+    remote = preflight_provider(->(*) { flunk "generation must not run" }, base: "https://example.invalid/v1")
+    remote.stub(:context_request, ->(*) { flunk "remote preflight must not run" }) do
+      assert_raises(Master::Provider::Error) { remote.chat(system: "S", history: HISTORY, tools: []) }
+    end
+    p.stub(:context_request, ->(*) { flunk "image token count unavailable" }) do
+      history = [{ role: :user, text: "review", image_png: "fixture" }]
+      assert_raises(Master::Provider::Error) { p.chat(system: "S", history: history, tools: []) }
+    end
+  end
+
+  def test_context_preflight_requires_explicit_local_gateway_attestation
+    env = { "MASTER_MODEL" => "gateway:fixture", "MASTER_GATEWAY_PREFLIGHT" => "1" }
+    assert_raises(Master::Provider::Error) { Master::Provider.from_env(env) }
+    local = env.merge("MASTER_GATEWAY_LOCAL_ONLY" => "1")
+    assert_equal "gateway:fixture", Master::Provider.from_env(local).label
+    assert_raises(Master::Provider::Error) { Master::Provider.from_env(local.merge("MASTER_GATEWAY_REPLY_TOKENS" => "0")) }
+    assert_raises(Master::Provider::Error) { Master::Provider.from_env(local.merge("MASTER_GATEWAY_URL" => "http://example.invalid/v1")) }
+  end
+
   def test_incomplete_provider_replies_are_not_accepted
     p = provider(:openai, ->(*) { { "choices" => [{ "finish_reason" => "length", "message" => { "content" => "partial" } }] } })
     assert_raises(Master::Provider::Error) { p.chat(system: "S", history: [], tools: []) }
