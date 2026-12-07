@@ -36,9 +36,18 @@ class TestPerception < Minitest::Test
 
   def teardown = FileUtils.rm_r(@dir)
 
-  def perception
+  def screen_reviewers(status: "PASS")
+    3.times.map do |index|
+      vote = say(JSON.generate(status: status, observations: ["visible fixture #{index}"]))
+      model = ScriptedProvider.new(*Array.new(4, vote))
+      model.define_singleton_method(:label) { "fixture:#{index}" }
+      model
+    end
+  end
+
+  def perception(reviewers: screen_reviewers)
     Master::Perception.new(root: @dir, ledger: @ledger, browser: "/fixture/browser",
-                           model: @model, runner: @runner, log: quiet_log)
+                           model: @model, runner: @runner, log: quiet_log, reviewers: reviewers)
   end
 
   def test_face_capture_binds_two_images_to_owned_sources
@@ -53,6 +62,45 @@ class TestPerception < Minitest::Test
     end
     assert @ledger.receipts.last.ok
     refute_empty @ledger.receipts.last.before
+  end
+
+  def test_screenshot_council_challenges_independent_observations_on_same_image
+    reviewers = screen_reviewers
+    files = Master::Perception::FACE_FILES
+    view = perception(reviewers: reviewers)
+    review = view.review_pages(files)
+    assert_empty view.unresolved(files, review)
+    review.fetch(files.first).fetch(:views).each_with_index do |capture, index|
+      council = capture.fetch(:council)
+      assert_equal "PASS", council.fetch(:status)
+      assert_equal 3, council.fetch(:models).values.uniq.size
+      reviewers.each do |model|
+        first, final = model.requests.slice(index * 2, 2).map { |request| request.fetch(:history).first }
+        assert_includes first.fetch(:text), "Assess independently"
+        assert_includes final.fetch(:text), "Challenge these peer observations"
+        assert_equal first.fetch(:image_png), final.fetch(:image_png)
+        assert_equal capture.fetch(:sha256), Digest::SHA256.hexdigest(Base64.strict_decode64(first.fetch(:image_png)))
+      end
+    end
+  end
+
+  def test_screenshot_cannot_pass_without_independent_reviewers
+    files = Master::Perception::FACE_FILES
+    view = perception(reviewers: nil)
+    review = view.review_pages(files)
+    assert_equal files, view.unresolved(files, review)
+    assert_equal "PASS", review.fetch(files.first).fetch(:views).first.fetch(:observation_status)
+    refute @ledger.receipts.last.ok
+  end
+
+  def test_screenshot_council_dissent_keeps_gate_unresolved
+    files = Master::Perception::FACE_FILES
+    reviewers = screen_reviewers
+    reviewers[0] = screen_reviewers(status: "INCONCLUSIVE").first
+    view = perception(reviewers: reviewers)
+    review = view.review_pages(files)
+    assert_equal files, view.unresolved(files, review)
+    refute @ledger.receipts.last.ok
   end
 
   def test_photograph_is_reviewed_directly_without_certifying_likeness

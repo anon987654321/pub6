@@ -96,7 +96,11 @@ set `MASTER_BROWSER_ISOLATED=1`, `MASTER_CHROME_BIN` to an absolute Chromium
 executable, and `MASTER_VISION_MODEL=ollama:<installed-vision-model>`. MASTER
 renders a fresh isolated copy of each supported page at desktop and mobile
 sizes, passes the actual PNGs to the local vision model, and feeds observations
-back into repair. The closing review is content-hashed and repeated after tests.
+back into repair. To clear the perceptual gate, three separately configured local
+vision-capable council models must independently review each image, then all
+accept after challenging peer observations. Without that council, observations
+remain available but cannot certify a page. The closing review is content-hashed
+and repeated after tests.
 The canonical face has an owned-input mapping. Other pages may clear the gate
 when their complete source is passive HTML with dependency-free basic CSS.
 Unknown markup, CSS functions, scripts and linked assets remain observation-only.
