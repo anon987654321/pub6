@@ -28,6 +28,7 @@ module Master
     end
 
     def initialize(app, io: $stdout, cwd: Dir.pwd, timeout: TIMEOUT)
+      self.class.refuse_production!
       @app = app
       @io = io
       @cwd = cwd
@@ -46,6 +47,12 @@ module Master
       Log.out("ci", "#{@app}: #{name}: FAIL (#{error.message})", io: @io)
     end
 
+    def app_suite(app, directory)
+      Log.out("ci", "fleet: running #{app}", io: @io)
+      ok = system(RbConfig.ruby, File.join(directory, "bin", "ci"), chdir: directory)
+      @results << (ok ? 0 : 1)
+    end
+
     def success?
       passed = @results.count(&:zero?)
       Log.out("ci", "#{@app}: #{passed} of #{@results.size} steps passed", io: @io)
@@ -57,12 +64,13 @@ module Master
       apps = YAML.safe_load_file(File.join(ROOT, "apps.yml")).fetch("apps")
       runner = new("fleet", cwd: ROOT)
       runner.step("contracts", RbConfig.ruby, File.join(ROOT, "test", "run_all.rb"))
-      apps.sort_by { |_, spec| spec.fetch("deploy_order", 0) }.each do |app, spec|
-        next unless spec.fetch("deploy_root").start_with?("RAILS/")
+      apps.select { |_, spec| spec.fetch("deploy_root").start_with?("RAILS/") }
+          .sort_by { |_, spec| spec.fetch("deploy_order") }.each do |app, spec|
         abort "ci0: invalid app path: #{app}" unless spec.fetch("deploy_root") == "RAILS/#{app}" &&
           app.match?(/\A[a-z][a-z0-9_]*\z/)
         directory = File.join(ROOT, app)
-        runner.step(app, RbConfig.ruby, "-C", directory, File.join(ROOT, app, "bin", "ci"))
+        # Each app owns its own bounded process groups; do not nest group deadlines.
+        runner.app_suite(app, directory)
       end
       runner.success? ? 0 : 1
     end
