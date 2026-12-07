@@ -27,6 +27,15 @@ class TestWeb < Minitest::Test
 
   def teardown = FileUtils.rm_r(@dir)
 
+  def test_face_with_an_unhashed_inline_block_refuses_to_start
+    face = File.read(Master::Web::FACE, encoding: "UTF-8").sub("</body>", "<script>alert(1)</script></body>")
+    read = File.method(:read)
+    File.stub(:read, ->(path, *args, **kw) { path == Master::Web::FACE ? face : read.call(path, *args, **kw) }) do
+      error = assert_raises(ArgumentError) { Master::Web.new(port: 53187, token: @token, root: @dir, provider: @provider) }
+      assert_includes error.message, "exactly one inline <script>"
+    end
+  end
+
   def act_reply
     { text: "", calls: [{ name: "write", id: "w1", args: { "path" => "bad.rb", "content" => "bad" } }] }
   end

@@ -198,8 +198,10 @@ module Master
 
     def content_policy
       hashes = %w[script style].map do |tag|
-        source = @html.match(%r{<#{tag}>(.*?)</#{tag}>}m).captures.first
-        "'sha256-#{Digest::SHA256.base64digest(source)}'"
+        blocks = @html.scan(%r{<#{tag}>(.*?)</#{tag}>}m).flatten
+        raise ArgumentError, "web face needs exactly one inline <#{tag}>; the policy hashes one" unless blocks.size == 1
+
+        "'sha256-#{Digest::SHA256.base64digest(blocks.first)}'"
       end
       "default-src 'none'; script-src 'self' #{hashes[0]}; style-src #{hashes[1]}; " \
         "connect-src 'self'; media-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
