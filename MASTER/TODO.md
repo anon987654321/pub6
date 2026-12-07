@@ -124,6 +124,8 @@ Browser acceptance, 2026-12-07: at `5b47460ccf617ce24b203b9f855ea4679f0c5d1f`, a
 
 ## Recent /fix and product requirements
 
+2026-12-07: revision `66939975462e928400b224c5294aa89ebab4d3cd` passed 216 MASTER tests, 4,268 assertions, no failures/errors/skips, and zero findings across 84 measured files. Static perceptual review distinguishes explicit visible FAIL from absent evidence, binds reviews to owned input fingerprints, and feeds concrete visual rejection into another scoped repair pass. Scripted lifecycle tests prove revision and unchanged-rejection termination; they do not prove a live local model can produce a successful visual repair. Independent rendered candidate comparison and live model acceptance remain open.
+
 ### /fix transition supervision
 
 - [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
