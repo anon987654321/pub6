@@ -19,8 +19,8 @@ classes:
     description: Observed digest of the exact model weights, not a model label.
     requires: [sha256]
   test_suite_receipt:
-    description: Selected owner tests, exit status and output hash.
-    requires: [receipt, tests, exit, output_sha256]
+    description: Selected owner test command, measured exit, acceptance result and output hash; not full coverage proof.
+    requires: [receipt, tests, exit, ok, output_sha256]
   git_diff_hash:
     description: Complete Git diff actually supplied to the reviewer.
     requires: [sha256]

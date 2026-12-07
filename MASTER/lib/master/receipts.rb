@@ -63,7 +63,7 @@ module Master
       if ok && tool == "read" && before.to_s.match?(/\A[0-9a-f]{64}\z/)
         { evidence_class: "full_source_read_receipt", evidence: { receipt: id, sha256: before } }
       elsif verification == "test_suite" && run? && exit.is_a?(Integer) && output.is_a?(String)
-        { evidence_class: "test_suite_receipt", evidence: { receipt: id, tests: target, exit: self.exit, output_sha256: Digest::SHA256.hexdigest(output) } }
+        { evidence_class: "test_suite_receipt", evidence: { receipt: id, tests: target, exit: self.exit, ok: ok, output_sha256: Digest::SHA256.hexdigest(output) } }
       elsif tool == "sandbox_probe" && output.is_a?(String)
         { evidence_class: "sandbox_probe", evidence: { receipt: id } }
       end
@@ -82,11 +82,14 @@ module Master
     end
 
     def record(**fields)
-      receipt = Receipt.new(id: "r#{@receipts.size + 1}", at: Time.now.utc.iso8601, **fields)
-      ReceiptSchema.validate!("receipt", receipt.to_h)
-      persist(receipt) if @path
-      @receipts << receipt
-      receipt
+      # Defer a Ruby interrupt across the durable append and in-memory ID update.
+      Thread.handle_interrupt(Interrupt => :never) do
+        receipt = Receipt.new(id: "r#{@receipts.size + 1}", at: Time.now.utc.iso8601, **fields)
+        ReceiptSchema.validate!("receipt", receipt.to_h)
+        persist(receipt) if @path
+        @receipts << receipt
+        receipt
+      end
     end
 
     def persist(receipt)

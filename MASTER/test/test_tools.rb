@@ -181,6 +181,46 @@ class TestTools < Minitest::Test
     assert_equal "non-UTF-8 process output (3 bytes; base64):\nAP8K", output
   end
 
+  def test_process_output_sink_runs_on_owner_and_retains_complete_bytes
+    owner = Thread.current
+    chunks = []
+    output, status = Master::ProcessRunner.capture([RbConfig.ruby, "-e", "STDOUT.write('x' * 100000)"],
+      cwd: @dir, timeout: 5) do |chunk|
+      assert_equal owner, Thread.current
+      chunks << chunk
+    end
+    assert_equal 0, status
+    assert_equal "x" * 100000, output
+    assert_equal output, chunks.join
+  end
+
+  def test_process_deadline_applies_when_output_is_closed
+    output, status = Master::ProcessRunner.capture([RbConfig.ruby, "-e", "STDOUT.close; STDERR.close; sleep 30"],
+      cwd: @dir, timeout: 0.2)
+    assert_equal 124, status
+    assert_includes output, "timed out"
+  end
+
+  def test_process_sink_failure_reaps_child
+    pid = nil
+    assert_raises(IOError) do
+      Master::ProcessRunner.capture([RbConfig.ruby, "-e", "STDOUT.sync = true; puts Process.pid; sleep 30"],
+        cwd: @dir, timeout: 5) do |chunk|
+        pid = Integer(chunk)
+        raise IOError, "sink failure"
+      end
+    end
+    assert_raises(Errno::ESRCH) { Process.kill(0, pid) }
+  end
+
+  def test_process_leader_exiting_with_open_descendant_pipe_is_not_pass
+    output, status = Master::ProcessRunner.capture([RbConfig.ruby, "-e", "fork { sleep 30 }; STDOUT.sync = true; puts 'leader'; exit! 0"],
+      cwd: @dir, timeout: 5)
+    assert_equal 124, status
+    assert_includes output, "output drain incomplete"
+    assert_includes output, "leader"
+  end
+
   def test_timeout_kills_a_process_that_ignores_term
     tools = Master::Tools.new(root: @dir, ledger: @ledger, confirm: ->(_) { true }, timeout: 0.2)
     started = Time.now

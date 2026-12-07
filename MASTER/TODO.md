@@ -180,6 +180,20 @@ Browser acceptance, 2026-12-07: at `5b47460ccf617ce24b203b9f855ea4679f0c5d1f`, a
 
 ### /fix transition supervision
 
+2026-12-08: journaled owner verification now records command start, ordered
+base64 output chunks and terminal receipt, using the existing private ledger.
+An unmatched start is terminalized as transition_missing on resume, without
+claiming its child exited. The process runner streams on the owning thread,
+retains original output bytes and bounds process-group termination and drain.
+At `2d7c3e4`, the exact published process runner blob
+`119ca2a4cb899e0c9c7eb15d0ae70356416af929` passed an isolated Ruby 3.3.8
+harness (9 runs, 34 assertions, zero failures/errors/skips), including
+binary output, timeout, sink failure, interrupt and inherited pipe handling.
+Full journal integration, native Ruby 4/LibreSSL, external watchdog,
+orphan-child identity/termination and adaptive phase deadlines remain open.
+No PR or production operations.
+
+
 2026-12-07: model preparation and selection now run under the repair lease, with a durable preflight phase (`a0d0d6e`). Failed preparation retains the admitted mission; consumer exceptions propagate to the journal (`813775c`). A Linux Ruby 3.3.8 isolated journal rehearsal used the exact committed journal blob `f247460186912099eeaa5089898dc62159843073` and a fixture ledger: 5 tests, 32 assertions, zero failures/errors/skips. CLI integration tests added but not executed; independent watchdog, streaming child receipts and full-revision acceptance remain open. No vm23 operations.
 
 - [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.

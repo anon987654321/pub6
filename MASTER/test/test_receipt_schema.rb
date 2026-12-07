@@ -27,6 +27,7 @@ class TestReceiptSchema < Minitest::Test
     assert_nil receipt.review_evidence
     receipt = ledger.record(tool: "run", target: "owner tests", ok: false, exit: 1, output: "FAIL", verification: "test_suite")
     assert_equal 1, receipt.review_evidence.dig(:evidence, :exit)
+    assert_equal false, receipt.review_evidence.dig(:evidence, :ok)
     refute receipt.ok
   end
 
