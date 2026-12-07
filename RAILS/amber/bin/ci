@@ -1,5 +1,7 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require_relative "../../../MASTER/tools/rails/ci"
+Master::RailsCI.refuse_production!
 require_relative "../config/boot"
-require_relative "../config/ci.rb"
+require_relative "../config/ci"
