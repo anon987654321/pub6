@@ -373,6 +373,25 @@ class TestFix < Minitest::Test
     end
   end
 
+  # Indexed mode must prove the repair and retain its coverage reservation.
+  def assert_rehearsal_verdict(result, context)
+    if context == "indexed"
+      assert_equal "INCONCLUSIVE", result.status, result.reason
+      assert_match(/\Aindexed rehearsal: .*; exhaustive law coverage unproved\z/, result.reason)
+    else
+      assert_equal "PASS", result.status, result.reason
+    end
+  end
+
+  def test_rehearsal_verdict_distinguishes_coverage_from_failed_repair
+    result = Master::Result.new(status: "INCONCLUSIVE",
+                               reason: "indexed rehearsal: 1 files changed; checks passed; exhaustive law coverage unproved")
+    assert_rehearsal_verdict(result, "indexed")
+    failure = Master::Result.new(status: "INCONCLUSIVE", reason: "no passing test run")
+    assert_raises(Minitest::Assertion) { assert_rehearsal_verdict(failure, "indexed") }
+    assert_raises(Minitest::Assertion) { assert_rehearsal_verdict(result, "full") }
+  end
+
   # Opt-in: no scripted replies, no remote model, actual CLI repair and journal.
   if ENV["MASTER_LIVE_REPAIR_REHEARSAL"] == "1"
     def test_live_model_rehearsal
@@ -382,7 +401,7 @@ class TestFix < Minitest::Test
       cli = Master::CLI.new(root: @dir, provider: model, voice: nil)
       result = cli.fix(["a.rb"])
       cli.status
-      assert_equal "PASS", result.status, result.reason
+      assert_rehearsal_verdict(result, ENV.fetch("MASTER_REPAIR_CONTEXT", "full"))
       assert_behavior_repaired
     end
   end
