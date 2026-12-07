@@ -119,8 +119,7 @@ class TestModelProbe < Minitest::Test
     assert_match(/ordered images: PASS \([\d.]+s\)/, @io.string)
   end
 
-  def full_context_fixture(correct:)
-    model = @lead
+  def full_context_fixture(correct:, model: @lead)
     original = model.method(:chat)
     expected = Master::Constitution.load.system_prompt(full: true)
     model.define_singleton_method(:chat) do |system:, history:, tools:|
@@ -153,6 +152,50 @@ class TestModelProbe < Minitest::Test
       assert_equal "INCONCLUSIVE", result.status
     end
     assert_match(/full-prompt markers: INCONCLUSIVE/, @io.string)
+  end
+
+  def test_lead_selection_skips_unavailable_and_failed_probes
+    bad = Fixture.new("fixture:bad", correct: false)
+    short = full_context_fixture(correct: false, model: Fixture.new("fixture:short"))
+    good = full_context_fixture(correct: true)
+    unused = Fixture.new("fixture:unused")
+    models = { "ollama:bad:latest" => bad, "ollama:short:latest" => short,
+               "ollama:good:latest" => good, "ollama:unused:latest" => unused }
+    Master::Provider.stub(:from_env, ->(env, local_only:) { assert local_only; models[env.fetch("MASTER_MODEL")] }) do
+      probe = Master::ModelProbe.new(env: {}, io: @io)
+      assert_same good, probe.select_lead(%w[missing bad bad:latest short good unused])
+    end
+    assert_equal 1, bad.requests.size
+    assert_equal 3, short.requests.size
+    assert_equal 3, good.requests.size
+    assert_empty unused.requests
+  end
+
+  def test_lead_selection_exhaustion_and_production
+    remote = Fixture.new("fixture:remote", local: false)
+    Master::Provider.stub(:from_env, remote) do
+      assert_nil Master::ModelProbe.new(env: {}, io: @io).select_lead(["remote"])
+      assert_empty remote.requests
+    end
+    Master::Provider.stub(:from_env, ->(*) { flunk "production lookup" }) do
+      assert_nil Master::ModelProbe.new(env: { "MASTER_PRODUCTION" => "1" }, io: @io).select_lead(["local"])
+    end
+  end
+
+  def test_fix_selects_preferred_lead_before_repair_unless_explicit
+    selected = full_context_fixture(correct: true)
+    env = { "MASTER_LOCAL_MODELS" => "missing,good" }
+    resolve = ->(config, local_only:) { selected if config["MASTER_MODEL"] == "ollama:good:latest" }
+    Master::Provider.stub(:from_env, resolve) do
+      cli = Master::CLI.new(env: env, provider: nil, voice: nil, io: @io)
+      cli.define_singleton_method(:repair_with_model) { |_, model| model }
+      assert_same selected, cli.fix(["MASTER"])
+    end
+    Master::Provider.stub(:from_env, ->(*) { flunk "explicit model replaced" }) do
+      cli = Master::CLI.new(env: env.merge("MASTER_MODEL" => "ollama:explicit"), provider: selected, voice: nil, io: @io)
+      cli.define_singleton_method(:repair_with_model) { |_, model| model }
+      assert_same selected, cli.fix(["MASTER"])
+    end
   end
 
   def test_benchmark_retains_local_results_when_another_model_is_unavailable

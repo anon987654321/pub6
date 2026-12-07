@@ -96,14 +96,22 @@ module Master
       return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if Fix.production_host?(env: @env)
 
       if @env["MASTER_AUTO_INSTALL_MODELS"] == "1"
-        return with_local_models(auto: true) { repair_with_model(paths, Provider.from_env(@env, local_only: true)) }
+        return with_local_models(auto: true) { repair_with_model(paths, repair_lead(Provider.from_env(@env, local_only: true))) }
       end
 
-      repair_with_model(paths, @provider)
+      repair_with_model(paths, repair_lead(@provider))
     rescue Interrupt
       Result.new(status: "INCONCLUSIVE", reason: "repair interrupted; checkpoint and preimages retained", reply: "")
     rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
+    def repair_lead(default)
+      preferences = @env["MASTER_LOCAL_MODELS"].to_s.strip
+      return default if preferences.empty? || !@env["MASTER_MODEL"].to_s.strip.empty?
+
+      require_relative "model_probe"
+      ModelProbe.new(env: @env, io: @io).select_lead(preferences.split(","))
     end
 
     def repair_with_model(paths, model)

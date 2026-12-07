@@ -57,7 +57,9 @@ Without a model, MASTER checks offline. It discovers a sole installed Ollama
 model or selects the first installed name in MASTER_LOCAL_MODELS
 (comma-separated, exact tags; untagged names mean latest). MASTER_MODEL
 selects provider:model explicitly. An exhausted preference list stays
-offline. Startup selection never substitutes a vision or council model.
+offline. For /fix, when MASTER_MODEL is unset, try installed preferences in
+order until one passes tool round-trip and full-prompt marker probes. This
+lead is fixed for the run. Never substitute vision or council models.
 
 Repair accepts only installed local Ollama models or a loopback gateway
 attested with MASTER_GATEWAY_LOCAL_ONLY=1. Cloud tags, remote metadata and

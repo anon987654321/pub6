@@ -143,36 +143,12 @@ module Master
     end
 
     def compare_synthesis(page, owned, variants, scope, face, synthesis)
-      receipt = completed_candidates(@ledger.receipts).find { |entry| entry.target == page }
-      unless synthesis.is_a?(Hash) && receipt && synthesis["basis"] == receipt.id && receipt.after
-        raise ArgumentError, "synthesis requires the latest selected candidate receipt"
-      end
-
-      candidate_expected_digest(receipt)
-      prior = JSON.parse(receipt.output)
-      selected = prior.fetch("selected").fetch("selected")
-      parents = synthesis["parents"]
-      unless fingerprint(owned) == receipt.before && prior.fetch("candidates") == variants.transform_values { |files| fingerprint(files) } &&
-             parents.is_a?(Array) && parents.size >= 2 && parents.uniq == parents &&
-             parents.all? { |id| id != "control" && variants.key?(id) }
-        raise ArgumentError, "synthesis requires the unchanged original comparison and distinct parent IDs"
-      end
+      receipt, selected, parents = synthesis_basis(page, owned, variants, synthesis)
 
       variants["synthesis"] = candidate_variant(owned, synthesis["edits"], scope, face)
       raise ArgumentError, "synthesis repeats an existing source" unless variants.values.map { |files| fingerprint(files) }.uniq.size == variants.size
 
-      # Re-render both sides; recorded source digests do not prove current pixels.
-      comparators = ["control", selected, *parents].uniq
-      captures = variants.slice(*comparators, "synthesis").transform_values { |files| candidate_capture(page, files) }
-      screenshots = captures.transform_values { |images| images.map { |bytes| Digest::SHA256.hexdigest(bytes) } }
-      if comparators.any? { |id| screenshots.fetch(id) == screenshots.fetch("synthesis") }
-        raise ArgumentError, "synthesis must visibly differ from every comparator"
-      end
-
-      ballots = comparators.to_h do |id|
-        [id, candidate_ballots(page, "synthesis", captures.fetch(id) + captures.fetch("synthesis"), baseline: id)]
-      end
-      raise ArgumentError, "source changed during synthesis comparison" unless inputs(page) == owned
+      screenshots, ballots = synthesis_comparison(page, owned, variants, ["control", selected, *parents].uniq)
       unless ballots.values.all? { |rounds| rounds.fetch(:final).values.all? { |vote| vote.fetch("decision") == "KEEP" } }
         evidence = { status: "INCONCLUSIVE", reason: "synthesis not unanimously preferred; previous selection retained",
                      basis: receipt.id, parents: parents, source_sha256: fingerprint(variants.fetch("synthesis")),
@@ -189,6 +165,40 @@ module Master
         models: Perception::SCREEN_ROLES.zip(@reviewers.map(&:label)).to_h,
         reason: "synthesis recommendation only; apply scoped changes and verify final source" }
       record_candidate_selection(page, owned, variants, evidence)
+    end
+
+    def synthesis_basis(page, owned, variants, synthesis)
+      receipt = completed_candidates(@ledger.receipts).find { |entry| entry.target == page }
+      unless synthesis.is_a?(Hash) && receipt && synthesis["basis"] == receipt.id && receipt.after
+        raise ArgumentError, "synthesis requires the latest selected candidate receipt"
+      end
+
+      candidate_expected_digest(receipt)
+      prior = JSON.parse(receipt.output)
+      selected = prior.fetch("selected").fetch("selected")
+      parents = synthesis["parents"]
+      unless fingerprint(owned) == receipt.before && prior.fetch("candidates") == variants.transform_values { |files| fingerprint(files) } &&
+             parents.is_a?(Array) && parents.size >= 2 && parents.uniq == parents &&
+             parents.all? { |id| id != "control" && variants.key?(id) }
+        raise ArgumentError, "synthesis requires the unchanged original comparison and distinct parent IDs"
+      end
+
+      [receipt, selected, parents]
+    end
+
+    def synthesis_comparison(page, owned, variants, comparators)
+      # Re-render both sides; recorded source digests do not prove current pixels.
+      captures = variants.slice(*comparators, "synthesis").transform_values { |files| candidate_capture(page, files) }
+      screenshots = captures.transform_values { |images| images.map { |bytes| Digest::SHA256.hexdigest(bytes) } }
+      if comparators.any? { |id| screenshots.fetch(id) == screenshots.fetch("synthesis") }
+        raise ArgumentError, "synthesis must visibly differ from every comparator"
+      end
+
+      ballots = comparators.to_h do |id|
+        [id, candidate_ballots(page, "synthesis", captures.fetch(id) + captures.fetch("synthesis"), baseline: id)]
+      end
+      raise ArgumentError, "source changed during synthesis comparison" unless inputs(page) == owned
+      [screenshots, ballots]
     end
 
     def candidate_sources(owned, alternatives, scope, face)

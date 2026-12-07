@@ -49,22 +49,43 @@ module Master
              "synthetic benchmark only; context, memory, independence and repair unverified")
     end
 
+    def select_lead(names)
+      return if ProductionHost.detected?(env: @env)
+
+      names.map(&:strip).reject(&:empty?).map { |name| Provider.canonical_ollama_name(name) }.uniq.each do |name|
+        model = admitted_model("ollama:#{name}")
+        next unless model
+        next unless observe(model, "tool round trip") { tool_probe(model) }
+        next unless observe(model, "full-prompt markers") { context_probe(model) }
+
+        Log.out("model", "#{model.label}: selected lead; repair unverified", io: @io)
+        return model
+      end
+      Log.out("model", "no preferred lead passed admission probes", io: @io)
+      nil
+    end
+
     private
 
     def benchmark_model(spec, full:)
-      model = Provider.from_env(@env.to_h.merge("MASTER_MODEL" => spec), local_only: true) unless spec.strip.empty?
-      unless local?(model)
-        Log.out("model", "#{spec}: INCONCLUSIVE (not an admitted local model)", io: @io)
-        return false
-      end
+      model = admitted_model(spec)
+      return false unless model
 
       tool = observe(model, "tool round trip") { tool_probe(model) }
       image = observe(model, "ordered images") { image_probe(model) }
       context = !full || observe(model, "full-prompt markers") { context_probe(model) }
       tool && image && context
+    end
+
+    def admitted_model(spec)
+      model = Provider.from_env(@env.to_h.merge("MASTER_MODEL" => spec), local_only: true)
+      return model if local?(model)
+
+      Log.out("model", "#{spec}: INCONCLUSIVE (not an admitted local model)", io: @io)
+      nil
     rescue Provider::Error, ArgumentError => e
       Log.out("model", "#{spec}: INCONCLUSIVE (#{e.class})", io: @io)
-      false
+      nil
     end
 
     def local?(model) = model && model.local_repair?(@env)
