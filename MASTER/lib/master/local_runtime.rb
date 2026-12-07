@@ -133,6 +133,17 @@ module Master
         Log.out("model", "existing daemon; operator owns cloud and network settings", io: @io)
         return yield
       end
+      binary = ensure_runtime(auto)
+      TCPServer.open("127.0.0.1", 11434, &:close)
+      pid = start_daemon(binary)
+      wait = Process.detach(pid)
+      await_daemon(wait)
+      yield
+    ensure
+      stop_daemon(wait, pid) if wait
+    end
+
+    def ensure_runtime(auto)
       binary = @executable.call("ollama")
       unless binary
         raise ArgumentError, "Ollama is not installed; use --auto or install it first" unless auto
@@ -142,21 +153,25 @@ module Master
       end
       raise ArgumentError, "Ollama executable unavailable after installation" unless binary
 
+      binary
+
+    end
+
+    def start_daemon(binary)
       child_env = { "OLLAMA_HOST" => "127.0.0.1:11434", "OLLAMA_NO_CLOUD" => "1",
                     "OLLAMA_NUM_PARALLEL" => "1", "OLLAMA_MAX_LOADED_MODELS" => "1" }
       child_env["OLLAMA_MODELS"] = @env["OLLAMA_MODELS"] if @env["OLLAMA_MODELS"]
       log = @io.respond_to?(:fileno) && @io.fileno ? @io : $stderr
-      pid = Process.spawn(child_env, binary, "serve", pgroup: true, out: log, err: log)
-      wait = Process.detach(pid)
-      await_daemon(wait)
-      yield
-    ensure
-      if wait&.alive?
-        ProcessRunner.signal(pid, "TERM")
-        unless wait.join(5)
-          ProcessRunner.signal(pid, "KILL")
-          wait.join
-        end
+      Process.spawn(child_env, binary, "serve", pgroup: true, out: log, err: log)
+    end
+
+    def stop_daemon(wait, pid)
+      return unless wait.alive?
+
+      ProcessRunner.signal(pid, "TERM")
+      unless wait.join(5)
+        ProcessRunner.signal(pid, "KILL")
+        wait.join
       end
     end
 
