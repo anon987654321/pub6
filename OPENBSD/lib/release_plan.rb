@@ -48,7 +48,10 @@ module Deploy
         if app.deploy_group == "rails" && !File.executable?(File.join(@root, app.deploy_root, "bin/ci"))
           gaps << "#{app.name}: executable workstation CI entrypoint missing"
         end
-        if app.deploy_group == "master" && !File.file?(File.join(@root, app.deploy_root, "config/application.rb"))
+      end
+      # All targets share the live MASTER checkout, including Rails-only releases.
+      inventory.apps.select { |app| app.deploy_group == "master" }.each do |app|
+        unless File.file?(File.join(@root, app.deploy_root, "config/application.rb"))
           gaps << "#{app.name}: native web migration and rollback not verified"
         end
       end

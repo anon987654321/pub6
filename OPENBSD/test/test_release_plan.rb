@@ -7,12 +7,11 @@ require "fileutils"
 require_relative "../lib/release_plan"
 
 class TestReleasePlan < Minitest::Test
-  ROOT = File.expand_path("../..", __dir__)
-
   def test_unknown_target_is_refused
-    skip "production" if Master::ProductionHost.detected?
-    plan = Deploy::ReleasePlan.new(root: ROOT, io: StringIO.new)
-    assert_raises(ArgumentError) { plan.run("../outside") }
+    with_checkout do |root|
+      plan = Deploy::ReleasePlan.new(root: root, io: StringIO.new)
+      assert_raises(ArgumentError) { plan.run("../outside") }
+    end
   end
 
   def test_production_refusal_precedes_inventory_and_git
@@ -24,6 +23,7 @@ class TestReleasePlan < Minitest::Test
   ensure
     ENV["MASTER_PRODUCTION"] = old
   end
+
   def test_clean_main_selects_only_requested_group_and_never_claims_release_ready
     with_checkout do |root|
       out = StringIO.new
@@ -34,6 +34,7 @@ class TestReleasePlan < Minitest::Test
       assert_includes out.string, "git0: clean"
       refute_includes gaps, "checkout must be clean on main at cached origin/main"
       assert_includes gaps, "fresh origin/main and target host identity not verified"
+      assert_includes gaps, "master: native web migration and rollback not verified"
       assert_includes out.string, "no SSH, builds or production changes"
     end
   end
