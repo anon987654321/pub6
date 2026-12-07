@@ -247,7 +247,7 @@ module Master
       return "" if context.empty?
 
       "\nRecorded visual selections (do not poll unchanged work): #{JSON.generate(context)}. " \
-        "If current matches control, apply the recorded selection by receipt; if current matches selected, preserve it. " \
+        "If a selection exists and current matches control, apply by receipt. If current matches selected, preserve it. If there is no selection, preserve control. " \
         "A stale control requires fresh comparison, not reconstructing or silently modifying the selected bytes."
     end
 

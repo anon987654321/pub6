@@ -85,7 +85,14 @@ unchanged control at both viewports. Three separately configured local reviewers
 compare each pair in two rounds, then the lead reviews actual shortlisted images.
 Only admitted owned source paths may be replaced. The tool writes nothing to the
 checkout and records source and image hashes; a recommendation is not final
-acceptance. Apply it through ordinary scoped tools and run final verification.
+acceptance. Use `apply_visual_candidate` with the returned receipt ID to apply
+exact reviewed replacement bytes through the normal scoped, journaled tools.
+Stale or superseded selections are refused before writing. The private receipt
+retains the selected replacements for recovery; no other candidate source is
+retained there. Final acceptance requires matching the complete owned-source
+fingerprint, including dependencies, after the closing checks and council.
+If nobody selects a candidate, retain the unchanged control. A modified design
+requires fresh comparison; a failed comparison does not erase the last decision.
 The first version supports the canonical face and self-contained static HTML,
 not arbitrary Rails routes. Model context and browser failures remain explicit.
 The canonical face has an owned-input mapping. Other pages may clear the gate
