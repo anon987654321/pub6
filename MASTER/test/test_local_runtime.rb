@@ -68,6 +68,40 @@ class TestLocalRuntime < Minitest::Test
     assert_includes @io.string, "existing daemon"
   end
 
+  def test_supervised_daemon_receives_local_only_configuration_and_stops
+    # A real child process, with a fixture daemon instead of Ollama weights.
+    Dir.mktmpdir("master-daemon-fixture-") do |dir|
+      marker = File.join(dir, "ready")
+      executable = File.join(dir, "ollama")
+      File.write(executable, <<~RUBY)
+        #!#{RbConfig.ruby}
+        require "json"
+        File.write(#{marker.inspect}, JSON.generate({
+          host: ENV["OLLAMA_HOST"], cloud: ENV["OLLAMA_NO_CLOUD"],
+          parallel: ENV["OLLAMA_NUM_PARALLEL"], loaded: ENV["OLLAMA_MAX_LOADED_MODELS"],
+          pid: Process.pid
+        }))
+        trap("TERM") { exit }
+        sleep
+      RUBY
+      File.chmod(0o700, executable)
+      instance = runtime(ready: -> { File.file?(marker) }, executable: ->(_) { executable })
+      pid = nil
+      result = instance.send(:with_service, auto: false) do
+        observed = JSON.parse(File.read(marker))
+        pid = observed.fetch("pid")
+        assert_equal "127.0.0.1:11434", observed.fetch("host")
+        assert_equal "1", observed.fetch("cloud")
+        assert_equal "1", observed.fetch("parallel")
+        assert_equal "1", observed.fetch("loaded")
+        assert_equal 1, Process.kill(0, pid)
+        :prepared
+      end
+      assert_equal :prepared, result
+      assert_raises(Errno::ESRCH) { Process.kill(0, pid) }
+    end
+  end
+
   def test_missing_runtime_auto_install_still_requires_executable
     attempts = 0
     instance = runtime(ready: -> { false }, executable: ->(_) { nil }, install: -> { attempts += 1 })
