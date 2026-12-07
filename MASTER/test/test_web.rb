@@ -140,6 +140,15 @@ class TestWeb < Minitest::Test
                                          "HTTP_HOST" => "127.0.0.1:53187")).first
   end
 
+  def test_rack_bodyless_requests_and_missing_post_body
+    env = {"REQUEST_METHOD" => "GET", "PATH_INFO" => "/up", "HTTP_HOST" => "127.0.0.1:53187"}
+    assert_equal 200, @app.call(env).first
+    post = env.merge("REQUEST_METHOD" => "POST", "PATH_INFO" => "/turn",
+                     "HTTP_ORIGIN" => "http://127.0.0.1:53187", "HTTP_AUTHORIZATION" => "Bearer #{@token}",
+                     "CONTENT_TYPE" => "application/json", "CONTENT_LENGTH" => "12")
+    assert_equal 413, @app.call(post).first
+  end
+
   def test_public_configuration_requires_private_token_and_https_origin
     path = File.join(@dir, "access")
     File.write(path, "#{@token}\n")

@@ -111,7 +111,7 @@ module Master
     # Rack and WEBrick share exactly the same request dispatch.
     RackRequest = Struct.new(:request_method, :path, :headers, :input) do
       def [](key) = headers[key]
-      def body = input.read(Web::MAX_BODY + 1)
+      def body = input ? input.read(Web::MAX_BODY + 1) : ""
     end
 
     RackResponse = Struct.new(:status, :headers, :body) do
@@ -126,7 +126,7 @@ module Master
       end
       fields["content-type"] = env["CONTENT_TYPE"]
       fields["content-length"] = env["CONTENT_LENGTH"]
-      request = RackRequest.new(env.fetch("REQUEST_METHOD"), env.fetch("PATH_INFO"), fields, env.fetch("rack.input"))
+      request = RackRequest.new(env.fetch("REQUEST_METHOD"), env.fetch("PATH_INFO"), fields, env["rack.input"])
       response = RackResponse.new(200, {}, "")
       serve(request, response)
       [response.status, response.headers, [response.body]]
