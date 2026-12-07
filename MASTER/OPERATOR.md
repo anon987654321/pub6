@@ -79,8 +79,15 @@ remain available but cannot certify a page. Complete static-page reviews are con
 owned input bytes within the current repair. Changed bytes require new renders
 and review. A concrete visible FAIL can trigger another scoped pass; missing
 evidence remains INCONCLUSIVE. An unchanged rejected surface stops rather than
-polling reviewers. This does not yet compare independently rendered candidate
-implementations before selection.
+polling reviewers. For consequential redesign, /fix can use `visual_candidates` before writing:
+10–50 complete scoped alternatives (normally 12) are rendered alongside the
+unchanged control at both viewports. Three separately configured local reviewers
+compare each pair in two rounds, then the lead reviews actual shortlisted images.
+Only admitted owned source paths may be replaced. The tool writes nothing to the
+checkout and records source and image hashes; a recommendation is not final
+acceptance. Apply it through ordinary scoped tools and run final verification.
+The first version supports the canonical face and self-contained static HTML,
+not arbitrary Rails routes. Model context and browser failures remain explicit.
 The canonical face has an owned-input mapping. Other pages may clear the gate
 when their complete source is passive HTML with dependency-free basic CSS.
 Unknown markup, CSS functions, scripts and linked assets remain observation-only.
