@@ -41,8 +41,16 @@ class CiMirrorContractTest < Minitest::Test
     lints = names.map do |name|
       roots.map { |r| "#{r}/#{name}.rb" }.find { |p| File.file?(File.join(ROOT, p)) } or flunk("#{name}.rb is in no tool root")
     end
-    lints + %w[MASTER/tools/rails/build_all_css.rb MASTER/tools/rails/operator/ci_guard.rb
-               MASTER/tools/rails/operator/dmesg.rb]
+    tools = lints + %w[MASTER/tools/rails/build_all_css.rb MASTER/tools/rails/operator/ci_guard.rb
+                       MASTER/tools/rails/operator/dmesg.rb]
+    # The mirror contract can only hold for files the checkout actually
+    # carries. pub6 dropped ci_guard.rb and dmesg.rb from
+    # MASTER/tools/rails/operator; an absent file must fail here with its
+    # name (restore-or-drop is the operator's decision), not as an Errno
+    # raised deep inside the require_relative closure.
+    absent = tools.reject { |rel| File.file?(File.join(ROOT, rel)) }
+    assert_empty absent, "required CI files absent from the checkout; restore or drop them: #{absent.join(' ')}"
+    tools
   end
 
   def closure(starts)
