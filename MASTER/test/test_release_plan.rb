@@ -51,6 +51,36 @@ class TestReleasePlan < Minitest::Test
     end
   end
 
+  def test_mirror_only_plan_pins_tree_without_selecting_apps
+    with_checkout do |root|
+      out = StringIO.new
+      gaps = Deploy::ReleasePlan.new(root: root, io: out).run("openbsd")
+      assert_match(/source0: OPENBSD\/mirror tree [0-9a-f]{40,64}/, out.string)
+      refute_includes out.string, "app0:"
+      assert_includes gaps, "fresh origin/main and target host identity not verified"
+    end
+  end
+
+  def test_all_plan_pins_application_shared_and_mirror_trees
+    with_checkout do |root|
+      out = StringIO.new
+      Deploy::ReleasePlan.new(root: root, io: out).run("all")
+      %w[MASTER/web RAILS/brgen RAILS/__shared OPENBSD/mirror].each do |path|
+        assert_match(/source0: #{Regexp.escape(path)} tree [0-9a-f]{40,64}/, out.string)
+      end
+    end
+  end
+
+  def test_missing_mirror_is_an_explicit_admission_gap
+    with_checkout do |root|
+      FileUtils.rm_r(File.join(root, "OPENBSD/mirror"))
+      git(root, "add", "-A")
+      git(root, "commit", "-qm", "remove mirror")
+      gaps = Deploy::ReleasePlan.new(root: root, io: StringIO.new).run("openbsd")
+      assert_includes gaps, "OPENBSD/mirror: committed source tree missing or unsafe"
+    end
+  end
+
   private
 
   def with_checkout
@@ -59,6 +89,11 @@ class TestReleasePlan < Minitest::Test
       FileUtils.mkdir_p(File.join(root, "OPENBSD/data"))
       FileUtils.mkdir_p(File.join(root, "RAILS/brgen/bin"))
       FileUtils.mkdir_p(File.join(root, "MASTER/web"))
+      FileUtils.mkdir_p(File.join(root, "OPENBSD/mirror/etc"))
+      FileUtils.mkdir_p(File.join(root, "RAILS/__shared"))
+      File.write(File.join(root, "MASTER/web/index.html"), "<html></html>")
+      File.write(File.join(root, "OPENBSD/mirror/etc/httpd.conf"), "# fixture\n")
+      File.write(File.join(root, "RAILS/__shared/README.md"), "fixture\n")
       File.write(File.join(root, "RAILS/brgen/bin/ci"), "#!/bin/sh\nexit 0\n")
       File.chmod(0o755, File.join(root, "RAILS/brgen/bin/ci"))
       File.write(File.join(root, "RAILS/apps.yml"), <<~YAML)
