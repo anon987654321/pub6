@@ -15,48 +15,47 @@ module Master
         stdin.close
         out.binmode
         text = +"".b
-        reader = drain(out, text, &on_output)
-        return completed(wait, reader, text) if wait.join(timeout)
+        deadline = clock + timeout
+        drained = collect(out, text, wait, deadline, &on_output)
+        if drained && wait.join([deadline - clock, 0].max)
+          return [output_text(text), wait.value.exitstatus || 1]
+        end
+
+        if !wait.alive?
+          signal(wait.pid, "KILL")
+          return ["#{output_text(text)}\noutput drain incomplete", 124]
+        end
 
         note = terminate(wait, timeout)
-        unless reader.join(GRACE)
-          stop_reader(reader)
-          note += "; output drain incomplete"
-        end
+        note += "; output drain incomplete" unless drained || collect(out, text, wait, clock + GRACE, &on_output)
         ["#{output_text(text)}\n#{note}", 124]
       ensure
         # Open3 waits for its child on unwind; kill the group before that wait.
-        if $!
-          signal(wait.pid, "KILL")
-          stop_reader(reader) if reader&.alive?
-        end
+        signal(wait.pid, "KILL") if $!
       end
     end
 
-    def completed(wait, reader, text)
-      if reader.join(GRACE)
-        reader.value # Propagate a failed output sink, never certify lost evidence.
-        return [output_text(text), wait.value.exitstatus || 1]
-      end
+    # Deliver output on the calling thread so a durable sink cannot be killed
+    # midway through recording a chunk by reader-thread cleanup.
+    def collect(out, text, wait, deadline)
+      exit_deadline = nil
+      loop do
+        exit_deadline ||= clock + GRACE unless wait.alive?
+        remaining = (exit_deadline || deadline) - clock
+        return false unless remaining.positive?
 
-      signal(wait.pid, "KILL")
-      stop_reader(reader)
-      ["#{output_text(text)}\noutput drain incomplete", 124]
-    end
-
-    def drain(out, text)
-      reader = Thread.new do
-        loop do
-          chunk = out.readpartial(16_384)
+        chunk = out.read_nonblock(16_384, exception: false)
+        case chunk
+        when nil then return true
+        when :wait_readable then IO.select([out], nil, nil, [remaining, 0.1].min)
+        else
           text << chunk
           yield chunk if block_given?
         end
-      rescue EOFError
-        nil
       end
-      reader.report_on_exception = false
-      reader
     end
+
+    def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
     # Encode the original bytes rather than silently replacing invalid sequences.
     def output_text(bytes)
@@ -64,11 +63,6 @@ module Master
       return text if text.valid_encoding?
 
       "non-UTF-8 process output (#{bytes.bytesize} bytes; base64):\n#{Base64.strict_encode64(bytes)}"
-    end
-
-    def stop_reader(reader)
-      reader.kill
-      reader.join
     end
 
     def terminate(wait, timeout)
