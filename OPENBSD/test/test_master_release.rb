@@ -41,9 +41,21 @@ class TestMasterRelease < Minitest::Test
 
       path = File.join(dir, "MASTER/web/index.html")
       File.chmod(0o644, path)
+      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
       File.write(path, "tampered")
       File.chmod(0o444, path)
       assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+    end
+  end
+
+  def test_stage_survives_a_callers_rescue_context
+    fixture do |root, output|
+      begin
+        raise ArgumentError, "caller error"
+      rescue ArgumentError
+        dir = Deploy::MasterRelease.new(root: root).stage(output)
+        assert File.file?(File.join(dir, "release.json"))
+      end
     end
   end
 

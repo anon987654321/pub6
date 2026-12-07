@@ -38,14 +38,16 @@ module Deploy
 
       rows = entries(sha)
       directory = Dir.mktmpdir("master-#{sha}-", parent)
+      complete = false
       begin
         files = rows.map { |row| copy(directory, row) }
         manifest = { revision: sha, scope: "native MASTER source only", files: files }
         File.write(File.join(directory, "release.json"), JSON.pretty_generate(manifest) + "\n")
         verify(directory, revision: sha)
+        complete = true
         directory
       ensure
-        FileUtils.remove_entry_secure(directory) unless $!.nil?
+        FileUtils.remove_entry_secure(directory) unless complete
       end
     end
 
@@ -75,7 +77,7 @@ module Deploy
       files = rows.map do |path, mode, oid|
         destination = File.join(directory, path)
         stat = File.lstat(destination)
-        unless stat.file? && (stat.mode & 0o777) == (mode == "100755" ? 0o555 : 0o444)
+        unless stat.file? && stat.nlink == 1 && (stat.mode & 0o7777) == (mode == "100755" ? 0o555 : 0o444)
           raise ArgumentError, "unsafe release file: #{path}"
         end
 
