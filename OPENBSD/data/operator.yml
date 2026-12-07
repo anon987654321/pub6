@@ -133,13 +133,13 @@ recipes:
     expect: drift visible; follow deploy list
   - want: Deploy one Rails app on VPS
     run: MASTER/bin/operator vps deploy brgen --remote
-    expect: CI + restart + /up ok (serial - one app at a time)
+    expect: workstation CI, prebuilt assets and installed bundle; serial restart and bounded health checks
   - want: Deploy MASTER web
     run: MASTER/bin/operator vps deploy master --remote
-    expect: assets precompiled + master restarted
-  - want: Full integrity on VPS
-    run: ssh brgen 'cd /home/dev/pub5 && ruby34 OPENBSD/checks/integrity_check.rb'
-    expect: integrity clean after apps deployed
+    expect: blocked until native MASTER migration, prebuilt release and rollback are verified
+  - want: Full integrity
+    run: OPENBSD/bin/check --profile=full
+    expect: run on the development machine only; never on vm23
   - want: OpenBSD service/system administration
     run: MASTER/bin/operator vps admin status --remote
     expect: read-only host, service, firewall, resource and update controls

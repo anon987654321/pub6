@@ -33,7 +33,20 @@ deploy_tracked_app() {
     *) log_err "deploy_tracked_app: refused unknown app: $app_name"; return 2 ;;
   esac
 
-  need_cmd "$RUBY" "$BUNDLE" doas curl
+  need_cmd "$RUBY" "$BUNDLE" doas curl git
+
+  # Refuse before account, permission or copy-tree changes.
+  local repo_root checkout_sha
+  repo_root="${_deploy_sh_dir:h}"
+  checkout_sha=$(git -C "$repo_root" rev-parse HEAD) || {
+    log_err "cannot read pinned checkout SHA"
+    return 1
+  }
+  [[ -n $checkout_sha && ${VPS_DEPLOY_SHA:-} == "$checkout_sha" && ${VPS_DEPLOY_CI_SHA:-} == "$checkout_sha" ]] || {
+    log_err "refusing per-app deploy without workstation CI attestation for exact checkout SHA"
+    return 1
+  }
+
 
   [[ -d $SRC_DIR ]] || { log_err "missing source tree: $SRC_DIR"; exit 1; }
   [[ -d /home && ! -L /home ]] || { log_err "unsafe /home directory"; return 1; }
@@ -100,16 +113,7 @@ deploy_tracked_app() {
   # The app-user sync preserves log, storage and compiled public/assets in the
   # staged replacement. No root chown of checkout-owned tree content is needed.
 
-  local repo_root checkout_sha asset_dir asset_manifest asset_stamp
-  repo_root="${_deploy_sh_dir:h}"
-  checkout_sha=$(git -C "$repo_root" rev-parse HEAD) || {
-    log_err "cannot read pinned checkout SHA"
-    return 1
-  }
-  [[ ${VPS_DEPLOY_SHA:-} == "$checkout_sha" && ${VPS_DEPLOY_CI_SHA:-} == "$checkout_sha" ]] || {
-    log_err "refusing per-app deploy without workstation CI attestation for exact checkout SHA"
-    return 1
-  }
+  local asset_dir asset_manifest asset_stamp
   run_rails_as_app "$app_name" "$APP_DIR" "bundle-check" || {
     log_err "preinstalled production bundle is incomplete; build it on a matching OpenBSD builder"
     return 1

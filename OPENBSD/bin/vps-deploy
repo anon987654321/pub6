@@ -18,7 +18,7 @@ usage() {
   VPS_DEPLOY_PREFLIGHT_SHA=<sha>   the operator's machine already proved this commit boots
   VPS_DEPLOY_CI_SHA=<sha>   every selected Rails app passed bin/ci on the workstation; vm23 checks installed bundles
   VPS_DEPLOY_DRIFT=fail   refuse to deploy when the box's configs differ from the repo
-  PUB5_DEPLOY_BROWSER_CHECKS=1   add the browser checks after restart
+  Browser and rendered checks run off-host only.
   VPS_DEPLOY_LOG_REF=local://deploys/name.log
                               local workstation transcript reference in the recovery receipt
 
@@ -31,6 +31,11 @@ usage() {
 case ${1:-} in
   -h|--help) usage; exit 0 ;;
 esac
+
+if [[ -n ${PUB5_DEPLOY_BROWSER_CHECKS:-} ]]; then
+  print -u2 "vps-deploy: browser checks are prohibited on the production host; run them off-host"
+  exit 69
+fi
 
 # Prefer root. Passwordless doas (dev in wheel / permit nopass) re-execs so the
 # operator can still type the command as dev. Git never runs as root: root has
@@ -1583,11 +1588,8 @@ restore_started || restore_failed=1
 # loopback. It runs in about forty seconds on this one core with the fleet up,
 # which is what makes it affordable on every deploy.
 #
-# The browser half — rendered_suite, layout_suite, visual_contract — is NOT here
-# and is opt-in through PUB5_DEPLOY_BROWSER_CHECKS=1. Chrome is installed, but
-# this box is 1GB with four apps resident and resource_guard sheds amber and
-# bsdports under exactly that pressure. A deploy that takes the site down to
-# check the site has failed at the only thing it was for.
+# Browser and rendered checks belong on the workstation. A deploy must not
+# take the site down to check the site.
 #
 # CHECK_AUTOFIX=0 because a check must not rewrite the tree it is judging, least
 # of all the one that is deployed.
@@ -1603,9 +1605,6 @@ restore_started || restore_failed=1
 check_names=(production port_inventory generated_asset schema_migration
             phantom_foreign_keys frontend_production stimulus_components
             flow_journey page_simulation)
-if [[ -n ${PUB5_DEPLOY_BROWSER_CHECKS:-} ]]; then
-  check_names+=(rendered_suite layout_suite)
-fi
 set_stage checks
 print "vps-deploy: $app (checks: ${check_names})"
 hold_deploy_flag

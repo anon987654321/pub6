@@ -379,6 +379,22 @@ class VpsDeployContractTest < Minitest::Test
     assert_includes deploy, '"bundle-check"'
   end
 
+  def test_production_deploy_refuses_browser_checks_before_privilege_escalation
+    refusal = SOURCE.index("browser checks are prohibited on the production host")
+    refute_nil refusal
+    assert_operator refusal, :<, SOURCE.index("if [[ $(id -u) -ne 0 ]]")
+    refute_includes SOURCE, "check_names+=(rendered_suite layout_suite)"
+  end
+
+  def test_rails_child_refuses_missing_attestation_before_mutation
+    deploy = File.read(File.join(ROOT, "RAILS", "_deploy.sh"), encoding: "UTF-8")
+    refusal = deploy.index("refusing per-app deploy without workstation CI attestation")
+    refute_nil refusal
+    %w[useradd deploy_status ci-prepare.ksh rails_sync_app_tree].each do |operation|
+      assert_operator refusal, :<, deploy.index(operation), operation
+    end
+  end
+
   def test_production_deploys_only_verify_the_preinstalled_bundle
     core = File.read(File.join(ROOT, "RAILS", "_bundle.sh"), encoding: "UTF-8")
     deploy = File.read(File.join(ROOT, "RAILS", "_deploy.sh"), encoding: "UTF-8")
@@ -389,6 +405,9 @@ class VpsDeployContractTest < Minitest::Test
     refute_includes deploy, "bundle_install_as_app"
     assert_includes deploy, '"bundle-check"'
     assert_includes runtime, '"bundle-check"'
+    refute_includes CI_SOURCE, '"bundle-sibling-hydrate"'
+    refute_includes CI_SOURCE, '"bundle-install"'
+    assert_includes CI_SOURCE, "prepare the matching OpenBSD bundle off-host"
     install = tasks[/^\s+bundle-install\)\n.*?;;/m].to_s
     assert_includes install, "exit 69"
     refute_includes tasks, "install --jobs"
