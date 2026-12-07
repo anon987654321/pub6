@@ -63,7 +63,15 @@ class Playlist::AudioAnalysisJob < ApplicationJob
     )
     return unless status.success?
 
-    peaks = output.lines.filter_map do |line|
+    peaks = peaks_from(output)
+    return if peaks.empty?
+
+    { duration: duration, peaks: peaks, tags: tags_from(format) }
+  end
+
+  # astats prints one Peak_level in dBFS per window; -inf is digital silence.
+  def self.peaks_from(output)
+    output.lines.filter_map do |line|
       next unless line.start_with?("lavfi.astats.Overall.Peak_level=")
 
       value = line.split("=", 2).last.strip
@@ -72,13 +80,13 @@ class Playlist::AudioAnalysisJob < ApplicationJob
       db = Float(value, exception: false)
       (10 ** (db / 20)).clamp(0, 1).round(4) if db&.finite?
     end.first(BINS)
-    return if peaks.empty?
+  end
 
+  def self.tags_from(format)
     source_tags = format.fetch("tags", {}).transform_keys(&:downcase)
-    tags = %w[artist album genre].filter_map do |key|
+    %w[artist album genre].filter_map do |key|
       value = source_tags[key].to_s.strip.first(80)
       [ key, value ] if value.present?
     end.to_h
-    { duration: duration, peaks: peaks, tags: tags }
   end
 end

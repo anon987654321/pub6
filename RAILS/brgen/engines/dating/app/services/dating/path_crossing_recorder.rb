@@ -18,29 +18,11 @@ class Dating::PathCrossingRecorder
     city_id = @profile.city_id || ActsAsTenant.current_tenant&.id
     return [] unless city_id
 
-    ping = {
-      city_id: city_id,
-      user_id: @user.id,
-      neighborhood_id: @profile.neighborhood_id,
-      latitude: @latitude,
-      longitude: @longitude,
-      expires_at: @now + WINDOW,
-      created_at: @now,
-      updated_at: @now,
-    }
-    Dating::LocationPing.upsert(
-      ping,
-      unique_by: :index_dating_location_pings_on_user_id
-    )
-
+    record_ping(city_id)
     peers = nearby_pings(city_id)
     return [] if peers.empty?
 
-    profiles = Dating::Profile.where(
-      user_id: peers.map(&:user_id),
-      visible: true,
-      location_discovery_enabled: true
-    ).where.not(verified_at: nil).index_by(&:user_id)
+    profiles = discoverable_profiles(peers.map(&:user_id))
     return [] if profiles.empty?
 
     blocked_ids = blocked_user_ids(profiles.keys)
@@ -65,6 +47,29 @@ class Dating::PathCrossingRecorder
       @longitude.finite? &&
       (-90..90).cover?(@latitude) &&
       (-180..180).cover?(@longitude)
+  end
+
+  def record_ping(city_id)
+    Dating::LocationPing.upsert(
+      {
+        city_id: city_id,
+        user_id: @user.id,
+        neighborhood_id: @profile.neighborhood_id,
+        latitude: @latitude,
+        longitude: @longitude,
+        expires_at: @now + WINDOW,
+        created_at: @now,
+        updated_at: @now,
+      },
+      unique_by: :index_dating_location_pings_on_user_id
+    )
+  end
+
+  # Only peers who are visible, opted into location discovery and verified.
+  def discoverable_profiles(user_ids)
+    Dating::Profile.where(user_id: user_ids, visible: true, location_discovery_enabled: true)
+                   .where.not(verified_at: nil)
+                   .index_by(&:user_id)
   end
 
   def nearby_pings(city_id)
