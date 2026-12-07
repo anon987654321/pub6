@@ -40,14 +40,15 @@ module Master
       return result("REFUSED", "model provisioning is prohibited on production") if ProductionHost.detected?(env: @env)
 
       configured = @env.to_h
-      if CONFIG_KEYS.none? { |key| !configured[key].to_s.strip.empty? }
-        return result("REFUSED", "configure local models or use models prepare --auto") unless auto
-
-        configured = configured.merge(automatic_configuration)
-      end
+      automatic = CONFIG_KEYS.none? { |key| !configured[key].to_s.strip.empty? }
+      return result("REFUSED", "configure local models or use models prepare --auto") if automatic && !auto
       return result("REFUSED", "run model preparation as an unprivileged user") if Process.euid.zero?
 
+      automatic ? memory_profile : LocalModels.new(env: configured, io: @io).configured_names
       with_service(auto: auto) do
+        # Query the running daemon before estimating missing weights; a stopped
+        # daemon cannot tell us which weights are already present on disk.
+        configured = configured.merge(automatic_configuration) if automatic
         prepared = LocalModels.new(env: configured, io: @io).prepare
         return prepared unless prepared.status == "PASS"
 
@@ -61,11 +62,15 @@ module Master
 
     private
 
-    def automatic_configuration
+    def memory_profile
       ram = @memory.call
       raise ArgumentError, "physical RAM unavailable or below 4 GiB; configure models explicitly" unless ram && ram >= 4 * GIB
 
-      profile = ram >= 8 * GIB ? PROFILE : SMALL
+      [ram, ram >= 8 * GIB ? PROFILE : SMALL]
+    end
+
+    def automatic_configuration
+      ram, profile = memory_profile
       installed = Provider.installed_local_models
       missing = profile.reject { |name, _| installed.include?(name) }
       required = missing.values.sum

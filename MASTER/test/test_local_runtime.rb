@@ -76,15 +76,18 @@ class TestLocalRuntime < Minitest::Test
       write_daemon_fixture(executable, marker)
       instance = runtime(ready: -> { File.file?(marker) }, executable: ->(_) { executable })
       pid = nil
-      result = instance.send(:with_service, auto: false) do
-        observed = JSON.parse(File.read(marker))
-        pid = observed.fetch("pid")
-        assert_equal "127.0.0.1:11434", observed.fetch("host")
-        assert_equal "1", observed.fetch("cloud")
-        assert_equal "1", observed.fetch("parallel")
-        assert_equal "1", observed.fetch("loaded")
-        assert_equal 1, Process.kill(0, pid)
-        :prepared
+      # The fixture does not bind a port; don't depend on the user's daemon.
+      result = TCPServer.stub(:open, nil) do
+        instance.send(:with_service, auto: false) do
+          observed = JSON.parse(File.read(marker))
+          pid = observed.fetch("pid")
+          assert_equal "127.0.0.1:11434", observed.fetch("host")
+          assert_equal "1", observed.fetch("cloud")
+          assert_equal "1", observed.fetch("parallel")
+          assert_equal "1", observed.fetch("loaded")
+          assert_equal 1, Process.kill(0, pid)
+          :prepared
+        end
       end
       assert_equal :prepared, result
       assert_raises(Errno::ESRCH) { Process.kill(0, pid) }

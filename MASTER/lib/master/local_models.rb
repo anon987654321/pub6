@@ -36,6 +36,9 @@ module Master
       result("INCONCLUSIVE", "model preparation interrupted; installed models retained")
     end
 
+    # Validate the requested names before starting or installing a daemon.
+    def configured_names = requested_models([])
+
     private
 
     def requested_models(installed)
