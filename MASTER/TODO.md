@@ -163,7 +163,7 @@ Browser acceptance, 2026-12-07: at `5b47460ccf617ce24b203b9f855ea4679f0c5d1f`, a
 - [ ] Replace competing fixed pass/time displays with evidence-driven convergence, dynamic phase deadlines and one policy-owned outer safety boundary.
 - [ ] Verify an end-to-end stalled preflight: the supervisor emits `transition_missing`, terminalizes the receipt, releases the mission lease and permits a clean resume.
 
-- [ ] Verify 10–50 materially distinct alternatives (including subtraction, correction and reuse), rejection of superficial variants, reciprocal council challenge and evidence-driven synthesis in ordinary and /fix routes.
+- [ ] Verify materially distinct alternatives (at least subtraction, correction and reuse), rejection of superficial variants, reciprocal council challenge and evidence-driven synthesis in ordinary and /fix routes.
 - [ ] Expand whole-composition redesign only where scope and proof permit.
 - [ ] Measure convergence, budgets, candidate outcomes and learning.
 - [ ] Run all candidate, transaction, rendering and regression tests.

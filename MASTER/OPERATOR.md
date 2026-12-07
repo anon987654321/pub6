@@ -151,8 +151,9 @@ against identical owned-input bytes in the current repair. A visible FAIL
 can trigger revision; an unchanged rejected surface stops. Missing evidence
 remains INCONCLUSIVE.
 
-For consequential redesign, visual_candidates renders 10–50 complete scoped
-alternatives (normally 12) beside the unchanged control at both viewports.
+For consequential redesign, visual_candidates renders 3–50 complete scoped
+alternatives (at least deletion, correction and reuse) beside the unchanged
+control at both viewports.
 Three independent reviewers compare each pair twice; the lead sees the
 shortlisted images. Only admitted owned paths may be replaced. The tool
 records source and image hashes without writing to the checkout.

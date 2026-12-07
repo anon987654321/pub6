@@ -144,8 +144,14 @@ class TestVisualCandidates < Minitest::Test
 
   def test_missing_independent_reviewers_and_short_candidate_list_are_refused
     assert_includes compare(reviewers: nil).fetch(:reason), "unavailable"
-    assert_includes compare(@alternatives.first(2)).fetch(:reason), "10–50"
+    assert_includes compare(@alternatives.first(2)).fetch(:reason), "3–50"
     assert_empty @captures
+  end
+
+  def test_three_alternatives_meet_the_minimum_comparison
+    result = compare(@alternatives.first(3))
+    assert_equal 4, result.fetch(:screenshots).size
+    assert_equal 8, @captures.size
   end
 
   def test_editor_cannot_select_rejected_candidate

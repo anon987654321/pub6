@@ -3,6 +3,10 @@
 module Master
   # Compare rendered implementations without writing to the checkout.
   module VisualCandidates
+    # Deletion, direct correction and reuse at minimum (constitution fix loop).
+    CANDIDATE_RANGE = 3..50
+    CANDIDATE_LABEL = "#{CANDIDATE_RANGE.min}–#{CANDIDATE_RANGE.max}".freeze
+
     def candidate_scope?(scope)
       @browser && independent_reviewers? &&
         scope.any? { |path| Perception::FACE_FILES.include?(path) || path.match?(/\.html?\z/i) }
@@ -202,8 +206,8 @@ module Master
     end
 
     def candidate_sources(owned, alternatives, scope, face)
-      unless alternatives.is_a?(Array) && alternatives.size.between?(10, 50)
-        raise ArgumentError, "supply 10–50 complete source alternatives"
+      unless alternatives.is_a?(Array) && CANDIDATE_RANGE.cover?(alternatives.size)
+        raise ArgumentError, "supply #{CANDIDATE_LABEL} complete source alternatives"
       end
 
       variants = { "control" => owned }

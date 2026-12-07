@@ -43,7 +43,8 @@ module Master
         could improve it, submit the synthesis with parent IDs to the same council before selecting it.
         If none qualifies, refine alternatives and reconvene; do not claim approval.
       - For consequential visual redesign, use visual_candidates when available before changing source.
-        Supply 10–50 materially distinct scoped implementations (12 normally), not just descriptions.
+        Supply #{VisualCandidates::CANDIDATE_LABEL} materially distinct scoped implementations, not just descriptions: at least deletion,
+        direct correction and reuse, and more only where the problem warrants them.
         Compare a promising synthesis against the control, its parents and the previous winner before selecting it.
         Preserve the unchanged control; use apply_visual_candidate with its receipt ID to apply
         the exact recommended bytes. Read final contents and run final checks.

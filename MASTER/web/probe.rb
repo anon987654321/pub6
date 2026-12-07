@@ -115,10 +115,10 @@ module FaceProbe
 
   def rehearsal_command(transport)
     if transport == "falcon"
-                ["falcon", "host"]
-              else
-                [RbConfig.ruby, File.join(WEB, "probe.rb"), "--webrick-child"]
-              end
+      ["falcon", "host"]
+    else
+      [RbConfig.ruby, File.join(WEB, "probe.rb"), "--webrick-child"]
+    end
   end
 
   def webrick_child(env)
