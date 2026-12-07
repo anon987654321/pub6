@@ -67,6 +67,19 @@ Ollama model, or a loopback gateway explicitly attested by the operator with
 attestation is not proof of its behavior. The runtime never runs `/fix` on
 vm23 or when `MASTER_PRODUCTION=1`.
 
+Run `MASTER/bin/master models prepare` from the checkout to download missing
+explicitly configured local Ollama library models. It uses the existing
+loopback daemon and reports download status, rechecking installed metadata
+after each pull. An installed preference is reused; otherwise only the first
+configured preference is pulled. `MASTER_AUTO_INSTALL_MODELS=1` enables the
+same preparation at the beginning of /fix, before local provider admission.
+Ordinary startup and chat never download models. No default weights, runtime
+installer, cloud models, external registry names or production provisioning
+are implied. The operator must install and start Ollama and disable cloud
+features on the daemon (`OLLAMA_NO_CLOUD=1`, then restart), approve the chosen
+model sizes, and maintain network isolation during repair. Installation alone
+does not establish sufficient RAM, constitutional context or visual capability.
+
 Closing repair checks use each project's existing tests: MASTER, RAILS,
 OPENBSD, STUDIO and BIZ. Missing tools, failed checks and incomplete visual or
 listening evidence remain visible; one tree's green suite cannot clear another.
