@@ -235,6 +235,23 @@ history, cancellation, dashboard and event-stream contracts before cutover.
 Proxy checks, native OpenBSD startup and rollback proof remain required.
 
 
+## Browser acceptance
+
+On an isolated, unprivileged development host with Ruby, WEBrick, Node and
+Playwright Chromium available, run from the repository root:
+
+```zsh
+node --test MASTER/test/face_browser_test.cjs
+```
+
+Playwright is an optional test dependency, not a MASTER runtime dependency.
+An external installation can be selected through `NODE_PATH`. The test starts
+a loopback service on port 53188 with a temporary credential and state,
+checks three viewports, reduced motion, real terminal requests, idle rest,
+context loss and preview controls, then stops the service. Do not run it on
+vm23. This is browser interaction proof, not independent aesthetic review
+or production TLS acceptance.
+
 ## Law lookup
 
 Find full laws without scrolling the corpus:
