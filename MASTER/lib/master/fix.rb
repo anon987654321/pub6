@@ -13,7 +13,7 @@ module Master
     MAX_SCOPE_FILES = 8
     CORE_PATHS = %w[
       MASTER
-      constitution.yml laws.yml REFERENCE.yml
+      constitution.yml laws.yml
       AGENTS.md CORE.md README.md Rakefile
       lib bin test
     ].freeze

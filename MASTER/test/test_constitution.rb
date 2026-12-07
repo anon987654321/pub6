@@ -150,7 +150,7 @@ class TestConstitution < Minitest::Test
 
   def test_method_section_contains_core_practices
     method = @c.fetch("method")
-    %w[DO_THE_WORK_NOW ONE_OWNER SMALLEST_EFFECTIVE_CHANGE EVIDENCE_BEFORE_CLAIM SCOPE_IS_CONTRACT].each do |key|
+    %w[DO_THE_WORK_NOW ONE_OWNER SHARED_MAIN FOREIGN_WORK SCOPE_IS_CONTRACT].each do |key|
       assert method.key?(key), "missing method.#{key}"
     end
   end
@@ -215,12 +215,10 @@ class TestConstitution < Minitest::Test
   def test_full_system_prompt_includes_law_corpus_when_present
     prompt = Master::Constitution.load.system_prompt(full: true)
     assert prompt.start_with?(Master::Constitution.load.text)
-    path = Master::Constitution.load.laws_path
-    if path
-      assert_includes prompt, "LAW CORPUS (governing)"
-      assert_includes prompt, File.read(path, encoding: "UTF-8")
-    end
+    assert_includes prompt, "LAW CORPUS (governing)"
+    assert_includes prompt, File.read(Master::Constitution.load.laws_path, encoding: "UTF-8")
   end
+
   def test_craft_sources_reference_existing_laws
     constitution = Master::Constitution.load
     sources = @c.fetch("craft_sources")

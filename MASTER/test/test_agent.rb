@@ -45,7 +45,7 @@ class TestAgent < Minitest::Test
     assert_equal "REFUSED", session.run("Consult the law", scope: @dir).status
     first = provider.requests.first
     assert first[:system].start_with?(constitution.text)
-    assert_includes first[:system], constitution.all_law_ids.join(", ")
+    assert_includes first[:system], constitution.law_ids.sort.join(", ")
     assert_operator first[:system].bytesize, :<, constitution.system_prompt(full: true).bytesize
     assert first[:tools].any? { |tool| tool[:name] == "law" }
     assert_equal expected, provider.requests.last[:history].find { |entry| entry[:role] == :tool }[:result]
@@ -68,7 +68,7 @@ class TestAgent < Minitest::Test
     assert_equal [id], data.fetch("retrieved_ids")
     assert_equal [id], data.fetch("returned_ids")
     assert_equal constitution.law_ids.sort, data.fetch("spine_ids")
-    assert_equal constitution.reference_entries.keys.sort - [id], data.fetch("historical_not_returned_ids")
+    assert_equal constitution.reference_entries.keys.sort - [id], data.fetch("corpus_not_returned_ids")
     assert_equal "unproved", data.fetch("applicability")
     assert_equal "unproved", data.fetch("adherence")
   end
@@ -109,7 +109,7 @@ class TestAgent < Minitest::Test
     assert_includes seeds, "PRESERVE_FIRST"
     assert_includes seeds, "RUBY_IDIOMS"
     assert_equal (seeds & constitution.reference_entries.keys).sort - ["PRESERVE_FIRST"],
-                 coverage.fetch("seed_historical_not_returned_ids")
+                 coverage.fetch("seed_corpus_not_returned_ids")
     assert_equal "unproved", coverage.fetch("applicability")
   end
 

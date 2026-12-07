@@ -49,9 +49,12 @@ LIBRESSL_FIRST:
 VIPS_FIRST:
   types: [mechanical, perceptual]
   criterion: "Exercise native libvips and Ruby binding; compare image output, metadata and color handling."
-CONSTITUTIONAL_ECONOMY:
-  types: [semantic]
-  criterion: "Review canonical owners and projection generator; identify avoidable frameworks and parallel policy."
+SHARED_MAIN:
+  types: [mechanical, semantic]
+  criterion: "Compare local and remote heads; check that only unpushed commits were rebased and the integrated tree was retested before push."
+FOREIGN_WORK:
+  types: [mechanical, semantic]
+  criterion: "Check for a restorable snapshot of pre-existing uncommitted changes and an operator decision before they were committed or discarded."
 DO_THE_WORK_NOW:
   types: [mechanical, semantic]
   criterion: "Compare authorized executable steps with completed receipts and explicit blockers."
@@ -61,12 +64,6 @@ ONE_OWNER:
 SEAMLESS_INTEGRATION:
   types: [mechanical, semantic, perceptual]
   criterion: "Read whole change and callers; compare ownership, complexity, alternatives and affected behavior or surface."
-SMALLEST_EFFECTIVE_CHANGE:
-  types: [semantic]
-  criterion: "Compare direct correction, deletion and reuse; justify each added boundary against the task."
-EVIDENCE_BEFORE_CLAIM:
-  types: [mechanical, semantic]
-  criterion: "Check that evidence exists before each completion claim and matches its scope."
 SCOPE_IS_CONTRACT:
   types: [mechanical, semantic]
   criterion: "Compare admitted paths, writes and commands; review any explicit expansion and reversibility."
@@ -207,16 +204,10 @@ PROSE_COMPOSITION:
   criterion: "Read paragraphs and argument in sequence; inspect topic, emphasis and coherence."
 STRUNK_WHITE:
   types: [semantic]
-  criterion: "Compare edits for brevity, active voice, precision and preserved meaning."
+  criterion: "Compare edits for brevity, active voice, precision, evidence for each claim and outcome-first order; preserve meaning."
 ENGLISH_FIRST:
   types: [semantic]
   criterion: "Inspect authored operator communication and retain quoted or localized language."
-GRICE:
-  types: [semantic]
-  criterion: "Check relevance, evidence, completeness and order against the question."
-BE_CONCISE:
-  types: [semantic]
-  criterion: "Compare the shortest complete answer against required context and evidence."
 DMESG_TRANSCRIPT:
   types: [mechanical, semantic]
   criterion: "Check authored records for one separator space and no alignment padding; compare verbatim evidence unchanged."

@@ -12,7 +12,7 @@ module Deploy
   class MasterRelease
     REQUIRED = %w[
       MASTER/lib/master.rb MASTER/lib/master/web.rb
-      MASTER/constitution.yml MASTER/REFERENCE.yml MASTER/data/law_evidence.yml
+      MASTER/constitution.yml MASTER/laws.yml MASTER/data/law_evidence.yml
       MASTER/web/config.ru MASTER/web/falcon.rb MASTER/web/probe.rb
       MASTER/web/index.html MASTER/web/particles.js MASTER/web/speech.js
     ].freeze

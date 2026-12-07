@@ -22,8 +22,6 @@ module Master
       MASTER/constitution.yml
       laws.yml
       MASTER/laws.yml
-      REFERENCE.yml
-      MASTER/REFERENCE.yml
       MASTER/data/law_evidence.yml
       data/law_evidence.yml
     ] + Constitution::ENTRY_PATHS).freeze

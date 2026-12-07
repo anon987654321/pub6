@@ -2,15 +2,15 @@
 # MASTER constitutional entry
 
 Before any work, read `MASTER/constitution.yml` and the applicable full laws in
-`MASTER/REFERENCE.yml` (or `MASTER/laws.yml` when present), relative to the
-repository root. Apply them automatically to this session and its delegates.
+`MASTER/laws.yml`, relative to the repository root. Apply them automatically
+to this session and its delegates.
 The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.3.14; Git blob e0dc482e45e745052761abaecaede70df34aeb3c.
+Source: constitution v1.4.0; Git blob 4e8569e8a5024d93242d7431728b59e50b15749a.
 
-Read MASTER/CORE.md from the repository root. Entry laws: CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, CONSTITUTIONAL_ECONOMY, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, ONE_OWNER, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SPARE_COMMENTS, PRESERVE_FIRST, NO_TRUNCATION, TRUTHFUL_STATUS, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
+Read MASTER/CORE.md from the repository root. Entry laws: CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, SHARED_MAIN, FOREIGN_WORK, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, ONE_OWNER, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SPARE_COMMENTS, PRESERVE_FIRST, NO_TRUNCATION, TRUTHFUL_STATUS, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
 ```yaml
 CONSTITUTIONAL_PROPAGATION:
@@ -49,9 +49,17 @@ CONSTITUTIONAL_PROOF: >-
   mechanical checks alone do not establish aesthetic or semantic quality.
   Report missing live-model, rendered or independent review evidence.
 
-CONSTITUTIONAL_ECONOMY: >-
-  Keep one canonical constitution and one projection generator. Prefer
-  native integrations and deterministic checks over new frameworks.
+SHARED_MAIN: >-
+  Other agents publish to main concurrently. Fetch before publishing and
+  integrate by rebasing only unpushed local commits; never rewrite
+  published history. Retest the integrated tree before pushing. Push only
+  when it is no worse than origin, and attribute inherited failures to
+  the commits that introduced them.
+
+FOREIGN_WORK: >-
+  Uncommitted changes present at session start belong to someone else.
+  Record a restorable snapshot before touching them, and ask the operator
+  before committing, discarding or building on them.
 
 SANDBOX_BOOTSTRAP: >-
   On entry to an authorized disposable development sandbox, inspect the
@@ -94,7 +102,11 @@ STRICT_SHELL: >-
   set -euo pipefail. Preserve native platform contracts such as OpenBSD
   rc.d ksh and portable sh entrypoints where required.
 
-STRUNK_WHITE: Omit needless words. Active voice, positive form, definite and concrete language, parallel structure, one topic per paragraph.
+STRUNK_WHITE: >-
+  Omit needless words. Active voice, positive form, definite and concrete
+  language, parallel structure, one topic per paragraph. Say enough and no
+  more, only what has evidence; lead with the outcome, then decisive
+  evidence, then risks.
 
 PROSE_COMPOSITION: >-
   Put the governing thought where the reader needs it. Give each paragraph
@@ -112,14 +124,16 @@ PROSE_COMPOSITION: >-
   urgency, invent a benefit, inflate a capability or conceal a cost.
 
 ENGLISH_FIRST: >-
-  Use concise Strunk and White English for observable analysis, replies,
-  diagnostics and new comments, regardless of model or provider.
+  Use English for observable analysis, replies, diagnostics and new
+  comments, regardless of model or provider.
   Preserve quoted text, translations, localized product copy and
   operator-requested languages. Never claim to control private reasoning.
 
 ONE_OWNER: >
   Every piece of knowledge, policy, or path has one authoritative owner.
-  Do not create a second source of truth. Delete restatements.
+  Do not create a second source of truth. Delete restatements. Keep one
+  canonical constitution and one projection generator; prefer native
+  integrations and deterministic checks over new frameworks.
   In pub6, keep project directories to MASTER, RAILS, OPENBSD, STUDIO and BIZ.
   Root files and .github, .cursor and .githooks serve native integration;
   do not add project tooling or hidden project trees there.
@@ -232,6 +246,7 @@ DMESG_TRANSCRIPT: >-
   Never pad labels or values into columns; no alignment spaces, tabs,
   ornamental separators or decorative tables. Use explicit status words.
   For example, test0: 145 passed; failures0: 0 (one record per line).
+  Conversational answers and documents use ordinary prose.
   Keep meaningful indentation, source, verbatim command output and
   evidence intact. Never reformat or truncate evidence to fit this style.
   Reference: OpenBSD dmesg(8) and https://github.com/xsa/openbsd-dmesgs.

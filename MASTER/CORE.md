@@ -6,8 +6,8 @@
 - [STUDIO](../STUDIO/README.md): music, photography and film.
 - [BIZ](../BIZ/README.md): plans, proposals and documents.
 
-[constitution.yml](constitution.yml) governs; [REFERENCE.yml](REFERENCE.yml)
-holds the full law corpus. Runtime and behavioral proof live in bin/, lib/
+[constitution.yml](constitution.yml) governs; [laws.yml](laws.yml)
+holds full statements for some of its laws. Runtime and behavioral proof live in bin/, lib/
 and test/. contracts/ owns cross-tree interfaces.
 
 data/tokens.yml owns shared design values, not product palettes.

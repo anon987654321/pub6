@@ -6,13 +6,10 @@ require "fileutils"
 require "date"
 
 module Master
-  # constitution.yml is the spine; laws.yml or REFERENCE.yml holds full statements.
+  # constitution.yml is the spine; laws.yml holds full statements for some of its laws.
   class Constitution
     PATH = File.join(ROOT, "constitution.yml")
-    LAWS_CANDIDATES = [
-      File.join(ROOT, "laws.yml"),
-      File.join(ROOT, "REFERENCE.yml")
-    ].freeze
+    LAWS_PATH = File.join(ROOT, "laws.yml")
     LAW_ID = /\A[A-Z][A-Z0-9_]*\z/
 
     ENTRY_PATHS = %w[
@@ -22,14 +19,14 @@ module Master
     ENTRY_LAWS = %w[
       CONSTITUTIONAL_PROPAGATION CONSTITUTIONAL_INTEGRITY ZERO_PROMPT_ADOPTION
       TRANSITIVE_ADHERENCE CONSTITUTIONAL_CONTINUITY CONSTITUTIONAL_PROOF
-      CONSTITUTIONAL_ECONOMY SANDBOX_BOOTSTRAP LIBRESSL_FIRST VIPS_FIRST
+      SHARED_MAIN FOREIGN_WORK SANDBOX_BOOTSTRAP LIBRESSL_FIRST VIPS_FIRST
       RUBY_FIRST STRICT_SHELL STRUNK_WHITE PROSE_COMPOSITION ENGLISH_FIRST ONE_OWNER
       SEAMLESS_INTEGRATION KISS DRY YAGNI SPARE_COMMENTS PRESERVE_FIRST NO_TRUNCATION TRUTHFUL_STATUS
       PRODUCTION_RESOURCE_STEWARDSHIP MAIN_PUBLICATION_AUTHORITY DMESG_TRANSCRIPT BRINGHURST RAMS NIELSEN REACH
     ].freeze
     # Keep a complete entry projection in MASTER and short native bootstraps.
     ENTRY_CRITICAL = %w[PRESERVE_FIRST NO_TRUNCATION TRUTHFUL_STATUS PRODUCTION_RESOURCE_STEWARDSHIP MAIN_PUBLICATION_AUTHORITY
-                         TRANSITIVE_ADHERENCE CONSTITUTIONAL_CONTINUITY DMESG_TRANSCRIPT].freeze
+                         TRANSITIVE_ADHERENCE CONSTITUTIONAL_CONTINUITY SHARED_MAIN FOREIGN_WORK DMESG_TRANSCRIPT].freeze
     ENTRY_BEGIN = "<!-- MASTER generated: begin -->"
     ENTRY_END = "<!-- MASTER generated: end -->"
     CURSOR_HEADER = "---\ndescription: MASTER constitutional guidance\nalwaysApply: true\n---\n\n"
@@ -37,8 +34,8 @@ module Master
       # MASTER constitutional entry
 
       Before any work, read `MASTER/constitution.yml` and the applicable full laws in
-      `MASTER/REFERENCE.yml` (or `MASTER/laws.yml` when present), relative to the
-      repository root. Apply them automatically to this session and its delegates.
+      `MASTER/laws.yml`, relative to the repository root. Apply them automatically
+      to this session and its delegates.
       The excerpt below is generated from the constitution; the complete source wins.
       Follow relevant tree-local contracts. Keep repository content local unless
       explicitly authorized. Never run heavy repair or validation on vm23.
@@ -53,8 +50,8 @@ module Master
 
     LAWS_BANNER = <<~NOTE
       # LAW CORPUS (governing)
-      # Full statements from the pub5 law catalogue. Absolute rules in the constitution
-      # win on conflict. Detector/ceiling fields are pub5 context, not required machinery.
+      # Full statements for current constitution laws. Absolute rules in the
+      # constitution win on conflict.
     NOTE
 
     attr_reader :text, :data
@@ -105,23 +102,12 @@ module Master
       end
     end
 
-    def laws_path
-      LAWS_CANDIDATES.find do |p|
-        File.file?(p) && File.read(p, 4096, encoding: "UTF-8").include?("statements:")
-      end
-    end
+    def laws_path = LAWS_PATH
 
-    def laws_text
-      path = laws_path
-      return "" unless path
+    def laws_text = "#{LAWS_BANNER}\n#{reference_source}"
 
-      raw = reference_source
-      "#{LAWS_BANNER}\n#{raw}"
-    end
-
-    # Index the historical statements by their actual YAML node ranges.
-    # The full source bytes remain authoritative; historical metadata is not
-    # a claim of current enforcement. Never silently omit an entry.
+    # Index the corpus statements by their actual YAML node ranges.
+    # The full source bytes remain authoritative. Never silently omit an entry.
     def reference_entries
       return @reference_entries if @reference_entries
 
@@ -138,6 +124,8 @@ module Master
       unless entries.keys.sort == statements.keys.sort && entries.size * 2 == node.children.size
         raise ArgumentError, "duplicate or missing reference law"
       end
+      retired = entries.keys - law_ids
+      raise ArgumentError, "law corpus names retired laws: #{retired.join(', ')}" unless retired.empty?
 
       @reference_entries = entries.freeze
     rescue Psych::Exception, KeyError => e
@@ -145,23 +133,18 @@ module Master
     end
 
     def reference_source
-      @reference_source ||= begin
-        path = laws_path or raise ArgumentError, "law corpus missing"
-        File.read(path, encoding: "UTF-8").freeze
-      end
+      @reference_source ||= File.read(laws_path, encoding: "UTF-8").freeze
+    rescue Errno::ENOENT
+      raise ArgumentError, "law corpus missing: #{laws_path}"
     end
 
-    def all_law_ids = (law_ids | reference_entries.keys).sort
-
-    # Shared IDs establish lineage, not semantic equivalence. A detector
-    # measures a narrow property, not compliance with the entire law.
+    # How each law is enforced: narrow registered detectors, and the evidence
+    # classes a reviewer must supply. A detector is not full-law proof.
     def law_audit
-      current = law_ids
-      historical = reference_entries.keys
       detectors = Law.all.group_by(&:principle)
-      all_law_ids.to_h do |id|
-        origin = current.include?(id) ? (historical.include?(id) ? "both" : "current") : "historical"
-        [id, { origin: origin, detectors: Array(detectors[id]).map(&:id).sort }]
+      law_ids.sort.to_h do |id|
+        [id, { depth: reference_entries.key?(id), detectors: Array(detectors[id]).map(&:id).sort,
+               evidence: evidence_guide.fetch(id).fetch("types") }]
       end
     end
 
@@ -193,7 +176,7 @@ module Master
     end
 
     def related_laws(id)
-      raise ArgumentError, "unknown law #{id}" unless all_law_ids.include?(id)
+      raise ArgumentError, "unknown law #{id}" unless law_ids.include?(id)
 
       archive = YAML.safe_load(reference_source, permitted_classes: [Date]).fetch("statements")
       parent = archive[id].is_a?(Hash) ? archive[id]["parent"] : nil
@@ -202,19 +185,17 @@ module Master
     end
 
     def lookup_law(id)
-      current = law_ids.include?(id) ? law_excerpt(id) : nil
-      historical = reference_entries[id]
-      raise ArgumentError, "unknown law #{id}" unless current || historical
+      raise ArgumentError, "unknown law #{id}" unless law_ids.include?(id)
 
-      [current && "# Current constitution\n#{current}\n",
-       historical && "# #{File.basename(laws_path)}: historical statement and metadata\n#{historical}"].compact.join("\n")
+      depth = reference_entries[id]
+      ["# Constitution\n#{law_excerpt(id)}\n", depth && "# #{File.basename(laws_path)}: full statement\n#{depth}"].compact.join("\n")
     end
 
     def search_laws(term)
       raise ArgumentError, "law search needs a nonempty term" if term.strip.empty?
 
       needle = term.downcase
-      all_law_ids.select { |id| id.downcase.include?(needle) || lookup_law(id).downcase.include?(needle) }
+      law_ids.sort.select { |id| id.downcase.include?(needle) || lookup_law(id).downcase.include?(needle) }
     end
 
     def agent_contract(path, existing: "")
@@ -281,7 +262,7 @@ module Master
         content.lines.first.to_s.match?(/\A#!.*\bbash\b/)
     end
 
-    # Bind evidence to both governing sources, not just the historical archive.
+    # Bind evidence to both governing sources.
     def snapshot_digest
       @snapshot_digest ||= Digest::SHA256.hexdigest(
         Digest::SHA256.hexdigest(text) + Digest::SHA256.hexdigest(reference_source)
@@ -291,7 +272,7 @@ module Master
     def law_retrieval_ids(receipts)
       receipts.filter_map do |receipt|
         next unless receipt.tool == "law" && receipt.ok && receipt.before == snapshot_digest
-        next unless all_law_ids.include?(receipt.target)
+        next unless law_ids.include?(receipt.target)
 
         content = lookup_law(receipt.target)
         receipt.target if receipt.output == content && receipt.after == Digest::SHA256.hexdigest(content)
@@ -342,8 +323,8 @@ module Master
         retrieved_ids: ids,
         returned_ids: returned_ids,
         review_seeds: seeds,
-        seed_historical_not_returned_ids: (seeds.values.flatten.uniq & reference_entries.keys).sort - returned_ids,
-        historical_not_returned_ids: reference_entries.keys.sort - returned_ids,
+        seed_corpus_not_returned_ids: (seeds.values.flatten.uniq & reference_entries.keys).sort - returned_ids,
+        corpus_not_returned_ids: reference_entries.keys.sort - returned_ids,
         applicability: "unproved",
         adherence: "unproved"
       }
@@ -352,11 +333,11 @@ module Master
     # The complete source remains available through exact, receipt-backed lookups.
     def indexed_prompt
       @indexed_prompt ||= "#{system_prompt}\n---\n" \
-        "Historical governing corpus SHA-256: #{Digest::SHA256.hexdigest(reference_source)}. " \
+        "Law corpus SHA-256: #{Digest::SHA256.hexdigest(reference_source)}. " \
         "Full statements are not embedded in this experimental projection. Use law with exact IDs " \
         "to consult complete applicable statements before deciding or changing source. " \
         "Report evidence gaps; retrieval is not proof of compliance.\n" \
-        "Law IDs: #{all_law_ids.join(', ')}".freeze
+        "Law IDs: #{law_ids.sort.join(', ')}".freeze
     end
 
     # A fresh Constitution instance is loaded at each agent turn. Within
@@ -365,8 +346,7 @@ module Master
       return @prompts.fetch(full) if @prompts.key?(full)
 
       body = if full
-               laws = laws_text
-               laws.empty? ? text : "#{text}\n---\n#{laws}"
+               "#{text}\n---\n#{laws_text}"
              else
                text
              end

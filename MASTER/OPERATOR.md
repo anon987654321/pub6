@@ -356,19 +356,19 @@ Find full laws without scrolling the corpus:
 ruby MASTER/bin/master law
 ruby MASTER/bin/master law --search typography
 ruby MASTER/bin/master law BRINGHURST PRESERVE_FIRST
-ruby MASTER/bin/master law --related SOLID
+ruby MASTER/bin/master law --related BRINGHURST
 ruby MASTER/bin/master law --audit
 ruby MASTER/bin/master law --evidence PRESERVE_FIRST REACH
 ```
 
-Lookup distinguishes current rules from historical entries, including all
-original statement metadata. Search lists every match; it is navigation,
-not an applicability verdict. Audit distinguishes shared IDs from current and
-historical-only entries, and lists registered narrow detectors, not proof of
-full-law enforcement. Related laws follow explicit historical parent links.
+Lookup prints the constitution statement and, where `laws.yml` has one, the
+full statement. Search lists every match; it is navigation, not an
+applicability verdict. Audit lists, per law, its registered narrow detectors
+or `judgment`, and the evidence classes a reviewer must supply; a detector is
+not proof of full-law enforcement. Related laws follow explicit parent links.
 The constitution's `craft_sources` section maps engineering and design references to applicable laws; it is a thematic synthesis, not a verified edition concordance.
 The evidence guide names the kinds of proof and concrete acceptance questions
-for every current law; historical-only entries remain available separately.
+for every current law.
 It is a review aid, not a verdict or a new source of policy. In repair,
 `evidence-gap: LAW_ID reason` records a missing requirement in the model
 reply and blocks PASS. A successful closing test cannot erase that gap.

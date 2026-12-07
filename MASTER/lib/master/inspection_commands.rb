@@ -84,7 +84,7 @@ module Master
 
       constitution = Constitution.load
       if args.empty?
-        @io.puts constitution.all_law_ids
+        @io.puts constitution.law_ids.sort
       elsif args.first == "--evidence"
         law_evidence(constitution, args.drop(1))
       elsif args == ["--audit"]
@@ -137,23 +137,19 @@ module Master
       guide = constitution.evidence_guide
       ids = guide.keys.sort if ids.empty?
       ids.each do |id|
-        raise ArgumentError, "unknown law #{id}" unless constitution.all_law_ids.include?(id)
-
-        row = guide[id]
-        fact = row ? "#{row.fetch('types').join(', ')}; #{row.fetch('criterion')}" : "historical-only; no current acceptance guide"
-        Log.out("law", "#{id}: #{fact}", io: @io)
+        row = guide.fetch(id) { raise ArgumentError, "unknown law #{id}" }
+        Log.out("law", "#{id}: #{row.fetch('types').join(', ')}; #{row.fetch('criterion')}", io: @io)
       end
     end
 
     def law_audit(constitution)
       audit = constitution.law_audit
-      %w[current historical both].each do |origin|
-        Log.out("law", "#{origin}: #{audit.count { |_, row| row.fetch(:origin) == origin }} IDs", io: @io)
-      end
-      Log.out("law", "#{audit.count { |_, row| row.fetch(:detectors).any? }} IDs have registered narrow detectors; not full-law proof", io: @io)
+      Log.out("law", "#{audit.size} laws; #{audit.count { |_, row| row.fetch(:depth) }} with full statements in laws.yml", io: @io)
+      Log.out("law", "#{audit.count { |_, row| row.fetch(:detectors).any? }} laws have registered narrow detectors; not full-law proof", io: @io)
       audit.each do |id, row|
         names = row.fetch(:detectors)
-        Log.out("law", "#{id}: #{row.fetch(:origin)}; #{names.empty? ? 'no direct detector' : names.join(', ')}", io: @io)
+        enforcement = names.empty? ? "judgment" : "detectors #{names.join(', ')}"
+        Log.out("law", "#{id}: #{enforcement}; evidence #{row.fetch(:evidence).join(', ')}", io: @io)
       end
     end
 

@@ -7,8 +7,8 @@ normal `/fix` and operator-approval flow. These are not completions, and
 `TODO.md` is not updated by this document alone.
 
 Authority: this proposal sits under `MASTER/constitution.yml` and inherits
-its absolute rules. Any admitted item must pass `SMALLEST_EFFECTIVE_CHANGE`,
-`PRESERVE_FIRST`, `EVIDENCE_BEFORE_CLAIM` and `SCOPE_IS_CONTRACT` on its own.
+its absolute rules. Any admitted item must pass `PRESERVE_FIRST`,
+`ANTI_SIMULATION` and `SCOPE_IS_CONTRACT` on its own.
 
 ## 1. Receipt schema lives beside the constitution
 
@@ -77,7 +77,7 @@ the constitution's status vocabulary. No test behaviour changes.
 
 ## 6. Record provenance for law-corpus citations
 
-Observation: `MASTER/REFERENCE.yml` cites classic engineering and prose
+Observation: `MASTER/constitution.yml` cites classic engineering and prose
 references. The README notes the mapping is "a thematic synthesis, not a
 verified rule-by-rule edition concordance". That nuance is easy to lose.
 

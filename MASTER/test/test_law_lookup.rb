@@ -16,20 +16,28 @@ class TestLawLookup < Minitest::Test
       assert_includes source, block
       assert_equal expected.fetch(id), YAML.safe_load(block, permitted_classes: [Date]).fetch(id)
     end
-    assert_equal (@constitution.law_ids | expected.keys).sort, @constitution.all_law_ids
+    assert_empty expected.keys - @constitution.law_ids, "the corpus names only current laws"
   end
 
-  def test_lookup_distinguishes_current_and_historical_authority
+  def test_lookup_joins_constitution_and_full_statement
     result = @constitution.lookup_law("DMESG_TRANSCRIPT")
     assert_includes result, @constitution.law_excerpt("DMESG_TRANSCRIPT")
     assert_includes result, @constitution.reference_entries.fetch("DMESG_TRANSCRIPT")
-    assert_includes result, "historical statement and metadata"
+    assert_includes result, "laws.yml: full statement"
+    refute_includes @constitution.lookup_law("SHARED_MAIN"), "full statement"
     assert_raises(ArgumentError) { @constitution.lookup_law("NONEXISTENT_LAW") }
+  end
+
+  def test_corpus_rejects_retired_laws
+    constitution = Master::Constitution.load
+    constitution.instance_variable_set(:@reference_source, "statements:\n  RETIRED_LAW:\n    statement: gone\n")
+    error = assert_raises(ArgumentError) { constitution.reference_entries }
+    assert_includes error.message, "RETIRED_LAW"
   end
 
   def test_search_is_complete_literal_and_has_no_implicit_limit
     term = "typography"
-    expected = @constitution.all_law_ids.select do |id|
+    expected = @constitution.law_ids.sort.select do |id|
       id.downcase.include?(term) || @constitution.lookup_law(id).downcase.include?(term)
     end
     assert_equal expected, @constitution.search_laws("TYPOGRAPHY")
@@ -37,20 +45,20 @@ class TestLawLookup < Minitest::Test
     assert_raises(ArgumentError) { @constitution.search_laws(" ") }
   end
 
-  def test_audit_accounts_for_every_law_without_claiming_equivalence
+  def test_audit_accounts_for_every_law_and_detector
     audit = @constitution.law_audit
-    assert_equal @constitution.all_law_ids, audit.keys
-    assert_equal "both", audit.fetch("PRESERVE_FIRST").fetch(:origin)
-    assert_equal "historical", audit.fetch("SRP").fetch(:origin)
-    assert_equal "current", audit.fetch("MAIN_PUBLICATION_AUTHORITY").fetch(:origin)
+    assert_equal @constitution.law_ids.sort, audit.keys
+    assert audit.fetch("PRESERVE_FIRST").fetch(:depth)
+    refute audit.fetch("MAIN_PUBLICATION_AUTHORITY").fetch(:depth)
+    assert_includes audit.fetch("MAIN_PUBLICATION_AUTHORITY").fetch(:evidence), "human"
     assert_includes audit.fetch("STRUCTURE").fetch(:detectors), "html_img_alt"
     assert_empty audit.fetch("PRESERVE_FIRST").fetch(:detectors)
     assert_equal Master::Law.all.map(&:id).sort, audit.values.flat_map { |row| row.fetch(:detectors) }.sort
   end
 
-  def test_related_laws_are_explicit_archive_relationships
-    assert_includes @constitution.related_laws("SOLID").fetch(:children), "SRP"
-    assert_equal "SOLID", @constitution.related_laws("SRP").fetch(:parent)
+  def test_related_laws_follow_explicit_parent_links
+    assert_includes @constitution.related_laws("BRINGHURST").fetch(:children), "NO_FAUX_TYPE"
+    assert_equal "BRINGHURST", @constitution.related_laws("NO_FAUX_TYPE").fetch(:parent)
     assert_raises(ArgumentError) { @constitution.related_laws("NONEXISTENT_LAW") }
   end
 
