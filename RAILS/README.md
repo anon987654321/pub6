@@ -12,34 +12,26 @@ character where it matters.
 - [MASTER](../MASTER/README.md) provides an assistant with a web face.
 - [Mr Damascy](mrdamascy/) handles ordering for a Bergen kitchen.
 
-The active inventory lives in [apps.yml](apps.yml). Brgen's city services
-are engines inside its own application. Brgen, Amber and BSDPorts share
-common Rails components; MASTER and Mr Damascy stand alone. Production
-uses the inherited SQLite and Falcon deployment on vm23; pub6 readiness
-has not been established.
+[apps.yml](apps.yml) owns active features, ports, domains and stack versions.
+Brgen's city services are internal engines. Brgen, Amber and BSDPorts share
+Rails components; MASTER and Mr Damascy stand alone. vm23 still runs the
+inherited SQLite and Falcon release; pub6 readiness remains unproved.
 
-Hjerterom is restored separately at `RAILS/hjerterom` as an archived
-source tree from pub4. It is not one of the active Rails apps and is not in
-the deploy matrix; its vm23 service, DNS, certificate and relayd route remain
-retired. The production database remains in the historical backup at
-`/var/backups/pub4/hjerterom-20260812` on vm23 and has not been restored.
+Hjerterom (RAILS/hjerterom) is archived pub4 source, outside deployment.
+Its vm23 service, DNS, certificate and relayd route remain retired. Its
+database remains unrestored in /var/backups/pub4/hjerterom-20260812.
 
-MyToonz is a standalone Rails 8.2.0.alpha app under `RAILS/mytoonz`, pinned
-to the fleet's Rails source revision and local `pub5-shared` engine. Its
-provider consent, bounded prediction polling, tests and Norwegian copy follow
-the same application conventions as the active apps. It remains in the
-recovered inventory, not the active deploy matrix: historical port 10008,
-production database, provider token, service, DNS, certificate and relayd
-route are not active or restored.
+MyToonz (RAILS/mytoonz) is a standalone recovered Rails 8.2.0.alpha app,
+pinned to the fleet's Rails revision and local pub5-shared engine. Its
+consent, bounded prediction polling, tests and Norwegian copy follow fleet
+conventions. It is outside active deployment: port 10008 is historical;
+database, provider token, service, DNS, certificate and relayd route remain
+inactive or unrestored.
 
-This README is the entry to the tree. Feature truth is `apps.yml`, which also
-holds the ports, the domains and the stack versions, so nothing here restates
-them. Planned work that is not yet real sits in `apps.horizon.yml` and is
-marked for agents to ignore. Operator-dependent acceptance is listed in [TODO.md](../MASTER/TODO.md); older
-references to pub5's retired operator registry are historical. Rules for working in the tree are in `CLAUDE.md` beside this file, and
-each app keeps its own contract in an `AGENTS.md`. Product copy keeps each
-brand's voice; technical documentation follows the shared editorial standard
-in [MASTER/AGENTS.md](../MASTER/AGENTS.md).
+Ideas in apps.horizon.yml are not active work. See [backlog](../MASTER/TODO.md)
+for outstanding acceptance. Pub5 operator registry references are historical.
+CLAUDE.md governs this tree; each app owns its AGENTS.md. Preserve product
+voice and follow [MASTER's editorial rules](../MASTER/AGENTS.md).
 
 ## Shared-engine impact review
 
@@ -82,16 +74,17 @@ repository root, use `MASTER/bin/operator cities` to list the owned apexes in
 the live entries on their declared ports. `premerge` runs premerge proof,
 `coverage` runs the full coverage pass, and `ci` delegates to the
 `bin/ci` in each app for RuboCop, Brakeman, bundler-audit and tests.
-The design tokens come from `MASTER/data/tokens.yml`, and the shared engine's
-`design_tokens.yml` is a file generated from it, not a second source.
-
 ## Authority and derived copies
 
-RAILS is not a secondary copy of MASTER. It is the authoritative product tree for its Rails applications and shared engine. MASTER governs shared constitutional policy and common tooling; RAILS owns application behaviour, product data and its deploy inventory. Within RAILS, `apps.yml` is the active app/deploy inventory, `apps.horizon.yml` records ideas that are not active work, and each app or engine owns its implementation contract.
+RAILS owns application behavior, data and deploy inventory. MASTER owns shared
+laws and tools; OPENBSD owns hosts and services; STUDIO owns media production.
+Each app or engine owns its implementation contract. Record cross-tree
+evidence at the owning boundary.
 
-The DNS primary/secondary analogy applies only where one source deliberately publishes a derived copy. `MASTER/data/tokens.yml` is the design-token authoring source; `RAILS/__shared/design_tokens.yml` is generated from it. The shared engine's deployed copies are runtime artefacts of the tracked source, not independent places to author fixes. Refresh and verify a projection from its owner; never repair drift by creating a second writable source.
-
-This is one authoritative owner per concern, not one authority for every concern. Keep product decisions and application implementation in RAILS, shared Laws in MASTER, host and service truth in OPENBSD, and media-production truth in STUDIO. When a change crosses those boundaries, record the contract and evidence at the owning boundary rather than flattening the trees into one hierarchy.
+Primary/secondary applies only to derived copies. Generate
+RAILS/__shared/design_tokens.yml from MASTER/data/tokens.yml. Deployed shared
+engines are runtime copies, not authoring sites. Repair drift at its source
+and verify the projection.
 
 Production is one box. A deploy sheds amber and bsdports, and relayd keeps
 answering TLS with their ports closed, so the outage looks like a hang and not a

@@ -38,16 +38,8 @@ class TestCouncil < Minitest::Test
   end
 
   def test_consequential_patch_requires_distinct_reviewers_and_exact_final_content
-    Dir.mktmpdir do |dir|
-      dir = File.realpath(dir)
-      git_repo(dir)
-      path = File.join(dir, "auth.rb")
-      File.write(path, "x = 1\n")
-      commit_all(dir)
-      ledger = Master::Ledger.new
-      tools = Master::Tools.new(root: dir, ledger: ledger)
-      tools.call("edit", "path" => "auth.rb", "old" => "1", "new" => "2")
-      args = { root: dir, writes: ledger.latest_writes, ledger: ledger }
+    with_patch do |path, args|
+      ledger = args.fetch(:ledger)
       assert_match(/three separately configured/, Master::Council.review_patch(**args, specialists: nil))
       specialists = reviewers("KEEP", "KEEP", "KEEP")
       assert_nil Master::Council.review_patch(**args, specialists: specialists)
@@ -60,22 +52,13 @@ class TestCouncil < Minitest::Test
   end
 
   def test_unavailable_reviewer_preserves_other_votes_without_approval
-    Dir.mktmpdir do |dir|
-      dir = File.realpath(dir)
-      git_repo(dir)
-      File.write(File.join(dir, "auth.rb"), "x = 1\n")
-      commit_all(dir)
-      ledger = Master::Ledger.new
-      Master::Tools.new(root: dir, ledger: ledger).call("edit", "path" => "auth.rb", "old" => "1", "new" => "2")
+    with_patch do |_, args|
       specialists = reviewers("KEEP", "KEEP", "REJECT")
-      unavailable = specialists.values.first
-      unavailable.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "model unavailable" }
-
-      gap = Master::Council.review_patch(root: dir, writes: ledger.latest_writes,
-                                         specialists: specialists, ledger: ledger)
+      specialists.values.first.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "model unavailable" }
+      gap = Master::Council.review_patch(**args, specialists: specialists)
       assert_match(/council patch not accepted:/, gap)
       assert_match(/model unavailable/, gap)
-      receipt = ledger.receipts.last
+      receipt = args.fetch(:ledger).receipts.last
       refute receipt.ok
       assert Master::Council.rejected_patch?(receipt)
       votes = JSON.parse(receipt.output).fetch("votes")
@@ -83,14 +66,31 @@ class TestCouncil < Minitest::Test
       assert_equal false, votes.values.first.fetch("observed")
       assert_equal %w[INCONCLUSIVE KEEP REJECT], votes.values.map { |vote| vote.fetch("decision") }
       assert specialists.values.drop(1).all? { |reviewer| reviewer.requests.size == 1 }
+    end
+  end
 
+  def test_unavailable_reviewer_is_not_an_observed_veto
+    with_patch do |_, args|
       specialists = reviewers("KEEP", "KEEP", "KEEP")
       specialists.values.last.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "model unavailable" }
-      gap = Master::Council.review_patch(root: dir, writes: ledger.latest_writes,
-                                         specialists: specialists, ledger: ledger)
+      gap = Master::Council.review_patch(**args, specialists: specialists)
       assert_match(/council patch not accepted:/, gap)
-      refute ledger.receipts.last.ok
-      refute Master::Council.rejected_patch?(ledger.receipts.last)
+      receipt = args.fetch(:ledger).receipts.last
+      refute receipt.ok
+      refute Master::Council.rejected_patch?(receipt)
+    end
+  end
+
+  def with_patch
+    Dir.mktmpdir do |dir|
+      dir = File.realpath(dir)
+      git_repo(dir)
+      path = File.join(dir, "auth.rb")
+      File.write(path, "x = 1\n")
+      commit_all(dir)
+      ledger = Master::Ledger.new
+      Master::Tools.new(root: dir, ledger: ledger).call("edit", "path" => "auth.rb", "old" => "1", "new" => "2")
+      yield path, { root: dir, writes: ledger.latest_writes, ledger: ledger }
     end
   end
 

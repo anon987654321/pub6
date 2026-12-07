@@ -53,99 +53,98 @@ all image operations, model behavior or production compatibility.
 
 ## Local models and repair
 
-A local Ollama daemon with exactly one installed model is discovered without
-credentials. Otherwise select `MASTER_MODEL=provider:model` explicitly, or set
-`MASTER_LOCAL_MODELS=qwen3.5:2b,gemma:latest` to select the first installed
-local Ollama model in preference order. Use exact installed tags (untagged
-names mean `latest`). An exhausted preference list stays offline; it does
-not fall through to a cloud provider. Selection is at startup, not during
-a repair, and does not select vision or council models. Remote model metadata,
-cloud tags and missing installations are refused before Ollama inference.
-No configured model means offline checks only. Repair accepts a loopback
-Ollama model, or a loopback gateway explicitly attested by the operator with
-`MASTER_GATEWAY_LOCAL_ONLY=1`. Remote models are refused for repair. A gateway
-attestation is not proof of its behavior. The runtime never runs `/fix` on
-vm23 or when `MASTER_PRODUCTION=1`.
+Without a model, MASTER checks offline. It discovers a sole installed Ollama
+model or selects the first installed name in MASTER_LOCAL_MODELS
+(comma-separated, exact tags; untagged names mean latest). MASTER_MODEL
+selects provider:model explicitly. An exhausted preference list stays
+offline. Startup selection never substitutes a vision or council model.
 
-Run `MASTER/bin/master models plan` to inspect the advisory automatic profile
-without installing anything. On an 8 GiB or larger host the initial profile
-is Qwen3.5 2B (lead), Qwen3-VL 2B (vision), and Gemma 3 4B (third critic);
-all three are configured as council members. At 4–8 GiB the profile uses
-Qwen3.5 0.8B alone, without claiming independent council coverage. Unknown or
-smaller RAM requires explicit configuration. Published weight-size estimates
-and a 2 GiB disk reserve guide automatic admission, not context or RAM proof.
+Repair accepts only installed local Ollama models or a loopback gateway
+attested with MASTER_GATEWAY_LOCAL_ONLY=1. Cloud tags, remote metadata and
+missing installations are refused. Attestation is not proof of confinement.
+Never repair or provision on vm23 or with MASTER_PRODUCTION=1.
 
-Run `MASTER/bin/master models prepare --auto` to select the profile when
-unconfigured, install Ollama through an existing Homebrew installation if
-missing, start a temporary loopback daemon if needed, and pull missing weights.
-Explicit model configuration takes precedence. Without --auto, preparation
-uses explicitly configured names and an installed runtime. The supervised
-daemon disables cloud and limits concurrent requests and loaded models to one;
-it is stopped when preparation or repair ends. An existing daemon is reused,
-not restarted or reconfigured. Its cloud and network policy remains the
-operator's responsibility. On hosts without Homebrew, install Ollama first.
-Ordinary startup and chat never provision models.
+From the repository root:
 
-Run `MASTER/bin/master models verify --auto` to prepare and exercise a
-synthetic exact tool-call challenge and four ordered PNG colors per visual
-model. No repository prompts are sent. Failed or missing capabilities remain
-INCONCLUSIVE. This is not proof of artistic judgment, independent weights,
-full constitutional context or successful repair.
+    MASTER/bin/master models plan
+    MASTER/bin/master models prepare --auto
+    MASTER/bin/master models verify --auto
 
-Set `MASTER_AUTO_INSTALL_MODELS=1` to enable the same preparation before
-/fix. Automatic selections exist for that invocation only; the downloaded
-weights remain installed. Model pulls may require outbound registry access;
-enforce network isolation before inference. No cloud model names, external
-registry names or production provisioning are admitted. Installation on
-vm23 is refused. Real model and full-context verification remain required.
+Plan estimates missing weights and reserves 2 GiB of disk. Hosts with at
+least 8 GiB RAM default to Qwen3.5 2B (lead), Qwen3-VL 2B (vision) and
+Gemma 3 4B, all three on the council. Hosts with 4 to under 8 GiB use
+Qwen3.5 0.8B alone; smaller or unknown RAM requires explicit configuration.
+Neither weight size nor RAM alone proves context fit.
 
-Closing repair checks use each project's existing tests: MASTER, RAILS,
-OPENBSD, STUDIO and BIZ. Missing tools, failed checks and incomplete visual or
-listening evidence remain visible; one tree's green suite cannot clear another.
+Prepare honors explicit model names; --auto supplies defaults and installs
+Ollama through existing Homebrew if needed. Without Homebrew, install
+Ollama yourself. Without --auto, configure names and install the runtime
+first. MASTER pulls missing local library weights, never cloud models or
+external registry names. Ordinary startup and chat install nothing.
+
+The temporary loopback daemon disables cloud and allows one request and
+one loaded model at a time. MASTER stops it after preparation or repair.
+An existing daemon is reused unchanged; the operator owns its cloud and
+network policy. Allow registry access for downloads only; isolate inference.
+
+Verify exercises synthetic tool-result round trips and distinct orders of
+four PNG colors per visual model, without repository prompts. Missing or
+failed capabilities remain INCONCLUSIVE. These probes prove neither full
+context, independent weights, artistic judgment nor repair.
+
+Set MASTER_AUTO_INSTALL_MODELS=1 to prepare before /fix. Automatic
+configuration lasts one invocation; downloaded weights persist.
+
+For an attested loopback llama.cpp gateway at /v1,
+MASTER_GATEWAY_PREFLIGHT=1 measures the complete text request with the
+server's template and tokenizer. MASTER_GATEWAY_REPLY_TOKENS reserves
+output tokens (4096 by default). Unmeasurable or oversized requests,
+including images, are refused rather than truncated. This preflight does
+not measure image tokens; use separate configurations for text and vision.
+
+Closing checks use each tree's own tests. Missing tools, failed tests and
+incomplete visual or listening evidence stay visible.
 
 ## Perceptual review
 
-Optional static-page perceptual repair: on a network-isolated development host,
-set `MASTER_BROWSER_ISOLATED=1`, `MASTER_CHROME_BIN` to an absolute Chromium
-executable, and `MASTER_VISION_MODEL=ollama:<installed-vision-model>`. MASTER
-renders a fresh isolated copy of each supported page at desktop and mobile
-sizes, passes the actual PNGs to the local vision model, and feeds observations
-back into repair. To clear the perceptual gate, three separately configured local
-vision-capable council models must independently review each image, then all
-accept after challenging peer observations. Without that council, observations
-remain available but cannot certify a page. Complete static-page reviews are content-hashed and reused only for the same
-owned input bytes within the current repair. Changed bytes require new renders
-and review. A concrete visible FAIL can trigger another scoped pass; missing
-evidence remains INCONCLUSIVE. An unchanged rejected surface stops rather than
-polling reviewers. For consequential redesign, /fix can use `visual_candidates` before writing:
-10–50 complete scoped alternatives (normally 12) are rendered alongside the
-unchanged control at both viewports. Three separately configured local reviewers
-compare each pair in two rounds, then the lead reviews actual shortlisted images.
-Only admitted owned source paths may be replaced. The tool writes nothing to the
-checkout and records source and image hashes; a recommendation is not final
-acceptance. Use `apply_visual_candidate` with the returned receipt ID to apply
-exact reviewed replacement bytes through the normal scoped, journaled tools.
-Stale or superseded selections are refused before writing. The private receipt
-retains the selected replacements for recovery; no other candidate source is
-retained there. Final acceptance requires matching the complete owned-source
-fingerprint, including dependencies, after the closing checks and council.
-If nobody selects a candidate, retain the unchanged control. A modified design
-requires fresh comparison; a failed comparison does not erase the last decision.
-The first version supports the canonical face and self-contained static HTML,
-not arbitrary Rails routes. Model context and browser failures remain explicit.
-The canonical face has an owned-input mapping. Other pages may clear the gate
-when their complete source is passive HTML with dependency-free basic CSS.
-Unknown markup, CSS functions, scripts and linked assets remain observation-only.
-Rails UI changes also run affected app system tests (shared UI changes run all
-affected apps), on a network-isolated development host only. An empty or entirely
-skipped system suite cannot pass. System tests establish exercised behavior,
-not visual quality. Brgen, Amber and BSDPorts home system tests also capture
-fresh desktop and mobile screenshots for local vision-model feedback during
-repair. Stylesheets are built in the test environment before captures and UI
-verification, including on a fresh checkout. Home observations do not clear the Rails route or dependency gate;
-PDFs and listening likewise require separate evidence. Model review is not human visual approval.
-The operator must enforce network isolation: browser proxy flags alone cannot
-establish it. Do not disable Chromium's sandbox or run this on vm23.
+On an isolated development host, set MASTER_BROWSER_ISOLATED=1,
+MASTER_CHROME_BIN to an absolute Chromium executable, and
+MASTER_VISION_MODEL to an installed local vision model. Proxy flags alone
+do not isolate a network. Keep Chromium's sandbox enabled.
+
+MASTER renders fresh desktop and mobile PNGs and feeds observations into
+repair. Three distinct local vision council models must review each image
+independently, challenge peer observations and agree before acceptance.
+Without them, observations cannot certify a page. Cache reviews only
+against identical owned-input bytes in the current repair. A visible FAIL
+can trigger revision; an unchanged rejected surface stops. Missing evidence
+remains INCONCLUSIVE.
+
+For consequential redesign, visual_candidates renders 10–50 complete scoped
+alternatives (normally 12) beside the unchanged control at both viewports.
+Three independent reviewers compare each pair twice; the lead sees the
+shortlisted images. Only admitted owned paths may be replaced. The tool
+records source and image hashes without writing to the checkout.
+
+Apply the selected receipt through apply_visual_candidate, which uses the
+normal scoped journaled write tools. Refuse stale or superseded selections.
+The private receipt retains only selected replacements for recovery. Match
+the complete owned-source fingerprint, including dependencies, after closing
+checks and council. No selection means keep the control. A changed design
+needs fresh comparison; a failed comparison retains the last decision.
+
+Candidate comparison supports the canonical face and self-contained static
+HTML, not arbitrary Rails routes. The face has an owned-input map. Other
+pages can pass only with passive HTML and dependency-free basic CSS.
+Unknown markup, CSS functions, scripts and linked assets remain
+observation-only. Context and browser failures stay explicit.
+
+Rails UI changes run affected system suites; shared changes run all affected
+suites. Build test stylesheets first, even on a fresh checkout. Brgen, Amber
+and BSDPorts home tests also capture desktop and mobile images for local
+feedback. Empty or entirely skipped suites cannot pass. These tests establish
+exercised behavior, not visual quality or full route and dependency coverage.
+PDF and listening evidence remain separate. Model review is not human approval.
 
 ## Recovery
 
