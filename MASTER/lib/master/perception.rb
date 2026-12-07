@@ -20,6 +20,11 @@ module Master
       "accessibility reviewer: legibility, contrast and clipping",
       "art director: alignment, typography and purposeful restraint"
     ].freeze
+    RAILS_HOME_TESTS = {
+      "RAILS/brgen" => "test/system/public_navigation_test.rb",
+      "RAILS/amber" => "test/system/theme_toggle_test.rb",
+      "RAILS/bsdports" => "test/system/public_navigation_test.rb"
+    }.freeze
     FACE_FILES = %w[MASTER/web/index.html MASTER/web/particles.js MASTER/web/speech.js].freeze
     SURFACE = /\.(?:html?|erb|haml|slim|css|scss|sass|svg|pdf|png|jpe?g|webp|wav|mp3|ogg|flac|mp4|webm)\z/i
 
@@ -71,6 +76,10 @@ module Master
       pages |= [FACE_FILES.first] if (targets & FACE_FILES).any?
       reviews = pages.to_h { |page| [page, review(page)] }
       targets.grep(/\.png\z/i).each { |path| reviews[path] = review_photograph(path) }
+      RAILS_HOME_TESTS.each do |app, test|
+        scope = targets.select { |path| self.class.rails_ui?(path) && path.start_with?("#{app}/", "RAILS/__shared/") }
+        reviews["#{app}:home"] = review_rails_home(app, test, scope) unless scope.empty?
+      end
       reviews
     end
 
@@ -101,6 +110,53 @@ module Master
         return false
       end
       true
+    end
+
+    def review_rails_home(app, test, scope)
+      before = rails_scope_digest(scope)
+      views = Dir.mktmpdir("master-rails-view-") do |dir|
+        dir = File.realpath(dir)
+        run_home_capture(app, test, dir)
+        captures = VIEWPORTS.map { |width, height| read_home_capture(dir, width, height) }
+        captures.zip(VIEWPORTS).map { |bytes, viewport| critique(bytes, "#{app}:home", viewport) }
+      end
+      raise ArgumentError, "Rails review scope changed during capture" unless rails_scope_digest(scope) == before
+
+      evidence = { status: "INCONCLUSIVE", model: @model.label, views: views,
+                   reason: "home observations only; route and dependency coverage not established" }
+      @ledger.record(tool: "perceptual_review", target: "#{app}:home", ok: false,
+                     before: before, output: JSON.generate(evidence))
+      evidence
+    rescue ArgumentError, SystemCallError, Provider::Error => e
+      @ledger.record(tool: "perceptual_review", target: "#{app}:home", ok: false, output: e.message)
+      { status: "INCONCLUSIVE", reason: e.message }
+    end
+
+    def rails_scope_digest(scope)
+      fingerprint(scope.sort.to_h { |path| [path, inputs(path).fetch(path)] })
+    end
+
+    def run_home_capture(app, test, dir)
+      cwd = File.join(@root, app)
+      entry = File.join(cwd, test)
+      unless File.realpath(cwd) == cwd && File.realpath(entry) == entry
+        raise ArgumentError, "unsafe Rails home test path"
+      end
+
+      argv = ["env", "RAILS_ENV=test", "RACK_ENV=test", "MASTER_REVIEW_DIR=#{dir}",
+              "bin/rails", "test", test]
+      _, status = @runner.capture(argv, cwd: cwd, timeout: 300)
+      raise ArgumentError, "Rails home capture failed (exit #{status})" unless status.zero?
+    end
+
+    def read_home_capture(dir, width, height)
+      path = File.join(dir, "home-#{width}.png")
+      raise ArgumentError, "unsafe Rails screenshot" unless File.realpath(path) == path
+
+      bytes = File.binread(path)
+      raise ArgumentError, "invalid Rails screenshot dimensions" unless photograph_dimensions(bytes) == [width, height]
+
+      bytes
     end
 
     def inputs(page)

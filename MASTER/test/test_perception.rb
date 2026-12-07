@@ -64,6 +64,47 @@ class TestPerception < Minitest::Test
     refute_empty @ledger.receipts.last.before
   end
 
+  def rails_fixture
+    scope = "RAILS/brgen/app/views/home/index.html.erb"
+    [scope, "RAILS/brgen/test/system/public_navigation_test.rb"].each do |path|
+      file = File.join(@dir, path)
+      FileUtils.mkdir_p(File.dirname(file))
+      File.write(file, "fixture")
+    end
+    scope
+  end
+
+  def test_rails_home_images_are_fresh_observations_not_release_evidence
+    scope = rails_fixture
+    fixture = method(:png)
+    @runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+      raise "unexpected command" unless argv.last == "test/system/public_navigation_test.rb" && cwd.end_with?("/RAILS/brgen")
+      dir = argv.find { |arg| arg.start_with?("MASTER_REVIEW_DIR=") }.split("=", 2).last
+      Master::Perception::VIEWPORTS.each do |width, height|
+        File.binwrite(File.join(dir, "home-#{width}.png"), fixture.call(width, height))
+      end
+      ["", 0]
+    end
+    view = perception
+    result = view.review_pages([scope])
+    home = result.fetch("RAILS/brgen:home")
+    assert_equal "INCONCLUSIVE", home.fetch(:status)
+    assert_equal Master::Perception::VIEWPORTS, home.fetch(:views).map { |v| v.fetch(:viewport) }
+    assert_equal 2, @model.requests.size
+    assert_equal [scope], view.unresolved([scope], result)
+    refute @ledger.receipts.last.ok
+    refute_empty @ledger.receipts.last.before
+  end
+
+  def test_rails_home_missing_images_never_reach_model
+    scope = rails_fixture
+    @runner.define_singleton_method(:capture) { |*, **| ["", 0] }
+    result = perception.review_pages([scope]).fetch("RAILS/brgen:home")
+    assert_equal "INCONCLUSIVE", result.fetch(:status)
+    assert_empty @model.requests
+    refute @ledger.receipts.last.ok
+  end
+
   def test_screenshot_council_challenges_independent_observations_on_same_image
     reviewers = screen_reviewers
     files = Master::Perception::FACE_FILES

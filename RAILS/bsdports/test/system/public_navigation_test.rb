@@ -25,6 +25,7 @@ class PublicNavigationTest < ApplicationSystemTestCase
     nav = find("nav[aria-label='#{I18n.t("nav.primary_nav", locale: locale)}']")
     assert nav.has_link?(I18n.t("nav.ports", locale: locale))
     assert_no_selector "meta[name='turbo-cache-control'][content='no-cache']", visible: :all
+    MasterScreenshotEvidence.capture(page)
   end
 
   test "the current section is marked in the primary nav" do

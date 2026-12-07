@@ -31,5 +31,6 @@ class ThemeToggleTest < ApplicationSystemTestCase
     assert_nil evaluate_script("document.documentElement.dataset.theme || null")
     assert_nil evaluate_script(%(localStorage.getItem("amber-theme")))
     assert_equal device, theme_color
+    MasterScreenshotEvidence.capture(page)
   end
 end

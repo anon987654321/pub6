@@ -83,7 +83,10 @@ Unknown markup, CSS functions, scripts and linked assets remain observation-only
 Rails UI changes also run affected app system tests (shared UI changes run all
 affected apps), on a network-isolated development host only. An empty or entirely
 skipped system suite cannot pass. System tests establish exercised behavior,
-not visual quality; Rails routes, PDFs and listening still require separate evidence. Model review is not human visual approval.
+not visual quality. Brgen, Amber and BSDPorts home system tests also capture
+fresh desktop and mobile screenshots for local vision-model feedback during
+repair. Home observations do not clear the Rails route or dependency gate;
+PDFs and listening likewise require separate evidence. Model review is not human visual approval.
 The operator must enforce network isolation: browser proxy flags alone cannot
 establish it. Do not disable Chromium's sandbox or run this on vm23.
 

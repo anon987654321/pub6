@@ -28,6 +28,7 @@ class PublicNavigationTest < ApplicationSystemTestCase
     assert_selector ".tab-bar-coach", visible: :all
     assert_selector "nav.tab-bar", visible: :all
     assert_selector "nav.tab-bar a[aria-current='page']", visible: :all
+    MasterScreenshotEvidence.capture(page)
   end
 
   test "home page has no axe-core accessibility violations" do
