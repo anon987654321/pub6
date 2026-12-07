@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
+require "digest"
 require_relative "council"
 
 module Master
@@ -9,6 +10,7 @@ module Master
   class Agent
     DEFAULT_MAX_STEPS = 40
     FIX_MAX_STEPS = 80
+    REPEATED_FAILURE_LIMIT = 3
     COUNCIL = Tools.spec("council", "Generate 12 distinct proposals, reciprocal critique and candidate ballots. Read-only; the lead selects a qualified candidate or requests another council.", [:task], task: "Complete scoped problem, constraints, source evidence and alternatives to consider").freeze
     VISUAL_CANDIDATES = Tools.spec("visual_candidates", "Render and compare 10–50 distinct complete scoped alternatives against the unchanged control. Read-only; apply only a recommended candidate through normal repair tools.", %i[page alternatives], page: "Scoped static HTML entry or MASTER/web/index.html", alternatives: "JSON array of objects mapping admitted source paths to complete replacement text").freeze
     SPECIALISTS = ["software architect", "design and accessibility critic", "reliability and domain critic"].freeze
@@ -38,11 +40,13 @@ module Master
       @log.out("law", "constitution #{@constitution.version} sha #{@constitution.digest}")
       first_receipt = @ledger.receipts.size
       review_requested = nil
+      failures = Hash.new(0)
       @history << { role: :user, text: task }
       @max_steps.times do
         reply = next_reply
         unless reply[:calls].empty?
-          reply[:calls].each { |call| perform(call) }
+          stalled = perform_batch(reply[:calls], failures)
+          return stalled if stalled
           next
         end
 
@@ -179,7 +183,44 @@ module Master
       "error: #{e.message}"
     end
 
+    # Finish the proposed batch before deciding whether the turn has stalled.
+    def perform_batch(calls, failures)
+      actions = {}
+      calls.each do |call|
+        receipt = perform(call)
+        fingerprint = action_fingerprint(call)
+        actions[fingerprint] = call[:name]
+        if receipt&.write?
+          failures.clear
+        elsif receipt && !receipt.ok
+          failures[fingerprint] += 1
+        elsif receipt&.ok
+          failures.delete(fingerprint)
+        end
+      end
+      stalled = actions.keys.find { |fingerprint| failures[fingerprint] >= REPEATED_FAILURE_LIMIT }
+      return unless stalled
+
+      name = actions.fetch(stalled)
+      reason = "repeated unsuccessful #{name} action without an intervening write or successful retry"
+      @ledger.record(tool: "agent_stop", target: name, ok: false, output: reason, before: stalled)
+      Result.new(status: "INCONCLUSIVE", reason: reason, reply: "")
+    end
+
+    def action_fingerprint(call)
+      Digest::SHA256.hexdigest(JSON.generate([call[:name], canonical_arguments(call[:args] || {})]))
+    end
+
+    def canonical_arguments(value)
+      case value
+      when Hash then value.sort_by { |key, _| key.to_s }.to_h.transform_values { |item| canonical_arguments(item) }
+      when Array then value.map { |item| canonical_arguments(item) }
+      else value
+      end
+    end
+
     def perform(call)
+      first_receipt = @ledger.receipts.size
       result = if @read_only
                  @ledger.record(tool: call[:name], target: "read-only session", ok: false)
                  "error: tools disabled in read-only session"
@@ -194,6 +235,7 @@ module Master
       status = result.start_with?("error:") ? result : "ok"
       @log.out("tool", "#{call[:name]} #{receipt&.target} #{status}")
       @history << { role: :tool, id: call[:id], name: call[:name], result: result }
+      receipt if @ledger.receipts.size > first_receipt
     end
   end
 end

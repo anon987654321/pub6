@@ -66,6 +66,46 @@ class TestAgent < Minitest::Test
     refute @ledger.receipts.any? { |receipt| receipt.tool == "provider_error" }
   end
 
+  def test_repeated_failed_action_stops_before_turn_limit
+    failed = ->(id) { act(call("read", { "path" => "missing.rb" }, id: id)) }
+    provider = ScriptedProvider.new(failed.call("one"), failed.call("two"), failed.call("three"), say("status: PASS"))
+    result = agent(provider).run("read", scope: @dir)
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "repeated unsuccessful read"
+    assert_equal 3, provider.requests.size
+    assert_equal 3, @ledger.receipts.count { |receipt| receipt.tool == "read" && !receipt.ok }
+    assert_equal "agent_stop", @ledger.receipts.last.tool
+    assert_match(/\A[0-9a-f]{64}\z/, @ledger.receipts.last.before)
+  end
+
+  def test_failure_fingerprint_ignores_argument_order_and_call_id
+    session = agent(ScriptedProvider.new)
+    a = call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" }, id: "one")
+    b = call("edit", { "new" => "2", "old" => "1", "path" => "a.rb" }, id: "two")
+    assert_equal session.send(:action_fingerprint, a), session.send(:action_fingerprint, b)
+    refute_equal session.send(:action_fingerprint, a), session.send(:action_fingerprint, call("read", { "path" => "a.rb" }))
+  end
+
+  def test_real_write_resets_failure_counter
+    failed = -> { act(call("read", { "path" => "missing.rb" })) }
+    provider = ScriptedProvider.new(failed.call, failed.call,
+      act(call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" })),
+      failed.call, failed.call, say("status: REFUSED"))
+    result = agent(provider).run("repair", scope: @dir)
+    assert_equal "REFUSED", result.status
+    assert_equal 6, provider.requests.size
+    refute @ledger.receipts.any? { |receipt| receipt.tool == "agent_stop" }
+  end
+
+  def test_failure_budget_is_turn_local
+    failed = -> { act(call("read", { "path" => "missing.rb" })) }
+    provider = ScriptedProvider.new(failed.call, failed.call, say("status: REFUSED"),
+                                    failed.call, failed.call, say("status: REFUSED"))
+    session = agent(provider)
+    2.times { assert_equal "REFUSED", session.run("read", scope: @dir).status }
+    refute @ledger.receipts.any? { |receipt| receipt.tool == "agent_stop" }
+  end
+
   def test_pass_without_observation_is_inconclusive
     result = agent(ScriptedProvider.new(say("All good.\n\nstatus: PASS"))).run("check", scope: @dir)
     assert_equal "INCONCLUSIVE", result.status
