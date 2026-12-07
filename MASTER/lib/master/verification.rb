@@ -84,14 +84,8 @@ module Master
           argv = ["nsd-checkzone", zone, path]
         end
         if relative == "etc/acme-client.conf"
-          if present?(".", path)
-            handle = File.read(File.join(@root, path), encoding: "UTF-8")[/^domain\s+"([a-z0-9][a-z0-9.-]*)"/i, 1]
-            argv = ["acme-client", "-n", "-f", path, handle] if handle
-          end
-          unless argv
-            @log.out("fix", "verify #{path}: no certificate handle")
-            results << false
-          end
+          results.concat(verify_acme(path))
+          next
         end
         next unless argv
 
@@ -103,6 +97,26 @@ module Master
         end
       end
       results
+    end
+
+    def verify_acme(path)
+      unless present?(".", path)
+        @log.out("fix", "verify #{path}: missing ACME configuration")
+        return [false]
+      end
+      unless openbsd?
+        @log.out("fix", "verify #{path}: acme-client requires an off-host OpenBSD environment")
+        return [false]
+      end
+
+      source = File.read(File.join(@root, path), encoding: "UTF-8")
+      handles = source.scan(/^\s*domain\s+"([a-z0-9][a-z0-9.-]*)"\s*\{/i).flatten
+      declarations = source.scan(/^\s*domain\s+/).size
+      if handles.empty? || handles.size != declarations || handles.uniq != handles
+        @log.out("fix", "verify #{path}: missing, unsupported or duplicate certificate handles")
+        return [false]
+      end
+      handles.map { |handle| verify(".", ["acme-client", "-n", "-f", path, handle], path) }
     end
 
     def openbsd? = RbConfig::CONFIG.fetch("host_os").start_with?("openbsd")
