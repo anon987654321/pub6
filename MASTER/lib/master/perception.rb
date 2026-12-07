@@ -144,6 +144,9 @@ module Master
         raise ArgumentError, "unsafe Rails home test path"
       end
 
+      _, status = @runner.capture(Verification::RAILS_ASSET_BUILD, cwd: cwd, timeout: 300)
+      raise ArgumentError, "Rails stylesheet build failed (exit #{status})" unless status.zero?
+
       argv = ["env", "RAILS_ENV=test", "RACK_ENV=test", "MASTER_REVIEW_DIR=#{dir}",
               "bin/rails", "test", test]
       _, status = @runner.capture(argv, cwd: cwd, timeout: 300)

@@ -34,6 +34,8 @@ class TestVerification < Minitest::Test
   def test_ui_changes_dispatch_affected_system_suites
     with_system_verifier do |verifier, calls|
       assert verifier.run(["RAILS/brgen/app/javascript/controllers/menu_controller.js"])
+      build = ["RAILS/brgen", Master::Verification::RAILS_ASSET_BUILD]
+      assert_operator calls.index(build), :<, calls.index(["RAILS/brgen", %w[bin/rails test]])
       assert_equal [["RAILS/brgen", %w[env RAILS_ENV=test RACK_ENV=test bin/rails test:system]]],
                    calls.select { |_, argv| argv.include?("test:system") }
       calls.clear

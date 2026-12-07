@@ -78,6 +78,8 @@ class TestPerception < Minitest::Test
     scope = rails_fixture
     fixture = method(:png)
     @runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+      next ["", 0] if argv == Master::Verification::RAILS_ASSET_BUILD
+
       raise "unexpected command" unless argv.last == "test/system/public_navigation_test.rb" && cwd.end_with?("/RAILS/brgen")
       dir = argv.find { |arg| arg.start_with?("MASTER_REVIEW_DIR=") }.split("=", 2).last
       Master::Perception::VIEWPORTS.each do |width, height|
@@ -94,6 +96,18 @@ class TestPerception < Minitest::Test
     assert_equal [scope], view.unresolved([scope], result)
     refute @ledger.receipts.last.ok
     refute_empty @ledger.receipts.last.before
+  end
+
+  def test_rails_home_build_failure_prevents_capture
+    scope = rails_fixture
+    @runner.define_singleton_method(:capture) do |argv, **|
+      raise "capture ran after failed build" unless argv == Master::Verification::RAILS_ASSET_BUILD
+      ["build failed", 1]
+    end
+    result = perception.review_pages([scope]).fetch("RAILS/brgen:home")
+    assert_equal "INCONCLUSIVE", result.fetch(:status)
+    assert_match(/stylesheet build failed/, result.fetch(:reason))
+    assert_empty @model.requests
   end
 
   def test_rails_home_missing_images_never_reach_model

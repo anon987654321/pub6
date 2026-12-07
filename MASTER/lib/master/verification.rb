@@ -14,6 +14,8 @@ module Master
     LOCAL = [[".", %w[rake test], "Rakefile"], [".", %w[bin/rails test], "bin/rails"],
              [".", %w[bundle exec rspec], ".rspec"]].freeze
 
+    RAILS_ASSET_BUILD = %w[env RAILS_ENV=test RACK_ENV=test bin/rails dartsass:build].freeze
+
     def initialize(root:, tools:, log: Log)
       @root = root
       @tools = tools
@@ -27,6 +29,8 @@ module Master
         entries += [[".", %w[ruby MASTER/tools/design_tokens.rb --check], "MASTER/tools/design_tokens.rb"]]
       end
       apps = roots.include?("RAILS") ? rails_apps(files) : []
+      ui_apps = apps.select { |directory, _, _| files.any? { |path| system_scope?(path, directory) } }
+      entries += ui_apps.map { |directory, _, marker| [directory, RAILS_ASSET_BUILD, marker] }
       entries += apps
       if entries.empty?
         local = LOCAL.find { |directory, _, marker| present?(directory, marker) }
@@ -39,9 +43,7 @@ module Master
 
       # Evaluate every independent suite even when an earlier one fails.
       results = entries.uniq.map { |entry| verify(*entry) }
-      apps.each do |directory, _, _|
-        results << verify_system(directory) if files.any? { |path| system_scope?(path, directory) }
-      end
+      ui_apps.each { |directory, _, _| results << verify_system(directory) }
       results.all?
     end
 
