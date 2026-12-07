@@ -137,8 +137,8 @@ module Master
       status.close_on_exec = true
       Signal.trap("TERM") {}
       child = Process.spawn(*argv, in: File::NULL, close_others: true)
-      STDOUT.close
-      STDERR.close
+      STDOUT.reopen(File::NULL, "w")
+      STDERR.reopen(File::NULL, "w")
       deadline = clock + timeout
       completed = false
       loop do
