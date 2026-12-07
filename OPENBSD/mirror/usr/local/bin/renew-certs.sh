@@ -1,6 +1,7 @@
 #!/usr/bin/env zsh
 # Renew TLS certs via acme-client; relayd reload only.
-# Zone signing and TLSA records: usr/local/bin/nsd-resign (daily.local).
+# DNSSEC signing is separate: usr/local/bin/nsd-resign (daily.local).
+# TLSA records require coordinated key rollover; renewal never edits DNS.
 set -euo pipefail
 
 if [[ ${1:-} == -h || ${1:-} == --help ]]; then

@@ -158,7 +158,7 @@ stage_1() {
       log WARN "HTTP test for $domain failed"; FAILED_CERTS[$domain]=1; continue
     fi
     if acme-client -v -f /etc/acme-client.conf "$domain"; then
-      generate_tlsa_record "$domain"
+      log INFO "Certificate issued for $domain"
     else
       log WARN "Certificate issuance failed for $domain"; FAILED_CERTS[$domain]=1
     fi

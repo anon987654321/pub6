@@ -109,6 +109,15 @@ class VpsDeployContractTest < Minitest::Test
     assert_includes operator, "NSD_CONFIG_CHANGED"
   end
 
+  def test_certificate_issuance_does_not_mutate_dns_or_bypass_signer
+    %w[OPENBSD/_net.sh OPENBSD/dev/operator_stage_1.zsh
+       OPENBSD/mirror/usr/local/bin/renew-certs.sh].each do |path|
+      source = File.read(File.join(ROOT, path))
+      refute_includes source, "generate_tlsa_record"
+      refute_includes source, "ldns-signzone"
+    end
+  end
+
   def test_mirror_apply_does_not_turn_every_release_into_a_host_reboot
     operator = File.read(File.join(ROOT, "OPENBSD", "OPERATOR.sh"), encoding: "UTF-8")
     refute_match(/\b(?:reboot|shutdown)\b/, operator)

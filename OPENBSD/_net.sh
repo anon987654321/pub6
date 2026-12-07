@@ -46,31 +46,6 @@ check_dns_propagation() {
   exit 1
 }
 
-generate_tlsa_record() {
-  typeset domain=$1
-  typeset cert=/etc/ssl/$domain.fullchain.pem
-  typeset zonefile=/var/nsd/zones/master/$domain.zone
-  [[ ! -f $cert ]] && { log WARN "Certificate for $domain not found"; return 1 }
-  typeset _raw; _raw=$(openssl x509 -noout -pubkey -in "$cert" | openssl pkey -pubin -outform der 2>/dev/null | openssl dgst -sha256 2>/dev/null)
-  typeset tlsa_record=${${(z)_raw}[2]:-}
-  (( ! $#tlsa_record )) && { log ERROR "TLSA generation failed for $domain"; exit 1 }
-  print -r -- "_443._tcp.$domain. IN TLSA 3 1 1 $tlsa_record" >> "$zonefile"
-  sign_zone "$domain"
-  log INFO "TLSA updated for $domain"
-}
-
-sign_zone() {
-  typeset domain=$1
-  typeset zonefile=/var/nsd/zones/master/$domain.zone
-  typeset signed_zonefile=/var/nsd/zones/master/$domain.zone.signed
-  typeset zsk=/var/nsd/zones/master/K$domain.+013+zsk.key
-  typeset ksk=/var/nsd/zones/master/K$domain.+013+ksk.key
-  [[ -f $zsk && -f $ksk ]] || { log ERROR "ZSK or KSK missing for $domain"; exit 1 }
-  ldns-signzone -n -p -s $(dd if=/dev/random bs=16 count=1 2>/dev/null | sha1 -q) "$zonefile" "$zsk" "$ksk"
-  nsd-checkzone "$domain" "$signed_zonefile" || { log ERROR "Signed zone invalid for $domain"; exit 1 }
-  nsd-control reload
-}
-
 retry_failed_certs() {
   log INFO "Retrying failed certificates"
   for domain in ${(k)FAILED_CERTS}; do
@@ -82,7 +57,7 @@ retry_failed_certs() {
     [[ $http_status != 200 ]] && { log WARN "HTTP test for $domain failed"; continue }
     if acme-client -v -f /etc/acme-client.conf "$domain"; then
       unset FAILED_CERTS[$domain]
-      generate_tlsa_record "$domain"
+      log INFO "Certificate issued for $domain"
     else
       log WARN "Retry failed for $domain"
     fi
