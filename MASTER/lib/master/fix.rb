@@ -35,7 +35,9 @@ module Master
       - PRESERVE_FIRST. Smallest effective change. No write to constitution or law corpus
         unless the operator asked. Verify after last change. No PASS without receipts.
       - For OPENBSD/mirror, edit native configuration and zone records directly; use no generators.
-        Read the relevant OpenBSD manuals. Preserve record ownership, SOA serials, signing keys,
+        Consult the manual tool for the config file and its daemon or utility, pinned to the target release.
+        On a matching off-host OpenBSD release, local man is also authoritative. Never SSH to vm23 for routine research.
+        Preserve record ownership, SOA serials, signing keys,
         file modes and service dependencies. Validate off-host with native tools when available.
         Never run production mutations, signing, reloads or builds during repair.
       - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.

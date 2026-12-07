@@ -84,6 +84,33 @@ class TestToolGates < Minitest::Test
     end
   end
 
+  def test_manual_uses_versioned_official_endpoint_without_shell
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    response.define_singleton_method(:body) { "<html>PF manual</html>" }
+    requested = []
+    fetch = ->(uri, request, **options) do
+      requested << [uri.to_s, request.method, options]
+      response
+    end
+    @tools.with_write_scope(["ok.txt"]) do
+      Master::Io::SsrfGuard.stub(:request, fetch) do
+        out = @tools.call("manual", { "page" => "pf.conf", "section" => "5", "release" => "7.9" })
+        assert_includes out, "PF manual"
+        assert_equal [["https://man.openbsd.org/OpenBSD-7.9/man5/pf.conf.5", "GET", { timeout: 15, max_bytes: 1_000_000 }]], requested
+        assert @ledger.receipts.any? { |r| r.tool == "manual" && r.ok }
+      end
+    end
+  end
+
+  def test_manual_denies_paths_and_missing_release
+    Master::Io::SsrfGuard.stub(:request, ->(*) { raise "unexpected request" }) do
+      %w[../etc/passwd -C pf.conf?secret=x].each do |page|
+        assert_match(/error:.*public page name/, @tools.call("manual", { "page" => page, "section" => "5", "release" => "7.9" }))
+      end
+      assert_match(/error:.*target OpenBSD release/, @tools.call("manual", { "page" => "pf.conf", "section" => "5" }))
+    end
+  end
+
   def test_read_records_receipt
     text = @tools.call("read", { "path" => "ok.txt" })
     assert_equal "hello\n", text
