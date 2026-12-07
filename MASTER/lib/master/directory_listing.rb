@@ -24,7 +24,7 @@ module Master
     private
 
     def list_flat(base, pattern)
-      files = Dir.glob(File.join(base, pattern)).reject { |f| f.include?("/.git/") }
+      files = Dir.glob(File.join(base, pattern)).reject { |f| f.include?("/.git/") || !within_root?(File.expand_path(f)) }
       shown = files.sort.first(MAX_LIST_ENTRIES).map { |f| relative(f) }
       extra = files.size - shown.size
       (shown + (extra.positive? ? ["… #{extra} more"] : [])).join("\n")
@@ -54,7 +54,10 @@ module Master
         last = i == entries.size - 1
         branch = last ? "└── " : "├── "
         cont = last ? "    " : "│   "
-        if File.directory?(path)
+        if File.directory?(path) && !within_root?(path)
+          lines << "#{prefix}#{branch}#{name}/ (outside root)"
+          count[:n] += 1
+        elsif File.directory?(path)
           lines << "#{prefix}#{branch}#{name}/"
           count[:n] += 1
           walk_tree(path, "#{prefix}#{cont}", max_depth, depth + 1, lines, count)

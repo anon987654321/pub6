@@ -241,7 +241,6 @@ module Master
       nil
     end
 
-    # /check with no argument scopes the core paths /fix would, or the whole tree.
     def repl
       status
       while (line = prompt_line)

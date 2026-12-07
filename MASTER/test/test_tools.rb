@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "pathname"
 require_relative "helper"
 
 class TestTools < Minitest::Test
@@ -54,6 +55,19 @@ class TestTools < Minitest::Test
       File.write(File.join(outside, "secret.txt"), "SECRET_TOKEN=abc\n")
       File.symlink(File.join(outside, "secret.txt"), File.join(@dir, "link.txt"))
       assert_equal "no matches", @tools.call("search", "pattern" => "SECRET_TOKEN")
+    end
+  end
+
+  def test_list_never_names_files_outside_the_root
+    Dir.mktmpdir do |outside|
+      File.write(File.join(outside, "secret-name.txt"), "")
+      File.symlink(outside, File.join(@dir, "out"))
+      relative = Pathname(outside).relative_path_from(Pathname(@dir)).to_s
+      refute_includes @tools.call("list", "pattern" => "#{relative}/*"), "secret-name"
+      refute_includes @tools.call("list", "pattern" => "out/*"), "secret-name"
+      tree = @tools.call("list", {})
+      refute_includes tree, "secret-name"
+      assert_includes tree, "out/ (outside root)"
     end
   end
 

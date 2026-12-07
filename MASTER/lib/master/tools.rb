@@ -210,10 +210,7 @@ module Master
       value = arg.sub(/\A--?[\w-]+=/, "")
       return true unless value.include?("/") || value.start_with?("~") || value == ".."
 
-      full = File.expand_path(value, @root)
-      [full, canonical(full)].all? { |p| p == @root || p.start_with?("#{@root}/") }
-    rescue SystemCallError
-      false
+      within_root?(File.expand_path(value, @root))
     end
 
     # Only a syntax check can run from an untrusted repair turn. Arbitrary shell
@@ -233,7 +230,7 @@ module Master
 
     def text_files(base)
       Dir.glob(File.join(base, "**/*")).select do |f|
-        !f.include?("/.git/") && File.file?(f) && canonical(f).start_with?("#{@root}/") &&
+        !f.include?("/.git/") && File.file?(f) && within_root?(f) &&
           File.size(f) < MAX_TEXT_BYTES && !File.binread(f, 4096).include?("\0")
       end
     end
@@ -291,10 +288,16 @@ module Master
 
     def resolve(path)
       full = File.expand_path(path.to_s, @root)
-      inside = [full, canonical(full)].all? { |p| p == @root || p.start_with?("#{@root}/") }
-      raise Denied, "#{path} is outside the project root" unless inside
+      raise Denied, "#{path} is outside the project root" unless within_root?(full)
 
       full
+    end
+
+    # The one containment test: the path and whatever it resolves to stay in the root.
+    def within_root?(full)
+      [full, canonical(full)].all? { |p| p == @root || p.start_with?("#{@root}/") }
+    rescue SystemCallError
+      false
     end
 
     def canonical(full)
