@@ -42,11 +42,57 @@ module Deploy
         files = rows.map { |row| copy(directory, row) }
         manifest = { revision: sha, scope: "native MASTER source only", files: files }
         File.write(File.join(directory, "release.json"), JSON.pretty_generate(manifest) + "\n")
+        verify(directory, revision: sha)
         directory
-      rescue Exception
-        FileUtils.remove_entry_secure(directory)
-        raise
+      ensure
+        FileUtils.remove_entry_secure(directory) unless $!.nil?
       end
+    end
+
+    # The trusted Git revision, not release.json, defines the expected payload.
+    def verify(directory, revision:)
+      raise ArgumentError, "release verification prohibited on production" if Master::ProductionHost.detected?
+      unless revision.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/) &&
+             git("rev-parse", "--verify", "#{revision}^{commit}").chomp == revision
+        raise ArgumentError, "exact Git commit required"
+      end
+      raise ArgumentError, "unsafe release directory" unless File.lstat(directory).directory?
+
+      rows = entries(revision)
+      expected = rows.map(&:first) + ["release.json"]
+      directories = expected.flat_map do |path|
+        parts = path.split("/")
+        (1...parts.length).map { |length| parts.first(length).join("/") }
+      end.uniq
+      actual = Dir.glob("**/*", File::FNM_DOTMATCH, base: directory).reject { |path| path == "." }
+      unless actual.sort == (expected + directories).sort
+        raise ArgumentError, "release paths differ from pinned source"
+      end
+      directories.each do |path|
+        raise ArgumentError, "unsafe release directory: #{path}" unless File.lstat(File.join(directory, path)).directory?
+      end
+
+      files = rows.map do |path, mode, oid|
+        destination = File.join(directory, path)
+        stat = File.lstat(destination)
+        unless stat.file? && (stat.mode & 0o777) == (mode == "100755" ? 0o555 : 0o444)
+          raise ArgumentError, "unsafe release file: #{path}"
+        end
+
+        bytes = File.binread(destination)
+        raise ArgumentError, "release bytes differ: #{path}" unless bytes == git("cat-file", "blob", oid)
+
+        { path: path, mode: mode, git_blob: oid, sha256: Digest::SHA256.hexdigest(bytes), bytes: bytes.bytesize }
+      end
+      manifest = File.join(directory, "release.json")
+      raise ArgumentError, "unsafe release manifest" unless File.lstat(manifest).file?
+
+      expected_manifest = { revision: revision, scope: "native MASTER source only", files: files }
+      unless JSON.parse(File.read(manifest), symbolize_names: true) == expected_manifest
+        raise ArgumentError, "release manifest differs from pinned source"
+      end
+
+      expected_manifest
     end
 
     private

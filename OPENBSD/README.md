@@ -70,7 +70,16 @@ The directory is created outside the checkout and contains the native runtime,
 static face assets, constitution and a file-by-file Git blob and SHA-256 manifest.
 No credentials, dependency installation, remote transfer, service activation or
 production state are included. The snapshot is not a platform-tested release.
-Keep the current service and its state until startup and rollback are proven.
+Verify the staged directory again against the trusted Git commit before using it:
+
+```zsh
+ruby OPENBSD/bin/stage-master --verify COMMIT STAGED_DIRECTORY
+```
+
+The verifier refuses extra paths, altered bytes, links, modes and a mismatched
+manifest. It runs off-host against the source repository, not against an
+untrusted manifest alone. Keep the current service and its state until startup
+and rollback are proven.
 
 
 On a separate development host with Falcon installed, rehearse the native

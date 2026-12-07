@@ -3,16 +3,19 @@
 
 require_relative "../lib/master_release"
 
-unless ARGV.size == 1
-  warn "usage: stage-master EXISTING_OUTPUT_DIRECTORY (local source staging only)"
-  exit 64
-end
-
 begin
-  dir = Deploy::MasterRelease.new(root: File.expand_path("../..", __dir__)).stage(ARGV.first)
-  puts "stage0: #{dir}"
+  release = Deploy::MasterRelease.new(root: File.expand_path("../..", __dir__))
+  if ARGV.size == 1
+    puts "stage0: #{release.stage(ARGV.first)}"
+  elsif ARGV.size == 3 && ARGV.first == "--verify"
+    receipt = release.verify(ARGV[2], revision: ARGV[1])
+    puts "stage0: verified #{receipt.fetch(:revision)}, #{receipt.fetch(:files).size} files"
+  else
+    warn "usage: stage-master OUTPUT_DIRECTORY | --verify COMMIT STAGED_DIRECTORY"
+    exit 64
+  end
   puts "stage0: source verified; platform, dependencies, startup and rollback unverified"
-rescue ArgumentError, SystemCallError, IOError => e
+rescue ArgumentError, SystemCallError, IOError, JSON::ParserError => e
   warn "stage0: REFUSED #{e.message}"
   exit 69
 end

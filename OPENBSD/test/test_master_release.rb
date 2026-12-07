@@ -21,6 +21,44 @@ class TestMasterRelease < Minitest::Test
     end
   end
 
+  def test_verify_rejects_tampered_content_manifest_and_extra_files
+    fixture do |root, output|
+      release = Deploy::MasterRelease.new(root: root)
+      dir = release.stage(output)
+      revision = git(root, "rev-parse", "HEAD").strip
+      assert_equal revision, release.verify(dir, revision: revision).fetch(:revision)
+
+      extra = File.join(dir, "extra")
+      File.write(extra, "unexpected")
+      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+      File.delete(extra)
+
+      manifest = File.join(dir, "release.json")
+      original = File.read(manifest)
+      File.write(manifest, "{}")
+      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+      File.write(manifest, original)
+
+      path = File.join(dir, "MASTER/web/index.html")
+      File.chmod(0o644, path)
+      File.write(path, "tampered")
+      File.chmod(0o444, path)
+      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+    end
+  end
+
+  def test_verify_rejects_symlink_even_when_content_matches
+    fixture do |root, output|
+      release = Deploy::MasterRelease.new(root: root)
+      dir = release.stage(output)
+      revision = git(root, "rev-parse", "HEAD").strip
+      path = File.join(dir, "MASTER/web/index.html")
+      File.delete(path)
+      File.symlink(File.join(root, "MASTER/web/index.html"), path)
+      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+    end
+  end
+
   def test_dirty_tree_and_inside_checkout_refused
     fixture do |root, output|
       release = Deploy::MasterRelease.new(root: root)
