@@ -98,6 +98,43 @@ list of `deviations: [{rule, observed, expected}]`. Human output is unchanged
 by default. This supports `TRUTHFUL_STATUS` by making missing evidence
 visible to upstream callers.
 
+## 8. Exotic-propulsion evidence protocol (L0–L4) as a law-gated claim register
+
+Source: the operator's DeepSeek program note (December 2026), integrated for
+readers in `BIZ/self_constructing_space_ship.html`. MASTER currently treats
+speculative-technology claims through generic laws (`TRUTHFUL_STATUS`,
+`ANTI_SIMULATION`); there is no claim-specific vocabulary, so two reviewers
+can grade the same warp-metric or reactionless-thruster claim differently.
+
+Proposal, admitted through the normal law flow and only if `PRESERVE_FIRST`,
+`ANTI_SIMULATION` and `SCOPE_IS_CONTRACT` hold on their own:
+
+- A five-level cumulative evidence ladder for claims that depart from
+  established physics: L0 mathematical (independently checkable derivation
+  with explicit assumptions), L1 experimental claim (named apparatus, full
+  schematic, calibration record, raw time series, null test), L2 artifact
+  exclusion (thermal drift, vibration, electromagnetic coupling, outgassing
+  and radiation pressure quantified and shown insufficient), L3 independent
+  replication (different group, different apparatus, effect size against
+  noise floor), L4 engineering scaling (thrust-to-power and energy density
+  stated, gap to a flight-relevant system quantified).
+- Default status INCONCLUSIVE; the highest level actually met is reported,
+  never the level claimed. Cumulative: L3 requires L2, L4 requires L3.
+- Forbidden shortcuts, named as such: a peer-reviewed theory paper is not
+  experimental proof; a single positive measurement is not replication;
+  a patent, press release or preprint is not L3 evidence.
+- A versioned claim register (stable claim_id, source, level met, missing
+  evidence, most serious adversarial finding, next test) so "research"
+  becomes a diffable evidence graph rather than a narrative.
+- Adversarial artifact analysis before any new-physics hypothesis is
+  accepted; unresolved physical prerequisites (negative energy density,
+  exotic matter, energy-condition violations) are labeled as such, not as
+  engineering challenges.
+
+Non-goals: this is not a constitution amendment and not an endorsement of
+any claim. It adds vocabulary and a register shape; admission of individual
+claims still runs through the existing council and receipt machinery.
+
 ## Review guidance
 
 - Reject any item that cannot be shown to shrink or clarify an existing
