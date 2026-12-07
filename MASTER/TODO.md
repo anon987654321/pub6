@@ -68,7 +68,7 @@ before closing the corresponding PR. Numbers refer to sections of the PR.
 
 #30 MASTER
 
-1: extend existing receipt types/journal and document their schema, not a second YAML authority; 2: distinguish observations, model critique and independent proof in existing council receipts; 3: add read-only law-ID diff through the constitution owner; 4: existing source-blob/agent parity tests cover intent, verify; 5: capability-specific test outcomes, no duplicate file manifest or silently skipped tests; 6: distinguish quotes, paraphrases and thematic synthesis in existing law source records; 7: verify existing sandbox report and expose machine-readable deviations if absent.
+1: receipt shapes now consumed by JSONL, checkpoint and intent owners (`fa71e11`, `dc81988`); 2: council ballots distinguish model declarations from runtime-observed diff and image inputs. Focused Ruby 3.3.8 harness: 6 runs, 36 assertions, zero failures/errors/skips, exact receipt/council/schema Git blobs. Full journal and perceptual integration suites, actual independent model execution and additional evidence-class producers remain unverified; 3: add read-only law-ID diff through the constitution owner; 4: existing source-blob/agent parity tests cover intent, verify; 5: capability-specific test outcomes, no duplicate file manifest or silently skipped tests; 6: distinguish quotes, paraphrases and thematic synthesis in existing law source records; 7: verify existing sandbox report and expose machine-readable deviations if absent.
 
 #31 RAILS
 
