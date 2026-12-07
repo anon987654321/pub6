@@ -108,173 +108,17 @@ module Operator
     /x
     OPT_OUT = "chrome_i18n: ok"
 
-    # Per kind, because they are not the same debt. A new hardcoded empty title is a
-    # regression against a solved problem; an aria-label is one more of 158.
+    # All six categories reached zero in pub5. Zero is a ban, not a target
+    # to relax. Measure on a settled tree: concurrent edits previously caused
+    # false ratchet regressions that blocked unrelated deployments.
+    # Historical measurements and reasons remain in Git, including the
+    # engine-discovery correction and the 2026-08/09 translation campaigns.
     BASELINES = {
       "empty_title" => 0,
       "search_placeholder" => 0,
-      # 172 → 169 → 141 → 135 → 134 (2026-08-04) → 133 → 127 (2026-08-10):
-      # bsdports ports/show, then its index, list, categories and maintainers
-      # views, five amber views, and tv/home. One of those was not a fix —
-      # amber's .compose-fab carried an aria-label and the element was deleted,
-      # having been invisible since shared/_shell.scss hid it. The last six are
-      # amber's footer, whose column labels were hardcoded English until it
-      # gained a language switcher. Down only.
-      #
-      # → 122 (2026-08-12): fell out of the visible-copy pass, not aimed at.
-      # amber's declutter box, live-stream and profile headers and the outfit
-      # generator, plus dating's Essentials legend. What is left is 39 aria-only
-      # strings the same pass measured but did not translate — the count is not
-      # the work item, that list is.
-      #
-      # → 119: the map HUD region, the message article, amber's palette section
-      # and its logo svg. Found by a text-node scan run against the merged tree
-      # after that pass, which is the only reason they were separable from it.
-      # → 118 (2026-08-13), raised from 117, and the raise is the point.
-      #
-      # This ratchet and translate_default below both went down twice in two days
-      # on a tree three sessions were editing, and both immediately measured +1
-      # against their own new floor. That is not a regression in the views; it is
-      # what ratcheting on a moving tree does — a session records a low that was
-      # not its own to hold, and the next measurement fails. the old backlog's
-      # Spine Ceiling entry states the rule already: ratchet once, at the end of a
-      # session, on a settled tree.
-      #
-      # It cost something real. amber had not deployed since 2026-08-12 08:49 and
-      # nobody knew why: this lint runs across the whole family from the shared
-      # engine, so a +1 in a brgen view — communities/show.html.erb, edited by
-      # another session at 15:35 today — failed amber's CI check, and amber's
-      # rendered pages were still preloading morphdom from ga.jspm.io and
-      # @rails/request.js from jsDelivr, three weeks after both were vendored.
-      #
-      # So these two are set to the measured truth rather than chased down again,
-      # and the next move on either is to lower it once, deliberately, when the
-      # tree is quiet — not opportunistically because a measurement came in low.
-      #
-      # → 107 (2026-08-14). This is that deliberate lowering, and the condition
-      # above is what took the time: 107 is not a measurement that came in low,
-      # it is the number this rule has returned on every run across an eleven-hour
-      # session, re-measured three times back to back before being written down.
-      # The eleven that went are aria-labels that became keys while the engines
-      # were being worked over.
-      #
-      # What the note above guards is that this file is read from the
-      # shared engine, so the number is the whole family's: a +1 in a brgen view
-      # fails amber's CI, which is how amber sat undeployed for a day. Recording
-      # the true low is still right — a baseline nobody trusts is worse — but
-      # anyone adding an unlocalised aria-label will meet it in another app.
-      # 107 -> 105 on 2026-08-16. Two aria-labels were translated on main and
-      # the baseline did not follow them down, which is the half of this ratchet
-      # that keeps it honest: a floor nobody lowers stops being a floor.
-      # 34 is what is left after every literal aria-label in brgen and its five
-      # verticals became an aria.* key. The remainder is amber, bsdports and
-      # shared, measured on this tree.
-      # 34 -> 31: shared/_wardrobe_showcase went, and took three literal
-      # aria-labels with it — "Wardrobe by body region" and the two carousel
-      # labels, none of which had ever been through a locale file.
-      # 31 -> 30: tv home header "TV header" became t("tv.home_title").
-      # 30 -> 23 (2026-08-21): the action-bar icons took t() labels in the
-      # consistency campaign; banking the fall so it cannot silently regrow.
-      # 23 -> 21: the duplicate page banners were deleted and their aria-labels
-      # went with them, two of which were English literals.
-# 21 -> 9 (2026-08-25): the i18n pass on the engines. Twelve literal
-# aria-labels, titles and SVG <title>s became keys — tv channel results
-# and actions, TV shows, the YouTube frame, amber's capsule, creator,
-# item, outfit and add-item headers, and the ad slot, which shipped
-# "Advertisement" to all three apps from the shared partial.
-      # → 8 (2026-08-27): amber's sidebar nav and tab bar stopped hand-rolling
-      # their SVGs, and the shared icon partial carries the label the inline
-      # markup had been repeating.
-      # → 7 (2026-09-10): the shared reaction bar's label was built from the
-      # kind and the target's Ruby class name, so a Norwegian reader heard
-      # "Angry post"; it is t("reactions.aria") over a translated kind now.
-      # → 5 (2026-09-11): the storefront bars stopped carrying a second
-      # wordmark, one label each. marketplace and takeaway hand-wrote
-      # aria-label "Markedsplass" and "Takeaway" on a logotype link whose own
-      # text was hardcoded "markedsplass.no" and "takeaway.no" — Norwegian
-      # words and a Norwegian TLD on every one of roughly twenty city domains,
-      # so marketplace.lsangeles.com announced itself as Markedsplass. The
-      # fixed .brgen-logo-mark already names the host on every surface, so both
-      # labels went out with the marks rather than being translated.
-      # → 0 (2026-09-13): amber's colour swatch and outfit composition, the
-      # marketplace favourite and card, playlist's tunnel, TV's live-stream grid
-      # and messenger's reaction buttons all label through keys. A ratchet at zero
-      # is a ban.
       "aria_label" => 0,
-      # 169 (first run, 2026-08-11: amber 48, brgen engines 48, brgen host 44,
-      # shared 28, bsdports 1) → 141. The hand count that opened this debt said 144
-      # and was blind to shared/app/controllers, whose sites ship to all three apps
-      # at once — which is also why those went first. Their keys are shared.flash.*
-      # in social.{nb,en}.yml, pinned by RAILS/test/app_flash_i18n_test.rb.
-      # 141 → 48: amber (48), the brgen host (44) and bsdports (1) followed, each
-      # into its own app-level flash: namespace, reusing shared.flash.* for the
-      # sentences the engine already owns (not_authorized, rate_limited). What is
-      # left is the five brgen engines. Down only.
-      # 0 as of 2026-08-12. The remaining 48 were all in the five brgen engines,
-      # nested per engine as flash.<engine>.* in brgen's locales; the eleven
-      # "Not allowed"/"Not authorized" copies became shared.flash.not_authorized
-      # and "Try again later." became shared.flash.rate_limited. A ratchet at zero
-      # is a ban, which is what this should have been from the start — 169 was
-      # only ever a ratchet because it could not be paid off in one pass.
       "controller_flash" => 0,
-      # Measured 2026-08-11 by this rule: 216 lines. (A looser hand grep said 231 —
-      # it counted occurrences, not lines, which is the reminder that the number to
-      # ratchet is always the instrument's own.) A ratchet rather than a ban,
-      # because 216 cannot come down in one pass — but the chat
-      # widget's 18 already did, and every one that goes is a string that can no
-      # longer hide from the other three rules here. Down only.
-      # 2026-08-12: 215. The affiliate sidebar's three hardcoded strings became
-      # affiliate.* keys in both brgen locales.
-      # → 215 (2026-08-13), raised for the same reason as aria_label above; read
-      # that comment before lowering either of them.
-      # → 211 (2026-08-14), lowered with it and on the same evidence: stable
-      # across the session and across three consecutive measurements.
-      # 211 -> 208, same reason and same day as aria_label above.
-      # 195 is what is left after the front page stopped carrying a second row of
-      # feed tabs. Following and Communities moved onto the nav bar with their
-      # keys rather than their English defaults; a string becoming a key is one
-      # fewer literal in this column and in aria_label.
-      # 195 -> 191 (2026-08-22): the shadow legal footer's defaulted t() calls
-      # left with it. Banked.
-      # 191 -> 190: the tv fallback poster's alt is the video title, not a
-      # defaulted string.
-# 190 -> 189: see above.
-# 189 -> 188 (2026-08-26): events/index stopped hand-rolling its own next
-# link. `t("actions.load_more", default: "More")` went with it — the
-# surface renders shared/_pager now, like every other paginated one, and
-# the pager fetches its strings without defaults.
-      # → 181 (2026-08-27): every t("compose.*", default: "…") lost its fallback.
-      # All six keys have existed in en and nb the whole time, so the defaults
-      # were noise that only made this number worse — 27 call sites, and the
-      # count fell by 7 net because the tiptap rollout added its own before this
-      # pass removed them all.
-      # -> 177 (2026-09-05). Two of the four are the PWA banner and install
-      # prompt losing their fallbacks; the count is also honest now that
-      # comment_or_opt_out? stopped excusing any line with a comment above it.
-      # -> 171 (2026-09-08). The marketplace listings index lost every one of
-      # its fallbacks while its filter row was being rebuilt: sort_label,
-      # sort_recent, sort_price_low, sort_price_high, min_price and max_price
-      # all exist in en and nb, so no default there could ever fire. Eight call
-      # sites over six lines, and this counts lines — two of them carried both
-      # a placeholder and an aria label. Same shape as the 181 entry above.
-      # -> 82 (2026-09-13). The backlog sweep across marketplace, dating, tv,
-      # playlist, maps, amber's wardrobe and brgen's profile, post and chrome
-      # views dropped the fallbacks of keys that exist in en and nb.
-      # -> 78 (2026-09-23, locked). The home feed's chip nav lost its last two
-      # fallbacks — home.feed_sort's aria label and home.feed_hot — with the
-      # nav's rebuild in 497c1df03; both keys exist in en and nb, so the
-      # defaults could never fire.
-      # -> 77 (2026-09-25). dating's home blurb gained nb and en keys in the
-      # engine's locales, so its English default went with them.
-      # 77 -> 0: every t() in the shipped views reads its text from a locale file, none carries a default:.
       "translate_default" => 0,
-      # 0, and a ratchet at zero is a ban. Every finding was a sentence written
-      # in English inside a view option — an empty state's body, an action's
-      # label, a title that does not open with "No" — on apps that default to
-      # Norwegian. The last 23 became keys in the `empty.*` and `actions.*`
-      # families each view was already drawing its title from, with the English
-      # sentence kept verbatim in en.yml and a bokmål sentence beside it, so the
-      # locale file and not the template decides what a reader sees.
       "empty_copy" => 0,
     }.freeze
 
@@ -288,40 +132,39 @@ module Operator
       return false if view_paths.empty? || controller_paths.empty?
 
       findings = scan
-      counts(findings).each do |kind, count|
-        baseline = BASELINES.fetch(kind)
-        note = count < baseline ? " - under baseline, lower it" : ""
-        puts "chrome_i18n_lint: #{kind} #{count} (baseline #{baseline})#{note}"
-      end
-
+      report_counts(findings)
       exceeded = over_baseline(findings)
       offenders = findings.select { |f| exceeded.any? { |line| line.start_with?("#{f.kind}:") } }
       offenders.each { |f| puts "  #{f.file}:#{f.line} [#{f.kind}]" }
-
-      if ARGV.include?("--propose")
-        # The ratchet ritual, mechanized. The baseline history records the
-        # failure mode: ratchets went down twice in two days on a moving tree,
-        # and the next measurement failed against someone else's low. A
-        # proposal is only ever printed, never taken, and only for a kind that
-        # is UNDER its baseline on this run; taking it is still a human-sized
-        # edit to BASELINES with its own dated comment, on a settled tree.
-        counts(findings).each do |kind, count|
-          baseline = BASELINES.fetch(kind)
-          next unless count < baseline
-
-          puts "chrome_i18n_lint: propose #{kind} #{baseline} -> #{count}:"
-          puts "  \"#{kind}\" => #{count},"
-        end
-        under = counts(findings).count { |kind, count| count < BASELINES.fetch(kind) }
-        puts "chrome_i18n_lint: no baseline can move on this run" if under.zero?
-        puts "chrome_i18n_lint: settle first — ratchet once, at the end of a session, on a quiet tree"
-      end
+      propose(findings) if ARGV.include?("--propose")
 
       return true if exceeded.empty?
 
       warn "chrome_i18n_lint: exceeds baseline - #{exceeded.join("; ")}"
       warn "chrome_i18n_lint: use t(\"empty.*\") / t(\"search.*\") / t(\"a11y.*\") or mark #{OPT_OUT}"
       false
+    end
+
+    def report_counts(findings)
+      counts(findings).each do |kind, count|
+        baseline = BASELINES.fetch(kind)
+        note = count < baseline ? " - under baseline, lower it" : ""
+        puts "chrome_i18n_lint: #{kind} #{count} (baseline #{baseline})#{note}"
+      end
+    end
+
+    # Proposals never edit baselines; ratchet only on a settled tree.
+    def propose(findings)
+      counts(findings).each do |kind, count|
+        baseline = BASELINES.fetch(kind)
+        next unless count < baseline
+
+        puts "chrome_i18n_lint: propose #{kind} #{baseline} -> #{count}:"
+        puts "  \"#{kind}\" => #{count},"
+      end
+      under = counts(findings).count { |kind, count| count < BASELINES.fetch(kind) }
+      puts "chrome_i18n_lint: no baseline can move on this run" if under.zero?
+      puts "chrome_i18n_lint: settle first — ratchet once, at the end of a session, on a quiet tree"
     end
 
     def rails_root

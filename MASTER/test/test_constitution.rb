@@ -13,19 +13,13 @@ class TestConstitution < Minitest::Test
 
   def test_law_changes_track_authority_moves_and_changed_statements
     before = Master::Constitution.new(<<~YAML)
-      absolute:
-        A: same
-        B: old
-        D: removed
+      absolute: {A: same, B: old, D: removed}
       method: {}
       principles: {}
     YAML
     after = Master::Constitution.new(<<~YAML)
-      absolute:
-        B: new
-        C: added
-      method:
-        A: same
+      absolute: {B: new, C: added}
+      method: {A: same}
       principles: {}
     YAML
     assert_equal [

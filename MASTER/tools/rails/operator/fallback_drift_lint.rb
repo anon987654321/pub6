@@ -47,24 +47,7 @@ module Operator
     def run
       return false if MasterDesign.tokens.empty? || scss_files.empty?
 
-      known = collect_known_values
-      violations = []
-
-      scss_files.each do |path|
-        File.readlines(path, encoding: "UTF-8").each_with_index do |line, idx|
-          line.scan(FALLBACK).each do |token, hex|
-            token = token.downcase
-            next if EXEMPT.include?(token)
-
-            values = known[token]
-            next if values.nil? || values.empty? # no definition found anywhere -- nothing to compare against
-            next if values.include?(hex.downcase)
-
-            violations << Violation.new(relative(path), idx + 1, "--#{token}", "##{hex}")
-          end
-        end
-      end
-
+      violations = stale_fallbacks
       undeclared = undeclared_uses
 
       if violations.empty? && undeclared.empty?
@@ -83,6 +66,28 @@ module Operator
       end
     end
 
+    def stale_fallbacks
+      known = collect_known_values
+      violations = []
+
+      scss_files.each do |path|
+        File.readlines(path, encoding: "UTF-8").each_with_index do |line, idx|
+          line.scan(FALLBACK).each do |token, hex|
+            token = token.downcase
+            next if EXEMPT.include?(token)
+
+            values = known[token]
+            next if values.nil? || values.empty? # no definition found anywhere -- nothing to compare against
+            next if values.include?(hex.downcase)
+
+            violations << Violation.new(relative(path), idx + 1, "--#{token}", "##{hex}")
+          end
+        end
+      end
+
+      violations
+    end
+
     # Every name a var() asks for, against every name anything declares: a CSS
     # custom property, a Ruby or ERB helper writing one into a style attribute,
     # or JS calling setProperty. SCSS interpolation (var(--space-#{$step})) is
@@ -92,7 +97,7 @@ module Operator
       source_files.flat_map do |path|
         rel = relative(path)
         File.readlines(path, encoding: "UTF-8").each_with_index.flat_map do |line, idx|
-        next [] if line.include?(INTERPOLATION) || COMMENT.match?(line)
+          next [] if line.include?(INTERPOLATION) || COMMENT.match?(line)
 
           line.scan(USE).filter_map do |name, comma|
             next if names.include?(name) || families.any? { |f| f.match?(name) }
