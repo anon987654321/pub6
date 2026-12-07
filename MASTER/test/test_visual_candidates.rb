@@ -169,7 +169,7 @@ class TestVisualCandidates < Minitest::Test
     provider = ScriptedProvider.new(
       act(call("read", { "path" => PAGE })),
       act(call("visual_candidates", { "page" => PAGE, "alternatives" => JSON.generate(@alternatives) })),
-      act(call("write", { "path" => PAGE, "content" => page(value) })),
+      value == 2 ? act(call("apply_visual_candidate", { "receipt" => "r2" })) : act(call("write", { "path" => PAGE, "content" => page(value) })),
       act(call("read", { "path" => PAGE })),
       act(call("run", { "command" => "rake test" })),
       say("integration: page.html owns its copy; direct correction.\n\nstatus: PASS"),
@@ -199,6 +199,37 @@ class TestVisualCandidates < Minitest::Test
     assert_includes result.reason, "visual candidate source mismatch"
     assert @ledger.receipts.any? { |receipt| receipt.tool == "council_patch" && receipt.ok }
     assert_equal page(3), File.read(File.join(@dir, PAGE))
+  end
+
+  def test_apply_uses_exact_recorded_bytes_and_normal_write_receipts
+    result = compare
+    tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    applied = tools.with_write_scope([PAGE]) do
+      view.apply_visual_candidate(receipt_id: result.fetch(:receipt), scope: [PAGE], tools: tools)
+    end
+    assert_equal result.fetch(:receipt), applied.fetch(:applied)
+    assert_equal page(2), File.read(File.join(@dir, PAGE))
+    assert_equal ["read", "write", "visual_candidate_apply"], @ledger.receipts.last(3).map(&:tool)
+    assert_equal Digest::SHA256.hexdigest(page(2)), @ledger.writes.last.after
+    assert_nil view.candidate_application_gap(@ledger.receipts)
+  end
+
+  def test_apply_refuses_stale_control_before_any_write
+    result = compare
+    File.write(File.join(@dir, PAGE), page(3))
+    tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    applied = view.apply_visual_candidate(receipt_id: result.fetch(:receipt), scope: [PAGE], tools: tools)
+    assert_includes applied.fetch(:reason), "stale candidate control"
+    assert_empty @ledger.writes
+    assert_equal page(3), File.read(File.join(@dir, PAGE))
+  end
+
+  def test_guarded_write_refuses_wrong_preimage
+    tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    response = tools.call("write", { "path" => PAGE, "content" => page(2), "expected_sha256" => "wrong" })
+    assert_includes response, "source differs from expected digest"
+    assert_empty @ledger.writes
+    assert_equal @original, File.read(File.join(@dir, PAGE))
   end
 
   def test_agent_exposes_comparison_only_for_admitted_visual_scope
