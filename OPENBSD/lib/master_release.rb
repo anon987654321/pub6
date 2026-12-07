@@ -43,9 +43,9 @@ module Deploy
         File.open(manifest_path, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
           file.write(JSON.pretty_generate(manifest) + "\n")
           file.flush
+          file.chmod(0o444)
           file.fsync
         end
-        File.chmod(0o444, manifest_path)
         verify(directory, revision: sha)
         require_clean_main!(sha)
         complete = true
@@ -152,11 +152,15 @@ module Deploy
 
       destination = File.join(directory, path)
       FileUtils.mkdir_p(File.dirname(destination))
-      File.open(destination, File::WRONLY | File::CREAT | File::EXCL, 0o600) { |file| file.write(bytes) }
+      File.open(destination, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+        file.write(bytes)
+        file.flush
+        file.chmod(mode == "100755" ? 0o555 : 0o444)
+        file.fsync
+      end
       sha256 = Digest::SHA256.hexdigest(bytes)
       raise IOError, "staged bytes mismatch: #{path}" unless Digest::SHA256.file(destination).hexdigest == sha256
 
-      File.chmod(mode == "100755" ? 0o555 : 0o444, destination)
       { path: path, mode: mode, git_blob: oid, sha256: sha256, bytes: bytes.bytesize }
     end
 
