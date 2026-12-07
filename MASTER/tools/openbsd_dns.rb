@@ -61,6 +61,7 @@ module StaticDns
   end
 
   def errors(root: ROOT)
+    nameserver(root: root)
     declared = zone_declarations(root: root)
     files = zones(root: root)
     names = declared.map(&:first)
@@ -85,7 +86,9 @@ module StaticDns
       errors << "#{domain}: expected one DMARC record" unless body.scan(/^_dmarc\s+IN\s+TXT\b/).size == 1
     end
 
-    certificates(root: root).each do |domain, sans|
+    certs = certificates(root: root)
+    errors << "acme-client.conf has no certificate declarations" if certs.empty?
+    certs.each do |domain, sans|
       labels = files.fetch(domain, [])
       errors << "#{domain}: certificate apex has no address record" unless labels.include?("@")
       errors << "#{domain}: duplicate certificate names" unless sans.uniq == sans && !sans.include?(domain)

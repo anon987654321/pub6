@@ -31,6 +31,55 @@ class TestVerification < Minitest::Test
     end
   end
 
+  def test_native_config_checks_are_runtime_owned_and_all_must_pass
+    Dir.mktmpdir do |dir|
+      zone = "OPENBSD/mirror/var/nsd/zones/master/example.org.zone"
+      nsd = "OPENBSD/mirror/var/nsd/etc/nsd.conf"
+      pf = "OPENBSD/mirror/etc/pf.conf"
+      acme = "OPENBSD/mirror/etc/acme-client.conf"
+      markers = ["OPENBSD/test/run_all.rb", "MASTER/tools/openbsd_dns.rb", zone, nsd, pf, acme]
+      markers.each do |path|
+        full = File.join(dir, path)
+        FileUtils.mkdir_p(File.dirname(full))
+        File.write(full, path == acme ? "domain \"example.org\" {\n}\n" : "")
+      end
+      calls = []
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) do |argv, directory:|
+        calls << [directory, argv]
+        argv.first != "nsd-checkzone"
+      end
+      verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
+      verifier.stub(:openbsd?, true) do
+        refute verifier.run([zone, nsd, pf, acme])
+      end
+      assert_equal [
+        [".", %w[ruby OPENBSD/test/run_all.rb]],
+        [".", %w[ruby MASTER/tools/openbsd_dns.rb --check]],
+        [".", ["nsd-checkzone", "example.org", zone]],
+        [".", ["nsd-checkconf", nsd]],
+        [".", ["pfctl", "-n", "-f", pf]],
+        [".", ["acme-client", "-n", "-f", acme, "example.org"]]
+      ], calls
+      calls.clear
+      verifier.stub(:openbsd?, false) do
+        refute verifier.run([zone, pf])
+      end
+      assert calls.any? { |_, argv| argv.first == "nsd-checkzone" }
+      refute calls.any? { |_, argv| argv.first == "pfctl" }
+    end
+  end
+
+  def test_verification_refuses_production_before_running_any_command
+    old = ENV["MASTER_PRODUCTION"]
+    ENV["MASTER_PRODUCTION"] = "1"
+    tools = Object.new
+    tools.define_singleton_method(:run_verification) { |*| raise "production verification ran" }
+    refute Master::Verification.new(root: "/nonexistent", tools: tools, log: quiet_log).run(["OPENBSD/mirror/etc/pf.conf"])
+  ensure
+    ENV["MASTER_PRODUCTION"] = old
+  end
+
   def test_ui_changes_dispatch_affected_system_suites
     with_system_verifier do |verifier, calls|
       assert verifier.run(["RAILS/brgen/app/javascript/controllers/menu_controller.js"])

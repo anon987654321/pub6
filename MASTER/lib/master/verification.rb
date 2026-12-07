@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require "rbconfig"
+require_relative "production_host"
+
 module Master
   # Run the existing product-owned checks; do not substitute MASTER's tests
   # for a product suite. Commands are fixed here, never model-proposed.
@@ -14,6 +17,18 @@ module Master
     LOCAL = [[".", %w[rake test], "Rakefile"], [".", %w[bin/rails test], "bin/rails"],
              [".", %w[bundle exec rspec], ".rspec"]].freeze
 
+    MIRROR = "OPENBSD/mirror/"
+    NATIVE_CHECKS = {
+      "etc/pf.conf" => %w[pfctl -n -f],
+      "etc/pf.stage1.conf" => %w[pfctl -n -f],
+      "etc/httpd.conf" => %w[httpd -n -f],
+      "etc/relayd.conf" => %w[relayd -n -f],
+      "etc/mail/smtpd.conf" => %w[smtpd -n -f],
+      "etc/doas.conf" => %w[doas -C],
+      "etc/ssh/sshd_config" => %w[sshd -t -f],
+      "var/nsd/etc/nsd.conf" => %w[nsd-checkconf]
+    }.freeze
+
     RAILS_ASSET_BUILD = %w[env RAILS_ENV=test RACK_ENV=test bin/rails dartsass:build].freeze
 
     def initialize(root:, tools:, log: Log)
@@ -23,6 +38,11 @@ module Master
     end
 
     def run(files)
+      if ProductionHost.detected?
+        @log.out("fix", "verification prohibited on production")
+        return false
+      end
+
       roots = files.map { |path| path.split("/").first }.uniq
       entries = roots.filter_map { |root| PRODUCT[root] }.flatten(1)
       if roots.include?("RAILS") || files.any? { |path| path == "MASTER/data/tokens.yml" || path.start_with?("MASTER/tools/design_") }
@@ -44,10 +64,48 @@ module Master
       # Evaluate every independent suite even when an earlier one fails.
       results = entries.uniq.map { |entry| verify(*entry) }
       ui_apps.each { |directory, _, _| results << verify_system(directory) }
+      results.concat(verify_openbsd(files))
       results.all?
     end
 
     private
+
+    # Native configtest modes only; never load rules, sign, issue certificates
+    # or start daemons. A missing parser is a verification gap, not success.
+    def verify_openbsd(files)
+      mirror = files.select { |path| path.start_with?(MIRROR) }
+      return [] if mirror.empty? && !files.include?("MASTER/tools/openbsd_dns.rb")
+
+      results = [verify(".", %w[ruby MASTER/tools/openbsd_dns.rb --check], "MASTER/tools/openbsd_dns.rb")]
+      mirror.each do |path|
+        relative = path.delete_prefix(MIRROR)
+        argv = NATIVE_CHECKS[relative]&.then { |prefix| prefix + [path] }
+        if (zone = relative[%r{\Avar/nsd/zones/master/([a-z0-9][a-z0-9.-]*)\.zone\z}i, 1])
+          argv = ["nsd-checkzone", zone, path]
+        end
+        if relative == "etc/acme-client.conf"
+          if present?(".", path)
+            handle = File.read(File.join(@root, path), encoding: "UTF-8")[/^domain\s+"([a-z0-9][a-z0-9.-]*)"/i, 1]
+            argv = ["acme-client", "-n", "-f", path, handle] if handle
+          end
+          unless argv
+            @log.out("fix", "verify #{path}: no certificate handle")
+            results << false
+          end
+        end
+        next unless argv
+
+        if argv.first.start_with?("nsd-check") || openbsd?
+          results << verify(".", argv, path)
+        else
+          @log.out("fix", "verify #{path}: #{argv.first} requires an off-host OpenBSD environment")
+          results << false
+        end
+      end
+      results
+    end
+
+    def openbsd? = RbConfig::CONFIG.fetch("host_os").start_with?("openbsd")
 
     def rails_apps(files)
       apps = Dir.glob("RAILS/*/bin/rails", base: @root).sort
@@ -82,7 +140,12 @@ module Master
       ok
     end
 
-    def present?(directory, marker) = File.file?(File.join(@root, directory, marker))
+    def present?(directory, marker)
+      path = File.join(@root, directory, marker)
+      File.file?(path) && File.realpath(path).start_with?("#{File.realpath(@root)}/")
+    rescue SystemCallError
+      false
+    end
 
     def verify(directory, argv, marker)
       unless present?(directory, marker)
