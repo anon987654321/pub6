@@ -51,18 +51,18 @@ Env: SSH_USER SSH_HOST SSH_KEY REMOTE_PUB4"
 
 typeset -ga VM23_SSH_OPTS=(
   -o BatchMode=yes
-  -o StrictHostKeyChecking=accept-new
+  -o StrictHostKeyChecking=yes
+  -o IdentitiesOnly=yes
   -o ConnectTimeout=15
   # A deploy holds one session for an hour or more while vm23 swaps; without
   # keepalives the laptop's idle-timeout dropped it mid brgen rails_test.
   -o ServerAliveInterval=15
   -o ServerAliveCountMax=8
 )
-[[ -f $SSH_KEY ]] && VM23_SSH_OPTS+=(-i "$SSH_KEY")
-
 vm23_ssh() {
+  [[ -f $SSH_KEY && -r $SSH_KEY ]] || { print -u2 "ssh_vm23: configured private key unavailable"; return 78; }
   vm23_rtfm "$*" || return $?
-  ssh "${VM23_SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" "$@"
+  ssh "${VM23_SSH_OPTS[@]}" -i "$SSH_KEY" "${SSH_USER}@${SSH_HOST}" "$@"
 }
 
 vm23_tmux() {
@@ -71,7 +71,7 @@ vm23_tmux() {
   typeset cmd=$*
   typeset quoted_session=${(q)session}
   vm23_ssh \
-    "tmux has-session -t ${quoted_session} 2>/dev/null && tmux kill-session -t ${quoted_session}; \
+    "if tmux has-session -t ${quoted_session} 2>/dev/null; then exit 75; fi; \
      tmux new-session -d -s ${quoted_session} ${(q)cmd}"
 }
 

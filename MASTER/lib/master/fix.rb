@@ -63,8 +63,14 @@ module Master
       raise ArgumentError, "max_passes must be positive" unless @max_passes.positive?
     end
 
+    # The service hostname can differ from the hypervisor's VM identifier.
+    def self.production_host?(hostname: Socket.gethostname, env: ENV)
+      ENV["MASTER_PRODUCTION"] == "1" || env["MASTER_PRODUCTION"] == "1" ||
+        %w[vm23 brgen].include?(hostname.to_s.downcase.split(".").first)
+    end
+
     def run(args = [])
-      return result("REFUSED", "/fix is prohibited on vm23") if production_host?
+      return result("REFUSED", "/fix is prohibited on vm23") if self.class.production_host?
       return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless git("rev-parse", "--is-inside-work-tree") == "true\n"
 
       @journal&.checkpoint("scope")
@@ -90,10 +96,6 @@ module Master
     end
 
     private
-
-    def production_host?
-      ENV["MASTER_PRODUCTION"] == "1" || Socket.gethostname.split(".").first.downcase == "vm23"
-    end
 
     def scope(args)
       return [Scan.files(@root, args), "arguments"] unless args.empty?

@@ -7,7 +7,9 @@ recovery instructions for the server that serves our applications.
 vm23 remains on the existing pub5 production release. This tree describes
 the intended host configuration; its presence in pub6 does not establish
 that the new release is ready for deployment. Start with [RUNBOOK.md](RUNBOOK.md)
-before changing a live server. Never run MASTER repairs or heavy builds there.
+before changing a live server. Never run MASTER repairs, repository scans,
+tests, dependency installation or builds there. Legacy BOOTSTRAP.sh is for
+isolated non-production hosts only.
 
 ## Filesystem mirror
 

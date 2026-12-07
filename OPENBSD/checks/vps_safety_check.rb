@@ -63,6 +63,9 @@ operator_script = File.join(OPENBSD, "BOOTSTRAP.sh")
 
 if File.file?(operator_script)
   operator = File.read(operator_script)
+  guard = operator.index("BOOTSTRAP: refused on production")
+  first_source = operator.index(%q[source "${SCRIPT_DIR}/lib/ruby_select.sh"])
+  failures << "BOOTSTRAP.sh must refuse production before loading helpers" unless guard && first_source && guard < first_source
   unless operator.include?('[[ ${SKIP_MASTER_SCAN:-0} != 0 ]]') &&
          operator.include?('[[ ${SKIP_MASTER_SCAN} != 1 || ${I_UNDERSTAND_FAST_DEPLOY:-0} != 1 ]]')
     failures << "BOOTSTRAP.sh: MASTER scan bypass requires SKIP_MASTER_SCAN=1 plus I_UNDERSTAND_FAST_DEPLOY=1"

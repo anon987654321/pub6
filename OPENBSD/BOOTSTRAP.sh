@@ -19,6 +19,18 @@
 # Engine-ize: bootstrap_rails now relies on bundle install for pub5-shared path gem (Gemfiles declare it); legacy sh shared/install_* deprecated in scripts + WIRING. No copy sprawl.
 
 set -euo pipefail
+
+# Legacy bootstrap contains package builds and repository scans. No recovery
+# acknowledgement can admit it on the production host.
+if [[ ${1:-} != --help && ${1:-} != -h ]]; then
+  live_hostname=$(hostname) || { print -u2 "BOOTSTRAP: cannot establish host identity"; exit 69; }
+  live_hostname=${live_hostname%%.*}
+  if [[ -z $live_hostname || ${MASTER_PRODUCTION:-0} == 1 || ${(L)live_hostname} == vm23 || ${(L)live_hostname} == brgen ]]; then
+    print -u2 "BOOTSTRAP: refused on production; use the guarded mirror or a verified off-host release"
+    exit 69
+  fi
+fi
+
 setopt no_unset nullglob local_traps
 zmodload zsh/regex
 zmodload zsh/datetime

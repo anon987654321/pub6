@@ -75,13 +75,14 @@ module Master
     end
 
     def fix(paths)
+      return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if Fix.production_host?(env: @env)
+
       model = @provider
       if model.is_a?(Provider) && !model.local_repair?(@env)
         Log.out("fix", "external or unverified gateway model refused; repair requires local inference")
         model = nil
       end
       return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(paths) unless model
-      return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if ENV["MASTER_PRODUCTION"] == "1" || Socket.gethostname.split(".").first.downcase == "vm23"
 
       RepairJournal.new(root: @root, base: state_dir).run(paths) do |journal, ledger|
         repair_with_journal(paths, model, journal, ledger)

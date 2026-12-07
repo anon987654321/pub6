@@ -236,6 +236,14 @@ class TestFix < Minitest::Test
     assert_match(/original or final read/, result.reason)
   end
 
+  def test_production_guard_recognizes_service_hostname_and_explicit_marker
+    %w[vm23 VM23.example brgen brgen.no BRGEN.NO].each do |host|
+      assert Master::Fix.production_host?(hostname: host, env: {}), host
+    end
+    assert Master::Fix.production_host?(hostname: "builder", env: { "MASTER_PRODUCTION" => "1" })
+    refute Master::Fix.production_host?(hostname: "brgen-builder", env: {}) unless ENV["MASTER_PRODUCTION"] == "1"
+  end
+
   def test_production_guard_precedes_any_repair
     old = ENV["MASTER_PRODUCTION"]
     ENV["MASTER_PRODUCTION"] = "1"

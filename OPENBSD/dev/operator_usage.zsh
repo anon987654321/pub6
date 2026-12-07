@@ -17,7 +17,7 @@ Mirror contract:
   OPENBSD/mirror/usr/  -> /usr/
   OPENBSD/mirror/var/  -> /var/
 
-Legacy first-install and staged recovery:
+Legacy first-install and staged recovery (isolated non-production host only):
   doas zsh OPENBSD/BOOTSTRAP.sh --first-install
   doas zsh OPENBSD/BOOTSTRAP.sh --stage-1  # requires I_UNDERSTAND_DNS_WIPE=1
   doas zsh OPENBSD/BOOTSTRAP.sh --stage-2

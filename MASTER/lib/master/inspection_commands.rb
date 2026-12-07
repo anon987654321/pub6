@@ -4,6 +4,8 @@ module Master
   # Explicit inspection commands; share the CLI's root, ledger and output.
   module InspectionCommands
     def check(paths)
+      return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if Fix.production_host?(env: @env)
+
       files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
       scan = Scan.new(files, root: @root).run
       scan.findings.each { |f| Log.finding(f, io: @io) }
@@ -20,6 +22,7 @@ module Master
     # Build tools can check explicitly named artifacts outside the checkout.
     # No directory walk, model, write or implicit scope is permitted.
     def lint(paths)
+      return Result.new(status: "REFUSED", reason: "lint is prohibited on vm23", reply: "") if Fix.production_host?(env: @env)
       return Result.new(status: "REFUSED", reason: "lint requires explicit files", reply: "") if paths.empty?
 
       findings = []
@@ -39,7 +42,7 @@ module Master
     end
 
     def photo_review(paths)
-      if ENV["MASTER_PRODUCTION"] == "1" || Socket.gethostname.split(".").first.downcase == "vm23"
+      if Fix.production_host?(env: @env)
         return finish(Result.new(status: "REFUSED", reason: "photographic review is prohibited on vm23", reply: ""))
       end
 
