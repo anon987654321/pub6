@@ -5,6 +5,29 @@ require "tmpdir"
 load File.expand_path("../mirror/usr/local/bin/nsd-resign", __dir__)
 
 class NsdResignTest < Minitest::Test
+  def test_key_continuity_uses_complete_rdata
+    ksk = dnskey_records("example.org. 3600 IN DNSKEY 257 3 13 YQ==\n").first
+    zsk = dnskey_records("example.org. 3600 IN DNSKEY 256 3 13 Yg==\n").first
+    other = dnskey_records("example.org. 3600 IN DNSKEY 257 3 13 Yw==\n").first
+
+    Dir.mktmpdir do |dir|
+      signed = File.join(dir, "example.org.zone.signed")
+      File.write(signed, "placeholder for native parser fixture")
+      candidates = [ksk.merge(path: "old-ksk"), zsk.merge(path: "old-zsk"), other.merge(path: "new-ksk")]
+      stub(:key_files_for, candidates) do
+        stub(:published_keys, [ksk, zsk]) do
+          assert_equal %w[old-ksk old-zsk], keys_for("example.org", signed)
+        end
+        stub(:published_keys, [other.merge(rdata: "unknown"), zsk]) do
+          assert_empty keys_for("example.org", signed)
+        end
+      end
+      stub(:native_output, "") do
+        assert_raises(IOError) { published_keys(signed) }
+      end
+    end
+  end
+
   def test_serial_ordering
     assert_equal 2026120702, next_serial(2026120701, 2026120701)
     assert_equal 2026120801, next_serial(2026120801, 2026120701)

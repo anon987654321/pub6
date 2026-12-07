@@ -40,62 +40,71 @@ rescue StandardError => e
   nil
 end
 
-def dnskey_records(path)
-  return [] unless File.file?(path)
-
-  File.readlines(path, encoding: "UTF-8").filter_map do |line|
-    match = line.match(/^\S+\s+(?:\d+\s+)?IN\s+DNSKEY\s+(\d+)\s+(\d+)\s+(\d+)\s+([A-Za-z0-9+\/=]+)\s*(?:;.*)?$/)
+# Compare complete public key RDATA, not the collision-prone 16-bit key tag.
+def dnskey_records(text)
+  text.each_line.filter_map do |line|
+    match = line.match(/^\S+\s+(?:\d+\s+)?IN\s+DNSKEY\s+(\d+)\s+(\d+)\s+(\d+)\s+([A-Za-z0-9+\/=]+)\s*(?:;.*)?$/i)
     next unless match
 
     flags, protocol, algorithm, encoded = match.captures
-    rdata = [Integer(flags, 10), Integer(protocol, 10), Integer(algorithm, 10)].pack("nCC")
-    rdata += Base64.decode64(encoded)
-    accumulator = rdata.bytes.each_with_index.sum { |byte, index| index.even? ? byte << 8 : byte }
-    accumulator += (accumulator >> 16) & 0xFFFF
-    { flags: Integer(flags, 10), tag: accumulator & 0xFFFF }
+    key = Base64.strict_decode64(encoded)
+    raise ArgumentError, "invalid DNSKEY" unless protocol == "3" && !key.empty? &&
+      Integer(flags, 10).between?(0, 65535) && Integer(algorithm, 10).between?(1, 255)
+
+    { flags: Integer(flags, 10), rdata: [Integer(flags, 10), 3, Integer(algorithm, 10)].pack("nCC") + key }
   end
-rescue SystemCallError, EncodingError, ArgumentError
-  []
+end
+
+def published_keys(path)
+  raise IOError, "signed zone is a symlink" if File.symlink?(path)
+
+  records = dnskey_records(native_output("ldns-read-zone", "-E", "DNSKEY", path))
+  unless [256, 257].all? { |flags| records.any? { |record| record[:flags] == flags } }
+    raise IOError, "signed zone has no complete published KSK/ZSK set"
+  end
+
+  records
 end
 
 def key_files_for(zone)
   Dir[File.join(ZONES_DIR, "K#{zone}.+*.key")].sort.filter_map do |path|
-    next if File.symlink?(path) || !File.file?(path)
+    private_path = path.delete_suffix(".key") + ".private"
+    next if File.symlink?(path) || File.symlink?(private_path)
+    next unless File.file?(path) && File.file?(private_path)
 
-    record = dnskey_records(path).first
-    next unless record && [256, 257].include?(record[:flags])
+    records = dnskey_records(File.read(path, encoding: "UTF-8"))
+    next unless records.one? && [256, 257].include?(records.first[:flags])
 
-    { path:, flags: record[:flags], tag: record[:tag], mtime: File.mtime(path) }
-  rescue SystemCallError
-    next
+    records.first.merge(path: path.delete_suffix(".key"))
   end
 end
 
-# Preserve DNSKEYs already published by this zone. A new key file is not
-# automatically adopted. On first signing, exactly one KSK and one ZSK are
-# accepted; ambiguity is a deployment failure, not a guess by mtime.
+# An unreadable or incomplete signed zone is not a first installation.
 def keys_for(zone, signed_zone)
   candidates = key_files_for(zone)
-  active = dnskey_records(signed_zone)
-  selected = []
+  if File.exist?(signed_zone) || File.symlink?(signed_zone)
+    active = published_keys(signed_zone)
+    return [] unless active.all? { |record| [256, 257].include?(record[:flags]) }
 
-  [257, 256].each do |flags|
-    published = active.select { |record| record[:flags] == flags }.map { |record| record[:tag] }.uniq
-    if published.empty?
+    selected = active.map do |record|
+      matching = candidates.select { |entry| entry[:rdata] == record[:rdata] }
+      return [] unless matching.one?
+
+      matching.first
+    end
+  else
+    selected = [257, 256].map do |flags|
       matching = candidates.select { |entry| entry[:flags] == flags }
       return [] unless matching.one?
-      selected << matching.first
-      next
-    end
 
-    published.each do |tag|
-      matching = candidates.select { |entry| entry[:flags] == flags && entry[:tag] == tag }
-      return [] if matching.empty?
-      selected << matching.max_by { |entry| entry[:mtime] }
+      matching.first
     end
   end
 
-  selected.map { |entry| entry[:path].delete_suffix(".key") }
+  selected.map { |entry| entry[:path] }.uniq
+rescue IOError, SystemCallError, ArgumentError => e
+  log "FAIL #{zone}: cannot establish DNSKEY continuity: #{e.message}"
+  []
 end
 
 # RFC 1982: serials are unsigned 32-bit values, not wall-clock timestamps.
@@ -169,6 +178,13 @@ def sign(zone, zone_file, keys, expiry)
         return false
       end
       raise IOError, "signed SOA serial mismatch" unless soa_serial(path) == serial
+      if File.exist?(signed)
+        before = published_keys(signed).map { |record| record[:rdata] }.uniq.sort
+        after = published_keys(path).map { |record| record[:rdata] }.uniq.sort
+        raise IOError, "candidate changed the published DNSKEY set" unless before == after
+      else
+        published_keys(path)
+      end
       source = File.stat(zone_file)
       File.chown(source.uid, source.gid, path) if Process.uid.zero?
       File.chmod(0o640, path)
