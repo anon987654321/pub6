@@ -102,6 +102,8 @@ module Deploy
       end
 
       expected_manifest
+    rescue JSON::ParserError
+      raise ArgumentError, "malformed release manifest"
     end
 
     private
