@@ -41,7 +41,7 @@ class TestVerification < Minitest::Test
       markers.each do |path|
         full = File.join(dir, path)
         FileUtils.mkdir_p(File.dirname(full))
-        File.write(full, path == acme ? "domain \"example.org\" {\n}\ndomain \"other.org\" {\n}\n" : "")
+        File.write(full, path == acme ? "domain \"example.org\" {\n  domain key \"/etc/ssl/private/example.org.key\"\n}\ndomain \"other.org\" {\n}\n" : "")
       end
       calls = []
       tools = Object.new
