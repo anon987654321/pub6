@@ -5,13 +5,13 @@ module Master
   module VisualCandidates
     def candidate_scope?(scope)
       @browser && independent_reviewers? &&
-        scope.any? { |path| FACE_FILES.include?(path) || path.match?(/\.html?\z/i) }
+        scope.any? { |path| Perception::FACE_FILES.include?(path) || path.match?(/\.html?\z/i) }
     end
 
     def compare_candidates(page:, alternatives:, scope:)
       raise ArgumentError, "visual candidate comparison unavailable" unless candidate_scope?(scope)
       owned = inputs(page)
-      face = page == FACE_FILES.first
+      face = page == Perception::FACE_FILES.first
       unless (face && (owned.keys & scope).any?) || (scope.include?(page) && page.match?(/\.html?\z/i) && self_contained?(owned.fetch(page)))
         raise ArgumentError, "candidate page outside admitted static surface"
       end
@@ -61,7 +61,7 @@ module Master
     def candidate_capture(page, files)
       Dir.mktmpdir("master-candidate-") do |dir|
         files.each { |path, bytes| File.binwrite(File.join(dir, File.basename(path)), bytes) }
-        VIEWPORTS.map { |width, height| capture_image(dir, page, width, height) }
+        Perception::VIEWPORTS.map { |width, height| capture_image(dir, page, width, height) }
       end
     end
 
@@ -77,11 +77,11 @@ module Master
       end
       selection = shortlist.empty? ? nil : candidate_editor(page, captures.slice("control", *shortlist), ballots)
       { shortlist: shortlist, selected: selection, ballots: ballots,
-        models: SCREEN_ROLES.zip(@reviewers.map(&:label)).to_h, editor: @model.label }
+        models: Perception::SCREEN_ROLES.zip(@reviewers.map(&:label)).to_h, editor: @model.label }
     end
 
     def candidate_ballots(page, id, images)
-      members = SCREEN_ROLES.zip(@reviewers)
+      members = Perception::SCREEN_ROLES.zip(@reviewers)
       first = members.to_h do |role, model|
         [role, candidate_vote(model, role, page, id, images, "Assess independently.")]
       end
