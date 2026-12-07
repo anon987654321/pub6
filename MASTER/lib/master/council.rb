@@ -27,6 +27,18 @@ module Master
       JSON.parse(match[1])
     end
 
+    def parse_critiques(text, ids)
+      critiques = parse_json(text)
+      unless critiques.is_a?(Hash) && critiques.keys.sort == ids.sort &&
+             critiques.values.all? { |critique| critique.is_a?(String) && !critique.strip.empty? }
+        raise Provider::Error, "council critique must address every other specialist's candidate by ID"
+      end
+
+      critiques
+    rescue JSON::ParserError
+      raise Provider::Error, "invalid council critique JSON"
+    end
+
     def parse_votes(text, ids)
       votes = parse_json(text)
       unless votes.is_a?(Hash) && votes.keys.sort == ids.sort && votes.values.all? { |vote| valid_vote?(vote) }

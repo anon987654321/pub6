@@ -154,11 +154,15 @@ module Master
     def council_critiques(task, candidates)
       evidence = JSON.generate(candidates: candidates)
       critique = SPECIALISTS.to_h do |role|
-        [role, council_reply(role, "#{task}\nRound 1. Challenge the other specialists' candidates by ID. Identify regressions, needless complexity, subtractive alternatives, tradeoffs and evidence gaps.\n#{evidence}")]
+        ids = candidates.reject { |_, candidate| candidate.fetch(:role) == role }.keys
+        text = council_reply(role, "#{task}\nRound 1. Critique every other specialist's candidate (#{ids.join(', ')}). " \
+          "Return only a JSON object keyed by those IDs, with a concrete critique string for each. " \
+          "Identify regressions, needless complexity, subtractive alternatives, tradeoffs and evidence gaps.\n#{evidence}")
+        [role, Council.parse_critiques(text, ids)]
       end
       evidence = JSON.generate(candidates: candidates, prior_critiques: critique)
       ballots = SPECIALISTS.to_h do |role|
-        text = council_reply(role, "#{task}\nRound 2. Respond to the preceding critiques.\n#{Council.ballot_prompt(candidates.keys)}\n#{evidence}")
+        text = council_reply(role, "#{task}\nRound 2. Address the candidate-specific objections in each ballot reason; explain why any remaining objection does not change your decision.\n#{Council.ballot_prompt(candidates.keys)}\n#{evidence}")
         [role, Council.parse_votes(text, candidates.keys)]
       end
       [critique, ballots]

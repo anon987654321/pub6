@@ -270,7 +270,7 @@ class TestAgent < Minitest::Test
 
   def test_council_uses_isolated_read_only_histories_and_two_rounds
     proposals = 3.times.map { |i| say(JSON.generate(4.times.map { |j| "role #{i} proposal #{j}" })) }
-    critiques = 3.times.map { |i| say("Critique #{i}: tradeoffs and evidence.") }
+    critiques = 3.times.map { |i| say(council_critique(i)) }
     ballots = 3.times.map { say(ballot) }
     provider = ScriptedProvider.new(
       act(call("council", { "task" => "Improve the interface" })),
@@ -284,6 +284,8 @@ class TestAgent < Minitest::Test
     assert_equal 1, result.fetch("distinct_models")
     assert_equal 12, result.fetch("proposals").values.flatten.size
     assert_equal 2, result.fetch("critiques").size
+    assert_equal %w[c5 c6 c7 c8 c9 c10 c11 c12].sort,
+                 result.fetch("critiques").first.fetch(Master::Agent::SPECIALISTS.first).keys.sort
     assert_equal ["c1"], result.fetch("qualified")
     assert_equal 12, result.fetch("candidates").size
     assert_equal 9, provider.requests[1, 9].count { |r| r[:tools].empty? && r[:history].size == 1 }
@@ -298,7 +300,7 @@ class TestAgent < Minitest::Test
     lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
     specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
       model = ScriptedProvider.new(say(JSON.generate(4.times.map { |j| "proposal #{i}:#{j}" })),
-                                   say("round one #{i}"), say(ballot))
+                                   say(council_critique(i)), say(ballot))
       model.define_singleton_method(:label) { "local:#{i}" }
       [role, model]
     end
@@ -312,7 +314,7 @@ class TestAgent < Minitest::Test
     specialists.each_value do |model|
       assert_equal 3, model.requests.size
       assert model.requests.all? { |request| request[:tools].empty? && request[:history].size == 1 }
-      assert_includes model.requests.last[:history].first[:text], "round one 0"
+      assert_includes model.requests.last[:history].first[:text], "Critique 0"
     end
   end
 

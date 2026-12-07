@@ -14,6 +14,17 @@ class TestCouncil < Minitest::Test
     assert_equal ["c1"], Master::Council.shortlist(candidates, ballots)
   end
 
+  def test_critique_requires_complete_external_candidate_coverage
+    ids = %w[c5 c6]
+    valid = { "c5" => "Adds an unnecessary dependency", "c6" => "Needs a boundary test" }
+    assert_equal valid, Master::Council.parse_critiques(JSON.generate(valid), ids)
+    [valid.reject { |id, _| id == "c6" }, valid.merge("c1" => "own candidate"),
+     valid.merge("c6" => " "), valid.merge("c6" => true)].each do |invalid|
+      assert_raises(Master::Provider::Error) { Master::Council.parse_critiques(JSON.generate(invalid), ids) }
+    end
+    assert_raises(Master::Provider::Error) { Master::Council.parse_critiques("Looks good", ids) }
+  end
+
   def test_ballot_requires_complete_ids_and_specific_reasons
     valid = votes("KEEP", "INCONCLUSIVE", "REJECT")
     assert_equal valid, Master::Council.parse_votes(JSON.generate(valid), %w[c1 c2 c3])

@@ -27,6 +27,11 @@ module TestHelpers
   def say(text) = { text: text, calls: [] }
   def act(*calls) = { text: "", calls: calls }
 
+  def council_critique(index)
+    ids = (1..12).reject { |i| (i - 1) / 4 == index }
+    JSON.generate(ids.to_h { |i| ["c#{i}", "Critique #{index}: tradeoff for c#{i}"] })
+  end
+
   def git_repo(dir)
     system("git", "-C", dir, "init", "-q", exception: true)
     system("git", "-C", dir, "config", "user.email", "t@example.invalid", exception: true)
