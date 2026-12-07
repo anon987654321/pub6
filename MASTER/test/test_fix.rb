@@ -315,13 +315,40 @@ class TestFix < Minitest::Test
     behavioral_defect
     provider = ScriptedProvider.new(
       act(call("read", { "path" => "a.rb" })),
-      say("Read the calculation.\n\nstatus: PASS")
+      say("Read the calculation.\n\nstatus: PASS"),
+      act(call("read", { "path" => "a.rb" })),
+      say("No revision.\n\nstatus: INCONCLUSIVE")
     )
     result = fix(provider).run(["a.rb"])
     assert_equal "INCONCLUSIVE", result.status
-    assert_match(/no passing test run/, result.reason)
-    refute @ledger.receipts.last.ok
+    assert_match(/no passing test run; failed verification unresolved/, result.reason)
+    assert_equal 2, @ledger.receipts.count { |r| r.run? && !r.ok }
+    assert_equal 4, provider.requests.size
     assert_empty @ledger.writes
+  end
+
+  def test_failed_closing_test_drives_a_scoped_revision
+    behavioral_defect
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" })),
+      say("Read the calculation.\n\nstatus: PASS"),
+      act(call("read", { "path" => "a.rb" }), call("read", { "path" => "test_behavior.rb" })),
+      act(call("edit", { "path" => "a.rb", "old" => "price - shipping", "new" => "price + shipping" })),
+      act(call("read", { "path" => "a.rb" })),
+      say("integration: a.rb owns the calculation; no new layer.\n\nCorrected addition.\n\nstatus: PASS"),
+      act(call("read", { "path" => "a.rb" })),
+      say("Read the corrected calculation.\n\nstatus: PASS")
+    )
+    result = fix(provider).run(["a.rb"])
+    assert_equal "PASS", result.status, result.reason
+    task = provider.requests.fetch(2).fetch(:history).first.fetch(:text)
+    failure = @ledger.receipts.select { |r| r.run? && !r.ok }.last
+    assert_includes task, "Failed runtime-owned verification receipts"
+    assert_includes task, JSON.generate(failure.to_h)
+    assert_includes task, "preserve test expectations"
+    assert_equal 8, provider.requests.size
+    assert @log.lines.any? { |line| line.include?("plateau at pass 3") }
+    assert_behavior_repaired
   end
 
   # Opt-in: no scripted replies, no remote model, actual CLI repair and journal.
