@@ -2,6 +2,7 @@
 
 require_relative "helper"
 require_relative "../lib/master/model_probe"
+require "minitest/mock"
 
 class TestModelProbe < Minitest::Test
   class Fixture
@@ -103,6 +104,38 @@ class TestModelProbe < Minitest::Test
     assert_equal "INCONCLUSIVE", probe(reviewers: @reviewers.first(2) + [remote]).status
     assert_empty remote.requests
     assert @reviewers.all? { |reviewer| reviewer.requests.empty? }
+  end
+
+  def test_benchmark_probes_each_explicit_local_model_without_a_council
+    models = { "ollama:first" => @lead, "gateway:second" => @reviewers.first }
+    resolve = ->(env, local_only:) { assert local_only; models[env.fetch("MASTER_MODEL")] }
+    Master::Provider.stub(:from_env, resolve) do
+      result = Master::ModelProbe.new(env: {}, io: @io).benchmark(models.keys)
+      assert_equal "PASS", result.status
+      assert_includes result.reason, "context, memory, independence and repair unverified"
+    end
+    models.each_value { |model| assert_equal 4, model.requests.size }
+    assert_match(/tool round trip: PASS \([\d.]+s\)/, @io.string)
+    assert_match(/ordered images: PASS \([\d.]+s\)/, @io.string)
+  end
+
+  def test_benchmark_retains_local_results_when_another_model_is_unavailable
+    bad = Fixture.new("fixture:remote", local: false)
+    models = { "ollama:bad" => bad, "ollama:good" => @lead }
+    Master::Provider.stub(:from_env, ->(env, local_only:) { models[env.fetch("MASTER_MODEL")] }) do
+      result = Master::ModelProbe.new(env: {}, io: @io).benchmark(models.keys)
+      assert_equal "INCONCLUSIVE", result.status
+    end
+    assert_empty bad.requests
+    assert_equal 4, @lead.requests.size
+    assert_includes @io.string, "not an admitted local model"
+  end
+
+  def test_benchmark_refuses_production_and_missing_arguments
+    Master::Provider.stub(:from_env, ->(*) { flunk "unexpected model lookup" }) do
+      assert_equal "REFUSED", Master::ModelProbe.new(env: {}, io: @io).benchmark([]).status
+      assert_equal "REFUSED", Master::ModelProbe.new(env: { "MASTER_PRODUCTION" => "1" }, io: @io).benchmark(["ollama:local"]).status
+    end
   end
 
   def test_production_does_not_send_even_synthetic_prompts

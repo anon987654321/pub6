@@ -38,7 +38,31 @@ module Master
       result("INCONCLUSIVE", e.message)
     end
 
+    def benchmark(specs)
+      return result("REFUSED", "model verification is prohibited on production") if ProductionHost.detected?(env: @env)
+      return result("REFUSED", "name installed local models as provider:model") if specs.empty?
+
+      checks = specs.uniq.map { |spec| benchmark_model(spec) }
+      result(checks.all? ? "PASS" : "INCONCLUSIVE",
+             "synthetic benchmark only; context, memory, independence and repair unverified")
+    end
+
     private
+
+    def benchmark_model(spec)
+      model = Provider.from_env(@env.to_h.merge("MASTER_MODEL" => spec), local_only: true) unless spec.strip.empty?
+      unless local?(model)
+        Log.out("model", "#{spec}: INCONCLUSIVE (not an admitted local model)", io: @io)
+        return false
+      end
+
+      tool = observe(model, "tool round trip") { tool_probe(model) }
+      image = observe(model, "ordered images") { image_probe(model) }
+      tool && image
+    rescue Provider::Error, ArgumentError => e
+      Log.out("model", "#{spec}: INCONCLUSIVE (#{e.class})", io: @io)
+      false
+    end
 
     def local?(model) = model && model.local_repair?(@env)
 
@@ -50,13 +74,16 @@ module Master
     end
 
     def observe(model, capability)
+      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       passed = yield
-      Log.out("model", "#{model.label} #{capability}: #{passed ? 'PASS' : 'INCONCLUSIVE'}", io: @io)
+      Log.out("model", "#{model.label} #{capability}: #{passed ? 'PASS' : 'INCONCLUSIVE'} (#{elapsed(start)}s)", io: @io)
       passed
     rescue Provider::Error, JSON::ParserError, KeyError, TypeError => e
-      Log.out("model", "#{model.label} #{capability}: INCONCLUSIVE (#{e.class})", io: @io)
+      Log.out("model", "#{model.label} #{capability}: INCONCLUSIVE (#{e.class}, #{elapsed(start)}s)", io: @io)
       false
     end
+
+    def elapsed(start) = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - start).round(3)
 
     def tool_probe(model)
       nonce = SecureRandom.hex(8)

@@ -92,6 +92,20 @@ four PNG colors per visual model, without repository prompts. Missing or
 failed capabilities remain INCONCLUSIVE. These probes prove neither full
 context, independent weights, artistic judgment nor repair.
 
+Compare installed candidates without provisioning or a council:
+
+    MASTER/bin/master models benchmark ollama:qwen3.5:0.8b ollama:qwen3.5:2b
+
+Each model gets independent synthetic tool and image probes, with elapsed
+seconds per capability. A failed probe does not erase another model's result.
+No downloads, source prompts, automatic ranking or repair approval.
+
+For llama.cpp, oMLX or mlx-serve, use an operator-controlled loopback
+OpenAI-compatible endpoint with MASTER_GATEWAY_URL and
+MASTER_GATEWAY_LOCAL_ONLY=1, and benchmark gateway:<model>. Keep the
+server's caches private and inference isolated. Backend compatibility
+requires a live probe; text preflight is specific to llama.cpp.
+
 Set MASTER_AUTO_INSTALL_MODELS=1 to prepare before /fix. Automatic
 configuration lasts one invocation; downloaded weights persist.
 
@@ -101,6 +115,11 @@ server's template and tokenizer. MASTER_GATEWAY_REPLY_TOKENS reserves
 output tokens (4096 by default). Unmeasurable or oversized requests,
 including images, are refused rather than truncated. This preflight does
 not measure image tokens; use separate configurations for text and vision.
+
+Use separate checkouts and development hosts for concurrent agents. A
+checkout lock is not a cross-host or external-editor lock. Serialize
+publication, reconcile current main and rerun affected checks; never force
+push or run concurrent heavy repairs on the same low-memory host.
 
 Closing checks use each tree's own tests. Missing tools, failed tests and
 incomplete visual or listening evidence stay visible.
