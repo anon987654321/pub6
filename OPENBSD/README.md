@@ -49,6 +49,8 @@ it never connects, builds or deploys and returns an incomplete release status.
 The inherited pub5 full-release command was `MASTER/bin/operator vps deploy all --remote`.
 That entrypoint is not present in pub6. Do not run a substitute or deploy this
 checkout until the release and rollback workflow is restored and verified.
+The host-side deployer also refuses a native MASTER revision before changing
+the shared checkout, including for Rails-only targets.
 
 The inherited workflow pins one revision, applies the mirror, then deploys every active
 application in `RAILS/apps.yml`, including MASTER's in-place web app.

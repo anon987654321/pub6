@@ -173,6 +173,36 @@ class VpsDeployFlowTest < Minitest::Test
     end
   end
 
+  def test_native_master_migration_refuses_before_shared_checkout_changes
+    with_box do |_dir, box, work, git|
+      before = git.call("rev-parse", "HEAD", chdir: box)
+      FileUtils.mkdir_p(File.join(work, "MASTER/web"))
+      tip = push_commit(work, git, "MASTER/web/config.ru", "run app")
+      out, status = run_pin(box, VPS_DEPLOY_SHA: tip, VPS_DEPLOY_PREFLIGHT_SHA: tip)
+
+      assert_equal 1, status
+      assert_includes out, "native MASTER web migration and rollback not verified"
+      assert_equal before, git.call("rev-parse", "HEAD", chdir: box)
+      refute_includes out, "STARTED="
+    end
+  end
+
+  def test_pin_must_be_reachable_from_origin_main
+    with_box do |_dir, box, _work, git|
+      before = git.call("rev-parse", "HEAD", chdir: box)
+      File.write(File.join(box, "local-only"), "not published")
+      git.call("add", "-A", chdir: box)
+      git.call("commit", "-qm", "local-only", chdir: box)
+      tip = git.call("rev-parse", "HEAD", chdir: box)
+      git.call("reset", "--hard", before, chdir: box)
+      out, status = run_pin(box, VPS_DEPLOY_SHA: tip, VPS_DEPLOY_PREFLIGHT_SHA: tip)
+
+      assert_equal 1, status
+      assert_includes out, "not reachable from fetched origin/main"
+      assert_equal before, git.call("rev-parse", "HEAD", chdir: box)
+    end
+  end
+
   def test_a_sha_that_is_not_a_fast_forward_is_refused
     with_box do |_dir, box, work, git|
       first = git.call("rev-parse", "HEAD", chdir: work)

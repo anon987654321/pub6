@@ -1190,6 +1190,15 @@ if (( lock_owner )); then
   else
     deploy_refuse "no workstation preflight attestation for $pin; vm23 will not run repository scans or boot checks"
   fi
+  # A fast-forward from the shared checkout affects the live MASTER service
+  # even for a Rails-only release. Refuse an unproven native migration before
+  # changing HEAD, not after the legacy MASTER child has already been invoked.
+  if git_as_deploy_user cat-file -e "$pin:MASTER/web/config.ru" 2>/dev/null &&
+     ! git_as_deploy_user cat-file -e "$pin:MASTER/web/config/application.rb" 2>/dev/null; then
+    deploy_refuse "native MASTER web migration and rollback not verified; shared production checkout unchanged"
+  fi
+  git_as_deploy_user merge-base --is-ancestor "$pin" FETCH_HEAD \
+    || deploy_refuse "$pin is not reachable from fetched origin/main"
   git_as_deploy_user merge -q --ff-only "$pin" || deploy_refuse "cannot fast-forward $repo to $pin"
   VPS_DEPLOY_STARTED="$(admin_service list-started 2>/dev/null)"
   VPS_DEPLOY_STARTED=${VPS_DEPLOY_STARTED//$'\n'/ }

@@ -4,59 +4,46 @@ require "minitest/autorun"
 require "yaml"
 
 class SshVm23ContractTest < Minitest::Test
-  SOURCE = File.read(File.expand_path("../lib/ssh_vm23.sh", __dir__), encoding: "UTF-8")
+  ROOT = File.expand_path("../..", __dir__)
+  SOURCE = File.read(File.join(ROOT, "OPENBSD/lib/ssh_vm23.sh"))
 
-  def test_tmux_session_name_is_shell_quoted_before_remote_execution
-    assert_includes SOURCE, "typeset quoted_session=${(q)session}"
-    refute_match(/tmux has-session -t \$\{session\}/, SOURCE)
-    refute_match(/tmux kill-session -t \$\{session\}/, SOURCE)
-    refute_match(/tmux new-session -d -s \$\{session\}/, SOURCE)
+  def test_tmux_session_name_and_command_are_quoted
+    assert_includes SOURCE, 'typeset quoted_session=${(q)session}'
+    assert_includes SOURCE, '${(q)cmd}'
+    assert_includes SOURCE, 'tmux has-session -t ${quoted_session}'
+    assert_includes SOURCE, 'then exit 75; fi'
+    refute_includes SOURCE, "tmux kill-session"
   end
 
-def test_a_long_session_sends_keepalives
-  assert_includes SOURCE, "ServerAliveInterval=15"
-  assert_includes SOURCE, "ServerAliveCountMax=8"
-  operator = File.read(File.expand_path("../../MASTER/bin/operator", __dir__), encoding: "UTF-8")
-  assert_includes operator, "ServerAliveInterval=15"
-  assert_includes operator, "ServerAliveCountMax=8"
-end
-
-def test_remote_command_payload_remains_quoted
-    assert_includes SOURCE, "${(q)cmd}"
+  def test_strict_ssh_identity_and_keepalives
+    %w[BatchMode=yes StrictHostKeyChecking=yes IdentitiesOnly=yes ServerAliveInterval=15 ServerAliveCountMax=8].each do |option|
+      assert_includes SOURCE, option
+    end
+    refute_includes SOURCE, "StrictHostKeyChecking=accept-new"
+    assert_includes SOURCE, '[[ -f $SSH_KEY && -r $SSH_KEY ]]'
+    assert_includes SOURCE, '-i "$SSH_KEY"'
   end
+
   def test_repo_root_resolves_above_openbsd_lib
     assert_includes SOURCE, 'SSH_VM23_REPO_ROOT=${SSH_VM23_SOURCE:h:h:h}'
     refute_includes SOURCE, 'SSH_VM23_REPO_ROOT=${SSH_VM23_SOURCE:h:h}'
   end
 
-  def test_shared_ssh_library_and_operator_expose_one_preflight_command
-    operator = File.read(File.expand_path("../../MASTER/bin/operator", __dir__))
-    assert_includes operator, 'when "rtfm"'
-    assert_includes operator, 'preflight.refusal_for_ssh_argv'
-    assert_includes operator, 'preflight.refusal_for_command'
+  def test_missing_legacy_preflight_refuses_instead_of_bypassing
+    assert_includes SOURCE, '[[ -x $SSH_VM23_OPERATOR ]]'
+    assert_includes SOURCE, "no SSH was opened"
+    assert_includes SOURCE, 'vm23_rtfm "$*" || return $?'
+    assert_operator SOURCE.index('vm23_rtfm "$*" || return $?'), :<, SOURCE.index('ssh "${VM23_SSH_OPTS[@]}"')
   end
-  def test_master_reads_the_canonical_vm23_endpoint_and_key_from_operator_authority
-    root = File.expand_path("../..", __dir__)
-    authority = YAML.safe_load(File.read(File.join(root, "OPENBSD/data/operator.yml")), aliases: false)
-    operator = File.read(File.join(root, "MASTER/bin/operator"))
+
+  def test_local_release_plan_reads_canonical_endpoint_and_identity
+    authority = YAML.safe_load_file(File.join(ROOT, "OPENBSD/data/operator.yml"))
+    plan = File.read(File.join(ROOT, "OPENBSD/lib/release_plan.rb"))
 
     assert_equal "dev@brgen.no", authority.dig("meta", "vps")
     assert_equal "~/.ssh/id_ed25519_brgen", authority.dig("meta", "ssh_identity_file")
-    assert_includes operator, 'operator_runtime_config.fetch("meta").fetch("vps")'
-    assert_includes operator, 'operator_runtime_config.fetch("meta").fetch("ssh_identity_file")'
-    assert_includes operator, '"IdentitiesOnly=yes"'
-    assert_includes operator, '"StrictHostKeyChecking=yes"'
-    assert_includes operator, "def ssh_access_refusal"
+    assert_includes plan, 'config.fetch("meta").fetch("vps")'
+    assert_includes plan, 'config.fetch("meta").fetch("ssh_identity_file")'
+    assert_includes plan, "no SSH, builds or production changes"
   end
-
-  def test_master_deploy_probes_vm23_before_local_preflight_and_ci
-    operator = File.read(File.expand_path("../../MASTER/bin/operator", __dir__))
-    deploy = operator[/when "deploy"\n.*?when "admin"/m]
-
-    assert_includes deploy, "openbsd_target_identity"
-    assert_includes deploy, "verify_vm23_identity"
-    assert_includes deploy, 'ssh_capture(command, attempts: 1)'
-    assert_operator deploy.index("connection_check"), :<, deploy.index("remote_command")
-  end
-
 end
