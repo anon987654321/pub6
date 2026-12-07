@@ -24,7 +24,7 @@ module Master
 
       council = @reviewers || Provider.council_from_env(@env)&.values || []
       vision = @vision || vision_provider
-      checks = [observe(lead, "tool") { tool_probe(lead) }]
+      checks = [observe(lead, "tool round trip") { tool_probe(lead) }]
       if council.size != 3 || council.map(&:label).uniq.size != 3 || !([vision] + council).all? { |model| local?(model) }
         return result("INCONCLUSIVE", "three distinct installed council models and a vision model required; lead probe recorded")
       end
@@ -60,15 +60,33 @@ module Master
 
     def tool_probe(model)
       nonce = SecureRandom.hex(8)
-      tool = Tools.spec("probe_echo", "Echo the supplied nonce; no side effects.", [:nonce], nonce: "Exact supplied nonce")
-      reply = model.chat(system: "Synthetic capability test. Call only the provided tool.",
-                         history: [{ role: :user, text: "Call probe_echo with nonce #{nonce}." }], tools: [tool])
+      tool = Tools.spec("probe_echo", "Accept the supplied nonce and return a fresh receipt; no side effects.", [:nonce], nonce: "Exact supplied nonce")
+      system = "Synthetic capability test. Call the provided tool once, then return only its result."
+      history = [{ role: :user, text: "Call probe_echo with nonce #{nonce}. Return the tool result exactly." }]
+      reply = model.chat(system: system, history: history, tools: [tool])
       calls = reply.fetch(:calls)
-      calls.size == 1 && calls.first[:name] == "probe_echo" && calls.first[:args] == { "nonce" => nonce }
+      return false unless calls.is_a?(Array) && calls.size == 1
+
+      call = calls.first
+      return false unless call.is_a?(Hash) && call[:id].is_a?(String) && !call[:id].strip.empty? &&
+                          call[:name] == "probe_echo" && call[:args] == { "nonce" => nonce }
+
+      # The result is unknown to the model until the tool message arrives.
+      receipt = SecureRandom.hex(16)
+      history += [{ role: :assistant, text: reply.fetch(:text), calls: calls },
+                  { role: :tool, id: call[:id], name: call[:name], result: receipt }]
+      final = model.chat(system: system, history: history, tools: [tool])
+      final.fetch(:calls) == [] && final.fetch(:text).to_s.strip == receipt
     end
 
     def image_probe(model)
-      expected = COLORS.keys.shuffle(random: Random.new(SecureRandom.random_number(2**32)))
+      orders = COLORS.keys.permutation.to_a
+      first = orders.delete_at(SecureRandom.random_number(orders.size))
+      second = orders.fetch(SecureRandom.random_number(orders.size))
+      [first, second].all? { |expected| image_order?(model, expected) }
+    end
+
+    def image_order?(model, expected)
       images = expected.map { |name| Base64.strict_encode64(color_png(COLORS.fetch(name))) }
       reply = model.chat(system: "Synthetic vision test. Report what you see, not assumptions.",
         history: [{ role: :user, text: "Return only a JSON array of the four image colors in order. Use red, green, blue, yellow.",

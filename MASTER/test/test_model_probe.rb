@@ -7,8 +7,9 @@ class TestModelProbe < Minitest::Test
   class Fixture
     attr_reader :label, :requests
 
-    def initialize(label, local: true, correct: true)
+    def initialize(label, local: true, correct: true, ignore_result: false, fixed_order: false, missing_id: false)
       @label, @local, @correct, @requests = label, local, correct, []
+      @ignore_result, @fixed_order, @missing_id = ignore_result, fixed_order, missing_id
     end
 
     def local_repair?(_) = @local
@@ -17,10 +18,16 @@ class TestModelProbe < Minitest::Test
       @requests << { system: system, history: history, tools: tools }
       request = history.fetch(0)
       if tools.any?
+        if history.last.fetch(:role) == :tool
+          return { text: @ignore_result ? "ignored" : history.last.fetch(:result), calls: [] }
+        end
         nonce = request.fetch(:text)[/nonce ([a-f0-9]+)\./, 1]
-        return { text: "", calls: [{ name: "probe_echo", args: { "nonce" => @correct ? nonce : "wrong" } }] }
+        return { text: "", calls: [{ id: @missing_id ? nil : "probe-1", name: "probe_echo",
+                                    args: { "nonce" => @correct ? nonce : "wrong" } }] }
       end
       colors = request.fetch(:image_pngs).map { |image| decode_color(image) }
+      @first_order ||= colors
+      colors = @first_order if @fixed_order
       { text: JSON.generate(@correct ? colors : colors.reverse), calls: [] }
     end
 
@@ -51,11 +58,20 @@ class TestModelProbe < Minitest::Test
     result = probe
     assert_equal "PASS", result.status
     assert_includes result.reason, "full context, repair and aesthetic acceptance unverified"
-    assert_equal 1, @lead.requests.size
+    assert_equal 2, @lead.requests.size
+    history = @lead.requests.last.fetch(:history)
+    assert_equal %i[user assistant tool], history.map { |message| message.fetch(:role) }
+    assert_equal history[1].fetch(:calls).first.fetch(:id), history.last.fetch(:id)
+    refute_includes history.first.fetch(:text), history.last.fetch(:result)
     @reviewers.each do |reviewer|
-      request = reviewer.requests.fetch(0)
-      assert_empty request.fetch(:tools)
-      assert_equal 4, request.fetch(:history).first.fetch(:image_pngs).size
+      assert_equal 2, reviewer.requests.size
+      orders = reviewer.requests.map do |request|
+        assert_empty request.fetch(:tools)
+        images = request.fetch(:history).first.fetch(:image_pngs)
+        assert_equal 4, images.size
+        images
+      end
+      refute_equal(*orders)
     end
   end
 
@@ -63,6 +79,21 @@ class TestModelProbe < Minitest::Test
     bad = Fixture.new("fixture:bad", correct: false)
     assert_equal "INCONCLUSIVE", probe(reviewers: @reviewers.first(2) + [bad]).status
     assert_equal "INCONCLUSIVE", probe(lead: bad).status
+  end
+
+  def test_tool_request_without_consuming_result_is_inconclusive
+    bad = Fixture.new("fixture:bad", ignore_result: true)
+    assert_equal "INCONCLUSIVE", probe(lead: bad).status
+    assert_equal 2, bad.requests.size
+    missing = Fixture.new("fixture:missing", missing_id: true)
+    assert_equal "INCONCLUSIVE", probe(lead: missing).status
+    assert_equal 1, missing.requests.size
+  end
+
+  def test_repeating_the_first_image_answer_is_inconclusive
+    bad = Fixture.new("fixture:fixed", fixed_order: true)
+    assert_equal "INCONCLUSIVE", probe(reviewers: @reviewers.first(2) + [bad]).status
+    assert_equal 2, bad.requests.size
   end
 
   def test_missing_duplicate_or_nonlocal_reviewers_do_not_establish_readiness
