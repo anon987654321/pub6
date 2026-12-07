@@ -1,7 +1,7 @@
 # POSIX sh — sourced by sh, ksh and zsh callers alike.
 #
 # Prefer the generic Ruby selected by PATH. Discover versioned OpenBSD package
-# names only when it is absent or below the shared compatibility floor.
+# names only when it is absent or not runnable.
 # Never require a repository patch release.
 #
 # Sets RUBY (absolute path), RUBY_SUFFIX, BUNDLE, GEM and RUBY_CACHE_KEY.
@@ -16,18 +16,18 @@ _rs_find() {
   return 1
 }
 
-_rs_compatible() {
+_rs_runnable() {
   [ -x "$1" ] || return 1
-  "$1" -e 'require "rubygems"; exit(Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.2") ? 1 : 0)' >/dev/null 2>&1
+  "$1" -e 'exit 0' >/dev/null 2>&1
 }
 
-# One PATH directory's scan: the first compatible versioned ruby in it.
+# One PATH directory's scan: the first runnable versioned ruby in it.
 # Kept a function so the caller stays flat enough for the LINEARITY law.
 _rs_scan_dir() {
   [ -d "$1" ] || return 1
   for _rs_candidate in "$1"/ruby[0-9]*; do
     [ -x "$_rs_candidate" ] || continue
-    if _rs_compatible "$_rs_candidate"; then
+    if _rs_runnable "$_rs_candidate"; then
       printf '%s\n' "$_rs_candidate"
       return 0
     fi
@@ -36,13 +36,13 @@ _rs_scan_dir() {
 }
 
 if [ -n "${RUBY:-}" ]; then
-  _rs_compatible "$RUBY" || {
-    echo "ruby_select: configured Ruby is not executable or is older than 3.2: $RUBY" >&2
+  _rs_runnable "$RUBY" || {
+    echo "ruby_select: configured Ruby is not runnable: $RUBY" >&2
     return 1 2>/dev/null || exit 1
   }
 else
   RUBY=$(_rs_find ruby) || RUBY=
-  if [ -n "$RUBY" ] && ! _rs_compatible "$RUBY"; then
+  if [ -n "$RUBY" ] && ! _rs_runnable "$RUBY"; then
     RUBY=
   fi
 
@@ -59,7 +59,7 @@ else
 fi
 
 if [ -z "${RUBY:-}" ]; then
-  echo "ruby_select: no compatible Ruby found (requires Ruby >= 3.2)" >&2
+  echo "ruby_select: no runnable Ruby found" >&2
   return 1 2>/dev/null || exit 1
 fi
 
@@ -87,4 +87,4 @@ RUBY_CACHE_KEY=ruby$("$RUBY" -e 'print RUBY_VERSION.split(".").first(2).join' 2>
 BUNDLE_VERSION=${BUNDLE_VERSION:-system}
 export RUBY RUBY_SUFFIX BUNDLE GEM RUBY_CACHE_KEY BUNDLE_VERSION
 unset _rs_name _rs_path _rs_candidate _rs_base _rs_old_ifs _rs_dir
-unset -f _rs_find _rs_compatible 2>/dev/null || true
+unset -f _rs_find _rs_runnable 2>/dev/null || true

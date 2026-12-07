@@ -7,12 +7,6 @@ module Deploy
   module Environment
     module_function
 
-    # One supported-range rule with MASTER/lib/operator/environment.rb: the
-    # trees accept the same interpreters, so a checkout does not pass in one
-    # tree and refuse in the other. The operator relaxed the exact-pin
-    # requirement on 2026-11-11; the OpenBSD package pattern stays.
-    SUPPORTED_RUBY_MIN = Gem::Version.new("3.2.0")
-
     def repo_root(from: __dir__)
       # OPENBSD/lib -> OPENBSD -> the repository root.
       File.expand_path("../..", from)
@@ -28,14 +22,6 @@ module Deploy
 
     def on_openbsd?
       RbConfig::CONFIG["host_os"].to_s.include?("openbsd")
-    end
-
-    def ruby_version
-      Gem::Version.new(RUBY_VERSION)
-    end
-
-    def ruby_version_ok?
-      ruby_version >= SUPPORTED_RUBY_MIN
     end
 
     def tree_kind
@@ -76,26 +62,12 @@ module Deploy
       "#{RbConfig.ruby} (#{RUBY_VERSION})"
     end
 
-    def ruby_mismatch_message
-      return if ruby_version_ok?
-
-      if on_openbsd?
-        "Ruby #{RUBY_VERSION} detected; OpenBSD requires Ruby >= #{SUPPORTED_RUBY_MIN}; use the installed packaged Ruby or PUB5_RUBY."
-      else
-        "Ruby #{RUBY_VERSION} detected; the trees require Ruby >= #{SUPPORTED_RUBY_MIN}; use the installed Ruby or set PUB5_RUBY."
-      end
-    end
-
     def next_command_for(mode = self.mode)
       case mode
       when :vps_operator
         "zsh OPENBSD/bin/vps-deploy <app>"
       when :local_contributor
-        if ruby_version_ok?
-          "OPENBSD/bin/check && cd MASTER && bin/check --profile=contributor"
-        else
-          "MASTER/bin/ruby OPENBSD/bin/check"
-        end
+        "OPENBSD/bin/check && cd MASTER && bin/check --profile=contributor"
       else
         "OPENBSD/bin/check --profile=full"
       end

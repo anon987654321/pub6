@@ -45,20 +45,20 @@ daemon="/bin/ksh"
 # RUBY_GC_HEAP_GROWTH_FACTOR=1.1 and RUBY_GC_HEAP_FREE_SLOTS_MAX_RATIO=0.20 trade a
 # little CPU for a smaller heap: Ruby grows its heap 80% at a time by default and keeps
 # 65% of slots free, which on a 1 GB box is memory the other apps swap for.
-# Select the generic compatible Ruby first; otherwise discover an installed
+# Select the generic Ruby first; otherwise discover an installed
 # versioned package and require its matching Bundler executable.
 _ruby=/usr/local/bin/ruby
-if [ ! -x "$_ruby" ] || ! "$_ruby" -e 'require "rubygems"; exit(Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.2") ? 1 : 0)' >/dev/null 2>&1; then
+if [ ! -x "$_ruby" ] || ! "$_ruby" -e 'exit 0' >/dev/null 2>&1; then
   _ruby=
   for _candidate in /usr/local/bin/ruby[0-9]*; do
     [ -x "$_candidate" ] || continue
-    if "$_candidate" -e 'require "rubygems"; exit(Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.2") ? 1 : 0)' >/dev/null 2>&1; then
+    if "$_candidate" -e 'exit 0' >/dev/null 2>&1; then
       _ruby=$_candidate
       break
     fi
   done
 fi
-[ -n "$_ruby" ] || { echo "brgen: Ruby >= 3.2 is required" >&2; exit 1; }
+[ -n "$_ruby" ] || { echo "brgen: no runnable Ruby found" >&2; exit 1; }
 _ruby_suffix=${_ruby##*/}
 _ruby_suffix=${_ruby_suffix#ruby}
 _bundle="/usr/local/bin/bundle${_ruby_suffix}"

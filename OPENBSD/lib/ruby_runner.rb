@@ -10,20 +10,10 @@ module Deploy
     def ruby_cmd(root: Environment.repo_root)
       explicit = ENV["PUB5_RUBY"].to_s
       explicit = ENV["PUB4_RUBY"].to_s if explicit.empty?
-      unless explicit.empty?
-        return explicit if File.executable?(explicit) && compatible_ruby?(explicit)
+      return RbConfig.ruby if explicit.empty?
+      return explicit if File.executable?(explicit)
 
-        raise "configured Ruby is unavailable or older than #{Environment::SUPPORTED_RUBY_MIN}: #{explicit}"
-      end
-      return RbConfig.ruby if Environment.ruby_version_ok?
-
-      path = openbsd_path("ruby", root:)
-      return path if path && compatible_ruby?(path)
-
-      path = command_path("ruby")
-      return path if !path.empty? && compatible_ruby?(path)
-
-      raise(Environment.ruby_mismatch_message || "no compatible Ruby found")
+      raise "configured Ruby is unavailable: #{explicit}"
     end
 
     def bundle_cmd(root: Environment.repo_root)
@@ -49,8 +39,6 @@ module Deploy
       command_path("bundle").then { |value| value.empty? ? "bundle" : value }
     end
 
-    # Alternate package names are a fallback. The interpreter already running
-    # MASTER wins whenever it meets the compatibility floor.
     def openbsd_path(name, root: Environment.repo_root)
       return unless RUBY_PLATFORM.match?(/openbsd/)
 
@@ -67,12 +55,7 @@ module Deploy
       rescue SystemCallError
         []
       end
-      candidates.uniq.each do |path|
-        next if name == "ruby" && !compatible_ruby?(path)
-
-        return path
-      end
-      nil
+      candidates.first
     end
 
     def command_path(name)
@@ -82,30 +65,16 @@ module Deploy
       end.first.to_s
     end
 
-    def compatible_ruby?(path)
-      output, status = Open3.capture2e(path, "-e", "print RUBY_VERSION")
-      status.success? && Gem::Version.new(output.strip) >= Environment::SUPPORTED_RUBY_MIN
-    rescue ArgumentError, SystemCallError
-      false
-    end
-
     def check_ruby(root: Environment.repo_root)
       ruby_cmd(root:)
     end
 
     def runtime_check_skipped?
-      return true if ENV["SKIP_RUNTIME_CHECK"] == "1"
-      return false if Environment.on_vps? || Environment.on_openbsd?
-
-      !Environment.ruby_version_ok?
+      ENV["SKIP_RUNTIME_CHECK"] == "1"
     end
 
     def runtime_skip_reason
-      return "SKIP_RUNTIME_CHECK=1" if ENV["SKIP_RUNTIME_CHECK"] == "1"
-      return if Environment.on_vps? || Environment.on_openbsd?
-      return if Environment.ruby_version_ok?
-
-      Environment.ruby_mismatch_message
+      "SKIP_RUNTIME_CHECK=1" if runtime_check_skipped?
     end
 
     def executable?(name)

@@ -9,16 +9,15 @@
 # Human summary: RAILS/README.md and per-app README.md
 # Shared layer: RAILS/__shared (pub5-shared gem)
 #
-# Stack default: Rails 8.2.0.alpha, installed compatible Ruby (>= 3.4), SQLite, Falcon, Solid Queue/Cache, relayd TLS
+# Stack default: Rails 8.2.0.alpha, any installed Ruby, SQLite, Falcon, Solid Queue/Cache, relayd TLS
 #
 # Feature statuses are verified against landed code, not asserted from memory.
 # Planned/aspirational work lives in apps.horizon.yml (agent: ignore). Active apps: 0 port/missing gaps.
 
 # Canonical Rails fleet stack. Rails source and revision are pinned; Ruby is
-# a compatibility floor, not a patch-release requirement. Gemfiles, lockfile
-# metadata and the shared RuboCop target are checked against this contract.
+# not: the fleet runs on whatever Ruby is installed. Gemfiles and lockfile
+# metadata are checked against this contract.
 rails_stack:
-  ruby_min: "3.4"
   rails: "8.2.0.alpha"
   rails_source: "rails/rails"
   rails_ref: "c9e85dbe297e248dd2f217d04f84a94881ac046a"

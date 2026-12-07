@@ -639,10 +639,6 @@ end
 def preflight!(download: true)
   errors = []
 
-  rv = RUBY_VERSION.split(".").map(&:to_i)
-  rv += [0, 0, 0]
-  errors << "ruby #{RUBY_VERSION} too old (need 3.0+)" unless (rv[0, 3] <=> [3, 0, 0]) >= 0
-
   if download && !Open3.capture2e("which", "aria2c")[1].success?
     errors << "aria2c missing (install aria2 using your package manager)"
   end

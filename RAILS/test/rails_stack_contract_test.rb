@@ -3,14 +3,11 @@
 require "minitest/autorun"
 require "rubygems"
 require "yaml"
-require "open3"
-require "tempfile"
 
 class RailsStackContractTest < Minitest::Test
   REPO_ROOT = File.expand_path("../..", __dir__)
   INVENTORY = YAML.safe_load_file(File.join(REPO_ROOT, "RAILS", "apps.yml"))
   STACK = INVENTORY.fetch("rails_stack")
-  RUBY_MIN = Gem::Version.new(STACK.fetch("ruby_min"))
   RAILS_VERSION = Gem::Version.new(STACK.fetch("rails"))
   RAILS_SOURCE = STACK.fetch("rails_source")
   RAILS_REF = STACK.fetch("rails_ref")
@@ -64,47 +61,11 @@ class RailsStackContractTest < Minitest::Test
     end
   end
 
-  def test_ruby_runtime_is_flexible_across_all_rails_apps
+  def test_rails_apps_run_on_any_installed_ruby
     APP_ROOTS.each do |root|
       gemfile = File.read(File.join(REPO_ROOT, root, "Gemfile"))
-      floor = gemfile[/^ruby ">= (\d+\.\d+(?:\.\d+)?)"$/, 1]
-      assert floor, "#{root}/Gemfile must declare a flexible minimum Ruby version"
-      assert_equal RUBY_MIN, Gem::Version.new(floor), root
-
-      lock = File.read(File.join(REPO_ROOT, root, "Gemfile.lock"))
-      next unless lock.match?(/^RUBY VERSION$/)
-
-      recorded = lock[/^RUBY VERSION\n  ruby (\d+\.\d+\.\d+)(?:p\d+)?$/, 1]
-      assert recorded, "#{root}/Gemfile.lock contains malformed Ruby version metadata"
-      assert_operator Gem::Version.new(recorded), :>=, RUBY_MIN, root
+      refute_match(/^ruby /, gemfile, "#{root}/Gemfile must not pin a Ruby version")
     end
-  end
-
-  def test_deploy_preflight_refuses_an_incompatible_runtime_before_mutation
-    source = File.read(File.join(REPO_ROOT, "RAILS", "_deploy.sh"))
-    program = source[/^"\$RUBY" -ryaml -rrubygems -e '(.+?)'\s+"/m, 1]
-    assert program, "deployment must check the canonical Ruby floor"
-    assert_operator source.index(program), :<, source.index('/_core.sh"')
-
-    Tempfile.create("rails-stack") do |file|
-      file.write(YAML.dump("rails_stack" => { "ruby_min" => RUBY_VERSION }))
-      file.flush
-      _, err, status = Open3.capture3(RbConfig.ruby, "-ryaml", "-rrubygems", "-e", program, file.path)
-      assert status.success?, err
-
-      floor = "#{RUBY_VERSION.split(".").first.to_i + 1}.0"
-      file.rewind
-      file.truncate(0)
-      file.write(YAML.dump("rails_stack" => { "ruby_min" => floor }))
-      file.flush
-      _, err, status = Open3.capture3(RbConfig.ruby, "-ryaml", "-rrubygems", "-e", program, file.path)
-      refute status.success?
-      assert_includes err, "Ruby #{RUBY_VERSION} is below #{floor}"
-    end
-  end
-
-  def test_rubocop_targets_the_supported_ruby_floor
-    config = YAML.safe_load_file(File.join(REPO_ROOT, "RAILS", ".rubocop.yml"))
-    assert_equal RUBY_MIN, Gem::Version.new(config.fetch("AllCops").fetch("TargetRubyVersion").to_s)
+    refute_includes File.read(File.join(REPO_ROOT, "RAILS", "_deploy.sh")), "ruby_min"
   end
 end

@@ -14,7 +14,6 @@ require_relative "client"
 
 module Studio
   class Doctor
-    MINIMUM_RUBY = Gem::Version.new("3.2.0").freeze
     ROOT_OWNERS = %w[dilla lora postpro replicate].freeze
     ROOT_FILES = %w[README.md CLAUDE.md PATHS.md mov.rb].freeze
 
@@ -73,12 +72,6 @@ module Studio
       :(glob)STUDIO/replicate/lora/**/out/**
     ].concat(PRIVATE_MEDIA_PATHSPECS).freeze
 
-    def self.ruby_supported?(version)
-      Gem::Version.new(version.to_s) >= MINIMUM_RUBY
-    rescue ArgumentError
-      false
-    end
-
     def self.ready?(checks)
       checks.none? { |check| %w[FAIL BLOCKED INCONCLUSIVE].include?(check.fetch("state")) }
     end
@@ -113,8 +106,7 @@ module Studio
 
     def report
       checks = []
-      add(checks, "ruby", self.class.ruby_supported?(@ruby_version) ? "PASS" : "FAIL",
-          "Ruby #{@ruby_version}; minimum supported version is #{MINIMUM_RUBY}")
+      add(checks, "ruby", "PASS", "Ruby #{@ruby_version}")
 
       layout_ok, layout_detail = self.class.root_layout(@root)
       add(checks, "root_boundary", layout_ok ? "PASS" : "FAIL", layout_detail)

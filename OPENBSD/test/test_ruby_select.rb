@@ -17,8 +17,7 @@ class TestRubySelect < Minitest::Test
       names.each do |name|
         path = File.join(dir, name)
         # The stub answers every invocation with its version, the way a real
-        # interpreter answers the RUBY_VERSION probe the selector's
-        # compatibility check and its RUBY_CACHE_KEY both read.
+        # interpreter answers the RUBY_VERSION probe RUBY_CACHE_KEY reads.
         version = name[/\d+/] || "34"
         File.write(path, "#!/bin/sh\nprintf #{version}\n")
         FileUtils.chmod(0o755, path)
@@ -58,7 +57,7 @@ class TestRubySelect < Minitest::Test
     end
   end
 
-  def test_uses_first_compatible_versioned_ruby_when_no_generic_exists
+  def test_uses_first_runnable_versioned_ruby_when_no_generic_exists
     with_path("ruby34", "ruby40", "bundle34", "bundle40", "gem34", "gem40") do |dir|
       shells.each do |shell|
         out, err, status = resolve(dir, shell: shell)
@@ -105,7 +104,7 @@ class TestRubySelect < Minitest::Test
     with_path do |dir|
       _out, err, status = resolve(dir)
       refute status.success?
-      assert_match(/no compatible Ruby found/, err)
+      assert_match(/no runnable Ruby found/, err)
     end
   end
 

@@ -14,17 +14,17 @@ export PATH
 # This installed helper cannot source the checkout's selector. Prefer
 # generic packaged Ruby, then discover any versioned package dynamically.
 RUBY=/usr/local/bin/ruby
-if [ ! -x "$RUBY" ] || ! "$RUBY" -e 'require "rubygems"; exit(Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.2") ? 1 : 0)' >/dev/null 2>&1; then
+if [ ! -x "$RUBY" ] || ! "$RUBY" -e 'exit 0' >/dev/null 2>&1; then
   RUBY=
   for _r in /usr/local/bin/ruby[0-9]*; do
     [ -x "$_r" ] || continue
-    if "$_r" -e 'require "rubygems"; exit(Gem::Version.new(RUBY_VERSION) < Gem::Version.new("3.2") ? 1 : 0)' >/dev/null 2>&1; then
+    if "$_r" -e 'exit 0' >/dev/null 2>&1; then
       RUBY=$_r
       break
     fi
   done
 fi
-[ -n "$RUBY" ] || { echo "installed helper: Ruby >= 3.2 is required" >&2; exit 1; }
+[ -n "$RUBY" ] || { echo "installed helper: no runnable Ruby found" >&2; exit 1; }
 
 "$RUBY" /usr/local/bin/nsd-resign
 # Two different questions. config-drift-check: do relayd routes, acme SANs and
