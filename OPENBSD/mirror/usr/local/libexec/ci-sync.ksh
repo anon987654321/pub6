@@ -25,11 +25,11 @@ esac
 # file on every command (permission-denied warnings on every sync step,
 # 2026-11-25). GIT_CONFIG_GLOBAL=/dev/null below replaces the config file but
 # not the excludes-file default, so HOME itself must belong to the app.
+app_home=/home/$app
 export HOME="$app_home"
 
 repo=/home/dev/pub5
 src=$repo/RAILS/$app
-app_home=/home/$app
 app_dir=$app_home/app
 mirror=$app_home/pub4-rails
 shared_src=$repo/RAILS/__shared
