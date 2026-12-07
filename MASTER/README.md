@@ -8,7 +8,7 @@ repair requires a suitable local model.
 
 ## Start
 
-On a development machine with Ruby installed:
+On a development machine with Ruby installed, never on vm23 for repair:
 
 ```zsh
 cd MASTER
