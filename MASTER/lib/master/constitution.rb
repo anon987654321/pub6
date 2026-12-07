@@ -281,6 +281,38 @@ module Master
         content.lines.first.to_s.match?(/\A#!.*\bbash\b/)
     end
 
+    # Bind evidence to both governing sources, not just the historical archive.
+    def snapshot_digest
+      @snapshot_digest ||= Digest::SHA256.hexdigest(
+        Digest::SHA256.hexdigest(text) + Digest::SHA256.hexdigest(reference_source)
+      ).freeze
+    end
+
+    def law_retrieval_ids(receipts)
+      receipts.filter_map do |receipt|
+        next unless receipt.tool == "law" && receipt.ok && receipt.before == snapshot_digest
+        next unless all_law_ids.include?(receipt.target)
+
+        content = lookup_law(receipt.target)
+        receipt.target if receipt.output == content && receipt.after == Digest::SHA256.hexdigest(content)
+      end.uniq.sort
+    end
+
+    # Inventory only. An unrequested law is not necessarily inapplicable.
+    def indexed_coverage(retrieved:, returned:)
+      ids = law_retrieval_ids(retrieved)
+      returned_ids = law_retrieval_ids(returned) & ids
+      {
+        snapshot_sha256: snapshot_digest,
+        spine_ids: law_ids.sort,
+        retrieved_ids: ids,
+        returned_ids: returned_ids,
+        historical_not_returned_ids: reference_entries.keys.sort - returned_ids,
+        applicability: "unproved",
+        adherence: "unproved"
+      }
+    end
+
     # The complete source remains available through exact, receipt-backed lookups.
     def indexed_prompt
       @indexed_prompt ||= "#{system_prompt}\n---\n" \

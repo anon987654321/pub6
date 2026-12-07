@@ -11,6 +11,22 @@ class TestConstitution < Minitest::Test
     @text = File.read(@path, encoding: "UTF-8")
   end
 
+  def test_indexed_inventory_rejects_stale_or_incomplete_retrieval_receipts
+    constitution = Master::Constitution.load
+    id = "PRESERVE_FIRST"
+    content = constitution.lookup_law(id)
+    valid = Master::Receipt.new(tool: "law", target: id, ok: true, output: content,
+                                before: constitution.snapshot_digest, after: Digest::SHA256.hexdigest(content))
+    stale = valid.dup
+    stale.before = Master::Constitution.new(constitution.text + "\n# changed spine").snapshot_digest
+    corrupt = valid.dup
+    corrupt.output = "incomplete"
+    invalid = [stale, corrupt]
+    assert_empty constitution.law_retrieval_ids(invalid)
+    assert_equal [id], constitution.law_retrieval_ids(invalid + [valid, valid])
+    assert_empty constitution.indexed_coverage(retrieved: invalid, returned: [valid]).fetch(:returned_ids)
+  end
+
   def test_law_changes_track_authority_moves_and_changed_statements
     before = Master::Constitution.new(<<~YAML)
       absolute: {A: same, B: old, D: removed}

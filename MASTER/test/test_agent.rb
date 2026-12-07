@@ -49,13 +49,50 @@ class TestAgent < Minitest::Test
     assert_operator first[:system].bytesize, :<, constitution.system_prompt(full: true).bytesize
     assert first[:tools].any? { |tool| tool[:name] == "law" }
     assert_equal expected, provider.requests.last[:history].find { |entry| entry[:role] == :tool }[:result]
-    receipt = @ledger.receipts.last
+    receipt = @ledger.receipts.find { |event| event.tool == "law" }
     assert_equal "law", receipt.tool
     assert_equal id, receipt.target
     assert receipt.ok
     assert_equal expected, receipt.output
     assert_equal Digest::SHA256.hexdigest(expected), receipt.after
     refute receipt.observation?
+    assert_equal constitution.snapshot_digest, receipt.before
+    assert_indexed_coverage(@ledger.receipts.last, constitution, id)
+  end
+
+  def assert_indexed_coverage(coverage, constitution, id)
+    assert_equal "law_coverage", coverage.tool
+    refute coverage.observation?
+    assert_equal Digest::SHA256.hexdigest(coverage.output), coverage.after
+    data = JSON.parse(coverage.output)
+    assert_equal [id], data.fetch("retrieved_ids")
+    assert_equal [id], data.fetch("returned_ids")
+    assert_equal constitution.law_ids.sort, data.fetch("spine_ids")
+    assert_equal constitution.reference_entries.keys.sort - [id], data.fetch("historical_not_returned_ids")
+    assert_equal "unproved", data.fetch("applicability")
+    assert_equal "unproved", data.fetch("adherence")
+  end
+
+  def test_indexed_coverage_does_not_count_unsent_tool_results_or_previous_turn
+    provider = ScriptedProvider.new(act(call("law", { "id" => "PRESERVE_FIRST" })),
+                                    say("status: REFUSED"),
+                                    act(call("law", { "id" => "NO_TRUNCATION" })))
+    original = provider.method(:chat)
+    provider.define_singleton_method(:chat) do |**request|
+      raise Master::Provider::Error, "transport unavailable" if requests.size == 3
+
+      original.call(**request)
+    end
+    session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log,
+                                indexed_prompt: true, max_steps: 2)
+    assert_equal "REFUSED", session.run("First", scope: "a.rb").status
+    assert_equal "INCONCLUSIVE", session.run("Second", scope: "b.rb").status
+    coverage = @ledger.receipts.select { |receipt| receipt.tool == "law_coverage" }
+    assert_equal %w[a.rb b.rb], coverage.map(&:target)
+    last = JSON.parse(coverage.last.output)
+    assert_equal ["NO_TRUNCATION"], last.fetch("retrieved_ids")
+    # The scripted provider has no explicit successful response after the lookup.
+    assert_empty last.fetch("returned_ids")
   end
 
   def test_indexed_lookup_rejects_unknown_id_and_path

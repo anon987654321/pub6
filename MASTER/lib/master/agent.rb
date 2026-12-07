@@ -38,10 +38,7 @@ module Master
     end
 
     def run(task, scope:, visual_scope: [])
-      @visual_scope = visual_scope
-      @constitution = @fixed_constitution || Constitution.load
-      @log.out("law", "constitution #{@constitution.version} sha #{@constitution.digest}")
-      first_receipt = @ledger.receipts.size
+      first_receipt = begin_turn(visual_scope)
       review_requested = nil
       failures = Hash.new(0)
       @history << { role: :user, text: task }
@@ -64,14 +61,34 @@ module Master
       Result.new(status: "INCONCLUSIVE", reason: "stopped at the #{@max_steps}-step limit without a final status", reply: "")
     rescue Provider::Error => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    ensure
+      record_law_coverage(scope, first_receipt) if @indexed_prompt && first_receipt
     end
 
     private
+
+    def begin_turn(visual_scope)
+      @visual_scope = visual_scope
+      @constitution = @fixed_constitution || Constitution.load
+      @log.out("law", "constitution #{@constitution.version} sha #{@constitution.digest}")
+      @law_delivery_boundary = @ledger.receipts.size
+    end
+
+    def record_law_coverage(scope, first)
+      events = @ledger.since(first).receipts
+      returned = events.take(@law_delivery_boundary - first)
+      coverage = @constitution.indexed_coverage(retrieved: events, returned: returned)
+      output = JSON.generate(coverage)
+      @ledger.record(tool: "law_coverage", target: scope, ok: true, output: output,
+                     before: @constitution.snapshot_digest, after: Digest::SHA256.hexdigest(output))
+      @log.out("law", "retrieved #{coverage.fetch(:retrieved_ids).size}; returned #{coverage.fetch(:returned_ids).size}; applicability unproved")
+    end
 
     def next_reply
       system = @indexed_prompt ? @constitution.indexed_prompt : @constitution.system_prompt(full: @full_prompt)
       reply = provider_reply(@provider, system: system,
                              history: @history, tools: available_tools)
+      @law_delivery_boundary = @ledger.receipts.size if @indexed_prompt
       @history << { role: :assistant, text: reply[:text], calls: reply[:calls] }
       reply
     end
@@ -185,7 +202,7 @@ module Master
 
       content = @constitution.lookup_law(id)
       @ledger.record(tool: "law", target: id, ok: true, output: content,
-                     before: Digest::SHA256.hexdigest(@constitution.reference_source),
+                     before: @constitution.snapshot_digest,
                      after: Digest::SHA256.hexdigest(content))
       content
     rescue ArgumentError, KeyError => error
