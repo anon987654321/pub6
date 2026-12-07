@@ -76,6 +76,12 @@ class TestVisualCandidates < Minitest::Test
     assert_empty @ledger.writes
     refute @ledger.receipts.last.ok
     @reviewers.each { |model| assert_ballots(model) }
+    role = Master::Perception::SCREEN_ROLES.first
+    vote = result.fetch(:ballots).fetch("c1").fetch(:first).fetch(role)
+    images = @reviewers.first.requests.first.fetch(:history).first.fetch(:image_pngs)
+    assert_equal "image_input_hash", vote.fetch("evidence_class")
+    assert_equal images.map { |image| Digest::SHA256.hexdigest(Base64.strict_decode64(image)) }, vote.dig("evidence", "sha256")
+    assert_equal Master::Perception::VIEWPORTS * 2, vote.dig("evidence", "dimensions")
     assert_equal 4, @editor.requests.first[:history].first.fetch(:image_pngs).size
   end
 

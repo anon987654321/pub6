@@ -14,6 +14,8 @@ module Master
     module_function
 
     def validate!(kind, record)
+      raise ArgumentError, "invalid #{kind}: expected object" unless record.is_a?(Hash)
+
       definition = DATA.fetch(kind)
       keys = record.keys.map(&:to_s)
       required = definition.fetch("required")

@@ -206,6 +206,11 @@ class TestPerception < Minitest::Test
     assert_equal "REVIEWED", council.fetch(:status)
     assert_equal 3, council.fetch(:models).values.uniq.size
     assert_equal Digest::SHA256.hexdigest(bytes), council.fetch(:sha256)
+    council.fetch(:final).each_value do |vote|
+      assert_equal "image_input_hash", vote.fetch("evidence_class")
+      assert_equal [Digest::SHA256.hexdigest(bytes)], vote.dig("evidence", "sha256")
+      assert_equal [[3, 4]], vote.dig("evidence", "dimensions")
+    end
     reviewers.each { |model| assert_photo_reviews(model, bytes) }
     assert_equal "INCONCLUSIVE", review.fetch(:status)
     refute @ledger.receipts.last.ok

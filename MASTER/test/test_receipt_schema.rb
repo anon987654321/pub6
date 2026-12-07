@@ -27,5 +27,7 @@ class TestReceiptSchema < Minitest::Test
     assert_raises(ArgumentError) { Master::ReceiptSchema.mission!(state.merge("status" => "DONE")) }
     assert_raises(ArgumentError) { Master::ReceiptSchema.mission!(state.merge("phase" => "invented")) }
     assert_raises(ArgumentError) { Master::ReceiptSchema.validate!("write_intent", { "path" => "a.rb" }) }
+    assert_raises(ArgumentError) { Master::ReceiptSchema.validate!("receipt", []) }
+    assert_raises(ArgumentError) { Master::ReceiptSchema.mission!(nil) }
   end
 end
