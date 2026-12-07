@@ -2,9 +2,9 @@
 # frozen_string_literal: true
 
 require "rbconfig"
-require "socket"
 require_relative "../design_tokens"
 require_relative "../../lib/master/process_runner"
+require_relative "../../lib/master/production_host"
 
 module RailsCss
   ROOT = File.join(DesignTokens::ROOT, "RAILS")
@@ -73,8 +73,7 @@ module RailsCss
 
     check = args.first == "--check"
     unless check
-      raise ArgumentError, "CSS builds prohibited on vm23" if ENV["MASTER_PRODUCTION"] == "1" ||
-        Socket.gethostname.split(".").first.downcase == "vm23"
+      raise ArgumentError, "CSS builds prohibited on production" if Master::ProductionHost.detected?
 
       File.write(File.join(root, TOKENS), DesignTokens.static_tokens_css)
     end
