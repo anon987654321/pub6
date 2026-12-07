@@ -29,6 +29,29 @@ Paid operations and external rights decisions retain their existing gates.
 - [ ] Deploy and verify vm23 when authorized.
 - [ ] Run /fix across all five roots until measured convergence.
 
+## /fix MASTER handoff (2026-12-07, HEAD 72bb4c6)
+
+Status INCONCLUSIVE: gates green (321 runs, 0 failures; check 0 findings),
+plateau not reached. Unread: `tools/design_tokens.rb`,
+`tools/design_projections.rb`, `TODO.md` itself. Decisions and debts found:
+
+- [ ] Operator decision: `ruby -c` counts as verification for a single
+  agent turn's PASS (`Ledger#verification_command?`); /fix still requires the
+  product suite for final PASS.
+- [ ] Operator decision (PINNED_FETCH): local models are pulled by tag, not
+  digest; `brew install ollama` is not version-pinned.
+- [ ] /fix RAILS: rename the generated `--pub5-signal*` custom properties
+  (MASTER `design_tokens.rb`/`design_projections.rb` and RAILS stylesheets
+  together); decide whether `checks/support/brgen_vertical_surfaces.rb`
+  (brgen surface data) belongs under RAILS.
+- [ ] /fix OPENBSD: `rc.d/amber_jobs` and `vps_ci.sh` still export
+  `PUB5_RAILS_ROOT=/home/dev/pub5/RAILS`; move them to pub6 paths, then drop
+  the fallback in `tools/master_design.rb`. `OPENBSD/test/test_ci_mirror_contract.rb`
+  lists `MASTER/tools/rails/operator/ci_guard.rb`, absent in pub6. Establish
+  which MASTER paths the VPS vendors before folding the three identical
+  stylesheet globs (DesignTokens, fallback and rhythm lints; 105 files each)
+  into `EngineRoots`.
+
 ## December proposal disposition
 
 Review of PRs #30–34 and #40, 2026-12-06. Source integrations are not acceptance.
