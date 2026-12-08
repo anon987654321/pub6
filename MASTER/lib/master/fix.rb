@@ -48,6 +48,11 @@ module Master
         complete user journeys: entry, success, error, recovery, authorization and accessibility.
         Measure actual mobile and desktop pages, keyboard and touch behavior, focus, contrast,
         reduced motion and both supported themes. A home screenshot cannot certify an application.
+      - For Rails UI scope, `master capture RAILS/APP` photographs every crawled route shape: mobile and
+        desktop, dark and light, each screen of the inner scroller, a pixel ledger per view and onion
+        skins across pages. Give that evidence to the three-role screen council (its council.md);
+        change source only for candidates `master council-tally` qualifies, then recapture, compare
+        before and after, and commit the refreshed RAILS/screenshot_*.png.
       - Preserve product identity and operator decisions. Share stable behavior, not visual skins.
         Prefer removing redundant wrappers, controllers, override layers and dependencies.
         Compare behavior, accessibility, performance and complexity before and after;
@@ -75,8 +80,10 @@ module Master
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
-    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil)
+    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil)
       @root = root
+      @capture = capture
+      @captured = {}
       @tools = tools
       @ledger = ledger
       @agent = agent
@@ -515,11 +522,31 @@ module Master
 
     def unresolved_surfaces(files)
       @journal&.checkpoint("perceptual review")
+      capture_rails(files)
       return Perception.targets(files) unless @perception
 
       reviews = @perception.review_pages(files)
       @visual_rejections = reviews.select { |_, review| review[:status] == "FAIL" }.keys
       @perception.unresolved(files, reviews)
+    end
+
+    # Each affected app is photographed once per run. __shared reaches every
+    # app, so it captures them all. Capture is evidence, never a gate.
+    def capture_rails(files)
+      return unless @capture
+
+      apps = files.select { |path| Perception.rails_ui?(path) }.flat_map do |path|
+        app = path.split("/")[1]
+        app == "__shared" ? Perception::RAILS_HOME_TESTS.keys.map { |key| key.delete_prefix("RAILS/") } : [app]
+      end
+      apps.uniq.reject { |app| @captured.key?(app) }.each do |app|
+        @captured[app] = @capture.call(app)
+        @log.out("capture", "RAILS/#{app}: #{@captured[app][:pages]} route shapes, evidence #{@captured[app][:evidence]}")
+      rescue ArgumentError, KeyError, LoadError, SystemCallError => e
+        @captured[app] = { error: e.message }
+        @ledger.record(tool: "perceptual_capture", target: "RAILS/#{app}", ok: false, output: e.message)
+        @log.out("capture", "RAILS/#{app}: INCONCLUSIVE #{e.message}")
+      end
     end
 
     def verify(files)

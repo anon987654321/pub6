@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "rails_capture"
+
 module Master
   # Explicit inspection commands; share the CLI's root, ledger and output.
   module InspectionCommands
@@ -58,6 +60,57 @@ module Master
       EXIT_CODES.fetch(review.fetch(:status))
     rescue Provider::Error, ArgumentError, SystemCallError => e
       finish(Result.new(status: "INCONCLUSIVE", reason: e.message, reply: ""))
+    end
+
+    # Deterministic screen evidence for one Rails app; no model runs.
+    def capture(args)
+      return Result.new(status: "REFUSED", reason: "Rails capture is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+
+      app = args.first
+      return Result.new(status: "REFUSED", reason: "capture requires an app, such as RAILS/brgen", reply: "") unless app
+
+      options = args.include?("--limit") ? { limit: Integer(args[args.index("--limit") + 1]) } : {}
+      outcome = RailsCapture.new(root: @root, app:, ledger: @ledger, io: @io, **options).run
+      outcome[:stale].each { |path| Log.out("capture", "not regenerated #{path}", io: @io) }
+      Log.out("capture", "evidence #{outcome[:evidence]}", io: @io)
+      Result.new(status: outcome[:status], reply: "",
+                 reason: "#{outcome[:pages]} route shapes; #{outcome[:stale].size} tracked screenshots not regenerated")
+    rescue ArgumentError, KeyError, LoadError, SystemCallError => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
+    # Applies the council rule to three members' ballots: two KEEP and no REJECT.
+    # BALLOTS.json: {"candidates": {id: text}, "members": {role: {"label": text, "votes": {id: ballot}}}}
+    def council_tally(args)
+      file = args.fetch(0)
+      data = JSON.parse(File.read(file))
+      candidates = data.fetch("candidates")
+      members = data.fetch("members")
+      labels = members.values.map { |member| member.fetch("label").to_s }
+      raise ArgumentError, "a council has three members with distinct labels" unless members.size == 3 && labels.uniq.size == 3
+
+      ballots = members.transform_values { |member| tally_votes(member.fetch("votes"), candidates) }
+      qualified = Council.shortlist(candidates, ballots)
+      candidates.each_key do |id|
+        decisions = ballots.values.map { |votes| votes.fetch(id).fetch("decision") }
+        Log.out("council", "#{id} #{decisions.join(' ')} #{qualified.include?(id) ? 'qualified' : 'not qualified'}", io: @io)
+      end
+      @ledger.record(tool: "screen_council", target: File.expand_path(file), ok: true,
+                     before: Digest::SHA256.file(file).hexdigest,
+                     output: JSON.generate(members: members.transform_values { |member| member.fetch("label") }, qualified:))
+      Result.new(status: "PASS", reply: "",
+                 reason: "#{qualified.size} of #{candidates.size} candidates qualified; members #{labels.join(', ')}")
+    rescue ArgumentError, KeyError, IndexError, JSON::ParserError, SystemCallError => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
+    def tally_votes(votes, candidates)
+      raise ArgumentError, "every member votes on every candidate" unless votes.keys.sort == candidates.keys.sort
+      unless votes.values.all? { |vote| Council.valid_vote?(vote) }
+        raise ArgumentError, "a ballot needs KEEP, REJECT or INCONCLUSIVE and a reason"
+      end
+
+      votes
     end
 
     def sandbox(args)

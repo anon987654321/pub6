@@ -1,0 +1,145 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+
+class TestRailsCapture < Minitest::Test
+  include TestHelpers
+
+  def setup
+    @dir = File.realpath(Dir.mktmpdir)
+    @ledger = Master::Ledger.new
+  end
+
+  def teardown = FileUtils.rm_r(@dir)
+
+  def test_route_shapes_collapse_records_but_keep_actions
+    shape = Master::RailsCapture.method(:shape)
+    assert_equal "brgen.no/posts/:id", shape.call("http://brgen.no:3921/posts/123")
+    assert_equal "brgen.no/posts/:id", shape.call("http://brgen.no/posts/2003?page=2")
+    assert_equal "brgen.no/posts/new", shape.call("http://brgen.no/posts/new")
+    assert_equal "brgen.no/ports/:id", shape.call("http://brgen.no/ports/21-demo-port20")
+    assert_equal "markedsplass.brgen.no/", shape.call("http://markedsplass.brgen.no/")
+    assert_equal "brgen.no/posts/:id", shape.call("http://brgen.no/posts/sol-pa-floyen-verdt-hele-turen")
+    assert_equal "brgen.no/link-previews", shape.call("http://brgen.no/link-previews")
+    assert_equal "brgen.no/saved_searches", shape.call("http://brgen.no/saved_searches")
+  end
+
+  def test_only_safe_same_site_links_are_followed
+    same = Master::RailsCapture.method(:same_site?)
+    assert same.call("http://tv.brgen.no:3921/channels", "brgen.no")
+    assert same.call("http://brgen.no/", "brgen.no")
+    refute same.call("https://example.com/", "brgen.no")
+    refute same.call("http://notbrgen.no/", "brgen.no")
+    refute same.call("http://brgen.no/session/destroy", "brgen.no")
+    refute same.call("http://brgen.no/logout", "brgen.no")
+    refute same.call("http://brgen.no/feed.rss", "brgen.no")
+    refute same.call("mailto:post@brgen.no", "brgen.no")
+  end
+
+  def test_crawl_visits_every_host_before_going_deep
+    capture = Master::RailsCapture.allocate
+    pages = [{ final_url: "http://brgen.no/" }, { final_url: "http://brgen.no/posts" }]
+    queue = %w[http://brgen.no/posts/a-b/comments http://brgen.no/events http://tv.brgen.no/channels http://tv.brgen.no/]
+    order = 4.times.map { capture.send(:next_url, queue, pages) }
+    assert_equal %w[http://tv.brgen.no/ http://tv.brgen.no/channels http://brgen.no/events http://brgen.no/posts/a-b/comments], order
+  end
+
+  def test_shared_paths_on_other_hosts_wait_and_links_stay_local
+    capture = Master::RailsCapture.allocate
+    pages = [{ final_url: "http://brgen.no/" }, { final_url: "http://brgen.no/communities" }]
+    queue = %w[http://tv.brgen.no/communities http://brgen.no/events]
+    assert_equal "http://brgen.no/events", capture.send(:next_url, queue, pages)
+    assert_equal "http://markedsplass.brgen.no:4123/listings", capture.send(:local, "https://markedsplass.brgen.no/listings?page=2#top", 4123)
+  end
+
+  def test_slug_names_the_tracked_screenshot_by_host_and_path
+    slug = Master::RailsCapture.method(:slug)
+    assert_equal "brgen_brgen_no", slug.call("brgen", "http://brgen.no:3921/")
+    assert_equal "brgen_markedsplass_brgen_no_listings_new", slug.call("brgen", "http://markedsplass.brgen.no/listings/new")
+  end
+
+  def test_unknown_app_or_missing_domain_is_refused
+    assert_raises(ArgumentError) { Master::RailsCapture.new(root: @dir, app: "../etc", ledger: @ledger) }
+    assert_raises(ArgumentError) { Master::RailsCapture.new(root: @dir, app: "RAILS/brgen", ledger: @ledger) }
+  end
+
+  def image(value)
+    require "vips"
+    path = File.join(@dir, "layer-#{value}-#{rand(1_000_000)}.png")
+    (Vips::Image.black(8, 6, bands: 3) + value).cast(:uchar).write_to_file(path)
+    path
+  end
+
+  def test_onion_averages_layers_and_spread_marks_disagreement
+    agree = Master::Onion.compose([image(40), image(40)], File.join(@dir, "agree"))
+    assert_equal [8, 6], agree[:size]
+    assert_in_delta 0, agree[:disagreement], 0.01
+    assert_in_delta 40, Vips::Image.new_from_file(agree[:onion]).avg, 0.5
+
+    differ = Master::Onion.compose([image(0), image(200)], File.join(@dir, "differ"))
+    assert_in_delta 100, Vips::Image.new_from_file(differ[:onion]).avg, 0.5
+    assert_in_delta 255, Vips::Image.new_from_file(differ[:spread]).avg, 0.5, "a 100-step drift saturates when amplified"
+    assert_operator differ[:disagreement], :>, 30
+  end
+
+  def test_onion_needs_two_layers
+    assert_raises(ArgumentError) { Master::Onion.compose([image(1)], File.join(@dir, "one")) }
+  end
+
+  def ballots(labels, votes)
+    roles = Master::Perception::SCREEN_ROLES
+    members = roles.each_with_index.to_h do |role, index|
+      [role, { "label" => labels[index], "votes" => votes.transform_values { |row| { "decision" => row[index], "reason" => "measured" } } }]
+    end
+    File.join(@dir, "ballots.json").tap do |file|
+      File.write(file, JSON.generate(candidates: votes.keys.to_h { |id| [id, "candidate #{id}"] }, members:))
+    end
+  end
+
+  def cli
+    Master::CLI.new(io: StringIO.new, root: @dir, provider: nil, voice: nil)
+  end
+
+  def test_tally_qualifies_two_keeps_without_a_veto
+    file = ballots(%w[a b c], "c1" => %w[KEEP KEEP INCONCLUSIVE], "c2" => %w[KEEP KEEP REJECT],
+                              "c3" => %w[KEEP INCONCLUSIVE INCONCLUSIVE])
+    runner = cli
+    outcome = runner.send(:council_tally, [file])
+    assert_equal "PASS", outcome.status
+    assert_match "1 of 3 candidates qualified", outcome.reason
+    receipt = runner.instance_variable_get(:@ledger).receipts.last
+    assert_equal "screen_council", receipt.tool
+    assert_equal ["c1"], JSON.parse(receipt.output).fetch("qualified")
+  end
+
+  def test_tally_refuses_a_council_without_three_distinct_members
+    file = ballots(%w[same same other], "c1" => %w[KEEP KEEP KEEP])
+    assert_equal "INCONCLUSIVE", cli.send(:council_tally, [file]).status
+  end
+
+  def test_tally_refuses_a_missing_or_invalid_vote
+    file = ballots(%w[a b c], "c1" => %w[KEEP MAYBE KEEP])
+    assert_equal "INCONCLUSIVE", cli.send(:council_tally, [file]).status
+  end
+
+  def test_fix_captures_each_affected_app_once_and_never_blocks_on_failure
+    calls = []
+    capture = lambda do |app|
+      calls << app
+      raise ArgumentError, "no dev server" if app == "amber"
+
+      { pages: 2, evidence: "tmp/#{app}" }
+    end
+    tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    fix = Master::Fix.new(root: @dir, tools:, ledger: @ledger, log: quiet_log, capture:)
+    fix.send(:capture_rails, %w[RAILS/brgen/app/views/posts/index.html.erb RAILS/brgen/app/assets/stylesheets/a.scss README.md])
+    fix.send(:capture_rails, %w[RAILS/brgen/app/views/posts/show.html.erb])
+    assert_equal %w[brgen], calls
+
+    fix.send(:capture_rails, %w[RAILS/__shared/app/views/shared/_x.html.erb])
+    assert_equal %w[brgen amber bsdports mrdamascy], calls
+    failure = @ledger.receipts.find { |receipt| receipt.tool == "perceptual_capture" }
+    assert_equal "RAILS/amber", failure.target
+    refute failure.ok
+  end
+end

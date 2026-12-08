@@ -29,6 +29,8 @@ module Master
         models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ...   local model readiness
         research SOURCE PUBLIC WORDS   discover public metadata; codepen takes no query
         photo-review PNG PNG ...   compare explicitly selected local photographs
+        capture RAILS/APP [--limit N]   crawl and photograph an app for the screen council; no model
+        council-tally BALLOTS.json   qualify candidates: two KEEP and no REJECT
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       Bare interactive startup prepares a local lead if needed; MASTER_AUTO_INSTALL_MODELS=0 disables this
@@ -44,7 +46,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint check prompt law models research photo-review deploy help -h --help].include?(argv.first)
+      if %w[agent-contracts sandbox lint check prompt law models research photo-review capture council-tally deploy help -h --help].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -84,6 +86,8 @@ module Master
         require_relative "research"
         finish(Research.new(env: @env, io: @io, ledger: @ledger).run(paths))
       when "photo-review" then photo_review(paths)
+      when "capture" then finish(capture(paths))
+      when "council-tally" then finish(council_tally(paths))
       when "help", "-h", "--help" then show(HELP)
       else
         Log.out("master", "unknown command #{command}; see master help")
@@ -218,8 +222,9 @@ module Master
       Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
       agent = -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true,
                              max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed) }
+      capture = ->(app) { RailsCapture.new(root: @root, app:, ledger:, io: @io).run }
       outcome = Fix.new(root: @root, tools: tools, ledger: ledger, agent: agent, perception: perception,
-                        council: council, journal: journal).run(paths)
+                        council: council, journal: journal, capture:).run(paths)
       return outcome unless indexed && outcome.status == "PASS"
 
       Result.new(status: "INCONCLUSIVE", reason: "indexed rehearsal: #{outcome.reason}; exhaustive law coverage unproved", reply: outcome.reply)
