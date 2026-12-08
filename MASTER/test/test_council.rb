@@ -44,6 +44,15 @@ class TestCouncil < Minitest::Test
     assert_equal %w[b c], 2.times.map { completed.pop }.sort
   end
 
+  def test_parallel_policy_requires_distinct_models_and_explicit_enablement
+    members = reviewers("KEEP", "KEEP", "KEEP")
+    assert Master::Council.parallel?(members, enabled: true)
+    refute Master::Council.parallel?(members, enabled: false)
+    duplicate = members.transform_values { members.values.first }
+    refute Master::Council.parallel?(duplicate, enabled: true)
+    refute Master::Council.parallel?(members.to_a.first(2), enabled: true)
+  end
+
   def test_candidate_veto_and_missing_evidence
     candidates = Master::Council.candidates("architect" => ["first", "second", "third"])
     ballots = {

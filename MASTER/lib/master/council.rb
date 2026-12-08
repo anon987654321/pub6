@@ -13,6 +13,12 @@ module Master
 
     module_function
 
+    def parallel?(members, enabled: ENV["MASTER_COUNCIL_PARALLEL"] == "1")
+      models = members.to_a.map(&:last)
+      enabled && models.size == 3 && models.map(&:label).uniq.size == 3 &&
+        models.map(&:object_id).uniq.size == 3
+    end
+
     # Local inference stays serial unless the operator has spare capacity.
     # Workers return observations only; the caller owns receipts and writes.
     def observe(members, parallel: ENV["MASTER_COUNCIL_PARALLEL"] == "1", &block)
@@ -122,7 +128,7 @@ module Master
 
       patch = current_patch(root, writes, paths: paths)
       digest = Digest::SHA256.hexdigest(patch)
-      votes = observe(specialists) { |role, model| [role, observed_patch_vote(role, model, patch)] }
+      votes = observe(specialists, parallel: parallel?(specialists)) { |role, model| [role, observed_patch_vote(role, model, patch)] }
       raise Provider::Error, "patch changed during council review" unless current_patch(root, writes, paths: paths) == patch
 
       accepted = votes.values.all? { |vote| vote.fetch("decision") == "KEEP" }

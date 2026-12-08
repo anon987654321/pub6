@@ -264,8 +264,7 @@ module Master
         [role, { system: "#{system}\nYou are the #{role}. Work independently, read-only. Never claim to have run tests or viewed renderings.",
                  history: [{ role: :user, text: yield(role) }], tools: [] }]
       end
-      parallel = ENV["MASTER_COUNCIL_PARALLEL"] == "1" && members.values.map(&:label).uniq.size == SPECIALISTS.size &&
-                 members.values.map(&:object_id).uniq.size == SPECIALISTS.size
+      parallel = Council.parallel?(members)
       observations = Council.observe(members, parallel: parallel) do |role, model|
         request = requests.fetch(role)
         [role, parallel ? model.chat(**request) : provider_reply(model, **request)]
