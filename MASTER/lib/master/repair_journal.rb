@@ -39,8 +39,7 @@ module Master
           result = yield self, ledger
           reconcile(ledger)
           if @state.fetch("phase") == "model preflight"
-            interrupt_phase("preflight_failed")
-            checkpoint("interrupted", status: result.status, reason: result.reason)
+            interrupt_phase("preflight_failed", status: result.status, reason: result.reason)
           elsif @state.fetch("phase") != "interrupted"
             checkpoint("finished", status: result.status, reason: result.reason)
           end
@@ -102,8 +101,7 @@ module Master
     end
 
     def pause(reason)
-      interrupt_phase("provider_unavailable")
-      checkpoint("interrupted", status: "INCONCLUSIVE", reason: reason)
+      interrupt_phase("provider_unavailable", reason: reason)
     end
 
     def checkpoint(phase, **fields)
@@ -168,9 +166,9 @@ module Master
       checkpoint("resuming", status: nil, reason: nil)
     end
 
-    def interrupt_phase(reason, failure_class: nil)
+    def interrupt_phase(cause, status: "INCONCLUSIVE", reason: nil, failure_class: nil)
       checkpoint("interrupted", interrupted_phase: @state.fetch("phase"),
-                 interruption_reason: reason, status: "INCONCLUSIVE", failure_class: failure_class)
+                 interruption_reason: cause, status: status, reason: reason, failure_class: failure_class)
     end
 
     def head
