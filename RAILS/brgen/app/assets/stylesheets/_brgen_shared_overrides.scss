@@ -425,10 +425,18 @@ img[data-controller="lazy-image"].lazy-fade-in {
    remain brgen-owned. This block is intentionally scoped to one vertical so
    the rest of brgen keeps its own visual language. */
 
+:root[data-theme="light"] body.vertical-marketplace {
+  --bol-blue-text: var(--bol-blue);
+}
+
 body.vertical-marketplace {
   /* The blue is the vertical accent, not bol's navy (operator, 2026-09-25). */
   --bol-blue: var(--accent);
   --bol-blue-dark: var(--vertical-marketplace-accent-hover);
+  /* Text in the accent: the blue itself on the dark page is 3.44:1, so dark
+     text lifts it 30% toward white (5.88:1 on #16181C); light keeps the accent
+     (5.17:1 on white). Fills and borders stay var(--bol-blue). */
+  --bol-blue-text: color-mix(in srgb, var(--bol-blue) 70%, #fff);
   --bol-blue-soft: #eef5ff;
   --bol-ink: #111111;
   background: unset;
@@ -536,7 +544,7 @@ body.vertical-marketplace .bol-market-hero-copy {
 
 body.vertical-marketplace .bol-market-kicker {
   margin: 0;
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
   font-size: var(--store-text-meta);
   font-weight: var(--weight-bold);
 }
@@ -640,7 +648,7 @@ body.vertical-marketplace .bol-kind-tabs a {
 
 body.vertical-marketplace .bol-kind-tabs a:hover,
 body.vertical-marketplace .bol-kind-tabs a.active {
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
   border-bottom-color: var(--bol-blue);
 }
 
@@ -707,7 +715,7 @@ body.vertical-marketplace .listing-filter-controls .deal-cat {
 body.vertical-marketplace .listing-filter-controls .deal-cat:hover,
 body.vertical-marketplace .listing-filter-controls .deal-cat.active {
   background: transparent;
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
 }
 
 body.vertical-marketplace .listing-filter-controls select,
@@ -841,7 +849,7 @@ body.vertical-marketplace .store-badge {
   padding-inline: 8px;
   border-radius: 2px;
   background: var(--bol-blue-soft);
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
   font-size: 12px;
 }
 
@@ -1335,11 +1343,11 @@ body.vertical-marketplace .storefront-bol-categories > summary {
 body.vertical-marketplace .storefront-bol-mainnav > a:hover,
 body.vertical-marketplace .storefront-bol-mainnav > .section:hover,
 body.vertical-marketplace .storefront-bol-categories > summary:hover {
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
 }
 
 body.vertical-marketplace .storefront-bol-mainnav > .section--active {
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
   border-block-end-color: var(--bol-blue);
 }
 
@@ -1363,7 +1371,7 @@ body.vertical-marketplace .storefront-bol-categories > summary::after {
 }
 
 body.vertical-marketplace .storefront-bol-categories[open] > summary {
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
   border-block-end-color: var(--bol-blue);
 }
 
@@ -1415,7 +1423,7 @@ body.vertical-marketplace .storefront-bol-mega section > a {
 
 body.vertical-marketplace .storefront-bol-mega section > a:hover,
 body.vertical-marketplace .storefront-bol-mega h3 a:hover {
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
   text-decoration: underline;
 }
 
@@ -1437,7 +1445,7 @@ body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-offer {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
   text-decoration: underline;
 }
 
@@ -1581,7 +1589,7 @@ body.vertical-marketplace .listing-step-link span {
 
 body.vertical-marketplace .listing-step-link.is-active {
   border-color: var(--bol-blue);
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
   font-weight: var(--weight-bold);
 }
 
@@ -1633,7 +1641,7 @@ body.vertical-marketplace .listing-photo-gallery {
   padding: 0 12px;
   border: 0;
   background: #fff;
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
   font: inherit;
   cursor: pointer;
 }
@@ -1820,7 +1828,7 @@ body.vertical-marketplace .listing-source-badge {
 
 body.vertical-marketplace .listing-source-badge--shop {
   background: var(--bol-blue-soft);
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
   font-weight: var(--weight-bold);
 }
 
@@ -2306,7 +2314,7 @@ body.vertical-marketplace #navBar .section {
 
 body.vertical-marketplace #navBar .section--active,
 body.vertical-marketplace #navBar .section:hover {
-  color: var(--bol-blue);
+  color: var(--bol-blue-text);
   background: var(--bol-blue-soft);
 }
 

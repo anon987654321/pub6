@@ -3,8 +3,6 @@
 require "test_helper"
 
 class SecurityAdvisoryRefreshJobTest < ActiveJob::TestCase
-  parallelize(workers: 1)
-
   setup do
     @original_cache = Rails.cache
     @memory_cache = ActiveSupport::Cache.lookup_store(:memory_store)

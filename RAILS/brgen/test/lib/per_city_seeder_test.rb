@@ -7,8 +7,6 @@ require "test_helper"
 require "faker"
 
 class PerCitySeederTest < ActiveSupport::TestCase
-  parallelize(workers: 1)
-
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
   end

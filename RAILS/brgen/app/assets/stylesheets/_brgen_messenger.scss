@@ -124,7 +124,18 @@ body.vertical-messenger .layout > main#main-content > section.messenger-window {
 .messenger-window:has(.conversation-log) .messenger-rail { display: none; }
 .messenger-window:has([data-messenger-task]) .messenger-rail,
 .messenger-window:has([data-messenger-task]) .messenger-inbox { display: none; }
-.messenger-window:not(:has(.conversation-log, [data-messenger-task])) .messenger-pane { display: none; }
+// The idle pane is clipped, not removed: its header holds the inbox's only h1,
+// and display: none took the page's name away from assistive technology on a
+// phone. The list inside stays hidden; the rail already shows it.
+.messenger-window:not(:has(.conversation-log, [data-messenger-task])) .messenger-pane {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.messenger-window:not(:has(.conversation-log, [data-messenger-task])) .messenger-inbox-pane-content { display: none; }
 
 .messenger-rail {
   display: flex;
@@ -765,7 +776,15 @@ body.vertical-messenger .layout > main#main-content > section.messenger-window {
   .messenger-window:has(.conversation-log) .messenger-inbox,
   .messenger-window:has([data-messenger-task]) .messenger-rail,
   .messenger-window:has([data-messenger-task]) .messenger-inbox { display: flex; }
-  .messenger-window:not(:has(.conversation-log)) .messenger-pane { display: flex; }
+  .messenger-window:not(:has(.conversation-log)) .messenger-pane {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .messenger-window:not(:has(.conversation-log)) .messenger-inbox-pane-content { display: block; }
   .messenger-artifact-pane { display: flex; }
   .messenger-inbox {
     max-block-size: 100dvh;
