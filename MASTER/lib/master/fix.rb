@@ -273,10 +273,10 @@ module Master
 
     def ask(chunk, scan)
       findings = scan.findings.select { |f| chunk.include?(f.path) }
-      task = "/fix\nscope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
-             "Detector findings (seeds only):\n#{findings.empty? ? 'none' : findings.join("\n")}\n" \
-             "#{EXHAUSTIVE}"
-      task += "\nCurrent law evidence guide (requirements, not proof):\n#{Constitution.load.evidence_prompt}"
+      # Keep the governing prefix identical across owners for native prompt caches.
+      task = "/fix\n#{EXHAUSTIVE}\nCurrent law evidence guide (requirements, not proof):\n#{Constitution.load.evidence_prompt}\n" \
+             "scope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
+             "Detector findings (seeds only):\n#{findings.empty? ? 'none' : findings.join("\n")}\n"
       pending = @ledger.since(@first_receipt).unreviewed_changes.select { |write| chunk.include?(write.target) }
       unless pending.empty?
         task += "\nFinish contextual review for #{pending.map(&:target).join(', ')}. Read final contents and include an integration: line naming ownership and subtraction or justified growth."

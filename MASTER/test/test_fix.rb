@@ -128,6 +128,26 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_owner_tasks_share_complete_governing_prefix
+    FileUtils.mkdir_p(File.join(@dir, "other"))
+    File.write(File.join(@dir, "other", "c.rb"), "x = 1\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(say("status: REFUSED"), say("status: REFUSED"))
+    fix(provider).run(%w[a.rb other/c.rb])
+
+    tasks = provider.requests.map { |request| request.fetch(:history).first.fetch(:text) }
+    assert_equal 2, tasks.size
+    prefix, first = tasks.first.split("scope files (touch each, whole file):\n", 2)
+    other_prefix, second = tasks.last.split("scope files (touch each, whole file):\n", 2)
+    assert_equal prefix, other_prefix
+    assert_includes prefix, Master::Fix::EXHAUSTIVE
+    assert_includes prefix, Master::Constitution.load.evidence_prompt
+    assert_includes first, "- a.rb\n"
+    assert_includes first, "ruby_silent_rescue"
+    assert_includes second, "- other/c.rb\n"
+    assert_includes second, "Detector findings (seeds only):\nnone"
+  end
+
   def test_refuses_outside_git
     Dir.mktmpdir { |dir| assert_equal "REFUSED", Master::Fix.new(root: dir, tools: @tools, ledger: @ledger, log: @log).run.status }
   end
