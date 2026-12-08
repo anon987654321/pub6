@@ -104,8 +104,32 @@ module Master
     Law.matching(erb_markup.call(text),/<html\b(?![^>]*\blang\s*=)/i, "document does not declare its language")
   end
 
-  Law.define("css_important", principle: "CSS", files: ["*.{css,scss}"]) do |text|
-    Law.matching(text, /!important/, "!important overrides the cascade layers")
+  # Vendored and built sheets are not authored here. Reduced-motion and print
+  # blocks are global guarantees that must beat every component, so they may
+  # use !important; a comment that names it is prose.
+  Law.define("css_important", principle: "CSS", files: ["*.{css,scss}"]) do |text, path|
+    next [] if %r{(\A|/)(public|app/assets/builds)/|\.min\.css\z}.match?(path.to_s)
+
+    guarantee = nil
+    depth = 0
+    comment = false
+    text.each_line.with_index(1).filter_map do |line, n|
+      code = line.sub(%r{//.*}, "")
+      code = code.gsub(%r{/\*.*?\*/}, "")
+      if comment
+        comment = !code.include?("*/")
+        code = comment ? "" : code.sub(%r{\A.*?\*/}, "")
+      end
+      if (open = code.index("/*"))
+        comment = true
+        code = code[0...open]
+      end
+      guarantee ||= depth if code.match?(/@media[^{]*(prefers-reduced-motion|\bprint\b)/)
+      flagged = guarantee.nil? && code.include?("!important")
+      depth += code.count("{") - code.count("}")
+      guarantee = nil if guarantee && depth <= guarantee
+      [n, "!important overrides the cascade layers"] if flagged
+    end
   end
 
   # Node programs and JavaScript test harnesses speak through stdout; browser code does not.

@@ -56,6 +56,18 @@ class TestLaws < Minitest::Test
     refute_empty law.check("RAILS/amber/db/seeds.rb", fixture)
   end
 
+  def test_important_is_spared_in_global_guarantees_comments_and_vendored_css
+    law = Master::Law::REGISTRY.fetch("css_important")
+    guarantee = "@media (prefers-reduced-motion: reduce) {\n  * { animation: none !important; }\n}\n" \
+                "@media print {\n  .x { opacity: 1 !important; }\n}\n"
+    assert_empty law.check("a/_animations.scss", guarantee)
+    assert_empty law.check("a/_focus.scss", "/* no !important here\n * nor !important here */\n// or !important\n")
+    %w[RAILS/amber/public/swiper-bundle.min.css RAILS/hjerterom/app/assets/builds/application.css].each do |path|
+      assert_empty law.check(path, ".a { color: red !important; }\n"), path
+    end
+    assert_equal [4], law.check("b.scss", "#{guarantee.lines.first(3).join}.card { color: red !important; }\n").map(&:line)
+  end
+
   def test_shell_strict_mode_is_read_past_the_header_comment
     law = Master::Law::REGISTRY.fetch("shell_strict_mode")
     commented = "#!/bin/sh\n#{"# why\n" * 20}set -eu\ncd /tmp\n"
