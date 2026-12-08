@@ -19,6 +19,22 @@ module Deploy
 
       inventory = Inventory.new(root: @root)
       target = target.to_s.downcase
+      selected = select_apps(inventory, target)
+      config = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml"))
+      state = git_state
+      report_state(selected, target, config, state)
+      gaps = source_tree_gaps(selected, target, state) +
+             inventory_gaps(inventory) +
+             checkout_gaps(config, state) +
+             app_gaps(inventory, selected, state, target)
+      gaps.each { |gap| @io.puts "deploy0: BLOCKED #{gap}" }
+      @io.puts "deploy0: local plan only; no SSH, builds or production changes"
+      gaps
+    end
+
+    private
+
+    def select_apps(inventory, target)
       selected = case target == "openbsd" ? :mirror : inventory.target_kind(target)
                  when :mirror then []
                  when :all then inventory.ordered_apps
@@ -28,50 +44,68 @@ module Deploy
                  end
       raise ArgumentError, "empty deployment scope" if selected.empty? && target != "openbsd"
 
-      config = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml"))
-      host = config.fetch("meta").fetch("vps")
-      identity = File.expand_path(config.fetch("meta").fetch("ssh_identity_file"))
-      sha = git("rev-parse", "--verify", "HEAD")
-      upstream = git("rev-parse", "--verify", "refs/remotes/origin/main")
-      branch = git("branch", "--show-current")
-      dirty = git("status", "--porcelain=v1", "--untracked-files=all")
-      @io.puts "deploy0: target #{target}", "host0: #{host}", "git0: #{sha}",
-               "git0: cached origin/main #{upstream}", "git0: branch #{branch}",
-               "git0: #{dirty.empty? ? 'clean' : 'dirty'}"
-      @io.puts dirty unless dirty.empty?
-      selected.each do |app|
-        @io.puts "app0: #{app.name} #{app.deploy_root} #{app.domain}"
-      end
+      selected
+    end
 
-      gaps = []
+    def git_state
+      {
+        sha: git("rev-parse", "--verify", "HEAD"),
+        upstream: git("rev-parse", "--verify", "refs/remotes/origin/main"),
+        branch: git("branch", "--show-current"),
+        dirty: git("status", "--porcelain=v1", "--untracked-files=all")
+      }
+    end
+
+    def report_state(selected, target, config, state)
+      @io.puts "deploy0: target #{target}", "host0: #{config.fetch('meta').fetch('vps')}",
+               "git0: #{state[:sha]}", "git0: cached origin/main #{state[:upstream]}",
+               "git0: branch #{state[:branch]}", "git0: #{state[:dirty].empty? ? 'clean' : 'dirty'}"
+      @io.puts state[:dirty] unless state[:dirty].empty?
+      selected.each { |app| @io.puts "app0: #{app.name} #{app.deploy_root} #{app.domain}" }
+    end
+
+    def source_tree_gaps(selected, target, state)
       roots = selected.map(&:deploy_root)
       roots << "OPENBSD/mirror" if %w[all openbsd].include?(target)
       roots << "RAILS/__shared" if selected.any? { |app| app.deploy_group == "rails" }
-      roots.uniq.each do |path|
-        tree = tree_at(sha, path)
+      roots.uniq.filter_map do |path|
+        tree = tree_at(state[:sha], path)
         if tree
           @io.puts "source0: #{path} tree #{tree}"
+          nil
         else
-          gaps << "#{path}: committed source tree missing or unsafe"
+          "#{path}: committed source tree missing or unsafe"
         end
       end
+    end
+
+    def inventory_gaps(inventory)
+      gaps = []
       inventory.apps.group_by(&:port).each do |port, apps|
         gaps << "invalid or shared port #{port}: #{apps.map(&:name).join(', ')}" unless port.between?(1, 65535) && apps.one?
       end
       inventory.apps.group_by(&:domain).each do |domain, apps|
         gaps << "invalid or shared domain #{domain}: #{apps.map(&:name).join(', ')}" unless domain.to_s.match?(/\A[a-z0-9][a-z0-9.-]*[a-z0-9]\z/i) && apps.one?
       end
-      gaps << "checkout must be clean on main at cached origin/main" unless dirty.empty? && branch == "main" && sha == upstream
+      gaps
+    end
+
+    def checkout_gaps(config, state)
+      identity = File.expand_path(config.fetch("meta").fetch("ssh_identity_file"))
+      gaps = []
+      gaps << "checkout must be clean on main at cached origin/main" unless state[:dirty].empty? && state[:branch] == "main" && state[:sha] == state[:upstream]
       gaps << "configured SSH identity unavailable" unless File.file?(identity) && File.readable?(identity)
-      selected.each do |app|
-        if !File.executable?(File.join(@root, app.deploy_root, "bin/ci"))
-          gaps << "#{app.name}: executable workstation CI entrypoint missing"
-        end
+      gaps
+    end
+
+    def app_gaps(inventory, selected, state, target)
+      gaps = selected.filter_map do |app|
+        "#{app.name}: executable workstation CI entrypoint missing" unless File.executable?(File.join(@root, app.deploy_root, "bin/ci"))
       end
       # All targets share the live MASTER checkout. Neither the presence of
       # legacy Rails files nor a complete native source tree proves migration.
       inventory.apps.select { |app| app.deploy_group == "master" }.each do |app|
-        missing = MasterRelease::REQUIRED.reject { |path| blob_at(sha, path) }
+        missing = MasterRelease::REQUIRED.reject { |path| blob_at(state[:sha], path) }
         gaps.concat(missing.map { |path| "#{app.name}: committed native source missing or unsafe: #{path}" })
         gaps << "#{app.name}: native web migration and rollback not verified"
       end
@@ -83,12 +117,8 @@ module Deploy
       rails.each { |app| @io.puts "release0: #{app.name} releases only through: master deploy #{app.name} --release" }
       gaps << "off-host build, transfer and rollback workflow not restored for #{other.map(&:name).join(', ')}" if other.any?
       gaps << "OPENBSD mirror apply workflow not restored" if %w[all openbsd].include?(target)
-      gaps.each { |gap| @io.puts "deploy0: BLOCKED #{gap}" }
-      @io.puts "deploy0: local plan only; no SSH, builds or production changes"
       gaps
     end
-
-    private
 
     def blob_at(commit, path)
       entry = git("--literal-pathspecs", "ls-tree", commit, "--", path)

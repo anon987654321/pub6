@@ -27,35 +27,8 @@ module Deploy
       registry = parse_registry_entries
       routes = parse_registry_subdomains
 
-      missing_dns = registry.keys - openbsd.keys
-      result.fail("domain set mismatch: missing DNS #{missing_dns.sort.join(', ')}") if missing_dns.any?
-
-      registry.each do |domain, marketplace_subdomain|
-        expected = expected_subdomains_for(domain, marketplace_subdomain)
-        actual = openbsd.fetch(domain, [])
-        missing = expected - actual
-        extra = actual - expected
-        result.fail("#{domain}: DNS missing #{missing.join(', ')}") if missing.any?
-        result.fail("#{domain}: DNS extra #{extra.join(', ')}") if extra.any?
-      end
-
-      %w[tv dating takeaway maps messenger].each do |subapp|
-        routes.fetch(subapp.to_sym).each do |label|
-          next if COMMON_SUBAPPS.include?(label) || MASTER_ONLY_SUBAPPS.include?(label)
-
-          result.fail("routes #{subapp} lists unknown label #{label}")
-        end
-      end
-
-      # The key stays :playlist — that is the engine, and the engine keeps its
-      # name. The labels are the hosts: radio since 2026-09-12, playlist again
-      # since 2026-11-19 as the engine's second host.
-      routes.fetch(:playlist).each do |label|
-        next if %w[radio playlist].include?(label)
-
-        result.fail("routes radio lists unknown label #{label}")
-      end
-
+      check_domains(result, registry, openbsd)
+      check_route_labels(result, routes)
       Inventory.new(root: ROOT.to_s).mirror_errors.each { |error| result.fail(error) }
       relayd_keys = parse_relayd_keypairs
       result.checked!(registry.size)
@@ -75,6 +48,39 @@ module Deploy
     end
 
     private
+
+    def check_domains(result, registry, openbsd)
+      missing_dns = registry.keys - openbsd.keys
+      result.fail("domain set mismatch: missing DNS #{missing_dns.sort.join(', ')}") if missing_dns.any?
+
+      registry.each do |domain, marketplace_subdomain|
+        expected = expected_subdomains_for(domain, marketplace_subdomain)
+        actual = openbsd.fetch(domain, [])
+        missing = expected - actual
+        extra = actual - expected
+        result.fail("#{domain}: DNS missing #{missing.join(', ')}") if missing.any?
+        result.fail("#{domain}: DNS extra #{extra.join(', ')}") if extra.any?
+      end
+    end
+
+    def check_route_labels(result, routes)
+      %w[tv dating takeaway maps messenger].each do |subapp|
+        routes.fetch(subapp.to_sym).each do |label|
+          next if COMMON_SUBAPPS.include?(label) || MASTER_ONLY_SUBAPPS.include?(label)
+
+          result.fail("routes #{subapp} lists unknown label #{label}")
+        end
+      end
+
+      # The key stays :playlist — that is the engine, and the engine keeps its
+      # name. The labels are the hosts: radio since 2026-09-12, playlist again
+      # since 2026-11-19 as the engine's second host.
+      routes.fetch(:playlist).each do |label|
+        next if %w[radio playlist].include?(label)
+
+        result.fail("routes radio lists unknown label #{label}")
+      end
+    end
 
     # LIVE_DOMAINS must be exactly the city apexes relayd holds a keypair for.
     #

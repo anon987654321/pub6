@@ -46,14 +46,7 @@ module Deploy
       complete = false
       begin
         files = rows.map { |row| copy(directory, row) }
-        manifest = { revision: sha, scope: "native MASTER source only", files: files }
-        manifest_path = File.join(directory, "release.json")
-        File.open(manifest_path, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
-          file.write(JSON.pretty_generate(manifest) + "\n")
-          file.flush
-          file.chmod(0o444)
-          file.fsync
-        end
+        seal_manifest(directory, { revision: sha, scope: "native MASTER source only", files: files })
         verify(directory, revision: sha)
         require_clean_main!(sha)
         complete = true
@@ -66,27 +59,56 @@ module Deploy
     # The trusted Git revision, not release.json, defines the expected payload.
     def verify(directory, revision:)
       raise ArgumentError, "release verification prohibited on production" if Master::ProductionHost.detected?
-      unless revision.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/) &&
-             git("rev-parse", "--verify", "#{revision}^{commit}").chomp == revision
-        raise ArgumentError, "exact Git commit required"
-      end
+      validate_revision!(revision)
       check_directory!(directory)
 
       rows = entries(revision)
+      expected, directories = expected_layout(rows)
+      check_layout!(directory, expected, directories)
+      directories.each { |path| check_directory!(File.join(directory, path)) }
+      files = verify_files(directory, rows)
+      verify_manifest(directory, revision: revision, files: files)
+    rescue JSON::ParserError
+      raise ArgumentError, "malformed release manifest"
+    end
+
+    private
+
+    def seal_manifest(directory, manifest)
+      path = File.join(directory, "release.json")
+      File.open(path, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+        file.write(JSON.pretty_generate(manifest) + "\n")
+        file.flush
+        file.chmod(0o444)
+        file.fsync
+      end
+    end
+
+    def validate_revision!(revision)
+      return if revision.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/) &&
+                git("rev-parse", "--verify", "#{revision}^{commit}").chomp == revision
+
+      raise ArgumentError, "exact Git commit required"
+    end
+
+    def expected_layout(rows)
       expected = rows.map(&:first) + ["release.json"]
       directories = expected.flat_map do |path|
         parts = path.split("/")
         (1...parts.length).map { |length| parts.first(length).join("/") }
       end.uniq
-      actual = Dir.glob("**/*", File::FNM_DOTMATCH, base: directory).reject { |path| path == "." }
-      unless actual.sort == (expected + directories).sort
-        raise ArgumentError, "release paths differ from pinned source"
-      end
-      directories.each do |path|
-        check_directory!(File.join(directory, path))
-      end
+      [expected, directories]
+    end
 
-      files = rows.map do |path, mode, oid|
+    def check_layout!(directory, expected, directories)
+      actual = Dir.glob("**/*", File::FNM_DOTMATCH, base: directory).reject { |path| path == "." }
+      return if actual.sort == (expected + directories).sort
+
+      raise ArgumentError, "release paths differ from pinned source"
+    end
+
+    def verify_files(directory, rows)
+      rows.map do |path, mode, oid|
         destination = File.join(directory, path)
         stat = File.lstat(destination)
         unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o7777) == (mode == "100755" ? 0o555 : 0o444)
@@ -98,23 +120,22 @@ module Deploy
 
         { path: path, mode: mode, git_blob: oid, sha256: Digest::SHA256.hexdigest(bytes), bytes: bytes.bytesize }
       end
-      manifest = File.join(directory, "release.json")
-      stat = File.lstat(manifest)
+    end
+
+    def verify_manifest(directory, revision:, files:)
+      path = File.join(directory, "release.json")
+      stat = File.lstat(path)
       unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o7777) == 0o444
         raise ArgumentError, "unsafe release manifest"
       end
 
-      expected_manifest = { revision: revision, scope: "native MASTER source only", files: files }
-      unless JSON.parse(File.read(manifest), symbolize_names: true) == expected_manifest
+      expected = { revision: revision, scope: "native MASTER source only", files: files }
+      unless JSON.parse(File.read(path), symbolize_names: true) == expected
         raise ArgumentError, "release manifest differs from pinned source"
       end
 
-      expected_manifest
-    rescue JSON::ParserError
-      raise ArgumentError, "malformed release manifest"
+      expected
     end
-
-    private
 
     def check_directory!(path)
       stat = File.lstat(path)

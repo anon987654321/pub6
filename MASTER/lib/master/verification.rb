@@ -10,7 +10,6 @@ module Master
     PRODUCT = {
       "MASTER" => [["MASTER", %w[rake test], "Rakefile"]],
       "RAILS" => [[".", %w[ruby RAILS/test/run_all.rb], "RAILS/test/run_all.rb"]],
-      "OPENBSD" => [[".", %w[ruby OPENBSD/test/run_all.rb], "OPENBSD/test/run_all.rb"]],
       "STUDIO" => [["STUDIO/repligen", %w[rake check test], "Rakefile"]],
       "BIZ" => [[".", %w[ruby MASTER/tools/biz_verify.rb], "MASTER/tools/biz_verify.rb"]]
     }.freeze
@@ -44,6 +43,26 @@ module Master
       end
 
       roots = files.map { |path| path.split("/").first }.uniq
+      entries, ui_apps = verification_plan(files, roots)
+      if entries.empty?
+        native = verify_openbsd(files)
+        if native.empty?
+          @log.out("fix", "no applicable test command found")
+          return false
+        end
+        return native.all?
+      end
+
+      # Evaluate every independent suite even when an earlier one fails.
+      results = entries.uniq.map { |entry| verify(*entry) }
+      ui_apps.each { |directory, _, _| results << verify_system(directory) }
+      results.concat(verify_openbsd(files))
+      results.all?
+    end
+
+    private
+
+    def verification_plan(files, roots)
       entries = roots.filter_map { |root| PRODUCT[root] }.flatten(1)
       if roots.include?("RAILS") || files.any? { |path| path == "MASTER/data/tokens.yml" || path.start_with?("MASTER/tools/design_") }
         entries += [[".", %w[ruby MASTER/tools/design_tokens.rb --check], "MASTER/tools/design_tokens.rb"]]
@@ -58,19 +77,8 @@ module Master
         local = LOCAL.find { |directory, _, marker| present?(directory, marker) }
         entries = [local].compact
       end
-      if entries.empty?
-        @log.out("fix", "no applicable test command found")
-        return false
-      end
-
-      # Evaluate every independent suite even when an earlier one fails.
-      results = entries.uniq.map { |entry| verify(*entry) }
-      ui_apps.each { |directory, _, _| results << verify_system(directory) }
-      results.concat(verify_openbsd(files))
-      results.all?
+      [entries, ui_apps]
     end
-
-    private
 
     # Native configtest modes only; never load rules, sign, issue certificates
     # or start daemons. A missing parser is a verification gap, not success.

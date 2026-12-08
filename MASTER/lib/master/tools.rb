@@ -167,6 +167,18 @@ module Master
     end
 
     def tool_remove(args)
+      path, target, reason, stat, original = removal_source(args)
+      before = sha(original)
+      require_read_preimage(target, before)
+      require_clean_preimage(target, original)
+      intent = @journal.prepare("remove", target, original, nil, stat.mode & 0o777)
+      unlink_unchanged(path, target, stat, original)
+      receipt("remove", path, before: before, output: reason, intent: intent)
+      @expected_digests[target] = nil
+      "removed #{target}; durable preimage retained"
+    end
+
+    def removal_source(args)
       raise Denied, "removal requires an active durable repair scope" unless @journal&.lease && @write_scope && @expected_digests
       raise Denied, "removal prohibited on production" if ProductionHost.detected?
 
@@ -175,35 +187,50 @@ module Master
       raise Denied, "outside durable mission scope: #{target}" unless @journal.scope&.include?(target)
       reason = args.fetch("reason")
       raise Denied, "name the natural owner and redundancy evidence" unless reason.is_a?(String) && !reason.strip.empty?
-      # Protect test and migration history, framework entrypoints, host image
-      # and governing contracts. Removing these needs a distinct admission.
-      if target.match?(%r{(?:\A|/)(?:test|tests|spec|fixtures|db|config|bin|mirror)(?:/|\z)}) ||
-         File.basename(target).match?(/\A(?:Rakefile|Gemfile(?:\.lock)?|README\.md|AGENTS\.md|CORE\.md)\z/)
-        raise Denied, "protected structural boundary: #{target}"
-      end
+      require_removable_boundary(target)
       stat = File.lstat(path)
       raise Denied, "only ordinary single-link files may be removed" unless stat.file? && stat.nlink == 1 && stat.size <= MAX_TEXT_BYTES
       original = File.binread(path)
       raise Denied, "removal requires readable text source" if original.include?("\0") || !original.dup.force_encoding(Encoding::UTF_8).valid_encoding?
 
-      before = sha(original)
-      unless @expected_digests.fetch(target) == before && @ledger.read_content?(target, before)
-        raise Denied, "read the admitted preimage before removal: #{target}"
-      end
-      # A clean HEAD preimage is independently restorable. Never delete an
-      # operator's uncommitted edit, an untracked file or a Git symlink.
-      env = { "GIT_DIR" => nil, "GIT_WORK_TREE" => nil, "GIT_INDEX_FILE" => nil, "GIT_OPTIONAL_LOCKS" => "0" }
+      [path, target, reason, stat, original]
+    end
+
+    # Protect test and migration history, framework entrypoints, host image and
+    # governing contracts. Removing these needs a distinct admission.
+    def require_removable_boundary(target)
+      protected_path = target.match?(%r{(?:\A|/)(?:test|tests|spec|fixtures|db|config|bin|mirror)(?:/|\z)}) ||
+                       File.basename(target).match?(/\A(?:Rakefile|Gemfile(?:\.lock)?|README\.md|AGENTS\.md|CORE\.md)\z/)
+      raise Denied, "protected structural boundary: #{target}" if protected_path
+    end
+
+    def require_read_preimage(target, before)
+      return if @expected_digests.fetch(target) == before && @ledger.read_content?(target, before)
+
+      raise Denied, "read the admitted preimage before removal: #{target}"
+    end
+
+    # A clean HEAD preimage is independently restorable. Never delete an
+    # operator's uncommitted edit, an untracked file or a Git symlink.
+    def require_clean_preimage(target, original)
+      env = removal_git_env
       entry, status = Open3.capture2(env, "git", "--no-replace-objects", "--literal-pathspecs", "-C", @root, "ls-tree", "HEAD", "--", target)
       match = entry.match(/\A100(?:644|755) blob ([0-9a-f]{40,64})\t(.+)\n\z/)
       raise Denied, "no regular committed preimage: #{target}" unless status.success? && match && match[2] == target
+
       committed, status = Open3.capture2(env, "git", "--no-replace-objects", "-C", @root, "cat-file", "blob", match[1], binmode: true)
       raise Denied, "preserve uncommitted source: #{target}" unless status.success? && committed == original
 
       _, index_status = Open3.capture2(env, "git", "--no-replace-objects", "--literal-pathspecs", "-C", @root,
                                       "diff", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", "HEAD", "--", target)
       raise Denied, "preserve staged operator changes: #{target}" unless index_status.success?
+    end
 
-      intent = @journal.prepare("remove", target, original, nil, stat.mode & 0o777)
+    def removal_git_env
+      { "GIT_DIR" => nil, "GIT_WORK_TREE" => nil, "GIT_INDEX_FILE" => nil, "GIT_OPTIONAL_LOCKS" => "0" }
+    end
+
+    def unlink_unchanged(path, target, stat, original)
       current = File.lstat(path)
       unless current.file? && current.nlink == 1 && current.ino == stat.ino && current.dev == stat.dev &&
              File.binread(path) == original && canonical(path) == path
@@ -211,9 +238,6 @@ module Master
       end
       File.unlink(path)
       File.open(File.dirname(path), File::RDONLY, &:fsync)
-      receipt("remove", path, before: before, output: reason, intent: intent)
-      @expected_digests[target] = nil
-      "removed #{target}; durable preimage retained"
     end
 
     def tool_search(args)
@@ -291,7 +315,7 @@ module Master
 
     def test_command?(argv)
       [%w[rake test], %w[rake check test], %w[bin/rails test], %w[bundle exec rspec],
-       %w[ruby RAILS/test/run_all.rb], %w[ruby OPENBSD/test/run_all.rb]].include?(argv)
+       %w[ruby RAILS/test/run_all.rb]].include?(argv)
     end
 
     def completed_tests?(output)

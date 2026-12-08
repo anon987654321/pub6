@@ -215,18 +215,8 @@ module Deploy
     end
 
     def live_checks(result, app)
-      client = Net::HTTP.new("127.0.0.1", app.port, nil)
-      client.open_timeout = 2
-      client.read_timeout = 5
-      client.write_timeout = 5
-      response = client.get("/", "Host" => app.domain)
-      if response.code.to_i.between?(300, 399)
-        return result.incomplete!("#{app.name}: visitor redirected; destination DOM not measured")
-      end
-      unless response.code.to_i.between?(200, 299)
-        result.fail("#{app.name}: visitor reached HTTP #{response.code} at /")
-        return
-      end
+      response = fetch_live(result, app)
+      return unless response
 
       html = response.body.to_s
       ["Exception", "Routing Error"].each do |bad|
@@ -239,6 +229,30 @@ module Deploy
         return
       end
 
+      check_dom(result, app, html)
+    rescue Errno::ECONNREFUSED
+      result.incomplete!("#{app.name}: live walkthrough not run; port #{app.port} closed")
+    rescue IOError, SystemCallError, Timeout::Error, Net::HTTPBadResponse => error
+      result.errored!("#{app.name}: #{error.class}: #{error.message}")
+    end
+
+    def fetch_live(result, app)
+      client = Net::HTTP.new("127.0.0.1", app.port, nil)
+      client.open_timeout = 2
+      client.read_timeout = 5
+      client.write_timeout = 5
+      response = client.get("/", "Host" => app.domain)
+      if response.code.to_i.between?(300, 399)
+        result.incomplete!("#{app.name}: visitor redirected; destination DOM not measured")
+        return nil
+      end
+      return response if response.code.to_i.between?(200, 299)
+
+      result.fail("#{app.name}: visitor reached HTTP #{response.code} at /")
+      nil
+    end
+
+    def check_dom(result, app, html)
       doc = Nokogiri::HTML5(html)
       result.fail("#{app.name}: rendered page missing title") if doc.at("title")&.text.to_s.strip.empty?
       result.fail("#{app.name}: rendered page missing main landmark") unless doc.at("main") || html.match?(/id=["']main-content["']|id=["']face["']/)
@@ -253,10 +267,6 @@ module Deploy
         result.fail("#{app.name}: search input is not inside a form (#{label})")
       end
       result.checked!(5 + doc.css('input[type="search"]').size)
-    rescue Errno::ECONNREFUSED
-      result.incomplete!("#{app.name}: live walkthrough not run; port #{app.port} closed")
-    rescue IOError, SystemCallError, Timeout::Error, Net::HTTPBadResponse => error
-      result.errored!("#{app.name}: #{error.class}: #{error.message}")
     end
   end
 end

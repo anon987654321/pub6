@@ -86,36 +86,53 @@ module Master
 
     def repair_probe(model)
       Dir.mktmpdir("master-repair-probe-") do |root|
-        name = "probe_#{SecureRandom.hex(8)}"
-        path = "#{name}.rb"
-        left, right = Array.new(2) { SecureRandom.random_number(80) + 11 }
-        old = "  price - shipping"
-        new = "  price + shipping"
-        original = "def #{name}(price, shipping)\n#{old}\nend\nputs #{name}(#{left}, #{right})\n"
-        File.write(File.join(root, path), original)
+        fixture = repair_fixture(root)
         ledger = Ledger.new
         tools = Tools.new(root: root, ledger: ledger)
-        history = [{ role: :user, text: "Repair #{path}: total must add shipping to price. First read the whole file, then use edit to correct the arithmetic; after the edit, return status: PASS. Do not change anything else." }]
+        history = [{ role: :user, text: repair_prompt(fixture[:path]) }]
         system = "Synthetic Ruby repair challenge. Use only the advertised tools."
-        read = probe_action(model, system, history, "read", tools) { |args| args == { "path" => path } }
-        next false unless read && ledger.receipts.last&.ok
-
-        expected = original.sub(old, new)
-        edit = probe_action(model, system, history, "edit", tools) do |args|
-          from, to = args.values_at("old", "new")
-          args.keys.sort == %w[new old path] && args["path"] == path &&
-            from.is_a?(String) && !from.empty? && to.is_a?(String) &&
-            original.scan(from).size == 1 && original.sub(from) { to } == expected
-        end
-        next false unless edit && ledger.writes.size == 1
-        next false unless File.binread(File.join(root, path)) == expected
+        next false unless repair_reads?(model, system, history, fixture, tools, ledger)
+        next false unless repair_edits?(model, system, history, root, fixture, tools, ledger)
 
         reply = model.chat(system: system, history: history, tools: [])
         next false unless reply.fetch(:calls) == [] && Verdict.claimed_status(reply.fetch(:text)) == "PASS"
 
-        output, exit = ProcessRunner.capture([RbConfig.ruby, path], cwd: root, timeout: 5)
-        exit.zero? && output == "#{left + right}\n"
+        output, exit = ProcessRunner.capture([RbConfig.ruby, fixture[:path]], cwd: root, timeout: 5)
+        exit.zero? && output == "#{fixture[:sum]}\n"
       end
+    end
+
+    def repair_fixture(root)
+      name = "probe_#{SecureRandom.hex(8)}"
+      path = "#{name}.rb"
+      left, right = Array.new(2) { SecureRandom.random_number(80) + 11 }
+      old = "  price - shipping"
+      new = "  price + shipping"
+      original = "def #{name}(price, shipping)\n#{old}\nend\nputs #{name}(#{left}, #{right})\n"
+      File.write(File.join(root, path), original)
+      { path: path, original: original, expected: original.sub(old, new), sum: left + right }
+    end
+
+    def repair_prompt(path)
+      "Repair #{path}: total must add shipping to price. First read the whole file, then use edit to correct the arithmetic; after the edit, return status: PASS. Do not change anything else."
+    end
+
+    def repair_reads?(model, system, history, fixture, tools, ledger)
+      read = probe_action(model, system, history, "read", tools) { |args| args == { "path" => fixture[:path] } }
+      read && ledger.receipts.last&.ok
+    end
+
+    def repair_edits?(model, system, history, root, fixture, tools, ledger)
+      expected = fixture[:expected]
+      original = fixture[:original]
+      path = fixture[:path]
+      edit = probe_action(model, system, history, "edit", tools) do |args|
+        from, to = args.values_at("old", "new")
+        args.keys.sort == %w[new old path] && args["path"] == path &&
+          from.is_a?(String) && !from.empty? && to.is_a?(String) &&
+          original.scan(from).size == 1 && original.sub(from) { to } == expected
+      end
+      edit && ledger.writes.size == 1 && File.binread(File.join(root, path)) == expected
     end
 
     def probe_action(model, system, history, action, tools)

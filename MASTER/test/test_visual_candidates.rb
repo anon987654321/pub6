@@ -224,13 +224,14 @@ class TestVisualCandidates < Minitest::Test
     provider = ScriptedProvider.new(
       act(call("read", { "path" => PAGE })),
       act(call("visual_candidates", { "page" => PAGE, "alternatives" => JSON.generate(@alternatives) })),
-      value == 2 ? act(call("apply_visual_candidate", { "receipt" => "r2" })) : act(call("write", { "path" => PAGE, "content" => page(value) })),
+      value == 2 ? act(call("apply_visual_candidate", { "receipt" => "latest" })) : act(call("write", { "path" => PAGE, "content" => page(value) })),
       act(call("read", { "path" => PAGE })),
       act(call("run", { "command" => "rake test" })),
       say("integration: page.html owns its copy; direct correction.\n\nstatus: PASS"),
       act(call("read", { "path" => PAGE })),
       say("Reviewed.\n\nstatus: PASS")
     )
+    resolve_latest_candidate(provider)
     council = Master::Agent::SPECIALISTS.to_h do |role|
       model = ScriptedProvider.new(say(JSON.generate(decision: "KEEP", reason: "fixture")))
       model.define_singleton_method(:label) { "local:#{role}" }
@@ -240,6 +241,23 @@ class TestVisualCandidates < Minitest::Test
     agent = -> { Master::Agent.new(provider: provider, tools: tools, ledger: @ledger, perception: view, log: quiet_log) }
     Master::Fix.new(root: @dir, tools: tools, ledger: @ledger, agent: agent,
                     perception: view, council: council, log: quiet_log).run([PAGE])
+  end
+
+  # Receipt IDs are assigned by ledger order, so resolve the candidate at call
+  # time instead of encoding an offset that unrelated receipts can shift.
+  def resolve_latest_candidate(provider)
+    chat = provider.method(:chat)
+    ledger = @ledger
+    provider.define_singleton_method(:chat) do |**request|
+      reply = chat.call(**request)
+      reply[:calls].each do |entry|
+        next unless entry[:name] == "apply_visual_candidate"
+
+        receipt = ledger.receipts.reverse.find { |item| item.tool == "visual_candidates" && item.before }
+        entry[:args] = entry[:args].merge("receipt" => receipt.id)
+      end
+      reply
+    end
   end
 
   def test_fix_accepts_selected_source_after_other_gates

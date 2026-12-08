@@ -31,6 +31,14 @@ module Deploy
     def run(checks = CHECKS, root: ROOT, io: $stdout, runner: Master::ProcessRunner, gaps: [])
       raise ArgumentError, "integrity: REFUSED production host" if Master::ProductionHost.detected?
 
+      failed, incomplete = run_checks(checks, root, runner, io, gaps)
+      io.puts "integrity: incomplete - #{incomplete.join(', ')}" unless incomplete.empty?
+      return failed_verdict(failed, io) unless failed.empty?
+
+      incomplete_verdict(incomplete, io)
+    end
+
+    def run_checks(checks, root, runner, io, gaps)
       failed = []
       incomplete = gaps.dup
       incomplete << "no checks" if checks.empty?
@@ -47,12 +55,15 @@ module Deploy
         end
         io.puts output unless output.empty?
       end
+      [failed, incomplete]
+    end
 
-      io.puts "integrity: incomplete - #{incomplete.join(', ')}" unless incomplete.empty?
-      unless failed.empty?
-        io.puts "integrity: FAIL - #{failed.join(', ')}"
-        return 1
-      end
+    def failed_verdict(failed, io)
+      io.puts "integrity: FAIL - #{failed.join(', ')}"
+      1
+    end
+
+    def incomplete_verdict(incomplete, io)
       unless incomplete.empty?
         if %w[1 true yes on].include?(ENV["CHECK_STRICT_INCONCLUSIVE"].to_s.downcase)
           io.puts "integrity: FAIL - incomplete coverage"

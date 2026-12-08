@@ -33,28 +33,9 @@ module Deploy
       rules = parse_rules(source, result)
       result.checked!
 
-      block_index = rules.index { |rule| default_deny?(rule) }
-      if block_index.nil?
-        result.fail("pf_policy: default-deny 'block log all' (or 'block all') is missing")
-      else
-        first_pass = rules.index { |rule| rule.action == "pass" }
-        if first_pass && block_index > first_pass
-          result.fail("pf_policy: default-deny block appears after the first pass rule")
-        end
-      end
-
-      broad_passes = rules.select { |rule| unscoped_pass?(rule) }
-      broad_passes.each do |rule|
-        result.fail("pf_policy: line #{rule.line} contains unscoped #{rule.text.inspect}")
-      end
-
-      inbound = rules.select { |rule| rule.action == "pass" && rule.text.match?(/\Apass\s+in\b/) }
-      inbound.each do |rule|
-        next if rule.text.match?(/\bon\s+\$ext_if\b/)
-
-        result.fail("pf_policy: inbound pass on line #{rule.line} is not scoped to $ext_if")
-      end
-
+      check_default_deny(result, rules)
+      check_broad_passes(result, rules)
+      check_inbound(result, rules)
       check_ssh_access(source, rules, result)
       result
     rescue SystemCallError, EncodingError => e
@@ -65,40 +46,86 @@ module Deploy
 
     private
 
+    def check_default_deny(result, rules)
+      block_index = rules.index { |rule| default_deny?(rule) }
+      if block_index.nil?
+        result.fail("pf_policy: default-deny 'block log all' (or 'block all') is missing")
+        return
+      end
+      first_pass = rules.index { |rule| rule.action == "pass" }
+      return unless first_pass && block_index > first_pass
+
+      result.fail("pf_policy: default-deny block appears after the first pass rule")
+    end
+
+    def check_broad_passes(result, rules)
+      rules.select { |rule| unscoped_pass?(rule) }.each do |rule|
+        result.fail("pf_policy: line #{rule.line} contains unscoped #{rule.text.inspect}")
+      end
+    end
+
+    def check_inbound(result, rules)
+      rules.select { |rule| rule.action == "pass" && rule.text.match?(/\Apass\s+in\b/) }.each do |rule|
+        next if rule.text.match?(/\bon\s+\$ext_if\b/)
+
+        result.fail("pf_policy: inbound pass on line #{rule.line} is not scoped to $ext_if")
+      end
+    end
+
     def read_config(path, result)
+      return nil unless safe_config_path?(path, result)
+
+      read_safe_config(path, result)
+    rescue SystemCallError, EncodingError => e
+      result.fail("pf_policy: cannot inspect tracked ruleset: #{e.class}: #{e.message}")
+      nil
+    end
+
+    def safe_config_path?(path, result)
+      return false unless config_root_ok?(path, result)
+      return false unless config_parents_ok?(result)
+
+      config_file_ok?(path, result)
+    end
+
+    def config_root_ok?(path, result)
       unless File.exist?(path) || File.symlink?(path)
         result.fail("pf_policy: tracked OPENBSD/mirror/etc/pf.conf is missing")
-        return nil
+        return false
       end
-
       root_stat = File.lstat(@root)
       unless root_stat.directory? && !root_stat.symlink?
         result.fail("pf_policy: source root is not a real directory")
-        return nil
+        return false
       end
-      root_prefix = "#{@root}#{File::SEPARATOR}"
-      unless path.start_with?(root_prefix)
-        result.fail("pf_policy: source path escapes root")
-        return nil
-      end
+      return true if path.start_with?("#{@root}#{File::SEPARATOR}")
 
+      result.fail("pf_policy: source path escapes root")
+      false
+    end
+
+    def config_parents_ok?(result)
       cursor = @root
-      components = CONFIG.split(File::SEPARATOR)
-      components[0...-1].each do |component|
+      CONFIG.split(File::SEPARATOR)[0...-1].each do |component|
         cursor = File.join(cursor, component)
         stat = File.lstat(cursor)
-        unless stat.directory? && !stat.symlink?
-          result.fail("pf_policy: parent path is not a real directory")
-          return nil
-        end
-      end
+        next if stat.directory? && !stat.symlink?
 
+        result.fail("pf_policy: parent path is not a real directory")
+        return false
+      end
+      true
+    end
+
+    def config_file_ok?(path, result)
       stat = File.lstat(path)
-      unless stat.file? && !stat.symlink? && stat.nlink == 1
-        result.fail("pf_policy: refuses symlinked, non-regular or hard-linked pf.conf")
-        return nil
-      end
+      return true if stat.file? && !stat.symlink? && stat.nlink == 1
 
+      result.fail("pf_policy: refuses symlinked, non-regular or hard-linked pf.conf")
+      false
+    end
+
+    def read_safe_config(path, result)
       flags = File::RDONLY
       flags |= File::NOFOLLOW if File.const_defined?(:NOFOLLOW)
       File.open(path, flags) do |file|
@@ -124,9 +151,6 @@ module Deploy
         end
         source
       end
-    rescue SystemCallError, EncodingError => e
-      result.fail("pf_policy: cannot inspect tracked ruleset: #{e.class}: #{e.message}")
-      nil
     end
 
     # Preserve source line numbers while joining PF's backslash-continued rules.

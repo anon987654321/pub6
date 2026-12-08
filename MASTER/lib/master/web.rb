@@ -152,34 +152,50 @@ module Master
       headers(response)
       return json(response, 403, error: "invalid host") unless allowed_host?(request)
 
-      case [request.request_method, request.path]
-      when ["GET", "/"]
-        response["Content-Type"] = "text/html; charset=utf-8"
-        response.body = @html
-      when ["GET", "/preview"]
-        serve_preview(response)
-      when ["GET", "/particles.js"], ["GET", "/speech.js"]
-        response["Content-Type"] = "text/javascript; charset=utf-8"
-        response.body = @scripts.fetch(request.path)
-      when ["GET", "/fonts/#{FONT_NAME}"]
-        response["Content-Type"] = "font/woff2"
-        # The sandboxed public preview has an opaque origin. Only this public asset permits CORS.
-        response["Access-Control-Allow-Origin"] = "*"
-        response["Cache-Control"] = "public, max-age=3600"
-        response.body = @font
-      when ["GET", "/up"]
-        json(response, 200, status: "ready", mode: @public ? "public read-only" : "local read-only")
-      when ["POST", "/turn"]
-        turn(request, response)
-      when ["GET", "/ingress/health"], ["POST", "/ingress/webhook/rails_master"]
-        code, payload = @ingress.call(request)
-        json(response, code, **payload)
-      else
-        json(response, 404, error: "not found")
-      end
+      route(request, response)
     end
 
     private
+
+    def route(request, response)
+      case [request.request_method, request.path]
+      when ["GET", "/"] then serve_page(response)
+      when ["GET", "/preview"] then serve_preview(response)
+      when ["GET", "/particles.js"], ["GET", "/speech.js"] then serve_script(request, response)
+      when ["GET", "/fonts/#{FONT_NAME}"] then serve_font(response)
+      when ["GET", "/up"] then serve_health(response)
+      when ["POST", "/turn"] then turn(request, response)
+      when ["GET", "/ingress/health"], ["POST", "/ingress/webhook/rails_master"] then serve_ingress(request, response)
+      else json(response, 404, error: "not found")
+      end
+    end
+
+    def serve_page(response)
+      response["Content-Type"] = "text/html; charset=utf-8"
+      response.body = @html
+    end
+
+    def serve_script(request, response)
+      response["Content-Type"] = "text/javascript; charset=utf-8"
+      response.body = @scripts.fetch(request.path)
+    end
+
+    def serve_font(response)
+      response["Content-Type"] = "font/woff2"
+      # The sandboxed public preview has an opaque origin. Only this public asset permits CORS.
+      response["Access-Control-Allow-Origin"] = "*"
+      response["Cache-Control"] = "public, max-age=3600"
+      response.body = @font
+    end
+
+    def serve_health(response)
+      json(response, 200, status: "ready", mode: @public ? "public read-only" : "local read-only")
+    end
+
+    def serve_ingress(request, response)
+      code, payload = @ingress.call(request)
+      json(response, code, **payload)
+    end
 
     def serve_preview(response)
       response["Content-Type"] = "text/html; charset=utf-8"

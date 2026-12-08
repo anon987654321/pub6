@@ -160,9 +160,22 @@ module Deploy
 
         log "boot0: production build answers /up, / and #{stylesheet}"
       ensure
-        Process.kill("TERM", -pid) rescue nil
-        Process.wait(pid) rescue nil
+        stop_boot_server(pid)
       end
+    end
+
+    def stop_boot_server(pid)
+      Process.kill("TERM", -pid)
+    rescue Errno::ESRCH
+      nil # The process already exited.
+    ensure
+      reap_boot_server(pid)
+    end
+
+    def reap_boot_server(pid)
+      Process.wait(pid)
+    rescue Errno::ECHILD
+      nil # Already reaped.
     end
 
     def verify_host
