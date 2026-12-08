@@ -50,30 +50,41 @@ export default class extends Controller {
     window.addEventListener("resize", this.#resizeWaveform)
 
     if (this.hasAudioTarget) {
-      this.audioTarget.addEventListener("timeupdate", () => this.#tick())
-      this.audioTarget.addEventListener("loadedmetadata", () => this.#tick())
-      this.audioTarget.addEventListener("ended", () => this.#onEnded())
-      this.audioTarget.addEventListener("play", () => this.#recordListen())
+      this.audioListeners = new AbortController()
+      const audio = this.audioTarget
+      const listen = (name, handler) => audio.addEventListener(name, handler, { signal: this.audioListeners.signal })
+      listen("timeupdate", () => this.#tick())
+      listen("loadedmetadata", () => this.#tick())
+      listen("ended", () => this.#onEnded())
+      listen("play", () => {
+        document.getElementById("playlist-dock")?.dispatchEvent(new CustomEvent("playlist-dock:release"))
+        this.#setupMediaSession()
+        this.#recordListen()
+        this.#syncPlayButton()
+      })
+      listen("pause", () => {
+        this.#syncPlayButton()
+        if ("mediaSession" in navigator && this.ownsMediaSession) navigator.mediaSession.playbackState = "paused"
+      })
       // A dead source or a slow network used to leave the button saying Pause
       // over silence. The status line says what is happening instead.
-      this.audioTarget.addEventListener("waiting", () => this.#setStatus(this.bufferingLabelValue))
+      listen("waiting", () => this.#setStatus(this.bufferingLabelValue))
       // stalled also fires while enough is buffered to keep playing; only a
       // player short of data is buffering.
-      this.audioTarget.addEventListener("stalled", () => {
+      listen("stalled", () => {
         if (this.audioTarget.readyState < 3) this.#setStatus(this.bufferingLabelValue)
       })
-      this.audioTarget.addEventListener("canplay", () => {
+      listen("canplay", () => {
         if (this.hasStatusTarget && this.statusTarget.textContent === this.bufferingLabelValue) this.#setStatus("")
       })
-      this.audioTarget.addEventListener("playing", () => this.#setStatus(""))
-      this.audioTarget.addEventListener("error", () => this.#onError())
+      listen("playing", () => this.#setStatus(""))
+      listen("error", () => this.#onError())
       // A source that failed while the page loaded, before this listener.
       if (this.audioTarget.error) this.#onError()
     }
-    this.#setupMediaSession()
     // A playing track survives the page change: before Turbo swaps the page,
     // the audio element moves into the permanent dock (playlist/shared/_dock).
-    this.boundHandOff = () => this.#handOff()
+    this.boundHandOff = event => this.#handOff(event)
     document.addEventListener("turbo:before-render", this.boundHandOff)
 
     if (this.hasSrcValue && this.hasAudioTarget && !this.audioTarget.src) {
@@ -96,14 +107,20 @@ export default class extends Controller {
   disconnect() {
     window.removeEventListener("resize", this.#resizeWaveform)
     document.removeEventListener("turbo:before-render", this.boundHandOff)
+    this.audioListeners?.abort()
+    this.#releaseMediaSession()
   }
 
-  #handOff() {
+  #handOff(event) {
+    if (!event.detail?.newBody?.querySelector("#playlist-dock")) return
     if (!this.hasAudioTarget || this.audioTarget.paused) return
     const dock = document.getElementById("playlist-dock")
     if (!dock) return
+    const audio = this.audioTarget
+    this.audioListeners?.abort()
+    this.#releaseMediaSession()
     dock.dispatchEvent(new CustomEvent("playlist-dock:adopt", {
-      detail: { audio: this.audioTarget, title: this.titleValue, artist: this.artistValue }
+      detail: { audio, title: this.titleValue, artist: this.artistValue, artwork: this.artworkValue }
     }))
   }
 
@@ -301,11 +318,11 @@ export default class extends Controller {
       if (typeof this.volume === "number") this.audioTarget.volume = this.volume
       this.#setStatus("")
       this.#play()
-      this.#updateMediaMetadata()
     } else if (this.hasAudioTarget) {
       this.audioTarget.pause()
       this.audioTarget.removeAttribute("src")
       this.audioTarget.load()
+      this.#releaseMediaSession()
       this.playing = false
     }
 
@@ -352,9 +369,19 @@ export default class extends Controller {
     for (const [action, fn] of Object.entries(handlers)) {
       try { navigator.mediaSession.setActionHandler(action, fn) } catch (e) { /* unsupported */ }
     }
-    audio.addEventListener("play", () => { navigator.mediaSession.playbackState = "playing" })
-    audio.addEventListener("pause", () => { navigator.mediaSession.playbackState = "paused" })
-    if (this.titleValue) this.#updateMediaMetadata()
+    this.ownsMediaSession = true
+    navigator.mediaSession.playbackState = "playing"
+    this.#updateMediaMetadata()
+  }
+
+  #releaseMediaSession() {
+    if (!this.ownsMediaSession || !("mediaSession" in navigator)) return
+    this.ownsMediaSession = false
+    for (const action of ["play", "pause", "seekbackward", "seekforward", "seekto", "nexttrack", "previoustrack"]) {
+      try { navigator.mediaSession.setActionHandler(action, null) } catch { /* unsupported */ }
+    }
+    navigator.mediaSession.metadata = null
+    navigator.mediaSession.playbackState = "none"
   }
 
   #updateMediaMetadata() {
@@ -371,11 +398,12 @@ export default class extends Controller {
   // or the source cannot be played. Uncaught, the button kept saying Pause.
   #play() {
     this.playing = true
-    // A track carried over from the last page stops when this one starts.
-    document.getElementById("playlist-dock")?.dispatchEvent(new CustomEvent("playlist-dock:release"))
-    const started = this.audioTarget.play()
+    // Keep the dock playing until the new audio emits a successful play event.
+    const audio = this.audioTarget
+    const started = audio.play()
     if (!started?.catch) return
     started.catch((error) => {
+      if (!this.hasAudioTarget || this.audioTarget !== audio) return
       this.playing = false
       this.#syncPlayButton()
       if (error?.name === "NotAllowedError") this.#setStatus(this.playRefusedLabelValue)

@@ -57,6 +57,15 @@ class PlaylistPlayerTest < ApplicationSystemTestCase
     assert wait_until { evaluate_script(docked) },
            "the track stopped when the page changed"
     assert_selector "#playlist-dock", text: "Regn"
+
+    # A newly connected player must not steal the existing track's media session.
+    execute_script("Turbo.visit('/playlists/#{@list.to_param}')")
+    assert_current_path "/playlists/#{@list.to_param}", wait: 10
+    wait_for_player
+    assert wait_until { evaluate_script(docked) }, "opening a player interrupted the dock"
+    find("button.transport-button--primary").click
+    assert wait_until { evaluate_script("!document.querySelector('.playlist-app audio').paused") }
+    assert_no_selector "#playlist-dock audio", visible: :all
   end
 
   private

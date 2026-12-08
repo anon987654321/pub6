@@ -9,7 +9,7 @@ export default class extends Controller {
   static values = { playLabel: String, pauseLabel: String }
 
   adopt(event) {
-    const { audio, title, artist } = event.detail || {}
+    const { audio, title, artist, artwork } = event.detail || {}
     if (!audio) return
 
     this.close()
@@ -19,10 +19,11 @@ export default class extends Controller {
     this.element.append(audio)
     this.audio = audio
 
-    this.sync = () => this.#syncToggle()
-    audio.addEventListener("play", this.sync)
-    audio.addEventListener("pause", this.sync)
-    audio.addEventListener("ended", this.sync)
+    this.listeners = new AbortController()
+    for (const name of ["play", "pause", "ended"]) {
+      audio.addEventListener(name, () => this.#syncToggle(), { signal: this.listeners.signal })
+    }
+    this.#claimMediaSession(title, artist, artwork)
 
     if (this.hasTitleTarget) this.titleTarget.textContent = [title, artist].filter(Boolean).join(" — ")
     this.element.hidden = false
@@ -35,8 +36,15 @@ export default class extends Controller {
     else this.audio.pause()
   }
 
+  disconnect() {
+    // Turbo may reconnect the permanent dock itself. Only stop if removed.
+    if (!this.element.isConnected) this.close()
+  }
+
   close() {
     if (this.audio) {
+      this.listeners?.abort()
+      this.#releaseMediaSession()
       this.audio.pause()
       this.audio.remove()
       this.audio = null
@@ -44,8 +52,47 @@ export default class extends Controller {
     this.element.hidden = true
   }
 
+  #claimMediaSession(title, artist, artwork) {
+    if (!("mediaSession" in navigator)) return
+    const session = navigator.mediaSession
+    const audio = this.audio
+    const handlers = {
+      play: () => this.toggleIfPaused(),
+      pause: () => audio.pause(),
+      seekbackward: event => { audio.currentTime = Math.max(0, audio.currentTime - (event.seekOffset || 10)) },
+      seekforward: event => { if (Number.isFinite(audio.duration)) audio.currentTime = Math.min(audio.duration, audio.currentTime + (event.seekOffset || 10)) },
+      seekto: event => { if (Number.isFinite(event.seekTime)) audio.currentTime = event.seekTime },
+      nexttrack: null,
+      previoustrack: null
+    }
+    for (const [action, handler] of Object.entries(handlers)) {
+      try { session.setActionHandler(action, handler) } catch { /* unsupported */ }
+    }
+    if (window.MediaMetadata) session.metadata = new window.MediaMetadata({
+      title: title || "", artist: artist || "", album: "brgen",
+      artwork: artwork ? [{ src: artwork }] : []
+    })
+    this.ownsMediaSession = true
+  }
+
+  toggleIfPaused() {
+    if (this.audio?.paused) this.toggle()
+  }
+
+  #releaseMediaSession() {
+    if (!this.ownsMediaSession || !("mediaSession" in navigator)) return
+    this.ownsMediaSession = false
+    const session = navigator.mediaSession
+    for (const action of ["play", "pause", "seekbackward", "seekforward", "seekto", "nexttrack", "previoustrack"]) {
+      try { session.setActionHandler(action, null) } catch { /* unsupported */ }
+    }
+    session.metadata = null
+    session.playbackState = "none"
+  }
+
   #syncToggle() {
-    if (!this.hasToggleTarget || !this.audio) return
-    this.toggleTarget.textContent = this.audio.paused ? this.playLabelValue : this.pauseLabelValue
+    if (!this.audio) return
+    if (this.hasToggleTarget) this.toggleTarget.textContent = this.audio.paused ? this.playLabelValue : this.pauseLabelValue
+    if (this.ownsMediaSession) navigator.mediaSession.playbackState = this.audio.paused ? "paused" : "playing"
   }
 }
