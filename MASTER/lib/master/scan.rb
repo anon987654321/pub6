@@ -43,9 +43,10 @@ module Master
       (list + unmatched).sort.uniq
     end
 
-    def initialize(files, root:)
+    def initialize(files, root:, removed: [])
       @root = root
       @files = files
+      @removed = removed
       @findings = []
       @skipped = {}
       @detector_laws = {}
@@ -55,6 +56,11 @@ module Master
     # Readability and content identity are observed again on every scan.
     def run(laws = Law.all, cache: nil)
       @files.each do |path|
+        full = File.join(@root, path)
+        if @removed.include?(path) && !File.exist?(full) && !File.symlink?(full)
+          cache&.delete(path)
+          next # Receipt-backed absence, not an unscanned file.
+        end
         text = readable(path)
         unless text
           cache&.delete(path)

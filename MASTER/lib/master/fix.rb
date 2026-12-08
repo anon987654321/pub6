@@ -29,6 +29,8 @@ module Master
 
       FOR EVERY FILE IN SCOPE (listed below):
       - Read every whole file; batch independent read calls in one turn. Read final versions again after edits.
+        For a receipt-backed removal, read the path again to observe absence. Use remove only for a
+        proven redundant source after transferring its required behavior; tests and council must pass.
       - Apply every applicable core law. Surface laws only if this artifact is that surface.
       - Use the craft_sources mappings to review Ruby/Rails, prose, typography and design as applicable.
         Distinguish evidence of a violation from a stylistic preference; verify the affected behavior.
@@ -153,7 +155,8 @@ module Master
     end
 
     def admit(files)
-      deleted = files.reject { |f| File.file?(File.join(@root, f)) }
+      removed = @journal&.scope ? @ledger.removed_paths : []
+      deleted = files.reject { |f| File.file?(File.join(@root, f)) || removed.include?(f) }
       @log.out("fix", "left alone #{deleted.size} deleted files: #{deleted.join(' ')}") if deleted.any?
       @unadmitted.concat(deleted)
       files -= deleted
@@ -501,7 +504,7 @@ module Master
       changed = diff.split("\0")
       verified = verify(files)
       @test_feedback = nil if verified
-      remaining = Scan.new(files, root: @root).run
+      remaining = Scan.new(files, root: @root, removed: @ledger.removed_paths).run
       return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless remaining.measure == before
       log_changes(changed, remaining, files)
       closing = verdict(changed, verified, remaining, outcomes, stop_reason, before.fetch(:architecture))
@@ -540,7 +543,7 @@ module Master
       @journal&.checkpoint("council review")
       council_gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
                                          paths: changed, specialists: @council, ledger: @ledger,
-                                         required: architecture_growth?(architecture) ||
+                                         required: evidence.removed_paths.any? || architecture_growth?(architecture) ||
                                                    evidence.receipts.any? { |r| r.tool == "council" })
       return result("INCONCLUSIVE", council_gap) if council_gap
 
@@ -598,7 +601,7 @@ module Master
       result("INCONCLUSIVE", "no model configured; #{baseline.findings.size} findings listed, nothing repaired")
     end
 
-    def scan(files) = Scan.new(files, root: @root).run(cache: @detector_cache)
+    def scan(files) = Scan.new(files, root: @root, removed: @ledger.removed_paths).run(cache: @detector_cache)
 
     def git(*args)
       out, status = Open3.capture2("git", "--literal-pathspecs", "-C", @root, *args)

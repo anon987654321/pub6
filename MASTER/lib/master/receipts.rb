@@ -53,7 +53,7 @@ module Master
 
   # Evidence the runtime observes itself. The model never writes a receipt.
   Receipt = Struct.new(*ReceiptSchema::DATA.fetch("receipt").fetch("fields").map(&:to_sym), keyword_init: true) do
-    def write? = %w[write edit].include?(tool) && ok && before != after
+    def write? = %w[write edit remove].include?(tool) && ok && before != after
     def run? = tool == "run"
     def passed_run? = run? && ok && self.exit == 0
     def observation? = ok && %w[read list search run].include?(tool)
@@ -124,6 +124,7 @@ module Master
 
     def writes = receipts.select(&:write?)
     def written_paths = latest_writes.map(&:target)
+    def removed_paths = latest_writes.select { |write| write.tool == "remove" && write.after.nil? }.map(&:target)
 
     def read_content?(path, digest, events: receipts)
       events.any? { |r| r.tool == "read" && r.ok && r.target == path && r.before == digest }
@@ -132,7 +133,11 @@ module Master
     def missing_current_reads(root, paths)
       paths.reject do |path|
         full = File.join(root, path)
-        File.file?(full) && read_content?(path, Digest::SHA256.file(full).hexdigest)
+        if File.file?(full)
+          read_content?(path, Digest::SHA256.file(full).hexdigest)
+        else
+          !File.exist?(full) && !File.symlink?(full) && read_content?(path, nil)
+        end
       end
     end
 
