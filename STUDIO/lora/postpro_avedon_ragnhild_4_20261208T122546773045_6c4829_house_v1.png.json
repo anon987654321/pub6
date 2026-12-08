@@ -1,0 +1,230 @@
+{
+  "schema": "postpro.grade.v2",
+  "generated_at": "2026-12-08T12:26:05Z",
+  "input": "/workspace/project/pub6/STUDIO/lora/avedon_ragnhild_4_20261208T122546773045_6c4829.png",
+  "output": "/workspace/project/pub6/STUDIO/lora/postpro_avedon_ragnhild_4_20261208T122546773045_6c4829_house_v1.png",
+  "preset": "house",
+  "recipe": [
+    {
+      "fx": [
+        "spectral_temp",
+        "halation",
+        "film_curve",
+        "stock_matrix",
+        "dir_coupler",
+        "adjacency_effects",
+        "orange_mask",
+        "print_film",
+        "skin_protect",
+        "shadow_lift",
+        "highlight_roll",
+        "micro_contrast",
+        "grain"
+      ],
+      "stock": "kodak_portra",
+      "print_stock": "kodak_2383",
+      "temp": 5400,
+      "intensity": 0.8
+    }
+  ],
+  "grade_version": "a20aedfe3447",
+  "seed": 303,
+  "input_sha256": "f5aee792ccca44594cd0dca5a487c641e07cfd1b32cf26cffd1f7a960700aa09",
+  "output_sha256": "737908a1d85dff218aa93de852d900c4131e6098d6f2e50c39f82dd359f665b3",
+  "quality": {
+    "dimensions": [
+      832,
+      1216
+    ],
+    "mean_rgb_before": [
+      138.082,
+      136.054,
+      136.49
+    ],
+    "mean_rgb_after": [
+      124.954,
+      110.425,
+      101.152
+    ],
+    "clipped_highlights_percent": 0.0004,
+    "crushed_blacks_percent": 0.7771,
+    "warnings": [
+      "black clipping exceeds 0.5%"
+    ]
+  },
+  "quality_analysis": {
+    "before": {
+      "sample_count": 11264,
+      "exposure": {
+        "mean_luminance": 0.34956669196273704,
+        "p01": 0.004966354734774626,
+        "p99": 0.7375689162206608,
+        "clipped_highlights_pct": 0.0,
+        "clipped_shadows_pct": 6.93359375,
+        "exposure_bias_stops": 0.5163603689431884
+      },
+      "tonal": {
+        "histogram_spread": 0.6751345908432853,
+        "black_point": 0.004966354734774626,
+        "median": 0.420601617790844,
+        "white_point": 0.7375689162206608,
+        "shadow_detail_ratio": 0.28671589165789674,
+        "highlight_detail_ratio": 0.005340114413532643
+      },
+      "contrast": {
+        "rms_contrast": 0.267177277104254
+      },
+      "colour": {
+        "available": true,
+        "sample_count": 11264,
+        "mean_rg": 0.0076896028297682726,
+        "mean_rb": 0.005900804924242425
+      },
+      "not_assessed": [
+        "composition",
+        "focus_quality",
+        "subject_expression",
+        "simplicity"
+      ],
+      "dimensions": [
+        832,
+        1216
+      ],
+      "sample_dimensions": [
+        88,
+        128
+      ],
+      "sampling": "uniform thumbnail; decoded-sRGB linear-light CIE 1931 luminance"
+    },
+    "after": {
+      "sample_count": 11264,
+      "exposure": {
+        "mean_luminance": 0.26865892577022354,
+        "p01": 0.00141972641327487,
+        "p99": 0.6902244161256458,
+        "clipped_highlights_pct": 0.0,
+        "clipped_shadows_pct": 26.16299715909091,
+        "exposure_bias_stops": 0.8961523247726374
+      },
+      "tonal": {
+        "histogram_spread": 0.6192226584472733,
+        "black_point": 0.00141972641327487,
+        "median": 0.2684759747592796,
+        "white_point": 0.6902244161256458,
+        "shadow_detail_ratio": 0.24567788430481058,
+        "highlight_detail_ratio": null
+      },
+      "contrast": {
+        "rms_contrast": 0.24039071622863104
+      },
+      "colour": {
+        "available": true,
+        "sample_count": 11264,
+        "mean_rg": 0.056549061385918004,
+        "mean_rb": 0.09275289661319074
+      },
+      "not_assessed": [
+        "composition",
+        "focus_quality",
+        "subject_expression",
+        "simplicity"
+      ],
+      "dimensions": [
+        832,
+        1216
+      ],
+      "sample_dimensions": [
+        88,
+        128
+      ],
+      "sampling": "uniform thumbnail; decoded-sRGB linear-light CIE 1931 luminance"
+    },
+    "interpretation": "sampled pixel diagnostics only; does not score composition, focus or intent"
+  },
+  "uncanny": {
+    "before": {
+      "texture": 0.01866799045496403,
+      "specular_spread": 0.020734020317541853,
+      "clipping": 0.0,
+      "tonal_range": 0.2922787342294708
+    },
+    "after": {
+      "texture": 0.034777279762859686,
+      "specular_spread": 0.017155138195343488,
+      "clipping": 0.0,
+      "tonal_range": 0.30393803116824825
+    }
+  },
+  "capabilities": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70
+  ]
+}

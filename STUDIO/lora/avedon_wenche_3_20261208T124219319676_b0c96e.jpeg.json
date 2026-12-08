@@ -1,0 +1,20 @@
+{
+  "schema": "studio.capture.v1",
+  "model": "google/nano-banana-2.1",
+  "input": {
+    "prompt": "wenche, Wenche, Norwegian woman in her late fifties, shoulder-length blonde hair, blue eyes, soft rounded features, warm and grounded presence, natural skin, studio portrait against white seamless, flat shadowless light, no props, tight full-frame, one hand at the jaw and the other resting on the shoulder, close crop, quiet stare, 8x10 large format, sharp focus on the eyes, held at arm's length in framing and eye contact but with the facial proportions of a portrait made from three metres, no wide-angle enlargement of the nose or forehead, one clear light direction with a real shadow side, catchlights in both eyes shaped by the source, highlights rolling off with retained texture, visible pores and fine vellus hair, uneven skin texture across the face, subsurface scattering warming the light through the ears and nostrils, natural asymmetry, sharp focus on the nearest eye, one unmistakable visual centre, deliberate headroom and eye-line, clear separation between subject and background, foreground and background kept in distinct readable planes, negative space supporting the subject's gaze, every visible object serving the frame, no text in the frame",
+    "aspect_ratio": "2:3",
+    "resolution": "2K",
+    "output_format": "jpg"
+  },
+  "original": "/workspace/project/pub6/STUDIO/lora/avedon_wenche_3_20261208T124219319676_b0c96e.jpeg",
+  "grade": "/workspace/project/pub6/STUDIO/lora/postpro_avedon_wenche_3_20261208T124219319676_b0c96e_house_v1.jpeg",
+  "original_sha256": "19dc68de4f798da70cfda2aa88a9b01de99082cc52b6ca73f6ea32697d139bba",
+  "grade_sha256": "5e1ef662177ebe307df36f3d4f593ca86e3c1e78a152b5b2d3f19e881f307f0f",
+  "preset": "house",
+  "grade_seed": 402,
+  "review": "NOT_REVIEWED",
+  "chain": [
+
+  ]
+}

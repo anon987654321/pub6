@@ -1,0 +1,25 @@
+{
+  "schema": "studio.capture.v1",
+  "model": "anon987654321/ragnhild-flux:85215cde08f397760199977df82ce49774f91d6894b6abf05f7d3b1875630481",
+  "input": {
+    "prompt": "ragnhild, Norwegian woman in her forties, slender, fine-boned, fair Nordic blonde, natural skin texture, west coast Norway, studio portrait against white seamless, flat shadowless light, no props, tight full-frame, standing three-quarter turn with arms crossed, head tilted, neutral mouth, 8x10 large format, sharp focus on the eyes, held at arm's length in framing and eye contact but with the facial proportions of a portrait made from three metres, no wide-angle enlargement of the nose or forehead, one clear light direction with a real shadow side, catchlights in both eyes shaped by the source, highlights rolling off with retained texture, smooth, even skin with natural warmth, soft light across the face, subtle texture only where the light catches it, natural asymmetry, sharp focus on the nearest eye, one unmistakable visual centre, deliberate headroom and eye-line, clear separation between subject and background, foreground and background kept in distinct readable planes, negative space supporting the subject's gaze, every visible object serving the frame, no text in the frame",
+    "model": "dev",
+    "num_inference_steps": 45,
+    "guidance_scale": 3.0,
+    "aspect_ratio": "2:3",
+    "output_format": "png",
+    "go_fast": false,
+    "lora_scale": 1.0,
+    "seed": 43
+  },
+  "original": "/workspace/project/pub6/STUDIO/lora/avedon_ragnhild_2_20261208T122511574329_a0800a.png",
+  "grade": "/workspace/project/pub6/STUDIO/lora/postpro_avedon_ragnhild_2_20261208T122511574329_a0800a_house_v1.png",
+  "original_sha256": "5e924d04063995c981e75eabe0baddcb8b855acfcd0a97531bc36f29535466c7",
+  "grade_sha256": "249eb2bb4bfecb4142b527abd8bc0234423a79118a7e16609c3bb7020726ded3",
+  "preset": "house",
+  "grade_seed": 301,
+  "review": "NOT_REVIEWED",
+  "chain": [
+
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "studio.capture.v1",
+  "model": "anon987654321/johann-flux:c2a1755ba6034e669e74b117050e442a16aa9e31d63093c15132f5b535ac4773",
+  "input": {
+    "prompt": "johann_lora, model identity: a north european man in his forties, short grey-brown hair, trimmed beard, glasses, studio portrait against white seamless, flat shadowless light, no props, tight full-frame, standing three-quarter turn with arms crossed, head tilted, neutral mouth, 8x10 large format, sharp focus on the eyes, held at arm's length in framing and eye contact but with the facial proportions of a portrait made from three metres, no wide-angle enlargement of the nose or forehead, one clear light direction with a real shadow side, catchlights in both eyes shaped by the source, highlights rolling off with retained texture, visible pores and fine vellus hair, uneven skin texture across the face, subsurface scattering warming the light through the ears and nostrils, natural asymmetry, sharp focus on the nearest eye, one unmistakable visual centre, deliberate headroom and eye-line, clear separation between subject and background, foreground and background kept in distinct readable planes, negative space supporting the subject's gaze, every visible object serving the frame, no text in the frame",
+    "model": "dev",
+    "num_inference_steps": 45,
+    "guidance_scale": 3.0,
+    "aspect_ratio": "2:3",
+    "output_format": "png",
+    "go_fast": false,
+    "lora_scale": 1.0,
+    "seed": 43
+  },
+  "original": "/workspace/project/pub6/STUDIO/lora/avedon_johann_2_20261208T122347120527_e1952d.png",
+  "grade": "/workspace/project/pub6/STUDIO/lora/postpro_avedon_johann_2_20261208T122347120527_e1952d_house_v1.png",
+  "original_sha256": "6a2914f0ef7b3063aace92e86e94219a95eed82d001bbb73f71d6c4d66bf9e57",
+  "grade_sha256": "e7b4af4c36a44a55f3c1742495162b327cef127124d5e6a8c1d92f7e2786d04f",
+  "preset": "house",
+  "grade_seed": 201,
+  "review": "NOT_REVIEWED",
+  "chain": [
+
+  ]
+}
