@@ -180,6 +180,22 @@ Browser acceptance, 2026-12-07: at `5b47460ccf617ce24b203b9f855ea4679f0c5d1f`, a
 
 ### /fix transition supervision
 
+2026-12-08: journaled owner verification now runs beneath an independent
+process-group guardian with a parent-death pipe and inherited checkout lease.
+The guardian reaps its direct child before releasing the lease on cancellation;
+no stale PID from a journal is signalled. At `89fdf45`, isolated Linux Ruby
+3.3.8 ran the exact committed `test_process_guard.rb` and process runner
+blobs (`67520334208022b08bc0f4f73118161eb0817057`,
+`65fb85d9d0d70fb37697a41541ba844fec4ef27b`): 6 runs, 26 assertions,
+zero failures/errors/skips. Actual SIGKILL of the repair parent while its
+child ignored TERM retained the lease until the direct child was reaped.
+An initial normal-exit regression was fixed by reopening the guardian's
+standard streams to the null device (`aaee2a2`). Native OpenBSD/Ruby 4,
+full journal integration, escaped process groups, abrupt guardian death,
+preflight/model-call supervision and adaptive deadlines remain unverified.
+No vm23 or PR operations.
+
+
 2026-12-08: journaled owner verification now records command start, ordered
 base64 output chunks and terminal receipt, using the existing private ledger.
 An unmatched start is terminalized as transition_missing on resume, without
