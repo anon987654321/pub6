@@ -41,18 +41,21 @@ body.vertical-dating {
   align-items: center;
   min-height: 100svh;
   box-sizing: border-box;
+  container-type: inline-size;
   padding:
     max(4svh, env(safe-area-inset-top)) var(--space-4)
     max(2svh, env(safe-area-inset-bottom));
   background: var(--dating-splash-bg);
   color: var(--dating-splash-ink);
-  touch-action: none;
+  /* Vertical scroll and zoom stay with the browser (pinch-zoom is WCAG
+     1.4.4); the controller takes only a sideways swipe. */
+  touch-action: pan-y pinch-zoom;
   user-select: none;
 }
 
 .dating-splash-start {
   color: inherit;
-  font-size: clamp(1.25rem, 5.4vw, 3.5rem);
+  font-size: clamp(1.125rem, min(5.75cqi, 3.2svh), 3.25rem);
   font-weight: var(--weight-normal);
   text-align: center;
   text-decoration: none;
@@ -65,7 +68,7 @@ body.vertical-dating {
   position: relative;
   display: grid;
   place-items: center;
-  width: min(88vw, 60svh, 900px);
+  width: min(88cqi, 60svh, 900px);
   aspect-ratio: 1;
   isolation: isolate;
 }
@@ -86,18 +89,31 @@ body.vertical-dating {
   filter: drop-shadow(0 0 6px rgb(255 97 34 / 50%)) drop-shadow(0 0 24px rgb(207 48 12 / 42%));
 }
 
-/* The unupgraded element has the same final light-trail silhouette. */
+/* The unupgraded element has the same final light-trail silhouette. Its
+   children are the doodle's rule text, which the mask would otherwise show as
+   white fragments inside the strokes; it carries no meaning, so it is not
+   painted. */
 .dating-splash-heart css-doodle:not(:defined) {
+  color: transparent;
+  font-size: 0;
   background-image: var(--heart-trail-color);
   background-size: 170% 150%;
   background-position: 35% 50%;
   mask: var(--heart-trail-mask) center / contain no-repeat;
 }
 
-.dating-splash-title {
+/* The type sizes from the card, not the viewport: on a 1280 screen the card is
+   600px wide and vw-sized type set the prompt larger than the word. The
+   mockup's proportions, measured: the prompt spans 49% of the width and the
+   word 25%, about 5.75cqi and 10.25cqi. On a wide screen the height
+   governs instead, keeping the same 1.78 ratio beside a 60svh heart. The ID
+   in the selector outranks the shared page-title rule (ultra_minimal's
+   main#main-content h1), which would otherwise shrink the word to 36px. */
+main#main-content .dating-splash-title {
+  max-inline-size: none;
   margin: 0;
   align-self: start;
-  font-size: clamp(2.5rem, 8.2vw, 5.5rem);
+  font-size: clamp(2rem, min(10.25cqi, 5.7svh), 5.5rem);
   font-weight: var(--weight-bold);
   line-height: 1;
 }
@@ -128,7 +144,38 @@ body.vertical-dating {
 }
 
 @media (max-height: 480px) {
-  .dating-splash { touch-action: pan-y; grid-template-rows: auto 1fr auto auto; }
+  .dating-splash { grid-template-rows: auto 1fr auto auto; }
   .dating-splash-heart { width: min(80vw, 46svh); }
   .dating-splash-title { margin-block-end: var(--space-3); }
+}
+
+/* The operator's mockup is chromeless on a phone: the splash is the whole
+   screen. Only the tab strip, search and chat pill go; the brand mark stays
+   as the way home and the footer still lists every vertical. From md up the
+   nav sits beside the mark, and the splash still runs the full width: its
+   ground is the artwork's, not a 600px feed column. */
+body.vertical-dating:has(.dating-splash) .nearby-chat-widget {
+  display: none;
+}
+
+body.vertical-dating:has(.dating-splash) .layout {
+  max-width: none;
+}
+
+body.vertical-dating:has(.dating-splash) .layout > main#main-content {
+  padding: 0;
+}
+
+@media (max-width: 767.98px) {
+  body.vertical-dating:has(.dating-splash) :is(.nav_swiper, .search_palette_trigger) {
+    display: none;
+  }
+
+  body.vertical-dating:has(.dating-splash) .app-shell {
+    inset: 0;
+  }
+
+  .dating-splash {
+    padding-block-start: max(4svh, var(--top-band-block), env(safe-area-inset-top));
+  }
 }

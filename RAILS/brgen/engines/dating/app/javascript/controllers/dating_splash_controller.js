@@ -10,8 +10,10 @@ function loadDoodle() {
   return doodlePromise
 }
 
-// Dating's first screen: "sveip for å begynne". A swipe in any direction, or the
-// link itself, opens the deck; without script the link alone does.
+// Dating's first screen: "sveip for å begynne". A sideways swipe, or the link
+// itself, opens the deck; without script the link alone does. Vertical drags
+// belong to scrolling and zoom (touch-action: pan-y pinch-zoom), which cancel
+// the pointer, so reading the page never launches the deck.
 export default class extends Controller {
   static values = { url: String }
   static targets = ["heart"]
@@ -28,9 +30,10 @@ export default class extends Controller {
   pointerUp(event) {
     if (!this.origin || this.origin.id !== event.pointerId) return
 
-    const travel = Math.hypot(event.clientX - this.origin.x, event.clientY - this.origin.y)
+    const dx = Math.abs(event.clientX - this.origin.x)
+    const dy = Math.abs(event.clientY - this.origin.y)
     this.origin = null
-    if (travel >= 48) this.start()
+    if (dx >= 48 && dx > dy) this.start()
   }
 
   pointerCancel() {
