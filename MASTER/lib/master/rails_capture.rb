@@ -203,10 +203,14 @@ module Master
       port = @server ? @server.port : start_server
       browser = @browser || new_browser
       pages = crawl(browser, port)
+      dedupe(pages)
       onions = layer(pages)
       manifest = write_manifest(pages, onions)
-      tracked = pages.map { |page| page[:tracked] }
+      tracked = pages.filter_map { |page| page[:tracked] }
+      # The operator's rule: a screenshot capture no longer makes is deleted,
+      # not left to describe a page as it used to be.
       stale = Dir[File.join(@root, "RAILS", "screenshot_#{@app}_*.png")].map { |f| f.delete_prefix("#{@root}/") } - tracked
+      stale.each { |file| File.delete(File.join(@root, file)) }
       @ledger.record(tool: "perceptual_capture", target: "RAILS/#{@app}", ok: pages.any?,
                      after: Digest::SHA256.file(manifest).hexdigest,
                      output: "#{pages.size} route shapes, #{VIEWS.size} views each, evidence #{@out.delete_prefix("#{@root}/")}")
@@ -386,14 +390,48 @@ module Master
       slices = [page.evaluate(SCROLLER_JS).to_i, 1].max
       ledger = File.join(@out, "#{slug}-#{view}.json")
       File.write(ledger, page.evaluate(LEDGER_JS))
-      shots = [slices, MAX_SLICES].min.times.map do |index|
-        page.evaluate("window.__scroller && (window.__scroller.scrollTop = window.__scroller.clientHeight * #{index})")
+      # A screen is taken only where scrolling moved the page: once the
+      # scroller stops short, every further shot repeats the last one.
+      shots = []
+      reached = nil
+      [slices, MAX_SLICES].min.times do |index|
+        top = page.evaluate("(s => s ? (s.scrollTop = s.clientHeight * #{index}, s.scrollTop) : 0)(window.__scroller)").to_f
+        break if index.positive? && top == reached
+        reached = top
         sleep 0.3
-        File.join(@out, "#{slug}-#{view}-#{index + 1}.png").tap { |file| page.screenshot(path: file) }
+        shots << File.join(@out, "#{slug}-#{view}-#{index + 1}.png").tap { |file| page.screenshot(path: file) }
       end
       page.close
       { consent_rejected: consent, modal: (modal if File.exist?(modal)), screens: slices, captured: shots.size, ledger:, shots: }
     end
+
+    # Near-identical published screenshots (an empty state reached by several
+    # routes, a redirect to the same sign-in) are kept once: the later page is
+    # recorded as a duplicate of the first and its file is not published.
+    def dedupe(pages)
+      seen = []
+      pages.each do |page|
+        file = File.join(@root, page[:tracked])
+        next unless File.exist?(file)
+        print = self.class.thumbprint(file)
+        twin = seen.find { |other, sig| self.class.near?(sig, print) }
+        if twin
+          File.delete(file)
+          page[:duplicate_of] = twin.first[:tracked]
+          page[:tracked] = nil
+        else
+          seen << [page, print]
+        end
+      end
+    end
+
+    def self.thumbprint(file)
+      require "vips"
+      Vips::Image.new_from_file(file).thumbnail_image(64, height: 64, size: :force).colourspace(:b_w)[0]
+    end
+
+    # Mean absolute difference under one grey level of 255 on a 64 px print.
+    def self.near?(a, b) = (a - b).abs.avg < 1.0
 
     # Each view's first screen across every page, and across each host, so
     # shared chrome lands crisp and drift ghosts.

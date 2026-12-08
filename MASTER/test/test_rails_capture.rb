@@ -52,6 +52,25 @@ class TestRailsCapture < Minitest::Test
     assert_equal "http://markedsplass.brgen.no:4123/listings", capture.send(:local, "https://markedsplass.brgen.no/listings?page=2#top", 4123)
   end
 
+# A page whose published screenshot repeats an earlier one is kept once and
+# names the page it repeats; a different page keeps its own screenshot.
+def test_near_identical_published_screenshots_are_kept_once
+  require "vips"
+  FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
+  File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")
+  File.write(File.join(@dir, "RAILS", "apps.yml"), "apps:\n  city:\n    domain: city.no\n")
+  grey = Vips::Image.black(390, 844).add(200).cast(:uchar)
+  { "a" => grey, "b" => grey.add(0.2).cast(:uchar), "c" => grey.draw_rect(20, 0, 0, 390, 400, fill: true) }.each do |name, image|
+    image.write_to_file(File.join(@dir, "RAILS", "screenshot_city_#{name}.png"))
+  end
+  pages = %w[a b c].map { { tracked: "RAILS/screenshot_city_#{_1}.png" } }
+  Master::RailsCapture.new(root: @dir, app: "RAILS/city", ledger: @ledger).send(:dedupe, pages)
+
+  assert_equal ["RAILS/screenshot_city_a.png", nil, "RAILS/screenshot_city_c.png"], pages.map { _1[:tracked] }
+  assert_equal "RAILS/screenshot_city_a.png", pages[1][:duplicate_of]
+  refute File.exist?(File.join(@dir, "RAILS", "screenshot_city_b.png"))
+end
+
   def test_every_inventory_host_is_a_crawl_root
     FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
     File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")

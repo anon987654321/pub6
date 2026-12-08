@@ -71,10 +71,10 @@ module Master
 
       options = args.include?("--limit") ? { limit: Integer(args[args.index("--limit") + 1]) } : {}
       outcome = RailsCapture.new(root: @root, app:, ledger: @ledger, io: @io, **options).run
-      outcome[:stale].each { |path| Log.out("capture", "not regenerated #{path}", io: @io) }
+      outcome[:stale].each { |path| Log.out("capture", "removed obsolete #{path}", io: @io) }
       Log.out("capture", "evidence #{outcome[:evidence]}", io: @io)
       Result.new(status: outcome[:status], reply: "",
-                 reason: "#{outcome[:pages]} route shapes; #{outcome[:stale].size} tracked screenshots not regenerated")
+                 reason: "#{outcome[:pages]} route shapes; #{outcome[:stale].size} obsolete screenshots removed")
     rescue ArgumentError, KeyError, LoadError, SystemCallError => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
