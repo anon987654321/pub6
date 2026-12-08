@@ -181,6 +181,8 @@ module Master
     def patch_vote(role, model, patch)
       prompt = "You are the #{role}. Review the full final Git diff against HEAD, which may include existing operator edits. " \
                "Identify correctness, regression, security, complexity and preservation issues in your domain. " \
+               "Apply STRUCTURAL_ELEGANCE: challenge every added boundary, compare subtraction and reuse, " \
+               "reject unjustified growth, and require preserved behavior rather than smaller counts. " \
                "Return a JSON object with decision KEEP, REJECT or INCONCLUSIVE and a concrete reason. " \
                "Do not claim tests or rendering you did not observe.\n\n#{patch}"
       reply = model.chat(system: Constitution.load.system_prompt(full: true),

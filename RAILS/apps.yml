@@ -511,35 +511,20 @@ archived_subsystems:
 
   hjerterom:
     recovery_source: >-
-      RAILS/hjerterom restored from anon987654321/pub4 commit
-      c11f9e7d91258044658e1320c3030a1d51f9fd5d (2026-07-12); database backup
-      remains at /var/backups/pub4/hjerterom-20260812 on vm23.
+      anon987654321/pub4 commit c11f9e7d91258044658e1320c3030a1d51f9fd5d
+      (2026-07-12); database backup at /var/backups/pub4/hjerterom-20260812 on vm23.
     notes: >-
-      Source restored 2026-11-13 for recovery and continued development. It
-      remains archived and is not a production deploy target. The live VPS
-      service, user/home, rc.d entry, env, relayd route, certificate and DNS
-      were removed 2026-08-12; restoring repository source does not recreate
-      them. Keep it out of apps:, deploy helpers and production health checks
-      until capacity, credentials, DB recovery, routing and a separate deploy
-      plan are proved.
+      Source deleted from pub6 2026-12-08 at the operator's request; recover
+      it from the pub4 commit above. Never a production deploy target here.
 
   mytoonz:
     recovery_source: >-
-      RAILS/mytoonz restored from anon987654321/pub4 commit
-      c11f9e7d91258044658e1320c3030a1d51f9fd5d (2026-07-12); earlier
-      generator prototype and demo in anon987654321/pub3 at commit
+      anon987654321/pub4 commit c11f9e7d91258044658e1320c3030a1d51f9fd5d
+      (2026-07-12); earlier prototype in anon987654321/pub3 at
       09663f79041452c48c5925998725d44719f59e67.
     notes: >-
-      Source restored 2026-11-13 and aligned with the fleet's pinned
-      Rails 8.2.0.alpha source, Ruby baseline, pub5-shared engine, CI shape,
-      Norwegian locale and app-level tests. Provider submission is gated by a
-      recorded consent timestamp; generated image URLs are allowlisted and
-      prediction polling runs through bounded background jobs. It remains
-      outside apps:, deploy helpers and production health checks. Historical
-      port 10008 is not active. No production database, provider token, service,
-      DNS, certificate or relayd route was restored. Privacy/retention review,
-      fresh credentials, capacity and an operator-approved OpenBSD deployment
-      plan are required before production reactivation.
+      Source deleted from pub6 2026-12-08 at the operator's request; recover
+      it from the commits above. Never a production deploy target here.
 
   aight_production_ai:
     recovery_source: MASTER/lib/io/

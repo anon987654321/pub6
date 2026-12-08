@@ -71,6 +71,25 @@ def test_near_identical_published_screenshots_are_kept_once
   refute File.exist?(File.join(@dir, "RAILS", "screenshot_city_b.png"))
 end
 
+# A crawl cut short by its page limit cannot tell an obsolete screenshot
+# from one it never reached, so nothing is deleted; a complete crawl deletes.
+def test_only_a_complete_crawl_deletes_screenshots_it_did_not_make
+  FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
+  File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")
+  File.write(File.join(@dir, "RAILS", "apps.yml"), "apps:\n  city:\n    domain: city.no\n")
+  old = File.join(@dir, "RAILS", "screenshot_city_old.png")
+  [[false, true], [true, false]].each do |complete, survives|
+    File.write(old, "png")
+    capture = Master::RailsCapture.new(root: @dir, app: "RAILS/city", ledger: @ledger, server: Struct.new(:port).new(1), browser: Object.new)
+    capture.define_singleton_method(:crawl) { |*| @complete = complete; [] }
+    capture.define_singleton_method(:layer) { |*| [] }
+    capture.define_singleton_method(:write_manifest) { |*| File.join(@out, "m.json").tap { File.write(_1, "{}") } }
+    outcome = capture.run
+    assert_equal ["RAILS/screenshot_city_old.png"], outcome[:stale]
+    assert_equal survives, File.exist?(old), "complete=#{complete}"
+  end
+end
+
   def test_every_inventory_host_is_a_crawl_root
     FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
     File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")
