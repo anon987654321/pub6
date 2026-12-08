@@ -416,9 +416,13 @@ module Master
       uri = URI(url)
       attempt = 0
       loop do
-        proxy = self.class.loopback?(@base) ? nil : :ENV
+        local = self.class.loopback?(@base)
+        proxy = local ? nil : :ENV
+        # Local CPU inference can legitimately remain silent during prefill.
+        # The elapsed request deadline still bounds every retry and response.
+        inactivity = local ? @timeout : [300, @timeout].min
         response = Net::HTTP.start(uri.host, uri.port, proxy, use_ssl: uri.scheme == "https",
-                                                       open_timeout: 15, read_timeout: 300) do |http|
+                                                       open_timeout: 15, read_timeout: inactivity) do |http|
           http.post(uri.path, JSON.generate(body), headers.merge("Content-Type" => "application/json"))
         end
         return JSON.parse(response.body) if response.is_a?(Net::HTTPSuccess)

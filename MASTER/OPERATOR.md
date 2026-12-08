@@ -4,6 +4,13 @@ See [constitution.yml](constitution.yml) for governing rules and [README.md](REA
 
 [Receipt shapes](data/receipt_schema.yml) and [review evidence classes](data/review_evidence_classes.yml) describe runtime records. Model-declared classes are not proof. Untagged or unsupported candidate ballots retain their decision and are marked `inconclusive_evidence_class`; runtime-bound diff and image inputs are recorded separately. Neither is independent release acceptance.
 
+Model requests use a total elapsed deadline (`MASTER_MODEL_TIMEOUT`, seconds;
+default 900, or the attended relay's configured wait plus one second).
+Discovery, context preflight, retries and response parsing share that budget
+within a request. An expired client request does not attest to server-side
+cancellation. Local inference may remain silent during prefill; it is not
+limited by a separate 300-second read timeout.
+
 ## Agent integration
 
 Native agent entry files (including `QWEN.md`) are generated excerpts of the

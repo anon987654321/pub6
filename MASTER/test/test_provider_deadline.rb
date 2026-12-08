@@ -43,6 +43,53 @@ class TestProviderDeadline < Minitest::Test
     assert_includes error.message, "timed out"
   end
 
+  def with_http_server
+    server = TCPServer.new("127.0.0.1", 0)
+    port = server.addr.fetch(1)
+    worker = Thread.new do
+      socket = server.accept
+      begin
+        headers = []
+        while (line = socket.gets)
+          break if line == "\r\n"
+
+          headers << line
+        end
+        length = headers.join[/^Content-Length: (\d+)/i, 1].to_i
+        socket.read(length)
+        yield socket
+      ensure
+        socket.close
+      end
+    rescue IOError, SystemCallError
+      nil # The client is expected to close its connection on timeout.
+    end
+    model = Master::Provider.new(name: "gateway", model: "fixture", key: nil,
+      base: "http://127.0.0.1:#{port}/v1", format: :openai, timeout: 0.4)
+    error = assert_raises(Master::Provider::Error) { chat(model) }
+    assert_includes error.message, "timed out"
+  ensure
+    server&.close
+    worker&.kill
+    worker&.join
+  end
+
+  def test_trickling_http_response_cannot_extend_total_deadline
+    with_http_server do |socket|
+      socket.write("HTTP/1.1 200 OK\r\nContent-Length: 10000\r\nConnection: close\r\n\r\n")
+      loop do
+        socket.write(" ")
+        sleep 0.025
+      end
+    end
+  end
+
+  def test_retry_backoff_shares_request_deadline
+    with_http_server do |socket|
+      socket.write("HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+    end
+  end
+
   def test_invalid_budgets_fail_before_transport
     ["0", "-1", "NaN", "Infinity", "invalid", nil].each do |value|
       assert_raises(Master::Provider::Error) do
