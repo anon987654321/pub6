@@ -23,6 +23,8 @@ module Master
     end
 
     def run
+      abort("token-guard: secret_in_source detector missing") unless LAW
+
       findings = added_lines.filter_map { |path, line, text| finding(path, line, text) }
       findings.each { |message| warn message }
       findings.empty?
@@ -48,23 +50,42 @@ module Master
     end
 
     def parse(diff)
-      path = nil
-      line = nil
+      state = { path: nil, line: nil, in_hunk: false }
       added = []
-      diff.each_line do |raw|
-        case raw
-        when /\A\+\+\+ (.+)\n\z/ then path = unquote(Regexp.last_match(1))
-        when /\A@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/ then line = Regexp.last_match(1).to_i
-        when /\A\+/ then
-          next if raw.start_with?("+++")
-
-          added << [path, line, raw.delete_prefix("+").chomp] if path && line
-          line += 1 if line
-        when /\A-/ then nil
-        when /\A / then line += 1 if line
-        end
-      end
+      diff.each_line { |raw| parse_line(raw, state, added) }
       added
+    end
+
+    def parse_line(raw, state, added)
+      case raw
+      when /\Adiff --git / then state[:in_hunk] = false
+      when /\A\+\+\+ / then parse_header(raw, state, added)
+      when /\A@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/
+        state[:line] = Regexp.last_match(1).to_i
+        state[:in_hunk] = true
+      when /\A\+/
+        return unless state[:in_hunk]
+
+        add_line(added, state, raw)
+        state[:line] += 1 if state[:line]
+      when /\A-/ then nil
+      when /\A / then state[:line] += 1 if state[:line]
+      end
+    end
+
+    def parse_header(raw, state, added)
+      unless state[:in_hunk]
+        state[:path] = unquote(raw.sub(/\A\+\+\+ /, "").chomp)
+        return
+      end
+      add_line(added, state, raw)
+      state[:line] += 1 if state[:line]
+    end
+
+    def add_line(added, state, raw)
+      return unless state[:path] && state[:line]
+
+      added << [state[:path], state[:line], raw.delete_prefix("+").chomp]
     end
 
     def unquote(raw)
@@ -75,7 +96,7 @@ module Master
     end
 
     def finding(path, line, text)
-      return if path.nil? || path.start_with?(FIXTURES) || LAW.nil?
+      return if path.nil? || path.start_with?(FIXTURES)
 
       LAW.check(path, text).each do |hit|
         return "#{path}:#{line}: #{hit.law} (#{hit.principle}) #{hit.message}"
@@ -85,12 +106,14 @@ module Master
   end
 end
 
-range = nil
-args = ARGV.dup
-while (arg = args.shift)
-  case arg
-  when "--range" then range = args.shift or abort("token-guard: --range needs a revision range")
-  else abort("token-guard: unknown argument #{arg}")
+if $PROGRAM_NAME == __FILE__
+  range = nil
+  args = ARGV.dup
+  while (arg = args.shift)
+    case arg
+    when "--range" then range = args.shift or abort("token-guard: --range needs a revision range")
+    else abort("token-guard: unknown argument #{arg}")
+    end
   end
+  exit(Master::TokenGuard.new(range: range).run ? 0 : 1)
 end
-exit(Master::TokenGuard.new(range: range).run ? 0 : 1)

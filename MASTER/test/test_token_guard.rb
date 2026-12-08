@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require_relative "../tools/token_guard"
 require "open3"
 
 class TestTokenGuard < Minitest::Test
@@ -18,9 +19,22 @@ class TestTokenGuard < Minitest::Test
 
   def teardown = FileUtils.rm_rf(@dir)
 
+  def test_secret_detector_is_available
+    refute_nil Master::TokenGuard::LAW
+  end
+
   def test_clean_staged_change_passes
     stage("app.rb", "puts 1\n")
     assert_equal 0, guard.last.exitstatus
+  end
+
+  def test_added_line_that_looks_like_a_diff_header_is_scanned
+    secret = "ghp_" + ("a" * 36)
+    stage("notes.md", "++ token: \"#{secret}\"\n")
+    _out, err, status = guard
+    assert_equal 1, status.exitstatus
+    assert_includes err, "notes.md:1"
+    refute_includes err, secret
   end
 
   def test_staged_credential_is_refused_without_printing_it
