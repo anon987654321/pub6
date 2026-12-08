@@ -92,7 +92,7 @@ def check_httpd_acme(failures, source)
 end
 
 MASTER_RC = File.join(ROOT, "OPENBSD", "mirror", "etc", "rc.d", "master")
-AUTH_TIER = File.join(ROOT, "MASTER", "web", "app", "middleware", "auth_tier.rb")
+MASTER_RUNTIME = File.join(ROOT, "MASTER", "lib", "master", "web.rb")
 
 # Every path rc.d/master's post-start block asks the local Falcon for, with the
 # line that asks.
@@ -103,31 +103,33 @@ def warmup_requests(rc_text)
   end
 end
 
-# The paths AuthTier serves before it looks for a token, read from the
-# middleware so this list cannot drift from the one that decides.
-def auth_tier_public_paths
-  return [] unless File.file?(AUTH_TIER)
+# Only the unauthenticated loopback health route is a readiness contract.
+# The rehearsal below independently exercises it against the running runtime.
+def master_loopback_health_paths
+  return [] unless File.file?(MASTER_RUNTIME)
 
-  File.read(AUTH_TIER)[/PUBLIC_PATHS\s*=\s*%w\[([^\]]+)\]/, 1].to_s.split
+  source = File.read(MASTER_RUNTIME, encoding: "UTF-8")
+  return [] unless source.include?('when ["GET", "/up"]') &&
+                   source.include?('request.request_method == "GET" && request.path == "/up"')
+
+  %w[/up]
 end
 
-# The warmup has to be answerable by a process holding no token. It once waited
-# 240s on metrics the tier check had put behind one, and the restart logged "not
-# ready" for a service that was fine. So: something to warm, at least one path
-# AuthTier serves without asking, no credential on any request, and nothing under
-# /chat/metrics. Which query string it sends is its own business.
-def check_master_rc(failures, rc_text = (File.read(MASTER_RC) if File.file?(MASTER_RC)), public_paths = auth_tier_public_paths)
-  return unless rc_text
+# Retain the legacy startup template until the candidate passes migration and
+# rollback acceptance. This checks its token-free health request, not whether
+# the old service can boot the new application.
+def check_master_rc(failures, rc_text = (File.read(MASTER_RC) if File.file?(MASTER_RC)), health_paths = master_loopback_health_paths)
+  return failures << "rc.d/master: startup template missing" unless rc_text
 
   requests = warmup_requests(rc_text)
   failures << "rc.d/master: no warmup request to the local port" if requests.empty?
-  unless requests.any? { |request| public_paths.include?(request.first.split("?").first) }
-    failures << "rc.d/master: no warmup request asks a path AuthTier serves without a token (#{public_paths.join(' ')})"
+  unless requests.any? { |request| health_paths.include?(request.first.split("?").first) }
+    failures << "rc.d/master: no unauthenticated loopback health request (#{health_paths.join(' ')})"
   end
 
   requests.each do |path, line|
     failures << "rc.d/master: warmup #{path} carries a credential" if line.match?(/token=|Authorization:|X-Token/i)
-    failures << "rc.d/master: warmup #{path} needs auth since the tier check" if path.start_with?("/chat/metrics")
+    failures << "rc.d/master: warmup #{path} uses an authenticated metrics route" if path.start_with?("/chat/metrics")
   end
 end
 

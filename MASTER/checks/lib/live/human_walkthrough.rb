@@ -76,12 +76,16 @@ module Deploy
       # The walkthrough reads Rails views, so it walks the apps APP_FILES maps.
       # The three shared apps own these visitor navigation contracts. The
       # fleet crawl separately exercises the standalone applications.
-      apps = Inventory.new(root: ROOT).apps.select { |app| APP_FILES.key?(app.name) }
+      apps = Inventory.new(root: File.dirname(@rails_root)).apps.select { |app| APP_FILES.key?(app.name) }
       return result.incomplete!("no shared visitor applications in inventory") if apps.empty?
 
+      missing = APP_FILES.keys - apps.map(&:name)
+      result.incomplete!("visitor apps missing from inventory: #{missing.join(', ')}") unless missing.empty?
       apps.each do |app|
         source_checks(result, app)
         live_checks(result, app)
+      rescue RuntimeError, SystemCallError => error
+        result.errored!("#{app.name}: #{error.class}: #{error.message}")
       end
       result
     end
@@ -216,7 +220,10 @@ module Deploy
       client.read_timeout = 5
       client.write_timeout = 5
       response = client.get("/", "Host" => app.domain)
-      unless response.code.to_i.between?(200, 399)
+      if response.code.to_i.between?(300, 399)
+        return result.incomplete!("#{app.name}: visitor redirected; destination DOM not measured")
+      end
+      unless response.code.to_i.between?(200, 299)
         result.fail("#{app.name}: visitor reached HTTP #{response.code} at /")
         return
       end

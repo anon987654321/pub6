@@ -324,7 +324,7 @@ class DeploySmokeFixtureTest < Minitest::Test
   OPENBSD = File.expand_path("..", __dir__)
   require File.join(OPENBSD, "checks", "deploy_smoke_check.rb")
 
-  PUBLIC = %w[/up /health].freeze
+  PUBLIC = %w[/up].freeze
 
   def rc_findings(body)
     failures = []
@@ -394,8 +394,8 @@ class DeploySmokeFixtureTest < Minitest::Test
     named = rc_findings(body).join(" | ")
 
     assert_includes named, "carries a credential"
-    assert_includes named, "needs auth since the tier check"
-    assert_includes named, "no warmup request asks a path AuthTier serves without a token"
+    assert_includes named, "uses an authenticated metrics route"
+    assert_includes named, "no unauthenticated loopback health request"
   end
 
   def test_a_start_block_with_nothing_to_warm_is_refused
@@ -438,12 +438,12 @@ class DeploySmokeFixtureTest < Minitest::Test
     assert_includes scripts, "OPENBSD/mirror/etc/rc.d/master"
   end
 
-  def test_the_committed_start_block_passes_against_the_real_middleware
+  def test_the_legacy_start_block_uses_the_current_runtime_health_route
     failures = []
     check_master_rc(failures)
 
     assert_empty failures
-    refute_empty auth_tier_public_paths, "AuthTier's public paths read as empty, so every warmup would fail"
+    assert_equal ["/up"], master_loopback_health_paths
   end
 
   def test_a_relayd_host_route_that_is_missing_is_named
