@@ -51,14 +51,26 @@ module Master
       @detector_laws = {}
     end
 
-    def run(laws = Law.all)
+    # Only path-and-content detectors may use a mission-local cache.
+    # Readability and content identity are observed again on every scan.
+    def run(laws = Law.all, cache: nil)
       @files.each do |path|
         text = readable(path)
-        next unless text
+        unless text
+          cache&.delete(path)
+          next
+        end
 
-        applicable = laws.select { |law| law.applies?(path, text) }
-        @detector_laws[path] = applicable.map(&:principle).uniq.sort
-        applicable.each { |law| @findings.concat(law.check(path, text)) }
+        identity = [@root, Digest::SHA256.hexdigest(text), laws] if cache
+        observation = cache&.fetch(path, nil)
+        unless observation && observation.first == identity
+          applicable = laws.select { |law| law.applies?(path, text) }
+          observation = [identity, applicable.map(&:principle).uniq.sort,
+                         applicable.flat_map { |law| law.check(path, text) }]
+          cache[path] = observation if cache
+        end
+        @detector_laws[path] = observation[1].dup
+        @findings.concat(observation[2].map(&:dup))
       end
       self
     end

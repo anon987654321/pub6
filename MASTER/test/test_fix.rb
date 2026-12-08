@@ -59,6 +59,36 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_mechanical_cache_reuses_only_identical_readable_inputs
+    checks = 0
+    detector = Master::Law.new("fixture", "LINT_BEAUTIFY", ["*.rb"], nil, lambda do |text, _path|
+      checks += 1
+      [[1, text.strip]]
+    end)
+    cache = {}
+    scan = -> { Master::Scan.new(["b.rb"], root: @dir).run([detector], cache: cache) }
+    first = scan.call
+    assert_equal first.findings, scan.call.findings
+    assert_equal 1, checks
+
+    file = File.join(@dir, "b.rb")
+    stamp = File.mtime(file)
+    File.write(file, "x = 2\n")
+    File.utime(stamp, stamp, file)
+    assert_equal "x = 2", scan.call.findings.first.message
+    assert_equal 2, checks
+
+    File.unlink(file)
+    assert_equal "missing or not a regular file", scan.call.skipped.fetch("b.rb")
+    assert_empty cache
+    File.write(file, "x = 2\n")
+    scan.call
+    assert_equal 3, checks
+
+    replacement = Master::Law.new("fixture", "LINT_BEAUTIFY", ["*.rb"], nil, ->(*) { [[1, "new detector"]] })
+    assert_equal "new detector", Master::Scan.new(["b.rb"], root: @dir).run([replacement], cache: cache).findings.first.message
+  end
+
   def test_oscillation_is_not_convergence
     provider = ScriptedProvider.new(
       act(call("read", { "path" => "b.rb" })),

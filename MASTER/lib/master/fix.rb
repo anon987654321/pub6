@@ -88,6 +88,8 @@ module Master
 
     def run(args = [])
       return result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?
+
+      @detector_cache = {}
       return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless git("rev-parse", "--is-inside-work-tree") == "true\n"
 
       @journal&.checkpoint("scope")
@@ -344,7 +346,7 @@ module Master
       changed = diff.split("\0")
       verified = verify(files)
       @test_feedback = nil if verified
-      remaining = scan(files)
+      remaining = Scan.new(files, root: @root).run
       return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless remaining.measure == before
       log_changes(changed, remaining, files)
       closing = verdict(changed, verified, remaining, outcomes, stop_reason)
@@ -420,7 +422,7 @@ module Master
       result("INCONCLUSIVE", "no model configured; #{baseline.findings.size} findings listed, nothing repaired")
     end
 
-    def scan(files) = Scan.new(files, root: @root).run
+    def scan(files) = Scan.new(files, root: @root).run(cache: @detector_cache)
 
     def git(*args)
       out, status = Open3.capture2("git", "--literal-pathspecs", "-C", @root, *args)
