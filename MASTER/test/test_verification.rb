@@ -8,7 +8,7 @@ class TestVerification < Minitest::Test
   def test_mixed_product_scope_uses_each_owner_and_never_short_circuits
     Dir.mktmpdir do |dir|
       markers = %w[MASTER/Rakefile RAILS/test/run_all.rb RAILS/brgen/bin/rails
-                   OPENBSD/test/run_all.rb STUDIO/repligen/Rakefile MASTER/tools/biz_verify.rb
+                   STUDIO/repligen/Rakefile MASTER/tools/biz_verify.rb
                    MASTER/tools/design_tokens.rb]
       markers.each do |path|
         FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
@@ -24,7 +24,7 @@ class TestVerification < Minitest::Test
       refute verifier.run(%w[MASTER/a.rb RAILS/brgen/a.rb OPENBSD/a.conf STUDIO/a.rb BIZ/a.html])
       assert_equal [
         ["MASTER", %w[rake test]], [".", %w[ruby RAILS/test/run_all.rb]],
-        [".", %w[ruby OPENBSD/test/run_all.rb]], ["STUDIO/repligen", %w[rake check test]],
+        ["STUDIO/repligen", %w[rake check test]],
         [".", %w[ruby MASTER/tools/biz_verify.rb]],
         [".", %w[ruby MASTER/tools/design_tokens.rb --check]], ["RAILS/brgen", %w[bin/rails test]]
       ], calls
@@ -37,7 +37,7 @@ class TestVerification < Minitest::Test
       nsd = "OPENBSD/mirror/var/nsd/etc/nsd.conf"
       pf = "OPENBSD/mirror/etc/pf.conf"
       acme = "OPENBSD/mirror/etc/acme-client.conf"
-      markers = ["OPENBSD/test/run_all.rb", "MASTER/tools/openbsd_dns.rb", zone, nsd, pf, acme]
+      markers = ["MASTER/tools/openbsd_dns.rb", zone, nsd, pf, acme]
       markers.each do |path|
         full = File.join(dir, path)
         FileUtils.mkdir_p(File.dirname(full))
@@ -54,7 +54,6 @@ class TestVerification < Minitest::Test
         refute verifier.run([zone, nsd, pf, acme])
       end
       assert_equal [
-        [".", %w[ruby OPENBSD/test/run_all.rb]],
         [".", %w[ruby MASTER/tools/openbsd_dns.rb --check]],
         [".", ["nsd-checkzone", "example.org", zone]],
         [".", ["nsd-checkconf", nsd]],
@@ -148,6 +147,40 @@ class TestVerification < Minitest::Test
       yield Master::Verification.new(root: dir, tools: tools, log: quiet_log), calls
     ensure
       old ? ENV["MASTER_BROWSER_ISOLATED"] = old : ENV.delete("MASTER_BROWSER_ISOLATED")
+    end
+  end
+
+  def test_openbsd_mirror_scope_verifies_without_a_product_runner
+    Dir.mktmpdir do |dir|
+      zone = "OPENBSD/mirror/var/nsd/zones/master/example.org.zone"
+      dns = "MASTER/tools/openbsd_dns.rb"
+      [zone, dns].each do |path|
+        full = File.join(dir, path)
+        FileUtils.mkdir_p(File.dirname(full))
+        File.write(full, path == zone ? "@ IN SOA ns.example.org. host.example.org. 1 2 3 4 5 6\n" : "")
+      end
+      calls = []
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) do |argv, directory:|
+        calls << [directory, argv]
+        true
+      end
+      verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
+      verifier.stub(:openbsd?, true) do
+        assert verifier.run([zone])
+      end
+      assert_equal [[".", %w[ruby MASTER/tools/openbsd_dns.rb --check]],
+                    [".", ["nsd-checkzone", "example.org", zone]]], calls
+    end
+  end
+
+  def test_openbsd_scope_without_a_verifiable_file_runs_nothing
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "OPENBSD"))
+      File.write(File.join(dir, "OPENBSD", "README.md"), "")
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) { |*| raise "no runner exists for prose" }
+      refute Master::Verification.new(root: dir, tools: tools, log: quiet_log).run(["OPENBSD/README.md"])
     end
   end
 

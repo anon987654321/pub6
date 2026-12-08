@@ -10,7 +10,6 @@ module Master
     PRODUCT = {
       "MASTER" => [["MASTER", %w[rake test], "Rakefile"]],
       "RAILS" => [[".", %w[ruby RAILS/test/run_all.rb], "RAILS/test/run_all.rb"]],
-      "OPENBSD" => [[".", %w[ruby OPENBSD/test/run_all.rb], "OPENBSD/test/run_all.rb"]],
       "STUDIO" => [["STUDIO/repligen", %w[rake check test], "Rakefile"]],
       "BIZ" => [[".", %w[ruby MASTER/tools/biz_verify.rb], "MASTER/tools/biz_verify.rb"]]
     }.freeze
@@ -54,19 +53,25 @@ module Master
                     .select { |directory, _, _| files.any? { |path| system_scope?(path, directory) } }
       entries += ui_apps.map { |directory, _, marker| [directory, RAILS_ASSET_BUILD, marker] }
       entries += apps
-      if entries.empty?
+      # The OPENBSD tree owns no product runner: its mirror scope verifies
+      # through the native checks below, and non-mirror files have none.
+      if entries.empty? && roots != %w[OPENBSD]
         local = LOCAL.find { |directory, _, marker| present?(directory, marker) }
         entries = [local].compact
-      end
-      if entries.empty?
-        @log.out("fix", "no applicable test command found")
-        return false
+        if entries.empty?
+          @log.out("fix", "no applicable test command found")
+          return false
+        end
       end
 
       # Evaluate every independent suite even when an earlier one fails.
       results = entries.uniq.map { |entry| verify(*entry) }
       ui_apps.each { |directory, _, _| results << verify_system(directory) }
       results.concat(verify_openbsd(files))
+      if results.empty?
+        @log.out("fix", "no applicable test command found")
+        return false
+      end
       results.all?
     end
 
