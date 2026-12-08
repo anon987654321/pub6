@@ -11,31 +11,30 @@ const readSource = (relative) => readFile(resolve(ROOT, relative), "utf8")
 
 test("heavy components stay self-contained and local", async () => {
   const sources = await Promise.all([
-    readVendor("@stimulus-components--carousel.js"),
     readVendor("@stimulus-components--chartjs.js"),
     readVendor("@stimulus-components--color-picker.js"),
   ])
   for (const source of sources) {
     assert.match(source, /@hotwired\/stimulus/)
-    // The bar is on third-party runtime imports and remote references, not on
-    // a local adapter's property name: the carousel keeps the upstream API
-    // surface (this.swiper.slideNext) over a scroll-snap implementation.
     assert.doesNotMatch(
       source,
-      /from ["'](swiper|chart\.js|@simonwep\/pickr)["']|require\(["'](swiper|chart\.js|@simonwep\/pickr)["']\)|https?:\/\//,
+      /from ["'](chart\.js|@simonwep\/pickr)["']|require\(["'](chart\.js|@simonwep\/pickr)["']\)|https?:\/\//,
     )
   }
 })
 
-test("carousel exposes the component surface without third-party runtime", async () => {
+// The operator chose real Swiper for the carousels (2026-12-08): the upstream
+// controller unchanged, and the Swiper it imports vendored and pinned locally.
+test("carousel is upstream stimulus-carousel over a local Swiper", async () => {
   const source = await readVendor("@stimulus-components--carousel.js")
-  assert.match(source, /static values\s*=\s*\{\s*options\s*:\s*Object\s*\}/)
-  assert.match(source, /this\.swiper/)
-  assert.match(source, /slideNext/)
-  assert.match(source, /slidePrev/)
-  assert.match(source, /update/)
-  assert.match(source, /destroy/)
+  assert.match(source, /import Swiper from "swiper\/bundle"/)
+  assert.match(source, /new Swiper\(this\.element/)
   assert.match(source, /defaultOptions/)
+  const swiper = await readVendor("swiper-bundle.js")
+  assert.match(swiper, /Swiper 11\.2\.10/)
+  assert.doesNotMatch(swiper, /\bfrom\s*["']|\bimport\s*\(|https?:\/\//)
+  const pins = await readSource("__shared/config/importmap_baseline.rb")
+  assert.match(pins, /pin "swiper\/bundle", to: "swiper-bundle\.js"/)
 })
 
 test("chartjs exposes a canvas chart surface without Chart.js", async () => {

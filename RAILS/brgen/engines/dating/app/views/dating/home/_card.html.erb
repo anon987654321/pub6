@@ -50,14 +50,15 @@
       <details data-swipe-ignore="true">
         <summary><%= t("dating.like_specific") %></summary>
         <% photos = profile.photos.to_a %>
-        <div class="photo-strip photo-strip--carousel" tabindex="0" role="group" aria-label="<%= t("dating.photos_tab") %>"
-             data-controller="carousel" data-carousel-options-value='{"preserveSizing":true}' data-swipe-ignore="true">
-          <% photos.each_with_index do |photo, number| %>
-            <figure>
-              <%= lazy_image_tag photo, alt: t("dating.photo_number", number: number + 1), class: "photo-thumb" %>
-              <figcaption><%= t("dating.photo_number", number: number + 1) %></figcaption>
-            </figure>
-          <% end %>
+        <div data-controller="carousel" data-swipe-ignore="true">
+          <div class="photo-strip photo-strip--carousel swiper-wrapper" tabindex="0" role="group" aria-label="<%= t("dating.photos_tab") %>">
+            <% photos.each_with_index do |photo, number| %>
+              <figure class="swiper-slide">
+                <%= lazy_image_tag photo, alt: t("dating.photo_number", number: number + 1), class: "photo-thumb" %>
+                <figcaption><%= t("dating.photo_number", number: number + 1) %></figcaption>
+              </figure>
+            <% end %>
+          </div>
         </div>
         <% prompts.each do |prompt| %>
           <p><strong><%= prompt.question_text %></strong> <%= prompt.answer %></p>

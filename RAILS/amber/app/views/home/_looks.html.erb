@@ -9,16 +9,15 @@
     <section class="amber-look" aria-labelledby="amber-look-<%= index %>">
       <h2 class="amber-look-title" id="amber-look-<%= index %>"><%= name %></h2>
       <div class="amber-look-stage" data-controller="look-track">
-        <div class="amber-look-track"
+        <div data-controller="carousel">
+        <div class="amber-look-track swiper-wrapper"
              id="amber-look-track-<%= index %>"
              tabindex="0"
              role="group"
              aria-label="<%= t("home.looks.swipe", name: name) %>"
-             data-controller="carousel"
-             data-carousel-options-value='{"preserveSizing":true}'
              data-look-track-target="track">
           <% slides.each_with_index do |caption, position| %>
-            <figure class="amber-look-slide">
+            <figure class="amber-look-slide swiper-slide">
               <% if position.zero? && look.image.present? %>
                 <div class="amber-look-media amber-look-media--single" role="img"
                      aria-label="<%= look.garments.map(&:title).join(", ") %>">
@@ -56,6 +55,7 @@
               </figcaption>
             </figure>
           <% end %>
+        </div>
         </div>
         <%# Hidden until the controller connects: without script the buttons would do nothing. %>
         <div class="amber-look-steps" hidden data-look-track-target="steps">

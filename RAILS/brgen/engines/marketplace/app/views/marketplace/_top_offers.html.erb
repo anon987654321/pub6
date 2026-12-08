@@ -8,8 +8,8 @@
 
   <%# The photos keep alt "": each sits inside a link whose visible text is the
       headline or title, and a filled alt would announce it twice. %>
-  <div class="deal-grid top-offers-rail" role="list" tabindex="0" aria-labelledby="top-offers-heading"
-       data-controller="carousel" data-carousel-options-value='{"preserveSizing":true}'>
+  <div data-controller="carousel">
+  <div class="deal-grid top-offers-rail swiper-wrapper" role="list" tabindex="0" aria-labelledby="top-offers-heading">
     <% offers.each do |offer| %>
       <% deal = offer if offer.is_a?(Marketplace::Deal) %>
       <% listing = deal ? deal.listing : offer %>
@@ -30,7 +30,7 @@
                  else
                    t("marketplace.top")
                  end %>
-      <%= link_to (deal ? deal_path(deal) : listing_path(listing)), class: "deal-card sale-ad", role: "listitem", data: { design_school: "commerce_editorial", design_composition: "marketplace_sale", font_pairing: "marketplace_sale" } do %>
+      <%= link_to (deal ? deal_path(deal) : listing_path(listing)), class: "deal-card sale-ad swiper-slide", role: "listitem", data: { design_school: "commerce_editorial", design_composition: "marketplace_sale", font_pairing: "marketplace_sale" } do %>
         <%= render "marketplace/card_media", photo:, fallback_char: title.to_s.first&.upcase || "%", badge:, badge_soft: deal.nil?, badge_sale: deal.present? %>
         <div class="deal-card-body">
           <% if listing %><div class="deal-price"><%= listing.price_display %></div><% end %>
@@ -45,6 +45,7 @@
         </div>
       <% end %>
     <% end %>
+  </div>
   </div>
 </section>
 <% end %>

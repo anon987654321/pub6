@@ -80,6 +80,8 @@ pin "pwa/offline_store", to: "pwa_offline_store.js"
 pin "lightgallery", to: "lightgallery.js"
 pin "idb-keyval", to: "idb-keyval.js"
 
+# Swiper 11.2.10 bundled with the modules brgen uses; see the file's header.
+pin "swiper/bundle", to: "swiper-bundle.js"
 pin "stimulus-glow", to: "@stimulus-components--glow.js"
 pin "stimulus-places-autocomplete", to: "stimulus-places-autocomplete.js"
 

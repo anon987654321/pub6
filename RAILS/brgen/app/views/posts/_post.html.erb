@@ -121,8 +121,9 @@
           post-gallery instance and the source says so (FrontPageWeightTest
           counts the partial's data-controller attributes). %>
       <% if post.images.attached? || post.image.attached? %>
-        <div class="post-images" tabindex="0" role="group" aria-label="<%= post.title %>"
-             data-controller="post-gallery carousel" data-carousel-options-value='{"preserveSizing":true,"scrollSnapType":"x proximity"}'>
+        <div data-controller="carousel">
+        <div class="post-images swiper-wrapper" tabindex="0" role="group" aria-label="<%= post.title %>"
+             data-controller="post-gallery">
           <% if post.images.attached? %>
             <%# Each photo is told apart by its place in the set, and the first
                 says how many more follow, since the rest sit off to the side. %>
@@ -132,7 +133,7 @@
               <% priority_image = priority && image_index.zero? %>
               <% alt = post.title %>
               <% alt = t("post.photo_of", number: image_index + 1, total:, title: post.title) if total > 1 %>
-              <%= link_to rails_blob_path(image, disposition: "inline"),
+              <%= link_to rails_blob_path(image, disposition: "inline"), class: "swiper-slide",
                     data: { gallery_item: true, action: "click->post-gallery#open" },
                     aria: { label: alt } do %>
                 <%# reserved: container %>
@@ -146,7 +147,7 @@
               <% end %>
             <% end %>
           <% else %>
-            <%= link_to rails_blob_path(post.image, disposition: "inline"),
+            <%= link_to rails_blob_path(post.image, disposition: "inline"), class: "swiper-slide",
                   data: { gallery_item: true, action: "click->post-gallery#open" },
                   aria: { label: post.title } do %>
               <%= responsive_image_tag(post.image, alt: post.title,
@@ -155,6 +156,7 @@
                     class: "post-image") %>
             <% end %>
           <% end %>
+        </div>
         </div>
         <%= render "shared/photo_credit", blob: (post.images.attached? ? post.images.first&.blob : post.image.blob) %>
       <% end %>

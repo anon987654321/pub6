@@ -1,5 +1,5 @@
 <% track = local_assigns.fetch(:track) %>
-<article class="radio-track-card">
+<article class="radio-track-card<%= " swiper-slide" if local_assigns[:cover_view] %>">
   <%= link_to hosted_track_path(track), class: "radio-track-card-main" do %>
     <div class="radio-track-card-art" aria-hidden="true">
       <% if track.artwork.attached? %>

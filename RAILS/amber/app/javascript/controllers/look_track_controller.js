@@ -26,7 +26,8 @@ export default class extends Controller {
   next() { this.step(1) }
 
   step(direction) {
-    const carousel = this.application.getControllerForElementAndIdentifier(this.trackTarget, "carousel")
+    // The track is Swiper's scroller; the carousel controller sits on its parent.
+    const carousel = this.application.getControllerForElementAndIdentifier(this.trackTarget.parentElement, "carousel")
     if (!carousel?.swiper) return
     direction > 0 ? carousel.swiper.slideNext() : carousel.swiper.slidePrev()
   }

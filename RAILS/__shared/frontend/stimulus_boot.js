@@ -54,7 +54,7 @@ import ContentLoader from "@stimulus-components/content-loader"
 import Confirmation from "@stimulus-components/confirmation"
 import ColorPicker from "@stimulus-components/color-picker"
 import Chartjs from "@stimulus-components/chartjs"
-import Carousel from "@stimulus-components/carousel"
+import SwiperCarousel from "@stimulus-components/carousel"
 import BottomSheet from "pub5/bottom_sheet"
 
 // A counter counting up from its start is motion. Under prefers-reduced-motion
@@ -63,6 +63,52 @@ class CalmAnimatedNumber extends AnimatedNumber {
   connect() {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return
     super.connect()
+  }
+}
+
+// Swiper over the browser's own scroll-snap (cssMode): the scroller keeps its
+// CSS, momentum, gaps and no-script behaviour, and Swiper adds its API, events
+// and focus handling. Markup: [data-controller=carousel] > .swiper-wrapper (the
+// scroller) > .swiper-slide. Slides keep their own size and accessible names,
+// so Swiper writes no "1 / 3" labels, and the scroller is not a live region:
+// a feed appending items would otherwise read them out.
+class Carousel extends SwiperCarousel {
+  get defaultOptions() {
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
+    return {
+      cssMode: true,
+      slidesPerView: "auto",
+      speed: still ? 0 : 300,
+      observer: true,
+      observeSlideChildren: true,
+      mousewheel: { forceToAxis: true },
+      a11y: { slideLabelMessage: null, slideRole: null },
+    }
+  }
+
+  // The arrow keys step one slide while the scroller itself has focus: the
+  // browser's own arrow scroll moves a few pixels and lets the snap settle
+  // anywhere near. Scoped to the scroller, so a deck's keys elsewhere stay its own.
+  connect() {
+    super.connect()
+    const wrapper = this.swiper.wrapperEl
+    wrapper.setAttribute("aria-live", "off")
+    this.onKey = event => this.key(event)
+    wrapper.addEventListener("keydown", this.onKey)
+  }
+
+  disconnect() {
+    this.swiper?.wrapperEl?.removeEventListener("keydown", this.onKey)
+    super.disconnect()
+  }
+
+  key(event) {
+    if (event.target !== this.swiper.wrapperEl || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const keys = this.swiper.isHorizontal() ? { ArrowLeft: -1, ArrowRight: 1 } : { ArrowUp: -1, ArrowDown: 1 }
+    const direction = keys[event.key]
+    if (!direction) return
+    event.preventDefault()
+    direction > 0 ? this.swiper.slideNext() : this.swiper.slidePrev()
   }
 }
 

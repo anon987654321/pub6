@@ -1813,6 +1813,11 @@ width: 100dvw;
   margin-inline: calc(50% - 50dvw);
 }
 
+/* Swiper's container around the scroller: the feed's full height passes through. */
+.tv-feed-carousel {
+  height: 100%;
+}
+
 .tv-feed-scroller {
   height: 100%;
   overflow-y: auto;

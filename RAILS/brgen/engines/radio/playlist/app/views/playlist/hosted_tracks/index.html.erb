@@ -6,8 +6,7 @@
       <p class="radio-home-label"><%= t("playlist.home_title") %></p>
       <%= tag.h1 t("playlist.hosted_tracks") %>
     </div>
-    <nav tabindex="0" aria-label="<%= t("radio.navigation") %>"
-         data-controller="carousel" data-carousel-options-value='{"preserveSizing":true,"scrollSnapType":"x proximity"}'>
+    <nav tabindex="0" aria-label="<%= t("radio.navigation") %>">
       <%= link_to t("playlist.browse_playlists"), root_path, class: "radio-home-link" %>
       <%= link_to t("playlist.sets"), sets_path, class: "radio-home-link" %>
       <% if authenticated? %>
@@ -38,15 +37,16 @@
       <%= link_to t(covers ? "playlist.list_view" : "playlist.cover_view"),
             hosted_tracks_path(request.query_parameters.except("page", "format").merge("view" => (covers ? nil : "covers"))),
             class: "radio-home-link" %>
-      <div id="hosted_tracks" class="radio-track-list<%= " radio-track-list--covers" if covers %>"
-           <% if covers %>
-           tabindex="0" role="group" aria-label="<%= t("playlist.cover_view") %>"
-           data-controller="carousel" data-carousel-options-value='{"preserveSizing":true}'
-           <% end %>>
-        <% @tracks.each do |track| %>
-          <%= render "playlist/playlists/radio_track_card", track: track, cover_view: covers %>
-        <% end %>
-      </div>
+      <%= tag.div data: { controller: ("carousel" if covers) } do %>
+        <div id="hosted_tracks" class="radio-track-list<%= " radio-track-list--covers swiper-wrapper" if covers %>"
+             <% if covers %>
+             tabindex="0" role="group" aria-label="<%= t("playlist.cover_view") %>"
+             <% end %>>
+          <% @tracks.each do |track| %>
+            <%= render "playlist/playlists/radio_track_card", track: track, cover_view: covers %>
+          <% end %>
+        </div>
+      <% end %>
       <%= render "shared/pager", pagy: @pagy %>
     </section>
   <% else %>
