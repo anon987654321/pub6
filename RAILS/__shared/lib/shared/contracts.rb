@@ -4,6 +4,10 @@ module Shared
   # A checkout owns its contracts. A deployed copy may name its checkout
   # explicitly, but must never borrow code from a different repository.
   module Contracts
+    # Where a deploy places MASTER beside the apps on vm23 (/home/<app> holds
+    # app/ and __shared/, so the walk up from this file cannot reach it).
+    CHECKOUT_ON_BOX = "/home/dev/pub6"
+
     module_function
 
     def root
@@ -12,8 +16,8 @@ module Shared
 
       configured = ENV["PUB6_ROOT"].to_s.strip
       configured = ENV["PUB5_ROOT"].to_s.strip if configured.empty?
-      if !configured.empty? && File.file?(File.join(configured, "MASTER", "constitution.yml"))
-        return File.realpath(configured)
+      [configured, CHECKOUT_ON_BOX].reject(&:empty?).each do |candidate|
+        return File.realpath(candidate) if File.file?(File.join(candidate, "MASTER", "constitution.yml"))
       end
 
       raise LoadError, "pub6 checkout not found; configure PUB6_ROOT for a deployed copy"
