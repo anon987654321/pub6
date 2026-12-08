@@ -11,27 +11,24 @@ apps:
       - path: /
         expect_status: 200
         expect_body: 'id="face"'
-      - path: /master_events.js
+      - path: /particles.js
+        expect_status: 200
+        expect_body: particleRenderer
+      - path: /speech.js
         expect_status: 200
     browser:
       warmup_s: 3
       checks:
         - type: selector
-          id: primer
-        - type: selector
           id: face
+        - type: selector
+          id: terminal
+        - type: selector
+          id: command
+        - type: selector
+          id: transcript
         - type: js
-          expr: "typeof window.MASTERFeltState === 'object'"
-        - type: js
-          expr: "typeof window.MASTER_SSE === 'object'"
-        - type: js
-          expr: "typeof window.MASTER_CONTAINER === 'object'"
-      session:
-        tap_primer: true
-        wait_s: 2
-        session_timeout_s: 22
-        ping_chat: true
-        chat_wait_s: 4
+          expr: "typeof particleRenderer === 'function'"
   brgen:
     port: 38182
     paths:
