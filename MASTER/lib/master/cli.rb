@@ -272,29 +272,34 @@ module Master
     def repl
       boot_identity
       if keyless_boot?
-        require_relative "public_compute"
-        @public_compute = PublicCompute.new(env: @env, io: @io)
-        @public_compute.discover
-        if @public_compute.available?
-          Log.out("model", "public compute discovered; /ask sends only the supplied public text", io: @io)
-          return repl_loop
-        end
-        Log.out("model", "preparing local lead; no API key required", io: @io)
-        outcome = with_local_models(auto: true, lead_only: true, propagate_consumer_errors: true) do
-          @provider = configured_provider(:env)
-          if @provider && @provider.local_repair?(@env)
-            repl_loop
-          else
-            @provider = nil
-            Result.new(status: "INCONCLUSIVE", reason: "prepared lead is not admitted locally", reply: "")
-          end
-        end
-        return outcome if outcome.is_a?(Integer)
+        public_compute.discover
+        if public_compute.available?
+          @deferred_local = true
+          Log.out("model", "public compute discovered; local preparation deferred until needed", io: @io)
+        else
+          outcome = prepare_terminal_lead { repl_loop }
+          return outcome if outcome.is_a?(Integer)
 
-        @provider = nil
-        Log.out("model", "#{outcome.status} #{outcome.reason}", io: @io)
+          Log.out("model", "#{outcome.status} #{outcome.reason}", io: @io)
+        end
       end
       repl_loop
+    end
+
+    def prepare_terminal_lead
+      Log.out("model", "preparing local lead; no API key required", io: @io)
+      with_local_models(auto: true, lead_only: true, propagate_consumer_errors: true) do
+        @provider = configured_provider(:env)
+        if @provider && @provider.local_repair?(@env)
+          yield
+        else
+          @provider = nil
+          Result.new(status: "INCONCLUSIVE", reason: "prepared lead is not admitted locally", reply: "")
+        end
+      end
+    ensure
+      @provider = nil
+      @conversation = nil
     end
 
     def keyless_boot?
@@ -304,13 +309,26 @@ module Master
         !ProductionHost.detected?(env: @env)
     end
 
-    def repl_loop
-      boot_ready
+    def repl_loop(boot: true)
+      boot_ready if boot
       while (line = prompt_line)
         break if %w[/quit /exit].include?(line)
 
         begin
-          run_command(line)
+          if @deferred_local && !@provider && keyless_boot? && !line.empty? && !line.start_with?("/")
+            next if public_compute.greeting?(line) && public_reply(line)
+
+            outcome = prepare_terminal_lead do
+              @deferred_local = false
+              converse(line)
+              repl_loop(boot: false)
+            end
+            return outcome if outcome.is_a?(Integer)
+
+            Log.out("model", "#{outcome.status} #{outcome.reason}", io: @io)
+          else
+            run_command(line)
+          end
         rescue Interrupt
           @voice&.stop
           Log.out("master", "interrupted", io: @io)
@@ -368,10 +386,14 @@ module Master
 
     def public_reply(message)
       reply = public_compute.reply(message)
-      return Log.out("model", "INCONCLUSIVE: public compute unavailable", io: @io) unless reply
+      unless reply
+        Log.out("model", "INCONCLUSIVE: public compute unavailable", io: @io)
+        return false
+      end
 
       @io.puts(reply)
       @voice&.speak(reply)
+      true
     end
 
     def prompt_line
@@ -389,7 +411,8 @@ module Master
     def boot_ready
       c = Constitution.load
       @io.puts "soul0 at master0: constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles"
-      @io.puts "model0 at master0: #{plain_terminal(@provider ? @provider.label : NO_MODEL)}"
+      model = @provider ? @provider.label : (@public_compute&.available? ? "public routes discovered; local lead deferred" : NO_MODEL)
+      @io.puts "model0 at master0: #{plain_terminal(model)}"
       @io.puts "voice0 at master0: #{@voice ? @voice.engine : 'off'}"
       @io.puts "law0 at master0: #{Law.all.size} detectors"
       repair_status

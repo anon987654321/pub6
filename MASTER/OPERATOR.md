@@ -133,7 +133,9 @@ requires a live probe; text preflight is specific to llama.cpp.
 Bare `bin/master` first reuses a local model. If none is available it discovers
 oxllm (`127.0.0.1:8080/v1`) and freellmpool (`127.0.0.1:8081/v1`) before
 preparing local weights. `/ask TEXT` sends only operator-supplied public text;
-simple greetings can fall back automatically. No source, agent tools, private
+simple greetings can fall back automatically. Ordinary project-aware input
+prepares a local lead on demand rather than leaving the shell stranded. No
+source, agent tools, private
 history or repair work is routed through these gateways. A local proxy is not
 proof of local processing or free upstream usage. `/auth` inspects installed
 Claude Code and Codex sessions; `/auth claude` and `/auth chatgpt` delegate

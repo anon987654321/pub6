@@ -66,7 +66,7 @@ module Master
       return unless @env["MASTER_CREDIT_COMPUTE"] == "1"
 
       if (key = credential("GEMINI_API_KEY"))
-        @routes << Provider.new(name: "gemini", model: "gemini-2.5-flash-lite", key: key,
+        @routes << Provider.new(name: "gemini", model: "gemini-flash-lite-latest", key: key,
           base: "https://generativelanguage.googleapis.com/v1beta/openai", format: :openai,
           timeout: Provider.model_timeout(@env, default: 60))
       end

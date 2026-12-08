@@ -2,6 +2,7 @@
 
 require_relative "helper"
 require_relative "../lib/master/local_runtime"
+require_relative "../lib/master/public_compute"
 
 class TestTerminalBoot < Minitest::Test
   include TestHelpers
@@ -25,8 +26,10 @@ class TestTerminalBoot < Minitest::Test
     terminal = StringIO.new(input)
     terminal.define_singleton_method(:tty?) { tty }
     Dir.chdir(@cwd) do
-      Master::CLI.new(root: @root, env: env, input: terminal, io: @output,
-                      provider: provider, voice: nil, state_dir: File.join(@tmp, "state")).dispatch([])
+      cli = Master::CLI.new(root: @root, env: env, input: terminal, io: @output,
+                            provider: provider, voice: nil, state_dir: File.join(@tmp, "state"))
+      compute = Master::PublicCompute.new(env: env, io: @output, inventory: ->(*) { [] })
+      cli.stub(:public_compute, @compute || compute) { cli.dispatch([]) }
     end
   end
 
@@ -54,6 +57,27 @@ class TestTerminalBoot < Minitest::Test
     assert_includes @output.string, "pub6/MASTER git:(main) [test] $ "
     assert_includes @output.string, "Hello."
     assert_operator @output.string.index("root on master0"), :<, @output.string.index("pub6/MASTER git:")
+  end
+
+  def test_public_gateway_defers_local_setup_until_private_message
+    @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { ["basic"] })
+    @compute.define_singleton_method(:reply) { |message| message == "hello" ? "Gateway hello." : raise("private text sent") }
+    model = ScriptedProvider.new(say("Local answer.\n\nstatus: INCONCLUSIVE"))
+    model.define_singleton_method(:local_repair?) { |_| true }
+    selected = { "MASTER_MODEL" => "ollama:fixture" }
+    runtime = Object.new
+    runtime.define_singleton_method(:prepare) do |**options, &block|
+      block.call(selected, Master::Result.new(status: "PASS", reason: "fixture", reply: ""))
+    end
+    discover = ->(env, local_only:) { env["MASTER_MODEL"] == selected["MASTER_MODEL"] ? model : nil }
+    Master::Provider.stub(:from_env, discover) do
+      Master::LocalRuntime.stub(:new, runtime) do
+        assert_equal 0, launch(input: "hello\nReview local work\n/quit\n")
+      end
+    end
+    assert_includes @output.string, "Gateway hello."
+    assert_includes @output.string, "Local answer."
+    assert_equal 1, model.requests.size
   end
 
   def test_existing_provider_is_reused_and_dirty_branch_is_visible

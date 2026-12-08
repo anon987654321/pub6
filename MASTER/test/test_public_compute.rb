@@ -41,7 +41,7 @@ class TestPublicCompute < Minitest::Test
     assert_equal({ max_price: { prompt: 0, completion: 0, request: 0 } }, body.fetch(:provider))
     compute = Master::PublicCompute.new(env: env.merge("MASTER_CREDIT_COMPUTE" => "1"),
       io: StringIO.new, inventory: ->(*) { [] })
-    assert_equal ["openrouter:openrouter/free", "gemini:gemini-2.5-flash-lite",
+    assert_equal ["openrouter:openrouter/free", "gemini:gemini-flash-lite-latest",
                   "replicate:meta/meta-llama-3-8b-instruct"], compute.discover.map(&:label)
   end
 
