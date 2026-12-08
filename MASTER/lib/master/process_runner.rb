@@ -59,55 +59,23 @@ module Master
 
     # A separate group leader holds the checkout lease until cleanup. The
     # private pipe closes on parent death; no PID from a journal is signalled.
-    def guarded_capture(argv, cwd:, timeout:, lease:)
+    def guarded_capture(argv, cwd:, timeout:, lease:, &on_output)
       parent_read, parent_write = IO.pipe
       output_read, output_write = IO.pipe
       status_read, status_write = IO.pipe
-      pid = Process.spawn(RbConfig.ruby, __FILE__, JSON.generate(argv), timeout.to_s,
-                          chdir: cwd, pgroup: true, in: parent_read, out: output_write,
-                          err: output_write, 3 => status_write, 4 => lease, close_others: true)
+      pid = spawn_guardian(argv, cwd, timeout, lease, parent_read, output_write, status_write)
       parent_read.close
       output_write.close
       status_write.close
       text = +"".b
       status = +""
-      deadline = clock + timeout
       readers = [output_read, status_read]
-      while readers.any? && clock < deadline
-        ready = IO.select(readers, nil, nil, [deadline - clock, 0].max)
-        break unless ready
-
-        ready.first.each do |io|
-          chunk = io.read_nonblock(16_384, exception: false)
-          next if chunk == :wait_readable
-          if chunk.nil?
-            readers.delete(io)
-          elsif io == output_read
-            text << chunk
-            yield chunk if block_given?
-          else
-            status << chunk
-          end
-        end
-        # A completed leader can leave descendants holding its output open.
-        if status.end_with?("\n") && readers.include?(output_read)
-          deadline = [deadline, clock + GRACE].min
-        end
-      end
+      read_guardian_output(readers, output_read, text, status, clock + timeout, &on_output)
       complete = readers.empty? && status.match?(/\A\d+\n\z/)
       parent_write.close
       Process.waitpid(pid)
       pid = nil
-      # Preserve bytes emitted during cancellation, without waiting on a
-      # descendant that deliberately escaped the owned process group.
-      drain_deadline = clock + GRACE
-      until output_read.closed? || clock >= drain_deadline
-        chunk = output_read.read_nonblock(16_384, exception: false)
-        break if chunk.nil? || chunk == :wait_readable
-
-        text << chunk
-        yield chunk if block_given?
-      end
+      drain_guardian_output(output_read, text, &on_output)
       return [output_text(text), Integer(status)] if complete
 
       ["#{output_text(text)}\ncommand deadline or output drain incomplete", 124]
@@ -119,6 +87,50 @@ module Master
         # The interrupt may arrive just after waitpid reaped the guardian.
       end
       [parent_read, output_read, output_write, status_read, status_write].compact.each { |io| io.close unless io.closed? }
+    end
+
+    def spawn_guardian(argv, cwd, timeout, lease, parent_read, output_write, status_write)
+      Process.spawn(RbConfig.ruby, __FILE__, JSON.generate(argv), timeout.to_s,
+                    chdir: cwd, pgroup: true, in: parent_read, out: output_write,
+                    err: output_write, 3 => status_write, 4 => lease, close_others: true)
+    end
+
+    # Route guardian output and status until EOF or deadline, yielding output
+    # chunks. A completed leader can leave descendants holding its output
+    # open; shrink the deadline once the status line is complete.
+    def read_guardian_output(readers, output_read, text, status, deadline, &on_output)
+      while readers.any? && clock < deadline
+        ready = IO.select(readers, nil, nil, [deadline - clock, 0].max)
+        break unless ready
+
+        ready.first.each do |io|
+          chunk = io.read_nonblock(16_384, exception: false)
+          next if chunk == :wait_readable
+          if chunk.nil?
+            readers.delete(io)
+          elsif io == output_read
+            text << chunk
+            on_output&.call(chunk)
+          else
+            status << chunk
+          end
+        end
+        deadline = [deadline, clock + GRACE].min if status.end_with?("\n") && readers.include?(output_read)
+      end
+      deadline
+    end
+
+    # Preserve bytes emitted during cancellation, without waiting on a
+    # descendant that deliberately escaped the owned process group.
+    def drain_guardian_output(output_read, text, &on_output)
+      drain_deadline = clock + GRACE
+      until output_read.closed? || clock >= drain_deadline
+        chunk = output_read.read_nonblock(16_384, exception: false)
+        break if chunk.nil? || chunk == :wait_readable
+
+        text << chunk
+        on_output&.call(chunk)
+      end
     end
 
     # Executed in a fresh Ruby process, never forked from a threaded runtime.
@@ -139,40 +151,52 @@ module Master
       child = Process.spawn(*argv, in: File::NULL, close_others: true)
       STDOUT.reopen(File::NULL, "w")
       STDERR.reopen(File::NULL, "w")
-      deadline = clock + timeout
-      completed = false
-      loop do
-        unless completed
-          result = Process.waitpid2(child, Process::WNOHANG)
-          if result
-            status.puts(result.last.exitstatus || 1)
-            status.close
-            completed = true
-          end
-        end
-        break if clock >= deadline
-        break if IO.select([STDIN], nil, nil, [deadline - clock, 0.1].min) &&
-                 STDIN.read_nonblock(1, exception: false).nil?
-      end
-      unless completed
-        signal(Process.pid, "TERM")
-        deadline = clock + GRACE
-        until clock >= deadline
-          if Process.waitpid(child, Process::WNOHANG)
-            completed = true
-            break
-          end
-          sleep 0.05
-        end
-        unless completed
-          Process.kill("KILL", child)
-          Process.waitpid(child)
-        end
-      end
+      completed = supervise_until(status, child, clock + timeout)
+      terminate_group(child) unless completed
     ensure
       # The guardian is itself the group leader and remains alive until this
       # signal; the group identity cannot have been recycled.
       signal(Process.pid, "KILL")
+    end
+
+    # Poll the child without blocking and end once the parent pipe closes
+    # (parent death) or the deadline passes; keep waiting for that EOF even
+    # after the child is reaped so buffered status can still arrive.
+    def supervise_until(status, child, deadline)
+      completed = false
+      loop do
+        completed = report_child_status(status, child) unless completed
+        break if clock >= deadline
+        break if IO.select([STDIN], nil, nil, [deadline - clock, 0.1].min) &&
+                 STDIN.read_nonblock(1, exception: false).nil?
+      end
+      completed
+    end
+
+    # Record the child exit status on the guardian status pipe as soon as
+    # the child can be reaped without blocking.
+    def report_child_status(status, child)
+      result = Process.waitpid2(child, Process::WNOHANG)
+      return false unless result
+
+      status.puts(result.last.exitstatus || 1)
+      status.close
+      true
+    end
+
+    # TERM the group, wait out the grace window, then KILL and reap.
+    def terminate_group(child)
+      signal(Process.pid, "TERM")
+      grace_end = clock + GRACE
+      reaped = false
+      until reaped || clock >= grace_end
+        reaped = !Process.waitpid(child, Process::WNOHANG).nil?
+        sleep 0.05 unless reaped
+      end
+      return if reaped
+
+      Process.kill("KILL", child)
+      Process.waitpid(child)
     end
 
     def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
