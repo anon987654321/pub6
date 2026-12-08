@@ -140,7 +140,11 @@ history or repair work is routed through these gateways. A local proxy is not
 proof of local processing or free upstream usage. `/auth` inspects installed
 Claude Code and Codex sessions; `/auth claude` and `/auth chatgpt` delegate
 login to their official CLIs. Authentication is not proof of an inference
-route. `MASTER_PUBLIC_COMPUTE=0` disables these external routes. An existing
+route. A separately app-authorized `MASTER_CHATGPT_ACCESS_TOKEN` enables public
+text via the official Sign in with ChatGPT model catalog and Responses API.
+Browser registration, consent, renewal and live inference are not yet integrated.
+Never copy a Codex session token into this variable.
+`MASTER_PUBLIC_COMPUTE=0` disables these external routes. An existing
 `OPENROUTER_API_KEY` automatically enables `openrouter/free` with a zero-price
 provider constraint. Unavailable routes cool down and are rediscovered on
 subsequent requests; no permanent quota blacklist. `MASTER_CREDIT_COMPUTE=1`

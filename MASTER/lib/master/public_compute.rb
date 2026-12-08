@@ -66,6 +66,7 @@ module Master
         @routes << Provider.new(name: "openrouter", model: "openrouter/free", key: key,
           base: "https://openrouter.ai/api/v1", format: :openai, timeout: Provider.model_timeout(@env, default: 60))
       end
+      add_chatgpt_route
       return unless @env["MASTER_CREDIT_COMPUTE"] == "1"
 
       if (key = credential("OPENROUTER_API_KEY"))
@@ -84,6 +85,26 @@ module Master
       end
     end
     private :add_keyed_routes
+
+    # An app-authorized Sign in with ChatGPT token, never a Codex session token.
+    # Browser consent and renewal belong to the authentication flow.
+    def add_chatgpt_route
+      token = credential("MASTER_CHATGPT_ACCESS_TOKEN")
+      return unless token
+
+      headers = { "Authorization" => "Bearer #{token}" }
+      data = Timeout.timeout(5) { JSON.parse(chatgpt_request(Net::HTTP::Get, "/v1/models", headers)) }
+      models = data.fetch("models")
+      model = models.find { |row| row.is_a?(Hash) && row["visibility"] == "list" && row["slug"].is_a?(String) && !row["slug"].empty? }
+      return unless model
+
+      @routes << Provider.new(name: "chatgpt", model: model.fetch("slug"), key: token,
+        base: "https://api.openai.com/v1", format: :openai, http: method(:chatgpt_chat),
+        timeout: Provider.model_timeout(@env, default: 90))
+    rescue Provider::Error, JSON::ParserError, KeyError, TypeError, NoMethodError, Timeout::Error, SystemCallError, IOError, OpenSSL::SSL::SSLError
+      Log.out("model", "chatgpt: authorized model catalog unavailable", io: @io)
+    end
+    private :add_chatgpt_route
 
     def available? = @routes.any?
 
@@ -145,6 +166,59 @@ module Master
     def credential(name)
       value = @env[name].to_s
       value unless value.empty?
+    end
+
+    # Sign in with ChatGPT uses the public Responses endpoint and SSE.
+    def chatgpt_chat(_url, body, headers)
+      messages = body.fetch(:messages)
+      unless messages.size == 2 && messages[0][:role] == "system" && messages[1][:role] == "user" &&
+             messages.all? { |message| message[:content].is_a?(String) } && body.fetch(:tools).empty?
+        raise Provider::Error, "ChatGPT plan route requires one public message and no tools"
+      end
+
+      request = { model: body.fetch(:model), instructions: messages[0].fetch(:content),
+                  input: [messages[1]], store: false, stream: true }
+      stream = chatgpt_request(Net::HTTP::Post, "/v1/responses", headers.merge("Accept" => "text/event-stream"), request)
+      response = completed_chatgpt_response(stream)
+      messages = response.fetch("output").select { |item| item["type"] == "message" && item["role"] == "assistant" }
+      text = messages.flat_map { |item| item.fetch("content") }.filter_map do |part|
+        part["text"] if part["type"] == "output_text"
+      end.join("\n")
+      raise Provider::Error, "ChatGPT returned no complete text" if text.strip.empty?
+
+      { "choices" => [{ "message" => { "content" => text } }] }
+    end
+
+    def completed_chatgpt_response(stream)
+      completed = nil
+      stream.split(/\r?\n\r?\n/).each do |frame|
+        data = frame.lines.filter_map { |line| line.delete_prefix("data:").strip if line.start_with?("data:") }.join("\n")
+        next if data.empty?
+
+        event = JSON.parse(data)
+        case event.fetch("type")
+        when "response.failed", "response.incomplete", "error"
+          raise Provider::Error, "ChatGPT response did not complete"
+        when "response.completed"
+          raise Provider::Error, "duplicate ChatGPT completion" if completed
+
+          completed = event.fetch("response")
+        end
+      end
+      raise Provider::Error, "ChatGPT stream ended without completion" unless completed && completed["status"] == "completed"
+
+      completed
+    end
+
+    def chatgpt_request(method, path, headers, body = nil)
+      request = method.new(path, headers.merge("Content-Type" => "application/json"))
+      request.body = JSON.generate(body) if body
+      response = Net::HTTP.start("api.openai.com", 443, nil, use_ssl: true, open_timeout: 5, read_timeout: 30) do |http|
+        http.request(request)
+      end
+      raise Provider::Error, "ChatGPT HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+      response.body
     end
 
     # Replicate has a prediction API, not an OpenAI chat endpoint. Use a fixed

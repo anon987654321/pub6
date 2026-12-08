@@ -103,6 +103,37 @@ class TestPublicCompute < Minitest::Test
     assert_equal 3, calls.size
   end
 
+  def test_chatgpt_plan_route_uses_authorized_catalog_and_complete_public_response
+    env = { "MASTER_CHATGPT_ACCESS_TOKEN" => "fixture" }
+    compute = Master::PublicCompute.new(env: env, io: StringIO.new, inventory: ->(*) { [] })
+    requests = []
+    request = lambda do |method, path, headers, body = nil|
+      requests << [method, path, headers, body]
+      if method == Net::HTTP::Get
+        JSON.generate(models: [{ visibility: "hidden", slug: "hidden" }, { visibility: "list", slug: "fixture-model" }])
+      else
+        event = { type: "response.completed", response: { status: "completed", output: [
+          { type: "message", role: "assistant", content: [{ type: "output_text", text: "Hello." }] }
+        ] } }
+        "data: #{JSON.generate(event)}\r\n\r\n"
+      end
+    end
+    compute.stub(:chatgpt_request, request) { assert_equal "Hello.", compute.reply("hello") }
+    assert_equal "chatgpt:fixture-model", compute.label
+    assert_equal ["/v1/models", "/v1/responses"], requests.map { |row| row[1] }
+    assert_equal "Bearer fixture", requests.last[2].fetch("Authorization")
+    assert_equal({ model: "fixture-model", instructions: Master::PublicCompute::SYSTEM,
+                   input: [{ role: "user", content: "hello" }], store: false, stream: true }, requests.last[3])
+  end
+
+  def test_chatgpt_partial_stream_is_not_a_reply
+    compute = Master::PublicCompute.new(env: {}, io: StringIO.new)
+    delta = "data: #{JSON.generate(type: "response.output_text.delta", delta: "partial")}\n\n"
+    assert_raises(Master::Provider::Error) { compute.send(:completed_chatgpt_response, delta) }
+    error = "data: #{JSON.generate(type: "response.failed")}\n\n"
+    assert_raises(Master::Provider::Error) { compute.send(:completed_chatgpt_response, delta + error) }
+  end
+
   def test_replicate_uses_prediction_api_and_never_follows_returned_urls
     calls = []
     compute = Master::PublicCompute.new(env: { "REPLICATE_API_KEY" => "fixture", "MASTER_CREDIT_COMPUTE" => "1" },
