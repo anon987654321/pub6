@@ -13,7 +13,7 @@
 #
 # To change the Tiptap version, edit tiptap_build/package.json and re-run this.
 # Do not patch the output.
-set -e
+set -eu
 cd "$(dirname "$0")/tiptap_build"
 npm install --no-audit --no-fund --silent
 npx --no-install esbuild entry.js \

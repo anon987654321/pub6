@@ -26,11 +26,11 @@ pin_all_from "app/javascript/controllers", under: "controllers"
   pin_all_from dir.to_s, under: "controllers" if dir.exist?
 end
 
-eval(File.read(Shared::Engine.root.join("config/importmap_baseline.rb")), binding)
+draw Shared::Engine.root.join("config/importmap_baseline.rb").realpath
 
 # stimulus_boot_social.js (shared with amber, not bsdports) and
 # stimulus_boot_brgen.js (brgen only). Pinned per app rather than in
-# importmap_baseline.rb, which bsdports also evals — bsdports imports
+# importmap_baseline.rb, which bsdports also draws — bsdports imports
 # neither, so its importmap carries no pin for them.
 pin "pub5/stimulus_boot_social", to: "stimulus_boot_social.js"
 pin "pub5/stimulus_boot_brgen", to: "stimulus_boot_brgen.js"
