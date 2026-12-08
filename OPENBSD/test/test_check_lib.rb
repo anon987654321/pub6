@@ -220,6 +220,24 @@ class IntegrityRunTest < Minitest::Test
     ENV["CHECK_STRICT_INCONCLUSIVE"] = previous if previous
   end
 
+  def test_report_never_claims_clean_with_incomplete_required_evidence
+    io = StringIO.new
+    err = StringIO.new
+    report = { failures: [], warnings: [], skipped: [], inconclusive: ["crawl"] }
+    assert_equal 3, integrity_report(report, io:, err:)
+    assert_empty io.string
+    assert_includes err.string, "INCONCLUSIVE - crawl"
+
+    report[:failures] << "broken"
+    assert_equal 1, integrity_report(report, io:, err:)
+    assert_empty io.string
+
+    report[:failures].clear
+    report[:inconclusive].clear
+    assert_equal 0, integrity_report(report, io:, err:)
+    assert_includes io.string, "integrity: clean"
+  end
+
   def test_a_missing_required_check_fails_without_execution
     report = run_chain([Check.new(name: "ghost", path: "nowhere.rb")], on_vps: true)
 

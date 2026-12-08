@@ -24,7 +24,9 @@ module Deploy
       RAILS/__shared/public/fonts/JetBrainsMonoNerdFont-Regular.woff2
       RAILS/__shared/public/fonts/JetBrainsMono-OFL.txt
     ].freeze
-    SCOPE = (REQUIRED + ["MASTER/lib"]).uniq.freeze
+    # Source staging remains possible before dependency resolution. Once the
+    # candidate lock is committed, its exact bytes travel with the source.
+    SCOPE = (REQUIRED + %w[MASTER/lib RAILS/master/Gemfile.lock]).uniq.freeze
 
     def initialize(root:)
       @root = File.realpath(root)

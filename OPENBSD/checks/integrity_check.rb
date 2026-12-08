@@ -63,8 +63,8 @@ def integrity_run(checks, root: INTEGRITY_ROOT, on_vps: Deploy::Environment.on_v
 
     out, ok = execute.call([Deploy::RubyRunner.check_ruby, script, *Array(check.args)])
     # A check that measured nothing is neither a pass nor a failure. It is listed
-    # as skipped with its own reason, and blocks only under
-    # CHECK_STRICT_INCONCLUSIVE=1, the same policy the RAILS runner applies.
+    # as skipped with its own reason; required checks prevent clean acceptance.
+    # Strict mode promotes an inconclusive subprocess to a failure.
     if ok == :inconclusive && !%w[1 true yes on].include?(ENV["CHECK_STRICT_INCONCLUSIVE"].to_s.downcase)
       report[:inconclusive] << check.name unless check.optional
       report[:skipped] << "#{check.name}: measured nothing - #{out.lines.first.to_s.strip}"
@@ -83,22 +83,28 @@ def integrity_run(checks, root: INTEGRITY_ROOT, on_vps: Deploy::Environment.on_v
   report
 end
 
+# An off-host integrity run can pass without a VPS-only check, but a required
+# check whose evidence is missing must not produce a clean verdict.
+def integrity_report(report, io: $stdout, err: $stderr)
+  report[:skipped].each { |line| err.puts "integrity: skip - #{line}" }
+  report[:warnings].each { |line| err.puts "integrity: warn - #{line}" }
+
+  unless report[:failures].empty?
+    err.puts "integrity: #{report[:failures].size} check(s) failed: #{report[:failures].join(', ')}"
+    return 1
+  end
+
+  unless report[:inconclusive].empty?
+    err.puts "integrity: INCONCLUSIVE - #{report[:inconclusive].join(', ')}"
+    return INTEGRITY_INCONCLUSIVE
+  end
+
+  io.puts "integrity: clean"
+  0
+end
+
 return unless $PROGRAM_NAME == __FILE__
 
 abort "integrity0: REFUSED production host; run repository checks off-host" if Master::ProductionHost.detected? || Deploy::Environment.on_vps?
 
-report = integrity_run(Deploy::CheckEnvironment::INTEGRITY_CHECKS)
-report[:skipped].each { |line| warn "integrity: skip - #{line}" }
-report[:warnings].each { |line| warn "integrity: warn - #{line}" }
-
-if report[:failures].empty?
-  unless report[:inconclusive].empty?
-    warn "integrity: INCONCLUSIVE - #{report[:inconclusive].join(', ')}"
-    exit INTEGRITY_INCONCLUSIVE
-  end
-  puts "integrity: clean"
-  exit 0
-end
-
-warn "integrity: #{report[:failures].size} check(s) failed: #{report[:failures].join(', ')}"
-exit 1
+exit integrity_report(integrity_run(Deploy::CheckEnvironment::INTEGRITY_CHECKS))

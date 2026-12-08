@@ -21,6 +21,22 @@ class TestMasterRelease < Minitest::Test
     end
   end
 
+  def test_stage_includes_the_candidate_lock_once_committed
+    fixture do |root, output|
+      lock = "RAILS/master/Gemfile.lock"
+      bytes = "pinned bundle fixture\n"
+      File.write(File.join(root, lock), bytes)
+      git(root, "add", lock)
+      git(root, "commit", "-qm", "lock fixture")
+      git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+      release = Deploy::MasterRelease.new(root: root)
+      dir = release.stage(output)
+      assert_equal bytes, File.read(File.join(dir, lock))
+      receipt = release.verify(dir, revision: git(root, "rev-parse", "HEAD").strip)
+      assert_includes receipt.fetch(:files).map { |file| file.fetch(:path) }, lock
+    end
+  end
+
   def test_verify_rejects_tampered_content_manifest_and_extra_files
     fixture do |root, output|
       release = Deploy::MasterRelease.new(root: root)
@@ -88,7 +104,7 @@ class TestMasterRelease < Minitest::Test
       release = Deploy::MasterRelease.new(root: root)
       dir = release.stage(output)
       revision = git(root, "rev-parse", "HEAD").strip
-      File.chmod(0o775, File.join(dir, "MASTER/web"))
+      File.chmod(0o775, File.join(dir, "RAILS/master"))
       assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
     end
   end
