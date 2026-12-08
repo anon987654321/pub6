@@ -2,3 +2,6 @@
 meta:
   vps: dev@brgen.no
   ssh_identity_file: ~/.ssh/id_ed25519_brgen
+  # A release stops before any change unless the host answers exactly this.
+  hostname: brgen.openbsd.amsterdam
+  platform: OpenBSD 7.8 amd64

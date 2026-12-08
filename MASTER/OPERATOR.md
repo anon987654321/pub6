@@ -385,6 +385,25 @@ The compatibility entrypoints `zsh RAILS/deploy.sh TARGET` and each app's
 `<app>.sh` now delegate to MASTER's read-only plan. They cannot authorize a
 live deployment. The legacy mutation helpers remain unadmitted.
 
+## Rails release
+
+```zsh
+ruby MASTER/bin/master deploy brgen --release
+```
+
+One Rails app, one at a time, from clean `main` at a freshly fetched
+`origin/main`. Off-host: export the commit, build Sass and assets, refuse a
+manifest without `application.css`, then boot the build in production and
+require 200 from `/up`, `/` and the stylesheet. On vm23 only after the host
+answers the hostname and platform in `MASTER/data/operator.yml` under strict
+host-key checking: take the shared apply lock, wait (up to 15 minutes) until
+the 1-, 5- and 15-minute loads are under 1.0, 0.7 and 0.7 and swap is not
+growing, refuse a release that needs an uninstalled gem, a migration or a
+service that is not enabled, send it at 1 MB/s, keep host state by hard link,
+swap, restart serially and roll back if the live site does not answer. The
+previous release stays as `app.prev`. MASTER web and the OPENBSD mirror have
+no release path yet.
+
 ## Off-host integrity
 
 ```zsh
