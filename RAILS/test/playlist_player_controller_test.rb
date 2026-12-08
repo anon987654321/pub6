@@ -21,6 +21,7 @@ class PlaylistPlayerControllerTest < Minitest::Test
   PAGE = <<~JS
     const element = (extra = {}) => ({
       attributes: {}, listeners: {}, style: {}, textContent: "", classList: { add() {}, toggle() {} },
+      getAttribute(name) { return this.attributes[name] ?? null },
       setAttribute(name, value) { this.attributes[name] = value },
       addEventListener(type, handler) { (this.listeners[type] ||= []).push(handler) },
       ...extra
@@ -30,11 +31,11 @@ class PlaylistPlayerControllerTest < Minitest::Test
     globalThis.window = { addEventListener() {}, MediaMetadata: class {} }
     const mediaSession = { setActionHandler: (action, fn) => { handlers[action] = fn } }
     Object.defineProperty(globalThis, "navigator", { value: { mediaSession } })
-    globalThis.document = { querySelector: () => null, addEventListener() {}, removeEventListener() {} }
+    globalThis.document = { getElementById: () => null, querySelector: () => null, addEventListener() {}, removeEventListener() {} }
     globalThis.fetch = async (url, options) => { posts.push(JSON.parse(options.body).track_id); return { ok: true } }
 
     const player = (values = {}) => {
-      const audio = element({ duration: 245, currentTime: 83, paused: true, src: "a.mp3" })
+      const audio = element({ duration: 245, currentTime: 83, paused: true, attributes: { src: "a.mp3" } })
       const controller = new PlaylistPlayer()
 
       Object.assign(controller, {
@@ -62,6 +63,7 @@ class PlaylistPlayerControllerTest < Minitest::Test
 
   SKIP_BUTTONS = <<~JS
     const controller = player()
+    play(controller)
     const steps = []
     controller.next = () => steps.push("next")
     controller.previous = () => steps.push("previous")
