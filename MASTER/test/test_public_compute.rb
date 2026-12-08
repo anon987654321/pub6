@@ -1,9 +1,6 @@
 # frozen_string_literal: true
 
-require "minitest/autorun"
-require "minitest/mock"
-require "stringio"
-require_relative "../lib/master/log"
+require_relative "helper"
 require_relative "../lib/master/public_compute"
 
 class TestPublicCompute < Minitest::Test

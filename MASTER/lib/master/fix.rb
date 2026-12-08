@@ -332,7 +332,24 @@ module Master
       outcome = review_findings(chunk, findings, outcome, evidence)
       @ledger.record_integration_review(pending, outcome.reply) if outcome.status == "PASS"
       @log.out("fix", "#{outcome.status} #{chunk.size} files: #{outcome.reason}")
+      log_landed(evidence.writes.map(&:target).uniq & chunk, outcome)
       outcome
+    end
+
+    # One line per file as its owner lands: path, Git line counts against HEAD, the model's summary.
+    def log_landed(written, outcome)
+      summary = outcome.reply.to_s.lines.map(&:strip).find { |line| !line.empty? && !line.start_with?("status:") }
+      summary ||= "#{outcome.status} #{outcome.reason}"
+      line_counts(written).each { |path, counts| @log.out("fix", "#{path} #{counts} #{summary}") }
+    end
+
+    def line_counts(paths)
+      return {} if paths.empty?
+
+      git("diff", "--numstat", "--no-renames", "-z", "HEAD", "--", *paths).to_s.split("\0").to_h do |row|
+        added, removed, path = row.split("\t", 3)
+        [path, added == "-" ? "binary" : "+#{added} -#{removed}"]
+      end
     end
 
     # The runtime, not the model, decides whether detector findings remain.
@@ -422,7 +439,7 @@ module Master
 
     def log_changes(changed, remaining, files)
       remaining.findings.each { |f| @log.out("law", f.to_s) }
-      changed.each { |path| @log.out("fix", "changed #{path}") }
+      line_counts(changed).each { |path, counts| @log.out("fix", "#{path} #{counts} changed since HEAD") }
       @log.out("fix", git("diff", "--stat", "--", *files).to_s.lines.last.to_s.strip) unless changed.empty?
     end
 

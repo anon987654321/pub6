@@ -630,7 +630,9 @@ class TestFix < Minitest::Test
     )
     result = fix(provider).run(%w[a.rb])
     assert_equal "INCONCLUSIVE", result.status, "no Rakefile, so the change is unverified by tests"
-    assert(@log.lines.any? { |l| l.include?("changed a.rb") })
+    landed = @log.lines.grep(/\Afix0: a\.rb \+2 -1 /)
+    assert_equal 2, landed.size, "one line as the owner lands, one in the closing list: #{@log.lines}"
+    assert_match(/\Afix0: a\.rb \+2 -1 \S/, landed.first)
     assert_empty Master::Scan.new(%w[a.rb b.rb], root: @dir).run.findings
   end
 end
