@@ -13,6 +13,7 @@ module Deploy
       "production" => ["MASTER/checks/lib/production.rb"],
       "phantom_fk" => ["MASTER/checks/lib/source/phantom_foreign_keys.rb"],
       "frontend" => ["MASTER/checks/lib/source/frontend_production.rb"],
+      "ingress" => ["MASTER/checks/lib/source/ingress.rb"],
       "pf_policy" => ["MASTER/checks/lib/source/pf_policy_check.rb"],
       "domain_align" => ["MASTER/checks/lib/source/domain_alignment.rb"],
       "crawl_inventory" => ["MASTER/tools/rails/crawl_probe.rb"],

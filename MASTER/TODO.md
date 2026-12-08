@@ -60,6 +60,8 @@ plateau not reached. Unread: `tools/design_tokens.rb`,
 
 2026-12-08: after the OPENBSD host-image cut (`f1ef860`), release planner/stager and tests moved to MASTER (`fd55c14`); integrity, PF, schema and domain checks and fixtures recovered at `54b4a86`. Exact-source isolated Ruby 3.3.8 verification: integrity verdict fixtures 5 runs/30 assertions, locale 1 run/12 assertions, zero failures/errors/skips. Tested blobs `acf92855`, `a8983684`, `65fb85d9`, `82b79efb`, `cef59099`. Full repository checks, moved release/PF suites, installer, legacy deployment references and native runtime evidence remain outstanding. No production work.
 
+2026-12-08: release entrypoints now delegate to local planning (`25d1faf`); no production mutation authorized. Exact-source isolated Ruby 3.3.8 release staging and planner suites: 23 runs, 246 assertions, zero failures/errors/skips. Six verified blobs `77b6cee6`, `a8983684`, `6b16187c`, `2ab86f84`, `687f87fe`, `3f8f0172`. Shell entrypoints, full fleet, native startup and live deployment unverified. Recovered ingress source contracts remain pending execution.
+
 ## December proposal disposition
 
 Review of PRs #30–34 and #40, 2026-12-06. Source integrations are not acceptance.
