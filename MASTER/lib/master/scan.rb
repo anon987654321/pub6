@@ -93,7 +93,34 @@ module Master
           [path, nil]
         end
       end
-      { findings: findings.map(&:to_s).sort, identities: identities, bytes: bytes }
+      { findings: findings.map(&:to_s).sort, identities: identities, bytes: bytes, architecture: self.class.architecture(identities) }
+    end
+
+    # One inventory, derived from observed identities. Exact equality is a
+    # lead, not permission to delete distinct assets, tests or aliases.
+    def self.architecture(identities)
+      paths = identities.filter_map { |path, digest| path if digest }.uniq.sort
+      children = Hash.new { |hash, key| hash[key] = [] }
+      paths.each do |path|
+        parts = path.split("/")
+        parts.each_index do |index|
+          parent = parts.take(index).join("/")
+          children[parent] << parts[index]
+        end
+      end
+      directories = children.keys.reject(&:empty?).sort
+      duplicates = identities.select { |_, digest| digest }.group_by(&:last).values
+                             .map { |entries| entries.map(&:first).uniq.sort }.select { |group| group.size > 1 }.sort
+      {
+        files: paths.size, directories: directories.size,
+        depth: paths.map { |path| path.count("/") }.max || 0,
+        single_child_directories: directories.select { |path| children.fetch(path).uniq.one? },
+        identical_content: duplicates
+      }
+    end
+
+    def self.architecture_counts(observation)
+      observation.transform_values { |value| value.is_a?(Array) ? value.size : value }
     end
 
     private
