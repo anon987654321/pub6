@@ -23,7 +23,7 @@ presets:
       - vignette=PI/5
   dilla_print:
     description: print film through the house LUT, halation glow, low grain
-    lut: STUDIO/lora/house.cube
+    lut: STUDIO/selfie/house.cube
     filters:
       - eq=contrast=1.08:saturation=1.1:gamma=1.0
       - rgbashift=rh=1:rv=-1:gh=-1:gv=1:bh=1:bv=1

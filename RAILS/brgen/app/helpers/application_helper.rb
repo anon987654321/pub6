@@ -408,7 +408,7 @@ def surface_theme = DEFAULT_SURFACE_THEME
     name = attachment.filename.to_s.downcase
     classes = []
     classes << "postpro-grade" if POSTPRO_PRESETS.any? { |preset| name.include?("_#{preset}") }
-    classes << "replicate-hero" if name.match?(/masterpiece|replicate|flux|lora/)
+    classes << "replicate-hero" if name.match?(/masterpiece|replicate|flux|selfie/)
     classes.join(" ")
   end
 

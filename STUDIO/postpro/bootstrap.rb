@@ -2,7 +2,7 @@
 
 require "fileutils"
 require "json"
-require_relative "../replicate/subprocess"
+require_relative "../repligen/subprocess"
 require "rbconfig"
 require "time"
 

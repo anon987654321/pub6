@@ -34,9 +34,9 @@ require "digest"
 require "time"
 require "tmpdir"
 require "tempfile"
-require_relative "../replicate/subprocess"
+require_relative "../repligen/subprocess"
 require_relative "analog_core"
-require_relative "../replicate/api"
+require_relative "../repligen/api"
 require_relative "lib/reference_analyzer"
 
 module Dilla
@@ -378,7 +378,7 @@ module Dilla
   def interactive_wizard
     return @interactive_wizard if defined?(@interactive_wizard)
 
-    require_relative "../replicate/interactive"
+    require_relative "../repligen/interactive"
     @interactive_wizard = Studio::Interactive.new
   rescue LoadError
     @interactive_wizard = nil
@@ -402,14 +402,14 @@ module Dilla
   end
 
   def default_render_directory
-    require_relative "../replicate/output_paths"
+    require_relative "../repligen/output_paths"
     Studio::OutputPaths.dilla_render_directory
   rescue StandardError
     "."
   end
 
   def output_path(opts)
-    require_relative File.join("..", "replicate", "output_paths")
+    require_relative File.join("..", "repligen", "output_paths")
     case opts.source
     when "dilla-render-directory"
       puts Studio::OutputPaths.dilla_render_directory(at: opts.output_at)
@@ -498,7 +498,7 @@ module Dilla
   def render_destination_root
     env = ENV["DILLA_OUTPUT_DIR"].to_s.strip
     dir = if env.empty?
-            require_relative File.join("..", "replicate", "output_paths")
+            require_relative File.join("..", "repligen", "output_paths")
             Studio::OutputPaths.dilla_render_directory
           else
             File.expand_path(env)
@@ -3840,7 +3840,7 @@ module Dilla
   def reference(opts)
     source = opts.source
     style = %w[j_dilla industrial_techno general].include?(opts.style) ? opts.style : "j_dilla"
-    require_relative File.join("..", "replicate", "output_paths")
+    require_relative File.join("..", "repligen", "output_paths")
     root = Studio::OutputPaths.reference_root
     stamp = Time.now.utc.strftime("%Y%m%dT%H%M%SZ")
     workspace = File.join(root, "analysis-#{stamp}")

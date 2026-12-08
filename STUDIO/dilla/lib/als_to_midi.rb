@@ -2,7 +2,7 @@
 
 require "fileutils"
 require_relative "als"
-require_relative "../../replicate/subprocess"
+require_relative "../../repligen/subprocess"
 
 module Studio
   module ALS

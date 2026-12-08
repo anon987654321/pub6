@@ -24,7 +24,7 @@ require "json"
 require "optparse"
 require "rbconfig"
 require "tmpdir"
-require_relative "../replicate/subprocess"
+require_relative "../repligen/subprocess"
 
 module Postpro
   module Verify

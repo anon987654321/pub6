@@ -8,7 +8,7 @@
 # tool that quietly tries everything and reports success is lying about them.
 if ARGV.include?("--rescue")
   require_relative "../rescue"
-  require_relative "../../replicate/subprocess"
+  require_relative "../../repligen/subprocess"
   subject = ARGV[ARGV.index("--rescue") + 1]
   if subject.nil? || !File.file?(subject)
     PostproBootstrap.dmesg("ERROR --rescue needs a readable file")

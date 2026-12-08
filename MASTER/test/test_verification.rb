@@ -8,7 +8,7 @@ class TestVerification < Minitest::Test
   def test_mixed_product_scope_uses_each_owner_and_never_short_circuits
     Dir.mktmpdir do |dir|
       markers = %w[MASTER/Rakefile RAILS/test/run_all.rb RAILS/brgen/bin/rails
-                   OPENBSD/test/run_all.rb STUDIO/replicate/Rakefile MASTER/tools/biz_verify.rb
+                   OPENBSD/test/run_all.rb STUDIO/repligen/Rakefile MASTER/tools/biz_verify.rb
                    MASTER/tools/design_tokens.rb]
       markers.each do |path|
         FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
@@ -24,7 +24,7 @@ class TestVerification < Minitest::Test
       refute verifier.run(%w[MASTER/a.rb RAILS/brgen/a.rb OPENBSD/a.conf STUDIO/a.rb BIZ/a.html])
       assert_equal [
         ["MASTER", %w[rake test]], [".", %w[ruby RAILS/test/run_all.rb]],
-        [".", %w[ruby OPENBSD/test/run_all.rb]], ["STUDIO/replicate", %w[rake check test]],
+        [".", %w[ruby OPENBSD/test/run_all.rb]], ["STUDIO/repligen", %w[rake check test]],
         [".", %w[ruby MASTER/tools/biz_verify.rb]],
         [".", %w[ruby MASTER/tools/design_tokens.rb --check]], ["RAILS/brgen", %w[bin/rails test]]
       ], calls

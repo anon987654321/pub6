@@ -167,7 +167,7 @@ its share of the mix, `--sample-slices` the grid.
 
 ## Where renders go
 
-`DILLA_OUTPUT_DIR` or `STUDIO/replicate/output_paths.rb` decides: the dated directory
+`DILLA_OUTPUT_DIR` or `STUDIO/repligen/output_paths.rb` decides: the dated directory
 under `$XDG_DATA_HOME/dilla-renders/`, falling back to `~/Downloads/dilla-renders/`.
 `ruby dilla.rb output-path dilla-render-directory` and `output-path
 reference-root` answer the same policy for MASTER. `out/`, `samples/` and
@@ -236,13 +236,13 @@ Live playback and WAV export share the instrument graph and chronological event 
 
 Run the event regression with Node.js (standard library only, no install):
 
-    node STUDIO/replicate/test/rg69_events_test.mjs
+    node STUDIO/repligen/test/rg69_events_test.mjs
 
 It exercises extreme tempos, all step counts, polymeter, swing, ratchets, event ordering, seeded repeatability, mute/probability, session restoration, MIDI structure and sample slicing. It does not test browser Web Audio. Open the page, play, record, export a WAV and audition the result before claiming sound-quality parity.
 
 ## Tests
 
-`cd STUDIO && rake -f replicate/Rakefile check test` — the dilla suite covers the CLI contract
+`cd STUDIO && rake -f repligen/Rakefile check test` — the dilla suite covers the CLI contract
 MASTER parses, chord parsing and voice-leading, deterministic seeds, mix
 balance, the sample-flip bounds, the reference profile schema and the
 analyzer's tempo measurement. Full-catalogue renders are a session activity,
@@ -276,10 +276,10 @@ rclone copy "gdrive:Ableton Projects" "$HOME/Ableton-Archive" --progress
 Inspect and export a set (the parser also accepts extracted, plain XML):
 
 ```sh
-ruby STUDIO/replicate/bin/studio ableton inventory "$HOME/Ableton-Archive" --export-all
-ruby STUDIO/replicate/bin/studio ableton export "$HOME/Ableton-Archive/My Set/My Set.als"
-ruby STUDIO/replicate/bin/studio ableton midi "$HOME/Ableton-Archive/My Set/My Set.als" --out recovered.mid
-ruby STUDIO/replicate/bin/studio ableton midi "$HOME/Ableton-Archive/My Set/My Set.als" \
+ruby STUDIO/repligen/bin/studio ableton inventory "$HOME/Ableton-Archive" --export-all
+ruby STUDIO/repligen/bin/studio ableton export "$HOME/Ableton-Archive/My Set/My Set.als"
+ruby STUDIO/repligen/bin/studio ableton midi "$HOME/Ableton-Archive/My Set/My Set.als" --out recovered.mid
+ruby STUDIO/repligen/bin/studio ableton midi "$HOME/Ableton-Archive/My Set/My Set.als" \
   --out recovered.mid --wav recovered.wav --soundfont "$HOME/SoundFonts/bank.sf2" --analog
 ```
 

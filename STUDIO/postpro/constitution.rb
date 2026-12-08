@@ -5,7 +5,7 @@ require "yaml"
 require "fileutils"
 require "digest"
 require "json"
-require_relative "../replicate/output_paths"
+require_relative "../repligen/output_paths"
 
 module Postpro
   module Constitution

@@ -24,9 +24,9 @@ module Contracts
     end
 
     def dilla_script = first_file("dilla/dilla.rb")
-    def photograph_script = first_file("lora/photograph.rb")
+    def photograph_script = first_file("selfie/photograph.rb")
     def postpro_script = first_file("postpro/postpro.rb")
-    def replicate_script = first_file("replicate/client.rb")
+    def replicate_script = first_file("repligen/client.rb")
 
     def first_file(relative)
       path = File.join(root, relative)
@@ -34,7 +34,7 @@ module Contracts
     end
 
     # Query STUDIO's own path authority over the executable boundary. MASTER
-    # must not load STUDIO/replicate/output_paths.rb as a sibling implementation.
+    # must not load STUDIO/repligen/output_paths.rb as a sibling implementation.
     def output_path(kind:, at: Time.now.utc)
       command = OUTPUT_PATH_COMMANDS.fetch(kind.to_sym) do
         raise ArgumentError, "unknown STUDIO output path kind: #{kind.inspect}"
