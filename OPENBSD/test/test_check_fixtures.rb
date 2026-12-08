@@ -438,6 +438,23 @@ class DeploySmokeFixtureTest < Minitest::Test
     assert_includes scripts, "OPENBSD/mirror/etc/rc.d/master"
   end
 
+  def test_master_smoke_requires_falcon_without_webrick_fallback
+    calls = []
+    runner = Object.new
+    runner.define_singleton_method(:capture) do |args, cwd:, timeout:|
+      calls << [args, cwd, timeout]
+      args.include?("--rehearse") ? ["bundle unavailable\nfull diagnostics\n", 1] : ["source passed", 0]
+    end
+
+    failures = []
+    check_master_web(failures, runner:)
+    assert_equal [
+      [RbConfig.ruby, "RAILS/test/master_web_face_contract_test.rb"],
+      [RbConfig.ruby, "RAILS/master/probe.rb", "--rehearse"]
+    ], calls.map(&:first)
+    assert_equal ["RAILS/master/probe.rb --rehearse: exit 1\nbundle unavailable\nfull diagnostics\n"], failures
+  end
+
   def test_the_legacy_start_block_uses_the_current_runtime_health_route
     failures = []
     check_master_rc(failures)

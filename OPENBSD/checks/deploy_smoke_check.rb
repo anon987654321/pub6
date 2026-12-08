@@ -168,13 +168,16 @@ def check_fleet_route(failures, name)
   failures << "#{name}: routes must load shared fleet health endpoint"
 end
 
-def check_master_web(failures)
-  # Exercise the Rails adapter contract and its public access boundary off-host.
-  %w[RAILS/test/master_web_face_contract_test.rb RAILS/master/probe.rb].each do |script|
-    args = [RbConfig.ruby, script]
-    args.concat(%w[--rehearse --webrick]) if script.end_with?("/probe.rb")
-    output, status = Master::ProcessRunner.capture(args, cwd: ROOT, timeout: 60)
-    failures << "#{script}: #{output}" unless status.zero?
+def check_master_web(failures, runner: Master::ProcessRunner)
+  # Release smoke must exercise Rails through Falcon, not merely the shared
+  # dispatcher through WEBrick. The probe uses a frozen, installed bundle.
+  commands = [
+    ["RAILS/test/master_web_face_contract_test.rb"],
+    ["RAILS/master/probe.rb", "--rehearse"]
+  ]
+  commands.each do |command|
+    output, status = runner.capture([RbConfig.ruby, *command], cwd: ROOT, timeout: 120)
+    failures << "#{command.join(' ')}: exit #{status}\n#{output}" unless status.zero?
   end
 end
 

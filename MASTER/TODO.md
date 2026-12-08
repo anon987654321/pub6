@@ -56,6 +56,8 @@ plateau not reached. Unread: `tools/design_tokens.rb`,
 
 2026-12-07: native MASTER source staging and independent verification are exposed through `deploy master --stage DIRECTORY` and `deploy master --verify-stage DIRECTORY SHA`. Staging rechecks clean main at cached origin/main after writing; rejects linked, foreign-owned or writable release files/directories as applicable, seals the manifest, and syncs staged file bytes. The focused `OPENBSD/test/test_master_release.rb` suite passed on isolated Ruby 3.3.8 (11 runs, 105 assertions, zero failures/errors/skips) with exact Git blob parity for release code (`3cc9c074`), tests (`90d1c3bb`) and production guard (`a8983684`). Browser refusal tests added but not executed. Fresh remote revision, compatible runtime, artifact transfer, activation, rollback, and live health remain outstanding. No production or PR operations in this batch.
 
+2026-12-08: MASTER's Rails/Falcon lock was committed at `462ca67`. Source staging now requires that committed lock (`ba4d208`), and no longer exempts MASTER from the fleet's locked Rails stack check. The exact release staging suite at `ba4d208` passed on isolated Ruby 3.3.8: 13 runs, 156 assertions, zero failures/errors/skips; tested blobs `1bbc02bb`, `04cbfd39`, `a8983684`. Fixture evidence only: no complete real-release rehearsal, native OpenBSD compatibility, legacy data migration or rollback proof.
+
 ## December proposal disposition
 
 Review of PRs #30–34 and #40, 2026-12-06. Source integrations are not acceptance.

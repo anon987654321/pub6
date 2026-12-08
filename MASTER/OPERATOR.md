@@ -396,6 +396,9 @@ and a read-only manifest of Git blobs and SHA-256 hashes. Verify against a trust
 read from the staged manifest. Staging and verification are local-only and
 refuse production. They do not prove current remote HEAD, runtime compatibility,
 artifact transfer, activation, rollback or health; deployment remains INCONCLUSIVE.
+Run the frozen Falcon rehearsal from the verified stage itself to detect missing
+runtime files, with the installed bundle outside the release and temporary state
+outside the source tree.
 
 ## Staging rehearsal
 
@@ -410,7 +413,8 @@ ruby RAILS/master/probe.rb --rehearse
 
 If Falcon is unavailable, run `ruby RAILS/master/probe.rb --rehearse --webrick`
 with the existing WEBrick gem. This exercises the same application dispatcher
-and HTTP assertions, not the Rails middleware or Falcon integration.
+and HTTP assertions, not the Rails middleware or Falcon integration. The
+release smoke gate requires Falcon; WEBrick cannot satisfy it.
 
 The rehearsal uses port 53188, a fresh temporary token and state directory,
 no inherited model credentials, and one supervised Falcon process group. It
