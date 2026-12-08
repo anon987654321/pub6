@@ -26,7 +26,7 @@
 #
 # Installed by `bin/operator hooks`, which sets core.hooksPath to this directory.
 
-TREES = %w[MASTER RAILS OPENBSD STUDIO].freeze
+TREES = %w[MASTER RAILS OPENBSD STUDIO BIZ].freeze
 HOOK_CHILDREN = []
 
 # A hook is an operation owner.  If Git or its caller is interrupted, every
