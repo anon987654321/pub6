@@ -77,39 +77,48 @@ module Master
       @conversation = nil
     end
 
+    FINISHED_COMMANDS = {
+      "fix" => :fix, "resume" => :resume, "check" => :check, "deploy" => :deploy,
+      "lint" => :lint, "voice" => :render_voice, "models" => :prepare_models,
+      "capture" => :capture, "council-tally" => :council_tally, "probe" => :probe,
+      "grep" => :repo_grep, "affected" => :affected
+    }.freeze
+
     def dispatch(argv)
       command, *paths = argv
       case command
       when nil then repl
-      when "fix" then finish(fix(paths))
-      when "resume" then finish(fix(paths, resume_only: true))
-      when "check" then finish(check(paths))
-      when "deploy" then finish(deploy(paths))
-      when "lint" then finish(lint(paths))
       when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
       when "law" then law(paths)
       when "status" then status
-      when "voice" then finish(render_voice(paths))
       when "agent-contracts" then agent_contracts(paths)
       when "sandbox" then sandbox(paths)
-      when "models" then finish(prepare_models(paths))
-      when "research"
-        require_relative "research"
-        finish(Research.new(env: @env, io: @io, ledger: @ledger).run(paths))
-      when "browse"
-        require_relative "browser"
-        finish(Browser.new(env: @env, io: @io, ledger: @ledger).run(paths))
+      when "research" then finish(research(paths))
+      when "browse" then finish(browse(paths))
       when "photo-review" then photo_review(paths)
-      when "capture" then finish(capture(paths))
-      when "council-tally" then finish(council_tally(paths))
-      when "probe" then finish(probe(paths))
-      when "grep" then finish(repo_grep(paths))
-      when "affected" then finish(affected(paths))
       when "help", "-h", "--help" then show(HELP)
-      else
-        Log.out("master", "unknown command #{command}; see master help")
-        1
+      else dispatch_finished(command, paths)
       end
+    end
+
+    def dispatch_finished(command, paths)
+      handler = FINISHED_COMMANDS[command]
+      return finish(send(handler, paths)) if handler
+
+      Log.out("master", "unknown command #{command}; see master help")
+      1
+    end
+
+    def resume(paths) = fix(paths, resume_only: true)
+
+    def research(paths)
+      require_relative "research"
+      Research.new(env: @env, io: @io, ledger: @ledger).run(paths)
+    end
+
+    def browse(paths)
+      require_relative "browser"
+      Browser.new(env: @env, io: @io, ledger: @ledger).run(paths)
     end
 
     def deploy(args)
@@ -370,25 +379,8 @@ module Master
       while (line = prompt_line)
         break if %w[/quit /exit].include?(line)
 
-        begin
-          if @deferred_local && !@provider && keyless_boot? && !line.empty? && !line.start_with?("/")
-            next if public_compute.greeting?(line) && public_reply(line)
-
-            outcome = prepare_terminal_lead do
-              @deferred_local = false
-              converse(line)
-              repl_loop(boot: false)
-            end
-            return outcome if outcome.is_a?(Integer)
-
-            Log.out("model", "#{outcome.status} #{outcome.reason}", io: @io)
-          else
-            run_command(line)
-          end
-        rescue Interrupt
-          @voice&.stop
-          Log.out("master", "interrupted", io: @io)
-        end
+        outcome = repl_turn(line)
+        return outcome if outcome.is_a?(Integer)
       end
       0
     rescue Interrupt
@@ -396,6 +388,28 @@ module Master
       0
     ensure
       @voice&.stop
+    end
+
+    def repl_turn(line)
+      if @deferred_local && !@provider && keyless_boot? && !line.empty? && !line.start_with?("/")
+        return :continue if public_compute.greeting?(line) && public_reply(line)
+
+        outcome = prepare_terminal_lead do
+          @deferred_local = false
+          converse(line)
+          repl_loop(boot: false)
+        end
+        return outcome if outcome.is_a?(Integer)
+
+        Log.out("model", "#{outcome.status} #{outcome.reason}", io: @io)
+      else
+        run_command(line)
+      end
+      :continue
+    rescue Interrupt
+      @voice&.stop
+      Log.out("master", "interrupted", io: @io)
+      :continue
     end
 
     def run_command(line)

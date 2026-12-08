@@ -49,14 +49,7 @@ class TestProviderDeadline < Minitest::Test
     worker = Thread.new do
       socket = server.accept
       begin
-        headers = []
-        while (line = socket.gets)
-          break if line == "\r\n"
-
-          headers << line
-        end
-        length = headers.join[/^Content-Length: (\d+)/i, 1].to_i
-        socket.read(length)
+        read_request(socket)
         yield socket
       ensure
         socket.close
@@ -72,6 +65,17 @@ class TestProviderDeadline < Minitest::Test
     server&.close
     worker&.kill
     worker&.join
+  end
+
+  def read_request(socket)
+    headers = []
+    while (line = socket.gets)
+      break if line == "\r\n"
+
+      headers << line
+    end
+    length = headers.join[/^Content-Length: (\d+)/i, 1].to_i
+    socket.read(length)
   end
 
   def test_trickling_http_response_cannot_extend_total_deadline

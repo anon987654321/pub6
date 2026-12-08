@@ -258,42 +258,10 @@ module Deploy
       emit("Failures:", @failures)
 
       case outcome
-      when :errored
-        puts "errored: the check itself broke - #{@errors.size} error(s) above; this run cannot pass"
-        :errored
-      when :failed
-        # The strict-mode failure has no message of its own -- the promotion moved
-        # out of inconclusive! and into outcome -- so say why, or the runner reports
-        # FAILED with nothing under it.
-        if @failures.empty?
-          emit("Failures:", ["nothing measured, and CHECK_STRICT_INCONCLUSIVE is set " \
-                             "(#{nothing_measured_reason})"])
-        end
-
-        :failed
-      when :inconclusive
-        # Deliberately not the success message: the point of the third state is
-        # that this check has nothing to report success about.
-        if measured_nothing?
-          puts "inconclusive: nothing measured - #{nothing_measured_reason} " \
-               "(set CHECK_STRICT_INCONCLUSIVE=1 to treat as failure)"
-        else
-          puts "inconclusive: #{@checks_ran} check(s) ran, #{@unchecked.size} declared check(s) could not " \
-               "(see Not checked above; this is not a pass)"
-        end
-
-        :inconclusive
-      else
-        # A pass that skipped something says so, instead of printing a clean
-        # success line over a "Not checked:" block.
-        if success_message
-          detail = ["#{@checks_ran} check(s) ran"]
-          detail << "#{@unchecked.size} check(s) not checked" unless @unchecked.empty?
-
-          detail << "#{@live_skips} live check(s) skipped" if @live_skips.positive?
-          puts conclusive? ? success_message : "#{success_message} (#{detail.join(', ')})"
-        end
-        :passed
+      when :errored then render_errored
+      when :failed then render_failed
+      when :inconclusive then render_inconclusive
+      else render_passed(success_message)
       end
     end
 
@@ -302,6 +270,47 @@ module Deploy
     end
 
     private
+
+    def render_errored
+      puts "errored: the check itself broke - #{@errors.size} error(s) above; this run cannot pass"
+      :errored
+    end
+
+    def render_failed
+      # The strict-mode failure has no message of its own -- the promotion moved
+      # out of inconclusive! and into outcome -- so say why, or the runner reports
+      # FAILED with nothing under it.
+      if @failures.empty?
+        emit("Failures:", ["nothing measured, and CHECK_STRICT_INCONCLUSIVE is set " \
+                           "(#{nothing_measured_reason})"])
+      end
+      :failed
+    end
+
+    def render_inconclusive
+      # Deliberately not the success message: the point of the third state is
+      # that this check has nothing to report success about.
+      if measured_nothing?
+        puts "inconclusive: nothing measured - #{nothing_measured_reason} " \
+             "(set CHECK_STRICT_INCONCLUSIVE=1 to treat as failure)"
+      else
+        puts "inconclusive: #{@checks_ran} check(s) ran, #{@unchecked.size} declared check(s) could not " \
+             "(see Not checked above; this is not a pass)"
+      end
+      :inconclusive
+    end
+
+    def render_passed(success_message)
+      # A pass that skipped something says so, instead of printing a clean
+      # success line over a "Not checked:" block.
+      if success_message
+        detail = ["#{@checks_ran} check(s) ran"]
+        detail << "#{@unchecked.size} check(s) not checked" unless @unchecked.empty?
+        detail << "#{@live_skips} live check(s) skipped" if @live_skips.positive?
+        puts conclusive? ? success_message : "#{success_message} (#{detail.join(', ')})"
+      end
+      :passed
+    end
 
     def merge_messages(other, tag)
       Array(other.failures).each { |message| @failures << tag + message }

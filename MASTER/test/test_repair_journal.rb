@@ -160,15 +160,7 @@ class TestRepairJournal < Minitest::Test
 
   def test_stalled_preflight_keeps_lease_until_owner_dies_and_explicit_resume_recovers
     reader, writer = IO.pipe
-    pid = fork do
-      reader.close
-      journal.run(["a.rb"]) do |j, _|
-        j.checkpoint("model preflight")
-        writer.puts(j.dir)
-        writer.close
-        sleep
-      end
-    end
+    pid = fork_stalled_preflight(reader, writer)
     writer.close
     assert IO.select([reader], nil, nil, 5), "preflight checkpoint was never reached"
     directory = reader.readline.chomp
@@ -177,13 +169,7 @@ class TestRepairJournal < Minitest::Test
     _, status = Process.wait2(pid)
     pid = nil
     assert_equal Signal.list.fetch("KILL"), status.termsig
-    journal.run([], resume_only: true) do |j, _|
-      assert_equal directory, j.dir
-      assert_equal ["a.rb"], j.args
-      assert_equal "model preflight", j.state.fetch("interrupted_phase")
-      assert_equal "transition_missing", j.state.fetch("interruption_reason")
-      done
-    end
+    resume_stalled_preflight(directory)
   ensure
     if pid
       Process.kill("KILL", pid)
@@ -191,6 +177,28 @@ class TestRepairJournal < Minitest::Test
     end
     reader&.close
     writer&.close
+  end
+
+  def fork_stalled_preflight(reader, writer)
+    fork do
+      reader.close
+      journal.run(["a.rb"]) do |j, _|
+        j.checkpoint("model preflight")
+        writer.puts(j.dir)
+        writer.close
+        sleep
+      end
+    end
+  end
+
+  def resume_stalled_preflight(directory)
+    journal.run([], resume_only: true) do |j, _|
+      assert_equal directory, j.dir
+      assert_equal ["a.rb"], j.args
+      assert_equal "model preflight", j.state.fetch("interrupted_phase")
+      assert_equal "transition_missing", j.state.fetch("interruption_reason")
+      done
+    end
   end
 
   def test_abrupt_exit_records_missing_transition_on_resume

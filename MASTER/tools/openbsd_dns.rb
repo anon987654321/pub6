@@ -71,28 +71,41 @@ module StaticDns
     declared = zone_declarations(root: root)
     files = zones(root: root)
     names = declared.map(&:first)
+    declaration_errors(names, files, declared) +
+      zone_file_errors(root) +
+      certificate_errors(root, files)
+  end
+
+  def declaration_errors(names, files, declared)
     errors = []
     errors << "no zone source files" if files.empty?
     errors << "nsd.conf has no zones" if names.empty?
     errors << "nsd.conf has unnamed or duplicate zones" if names.any?(&:nil?) || names.uniq != names
-
     (files.keys - names).each { |domain| errors << "nsd.conf has no zone block for #{domain}" }
     (names.compact - files.keys).each { |domain| errors << "nsd.conf declares #{domain} with no zone file" }
     declared.each do |domain, file|
       errors << "#{domain}: expected #{domain}.zone.signed" unless file == "#{domain}.zone.signed"
     end
+    errors
+  end
 
-    zone_paths(root: root).each do |path|
+  def zone_file_errors(root)
+    zone_paths(root: root).flat_map do |path|
       domain = File.basename(path, ".zone")
       body = File.read(path, encoding: "UTF-8")
+      errors = []
       errors << "#{domain}: origin mismatch" unless body[/^\$ORIGIN\s+(\S+)/, 1] == "#{domain}."
       errors << "#{domain}: expected one apex SOA" unless body.scan(/^@\s+IN\s+SOA\s+/).size == 1
       errors << "#{domain}: expected two distinct apex nameservers" unless body.scan(/^@\s+IN\s+NS\s+(\S+)/).flatten.uniq.size == 2
       errors << "#{domain}: expected one apex SPF record" unless body.scan(/^@\s+IN\s+TXT\s+"v=spf1\b/).size == 1
       errors << "#{domain}: expected one DMARC record" unless body.scan(/^_dmarc\s+IN\s+TXT\b/).size == 1
+      errors
     end
+  end
 
+  def certificate_errors(root, files)
     certs = certificates(root: root)
+    errors = []
     errors << "acme-client.conf has no certificate declarations" if certs.empty?
     certs.each do |domain, sans|
       labels = files.fetch(domain, [])
@@ -103,7 +116,6 @@ module StaticDns
         errors << "#{domain}: certificate name #{host} has no address record" unless label != host && labels.include?(label)
       end
     end
-
     errors
   end
 

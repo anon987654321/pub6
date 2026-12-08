@@ -30,26 +30,38 @@ module Master
       while uri && pages.size < limit
         final, response = retrieve(uri, origin, seen)
         page, following = extract(final, response, selector, next_selector)
-        pages << page
-        @ledger.record(tool: "browser", target: final.to_s, ok: true, before: page.fetch(:sha256),
-                       output: JSON.generate(page))
+        record_page(final, page, pages)
         uri = following && destination(final, following, origin)
       end
       emit(pages, continuation: uri&.to_s)
       result(pages.all? { |page| !page.fetch(:matches).empty? } ? "PASS" : "INCONCLUSIVE",
              "static public page observations only; JavaScript, claims and completeness beyond selected pages unverified")
     rescue Denied, URI::Error, ArgumentError => e
-      emit(pages || []) if pages&.any?
-      result(pages&.any? ? "INCONCLUSIVE" : "REFUSED", e.message)
+      refused(pages, e)
     rescue LoadError
       result("INCONCLUSIVE", "local Nokogiri HTML parser required; no request sent")
     rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Io::SsrfGuard::ResponseTooLarge => e
-      emit(pages || []) if pages&.any?
-      @ledger.record(tool: "browser", target: uri&.host.to_s, ok: false, output: e.class.name)
-      result("INCONCLUSIVE", "public page unavailable (#{e.class})")
+      unavailable(pages, uri, e)
     end
 
     private
+
+    def record_page(final, page, pages)
+      pages << page
+      @ledger.record(tool: "browser", target: final.to_s, ok: true, before: page.fetch(:sha256),
+                     output: JSON.generate(page))
+    end
+
+    def refused(pages, error)
+      emit(pages || []) if pages&.any?
+      result(pages&.any? ? "INCONCLUSIVE" : "REFUSED", error.message)
+    end
+
+    def unavailable(pages, uri, error)
+      emit(pages || []) if pages&.any?
+      @ledger.record(tool: "browser", target: uri&.host.to_s, ok: false, output: error.class.name)
+      result("INCONCLUSIVE", "public page unavailable (#{error.class})")
+    end
 
     def options(args)
       args = args.dup
@@ -124,7 +136,19 @@ module Master
       document = Nokogiri::HTML5.parse(body, nil, response.type_params["charset"])
       document.css("script, style, template, noscript").remove
       matches = document.css(selector).map { |node| node.text.gsub(/\s+/, " ").strip }
-      links = document.css("a[href]").filter_map do |anchor|
+      evidence = { url: uri.to_s, retrieved_at: Time.now.utc.iso8601,
+                   sha256: Digest::SHA256.hexdigest(body), title: document.at_css("title")&.text,
+                   selector: selector, matches: matches, links: links(document, uri) }
+      following = following_link(document, next_selector)
+      raise IOError, "extracted evidence exceeds byte budget; narrow the selector or page" if JSON.generate(evidence).bytesize > MAX_BYTES
+
+      [evidence, following]
+    rescue Nokogiri::CSS::SyntaxError, Nokogiri::XML::XPath::SyntaxError
+      raise Denied, "invalid CSS selector"
+    end
+
+    def links(document, uri)
+      document.css("a[href]").filter_map do |anchor|
         href = anchor["href"]
         begin
           target = URI.join(uri.to_s, href)
@@ -135,22 +159,16 @@ module Master
           nil
         end
       end
-      following = nil
-      if next_selector
-        nodes = document.css(next_selector)
-        raise Denied, "--next must match at most one anchor with href" if nodes.size > 1 ||
-          (nodes.size == 1 && (nodes.first.name != "a" || nodes.first["href"].to_s.empty?))
+    end
 
-        following = nodes.first&.[]("href")
-      end
-      evidence = { url: uri.to_s, retrieved_at: Time.now.utc.iso8601,
-                   sha256: Digest::SHA256.hexdigest(body), title: document.at_css("title")&.text,
-                   selector: selector, matches: matches, links: links }
-      raise IOError, "extracted evidence exceeds byte budget; narrow the selector or page" if JSON.generate(evidence).bytesize > MAX_BYTES
+    def following_link(document, next_selector)
+      return nil unless next_selector
 
-      [evidence, following]
-    rescue Nokogiri::CSS::SyntaxError, Nokogiri::XML::XPath::SyntaxError
-      raise Denied, "invalid CSS selector"
+      nodes = document.css(next_selector)
+      raise Denied, "--next must match at most one anchor with href" if nodes.size > 1 ||
+        (nodes.size == 1 && (nodes.first.name != "a" || nodes.first["href"].to_s.empty?))
+
+      nodes.first&.[]("href")
     end
 
     def emit(pages, continuation: nil)

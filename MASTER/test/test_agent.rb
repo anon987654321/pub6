@@ -437,15 +437,7 @@ class TestAgent < Minitest::Test
     ENV["MASTER_COUNCIL_PARALLEL"] = "1"
     lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
     entered = Queue.new
-    specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
-      model = ScriptedProvider.new
-      model.define_singleton_method(:label) { "local:#{i}" }
-      model.define_singleton_method(:chat) do |**_request|
-        entered << Thread.current
-        raise Master::Provider::Error, "unavailable #{i}"
-      end
-      [role, model]
-    end
+    specialists = parallel_specialists(entered)
     coordinator = Thread.current
     recorder = @ledger.method(:record)
     @ledger.stub(:record, lambda do |**fields|
@@ -463,6 +455,18 @@ class TestAgent < Minitest::Test
     refute @ledger.receipts.find { |r| r.tool == "council" }.ok
   ensure
     ENV["MASTER_COUNCIL_PARALLEL"] = previous
+  end
+
+  def parallel_specialists(entered)
+    Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
+      model = ScriptedProvider.new
+      model.define_singleton_method(:label) { "local:#{i}" }
+      model.define_singleton_method(:chat) do |**_request|
+        entered << Thread.current
+        raise Master::Provider::Error, "unavailable #{i}"
+      end
+      [role, model]
+    end
   end
 
   def test_synthesis_is_reviewed_against_its_original_council

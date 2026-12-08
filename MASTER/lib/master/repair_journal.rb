@@ -25,32 +25,14 @@ module Master
       raise Error, "repair state must live outside checkout" if File.realpath(@base).start_with?("#{@root}/")
     end
 
-    def run(args, resume_only: false)
+    def run(args, resume_only: false, &block)
       previous_lease = @lease
       File.open(File.join(@base, "lock"), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lock|
         raise Error, "another repair owns this checkout" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 
         @lease = lock
         open_mission(args, resume_only:)
-        begin
-          ledger = Ledger.new(dir: @dir, resume: true)
-          reconcile_commands(ledger)
-          reconcile(ledger)
-          result = yield self, ledger
-          reconcile(ledger)
-          if @state.fetch("phase") == "model preflight"
-            interrupt_phase("preflight_failed", status: result.status, reason: result.reason)
-          elsif @state.fetch("phase") != "interrupted"
-            checkpoint("finished", status: result.status, reason: result.reason)
-          end
-          result
-        rescue Interrupt
-          interrupt_phase("operator_interrupt")
-          raise
-        rescue StandardError => e
-          interrupt_phase("phase_error", failure_class: e.class.name)
-          raise
-        end
+        run_mission(&block)
       end
     ensure
       @lease = previous_lease
@@ -131,6 +113,30 @@ module Master
     end
 
     private
+
+    def run_mission
+      ledger = Ledger.new(dir: @dir, resume: true)
+      reconcile_commands(ledger)
+      reconcile(ledger)
+      result = yield self, ledger
+      reconcile(ledger)
+      finish_phase(result)
+      result
+    rescue Interrupt
+      interrupt_phase("operator_interrupt")
+      raise
+    rescue StandardError => e
+      interrupt_phase("phase_error", failure_class: e.class.name)
+      raise
+    end
+
+    def finish_phase(result)
+      if @state.fetch("phase") == "model preflight"
+        interrupt_phase("preflight_failed", status: result.status, reason: result.reason)
+      elsif @state.fetch("phase") != "interrupted"
+        checkpoint("finished", status: result.status, reason: result.reason)
+      end
+    end
 
     def open_mission(args, resume_only:)
       pointer = File.join(@base, "current")
@@ -220,22 +226,9 @@ module Master
 
     def reconcile_last(ledger, entry)
       path = entry.fetch("path")
-      full = File.expand_path(path, @root)
-      unless full.start_with?("#{@root}/") && !File.symlink?(full) && File.realpath(File.dirname(full)) == File.dirname(full)
-        raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
-      end
-      actual = if File.file?(full) && File.realpath(full) == full
-                 Digest::SHA256.file(full).hexdigest
-               elsif !File.exist?(full) && entry["before"].nil?
-                 nil # A new file whose atomic rename never occurred.
-               else
-                 raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
-               end
-      completed = ledger.receipts.any? { |r| r.intent == entry.fetch("id") }
-      if completed
-        receipt = verify_receipt(ledger, entry)
-        expected = receipt.tool == "write_aborted" ? entry["before"] : entry.fetch("after")
-        raise Error, "source changed since checkpoint: #{path}; preserved at #{@dir}" unless actual == expected
+      actual = observed_digest(path, entry)
+      if ledger.receipts.any? { |r| r.intent == entry.fetch("id") }
+        verify_reconciled(ledger, entry, actual)
       elsif actual == entry.fetch("after")
         ledger.record(tool: entry.fetch("tool"), target: path, before: entry["before"], after: actual,
                       ok: true, intent: entry.fetch("id"), output: "recovered from durable write intent and observed source digest")
@@ -245,6 +238,25 @@ module Master
       else
         raise Error, "source changed during interrupted write: #{path}; preserved at #{@dir}"
       end
+    end
+
+    def observed_digest(path, entry)
+      full = File.expand_path(path, @root)
+      unless full.start_with?("#{@root}/") && !File.symlink?(full) && File.realpath(File.dirname(full)) == File.dirname(full)
+        raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
+      end
+      return Digest::SHA256.file(full).hexdigest if File.file?(full) && File.realpath(full) == full
+      return nil if !File.exist?(full) && entry["before"].nil? # A new file whose atomic rename never occurred.
+
+      raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
+    end
+
+    def verify_reconciled(ledger, entry, actual)
+      receipt = verify_receipt(ledger, entry)
+      expected = receipt.tool == "write_aborted" ? entry["before"] : entry.fetch("after")
+      return if actual == expected
+
+      raise Error, "source changed since checkpoint: #{entry.fetch('path')}; preserved at #{@dir}"
     end
 
     def digest(bytes) = bytes && Digest::SHA256.hexdigest(bytes)

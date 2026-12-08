@@ -281,6 +281,14 @@ module Master
 
       outcome = @tools.with_write_scope(chunk, diagnostic_receipts: diagnostics, expected_digests: @expected_digests) { ask(chunk, current) }
       events = @ledger.since(first).receipts
+      handled = repair_interruption(chunk, current, events)
+      return handled if handled
+
+      @journal&.checkpoint("repair", pending_chunk: nil)
+      [outcome]
+    end
+
+    def repair_interruption(chunk, current, events)
       failure = events.find { |r| !r.ok && %w[provider_error provider_context_overflow].include?(r.tool) }
       if failure
         split = context_split(chunk, events, failure)
@@ -298,8 +306,7 @@ module Master
         @journal&.pause(stall.output)
         raise Paused, stall.output
       end
-      @journal&.checkpoint("repair", pending_chunk: nil)
-      [outcome]
+      nil
     end
 
     # Retry only measured overflow with observation-only history, never after

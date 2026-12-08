@@ -40,29 +40,16 @@ module Master
     def self.transcribe(env: ENV, io: $stdout, runner: ProcessRunner)
       return nil if ProductionHost.detected?(env: env)
 
-      recorder = "rec" if on_path?("rec", env)
-      binary = %w[whisper-cli whisper-cpp].find { |name| on_path?(name, env) }
-      model = env["MASTER_WHISPER_MODEL"] || File.join(Dir.home, ".local/share/master/ggml-base.en.bin")
-      unless recorder && binary && File.file?(model) && File.readable?(model)
-        Log.out("voice", "INCONCLUSIVE: local SoX rec, whisper.cpp and model required", io: io)
-        return nil
-      end
+      tools = transcription_tools(env, io)
+      return nil unless tools
 
       Dir.mktmpdir("master-voice-") do |dir|
-        audio = File.join(dir, "speech.wav")
-        output = File.join(dir, "transcript")
-        Log.out("voice", "listening for eight seconds; local microphone only", io: io)
-        _, code = runner.capture([recorder, "-q", "-r", "16000", "-c", "1", "-b", "16", audio,
-                                  "trim", "0", "8"], cwd: dir, timeout: 12)
-        unless code.zero? && File.file?(audio)
-          Log.out("voice", "INCONCLUSIVE: local recording failed", io: io)
-          return nil
-        end
+        audio = record_speech(dir, tools.first, io, runner)
+        return nil unless audio
 
-        _, code = runner.capture([binary, "-m", File.expand_path(model), "-f", audio, "-l", "en",
-                                  "-nt", "-otxt", "-of", output], cwd: dir, timeout: 90)
-        transcript = File.read("#{output}.txt", encoding: "UTF-8").strip if code.zero? && File.file?("#{output}.txt")
-        return transcript if transcript && transcript.valid_encoding? && !transcript.empty?
+        binary, model = tools.drop(1)
+        transcript = transcribe_audio(dir, audio, binary, model, runner)
+        next transcript if transcript
 
         Log.out("voice", "INCONCLUSIVE: no complete local transcript", io: io)
         nil
@@ -70,6 +57,35 @@ module Master
     rescue SystemCallError, IOError
       Log.out("voice", "INCONCLUSIVE: local speech recognition unavailable", io: io)
       nil
+    end
+
+    def self.transcription_tools(env, io)
+      recorder = "rec" if on_path?("rec", env)
+      binary = %w[whisper-cli whisper-cpp].find { |name| on_path?(name, env) }
+      model = env["MASTER_WHISPER_MODEL"] || File.join(Dir.home, ".local/share/master/ggml-base.en.bin")
+      return [recorder, binary, model] if recorder && binary && File.file?(model) && File.readable?(model)
+
+      Log.out("voice", "INCONCLUSIVE: local SoX rec, whisper.cpp and model required", io: io)
+      nil
+    end
+
+    def self.record_speech(dir, recorder, io, runner)
+      audio = File.join(dir, "speech.wav")
+      Log.out("voice", "listening for eight seconds; local microphone only", io: io)
+      _, code = runner.capture([recorder, "-q", "-r", "16000", "-c", "1", "-b", "16", audio,
+                                "trim", "0", "8"], cwd: dir, timeout: 12)
+      return audio if code.zero? && File.file?(audio)
+
+      Log.out("voice", "INCONCLUSIVE: local recording failed", io: io)
+      nil
+    end
+
+    def self.transcribe_audio(dir, audio, binary, model, runner)
+      output = File.join(dir, "transcript")
+      _, code = runner.capture([binary, "-m", File.expand_path(model), "-f", audio, "-l", "en",
+                                "-nt", "-otxt", "-of", output], cwd: dir, timeout: 90)
+      transcript = File.read("#{output}.txt", encoding: "UTF-8").strip if code.zero? && File.file?("#{output}.txt")
+      transcript if transcript && transcript.valid_encoding? && !transcript.empty?
     end
 
     def self.on_path?(command, env)

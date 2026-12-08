@@ -33,46 +33,67 @@ class TestVerification < Minitest::Test
 
   def test_native_config_checks_are_runtime_owned_and_all_must_pass
     Dir.mktmpdir do |dir|
-      zone = "OPENBSD/mirror/var/nsd/zones/master/example.org.zone"
-      nsd = "OPENBSD/mirror/var/nsd/etc/nsd.conf"
-      pf = "OPENBSD/mirror/etc/pf.conf"
-      acme = "OPENBSD/mirror/etc/acme-client.conf"
-      markers = ["OPENBSD/test/run_all.rb", "MASTER/tools/openbsd_dns.rb", zone, nsd, pf, acme]
-      markers.each do |path|
-        full = File.join(dir, path)
-        FileUtils.mkdir_p(File.dirname(full))
-        File.write(full, path == acme ? "domain \"example.org\" {\n  domain key \"/etc/ssl/private/example.org.key\"\n}\ndomain \"other.org\" {\n}\n" : "")
-      end
+      paths = native_config_paths
+      write_native_config_fixtures(dir, paths)
       calls = []
-      tools = Object.new
-      tools.define_singleton_method(:run_verification) do |argv, directory:|
-        calls << [directory, argv]
-        argv.first != "nsd-checkzone"
-      end
-      verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
-      verifier.stub(:openbsd?, true) do
-        refute verifier.run([zone, nsd, pf, acme])
-      end
-      assert_equal [
-        [".", %w[ruby OPENBSD/test/run_all.rb]],
-        [".", %w[ruby MASTER/tools/openbsd_dns.rb --check]],
-        [".", ["nsd-checkzone", "example.org", zone]],
-        [".", ["nsd-checkconf", nsd]],
-        [".", ["pfctl", "-n", "-f", pf]],
-        [".", ["acme-client", "-n", "-f", acme, "example.org"]],
-        [".", ["acme-client", "-n", "-f", acme, "other.org"]]
-      ], calls
-      calls.clear
-      verifier.stub(:openbsd?, false) do
-        refute verifier.run([zone, pf])
-      end
-      assert calls.any? { |_, argv| argv.first == "nsd-checkzone" }
-      refute calls.any? { |_, argv| argv.first == "pfctl" }
-      calls.clear
-      File.write(File.join(dir, acme), "domain \"example.org\" {\n}\ndomain \"example.org\" {\n}\n")
-      verifier.stub(:openbsd?, true) { refute verifier.run([acme]) }
-      refute calls.any? { |_, argv| argv.first == "acme-client" }
+      verifier = native_config_verifier(dir, calls)
+      assert_native_config_checks(dir, verifier, calls, paths)
     end
+  end
+
+  def native_config_paths
+    {
+      zone: "OPENBSD/mirror/var/nsd/zones/master/example.org.zone",
+      nsd: "OPENBSD/mirror/var/nsd/etc/nsd.conf",
+      pf: "OPENBSD/mirror/etc/pf.conf",
+      acme: "OPENBSD/mirror/etc/acme-client.conf"
+    }
+  end
+
+  def write_native_config_fixtures(dir, paths)
+    (["OPENBSD/test/run_all.rb", "MASTER/tools/openbsd_dns.rb"] + paths.values).each do |path|
+      full = File.join(dir, path)
+      FileUtils.mkdir_p(File.dirname(full))
+      File.write(full, path == paths[:acme] ? acme_fixture : "")
+    end
+  end
+
+  def acme_fixture
+    "domain \"example.org\" {\n  domain key \"/etc/ssl/private/example.org.key\"\n}\ndomain \"other.org\" {\n}\n"
+  end
+
+  def native_config_verifier(dir, calls)
+    tools = Object.new
+    tools.define_singleton_method(:run_verification) do |argv, directory:|
+      calls << [directory, argv]
+      argv.first != "nsd-checkzone"
+    end
+    Master::Verification.new(root: dir, tools: tools, log: quiet_log)
+  end
+
+  def assert_native_config_checks(dir, verifier, calls, paths)
+    verifier.stub(:openbsd?, true) { refute verifier.run(paths.values) }
+    assert_equal native_config_calls(paths), calls
+    calls.clear
+    verifier.stub(:openbsd?, false) { refute verifier.run([paths[:zone], paths[:pf]]) }
+    assert calls.any? { |_, argv| argv.first == "nsd-checkzone" }
+    refute calls.any? { |_, argv| argv.first == "pfctl" }
+    calls.clear
+    File.write(File.join(dir, paths[:acme]), "domain \"example.org\" {\n}\ndomain \"example.org\" {\n}\n")
+    verifier.stub(:openbsd?, true) { refute verifier.run([paths[:acme]]) }
+    refute calls.any? { |_, argv| argv.first == "acme-client" }
+  end
+
+  def native_config_calls(paths)
+    [
+      [".", %w[ruby OPENBSD/test/run_all.rb]],
+      [".", %w[ruby MASTER/tools/openbsd_dns.rb --check]],
+      [".", ["nsd-checkzone", "example.org", paths[:zone]]],
+      [".", ["nsd-checkconf", paths[:nsd]]],
+      [".", ["pfctl", "-n", "-f", paths[:pf]]],
+      [".", ["acme-client", "-n", "-f", paths[:acme], "example.org"]],
+      [".", ["acme-client", "-n", "-f", paths[:acme], "other.org"]]
+    ]
   end
 
   def test_verification_refuses_production_before_running_any_command
