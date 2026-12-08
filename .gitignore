@@ -325,6 +325,7 @@ STUDIO/selfie/lora/*/out/
 STUDIO/selfie/lora/*/retouched/
 STUDIO/selfie/lora/*/dataset_*/
 STUDIO/selfie/lora/*/dataset/
+STUDIO/selfie/lora/*/retired/
 STUDIO/selfie/lora/*/ledger.jsonl
 
 # A subject's loose media is private too; do not require it to be nested in
