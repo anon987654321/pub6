@@ -18,27 +18,46 @@ module Master
       "mobile-dark" => [390, 844, true, "dark"], "mobile-light" => [390, 844, true, "light"],
       "desktop-dark" => [1280, 800, false, "dark"], "desktop-light" => [1280, 800, false, "light"]
     }.freeze
-    MAX_SLICES = 8
+    # A long feed runs to twenty screens; eight hid most of brgen's front page.
+    MAX_SLICES = 24
     SKIP = %r{/(?:logout|sign_?out|destroy|delete|rails/|cable|assets/|up\z)|\.(?:pdf|xml|json|rss|atom|csv|zip|txt|webmanifest)\z}i
     CONSENT = "Avvis valgfrie"
     LAWS = %w[BRINGHURST RAMS NIELSEN REACH STRUNK_WHITE PROSE_COMPOSITION ENGLISH_FIRST].freeze
 
+    # WCAG contrast against the ground a reader actually sees. Reads rgb() and
+    # color(srgb ...) alike, composites translucent backgrounds down to the
+    # first opaque one, and answers null (unknown, never a guess) when an image
+    # or gradient lies under the text. Ancestors only: a sibling layered behind
+    # the text is not seen. Shared by the ledger and `master probe`.
+    COLOR_JS = <<~JS
+      const __rgba = (c) => { const m = (String(c).match(/-?[\\d.]+/g) || []).map(Number); if (m.length < 3) return null;
+        const v = String(c).startsWith("color(") ? m.slice(0, 3).map(x => x * 255) : m.slice(0, 3);
+        return { r: v[0], g: v[1], b: v[2], a: m.length > 3 ? m[3] : 1 }; };
+      const __over = (t, u) => ({ r: t.r * t.a + u.r * (1 - t.a), g: t.g * t.a + u.g * (1 - t.a), b: t.b * t.a + u.b * (1 - t.a), a: 1 });
+      const __lum = (c) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+        return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+      const __ground = (el) => { const layers = [];
+        for (let n = el; n; n = n.parentElement) { const s = getComputedStyle(n);
+          if (s.backgroundImage && s.backgroundImage !== "none") return null;
+          const c = __rgba(s.backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 0.999) break; } }
+        let base = { r: 255, g: 255, b: 255, a: 1 };
+        for (let i = layers.length - 1; i >= 0; i--) base = __over(layers[i], base);
+        return base; };
+      const __rgb = (c) => c ? `rgb(${Math.round(c.r)}, ${Math.round(c.g)}, ${Math.round(c.b)})` : "unknown";
+      const __contrast = (el) => { const g = __ground(el), f = __rgba(getComputedStyle(el).color); if (!g || !f) return null;
+        const x = __lum(__over(f, g)), y = __lum(g);
+        return Math.round(((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)) * 100) / 100; };
+    JS
+
     # The pixel ledger: every visible text run with its box, font and WCAG
     # contrast; every interactive target and whether it is under 44px; text
-    # clipped by its box; overflow nothing contains; landmarks and headings.
+    # clipped by its box; overflow nothing contains; landmarks and headings;
+    # ids used more than once.
     LEDGER_JS = <<~JS
       (() => {
+        #{COLOR_JS}
         const W = innerWidth, out = { viewport: [W, innerHeight], lang: document.documentElement.lang,
-          title: document.title, text: [], targets: [], clipped: [], overflow_x: [], landmarks: [] };
-        const channels = (c) => (c.match(/[\\d.]+/g) || []).map(Number);
-        const lum = (c) => { const m = channels(c); if (m.length < 3) return null;
-          const [r, g, b] = m.slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-          return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-        const opaque = (c) => { const m = channels(c); return m.length < 4 || m[3] > 0.5; };
-        const bg = (el) => { for (let n = el; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor;
-          if (c !== "transparent" && opaque(c)) return c; } return getComputedStyle(document.documentElement).backgroundColor; };
-        const ratio = (a, b) => { const x = lum(a), y = lum(b); if (x == null || y == null) return null;
-          return Math.round(((Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05)) * 100) / 100; };
+          title: document.title, text: [], targets: [], clipped: [], overflow_x: [], landmarks: [], duplicate_ids: [] };
         const visible = (el) => { const s = getComputedStyle(el), r = el.getBoundingClientRect();
           return s.visibility !== "hidden" && s.display !== "none" && +s.opacity > 0.05 && r.width > 0 && r.height > 0; };
         const path = (el) => { const p = []; for (let n = el; n && n !== document.body && p.length < 4; n = n.parentElement)
@@ -50,7 +69,7 @@ module Master
           const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim();
           if (own) out.text.push({ el: path(el), text: own.slice(0, 80), box: box(r),
             font: `${s.fontWeight} ${s.fontSize}/${s.lineHeight} ${s.fontFamily.split(",")[0]}`,
-            color: s.color, bg: bg(el), contrast: ratio(s.color, bg(el)), align: s.textAlign });
+            color: s.color, bg: __rgb(__ground(el)), contrast: __contrast(el), align: s.textAlign });
           if (el.matches("a[href],button,input,select,textarea,summary,[role=button],[tabindex]:not([tabindex='-1'])"))
             out.targets.push({ el: path(el), label: (el.getAttribute("aria-label") || el.innerText || el.value || "").trim().slice(0, 40),
               box: box(r), small: r.width < 44 || r.height < 44 });
@@ -65,6 +84,9 @@ module Master
           if (el.matches("header,nav,main,footer,aside,dialog,[role=dialog],h1,h2,h3"))
             out.landmarks.push({ el: path(el), text: (el.innerText || "").trim().slice(0, 60), box: box(r) });
         });
+        const ids = {};
+        document.querySelectorAll("[id]").forEach((el) => { ids[el.id] = (ids[el.id] || 0) + 1; });
+        out.duplicate_ids = Object.entries(ids).filter(([, n]) => n > 1).map(([id, count]) => ({ id, count }));
         const sc = window.__scroller;
         out.scroller = sc ? { el: path(sc), scroll_height: sc.scrollHeight, client_height: sc.clientHeight } : null;
         return JSON.stringify(out);
@@ -148,6 +170,7 @@ module Master
 
     def run
       FileUtils.mkdir_p(@out)
+      fresh_assets unless @server
       port = @server ? @server.port : start_server
       browser = @browser || new_browser
       pages = crawl(browser, port)
@@ -164,7 +187,40 @@ module Master
       stop_server
     end
 
+    # Compiled stylesheets older than any source would photograph the page as it
+    # was before the change under review, so they are rebuilt first.
+    def self.stale_assets?(built, sources)
+      !built.nil? && sources.any? { |path| File.mtime(path) > built }
+    end
+
+    # Source comments that record an operator's decision: "(operator, 2026-09-25: ...)".
+    DECISION = /operator(?: decision)?[,:]?\s*\(?(\d{4}-\d{2}-\d{2})/i
+
+    def self.decisions(root, app)
+      dirs = [File.join(root, "RAILS", app), File.join(root, "RAILS", "__shared")]
+      files = dirs.flat_map { |dir| Dir[File.join(dir, "{app,engines,config}", "**", "*.{scss,erb,rb,js,yml}")] }
+      files.reject { |path| path.include?("/test/") || path.include?("/tmp/") }.sort.flat_map do |path|
+        File.foreach(path).with_index(1).filter_map do |line, number|
+          "#{path.delete_prefix("#{root}/")}:#{number}: #{line.strip[0, 200]}" if line.match?(DECISION)
+        end
+      end
+    end
+
     private
+
+    def fresh_assets
+      raise ArgumentError, "Rails capture is prohibited on vm23" if ProductionHost.detected?
+
+      built = Dir[File.join(@app_dir, "app", "assets", "builds", "*.css")].map { |path| File.mtime(path) }.min
+      sources = Dir[File.join(@app_dir, "{app,engines}", "**", "*.{scss,sass}"),
+                    File.join(@root, "RAILS", "__shared", "app", "**", "*.{scss,sass}")]
+      return unless self.class.stale_assets?(built, sources)
+
+      log = File.join(@out, "assets.log")
+      @io.puts "capture: stylesheets changed since the last build; rebuilding"
+      ok = system({ "RAILS_ENV" => "development" }, "bin/rails", "dartsass:build", chdir: @app_dir, out: log, err: log)
+      raise ArgumentError, "RAILS/#{@app} stylesheet build failed; see #{log}" unless ok
+    end
 
     def new_browser
       require "ferrum"
@@ -319,6 +375,9 @@ module Master
       File.join(@out, "manifest.json").tap do |file|
         File.write(file, JSON.pretty_generate(app: @app, domain: @domain, captured_at: Time.now.utc.iso8601,
                                               views: VIEWS, pages:, onions:))
+        @decisions = self.class.decisions(@root, @app)
+        File.write(File.join(@out, "decisions.md"),
+                   "# Operator decisions recorded in RAILS/#{@app} and __shared\n\n#{@decisions.map { |d| "- #{d}\n" }.join}")
         File.write(File.join(@out, "council.md"), brief(pages, onions))
       end
     end
@@ -344,9 +403,17 @@ module Master
         perception (hierarchy, alignment, rhythm, contrast) and consistency across pages (onion skins).
         Propose candidates as the smallest source change, with deletion and reuse considered first.
 
+        Cause: every candidate names the rule, template or source line that produces the defect, found by
+        measurement (`master probe URL SELECTOR` prints the winning rules and their sources), not by
+        reading. A candidate without a measured cause cannot qualify.
+
+        Operator decisions: decisions.md lists the #{@decisions.size} decisions recorded in source for this
+        app. A candidate that would reverse one is held for the operator, not voted on.
+
         Ballots: each member votes KEEP, REJECT or INCONCLUSIVE with a reason on every candidate, then
-        `master council-tally BALLOTS.json`. A candidate qualifies with two KEEP and no REJECT; abstention
-        is not consent. Apply only what qualifies, recapture, and compare before and after.
+        `master council-tally BALLOTS.json`, candidates as {"ID": {"text": ..., "cause": ...}}. A candidate
+        qualifies with a cause, two KEEP and no REJECT; abstention is not consent. Apply only what
+        qualifies, recapture, and compare before and after.
       TEXT
     end
   end

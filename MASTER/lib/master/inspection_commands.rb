@@ -79,8 +79,39 @@ module Master
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
 
-    # Applies the council rule to three members' ballots: two KEEP and no REJECT.
-    # BALLOTS.json: {"candidates": {id: text}, "members": {role: {"label": text, "votes": {id: ballot}}}}
+    # master probe URL SELECTOR ... [--width N] [--theme dark|light]
+    def probe(args)
+      return Result.new(status: "REFUSED", reason: "probe is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+
+      require_relative "probe"
+      args = args.dup
+      width = args.index("--width") ? Integer(args.slice!(args.index("--width"), 2).last) : 390
+      theme = args.index("--theme") ? args.slice!(args.index("--theme"), 2).last : "dark"
+      url, *selectors = args
+      found = Probe.new(root: @root, url:, selectors:, width:, theme:).run
+      found.each do |selector, elements|
+        Log.out("probe", "#{selector}: #{elements.size} matched at #{width} #{theme}", io: @io)
+        elements.each_with_index { |element, index| report_probe(selector, index, element) }
+      end
+      Result.new(status: "PASS", reply: "", reason: "#{found.values.sum(&:size)} elements measured")
+    rescue ArgumentError, KeyError, IndexError, TypeError, LoadError => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
+    def report_probe(selector, index, element)
+      unit = "probe"
+      Log.out(unit, "[#{index}] #{selector} \"#{element['text']}\" box #{element['box'].join(',')} ground #{element['ground']} " \
+                    "contrast #{element['contrast'] || 'unknown'}", io: @io)
+      element["computed"].each { |name, value| Log.out(unit, "computed #{name}: #{value}", io: @io) }
+      element["rules"].each do |rule|
+        Log.out(unit, "rule #{rule['selector']} (#{rule['sheet']}) #{rule['declarations'].join('; ')}", io: @io)
+        rule["sources"].each { |source| Log.out(unit, "source #{source}", io: @io) }
+      end
+    end
+
+    # Applies the council rule to three members' ballots: a measured cause, two
+    # KEEP and no REJECT. BALLOTS.json: {"candidates": {id: {"text": ..., "cause": ...}},
+    # "members": {role: {"label": text, "votes": {id: ballot}}}}
     def council_tally(args)
       file = args.fetch(0)
       data = JSON.parse(File.read(file))
@@ -90,10 +121,15 @@ module Master
       raise ArgumentError, "a council has three members with distinct labels" unless members.size == 3 && labels.uniq.size == 3
 
       ballots = members.transform_values { |member| tally_votes(member.fetch("votes"), candidates) }
-      qualified = Council.shortlist(candidates, ballots)
+      unproven = candidates.reject { |_, candidate| candidate.is_a?(Hash) && !candidate["cause"].to_s.strip.empty? }.keys
+      qualified = Council.shortlist(candidates, ballots) - unproven
       candidates.each_key do |id|
         decisions = ballots.values.map { |votes| votes.fetch(id).fetch("decision") }
-        Log.out("council", "#{id} #{decisions.join(' ')} #{qualified.include?(id) ? 'qualified' : 'not qualified'}", io: @io)
+        verdict = if qualified.include?(id) then "qualified"
+                  elsif unproven.include?(id) then "not qualified: no measured cause"
+                  else "not qualified"
+                  end
+        Log.out("council", "#{id} #{decisions.join(' ')} #{verdict}", io: @io)
       end
       @ledger.record(tool: "screen_council", target: File.expand_path(file), ok: true,
                      before: Digest::SHA256.file(file).hexdigest,

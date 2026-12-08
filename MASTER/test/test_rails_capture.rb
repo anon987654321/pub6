@@ -102,13 +102,16 @@ class TestRailsCapture < Minitest::Test
     assert_raises(ArgumentError) { Master::Onion.compose([image(1)], File.join(@dir, "one")) }
   end
 
-  def ballots(labels, votes)
+  def ballots(labels, votes, causes = votes.keys)
     roles = Master::Perception::SCREEN_ROLES
     members = roles.each_with_index.to_h do |role, index|
       [role, { "label" => labels[index], "votes" => votes.transform_values { |row| { "decision" => row[index], "reason" => "measured" } } }]
     end
     File.join(@dir, "ballots.json").tap do |file|
-      File.write(file, JSON.generate(candidates: votes.keys.to_h { |id| [id, "candidate #{id}"] }, members:))
+      candidates = votes.keys.to_h do |id|
+        [id, { "text" => "candidate #{id}", "cause" => causes.include?(id) ? "_x.scss:1 measured by probe" : "" }]
+      end
+      File.write(file, JSON.generate(candidates:, members:))
     end
   end
 
@@ -126,6 +129,41 @@ class TestRailsCapture < Minitest::Test
     receipt = runner.instance_variable_get(:@ledger).receipts.last
     assert_equal "screen_council", receipt.tool
     assert_equal ["c1"], JSON.parse(receipt.output).fetch("qualified")
+  end
+
+  def test_tally_never_qualifies_a_candidate_without_a_measured_cause
+    file = ballots(%w[a b c], { "c1" => %w[KEEP KEEP KEEP], "c2" => %w[KEEP KEEP KEEP] }, %w[c1])
+    io = StringIO.new
+    runner = Master::CLI.new(io:, root: @dir, provider: nil, voice: nil)
+    assert_match "1 of 2 candidates qualified", runner.send(:council_tally, [file]).reason
+    assert_match "c2 KEEP KEEP KEEP not qualified: no measured cause", io.string
+  end
+
+  def test_stale_stylesheets_are_rebuilt_and_fresh_ones_are_not
+    source = File.join(@dir, "a.scss").tap { |path| File.write(path, "") }
+    File.utime(Time.now, Time.now - 60, source)
+    refute Master::RailsCapture.stale_assets?(Time.now - 120, []), "no sources"
+    assert Master::RailsCapture.stale_assets?(Time.now - 120, [source])
+    refute Master::RailsCapture.stale_assets?(Time.now, [source])
+    refute Master::RailsCapture.stale_assets?(nil, [source]), "an app without builds has nothing to rebuild"
+  end
+
+  def test_operator_decisions_recorded_in_source_reach_the_brief
+    css = File.join(@dir, "RAILS", "city", "app", "assets", "stylesheets")
+    FileUtils.mkdir_p(css)
+    File.write(File.join(css, "_a.scss"), "/* centred headline (operator, 2026-09-25) */\n.x { color: red; }\n")
+    File.write(File.join(css, "_b.scss"), "/* operator decision 2026-11-06: decorative badge */\n")
+    found = Master::RailsCapture.decisions(@dir, "city")
+    assert_equal ["RAILS/city/app/assets/stylesheets/_a.scss:1: /* centred headline (operator, 2026-09-25) */",
+                  "RAILS/city/app/assets/stylesheets/_b.scss:1: /* operator decision 2026-11-06: decorative badge */"], found
+  end
+
+  def test_the_ledger_reads_color_functions_and_composites_translucent_grounds
+    js = Master::RailsCapture::COLOR_JS
+    assert_includes js, 'startsWith("color(")'
+    assert_includes js, "backgroundImage"
+    assert_includes Master::RailsCapture::LEDGER_JS, "duplicate_ids"
+    assert_operator Master::RailsCapture::MAX_SLICES, :>=, 20
   end
 
   def test_tally_refuses_a_council_without_three_distinct_members

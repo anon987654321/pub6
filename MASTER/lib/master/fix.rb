@@ -51,8 +51,10 @@ module Master
       - For Rails UI scope, `master capture RAILS/APP` photographs every crawled route shape: mobile and
         desktop, dark and light, each screen of the inner scroller, a pixel ledger per view and onion
         skins across pages. Give that evidence to the three-role screen council (its council.md);
-        change source only for candidates `master council-tally` qualifies, then recapture, compare
-        before and after, and commit the refreshed RAILS/screenshot_*.png.
+        each candidate names its cause as measured by `master probe URL SELECTOR`, and a candidate
+        that would reverse a decision in decisions.md is held for the operator. Change source only
+        for candidates `master council-tally` qualifies, then recapture, compare before and after,
+        and commit the refreshed RAILS/screenshot_*.png.
       - Preserve product identity and operator decisions. Share stable behavior, not visual skins.
         Prefer removing redundant wrappers, controllers, override layers and dependencies.
         Compare behavior, accessibility, performance and complexity before and after;
