@@ -153,6 +153,44 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_architecture_inventory_keeps_duplicate_paths_and_nesting_explicit
+    identities = [
+      ["MASTER/lib/deep/only.rb", "a"],
+      ["MASTER/lib/other.rb", "a"],
+      ["MASTER/test/test_other.rb", "b"],
+      ["MASTER/missing.rb", nil]
+    ]
+    measured = Master::Scan.architecture(identities)
+    assert_equal 3, measured.fetch(:files)
+    assert_equal 4, measured.fetch(:directories)
+    assert_equal 3, measured.fetch(:depth)
+    assert_equal %w[MASTER/lib/deep MASTER/test], measured.fetch(:single_child_directories)
+    assert_equal [%w[MASTER/lib/deep/only.rb MASTER/lib/other.rb]], measured.fetch(:identical_content)
+    assert_equal 1, Master::Scan.architecture_counts(measured).fetch(:identical_content)
+    assert_equal measured, Master::Scan.architecture(identities.reverse)
+  end
+
+  def test_duplicate_excess_cannot_hide_behind_fewer_groups
+    runner = fix
+    before = Master::Scan.architecture([["a", "x"], ["b", "x"], ["c", "y"], ["d", "y"]])
+    after = Master::Scan.architecture([["a", "x"], ["b", "x"], ["c", "x"], ["d", "x"]])
+    assert_equal 2, Master::Scan.architecture_counts(before).fetch(:duplicate_excess_paths)
+    assert_equal 3, Master::Scan.architecture_counts(after).fetch(:duplicate_excess_paths)
+    runner.instance_variable_set(:@architecture_baseline, before)
+    assert runner.send(:architecture_growth?, after)
+  end
+
+  def test_architecture_growth_requests_review_without_treating_counts_as_findings
+    runner = fix
+    before = Master::Scan.architecture([["a.rb", "a"], ["b.rb", "b"]])
+    runner.instance_variable_set(:@architecture_baseline, before)
+    refute runner.send(:architecture_growth?, before)
+    after = Master::Scan.architecture([["a.rb", "a"], ["b.rb", "a"]])
+    assert runner.send(:architecture_growth?, after)
+    runner.instance_variable_set(:@architecture, after)
+    assert_includes runner.send(:architecture_context, ["a.rb"]), '["a.rb","b.rb"]'
+  end
+
   def test_mechanical_cache_reuses_only_identical_readable_inputs
     checks = 0
     detector = Master::Law.new("fixture", "LINT_BEAUTIFY", ["*.rb"], nil, lambda do |text, _path|
