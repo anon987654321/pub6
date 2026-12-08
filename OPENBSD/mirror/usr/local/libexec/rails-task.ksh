@@ -15,7 +15,7 @@ app=${1:-}
 task=${2:-}
 database=${3:-}
 case "$app" in
-  master|brgen|amber|bsdports|mrdamascy) ;;
+  master|brgen|amber|bsdports) ;;
   *) echo "rails-task: refused unknown app: $app" >&2; exit 64 ;;
 esac
 case "$task" in
@@ -164,7 +164,7 @@ if [[ "$task" == bundle-sibling-hydrate ]]; then
   ' "$app_dir/Gemfile.lock")
   # Sibling roots resolve once; the per-gem loop only stats files.
   sib_roots=
-  for sibling in brgen amber bsdports mrdamascy; do
+  for sibling in brgen amber bsdports; do
     [[ "$sibling" == "$app" ]] && continue
     sib_home="/home/$sibling"
     [[ -d "$sib_home" ]] || continue

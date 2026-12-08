@@ -3,7 +3,7 @@
 Filesystem image for **vm23** (`46.23.89.226`).
 
 vm23 is the production OpenBSD host for this repository: it runs the
-**RAILS** apps (brgen, amber, bsdports, mrdamascy, …) and the MASTER service.
+**RAILS** apps (brgen, amber, bsdports, …) and the MASTER service.
 This tree is the host shape only — not the applications and not the
 deploy operator.
 
