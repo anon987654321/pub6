@@ -18,7 +18,7 @@ require_relative "../postpro/lib/quality_analyzer"
 module Studio
   module Lora
     module Review
-      SUBJECTS = %w[johann ragnhild merethe].freeze
+      SUBJECTS = %w[johann jorgen merethe ragnhild wenche].freeze
       IMAGE_EXTENSIONS = %w[jpg jpeg png webp].freeze
       RENDER_COUNT = 4
       TILE_WIDTH = 420

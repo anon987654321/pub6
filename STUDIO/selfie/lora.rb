@@ -374,14 +374,22 @@ module Studio
       COMPOSITION = "one unmistakable visual centre, deliberate headroom and eye-line, " \
                     "clear separation between subject and background, foreground and background " \
                     "kept in distinct readable planes, negative space supporting the subject's gaze, " \
-                    "every visible object serving the frame"
-      PHOTOGRAPHIC_CRAFT = [GEOMETRY, LIGHT, SKIN, FOCUS, COMPOSITION, "no text in the frame"].join(", ")
+                    "a specific unposed gesture caught just before or after the decisive moment, " \
+                    "visual counterpoint between the subject and the setting, every visible object " \
+                    "serving the frame"
+# The Avedon principle is concrete prompt language, not an unused citation:
+# reveal the person rather than embellish a type, preserve asymmetry and
+# age, and show an observed moment instead of a held studio smile.
+OBSERVATION = "reveal rather than embellish, preserve natural age and asymmetry, " \
+              "an observed expression and gesture rather than a posed beauty portrait, " \
+              "distractions removed without erasing the place"
+PHOTOGRAPHIC_CRAFT = [GEOMETRY, LIGHT, SKIN, FOCUS, COMPOSITION, OBSERVATION, "no text in the frame"].join(", ")
 
       def self.photographic(words, skin: SKIN)
         # Phone perspective is an intentional alternative, not a contradiction
         # appended to portrait-distance geometry.
-        craft = [GEOMETRY, LIGHT, skin, FOCUS, COMPOSITION, "no text in the frame"].join(", ")
-        tail = words.to_s.include?("24mm-equivalent phone lens") ? [LIGHT, skin, FOCUS, COMPOSITION] : [craft]
+        craft = [GEOMETRY, LIGHT, skin, FOCUS, COMPOSITION, OBSERVATION, "no text in the frame"].join(", ")
+        tail = words.to_s.include?("24mm-equivalent phone lens") ? [LIGHT, skin, FOCUS, COMPOSITION, OBSERVATION] : [craft]
         [words, *tail].compact.join(", ")
       end
 

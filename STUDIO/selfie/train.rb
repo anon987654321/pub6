@@ -19,7 +19,8 @@ module Studio
   module Lora
     module Training
       ROOT = File.expand_path(__dir__).freeze
-      SUBJECTS = %w[johann ragnhild merethe].freeze
+      SUBJECT_ROOT = File.join(ROOT, "lora").freeze
+      SUBJECTS = %w[johann jorgen merethe ragnhild wenche].freeze
       STANDARD_PATH = File.join(ROOT, "training_standards.yml").freeze
       STANDARD = YAML.safe_load_file(
         STANDARD_PATH, permitted_classes: [], permitted_symbols: [], aliases: false
@@ -32,7 +33,7 @@ module Studio
       class Error < StandardError; end
 
       class Runner
-        def initialize(client: nil, validator: nil, root: ROOT, zip_executable: ENV.fetch("ZIP", "zip"))
+        def initialize(client: nil, validator: nil, root: SUBJECT_ROOT, zip_executable: ENV.fetch("ZIP", "zip"))
           @client = client
           @root = File.expand_path(root)
           @validator = validator || Validator.new(root: @root)
@@ -372,7 +373,7 @@ module Studio
 
         def dataset_digest(directory)
           digest = Digest::SHA256.new
-          entries = Dir.children(directory).sort
+          entries = Dir.children(directory).sort.reject { |name| name == "README.md" }
           raise Error, "dataset is empty" if entries.empty?
 
           entries.each do |name|
@@ -408,7 +409,7 @@ module Studio
           secure_directory!(cache)
           stamp = Time.now.utc.strftime("%Y%m%dT%H%M%S%6N")
           target = File.join(cache, "#{subject}_training_#{digest[0, 12]}_#{stamp}.zip")
-          entries = Dir.children(dataset).sort.map { |name| "./#{name}" }
+          entries = Dir.children(dataset).sort.reject { |name| name == "README.md" }.map { |name| "./#{name}" }
           raise Error, "training dataset is empty" if entries.empty?
 
           Dir.mktmpdir(".#{subject}-training-", cache) do |staging|
@@ -590,7 +591,7 @@ module Studio
         options = { subjects: SUBJECTS, timeout: DEFAULT_TIMEOUT, approve_spend_usd: nil }
         OptionParser.new do |parser|
           parser.banner = "Usage: ruby STUDIO/selfie/train.rb [--all | --subject NAME] --approve-spend-usd USD [--timeout SECONDS]"
-          parser.on("--all", "preflight and train Johann, Ragnhild and Merethe sequentially") { options[:subjects] = SUBJECTS }
+          parser.on("--all", "preflight and train every configured LoRA subject sequentially") { options[:subjects] = SUBJECTS }
           parser.on("--subject NAME", "train one subject after its full private preflight") { |value| options[:subjects] = [value] }
           parser.on("--approve-spend-usd USD", "required total spend ceiling for this batch") { |value| options[:approve_spend_usd] = value }
           parser.on("--timeout SECONDS", Integer, "maximum wait per training, further limited by the approved budget") { |value| options[:timeout] = value }

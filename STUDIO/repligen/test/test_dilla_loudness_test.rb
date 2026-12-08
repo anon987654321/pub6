@@ -102,4 +102,27 @@ class TestDillaLoudness < Minitest::Test
     assert_operator blocked_mean.abs, :<, shaped_mean.abs / 100,
                     "the block must remove the saturation-introduced offset by two orders"
   end
+  # The master's width stage must keep the mid signal and spread only the
+  # side signal; a naive left/right gain would change the centre vocal and
+  # make the stereo field unstable in mono.
+  def test_mid_side_width_preserves_mid_and_increases_side
+    mix = Dilla::Stereo.new(2)
+    mix.l = [0.6, 0.2]
+    mix.r = [0.2, 0.0]
+    Dilla::Master.width!(mix, 1.5)
+
+    assert_in_delta 0.4, (mix.l[0] + mix.r[0]) * 0.5, 1e-9
+    assert_in_delta 0.1, (mix.l[1] + mix.r[1]) * 0.5, 1e-9
+    assert_in_delta 0.30, (mix.l[0] - mix.r[0]) * 0.5, 1e-9
+    assert_in_delta 0.15, (mix.l[1] - mix.r[1]) * 0.5, 1e-9
+  end
+
+  # Air is a high-shelf, not a level control: silence remains silent and
+  # the result stays finite and inside a safe headroom after the stage.
+  def test_air_leaves_silence_silent_and_finite
+    mix = Dilla::Stereo.new(128)
+    Dilla::Master.air!(mix, 2.2)
+    assert mix.l.all?(&:zero?)
+    assert mix.r.all?(&:zero?)
+  end
 end

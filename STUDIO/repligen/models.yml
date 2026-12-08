@@ -276,7 +276,7 @@ lipsync:
 
 # The training route, when a subject's own LoRA is the goal.
 training:
-  repligen/fast-flux-trainer:
+  replicate/fast-flux-trainer:
     inputs: [input_images, trigger_word, lora_type, training_steps, seed]
     note: "Current subject/style trainer. The immutable production version, 1000 steps, subject type and seed are owned by selfie/training_standards.yml; use 12-18 captioned private images around 1024px."
   repligen/train-rvc-model:

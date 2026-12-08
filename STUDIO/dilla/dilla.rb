@@ -2413,6 +2413,41 @@ module Dilla
       end
     end
 
+    # The portable synth is deliberately dark, and the mono bass and drums
+    # dominate the mono sum. A restrained high shelf and a small mid/side
+    # width step keep the lo-fi character without reading as a muffled mono
+    # loop. Both stages run after the nonlinear wear so they do not amplify
+    # quantization noise.
+    def air!(mix, db = 2.2, frequency: 2_500.0)
+      return if db.to_f.zero?
+
+      gain = 10.0**(db.to_f / 20.0) - 1.0
+      coef = Math.exp(-2.0 * Math::PI * frequency.to_f / SAMPLE_RATE)
+      [mix.l, mix.r].each do |channel|
+        state = 0.0
+        i = 0
+        while i < channel.length
+          state += (channel[i] - state) * (1.0 - coef)
+          channel[i] += (channel[i] - state) * gain
+          i += 1
+        end
+      end
+    end
+
+    def width!(mix, amount = 1.08)
+      amount = amount.to_f
+      return if amount == 1.0
+
+      i = 0
+      while i < mix.l.length
+        mid = (mix.l[i] + mix.r[i]) * 0.5
+        side = (mix.l[i] - mix.r[i]) * 0.5 * amount
+        mix.l[i] = mid + side
+        mix.r[i] = mid - side
+        i += 1
+      end
+    end
+
     # K-weighted loudness estimate: high shelf +4 dB at 1.5 kHz, 38 Hz
     # high-pass, then gated mean square. Close enough to steer by.
     def lufs_estimate(mix)
@@ -2948,6 +2983,8 @@ module Dilla
     Master.warmth!(mix, 0.16)
     Master.saturate!(mix, 1.04, knee: 0.70)
     Sonitex.apply!(mix, plan[:sonitex], plan[:sonitex_instances], rng)
+    Master.width!(mix, 1.08)
+    Master.air!(mix, 2.2)
     # Saturate and Sonitex are nonlinear stages: on asymmetric material they
     # bend the waveform back toward DC, so block again after the last
     # nonlinear stage and before normalize pins the headroom.

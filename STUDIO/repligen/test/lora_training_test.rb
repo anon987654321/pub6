@@ -361,8 +361,8 @@ class TestStudioLoraTrainingRunner < Minitest::Test
     end
   end
 
-  def test_all_three_subjects_are_the_default_batch
-    assert_equal %w[johann ragnhild merethe], Studio::Lora::Training::SUBJECTS
+  def test_all_subjects_are_the_default_batch
+    assert_equal %w[johann jorgen merethe ragnhild wenche], Studio::Lora::Training::SUBJECTS
   end
 
   def test_canonical_final_render_count_matches_the_four_portrait_release

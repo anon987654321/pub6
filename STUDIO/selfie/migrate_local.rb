@@ -25,7 +25,7 @@ module Studio
         studio/lora
         studio/selfie/training
       ].freeze
-      SUBJECTS = %w[johann ragnhild merethe].freeze
+      SUBJECTS = %w[johann jorgen merethe ragnhild wenche].freeze
       IMAGE_EXTENSIONS = %w[.jpg .jpeg .png .webp].freeze
       MAX_FILE_BYTES = 50 * 1024 * 1024
 

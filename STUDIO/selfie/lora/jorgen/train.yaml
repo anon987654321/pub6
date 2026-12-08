@@ -1,0 +1,9 @@
+---
+schema: 1
+subject: jorgen
+trigger_word: jorgen_lora
+dataset:
+  path: dataset
+  caption_ext: txt
+destination_env: REPLICATE_DESTINATION
+model_directory: jorgen

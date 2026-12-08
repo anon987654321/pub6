@@ -1,0 +1,108 @@
+{
+  "engine": "dilla 4.3.0",
+  "seed": 446651157,
+  "progression": {
+    "id": "time_donut",
+    "title": "Time (The Donut of the Heart)",
+    "key": "Ab",
+    "bpm": 86,
+    "loop_bars": 4,
+    "chords": [
+      "Dbmaj7",
+      "Cm7",
+      "Fm7",
+      "Bbm7"
+    ],
+    "source": "artist_verified"
+  },
+  "arrangement": null,
+  "drums": "dilla_shadow_full",
+  "groove_profile": "los_angeles",
+  "groove_scale": 1.0,
+  "kit": "kit_dust",
+  "voice": "rhodes_mark1",
+  "rig": "dilla_night",
+  "bars": 4,
+  "performer": {
+    "id": "vinyl_tap",
+    "name": "Vinyl Tap"
+  },
+  "event_counts": {
+    "drum": 108,
+    "chord": 6,
+    "bass": 16,
+    "melody": 20,
+    "foley": 0
+  },
+  "composition": {
+    "form": "unchanged",
+    "planned_phases": [
+
+    ],
+    "bars": [
+      {
+        "bar": 1,
+        "onsets": {
+          "drum": 27,
+          "chord": 1,
+          "bass": 4,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 13.187,
+          "chord": 0.582,
+          "bass": 2.635,
+          "melody": 2.998
+        }
+      },
+      {
+        "bar": 2,
+        "onsets": {
+          "drum": 27,
+          "chord": 2,
+          "bass": 4,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 13.155,
+          "chord": 0.975,
+          "bass": 2.635,
+          "melody": 3.351
+        }
+      },
+      {
+        "bar": 3,
+        "onsets": {
+          "drum": 27,
+          "chord": 1,
+          "bass": 4,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 13.218,
+          "chord": 0.605,
+          "bass": 2.635,
+          "melody": 3.222
+        }
+      },
+      {
+        "bar": 4,
+        "onsets": {
+          "drum": 27,
+          "chord": 2,
+          "bass": 4,
+          "melody": 5
+        },
+        "velocity_sum": {
+          "drum": 13.257,
+          "chord": 0.915,
+          "bass": 2.635,
+          "melody": 3.108
+        }
+      }
+    ],
+    "listening": "NOT_REVIEWED",
+    "interpretation": "score onset and velocity proxies; not acoustic loudness, perceived tension or beauty"
+  },
+  "sample_flip": null
+}

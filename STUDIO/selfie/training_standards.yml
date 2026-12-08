@@ -1,7 +1,7 @@
 ---
 schema: 1
 replicate:
-  trainer: repligen/fast-flux-trainer
+  trainer: replicate/fast-flux-trainer
   version: "080f17375c73ef43e1009da9d560ab5f935176c61a0c7a88866c8b8387057675"
   training_steps: 1000
   lora_type: subject
@@ -13,7 +13,7 @@ billing:
   hardware: "8x Nvidia H200 GPU"
   usd_per_second: 0.0122
   verified_on: "2026-11-22"
-  source: "https://replicate.com/repligen/fast-flux-trainer/train"
+  source: "https://replicate.com/replicate/fast-flux-trainer/train"
   minimum_reservable_compute_seconds: 60
   cancellation_margin_seconds: 10
   # Operator budget policy for STUDIO/selfie/spend.rb. Deliberately unset here:
