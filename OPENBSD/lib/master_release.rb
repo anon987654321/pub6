@@ -140,7 +140,8 @@ module Deploy
         metadata, path = line.split("\t", 2)
         mode, type, oid = metadata.split(" ")
         unless type == "blob" && %w[100644 100755].include?(mode) &&
-               path.match?(%r{\A(?:MASTER/|RAILS/master/)(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z}) &&
+               (path.match?(%r{\A(?:MASTER/|RAILS/master/)(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z}) ||
+                (path.start_with?("RAILS/__shared/") && REQUIRED.include?(path))) &&
                (path.split("/") & %w[. ..]).empty?
           raise ArgumentError, "unsupported release entry: #{path.inspect}"
         end
