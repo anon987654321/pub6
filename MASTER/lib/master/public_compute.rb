@@ -68,6 +68,10 @@ module Master
       end
       return unless @env["MASTER_CREDIT_COMPUTE"] == "1"
 
+      if (key = credential("OPENROUTER_API_KEY"))
+        @routes << Provider.new(name: "openrouter", model: "openrouter/auto", key: key,
+          base: "https://openrouter.ai/api/v1", format: :openai, timeout: Provider.model_timeout(@env, default: 60))
+      end
       if (key = credential("GEMINI_API_KEY"))
         @routes << Provider.new(name: "gemini", model: "gemini-flash-lite-latest", key: key,
           base: "https://generativelanguage.googleapis.com/v1beta/openai", format: :openai,
@@ -94,8 +98,6 @@ module Master
           raise Provider::Error, "no complete text reply" if text.strip.empty? || !result.fetch(:calls).empty?
 
           @label = route.label
-          @routes.delete(route)
-          @routes.unshift(route)
           Log.out("model", "#{@label}: public reply; upstream cost and privacy unverified", io: @io)
           return text
         rescue Provider::Error => e

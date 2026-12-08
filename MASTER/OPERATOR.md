@@ -144,7 +144,8 @@ route. `MASTER_PUBLIC_COMPUTE=0` disables these external routes. An existing
 `OPENROUTER_API_KEY` automatically enables `openrouter/free` with a zero-price
 provider constraint. Unavailable routes cool down and are rediscovered on
 subsequent requests; no permanent quota blacklist. `MASTER_CREDIT_COMPUTE=1`
-also enables Gemini Flash-Lite (`GEMINI_API_KEY`) and Replicate's official
+also enables OpenRouter Auto after the free router fails, Gemini Flash-Lite
+(`GEMINI_API_KEY`) and Replicate's official
 Llama text model (`REPLICATE_API_KEY` or `REPLICATE_API_TOKEN`). These APIs may
 bill after credits run out; key presence cannot attest to credit balance.
 Replicate predictions carry a server-side deadline. No key values are logged.

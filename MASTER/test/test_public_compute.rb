@@ -41,7 +41,7 @@ class TestPublicCompute < Minitest::Test
     assert_equal({ max_price: { prompt: 0, completion: 0, request: 0 } }, body.fetch(:provider))
     compute = Master::PublicCompute.new(env: env.merge("MASTER_CREDIT_COMPUTE" => "1"),
       io: StringIO.new, inventory: ->(*) { [] })
-    assert_equal ["openrouter:openrouter/free", "gemini:gemini-flash-lite-latest",
+    assert_equal ["openrouter:openrouter/free", "openrouter:openrouter/auto", "gemini:gemini-flash-lite-latest",
                   "replicate:meta/meta-llama-3-8b-instruct"], compute.discover.map(&:label)
   end
 
@@ -76,7 +76,31 @@ class TestPublicCompute < Minitest::Test
       Master::ProcessRunner.stub(:clock, now) { assert_equal "Hello.", compute.reply("hello") }
       Master::ProcessRunner.stub(:clock, now + 61) { assert_equal "Hello.", compute.reply("hello") }
     end
-    assert_equal ["openrouter:openrouter/free", "gemini:gemini-flash-lite-latest", "openrouter:openrouter/free"], calls
+    assert_equal ["openrouter:openrouter/free", "openrouter:openrouter/auto", "openrouter:openrouter/free"], calls
+  end
+
+  def test_credit_router_only_receives_public_text_after_free_route_fails
+    env = { "OPENROUTER_API_KEY" => "fixture", "MASTER_CREDIT_COMPUTE" => "1" }
+    compute = Master::PublicCompute.new(env: env, io: StringIO.new, inventory: ->(*) { [] })
+    free, paid = compute.discover
+    calls = []
+    free.define_singleton_method(:chat) do |**request|
+      calls << [label, request]
+      raise Master::Provider::Error, "quota"
+    end
+    paid.define_singleton_method(:chat) do |**request|
+      calls << [label, request]
+      { text: "Hello.", calls: [] }
+    end
+    assert_equal "Hello.", compute.reply("hello")
+    assert_equal %w[openrouter:openrouter/free openrouter:openrouter/auto], calls.map(&:first)
+    calls.each do |_, request|
+      assert_equal [{ role: :user, text: "hello" }], request.fetch(:history)
+      assert_equal Master::PublicCompute::SYSTEM, request.fetch(:system)
+      assert_empty request.fetch(:tools)
+    end
+    assert_equal "Hello.", compute.reply("hello again")
+    assert_equal 3, calls.size
   end
 
   def test_replicate_uses_prediction_api_and_never_follows_returned_urls
