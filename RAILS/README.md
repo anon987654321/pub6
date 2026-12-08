@@ -17,16 +17,8 @@ Brgen's city services are internal engines. Brgen, Amber and BSDPorts share
 Rails components; MASTER and Mr Damascy stand alone. vm23 still runs the
 inherited SQLite and Falcon release; pub6 readiness remains unproved.
 
-Hjerterom (RAILS/hjerterom) is archived pub4 source, outside deployment.
-Its vm23 service, DNS, certificate and relayd route remain retired. Its
-database remains unrestored in /var/backups/pub4/hjerterom-20260812.
-
-MyToonz (RAILS/mytoonz) is a standalone recovered Rails 8.2.0.alpha app,
-pinned to the fleet's Rails revision and local pub5-shared engine. Its
-consent, bounded prediction polling, tests and Norwegian copy follow fleet
-conventions. It is outside active deployment: port 10008 is historical;
-database, provider token, service, DNS, certificate and relayd route remain
-inactive or unrestored.
+Hjerterom and MyToonz were deleted 2026-12-08 at the operator's request;
+apps.yml records where to recover them.
 
 Ideas in apps.horizon.yml are not active work. See [backlog](../MASTER/TODO.md)
 for outstanding acceptance. Pub5 operator registry references are historical.

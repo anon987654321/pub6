@@ -11,6 +11,15 @@ class TestConstitution < Minitest::Test
     @text = File.read(@path, encoding: "UTF-8")
   end
 
+  def test_structural_elegance_is_governing_and_propagated
+    constitution = Master::Constitution.load
+    assert_includes constitution.law_ids, "STRUCTURAL_ELEGANCE"
+    assert_equal %w[mechanical semantic], constitution.evidence_guide.fetch("STRUCTURAL_ELEGANCE").fetch("types")
+    Master::Constitution::ENTRY_PATHS.each do |path|
+      assert_includes constitution.agent_contract(path), "Every file, directory, namespace"
+    end
+  end
+
   def test_particle_identity_is_governing_and_requires_rendered_evidence
     constitution = Master::Constitution.load
     id = "PARTICLE_IDENTITY"

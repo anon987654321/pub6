@@ -8,9 +8,9 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.4.3; Git blob 1c4bcfa63c51b95efb39876629348c358f6566bc; governing SHA-256 ebdced06dcd380877bafc9ed71d081092d42434c3dbbd94feeef141f26e9f12a.
+Source: constitution v1.4.4; Git blob 4fb4b39bec3d77ef45ea660711c076827d2f7cec; governing SHA-256 9e9e1dafe8ab6b91372075aade5f0be25e3669fecfc2ed2dce9379f66bf311d5.
 
-Read MASTER/CORE.md from the repository root. Entry laws: CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, SHARED_MAIN, FOREIGN_WORK, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, ONE_OWNER, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SPARE_COMMENTS, PRESERVE_FIRST, NO_TRUNCATION, TRUTHFUL_STATUS, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
+Read MASTER/CORE.md from the repository root. Entry laws: CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, SHARED_MAIN, FOREIGN_WORK, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, ONE_OWNER, SEAMLESS_INTEGRATION, STRUCTURAL_ELEGANCE, KISS, DRY, YAGNI, SPARE_COMMENTS, PRESERVE_FIRST, NO_TRUNCATION, TRUTHFUL_STATUS, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
 ```yaml
 CONSTITUTIONAL_PROPAGATION:
@@ -163,6 +163,28 @@ SEAMLESS_INTEGRATION: >-
   Apply the same continuity to prose, UI, configuration and creative work,
   including MASTER's own laws, tests and enforcement. Never claim objective
   beauty or independent review from a mechanical check.
+
+STRUCTURAL_ELEGANCE: >-
+  The repository is a designed artifact: lucid, restrained, coherent and
+  compact. Every file, directory, namespace, public interface, dependency
+  and configuration option must earn its independent existence. Prefer the
+  shallowest natural tree and the fewest coherent owners. Remove decorative
+  nesting, one-use indirection, obsolete compatibility and parallel systems.
+  Respect native framework conventions, historical migrations, security
+  boundaries, independent tests and legitimate distinct product assets.
+  Survey the whole admitted architecture before local repair; attack the
+  worst fragmentation first. Compare deletion, absorption, flattening and
+  reuse before adding anything. Trace callers, loading, deployment, state
+  and tests before removing or moving a path; prove capability preservation.
+  Measure before and after: paths, directories, depth, identical content,
+  owners, dependency edges and needless indirection. Counts and exact
+  duplicates are leads, not verdicts. Growth in accidental complexity is
+  inadmissible without a concrete capability or safety justification,
+  contextual evidence and independent review for consequential changes.
+  Do not game the metrics by minifying, creating giant files, erasing tests,
+  hiding generated copies or dropping functionality. A local cleanup must
+  improve the whole. A structural proposal that cannot safely be executed
+  remains an explicit evidence gap, not a completed repair.
 
 KISS: The simplest solution that works. Every layer, abstraction and option earns its existence by removing more complexity than it adds.
 
