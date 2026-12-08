@@ -35,7 +35,8 @@ class PostsControllerAnonymousTest < ActionDispatch::IntegrationTest
   end
 
   def test_guest_feed_shows_actionable_empty_state_when_no_posts_exist
-    Post.destroy_all
+    # Strict loading is on; destroy callbacks read each post's outfit.
+    Post.strict_loading(false).destroy_all
 
     get posts_url
 
