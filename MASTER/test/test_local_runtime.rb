@@ -144,6 +144,18 @@ class TestLocalRuntime < Minitest::Test
     File.chmod(0o700, executable)
   end
 
+  def test_stalled_installer_returns_with_diagnostics
+    Dir.mktmpdir do |dir|
+      brew = File.join(dir, "brew")
+      File.write(brew, "#!#{RbConfig.ruby}\nSTDOUT.sync = true\nputs 'install started'\nsleep 60\n")
+      File.chmod(0o700, brew)
+      instance = runtime(env: { "MASTER_INSTALL_TIMEOUT" => "1" }, executable: ->(_) { brew })
+      error = assert_raises(ArgumentError) { instance.send(:install_runtime) }
+      assert_includes error.message, "timed out after 1s"
+      assert_includes @io.string, "install started"
+    end
+  end
+
   def test_missing_runtime_auto_install_still_requires_executable
     attempts = 0
     instance = runtime(ready: -> { false }, executable: ->(_) { nil }, install: -> { attempts += 1 })

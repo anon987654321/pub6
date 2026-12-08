@@ -133,7 +133,15 @@ module Master
       raise ArgumentError, "Ollama missing; automatic installation requires an existing Homebrew installation" unless brew
 
       Log.out("model", "installing Ollama through Homebrew", io: @io)
-      raise ArgumentError, "Homebrew installation failed" unless system(brew, "install", "ollama")
+      timeout = Integer(@env.fetch("MASTER_INSTALL_TIMEOUT", "1800"))
+      raise ArgumentError, "MASTER_INSTALL_TIMEOUT must be positive" unless timeout.positive?
+
+      _, status = ProcessRunner.capture([brew, "install", "ollama"], cwd: Dir.pwd, timeout: timeout) do |chunk|
+        @io.write(chunk)
+        @io.flush
+      end
+      raise ArgumentError, "Homebrew installation timed out after #{timeout}s" if status == 124
+      raise ArgumentError, "Homebrew installation failed (exit #{status})" unless status.zero?
     end
 
     def daemon_ready?
