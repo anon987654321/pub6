@@ -28,17 +28,26 @@ function maskTargets() {
   loop(410, -.20, .00, .084, .126, .28, .25, .22, false);
   loop(450, .10, -.025, .105, .125, .42, .24, .23, false);
   loop(470, -.14, .64, .13, .18, .34, .18, .20, false);
-  for (let i = 0; i < 440; i++) {
-    const u = (i + .5) / 440, a = i * golden;
-    add(.015 - .18 * u + .026 * Math.cos(a), -.68 + 1.33 * u,
+  for (let i = 0; i < 380; i++) {
+    const u = (i + .5) / 380, a = i * golden;
+    const center = .015 - .18 * u + .025 * Math.sin(Math.PI * u);
+    add(center + .026 * Math.cos(a), -.68 + 1.33 * u,
       .26 + .055 * Math.sin(a), 1.7);
   }
-  for (let i = 0; i < 360; i++) {
-    const u = (i + .5) / 360, a = i * golden, side = i % 2 ? 1 : -1;
-    add(-.05 - .09 * u + side * ((.25 * (1 - u) + .095 * u) + .035 * Math.cos(a)), .10 + .51 * u,
-      .10 + .07 * Math.sin(a), 1.2);
+  // Curved cheeks join the eye rims to the mouth, leaving its opening clear.
+  for (let i = 0; i < 400; i++) {
+    const u = (i + .5) / 400, a = i * golden, side = i % 2 ? 1 : -1;
+    const span = .24 * (1 - u) + .11 * u + .045 * Math.sin(Math.PI * u);
+    const ridge = .5 + .5 * Math.cos(5 * a);
+    add(-.05 - .09 * u + side * span * (.78 + .22 * Math.cos(a)), .10 + .42 * u + .025 * Math.sin(a),
+      .12 + .13 * Math.sin(Math.PI * u) * Math.cos(a), .65 + .8 * ridge);
   }
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 40; i++) {
+    const u = (i + .5) / 40, a = i * golden;
+    add(-.19 + .075 * (1 - u) * Math.cos(a), .80 + .15 * u,
+      .10 + .06 * (1 - u) * Math.sin(a), .8 * (1 - u) + .22);
+  }
+  for (let i = 0; i < 100; i++) {
     const a = 2 * Math.PI * random(i * 3 + 30000), r = Math.sqrt(random(i * 3 + 30001));
     add(.79 * r * Math.cos(a), r * Math.sin(a), .03, .9);
   }
@@ -111,9 +120,11 @@ function particleRenderer(canvas) {
       const depth = z * c - x * s;
       const perspective = 1 / (1 - depth * .25);
       const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * ((p.shade * (1 - mask) + p.mask.shade * mask) * (1 - signal) + signal)));
-      const dot = pixel * (.7 + .5 * p.seed) * (1 + .4 * mask * (1 - signal));
+      // Stable, hard-edged stipple marks on the physical pixel grid.
+      const dot = Math.max(1, Math.floor(pixel * (.65 + p.seed) * (1 + .4 * mask * (1 - signal)) + .5));
       ctx.fillStyle = "rgba(235,235,235," + light.toFixed(3) + ")";
-      ctx.fillRect(width / 2 + (x * c + z * s) * perspective * scale, height / 2 + y * perspective * scale, dot, dot);
+      ctx.fillRect(Math.floor(width / 2 + (x * c + z * s) * perspective * scale - dot / 2),
+        Math.floor(height / 2 + y * perspective * scale - dot / 2), dot, dot);
     }
   }
   const observer = new ResizeObserver(resize);
@@ -154,9 +165,11 @@ function webgl(canvas, points) {
       float c = cos(turn), s = sin(turn);
       float depth = z * c - x * s;
       float perspective = 1.0 / (1.0 - depth * 0.25);
-      vec2 p = vec2(x * c + z * s, -y) * perspective * scale.x;
-      gl_Position = vec4(2.0 * p / resolution, 0.0, 1.0);
-      gl_PointSize = scale.y * (0.7 + 0.5 * detail.x) * (1.0 + 0.4 * mask * (1.0 - signal));
+      vec2 p = vec2(x * c + z * s, y) * perspective * scale.x;
+      float dotSize = max(1.0, floor(scale.y * (0.65 + detail.x) * (1.0 + 0.4 * mask * (1.0 - signal)) + 0.5));
+      vec2 center = floor(resolution * 0.5 + p - dotSize * 0.5) + dotSize * 0.5;
+      gl_Position = vec4(2.0 * center.x / resolution.x - 1.0, 1.0 - 2.0 * center.y / resolution.y, 0.0, 1.0);
+      gl_PointSize = dotSize;
       light = clamp((0.12 + 0.79 * (depth + 0.65) / 1.3) * mix(mix(detail.z, alternate.w, mask), 1.0, signal), 0.025, 0.95);
     }`;
   const fragment = `

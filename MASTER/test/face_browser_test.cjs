@@ -173,6 +173,32 @@ async function checkInteraction(browser) {
         phases: [0, 2, 4, 10, 12, 14].map(idleMaskPhase), full, restored: mask, canvases: document.querySelectorAll("canvas").length };
     });
     assert.deepEqual(alternate, { count: 3800, finite: true, phases: [0, .5, 1, 1, .5, 0], full: 1, restored: 0, canvases: 1 });
+    // Exercise the real Canvas2D rasterizer at the browser backing resolution.
+    const stipple = await page.evaluate(() => {
+      const results = [];
+      {
+        const canvas = document.createElement("canvas");
+        Object.defineProperty(canvas, "getBoundingClientRect", { value: () => ({ width: 540, height: 440 }) });
+        // Disable WebGL only on the clone, recording the actual Canvas2D marks.
+        canvas.cloneNode = () => {
+          const clone = document.createElement("canvas");
+          clone.getContext = () => null;
+          return clone;
+        };
+        const context = canvas.getContext("2d");
+        const draws = [];
+        context.fillRect = (...args) => draws.push(args);
+        const face = particleRenderer(canvas);
+        const state = { t: 0, settle: 1, turn: 0, breath: 1, signal: 0, mask: 0, ripple: 0 };
+        face.draw(state);
+        const first = draws.splice(0);
+        face.draw(state);
+        results.push(first.length === 3801 && JSON.stringify(first) === JSON.stringify(draws) &&
+          first.slice(1).every(mark => mark.every(Number.isInteger) && mark[2] >= 1 && mark[2] === mark[3]));
+      }
+      return results.every(Boolean);
+    });
+    assert.equal(stipple, true);
     await authenticate(page);
     await checkRequest(page);
     await page.getByRole("button", { name: "Focus terminal" }).click();

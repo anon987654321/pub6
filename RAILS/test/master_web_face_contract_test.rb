@@ -73,7 +73,9 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes particles, "const y = 2 * (i + .5) / count - 1"
     assert_includes particles, "const radial = Math.sqrt(1 - y * y)"
     assert_includes particles, "if (front) z += .25 * nose - .19 * eye - .09 * mouth"
-    assert_includes particles, "const dot = pixel * (.7 + .5 * p.seed)"
+    assert_includes particles, "Math.floor(pixel * (.65 + p.seed)"
+    assert_includes particles, "Math.floor(width / 2"
+    assert_includes particles, "gl_PointSize = dotSize"
     assert_includes particles, "gl.clearColor(8 / 255, 8 / 255, 8 / 255, 1)"
     refute_includes particles, "const grooves"
   end
