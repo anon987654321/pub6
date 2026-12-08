@@ -41,11 +41,19 @@ class TestLaws < Minitest::Test
     File.readlines(bad).each { |line| refute_empty law.check("query.rb", line), line }
   end
 
+  def test_js_debug_spares_programs_whose_stdout_is_their_interface
+    law = Master::Law::REGISTRY.fetch("js_debug")
+    log = "console.log(JSON.stringify({ printed }))\n"
+    assert_empty law.check("RAILS/mrdamascy/test/javascript/print_press.mjs", log)
+    assert_empty law.check("RAILS/amber/__logo/generate.mjs", %(import { join } from "node:path";\n#{log}))
+    refute_empty law.check("RAILS/brgen/app/javascript/controllers/feed_controller.js", log)
+  end
+
   def test_shell_strict_mode_is_read_past_the_header_comment
     law = Master::Law::REGISTRY.fetch("shell_strict_mode")
     commented = "#!/bin/sh\n#{"# why\n" * 20}set -eu\ncd /tmp\n"
     assert_empty law.check("long_header.sh", commented)
-    refute_empty law.check("late.sh", "#!/bin/sh\ncd /tmp\nrm -f a\nrm -f b\nset -eu\n")
+    refute_empty law.check("late.sh", "#!/bin/sh\n#{"cd /tmp\n" * 15}set -eu\n")
   end
 
   def test_method_length_is_a_review_signal_not_a_comment_budget

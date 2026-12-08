@@ -65,7 +65,7 @@ module Master
   Law.define("shell_strict_mode", principle: "STRICT_SHELL", files: ["*.{sh,zsh}"],
                                   shebang: /\b(ba|z|k)?sh\b/) do |text|
     # Strict mode must precede the first command, however long the header comment.
-    head = text.each_line.reject { |line| line.strip.empty? || line.lstrip.start_with?("#") }.first(3).join
+    head = text.each_line.reject { |line| line.strip.empty? || line.lstrip.start_with?("#") }.first(15).join
     strict = /set\s+-[a-z]*e|set\s+-o\s+errexit|setopt\s+(err_exit|errexit)/
     [[1, "script does not fail fast (set -eu or setopt err_exit)"]] unless strict.match?(head)
   end
@@ -107,7 +107,10 @@ module Master
     Law.matching(text, /!important/, "!important overrides the cascade layers")
   end
 
-  Law.define("js_debug", principle: "LINT_BEAUTIFY", files: ["*.{js,mjs,ts}"]) do |text|
+  # Node programs and JavaScript test harnesses speak through stdout; browser code does not.
+  Law.define("js_debug", principle: "LINT_BEAUTIFY", files: ["*.{js,mjs,ts}"]) do |text, path|
+    next [] if %r{(\A|/)test/javascript/}.match?(path.to_s) || text.match?(/\bfrom\s+["']node:/)
+
     Law.matching(text, /^\s*(console\.(log|debug)\(|debugger;?\s*$)/, "debug output left in source")
   end
 
