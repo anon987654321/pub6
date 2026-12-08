@@ -199,6 +199,15 @@ async function checkInteraction(browser) {
       return results.every(Boolean);
     });
     assert.equal(stipple, true);
+    const font = await page.evaluate(async () => {
+      const faces = await document.fonts.load('400 14px "JetBrainsMono Nerd Font"');
+      const style = getComputedStyle(document.querySelector("#command"));
+      return { loaded: faces.some(face => face.status === "loaded"), family: style.fontFamily,
+        ligatures: style.fontVariantLigatures };
+    });
+    assert.equal(font.loaded, true);
+    assert.match(font.family, /JetBrainsMono Nerd Font/);
+    assert.equal(font.ligatures, "none");
     await authenticate(page);
     await checkRequest(page);
     await page.getByRole("button", { name: "Focus terminal" }).click();

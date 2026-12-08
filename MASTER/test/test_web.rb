@@ -61,6 +61,15 @@ class TestWeb < Minitest::Test
     assert_includes response.headers.fetch("Content-Security-Policy"), "'sha256-"
   end
 
+  def test_shared_terminal_font_is_served_locally
+    response = request("GET", "/fonts/#{Master::Web::FONT_NAME}")
+    assert_equal 200, response.status
+    assert_equal "font/woff2", response.headers.fetch("Content-Type")
+    assert_equal File.binread(Master::Web::FONT), response.body.b
+    assert_equal "*", response.headers.fetch("Access-Control-Allow-Origin")
+    assert_includes request("GET", "/").headers.fetch("Content-Security-Policy"), "font-src 'self'"
+  end
+
   def test_particle_script_is_served_from_the_canonical_surface
     response = request("GET", "/particles.js")
     assert_equal 200, response.status

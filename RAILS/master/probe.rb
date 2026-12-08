@@ -72,6 +72,10 @@ module FaceProbe
     %w[particles.js speech.js].each do |name|
       verify_asset(session.get("/#{name}", "Host" => host), File.binread(File.join(WEB, name)), "/#{name}")
     end
+    font_path = "/fonts/#{Master::Web::FONT_NAME}"
+    font = session.get(font_path, "Host" => host)
+    verify_asset(font, File.binread(Master::Web::FONT), font_path)
+    raise "wrong font media type" unless font["content-type"] == "font/woff2"
   end
 
   # The supervised rehearsal never reads /etc/master.env or changes rc.d.

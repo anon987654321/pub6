@@ -40,6 +40,16 @@ class FaceTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "terminal font is same-origin and served without rewriting bytes" do
+    get "/"
+    assert_includes response.headers.fetch("content-security-policy"), "font-src 'self'"
+    get "/fonts/#{Master::Web::FONT_NAME}"
+    assert_response :success
+    assert_equal "font/woff2", response.media_type
+    assert_equal File.binread(Master::Web::FONT), response.body.b
+    assert_equal "*", response.headers.fetch("access-control-allow-origin")
+  end
+
   test "embedded preview cannot use operator or device capabilities" do
     get "/preview"
     assert_response :success

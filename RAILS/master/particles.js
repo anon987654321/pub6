@@ -114,9 +114,14 @@ function particleRenderer(canvas) {
     const c = Math.cos(state.turn), s = Math.sin(state.turn);
     for (const p of points) {
       const drift = (1 - state.settle) * (.3 + p.seed * .75);
-      const x = ((p.x * (1 - mask) + p.mask.x * mask) * (1 - signal) + p.sx * signal) * state.breath + drift * Math.cos(p.phase + state.t * .2);
-      const y = ((p.y * (1 - mask) + p.mask.y * mask) * (1 - signal) + p.sy * signal) * state.breath + drift * Math.sin(p.phase + state.t * .2);
-      const z = (p.z * (1 - mask) + p.mask.z * mask) * (1 - signal) + p.sz * signal + state.ripple * Math.sin(state.t * 1.5 + y * 7 + p.phase);
+      let x = ((p.x * (1 - mask) + p.mask.x * mask) * (1 - signal) + p.sx * signal) * state.breath + drift * Math.cos(p.phase + state.t * .2);
+      let y = ((p.y * (1 - mask) + p.mask.y * mask) * (1 - signal) + p.sy * signal) * state.breath + drift * Math.sin(p.phase + state.t * .2);
+      let z = (p.z * (1 - mask) + p.mask.z * mask) * (1 - signal) + p.sz * signal;
+      // A travelling compression field, shared by neighbours rather than per-point jitter.
+      const wave = state.ripple * Math.sin(4 * x + 6 * y + 2 * z - 1.7 * state.t);
+      x += .5 * wave;
+      y += .8 * wave;
+      z += .3 * wave;
       const depth = z * c - x * s;
       const perspective = 1 / (1 - depth * .25);
       const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * ((p.shade * (1 - mask) + p.mask.shade * mask) * (1 - signal) + signal)));
@@ -161,7 +166,11 @@ function webgl(canvas, points) {
       vec3 form = mix(mix(position, alternate.xyz, mask), aperture, signal);
       float x = form.x * breath + drift * cos(detail.y + t * 0.2);
       float y = form.y * breath + drift * sin(detail.y + t * 0.2);
-      float z = form.z + scale.z * sin(t * 1.5 + y * 7.0 + detail.y);
+      float z = form.z;
+      float wave = scale.z * sin(4.0 * x + 6.0 * y + 2.0 * z - 1.7 * t);
+      x += 0.5 * wave;
+      y += 0.8 * wave;
+      z += 0.3 * wave;
       float c = cos(turn), s = sin(turn);
       float depth = z * c - x * s;
       float perspective = 1.0 / (1.0 - depth * 0.25);

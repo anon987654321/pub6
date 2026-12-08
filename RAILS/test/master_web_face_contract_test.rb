@@ -67,6 +67,15 @@ class MasterWebFaceContractTest < Minitest::Test
     refute_match(/<pre id="wordmark"/, page)
   end
 
+  def test_coherent_wave_and_local_terminal_type
+    assert_includes particles, "Math.sin(4 * x + 6 * y + 2 * z - 1.7 * state.t)"
+    assert_includes particles, "sin(4.0 * x + 6.0 * y + 2.0 * z - 1.7 * t)"
+    refute_includes particles, "state.ripple * Math.sin(state.t * 1.5"
+    assert_includes page, "const ripple = still ? 0 : Math.min(.035"
+    assert_includes page, "JetBrainsMonoNerdFont-Regular.woff2"
+    assert_includes page, "font-variant-ligatures: none"
+  end
+
   def test_approved_face_composition_and_controls
     assert_includes page, "<h1>ai.brgen.no</h1>"
     refute_includes page, "<h1>MASTER</h1>"

@@ -16,6 +16,8 @@ module Master
     FACE = File.join(FACE_ROOT, "index.html")
     PARTICLES = File.join(FACE_ROOT, "particles.js")
     SPEECH = File.join(FACE_ROOT, "speech.js")
+    FONT_NAME = "JetBrainsMonoNerdFont-Regular.woff2"
+    FONT = File.join(File.dirname(FACE_ROOT), "__shared", "public", "fonts", FONT_NAME)
 
     def self.start(env: ENV, output: $stdout)
       require "webrick"
@@ -65,6 +67,7 @@ module Master
       @embed_origins = @public ? self.class.embed_origins(env) : []
       @scripts = { "/particles.js" => File.read(PARTICLES, encoding: "UTF-8"),
                    "/speech.js" => File.read(SPEECH, encoding: "UTF-8") }.freeze
+      @font = File.binread(FONT).freeze
       @policy = content_policy
     end
 
@@ -158,6 +161,12 @@ module Master
       when ["GET", "/particles.js"], ["GET", "/speech.js"]
         response["Content-Type"] = "text/javascript; charset=utf-8"
         response.body = @scripts.fetch(request.path)
+      when ["GET", "/fonts/#{FONT_NAME}"]
+        response["Content-Type"] = "font/woff2"
+        # The sandboxed public preview has an opaque origin. Only this public asset permits CORS.
+        response["Access-Control-Allow-Origin"] = "*"
+        response["Cache-Control"] = "public, max-age=3600"
+        response.body = @font
       when ["GET", "/up"]
         json(response, 200, status: "ready", mode: @public ? "public read-only" : "local read-only")
       when ["POST", "/turn"]
@@ -205,7 +214,7 @@ module Master
         "'sha256-#{Digest::SHA256.base64digest(blocks.first)}'"
       end
       "default-src 'none'; script-src 'self' #{hashes[0]}; style-src #{hashes[1]}; " \
-        "connect-src 'self'; media-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        "font-src 'self'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
     end
 
     def preview_policy
