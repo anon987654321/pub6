@@ -98,6 +98,11 @@ module Master
       bytes = files.fetch(path)
       before = fingerprint(files)
       dimensions = photograph_dimensions(bytes)
+      # A complete editorial observation remains valid for identical image
+      # bytes and governing inputs, but never establishes release readiness.
+      key = [path, before, Constitution.load.snapshot_digest, @model.label, @reviewers&.map(&:label)]
+      cached = @page_reviews[key]
+      return cached if cached
 
       view = critique(bytes, path, dimensions, photograph: true)
       raise ArgumentError, "photograph changed during review" unless fingerprint(inputs(path)) == before
@@ -108,6 +113,7 @@ module Master
       raise ArgumentError, "photograph changed during council review" unless fingerprint(inputs(path)) == before
       @ledger.record(tool: "perceptual_review", target: path, ok: false,
                      before: before, output: JSON.generate(evidence))
+      @page_reviews[key] = evidence if evidence.fetch(:editorial_council).key?(:final)
       evidence
     rescue ArgumentError, SystemCallError, Provider::Error => e
       @ledger.record(tool: "perceptual_review", target: path, ok: false, output: e.message)

@@ -216,6 +216,29 @@ class TestPerception < Minitest::Test
     refute @ledger.receipts.last.ok
   end
 
+  def test_complete_photo_observation_reused_until_image_changes
+    path = "portrait.png"
+    File.binwrite(File.join(@dir, path), png(3, 4))
+    reviewers = 3.times.map do |index|
+      vote = say(JSON.generate(decision: "KEEP", reason: "visible fixture #{index}"))
+      model = ScriptedProvider.new(*Array.new(4, vote))
+      model.define_singleton_method(:label) { "fixture:#{index}" }
+      model
+    end
+    view = perception(reviewers: reviewers)
+    first = view.review_pages([path])
+    assert_equal first, view.review_pages([path])
+    assert_equal 1, @model.requests.size
+    assert reviewers.all? { |model| model.requests.size == 2 }
+    assert_equal 1, @ledger.receipts.size
+    File.binwrite(File.join(@dir, path), png(4, 3))
+    second = view.review_pages([path])
+    refute_equal first, second
+    assert_equal "INCONCLUSIVE", second.fetch(path).fetch(:status)
+    assert_equal 2, @model.requests.size
+    assert reviewers.all? { |model| model.requests.size == 4 }
+  end
+
   def assert_photo_reviews(model, bytes)
     assert_equal 2, model.requests.size
     model.requests.each do |request|
