@@ -20,6 +20,34 @@ class TestLaws < Minitest::Test
     end
   end
 
+  def test_unsafe_call_reads_a_backtick_as_a_command_only_where_one_can_start
+    law = Master::Law::REGISTRY.fetch("ruby_unsafe_call")
+    bad, = law.fixtures
+    File.readlines(bad).each { |line| refute_empty law.check("command.rb", line), line }
+  end
+
+  def test_html_structure_reads_markup_around_erb_tags
+    alt = Master::Law::REGISTRY.fetch("html_img_alt")
+    lang = Master::Law::REGISTRY.fetch("html_lang")
+    assert_empty alt.check("a.html.erb", %(<img src="<%= photo.url %>" alt="<%= photo.caption %>">\n))
+    assert_equal [2], alt.check("b.html.erb", %(<p>\n<img src="<%= photo.url %>">\n)).map(&:line)
+    assert_empty lang.check("c.html.erb", %(<%# goes on\n    <html> because %>\n<html lang="<%= I18n.locale %>">\n))
+    assert_equal [1], lang.check("d.html.erb", %(<html class="<%= theme %>">\n)).map(&:line)
+  end
+
+  def test_sql_string_flags_every_interpolated_query_but_not_translation_lookups
+    law = Master::Law::REGISTRY.fetch("ruby_sql_string")
+    bad, = law.fixtures
+    File.readlines(bad).each { |line| refute_empty law.check("query.rb", line), line }
+  end
+
+  def test_shell_strict_mode_is_read_past_the_header_comment
+    law = Master::Law::REGISTRY.fetch("shell_strict_mode")
+    commented = "#!/bin/sh\n#{"# why\n" * 20}set -eu\ncd /tmp\n"
+    assert_empty law.check("long_header.sh", commented)
+    refute_empty law.check("late.sh", "#!/bin/sh\ncd /tmp\nrm -f a\nrm -f b\nset -eu\n")
+  end
+
   def test_method_length_is_a_review_signal_not_a_comment_budget
     law = Master::Law::REGISTRY.fetch("ruby_long_method")
     short = "def short\n" + ("  # explanation\n\n" * 30) + "  1\nend\n"

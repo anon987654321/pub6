@@ -20,7 +20,8 @@ module Master
     # The character class keeps this detector from matching its own source.
     eval_call = /(?<![.\w])eva[l](\(|\s+(["'][^"']*["']|[@a-z_][\w@.]*)\s*(\)|,|#|$))/
     shell_call = /\b(system|exec|spawn)\s*\(?\s*"[^"]*#\{/
-    backtick = /`[^`]*#\{|%x[({\[][^)}\]]*#\{/
+    # A command starts an expression; a backtick inside a regex character class does not.
+    backtick = /(?:^|[\s(=,\[{!|&])`[^`]*#\{|%x[({\[][^)}\]]*#\{/
     quoted = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/
     text.each_line.with_index(1).filter_map do |line, n|
       next if !line.valid_encoding? || line.match?(/\A\s*#/)
@@ -33,7 +34,7 @@ module Master
   end
 
   Law.define("ruby_sql_string", principle: "UNSAFE_CALLS", files: ["*.rb"]) do |text|
-    pattern = /\.(where|order|group|having|joins|select|find_by_sql|pluck|exists\?)\s*\(\s*"[^"]*#\{/
+    pattern = /(?<!I18n)\.(where|order|group|having|joins|select|find_by_sql|pluck|exists\?)\s*\(\s*"[^"]*#\{/
     Law.matching(text, pattern, "SQL built by string interpolation; use bound parameters")
   end
 
@@ -63,7 +64,8 @@ module Master
 
   Law.define("shell_strict_mode", principle: "STRICT_SHELL", files: ["*.{sh,zsh}"],
                                   shebang: /\b(ba|z|k)?sh\b/) do |text|
-    head = text.each_line.take(15).join
+    # Strict mode must precede the first command, however long the header comment.
+    head = text.each_line.reject { |line| line.strip.empty? || line.lstrip.start_with?("#") }.first(3).join
     strict = /set\s+-[a-z]*e|set\s+-o\s+errexit|setopt\s+(err_exit|errexit)/
     [[1, "script does not fail fast (set -eu or setopt err_exit)"]] unless strict.match?(head)
   end
@@ -90,12 +92,15 @@ module Master
     Law.matching(text, pattern, "credential in source; read it from the environment or a secret store")
   end
 
+  # ERB tags are code, not markup: blank them, keeping newlines, before reading HTML.
+  erb_markup = ->(text) { text.gsub(/<%.*?%>/m) { |tag| tag.gsub(/[^\n]/, " ") } }
+
   Law.define("html_img_alt", principle: "STRUCTURE", files: ["*.{html,erb}"]) do |text|
-    Law.matching(text, /<img\b(?![^>]*\balt\s*=)[^>]*>/i, "image without alt text (use alt=\"\" if decorative)")
+    Law.matching(erb_markup.call(text),/<img\b(?![^>]*\balt\s*=)[^>]*>/i, "image without alt text (use alt=\"\" if decorative)")
   end
 
   Law.define("html_lang", principle: "STRUCTURE", files: ["*.{html,erb}"]) do |text|
-    Law.matching(text, /<html\b(?![^>]*\blang\s*=)/i, "document does not declare its language")
+    Law.matching(erb_markup.call(text),/<html\b(?![^>]*\blang\s*=)/i, "document does not declare its language")
   end
 
   Law.define("css_important", principle: "CSS", files: ["*.{css,scss}"]) do |text|
