@@ -21,7 +21,7 @@ if seed.positive?
   city = City.find_by(domain: "brgen.no") || City.first
   ActsAsTenant.current_tenant = city
   author = User.strict_loading(false).first ||
-           User.create!(email_address: "prof@brgen.no", password: "password123")
+           User.create!(email_address: "prof@brgen.no", password: Brgen::DemoMode.account_password)
   community = Community.create!(name: "Profile #{SecureRandom.hex(3)}", slug: "prof-#{SecureRandom.hex(4)}")
   seed.times { |i| Post.create!(user: author, community:, title: "Profile #{i}", content: "…") }
   puts "seeded community #{community.id} (#{community.slug}) with #{seed} posts"

@@ -31,4 +31,14 @@ class DemoModeTest < ActiveSupport::TestCase
     assert_operator deployed.length, :>=, 32
     refute_equal deployed, Brgen::DemoMode.account_password(environment: "production")
   end
+
+  test "seeds, tasks and scripts take account passwords from DemoMode" do
+    root = Rails.root.to_s
+    owner = File.join(root, "lib/brgen/demo_mode.rb")
+    restated = Dir.glob(%w[db/**/*.rb lib/**/*.{rb,rake} script/**/*.rb], base: root)
+                  .map { |path| File.join(root, path) }
+                  .reject { |path| path == owner }
+                  .select { |path| File.read(path).match?(/password(_confirmation)?\s*[:=]\s*["']password123["']/) }
+    assert_empty restated.map { |path| path.delete_prefix("#{root}/") }
+  end
 end

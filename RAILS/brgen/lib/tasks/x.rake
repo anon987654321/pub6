@@ -21,8 +21,8 @@ namespace :scrape do
     queries = (args[:queries] || "bergen,oslo,norge").split(",").map(&:strip)
     schema = %w[author text timestamp likes retweets url]
 
-    user = User.first || User.create!(email_address: "seed@x.local", password: "password123",
-                                      password_confirmation: "password123", username: "xseed")
+    user = User.first || User.create!(email_address: "seed@x.local", password: (password = Brgen::DemoMode.account_password),
+                                      password_confirmation: password, username: "xseed")
 
     queries.each do |q|
       url = "https://x.com/search?q=#{CGI.escape(q)}&src=typed_query&f=live"

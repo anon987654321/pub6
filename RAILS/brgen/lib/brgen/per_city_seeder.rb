@@ -55,8 +55,8 @@ module Brgen
       User.strict_loading(false).create!(
         email_address: email,
         username: "admin_#{@city.slug}",
-        password: "password123",
-        password_confirmation: "password123",
+        password: (password = DemoMode.account_password),
+        password_confirmation: password,
         city: @city,
         latitude: @city.latitude,
         longitude: @city.longitude
@@ -100,7 +100,7 @@ module Brgen
           # city slug) guarantees within-city uniqueness while the username still
           # ends in _<city.slug> for the global-uniqueness namespacing.
           user.username = "#{name_slug}_#{index + 1}_#{@city.slug}"
-          user.password = user.password_confirmation = "password123"
+          user.password = user.password_confirmation = DemoMode.account_password
           user.city = @city
           user.latitude = @city.latitude.to_f + rand(-0.05..0.05)
           user.longitude = @city.longitude.to_f + rand(-0.05..0.05)

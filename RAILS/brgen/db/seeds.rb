@@ -64,7 +64,7 @@ end
 # Core: Users, Communities, Posts
 admin = User.find_or_create_by!(email_address: 'admin@brgen.no') do |u|
   u.username = 'admin'
-  u.password = u.password_confirmation = 'password123'
+  u.password = u.password_confirmation = Brgen::DemoMode.account_password
 end
 
 num_users = (50 * SEED_SCALE).clamp(10, 5000)
@@ -82,8 +82,8 @@ users = Brgen::CityContent.with_faker_locale('NO') do
     name_slug = "#{Faker::Name.first_name} #{Faker::Name.last_name}".parameterize(separator: '_')
     User.create!(
       email_address: "seed#{i}@#{Faker::Internet.domain_name}",
-      password: 'password123',
-      password_confirmation: 'password123',
+      password: (password = Brgen::DemoMode.account_password),
+      password_confirmation: password,
       username: "#{name_slug}_#{i}",
       latitude: 60.39 + rand(-0.1..0.1),
       longitude: 5.33 + rand(-0.1..0.1)
