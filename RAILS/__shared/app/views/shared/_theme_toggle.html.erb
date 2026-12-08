@@ -1,13 +1,18 @@
 <%# One button that cycles the theme: system (follows the device and stores
-    nothing), light, dark, and back to system. theme_toggle_controller.js keeps
-    the label, the stored choice and html[data-theme] in step; the head
-    bootstrap (_theme_bootstrap) restores a stored choice before first paint. %>
+    nothing), light, dark, and back to system. An app that writes its own theme
+    passes default_theme, and the button swaps light and dark from there.
+    theme_toggle_controller.js keeps the label, the stored choice and
+    html[data-theme] in step; the head bootstrap (_theme_bootstrap) restores a
+    stored choice before first paint. %>
 <% labels = { system: t("theme.system"), light: t("theme.light"), dark: t("theme.dark") } %>
+<% default_theme = local_assigns[:default_theme].to_s %>
+<% first = labels.fetch(default_theme.presence&.to_sym || :system) %>
 <button type="button" class="theme-toggle"
-  aria-label="<%= labels[:system] %>" title="<%= labels[:system] %>"
+  aria-label="<%= first %>" title="<%= first %>"
   data-controller="theme-toggle"
   data-theme-toggle-storage-key-value="<%= local_assigns.fetch(:storage_key, "pub4-theme") %>"
   data-theme-toggle-labels-value="<%= labels.to_json %>"
+  data-theme-toggle-default-value="<%= default_theme %>"
   data-action="theme-toggle#cycle">
   <%= icon :sun, size: 20 %>
 </button>

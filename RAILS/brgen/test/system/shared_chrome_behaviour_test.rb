@@ -3,7 +3,7 @@
 require "application_system_test_case"
 
 # Behaviour of the shared engine's chrome, measured in Chrome: the theme
-# toggle's three states, the button's motion and hover, the bundled faces, the
+# toggle's two states, the button's motion and hover, the bundled faces, the
 # consent cookie's reach across a city's hosts and the draft autosave's pause in
 # a hidden tab. The page-side probes are in shared_chrome_probes.js.
 class SharedChromeBehaviourTest < ApplicationSystemTestCase
@@ -26,25 +26,25 @@ class SharedChromeBehaviourTest < ApplicationSystemTestCase
   def patches = evaluate_script("window.autosavePatches")
   def browser = page.driver.browser
 
-  test "the theme toggle cycles system, light, dark and back to system" do
+  # brgen writes its own theme (dark), so the device has no vote and the toggle
+  # swaps light and dark. Removing the server's theme on connect painted every
+  # new visitor light and then black.
+  test "the theme toggle keeps the server's dark and swaps light and dark" do
     visit_city(nil, "/")
     toggle = find("button.theme-toggle")
-    assert_nil theme
-    assert_equal label(:system), toggle["aria-label"]
-
+    assert_equal "dark", theme
+    assert_nil stored_theme
+    assert_equal label(:dark), toggle["aria-label"]
+  
     toggle.click
     assert_equal "light", theme
     assert_equal "light", stored_theme
     assert_equal label(:light), toggle["aria-label"]
-
+  
     toggle.click
     assert_equal "dark", theme
     assert_equal "dark", stored_theme
-
-    toggle.click
-    assert_nil theme
-    assert_nil stored_theme, "system clears the stored choice"
-    assert_equal label(:system), toggle["aria-label"]
+    assert_equal label(:dark), toggle["aria-label"]
   end
 
   test "a pressed button settles without overshoot and only a hovering pointer dims it" do

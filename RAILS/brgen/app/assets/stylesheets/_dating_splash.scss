@@ -14,8 +14,8 @@ body.vertical-dating {
      the one label on the intro a user is meant to read carefully. Same hue,
      darkened until it clears AA: 5.62:1 on --bg. Dark mode keeps the bright
      teal, which is already 9.42:1 there. */
-  /* brgen defaults light on all eight surfaces
-     (ApplicationHelper::DEFAULT_SURFACE_THEME), where --dating-accent resolves
+  /* The light theme, which a reader can choose (brgen defaults dark:
+     ApplicationHelper::DEFAULT_SURFACE_THEME), resolves --dating-accent
      to the map's light slot #009579 and measures 3.77 on #ffffff. That clears
      the 3:1 non-text floor visual_contract_lint holds accents to and misses AA
      for text, and the BankID trust line is text. #00705c is 6.05 there, so it

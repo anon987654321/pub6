@@ -151,31 +151,24 @@ end
     Current.subapp || inferred_vertical_from_controller
   end
 
-# Light, on every surface — operator, 2026-08-29, because that is what a social
-# network looks like.
+# Dark, on every surface — operator, 2026-12-08, choosing what readers had
+# been seeing. The 2026-08-29 note here said light, but the theme toggle
+# removed the attribute on connect, so the page painted light and then black;
+# dark was the product people used. The toggle now keeps this value until a
+# reader chooses, so nothing changes after first paint.
 #
-# This retires the per-vertical split of 2026-08-24, and the reasoning there is
-# worth setting out because it was good and only its premise changed. That
-# decision said the theme is a property of the surface, not of the visitor:
-# markedsplass and takeaway are storefronts and read light, the media and
-# social surfaces read dark, so prefers-color-scheme got no vote. It was
-# answering a real bug — the layout hardcoded dark for everything and pinned
-# three light verticals to a palette their accents were never tuned against.
+# The mechanism is the 2026-08-24 one: the theme belongs to the product, the
+# OS gets no vote, and the layout writes an explicit data-theme, so the
+# [data-theme="dark"] rules tuned for dark cards apply from the first frame.
+# One value across all eight surfaces, so moving front → Radio → Marketplace
+# does not cross palettes.
 #
-# What changed is the answer, not the mechanism: one light default across all
-# eight, so a reader moving front → Radio → Marketplace does not cross three
-# palettes. And the mechanism that decision argued for is exactly what makes
-# the new answer cheap — the layout still writes an explicit data-theme, so the
-# OS still gets no vote and nothing flashes dark before going light.
-#
-# A reader who wants dark still has it. The toggle writes localStorage and
-# _theme_bootstrap restores it before paint; a default is not the only option.
+# A reader who wants light still has it: the toggle swaps light and dark,
+# writes localStorage, and _theme_bootstrap restores it before paint.
 #
 # A constant rather than a literal in the layout, because this is a product
-# decision and a decision should have somewhere to live. If a surface ever
-# needs its own theme again, the exception goes here, where it will be legible
-# as one.
-DEFAULT_SURFACE_THEME = "light"
+# decision and a decision should have somewhere to live.
+DEFAULT_SURFACE_THEME = "dark"
 
 def surface_theme = DEFAULT_SURFACE_THEME
 

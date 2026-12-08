@@ -114,7 +114,7 @@
       <% end %>
 <%# Theme preference is restored by the head bootstrap above; the corner
     contains only the user-facing toggle. %>
-<%= render "shared/theme_toggle", storage_key: "brgen-theme" %>
+<%= render "shared/theme_toggle", storage_key: "brgen-theme", default_theme: surface_theme %>
     </div>
   <% end %>
 
