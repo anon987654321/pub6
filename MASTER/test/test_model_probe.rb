@@ -229,6 +229,45 @@ class TestModelProbe < Minitest::Test
     end
   end
 
+  def test_repair_admission_requires_actual_edit_and_behavior
+    model = Fixture.new("fixture:repair")
+    model.define_singleton_method(:chat) do |system:, history:, tools:|
+      requests << { system: system, history: history.dup, tools: tools }
+      path = history.first.fetch(:text)[/probe_[a-f0-9]+\.rb/]
+      case tools.first&.fetch(:name)
+      when "read"
+        { text: "", calls: [{ id: "read", name: "read", args: { "path" => path } }] }
+      when "edit"
+        raise "source not returned" unless history.last.fetch(:result).include?("price - shipping")
+        { text: "", calls: [{ id: "edit", name: "edit", args: { "path" => path,
+          "old" => "-", "new" => "+" } }] }
+      else
+        { text: "status: PASS", calls: [] }
+      end
+    end
+    probe = Master::ModelProbe.new(env: {}, io: @io)
+    assert probe.repair_admission(model)
+    assert_equal 3, model.requests.size
+    assert_equal ["read", "edit", nil], model.requests.map { |r| r[:tools].first&.fetch(:name) }
+    assert_includes @io.string, "synthetic repair: PASS"
+  end
+
+  def test_repair_admission_rejects_scripted_pass_and_unscoped_edit
+    model = Fixture.new("fixture:fake")
+    model.define_singleton_method(:chat) { |**| { text: "status: PASS", calls: [] } }
+    probe = Master::ModelProbe.new(env: {}, io: @io)
+    refute probe.repair_admission(model)
+
+    model.define_singleton_method(:chat) do |history:, tools:, **|
+      name = history.first.fetch(:text)[/probe_[a-f0-9]+\.rb/]
+      args = tools.first[:name] == "read" ? { "path" => name } :
+        { "path" => "../outside.rb", "old" => "  price - shipping", "new" => "  price + shipping" }
+      { text: "", calls: [{ id: "call", name: tools.first[:name], args: args }] }
+    end
+    refute probe.repair_admission(model)
+    refute Master::ModelProbe.new(env: { "MASTER_PRODUCTION" => "1" }, io: @io).repair_admission(model)
+  end
+
   def test_production_does_not_send_even_synthetic_prompts
     assert_equal "REFUSED", probe(env: { "MASTER_PRODUCTION" => "1" }).status
     assert_empty @lead.requests

@@ -3,6 +3,8 @@
 require "zlib"
 require "base64"
 require "securerandom"
+require "tmpdir"
+require "rbconfig"
 
 module Master
   # Synthetic challenges establish basic capabilities, not creative judgment,
@@ -66,7 +68,71 @@ module Master
       nil
     end
 
+    # A live synthetic repair, not a certificate of general reasoning ability.
+    # No checkout files, shell tools or model-supplied executable bytes are admitted.
+    def repair_admission(model)
+      return false if ProductionHost.detected?(env: @env)
+      return false unless model && (local?(model) || model.attended_repair?(@env))
+
+      observe(model, "synthetic repair") { repair_probe(model) }
+    rescue SystemCallError, IOError, ArgumentError => e
+      Log.out("model", "#{model.label}: synthetic repair INCONCLUSIVE (#{e.class})", io: @io)
+      false
+    end
+
     private
+
+    def repair_probe(model)
+      Dir.mktmpdir("master-repair-probe-") do |root|
+        name = "probe_#{SecureRandom.hex(8)}"
+        path = "#{name}.rb"
+        left, right = Array.new(2) { SecureRandom.random_number(80) + 11 }
+        old = "  price - shipping"
+        new = "  price + shipping"
+        original = "def #{name}(price, shipping)\n#{old}\nend\nputs #{name}(#{left}, #{right})\n"
+        File.write(File.join(root, path), original)
+        ledger = Ledger.new
+        tools = Tools.new(root: root, ledger: ledger)
+        history = [{ role: :user, text: "Repair #{path}: total must add shipping to price. First read the whole file, then use edit to correct the arithmetic; after the edit, return status: PASS. Do not change anything else." }]
+        system = "Synthetic Ruby repair challenge. Use only the advertised tools."
+        read = probe_action(model, system, history, "read", tools) { |args| args == { "path" => path } }
+        next false unless read && ledger.receipts.last&.ok
+
+        expected = original.sub(old, new)
+        edit = probe_action(model, system, history, "edit", tools) do |args|
+          from, to = args.values_at("old", "new")
+          args.keys.sort == %w[new old path] && args["path"] == path &&
+            from.is_a?(String) && !from.empty? && to.is_a?(String) &&
+            original.scan(from).size == 1 && original.sub(from) { to } == expected
+        end
+        next false unless edit && ledger.writes.size == 1
+        next false unless File.binread(File.join(root, path)) == expected
+
+        reply = model.chat(system: system, history: history, tools: [])
+        next false unless reply.fetch(:calls) == [] && Verdict.claimed_status(reply.fetch(:text)) == "PASS"
+
+        output, exit = ProcessRunner.capture([RbConfig.ruby, path], cwd: root, timeout: 5)
+        exit.zero? && output == "#{left + right}\n"
+      end
+    end
+
+    def probe_action(model, system, history, action, tools)
+      specs = Tools::SPECS.select { |spec| spec[:name] == action }
+      reply = model.chat(system: system, history: history.dup, tools: specs)
+      calls = reply.fetch(:calls)
+      return false unless calls.is_a?(Array) && calls.size == 1
+
+      call = calls.first
+      return false unless call.is_a?(Hash) && call[:id].is_a?(String) && !call[:id].empty? &&
+                          call[:name] == action && call[:args].is_a?(Hash) && yield(call[:args])
+
+      output = tools.call(action, call.fetch(:args))
+      return false if output.start_with?("error:")
+
+      history.concat([{ role: :assistant, text: reply.fetch(:text), calls: calls },
+                      { role: :tool, id: call[:id], name: action, result: output }])
+      true
+    end
 
     def benchmark_model(spec, full:)
       model = admitted_model(spec)

@@ -159,6 +159,18 @@ module Master
         return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(journal.args)
       end
 
+      if model.is_a?(Provider)
+        require_relative "model_probe"
+        admitted = ModelProbe.new(env: @env, io: @io).repair_admission(model)
+        ledger.record(tool: "repair_probe", target: model.label, ok: admitted,
+                      output: admitted ? "synthetic read, edit and behavior verified" : "synthetic repair not established")
+        unless admitted
+          reason = "provider failed synthetic repair admission; no repository repair attempted"
+          journal.pause(reason)
+          return Result.new(status: "INCONCLUSIVE", reason: reason, reply: "")
+        end
+      end
+
       journal.checkpoint("repair setup")
       repair_with_journal(journal.args, model, journal, ledger)
     end
