@@ -71,10 +71,11 @@ module Master
 
       options = args.include?("--limit") ? { limit: Integer(args[args.index("--limit") + 1]) } : {}
       outcome = RailsCapture.new(root: @root, app:, ledger: @ledger, io: @io, **options).run
-      outcome[:stale].each { |path| Log.out("capture", "removed obsolete #{path}", io: @io) }
+      verb = outcome[:removed] ? "removed obsolete" : "not reached, kept"
+      outcome[:stale].each { |path| Log.out("capture", "#{verb} #{path}", io: @io) }
       Log.out("capture", "evidence #{outcome[:evidence]}", io: @io)
       Result.new(status: outcome[:status], reply: "",
-                 reason: "#{outcome[:pages]} route shapes; #{outcome[:stale].size} obsolete screenshots removed")
+                 reason: "#{outcome[:pages]} route shapes; #{outcome[:stale].size} screenshots #{outcome[:removed] ? "removed as obsolete" : "kept: crawl stopped before reaching them"}")
     rescue ArgumentError, KeyError, LoadError, SystemCallError => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end

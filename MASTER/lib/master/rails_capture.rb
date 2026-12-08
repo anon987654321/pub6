@@ -208,13 +208,14 @@ module Master
       manifest = write_manifest(pages, onions)
       tracked = pages.filter_map { |page| page[:tracked] }
       # The operator's rule: a screenshot capture no longer makes is deleted,
-      # not left to describe a page as it used to be.
+      # not left to describe a page as it used to be. Only a crawl that reached
+      # every route without a failure can tell obsolete from unvisited.
       stale = Dir[File.join(@root, "RAILS", "screenshot_#{@app}_*.png")].map { |f| f.delete_prefix("#{@root}/") } - tracked
-      stale.each { |file| File.delete(File.join(@root, file)) }
+      stale.each { |file| File.delete(File.join(@root, file)) } if @complete
       @ledger.record(tool: "perceptual_capture", target: "RAILS/#{@app}", ok: pages.any?,
                      after: Digest::SHA256.file(manifest).hexdigest,
                      output: "#{pages.size} route shapes, #{VIEWS.size} views each, evidence #{@out.delete_prefix("#{@root}/")}")
-      { status: pages.any? ? "PASS" : "INCONCLUSIVE", pages: pages.size, evidence: @out, tracked: tracked, stale: stale }
+      { status: pages.any? ? "PASS" : "INCONCLUSIVE", pages: pages.size, evidence: @out, tracked: tracked, stale: stale, removed: @complete }
     ensure
       browser&.quit unless @browser
       stop_server
@@ -301,6 +302,7 @@ module Master
       queue = @hosts.map { |host| "http://#{host}:#{port}/" }
       seen = {}
       pages = []
+      @complete = true
       until queue.empty? || pages.size >= @limit
         url = next_url(queue, pages)
         shape = self.class.shape(url)
@@ -308,7 +310,10 @@ module Master
 
         seen[shape] = true
         page = capture(browser, url)
-        next unless page
+        unless page
+          @complete = false
+          next
+        end
 
         final = self.class.shape(page[:final_url])
         next if pages.any? { |known| known[:shape] == final }
@@ -323,6 +328,7 @@ module Master
           queue << link unless seen[self.class.shape(link)]
         end
       end
+      @complete &&= queue.all? { |url| seen[self.class.shape(url)] }
       pages
     end
 
