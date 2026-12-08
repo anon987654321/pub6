@@ -25,6 +25,7 @@ module Master
         law      list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --evidence [ID ...], --diff REF
         status   show constitution, model, voice and detector state
         voice render PATH [cli|web]   render the original Lysbue WAV off-host
+        voice speech PATH [en|nb]   render locally spoken stdin through the historical house DSP
         /chime   play the original Lysbue sound locally
         agent-contracts --check | --write   verify or regenerate native agent instructions
         sandbox [--images] [--json]   inspect the development toolchain; no installation
@@ -490,6 +491,8 @@ module Master
 
     def render_voice(args)
       return Result.new(status: "REFUSED", reason: "voice rendering prohibited on production", reply: "") if ProductionHost.detected?(env: @env)
+      return render_speech(args.drop(1)) if args.first == "speech"
+
       unless args.size.between?(2, 3) && args.first == "render" && %w[cli web].include?(args.fetch(2, "cli"))
         return Result.new(status: "REFUSED", reason: "usage: master voice render PATH [cli|web]", reply: "")
       end
@@ -500,6 +503,18 @@ module Master
       Result.new(status: "PASS", reason: "rendered #{bytes} WAV bytes at #{path}; audible quality unverified", reply: "")
     rescue ArgumentError, SystemCallError, IOError => e
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
+    def render_speech(args)
+      unless args.size.between?(1, 2) && %w[en nb].include?(args.fetch(1, "en"))
+        return Result.new(status: "REFUSED", reason: "usage: master voice speech PATH [en|nb]", reply: "")
+      end
+
+      require_relative "voice_speech"
+      text = @input.read(Voice::MAX_SPEECH_BYTES + 1).to_s
+      path = File.expand_path(args.first)
+      bytes = Voice::Speech.render_file(path, text: text, language: args.fetch(1, "en"), env: @env)
+      Result.new(status: "PASS", reason: "rendered #{bytes} local speech WAV bytes at #{path}; audible quality unverified", reply: "")
     end
 
     def play_chime

@@ -3,6 +3,7 @@
 require "tmpdir"
 require_relative "process_runner"
 require_relative "production_host"
+require_relative "voice_shaping"
 
 module Master
   # Speech for the CLI. On by default in an interactive terminal. Speaks prose
@@ -16,16 +17,19 @@ module Master
       "espeak" => ->(text) { ["espeak", text] },
       "spd-say" => ->(text) { ["spd-say", "--wait", text] }
     }.freeze
-    MAX_CHARS = 1_500
+    MAX_SPEECH_BYTES = 16_000
 
     attr_reader :engine
 
     # A Voice, or nil when silenced, not interactive, or no engine exists.
     def self.from_env(env = ENV, tty: $stdout.tty?, log: Log)
+      return nil if ProductionHost.detected?(env: env)
       return nil if env["MASTER_TTS"] == "0" || (!tty && env["MASTER_TTS"] != "1")
 
       name = env["MASTER_TTS_ENGINE"] || ENGINES.keys.find { |engine| on_path?(engine, env) }
-      return new(name) if name && ENGINES.key?(name)
+      if name && ENGINES.key?(name) && on_path?(name, env)
+        return new(name, language: env.fetch("MASTER_TTS_LANG", "en"), native_voice: env["MASTER_SAY_VOICE"])
+      end
 
       log.out("voice", "off: no speech engine found (#{ENGINES.keys.join(', ')})")
       nil
@@ -72,8 +76,10 @@ module Master
       env.fetch("PATH", "").split(File::PATH_SEPARATOR).any? { |dir| File.executable?(File.join(dir, command)) }
     end
 
-    def initialize(engine, spawner: ->(argv) { Process.spawn(*argv, %i[out err] => File::NULL) })
+    def initialize(engine, language: "en", native_voice: nil, spawner: ->(argv) { Process.spawn(*argv, %i[out err] => File::NULL) })
       @engine = engine
+      @language = language == "nb" ? "nb" : "en"
+      @native_voice = native_voice
       @spawner = spawner
       @pid = nil
     end
@@ -83,7 +89,11 @@ module Master
       return if words.empty?
 
       stop
-      @pid = @spawner.call(ENGINES.fetch(@engine).call(words))
+      if words.bytesize > MAX_SPEECH_BYTES
+        Log.out("voice", "INCONCLUSIVE: speech exceeds #{MAX_SPEECH_BYTES} bytes; transcript preserved")
+        return
+      end
+      @pid = @spawner.call(speech_argv(words))
       Process.detach(@pid) if @pid.is_a?(Integer)
     end
 
@@ -99,6 +109,15 @@ module Master
       end
     end
 
+    def speech_argv(words)
+      case @engine
+      when "espeak-ng", "espeak" then [@engine, "-v", @language, "--", words]
+      when "say"
+        @native_voice.to_s.empty? ? ["say", words] : ["say", "-v", @native_voice, "--", words]
+      else ENGINES.fetch(@engine).call(words)
+      end
+    end
+
     # Prose a listener can follow: no code, links, markup, or status line.
     def spoken(text)
       prose = text.to_s
@@ -111,9 +130,7 @@ module Master
                  .gsub(/\s+/, " ")
                  .gsub(/\s+([,.;:!?])/, "\\1")
                  .strip
-      return prose if prose.size <= MAX_CHARS
-
-      "#{prose[0, MAX_CHARS].sub(/\s\S*\z/, "")}."
+      Shaping.technical_prose(prose, @language)
     end
   end
 end

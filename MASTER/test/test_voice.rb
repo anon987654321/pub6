@@ -65,6 +65,20 @@ class TestVoice < Minitest::Test
     end
   end
 
+  def test_technical_speech_preserves_written_transcript_and_uses_selected_language
+    text = "Version v4.0.5, 2 GB and 3/4 tests."
+    original = text.dup
+    assert_equal "Version version 4 point 0 point 5, 2 gigabytes and 3 of 4 tests.", Master::Voice.new("say").spoken(text)
+    assert_equal original, text
+    assert_equal "2 gigabyte og 3 av 4.", Master::Voice.new("say", language: "nb").spoken("2 GB og 3/4.")
+  end
+
+  def test_long_prose_is_not_silently_cut
+    voice = Master::Voice.new("say")
+    text = "word " * 400
+    assert_equal text.strip, voice.spoken(text)
+  end
+
   def test_nothing_to_say_spawns_nothing
     voice = Master::Voice.new("say", spawner: ->(_) { flunk "spawned for empty prose" })
     voice.speak("```\ncode only\n```\nstatus: PASS")

@@ -303,6 +303,19 @@ The `web` surface renders the longer historical score; browser playback is
 not yet connected. Rendering never runs on production and refuses to
 overwrite a file. No cloud speech or player installation is attempted.
 
+Local speech can also be rendered through the original house EQ, compressor
+and limiter:
+
+```zsh
+printf '%s\n' 'MASTER is ready.' | bin/master voice speech ~/Desktop/master.wav en
+```
+
+This uses installed say or eSpeak and FFmpeg; it sends no text outside the
+machine. Set `MASTER_TTS_LANG=nb` for Norwegian terminal respelling and
+eSpeak; on macOS choose an installed voice through `MASTER_SAY_VOICE`.
+This is language selection, not verified Bergen or Oslo dialect synthesis.
+The house filter is explicit, not yet applied to every live reply.
+
 ## Terminal microphone
 
 `/listen` records eight seconds with local SoX `rec` and transcribes with an installed
