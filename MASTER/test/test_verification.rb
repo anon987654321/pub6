@@ -8,7 +8,7 @@ class TestVerification < Minitest::Test
   def test_mixed_product_scope_uses_each_owner_and_never_short_circuits
     Dir.mktmpdir do |dir|
       markers = %w[MASTER/Rakefile RAILS/test/run_all.rb RAILS/brgen/bin/rails
-                   OPENBSD/test/run_all.rb STUDIO/repligen/Rakefile MASTER/tools/biz_verify.rb
+                   STUDIO/repligen/Rakefile MASTER/tools/biz_verify.rb
                    MASTER/tools/design_tokens.rb]
       markers.each do |path|
         FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
@@ -24,10 +24,29 @@ class TestVerification < Minitest::Test
       refute verifier.run(%w[MASTER/a.rb RAILS/brgen/a.rb OPENBSD/a.conf STUDIO/a.rb BIZ/a.html])
       assert_equal [
         ["MASTER", %w[rake test]], [".", %w[ruby RAILS/test/run_all.rb]],
-        [".", %w[ruby OPENBSD/test/run_all.rb]], ["STUDIO/repligen", %w[rake check test]],
+        ["STUDIO/repligen", %w[rake check test]],
         [".", %w[ruby MASTER/tools/biz_verify.rb]],
         [".", %w[ruby MASTER/tools/design_tokens.rb --check]], ["RAILS/brgen", %w[bin/rails test]]
       ], calls
+    end
+  end
+
+  def test_product_markers_exist_in_this_checkout
+    root = File.expand_path("../..", __dir__)
+    Master::Verification::PRODUCT.each do |owner, entries|
+      entries.each do |directory, _argv, marker|
+        path = directory == "." ? File.join(root, marker) : File.join(root, directory, marker)
+        assert File.file?(path), "#{owner} product marker missing: #{path}"
+      end
+    end
+  end
+
+  def test_openbsd_source_without_a_product_suite_is_not_substituted
+    Dir.mktmpdir do |dir|
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) { |_argv, directory:| flunk("ran #{directory}") }
+      verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
+      refute verifier.run(%w[OPENBSD/README.md])
     end
   end
 
@@ -51,7 +70,7 @@ class TestVerification < Minitest::Test
   end
 
   def write_native_config_fixtures(dir, paths)
-    (["OPENBSD/test/run_all.rb", "MASTER/tools/openbsd_dns.rb"] + paths.values).each do |path|
+    (["MASTER/tools/openbsd_dns.rb"] + paths.values).each do |path|
       full = File.join(dir, path)
       FileUtils.mkdir_p(File.dirname(full))
       File.write(full, path == paths[:acme] ? acme_fixture : "")
@@ -86,7 +105,6 @@ class TestVerification < Minitest::Test
 
   def native_config_calls(paths)
     [
-      [".", %w[ruby OPENBSD/test/run_all.rb]],
       [".", %w[ruby MASTER/tools/openbsd_dns.rb --check]],
       [".", ["nsd-checkzone", "example.org", paths[:zone]]],
       [".", ["nsd-checkconf", paths[:nsd]]],

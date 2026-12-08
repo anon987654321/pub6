@@ -10,7 +10,6 @@ module Master
     PRODUCT = {
       "MASTER" => [["MASTER", %w[rake test], "Rakefile"]],
       "RAILS" => [[".", %w[ruby RAILS/test/run_all.rb], "RAILS/test/run_all.rb"]],
-      "OPENBSD" => [[".", %w[ruby OPENBSD/test/run_all.rb], "OPENBSD/test/run_all.rb"]],
       "STUDIO" => [["STUDIO/repligen", %w[rake check test], "Rakefile"]],
       "BIZ" => [[".", %w[ruby MASTER/tools/biz_verify.rb], "MASTER/tools/biz_verify.rb"]]
     }.freeze
@@ -46,8 +45,12 @@ module Master
       roots = files.map { |path| path.split("/").first }.uniq
       entries, ui_apps = verification_plan(files, roots)
       if entries.empty?
-        @log.out("fix", "no applicable test command found")
-        return false
+        native = verify_openbsd(files)
+        if native.empty?
+          @log.out("fix", "no applicable test command found")
+          return false
+        end
+        return native.all?
       end
 
       # Evaluate every independent suite even when an earlier one fails.
