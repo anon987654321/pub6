@@ -868,6 +868,13 @@ font-size: clamp(12px, 3vw, var(--text-small));
   font-weight: var(--weight-heavy);
 }
 
+/* The playlist's light accent is 3.59:1 as text on the page and 3.21:1 on the
+   art tile; its text takes it 20% toward black (5.21:1 and 4.65:1). Dark keeps
+   the accent (7.21:1 on #16181C), and fills keep it in both themes. */
+:root[data-theme="light"] :is(.radio-track-card-share, .radio-track-card-art) {
+  color: color-mix(in srgb, var(--accent) 80%, #000);
+}
+
 .radio-track-card-art img {
   display: block;
   width: 100%;
@@ -1120,6 +1127,9 @@ body.vertical-playlist .playlist-details {
   border: 0;
 }
 
+/* Black ink on the accent in light mode: its darker teal measured 4.13 under
+   white and 3.06 under the #333 text colour (2026-12-08). */
+:root[data-theme="light"] .playlist-transport-play { color: #000; }
 .playlist-transport-play {
   background: var(--color-accent);
   color: var(--color-bg);

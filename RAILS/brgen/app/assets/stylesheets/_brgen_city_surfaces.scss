@@ -297,9 +297,10 @@ body.vertical-tv .live-badge::before {
 color: var(--danger);
 }
 
-/* Playlist embed controls */
-body.vertical-playlist .playlist-player button,
-body.vertical-playlist [data-controller="playlist-player"] button {
+/* Playlist embed controls. The play button is filled with the accent, so it
+   keeps its own --color-bg text; accent on accent measured 1:1 (2026-12-08). */
+body.vertical-playlist .playlist-player button:not(.playlist-transport-play),
+body.vertical-playlist [data-controller="playlist-player"] button:not(.playlist-transport-play) {
   color: var(--accent);
   min-height: var(--tap-min);
   min-width: var(--tap-min);
