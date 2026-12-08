@@ -13,6 +13,7 @@
 # "", so the sentences read exactly as they did.
 nb:
   legal:
+    feedback: "Gi tilbakemelding"
     updated_on_html: Sist oppdatert %{date}
     related_pages: Andre juridiske sider
     cookies_page:

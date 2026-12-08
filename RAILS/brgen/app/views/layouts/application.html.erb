@@ -233,6 +233,6 @@
       <address><%= t("legal.company_address") %></address>
     </div>
   <% end %>
-  <%= render "shared/site_legal_footer" %>
+  <%= render "shared/site_legal_footer", feedback_href: (main_app.channel_path("brgen") unless vertical_surface?) %>
 </body>
 </html>

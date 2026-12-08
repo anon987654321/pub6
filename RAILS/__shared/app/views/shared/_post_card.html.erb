@@ -8,6 +8,7 @@
 <%# The name links to the author, never to the post: a caller with a profile
     to offer passes author_url, and without one the name is plain text. %>
 <% author_url = local_assigns[:author_url] %>
+<% avatar_url = local_assigns[:avatar_url] %>
 <% post_url = local_assigns.key?(:post_url) ? local_assigns[:post_url] : url %>
 <% if url.nil? && post.persisted? && respond_to?(:post_path) %><% url = post_path(post) %><% end %>
 <% meta = local_assigns[:meta] %>
@@ -36,6 +37,7 @@
       <div class="post-reading-layout"><%= vote_rail if show_votes %><div class="post-reading-main post-reading-main--card">
         <%# The byline is a flex row, so the line breaks here render as nothing. %>
         <%= tag.header class: "feed-card-header feed-card-byline" do %>
+          <%= image_tag avatar_url, class: "feed-card-byline-avatar", alt: "", width: 20, height: 20, loading: "lazy", decoding: "async" if avatar_url.present? %>
           <%= tag.span(author_url.present? ? link_to(name, author_url) : name, class: "feed-card-name") %>
           <%= tag.span handle, class: "feed-card-handle" if handle.present? %>
           <% if time.present? && post.created_at %>

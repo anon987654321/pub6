@@ -12,12 +12,15 @@
      data-feed-compose-remove-media-value="<%= t("compose.media.remove") %>"
      data-feed-compose-media-alt-value="<%= t("compose.media.photo_alt") %>">
   <button type="button" class="compose-trigger" data-action="click->feed-compose#open">
-    <% if guest? %>
-      <span class="compose-avatar" aria-hidden="true">G</span>
-    <% else %>
+    <%# A saved guest has an id, so it has its identicon like everyone else; a
+        first visit's guest is not saved yet and keeps the plain mark. Its
+        prompt says what it is about to do, in the 2014 brgen's words. %>
+    <% if Current.user&.persisted? %>
       <%= image_tag Current.user.avatar_url, class: "compose-avatar", alt: "", width: 40, height: 40 %>
+    <% else %>
+      <span class="compose-avatar" aria-hidden="true">G</span>
     <% end %>
-    <span class="compose-trigger-prompt"><%= t("feed.compose_prompt") %></span>
+    <span class="compose-trigger-prompt"><%= t(guest? ? "feed.compose_prompt_guest" : "feed.compose_prompt") %></span>
   </button>
 
   <dialog class="composer" data-feed-compose-target="dialog"

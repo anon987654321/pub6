@@ -54,6 +54,7 @@ en:
     photo_by: "Photo by"
     on_source: "on"
   feed:
+    compose_prompt_guest: "Post anonymously …"
     post_nearby: "Post as anon near you (~1 km), %{count} characters max"
     post_nearby_hint: "Your name is not shown. The post shows only the area around you, about a kilometre, and holds %{count} characters."
     compose_prompt: What are you up to today?
@@ -914,7 +915,7 @@ en:
     places: Places
     new_message: New message
     home_title: "%{city}"
-    default_description: Posts, shops, food and people in %{city}.
+    default_description: "The social network for %{city}, on web and mobile: culture, study and nightlife, jobs, housing, buying and selling, dating and more."
   hotkeys:
     help: j/k · ↓↑ nav · Enter open · / search · n new · esc clear · ? help
     coach: 'Keyboard: press ? anytime for shortcuts (j/k to move, / to search).'

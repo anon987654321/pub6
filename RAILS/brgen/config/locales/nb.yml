@@ -54,6 +54,7 @@ nb:
     photo_by: "Foto av"
     on_source: "på"
   feed:
+    compose_prompt_guest: "Legg ut anonymt …"
     post_nearby: "Del anonymt i nærheten (~1 km), maks %{count} tegn"
     post_nearby_hint: "Navnet ditt vises ikke. Innlegget viser bare området rundt deg, omtrent én kilometer, og rommer %{count} tegn."
     compose_prompt: Hva skjer i dag?
@@ -920,7 +921,7 @@ nb:
     places: Steder
     new_message: Ny melding
     home_title: "%{city}"
-    default_description: Innlegg, butikker, mat og folk i %{city}.
+    default_description: "Sosialt nettverk for %{city}, på web og mobil: kultur, studier og uteliv, jobb, bolig, kjøp og salg, dating og mer."
   hotkeys:
     help: j/k · ↓↑ nav · Enter åpne · / søk · n ny · esc nullstill · ? hjelp
     coach: 'Tastatur: trykk ? når som helst for snarveier (j/k for å flytte, / for
