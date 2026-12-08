@@ -36,10 +36,21 @@ module Master
       const __over = (t, u) => ({ r: t.r * t.a + u.r * (1 - t.a), g: t.g * t.a + u.g * (1 - t.a), b: t.b * t.a + u.b * (1 - t.a), a: 1 });
       const __lum = (c) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
         return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); };
+      // A fixed or sticky band painted behind text it does not contain (brgen's
+      // header is a sibling with pointer-events: none, so hit testing misses it).
+      let __bands = null;
+      const __band = (el) => { const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        __bands = __bands || [...document.querySelectorAll("body *")].filter((n) => ["fixed", "sticky"].includes(getComputedStyle(n).position));
+        return __bands.filter((n) => !n.contains(el) && !el.contains(n)).reverse().find((n) => { const b = n.getBoundingClientRect();
+          const c = __rgba(getComputedStyle(n).backgroundColor);
+          return c && c.a >= 0.999 && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; }); };
       const __ground = (el) => { const layers = [];
         for (let n = el; n; n = n.parentElement) { const s = getComputedStyle(n);
           if (s.backgroundImage && s.backgroundImage !== "none") return null;
-          const c = __rgba(s.backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a >= 0.999) break; } }
+          const c = __rgba(s.backgroundColor);
+          if (c && c.a >= 0.999 && (n === document.body || n === document.documentElement)) {
+            const band = __band(el); if (band) { layers.push(__rgba(getComputedStyle(band).backgroundColor)); break; } }
+          if (c && c.a > 0) { layers.push(c); if (c.a >= 0.999) break; } }
         let base = { r: 255, g: 255, b: 255, a: 1 };
         for (let i = layers.length - 1; i >= 0; i--) base = __over(layers[i], base);
         return base; };
