@@ -391,6 +391,25 @@ class TestAgent < Minitest::Test
     end
   end
 
+  def test_identical_council_task_reuses_complete_deliberation
+    task = "Improve the interface"
+    proposals = 3.times.map { |i| say(JSON.generate(4.times.map { |j| "role #{i} proposal #{j}" })) }
+    critiques = 3.times.map { |i| say(council_critique(i)) }
+    ballots = 3.times.map { say(ballot) }
+    provider = ScriptedProvider.new(
+      act(call("council", { "task" => task })),
+      *proposals, *critiques, *ballots,
+      act(call("council", { "task" => task })),
+      say("status: INCONCLUSIVE")
+    )
+    agent(provider).run("review", scope: @dir)
+    assert_equal 12, provider.requests.size
+    assert_equal 1, @ledger.receipts.count { |r| r.tool == "council" && r.ok }
+    results = provider.requests.last[:history].select { |entry| entry[:role] == :tool }
+    assert_equal 2, results.size
+    assert_equal results.first[:result], results.last[:result]
+  end
+
   def test_council_dispatches_to_distinct_configured_models
     lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
     specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|

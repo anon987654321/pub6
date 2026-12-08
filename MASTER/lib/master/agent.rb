@@ -74,6 +74,7 @@ module Master
     def begin_turn(visual_scope, detector_laws)
       @visual_scope = visual_scope
       @council_basis = nil
+      @council_history = {}
       @constitution = @fixed_constitution || Constitution.load
       @review_seeds = @constitution.review_seeds(detector_laws)
       @log.out("law", "constitution #{@constitution.version} sha #{@constitution.digest}")
@@ -163,6 +164,13 @@ module Master
       task = args.fetch("task")
       return review_synthesis(task, args.fetch("synthesis")) if args.key?("synthesis")
 
+      # The council sees only the supplied task and governing prompt. Reuse
+      # that exact deliberation, never an approval of current source.
+      if (previous = @council_history[task])
+        @council_basis = previous
+        return previous.fetch(:evidence)
+      end
+
       @council_basis = nil
       proposals = council_proposals(task)
       candidates = Council.candidates(proposals)
@@ -174,6 +182,7 @@ module Master
                              qualified: qualified, acceptance: "candidate review only; verify the implemented repair")
       @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
       @council_basis = { task: task, receipt: @ledger.receipts.last.id, evidence: result, reviewed: [] }
+      @council_history[task] = @council_basis
       result
     rescue KeyError, JSON::ParserError, Provider::Error => e
       @ledger.record(tool: "council", target: @provider.label, ok: false)

@@ -181,11 +181,16 @@ module Master
       Digest::SHA256.hexdigest(JSON.generate(files.transform_values { |bytes| Digest::SHA256.hexdigest(bytes) }))
     end
 
+    def review_key(path, digest)
+      [path, digest, Constitution.load.snapshot_digest, @model.label, @reviewers&.map(&:label)]
+    end
+
     def review(page)
       files = inputs(page)
       before = fingerprint(files)
       complete = page == FACE_FILES.first || self_contained?(files.fetch(page))
-      cached = @page_reviews[[page, before]]
+      key = review_key(page, before)
+      cached = @page_reviews[key]
       return cached if complete && cached
 
       reviews = capture_views(page, files)
@@ -197,7 +202,7 @@ module Master
       @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
                      before: before, output: JSON.generate(evidence))
       @log.out("view", "#{page}: #{status} (#{@model.label})")
-      @page_reviews[[page, before]] = evidence if complete
+      @page_reviews[key] = evidence if complete
       evidence
     rescue ArgumentError, SystemCallError, Provider::Error => e
       @ledger.record(tool: "perceptual_review", target: page, ok: false, output: e.message)

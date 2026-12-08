@@ -256,6 +256,8 @@ module Master
       @journal&.checkpoint("repair", pending_chunk: chunk)
       first = @ledger.receipts.size
       diagnostics = @test_feedback ? @test_feedback.fetch(:ids) : []
+      # Earlier owners may have changed inputs since the pass baseline.
+      current = scan(chunk)
       outcome = @tools.with_write_scope(chunk, diagnostic_receipts: diagnostics) { ask(chunk, current) }
       events = @ledger.since(first).receipts
       failure = events.find { |r| !r.ok && %w[provider_error provider_context_overflow].include?(r.tool) }

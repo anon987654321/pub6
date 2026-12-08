@@ -100,7 +100,7 @@ module Master
       dimensions = photograph_dimensions(bytes)
       # A complete editorial observation remains valid for identical image
       # bytes and governing inputs, but never establishes release readiness.
-      key = [path, before, Constitution.load.snapshot_digest, @model.label, @reviewers&.map(&:label)]
+      key = review_key(path, before)
       cached = @page_reviews[key]
       return cached if cached
 
