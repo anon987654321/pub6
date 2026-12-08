@@ -13,6 +13,8 @@ module Master
     HELP = <<~HELP
       usage: master [command] [paths]
         (none)   interactive session; also /fix, /check, /status, /prompt, /tts, /quit
+        /ask TEXT   public conversation through discovered external compute; no project context
+        /auth [claude|chatgpt]   subscription status or provider-owned login
         fix      exhaustive repair of every file in scope until plateau
         check    run the detectors only; no model, no changes
         deploy TARGET [--plan]   inspect local release admission; live deployment not restored
@@ -115,7 +117,9 @@ module Master
     def fix(paths)
       return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
-      auto = @env["MASTER_AUTO_INSTALL_MODELS"] == "1"
+      auto = @env["MASTER_AUTO_INSTALL_MODELS"] == "1" ||
+             (!@provider && @provider_from_env && @input.tty? && @io.tty? && @env["MASTER_AUTO_INSTALL_MODELS"] != "0" &&
+              @env["MASTER_MODEL"].to_s.strip.empty?)
       if !auto && !@provider && @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?
         return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(paths)
       end
@@ -268,6 +272,13 @@ module Master
     def repl
       boot_identity
       if keyless_boot?
+        require_relative "public_compute"
+        @public_compute = PublicCompute.new(env: @env, io: @io)
+        @public_compute.discover
+        if @public_compute.available?
+          Log.out("model", "public gateway discovered; /ask sends only the supplied public text", io: @io)
+          return repl_loop
+        end
         Log.out("model", "preparing local lead; no API key required", io: @io)
         outcome = with_local_models(auto: true, lead_only: true, propagate_consumer_errors: true) do
           @provider = configured_provider(:env)
@@ -320,6 +331,9 @@ module Master
       when %r{\A/check\b} then finish(check(line.split.drop(1)))
       when %r{\A/deploy\b} then finish(deploy(line.split.drop(1)))
       when %r{\A/law(?:\s|\z)} then law(line.split.drop(1))
+      when %r{\A/ask\s+\S} then public_reply(line.sub(%r{\A/ask\s+}, ""))
+      when "/auth" then public_compute.auth_status
+      when %r{\A/auth\s+(claude|chatgpt)\z} then Log.out("auth", public_compute.login(Regexp.last_match(1)) ? "login completed; inference unverified" : "login unavailable", io: @io)
       when "/status" then status
       when "/prompt" then show(Constitution.load.system_prompt(full: false))
       when %r{\A/prompt\s+--full\b} then show(Constitution.load.system_prompt(full: true))
@@ -331,13 +345,33 @@ module Master
 
     def converse(line)
       return Log.out("model", "REFUSED: inference prohibited on production", io: @io) if ProductionHost.detected?(env: @env)
-      return Log.out("model", NO_MODEL, io: @io) unless @provider
+      unless @provider
+        return public_reply(line) if @provider_from_env && public_compute.greeting?(line)
+
+        return Log.out("model", "#{NO_MODEL}; /ask for public compute", io: @io)
+      end
 
       @conversation ||= new_agent
       outcome = @conversation.run(line, scope: @root)
+      if outcome.reply.to_s.empty? && outcome.status == "INCONCLUSIVE" && @provider_from_env && public_compute.greeting?(line)
+        return public_reply(line)
+      end
       @io.puts(outcome.reply)
       @voice&.speak(outcome.reply)
       finish(outcome)
+    end
+
+    def public_compute
+      require_relative "public_compute"
+      @public_compute ||= PublicCompute.new(env: @env, io: @io)
+    end
+
+    def public_reply(message)
+      reply = public_compute.reply(message)
+      return Log.out("model", "INCONCLUSIVE: public compute unavailable", io: @io) unless reply
+
+      @io.puts(reply)
+      @voice&.speak(reply)
     end
 
     def prompt_line
@@ -376,7 +410,7 @@ module Master
       branch = branch.delete_prefix("No commits yet on ") if branch
       branch = "detached" if branch == "HEAD (no branch)"
       branch = "#{branch}*" if branch && git.lines.drop(1).any?
-      lane = @provider ? @provider.label.split(":", 2).last : "offline"
+      lane = @provider ? @provider.label.split(":", 2).last : (@public_compute&.label || (@public_compute&.available? ? "public" : "offline"))
       [plain_terminal(path), ("git:(#{plain_terminal(branch)})" if branch), "[#{plain_terminal(lane)}]", "$ "].compact.join(" ")
     end
 
