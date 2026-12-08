@@ -87,6 +87,13 @@ class TestLaws < Minitest::Test
     assert_includes findings.first.message, "review threshold"
   end
 
+  def test_migrations_are_history_not_load
+    law = Master::Law::REGISTRY.fetch("ruby_long_method")
+    long = "def change\n#{"  add_column :a, :b, :string\n" * 30}end\n"
+    assert_empty law.check("RAILS/amber/db/migrate/20260101000000_create_things.rb", long)
+    refute_empty law.check("RAILS/amber/app/models/thing.rb", long)
+  end
+
   def test_named_credentials_are_test_data_in_tests_but_keys_are_secrets_everywhere
     law = Master::Law::REGISTRY.fetch("secret_in_source")
     named = %(user = User.new(password: "password123")\n)

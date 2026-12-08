@@ -42,7 +42,11 @@ module Master
     Law.matching(text, /^\s*(binding\.(pry|irb)|byebug|debugger)\b/, "debugger call left in source")
   end
 
-  Law.define("ruby_long_method", principle: "BOUNDED_LOAD", files: ["*.rb"]) do |text|
+  # A migration is applied history: it is never re-read as logic, and rewriting
+  # one that has run changes nothing but its diff.
+  Law.define("ruby_long_method", principle: "BOUNDED_LOAD", files: ["*.rb"]) do |text, path|
+    next [] if %r{(\A|/)db/migrate/}.match?(path.to_s)
+
     limit = 25
     lines = text.lines
     lines.each_with_index.filter_map do |line, i|
