@@ -33,7 +33,8 @@ daemon_logger="daemon.notice"
 daemon_timeout="120"
 . /etc/rc.d/rc.subr
 # Falcon 0.55.3 replaces argv with its endpoint and live statistics after startup.
-pexp=".*127\\.0\\.0\\.1:47314.*"
+# falcon host reads its port from falcon.rb, so the command line never shows it.
+pexp="ruby[0-9.]* .*/bin/falcon host ${APP_DIR}/falcon.rb"
 rc_bg=YES
 rc_reload=NO
 
