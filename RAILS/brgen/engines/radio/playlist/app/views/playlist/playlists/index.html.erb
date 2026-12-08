@@ -1,16 +1,64 @@
 <% content_for :title, t("playlist.home_title") %>
 
-<%# The tunnel is the visual surface; this heading names the page in the document outline. %>
-<%= tag.h1 t("playlist.home_title"), class: "visually-hidden" %>
+<div class="radio-home">
+  <header class="radio-home-header">
+    <div>
+      <p class="radio-home-label"><%= t("playlist.home_title") %></p>
+      <h1><%= t("playlist.home_heading") %></h1>
+      <p><%= t("playlist.home_blurb") %></p>
+    </div>
+    <nav aria-label="<%= t("playlist.navigation") %>" tabindex="0">
+      <%= link_to t("playlist.hosted_tracks"), hosted_tracks_path, class: "radio-home-link" %>
+      <%= link_to t("playlist.sets"), sets_path, class: "radio-home-link" %>
+      <%= link_to t("playlist.visualizer_title"), visualizer_path, class: "radio-home-link" %>
+      <% if authenticated? %>
+        <%= link_to t("playlist.new_playlist"), new_playlist_path, class: "radio-home-link" %>
+        <%= link_to t("playlist.upload_track"), new_hosted_track_path, class: "radio-home-link radio-home-link--primary" %>
+      <% end %>
+    </nav>
+  </header>
 
-<%# The archived Radio Bergen tunnel is rendered from the Playlist engine and
-    remains the primary visualizer/player. Its library drawer opens the existing
-    Playlist model; browsing all hosted tracks remains one click away. Playback
-    starts only after an explicit gesture. %>
-<%= render "playlist/playlists/radio_tunnel",
-      playlists: @playlists,
-      pagy: nil,
-      auto_start: false,
-      hide_overlay: false,
-      minimal: false,
-      show_library: true %>
+  <% if @featured_track %>
+    <section class="radio-featured" aria-label="<%= t("playlist.featured") %>">
+      <h2 class="radio-section-label"><%= t("playlist.featured") %></h2>
+      <%= render "playlist/playlists/player",
+            playlist: @featured_track, playlist_name: @featured_track.title,
+            tracks: [@featured_track], active_track: @featured_track,
+            tracks_count: 1, plays_count: @featured_track.listens.count, embedded: true %>
+      <%= link_to t("playlist.open_track"), hosted_track_path(@featured_track), class: "radio-featured-link" %>
+    </section>
+  <% end %>
+
+  <section class="radio-discovery" aria-label="<%= t("playlist.recent_tracks") %>">
+    <header class="radio-section-header">
+      <h2><%= t("playlist.recent_tracks") %></h2>
+      <%= link_to t("playlist.see_all_tracks"), hosted_tracks_path, class: "radio-section-link" %>
+    </header>
+    <% if @tracks.any? %>
+      <div class="radio-track-list">
+        <% @tracks.each do |track| %>
+          <%= render "playlist/playlists/radio_track_card", track: track %>
+        <% end %>
+      </div>
+    <% elsif !@featured_track %>
+      <%= render "shared/empty_state", title: t("empty.no_hosted_tracks"),
+            body: t("empty.no_hosted_tracks_body"),
+            action: (authenticated? ? { label: t("playlist.upload_track"), path: new_hosted_track_path } : nil) %>
+    <% end %>
+  </section>
+
+  <section class="radio-discovery" aria-label="<%= t("playlist.popular_playlists") %>">
+    <h2 class="radio-section-label"><%= t("playlist.popular_playlists") %></h2>
+    <% if @playlists.any? %>
+      <ul class="radio-playlist-list feed_list" role="list">
+        <% @playlists.each do |playlist| %>
+          <li><%= render "playlist/playlists/row", playlist: playlist %></li>
+        <% end %>
+      </ul>
+    <% else %>
+      <%= render "shared/empty_state", title: t("empty.no_playlists"),
+            body: t("empty.create_playlist"),
+            action: (authenticated? ? { label: t("playlist.new_playlist"), path: new_playlist_path } : nil) %>
+    <% end %>
+  </section>
+</div>

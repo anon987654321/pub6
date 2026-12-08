@@ -919,11 +919,10 @@ listed in `RAILS/apps.yml`.
 **Music is better when someone is listening with you.** Playlist lets a city build its soundtrack
 together, hear the same song at the same moment, and talk over it as it plays.
 
-The public host is `radio.<city>`, for example `radio.brgen.no` and
-`radio.lsangeles.com`. The source directory, module and tables retain the
-name Playlist; the host constraint is `RADIO_SUBDOMAINS`. The former
-`playlist.<city>` host no longer resolves, and no alias remains. The engine
-runs inside Brgen's process and uses Brgen's users; it is not a separate app.
+The music library opens at `playlist.<city>` or `/playlists` on either music
+host. `radio.<city>` retains its original standalone tunnel; `/visualizer`
+opens the integrated radio player. Both hosts share the Playlist engine,
+its database and Brgen's users (`RADIO_SUBDOMAINS`).
 
 The Brgen host map appears above; `AGENTS.md` carries the agent-specific constraints.
 

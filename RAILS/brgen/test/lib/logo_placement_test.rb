@@ -131,6 +131,9 @@ class LogoPlacementTest < ActiveSupport::TestCase
     assert_includes stylesheet, "--heart-trail-duration: 4.6s"
     assert_includes stylesheet, "--heart-trail-duration: 0s"
     assert_includes stylesheet, "css-doodle:not(:defined)"
+    assert_includes stylesheet, "--heart-stipple:"
+    assert_includes stylesheet, "mask-composite: intersect"
+    refute_includes stylesheet, "drop-shadow("
     refute_match(/animation[^;]*infinite/, splash)
   end
 

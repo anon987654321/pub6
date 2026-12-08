@@ -3,7 +3,7 @@
 class Playlist::PlaylistsController < Playlist::BaseController
   include Playlist::OwnerVisibility
   include Playlist::WaveformComments
-  allow_unauthenticated_access only: %i[index show embed]
+  allow_unauthenticated_access only: %i[index show embed visualizer]
   before_action :require_user_session, only: %i[new create analytics]
   before_action :set_playlist, only: %i[show embed analytics edit update destroy]
   before_action :authorize_owner_or_editor, only: %i[edit update destroy]
@@ -16,6 +16,10 @@ class Playlist::PlaylistsController < Playlist::BaseController
     tracks = local_discovery_tracks
     @featured_track = tracks.first
     @tracks = tracks.drop(1)
+    @playlists = Playlist::Playlist.city_trending(Current.city_record).includes(:user).limit(8)
+  end
+
+  def visualizer
     @playlists = Playlist::Playlist.city_trending(Current.city_record).includes(:user).limit(8)
   end
 

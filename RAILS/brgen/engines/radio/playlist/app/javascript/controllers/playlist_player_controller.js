@@ -451,8 +451,13 @@ export default class extends Controller {
 
     canvas.width = Math.floor(width * dpr)
     canvas.height = Math.floor(height * dpr)
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    ctx.clearRect(0, 0, width, height)
+    // Draw on the backing-pixel grid; the stored audio envelope is never animated.
+    const rect = (x, y, w, h) => {
+      const left = Math.round(x * dpr), top = Math.round(y * dpr)
+      const right = Math.round((x + w) * dpr), bottom = Math.round((y + h) * dpr)
+      if (right > left && bottom > top) ctx.fillRect(left, top, right - left, bottom - top)
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
 
     const bars = this.peaks.length
     canvas.setAttribute("aria-label", bars ? this.waveformLabelValue : this.noWaveformLabelValue)
@@ -464,14 +469,14 @@ export default class extends Controller {
         const x = index * (barWidth + gap)
         const y = (height - barHeight) / 2
         ctx.fillStyle = index < progress * bars ? this.colorValue : "rgba(255, 255, 255, 0.18)"
-        ctx.fillRect(x, y, barWidth, barHeight)
+        rect(x, y, barWidth, barHeight)
       })
     } else {
       // No decoded waveform: show a progress rail, not fabricated amplitude.
       ctx.fillStyle = "rgba(255, 255, 255, 0.18)"
-      ctx.fillRect(0, height / 2, width, 2)
+      rect(0, height / 2, width, 2)
       ctx.fillStyle = this.colorValue
-      ctx.fillRect(0, height / 2, width * progress, 2)
+      rect(0, height / 2, width * progress, 2)
     }
 
     // Draw timestamped comment markers
@@ -482,7 +487,7 @@ export default class extends Controller {
         const time = comment.time ?? 0
         if (time >= 0 && time <= duration) {
           const x = Math.min(width - 2, time / duration * width)
-          ctx.fillRect(x, 0, 2, height)
+          rect(x, 0, 2, height)
         }
       })
     }

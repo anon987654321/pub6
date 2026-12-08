@@ -7,7 +7,7 @@
       <%= tag.h1 t("playlist.hosted_tracks") %>
     </div>
     <nav tabindex="0" aria-label="<%= t("radio.navigation") %>">
-      <%= link_to t("playlist.browse_playlists"), root_path, class: "radio-home-link" %>
+      <%= link_to t("playlist.browse_playlists"), playlists_path, class: "radio-home-link" %>
       <%= link_to t("playlist.sets"), sets_path, class: "radio-home-link" %>
       <% if authenticated? %>
         <%= link_to t(@mine ? "playlist.all_recordings" : "playlist.my_recordings"), hosted_tracks_path(mine: @mine ? nil : "1"), class: "radio-home-link" %>
@@ -56,7 +56,7 @@
             body: t("empty.no_hosted_tracks_body"),
             action: authenticated? ?
               { label: t("playlist.upload_track"), path: new_hosted_track_path } :
-              { label: t("playlist.browse_playlists"), path: root_path } %>
+              { label: t("playlist.browse_playlists"), path: playlists_path } %>
     </div>
   <% end %>
 </div>

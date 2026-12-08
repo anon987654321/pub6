@@ -65,6 +65,7 @@ body.vertical-dating {
   --heart-trail-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M200%20363%20C187%20316%20120%20248%2062%20188%20C-7%20114%2039%2035%20112%2035%20C156%2035%20189%2061%20200%20111%20C211%2061%20244%2035%20288%2035%20C361%2035%20407%20114%20338%20188%20C280%20248%20213%20316%20200%20363Z%22%20stroke-width%3D%225%22%20stroke-dasharray%3D%22162%2038%20212%2018%20130%2066%22%20stroke-dashoffset%3D%2278%22%2F%3E%3Cpath%20d%3D%22M200%20363%20C187%20316%20120%20248%2062%20188%20C-7%20114%2039%2035%20112%2035%20C156%2035%20189%2061%20200%20111%20C211%2061%20244%2035%20288%2035%20C361%2035%20407%20114%20338%20188%20C280%20248%20213%20316%20200%20363Z%22%20transform%3D%22translate%28200%20200%29%20scale%28.935%29%20translate%28-200%20-200%29%22%20stroke-width%3D%223.5%22%20stroke-dasharray%3D%22126%2056%20196%2040%2096%2088%22%20stroke-dashoffset%3D%22-23%22%20opacity%3D%22.72%22%2F%3E%3Cpath%20d%3D%22M200%20363%20C187%20316%20120%20248%2062%20188%20C-7%20114%2039%2035%20112%2035%20C156%2035%20189%2061%20200%20111%20C211%2061%20244%2035%20288%2035%20C361%2035%20407%20114%20338%20188%20C280%20248%20213%20316%20200%20363Z%22%20transform%3D%22translate%28200%20200%29%20scale%28.86%29%20translate%28-200%20-200%29%22%20stroke-width%3D%223.7%22%20stroke-dasharray%3D%22146%20110%2076%2063%20112%20165%22%20stroke-dashoffset%3D%22111%22%20opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M200%20363%20C187%20316%20120%20248%2062%20188%20C-7%20114%2039%2035%20112%2035%20C156%2035%20189%2061%20200%20111%20C211%2061%20244%2035%20288%2035%20C361%2035%20407%20114%20338%20188%20C280%20248%20213%20316%20200%20363Z%22%20transform%3D%22translate%28200%20200%29%20scale%28.77%29%20translate%28-200%20-200%29%22%20stroke-width%3D%222.7%22%20stroke-dasharray%3D%2280%20148%2094%20126%20108%20135%22%20stroke-dashoffset%3D%2222%22%20opacity%3D%22.65%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   --heart-trail-color: linear-gradient(115deg, #792e19 0%, #ff4b18 18%, #e8d6a9 30%, #98ffd1 44%, #fff0c8 50%, #3dba98 58%, #9d351b 72%, #ff5719 86%, #e7e6bc 100%);
   --heart-trail-duration: 4.6s;
+  --heart-stipple: radial-gradient(circle at 1px 1px, white 0 0.72px, transparent 0.82px);
   position: relative;
   display: grid;
   place-items: center;
@@ -86,7 +87,13 @@ body.vertical-dating {
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  filter: drop-shadow(0 0 6px rgb(255 97 34 / 50%)) drop-shadow(0 0 24px rgb(207 48 12 / 42%));
+  /* Colour belongs to the historic heart; the contour is stippled, not glowing. */
+}
+
+@supports (mask-composite: intersect) {
+  .dating-splash-heart css-doodle {
+    mask: var(--heart-stipple) 0 0 / 2.5px 2.5px repeat;
+  }
 }
 
 /* The unupgraded element has the same final light-trail silhouette. Its
@@ -100,6 +107,14 @@ body.vertical-dating {
   background-size: 170% 150%;
   background-position: 35% 50%;
   mask: var(--heart-trail-mask) center / contain no-repeat;
+}
+
+@supports (mask-composite: intersect) {
+  .dating-splash-heart css-doodle:not(:defined) {
+    mask: var(--heart-trail-mask) center / contain no-repeat,
+          var(--heart-stipple) 0 0 / 2.5px 2.5px repeat;
+    mask-composite: intersect;
+  }
 }
 
 /* The type sizes from the card, not the viewport: on a 1280 screen the card is

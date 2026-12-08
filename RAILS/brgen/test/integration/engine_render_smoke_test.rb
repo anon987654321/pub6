@@ -102,6 +102,18 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Smoke radio"
     assert_includes response.body, "Featured radio"
+
+    host! "playlist.brgen.no"
+    get "/"
+    assert_response :success
+    assert_select ".radio-featured [data-controller=playlist-player]"
+    assert_select ".radio-track-list", text: /Smoke radio/
+    assert_select "a[href=?]", "/visualizer"
+    assert_select "a[href=?]", "/hosted_tracks"
+    assert_select "#radio-canvas", count: 0
+    get "/visualizer"
+    assert_response :success
+    assert_select "#radio-canvas"
   end
 
   test "marketplace food renders through the nested takeaway engine" do

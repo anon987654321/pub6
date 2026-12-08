@@ -89,11 +89,11 @@ void main() {
   float z = mod(aRingT * span + uZ, span) - uFov;
   float near = clamp(1.0 - (z + uFov) / span, 0.0, 1.0);
 
-  // Bass swells the ring, highs shimmer it per-particle. This is the audio
+  // Bass swells the ring; highs propagate through neighbouring points. This is the audio
   // reactivity a YouTube iframe forbids by default: it is cross-origin
   // so no AnalyserNode could see it, and the numbers driving this were a sine
   // wave. They are now real FFT bands.
-  float shimmer = sin(aSeed * 6.2831 + uTime * 7.0) * uHigh * 0.05;
+  float shimmer = sin(aAngle * 3.0 + z / uFov * 6.0 - uTime * 1.7) * uHigh * 0.035;
   float beatKick = uBeat * (0.16 - 0.06 * near);
   float radius = uRadius * (1.0 + uBass * 0.22 + uMid * 0.08 + beatKick + shimmer) * uBreath;
 
@@ -138,6 +138,7 @@ void main() {
   float scale = uFov / denom;
   vec2 screen = p * scale + uCenter;
 
+  screen = floor(screen) + 0.5;
   gl_Position = vec4(
     (screen.x / uResolution.x) * 2.0 - 1.0,
     1.0 - (screen.y / uResolution.y) * 2.0,
