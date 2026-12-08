@@ -104,6 +104,25 @@ external_reference:
     - artist: "Black Loops"
       title: "Under the Sea"
       id: U81xh9gJeYM
+    # From pub4/index.html's later setlists (restored 2026-12-08).
+    - artist: "J Dilla"
+      title: "Motor City"
+      id: OSg9Fwd8QSs
+    - artist: "Slum Village"
+      title: "Go Ladies (Remix)"
+      id: pJjt-pCSD1o
+    - artist: "Slum Village"
+      title: "Fall In Love (Live)"
+      id: r-551zKIzgI
+    - artist: "Slum Village"
+      title: "Can I Be Me"
+      id: Fo7WoYn_FEs
+    - artist: "kemt"
+      title: "close to you"
+      id: 8SQZtBRdSbE
+    - artist: "Flying Lotus"
+      title: "Radio Mix"
+      id: 4J_SwUAxqdg
   # whyp.it, the operator's own uploads (user "how"), from the same pen. The
   # embed needs the track id and its share token; titles carrying "Artist -
   # Title" are split here, the rest keep the uploader as artist.

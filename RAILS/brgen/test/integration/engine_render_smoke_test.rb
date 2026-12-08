@@ -103,8 +103,13 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Smoke radio"
     assert_includes response.body, "Featured radio"
 
+    # Playlist opens on the tunnel (operator, 2026-12-08); the library is at
+    # /playlists.
     host! "playlist.brgen.no"
     get "/"
+    assert_response :success
+    assert_select "#radio-canvas"
+    get "/playlists"
     assert_response :success
     assert_select ".radio-featured [data-controller=playlist-player]"
     assert_select ".radio-track-list", text: /Smoke radio/

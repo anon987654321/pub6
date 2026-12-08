@@ -18,7 +18,7 @@
     <%= render "shared/empty_state",
           title: t("empty.no_collaborators"),
           body: can_manage ? t("playlist.collaborators_invite_body") : t("playlist.collaborators_owner_only_body"),
-          action: { label: t("playlist.browse_playlists"), path: root_path } %>
+          action: { label: t("playlist.browse_playlists"), path: playlists_path } %>
   <% end %>
 
   <% if can_manage %>

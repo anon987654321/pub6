@@ -1,16 +1,14 @@
-<%# auto_start still defaults true for embeds, but the playlist home passes
-    false: a page that begins playing on load is music nobody asked for, coming
-    from a tab that may not be in front of you, and the transport bar is not on
-    that surface so there is nothing to press.
+<%# auto_start defaults true; the transport bar below carries stop.
     hide_overlay follows auto_start, so turning autoplay off reveals the start
-    overlay rather than leaving a silent page with no way in. %>
+    overlay rather than leaving a silent page with no way in. lead_artist puts
+    that artist's curated tracks at the head of the queue. %>
 <% auto_start = local_assigns.fetch(:auto_start, true) %>
 <% hide_overlay = local_assigns.fetch(:hide_overlay, auto_start) %>
 <%= tag.div(
       class: "radio-tunnel#{' radio-tunnel--autostart' if auto_start}",
       data: {
         controller: "radio-tunnel",
-        radio_tunnel_tracks_value: radio_tunnel_catalog,
+        radio_tunnel_tracks_value: radio_tunnel_catalog(lead_artist: local_assigns[:lead_artist]),
         radio_tunnel_auto_start_value: auto_start
       }
     ) do %>

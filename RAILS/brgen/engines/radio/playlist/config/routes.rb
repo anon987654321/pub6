@@ -3,9 +3,10 @@
 # Drawn on the isolated engine (helpers unprefixed here, playlist.* from the host).
 # Host mounts under constraints(subdomain: RADIO_SUBDOMAINS) — see brgen config/routes.rb.
 Playlist::Engine.routes.draw do
-    # Radio retains its dedicated visualizer. Playlist is the creator library.
+    # Radio keeps its archived tunnel page. Playlist opens on the tunnel too,
+    # playing J Dilla (operator, 2026-12-08); the library is at /playlists.
     get "/", to: redirect("/tunnel.html"), constraints: ->(request) { request.host.start_with?("radio.") }, as: :radio_home
-    root to: "playlists#index"
+    root to: "playlists#visualizer"
     get "visualizer", to: "playlists#visualizer", as: :visualizer
     resources :playlists do
       member do

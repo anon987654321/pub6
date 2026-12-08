@@ -41,7 +41,7 @@
     <%= render "shared/empty_state",
           title: t("empty.no_sketches"),
           body: t("empty.no_sketches_body"),
-          action: { label: t("playlist.browse_playlists"), path: root_path } %>
+          action: { label: t("playlist.browse_playlists"), path: playlists_path } %>
   <% end %>
 
   <% if can_manage %>

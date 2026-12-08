@@ -6,7 +6,16 @@ module PlaylistHelper
     ([\w-]{11})
   /x
 
-  def radio_tunnel_catalog
+  # lead_artist's curated references open the queue, ahead of everything else.
+  def radio_tunnel_catalog(lead_artist: nil)
+    catalog = radio_tunnel_queue
+    return catalog if lead_artist.blank?
+
+    lead = Brgen::RadioBergenManifest.youtube_tracks.select { |t| t[:artist] == lead_artist }
+    (lead + catalog).uniq { |t| t[:id] || t[:src] }.first(64)
+  end
+
+  def radio_tunnel_queue
     # After the archive import, the exact curated order becomes the queue.
     # Same-origin Active Storage lets the tunnel analyse real audio, not a
     # guessed spectrum from a cross-origin iframe.

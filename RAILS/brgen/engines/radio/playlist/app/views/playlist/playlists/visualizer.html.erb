@@ -3,14 +3,14 @@
 <%# The tunnel is the visual surface; this heading names the page in the document outline. %>
 <%= tag.h1 t("playlist.visualizer_title"), class: "visually-hidden" %>
 
-<%# The archived Radio Bergen tunnel is rendered from the Playlist engine and
-    remains the primary visualizer/player. Its library drawer opens the existing
-    Playlist model; browsing all hosted tracks remains one click away. Playback
-    starts only after an explicit gesture. %>
+<%# The playlist home: the tunnel, playing J Dilla first (operator,
+    2026-12-08). Playback starts on arrival where the browser allows sound
+    without a gesture; where it refuses, the overlay returns and one tap
+    starts it. The transport bar's stop silences it at any time (WCAG 1.4.2). %>
 <%= render "playlist/playlists/radio_tunnel",
       playlists: @playlists,
       pagy: nil,
-      auto_start: false,
-      hide_overlay: false,
+      auto_start: true,
+      lead_artist: "J Dilla",
       minimal: false,
       show_library: true %>
