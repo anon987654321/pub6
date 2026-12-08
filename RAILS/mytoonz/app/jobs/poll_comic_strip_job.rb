@@ -21,7 +21,16 @@ class PollComicStripJob < ApplicationJob
       return
     end
 
-    result = ReplicateService.new.get_prediction(comic_strip.prediction_id)
+    apply(ReplicateService.new.get_prediction(comic_strip.prediction_id), comic_strip, attempt)
+  rescue StandardError => error
+    comic_strip&.update!(status: "failed") if comic_strip&.status == "processing"
+    Rails.logger.warn("PollComicStripJob failed for #{comic_strip_id}: #{error.class}")
+  end
+
+  private
+
+  # A finished prediction settles the strip; a running one polls again.
+  def apply(result, comic_strip, attempt)
     case result["status"]
     when "succeeded"
       urls = Array(result["output"]).select { |url| ReplicateService.safe_output_url?(url) }
@@ -34,8 +43,5 @@ class PollComicStripJob < ApplicationJob
       comic_strip.update!(status: "failed")
       Rails.logger.warn("Replicate returned an unknown state for comic strip #{comic_strip.id}")
     end
-  rescue StandardError => error
-    comic_strip&.update!(status: "failed") if comic_strip&.status == "processing"
-    Rails.logger.warn("PollComicStripJob failed for #{comic_strip_id}: #{error.class}")
   end
 end

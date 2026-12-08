@@ -57,27 +57,33 @@ class ReplicateService
   private
 
   def request(method, path, payload: nil)
-    uri = URI.join(API_BASE.to_s, path)
-    headers = {
-      "Authorization" => "Bearer #{@api_token}",
-      "Accept" => "application/json",
-    }
-    body = nil
-    if payload
-      headers["Content-Type"] = "application/json"
-      body = JSON.generate(payload)
-    end
-
     response = Shared::OutboundHttp.request(
-      uri,
+      URI.join(API_BASE.to_s, path),
       method: method,
-      headers: headers,
-      body: body,
+      headers: request_headers(payload),
+      body: payload && JSON.generate(payload),
       max_body: MAX_RESPONSE_BYTES,
       open_timeout: 5,
       read_timeout: 20
     )
+    parsed_response(response)
+  rescue JSON::ParserError
+    failure("Replicate returned invalid JSON")
+  rescue StandardError => error
+    Rails.logger.warn("Replicate request failed: #{error.class}")
+    failure("Replicate request failed")
+  end
 
+  def request_headers(payload)
+    headers = {
+      "Authorization" => "Bearer #{@api_token}",
+      "Accept" => "application/json",
+    }
+    headers["Content-Type"] = "application/json" if payload
+    headers
+  end
+
+  def parsed_response(response)
     unless response.is_a?(Net::HTTPSuccess)
       Rails.logger.warn("Replicate returned HTTP #{response.code}")
       return failure("Replicate HTTP #{response.code}")
@@ -85,11 +91,6 @@ class ReplicateService
 
     parsed = JSON.parse(response.body.to_s)
     parsed.is_a?(Hash) ? parsed : failure("Replicate returned an unexpected response")
-  rescue JSON::ParserError
-    failure("Replicate returned invalid JSON")
-  rescue StandardError => error
-    Rails.logger.warn("Replicate request failed: #{error.class}")
-    failure("Replicate request failed")
   end
 
   def enhanced_prompt(user_prompt, style)

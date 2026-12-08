@@ -9,6 +9,27 @@ require "rails/test_help"
 # ENV credentials and records every call; the mock-mode tests simply never
 # call it. Always paired with `vipps_restore_http!` in teardown.
 module VippsHttpStubbing
+  # The canned Vipps answer for a request path; an unknown path fails loudly.
+  def self.canned_answer(path, remote_state)
+    if path == "/accesstoken/get"
+      { "access_token" => "Tok1", "expires_in" => 3600 }
+    elsif path.end_with?("/capture")
+      { "captureId" => "cap-1" }
+    elsif path.include?("/access/oauth2/token")
+      { "access_token" => "Tok1", "id_token" => "id-1", "expires_in" => 3600 }
+    elsif path.end_with?("/userinfo")
+      { "sub" => "user-1", "name" => "Ola Nordmann", "phone_number" => "4790000004",
+        "email" => "ola@example.no",
+        "address" => { "street_address" => "Nygårdsgaten 12", "postal_code" => "5015",
+                       "locality" => "Bergen", "formatted" => "Nygårdsgaten 12, 5015 Bergen" } }
+    elsif path.end_with?("/payments") || path.include?("/payments/")
+      { "reference" => "mrdamascy-tok-vipps-1", "paymentRedirectUrl" => "https://vipps.co/x1",
+        "state" => remote_state }
+    else
+      raise "unexpected path in stub: #{path}"
+    end
+  end
+
   def vipps_real_mode!(remote_state: "AUTHORIZED")
     ENV["VIPPS_MOCK"] = "0"
     ENV["VIPPS_CLIENT_ID"] = "vip-cid"
@@ -29,28 +50,12 @@ module VippsHttpStubbing
         body_parsed: body.is_a?(String) && body.start_with?("{") ? JSON.parse(body) : body,
       }
       VippsClient.instance_variable_set(:@calls, calls)
-
-      if path == "/accesstoken/get"
-        { "access_token" => "Tok1", "expires_in" => 3600 }
-      elsif path.end_with?("/capture")
-        { "captureId" => "cap-1" }
-      elsif path.include?("/access/oauth2/token")
-        { "access_token" => "Tok1", "id_token" => "id-1", "expires_in" => 3600 }
-      elsif path.end_with?("/userinfo")
-        { "sub" => "user-1", "name" => "Ola Nordmann", "phone_number" => "4790000004",
-          "email" => "ola@example.no",
-          "address" => { "street_address" => "Nygårdsgaten 12", "postal_code" => "5015",
-                         "locality" => "Bergen", "formatted" => "Nygårdsgaten 12, 5015 Bergen" } }
-      elsif path.end_with?("/payments") || path.include?("/payments/")
-        { "reference" => "mrdamascy-tok-vipps-1", "paymentRedirectUrl" => "https://vipps.co/x1",
-          "state" => remote_state }
-      else
-        raise "unexpected path in stub: #{path}"
-      end
+      VippsHttpStubbing.canned_answer(path, remote_state)
     end
   end
 
   def vipps_restore_http!
+
     sc = VippsClient.singleton_class
     if sc.method_defined?(:orig_perform_request)
       sc.send(:alias_method, :perform_request, :orig_perform_request)
