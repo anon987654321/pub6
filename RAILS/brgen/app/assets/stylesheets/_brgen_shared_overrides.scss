@@ -1296,7 +1296,7 @@ body.vertical-marketplace .storefront-bol-mainnav {
   padding-inline: var(--bol-gutter);
   overflow-x: auto;
   scrollbar-width: none;
-  background: #fff;
+  background: var(--store-page);
   color: var(--bol-ink);
 }
 
@@ -2255,6 +2255,23 @@ body.vertical-marketplace {
   --store-green: var(--accent);
   --store-red: #c82435;
   --store-focus: var(--accent);
+}
+
+/* The commerce finish above pins the storefront to white paper, which the dark
+   branch in _brgen_vertical_shell never reached: under brgen's dark default the
+   header and hero stayed white on a black page. The dark branch covers these
+   tokens too, so the store keeps its anatomy in one palette. --bol-white stays
+   white: it is ink on the blue. */
+:root[data-theme="dark"] body.vertical-marketplace {
+  --store-page: var(--surface);
+  --bol-ink: var(--text);
+  --bol-muted: var(--text-secondary);
+  --bol-rule: var(--border);
+  --bol-blue-soft: var(--surface-elevated);
+  --bol-hero-media: var(--surface-elevated);
+  --bol-mint: var(--surface-elevated);
+  --bol-peach: var(--surface-elevated);
+  color-scheme: dark;
 }
 
 body.vertical-marketplace #navBar.storefront-nav--bol {
