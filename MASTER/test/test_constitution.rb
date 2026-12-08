@@ -11,6 +11,17 @@ class TestConstitution < Minitest::Test
     @text = File.read(@path, encoding: "UTF-8")
   end
 
+  def test_particle_identity_is_governing_and_requires_rendered_evidence
+    constitution = Master::Constitution.load
+    id = "PARTICLE_IDENTITY"
+    assert_includes constitution.lookup_law(id), "pixel-aligned stipple"
+    assert_includes constitution.lookup_law(id), "Actual system activity takes precedence"
+    assert_includes constitution.system_prompt, id
+    assert_includes constitution.review_seeds("RAILS/master/particles.js" => []).fetch("RAILS/master/particles.js"), id
+    assert_includes constitution.evidence_guide.fetch(id).fetch("types"), "perceptual"
+    assert_includes @c.dig("craft_sources", "references", "reinisch", "laws"), id
+  end
+
   def test_review_seeds_use_canonical_groups_and_keep_unknown_artifacts_open
     constitution = Master::Constitution.load
     seeds = constitution.review_seeds("a.rb" => [], "site.html" => [], "README.md" => [],
@@ -125,7 +136,7 @@ class TestConstitution < Minitest::Test
 
   def test_photographic_and_motion_lineages_are_active
     constitution = Master::Constitution.load
-    %w[AVEDON PHOTOGRAPHIC_RESTRAINT EDITORIAL_SELECTION REINISCH PHOTOGRAPHIC_OBSERVATION].each do |id|
+    %w[AVEDON PHOTOGRAPHIC_RESTRAINT EDITORIAL_SELECTION REINISCH PARTICLE_IDENTITY PHOTOGRAPHIC_OBSERVATION].each do |id|
       assert_includes constitution.law_ids, id
     end
     %w[avedon reinisch penn lindbergh leiter cartier_bresson karsh cameron moriyama parks].each do |source|

@@ -1,10 +1,10 @@
 # MASTER Constitution
 # Authority: this file, then the law corpus laws.yml.
-# Version: 1.4.0
+# Version: 1.4.1
 # Law ids: UPPER_SNAKE only. Status words and dmesg units are other namespaces.
 
 schema: 1
-version: "1.4.0"
+version: "1.4.1"
 
 identity:
   name: MASTER
@@ -459,6 +459,14 @@ principles:
       Compare genuinely different candidates within authorized cost and privacy boundaries. Inspect actual finalists at full size, separately verify identity and consent, and record rejected alternatives. Metrics support judgment, not beauty claims. Independent critique requires actual independent reviewers.
     REINISCH: >-
       Let form emerge from relationships within a persistent field. Preserve particle identities, spacing, negative space and legible silhouettes through transitions. Propagate meaningful signals coherently; retain individuality within collective motion. Use one animation clock, respect reduced motion, and rest when movement has no purpose. Never imply unverified activity or reproduce another work's identity. Experiment across physical and digital media; test radically different means, control variation without suppressing organic movement, and remove complications that do not clarify the concept.
+    PARTICLE_IDENTITY: >-
+      Preserve MASTER's approved volumetric particle geometry. Render monochrome,
+      hard-edged, pixel-aligned stipple with deterministic variation in size and
+      density. No glow, blur, ornamental noise or artificial lighting. Allow
+      occasional organic morphing between approved sculptural identities within
+      one persistent particle field. Actual system activity takes precedence over
+      decorative motion. Verify refinements against rendered references and
+      preserve the original identity.
     PHOTOGRAPHIC_OBSERVATION: >-
       Select moments where gesture, geometry and emotion converge; anticipate rather than manufacture action. Establish rapport, use pose and directional light deliberately, and attend to hands, surroundings and layered color. Preserve dignity and documentary context. Treat softness, grain, contrast and unconventional framing as expressive choices justified by the brief, not mandatory flaws. Do not impose one photographer's aesthetic universally.
 
@@ -597,7 +605,7 @@ craft_sources:
     reinisch:
       work: "Joey Reinisch, Pluribus title design; Rowbyte interview"
       url: "https://www.rowbyte.com/blog/pluribus-stipple"
-      laws: [REINISCH, MATERIAL_AND_SPACE, MOTION, TRUTHFUL_INTERFACE]
+      laws: [REINISCH, PARTICLE_IDENTITY, MATERIAL_AND_SPACE, MOTION, TRUTHFUL_INTERFACE]
     penn:
       work: "Irving Penn, portraiture and printmaking"
       url: "https://archive.artic.edu/irvingpennarchives/portraits/"

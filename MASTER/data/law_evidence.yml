@@ -343,6 +343,9 @@ EDITORIAL_SELECTION:
 REINISCH:
   types: [perceptual]
   criterion: "Inspect actual motion, timing, continuity and form rather than a static concept alone."
+PARTICLE_IDENTITY:
+  types: [semantic, perceptual]
+  criterion: "Compare rendered primary and alternate identities with approved references; verify stable geometry, crisp deterministic rasterization, activity precedence and reduced motion in both renderers."
 PHOTOGRAPHIC_OBSERVATION:
   types: [perceptual, human]
   criterion: "Ground observations in visible pixels; require separate evidence for consent, provenance and intent."
