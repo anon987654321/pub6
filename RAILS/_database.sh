@@ -7,7 +7,7 @@ set -euo pipefail
 app_secret_for() {
   local app_name=${1:-} secret
   case "$app_name" in
-    master|brgen|amber|bsdports|mrdamascy) ;;
+    master|brgen|amber|bsdports) ;;
     *) log_err "app_secret_for: refused unknown app: $app_name"; return 2 ;;
   esac
 
@@ -122,7 +122,7 @@ secondary_db_initialized() {
 migrate_sqlite_db_to_storage_if_needed() {
   local app_name=$1 app_dir=$2
   case "$app_name" in
-    master|brgen|amber|bsdports|mrdamascy) ;;
+    master|brgen|amber|bsdports) ;;
     *) log_err "storage migration: refused app: $app_name"; return 2 ;;
   esac
   [[ $app_dir == "/home/${app_name}/app" ]] || {

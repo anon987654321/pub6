@@ -472,34 +472,6 @@ apps:
         - { name: infrastructure knowledge graph,                          status: planned, agent: ignore }
         - { name: OpenBSD package intelligence,                            status: planned, agent: ignore }
 
-  mrdamascy:
-    title: Mr. Damascy
-    deploy_order: 30
-    domain: mrd.brgen.no
-    brand:
-      category: bergen_street_kebab_pwa
-      promise: "Fra Damaskus med kjærlighet — grilled in Bergen, ordered in three steps."
-      position: "One Bergen kitchen at Danmarksplass with its own mobile-first PWA: no Foodora, no courier marketplace, no commission between the customer and the grill."
-      distinctive_mechanic: "Vipps Express + Stripe two-lane checkout in three stored steps, Sahtein-kortet ten-star loyalty, and a public token-scoped tracking seam."
-      voice: [warm, damascene, bergensk, honest]
-      visual_character: [damask_patterns, mint_studio_food_photos, eight_point_star, mobile_first_pwa]
-      experience_principles: [one_kitchen, fewer_steps_than_foodora, tip_goes_to_the_courier, kvartover_honest_portions]
-    port: 47314
-    stack_now: SQLite3, Rails 8.2.0.alpha, Hotwire, PWA (manifest + service worker + offline), Vipps Express mock + Stripe Checkout
-    stack_later: production Vipps + Stripe live keys and the restaurant's own domain
-    deploy_script: RAILS/mrdamascy/mrdamascy.sh
-    deploy_root: RAILS/mrdamascy
-    public: true
-    promoted: 2026-11-02 — moved out of the retired RAILS/__other/ junk drawer to a first-class app path (migration retained in Git history)
-    features:
-      core:
-        - { name: Menu (category chips, item sheets, heat scale, quick add),     status: done, notes: "seeded single-kitchen menu; menu_controller_test" }
-        - { name: Two-lane checkout (Vipps Express + Stripe Checkout),            status: done, notes: "payment_method per order; checkout_flow_test, stripe_callback_test, stripe_client_test" }
-        - { name: Public order tracking by token,                                 status: done, notes: "token-scoped track/:token + status JSON" }
-        - { name: Sahtein-kortet loyalty (10 stars, 10th wrap free),              status: done, notes: "auto-applied at checkout when >= 9 unredeemed stamps" }
-        - { name: Demo deploy at mrd.brgen.no, status: done, notes: "one Falcon worker, mock payments; see RUNBOOK" }
-        - { name: Own domain, status: planned, agent: note, notes: "needs a zone, an acme-client block, a keypair" }
-
 archived_subsystems:
   baibl:
     recovery_source: MASTER/data/recovery/legacy_manifest.yml
@@ -508,6 +480,16 @@ archived_subsystems:
   blognet:
     recovery_source: MASTER/data/recovery/legacy_manifest.yml
     notes: "Retired from active stack; the former OPENBSD/archive/recovery/references/build_blognet.rb path is absent from pub5. The manifest records provenance, not restored app code."
+
+  mrdamascy:
+    recovery_source: >-
+      pub6 commit 8c48d50ab93ace52817c9ab073e2a35febce352d (2026-12-08), the last tree with RAILS/mrdamascy, its
+      brgen takeaway seed and OPENBSD host config; production database backup
+      on the operator workstation under Backups/mrdamascy-20261208.
+    notes: >-
+      Mr. Damascy, the standalone ordering PWA served at mrd.brgen.no. Source,
+      vm23 service, user, route and certificate name deleted 2026-12-08 at the
+      operator's request.
 
   hjerterom:
     recovery_source: >-

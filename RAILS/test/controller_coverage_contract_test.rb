@@ -102,8 +102,7 @@ class ControllerCoverageContractTest < Minitest::Test
 
   # /internal/version says which commit the serving process booted, behind
   # the same token as /internal/status. Pinned for every app that carries
-  # InternalController: master reports its build through /health instead, and
-  # mrdamascy has no internal surface yet.
+  # InternalController: master reports its build through /health instead.
   def test_internal_version_endpoint_exists_on_every_token_auth_app
     %w[brgen amber bsdports].each do |app|
       internal = read_app(app, "app/controllers/internal_controller.rb")

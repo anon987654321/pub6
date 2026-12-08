@@ -111,8 +111,7 @@ Takeaway engine; it is not a separate Rails application.
 
 `https://playlist.brgen.no` is an additional host for the Radio/Playlist engine.
 It is an alias only on Bergen's apex; other cities use `radio.<apex>` alone.
-`https://ai.brgen.no` is MASTER, and `https://mrd.brgen.no` is the Mr Damascy
-application. Both are separate applications, not Brgen vertical engines.
+`https://ai.brgen.no` is MASTER, a separate application, not a Brgen vertical engine.
 `mail.brgen.no` is an email endpoint, not a website or vertical.
 
 The city list above is not the whole DNS inventory. Standalone domains are managed
@@ -157,8 +156,8 @@ Radio hostname is `radio.<apex>`; Playlist is the engine name, and
 `playlist.brgen.no` is its additional Bergen host. Food ordering is the Takeaway
 engine, nested inside Marketplace and served at `/food` on the localized
 marketplace host. The legacy `takeaway.<apex>` host still resolves to that engine.
-Messenger is an engine whose routes are drawn in the host. MASTER and Mr Damascy
-remain separate applications, not verticals.
+Messenger is an engine whose routes are drawn in the host. MASTER
+remains a separate application, not a vertical.
 
 **Vertical product briefs:** [Dating](#brgen-dating) ·
 [Marketplace](#brgen-marketplace) ·

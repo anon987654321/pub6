@@ -37,30 +37,8 @@ class CiContractTest < Minitest::Test
     end
   end
 
-  # mrdamascy is standalone and keeps its own steps; it ran only the tests,
-  # so a security advisory or a style offence never stopped its deploy.
-  test "mrdamascy ci runs the static checks the shared apps run" do
-    source = read(File.join(ROOT, "mrdamascy", "config", "ci.rb"))
-
-    %w[rubocop bundler-audit brakeman db:test:prepare tests system_tests].each do |token|
-      assert_includes source, token, "mrdamascy CI lost #{token}"
-    end
-    assert File.file?(File.join(ROOT, "mrdamascy", "config", "bundler-audit.yml")),
-           "mrdamascy's bundler-audit --config file is missing"
-  end
-
-  # The axe smoke checks and the pickup journey are browser tests; vm23 has no
-  # browser, so they run in local CI only, behind the shared CI's box test.
-  test "mrdamascy ci runs its system tests off the box" do
-    source = read(File.join(ROOT, "mrdamascy", "config", "ci.rb"))
-
-    assert_match(/step "system_tests".*"bin\/rails", "test:system"/, source)
-    assert_operator source.index("Master::RailsCI.refuse_production!"), :<, source.index("Master::RailsCI.run")
-    assert File.file?(File.join(ROOT, "mrdamascy", "test", "application_system_test_case.rb"))
-  end
-
   test "every Rails CI prepares the test database before its Rails suite" do
-    [[SHARED_CI, "rails_test"], [File.join(ROOT, "mrdamascy", "config", "ci.rb"), "tests"]].each do |path, name|
+    [[SHARED_CI, "rails_test"]].each do |path, name|
       source = read(path)
       prepare = source.index('step "test_db_prepare"')
       suite = source.index(%(step "#{name}"))

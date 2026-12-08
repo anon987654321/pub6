@@ -10,15 +10,14 @@ character where it matters.
 - [Amber](amber/README.md) helps people organize their wardrobes and put outfits together.
 - [BSDPorts](bsdports/README.md) helps people find and explore BSD software packages.
 - [MASTER](master/README.md) provides an assistant with a web face.
-- [Mr Damascy](mrdamascy/) handles ordering for a Bergen kitchen.
 
 [apps.yml](apps.yml) owns active features, ports, domains and stack versions.
 Brgen's city services are internal engines. Brgen, Amber and BSDPorts share
-Rails components; MASTER and Mr Damascy stand alone. vm23 still runs the
+Rails components; MASTER stands alone. vm23 still runs the
 inherited SQLite and Falcon release; pub6 readiness remains unproved.
 
-Hjerterom and MyToonz were deleted 2026-12-08 at the operator's request;
-apps.yml records where to recover them.
+Hjerterom, MyToonz and Mr Damascy were deleted 2026-12-08 at the operator's
+request; apps.yml records where to recover them.
 
 Ideas in apps.horizon.yml are not active work. See [backlog](../MASTER/TODO.md)
 for outstanding acceptance. Pub5 operator registry references are historical.

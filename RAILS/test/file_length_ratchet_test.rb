@@ -185,12 +185,10 @@ class FileLengthRatchetTest < Minitest::Test
     # 2026-11-15: +2 seed rows carried from the STUDIO face feature work.
     # 2026-11-22: +28 for the Mr. Damascy takeaway tenant rows; the data is
     # the tenant, and splitting it would separate a restaurant from its menu.
+    # 2026-12-08: the Mr. Damascy tenant left with the app.
     "brgen/db/seeds.rb" => 438,
-    # 2026-11-22: the Mr. Damascy seed was split into named helpers to bring
-    # its 104-line method under the method ratchet. The file is the tenant's
-    # data plus the writer that reads it; a further split would separate the
-    # two.
-    "brgen/lib/brgen/takeaway_seed.rb" => 316,
+    # takeaway_seed.rb left this list on 2026-12-08: 316 -> 168, under the 300
+    # rb limit, when the Mr. Damascy tenant and its menu were deleted.
     # user_flow.rb left this list on 2026-09-09: 308 -> 166, under the 300 rb
     # limit, so a ceiling here would only re-admit it. Its own header admitted
     # to being two checks in one — "critical-path user flows + MASTER

@@ -149,8 +149,7 @@ its payment and login surfaces:
 
 Both are retained unmodified. Do not recolour or stretch them; replace them
 with the restaurant or merchant's supplied brand-kit files when the applicable
-merchant agreement provides them. Mr. Damascy is not on this shared engine and
-keeps its own wordmark copy.
+merchant agreement provides them.
 
 ## External page extraction
 

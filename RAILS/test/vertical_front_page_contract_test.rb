@@ -50,10 +50,6 @@ class VerticalFrontPageContractTest < Minitest::Test
       "bsdports/app/views/ports/index.html.erb",
       ["live_search_index", "auto_discovery_link_tag"],
     ],
-    "mrdamascy" => [
-      "mrdamascy/app/views/orders/index.html.erb",
-      ["order-card", "state_chip(order)"],
-    ],
   }.freeze
 
   def test_non_post_verticals_keep_their_own_front_page_interactions

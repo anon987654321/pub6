@@ -26,8 +26,8 @@ class FleetHealthContractTest < Minitest::Test
     end
   end
 
-  # deploy_inventory.json is what vm23 serves; a deployed: false app (mrdamascy)
-  # lives in apps.yml without a host, so the mirror covers the deployed set.
+  # deploy_inventory.json is what vm23 serves; a deployed: false app lives in
+  # apps.yml without a host, so the mirror covers the deployed set.
   def deployed_apps
     require "yaml"
     apps = YAML.safe_load(File.read(File.join(ROOT, "apps.yml"))).fetch("apps")

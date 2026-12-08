@@ -52,7 +52,7 @@ master_scan_dep() {
 run_rails_as_app() {
   local app_name=$1 app_dir=$2 task=${3:-} database=${4:-}
   case "$app_name" in
-    master|brgen|amber|bsdports|mrdamascy) ;;
+    master|brgen|amber|bsdports) ;;
     *) log_err "run_rails_as_app: refused app: $app_name"; return 2 ;;
   esac
   [[ $app_dir == "/home/${app_name}/app" ]] || { log_err "run_rails_as_app: refused app path: $app_dir"; return 2; }
