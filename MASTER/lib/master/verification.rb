@@ -43,6 +43,23 @@ module Master
         return false
       end
 
+      entries, ui_apps = plan(files)
+      if entries.empty?
+        @log.out("fix", "no applicable test command found")
+        return false
+      end
+
+      # Evaluate every independent suite even when an earlier one fails.
+      results = entries.uniq.map { |entry| verify(*entry) }
+      ui_apps.each { |directory, _, _| results << verify_system(directory) }
+      results.concat(verify_openbsd(files))
+      results.all?
+    end
+
+    private
+
+    # Map the changed files onto every independent suite that observes them.
+    def plan(files)
       roots = files.map { |path| path.split("/").first }.uniq
       entries = roots.filter_map { |root| PRODUCT[root] }.flatten(1)
       if roots.include?("RAILS") || files.any? { |path| path == "MASTER/data/tokens.yml" || path.start_with?("MASTER/tools/design_") }
@@ -58,19 +75,8 @@ module Master
         local = LOCAL.find { |directory, _, marker| present?(directory, marker) }
         entries = [local].compact
       end
-      if entries.empty?
-        @log.out("fix", "no applicable test command found")
-        return false
-      end
-
-      # Evaluate every independent suite even when an earlier one fails.
-      results = entries.uniq.map { |entry| verify(*entry) }
-      ui_apps.each { |directory, _, _| results << verify_system(directory) }
-      results.concat(verify_openbsd(files))
-      results.all?
+      [entries, ui_apps]
     end
-
-    private
 
     # Native configtest modes only; never load rules, sign, issue certificates
     # or start daemons. A missing parser is a verification gap, not success.

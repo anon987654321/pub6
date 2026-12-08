@@ -162,24 +162,32 @@ module Master
         response["Content-Type"] = "text/javascript; charset=utf-8"
         response.body = @scripts.fetch(request.path)
       when ["GET", "/fonts/#{FONT_NAME}"]
-        response["Content-Type"] = "font/woff2"
-        # The sandboxed public preview has an opaque origin. Only this public asset permits CORS.
-        response["Access-Control-Allow-Origin"] = "*"
-        response["Cache-Control"] = "public, max-age=3600"
-        response.body = @font
+        serve_font(response)
       when ["GET", "/up"]
         json(response, 200, status: "ready", mode: @public ? "public read-only" : "local read-only")
       when ["POST", "/turn"]
         turn(request, response)
       when ["GET", "/ingress/health"], ["POST", "/ingress/webhook/rails_master"]
-        code, payload = @ingress.call(request)
-        json(response, code, **payload)
+        serve_ingress(request, response)
       else
         json(response, 404, error: "not found")
       end
     end
 
     private
+
+    # The sandboxed public preview has an opaque origin. Only this public asset permits CORS.
+    def serve_font(response)
+      response["Content-Type"] = "font/woff2"
+      response["Access-Control-Allow-Origin"] = "*"
+      response["Cache-Control"] = "public, max-age=3600"
+      response.body = @font
+    end
+
+    def serve_ingress(request, response)
+      code, payload = @ingress.call(request)
+      json(response, code, **payload)
+    end
 
     def serve_preview(response)
       response["Content-Type"] = "text/html; charset=utf-8"

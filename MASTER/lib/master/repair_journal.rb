@@ -32,28 +32,32 @@ module Master
 
         @lease = lock
         open_mission(args, resume_only:)
-        begin
-          ledger = Ledger.new(dir: @dir, resume: true)
-          reconcile_commands(ledger)
-          reconcile(ledger)
-          result = yield self, ledger
-          reconcile(ledger)
-          if @state.fetch("phase") == "model preflight"
-            interrupt_phase("preflight_failed", status: result.status, reason: result.reason)
-          elsif @state.fetch("phase") != "interrupted"
-            checkpoint("finished", status: result.status, reason: result.reason)
-          end
-          result
-        rescue Interrupt
-          interrupt_phase("operator_interrupt")
-          raise
-        rescue StandardError => e
-          interrupt_phase("phase_error", failure_class: e.class.name)
-          raise
-        end
+        guarded_repair { |journal, ledger| yield journal, ledger }
       end
     ensure
       @lease = previous_lease
+    end
+
+    # Reconcile durable state around the model phase; every interrupt or
+    # error is journaled before it propagates.
+    def guarded_repair
+      ledger = Ledger.new(dir: @dir, resume: true)
+      reconcile_commands(ledger)
+      reconcile(ledger)
+      result = yield self, ledger
+      reconcile(ledger)
+      if @state.fetch("phase") == "model preflight"
+        interrupt_phase("preflight_failed", status: result.status, reason: result.reason)
+      elsif @state.fetch("phase") != "interrupted"
+        checkpoint("finished", status: result.status, reason: result.reason)
+      end
+      result
+    rescue Interrupt
+      interrupt_phase("operator_interrupt")
+      raise
+    rescue StandardError => e
+      interrupt_phase("phase_error", failure_class: e.class.name)
+      raise
     end
 
     # Read the last durable state without taking the repair lease or changing it.
@@ -220,17 +224,7 @@ module Master
 
     def reconcile_last(ledger, entry)
       path = entry.fetch("path")
-      full = File.expand_path(path, @root)
-      unless full.start_with?("#{@root}/") && !File.symlink?(full) && File.realpath(File.dirname(full)) == File.dirname(full)
-        raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
-      end
-      actual = if File.file?(full) && File.realpath(full) == full
-                 Digest::SHA256.file(full).hexdigest
-               elsif !File.exist?(full) && entry["before"].nil?
-                 nil # A new file whose atomic rename never occurred.
-               else
-                 raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
-               end
+      actual = interrupted_digest(entry)
       completed = ledger.receipts.any? { |r| r.intent == entry.fetch("id") }
       if completed
         receipt = verify_receipt(ledger, entry)
@@ -245,6 +239,19 @@ module Master
       else
         raise Error, "source changed during interrupted write: #{path}; preserved at #{@dir}"
       end
+    end
+
+    # Observe the interrupted source safely or name the exact corruption.
+    def interrupted_digest(entry)
+      path = entry.fetch("path")
+      full = File.expand_path(path, @root)
+      unless full.start_with?("#{@root}/") && !File.symlink?(full) && File.realpath(File.dirname(full)) == File.dirname(full)
+        raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
+      end
+      return Digest::SHA256.file(full).hexdigest if File.file?(full) && File.realpath(full) == full
+      return nil if !File.exist?(full) && entry["before"].nil? # A new file whose atomic rename never occurred.
+
+      raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
     end
 
     def digest(bytes) = bytes && Digest::SHA256.hexdigest(bytes)

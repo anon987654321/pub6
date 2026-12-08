@@ -45,15 +45,7 @@ module Deploy
       directory = Dir.mktmpdir("master-#{sha}-", parent)
       complete = false
       begin
-        files = rows.map { |row| copy(directory, row) }
-        manifest = { revision: sha, scope: "native MASTER source only", files: files }
-        manifest_path = File.join(directory, "release.json")
-        File.open(manifest_path, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
-          file.write(JSON.pretty_generate(manifest) + "\n")
-          file.flush
-          file.chmod(0o444)
-          file.fsync
-        end
+        write_manifest(directory, sha, rows.map { |row| copy(directory, row) })
         verify(directory, revision: sha)
         require_clean_main!(sha)
         complete = true
@@ -73,20 +65,28 @@ module Deploy
       check_directory!(directory)
 
       rows = entries(revision)
+      verify_layout(directory, rows)
+      files = verify_files(directory, rows)
+      verify_manifest(directory, revision, files)
+    end
+
+    # Every staged path must be exactly the pinned source plus its directories.
+    def verify_layout(directory, rows)
       expected = rows.map(&:first) + ["release.json"]
       directories = expected.flat_map do |path|
         parts = path.split("/")
         (1...parts.length).map { |length| parts.first(length).join("/") }
       end.uniq
       actual = Dir.glob("**/*", File::FNM_DOTMATCH, base: directory).reject { |path| path == "." }
-      unless actual.sort == (expected + directories).sort
-        raise ArgumentError, "release paths differ from pinned source"
-      end
-      directories.each do |path|
-        check_directory!(File.join(directory, path))
-      end
+      raise ArgumentError, "release paths differ from pinned source" unless actual.sort == (expected + directories).sort
 
-      files = rows.map do |path, mode, oid|
+      directories.each { |path| check_directory!(File.join(directory, path)) }
+    end
+
+    # Staged files must be root-owned single-link read-only (or exec) files
+    # whose bytes match the pinned blobs exactly.
+    def verify_files(directory, rows)
+      rows.map do |path, mode, oid|
         destination = File.join(directory, path)
         stat = File.lstat(destination)
         unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o7777) == (mode == "100755" ? 0o555 : 0o444)
@@ -98,20 +98,31 @@ module Deploy
 
         { path: path, mode: mode, git_blob: oid, sha256: Digest::SHA256.hexdigest(bytes), bytes: bytes.bytesize }
       end
+    end
+
+    def verify_manifest(directory, revision, files)
       manifest = File.join(directory, "release.json")
       stat = File.lstat(manifest)
       unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o7777) == 0o444
         raise ArgumentError, "unsafe release manifest"
       end
 
-      expected_manifest = { revision: revision, scope: "native MASTER source only", files: files }
-      unless JSON.parse(File.read(manifest), symbolize_names: true) == expected_manifest
-        raise ArgumentError, "release manifest differs from pinned source"
-      end
+      expected = { revision: revision, scope: "native MASTER source only", files: files }
+      raise ArgumentError, "release manifest differs from pinned source" unless JSON.parse(File.read(manifest), symbolize_names: true) == expected
 
-      expected_manifest
+      expected
     rescue JSON::ParserError
       raise ArgumentError, "malformed release manifest"
+    end
+
+    def write_manifest(directory, sha, files)
+      manifest = { revision: sha, scope: "native MASTER source only", files: files }
+      File.open(File.join(directory, "release.json"), File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+        file.write(JSON.pretty_generate(manifest) + "\n")
+        file.flush
+        file.chmod(0o444)
+        file.fsync
+      end
     end
 
     private

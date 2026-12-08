@@ -22,31 +22,40 @@ module Master
     def run(args)
       return result("REFUSED", "public browsing prohibited on production") if ProductionHost.detected?(env: @env)
 
-      pages = []
+      state = { pages: [], uri: nil }
+      finish_uri = crawl(args, state)
+      pages = state.fetch(:pages)
+      emit(pages, continuation: finish_uri&.to_s)
+      result(pages.all? { |page| !page.fetch(:matches).empty? } ? "PASS" : "INCONCLUSIVE",
+             "static public page observations only; JavaScript, claims and completeness beyond selected pages unverified")
+    rescue Denied, URI::Error, ArgumentError => e
+      emit(state[:pages]) if state[:pages].any?
+      result(state[:pages].any? ? "INCONCLUSIVE" : "REFUSED", e.message)
+    rescue LoadError
+      result("INCONCLUSIVE", "local Nokogiri HTML parser required; no request sent")
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Io::SsrfGuard::ResponseTooLarge => e
+      emit(state[:pages]) if state[:pages].any?
+      @ledger.record(tool: "browser", target: state[:uri]&.host.to_s, ok: false, output: e.class.name)
+      result("INCONCLUSIVE", "public page unavailable (#{e.class})")
+    end
+
+    # Follow same-origin links within the limit, recording every observed
+    # page. State stays live so a mid-crawl failure still reports progress.
+    def crawl(args, state)
       uri, selector, next_selector, limit = options(args)
       require "nokogiri"
       origin = uri.origin
       seen = {}
-      while uri && pages.size < limit
+      while uri && state.fetch(:pages).size < limit
+        state[:uri] = uri
         final, response = retrieve(uri, origin, seen)
         page, following = extract(final, response, selector, next_selector)
-        pages << page
+        state[:pages] << page
         @ledger.record(tool: "browser", target: final.to_s, ok: true, before: page.fetch(:sha256),
                        output: JSON.generate(page))
         uri = following && destination(final, following, origin)
       end
-      emit(pages, continuation: uri&.to_s)
-      result(pages.all? { |page| !page.fetch(:matches).empty? } ? "PASS" : "INCONCLUSIVE",
-             "static public page observations only; JavaScript, claims and completeness beyond selected pages unverified")
-    rescue Denied, URI::Error, ArgumentError => e
-      emit(pages || []) if pages&.any?
-      result(pages&.any? ? "INCONCLUSIVE" : "REFUSED", e.message)
-    rescue LoadError
-      result("INCONCLUSIVE", "local Nokogiri HTML parser required; no request sent")
-    rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Io::SsrfGuard::ResponseTooLarge => e
-      emit(pages || []) if pages&.any?
-      @ledger.record(tool: "browser", target: uri&.host.to_s, ok: false, output: e.class.name)
-      result("INCONCLUSIVE", "public page unavailable (#{e.class})")
+      uri
     end
 
     private
@@ -124,33 +133,37 @@ module Master
       document = Nokogiri::HTML5.parse(body, nil, response.type_params["charset"])
       document.css("script, style, template, noscript").remove
       matches = document.css(selector).map { |node| node.text.gsub(/\s+/, " ").strip }
-      links = document.css("a[href]").filter_map do |anchor|
-        href = anchor["href"]
-        begin
-          target = URI.join(uri.to_s, href)
-          next unless target.is_a?(URI::HTTPS) && target.userinfo.nil? && target.port == 443
-
-          { text: anchor.text.gsub(/\s+/, " ").strip, url: target.to_s }
-        rescue URI::Error, ArgumentError
-          nil
-        end
-      end
-      following = nil
-      if next_selector
-        nodes = document.css(next_selector)
-        raise Denied, "--next must match at most one anchor with href" if nodes.size > 1 ||
-          (nodes.size == 1 && (nodes.first.name != "a" || nodes.first["href"].to_s.empty?))
-
-        following = nodes.first&.[]("href")
-      end
       evidence = { url: uri.to_s, retrieved_at: Time.now.utc.iso8601,
                    sha256: Digest::SHA256.hexdigest(body), title: document.at_css("title")&.text,
-                   selector: selector, matches: matches, links: links }
+                   selector: selector, matches: matches, links: anchors(document, uri) }
       raise IOError, "extracted evidence exceeds byte budget; narrow the selector or page" if JSON.generate(evidence).bytesize > MAX_BYTES
 
-      [evidence, following]
+      [evidence, next_anchor(document, next_selector)]
     rescue Nokogiri::CSS::SyntaxError, Nokogiri::XML::XPath::SyntaxError
       raise Denied, "invalid CSS selector"
+    end
+
+    # Same-origin HTTPS anchors only; malformed hrefs are dropped, not fatal.
+    def anchors(document, uri)
+      document.css("a[href]").filter_map do |anchor|
+        target = URI.join(uri.to_s, anchor["href"])
+        next unless target.is_a?(URI::HTTPS) && target.userinfo.nil? && target.port == 443
+
+        { text: anchor.text.gsub(/\s+/, " ").strip, url: target.to_s }
+      rescue URI::Error, ArgumentError
+        nil
+      end
+    end
+
+    def next_anchor(document, next_selector)
+      return unless next_selector
+
+      nodes = document.css(next_selector)
+      if nodes.size > 1 || (nodes.size == 1 && (nodes.first.name != "a" || nodes.first["href"].to_s.empty?))
+        raise Denied, "--next must match at most one anchor with href"
+      end
+
+      nodes.first&.[]("href")
     end
 
     def emit(pages, continuation: nil)

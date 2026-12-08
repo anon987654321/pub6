@@ -86,13 +86,7 @@ module Master
 
     def repair_probe(model)
       Dir.mktmpdir("master-repair-probe-") do |root|
-        name = "probe_#{SecureRandom.hex(8)}"
-        path = "#{name}.rb"
-        left, right = Array.new(2) { SecureRandom.random_number(80) + 11 }
-        old = "  price - shipping"
-        new = "  price + shipping"
-        original = "def #{name}(price, shipping)\n#{old}\nend\nputs #{name}(#{left}, #{right})\n"
-        File.write(File.join(root, path), original)
+        name, path, original, left, right = probe_fixture(root)
         ledger = Ledger.new
         tools = Tools.new(root: root, ledger: ledger)
         history = [{ role: :user, text: "Repair #{path}: total must add shipping to price. First read the whole file, then use edit to correct the arithmetic; after the edit, return status: PASS. Do not change anything else." }]
@@ -100,22 +94,40 @@ module Master
         read = probe_action(model, system, history, "read", tools) { |args| args == { "path" => path } }
         next false unless read && ledger.receipts.last&.ok
 
-        expected = original.sub(old, new)
-        edit = probe_action(model, system, history, "edit", tools) do |args|
-          from, to = args.values_at("old", "new")
-          args.keys.sort == %w[new old path] && args["path"] == path &&
-            from.is_a?(String) && !from.empty? && to.is_a?(String) &&
-            original.scan(from).size == 1 && original.sub(from) { to } == expected
-        end
+        expected = original.sub("  price - shipping", "  price + shipping")
+        edit = probe_action(model, system, history, "edit", tools) { |args| probe_edit?(args, path, original, expected) }
         next false unless edit && ledger.writes.size == 1
         next false unless File.binread(File.join(root, path)) == expected
 
-        reply = model.chat(system: system, history: history, tools: [])
-        next false unless reply.fetch(:calls) == [] && Verdict.claimed_status(reply.fetch(:text)) == "PASS"
-
-        output, exit = ProcessRunner.capture([RbConfig.ruby, path], cwd: root, timeout: 5)
-        exit.zero? && output == "#{left + right}\n"
+        probe_final(model, system, history, root, path, left + right)
       end
+    end
+
+    # A unique one-expression method whose printed total must gain shipping.
+    def probe_fixture(root)
+      name = "probe_#{SecureRandom.hex(8)}"
+      path = "#{name}.rb"
+      left, right = Array.new(2) { SecureRandom.random_number(80) + 11 }
+      original = "def #{name}(price, shipping)\n  price - shipping\nend\nputs #{name}(#{left}, #{right})\n"
+      File.write(File.join(root, path), original)
+      [name, path, original, left, right]
+    end
+
+    # Accept exactly one whole-source edit that corrects the arithmetic.
+    def probe_edit?(args, path, original, expected)
+      from, to = args.values_at("old", "new")
+      args.keys.sort == %w[new old path] && args["path"] == path &&
+        from.is_a?(String) && !from.empty? && to.is_a?(String) &&
+        original.scan(from).size == 1 && original.sub(from) { to } == expected
+    end
+
+    # The repaired script must claim PASS and print the corrected total.
+    def probe_final(model, system, history, root, path, total)
+      reply = model.chat(system: system, history: history, tools: [])
+      return false unless reply.fetch(:calls) == [] && Verdict.claimed_status(reply.fetch(:text)) == "PASS"
+
+      output, exit = ProcessRunner.capture([RbConfig.ruby, path], cwd: root, timeout: 5)
+      exit.zero? && output == "#{total}\n"
     end
 
     def probe_action(model, system, history, action, tools)
