@@ -16,6 +16,7 @@ module Master
         /ask TEXT   public conversation through discovered external compute; no project context
         /auth [claude|chatgpt|grok|glm]   subscription status or provider-owned login
         fix      exhaustive repair of every file in scope until plateau
+        resume   resume the unfinished repair on this checkout and revision
         check    run the detectors only; no model, no changes
         deploy TARGET [--plan]   inspect local release admission; live deployment not restored
         deploy master --stage DIRECTORY   stage native MASTER source off-host; no deployment
@@ -81,6 +82,7 @@ module Master
       case command
       when nil then repl
       when "fix" then finish(fix(paths))
+      when "resume" then finish(fix(paths, resume_only: true))
       when "check" then finish(check(paths))
       when "deploy" then finish(deploy(paths))
       when "lint" then finish(lint(paths))
@@ -133,17 +135,18 @@ module Master
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     end
 
-    def fix(paths)
+    def fix(paths, resume_only: false)
       return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
       auto = @env["MASTER_AUTO_INSTALL_MODELS"] == "1" ||
              (!@provider && @provider_from_env && @input.tty? && @io.tty? && @env["MASTER_AUTO_INSTALL_MODELS"] != "0" &&
               @env["MASTER_MODEL"].to_s.strip.empty?)
-      if !auto && !@provider && @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?
+      return Result.new(status: "REFUSED", reason: "resume takes no paths", reply: "") if resume_only && !paths.empty?
+      if !resume_only && !auto && !@provider && @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?
         return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(paths)
       end
 
-      RepairJournal.new(root: @root, base: state_dir).run(paths) do |journal, ledger|
+      RepairJournal.new(root: @root, base: state_dir).run(paths, resume_only:) do |journal, ledger|
         journal.checkpoint("model preflight")
         if auto
           with_local_models(auto: true, propagate_consumer_errors: true) do
@@ -398,6 +401,7 @@ module Master
     def run_command(line)
       case line
       when "" then nil
+      when %r{\A/resume\b} then finish(fix(line.split.drop(1), resume_only: true))
       when %r{\A/fix\b} then finish(fix(line.split.drop(1)))
       when %r{\A/check\b} then finish(check(line.split.drop(1)))
       when %r{\A/deploy\b} then finish(deploy(line.split.drop(1)))

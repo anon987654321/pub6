@@ -44,6 +44,18 @@ class TestRepairJournal < Minitest::Test
     session.dir
   end
 
+  def test_explicit_resume_never_creates_or_repeats_a_finished_mission
+    assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
+    first = journal
+    first.run(["a.rb"]) { |j, _| j.pause("provider offline"); done }
+    journal.run([], resume_only: true) do |j, _|
+      assert_equal first.dir, j.dir
+      assert_equal ["a.rb"], j.args
+      done
+    end
+    assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
+  end
+
   def test_provider_pause_retains_mission_and_pending_owner
     first = journal
     first.run(["a.rb"]) do |j, _ledger|

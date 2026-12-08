@@ -25,13 +25,13 @@ module Master
       raise Error, "repair state must live outside checkout" if File.realpath(@base).start_with?("#{@root}/")
     end
 
-    def run(args)
+    def run(args, resume_only: false)
       previous_lease = @lease
       File.open(File.join(@base, "lock"), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lock|
         raise Error, "another repair owns this checkout" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 
         @lease = lock
-        open_mission(args)
+        open_mission(args, resume_only:)
         begin
           ledger = Ledger.new(dir: @dir, resume: true)
           reconcile_commands(ledger)
@@ -132,7 +132,7 @@ module Master
 
     private
 
-    def open_mission(args)
+    def open_mission(args, resume_only:)
       pointer = File.join(@base, "current")
       previous = File.read(pointer).strip if File.file?(pointer)
       if previous && previous.match?(/\A[0-9a-f]{32}\z/)
@@ -143,6 +143,8 @@ module Master
       elsif previous
         raise Error, "invalid repair checkpoint pointer"
       end
+
+      raise Error, "no unfinished repair to resume" if resume_only
 
       id = SecureRandom.hex(16)
       @dir = File.join(@base, id)
