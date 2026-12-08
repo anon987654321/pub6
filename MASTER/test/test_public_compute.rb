@@ -12,6 +12,16 @@ class TestPublicCompute < Minitest::Test
     assert_equal [["http://127.0.0.1:8080/v1", nil], ["http://127.0.0.1:8081/v1", nil]], seen
   end
 
+  def test_gateway_discovery_failure_does_not_hide_other_gateways_or_free_routes
+    inventory = lambda do |base, _|
+      raise IOError, "fixture failure" if base.include?(":8080")
+      %w[auto]
+    end
+    compute = Master::PublicCompute.new(env: { "OPENROUTER_API_KEY" => "fixture" },
+      io: StringIO.new, inventory: inventory)
+    assert_equal %w[freellmpool:auto openrouter:openrouter/free], compute.discover.map(&:label)
+  end
+
   def test_public_turn_fails_over_without_repository_context_or_tools
     calls = []
     inventory = ->(*) { %w[basic auto] }

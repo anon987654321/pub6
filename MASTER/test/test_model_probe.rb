@@ -173,6 +173,22 @@ class TestModelProbe < Minitest::Test
     assert_empty unused.requests
   end
 
+  def test_lead_selection_can_require_additional_admission_before_returning
+    first = full_context_fixture(correct: true, model: Fixture.new("fixture:first"))
+    second = full_context_fixture(correct: true, model: Fixture.new("fixture:second"))
+    models = { "ollama:first:latest" => first, "ollama:second:latest" => second }
+    attempted = []
+    Master::Provider.stub(:from_env, ->(env, local_only:) { assert local_only; models[env.fetch("MASTER_MODEL")] }) do
+      probe = Master::ModelProbe.new(env: {}, io: @io)
+      selected = probe.select_lead(%w[first second]) do |candidate|
+        attempted << candidate.label
+        candidate.equal?(second)
+      end
+      assert_same second, selected
+    end
+    assert_equal %w[fixture:first fixture:second], attempted
+  end
+
   def test_lead_selection_exhaustion_and_production
     remote = Fixture.new("fixture:remote", local: false)
     Master::Provider.stub(:from_env, remote) do

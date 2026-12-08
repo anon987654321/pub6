@@ -488,3 +488,14 @@ It is a review aid, not a verdict or a new source of policy. In repair,
 reply and blocks PASS. A successful closing test cannot erase that gap.
 Repair still receives the full governing corpus.
 
+
+### Model failover
+
+When an automatically selected local repair lead fails its synthetic repair challenge,
+MASTER checks the remaining installed preferred Ollama models in order (or installed
+local models in sorted order when no preference exists). Each must pass tool,
+full-context and synthetic repair probes before accessing repository content.
+An explicit `MASTER_MODEL` remains pinned. An interrupted repair is not silently
+replayed on another model; its journal remains authoritative. Public gateway
+discovery failures do not hide other public routes. No private repair history is
+sent to public compute.

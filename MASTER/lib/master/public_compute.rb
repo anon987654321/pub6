@@ -50,7 +50,7 @@ module Master
       GATEWAYS.each do |name, base, allowed, key_name|
         key = @env[key_name].to_s
         key = nil if key.empty?
-        models = @inventory.call(base, key)
+        models = gateway_models(name, base, key)
         (allowed & models).each do |model|
           @routes << Provider.new(name: name, model: model, key: key, base: base,
             format: :openai, timeout: Provider.model_timeout(@env, default: 60))
@@ -60,6 +60,18 @@ module Master
       @routes.reject! { |route| @retry_at.fetch(route.label, 0) > ProcessRunner.clock }
       @routes
     end
+
+    def gateway_models(name, base, key)
+      models = @inventory.call(base, key)
+      return models.select { |model| model.is_a?(String) } if models.is_a?(Array)
+
+      Log.out("model", "#{name}: invalid model inventory", io: @io)
+      []
+    rescue Provider::Error, Timeout::Error, SystemCallError, IOError, SocketError, JSON::ParserError, TypeError
+      Log.out("model", "#{name}: discovery unavailable", io: @io)
+      []
+    end
+    private :gateway_models
 
     def add_keyed_routes
       if (key = credential("OPENROUTER_API_KEY"))

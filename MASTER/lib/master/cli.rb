@@ -175,10 +175,8 @@ module Master
 
       if model.is_a?(Provider)
         require_relative "model_probe"
-        admitted = ModelProbe.new(env: @env, io: @io).repair_admission(model)
-        ledger.record(tool: "repair_probe", target: model.label, ok: admitted,
-                      output: admitted ? "synthetic read, edit and behavior verified" : "synthetic repair not established")
-        unless admitted
+        model = admit_repair_lead(model, ledger)
+        unless model
           reason = "provider failed synthetic repair admission; no repository repair attempted"
           journal.pause(reason)
           return Result.new(status: "INCONCLUSIVE", reason: reason, reply: "")
@@ -187,6 +185,28 @@ module Master
 
       journal.checkpoint("repair setup")
       repair_with_journal(journal.args, model, journal, ledger)
+    end
+
+    # Fail over only before repository access. Never replay a partly executed
+    # repair or move its history to another provider after a transport failure.
+    def admit_repair_lead(model, ledger)
+      probe = ModelProbe.new(env: @env, io: @io)
+      admit = lambda do |candidate|
+        passed = probe.repair_admission(candidate)
+        ledger.record(tool: "repair_probe", target: candidate.label, ok: passed,
+                      output: passed ? "synthetic read, edit and behavior verified" : "synthetic repair not established")
+        passed
+      end
+      return model if admit.call(model)
+      return unless @env["MASTER_MODEL"].to_s.strip.empty? && model.name == "ollama"
+
+      installed = Provider.installed_local_models
+      preferences = @env["MASTER_LOCAL_MODELS"].to_s.split(",").map(&:strip).reject(&:empty?)
+      preferences = installed.sort if preferences.empty?
+      failed = Provider.canonical_ollama_name(model.model)
+      candidates = preferences.map { |name| Provider.canonical_ollama_name(name) }
+                              .uniq.select { |name| name != failed && installed.include?(name) }
+      probe.select_lead(candidates, &admit)
     end
 
     def prepare_models(args)

@@ -61,7 +61,9 @@ module Master
         next unless observe(model, "tool round trip") { tool_probe(model) }
         next unless observe(model, "full-prompt markers") { context_probe(model) }
 
-        Log.out("model", "#{model.label}: selected lead; repair unverified", io: @io)
+        next if block_given? && !yield(model)
+
+        Log.out("model", "#{model.label}: selected lead; repository repair unverified", io: @io)
         return model
       end
       Log.out("model", "no preferred lead passed admission probes", io: @io)
