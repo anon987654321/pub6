@@ -176,6 +176,35 @@ class TestAgent < Minitest::Test
     assert_match(/\A[0-9a-f]{64}\z/, @ledger.receipts.last.before)
   end
 
+  def test_repeated_successful_read_stops_without_waiting_for_turn_limit
+    repeated = ->(id) { act(call("read", { "path" => "a.rb" }, id: id)) }
+    provider = ScriptedProvider.new(repeated.call("one"), repeated.call("two"), repeated.call("three"), say("status: PASS"))
+    result = agent(provider).run("read", scope: @dir)
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "repeated identical successful observations"
+    assert_equal 3, provider.requests.size
+    assert_equal "agent_stop", @ledger.receipts.last.tool
+  end
+
+  def test_new_read_bytes_reset_observation_stall
+    provider = ScriptedProvider.new
+    count = 0
+    provider.define_singleton_method(:chat) do |**_request|
+      count += 1
+      if count == 3
+        File.write(File.join(root, "a.rb"), "x = 2\n")
+      end
+      count <= 3 ? { text: "", calls: [{ id: count.to_s, name: "read", args: { "path" => "a.rb" } }] } :
+        { text: "status: REFUSED", calls: [] }
+    end
+    root = @dir
+    provider.define_singleton_method(:root) { root }
+    result = agent(provider).run("read", scope: @dir)
+    assert_equal "REFUSED", result.status
+    assert_equal 4, count
+    refute @ledger.receipts.any? { |r| r.tool == "agent_stop" }
+  end
+
   def test_failure_fingerprint_ignores_argument_order_and_call_id
     session = agent(ScriptedProvider.new)
     a = call("edit", { "path" => "a.rb", "old" => "1", "new" => "2" }, id: "one")

@@ -44,11 +44,12 @@ module Master
       first_receipt = begin_turn(visual_scope, detector_laws)
       review_requested = nil
       failures = Hash.new(0)
+      observations = {}
       @history << { role: :user, text: task + review_seed_context }
       @max_steps.times do
         reply = next_reply
         unless reply[:calls].empty?
-          stalled = perform_batch(reply[:calls], failures)
+          stalled = perform_batch(reply[:calls], failures, observations)
           return stalled if stalled
           next
         end
@@ -314,7 +315,8 @@ module Master
     end
 
     # Finish the proposed batch before deciding whether the turn has stalled.
-    def perform_batch(calls, failures)
+    def perform_batch(calls, failures, observations)
+      first = @ledger.receipts.size
       actions = {}
       calls.each do |call|
         receipt = perform(call)
@@ -329,11 +331,34 @@ module Master
         end
       end
       stalled = actions.keys.find { |fingerprint| failures[fingerprint] >= REPEATED_FAILURE_LIMIT }
-      return unless stalled
+      if stalled
+        name = actions.fetch(stalled)
+        reason = "repeated unsuccessful #{name} action without an intervening write or successful retry"
+        @ledger.record(tool: "agent_stop", target: name, ok: false, output: reason, before: stalled)
+        return Result.new(status: "INCONCLUSIVE", reason: reason, reply: "")
+      end
 
-      name = actions.fetch(stalled)
-      reason = "repeated unsuccessful #{name} action without an intervening write or successful retry"
-      @ledger.record(tool: "agent_stop", target: name, ok: false, output: reason, before: stalled)
+      repeated_observation(calls, @ledger.since(first).receipts, observations)
+    end
+
+    # Re-reading after an edit is necessary; repeating identical observations
+    # in consecutive rounds is not. Include observed bytes, not just arguments.
+    def repeated_observation(calls, events, state)
+      unless events.size == calls.size && events.all? { |r| r.ok && %w[read list search law].include?(r.tool) }
+        state.clear
+        return
+      end
+
+      identities = calls.zip(events).map do |call, receipt|
+        [action_fingerprint(call), receipt.target, receipt.before, receipt.after, Digest::SHA256.hexdigest(receipt.output.to_s)]
+      end
+      fingerprint = Digest::SHA256.hexdigest(JSON.generate(identities.sort_by { |row| row.first }))
+      state[:count] = state[:fingerprint] == fingerprint ? state.fetch(:count) + 1 : 1
+      state[:fingerprint] = fingerprint
+      return if state[:count] < REPEATED_FAILURE_LIMIT
+
+      reason = "repeated identical successful observations without new evidence or intervening work"
+      @ledger.record(tool: "agent_stop", target: "observation", ok: false, output: reason, before: fingerprint)
       Result.new(status: "INCONCLUSIVE", reason: reason, reply: "")
     end
 

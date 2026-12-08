@@ -72,6 +72,26 @@ class TestFix < Minitest::Test
     assert_nil repair.send(:context_split, paths, [write, failure], failure)
   end
 
+  def test_false_pass_on_unchanged_findings_pauses_before_clean_owners
+    FileUtils.mkdir_p(File.join(@dir, "other"))
+    File.write(File.join(@dir, "other/z.rb"), File.read(File.join(@dir, "a.rb")))
+    commit_all(@dir)
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "other/z.rb" })),
+      say("No actionable defect established.\n\nstatus: PASS")
+    )
+    result = fix(provider).run(%w[b.rb other/z.rb])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "PASS contradicted by 1 findings"
+    assert_includes result.reason, "no repair writes or finding resolution"
+    assert_equal 2, provider.requests.size
+    assert_empty @ledger.writes
+    receipt = @ledger.receipts.find { |r| r.tool == "repair_findings" }
+    refute receipt.ok
+    assert_includes JSON.parse(receipt.output).fetch("findings").first, "ruby_silent_rescue"
+    assert_equal "other/z.rb", receipt.target
+  end
+
   def test_convergence_measure_ignores_external_symlink_contents
     Dir.mktmpdir do |outside|
       secret = File.join(outside, "external.rb")

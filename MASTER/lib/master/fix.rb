@@ -41,7 +41,9 @@ module Master
         Preserve record ownership, SOA serials, signing keys,
         file modes and service dependencies. Validate off-host with native tools when available.
         Never run production mutations, signing, reloads or builds during repair.
-      - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
+      - Detector findings are seeds, not the ceiling. Investigate each reported finding.
+        Correct genuine defects; explain any unresolved finding as an evidence gap. Do not claim PASS
+        with outstanding detector findings. Review semantic architecture and perceptual artifacts.
       - For Rails, trace each affected application, nested engine and shared consumer through
         complete user journeys: entry, success, error, recovery, authorization and accessibility.
         Measure actual mobile and desktop pages, keyboard and touch behavior, focus, contrast,
@@ -240,7 +242,10 @@ module Master
       pending = @journal&.state&.fetch("pending_chunk", nil)
       # Resume the interrupted owner first, then review every other owner again.
       # Changed dependencies can invalidate earlier approvals.
-      chunks.sort_by! { |chunk| (chunk & pending).empty? ? 1 : 0 } if pending
+      affected = current.findings.map(&:path).to_set
+      chunks.sort_by!.with_index do |chunk, index|
+        [pending && (chunk & pending).any? ? 0 : 1, chunk.any? { |path| affected.include?(path) } ? 0 : 1, index]
+      end
       chunks.flat_map { |chunk| repair_chunk(chunk, current) }
     end
 
@@ -264,6 +269,11 @@ module Master
         reason = "provider interrupted repair: #{failure.output}"
         @journal&.pause(reason)
         raise Paused, reason
+      end
+      stall = events.find { |r| r.tool == "agent_stop" && r.target == "observation" && !r.ok }
+      if stall
+        @journal&.pause(stall.output)
+        raise Paused, stall.output
       end
       @journal&.checkpoint("repair", pending_chunk: nil)
       [outcome]
@@ -317,9 +327,31 @@ module Master
       outcome = @agent.call.run(task, scope: chunk.join(" "), visual_scope: chunk, detector_laws: scan.detector_laws.slice(*chunk))
       evidence = @ledger.since(first)
       outcome = review_coverage(chunk, outcome, evidence)
+      outcome = review_findings(chunk, findings, outcome, evidence)
       @ledger.record_integration_review(pending, outcome.reply) if outcome.status == "PASS"
       @log.out("fix", "#{outcome.status} #{chunk.size} files: #{outcome.reason}")
       outcome
+    end
+
+    # The runtime, not the model, decides whether detector findings remain.
+    def review_findings(chunk, before, outcome, evidence)
+      return outcome unless outcome.status == "PASS"
+
+      current = scan(chunk)
+      remaining = current.findings.map(&:to_s).sort
+      return outcome if remaining.empty? && current.skipped.empty?
+
+      reason = "PASS contradicted by #{remaining.size} findings and #{current.skipped.size} unscanned files"
+      @ledger.record(tool: "repair_findings", target: chunk.join(" "), ok: false,
+                     output: JSON.generate(claim: outcome.reply, findings: remaining, skipped: current.skipped))
+      @log.out("fix", reason)
+      remaining.each { |finding| @log.out("law", finding) }
+      if evidence.writes.empty? && remaining.any? && remaining == before.map(&:to_s).sort
+        reason += "; no repair writes or finding resolution"
+        @journal&.pause(reason)
+        raise Paused, reason
+      end
+      Result.new(status: "INCONCLUSIVE", reason: reason, reply: outcome.reply)
     end
 
     def rendered_context(chunk)
