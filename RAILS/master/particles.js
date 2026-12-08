@@ -23,8 +23,8 @@ function particleRenderer(canvas) {
     const shell = Math.sqrt(1 - r * r);
     const z = front ? .39 * shell + relief - .16 * (1 - hollow) : -.26 * shell;
     // Relief and oblique light define the sculpture, not a painted outline.
-    const light = .65 + .35 * Math.tanh(4 * x + .8);
-    const shade = front ? hollow * light * (.28 + .62 * orbit + 1.0 * nose + .55 * grooves + .24 * seed) : 0;
+    const light = .79 + .21 * Math.tanh(4 * x + .8);
+    const shade = front ? hollow * light * (.40 + .62 * orbit + 1.0 * nose + .55 * grooves + .24 * seed + .18 * r ** 6) : 0;
     // Every carrier retains a stable identity and aperture destination.
     const ring = .64 + .18 * (seed - .5);
     return { x, y, z, seed, phase, shade,

@@ -72,14 +72,28 @@ async function checkLayouts(browser) {
       const state = await page.evaluate(() => ({
         mode: renderer.mode(), frame, signal,
         canvases: document.querySelectorAll("canvas").length,
-        overflow: document.documentElement.scrollWidth > innerWidth
+        overflow: document.documentElement.scrollWidth > innerWidth,
+        heightOverflow: document.documentElement.scrollHeight > innerHeight,
+        separated: document.querySelector("canvas").getBoundingClientRect().bottom <=
+          document.querySelector("footer").getBoundingClientRect().top + 1
       }));
       assert.equal(state.canvases, 1);
       assert.equal(state.overflow, false);
+      assert.equal(state.heightOverflow, false);
+      assert.equal(state.separated, true);
       assert.equal(state.frame, 0);
       assert.equal(state.signal, 0);
       assert.ok(["webgl", "canvas2d"].includes(state.mode));
-      assert.equal(await page.getByRole("button", { name: "Resume motion" }).count(), 1);
+      assert.equal(await page.locator("#send").isVisible(), false);
+      await page.locator("#command").fill("/help");
+      assert.equal(await page.locator("#send").isVisible(), true);
+      await page.locator("#command").fill("");
+      assert.equal(await page.locator("#settings-panel").isVisible(), false);
+      await page.getByRole("button", { name: "Settings", exact: true }).click();
+      assert.equal(await page.getByRole("button", { name: "Resume motion" }).isVisible(), true);
+      await page.keyboard.press("Escape");
+      assert.equal(await page.locator("#settings-panel").isVisible(), false);
+      assert.equal(await page.locator("#settings").evaluate(el => document.activeElement === el), true);
       console.log("face0: " + width + "x" + height + " " + state.mode + " PASS");
     } finally {
       await page.close();
@@ -91,7 +105,7 @@ async function authenticate(page) {
   await page.locator("#token").fill("wrong");
   await page.locator("#command").fill("/help");
   await page.locator("#send").click();
-  await page.waitForFunction(() => document.querySelector("#status").textContent === "Access token rejected.");
+  await page.waitForFunction(() => document.querySelector("#status").textContent === "master0: Access token rejected.");
   await page.locator("#token").fill(token);
   await page.locator("#command").fill("/help");
 }
@@ -113,6 +127,9 @@ async function checkRequest(page) {
   assert.equal(await page.locator("#token").isVisible(), false);
   assert.equal(await page.locator("#token").inputValue(), "");
   await page.waitForFunction(() => frame === 0 && signal === 0);
+  assert.equal(await page.evaluate(() => document.querySelector("canvas").getBoundingClientRect().bottom <=
+    document.querySelector("footer").getBoundingClientRect().top + 1), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true);
 }
 
 async function checkFallback(page) {
@@ -126,9 +143,11 @@ async function checkFallback(page) {
 
 async function checkPreview(page) {
   await page.goto(origin + "/preview");
-  for (const id of ["terminal", "mic", "cam", "battery"]) {
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  for (const id of ["terminal", "focus-terminal", "mic", "cam", "battery", "tts"]) {
     assert.equal(await page.locator("#" + id).isVisible(), false);
   }
+  assert.equal(await page.getByRole("button", { name: /motion/i }).isVisible(), true);
   assert.equal(await page.locator("#open-master").isVisible(), true);
 }
 
@@ -142,6 +161,12 @@ async function checkInteraction(browser) {
     assert.equal(await page.evaluate(() => signal), 0);
     await authenticate(page);
     await checkRequest(page);
+    await page.getByRole("button", { name: "Focus terminal" }).click();
+    assert.equal(await page.locator("#command").evaluate(el => document.activeElement === el), true);
+    await page.getByRole("button", { name: "Information" }).click();
+    assert.equal(await page.locator("#info-panel").isVisible(), true);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    assert.equal(await page.locator("#info-panel").isVisible(), false);
     await page.getByRole("button", { name: "Pause motion" }).click();
     assert.equal(await page.evaluate(() => frame), 0);
     await page.emulateMedia({ reducedMotion: "reduce" });

@@ -50,6 +50,9 @@ class MasterWebFaceContractTest < Minitest::Test
     refute_includes page, "<h1>MASTER</h1>"
     assert_includes page, "Helvetica, Arial, sans-serif"
     assert_includes page, "background: #000"
+    assert_includes page, "grid-template-rows: auto minmax(0, 1fr) auto"
+    assert_includes page, "height: 100%; max-height: 860px"
+    assert_includes page, "#command:placeholder-shown + #send { visibility: hidden; }"
     assert_includes page, 'aria-label="Focus terminal"'
     assert_includes page, 'aria-controls="info-panel"'
     assert_includes page, 'aria-controls="settings-panel"'
