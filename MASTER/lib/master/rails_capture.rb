@@ -209,8 +209,12 @@ module Master
       tracked = pages.filter_map { |page| page[:tracked] }
       # The operator's rule: a screenshot capture no longer makes is deleted,
       # not left to describe a page as it used to be. Only a crawl that reached
-      # every route without a failure can tell obsolete from unvisited.
-      stale = Dir[File.join(@root, "RAILS", "screenshot_#{@app}_*.png")].map { |f| f.delete_prefix("#{@root}/") } - tracked
+      # every route without a failure can tell obsolete from unvisited, and
+      # only for names this capture makes (app, then host): a screenshot under
+      # another scheme shows a page the anonymous crawl may never reach.
+      ours = @hosts.map { |host| self.class.slug(@app, "http://#{host}/") }
+      stale = Dir[File.join(@root, "RAILS", "screenshot_#{@app}_*.png")].map { |f| f.delete_prefix("#{@root}/") }
+                .select { |f| ours.any? { |slug| File.basename(f, ".png").start_with?("screenshot_#{slug}") } } - tracked
       stale.each { |file| File.delete(File.join(@root, file)) } if @complete
       @ledger.record(tool: "perceptual_capture", target: "RAILS/#{@app}", ok: pages.any?,
                      after: Digest::SHA256.file(manifest).hexdigest,
