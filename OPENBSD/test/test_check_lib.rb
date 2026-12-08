@@ -125,6 +125,13 @@ class CheckLibTest < Minitest::Test
     assert_empty missing
   end
 
+  def test_integrity_uses_direct_production_frontend_and_walkthrough_instruments
+    paths = Deploy::CheckEnvironment::INTEGRITY_CHECKS.to_h { |check| [check.name, check.path] }
+    assert_equal "MASTER/checks/lib/production.rb", paths.fetch("production")
+    assert_equal "MASTER/checks/lib/source/frontend_production.rb", paths.fetch("frontend")
+    assert_equal "MASTER/checks/lib/live/human_walkthrough.rb", paths.fetch("human_walkthrough")
+  end
+
   def test_vps_health_check_targets_core_health_check
     check = Deploy::CheckEnvironment::INTEGRITY_CHECKS.find { |entry| entry.name == "vps_health" }
     refute_nil check
