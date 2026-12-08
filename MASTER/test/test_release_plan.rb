@@ -51,6 +51,24 @@ class TestReleasePlan < Minitest::Test
     end
   end
 
+  def test_complete_native_source_and_legacy_config_do_not_prove_migration
+    with_checkout do |root|
+      Deploy::MasterRelease::REQUIRED.each do |path|
+        full = File.join(root, path)
+        FileUtils.mkdir_p(File.dirname(full))
+        File.write(full, "fixture")
+      end
+      FileUtils.mkdir_p(File.join(root, "MASTER/web/config"))
+      File.write(File.join(root, "MASTER/web/config/application.rb"), "legacy fixture")
+      git(root, "add", ".")
+      git(root, "commit", "-qm", "complete native inventory")
+      git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+      gaps = Deploy::ReleasePlan.new(root: root, io: StringIO.new).run("all")
+      refute gaps.any? { |gap| gap.include?("committed native source missing or unsafe") }
+      assert_includes gaps, "master: native web migration and rollback not verified"
+    end
+  end
+
   def test_mirror_only_plan_pins_tree_without_selecting_apps
     with_checkout do |root|
       out = StringIO.new

@@ -3,6 +3,7 @@
 require "open3"
 require "yaml"
 require_relative "../../../OPENBSD/lib/deploy_inventory"
+require_relative "../../../OPENBSD/lib/master_release"
 require_relative "production_host"
 
 module Deploy
@@ -67,11 +68,12 @@ module Deploy
           gaps << "#{app.name}: executable workstation CI entrypoint missing"
         end
       end
-      # All targets share the live MASTER checkout, including Rails-only releases.
+      # All targets share the live MASTER checkout. Neither the presence of
+      # legacy Rails files nor a complete native source tree proves migration.
       inventory.apps.select { |app| app.deploy_group == "master" }.each do |app|
-        unless File.file?(File.join(@root, app.deploy_root, "config/application.rb"))
-          gaps << "#{app.name}: native web migration and rollback not verified"
-        end
+        missing = MasterRelease::REQUIRED.reject { |path| blob_at(sha, path) }
+        gaps.concat(missing.map { |path| "#{app.name}: committed native source missing or unsafe: #{path}" })
+        gaps << "#{app.name}: native web migration and rollback not verified"
       end
       gaps << "fresh origin/main and target host identity not verified"
       gaps << "off-host build, compatible artifacts, transfer and rollback workflow not restored"
@@ -81,6 +83,12 @@ module Deploy
     end
 
     private
+
+    def blob_at(commit, path)
+      entry = git("--literal-pathspecs", "ls-tree", commit, "--", path)
+      match = entry.match(/\A100(?:644|755) blob ([0-9a-f]{40,64})\t(.+)\z/)
+      match && match[2] == path
+    end
 
     def tree_at(commit, path)
       return unless path.is_a?(String) && path.match?(%r{\A(?:MASTER|RAILS|OPENBSD)/[a-zA-Z0-9_/-]+\z})
