@@ -1,15 +1,11 @@
 # frozen_string_literal: true
 
-require_relative "../../MASTER/lib/io/exec"
+require_relative "../../MASTER/lib/master/process_runner"
 require_relative "dmesg"
 
 module Deploy
   class CheckRunner
     Result = Struct.new(:name, :success, :output, keyword_init: true)
-
-    TimeoutStatus = Struct.new(:success?) do
-      def initialize = super(false)
-    end
 
     attr_reader :results
 
@@ -38,10 +34,11 @@ module Deploy
       unit = "#{@prefix}#{@results.size + 1}"
       Deploy::Dmesg.attach(unit, "#{@prefix}0", name) unless @quiet
       started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      out, status = capture(env, *cmd)
+      out, status = Master::ProcessRunner.capture([env, *cmd], cwd: @root, timeout: @timeout)
+      out += "\nstep timed out after #{@timeout}s: #{cmd.join(' ')}\n" if status == 124
       elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
 
-      ok = status.success?
+      ok = status.zero?
       @results << Result.new(name:, success: ok, output: out)
       report(unit, name, ok, elapsed)
       Deploy::Dmesg::Report.print(unit, out, parent: "#{@prefix}0") if !out.empty? && (!ok || ENV["CHECK_VERBOSE"] == "1")
@@ -60,16 +57,6 @@ module Deploy
         unit,
         "#{elapsed.round}s of #{@timeout}s timeout, consider splitting #{name}"
       )
-    end
-
-    def capture(env, *cmd)
-      Master::Io::Exec.capture2e(
-        env, *cmd, chdir: @root, timeout: @timeout, raise_on_timeout: true
-      )
-    rescue Master::Io::Exec::TimeoutError => error
-      output = error.result&.first.to_s
-      output << "\nstep timed out after #{@timeout}s: #{cmd.join(' ')}\n"
-      [output, TimeoutStatus.new]
     end
   end
 end
