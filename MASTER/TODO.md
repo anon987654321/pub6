@@ -40,9 +40,7 @@ plateau not reached. Unread: `tools/design_tokens.rb`,
   product suite for final PASS.
 - [ ] Operator decision (PINNED_FETCH): local models are pulled by tag, not
   digest; `brew install ollama` is not version-pinned.
-- [ ] /fix RAILS: rename the generated `--pub5-signal*` custom properties
-  (MASTER `design_tokens.rb`/`design_projections.rb` and RAILS stylesheets
-  together); decide whether `checks/support/brgen_vertical_surfaces.rb`
+- [ ] /fix RAILS: decide whether `checks/support/brgen_vertical_surfaces.rb`
   (brgen surface data) belongs under RAILS.
 - [ ] /fix OPENBSD: `rc.d/amber_jobs` and `vps_ci.sh` still export
   `PUB5_RAILS_ROOT=/home/dev/pub5/RAILS`; move them to pub6 paths, then drop

@@ -49,9 +49,9 @@ $palette: true !default;
        available to every dialect, but each product opts into it semantically
        rather than replacing its own brand accent. The token reader pins these
        three values and reports drift. */
-    --pub5-signal: #C8F55F;
-    --pub5-signal-ink: #101010;
-    --pub5-signal-on-light: #50630A;
+    --brand-signal: #C8F55F;
+    --brand-signal-ink: #101010;
+    --brand-signal-on-light: #50630A;
     --color-overlay: rgb(0 0 0 / 0.4);
     /* The MASTER face's canvas: black in every theme. The embed surfaces that
        host the face (_embeds.scss) read this instead of restating the hex, so

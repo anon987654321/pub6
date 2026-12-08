@@ -435,12 +435,12 @@ tokens:
       signal_ink: "#080808"
       signal_on_light: "#3A3A3A"
       c_text: "var(--text)"
-      c_accent: "var(--pub5-signal)"
+      c_accent: "var(--brand-signal)"
       c_danger: "var(--danger)"
       c_code: "oklch(81% 0 0)"
     anchors:
       c_text: "oklch(93% 0.025 250)"
-      c_accent: "var(--pub5-signal)"
+      c_accent: "var(--brand-signal)"
       c_danger: "oklch(60% 0.14 35)"
       c_code: "oklch(81% 0.10 268)"
     # MASTER owns its terminal typeface; other apps retain the shared code stack.

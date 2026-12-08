@@ -31,9 +31,9 @@ module DesignTokens
   }.freeze
 
   VISUAL_IDENTITY_MAP = {
-    "signal" => "pub5-signal",
-    "signal_ink" => "pub5-signal-ink",
-    "signal_on_light" => "pub5-signal-on-light",
+    "signal" => "brand-signal",
+    "signal_ink" => "brand-signal-ink",
+    "signal_on_light" => "brand-signal-on-light",
     "display_size" => "text-display",
   }.freeze
 

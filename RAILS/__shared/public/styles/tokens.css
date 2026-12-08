@@ -12,9 +12,9 @@
   --hover-subtle: color-mix(in srgb, var(--text) 3%, transparent);
   --accent: #efefef;
   --danger: #e46151;
-  --pub5-signal: #C8F55F;
-  --pub5-signal-ink: #101010;
-  --pub5-signal-on-light: #50630A;
+  --brand-signal: #C8F55F;
+  --brand-signal-ink: #101010;
+  --brand-signal-on-light: #50630A;
   --text-display: clamp(40px, 6vw, 88px);
   --font: "Helvetica Neue Pro", "Helvetica Neue", Arial, sans-serif;
   --weight-normal: 400;

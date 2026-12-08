@@ -81,9 +81,9 @@ module DesignTokens
       --hover-subtle: color-mix(in srgb, var(--text) 3%, transparent);
       --accent: <%= social.fetch("accent") %>;
       --danger: <%= social.fetch("danger") %>;
-      --pub5-signal: <%= visual_identity.fetch("signal") %>;
-      --pub5-signal-ink: <%= visual_identity.fetch("signal_ink") %>;
-      --pub5-signal-on-light: <%= visual_identity.fetch("signal_on_light") %>;
+      --brand-signal: <%= visual_identity.fetch("signal") %>;
+      --brand-signal-ink: <%= visual_identity.fetch("signal_ink") %>;
+      --brand-signal-on-light: <%= visual_identity.fetch("signal_on_light") %>;
       --text-display: <%= visual_identity.fetch("display_size") %>;
       --font: <%= family %>;
       --weight-normal: 400;
@@ -167,9 +167,9 @@ module DesignTokens
     # other product dialects independent. The rendered face remains monochrome.
     palette = data.fetch("palette", {})
     lines = [":root {",
-             "  --pub5-signal: #{palette.fetch('signal', visual_identity.fetch('signal'))};",
-             "  --pub5-signal-ink: #{palette.fetch('signal_ink', visual_identity.fetch('signal_ink'))};",
-             "  --pub5-signal-on-light: #{palette.fetch('signal_on_light', visual_identity.fetch('signal_on_light'))};"]
+             "  --brand-signal: #{palette.fetch('signal', visual_identity.fetch('signal'))};",
+             "  --brand-signal-ink: #{palette.fetch('signal_ink', visual_identity.fetch('signal_ink'))};",
+             "  --brand-signal-on-light: #{palette.fetch('signal_on_light', visual_identity.fetch('signal_on_light'))};"]
     FACE_ORDER.each do |key|
       lines << "  --#{key.tr('_', '-')}: #{palette.fetch(key, anchors.fetch(key))};"
     end

@@ -2054,11 +2054,11 @@ body.vertical-marketplace .listing-review-cover-image {
 .post-progressive-indicator.is-active {
   color: var(--text);
   font-weight: var(--weight-heavy);
-  border-block-end: 2px solid var(--pub5-signal);
+  border-block-end: 2px solid var(--brand-signal);
 }
 
 html[data-theme="light"] .post-progressive-indicator.is-active {
-  border-block-end-color: var(--pub5-signal-on-light);
+  border-block-end-color: var(--brand-signal-on-light);
 }
 
 .post-progressive-step > h2 {
@@ -2745,11 +2745,11 @@ body.auth-surface:not([class*="vertical-"]) .brgen-top-chrome {
 }
 
 .home-feed-view.is-active {
-  border-block-end-color: var(--pub5-signal);
+  border-block-end-color: var(--brand-signal);
 }
 
 html[data-theme="light"] .home-feed-view.is-active {
-  border-block-end-color: var(--pub5-signal-on-light);
+  border-block-end-color: var(--brand-signal-on-light);
 }
 
 #feed-panel,
