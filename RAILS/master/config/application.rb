@@ -15,7 +15,11 @@ module MasterApp
     # including the narrowly scoped loopback health and ingress routes.
     config.hosts.clear
     config.filter_parameters += %i[text token authorization]
-    config.log_level = :warn if Rails.env.production?
+    if Rails.env.production?
+      config.log_level = :warn
+      config.logger = ActiveSupport::Logger.new($stdout)
+      config.secret_key_base = ENV.fetch("SECRET_KEY_BASE")
+    end
     config.generators.system_tests = nil
   end
 end

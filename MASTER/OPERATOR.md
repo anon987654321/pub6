@@ -293,6 +293,19 @@ unanimous review. An unchanged rejected patch stops rather than polling for
 a favorable vote. Missing models or failed transports do not trigger retries.
 This is model review, not human approval or proof of independent weights.
 
+## Terminal microphone
+
+`/listen` records eight seconds with local SoX `rec` and transcribes with an installed
+`whisper-cli` or `whisper-cpp` and `MASTER_WHISPER_MODEL` (default
+`~/.local/share/master/ggml-base.en.bin`). It shows the transcript and asks before
+sending it as conversation, never executing it as a command. Temporary audio and
+transcript files are removed. No cloud recognition, automatic microphone capture
+or production recording. Missing dependencies are INCONCLUSIVE.
+
+Set `MASTER_FIX_MAX_PASSES` to an explicit positive integer to adjust the repair
+safety budget. Repeated source identities and unchanged plateaus still stop the
+run; hitting the configured ceiling remains INCONCLUSIVE.
+
 ## Web face and ingress
 
 [Face preview](../RAILS/master/index.html) works standalone with its adjacent `particles.js`.
@@ -308,7 +321,7 @@ starts on-device dictation when the English language pack is already installed.
 Review the resulting terminal text before sending. Type `/tts` in the browser
 terminal to toggle speech through an installed local English voice. There is no
 cloud fallback or automatic language-pack download. Run `node --test test/speech_test.cjs`
-for the speech privacy and lifecycle regression tests. The Rack adapter in `RAILS/master/config.ru` supports Falcon behind a TLS proxy.
+for the speech privacy and lifecycle regression tests. The Rails application in `RAILS/master/config.ru` runs under Falcon behind a TLS proxy. Rails routing preserves the shared runtime's HTTP authorization and byte-exact face response.
 It requires `MASTER_WEB_ORIGIN=https://ai.brgen.no` and a service-user-owned
 0600 `MASTER_WEB_TOKEN_FILE` containing 64 random hex digits. Set
 `MASTER_WEB_PORT` to the bound loopback port. No token is printed by the Rack
@@ -366,8 +379,7 @@ artifact transfer, activation, rollback or health; deployment remains INCONCLUSI
 The inherited OpenBSD service and deployer still expect pub5's Rails bundles,
 assets and API contracts. The legacy deployer refuses a missing Rails runtime
 before migration. Keep the production service on its existing verified release.
-On a separate, unprivileged development host with Falcon already installed,
-run from the repository root:
+On a separate, unprivileged development host, resolve and install the Rails bundle, lock the target platform, and run the integration tests. Never do this on vm23. Then run from the repository root:
 
 ```zsh
 ruby RAILS/master/probe.rb --rehearse
@@ -375,7 +387,7 @@ ruby RAILS/master/probe.rb --rehearse
 
 If Falcon is unavailable, run `ruby RAILS/master/probe.rb --rehearse --webrick`
 with the existing WEBrick gem. This exercises the same application dispatcher
-and HTTP assertions, not Falcon or the Rack server integration.
+and HTTP assertions, not the Rails middleware or Falcon integration.
 
 The rehearsal uses port 53188, a fresh temporary token and state directory,
 no inherited model credentials, and one supervised Falcon process group. It
@@ -391,13 +403,14 @@ It refuses production and is not yet a production service configuration.
 See https://socketry.github.io/falcon/guides/deployment/index.
 
 For a manually supervised listener, set the public origin, private staging
-token file, MASTER_WEB_PORT=53188 and an existing absolute XDG_STATE_HOME
+token file, an independent Rails SECRET_KEY_BASE, RAILS_ENV=production,
+MASTER_WEB_PORT=53188 and an existing absolute XDG_STATE_HOME
 outside the source tree, then run from `RAILS/master/`. Public runtime state is stored
 under master/web in that state directory, independent of release revision.
 Production public web runs without local model inference.
 
 ```zsh
-falcon host
+bundle exec falcon host
 ```
 
 In another terminal with the same staging configuration, run

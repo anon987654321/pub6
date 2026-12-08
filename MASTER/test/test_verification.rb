@@ -101,6 +101,25 @@ class TestVerification < Minitest::Test
     end
   end
 
+  def test_master_rails_routes_use_its_own_tests_without_dartsass
+    Dir.mktmpdir do |dir|
+      %w[RAILS/master/bin/rails RAILS/test/run_all.rb MASTER/tools/design_tokens.rb].each do |path|
+        full = File.join(dir, path)
+        FileUtils.mkdir_p(File.dirname(full))
+        File.write(full, "")
+      end
+      calls = []
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) do |argv, directory:, **_options|
+        calls << [directory, argv]
+        true
+      end
+      assert Master::Verification.new(root: dir, tools: tools, log: quiet_log).run(["RAILS/master/config/routes.rb"])
+      assert_includes calls, ["RAILS/master", %w[bin/rails test]]
+      refute calls.any? { |_, argv| argv.include?("dartsass:build") || argv.include?("test:system") }
+    end
+  end
+
   def test_system_tests_require_isolation
     with_system_verifier do |verifier, calls|
       ENV.delete("MASTER_BROWSER_ISOLATED")

@@ -3,7 +3,7 @@
 require "minitest/autorun"
 
 # pub5's generated THREE assets and Rails chat view were retired from MASTER.
-# Verify the sole Rack face and the embedding boundary.
+# Verify the sole Rails face and the shared runtime embedding boundary.
 class MasterWebFaceContractTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
   WEB = File.join(ROOT, "RAILS", "master")
@@ -12,6 +12,16 @@ class MasterWebFaceContractTest < Minitest::Test
   def page = File.read(File.join(WEB, "index.html"))
   def particles = File.read(File.join(WEB, "particles.js"))
   def adapter = File.read(File.join(ROOT, "MASTER", "lib", "master", "web.rb"))
+
+  def test_master_is_a_rails_application_with_one_runtime
+    assert File.executable?(File.join(WEB, "bin/rails"))
+    assert_includes File.read(File.join(WEB, "config.ru")), "run Rails.application"
+    assert_includes File.read(File.join(WEB, "config/application.rb")), "< Rails::Application"
+    assert_includes File.read(File.join(WEB, "config/routes.rb")), 'root "face#serve"'
+    controller = File.read(File.join(WEB, "app/controllers/face_controller.rb"))
+    assert_includes controller, "runtime.call(request.env)"
+    assert_includes File.read(File.join(WEB, "config/initializers/master_runtime.rb")), "Master::Web.public_from_env"
+  end
 
   def test_one_canonical_particle_renderer_with_preserved_identity
     refute File.exist?(File.join(ROOT, "MASTER", "web"))

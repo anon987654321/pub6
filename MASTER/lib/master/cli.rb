@@ -224,7 +224,8 @@ module Master
                              max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed) }
       capture = ->(app) { RailsCapture.new(root: @root, app:, ledger:, io: @io).run }
       outcome = Fix.new(root: @root, tools: tools, ledger: ledger, agent: agent, perception: perception,
-                        council: council, journal: journal, capture:).run(paths)
+                        council: council, journal: journal, capture:,
+                        max_passes: Integer(@env.fetch("MASTER_FIX_MAX_PASSES", Fix::DEFAULT_MAX_PASSES))).run(paths)
       return outcome unless indexed && outcome.status == "PASS"
 
       Result.new(status: "INCONCLUSIVE", reason: "indexed rehearsal: #{outcome.reason}; exhaustive law coverage unproved", reply: outcome.reply)
