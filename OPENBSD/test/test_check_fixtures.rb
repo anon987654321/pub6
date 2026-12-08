@@ -187,6 +187,19 @@ class DeployIdentityFixtureTest < Minitest::Test
     end
   end
 
+  def test_native_master_requires_source_not_a_rails_application
+    Dir.mktmpdir("native-master") do |dir|
+      Deploy::MasterRelease::REQUIRED.each do |path|
+        full = File.join(dir, path)
+        FileUtils.mkdir_p(File.dirname(full))
+        File.write(full, "fixture")
+      end
+      assert_empty native_master_source_failures(dir)
+      File.delete(File.join(dir, "MASTER/web/config.ru"))
+      assert_equal ["missing or symlinked native MASTER source: MASTER/web/config.ru"], native_master_source_failures(dir)
+    end
+  end
+
   def test_the_committed_tree_passes
     out, status = Open3.capture2e(RbConfig.ruby, File.join(OPENBSD, "checks", "verify_deploy_identity.rb"))
 

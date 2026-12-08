@@ -42,7 +42,11 @@ def integrity_run(checks, root: INTEGRITY_ROOT, on_vps: Deploy::Environment.on_v
 
     script = File.join(root, check.path)
     unless File.file?(script)
-      report[:warnings] << "#{check.name}: missing #{check.path}"
+      if check.optional
+        report[:warnings] << "#{check.name}: missing #{check.path}"
+      else
+        integrity_record_failure(check, "required check missing: #{check.path}", report, io, label)
+      end
       next
     end
 
@@ -63,7 +67,7 @@ def integrity_run(checks, root: INTEGRITY_ROOT, on_vps: Deploy::Environment.on_v
     elsif ok == true
       io.puts "#{label} ok"
     elsif check.optional
-      report[:warnings] << "#{check.name}: #{out.lines.last(3).join.strip}"
+      report[:warnings] << "#{check.name}: #{out.strip}"
       io.puts "#{label} warn"
     else
       integrity_record_failure(check, out, report, io, label)

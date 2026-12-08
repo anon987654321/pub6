@@ -8,10 +8,10 @@
 require "open3"
 require "yaml"
 require_relative "../lib/utf8"
-require_relative "../lib/deploy_inventory"
+require_relative "../lib/master_release"
 
 # The functions every app's deploy script reaches through _deploy.sh.
-SHARED_FUNCTIONS = %w[deploy_tracked_app need_cmd bundle_install_as_app install_rcd relayd_add_relay].freeze
+SHARED_FUNCTIONS = %w[deploy_tracked_app need_cmd run_rails_as_app install_rcd relayd_add_relay].freeze
 
 # Which of `names` the shell does not define after sourcing `library`.
 #
@@ -31,7 +31,17 @@ rescue Errno::ENOENT
   names
 end
 
+# Source inventory is not a live release attestation.
+def native_master_source_failures(root)
+  Deploy::MasterRelease::REQUIRED.filter_map do |path|
+    full = File.join(root, path)
+    "missing or symlinked native MASTER source: #{path}" unless File.file?(full) && File.realpath(full) == full
+  end
+end
+
 return unless $PROGRAM_NAME == __FILE__
+
+abort "deploy_identity: prohibited on production" if Master::ProductionHost.detected?
 
 ROOT = File.expand_path("../..", __dir__)
 RAILS_ROOT = File.join(ROOT, "RAILS")
@@ -58,11 +68,11 @@ shared_functions += File.file?(RAILS_TASK) ? File.read(RAILS_TASK) : ""
 failures << "missing shared deploy functions: #{SHARED_DEPLOY}" if shared_functions.empty?
 missing_functions = File.file?(FUNCTION_LIBRARY) ? shell_functions_missing(FUNCTION_LIBRARY, SHARED_FUNCTIONS) : SHARED_FUNCTIONS
 failures << "sourcing #{FUNCTION_LIBRARY} defines no #{missing_functions.join(', ')}" if missing_functions.any?
-# Deployment mode's guarantee is the frozen lockfile; rails-task.ksh sets it on
-# every bundle check and install rather than through `config set deployment`.
-failures << "shared bundler helper missing deployment config" unless shared_functions.include?(
-  "BUNDLE_FROZEN=true $bundle check",
-) && shared_functions.include?("BUNDLE_FROZEN=true nice")
+# Frozen bundle verification is read-only. Production installation is refused.
+task_source = File.file?(RAILS_TASK) ? File.read(RAILS_TASK) : ""
+failures << "shared bundler helper missing frozen check" unless task_source.include?("BUNDLE_FROZEN=true $bundle check")
+failures << "production bundle-install is not explicitly refused" unless
+  task_source.match?(/bundle-install\)\s+echo "rails-task: refused dependency installation[^\n]*\n\s+exit 69/)
 
 failures << "shared bundler helper missing without config" unless shared_functions.include?(
   "export BUNDLE_WITHOUT=development:test",
@@ -95,28 +105,20 @@ metadata.each do |app, expected|
 
   failures << "missing app directory for #{app}: #{app_path}" unless Dir.exist?(app_path)
   failures << "missing README for #{app}: #{readme}" unless app == "master" || File.file?(readme)
-  failures << "missing Gemfile for #{app}: #{gemfile}" unless File.file?(gemfile)
-  failures << "missing routes for #{app}: #{routes}" unless File.file?(routes)
 
   unless File.file?(script)
     failures << "missing deploy script for #{app}: #{script}"
     next
   end
 
-  # master is not a copy-tree app, so none of the _deploy.sh contract below is
-  # asked of it: vps_deploy_master.sh pulls and restarts MASTER/web in place,
-  # and its human entry is its section in MASTER/data/law/TREE_CONTRACTS.md, which must name that script.
-  if app == "master"
-    contract = Deploy::Inventory.new(root: ROOT).tree_contract(deploy_root).to_s
-    script_name = expected.fetch("deploy_script")
-    failures << "MASTER/data/law/TREE_CONTRACTS.md ## #{deploy_root} must name #{script_name}" unless contract.include?(script_name)
-
-    failures << "missing strict mode for #{app}" unless File.read(script).include?("set -eo pipefail")
-    healthy = !File.file?(routes) || File.read(routes).include?("rails/health#show")
-    failures << "missing health route for #{app}" unless healthy
-
+  if deploy_root == "MASTER/web"
+    failures.concat(native_master_source_failures(ROOT))
+    puts "deploy_identity: native MASTER source only; live migration and rollback unverified"
     next
   end
+
+  failures << "missing Gemfile for #{app}: #{gemfile}" unless File.file?(gemfile)
+  failures << "missing routes for #{app}: #{routes}" unless File.file?(routes)
 
   content = File.read(script)
 
@@ -171,7 +173,7 @@ domains.each do |domain, apps|
 end
 
 if failures.empty?
-  puts "OPERATOR identity verification passed for #{metadata.keys.join(', ')}"
+  puts "OPERATOR source identity verification passed for #{metadata.keys.join(', ')}; no live deployment verified"
 else
   warn "OPERATOR identity verification failed:"
   failures.each { |failure| warn "- #{failure}" }

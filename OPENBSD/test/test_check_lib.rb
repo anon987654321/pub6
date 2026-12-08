@@ -173,8 +173,15 @@ class IntegrityRunTest < Minitest::Test
     previous.nil? ? ENV.delete("CHECK_STRICT_INCONCLUSIVE") : ENV["CHECK_STRICT_INCONCLUSIVE"] = previous
   end
 
-  def test_a_check_whose_script_is_gone_is_a_warning_not_a_pass
+  def test_a_missing_required_check_fails_without_execution
     report = run_chain([Check.new(name: "ghost", path: "nowhere.rb")], on_vps: true)
+
+    assert_equal ["ghost"], report[:failures]
+    assert_empty @ran
+  end
+
+  def test_a_missing_optional_check_is_named
+    report = run_chain([Check.new(name: "ghost", path: "nowhere.rb", optional: true)], on_vps: true)
 
     assert_equal ["ghost: missing nowhere.rb"], report[:warnings]
     assert_empty @ran
