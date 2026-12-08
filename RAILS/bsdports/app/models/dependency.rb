@@ -41,58 +41,48 @@ class Dependency < ApplicationRecord
   # The text tree remains the accessible source of truth; this is its compact
   # visual counterpart, not a replacement or an independent data importer.
   def self.graph_for(port)
-    root = {
-      id: port.id,
-      name: port.name,
-      pkgpath: port.pkgpath,
-      version: port.version,
-      depth: 0,
-    }
-    nodes = { port.id => root }
+    nodes = { port.id => graph_node(port, 0) }
     edges = []
     frontier = [ port ]
-    depth = 0
     truncated = false
-
-    while frontier.any?
-      if depth >= MAX_GRAPH_DEPTH
-        truncated ||= where(port_id: frontier.map(&:id)).exists?
-        break
-      end
-
-      next_frontier = []
-      includes(:depends_on).where(port_id: frontier.map(&:id)).order(:port_id, :id).each do |dependency|
-        child = dependency.depends_on
-        next unless child
-
-        unless nodes.key?(child.id)
-          if nodes.size >= MAX_GRAPH_NODES
-            truncated = true
-            next
-          end
-
-          nodes[child.id] = {
-            id: child.id,
-            name: child.name,
-            pkgpath: child.pkgpath,
-            version: child.version,
-            depth: depth + 1,
-          }
-          next_frontier << child
-        end
-
-        edges << {
-          id: dependency.id,
-          from: dependency.port_id,
-          to: child.id,
-          type: dependency.dep_type.presence || "run",
-        }
-      end
-
-      frontier = next_frontier
-      depth += 1
+  
+    MAX_GRAPH_DEPTH.times do |depth|
+      break if frontier.empty?
+  
+      frontier, level_truncated = graph_level(frontier, depth, nodes, edges)
+      truncated ||= level_truncated
     end
-
+    truncated ||= frontier.any? && where(port_id: frontier.map(&:id)).exists?
+  
     { nodes: nodes.values, edges:, truncated: }
   end
+  
+  # One breadth-first level: adds unseen children to nodes, every edge to
+  # edges, and returns the next frontier and whether the node cap cut it.
+  def self.graph_level(frontier, depth, nodes, edges)
+    next_frontier = []
+    truncated = false
+    includes(:depends_on).where(port_id: frontier.map(&:id)).order(:port_id, :id).each do |dependency|
+      child = dependency.depends_on
+      next unless child
+  
+      unless nodes.key?(child.id)
+        if nodes.size >= MAX_GRAPH_NODES
+          truncated = true
+          next
+        end
+  
+        nodes[child.id] = graph_node(child, depth + 1)
+        next_frontier << child
+      end
+  
+      edges << { id: dependency.id, from: dependency.port_id, to: child.id, type: dependency.dep_type.presence || "run" }
+    end
+    [ next_frontier, truncated ]
+  end
+  
+  def self.graph_node(port, depth)
+    { id: port.id, name: port.name, pkgpath: port.pkgpath, version: port.version, depth: }
+  end
+  private_class_method :graph_level, :graph_node
 end

@@ -128,26 +128,7 @@ module Ports
       port = Port.find_or_initialize_by(platform:, pkgpath: metadata[:pkgpath])
       old_version = port.version
       thin_metadata = metadata.key?(:full_pkgname)
-      attributes = {
-        name: metadata[:name],
-        version: metadata[:version].presence || "unknown",
-        last_updated: Date.current,
-      }
-      if thin_metadata
-        attributes[:category] = category if port.new_record?
-      else
-        attributes.merge!(
-          category: category,
-          comment: metadata[:comment],
-          description: metadata[:description],
-          homepage: safe_homepage(metadata[:homepage], metadata[:pkgpath]),
-          permit_file_distfiles: metadata[:permit_file_distfiles] == true
-        )
-      end
-      # New synthetic rows stay hidden until this complete index run has
-      # succeeded. Existing rows keep their last known availability on failure.
-      attributes[:available] = false if thin_metadata && port.new_record?
-      port.assign_attributes(attributes)
+      port.assign_attributes(port_attributes(port, metadata, category, thin_metadata))
       unless thin_metadata
         port[:maintainer] = metadata[:maintainer]
         port.maintainer_id = maintainer&.id
@@ -158,6 +139,31 @@ module Ports
       record_version_change(port, old_version)
       queue_dependencies(port, metadata)
       @ports_count += 1
+    end
+
+    # A package index row is thin: it names and versions a port but carries no
+    # description, so it only categorises a port it creates.
+    def port_attributes(port, metadata, category, thin_metadata)
+      attributes = {
+        name: metadata[:name],
+        version: metadata[:version].presence || "unknown",
+        last_updated: Date.current,
+      }
+      if thin_metadata
+        attributes[:category] = category if port.new_record?
+        # New synthetic rows stay hidden until this complete index run has
+        # succeeded. Existing rows keep their last known availability on failure.
+        attributes[:available] = false if port.new_record?
+      else
+        attributes.merge!(
+          category: category,
+          comment: metadata[:comment],
+          description: metadata[:description],
+          homepage: safe_homepage(metadata[:homepage], metadata[:pkgpath]),
+          permit_file_distfiles: metadata[:permit_file_distfiles] == true
+        )
+      end
+      attributes
     end
 
     # A package index is a complete snapshot only after every row parsed

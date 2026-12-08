@@ -13,26 +13,8 @@ class NvdCveCrossrefJob < ApplicationJob
     port = Port.find_by(id: port_id)
     return unless port
 
-    scheduled_at = Time.iso8601(slot_at.to_s)
-    now = Time.current
-
-    if now < scheduled_at
-      self.class.reserve_and_enqueue(port_id:, slot_at: scheduled_at)
-      return
-    end
-
-    # A drained or delayed queue may run many expired reservations together.
-    # Re-reserve stale jobs in order; only the first gets an immediate slot.
-    if now >= scheduled_at + NvdRateLimit.interval
-      scheduled_at = NvdRateLimit.reserve_slot
-      if scheduled_at > Time.current
-        self.class.reserve_and_enqueue(port_id:, slot_at: scheduled_at)
-        return
-      end
-    end
-
-    if (allowed_at = NvdRateLimit.claim_or_defer)
-      self.class.reserve_and_enqueue(port_id:, slot_at: allowed_at)
+    if (later = deferred_slot(Time.iso8601(slot_at.to_s)))
+      self.class.reserve_and_enqueue(port_id:, slot_at: later)
       return
     end
 
@@ -43,6 +25,21 @@ class NvdCveCrossrefJob < ApplicationJob
       source_vertical: "bsdports",
       metadata: { status: result.status.to_s, advisory_count: result.count, error: result.error }
     )
+  end
+
+  # The time to wait for, or nil to run now: this job's slot is still ahead, a
+  # stale reservation drew a fresh slot that is ahead, or the shared limit defers.
+  def deferred_slot(scheduled_at)
+    now = Time.current
+    return scheduled_at if now < scheduled_at
+
+    # A drained or delayed queue may run many expired reservations together.
+    # Re-reserve stale jobs in order; only the first gets an immediate slot.
+    if now >= scheduled_at + NvdRateLimit.interval
+      scheduled_at = NvdRateLimit.reserve_slot
+      return scheduled_at if scheduled_at > Time.current
+    end
+    NvdRateLimit.claim_or_defer
   end
 
   def self.reserve_and_enqueue(port_id:, slot_at:)

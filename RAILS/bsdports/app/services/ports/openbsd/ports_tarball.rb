@@ -130,17 +130,22 @@ module Ports
         false
       end
 
+      # HTTPS on 443 without credentials, and no redirect may change the origin.
+      def verify_mirror!(uri, origin)
+        unless uri.is_a?(URI::HTTPS) && uri.port == 443 && uri.userinfo.nil?
+          raise URI::InvalidURIError, "ports mirror must use HTTPS on port 443"
+        end
+        return if [ uri.scheme, uri.host, uri.port ] == origin
+
+        raise URI::InvalidURIError, "ports mirror redirect changed origin"
+      end
+
       def download(from, to, limit: 3, origin: nil, max_bytes: MAX_TARBALL_BYTES)
         raise "too many redirects for #{from}" if limit.negative?
 
         uri = URI.parse(from)
-        unless uri.is_a?(URI::HTTPS) && uri.port == 443 && uri.userinfo.nil?
-          raise URI::InvalidURIError, "ports mirror must use HTTPS on port 443"
-        end
         origin ||= [ uri.scheme, uri.host, uri.port ]
-        unless [ uri.scheme, uri.host, uri.port ] == origin
-          raise URI::InvalidURIError, "ports mirror redirect changed origin"
-        end
+        verify_mirror!(uri, origin)
 
         # Resolve, reject private/reserved addresses, pin the socket destination,
         # and cap the body before writing it. Never follow a redirect to a new host.
