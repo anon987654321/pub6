@@ -25,13 +25,13 @@ module Deploy
       Check.new(name: "deploy_identity", path: "OPENBSD/checks/verify_deploy_identity.rb"),
       Check.new(name: "production", path: RAILS_CHECKS, args: %w[production]),
       Check.new(name: "phantom_fk", path: "MASTER/checks/lib/source/phantom_foreign_keys.rb"),
-      Check.new(name: "frontend", path: RAILS_CHECKS, args: %w[frontend_production]),
+      Check.new(name: "frontend", path: "MASTER/checks/lib/source/frontend_production.rb"),
       Check.new(name: "relayd_smoke", path: "OPENBSD/checks/deploy_smoke_check.rb"),
       Check.new(name: "domain_align", path: "OPENBSD/checks/domain_alignment.rb"),
       Check.new(name: "crawl_inventory", path: "MASTER/tools/rails/crawl_probe.rb"),
       Check.new(name: "schema_migration", path: "OPENBSD/checks/schema_migration.rb"),
       Check.new(name: "asset_freshness", path: "MASTER/checks/lib/source/generated_asset.rb"),
-      Check.new(name: "human_walkthrough", path: RAILS_CHECKS, args: %w[human_walkthrough]),
+      Check.new(name: "human_walkthrough", path: "MASTER/checks/lib/live/human_walkthrough.rb"),
       Check.new(name: "vps_health", path: "OPENBSD/checks/health_check.rb", args: ["--core"], needs: %i[vps]),
     ].freeze
 
