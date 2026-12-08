@@ -1529,6 +1529,21 @@ nb:
     promo_headline: "God mat, like i nærheten"
     promo_body: "%{restaurant} har dagens meny klar for bestilling."
     promo_cta: "Se menyen"
+    # Stored as the English key; shown in the reader's language.
+    cuisines:
+      norwegian: Norsk
+      italian: Italiensk
+      chinese: Kinesisk
+      japanese: Japansk
+      indian: Indisk
+      thai: Thai
+      mexican: Meksikansk
+      pizza: Pizza
+      burger: Burger
+      kebab: Kebab
+      sushi: Sushi
+      vegetarian: Vegetar
+      vegan: Vegansk
     unsave: Fjern lagring
     save_restaurant: Lagre
     order_food: Menyer i nærheten

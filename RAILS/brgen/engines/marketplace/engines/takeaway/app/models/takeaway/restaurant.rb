@@ -38,6 +38,12 @@ class Takeaway::Restaurant < ApplicationRecord
   has_many :opening_hours, class_name: "Takeaway::OpeningHour", dependent: :destroy
 
   CUISINE_TYPES = %w[Norwegian Italian Chinese Japanese Indian Thai Mexican Pizza Burger Kebab Sushi Vegetarian Vegan].freeze
+
+  # The stored type is an English key; every surface shows it in the reader's
+  # language, and an unknown type shows as stored.
+  def self.cuisine_label(type) = I18n.t(type.to_s.downcase, scope: "takeaway.cuisines", default: type.to_s)
+
+  def cuisine_label = self.class.cuisine_label(cuisine_type)
   SORTS = %w[popular delivery_fee minimum_order].freeze
   CENTS_PER_KRONE = 100.0
 

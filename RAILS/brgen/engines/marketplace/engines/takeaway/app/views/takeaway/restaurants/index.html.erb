@@ -14,7 +14,7 @@
                headline: t("takeaway.promo_headline"),
                body: t("takeaway.promo_body", restaurant: @promo_restaurant.name),
                price: @promo_menu_item&.price_display,
-               badge: @promo_restaurant.cuisine_type,
+               badge: @promo_restaurant.cuisine_label,
                cta: t("takeaway.promo_cta")
              )
            end %>

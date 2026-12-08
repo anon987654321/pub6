@@ -2,7 +2,7 @@
 
 <header class="page-header">
   <hgroup>
-    <p><%= @restaurant.cuisine_type %> · <%= @restaurant.city_label %></p>
+    <p><%= @restaurant.cuisine_label %> · <%= @restaurant.city_label %></p>
     <%= tag.h1 t("takeaway.order_from", restaurant: @restaurant.name) %>
     <%= tag.p @restaurant.address %>
   </hgroup>

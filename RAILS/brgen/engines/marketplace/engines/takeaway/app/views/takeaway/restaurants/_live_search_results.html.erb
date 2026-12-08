@@ -10,8 +10,9 @@
   <% end %>
   <% Takeaway::Restaurant::CUISINE_TYPES.each do |cuisine| %>
     <%= link_to restaurants_path(restaurant_filter_params.merge("cuisine" => cuisine)), class: "deal-cat#{" active" if params[:cuisine] == cuisine}", aria: { current: (params[:cuisine] == cuisine ? "page" : nil) } do %>
-      <span class="store-shortcut-well" aria-hidden="true"><%= cuisine.first %></span>
-      <%= cuisine %>
+      <% label = Takeaway::Restaurant.cuisine_label(cuisine) %>
+      <span class="store-shortcut-well" aria-hidden="true"><%= label.first %></span>
+      <%= label %>
     <% end %>
   <% end %>
 </nav>

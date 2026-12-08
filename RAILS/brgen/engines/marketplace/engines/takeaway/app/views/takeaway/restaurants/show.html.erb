@@ -35,7 +35,7 @@
     compares, where Kaufland leads on the price. %>
 <nav class="store-breadcrumb" aria-label="<%= t("storefront.breadcrumb") %>">
   <%= link_to t("storefront.restaurants"), restaurants_path %>
-  <%= link_to @restaurant.cuisine_type, restaurants_path(cuisine: @restaurant.cuisine_type) if @restaurant.cuisine_type.present? %>
+  <%= link_to @restaurant.cuisine_label, restaurants_path(cuisine: @restaurant.cuisine_type) if @restaurant.cuisine_type.present? %>
   <%= tag.span @restaurant.name, aria: { current: "page" } %>
 </nav>
 
@@ -70,7 +70,7 @@
 
     <section class="store-buybox" aria-label="<%= t("takeaway.restaurant_info") %>">
       <p class="store-buybox-price"><small><%= t("takeaway.delivery_label") %></small> <%= @restaurant.delivery_fee_display %></p>
-      <p><%= @restaurant.cuisine_type %> · <%= @restaurant.address %>, <%= @restaurant.city_label %></p>
+      <p><%= @restaurant.cuisine_label %> · <%= @restaurant.address %>, <%= @restaurant.city_label %></p>
       <%# t(count:) goes through the locale's own plural rules. %>
       <p><%= t("takeaway.min_order_short", min: @restaurant.min_order_display) %> · <%= t("takeaway.saves", count: @restaurant.favorites.size) %></p>
       <%# A stated radius is a promise worth restating where the reader decides;

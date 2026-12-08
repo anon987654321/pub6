@@ -12,7 +12,7 @@
       <% else %>
         <div class="deal-card-placeholder" aria-hidden="true"><%= restaurant.name.to_s.first&.upcase %></div>
       <% end %>
-      <%= tag.span restaurant.cuisine_type, class: "deal-badge deal-badge--soft" if restaurant.cuisine_type.present? %>
+      <%= tag.span restaurant.cuisine_label, class: "deal-badge deal-badge--soft" if restaurant.cuisine_type.present? %>
     </div>
     <div class="deal-card-body">
       <%# The storefront ladder (StorefrontCardLadderTest): price, then name,

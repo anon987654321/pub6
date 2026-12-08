@@ -1521,6 +1521,21 @@ en:
     promo_headline: "Fresh finds, close to home"
     promo_body: "%{restaurant} brings today's menu to your door."
     promo_cta: "View menu"
+    # Stored as the English key; shown in the reader's language.
+    cuisines:
+      norwegian: Norwegian
+      italian: Italian
+      chinese: Chinese
+      japanese: Japanese
+      indian: Indian
+      thai: Thai
+      mexican: Mexican
+      pizza: Pizza
+      burger: Burger
+      kebab: Kebab
+      sushi: Sushi
+      vegetarian: Vegetarian
+      vegan: Vegan
     unsave: Unsave
     save_restaurant: Save
     order_food: Menus nearby
