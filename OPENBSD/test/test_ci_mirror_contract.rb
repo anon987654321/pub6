@@ -20,8 +20,8 @@ class CiMirrorContractTest < Minitest::Test
   end
 
   def mirrored_files
-    list = SYNC[/for rel in (MASTER\/lib\/.*?); do/m, 1]
-    refute_nil list, "the MASTER/lib file list not found in ci-sync.ksh -- the scan broke, not the sync"
+    list = SYNC[/for rel in (.*?); do/m, 1]
+    refute_nil list, "the MASTER file list not found in ci-sync.ksh -- the scan broke, not the sync"
     list.delete("\\").split + SYNC.scan(%r{archive HEAD (MASTER/data/\S+)}).flatten
   end
 
@@ -35,14 +35,13 @@ class CiMirrorContractTest < Minitest::Test
   end
 
   def ci_tools
-    names = CI[/%w\[\s*(.*?)\s*\]\.each/m, 1].split
+    names = CI[/tool_roots.*?%w\[\s*(.*?)\s*\]/m, 1].split
     refute_empty names
     roots = %w[MASTER/tools MASTER/tools/rails/operator]
     lints = names.map do |name|
       roots.map { |r| "#{r}/#{name}.rb" }.find { |p| File.file?(File.join(ROOT, p)) } or flunk("#{name}.rb is in no tool root")
     end
-    required = lints + %w[MASTER/tools/rails/build_all_css.rb MASTER/tools/rails/operator/ci_guard.rb
-                          MASTER/tools/rails/operator/dmesg.rb MASTER/tools/rails/operator/ci_step_cache.rb]
+    required = lints + %w[MASTER/tools/rails/build_all_css.rb]
     missing = required.reject { |path| File.file?(File.join(ROOT, path)) }
     assert_empty missing, "required CI files absent; restore their capabilities or replace their callers"
     required

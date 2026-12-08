@@ -83,10 +83,9 @@ rm -f "$mirror/MASTER/data/tokens.yml" "$mirror/MASTER/data/laws.yml"
 git -c safe.directory="$repo" -C "$repo" archive HEAD MASTER/data/tokens.yml | tar xf - -C "$mirror"
 rm -rf "$mirror/MASTER/lib/operator"
 git -c safe.directory="$repo" -C "$repo" archive HEAD MASTER/lib/operator | tar xf - -C "$mirror"
-for rel in MASTER/lib/boot/paths.rb MASTER/lib/ground/swallow.rb \
-           MASTER/lib/fix/unified_diff.rb MASTER/lib/io/exec.rb MASTER/lib/io/process_spawn.rb \
-           MASTER/lib/trace/dmesg.rb MASTER/lib/trace/logging.rb \
-           MASTER/lib/voice/playback.rb MASTER/lib/voice/typography.rb MASTER/checks/support/brgen_vertical_surfaces.rb; do
+for rel in MASTER/checks/support/brgen_vertical_surfaces.rb \
+           MASTER/lib/master/log.rb MASTER/lib/master/process_runner.rb \
+           MASTER/lib/master/production_host.rb; do
   git -c safe.directory="$repo" -C "$repo" archive HEAD "$rel" | tar xf - -C "$mirror"
 done
 
