@@ -499,3 +499,18 @@ An explicit `MASTER_MODEL` remains pinned. An interrupted repair is not silently
 replayed on another model; its journal remains authoritative. Public gateway
 discovery failures do not hide other public routes. No private repair history is
 sent to public compute.
+
+### Public page browsing
+
+    MASTER/bin/master browse https://example.org/ --select main
+    MASTER/bin/master browse https://example.org/news --select article --next 'a.next' --pages 3
+
+The operator names a public HTTPS URL. The static reader uses installed
+Nokogiri (HTML5), the shared pinned-address SSRF guard, and no browser
+profile, cookies, scripts, forms or credentials. Each observed page yields
+its source URL, body digest, selected text and links. Pagination follows at
+most one explicitly selected same-origin anchor per page; cycles, external
+redirects and oversized responses fail closed. A page limit reports the
+next URL instead of claiming the entire site was read. Use the existing
+local `probe` and `capture` commands for rendered Rails interfaces.
+No model-driven browsing or authenticated interaction is admitted here.

@@ -31,6 +31,7 @@ module Master
         sandbox [--images] [--json]   inspect the development toolchain; no installation
         models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ...   local model readiness
         research SOURCE PUBLIC WORDS   discover public metadata; codepen takes no query
+        browse URL [--select CSS] [--next CSS --pages N]   read public HTML without executing it
         photo-review PNG PNG ...   compare explicitly selected local photographs
         capture RAILS/APP [--limit N]   crawl and photograph an app for the screen council; no model
         council-tally BALLOTS.json   qualify candidates: a measured cause, two KEEP and no REJECT
@@ -52,7 +53,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint check prompt law models research photo-review capture council-tally probe grep affected deploy voice help -h --help].include?(argv.first)
+      if %w[agent-contracts sandbox lint check prompt law models research browse photo-review capture council-tally probe grep affected deploy voice help -h --help].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -93,6 +94,9 @@ module Master
       when "research"
         require_relative "research"
         finish(Research.new(env: @env, io: @io, ledger: @ledger).run(paths))
+      when "browse"
+        require_relative "browser"
+        finish(Browser.new(env: @env, io: @io, ledger: @ledger).run(paths))
       when "photo-review" then photo_review(paths)
       when "capture" then finish(capture(paths))
       when "council-tally" then finish(council_tally(paths))
