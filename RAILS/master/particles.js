@@ -1,8 +1,60 @@
 "use strict";
 
+// A second destination for the same particles, inspired by the supplied mask.
+// Two broad lobes, hollow eyes, a central ridge and an open oval mouth.
+function maskTargets() {
+  const targets = [];
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  function add(x, y, z, shade) { targets.push({ x, y, z, shade }); }
+  function loop(count, cx, cy, rx, ry, angle, tube, depth) {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    for (let i = 0; i < count; i++) {
+      const a = i * golden, b = i * golden * Math.sqrt(2);
+      const u = ((i * 2654435761) >>> 0) / 4294967296;
+      const interior = i % 5 === 0;
+      const r = interior ? Math.sqrt(u) * .87 : 1 + tube * Math.cos(b);
+      const x = rx * r * Math.cos(a), y = ry * r * Math.sin(a);
+      add(cx + x * c - y * s, cy + x * s + y * c,
+        depth + (interior ? .10 * Math.sqrt(1 - r * r) : .10 * Math.sin(b)),
+        interior ? .34 : .92);
+    }
+  }
+  loop(850, -.34, -.48, .33, .40, -.32, .13, .02);
+  loop(950, .34, -.52, .36, .44, .32, .06, .08);
+  loop(430, -.18, .04, .10, .15, -.28, .24, .18);
+  loop(490, .16, .02, .12, .15, .22, .25, .20);
+  loop(480, -.09, .67, .14, .19, .26, .17, .16);
+  for (let i = 0; i < 350; i++) {
+    const u = (i + .5) / 350, a = i * golden;
+    const y = -.77 + 1.59 * u;
+    add(.09 - .19 * u + .035 * Math.cos(a), y, .23 + .07 * Math.sin(a), .94);
+  }
+  for (let i = 0; i < 200; i++) {
+    const u = (i + .5) / 200, a = i * golden;
+    const side = i % 2 ? 1 : -1;
+    add(-.05 + side * (.25 * (1 - u) + .045 * Math.cos(a)), .13 + .47 * u,
+      .12 + .07 * Math.sin(a), .58);
+  }
+  for (let i = 0; i < 50; i++) {
+    const a = i * golden, r = .75 + .22 * ((i * 2654435761) >>> 0) / 4294967296;
+    add(.75 * r * Math.cos(a), r * Math.sin(a), .03, .46);
+  }
+  // Match vertical order so carriers travel locally rather than crossing the face.
+  return targets.sort((a, b) => a.y - b.y);
+}
+
+function idleMaskPhase(seconds) {
+  const smooth = t => t * t * (3 - 2 * t);
+  if (seconds <= 0 || seconds >= 14) return 0;
+  if (seconds < 4) return smooth(seconds / 4);
+  if (seconds <= 10) return 1;
+  return smooth((14 - seconds) / 4);
+}
+
 // One persistent point field; both renderers use the same geometry and motion.
 function particleRenderer(canvas) {
   const count = 3800;
+  const masks = maskTargets();
   const points = Array.from({ length: count }, (_, i) => {
     const y = 2 * (i + .5) / count - 1;
     const phase = i * Math.PI * (3 - Math.sqrt(5));
@@ -17,7 +69,7 @@ function particleRenderer(canvas) {
     const seed = ((i * 2654435761) >>> 0) / 4294967296;
     // Every face point has one stable destination in the signal aperture.
     const ring = .64 + .18 * (seed - .5);
-    return { x, y, z: z * .65, seed, phase, shade: (1 - .82 * eye) * (1 - .63 * mouth),
+    return { x, y, z: z * .65, seed, phase, mask: masks[i], shade: (1 - .82 * eye) * (1 - .63 * mouth),
       sx: ring * Math.cos(phase), sy: ring * Math.sin(phase), sz: .08 * (seed - .5) };
   });
   const gpuCanvas = canvas.cloneNode(false);
@@ -47,15 +99,16 @@ function particleRenderer(canvas) {
     ctx.fillStyle = "#080808";
     ctx.fillRect(0, 0, width, height);
     const signal = state.signal || 0;
+    const mask = state.mask || 0;
     const c = Math.cos(state.turn), s = Math.sin(state.turn);
     for (const p of points) {
       const drift = (1 - state.settle) * (.3 + p.seed * .75);
-      const x = (p.x * (1 - signal) + p.sx * signal) * state.breath + drift * Math.cos(p.phase + state.t * .2);
-      const y = (p.y * (1 - signal) + p.sy * signal) * state.breath + drift * Math.sin(p.phase + state.t * .2);
-      const z = p.z * (1 - signal) + p.sz * signal + state.ripple * Math.sin(state.t * 1.5 + y * 7 + p.phase);
+      const x = ((p.x * (1 - mask) + p.mask.x * mask) * (1 - signal) + p.sx * signal) * state.breath + drift * Math.cos(p.phase + state.t * .2);
+      const y = ((p.y * (1 - mask) + p.mask.y * mask) * (1 - signal) + p.sy * signal) * state.breath + drift * Math.sin(p.phase + state.t * .2);
+      const z = (p.z * (1 - mask) + p.mask.z * mask) * (1 - signal) + p.sz * signal + state.ripple * Math.sin(state.t * 1.5 + y * 7 + p.phase);
       const depth = z * c - x * s;
       const perspective = 1 / (1 - depth * .25);
-      const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * (p.shade * (1 - signal) + signal)));
+      const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * ((p.shade * (1 - mask) + p.mask.shade * mask) * (1 - signal) + signal)));
       const dot = pixel * (.7 + .5 * p.seed);
       ctx.fillStyle = "rgba(235,235,235," + light.toFixed(3) + ")";
       ctx.fillRect(width / 2 + (x * c + z * s) * perspective * scale, height / 2 + y * perspective * scale, dot, dot);
@@ -82,6 +135,8 @@ function webgl(canvas, points) {
     attribute vec3 position;
     attribute vec3 detail;
     attribute vec3 aperture;
+    attribute vec4 alternate;
+    uniform float mask;
     uniform float signal;
     uniform vec2 resolution;
     uniform vec4 motion;
@@ -90,7 +145,7 @@ function webgl(canvas, points) {
     void main() {
       float t = motion.x, settle = motion.y, turn = motion.z, breath = motion.w;
       float drift = (1.0 - settle) * (0.3 + detail.x * 0.75);
-      vec3 form = mix(position, aperture, signal);
+      vec3 form = mix(mix(position, alternate.xyz, mask), aperture, signal);
       float x = form.x * breath + drift * cos(detail.y + t * 0.2);
       float y = form.y * breath + drift * sin(detail.y + t * 0.2);
       float z = form.z + scale.z * sin(t * 1.5 + y * 7.0 + detail.y);
@@ -100,7 +155,7 @@ function webgl(canvas, points) {
       vec2 p = vec2(x * c + z * s, -y) * perspective * scale.x;
       gl_Position = vec4(2.0 * p / resolution, 0.0, 1.0);
       gl_PointSize = scale.y * (0.7 + 0.5 * detail.x);
-      light = clamp((0.12 + 0.79 * (depth + 0.65) / 1.3) * mix(detail.z, 1.0, signal), 0.025, 0.95);
+      light = clamp((0.12 + 0.79 * (depth + 0.65) / 1.3) * mix(mix(detail.z, alternate.w, mask), 1.0, signal), 0.025, 0.95);
     }`;
   const fragment = `
     precision mediump float;
@@ -120,15 +175,15 @@ function webgl(canvas, points) {
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
-    const data = new Float32Array(points.flatMap(p => [p.x, p.y, p.z, p.seed, p.phase, p.shade, p.sx, p.sy, p.sz]));
+    const data = new Float32Array(points.flatMap(p => [p.x, p.y, p.z, p.seed, p.phase, p.shade, p.sx, p.sy, p.sz, p.mask.x, p.mask.y, p.mask.z, p.mask.shade]));
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    for (const [name, offset] of [["position", 0], ["detail", 12], ["aperture", 24]]) {
+    for (const [name, size, offset] of [["position", 3, 0], ["detail", 3, 12], ["aperture", 3, 24], ["alternate", 4, 36]]) {
       const location = gl.getAttribLocation(program, name);
       gl.enableVertexAttribArray(location);
-      gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 36, offset);
+      gl.vertexAttribPointer(location, size, gl.FLOAT, false, 52, offset);
     }
-    const uniforms = Object.fromEntries(["resolution", "motion", "scale", "signal"].map(name => [name, gl.getUniformLocation(program, name)]));
+    const uniforms = Object.fromEntries(["resolution", "motion", "scale", "signal", "mask"].map(name => [name, gl.getUniformLocation(program, name)]));
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(8 / 255, 8 / 255, 8 / 255, 1);
@@ -139,6 +194,7 @@ function webgl(canvas, points) {
       gl.uniform4f(uniforms.motion, state.t, state.settle, state.turn, state.breath);
       gl.uniform3f(uniforms.scale, scale, pixel, state.ripple);
       gl.uniform1f(uniforms.signal, state.signal || 0);
+      gl.uniform1f(uniforms.mask, state.mask || 0);
       gl.drawArrays(gl.POINTS, 0, points.length);
     } };
   } catch (error) {

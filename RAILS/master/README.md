@@ -6,4 +6,6 @@ The native Rack application uses the Ruby runtime in [MASTER](../../MASTER/READM
 
 The approved resting composition uses the December 6, 20:23 CET renderer (`e4f278d`): 3,800 deterministic particles with subtle facial geometry on `#080808`, the Helvetica-style ai.brgen.no wordmark, terminal/information/settings controls above and a plain terminal below. Media and motion controls live in settings. Status comes from real activity, never a fabricated boot sequence.
 
+After 90 seconds of uninterrupted rest, the same carriers can form a Papua New Guinea-inspired mask: four seconds in, six at rest, four out. Requests, microphone activity, typing and local speech take priority. Paused motion, reduced motion, hidden pages and embedded previews disable the alternate. No continuous idle rendering.
+
 Production cutover remains blocked pending migration and rollback proof. See the [operator guide](../../MASTER/OPERATOR.md).

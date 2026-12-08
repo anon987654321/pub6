@@ -70,7 +70,7 @@ async function checkLayouts(browser) {
     try {
       await page.goto(origin);
       const state = await page.evaluate(() => ({
-        mode: renderer.mode(), frame, signal,
+        mode: renderer.mode(), frame, signal, mask, maskTimer,
         canvases: document.querySelectorAll("canvas").length,
         overflow: document.documentElement.scrollWidth > innerWidth,
         heightOverflow: document.documentElement.scrollHeight > innerHeight,
@@ -83,6 +83,8 @@ async function checkLayouts(browser) {
       assert.equal(state.separated, true);
       assert.equal(state.frame, 0);
       assert.equal(state.signal, 0);
+      assert.equal(state.mask, 0);
+      assert.equal(state.maskTimer, 0);
       assert.ok(["webgl", "canvas2d"].includes(state.mode));
       assert.equal(await page.locator("#send").isVisible(), false);
       await page.locator("#command").fill("/help");
@@ -159,6 +161,18 @@ async function checkInteraction(browser) {
     await page.goto(origin);
     await page.waitForFunction(() => frame === 0);
     assert.equal(await page.evaluate(() => signal), 0);
+    // Exercise the full alternate without waiting for the idle interval.
+    const alternate = await page.evaluate(() => {
+      const targets = maskTargets();
+      const now = performance.now();
+      maskStarted = now - 4000;
+      draw(now);
+      const full = mask;
+      draw(now, true);
+      return { count: targets.length, finite: targets.every(p => Object.values(p).every(Number.isFinite)),
+        phases: [0, 2, 4, 10, 12, 14].map(idleMaskPhase), full, restored: mask, canvases: document.querySelectorAll("canvas").length };
+    });
+    assert.deepEqual(alternate, { count: 3800, finite: true, phases: [0, .5, 1, 1, .5, 0], full: 1, restored: 0, canvases: 1 });
     await authenticate(page);
     await checkRequest(page);
     await page.getByRole("button", { name: "Focus terminal" }).click();

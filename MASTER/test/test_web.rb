@@ -67,7 +67,7 @@ class TestWeb < Minitest::Test
     assert_equal "text/javascript; charset=utf-8", response.headers.fetch("Content-Type")
     assert_includes response.body, "gl.drawArrays(gl.POINTS"
     assert_includes response.body, "webglcontextlost"
-    assert_includes response.body, "vec3 form = mix(position, aperture, signal)"
+    assert_includes response.body, "vec3 form = mix(mix(position, alternate.xyz, mask), aperture, signal)"
     assert_includes response.body, "gl.uniform1f(uniforms.signal, state.signal || 0)"
     page = request("GET", "/").body
     assert_includes page, "((turnBusy ? 1 : 0) - signal)"

@@ -48,7 +48,7 @@
     <button id="info" type="button" aria-label="Information" aria-expanded="false" aria-controls="info-panel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10h.01"/></svg></button>
     <button id="settings" type="button" aria-label="Settings" aria-expanded="false" aria-controls="settings-panel"><svg viewBox="0 0 24 24"><path d="m9 3 1-1h4l1 4 3 1 3-1 2 4-3 2v2l3 2-2 4-3-1-3 1-1 3h-4l-1-3-3-1-3 1-2-4 3-2v-2L1 10l2-4 3 1 3-1z"/><circle cx="12" cy="12" r="3"/></svg></button>
   </nav>
-  <section class="panel" id="info-panel" aria-label="Information" hidden><p>MASTER. An assistant governed by written law. The face moves only for real activity. Use the terminal for commands; settings hold local media and motion controls.</p></section>
+  <section class="panel" id="info-panel" aria-label="Information" hidden><p>MASTER. An assistant governed by written law. The face reflects real activity and occasionally changes form while idle. Use the terminal for commands; settings hold local media and motion controls.</p></section>
   <section class="panel" id="settings-panel" aria-label="Settings" hidden>
     <button id="motion" type="button" aria-label="Pause motion" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg><span>Motion</span></button>
     <button id="mic" type="button" aria-label="Microphone" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg><span>Microphone</span></button>
@@ -92,14 +92,30 @@ let origin = performance.now();
 let micStream, cameraStream, audio, analyser, samples;
 let level = 0;
 let signal = 0, lastDraw = performance.now();
+let mask = 0, maskStarted = null, maskTimer = 0;
+const maskInterval = 90000;
 let microphoneBusy = false, cameraBusy = false, turnBusy = false;
 function note(message) { status.textContent = "master0: " + message; }
+function clearMaskTimer() { clearTimeout(maskTimer); maskTimer = 0; }
+function canMorph() {
+  return !paused && !embedded && !document.hidden && !turnBusy && !analyser &&
+    !command.value.trim() && !window.speechSynthesis?.speaking && !window.speechSynthesis?.pending;
+}
+function scheduleMask() {
+  if (maskTimer || paused || embedded || document.hidden) return;
+  maskTimer = setTimeout(() => {
+    maskTimer = 0;
+    if (!canMorph()) { scheduleMask(); return; }
+    maskStarted = performance.now();
+    start();
+  }, maskInterval);
+}
 function setMotion(value) {
   paused = value;
   motion.setAttribute("aria-pressed", String(paused));
   motion.setAttribute("aria-label", paused ? "Resume motion" : "Pause motion");
   motion.querySelector("path").setAttribute("d", paused ? "M8 5l12 7-12 7z" : "M9 5v14M15 5v14");
-  if (paused) { cancelAnimationFrame(frame); frame = 0; draw(performance.now(), true); }
+  if (paused) { clearMaskTimer(); maskStarted = null; cancelAnimationFrame(frame); frame = 0; draw(performance.now(), true); }
   else { origin = performance.now() - 5200; start(); }
 }
 function draw(now, still = false) {
@@ -114,28 +130,41 @@ function draw(now, still = false) {
     for (const n of samples) sum += ((n - 128) / 128) ** 2;
     level += (Math.sqrt(sum / samples.length) - level) * .12;
   }
+  // The alternate is decorative idle motion, not a processing signal.
+  if (still || !canMorph()) maskStarted = null;
+  if (maskStarted !== null) {
+    const elapsed = (now - maskStarted) / 1000;
+    mask = idleMaskPhase(elapsed);
+    if (elapsed >= 14) maskStarted = null;
+  } else {
+    mask = still || mask < .001 ? 0 : mask * Math.exp(-dt * 3);
+  }
   const gather = still ? 1 : Math.min(1, Math.max(0, t / 5.2));
   const settle = 1 - (1 - gather) ** 3;
   const arrival = still ? 0 : 1 - settle;
   const turn = .14 * Math.sin(t * .19) * arrival * (1 - signal);
   const breath = 1 + .012 * Math.sin(t * 1.05) * arrival + (still ? 0 : Math.min(level, .25) * .25);
-  renderer.draw({ t, settle, turn, breath, signal, ripple: still ? 0 : .025 * signal + .007 * arrival });
+  renderer.draw({ t, settle, turn, breath, signal, mask, ripple: still ? 0 : .025 * signal + .007 * arrival });
 }
 function tick(now) {
   frame = 0;
   if (paused || document.hidden) return;
-  if (now - origin >= 5200 && !turnBusy && !analyser && signal < .001) {
+  draw(now);
+  if (now - origin >= 5200 && !turnBusy && !analyser && signal < .001 && maskStarted === null && mask === 0) {
     draw(now, true);
+    scheduleMask();
     return;
   }
-  draw(now);
   frame = requestAnimationFrame(tick);
 }
-function start() { if (!frame && !paused && !document.hidden) frame = requestAnimationFrame(tick); }
+function start() {
+  clearMaskTimer();
+  if (!frame && !paused && !document.hidden) frame = requestAnimationFrame(tick);
+}
 motion.addEventListener("click", () => setMotion(!paused));
 preference.addEventListener("change", event => setMotion(event.matches));
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { cancelAnimationFrame(frame); frame = 0; }
+  if (document.hidden) { clearMaskTimer(); maskStarted = null; mask = 0; cancelAnimationFrame(frame); frame = 0; }
   else start();
 });
 
@@ -201,6 +230,7 @@ if (!embedded && navigator.getBattery) navigator.getBattery().then(battery => {
 }).catch(() => note("Battery status unavailable."));
 const terminal = document.getElementById("terminal");
 const command = document.getElementById("command");
+command.addEventListener("input", start);
 const send = document.getElementById("send");
 const tokenInput = document.getElementById("token");
 const transcript = document.getElementById("transcript");
@@ -296,7 +326,7 @@ terminal.addEventListener("submit", async event => {
   } catch (error) { note("Request failed: " + error.message); }
   finally { turnBusy = false; start(); command.disabled = false; send.disabled = false; (tokenInput.hidden ? command : tokenInput).focus(); }
 });
-addEventListener("pagehide", () => { speech.stop(); token = ""; tokenInput.value = ""; stopMic(); stopCamera(); cancelAnimationFrame(frame); });
+addEventListener("pagehide", () => { clearMaskTimer(); maskStarted = null; speech.stop(); token = ""; tokenInput.value = ""; stopMic(); stopCamera(); cancelAnimationFrame(frame); });
 renderer.resize();
 if (paused) setMotion(true);
 else start();

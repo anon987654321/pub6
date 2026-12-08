@@ -18,19 +18,31 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, 'src="particles.js"'
     assert_equal 1, page.scan(/particleRenderer\(document/).size
     assert_includes particles, "const count = 3800"
-    assert_includes particles, "vec3 form = mix(position, aperture, signal)"
+    assert_includes particles, "vec3 form = mix(mix(position, alternate.xyz, mask), aperture, signal)"
     assert_includes particles, "webglcontextlost"
     assert_includes particles, "state.signal"
     refute_includes page, "THREE.WebGLRenderer"
   end
 
-  def test_the_face_responds_only_to_real_activity_and_respects_motion_preference
+  def test_the_face_distinguishes_activity_from_idle_motion_and_respects_preferences
     assert_includes page, "((turnBusy ? 1 : 0) - signal)"
     assert_includes page, "prefers-reduced-motion: reduce"
     assert_includes page, "signal = still ? 0 :"
     assert_includes page, "!turnBusy && !analyser && signal < .001"
     assert_includes page, "document.hidden"
     assert_equal 1, page.scan(/function tick\(/).size
+  end
+
+  def test_idle_mask_shares_the_original_carriers_and_stops_for_activity
+    assert_includes particles, "const masks = maskTargets()"
+    assert_includes particles, "mask: masks[i]"
+    assert_includes particles, "function idleMaskPhase(seconds)"
+    assert_includes particles, "uniform float mask"
+    assert_includes page, "const maskInterval = 90000"
+    assert_includes page, "if (still || !canMorph()) maskStarted = null"
+    assert_includes page, "!paused && !embedded && !document.hidden && !turnBusy && !analyser"
+    assert_includes page, "maskStarted === null && mask === 0"
+    assert_includes page, "clearMaskTimer(); maskStarted = null"
   end
 
   def test_the_shell_keeps_plain_prompt_accessible_controls_and_local_speech
