@@ -221,16 +221,31 @@ class TestVisualCandidates < Minitest::Test
     view = self.view
     # Isolate the final candidate gate from the separate screenshot quality gate.
     view.define_singleton_method(:review_pages) { |_| { PAGE => { status: "PASS" } } }
-    provider = ScriptedProvider.new(
+    scripted = ScriptedProvider.new(
       act(call("read", { "path" => PAGE })),
       act(call("visual_candidates", { "page" => PAGE, "alternatives" => JSON.generate(@alternatives) })),
-      value == 2 ? act(call("apply_visual_candidate", { "receipt" => "r2" })) : act(call("write", { "path" => PAGE, "content" => page(value) })),
+      value == 2 ? act(call("apply_visual_candidate", { "receipt" => "selected" })) : act(call("write", { "path" => PAGE, "content" => page(value) })),
       act(call("read", { "path" => PAGE })),
       act(call("run", { "command" => "rake test" })),
       say("integration: page.html owns its copy; direct correction.\n\nstatus: PASS"),
       act(call("read", { "path" => PAGE })),
       say("Reviewed.\n\nstatus: PASS")
     )
+    # Resolve the selection receipt id at apply time: architecture receipts
+    # recorded before the agent shift global ids, and a real agent reads the
+    # id from the visual_candidates result instead of assuming an offset.
+    ledger = @ledger
+    provider = Object.new
+    provider.define_singleton_method(:label) { scripted.label }
+    provider.define_singleton_method(:chat) do |system:, history:, tools:|
+      reply = scripted.chat(system: system, history: history, tools: tools)
+      Array(reply[:calls]).each do |entry|
+        next unless entry[:name] == "apply_visual_candidate"
+        selection = ledger.receipts.reverse.find { |r| r.tool == "visual_candidates" && r.before }
+        entry[:args] = entry[:args].merge("receipt" => selection.id) if selection
+      end
+      reply
+    end
     council = Master::Agent::SPECIALISTS.to_h do |role|
       model = ScriptedProvider.new(say(JSON.generate(decision: "KEEP", reason: "fixture")))
       model.define_singleton_method(:label) { "local:#{role}" }
