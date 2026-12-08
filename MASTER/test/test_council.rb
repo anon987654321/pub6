@@ -4,6 +4,46 @@ require_relative "helper"
 
 class TestCouncil < Minitest::Test
   include TestHelpers
+  def test_observation_preserves_order_and_serial_default
+    members = { "a" => 1, "b" => 2, "c" => 3 }
+    thread = Thread.current
+    serial = Master::Council.observe(members, parallel: false) do |role, value|
+      assert_same thread, Thread.current
+      [role, value]
+    end
+    assert_equal members, serial
+    entered = Queue.new
+    release = Queue.new
+    coordinator = Thread.new do
+      Master::Council.observe(members, parallel: true) do |role, value|
+        entered << role
+        release.pop
+        [role, value]
+      end
+    end
+    begin
+      assert_equal members.keys.sort, Timeout.timeout(5) { 3.times.map { entered.pop }.sort }
+    ensure
+      3.times { release << true }
+      coordinator.join
+    end
+    assert_equal members.to_a, coordinator.value.to_a
+  end
+
+  def test_parallel_observation_waits_for_all_workers_on_error
+    members = { "a" => 1, "b" => 2, "c" => 3 }
+    completed = Queue.new
+    assert_raises(Master::Provider::Error) do
+      Master::Council.observe(members, parallel: true) do |role, value|
+        raise Master::Provider::Error, "unavailable" if role == "a"
+
+        completed << role
+        [role, value]
+      end
+    end
+    assert_equal %w[b c], 2.times.map { completed.pop }.sort
+  end
+
   def test_candidate_veto_and_missing_evidence
     candidates = Master::Council.candidates("architect" => ["first", "second", "third"])
     ballots = {
