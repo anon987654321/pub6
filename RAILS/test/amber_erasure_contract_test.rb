@@ -37,38 +37,43 @@ class AmberErasureContractTest < Minitest::Test
     assert_includes job, 'raise "erasure table unavailable: #{name}"'
   end
 
+  # Every line the job must keep: public threads stay, private links go.
+  PRIVATE_LINK_ERASURE = [
+    "Public posts and comments remain",
+    "Post.where(item_id: item_ids).update_all(item_id: nil)",
+    "Post.where(outfit_id: outfit_ids).update_all(outfit_id: nil)",
+    "CreatorWardrobeItem.where(item_id: item_ids)",
+    "WardrobeItem.where(item_id: item_ids)",
+    "Recommendation.where(item_id: item_ids)",
+    "DeclutterReview.where(item_id: item_ids)",
+    "DeclutterOutcome.where(item_id: item_ids)",
+    'Comment.where(commentable_type: "Item", commentable_id: item_ids)',
+    'Comment.where(commentable_type: "Outfit", commentable_id: outfit_ids)',
+    'Shared::ReviewCase.where(reviewable_type: "Item", reviewable_id: item_ids)',
+    'Shared::ReviewCase.where(reviewable_type: "Outfit", reviewable_id: outfit_ids)',
+    'Shared::OutboundClick.where(subject_type: "Item", subject_id: item_ids)',
+    'Shared::OutboundClick.where(subject_type: "Outfit", subject_id: outfit_ids)',
+    'Shared::OutboundClick.where(subject_type: "Comment", subject_id: private_comment_ids)',
+    'reaction_model.where(reactable_type: "Message", reactable_id: message_ids)',
+    'notification_model.where(notifiable_type: "Message", notifiable_id: message_ids)',
+    'Shared::OutboundClick.where(subject_type: "Message", subject_id: message_ids)',
+    'Vote.where(votable_type: "Message", votable_id: message_ids)',
+    'Message.where(sender_id: user_id).or(Message.where(recipient_id: user_id))',
+    'destroy_each(DeclutterChallenge.where(item_id: item_ids))',
+    'reaction_model.where(reactable_type: "Item", reactable_id: item_ids)',
+    'notification_model.where(notifiable_type: "Item", notifiable_id: item_ids)',
+    'notification_model.where(notifiable_type: "Comment", notifiable_id: private_comment_ids)',
+    'reaction_model.where(reactable_type: "Comment", reactable_id: private_comment_ids)',
+    'Vote.where(votable_type: "Comment", votable_id: private_comment_ids)',
+    'Vote.where(votable_type: "Item", votable_id: item_ids)',
+    "DeclutterReview.where(item_id: item_ids)",
+    "DeclutterOutcome.where(item_id: item_ids)",
+  ].freeze
+
   def test_public_threads_remain_but_private_item_and_outfit_links_are_removed
     job = read("RAILS/amber/app/jobs/user_purge_job.rb")
 
-    assert_includes job, "Public posts and comments remain"
-    assert_includes job, "Post.where(item_id: item_ids).update_all(item_id: nil)"
-    assert_includes job, "Post.where(outfit_id: outfit_ids).update_all(outfit_id: nil)"
-    assert_includes job, "CreatorWardrobeItem.where(item_id: item_ids)"
-    assert_includes job, "WardrobeItem.where(item_id: item_ids)"
-    assert_includes job, "Recommendation.where(item_id: item_ids)"
-    assert_includes job, "DeclutterReview.where(item_id: item_ids)"
-    assert_includes job, "DeclutterOutcome.where(item_id: item_ids)"
-    assert_includes job, 'Comment.where(commentable_type: "Item", commentable_id: item_ids)'
-    assert_includes job, 'Comment.where(commentable_type: "Outfit", commentable_id: outfit_ids)'
-    assert_includes job, 'Shared::ReviewCase.where(reviewable_type: "Item", reviewable_id: item_ids)'
-    assert_includes job, 'Shared::ReviewCase.where(reviewable_type: "Outfit", reviewable_id: outfit_ids)'
-    assert_includes job, 'Shared::OutboundClick.where(subject_type: "Item", subject_id: item_ids)'
-    assert_includes job, 'Shared::OutboundClick.where(subject_type: "Outfit", subject_id: outfit_ids)'
-    assert_includes job, 'Shared::OutboundClick.where(subject_type: "Comment", subject_id: private_comment_ids)'
-    assert_includes job, 'reaction_model.where(reactable_type: "Message", reactable_id: message_ids)'
-    assert_includes job, 'notification_model.where(notifiable_type: "Message", notifiable_id: message_ids)'
-    assert_includes job, 'Shared::OutboundClick.where(subject_type: "Message", subject_id: message_ids)'
-    assert_includes job, 'Vote.where(votable_type: "Message", votable_id: message_ids)'
-    assert_includes job, 'Message.where(sender_id: user_id).or(Message.where(recipient_id: user_id))'
-    assert_includes job, 'destroy_each(DeclutterChallenge.where(item_id: item_ids))'
-    assert_includes job, 'reaction_model.where(reactable_type: "Item", reactable_id: item_ids)'
-    assert_includes job, 'notification_model.where(notifiable_type: "Item", notifiable_id: item_ids)'
-    assert_includes job, 'notification_model.where(notifiable_type: "Comment", notifiable_id: private_comment_ids)'
-    assert_includes job, 'reaction_model.where(reactable_type: "Comment", reactable_id: private_comment_ids)'
-    assert_includes job, 'Vote.where(votable_type: "Comment", votable_id: private_comment_ids)'
-    assert_includes job, 'Vote.where(votable_type: "Item", votable_id: item_ids)'
-    assert_includes job, "DeclutterReview.where(item_id: item_ids)"
-    assert_includes job, "DeclutterOutcome.where(item_id: item_ids)"
+    PRIVATE_LINK_ERASURE.each { |snippet| assert_includes job, snippet }
     refute_match(/\{ model: "Post", key: :user_id \}/, job)
     refute_match(/\{ model: "Comment", key: :user_id \}/, job)
   end

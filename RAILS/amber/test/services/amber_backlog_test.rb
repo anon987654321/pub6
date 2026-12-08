@@ -64,12 +64,10 @@ class AmberBacklogTest < Minitest::Test
     assert_localised "app/views/connections/index.html.erb", "connections.title", "Connections"
   end
 
-  def test_wardrobe_analytics_upload_pipeline_and_outfit_generation_are_wired
+  def test_wardrobe_analytics_and_outfit_generation_are_wired
     analytics = read("app/services/wardrobe_analytics.rb")
     generator = read("app/services/outfit_generation.rb")
     routes = read("config/routes.rb")
-    item_form = read("app/views/items/_form.html.erb")
-    media_picker = Shared::Engine.root.join("frontend/media_picker_controller.js").read
 
     assert_includes analytics, "never_worn"
     assert_includes analytics, "underused"
@@ -83,13 +81,6 @@ class AmberBacklogTest < Minitest::Test
     assert_includes read("app/controllers/wardrobe_items_controller.rb"), "WardrobeAnalytics"
     assert_includes read("app/controllers/outfits_controller.rb"), "OutfitGeneration"
     assert_includes read("app/controllers/outfits_controller.rb"), "Weather"
-    media_job = read("app/jobs/wardrobe_media_job.rb")
-    assert_includes media_job, "FingerprintGarmentJob"
-    assert_includes media_job, "photo_polish"
-    assert_includes item_form, "media-picker"
-    assert_includes item_form, "data-controller="
-    assert_includes item_form, "direct_upload: true"
-    assert_includes media_picker, "drop(event)"
     assert_localised "app/views/wardrobe_items/analytics.html.erb", "pages.analytics", "Wardrobe analytics"
     assert_localised "app/views/wardrobe_items/analytics.html.erb", "wardrobe.coach_rules", "rules, not AI"
     # assert_localised, like the two lines above it. This read the source for the
@@ -98,6 +89,19 @@ class AmberBacklogTest < Minitest::Test
     # when they were converted. The helper checks both halves: the view goes
     # through the key, and en.yml still says what this test says it says.
     assert_localised "app/views/outfits/index.html.erb", "outfits.generate_label", "Generate outfit"
+  end
+
+  def test_wardrobe_upload_pipeline_is_wired
+    item_form = read("app/views/items/_form.html.erb")
+    media_picker = Shared::Engine.root.join("frontend/media_picker_controller.js").read
+    media_job = read("app/jobs/wardrobe_media_job.rb")
+
+    assert_includes media_job, "FingerprintGarmentJob"
+    assert_includes media_job, "photo_polish"
+    assert_includes item_form, "media-picker"
+    assert_includes item_form, "data-controller="
+    assert_includes item_form, "direct_upload: true"
+    assert_includes media_picker, "drop(event)"
   end
 
   def test_style_evolution_timeline_is_wired
