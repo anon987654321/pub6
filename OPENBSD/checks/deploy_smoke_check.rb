@@ -2,6 +2,9 @@
 # frozen_string_literal: true
 
 require "json"
+require "rbconfig"
+require_relative "../../MASTER/lib/master/production_host"
+require_relative "../../MASTER/lib/master/process_runner"
 require "yaml"
 require_relative "../lib/utf8"
 require_relative "../lib/token_echo"
@@ -164,47 +167,12 @@ def check_fleet_route(failures, name)
 end
 
 def check_master_web(failures)
-  master_web = File.join(ROOT, "MASTER", "web", "config", "environments", "production.rb")
-  if File.file?(master_web)
-    text = File.read(master_web)
-    failures << "MASTER/web: missing assume_ssl" unless text.match?(/\bconfig\.assume_ssl\s*=\s*true\b/)
-  end
-
-  auth_tier = File.join(ROOT, "MASTER", "web", "app", "middleware", "auth_tier.rb")
-  if File.file?(auth_tier)
-    text = File.read(auth_tier)
-    failures << "MASTER/web: forbidden author URL auth bypass" if text.match?(/\bauthor_url\b|\bAUTHOR_NAME\b|\bmaster_author\b/)
-    failures << "MASTER/web: weak fixed token length" if text.match?(/\bTOKEN_LENGTH\s*=\s*1[0-9]\b/)
-    failures << "MASTER/web: missing high-entropy token generation" unless text.include?("SecureRandom.urlsafe_base64")
-  else
-    failures << "MASTER/web: missing AuthTier middleware"
-  end
-
-  master_web_root = File.join(ROOT, "MASTER", "web")
-
-  [
-    File.join(master_web_root, "public/face.runtime.js"),
-    File.join(master_web_root, "lib/tasks/face_runtime.rake"),
-    File.join(master_web_root, "lib/tasks/face_modules_bundle.rake"),
-    File.join(master_web_root, "script/build_face_modules.sh"),
-    File.join(master_web_root, "script/probe_http"),
-    File.join(master_web_root, "script/ci_web_probe"),
-  ].each do |path|
-    failures << "MASTER/web: missing #{path.delete_prefix(ROOT + '/')}" unless File.file?(path)
-  end
-
-  chat_index = File.join(master_web_root, "app/views/chat/index.html.erb")
-  if File.file?(chat_index)
-    chat_body = File.read(chat_index)
-    primer = File.join(master_web_root, "public/face_primer.js")
-    primer_body = File.file?(primer) ? File.read(primer) : ""
-    # The boot path is public/face_primer.js, loaded synchronously by the view,
-    # which hands it the digested face.js URL.
-    lazy_boot = chat_body.include?('asset_path("face_primer.js")') && chat_body.include?('asset_path("face.js")') &&
-                primer_body.include?("function loadFace")
-    failures << "MASTER/web: chat index missing lazy face boot (face_primer.js)" unless lazy_boot
-  else
-    failures << "MASTER/web: missing MASTER/web/app/views/chat/index.html.erb"
+  # Exercise the Rails adapter contract and its public access boundary off-host.
+  %w[RAILS/test/master_web_face_contract_test.rb RAILS/master/probe.rb].each do |script|
+    args = [RbConfig.ruby, script]
+    args.concat(%w[--rehearse --webrick]) if script.end_with?("/probe.rb")
+    output, status = Master::ProcessRunner.capture(args, cwd: ROOT, timeout: 60)
+    failures << "#{script}: #{output}" unless status.zero?
   end
 end
 
@@ -238,6 +206,8 @@ end
 # check the shape it must flag.
 return unless $PROGRAM_NAME == __FILE__
 
+abort "deploy smoke: REFUSED production host" if Master::ProductionHost.detected?
+
 failures = []
 check_relayd(failures)
 check_httpd(failures)
@@ -255,4 +225,4 @@ if failures.any?
 end
 
 apps_count = deployed_apps.size
-puts "Deploy smoke check passed (relayd and httpd templates + #{apps_count} production configs + MASTER/web probes)."
+puts "Deploy smoke check passed (relayd and httpd templates + #{apps_count} production configs + RAILS/master runtime probes)."
