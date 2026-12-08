@@ -13,9 +13,13 @@ module Master
       ["oxllm", "http://127.0.0.1:8080/v1", %w[basic strong smart], "MASTER_LLM_GATEWAY_KEY"],
       ["freellmpool", "http://127.0.0.1:8081/v1", %w[auto], "FREELLMPOOL_PROXY_KEY"]
     ].freeze
+    RETRY_AFTER = 60
+    REPLICATE_MODEL = "meta/meta-llama-3-8b-instruct"
     AUTH = {
       "claude" => ["claude", %w[auth status], %w[auth login]],
-      "chatgpt" => ["codex", %w[login status], %w[login]]
+      "chatgpt" => ["codex", %w[login status], %w[login]],
+      "grok" => ["grok", %w[models], %w[login]],
+      "glm" => ["zcode", nil, %w[login]]
     }.freeze
     GREETINGS = /\A(?:hello|hi|hey|good morning|good evening|hei|hallo)[!.?]*\z/i
     SYSTEM = "You are a concise conversational assistant. Answer the public message directly. Do not request local files, secrets or tool access."
@@ -26,6 +30,7 @@ module Master
       @env, @io, @runner = env, io, runner
       @inventory = inventory || method(:catalog)
       @routes = []
+      @retry_at = {}
       @label = nil
     end
 
@@ -48,8 +53,30 @@ module Master
             format: :openai, timeout: Provider.model_timeout(@env, default: 60))
         end
       end
+      add_keyed_routes
+      @routes.reject! { |route| @retry_at.fetch(route.label, 0) > ProcessRunner.clock }
       @routes
     end
+
+    def add_keyed_routes
+      if (key = credential("OPENROUTER_API_KEY"))
+        @routes << Provider.new(name: "openrouter", model: "openrouter/free", key: key,
+          base: "https://openrouter.ai/api/v1", format: :openai, timeout: Provider.model_timeout(@env, default: 60))
+      end
+      return unless @env["MASTER_CREDIT_COMPUTE"] == "1"
+
+      if (key = credential("GEMINI_API_KEY"))
+        @routes << Provider.new(name: "gemini", model: "gemini-2.5-flash-lite", key: key,
+          base: "https://generativelanguage.googleapis.com/v1beta/openai", format: :openai,
+          timeout: Provider.model_timeout(@env, default: 60))
+      end
+      if (key = credential("REPLICATE_API_KEY") || credential("REPLICATE_API_TOKEN"))
+        @routes << Provider.new(name: "replicate", model: REPLICATE_MODEL, key: key,
+          base: "https://api.replicate.com/v1", format: :openai,
+          http: method(:replicate_chat), timeout: Provider.model_timeout(@env, default: 90))
+      end
+    end
+    private :add_keyed_routes
 
     def available? = @routes.any?
 
@@ -71,6 +98,7 @@ module Master
         rescue Provider::Error => e
           Log.out("model", "#{route.label}: unavailable (#{e.class})", io: @io)
           @routes.delete(route)
+          @retry_at[route.label] = ProcessRunner.clock + RETRY_AFTER
         end
       end
       @label = nil
@@ -83,11 +111,13 @@ module Master
 
       AUTH.each do |name, (command, args, _)|
         binary = executable(command)
-        state = if binary
+        state = if binary && args
                   Dir.mktmpdir("master-auth-") do |dir|
                     _, code = @runner.capture([binary, *args], cwd: dir, timeout: 5)
-                    code.zero? ? "signed in; inference unverified" : "login required or status unavailable"
+                    code.zero? ? "CLI status succeeded; inference unverified" : "login required or status unavailable"
                   end
+                elsif binary
+                  "CLI installed; authentication unverified"
                 else
                   "CLI not installed"
                 end
@@ -106,6 +136,52 @@ module Master
     end
 
     private
+
+    def credential(name)
+      value = @env[name].to_s
+      value unless value.empty?
+    end
+
+    # Replicate has a prediction API, not an OpenAI chat endpoint. Use a fixed
+    # official text model, a server-side deadline and only fixed-origin polling.
+    def replicate_chat(_url, body, headers)
+      messages = body.fetch(:messages)
+      unless messages.size == 2 && messages[0][:role] == "system" && messages[1][:role] == "user" && body.fetch(:tools).empty?
+        raise Provider::Error, "replicate requires one public message and no tools"
+      end
+      input = { prompt: messages[1].fetch(:content), system_prompt: messages[0].fetch(:content) }
+      data = replicate_request(Net::HTTP::Post, "/v1/models/#{REPLICATE_MODEL}/predictions",
+        headers.merge("Prefer" => "wait=10", "Cancel-After" => "60s"), { input: input })
+      id = data.fetch("id")
+      raise Provider::Error, "invalid prediction identity" unless id.is_a?(String) && id.match?(/\A[a-zA-Z0-9_-]+\z/)
+
+      while %w[starting processing].include?(data["status"])
+        sleep 1
+        data = replicate_request(Net::HTTP::Get, "/v1/predictions/#{id}", headers)
+      end
+      raise Provider::Error, "prediction did not succeed" unless data["status"] == "succeeded" && data["id"] == id
+
+      output = data.fetch("output")
+      text = if output.is_a?(String)
+               output
+             elsif output.is_a?(Array) && output.all? { |part| part.is_a?(String) }
+               output.join
+             end
+      raise Provider::Error, "prediction returned no complete text" if text.to_s.strip.empty?
+
+      { "choices" => [{ "message" => { "content" => text } }] }
+    end
+
+    def replicate_request(method, path, headers, body = nil)
+      request = method.new(path, headers.merge("Content-Type" => "application/json"))
+      request.body = JSON.generate(body) if body
+      response = Net::HTTP.start("api.replicate.com", 443, nil, use_ssl: true, open_timeout: 5, read_timeout: 20) do |http|
+        http.request(request)
+      end
+      raise Provider::Error, "replicate HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+      JSON.parse(response.body)
+    end
 
     def executable(command)
       paths = @env.fetch("PATH", ENV.fetch("PATH", "")).split(File::PATH_SEPARATOR)

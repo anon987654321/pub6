@@ -14,7 +14,7 @@ module Master
       usage: master [command] [paths]
         (none)   interactive session; also /fix, /check, /status, /prompt, /tts, /quit
         /ask TEXT   public conversation through discovered external compute; no project context
-        /auth [claude|chatgpt]   subscription status or provider-owned login
+        /auth [claude|chatgpt|grok|glm]   subscription status or provider-owned login
         fix      exhaustive repair of every file in scope until plateau
         check    run the detectors only; no model, no changes
         deploy TARGET [--plan]   inspect local release admission; live deployment not restored
@@ -276,7 +276,7 @@ module Master
         @public_compute = PublicCompute.new(env: @env, io: @io)
         @public_compute.discover
         if @public_compute.available?
-          Log.out("model", "public gateway discovered; /ask sends only the supplied public text", io: @io)
+          Log.out("model", "public compute discovered; /ask sends only the supplied public text", io: @io)
           return repl_loop
         end
         Log.out("model", "preparing local lead; no API key required", io: @io)
@@ -333,7 +333,7 @@ module Master
       when %r{\A/law(?:\s|\z)} then law(line.split.drop(1))
       when %r{\A/ask\s+\S} then public_reply(line.sub(%r{\A/ask\s+}, ""))
       when "/auth" then public_compute.auth_status
-      when %r{\A/auth\s+(claude|chatgpt)\z} then Log.out("auth", public_compute.login(Regexp.last_match(1)) ? "login completed; inference unverified" : "login unavailable", io: @io)
+      when %r{\A/auth\s+(claude|chatgpt|grok|glm)\z} then Log.out("auth", public_compute.login(Regexp.last_match(1)) ? "login completed; inference unverified" : "login unavailable", io: @io)
       when "/status" then status
       when "/prompt" then show(Constitution.load.system_prompt(full: false))
       when %r{\A/prompt\s+--full\b} then show(Constitution.load.system_prompt(full: true))

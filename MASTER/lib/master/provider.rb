@@ -329,7 +329,12 @@ module Master
         when :tool then messages << { role: "tool", tool_call_id: m[:id], content: m[:result] }
         end
       end
-      { model: model, messages: messages, tools: tools.map { |t| { type: "function", function: t } } }
+      body = { model: model, messages: messages, tools: tools.map { |t| { type: "function", function: t } } }
+      # The free router must never fall through to a priced provider.
+      if name == "openrouter" && model == "openrouter/free"
+        body[:provider] = { max_price: { prompt: 0, completion: 0, request: 0 } }
+      end
+      body
     end
 
     def user_content(message)

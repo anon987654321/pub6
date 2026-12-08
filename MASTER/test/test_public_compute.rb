@@ -32,6 +32,48 @@ class TestPublicCompute < Minitest::Test
     end
   end
 
+  def test_openrouter_free_is_automatic_but_credit_routes_need_authorization
+    env = { "OPENROUTER_API_KEY" => "or-fixture", "GEMINI_API_KEY" => "gem-fixture", "REPLICATE_API_KEY" => "rep-fixture" }
+    compute = Master::PublicCompute.new(env: env, io: StringIO.new, inventory: ->(*) { [] })
+    assert_equal ["openrouter:openrouter/free"], compute.discover.map(&:label)
+    route = compute.discover.first
+    body = route.openai_body("public", [{ role: :user, text: "hello" }], [])
+    assert_equal({ max_price: { prompt: 0, completion: 0, request: 0 } }, body.fetch(:provider))
+    compute = Master::PublicCompute.new(env: env.merge("MASTER_CREDIT_COMPUTE" => "1"),
+      io: StringIO.new, inventory: ->(*) { [] })
+    assert_equal ["openrouter:openrouter/free", "gemini:gemini-2.5-flash-lite",
+                  "replicate:meta/meta-llama-3-8b-instruct"], compute.discover.map(&:label)
+  end
+
+  def test_failed_route_is_reconsidered_after_cooldown
+    compute = Master::PublicCompute.new(env: { "OPENROUTER_API_KEY" => "fixture" }, io: StringIO.new, inventory: ->(*) { [] })
+    route = compute.discover.first
+    route.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "fixture" }
+    assert_nil compute.reply("hello")
+    assert_empty compute.discover
+    Master::ProcessRunner.stub(:clock, Master::ProcessRunner.clock + 61) do
+      assert_equal ["openrouter:openrouter/free"], compute.discover.map(&:label)
+    end
+  end
+
+  def test_replicate_uses_prediction_api_and_never_follows_returned_urls
+    calls = []
+    compute = Master::PublicCompute.new(env: { "REPLICATE_API_KEY" => "fixture", "MASTER_CREDIT_COMPUTE" => "1" },
+      io: StringIO.new, inventory: ->(*) { [] })
+    request = ->(method, path, headers, body = nil) do
+      calls << [method, path, headers, body]
+      { "id" => "test-id", "status" => "succeeded", "output" => ["Hello", "."],
+        "urls" => { "get" => "https://example.invalid/" } }
+    end
+    compute.stub(:replicate_request, request) { assert_equal "Hello.", compute.reply("hello") }
+    method, path, headers, body = calls.fetch(0)
+    assert_equal Net::HTTP::Post, method
+    assert_equal "/v1/models/meta/meta-llama-3-8b-instruct/predictions", path
+    assert_equal "60s", headers.fetch("Cancel-After")
+    assert_equal "hello", body.dig(:input, :prompt)
+    assert_equal 1, calls.size
+  end
+
   def test_refuse_production_and_opt_out_before_probing
     no = ->(*) { flunk "unexpected discovery" }
     [{ "MASTER_PRODUCTION" => "1" }, { "MASTER_PUBLIC_COMPUTE" => "0" }].each do |env|

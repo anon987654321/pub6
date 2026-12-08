@@ -138,7 +138,16 @@ history or repair work is routed through these gateways. A local proxy is not
 proof of local processing or free upstream usage. `/auth` inspects installed
 Claude Code and Codex sessions; `/auth claude` and `/auth chatgpt` delegate
 login to their official CLIs. Authentication is not proof of an inference
-route. `MASTER_PUBLIC_COMPUTE=0` disables these external routes.
+route. `MASTER_PUBLIC_COMPUTE=0` disables these external routes. An existing
+`OPENROUTER_API_KEY` automatically enables `openrouter/free` with a zero-price
+provider constraint. Unavailable routes cool down and are rediscovered on
+subsequent requests; no permanent quota blacklist. `MASTER_CREDIT_COMPUTE=1`
+also enables Gemini Flash-Lite (`GEMINI_API_KEY`) and Replicate's official
+Llama text model (`REPLICATE_API_KEY` or `REPLICATE_API_TOKEN`). These APIs may
+bill after credits run out; key presence cannot attest to credit balance.
+Replicate predictions carry a server-side deadline. No key values are logged.
+Provider-owned `/auth grok` and `/auth glm` use the installed Grok and ZCode
+CLIs; no browser session extraction.
 
 Without a gateway, bare `bin/master` starts a keyless local session: reuse an
 installed model, or prepare one lead through the existing local runtime.
