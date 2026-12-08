@@ -19,6 +19,7 @@ class Node {
 
     this.hidden = false
     this.textContent = ""
+    this.dataset = {}
     this.attributes = {}
     this.focused = false
     this.scrolled = false
@@ -111,6 +112,7 @@ function mount({ feed = true } = {}) {
   controller.hasFeedTarget = feed
   if (feed) controller.feedTarget = new Node("ul")
 
+  controller.hiddenAuthorsValue = []
   controller.oneValue = "1 nytt innlegg"
   controller.otherValue = "%{count} nye innlegg"
   document.title = "Bergen"
