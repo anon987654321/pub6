@@ -181,7 +181,9 @@
                 swipers, cost 104px of chrome on a 997px page, and pushed the first
                 feed item to y:128. The swiper is the canonical primary nav
                 (shared/README.md "Layout"); this row was the duplicate. %>
-            <h1 class="visually-hidden"><%= t("nav.home") %></h1>
+            <%# The page is named as its current tab names it, so the heading a
+                screen reader lands on and the tab it heard are one word. %>
+            <h1 class="visually-hidden"><%= nav_label("front") %></h1>
           </div>
         <% end %>
         <%# City feed + compose first. AI lives as a compact chip in the home
