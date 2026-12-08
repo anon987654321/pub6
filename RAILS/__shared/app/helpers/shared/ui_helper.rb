@@ -476,8 +476,10 @@ module Shared
       aria
     end
 
+    # Every app's module is App, so the module name cannot tell brgen from
+    # bsdports; each app names itself in config.x.legal_app_key.
     def legal_app_key
-      Rails.application.class.module_parent_name.to_s.downcase
+      Rails.configuration.x.legal_app_key.presence || Rails.application.class.module_parent_name.to_s.downcase
     end
 
     def legal_contact_email

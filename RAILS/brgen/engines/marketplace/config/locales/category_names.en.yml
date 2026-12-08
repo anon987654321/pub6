@@ -1,0 +1,29 @@
+# Reader-facing names for the seeded categories (db/seeds.rb), by slug.
+en:
+  marketplace:
+    category_names:
+      electronics: Electronics
+      electronics-phones: Phones
+      electronics-computers: Computers
+      electronics-audio: Audio
+      electronics-gaming: Gaming
+      clothing: Clothing
+      clothing-shirts: Shirts
+      clothing-trousers: Trousers
+      clothing-shoes: Shoes
+      clothing-outerwear: Outerwear
+      furniture: Furniture
+      furniture-sofas: Sofas
+      furniture-tables: Tables
+      furniture-chairs: Chairs
+      furniture-storage: Storage
+      vehicles: Vehicles
+      vehicles-cars: Cars
+      vehicles-bikes: Bikes
+      vehicles-motorcycles: Motorcycles
+      vehicles-parts: Parts
+      services: Services
+      services-repair: Repair
+      services-moving: Moving
+      services-cleaning: Cleaning
+      services-tutoring: Tutoring

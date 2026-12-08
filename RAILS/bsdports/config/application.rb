@@ -51,6 +51,9 @@ module App
     # and the layout, so both agree (brgen's arrangement, adopted 2026-08-21).
     config.x.icon_sprite = true
 
+    # Which legal pages this app serves: Shared::UiHelper#legal_app_key.
+    config.x.legal_app_key = "bsdports"
+
     # ports_fts and its three sync triggers exist only as raw SQL in a
     # migration, and schema.rb cannot carry a trigger. So every schema load —
     # bin/ci's db:test:prepare, each parallel test worker, a fresh db:prepare —

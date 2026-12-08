@@ -73,7 +73,7 @@
         <div class="storefront-bol-mega">
           <% Array(local_assigns[:categories]).each do |category| %>
             <section>
-              <h3><%= link_to category.name, listings_path(category_id: category.id) %></h3>
+              <h3><%= link_to category.label, listings_path(category_id: category.id) %></h3>
               <% category.children.first(8).each do |child| %>
                 <%= link_to child.name, listings_path(category_id: child.id) %>
               <% end %>

@@ -1,7 +1,8 @@
 <%
   entries = @changelog.fetch("entries")
 %>
-<main class="page" id="main-content">
+<%# article, not main: the layout already gives every page its one main#main-content. %>
+<article class="page">
   <header class="page-header">
     <h1 class="page-title"><%= t("changelog.title") %></h1>
     <p class="page-intro"><%= t("changelog.intro") %></p>
@@ -20,4 +21,4 @@
       </ul>
     </article>
   <% end %>
-</main>
+</article>

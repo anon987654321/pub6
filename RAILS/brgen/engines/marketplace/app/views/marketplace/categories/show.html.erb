@@ -1,14 +1,14 @@
-<% content_for :title, @category.name %>
+<% content_for :title, @category.label %>
 <%# The city-by-category page: its description names the city and the count,
     and a page too thin to answer the search (Category::INDEXABLE_LISTINGS)
     asks not to be indexed rather than ranking as an empty city. %>
-<% content_for :description, t("marketplace.category_description", count: @pagy.count, category: @category.name,
+<% content_for :description, t("marketplace.category_description", count: @pagy.count, category: @category.label,
                                                                    city: city_name) %>
 <% unless @category.indexable_with?(@pagy.count) %>
   <% content_for :head, tag.meta(name: "robots", content: "noindex, follow") %>
 <% end %>
 <% if @listings.any? %>
-  <% content_for :json_ld, json_ld_script(item_list_schema(@listings, title: "#{@category.name} — #{city_name}")) %>
+  <% content_for :json_ld, json_ld_script(item_list_schema(@listings, title: "#{@category.label} — #{city_name}")) %>
 <% end %>
 
 <%= render "marketplace/nav_bar",
@@ -22,7 +22,7 @@
 <nav class="store-breadcrumb" aria-label="<%= t("storefront.breadcrumb") %>">
   <%= link_to t("marketplace.home_title", city: city_name), listings_path %>
   <%= link_to @category.parent.name, category_path(@category.parent) if @category.parent %>
-  <%= tag.span @category.name, aria: { current: "page" } %>
+  <%= tag.span @category.label, aria: { current: "page" } %>
 </nav>
 
 <div class="store-results<%= " store-results--filtered" if @shortcuts.any? %>">
@@ -41,7 +41,7 @@
 
   <div class="store-results-body">
     <header class="store-results-head">
-      <h1><%= @category.name %></h1>
+      <h1><%= @category.label %></h1>
       <p class="store-results-count"><%= t("marketplace.listing_count", count: @pagy.count) %></p>
       <nav class="store-pills" aria-label="<%= t("marketplace.sort_label") %>">
         <% Marketplace::Listing::SORTS.each do |sort| %>

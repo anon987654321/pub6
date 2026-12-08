@@ -358,7 +358,7 @@
     .dating-intro :is(h1, h2, h3), .swipe-card :is(h1, h2, h3), .dating-profile-form :is(h1, h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
   }
   body.vertical-takeaway {
-    main#main-content :is(h1, h2, h3, h4) { text-wrap: balance; overflow-wrap: anywhere; }
+    main#main-content :is(h1, h2, h3, h4) { text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
     .cart-item { min-inline-size: 0; overflow-wrap: anywhere; }
     .cart-item :is([data-money], .price, .total) { font-variant-numeric: tabular-nums lining-nums; }
   }

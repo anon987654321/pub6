@@ -16,7 +16,9 @@ nb:
     updated_on_html: Sist oppdatert %{date}
     related_pages: Andre juridiske sider
     cookies_page:
-      heading: Informasjonskapsler på %{host}
+      # A soft hyphen at the compound joint: at display size on a phone the
+      # word is wider than the column and would otherwise break at any letter.
+      heading: "Informasjons\u00ADkapsler på %{host}"
       intro_html: Vi holder bruken av informasjonskapsler på et minimum. Strengt nødvendig lagring holder tjenesten i gang. Valgfri analyse og partnerannonsering er av før du velger.
       necessary_heading: Nødvendige
       necessary_body: En øktinformasjonskapsel holder deg innlogget og beskytter skjemaer

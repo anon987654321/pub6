@@ -46,6 +46,9 @@ module App
     # disagree about which form is on. See shared/app/views/shared/_icon_sprite.
     config.x.icon_sprite = true
 
+    # Which legal pages this app serves: Shared::UiHelper#legal_app_key.
+    config.x.legal_app_key = "brgen"
+
     # TV's new-stream form and its create answer 404 while this is false: vm23
     # runs no media server (RAILS/apps.yml, live stream infrastructure), so a
     # saved stream has nothing to broadcast to.

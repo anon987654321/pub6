@@ -1,0 +1,29 @@
+# Reader-facing names for the seeded categories (db/seeds.rb), by slug.
+nb:
+  marketplace:
+    category_names:
+      electronics: Elektronikk
+      electronics-phones: Mobiler
+      electronics-computers: Datamaskiner
+      electronics-audio: Lyd
+      electronics-gaming: Spill
+      clothing: Klær
+      clothing-shirts: Skjorter
+      clothing-trousers: Bukser
+      clothing-shoes: Sko
+      clothing-outerwear: Yttertøy
+      furniture: Møbler
+      furniture-sofas: Sofaer
+      furniture-tables: Bord
+      furniture-chairs: Stoler
+      furniture-storage: Oppbevaring
+      vehicles: Kjøretøy
+      vehicles-cars: Biler
+      vehicles-bikes: Sykler
+      vehicles-motorcycles: Motorsykler
+      vehicles-parts: Deler
+      services: Tjenester
+      services-repair: Reparasjon
+      services-moving: Flytting
+      services-cleaning: Rengjøring
+      services-tutoring: Leksehjelp

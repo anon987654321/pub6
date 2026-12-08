@@ -25,6 +25,11 @@
   color: var(--text);
 }
 
+.welcome-onboarding-card--copy {
+  grid-template-columns: minmax(0, 1fr);
+  width: min(36rem, 100%);
+}
+
 .welcome-onboarding-art {
   min-height: 26rem;
   background: var(--surface-elevated);
@@ -39,15 +44,6 @@
   height: 100%;
   min-height: 26rem;
   object-fit: cover;
-}
-
-.welcome-onboarding-monogram {
-  font-family: var(--font-brand);
-  font-size: clamp(10rem, 28vw, 24rem);
-  line-height: 1;
-  letter-spacing: -0.06em;
-  color: var(--text);
-  opacity: 0.08;
 }
 
 .welcome-onboarding-copy {
@@ -135,6 +131,9 @@
 
 .welcome-onboarding-primary,
 .welcome-onboarding-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: var(--tap-min);
   min-width: 9rem;
   padding: 0 var(--control-pad-inline);
@@ -144,6 +143,7 @@
   color: var(--text);
   font: inherit;
   font-weight: var(--weight-bold);
+  text-decoration: none;
   cursor: pointer;
 }
 

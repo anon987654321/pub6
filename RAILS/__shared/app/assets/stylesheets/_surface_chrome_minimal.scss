@@ -18,7 +18,10 @@
     text-transform: none;
     font-variant-caps: normal;
     text-wrap: balance;
-    overflow-wrap: anywhere;
+    /* break-word, not anywhere: a long word breaks at a syllable, with a
+       hyphen, and only when it cannot fit (pages declare lang="nb"). */
+    overflow-wrap: break-word;
+    hyphens: auto;
     border: 0;
   }
 

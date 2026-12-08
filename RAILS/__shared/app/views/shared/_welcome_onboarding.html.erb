@@ -18,9 +18,11 @@
      aria-modal="true"
      aria-labelledby="<%= title_id %>"
      aria-describedby="<%= lead_id %>">
-  <div class="welcome-onboarding-card">
-    <figure class="welcome-onboarding-art">
-      <% if artwork_url.present? %>
+  <%# Without generated art the card is copy alone: a placeholder letter took a
+      third of a phone screen and pushed the actions below the fold. %>
+  <div class="welcome-onboarding-card<%= " welcome-onboarding-card--copy" if artwork_url.blank? %>">
+    <% if artwork_url.present? %>
+      <figure class="welcome-onboarding-art">
         <%# Decorative: the title beside it already says what it shows.
             reserved: container %>
         <%= image_tag artwork_url,
@@ -28,10 +30,8 @@
               loading: "eager",
               fetchpriority: "high",
               decoding: "async" %>
-      <% else %>
-        <span class="welcome-onboarding-monogram" aria-hidden="true"><%= city.first(1).presence || surface.first(1).upcase %></span>
-      <% end %>
-    </figure>
+      </figure>
+    <% end %>
 
     <div class="welcome-onboarding-copy">
       <button type="button"

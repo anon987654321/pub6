@@ -48,7 +48,7 @@
 <% end %>
 <% if params[:category_id].present? %>
   <% selected_category = @categories.flat_map { |category| [category, *category.children] }.find { |category| category.id.to_s == params[:category_id].to_s } %>
-  <% active_filter_chips << [selected_category&.name || t("marketplace.filter_category"), filter_params.except("category_id")] %>
+  <% active_filter_chips << [selected_category&.label || t("marketplace.filter_category"), filter_params.except("category_id")] %>
 <% end %>
 <% if params[:condition].present? %>
   <% active_filter_chips << [t("marketplace.conditions.#{params[:condition]}", default: params[:condition].humanize), filter_params.except("condition")] %>

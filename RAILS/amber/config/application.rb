@@ -56,5 +56,8 @@ module App
     # reviewed alternative plates (dither4-press, signal-orbit, hue-flow,
     # starlight, grade-teal-amber, reference).
     config.x.amber_logo_variant = ENV["AMBER_LOGO_VARIANT"]
+
+    # Which legal pages this app serves: Shared::UiHelper#legal_app_key.
+    config.x.legal_app_key = "amber"
   end
 end

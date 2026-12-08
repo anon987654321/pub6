@@ -27,7 +27,7 @@
         name: saved_search.title,
         meta: [
           saved_search.query.presence || t("marketplace.any_query"),
-          saved_search.category&.name,
+          saved_search.category&.label,
           saved_search.location.presence,
           (saved_search.alerts_enabled? ? t("marketplace.alerts_on") : nil),
           (t("marketplace.choose_alert_city") if saved_search.city_id.nil?)

@@ -191,6 +191,41 @@ aside:not([class]) > h2 {
 .site-footer-company address { margin: 0; font-style: normal; }
 .site-legal .affiliate-fine { grid-column: 1 / -1; margin: 0; }
 
+/* The first step (welcome/show): groups spaced by the grid, a wrapping row of
+   neighbourhoods, and running text at the reading leading. */
+.welcome-start,
+.welcome-start > section {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.welcome-start {
+  gap: var(--space-8);
+}
+
+.welcome-start :is(p, h1, h2) {
+  margin: 0;
+}
+
+.welcome-start p {
+  line-height: var(--leading-normal);
+}
+
+.welcome-start ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* An inline link ignores min-height; a chip is laid out so the floor below holds. */
+a.chip {
+  display: inline-flex;
+  align-items: center;
+}
+
 /* G · a11y floor + touch targets */
 :where(button, .button, .feed-action, .nav-item, .nav_link, a.chip, .push-enable-button) {
   min-height: var(--tap-min);

@@ -357,6 +357,7 @@
 
 .affiliate_feed_post_header {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   align-items: center;
   gap: var(--space-1);
@@ -380,14 +381,11 @@
 .affiliate_feed_post_identity { min-width: 0; }
 
 .affiliate_feed_post_merchant {
-  overflow: hidden;
   margin: 0;
   color: var(--on-media);
   font-size: var(--text-small);
   font-weight: var(--weight-bold);
   line-height: var(--leading-tight);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .affiliate_feed_post_meta {

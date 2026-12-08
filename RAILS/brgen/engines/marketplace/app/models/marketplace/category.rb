@@ -33,4 +33,8 @@ class Marketplace::Category < ApplicationRecord
   scope :roots, -> { where(parent_id: nil) }
 
   def to_param = slug
+
+  # The name a reader sees: categories are seeded with English names, so the
+  # label comes from the locale by slug and falls back to the stored name.
+  def label = I18n.t(slug, scope: "marketplace.category_names", default: name)
 end

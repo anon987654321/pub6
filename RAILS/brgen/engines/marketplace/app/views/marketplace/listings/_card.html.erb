@@ -48,7 +48,7 @@
       <div class="deal-meta">
         <%= [ listing.location,
               (distance_km ? t("marketplace.distance_km", km: number_with_precision(distance_km, precision: 1)) : nil),
-              listing.category&.name ].compact.join(" · ") %>
+              listing.category&.label ].compact.join(" · ") %>
       </div>
       <div class="listing-source-badges">
         <%= tag.span listing.store_id.present? ? t("marketplace.from_a_shop") : t("marketplace.from_a_person"), class: "store-badge listing-source-badge#{listing.store_id.present? ? " listing-source-badge--shop" : ""}" %>

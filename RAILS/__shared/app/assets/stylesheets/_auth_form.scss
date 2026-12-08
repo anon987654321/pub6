@@ -92,6 +92,7 @@ body.auth-surface {
   min-height: var(--tap-min);
   padding: var(--space-2) 0.75rem;
   border: 0;
+  border-block-end: 1px solid var(--border);
   border-radius: 0;
   background: var(--search-bg);
   color: var(--text);
@@ -147,7 +148,9 @@ body.auth-surface {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
-  color: var(--accent);
+  /* The accent leaned toward the text colour: darker on light grounds, lighter on
+     dark ones, so a pale host accent still reads (Takeaway's orange was 3.4:1). */
+  color: color-mix(in srgb, var(--accent) 70%, var(--text));
   font-weight: var(--weight-bold);
   text-decoration: none;
   white-space: nowrap;

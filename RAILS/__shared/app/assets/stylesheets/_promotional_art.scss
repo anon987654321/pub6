@@ -38,7 +38,8 @@
   min-height: var(--tap-min);
   padding-inline: 12px;
   background: var(--store-red);
-  color: var(--store-page);
+  /* White on the sale red in both themes (4.9:1); the page colour was 3.6:1 in dark. */
+  color: var(--on-media);
   font-size: var(--store-text-meta);
   font-weight: var(--weight-bold);
 }
@@ -57,7 +58,9 @@
 .store-promo-art-copy p {
   max-width: 38ch;
   margin: 0;
-  color: var(--store-ink-soft);
+  /* A tint of the card's own ink toward its matte: the card keeps its matte in
+     both themes, so the theme's secondary ink fell to 2.7:1 on it in dark. */
+  color: color-mix(in srgb, var(--promo-ink, var(--store-ink)) 78%, var(--promo-matte));
   font-size: 16px;
   line-height: var(--leading-normal);
 }

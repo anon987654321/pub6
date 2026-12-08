@@ -96,7 +96,8 @@ body[data-layout="document"] {
   font-weight: var(--weight-heavy);
   letter-spacing: var(--tracking-tighter);
   line-height: var(--leading-tight);
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
   text-wrap: balance;
 }
 

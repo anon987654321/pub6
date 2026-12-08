@@ -21,6 +21,14 @@ class LegalPagesDateTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "brgen's terms are a social network's, not the ports catalogue's" do
+    host! "brgen.no"
+    get "/terms"
+
+    assert_select "h2", text: I18n.t("legal.terms_page.acceptable_heading", locale: :nb)
+    assert_select "h2", text: I18n.t("legal.terms_page.catalogue_heading", locale: :nb), count: 0
+  end
+
   test "the legal pages' own nav has a name of its own" do
     host! "brgen.no"
     %w[/privacy /terms /cookies].each do |path|

@@ -30,9 +30,11 @@ class DillaProcessorTest < Minitest::Test
     end
   end
 
+  # These check stream plumbing, not timing: a cold Ruby start under a
+  # parallel suite has exceeded 2 seconds, so the bound is generous.
   def test_shared_subprocess_merges_output_for_process_suite_runner
     output, status = Shared::Subprocess.capture2e(
-      RbConfig.ruby, "-e", "STDOUT.write('out'); STDERR.write('err')", timeout: 2
+      RbConfig.ruby, "-e", "STDOUT.write('out'); STDERR.write('err')", timeout: 30
     )
 
     assert_includes output, "out"
@@ -42,7 +44,7 @@ class DillaProcessorTest < Minitest::Test
 
   def test_shared_subprocess_keeps_stdout_and_stderr_separate
     stdout, stderr, status = Shared::Subprocess.capture3(
-      RbConfig.ruby, "-e", "STDOUT.write('out'); STDERR.write('err')", timeout: 2
+      RbConfig.ruby, "-e", "STDOUT.write('out'); STDERR.write('err')", timeout: 30
     )
 
     assert_equal "out", stdout

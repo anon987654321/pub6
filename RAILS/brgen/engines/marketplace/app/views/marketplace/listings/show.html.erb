@@ -27,7 +27,7 @@
 <nav class="store-breadcrumb" aria-label="<%= t("storefront.breadcrumb") %>">
   <%= link_to t("marketplace.home_title", city: city_name), listings_path %>
   <% if @listing.category %>
-    <%= link_to @listing.category.name, listings_path(kind: @listing.kind, category_id: @listing.category_id) %>
+    <%= link_to @listing.category.label, listings_path(kind: @listing.kind, category_id: @listing.category_id) %>
   <% end %>
   <%= tag.span @listing.title, aria: { current: "page" } %>
 </nav>

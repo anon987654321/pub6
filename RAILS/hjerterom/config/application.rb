@@ -39,6 +39,9 @@ module App
     config.i18n.default_locale = :nb
     config.i18n.available_locales = %i[nb en]
     config.i18n.fallbacks = { nb: :en }
+
+    # Which legal pages this app serves: Shared::UiHelper#legal_app_key.
+    config.x.legal_app_key = "hjerterom"
     # config.eager_load_paths << Rails.root.join("extras")
 
     # Don't generate system test files.

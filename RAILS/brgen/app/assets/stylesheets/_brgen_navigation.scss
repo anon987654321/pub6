@@ -280,8 +280,9 @@ label.compose-action:hover { color: var(--text); }
      and narrow (operator, 2026-11-26: "helvetica regular but large sized, but
      not that wide", so the most important control fits a smaller area). The
      box stays --nav-target tall; the width comes out of the inline pad and the
-     tracking, not the size. */
-  padding: var(--space-3) var(--space-4);
+     tracking, not the size. One step of inline pad less (2026-12-08) lets all
+     eight fit beside brgen.no's sign-in corner at 1280, where TV sat cut off. */
+  padding: var(--space-3);
   /* Big Swiss sans at regular weight, tracked in as large type should be
      (SIZE_COMPENSATED_SPACING). The installed Helvetica Neue ships no regular
      condensed cut, and NO_FAUX_TYPE forbids a synthesised one, so tracking is
@@ -317,7 +318,7 @@ label.compose-action:hover { color: var(--text); }
 .nav_link.active {
   color: var(--text);
   background: linear-gradient(var(--nav-rule), var(--nav-rule)) center bottom
-              / calc(100% - var(--space-4) * 2) var(--nav-rule-w) no-repeat;
+              / calc(100% - var(--space-3) * 2) var(--nav-rule-w) no-repeat;
 }
 
 /* The badge on a new surface.
