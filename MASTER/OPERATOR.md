@@ -381,6 +381,16 @@ own verification. Unset these overrides to restore the preceding contract.
 Do not replace the legacy origin or redirect billing, pairing or chat routes
 merely because the new face passes its staging probe.
 
+## Off-host integrity
+
+```zsh
+ruby MASTER/checks/integrity.rb
+```
+
+The check sequence retains complete output and refuses production. Missing or
+incomplete release evidence remains nonzero; the host image is not deployment
+authority. The installer, transfer, rollback and live health still need proof.
+
 ## Native source staging
 
 From clean `main` at cached `origin/main`, choose an existing directory outside

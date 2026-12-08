@@ -7,10 +7,7 @@
 # escapes for an exploratory run. A red registered here is still red —
 # register it, then fix it; the reason line is the work order.
 # Purged 2026-11-16 to the tree's own law: green files leave the ledger.
-# 2026-12-07: OPENBSD debt for /fix OPENBSD; RAILS cannot repair it.
 # 2026-12-08: check_requires_resolve_test left the ledger, green since 562fe3a
 # restored MASTER's shared check results.
----
-test/integrity_locale_test.rb:
-  reason: "OPENBSD/checks/integrity_check.rb still verifies the pub5 deploy identity: it wants MASTER/web/Gemfile and a shared bundler deployment config, which pub6's standard-library MASTER web face does not have, so the chain exits on deploy_identity fail before the locale assertion. Owner: /fix OPENBSD."
-  registered: "2026-12-07"
+# 2026-12-08: integrity locale regression passed against the MASTER-owned runner.
+--- {}

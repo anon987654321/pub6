@@ -58,6 +58,8 @@ plateau not reached. Unread: `tools/design_tokens.rb`,
 
 2026-12-08: MASTER's Rails/Falcon lock was committed at `462ca67`. Source staging now requires that committed lock (`ba4d208`), and no longer exempts MASTER from the fleet's locked Rails stack check. The exact release staging suite at `ba4d208` passed on isolated Ruby 3.3.8: 13 runs, 156 assertions, zero failures/errors/skips; tested blobs `1bbc02bb`, `04cbfd39`, `a8983684`. Fixture evidence only: no complete real-release rehearsal, native OpenBSD compatibility, legacy data migration or rollback proof.
 
+2026-12-08: after the OPENBSD host-image cut (`f1ef860`), release planner/stager and tests moved to MASTER (`fd55c14`); integrity, PF, schema and domain checks and fixtures recovered at `54b4a86`. Exact-source isolated Ruby 3.3.8 verification: integrity verdict fixtures 5 runs/30 assertions, locale 1 run/12 assertions, zero failures/errors/skips. Tested blobs `acf92855`, `a8983684`, `65fb85d9`, `82b79efb`, `cef59099`. Full repository checks, moved release/PF suites, installer, legacy deployment references and native runtime evidence remain outstanding. No production work.
+
 ## December proposal disposition
 
 Review of PRs #30–34 and #40, 2026-12-06. Source integrations are not acceptance.
