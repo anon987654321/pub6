@@ -56,35 +56,44 @@ class TestMasterRelease < Minitest::Test
       revision = git(root, "rev-parse", "HEAD").strip
       assert_equal revision, release.verify(dir, revision: revision).fetch(:revision)
 
-      extra = File.join(dir, "extra")
-      File.write(extra, "unexpected")
-      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
-      File.delete(extra)
-
-      manifest = File.join(dir, "release.json")
-      original = File.read(manifest)
-      assert_equal 0o444, File.stat(manifest).mode & 0o7777
-      File.chmod(0o644, manifest)
-      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
-      File.write(manifest, "{}")
-      File.chmod(0o444, manifest)
-      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
-      File.chmod(0o644, manifest)
-      File.write(manifest, "{")
-      File.chmod(0o444, manifest)
-      error = assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
-      assert_equal "malformed release manifest", error.message
-      File.chmod(0o644, manifest)
-      File.write(manifest, original)
-      File.chmod(0o444, manifest)
-
-      path = File.join(dir, "RAILS/master/index.html")
-      File.chmod(0o644, path)
-      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
-      File.write(path, "tampered")
-      File.chmod(0o444, path)
-      assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+      verify_rejects_extra_file(release, dir, revision)
+      verify_rejects_tampered_manifest(release, dir, revision, File.join(dir, "release.json"))
+      verify_rejects_tampered_source(release, dir, revision)
     end
+  end
+
+  def verify_rejects_extra_file(release, dir, revision)
+    extra = File.join(dir, "extra")
+    File.write(extra, "unexpected")
+    assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+    File.delete(extra)
+  end
+
+  def verify_rejects_tampered_manifest(release, dir, revision, manifest)
+    original = File.read(manifest)
+    assert_equal 0o444, File.stat(manifest).mode & 0o7777
+    File.chmod(0o644, manifest)
+    assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+    File.write(manifest, "{}")
+    File.chmod(0o444, manifest)
+    assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+    File.chmod(0o644, manifest)
+    File.write(manifest, "{")
+    File.chmod(0o444, manifest)
+    error = assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+    assert_equal "malformed release manifest", error.message
+    File.chmod(0o644, manifest)
+    File.write(manifest, original)
+    File.chmod(0o444, manifest)
+  end
+
+  def verify_rejects_tampered_source(release, dir, revision)
+    path = File.join(dir, "RAILS/master/index.html")
+    File.chmod(0o644, path)
+    assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
+    File.write(path, "tampered")
+    File.chmod(0o444, path)
+    assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
   end
 
   def test_manifest_hardlink_is_refused

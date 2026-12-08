@@ -221,6 +221,19 @@ class TestVisualCandidates < Minitest::Test
     view = self.view
     # Isolate the final candidate gate from the separate screenshot quality gate.
     view.define_singleton_method(:review_pages) { |_| { PAGE => { status: "PASS" } } }
+    provider = repair_provider(value)
+    council = Master::Agent::SPECIALISTS.to_h do |role|
+      model = ScriptedProvider.new(say(JSON.generate(decision: "KEEP", reason: "fixture")))
+      model.define_singleton_method(:label) { "local:#{role}" }
+      [role, model]
+    end
+    tools = Master::Tools.new(root: @dir, ledger: @ledger)
+    agent = -> { Master::Agent.new(provider: provider, tools: tools, ledger: @ledger, perception: view, log: quiet_log) }
+    Master::Fix.new(root: @dir, tools: tools, ledger: @ledger, agent: agent,
+                    perception: view, council: council, log: quiet_log).run([PAGE])
+  end
+
+  def repair_provider(value)
     scripted = ScriptedProvider.new(
       act(call("read", { "path" => PAGE })),
       act(call("visual_candidates", { "page" => PAGE, "alternatives" => JSON.generate(@alternatives) })),
@@ -231,9 +244,13 @@ class TestVisualCandidates < Minitest::Test
       act(call("read", { "path" => PAGE })),
       say("Reviewed.\n\nstatus: PASS")
     )
-    # Resolve the selection receipt id at apply time: architecture receipts
-    # recorded before the agent shift global ids, and a real agent reads the
-    # id from the visual_candidates result instead of assuming an offset.
+    resolve_apply_receipt(scripted)
+  end
+
+  # Resolve the selection receipt id at apply time: architecture receipts
+  # recorded before the agent shift global ids, and a real agent reads the
+  # id from the visual_candidates result instead of assuming an offset.
+  def resolve_apply_receipt(scripted)
     ledger = @ledger
     provider = Object.new
     provider.define_singleton_method(:label) { scripted.label }
@@ -241,20 +258,13 @@ class TestVisualCandidates < Minitest::Test
       reply = scripted.chat(system: system, history: history, tools: tools)
       Array(reply[:calls]).each do |entry|
         next unless entry[:name] == "apply_visual_candidate"
+
         selection = ledger.receipts.reverse.find { |r| r.tool == "visual_candidates" && r.before }
         entry[:args] = entry[:args].merge("receipt" => selection.id) if selection
       end
       reply
     end
-    council = Master::Agent::SPECIALISTS.to_h do |role|
-      model = ScriptedProvider.new(say(JSON.generate(decision: "KEEP", reason: "fixture")))
-      model.define_singleton_method(:label) { "local:#{role}" }
-      [role, model]
-    end
-    tools = Master::Tools.new(root: @dir, ledger: @ledger)
-    agent = -> { Master::Agent.new(provider: provider, tools: tools, ledger: @ledger, perception: view, log: quiet_log) }
-    Master::Fix.new(root: @dir, tools: tools, ledger: @ledger, agent: agent,
-                    perception: view, council: council, log: quiet_log).run([PAGE])
+    provider
   end
 
   def test_fix_accepts_selected_source_after_other_gates

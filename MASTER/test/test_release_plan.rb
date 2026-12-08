@@ -124,40 +124,48 @@ class TestReleasePlan < Minitest::Test
   def with_checkout
     skip "production" if Master::ProductionHost.detected?
     Dir.mktmpdir do |root|
-      FileUtils.mkdir_p(File.join(root, "MASTER/data"))
-      FileUtils.mkdir_p(File.join(root, "RAILS/brgen/bin"))
-      FileUtils.mkdir_p(File.join(root, "RAILS/master"))
-      FileUtils.mkdir_p(File.join(root, "OPENBSD/mirror/etc"))
-      FileUtils.mkdir_p(File.join(root, "RAILS/__shared"))
-      File.write(File.join(root, "RAILS/master/index.html"), "<html></html>")
-      File.write(File.join(root, "OPENBSD/mirror/etc/httpd.conf"), "# fixture\n")
-      File.write(File.join(root, "RAILS/__shared/README.md"), "fixture\n")
-      File.write(File.join(root, "RAILS/brgen/bin/ci"), "#!/bin/sh\nexit 0\n")
-      File.chmod(0o755, File.join(root, "RAILS/brgen/bin/ci"))
-      File.write(File.join(root, "RAILS/apps.yml"), <<~YAML)
-        apps:
-          master:
-            domain: ai.brgen.no
-            port: 53187
-            deploy_script: RAILS/master/master.sh
-            deploy_root: RAILS/master
-          brgen:
-            domain: brgen.no
-            port: 38182
-            deploy_script: RAILS/brgen/brgen.sh
-            deploy_root: RAILS/brgen
-      YAML
-      File.write(File.join(root, "MASTER/data/operator.yml"), <<~YAML)
-        meta:
-          vps: dev@brgen.no
-          ssh_identity_file: /nonexistent/test-key
-      YAML
+      checkout_fixture_files(root)
       git(root, "init", "-q", "-b", "main")
       git(root, "add", ".")
       git(root, "commit", "-qm", "fixture")
       git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
       yield root
     end
+  end
+
+  def checkout_fixture_files(root)
+    FileUtils.mkdir_p(File.join(root, "MASTER/data"))
+    FileUtils.mkdir_p(File.join(root, "RAILS/brgen/bin"))
+    FileUtils.mkdir_p(File.join(root, "RAILS/master"))
+    FileUtils.mkdir_p(File.join(root, "OPENBSD/mirror/etc"))
+    FileUtils.mkdir_p(File.join(root, "RAILS/__shared"))
+    File.write(File.join(root, "RAILS/master/index.html"), "<html></html>")
+    File.write(File.join(root, "OPENBSD/mirror/etc/httpd.conf"), "# fixture\n")
+    File.write(File.join(root, "RAILS/__shared/README.md"), "fixture\n")
+    File.write(File.join(root, "RAILS/brgen/bin/ci"), "#!/bin/sh\nexit 0\n")
+    File.chmod(0o755, File.join(root, "RAILS/brgen/bin/ci"))
+    write_operator_manifests(root)
+  end
+
+  def write_operator_manifests(root)
+    File.write(File.join(root, "RAILS/apps.yml"), <<~YAML)
+      apps:
+        master:
+          domain: ai.brgen.no
+          port: 53187
+          deploy_script: RAILS/master/master.sh
+          deploy_root: RAILS/master
+        brgen:
+          domain: brgen.no
+          port: 38182
+          deploy_script: RAILS/brgen/brgen.sh
+          deploy_root: RAILS/brgen
+    YAML
+    File.write(File.join(root, "MASTER/data/operator.yml"), <<~YAML)
+      meta:
+        vps: dev@brgen.no
+        ssh_identity_file: /nonexistent/test-key
+    YAML
   end
 
   def git(root, *args)

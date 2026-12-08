@@ -87,31 +87,15 @@ class TestProcessGuard < Minitest::Test
     Dir.mktmpdir do |dir|
       path = File.join(dir, "lock")
       marker = File.join(dir, "child")
-      owner = fork do
-        File.open(path, "w+") do |lease|
-          lease.flock(File::LOCK_EX)
-          Master::ProcessRunner.guarded_capture(
-            [RbConfig.ruby, "-e", "trap('TERM') {}; File.write(ARGV[0], Process.pid); sleep 30", marker],
-            cwd: dir, timeout: 15, lease: lease
-          )
-        end
-      end
-      deadline = Master::ProcessRunner.clock + 5
-      until File.file?(marker) && File.size(marker).positive?
-        flunk "guarded child did not start" if Master::ProcessRunner.clock >= deadline
-        sleep 0.02
-      end
+      owner = spawn_lease_owner(dir, path, marker)
+      wait_for_marker(marker, 5)
       child = Integer(File.read(marker))
       Process.kill("KILL", owner)
       Process.waitpid(owner)
       owner = nil
       File.open(path, "r+") do |contender|
         refute contender.flock(File::LOCK_EX | File::LOCK_NB), "guardian released lease before cancellation"
-        deadline = Master::ProcessRunner.clock + 8
-        until contender.flock(File::LOCK_EX | File::LOCK_NB)
-          flunk "guardian did not release lease" if Master::ProcessRunner.clock >= deadline
-          sleep 0.02
-        end
+        wait_for_lease(contender, 8)
         assert_raises(Errno::ESRCH) { Process.kill(0, child) }
       end
     ensure
@@ -119,6 +103,35 @@ class TestProcessGuard < Minitest::Test
         Process.kill("KILL", owner)
         Process.waitpid(owner)
       end
+    end
+  end
+
+  # The owner process holds the lease while guarding a sleeping child.
+  def spawn_lease_owner(dir, path, marker)
+    fork do
+      File.open(path, "w+") do |lease|
+        lease.flock(File::LOCK_EX)
+        Master::ProcessRunner.guarded_capture(
+          [RbConfig.ruby, "-e", "trap('TERM') {}; File.write(ARGV[0], Process.pid); sleep 30", marker],
+          cwd: dir, timeout: 15, lease: lease
+        )
+      end
+    end
+  end
+
+  def wait_for_marker(marker, seconds)
+    deadline = Master::ProcessRunner.clock + seconds
+    until File.file?(marker) && File.size(marker).positive?
+      flunk "guarded child did not start" if Master::ProcessRunner.clock >= deadline
+      sleep 0.02
+    end
+  end
+
+  def wait_for_lease(contender, seconds)
+    deadline = Master::ProcessRunner.clock + seconds
+    until contender.flock(File::LOCK_EX | File::LOCK_NB)
+      flunk "guardian did not release lease" if Master::ProcessRunner.clock >= deadline
+      sleep 0.02
     end
   end
 end

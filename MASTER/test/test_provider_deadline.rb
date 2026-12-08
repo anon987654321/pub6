@@ -46,24 +46,7 @@ class TestProviderDeadline < Minitest::Test
   def with_http_server
     server = TCPServer.new("127.0.0.1", 0)
     port = server.addr.fetch(1)
-    worker = Thread.new do
-      socket = server.accept
-      begin
-        headers = []
-        while (line = socket.gets)
-          break if line == "\r\n"
-
-          headers << line
-        end
-        length = headers.join[/^Content-Length: (\d+)/i, 1].to_i
-        socket.read(length)
-        yield socket
-      ensure
-        socket.close
-      end
-    rescue IOError, SystemCallError
-      nil # The client is expected to close its connection on timeout.
-    end
+    worker = accept_worker(server) { |socket| yield socket }
     model = Master::Provider.new(name: "gateway", model: "fixture", key: nil,
       base: "http://127.0.0.1:#{port}/v1", format: :openai, timeout: 0.4)
     error = assert_raises(Master::Provider::Error) { chat(model) }
@@ -72,6 +55,27 @@ class TestProviderDeadline < Minitest::Test
     server&.close
     worker&.kill
     worker&.join
+  end
+
+  # Accept one request, drain its body and hand the socket to the block.
+  def accept_worker(server)
+    Thread.new do
+      socket = server.accept
+      begin
+        headers = []
+        while (line = socket.gets)
+          break if line == "\r\n"
+
+          headers << line
+        end
+        socket.read(headers.join[/^Content-Length: (\d+)/i, 1].to_i)
+        yield socket
+      ensure
+        socket.close
+      end
+    rescue IOError, SystemCallError
+      nil # The client is expected to close its connection on timeout.
+    end
   end
 
   def test_trickling_http_response_cannot_extend_total_deadline

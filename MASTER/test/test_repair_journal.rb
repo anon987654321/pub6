@@ -160,15 +160,7 @@ class TestRepairJournal < Minitest::Test
 
   def test_stalled_preflight_keeps_lease_until_owner_dies_and_explicit_resume_recovers
     reader, writer = IO.pipe
-    pid = fork do
-      reader.close
-      journal.run(["a.rb"]) do |j, _|
-        j.checkpoint("model preflight")
-        writer.puts(j.dir)
-        writer.close
-        sleep
-      end
-    end
+    pid = stalled_preflight_owner(reader, writer)
     writer.close
     assert IO.select([reader], nil, nil, 5), "preflight checkpoint was never reached"
     directory = reader.readline.chomp
@@ -191,6 +183,20 @@ class TestRepairJournal < Minitest::Test
     end
     reader&.close
     writer&.close
+  end
+
+  # The forked owner stalls inside the model preflight phase, holding the
+  # lease; it publishes its journal directory through the pipe.
+  def stalled_preflight_owner(reader, writer)
+    fork do
+      reader.close
+      journal.run(["a.rb"]) do |j, _|
+        j.checkpoint("model preflight")
+        writer.puts(j.dir)
+        writer.close
+        sleep
+      end
+    end
   end
 
   def test_abrupt_exit_records_missing_transition_on_resume
