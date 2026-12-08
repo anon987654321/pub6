@@ -14,6 +14,13 @@
 #
 # Fed to `bin/rails runner` by prune-guests.sh, which is what cron calls.
 
+# The load guard ships in the app's own __shared/lib (RAILS owns it since
+# 4480c9d). An older release without it reports the load as unknown rather
+# than failing after the work is done.
+guard = Rails.root.join("..", "__shared", "lib", "operator", "load_average.rb")
+require guard.to_s if guard.exist?
+load_now = -> { defined?(Operator::LoadAverage) ? Operator::LoadAverage.one.inspect : "unknown" }
+
 started = Time.now
 removed = Shared::PruneGuestUsersJob.new.perform
 remaining = ::User.where(guest: true)
@@ -23,5 +30,5 @@ remaining = ::User.where(guest: true)
 
 puts format(
   "removed=%d remaining=%d in %.1fs load=%s",
-  removed.to_i, remaining, Time.now - started, Deploy::LoadAverage.one.inspect
+  removed.to_i, remaining, Time.now - started, load_now.call
 )

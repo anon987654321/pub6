@@ -10,12 +10,12 @@
 #
 # Fed to `bin/rails runner` by declutter-hygiene.sh, which is what cron calls.
 #
-# Deploy::LoadAverage lives in shared/lib, which no app autoloads (only
-# app/* is on config.autoload_paths — see shared/lib/shared/engine.rb).
-# prune_guests.rb gets it for free because PruneGuestUsersJob happens to
-# require it; nothing here does that incidentally, so it needs its own
-# require.
-require_relative "../../../../lib/load_average"
+# The load guard ships in the app's own __shared/lib (RAILS owns it since
+# 4480c9d). An older release without it reports the load as unknown rather
+# than failing after the work is done.
+guard = Rails.root.join("..", "__shared", "lib", "operator", "load_average.rb")
+require guard.to_s if guard.exist?
+load_now = -> { defined?(Operator::LoadAverage) ? Operator::LoadAverage.one.inspect : "unknown" }
 
 started = Time.now
 overdue_before = DeclutterChallenge.overdue.count
@@ -27,5 +27,5 @@ nudges = Recommendation.declutter.where(created_at: started..).count
 
 puts format(
   "expired_challenges=%d box_nudges=%d in %.1fs load=%s",
-  overdue_before - overdue_after, nudges, Time.now - started, Deploy::LoadAverage.one.inspect
+  overdue_before - overdue_after, nudges, Time.now - started, load_now.call
 )
