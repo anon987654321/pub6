@@ -199,9 +199,12 @@ module Master
     def self.decisions(root, app)
       dirs = [File.join(root, "RAILS", app), File.join(root, "RAILS", "__shared")]
       files = dirs.flat_map { |dir| Dir[File.join(dir, "{app,engines,config}", "**", "*.{scss,erb,rb,js,yml}")] }
-      files.reject { |path| path.include?("/test/") || path.include?("/tmp/") }.sort.flat_map do |path|
+      files.sort.flat_map do |path|
+        relative = path.delete_prefix("#{root}/")
+        next [] if relative.split("/").intersect?(%w[test tmp])
+
         File.foreach(path).with_index(1).filter_map do |line, number|
-          "#{path.delete_prefix("#{root}/")}:#{number}: #{line.strip[0, 200]}" if line.match?(DECISION)
+          "#{relative}:#{number}: #{line.strip}" if line.match?(DECISION)
         end
       end
     end
