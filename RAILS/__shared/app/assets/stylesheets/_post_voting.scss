@@ -98,6 +98,19 @@
   inline-size: var(--vote-icon);
   block-size: var(--vote-icon);
 }
+/* One 1.5px line at every icon size (brgen draws 24px, amber 32px), and the
+   arrow fills once the vote is yours, so the state is in the shape and not in
+   colour alone. Sprite symbols carry fill="none" and stroke-width="2"; author
+   CSS outranks those attributes, and the fill arrives as a custom property
+   because nothing else crosses into a <use>. */
+.vote-arrow {
+  fill: var(--vote-fill, none);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.post-vote-button[aria-pressed="true"] {
+  --vote-fill: currentColor;
+}
 /* Colour answers a hover; a filled disc behind an arrow this large is chrome.
    Keyboard focus keeps the shared focus ring (_focus_ring.scss). */
 .post-vote-button:hover,

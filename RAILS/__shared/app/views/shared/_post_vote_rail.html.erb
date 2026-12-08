@@ -23,10 +23,19 @@
       <%= render "shared/feed_icon", name: "downvote" %>
     <% end %>
   <% elsif vote_path.present? && respond_to?(:new_session_path) %>
-    <%# A reader who cannot vote yet is offered the way to: the score is the
-        sign-in link, named for what signing in is for here. %>
-    <%= link_to vote_score, new_session_path, class: "post-vote-score post-vote-score--static",
-          data: { post_score: dom_id(post) }, aria: { label: t("post.sign_in_to_vote", score: vote_score) } %>
+    <%# A visitor sees the same arrows. Posting and chat stay anonymous; a vote
+        counts once per account, so either arrow opens the sign-in prompt, a
+        native popover: no script, and Esc or a click outside closes it. %>
+    <% prompt_id = "vote-auth-prompt-#{dom_id(post)}" %>
+    <button type="button" class="post-vote-button" popovertarget="<%= prompt_id %>" aria-label="<%= t("post.upvote") %>">
+      <%= render "shared/feed_icon", name: "upvote" %>
+    </button>
+    <span class="post-vote-score" data-post-score="<%= dom_id(post) %>"><%= vote_score %></span>
+    <button type="button" class="post-vote-button" popovertarget="<%= prompt_id %>" aria-label="<%= t("post.downvote") %>">
+      <%= render "shared/feed_icon", name: "downvote" %>
+    </button>
+    <%= render "shared/post_auth_prompt", post:, id: prompt_id, trigger: false,
+               title: t("post.vote_prompt_title"), body: t("post.vote_prompt_body"), note: t("post.vote_prompt_note") %>
   <% else %>
     <span class="post-vote-score post-vote-score--static" data-post-score="<%= dom_id(post) %>"><%= vote_score %></span>
   <% end %>

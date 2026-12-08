@@ -68,7 +68,10 @@ class PostLiveCardBroadcastTest < ActiveSupport::TestCase
     assert_equal "post_#{@post.id}", card["target"]
     html = card.at_css("template").inner_html
     assert_includes html, "Rettet tittel"
-    assert_not_includes html, "post-vote-button", "a card for the stream must not carry the editor's vote buttons"
+    # Rendered for nobody, the rail is a visitor's: arrows that open the sign-in
+    # prompt, never a form that votes as the editor.
+    assert_not_includes html, "post-vote-form", "a card for the stream must not carry the editor's vote buttons"
+    assert_not_includes html, %(aria-pressed="true")
   end
 
   test "a vote on a comment touches only the comment, not its post" do
