@@ -1,10 +1,10 @@
 # MASTER Constitution
 # Authority: this file, then the law corpus laws.yml.
-# Version: 1.4.2
+# Version: 1.4.3
 # Law ids: UPPER_SNAKE only. Status words and dmesg units are other namespaces.
 
 schema: 1
-version: "1.4.2"
+version: "1.4.3"
 
 identity:
   name: MASTER
@@ -451,6 +451,7 @@ principles:
       Semantic HTML5 carries structure: nav, header, main, article, section, aside, footer, figure, lists, real links and buttons.
       Style by element, landmark, attribute and relationship; add a class or id only when nothing in the markup can name the role, and every id is unique.
       Lay out with flexbox and grid on the elements that exist. No wrapper whose only job is to hold another; deleting a wrapper or a class beats adding one.
+      A class name joins its words with underscores (feed_card_byline), never dashes; a third-party library keeps its own names.
     COLOUR: Secondary ink is a tint of its ground, never a neutral grey; state is never carried by colour alone.
     OPERATOR_RENDERED: The operator's deliberate aesthetic choices are preserved; never substitute a house style without authority.
     ARCHITECTURE: Vitruvius. Firmitas, utilitas, venustas; form follows function, and style follows structure.
