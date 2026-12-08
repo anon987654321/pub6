@@ -163,6 +163,8 @@ class TestRailsCapture < Minitest::Test
     assert_includes js, 'startsWith("color(")'
     assert_includes js, "backgroundImage"
     assert_includes Master::RailsCapture::LEDGER_JS, "duplicate_ids"
+    assert_includes Master::RailsCapture::LEDGER_JS, "[role=dialog][aria-modal=true]"
+    assert_includes Master::RailsCapture::LEDGER_JS, "behind_modal"
     assert_operator Master::RailsCapture::MAX_SLICES, :>=, 20
   end
 

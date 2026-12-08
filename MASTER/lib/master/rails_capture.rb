@@ -63,13 +63,19 @@ module Master
         const path = (el) => { const p = []; for (let n = el; n && n !== document.body && p.length < 4; n = n.parentElement)
           p.unshift(n.tagName.toLowerCase() + (n.id ? "#" + n.id : "") + (n.classList[0] ? "." + n.classList[0] : "")); return p.join(">"); };
         const box = (r) => [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)];
+        // Text under an open modal's backdrop is dimmed by a layer no ancestor
+        // carries; it is recorded as behind the modal, never as a contrast failure.
+        const modal = [...document.querySelectorAll("dialog:modal, [role=dialog][aria-modal=true]")].find(visible);
+        out.modal = modal ? path(modal) : null;
         document.querySelectorAll("body *").forEach((el) => {
           if (!visible(el)) return;
           const s = getComputedStyle(el), r = el.getBoundingClientRect();
           const own = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").trim();
+          const behind = !!modal && !modal.contains(el);
           if (own) out.text.push({ el: path(el), text: own.slice(0, 80), box: box(r),
             font: `${s.fontWeight} ${s.fontSize}/${s.lineHeight} ${s.fontFamily.split(",")[0]}`,
-            color: s.color, bg: __rgb(__ground(el)), contrast: __contrast(el), align: s.textAlign });
+            color: s.color, bg: behind ? "behind modal" : __rgb(__ground(el)), contrast: behind ? null : __contrast(el),
+            align: s.textAlign, ...(behind ? { behind_modal: true } : {}) });
           if (el.matches("a[href],button,input,select,textarea,summary,[role=button],[tabindex]:not([tabindex='-1'])"))
             out.targets.push({ el: path(el), label: (el.getAttribute("aria-label") || el.innerText || el.value || "").trim().slice(0, 40),
               box: box(r), small: r.width < 44 || r.height < 44 });
