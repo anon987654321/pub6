@@ -1,10 +1,10 @@
 # MASTER Constitution
 # Authority: this file, then the law corpus laws.yml.
-# Version: 1.4.1
+# Version: 1.4.2
 # Law ids: UPPER_SNAKE only. Status words and dmesg units are other namespaces.
 
 schema: 1
-version: "1.4.1"
+version: "1.4.2"
 
 identity:
   name: MASTER
@@ -447,6 +447,10 @@ principles:
     DATA_INK: Charts spend ink on data; no ornament, no distorted scales, shared scales across small multiples.
     TOKENS: Colour, type and space come from one token source; components consume semantic roles, never raw values.
     CSS: One ordered cascade layer stack per app, a low specificity ceiling, no !important outside resets.
+    MARKUP: >-
+      Semantic HTML5 carries structure: nav, header, main, article, section, aside, footer, figure, lists, real links and buttons.
+      Style by element, landmark, attribute and relationship; add a class or id only when nothing in the markup can name the role, and every id is unique.
+      Lay out with flexbox and grid on the elements that exist. No wrapper whose only job is to hold another; deleting a wrapper or a class beats adding one.
     COLOUR: Secondary ink is a tint of its ground, never a neutral grey; state is never carried by colour alone.
     OPERATOR_RENDERED: The operator's deliberate aesthetic choices are preserved; never substitute a house style without authority.
     ARCHITECTURE: Vitruvius. Firmitas, utilitas, venustas; form follows function, and style follows structure.

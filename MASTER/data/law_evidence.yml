@@ -322,6 +322,9 @@ TOKENS:
 CSS:
   types: [mechanical, semantic]
   criterion: "Inspect cascade ordering, specificity and reset exceptions; test actual affected styles."
+MARKUP:
+  types: [mechanical, semantic, perceptual]
+  criterion: "Inspect the rendered DOM for landmarks, element roles, unique ids and wrapper depth; compare class and id counts before and after; recapture affected views."
 COLOUR:
   types: [mechanical, perceptual]
   criterion: "Verify secondary-ink relationship and contrast; inspect noncolor state cues."
