@@ -51,7 +51,11 @@ class ApplicationPolicy
 
   private
 
+  # By foreign key where the record has one, so a record found by id is not
+  # lazily loaded under strict loading; a guest never owns an ownerless record.
   def owner?
-    record.respond_to?(:user) && record.user == user
+    return record.owned_by?(user) if record.respond_to?(:owned_by?)
+
+    user.present? && record.respond_to?(:user) && record.user == user
   end
 end

@@ -15,7 +15,7 @@ class FoodListing < ApplicationRecord
   attribute :status, :string, default: "available"
 
   geocoded_by :pickup_address
-  after_validation :geocode, if: :pickup_address_changed?
+  after_validation :geocode, if: -> { pickup_address_changed? && !latitude_changed? }
 
   scope :available, -> { where(status: "available").where("available_until > ?", Time.current) }
   include Shared::GeoLocatable

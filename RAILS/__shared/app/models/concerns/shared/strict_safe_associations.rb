@@ -27,6 +27,17 @@ module Shared
   module StrictSafeAssociations
     extend ActiveSupport::Concern
 
+    # Ownership compares foreign keys, so it never loads the user. A record
+    # whose user is a plain method keeps the plain comparison.
+    def owned_by?(account)
+      return false if account.blank?
+
+      reflection = self.class.reflect_on_association(:user)
+      return public_send(reflection.foreign_key) == account.id if reflection&.belongs_to?
+
+      respond_to?(:user) && user == account
+    end
+
     private
 
     def strict_safe(name)

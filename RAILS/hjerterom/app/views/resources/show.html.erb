@@ -12,7 +12,7 @@
     <% end %>
     <% if @resource.opening_hours.present? %><dt>Hours</dt><dd><%= @resource.opening_hours %></dd><% end %>
   </dl>
-  <% if @resource.user == Current.user %>
+  <% if @resource.owned_by?(Current.user) %>
     <%= link_to "Edit", edit_resource_path(@resource) %>
     <%= button_to "Delete", @resource, method: :delete, data: { turbo_confirm: "Delete?" } %>
   <% end %>

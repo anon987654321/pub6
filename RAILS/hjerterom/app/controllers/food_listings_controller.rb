@@ -20,7 +20,7 @@ class FoodListingsController < ApplicationController
 
   def show
     @request = FoodRequest.new
-    @requests = @listing.food_requests.includes(:user).order(created_at: :desc) if authenticated? && @listing.user == Current.user
+    @requests = @listing.food_requests.includes(:user).order(created_at: :desc) if authenticated? && @listing.owned_by?(Current.user)
     @listing.record_activity!("FoodListingViewed", source_vertical: "hjerterom")
   end
 
@@ -59,7 +59,7 @@ class FoodListingsController < ApplicationController
 
   def set_listing  = @listing = FoodListing.find(params[:id])
   def authorize!
-    redirect_to(food_listings_path, alert: t("flash.unauthorized")) unless @listing.user == Current.user
+    redirect_to(food_listings_path, alert: t("flash.unauthorized")) unless @listing.owned_by?(Current.user)
   end
 
   def listing_params

@@ -8,9 +8,9 @@
     <dt>Available</dt><dd><%= @listing.available_from&.strftime("%b %-d, %H:%M") %> – <%= @listing.available_until&.strftime("%b %-d, %H:%M") %></dd>
     <% if @listing.dietary_info.present? %><dt>Dietary</dt><dd><%= @listing.dietary_info %></dd><% end %>
   </dl>
-  <% if authenticated? && @listing.user != Current.user && @listing.status == "available" %>
+  <% if authenticated? && !@listing.owned_by?(Current.user) && @listing.status == "available" %>
     <div id="food_request_form">
-      <%= form_with url: food_listing_food_requests_path(@listing), data: { turbo: true } do |f| %>
+      <%= form_with url: food_listing_food_requests_path(@listing), scope: :food_request, data: { turbo: true } do |f| %>
         <p><div data-controller="character-counter" data-character-counter-countdown-value="true">
   <%= f.text_area :message, rows: 2, placeholder: "Message (optional)…" , data: { character_counter_target: "input" } %>
   <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
@@ -20,7 +20,7 @@
       <% end %>
     </div>
   <% end %>
-  <% if @listing.user == Current.user %>
+  <% if @listing.owned_by?(Current.user) %>
     <section id="food_requests">
       <h2>Pickup requests</h2>
       <% if @requests&.any? %>

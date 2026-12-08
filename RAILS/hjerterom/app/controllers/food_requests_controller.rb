@@ -18,7 +18,7 @@ class FoodRequestsController < ApplicationController
   end
 
   def update
-    @request = FoodRequest.find(params[:id])
+    @request = FoodRequest.includes(:user, :food_listing).find(params[:id])
     authorize_owner!
     @request.update!(status: params[:status]) if params[:status].in?(%w[accepted declined])
     @request.record_activity!("FoodRequestUpdated", source_vertical: "hjerterom")
@@ -31,7 +31,7 @@ class FoodRequestsController < ApplicationController
   private
 
   def authorize_owner!
-    redirect_to(root_path, alert: t("flash.unauthorized")) unless @request.food_listing.user == Current.user
+    redirect_to(root_path, alert: t("flash.unauthorized")) unless @request.food_listing.owned_by?(Current.user)
   end
 
   def request_params = params.require(:food_request).permit(:message, :pickup_time)

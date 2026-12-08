@@ -56,7 +56,7 @@ class ResourcesController < ApplicationController
 
   def set_resource  = @resource = Resource.find(params[:id])
   def authorize!
-    redirect_to(resources_path, alert: t("flash.unauthorized")) unless @resource.user == Current.user
+    redirect_to(resources_path, alert: t("flash.unauthorized")) unless @resource.owned_by?(Current.user)
   end
 
   def resource_params
