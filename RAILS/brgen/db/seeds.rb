@@ -153,7 +153,7 @@ categories = {
   'clothing' => %w[shirts trousers shoes outerwear],
   'furniture' => %w[sofas tables chairs storage],
   'vehicles' => %w[cars bikes motorcycles parts],
-  'services' => %w[repair moving cleaning tutoring]
+  'services' => %w[repair moving cleaning tutoring],
 }
 
 categories.each do |root_name, children|
@@ -189,14 +189,14 @@ featured_business_stores = [
     slug: "matamat-bergen",
     name: "Matamat",
     vertical: "groceries",
-    description: "Bergen grocery store, formerly listed as Kurdistan Mat. Kurdish and Middle Eastern grocery assortment. Public directories place the customer-facing shop at Lyder Sagens gate 15, 5008 Bergen; confirm the current trading address with the owner before publishing location-specific details."
+    description: "Bergen grocery store, formerly listed as Kurdistan Mat. Kurdish and Middle Eastern grocery assortment. Public directories place the customer-facing shop at Lyder Sagens gate 15, 5008 Bergen; confirm the current trading address with the owner before publishing location-specific details.",
   },
   {
     slug: "mandarinen-import-engros-bergen",
     name: "Mandarinen Import & Engros AS",
     vertical: "wholesale",
-    description: "Bergen-based importer and B2B wholesaler of Asian food products and professional kitchen supplies. Serves restaurants, cafés, hotels, catering companies, grocery stores and other food businesses. Business customers only; customer registration and trade terms apply. Øvre Kråkenes 67, 5152 Bønes, Bergen."
-  }
+    description: "Bergen-based importer and B2B wholesaler of Asian food products and professional kitchen supplies. Serves restaurants, cafés, hotels, catering companies, grocery stores and other food businesses. Business customers only; customer registration and trade terms apply. Øvre Kråkenes 67, 5152 Bønes, Bergen.",
+  },
 ].map do |attributes|
   store = Marketplace::Store.find_or_initialize_by(slug: attributes.fetch(:slug))
   store.assign_attributes(
@@ -259,7 +259,7 @@ unless seed_city&.domain == 'brgen.no'
       "Noen i nærheten av #{Faker::Address.community}?",
       "Ledig plass på buss — #{Faker::Lorem.word}",
       "Gratis #{Faker::Food.dish} utenfor #{Faker::Address.street_name}",
-      Faker::Lorem.sentence(word_count: 8)
+      Faker::Lorem.sentence(word_count: 8),
     ].sample
     next if body.blank?
 
@@ -290,7 +290,7 @@ ORDER_MESSAGES = [
   'Er prisen forhandlingsbar hvis jeg tar begge to?',
   'Fine saker! Kan du legge inn i en pose før henting?',
   'Beklager sent svar — er den fortsatt til salgs?',
-  'Passer det på lørdag formiddag?'
+  'Passer det på lørdag formiddag?',
 ].freeze
 
 listings.sample(20).each do |listing|
@@ -329,7 +329,7 @@ DATING_BIOS = [
   'Jobber med musikk, bor på Nygårdshøyden. Har sterke meninger om kaffe og svake om vin.',
   'Forelsket i denne byen i regnvær. Tar med deg til favorittkafeen min hvis du gjetter hvilken den er.',
   'Trener på Danmarksplass, leser på Litteraturhuset, og danser for dårlig til å gjøre det offentlig.',
-  'Jeg sa ja til en blind date en gang — det endte med en katt og en ny bydel. Åpen for kapittel to.'
+  'Jeg sa ja til en blind date en gang — det endte med en katt og en ny bydel. Åpen for kapittel to.',
 ].freeze
 
 dating_profiles = users.sample(num_dating).map do |user|
@@ -372,7 +372,7 @@ PLAYLIST_DESCRIPTIONS = [
   'Det som spilles fra kjøkkenet på Nordnes en tirsdag.',
   'Til buss 12 gjennom Møllendal, tidlig og kald.',
   'Byfjells-takeaways og en gitar som holder raden.',
-  'Nattbuss hjem fra Garage — høyt og uønsket for naboene.'
+  'Nattbuss hjem fra Garage — høyt og uønsket for naboene.',
 ].freeze
 
 num_play = (15 * SEED_SCALE).clamp(5, 200)

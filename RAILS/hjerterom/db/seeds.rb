@@ -2,9 +2,10 @@
 
 # Hjerterom seeds: ruby-faker + SEED_SCALE for credible high-volume community rescue data.
 # Gives impression of active, popular local food/resource network (thousands of donations, volunteers, posts).
-# Production: light only. Dev: full flood with reactions for "millions of users" vibe via volume + counts.
+# Production: reference data only. Development and test: the full demo flood.
 
 require "faker"
+require "shared/seed_forge"
 
 # Production guard: keep only reference data.
 if Rails.env.production?
@@ -16,12 +17,8 @@ else
   if Rails.env.development? || Rails.env.test?
     # Safe wipe for replanting demo data. Keep structure.
     ActiveRecord::Base.connection.disable_referential_integrity do
-      %w[Reaction Comment FoodItem FoodRequest SupportRequest Shift Donation Volunteer Post Donor FoodListing User].each do |model_name|
-        begin
-          model = model_name.constantize
-          model.delete_all if model.respond_to?(:table_exists?) && model.table_exists?
-        rescue NameError, StandardError
-        end
+      %w[Comment FoodItem FoodRequest SupportRequest Shift Donation Volunteer Post Donor FoodListing User].each do |model_name|
+        model_name.constantize.delete_all
       end
     end
   end
@@ -30,7 +27,7 @@ else
 
   # Admin
   admin = User.find_or_create_by!(email_address: "admin@hjerterom.brgen.no") do |u|
-    u.password = u.password_confirmation = "password123"
+    u.password = u.password_confirmation = Shared::SeedForge.account_password
   end
 
   # Reference data (always)
@@ -46,7 +43,7 @@ else
     { name: "Depresjon", slug: "depresjon", type_of: "mental_health" },
     { name: "Ensomhet", slug: "ensomhet", type_of: "mental_health" },
     { name: "Mat", slug: "mat", type_of: "food" },
-    { name: "Hjelp", slug: "hjelp", type_of: "support" },
+    { name: "Hjelp", slug: "hjelp", type_of: "other" },
   ]
   cats.each { |c| Category.find_or_create_by!(slug: c[:slug]) { |cat| cat.update(c) } }
 
@@ -60,13 +57,13 @@ else
     end
   end
 
-  # High volume Donations (core signal of activity) + food items + reactions
+  # High volume Donations (core signal of activity) + food items
   num_donations = (80 * scale).clamp(10, 2000)
   donations = num_donations.times.map do
     donor = donors.sample
     d = Donation.create!(
       donor: donor,
-      source_name: [Faker::Company.name, Faker::Restaurant.name, "Husholdning"].sample,
+      source_name: [ Faker::Company.name, Faker::Restaurant.name, "Husholdning" ].sample,
       pickup_window: "#{rand(8..20)}:00-#{rand(18..22)}:00",
       status: Donation.statuses.keys.sample,
       notes: Faker::Lorem.sentence(word_count: 8)
@@ -76,8 +73,8 @@ else
       d.food_items.create!(
         name: Faker::Food.ingredient,
         quantity: rand(1..12),
-        category: rand(0..8),
-        quality_state: rand(0..2),
+        category: FoodItem.categories.keys.sample,
+        quality_state: FoodItem.quality_states.keys.sample,
         best_before: rand(0..14).days.from_now.to_date,
         notes: Faker::Lorem.word
       )
@@ -86,18 +83,6 @@ else
   end
   puts "Created #{donations.size} donations with food items"
 
-  # Create reactions on many donations for popularity (reactable)
-  donations.sample([donations.size, 60 * scale].min).each do |don|
-    rand(3..(12 * scale).clamp(3, 80)).times do
-      liker = User.order("RANDOM()").first || admin
-      begin
-        don.reactions.create!(user: liker, kind: %w[like love thanks].sample)
-      rescue StandardError
-        # skip if reaction validation or FK issue in this seed context
-      end
-    end
-  end
-
   # Volunteers + shifts (high for community feel)
   num_vols = (40 * scale).clamp(5, 600)
   volunteers = num_vols.times.map do
@@ -105,7 +90,7 @@ else
       name: Faker::Name.name,
       email: Faker::Internet.email,
       phone: Faker::PhoneNumber.cell_phone,
-      active: [true, true, false].sample,
+      active: [ true, true, false ].sample,
       notes: Faker::Lorem.sentence
     )
   end
@@ -113,9 +98,10 @@ else
 
   volunteers.sample(volunteers.size / 2).each do |vol|
     rand(1..3).times do
+      starts_at = rand(1..14).days.from_now.change(hour: rand(8..17))
       vol.shifts.create!(
-        starts_at: rand(1..14).days.from_now.change(hour: rand(8..17)),
-        ends_at: rand(1..14).days.from_now.change(hour: rand(18..22)),
+        starts_at: starts_at,
+        ends_at: starts_at + rand(2..5).hours,
         kind: rand(0..2),
         state: rand(0..2),
         location: "#{Faker::Address.street_name} #{rand(1..50)}",
@@ -140,7 +126,7 @@ else
 
   posts.each do |post|
     rand(0..(4 * scale).clamp(0, 30)).times do
-      Comment.create!(post: post, user: (User.all.sample || admin), body: Faker::Lorem.sentence)
+      Comment.create!(post: post, user: (User.all.sample || admin), content: Faker::Lorem.sentence)
     end
   end
 
@@ -156,7 +142,9 @@ else
       unit: FoodListing::UNITS.sample,
       available_until: rand(2..21).days.from_now,
       status: "available",
-      pickup_address: "#{Faker::Address.street_address}, #{Faker::Address.city}"
+      pickup_address: "#{Faker::Address.street_address}, #{Faker::Address.city}",
+      latitude: 60.39 + rand(-0.05..0.05),
+      longitude: 5.33 + rand(-0.05..0.05)
     )
   end
 
@@ -173,20 +161,8 @@ else
   end
   puts "Created #{listings.size} food listings + requests"
 
-  # Final reaction boost on posts for visible popularity
-  posts.sample(posts.size / 3).each do |p|
-    rand(5..(20 * scale).clamp(5, 120)).times do
-      liker = User.all.sample || admin
-      begin
-        p.reactions.create!(user: liker, kind: "like")
-      rescue StandardError
-        # tolerate missing reaction support or dupes in seed
-      end
-    end
-  end
-
   puts "\nHjerterom seeded with high-volume fictive data (scale=#{scale})."
-  puts "Donations: #{Donation.count}, Volunteers: #{Volunteer.count}, Posts: #{Post.count}, Reactions approx high."
+  puts "Donations: #{Donation.count}, Volunteers: #{Volunteer.count}, Posts: #{Post.count}."
   puts "Use SEED_SCALE=20 bin/rails db:seed for even larger demo impression."
 end
 
@@ -206,8 +182,4 @@ cats = [
 ]
 cats.each { |c| Category.find_or_create_by!(slug: c[:slug]) { |cat| cat.update(c) } }
 
-admin = User.find_or_create_by!(email_address: "admin@hjerterom.brgen.no") do |u|
-  u.password = u.password_confirmation = "password123"
-end
-
-puts "Hjerterom reference data ready (admin + crisis + cats)."
+puts "Hjerterom reference data ready (crisis lines and categories)."

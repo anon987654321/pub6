@@ -42,18 +42,7 @@ else
   if Rails.env.development? || Rails.env.test?
     # Light cleanup for repeatable demo seeds
     ActiveRecord::Base.connection.disable_referential_integrity do
-      %w[Comment Watch].each do |model_name|
-        begin
-          m = model_name.constantize
-          m.delete_all if m.respond_to?(:table_exists?) && m.table_exists?
-        rescue NameError, StandardError => e
-          begin
-            Master::Ground::Swallow.log(e, context: __FILE__)
-          rescue StandardError
-            # logging must not mask seed cleanup
-          end
-        end
-      end
+      [ Comment, Watch ].each(&:delete_all)
       User.where("email_address LIKE 'portuser%' OR email_address LIKE '%@ports.example'").delete_all
     end
   end
@@ -64,8 +53,7 @@ else
   num_users = (80 * scale).clamp(10, 1200)
   users = num_users.times.map do |i|
     User.find_or_create_by!(email_address: "portuser#{i}@ports.example") do |u|
-      u.password = "password"
-      u.password_confirmation = "password"
+      u.password = u.password_confirmation = Shared::SeedForge.account_password
     end
   end
   admin = users.first

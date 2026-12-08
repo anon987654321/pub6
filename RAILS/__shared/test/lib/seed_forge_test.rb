@@ -15,4 +15,12 @@ class SeedForgeTest < Minitest::Test
     assert_equal 7, Shared::SeedForge.boot!(env: { "SEED_FORGE_SEED" => "7" })
     assert_raises(ArgumentError) { Shared::SeedForge.boot!(env: { "SEED_FORGE_SEED" => "seven" }) }
   end
+
+  def test_only_local_environments_share_the_known_account_password
+    assert_equal "password123", Shared::SeedForge.account_password(environment: "development")
+    assert_equal "password123", Shared::SeedForge.account_password(environment: "test")
+    deployed = Shared::SeedForge.account_password(environment: "production")
+    refute_equal "password123", deployed
+    assert_operator deployed.length, :>=, 32
+  end
 end

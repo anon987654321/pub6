@@ -34,8 +34,8 @@ num_users = (20 * scale).clamp(5, 500)
 users = num_users.times.map do
   User.strict_loading(false).create!(
     email_address: Amber::FashionFaker.user_email,
-    password: "password123",
-    password_confirmation: "password123"
+    password: (password = Shared::SeedForge.account_password),
+    password_confirmation: password
   ).tap do |user|
     profile = user.profile || user.create_profile!
     profile.update!(display_name: Amber::FashionFaker.user_display_name) if profile.display_name.blank?

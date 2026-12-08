@@ -6,6 +6,7 @@ if Rails.env.production?
   puts "MyToonz production seed: no default account or demo data is created."
 else
   require "faker"
+  require "shared/seed_forge"
 
   scale = (ENV["SEED_SCALE"] || 4).to_i.clamp(1, 15)
 
@@ -26,8 +27,8 @@ else
   users = num_users.times.map do |index|
     User.create!(
       email_address: "toon#{index}@mytoonz.example",
-      password: "password123",
-      password_confirmation: "password123"
+      password: (password = Shared::SeedForge.account_password),
+      password_confirmation: password
     )
   end
 
