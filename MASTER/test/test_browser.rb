@@ -73,6 +73,15 @@ class TestBrowser < Minitest::Test
     assert_equal "REFUSED", browse(["https://example.org/", "--next", ".next", "--pages", "2"], responses: [two]).status
   end
 
+  def test_invalid_links_do_not_discard_an_observed_page
+    require_parser
+    page = html('<main>Observed</main><a href="http://[invalid">Bad</a><a href="/next">Good</a>')
+    assert_equal "PASS", browse(["https://example.org/", "--select", "main"], responses: [page]).status
+    data = JSON.parse(@io.string).fetch("pages").first
+    assert_equal ["Observed"], data.fetch("matches")
+    assert_equal [{"text" => "Good", "url" => "https://example.org/next"}], data.fetch("links")
+  end
+
   def test_refuses_production_and_invalid_urls_before_parser_or_network
     assert_equal "REFUSED", browse(["https://example.org/"], env: {"MASTER_PRODUCTION" => "1"}).status
     %w[http://example.org/ https://user:pass@example.org/ https://example.org:8443/ file:///etc/passwd].each do |uri|

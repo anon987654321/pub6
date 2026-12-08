@@ -38,7 +38,7 @@ module Master
       emit(pages, continuation: uri&.to_s)
       result(pages.all? { |page| !page.fetch(:matches).empty? } ? "PASS" : "INCONCLUSIVE",
              "static public page observations only; JavaScript, claims and completeness beyond selected pages unverified")
-    rescue Denied, URI::InvalidURIError, ArgumentError => e
+    rescue Denied, URI::Error, ArgumentError => e
       emit(pages || []) if pages&.any?
       result(pages&.any? ? "INCONCLUSIVE" : "REFUSED", e.message)
     rescue LoadError
@@ -131,7 +131,7 @@ module Master
           next unless target.is_a?(URI::HTTPS) && target.userinfo.nil? && target.port == 443
 
           { text: anchor.text.gsub(/\s+/, " ").strip, url: target.to_s }
-        rescue URI::InvalidURIError, ArgumentError
+        rescue URI::Error, ArgumentError
           nil
         end
       end
