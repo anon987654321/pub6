@@ -1,0 +1,164 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+require "stringio"
+require_relative "../lib/master/rails_release"
+
+# The release's decisions, against a scripted vm23. Build and boot run for
+# real only in `master deploy APP --release`; here they are stubbed so each
+# test asks one question: does the release stop, wait or roll back when it must?
+class TestRailsRelease < Minitest::Test
+  include TestHelpers
+
+  LOCK = /mkdir -m 700 .*apply\.lock/
+
+  # Answers ssh by the first pattern the script matches; records every call.
+  class FakeHost
+    attr_reader :calls
+
+    def initialize(answers)
+      @answers = answers
+      @calls = []
+    end
+
+    def call(*argv, env: {}, chdir: nil)
+      @calls << argv
+      script = argv.last.to_s
+      _, answer = @answers.find { |pattern, _| script.match?(pattern) }
+      return ["", true] if answer.nil?
+      return answer unless answer.first.is_a?(Array)
+
+      answer.size > 1 ? answer.shift : answer.first
+    end
+
+    def scripts = @calls.map(&:last)
+  end
+
+  def setup
+    @root = File.realpath(Dir.mktmpdir)
+    FileUtils.mkdir_p(File.join(@root, "RAILS", "city"))
+    FileUtils.mkdir_p(File.join(@root, "MASTER", "data"))
+    File.write(File.join(@root, "RAILS", "apps.yml"), <<~YAML)
+      apps:
+        city: { domain: city.no, port: 4000, deploy_script: RAILS/city/city.sh, deploy_root: RAILS/city }
+        master: { domain: ai.city.no, port: 4001, deploy_script: RAILS/master/master.sh, deploy_root: RAILS/master }
+    YAML
+    File.write(File.join(@root, "MASTER", "data", "operator.yml"),
+               "meta:\n  vps: dev@city.no\n  ssh_identity_file: ~/.ssh/none\n  hostname: city.example\n  platform: OpenBSD 7.8 amd64\n")
+  end
+
+  def teardown = FileUtils.rm_r(@root)
+
+  def quiet = ["0.20 0.30 0.40\ntotal: 100 1K-blocks allocated, 50 used, 50 available\n", true]
+  def busy = ["1.90 1.20 0.90\ntotal: 100 1K-blocks allocated, 50 used, 50 available\n", true]
+
+  def host(overrides = {})
+    lock = "GEM\n  specs:\n    rails (8.2.0.alpha)\n"
+    FakeHost.new({
+      LOCK => ["", true],
+      /hostname; uname/ => ["city.example\nOpenBSD 7.8 amd64\n", true],
+      /vm\.loadavg/ => quiet,
+      /Gemfile\.lock/ => [lock, true],
+      /db\/migrate/ => ["", true],
+      /REVISION/ => ["", true],
+      /rcctl ls on/ => ["city\ncity_jobs\nsshd\n", true]
+    }.merge(overrides))
+  end
+
+  def release(fake, health: [true], app: "city")
+    out = StringIO.new
+    clock = Time.utc(2026, 12, 8, 17)
+    subject = Deploy::RailsRelease.new(root: @root, app:, io: out, runner: fake, sleeper: ->(_) { clock += 30 }, clock: -> { clock })
+    work = File.join(@root, "work")
+    FileUtils.mkdir_p(File.join(work, "export", "RAILS", "city"))
+    File.write(File.join(work, "export", "RAILS", "city", "Gemfile.lock"), "GEM\n  specs:\n    rails (8.2.0.alpha)\n")
+    subject.define_singleton_method(:pinned_revision) { "a" * 40 }
+    subject.define_singleton_method(:build) { @work = work }
+    subject.define_singleton_method(:boot_check) { nil }
+    subject.define_singleton_method(:healthy?) { health.shift }
+    [subject.run, out.string]
+  rescue Deploy::RailsRelease::Failure => e
+    [e, out.string]
+  end
+
+  def test_production_refusal_precedes_everything
+    fake = host
+    previous = ENV["MASTER_PRODUCTION"]
+    ENV["MASTER_PRODUCTION"] = "1"
+    error, = release(fake)
+    assert_kind_of Deploy::RailsRelease::Failure, error
+    assert_includes error.message, "production host"
+  ensure
+    ENV["MASTER_PRODUCTION"] = previous
+    assert_empty fake.calls
+  end
+
+  def test_only_rails_apps_are_released
+    error, = release(host, app: "master")
+    assert_includes error.message, "not a Rails app release"
+  end
+
+  def test_load_and_swap_readings_parse_on_openbsd_and_macos
+    assert_equal({ one: 1.8, five: 2.03, fifteen: 2.13 }, Deploy::RailsRelease.loads("1.80 2.03 2.13"))
+    assert_equal 7.94, Deploy::RailsRelease.loads("{ 7.94 4.61 3.67 }")[:one]
+    assert_equal 352_348, Deploy::RailsRelease.swap_used("total: 1294336 1K-blocks allocated, 352348 used, 941988 available")
+    assert_raises(Deploy::RailsRelease::Failure) { Deploy::RailsRelease.loads("") }
+  end
+
+  def test_admission_needs_every_average_low_and_swap_steady
+    idle = { load: { one: 0.3, five: 0.4, fifteen: 0.5 }, swap: 100 }
+    assert Deploy::RailsRelease.quiet?(idle, idle)
+    refute Deploy::RailsRelease.quiet?(idle, idle.merge(swap: 101)), "growing swap is pressure"
+    refute Deploy::RailsRelease.quiet?(idle, idle.merge(load: { one: 0.3, five: 0.4, fifteen: 0.75 })), "the 15-minute average must have settled"
+    refute Deploy::RailsRelease.quiet?(idle, idle.merge(load: { one: 1.2, five: 0.4, fifteen: 0.5 }))
+  end
+
+  def test_a_held_lock_changes_nothing
+    fake = host(LOCK => ["mkdir: File exists", false])
+    error, = release(fake)
+    assert_includes error.message, "apply lock unavailable"
+    refute fake.scripts.any? { |s| s.match?(/vm\.loadavg|tar -xzf|rcctl restart/) }
+  end
+
+  def test_a_missing_gem_stops_before_transfer_and_releases_the_lock
+    fake = host(/Gemfile\.lock/ => ["GEM\n  specs:\n    rails (8.1.0)\n", true])
+    error, = release(fake)
+    assert_includes error.message, "not installed on vm23"
+    refute fake.calls.any? { |argv| argv.first == "scp" }
+    assert fake.scripts.last.include?("rmdir"), "the lock is released"
+  end
+
+  def test_a_busy_box_waits_then_releases
+    fake = host(/vm\.loadavg/ => [busy, busy, quiet, quiet])
+    sha, out = release(fake)
+    assert_equal "a" * 40, sha
+    assert_includes out, "admission0: waiting"
+    assert_includes out, "health0: city.no answers"
+    restarts = fake.scripts.grep(/rcctl restart/)
+    assert_equal ["doas rcctl restart city", "doas rcctl restart city_jobs"], restarts
+  end
+
+  def test_a_box_that_stays_busy_is_refused_without_change
+    fake = host(/vm\.loadavg/ => [busy])
+    error, = release(fake)
+    assert_includes error.message, "stayed busy"
+    refute fake.calls.any? { |argv| argv.first == "scp" }
+  end
+
+  def test_failed_health_restores_the_previous_release
+    fake = host
+    error, out = release(fake, health: [false])
+    assert_includes error.message, "previous release restored"
+    assert fake.scripts.any? { |s| s.include?("mv app.prev app") }
+    assert_includes out, "rollback0"
+    refute fake.scripts.include?("doas rcctl restart city_jobs") && fake.scripts.index("doas rcctl restart city_jobs") < fake.scripts.index { |s| s.include?("mv app.prev app") }
+  end
+
+  def test_a_disabled_service_is_not_started
+    fake = host(/rcctl ls on/ => ["sshd\n", true])
+    error, = release(fake)
+    assert_includes error.message, "operator decision"
+    refute fake.scripts.any? { |s| s.include?("mv app app.prev") }
+    refute fake.calls.any? { |argv| argv.first == "scp" }, "nothing is sent for a release that cannot start"
+  end
+end

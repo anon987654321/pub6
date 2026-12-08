@@ -77,7 +77,12 @@ module Deploy
       end
       gaps.concat(inventory.mirror_errors)
       gaps << "fresh origin/main and target host identity not verified"
-      gaps << "off-host build, compatible artifacts, transfer and rollback workflow not restored"
+      # Rails apps release one at a time through RailsRelease, which builds,
+      # boots, admits, locks and rolls back; nothing else has such a path yet.
+      rails, other = selected.partition { |app| app.deploy_group == "rails" }
+      rails.each { |app| @io.puts "release0: #{app.name} releases only through: master deploy #{app.name} --release" }
+      gaps << "off-host build, transfer and rollback workflow not restored for #{other.map(&:name).join(', ')}" if other.any?
+      gaps << "OPENBSD mirror apply workflow not restored" if %w[all openbsd].include?(target)
       gaps.each { |gap| @io.puts "deploy0: BLOCKED #{gap}" }
       @io.puts "deploy0: local plan only; no SSH, builds or production changes"
       gaps

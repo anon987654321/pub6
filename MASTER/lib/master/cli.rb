@@ -18,7 +18,8 @@ module Master
         fix      exhaustive repair of every file in scope until plateau
         resume   resume the unfinished repair on this checkout and revision
         check    run the detectors only; no model, no changes
-        deploy TARGET [--plan]   inspect local release admission; live deployment not restored
+        deploy TARGET [--plan]   inspect local release admission
+        deploy APP --release   build, boot and verify off-host, then release one Rails app to vm23 under its lock
         deploy master --stage DIRECTORY   stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA   verify staged bytes against an exact Git commit
         lint     scan explicitly named files, including external build outputs
@@ -114,6 +115,7 @@ module Master
 
     def deploy(args)
       return Result.new(status: "REFUSED", reason: "deploy is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+      require_relative "rails_release"
       if args.size == 3 && args.first == "master" && args[1] == "--stage"
         require_relative "master_release"
         directory = Deploy::MasterRelease.new(root: @root).stage(args.last)
@@ -124,15 +126,21 @@ module Master
         manifest = Deploy::MasterRelease.new(root: @root).verify(args[2], revision: args[3])
         return Result.new(status: "INCONCLUSIVE", reason: "#{manifest.fetch(:files).size} staged files verified at #{manifest.fetch(:revision)}; live deployment unverified", reply: "")
       end
+      if args.size == 2 && args.last == "--release"
+        sha = Deploy::RailsRelease.new(root: @root, app: args.first, io: @io, ledger: @ledger).run
+        return Result.new(status: "PASS", reason: "#{args.first} released at #{sha}; health verified after restart", reply: "")
+      end
       unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")
-        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan] | deploy master --stage DIRECTORY | deploy master --verify-stage DIRECTORY SHA", reply: "")
+        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan] | deploy APP --release | deploy master --stage DIRECTORY | deploy master --verify-stage DIRECTORY SHA", reply: "")
       end
 
       require_relative "release_plan"
       Deploy::ReleasePlan.new(root: @root, io: @io).run(args.first)
-      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; deployment blocked", reply: "")
+      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; release Rails apps one at a time with deploy APP --release", reply: "")
     rescue ArgumentError, KeyError, SystemCallError, Psych::Exception => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
+    rescue Deploy::RailsRelease::Failure => e
+      Result.new(status: "FAIL", reason: e.message, reply: "")
     end
 
     def fix(paths, resume_only: false)
