@@ -1,4 +1,4 @@
-; brgen.no — primary zone, mail, NS glue
+; brgen.no – primary zone, mail, NS glue
 ;
 ; ns.brgen.no is the only nameserver host we run. Glue for it lives here.
 ; ns.hyp.net is Domeneshop's secondary (no glue needed from us).
@@ -35,7 +35,7 @@ tv IN A 46.23.89.226
 ; Mail authentication
 ;
 ; DMARC: p=none to start. It asks receivers to REPORT what they see without
-; acting on it, which is the only honest first setting — turning on quarantine
+; acting on it, which is the only honest first setting – turning on quarantine
 ; or reject before reading a week of reports means discovering the hard way
 ; which legitimate senders were forgotten.
 _dmarc IN TXT "v=DMARC1; p=none; rua=mailto:johann@brgen.no; ruf=mailto:johann@brgen.no; adkim=r; aspf=r"
