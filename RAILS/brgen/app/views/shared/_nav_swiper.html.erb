@@ -36,9 +36,23 @@
       verticals at desktop width. It announced itself as "Seksjoner" instead,
       which named a part of the page rather than the navigation of the site, and
       left the page with no primary navigation landmark at all. %>
+  <%# The phone's switcher (operator, 2026-12-08: "top switcher"). The strip
+      showed three of the eight verticals and cut the fourth mid-word; this
+      names the one you are on and opens all eight in one tap. It is the native
+      popover, so it needs no script: the button carries aria-expanded, Escape
+      and a tap outside close it, and focus returns here. The nav follows it
+      directly, so Tab walks from the button into the list. From md up, and in
+      a browser without popover, the button is hidden and the nav is the row it
+      always was (_brgen_navigation). %>
+  <% current = brgen_nav_items.find { |slug, *| nav_item_active?(slug) } %>
+  <button type="button" class="nav_switch" popovertarget="nav_sections">
+    <span class="nav_switch_label"><%= current ? current[1] : nav_label("front") %></span>
+    <%= tag.span t("nav.switch_vertical"), class: "visually-hidden" %>
+    <%= icon("chevron_down", size: 20) %>
+  </button>
   <%# navigation-glide gives a mouse the wheel, drag and edge glide a finger
       already has, and marks the ends so a side with nothing more loses its fade. %>
-  <nav id="nav_sections" class="nav_swiper_bar" aria-label="<%= t("nav.primary_nav") %>"
+  <nav id="nav_sections" class="nav_swiper_bar" aria-label="<%= t("nav.primary_nav") %>" popover
        tabindex="0" data-brgen-shell-target="navSections" data-controller="navigation-glide">
     <div class="nav_swiper_group nav_swiper_group--verticals">
       <% brgen_nav_items.each do |slug, label, href| %>

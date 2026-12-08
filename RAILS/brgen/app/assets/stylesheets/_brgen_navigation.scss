@@ -373,6 +373,104 @@ label.compose-action:hover { color: var(--text); }
   }
 }
 
+/* The phone's switcher (_nav_swiper). Gated on popover support: without it
+   the button is hidden and the strip above stands, so no browser loses the
+   navigation. On a phone the nav is a popover sheet under one 44px line that
+   names the current vertical; from md up the popover is overridden back into
+   the row, since popover visibility is HTML's and the row must not depend on
+   anyone opening it. */
+.nav_switch { display: none; }
+
+@supports selector(:popover-open) {
+  /* The band under the wordmark is now the switcher's 44px, not the strip's
+     82px. Everything anchored below the chrome reads this number. */
+  :root { --nav-swiper-h: calc(var(--tap-min) + var(--safe-top)); }
+
+  .nav_switch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    min-block-size: var(--tap-min);
+    margin-inline: auto;
+    padding-inline: var(--space-4);
+    border: 0;
+    background: none;
+    color: var(--text);
+    font: var(--text-large)/1 var(--font);
+    letter-spacing: var(--tracking-tight);
+    cursor: pointer;
+  }
+
+  .nav_switch svg { transition: rotate var(--transition-fast) var(--ease-out); }
+  .nav_swiper:has(.nav_swiper_bar:popover-open) .nav_switch svg { rotate: 180deg; }
+
+  /* Open, the sheet must not ride away with the bar's retiring transform. */
+  .nav_swiper:has(.nav_swiper_bar:popover-open) {
+    transform: none;
+    opacity: 1;
+  }
+
+  .nav_swiper_bar:not(:popover-open) { display: none; }
+
+  .nav_swiper .nav_swiper_bar:popover-open {
+    position: fixed;
+    inset: calc(var(--top-band-block) + var(--nav-swiper-h)) 0 auto;
+    inline-size: auto;
+    block-size: auto;
+    max-block-size: calc(100svh - var(--top-band-block) - var(--nav-swiper-h));
+    margin: 0;
+    padding: var(--space-2) 0 var(--space-6);
+    border: 0;
+    color: var(--text);
+    flex-direction: column;
+    justify-content: flex-start;
+    overflow: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    scroll-snap-type: none;
+    mask-image: none;
+  }
+
+  .nav_swiper .nav_swiper_bar:popover-open::backdrop {
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+  }
+
+  .nav_swiper .nav_swiper_bar:popover-open .nav_swiper_group { flex-direction: column; }
+
+  /* Rows, not words: the full width is the target, and the active entry is
+     marked by a rule on its leading edge. */
+  .nav_swiper .nav_swiper_bar:popover-open .nav_link {
+    min-block-size: 56px;
+    padding-inline: var(--page-gutter);
+  }
+
+  .nav_swiper .nav_swiper_bar:popover-open .nav_link.active {
+    background-size: var(--nav-rule-w) 1em;
+    background-position: calc(var(--page-gutter) - var(--space-3)) center;
+  }
+
+  @media (min-width: 768px) {
+    :root { --nav-swiper-h: calc(var(--nav-target) + (var(--space-2) * 2) + var(--safe-top)); }
+
+    .nav_switch { display: none; }
+
+    /* The UA popover rules, undone: the row is ordinary flow again. */
+    .nav_swiper_bar:not(:popover-open) {
+      display: flex;
+      position: static;
+      inset: auto;
+      inline-size: auto;
+      block-size: auto;
+      margin-block: 0;
+      padding-inline: 0;
+      border: 0;
+      color: inherit;
+      overflow: auto hidden;
+    }
+  }
+}
+
 // The messenger window.
 //
 // Geometry follows Discord, replicated exactly and then moulded onto this

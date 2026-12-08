@@ -9,9 +9,11 @@ export default class extends Controller {
 
   connect() {
     this.onNavKeydown = this.onNavKeydown.bind(this)
+    this.onNavClick = this.onNavClick.bind(this)
 
     if (this.hasNavSectionsTarget) {
       this.navSectionsTarget.addEventListener("keydown", this.onNavKeydown)
+      this.navSectionsTarget.addEventListener("click", this.onNavClick)
     }
 
     this.syncStandaloneMode()
@@ -20,7 +22,15 @@ export default class extends Controller {
   disconnect() {
     if (this.hasNavSectionsTarget) {
       this.navSectionsTarget.removeEventListener("keydown", this.onNavKeydown)
+      this.navSectionsTarget.removeEventListener("click", this.onNavClick)
     }
+  }
+
+  // The phone's switcher sheet is a popover, and its links open a new tab, so
+  // the tab left behind would still show the sheet. A chosen link closes it.
+  onNavClick(e) {
+    const nav = this.navSectionsTarget
+    if (e.target.closest(".nav_link") && nav.matches?.(":popover-open")) nav.hidePopover()
   }
 
   // Selects .nav_link, not [role="tab"]: _nav_swiper dropped the tablist roles

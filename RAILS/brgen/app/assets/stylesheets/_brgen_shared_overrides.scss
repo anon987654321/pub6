@@ -2645,6 +2645,7 @@ body:not([class*="vertical-"]) .brgen-top-chrome {
 
 body:not([class*="vertical-"]) :is(.brand-mark.brgen-logo-mark,
 .search_palette_trigger,
+.nav_switch,
 .chrome-corner .chrome-auth,
 .chrome-corner .theme-toggle) {
   color: var(--brgen-header-ink);

@@ -117,11 +117,13 @@ class SharedChromeBehaviourTest < ApplicationSystemTestCase
 
   # The nav counter pill once rode the bar's top edge at y=0 and could be cut
   # by the bar's own overflow: it keeps a rhythm step from the top and stays
-  # inside the bar, on a desktop and on a phone.
+  # inside the bar, on a desktop and on a phone. On a phone the bar is the
+  # switcher's sheet, so the reader opens it first.
   test "the nav counter pill keeps clear of the top and inside its bar" do
     [ [ 1400, 1000 ], [ 390, 844 ] ].each do |width, height|
       current_window.resize_to(width, height)
       visit_city("maps", "/places")
+      find(".nav_switch").click if width < 768
       box = probe("badgeBox()")
 
       assert_operator box["top"], :>=, 8, "clear of the viewport top at #{width}px"
