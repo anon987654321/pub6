@@ -159,12 +159,15 @@ module Master
       outcomes = []
       current = baseline
       previous = current.measure
+      @expected_digests = previous.fetch(:identities).to_h
+      @foreign_paths = @ledger.since(@first_receipt).receipts.select { |r| r.tool == "foreign_change" }.map(&:target).to_set
       seen = { previous => 0 }
       @max_passes.times do |pass|
         outcomes = repair_pass(files, current, pass)
         @journal&.checkpoint("rescan", pass: pass + 1)
         current = scan(files)
         measured = current.measure
+        observe_foreign(measured.fetch(:identities))
         @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
         if measured == previous
           closing = close_plateau(files, outcomes, pass, measured)
@@ -258,7 +261,16 @@ module Master
       diagnostics = @test_feedback ? @test_feedback.fetch(:ids) : []
       # Earlier owners may have changed inputs since the pass baseline.
       current = scan(chunk)
-      outcome = @tools.with_write_scope(chunk, diagnostic_receipts: diagnostics) { ask(chunk, current) }
+      observe_foreign(current.measure.fetch(:identities))
+      held, eligible = owner_units(chunk).values.partition { |unit| unit.any? { |path| @foreign_paths.include?(path) } }
+      if held.any?
+        reason = "preserved conflicting owner files: #{held.flatten.join(', ')}"
+        @log.out("fix", reason)
+        @journal&.checkpoint("repair", pending_chunk: nil)
+        return [result("INCONCLUSIVE", reason)] + (eligible.empty? ? [] : repair_chunk(eligible.flatten, current))
+      end
+
+      outcome = @tools.with_write_scope(chunk, diagnostic_receipts: diagnostics, expected_digests: @expected_digests) { ask(chunk, current) }
       events = @ledger.since(first).receipts
       failure = events.find { |r| !r.ok && %w[provider_error provider_context_overflow].include?(r.tool) }
       if failure
@@ -328,12 +340,28 @@ module Master
       first = @ledger.receipts.size
       outcome = @agent.call.run(task, scope: chunk.join(" "), visual_scope: chunk, detector_laws: scan.detector_laws.slice(*chunk))
       evidence = @ledger.since(first)
+      observe_foreign(Scan.new(chunk, root: @root).measure.fetch(:identities))
+      conflicts = chunk.select { |path| @foreign_paths.include?(path) }
+      return result("INCONCLUSIVE", "preserved foreign source changes: #{conflicts.join(', ')}") if conflicts.any?
+
       outcome = review_coverage(chunk, outcome, evidence)
       outcome = review_findings(chunk, findings, outcome, evidence)
       @ledger.record_integration_review(pending, outcome.reply) if outcome.status == "PASS"
       @log.out("fix", "#{outcome.status} #{chunk.size} files: #{outcome.reason}")
       log_landed(evidence.writes.map(&:target).uniq & chunk, outcome)
       outcome
+    end
+
+    # Never adopt unexpected bytes as a new write precondition during a mission.
+    def observe_foreign(identities)
+      identities.each do |path, actual|
+        expected = @expected_digests.fetch(path)
+        next if expected == actual || !@foreign_paths.add?(path)
+
+        @ledger.record(tool: "foreign_change", target: path, ok: false, before: expected, after: actual,
+                       output: "source changed outside recorded repair writes; preserved")
+        @log.out("fix", "foreign change preserved: #{path}")
+      end
     end
 
     # One line per file as its owner lands: path, Git line counts against HEAD, the model's summary.
@@ -418,6 +446,8 @@ module Master
 
     def report(files, outcomes, stop_reason, before)
       @log.out("fix", stop_reason) if stop_reason
+      return result("INCONCLUSIVE", "preserved foreign source changes: #{@foreign_paths.to_a.sort.join(', ')}") if @foreign_paths.any?
+
       @journal&.checkpoint("verification")
       diff = git("diff", "--name-only", "-z", "HEAD", "--", *files)
       return result("INCONCLUSIVE", "complete scoped Git diff unavailable") unless diff

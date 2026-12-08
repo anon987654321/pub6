@@ -96,15 +96,18 @@ module Master
     end
 
     # Repair writes are restricted to the admitted files, not model promises.
-    def with_write_scope(paths, diagnostic_receipts: [])
+    def with_write_scope(paths, diagnostic_receipts: [], expected_digests: nil)
       previous = @write_scope
       previous_diagnostics = @diagnostic_receipts
+      previous_digests = @expected_digests
       @write_scope = paths.map { |path| resolve(path) }.freeze
       @diagnostic_receipts = diagnostic_receipts.dup.freeze
+      @expected_digests = expected_digests
       yield
     ensure
       @write_scope = previous
       @diagnostic_receipts = previous_diagnostics
+      @expected_digests = previous_digests
     end
 
     def tool_verification_receipt(args)
@@ -308,10 +311,18 @@ module Master
     # An exclusive temporary file avoids following a pre-existing temporary
     # symlink. Rename commits either the entire new file or none of it.
     def commit_file(tool, path, original, content)
+      target = relative(path)
+      before = original && sha(original)
+      if @expected_digests && @expected_digests.fetch(target) != before
+        raise Denied, "foreign source change: #{target}"
+      end
+
       mode = File.exist?(path) ? File.stat(path).mode & 0o777 : 0o666 & ~File.umask
-      intent = @journal&.prepare(tool, relative(path), original, content, mode)
+      intent = @journal&.prepare(tool, target, original, content, mode)
       replace_file(path, content, mode, original)
-      receipt(tool, path, before: original && sha(original), after: sha(content), output: size_change(original, content), intent: intent)
+      after = sha(content)
+      receipt(tool, path, before: before, after: after, output: size_change(original, content), intent: intent)
+      @expected_digests[target] = after if @expected_digests
     end
 
     def replace_file(path, content, mode, original)

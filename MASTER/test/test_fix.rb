@@ -92,6 +92,41 @@ class TestFix < Minitest::Test
     assert_equal "other/z.rb", receipt.target
   end
 
+  def test_foreign_changes_are_preserved_while_unrelated_owner_repairs_continue
+    FileUtils.mkdir_p(File.join(@dir, "other"))
+    %w[blocked ok].each { |name| File.write(File.join(@dir, "other/#{name}.rb"), "x = 1\n") }
+    commit_all(@dir)
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "b.rb" })),
+      act(call("write", { "path" => "b.rb", "content" => "x = 9\n" })),
+      say("status: INCONCLUSIVE"),
+      act(call("read", { "path" => "other/ok.rb" })),
+      act(call("edit", { "path" => "other/ok.rb", "old" => "1", "new" => "2" })),
+      act(call("read", { "path" => "other/ok.rb" })),
+      say("status: INCONCLUSIVE")
+    )
+    root = @dir
+    chat = provider.method(:chat)
+    provider.define_singleton_method(:chat) do |**request|
+      if requests.size == 1
+        File.write(File.join(root, "b.rb"), "x = 7\n")
+        File.write(File.join(root, "other/blocked.rb"), "x = 8\n")
+      end
+      chat.call(**request)
+    end
+    agent = -> { Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: @log) }
+    repair = Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log, max_passes: 1)
+    result = repair.run(%w[b.rb other/blocked.rb other/ok.rb])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "preserved foreign source changes: b.rb, other/blocked.rb"
+    assert_equal "x = 7\n", File.read(File.join(@dir, "b.rb"))
+    assert_equal "x = 8\n", File.read(File.join(@dir, "other/blocked.rb"))
+    assert_equal "x = 2\n", File.read(File.join(@dir, "other/ok.rb"))
+    assert_equal ["other/ok.rb"], @ledger.written_paths
+    assert_equal %w[b.rb other/blocked.rb], @ledger.receipts.select { |r| r.tool == "foreign_change" }.map(&:target)
+    assert @ledger.receipts.any? { |r| r.tool == "write" && !r.ok && r.target == "b.rb" }
+  end
+
   def test_convergence_measure_ignores_external_symlink_contents
     Dir.mktmpdir do |outside|
       secret = File.join(outside, "external.rb")
