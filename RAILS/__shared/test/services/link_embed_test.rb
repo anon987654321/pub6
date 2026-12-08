@@ -292,7 +292,7 @@ def test_the_first_recognised_link_in_prose_or_editor_html_is_found
   end
 
   def test_provider_text_is_kept_as_text_and_bounded
-    answer = recorded("youtube").merge("title" => "<script>alert(1)</script>#{"x" * 300}", "author_name" => " Aurora\n")
+    answer = recorded("youtube").merge("title" => "<script>alert(1)</script>#{"x" * 300}", "author_name" => "\x00Aurora\n")
     record = Shared::LinkEmbed.resolve(match("https://youtu.be/d_HlPboLRL8"), fetch: ->(_) { answer })
 
     assert record.title.start_with?("<script>")
