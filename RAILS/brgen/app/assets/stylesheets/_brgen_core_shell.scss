@@ -523,13 +523,10 @@ a.brgen-logo-mark,
   color: var(--text);
   text-decoration: none;
   text-rendering: optimizeLegibility;
-  /* Kill every chrome that can look like a border around the wordmark. */
-  background: transparent !important;
-  border: none !important;
-  border-width: 0 !important;
-  border-style: none !important;
-  border-color: transparent !important;
-  border-radius: 0 !important;
+  /* No chrome that can look like a border around the wordmark. */
+  background: transparent;
+  border: 0 none transparent;
+  border-radius: 0;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -537,10 +534,10 @@ a.brgen-logo-mark,
   text-transform: none;
   letter-spacing: inherit;
   font-weight: inherit;
-  border: none !important;
-  outline: none !important;
+  border: none;
+  outline: none;
   /* autofix: removed box-shadow (flat UI) */
-  background: transparent !important;
+  background: transparent;
 }
 
 /* The particle pass is clipped to the live tenant letters. The crisp wordmark
@@ -608,8 +605,8 @@ a.brgen-logo-mark:active,
 .brgen-logo-mark:hover,
 .brgen-logo-mark:focus:not(:focus-visible),
 .brgen-logo-mark:active {
-  background: transparent !important;
-  border: none !important;
+  background: transparent;
+  border: none;
   /* outline stays: the keyboard ring is cleared only by the
      :focus:not(:focus-visible) selectors above (shared chrome contract). */
   /* autofix: removed box-shadow (flat UI) */
@@ -621,12 +618,12 @@ a.brgen-logo-mark:active,
 /* Keyboard focus keeps the wordmark's flat look but shows the ring. */
 a.brgen-logo-mark:focus-visible,
 .brgen-logo-mark:focus-visible {
-  background: transparent !important;
-  border: none !important;
+  background: transparent;
+  border: none;
   text-decoration: none;
   color: var(--text);
   opacity: 0.85;
-  outline: var(--focus-ring) !important; /* scan: intentional — paints the focus indicator the armor must never suppress */
+  outline: var(--focus-ring);
   outline-offset: 2px;
 }
 

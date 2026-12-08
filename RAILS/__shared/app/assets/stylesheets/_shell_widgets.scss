@@ -60,9 +60,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: none !important;
-  border-radius: 0 !important;
-  background: transparent !important;
+  border: none;
+  border-radius: 0;
+  background: transparent;
   color: var(--text);
   cursor: pointer;
   opacity: 0.75;
@@ -71,8 +71,8 @@
 
 .theme-toggle:hover,
 .theme-toggle:focus-visible {
-  background: transparent !important;
-  border: none !important;
+  background: transparent;
+  border: none;
   opacity: 1;
   text-decoration: none;
 }

@@ -306,10 +306,11 @@
   color: var(--text);
 }
 
-.nearby-chat-widget-empty-item {
+/* Scoped like `.nearby-chat-widget-log li` so the hint keeps no row padding. */
+.nearby-chat-widget-log .nearby-chat-widget-empty-item {
   list-style: none;
-  border-bottom: 0 !important;
-  padding: 0 !important;
+  border-bottom: 0;
+  padding: 0;
 }
 
 /* First live message should retire the empty hint without a full reload. */

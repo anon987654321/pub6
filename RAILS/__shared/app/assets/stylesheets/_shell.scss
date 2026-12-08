@@ -63,8 +63,8 @@ html .turbo-progress-bar {
   .edge-grip,
   .theme-toggle {
     forced-color-adjust: none;
-    border: none !important;
-    background: transparent !important;
+    border: none;
+    background: transparent;
   }
   .empty-state,
   .offline-page-item {
@@ -254,9 +254,9 @@ main[role="main"] {
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   padding: 0;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   pointer-events: auto;
   z-index: 1;
   cursor: pointer;
@@ -281,15 +281,15 @@ main[role="main"] {
 }
 .edge-grip-start {
   inset-inline-start: 0;
-  background: transparent !important;
+  background: transparent;
 }
 .edge-grip-start::after { content: "\203A"; text-align: start; padding-inline-start: 4px; }
 .edge-grip-end {
   inset-inline-end: 0;
-  background: transparent !important;
+  background: transparent;
 }
 .edge-grip-end::after { content: "\2039"; text-align: end; padding-inline-end: 4px; }
-.edge-grip:hover { opacity: 0.9; background: transparent !important; }
+.edge-grip:hover { opacity: 0.9; background: transparent; }
 .edge-grip:hover::after { color: var(--text); }
 .edge-grip:focus-visible {
   opacity: 0.9;
