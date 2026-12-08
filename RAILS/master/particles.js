@@ -5,41 +5,43 @@
 function maskTargets() {
   const targets = [];
   const golden = Math.PI * (3 - Math.sqrt(5));
+  const random = i => {
+    let n = Math.imul(i + 1, 0x45d9f3b);
+    n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
   function add(x, y, z, shade) { targets.push({ x, y, z, shade }); }
-  function loop(count, cx, cy, rx, ry, angle, tube, depth) {
+  function loop(count, cx, cy, rx, ry, angle, tube, depth, fill) {
     const c = Math.cos(angle), s = Math.sin(angle);
     for (let i = 0; i < count; i++) {
-      const a = i * golden, b = i * golden * Math.sqrt(2);
-      const u = ((i * 2654435761) >>> 0) / 4294967296;
-      const interior = i % 5 === 0;
-      const r = interior ? Math.sqrt(u) * .87 : 1 + tube * Math.cos(b);
+      const a = 2 * Math.PI * random(i * 5), b = 2 * Math.PI * random(i * 5 + 1);
+      const interior = fill && i % 4 === 0;
+      const r = interior ? Math.sqrt(random(i * 5 + 2)) * .88 : 1 + tube * Math.cos(b);
       const x = rx * r * Math.cos(a), y = ry * r * Math.sin(a);
       add(cx + x * c - y * s, cy + x * s + y * c,
-        depth + (interior ? .10 * Math.sqrt(1 - r * r) : .10 * Math.sin(b)),
-        interior ? .34 : .92);
+        depth + (interior ? .12 * Math.sqrt(1 - r * r) : .13 * Math.sin(b)),
+        interior ? 1.05 : 1.75);
     }
   }
-  loop(850, -.34, -.48, .33, .40, -.32, .13, .02);
-  loop(950, .34, -.52, .36, .44, .32, .06, .08);
-  loop(430, -.18, .04, .10, .15, -.28, .24, .18);
-  loop(490, .16, .02, .12, .15, .22, .25, .20);
-  loop(480, -.09, .67, .14, .19, .26, .17, .16);
-  for (let i = 0; i < 350; i++) {
-    const u = (i + .5) / 350, a = i * golden;
-    const y = -.77 + 1.59 * u;
-    add(.09 - .19 * u + .035 * Math.cos(a), y, .23 + .07 * Math.sin(a), .94);
+  loop(730, -.34, -.45, .32, .39, .32, .10, .03, true);
+  loop(820, .31, -.51, .34, .42, .32, .10, .08, true);
+  loop(410, -.20, .00, .084, .126, .28, .25, .22, false);
+  loop(450, .10, -.025, .105, .125, .42, .24, .23, false);
+  loop(470, -.14, .64, .13, .18, .34, .18, .20, false);
+  for (let i = 0; i < 440; i++) {
+    const u = (i + .5) / 440, a = i * golden;
+    add(.015 - .18 * u + .026 * Math.cos(a), -.68 + 1.33 * u,
+      .26 + .055 * Math.sin(a), 1.7);
   }
-  for (let i = 0; i < 200; i++) {
-    const u = (i + .5) / 200, a = i * golden;
-    const side = i % 2 ? 1 : -1;
-    add(-.05 + side * (.25 * (1 - u) + .045 * Math.cos(a)), .13 + .47 * u,
-      .12 + .07 * Math.sin(a), .58);
+  for (let i = 0; i < 360; i++) {
+    const u = (i + .5) / 360, a = i * golden, side = i % 2 ? 1 : -1;
+    add(-.05 - .09 * u + side * ((.25 * (1 - u) + .095 * u) + .035 * Math.cos(a)), .10 + .51 * u,
+      .10 + .07 * Math.sin(a), 1.2);
   }
-  for (let i = 0; i < 50; i++) {
-    const a = i * golden, r = .75 + .22 * ((i * 2654435761) >>> 0) / 4294967296;
-    add(.75 * r * Math.cos(a), r * Math.sin(a), .03, .46);
+  for (let i = 0; i < 120; i++) {
+    const a = 2 * Math.PI * random(i * 3 + 30000), r = Math.sqrt(random(i * 3 + 30001));
+    add(.79 * r * Math.cos(a), r * Math.sin(a), .03, .9);
   }
-  // Match vertical order so carriers travel locally rather than crossing the face.
   return targets.sort((a, b) => a.y - b.y);
 }
 
@@ -109,7 +111,7 @@ function particleRenderer(canvas) {
       const depth = z * c - x * s;
       const perspective = 1 / (1 - depth * .25);
       const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * ((p.shade * (1 - mask) + p.mask.shade * mask) * (1 - signal) + signal)));
-      const dot = pixel * (.7 + .5 * p.seed);
+      const dot = pixel * (.7 + .5 * p.seed) * (1 + .4 * mask * (1 - signal));
       ctx.fillStyle = "rgba(235,235,235," + light.toFixed(3) + ")";
       ctx.fillRect(width / 2 + (x * c + z * s) * perspective * scale, height / 2 + y * perspective * scale, dot, dot);
     }
@@ -154,7 +156,7 @@ function webgl(canvas, points) {
       float perspective = 1.0 / (1.0 - depth * 0.25);
       vec2 p = vec2(x * c + z * s, -y) * perspective * scale.x;
       gl_Position = vec4(2.0 * p / resolution, 0.0, 1.0);
-      gl_PointSize = scale.y * (0.7 + 0.5 * detail.x);
+      gl_PointSize = scale.y * (0.7 + 0.5 * detail.x) * (1.0 + 0.4 * mask * (1.0 - signal));
       light = clamp((0.12 + 0.79 * (depth + 0.65) / 1.3) * mix(mix(detail.z, alternate.w, mask), 1.0, signal), 0.025, 0.95);
     }`;
   const fragment = `
