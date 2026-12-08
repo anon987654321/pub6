@@ -160,6 +160,7 @@ class IntegrityRunTest < Minitest::Test
     report = run_chain([Check.new(name: "vps_health", path: "box.rb", needs: %i[vps])], on_vps: false)
 
     assert_equal ["vps_health: not on VPS"], report[:skipped]
+    assert_empty report[:inconclusive]
     assert_empty @ran
     assert_empty report[:failures]
   end
@@ -197,12 +198,26 @@ class IntegrityRunTest < Minitest::Test
     report = integrity_run(checks, root: @root, on_vps: false, execute:, io: StringIO.new)
     assert_empty report[:failures]
     assert_equal ["crawl: measured nothing - crawl: inconclusive (4 targets, 4 skipped)"], report[:skipped]
+    assert_equal ["crawl"], report[:inconclusive]
 
     ENV["CHECK_STRICT_INCONCLUSIVE"] = "1"
     strict = integrity_run(checks, root: @root, on_vps: false, execute:, io: StringIO.new)
     assert_equal ["crawl"], strict[:failures]
   ensure
     previous.nil? ? ENV.delete("CHECK_STRICT_INCONCLUSIVE") : ENV["CHECK_STRICT_INCONCLUSIVE"] = previous
+  end
+
+  def test_inconclusive_diagnostics_preserve_every_line
+    previous = ENV.delete("CHECK_STRICT_INCONCLUSIVE")
+    checks = [Check.new(name: "crawl", path: "pass.rb")]
+    io = StringIO.new
+    output = "no browser\nmissing route evidence\n"
+    report = integrity_run(checks, root: @root, on_vps: false,
+                           execute: ->(_) { [output, :inconclusive] }, io:)
+    assert_equal ["crawl"], report[:inconclusive]
+    assert_includes io.string, output
+  ensure
+    ENV["CHECK_STRICT_INCONCLUSIVE"] = previous if previous
   end
 
   def test_a_missing_required_check_fails_without_execution

@@ -3,22 +3,25 @@
 
 # OPENBSD integrity chain — production, phantom FK, frontend, relayd, domain, crawl inventory.
 
-require "open3"
 require_relative "../lib/utf8"
 require_relative "../lib/check_environment"
 require_relative "../../MASTER/lib/master/production_host"
+require_relative "../../MASTER/lib/master/process_runner"
 
 INTEGRITY_ROOT = File.expand_path("../..", __dir__)
 
 # Exit 3 is how a subprocess check says it measured nothing: crawl_probe with no
-# app listening, as MASTER/checks/runner.rb's SUBPROCESS_INCONCLUSIVE reads it.
+# app listening. This is the existing subprocess exit convention.
 INTEGRITY_INCONCLUSIVE = 3
+INTEGRITY_CHECK_TIMEOUT = 1800
 
 # The check's own command, run from the repo root. Returns [output, verdict],
 # the verdict true, false or :inconclusive.
 RUN_CHECK = lambda do |cmd|
-  out, status = Open3.capture2e(*cmd, chdir: INTEGRITY_ROOT)
-  [out, status.exitstatus == INTEGRITY_INCONCLUSIVE ? :inconclusive : status.success?]
+  out, status = Master::ProcessRunner.capture(cmd, cwd: INTEGRITY_ROOT, timeout: INTEGRITY_CHECK_TIMEOUT)
+  [out, status == INTEGRITY_INCONCLUSIVE ? :inconclusive : status.zero?]
+rescue SystemCallError => error
+  ["#{error.class}: #{error.message}", false]
 end
 
 # Every check in order, sorted into failures, warnings and skips. skip_reason
@@ -37,7 +40,7 @@ def integrity_record_failure(check, out, report, io, label)
 end
 
 def integrity_run(checks, root: INTEGRITY_ROOT, on_vps: Deploy::Environment.on_vps?, execute: RUN_CHECK, io: $stdout)
-  report = { failures: [], warnings: [], skipped: [] }
+  report = { failures: [], warnings: [], skipped: [], inconclusive: [] }
   checks.each do |check|
     label = "integrity0: #{check.name}"
 
@@ -53,6 +56,7 @@ def integrity_run(checks, root: INTEGRITY_ROOT, on_vps: Deploy::Environment.on_v
 
     if (reason = Deploy::CheckEnvironment.skip_reason(check, on_vps:))
       report[:skipped] << "#{check.name}: #{reason}"
+      report[:inconclusive] << check.name unless check.optional || Array(check.needs).include?(:vps) && !on_vps
       io.puts "#{label} skip - #{reason}"
       next
     end
@@ -62,9 +66,10 @@ def integrity_run(checks, root: INTEGRITY_ROOT, on_vps: Deploy::Environment.on_v
     # as skipped with its own reason, and blocks only under
     # CHECK_STRICT_INCONCLUSIVE=1, the same policy the RAILS runner applies.
     if ok == :inconclusive && !%w[1 true yes on].include?(ENV["CHECK_STRICT_INCONCLUSIVE"].to_s.downcase)
+      report[:inconclusive] << check.name unless check.optional
       report[:skipped] << "#{check.name}: measured nothing - #{out.lines.first.to_s.strip}"
-
       io.puts "#{label} inconclusive"
+      io.puts out unless out.strip.empty?
     elsif ok == true
       io.puts "#{label} ok"
     elsif check.optional
@@ -87,6 +92,10 @@ report[:skipped].each { |line| warn "integrity: skip - #{line}" }
 report[:warnings].each { |line| warn "integrity: warn - #{line}" }
 
 if report[:failures].empty?
+  unless report[:inconclusive].empty?
+    warn "integrity: INCONCLUSIVE - #{report[:inconclusive].join(', ')}"
+    exit INTEGRITY_INCONCLUSIVE
+  end
   puts "integrity: clean"
   exit 0
 end
