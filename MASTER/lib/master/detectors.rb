@@ -77,8 +77,9 @@ module Master
                  "recursive forced delete of a glob or variable")
   end
 
-  # Key-shaped values are secrets anywhere. A named assignment in a test file
-  # is a test credential, and in a locale file it is a field label.
+  # Key-shaped values are secrets anywhere. A named assignment in a test file or
+  # shared test examples is a test credential, and in a locale file it is a
+  # field label. Seeds can run in production, so they get no exemption.
   Law.define("secret_in_source", principle: "SECRETS_STAY_OUT", files: ["*"]) do |text, path|
     keys = [
       /-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----/,
@@ -86,7 +87,7 @@ module Master
       /\b(sk-ant-[\w-]{20,}|sk-(proj-)?[A-Za-z0-9]{32,}|ghp_[A-Za-z0-9]{36}|github_pat_\w{40,}|xox[abp]-[\w-]{10,})/
     ]
     assignment = /\b(password|passwd|secret|api_key|apikey|token)\b\s*[:=]\s*["'][^"'\s$\#{}]{8,}["']/i
-    local = File.basename(path.to_s).match?(/(_test|_spec|_test_case)\.rb\z|\Atest_\w*\.rb\z/) ||
+    local = File.basename(path.to_s).match?(/(_test|_spec|_test_case|_examples)\.rb\z|\Atest_\w*\.rb\z/) ||
             %r{(\A|/)config/locales/}.match?(path.to_s)
     pattern = Regexp.union(*keys, *(assignment unless local))
     Law.matching(text, pattern, "credential in source; read it from the environment or a secret store")

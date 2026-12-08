@@ -49,6 +49,13 @@ class TestLaws < Minitest::Test
     refute_empty law.check("RAILS/brgen/app/javascript/controllers/feed_controller.js", log)
   end
 
+  def test_shared_test_examples_hold_test_credentials
+    law = Master::Law::REGISTRY.fetch("secret_in_source")
+    fixture = %(User.create!(password: "password123")\n)
+    assert_empty law.check("RAILS/__shared/lib/shared/user_auth_examples.rb", fixture)
+    refute_empty law.check("RAILS/amber/db/seeds.rb", fixture)
+  end
+
   def test_shell_strict_mode_is_read_past_the_header_comment
     law = Master::Law::REGISTRY.fetch("shell_strict_mode")
     commented = "#!/bin/sh\n#{"# why\n" * 20}set -eu\ncd /tmp\n"
