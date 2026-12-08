@@ -269,8 +269,8 @@ module Master
       boot_identity
       if keyless_boot?
         Log.out("model", "preparing local lead; no API key required", io: @io)
-        outcome = with_local_models(auto: true, lead_only: true) do
-          @provider = Provider.from_env(@env, local_only: true)
+        outcome = with_local_models(auto: true, lead_only: true, propagate_consumer_errors: true) do
+          @provider = configured_provider(:env)
           if @provider && @provider.local_repair?(@env)
             repl_loop
           else
@@ -280,6 +280,7 @@ module Master
         end
         return outcome if outcome.is_a?(Integer)
 
+        @provider = nil
         Log.out("model", "#{outcome.status} #{outcome.reason}", io: @io)
       end
       repl_loop
@@ -297,9 +298,19 @@ module Master
       while (line = prompt_line)
         break if %w[/quit /exit].include?(line)
 
-        run_command(line)
+        begin
+          run_command(line)
+        rescue Interrupt
+          @voice&.stop
+          Log.out("master", "interrupted", io: @io)
+        end
       end
       0
+    rescue Interrupt
+      @io.puts
+      0
+    ensure
+      @voice&.stop
     end
 
     def run_command(line)
@@ -362,6 +373,8 @@ module Master
              end
       git = git_terminal("status", "--porcelain=v1", "--branch", "--untracked-files=normal")
       branch = git&.lines&.first&.delete_prefix("## ")&.strip&.split("...", 2)&.first
+      branch = branch.delete_prefix("No commits yet on ") if branch
+      branch = "detached" if branch == "HEAD (no branch)"
       branch = "#{branch}*" if branch && git.lines.drop(1).any?
       lane = @provider ? @provider.label.split(":", 2).last : "offline"
       [plain_terminal(path), ("git:(#{plain_terminal(branch)})" if branch), "[#{plain_terminal(lane)}]", "$ "].compact.join(" ")

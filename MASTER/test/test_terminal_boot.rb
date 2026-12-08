@@ -1,0 +1,101 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+require_relative "../lib/master/local_runtime"
+
+class TestTerminalBoot < Minitest::Test
+  include TestHelpers
+
+  def setup
+    @tmp = File.realpath(Dir.mktmpdir)
+    @root = File.join(@tmp, "pub6")
+    @cwd = File.join(@root, "MASTER")
+    FileUtils.mkdir_p(@cwd)
+    git_repo(@root)
+    File.write(File.join(@cwd, "a.rb"), "x = 1\n")
+    commit_all(@root)
+    system("git", "-C", @root, "branch", "-M", "main", exception: true)
+    @output = StringIO.new
+    @output.define_singleton_method(:tty?) { true }
+  end
+
+  def teardown = FileUtils.remove_entry(@tmp)
+
+  def launch(env: {}, input: "hello\n/quit\n", tty: true, provider: :env)
+    terminal = StringIO.new(input)
+    terminal.define_singleton_method(:tty?) { tty }
+    Dir.chdir(@cwd) do
+      Master::CLI.new(root: @root, env: env, input: terminal, io: @output,
+                      provider: provider, voice: nil, state_dir: File.join(@tmp, "state")).dispatch([])
+    end
+  end
+
+  def test_keyless_boot_prepares_one_lead_and_answers_first_turn
+    model = ScriptedProvider.new(say("Hello.\n\nstatus: INCONCLUSIVE"))
+    model.define_singleton_method(:local_repair?) { |_| true }
+    selected = { "MASTER_MODEL" => "ollama:fixture" }
+    runtime = Object.new
+    test = self
+    runtime.define_singleton_method(:prepare) do |auto:, lead_only:, propagate_consumer_errors:, &block|
+      test.assert auto
+      test.assert lead_only
+      test.assert propagate_consumer_errors
+      block.call(selected, Master::Result.new(status: "PASS", reason: "fixture", reply: ""))
+    end
+    discover = ->(env, local_only:) { env["MASTER_MODEL"] == selected["MASTER_MODEL"] ? model : nil }
+    Master::Provider.stub(:from_env, discover) do
+      Master::LocalRuntime.stub(:new, runtime) { assert_equal 0, launch }
+    end
+    assert_equal 1, model.requests.size
+    assert_includes @output.string, "master0 at mainbus0: MASTER"
+    assert_includes @output.string, "ruby0 at mainbus0:"
+    assert_includes @output.string, "model0 at master0: scripted:test"
+    assert_includes @output.string, "root on master0"
+    assert_includes @output.string, "pub6/MASTER git:(main) [test] $ "
+    assert_includes @output.string, "Hello."
+    assert_operator @output.string.index("root on master0"), :<, @output.string.index("pub6/MASTER git:")
+  end
+
+  def test_existing_provider_is_reused_and_dirty_branch_is_visible
+    File.write(File.join(@cwd, "a.rb"), "x = 2\n")
+    model = ScriptedProvider.new(say("Hello.\n\nstatus: INCONCLUSIVE"))
+    Master::Provider.stub(:from_env, model) do
+      Master::LocalRuntime.stub(:new, ->(*) { flunk "installed model must be reused" }) do
+        assert_equal 0, launch
+      end
+    end
+    assert_includes @output.string, "pub6/MASTER git:(main*) [test] $ "
+    assert_equal 1, model.requests.size
+  end
+
+  def test_offline_opt_out_and_piped_input_never_provision
+    Master::Provider.stub(:from_env, nil) do
+      Master::LocalRuntime.stub(:new, ->(*) { flunk "unexpected provisioning" }) do
+        assert_equal 0, launch(env: { "MASTER_AUTO_INSTALL_MODELS" => "0" })
+        assert_equal 0, launch(tty: false)
+        assert_equal 0, launch(env: { "MASTER_MODEL" => "invalid:explicit" })
+      end
+    end
+    assert_includes @output.string, "[offline] $ "
+  end
+
+  def test_production_refuses_discovery_provision_and_inference
+    Master::Provider.stub(:from_env, ->(*) { flunk "production discovery" }) do
+      Master::LocalRuntime.stub(:new, ->(*) { flunk "production provisioning" }) do
+        assert_equal 0, launch(env: { "MASTER_PRODUCTION" => "1" })
+      end
+    end
+    assert_includes @output.string, "inference prohibited on production"
+  end
+
+  def test_preparation_failure_reports_reason_and_keeps_shell_usable
+    runtime = Object.new
+    def runtime.prepare(**) = Master::Result.new(status: "INCONCLUSIVE", reason: "fixture disk shortage", reply: "")
+    Master::Provider.stub(:from_env, nil) do
+      Master::LocalRuntime.stub(:new, runtime) { assert_equal 0, launch(input: "/help\n/quit\n") }
+    end
+    assert_includes @output.string, "fixture disk shortage"
+    assert_includes @output.string, "usage: master"
+    assert_includes @output.string, "[offline] $ "
+  end
+end

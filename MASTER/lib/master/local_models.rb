@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 module Master
-  # Explicit preparation only. Startup and ordinary conversation never pull
-  # weights. Only configured library names go to the local daemon; no prompts.
+  # Preparation is admitted by the CLI or explicit model setup. Conversation
+  # never pulls weights. Only library names go to the local daemon; no prompts.
   class LocalModels
     def initialize(env: ENV, io: $stdout, inventory: Provider.method(:ollama_models), pull: nil)
       @env, @io, @inventory = env, io, inventory
