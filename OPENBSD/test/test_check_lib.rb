@@ -7,8 +7,23 @@ require "tmpdir"
 require_relative "../lib/check_result"
 require_relative "../lib/check_environment"
 require_relative "../checks/integrity_check"
+require_relative "../../MASTER/checks/lib/source/phantom_foreign_keys"
 
 class CheckLibTest < Minitest::Test
+  def test_phantom_foreign_keys_distinguishes_missing_and_real_tables
+    Dir.mktmpdir do |root|
+      check = -> { Deploy::PhantomForeignKeysCheck.run(root: root) }
+      assert check.call.measured_nothing?
+      dir = File.join(root, "RAILS", "brgen", "db")
+      FileUtils.mkdir_p(dir)
+      schema = File.join(dir, "schema.rb")
+      File.write(schema, "create_table \"marketplace_orders\"\nadd_foreign_key \"payments\", \"orders\"\n")
+      assert_equal :failed, check.call.outcome
+      File.write(schema, "create_table \"orders\"\nadd_foreign_key \"payments\", \"orders\"\n")
+      assert_equal :passed, check.call.outcome
+    end
+  end
+
   def test_check_result_tracks_failures_and_warnings
     result = Deploy::CheckResult.new
     assert result.ok?

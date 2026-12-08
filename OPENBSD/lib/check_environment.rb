@@ -24,10 +24,10 @@ module Deploy
     INTEGRITY_CHECKS = [
       Check.new(name: "deploy_identity", path: "OPENBSD/checks/verify_deploy_identity.rb"),
       Check.new(name: "production", path: RAILS_CHECKS, args: %w[production]),
-      Check.new(name: "phantom_fk", path: RAILS_CHECKS, args: %w[phantom_foreign_keys]),
+      Check.new(name: "phantom_fk", path: "MASTER/checks/lib/source/phantom_foreign_keys.rb"),
       Check.new(name: "frontend", path: RAILS_CHECKS, args: %w[frontend_production]),
       Check.new(name: "relayd_smoke", path: "OPENBSD/checks/deploy_smoke_check.rb"),
-      Check.new(name: "domain_align", path: RAILS_CHECKS, args: %w[domain_alignment]),
+      Check.new(name: "domain_align", path: "OPENBSD/checks/domain_alignment.rb"),
       Check.new(name: "crawl_inventory", path: "MASTER/tools/rails/crawl_probe.rb"),
       Check.new(name: "schema_migration", path: RAILS_CHECKS, args: %w[schema_migration]),
       Check.new(name: "asset_freshness", path: RAILS_CHECKS, args: %w[generated_asset]),

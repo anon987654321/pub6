@@ -3,8 +3,8 @@
 require "json"
 require "pathname"
 require "yaml"
-require_relative "../../OPENBSD/lib/deploy_inventory"
-require_relative "../../OPENBSD/lib/check_result"
+require_relative "../lib/deploy_inventory"
+require_relative "../lib/check_result"
 require_relative "../../MASTER/tools/openbsd_dns"
 
 module Deploy
@@ -206,4 +206,9 @@ module Deploy
       text.each_line.flat_map { |line| line.sub(/#.*/, "").scan(/tls keypair "([^"]+)"/) }.flatten
     end
   end
+end
+
+if $PROGRAM_NAME == __FILE__
+  result = Deploy::DomainAlignmentCheck.run
+  exit({ passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(result.render("domain_alignment: source checks passed")))
 end
