@@ -4,7 +4,7 @@ A face and voice for intelligence with discipline.
 
 The Rails application uses the Ruby runtime in [MASTER](../../MASTER/README.md). Rails owns routing; MASTER retains the shared access and inference boundary. The face files remain canonical for the browser and local preview.
 
-Off-host, resolve and install the bundle, run `bin/rails test`, then rehearse with `ruby probe.rb --rehearse`. Production requires a compatible locked bundle, an external private operator token, state directory, HTTPS origin and Rails secret. Never install or build on vm23.
+Off-host, resolve and install the bundle, run `bin/ci` against the locked bundle, then rehearse with `ruby probe.rb --rehearse`. Production requires a compatible locked bundle, an external private operator token, state directory, HTTPS origin and Rails secret. Never install or build on vm23.
 
 The approved resting composition uses the December 6, 20:23 CET geometry (`e4f278d`): 3,800 deterministic particles with subtle facial geometry on `#080808`, the Helvetica-style ai.brgen.no wordmark, terminal/information/settings controls above and a plain terminal below. Media and motion controls live in settings. Status comes from real activity, never a fabricated boot sequence. Both identities use deterministic integer-sized, pixel-aligned stipple marks in WebGL and Canvas2D, inspired by [Joey Reinisch's Pluribus titles](https://www.rowbyte.com/blog/pluribus-stipple). No blur, glow or frame-random noise. A bounded travelling compression wave moves neighbouring points together during real activity, gathering and mask morphs; the resting geometry is unchanged.
 

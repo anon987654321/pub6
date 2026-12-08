@@ -10,7 +10,7 @@ class CiGuardTest < Minitest::Test
   ROOT = File.expand_path("../../..", __dir__)
 
   def test_every_ci_entrypoint_refuses_before_loading_gems
-    %w[brgen amber bsdports mrdamascy].each do |app|
+    %w[master brgen amber bsdports mrdamascy].each do |app|
       output, status = Open3.capture2e(
         { "MASTER_PRODUCTION" => "1", "PUB5_CI_GUARD" => "0" },
         RbConfig.ruby, File.join(ROOT, "RAILS", app, "bin", "ci")

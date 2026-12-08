@@ -12,15 +12,15 @@ class RailsStackContractTest < Minitest::Test
   RAILS_SOURCE = STACK.fetch("rails_source")
   RAILS_REF = STACK.fetch("rails_ref")
 
-  # MASTER is native Rack, not a Rails application.
-  APP_ROOTS = INVENTORY.fetch("apps").filter_map do |name, app|
+  APP_ROOTS = INVENTORY.fetch("apps").filter_map do |_, app|
     root = app["deploy_root"]
-    root if name != "master" && root&.start_with?("RAILS/")
+    root if root&.start_with?("RAILS/")
   end.freeze
 
   def test_active_rails_inventory_is_not_empty
     refute_empty APP_ROOTS
     assert_equal APP_ROOTS.uniq, APP_ROOTS
+    assert_includes APP_ROOTS, "RAILS/master"
   end
 
   def test_every_rails_gemfile_tracks_the_current_stack
@@ -36,6 +36,10 @@ class RailsStackContractTest < Minitest::Test
   def test_every_locked_app_resolves_the_current_rails_source
     APP_ROOTS.each do |root|
       path = File.join(REPO_ROOT, root, "Gemfile.lock")
+      # The native MASTER candidate has no resolved bundle yet. Its dedicated
+      # bin/ci refuses missing locks; validate its lock here as soon as it lands.
+      next if root == "RAILS/master" && !File.file?(path)
+
       body = File.read(path)
       rails = body[/^    rails \(([^)]+)\)$/m, 1]
 
