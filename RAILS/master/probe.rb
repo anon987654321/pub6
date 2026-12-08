@@ -110,8 +110,9 @@ module FaceProbe
     File.open(token_path, File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
       file.puts SecureRandom.hex(32)
     end
-    env.to_h.slice("PATH", "HOME", "GEM_HOME", "GEM_PATH").merge(
+    env.to_h.slice("PATH", "HOME", "GEM_HOME", "GEM_PATH", "BUNDLE_PATH").merge(
       "MASTER_WEB_ORIGIN" => origin, "MASTER_WEB_PORT" => PORT.to_s,
+      "BUNDLE_FROZEN" => "true",
       "MASTER_WEB_TOKEN_FILE" => token_path, "XDG_STATE_HOME" => dir,
       "RAILS_ENV" => "production", "SECRET_KEY_BASE" => SecureRandom.hex(64),
       "MASTER_WEB_EMBED_ORIGINS" => env.fetch("MASTER_WEB_EMBED_ORIGINS", "")
