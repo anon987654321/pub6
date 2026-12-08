@@ -384,6 +384,39 @@ class TestAgent < Minitest::Test
     end
   end
 
+  def test_parallel_council_records_failures_on_coordinator_after_workers_finish
+    previous = ENV["MASTER_COUNCIL_PARALLEL"]
+    ENV["MASTER_COUNCIL_PARALLEL"] = "1"
+    lead = ScriptedProvider.new(act(call("council", { "task" => "Review" })), say("status: INCONCLUSIVE"))
+    entered = Queue.new
+    specialists = Master::Agent::SPECIALISTS.each_with_index.to_h do |role, i|
+      model = ScriptedProvider.new
+      model.define_singleton_method(:label) { "local:#{i}" }
+      model.define_singleton_method(:chat) do |**_request|
+        entered << Thread.current
+        raise Master::Provider::Error, "unavailable #{i}"
+      end
+      [role, model]
+    end
+    coordinator = Thread.current
+    recorder = @ledger.method(:record)
+    @ledger.stub(:record, lambda do |**fields|
+      assert_same coordinator, Thread.current
+      recorder.call(**fields)
+    end) do
+      session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log, council: specialists)
+      assert_equal "INCONCLUSIVE", session.run("review", scope: @dir).status
+    end
+    assert_equal 3, entered.size
+    assert_equal 3, 3.times.map { entered.pop }.uniq.size
+    errors = @ledger.receipts.select { |r| r.tool == "provider_error" }
+    assert_equal %w[local:0 local:1 local:2], errors.map(&:target)
+    assert_equal ["unavailable 0", "unavailable 1", "unavailable 2"], errors.map(&:output)
+    refute @ledger.receipts.find { |r| r.tool == "council" }.ok
+  ensure
+    ENV["MASTER_COUNCIL_PARALLEL"] = previous
+  end
+
   def test_synthesis_is_reviewed_against_its_original_council
     task = "Review"
     proposal = JSON.generate(parents: %w[c1 c5], proposal: "Combine the shared boundary with direct correction")
