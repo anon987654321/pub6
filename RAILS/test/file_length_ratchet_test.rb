@@ -356,17 +356,17 @@ COMMENT_STARTS = ["#", "//", "/*", "*", "<%#"].freeze
            "engine views are missing, the blind spot that hid 57 of them"
   end
 
-# The exemption names real files, and only the one-stylesheet apps' entries.
-def test_one_stylesheet_exemption_names_only_the_two_app_entries
-  ONE_STYLESHEET_PER_APP.each do |rel|
-    assert File.file?(File.join(ROOT, rel)), "#{rel} is gone; drop its exemption"
-    assert_includes candidates["scss"], File.join(ROOT, rel), "#{rel} must still be scanned"
+  # The exemption names real files, and only the one-stylesheet apps' entries.
+  def test_one_stylesheet_exemption_names_only_the_two_app_entries
+    ONE_STYLESHEET_PER_APP.each do |rel|
+      assert File.file?(File.join(ROOT, rel)), "#{rel} is gone; drop its exemption"
+      assert_includes candidates["scss"], File.join(ROOT, rel), "#{rel} must still be scanned"
+    end
+    refute_includes oversize.keys, ONE_STYLESHEET_PER_APP.first
+    assert_empty ONE_STYLESHEET_PER_APP & CEILINGS.keys, "exempt and ceilinged at once"
   end
-  refute_includes oversize.keys, ONE_STYLESHEET_PER_APP.first
-  assert_empty ONE_STYLESHEET_PER_APP & CEILINGS.keys, "exempt and ceilinged at once"
-end
 
-def test_generated_schema_is_excluded_not_counted
+  def test_generated_schema_is_excluded_not_counted
     schema = File.join(ROOT, "brgen/db/schema.rb")
     skip "brgen/db/schema.rb absent" unless File.exist?(schema)
 

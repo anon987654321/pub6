@@ -24,39 +24,40 @@ class VerticalFrontPageContractTest < Minitest::Test
     assert_includes rail, "dom_id(post, :vote_rail)"
   end
 
-  def test_non_post_verticals_keep_their_own_front_page_interactions
-    contracts = {
-      "marketplace" => [
-        "brgen/engines/marketplace/app/views/marketplace/listings/index.html.erb",
-        ["bol-market-hero", "listing-kinds"],
-      ],
-      "dating" => [
-        "brgen/engines/dating/app/views/dating/home/index.html.erb",
-        ["dating-discover-panel", 'data-controller="swipe"'],
-      ],
-      "tv" => [
-        "brgen/engines/radio/tv/app/views/tv/home/index.html.erb",
-        ["tv/live_streams_label", "tv/home/trending_videos"],
-      ],
-      "maps" => [
-        "brgen/engines/maps/app/views/maps/home/index.html.erb",
-        ["map-morph-guard", "map-point-list"],
-      ],
-      "takeaway" => [
-        "brgen/engines/marketplace/engines/takeaway/app/views/takeaway/restaurants/index.html.erb",
-        ["shared/promotional_art", "takeaway-restaurants"],
-      ],
-      "bsdports" => [
-        "bsdports/app/views/ports/index.html.erb",
-        ["live_search_index", "auto_discovery_link_tag"],
-      ],
-      "mrdamascy" => [
-        "mrdamascy/app/views/orders/index.html.erb",
-        ["order-card", "state_chip(order)"],
-      ],
-    }
+  # Each vertical's front page and the markers of its own primary surface.
+  FRONT_PAGE_MARKERS = {
+    "marketplace" => [
+      "brgen/engines/marketplace/app/views/marketplace/listings/index.html.erb",
+      ["bol-market-hero", "listing-kinds"],
+    ],
+    "dating" => [
+      "brgen/engines/dating/app/views/dating/home/index.html.erb",
+      ["dating-discover-panel", 'data-controller="swipe"'],
+    ],
+    "tv" => [
+      "brgen/engines/radio/tv/app/views/tv/home/index.html.erb",
+      ["tv/live_streams_label", "tv/home/trending_videos"],
+    ],
+    "maps" => [
+      "brgen/engines/maps/app/views/maps/home/index.html.erb",
+      ["map-morph-guard", "map-point-list"],
+    ],
+    "takeaway" => [
+      "brgen/engines/marketplace/engines/takeaway/app/views/takeaway/restaurants/index.html.erb",
+      ["shared/promotional_art", "takeaway-restaurants"],
+    ],
+    "bsdports" => [
+      "bsdports/app/views/ports/index.html.erb",
+      ["live_search_index", "auto_discovery_link_tag"],
+    ],
+    "mrdamascy" => [
+      "mrdamascy/app/views/orders/index.html.erb",
+      ["order-card", "state_chip(order)"],
+    ],
+  }.freeze
 
-    contracts.each do |vertical, (path, markers)|
+  def test_non_post_verticals_keep_their_own_front_page_interactions
+    FRONT_PAGE_MARKERS.each do |vertical, (path, markers)|
       page = source(path)
       markers.each do |marker|
         assert_includes page, marker, "#{vertical} lost its own primary surface marker: #{marker}"

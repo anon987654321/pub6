@@ -12,11 +12,15 @@ class LayoutCheckEnforcementContractTest < Minitest::Test
   MINIMAL_MIXIN = File.join(ROOT, "RAILS/__shared/app/assets/stylesheets/_surface_chrome_minimal.scss")
   BSDPORTS_APP = File.join(ROOT, "RAILS/bsdports/app/assets/stylesheets/application.scss")
 
+  def minimal_source
+    [File.read(MINIMAL_ENDGAME, encoding: "UTF-8"), File.read(MINIMAL_MIXIN, encoding: "UTF-8")].join("\n")
+  end
+
   def test_ultra_minimal_contract_is_the_last_dialect_pass
     endgame = File.read(MINIMAL_ENDGAME, encoding: "UTF-8")
     # The endgame mixins finish with ultra_minimal, which lives in its own partial.
     assert_includes endgame, '@use "surface_chrome_minimal" as *;'
-    source = [endgame, File.read(MINIMAL_MIXIN, encoding: "UTF-8")].join("\n")
+    source = minimal_source
 
     assert_includes source, "@mixin ultra_minimal"
     assert_equal 3, source.scan("@include ultra_minimal;").size
@@ -34,9 +38,13 @@ class LayoutCheckEnforcementContractTest < Minitest::Test
     %w[.feed-post .match .organize-tip .brand .amber-look .amber-editorial-nav .post-show-actions .port-row].each do |selector|
       assert_includes source, selector, "minimal chrome must cover #{selector}"
     end
+  end
 
-    # Ultra-minimalism removes decorative rules, not functional controls or
-    # visible keyboard affordances.
+  # Ultra-minimalism removes decorative rules, not functional controls or
+  # visible keyboard affordances.
+  def test_ultra_minimal_keeps_controls_and_keyboard_focus
+    source = minimal_source
+
     # $field is every input but the button types, so a submit input keeps
     # its button styling (3efb3bb22b).
     assert_includes source, 'main#main-content :is(#{$field}, select, textarea)'

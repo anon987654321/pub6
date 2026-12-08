@@ -92,13 +92,16 @@ class MethodLengthRatchetTest < Minitest::Test
     "shared" => [8, 73],
     # 1/35 -> 1/31 on 2026-09-25, measured: ai_controller#suggest_outfits is the one.
     # 2026-11-15: first ceiling — user_purge_job detach grew past 30.
-    "amber" => [1, 46],
+    # 1/46 -> 0/0 on 2026-12-08: user_purge_job detach split into its three steps.
+    "amber" => [0, 0],
     # 1/46 -> 0/0 on 2026-09-25: NvdCve#crossref (48) is a fetch and a record.
     # 2026-11-15: first ceiling — dependency graph_for grew past 30.
-    "bsdports" => [2, 46],
+    # 2/46 -> 0/0 on 2026-12-08: graph_for walks levels, upsert_port builds attributes apart.
+    "bsdports" => [0, 0],
     # RAILS/test and lib, first measured 2026-10-20 when the area gained a ceiling; the longest is a fixture-heavy test.
     # 16/109 -> 3/43 on 2026-12-07 when the tests of pub5-only MASTER tooling left.
-    "test" => [3, 43],
+    # 3/43 -> 0/0 on 2026-12-08: contract snippets moved into constants, two misindented defs fixed.
+    "test" => [0, 0],
   }.freeze
 
   def ruby_files

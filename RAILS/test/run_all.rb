@@ -105,28 +105,31 @@ module Operator
         return 1
       end
 
-      @outcomes = list.map do |path|
-        outcome = execute(path, seed: replay_seed(path, 0))
-        if outcome.status == :pass && REPLAY.positive?
-          REPLAY.times do |index|
-            replay = execute(path, seed: replay_seed(path, index + 1))
-            next if replay.status == :pass
-
-            outcome = Outcome.new(
-              rel(path),
-              :flake,
-              outcome.runs,
-              outcome.assertions,
-              outcome.failures + replay.failures,
-              "initial run passed, replay #{index + 1} did not:\n#{replay.output}"
-            )
-            break
-          end
-        end
-        report(outcome)
-      end
+      @outcomes = list.map { |path| report(outcome_for(path)) }
       summarise(@outcomes) unless @slice
       @outcomes.count { |outcome| outcome.status != :pass }.clamp(0, 255)
+    end
+
+    # A passing file is replayed REPLAY times; the first replay that fails
+    # turns the pass into a flake.
+    def outcome_for(path)
+      outcome = execute(path, seed: replay_seed(path, 0))
+      return outcome unless outcome.status == :pass && REPLAY.positive?
+
+      REPLAY.times do |index|
+        replay = execute(path, seed: replay_seed(path, index + 1))
+        next if replay.status == :pass
+
+        return Outcome.new(
+          rel(path),
+          :flake,
+          outcome.runs,
+          outcome.assertions,
+          outcome.failures + replay.failures,
+          "initial run passed, replay #{index + 1} did not:\n#{replay.output}"
+        )
+      end
+      outcome
     end
 
     private

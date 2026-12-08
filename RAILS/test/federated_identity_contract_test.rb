@@ -74,50 +74,57 @@ class FederatedIdentityContractTest < Minitest::Test
     assert_includes callback, 'user.require_email_verification = true unless verified_email'
   end
 
+  # What the one guest-history merger must still say about itself.
+  MERGER_CONTRACT = [
+    "def merge_messages",
+    "def merge_conversations",
+    "def merge_message_receipts",
+    "def clear_guest_typing_indicators",
+    'model.find_by(conversation_id: source.conversation_id, user_id: user.id)',
+    'model.find_by(message_id: source.message_id, user_id: user.id)',
+    'values[column] = times.min if times.any?',
+    "def invalidate_guest_sessions",
+    '::Session.where(user_id: guest_user.id).find_each(&:destroy!)',
+    "ActiveRecord::MigrationError",
+    'columns.include?("sender_id")',
+    'columns.include?("recipient_id")',
+    "def merge_trust_signals",
+    '::TrustSignal.where(user_id: guest_user.id).update_all(user_id: user.id)',
+    '::ModerationFlag.where(user_id: guest_user.id).update_all(user_id: user.id)',
+    "ActiveRecord::MigrationError",
+    "def record_merge",
+    "def retire_guest_source",
+    "deleted_at: Time.current",
+    'email_address: "merged-#{guest_user.id}-#{SecureRandom.hex(6)}@deleted.invalid"',
+    "password_digest: BCrypt::Password.create",
+    "guest_user.update_columns(attributes)",
+  ].freeze
+
   def test_guest_history_merger_has_one_owner_and_preserves_amber_chat
     merger = read("RAILS/__shared/app/services/account_merger.rb")
-    registration = read("RAILS/__shared/app/controllers/concerns/shared/email_registration.rb")
-    brgen_controller = read("RAILS/brgen/app/controllers/users_controller.rb")
-    amber_controller = read("RAILS/amber/app/controllers/registrations_controller.rb")
-    merge_migration = read("RAILS/amber/db/migrate/20261021230200_add_guest_account_merges_to_amber.rb")
-    amber_user = read("RAILS/amber/app/models/user.rb")
 
     refute File.exist?(File.join(ROOT, "RAILS/brgen/app/services/account_merger.rb"))
     refute File.exist?(File.join(ROOT, "RAILS/brgen/app/models/account_merge.rb"))
-    assert_includes merger, "def merge_messages"
-    assert_includes merger, "def merge_conversations"
-    assert_includes merger, "def merge_message_receipts"
-    assert_includes merger, "def clear_guest_typing_indicators"
-    assert_includes merger, 'model.find_by(conversation_id: source.conversation_id, user_id: user.id)'
-    assert_includes merger, 'model.find_by(message_id: source.message_id, user_id: user.id)'
-    assert_includes merger, 'values[column] = times.min if times.any?'
-    assert_includes merger, "def invalidate_guest_sessions"
-    assert_includes merger, '::Session.where(user_id: guest_user.id).find_each(&:destroy!)'
+    MERGER_CONTRACT.each { |snippet| assert_includes merger, snippet }
+    refute_includes merger, "guest_user.sessions.destroy_all"
+    refute_includes merger, "merge_sessions"
     messenger_test = read("RAILS/brgen/test/services/account_merger_and_moderation_test.rb")
     assert_includes messenger_test, "test \"merging duplicate messenger membership and receipts preserves state without violating unique indexes\""
     assert_includes messenger_test, "assert_equal guest_delivered.to_i, receipt.delivered_at.to_i"
-    assert_includes merger, "ActiveRecord::MigrationError"
-    refute_includes merger, "guest_user.sessions.destroy_all"
-    refute_includes merger, "merge_sessions"
-    assert_includes merger, 'columns.include?("sender_id")'
-    assert_includes merger, 'columns.include?("recipient_id")'
-    assert_includes merger, "def merge_trust_signals"
-    assert_includes merger, '::TrustSignal.where(user_id: guest_user.id).update_all(user_id: user.id)'
-    assert_includes merger, '::ModerationFlag.where(user_id: guest_user.id).update_all(user_id: user.id)'
-    assert_includes merger, "ActiveRecord::MigrationError"
-    assert_includes merger, "def record_merge"
-    assert_includes merger, "def retire_guest_source"
-    assert_includes merger, "deleted_at: Time.current"
-    assert_includes merger, 'email_address: "merged-#{guest_user.id}-#{SecureRandom.hex(6)}@deleted.invalid"'
-    assert_includes merger, "password_digest: BCrypt::Password.create"
-    assert_includes merger, "guest_user.update_columns(attributes)"
+  end
+
+  def test_registration_hands_guest_history_to_the_merger
+    registration = read("RAILS/__shared/app/controllers/concerns/shared/email_registration.rb")
+    amber_user = read("RAILS/amber/app/models/user.rb")
+
     assert_includes read("RAILS/brgen/app/models/user/core_associations.rb"), "has_many :account_merges_as_guest"
     assert_includes amber_user, "has_many :account_merges_as_guest"
     assert_includes registration, "persisted_guest_for_registration"
     assert_includes registration, "transfer_guest_history_to(user, guest)"
-    assert_includes brgen_controller, "merge_registration_guest(@user, guest)"
-    assert_includes amber_controller, "merge_registration_guest(@user, guest)"
-    assert_includes merge_migration, "create_table :account_merges, if_not_exists: true"
+    assert_includes read("RAILS/brgen/app/controllers/users_controller.rb"), "merge_registration_guest(@user, guest)"
+    assert_includes read("RAILS/amber/app/controllers/registrations_controller.rb"), "merge_registration_guest(@user, guest)"
+    assert_includes read("RAILS/amber/db/migrate/20261021230200_add_guest_account_merges_to_amber.rb"),
+                    "create_table :account_merges, if_not_exists: true"
     assert_includes amber_user, "has_many :account_merges, dependent: :destroy"
   end
 
