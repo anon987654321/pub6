@@ -4,6 +4,8 @@ require "minitest/autorun"
 require "fileutils"
 require "stringio"
 require "tmpdir"
+require "open3"
+require "rbconfig"
 require_relative "../lib/check_result"
 require_relative "../lib/check_environment"
 require_relative "../checks/integrity_check"
@@ -22,6 +24,21 @@ class CheckLibTest < Minitest::Test
       File.write(schema, "create_table \"orders\"\nadd_foreign_key \"payments\", \"orders\"\n")
       assert_equal :passed, check.call.outcome
     end
+  end
+
+  def test_integrity_entrypoint_refuses_production
+    script = File.expand_path("../checks/integrity_check.rb", __dir__)
+    output, status = Open3.capture2e({ "MASTER_PRODUCTION" => "1" }, RbConfig.ruby, script)
+    refute status.success?
+    assert_includes output, "REFUSED production host"
+    refute_includes output, "integrity: clean"
+  end
+
+  def test_weekly_health_does_not_fetch_or_run_repository_integrity
+    source = File.read(File.expand_path("../mirror/usr/local/bin/vps_weekly_integrity.sh", __dir__))
+    assert_includes source, "OPENBSD/checks/health_check.rb --public"
+    refute_includes source, "git fetch"
+    refute_includes source, "OPENBSD/checks/integrity_check.rb"
   end
 
   def test_check_result_tracks_failures_and_warnings

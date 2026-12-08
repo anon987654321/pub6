@@ -6,6 +6,7 @@
 require "open3"
 require_relative "../lib/utf8"
 require_relative "../lib/check_environment"
+require_relative "../../MASTER/lib/master/production_host"
 
 INTEGRITY_ROOT = File.expand_path("../..", __dir__)
 
@@ -78,6 +79,8 @@ def integrity_run(checks, root: INTEGRITY_ROOT, on_vps: Deploy::Environment.on_v
 end
 
 return unless $PROGRAM_NAME == __FILE__
+
+abort "integrity0: REFUSED production host; run repository checks off-host" if Master::ProductionHost.detected? || Deploy::Environment.on_vps?
 
 report = integrity_run(Deploy::CheckEnvironment::INTEGRITY_CHECKS)
 report[:skipped].each { |line| warn "integrity: skip - #{line}" }

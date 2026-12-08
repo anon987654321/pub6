@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Weekly vm23 integrity + public health (serial, mutex-aware). OPERATOR.sh
+# Weekly vm23 public health only. Repository integrity runs off-host. OPERATOR.sh
 # installs it to /usr/local/bin and etc/crontab.vm23 runs it Sunday 03:30 as root.
 set -eu
 
@@ -45,18 +45,9 @@ if [ -f "$LOCK" ] && "$RUBY" -e 'exit(File.open(ARGV[0]).flock(File::LOCK_EX | F
   exit 0
 fi
 
-echo "== $(date -u +%FT%TZ) weekly integrity start"
+echo "== $(date -u +%FT%TZ) weekly health start"
 cd "$ROOT"
-git fetch origin main 2>&1 || true
-
-# Both checks run, whatever the first one says. Under a bare `set -e` a failing
-# integrity check ended the script, so the public health pass was skipped on
-# exactly the week something was already wrong — and with the whole run
-# redirected into the log, cron had no output to mail and the truncation was
-# invisible. The status line below is the report; the exit code carries it to
-# anyone who runs this by hand.
 status=0
-"$RUBY" OPENBSD/checks/integrity_check.rb || status=1
 "$RUBY" OPENBSD/checks/health_check.rb --public --all-ready-apps --json || status=1
-echo "== $(date -u +%FT%TZ) weekly integrity end status=$status"
+echo "== $(date -u +%FT%TZ) weekly health end status=$status"
 exit "$status"

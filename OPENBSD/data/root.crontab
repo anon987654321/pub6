@@ -121,10 +121,10 @@ PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 # scanning retired with pub4-alert; receipts stay in /var/db/pub4 for audit.
 */5 * * * * /usr/local/bin/pub5-alert watch
 
-# weekly-integrity — integrity_check plus a public health pass, once a week.
+# weekly-integrity — public health only; repository checks run off-host.
 #
 # No redirect: the script writes /var/log/pub4/weekly_integrity.log itself, so
 # anything cron mails root is a failure of the wrapper rather than of a check.
-# It takes the pub4 CI lock and stands down when a deploy holds it, and 03:30
+# It checks the pub4 CI lock and stands down when the lock is held, and 03:30
 # on a Sunday is the quietest hour on a box this small.
 30 3 * * 0 /usr/local/bin/vps_weekly_integrity.sh
