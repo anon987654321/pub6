@@ -1,17 +1,17 @@
 <% content_for :title, @show.title %>
 <% content_for :json_ld, json_ld_for(@show, type: :tv_series) %>
 
-<div class="page-header">
+<div class="page_header">
   <%= tag.h1 @show.title %>
   <p><%= @show.description %></p>
 </div>
 
 <%= tag.h2 t("tv.episodes") %>
 <% if @episodes.any? %>
-  <ul class="episode-list">
+  <ul class="episode_list">
     <% @episodes.each do |ep| %>
       <li>
-        <%= link_to episode_channel_show_path(@channel, @show, number: ep.number), class: "episode-link" do %>
+        <%= link_to episode_channel_show_path(@channel, @show, number: ep.number), class: "episode_link" do %>
           <%= tag.strong t("tv.episode_line", number: ep.number, title: ep.title) %>
           <% if ep.video %>
             <span class="chip"><%= ep.video.duration_formatted %></span>

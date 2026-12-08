@@ -4,7 +4,7 @@
     surface with no heading at any level, which leaves it with no entry in the
     document outline and nothing for a screen reader to land on after the skip
     link. Same treatment the layout already gives the city apex h1. %>
-<h1 class="visually-hidden"><%= t("maps.map") %></h1>
+<h1 class="visually_hidden"><%= t("maps.map") %></h1>
 
 <%# data-controller carries map-morph-guard beside map: MapLibre owns the
     section's DOM once booted (canvas, controls, markers), so a Turbo page
@@ -23,16 +23,16 @@
          data-map-type-labels-value="<%= json_escape({ place: t("maps.kinds.place"), event: t("maps.types.event"), story: t("maps.types.story"), courier: t("maps.types.courier") }.to_json) %>"
          data-map-empty-label-value="<%= t("maps.no_points") %>"
          data-map-points-url-value="<%= request.path %>">
-  <div id="map" class="map-canvas" data-map-target="canvas" aria-hidden="true"></div>
+  <div id="map" class="map_canvas" data-map-target="canvas" aria-hidden="true"></div>
 
-  <div class="map-hud" role="region" aria-label="<%= t("maps.hud_aria") %>">
+  <div class="map_hud" role="region" aria-label="<%= t("maps.hud_aria") %>">
     <div class="cluster">
       <%# The shared search shell (pen vYroQxg) over the map. %>
       <div class="search" data-controller="search-focus">
         <input id="map-search" type="search" placeholder="<%= t("search.places") %>" data-map-target="search"
                role="searchbox" aria-label="<%= t("search.places_label") %>">
       </div>
-      <%= link_to t("maps.browse_list"), places_path, class: "button button-ghost map-browse-link" %>
+      <%= link_to t("maps.browse_list"), places_path, class: "button button_ghost map_browse_link" %>
     </div>
     <%# The canvas's circles have no focus target, so the points the map shows
         are also a list of links here: the way in for a keyboard or a screen
@@ -41,9 +41,9 @@
       <summary><%= t("maps.point_list") %> <span data-map-target="listCount"></span></summary>
       <ul role="list" data-map-target="list"></ul>
     </details>
-    <div id="place-popup" class="map-place-popup" data-map-target="popup" hidden role="status" aria-live="polite"></div>
+    <div id="place-popup" class="map_place_popup" data-map-target="popup" hidden role="status" aria-live="polite"></div>
   </div>
   <noscript>
-    <p class="empty-state"><%= t("maps.needs_js") %> <%= link_to t("maps.browse_as_list"), places_path, class: "button" %>.</p>
+    <p class="empty_state"><%= t("maps.needs_js") %> <%= link_to t("maps.browse_as_list"), places_path, class: "button" %>.</p>
   </noscript>
 </section>

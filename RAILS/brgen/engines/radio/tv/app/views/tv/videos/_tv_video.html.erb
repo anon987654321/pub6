@@ -1,16 +1,16 @@
-<article class="tv-card">
-  <%= link_to video_path(tv_video), class: "tv-poster-link", aria: { label: tv_video.title } do %>
-    <div class="tv-poster<%= " tv-poster--empty" unless tv_video.thumbnail.attached? %>">
+<article class="tv_card">
+  <%= link_to video_path(tv_video), class: "tv_poster_link", aria: { label: tv_video.title } do %>
+    <div class="tv_poster<%= " tv_poster__empty" unless tv_video.thumbnail.attached? %>">
       <% if tv_video.thumbnail.attached? %>
-        <%= responsive_image_tag(tv_video.thumbnail, alt: tv_video.title, loading: "lazy", class: "tv-poster-img") %>
+        <%= responsive_image_tag(tv_video.thumbnail, alt: tv_video.title, loading: "lazy", class: "tv_poster_img") %>
       <% end %>
       <% if tv_video.duration_formatted.present? %>
-        <span class="tv-duration"><%= tv_video.duration_formatted %></span>
+        <span class="tv_duration"><%= tv_video.duration_formatted %></span>
       <% end %>
     </div>
   <% end %>
-  <div class="tv-card-meta">
-    <%= link_to tv_video.title, video_path(tv_video), class: "tv-card-title" %>
-    <p class="tv-card-sub"><%= tv_video.channel.name %> · <span class="tv-views"><%= t("tv.feed.views", count: tv_video.views_count.to_i) %></span></p>
+  <div class="tv_card_meta">
+    <%= link_to tv_video.title, video_path(tv_video), class: "tv_card_title" %>
+    <p class="tv_card_sub"><%= tv_video.channel.name %> · <span class="tv_views"><%= t("tv.feed.views", count: tv_video.views_count.to_i) %></span></p>
   </div>
 </article>

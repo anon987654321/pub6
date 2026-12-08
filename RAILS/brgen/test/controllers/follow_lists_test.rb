@@ -24,9 +24,9 @@ class FollowListsTest < ActionDispatch::IntegrationTest
   test "the profile's counts link to the two lists" do
     get user_path(@kari)
 
-    assert_select ".profile-header a[href=?]", user_followers_path(@kari),
+    assert_select ".profile_header a[href=?]", user_followers_path(@kari),
                   text: I18n.t("profile.followers", count: 2)
-    assert_select ".profile-header a[href=?]", user_following_path(@kari),
+    assert_select ".profile_header a[href=?]", user_following_path(@kari),
                   text: I18n.t("profile.following", count: 1)
   end
 
@@ -68,7 +68,7 @@ class FollowListsTest < ActionDispatch::IntegrationTest
     loner = person("alene")
     get user_following_path(loner)
 
-    assert_select ".empty-state-title", text: I18n.t("follow_lists.following_empty", name: loner.display_name)
+    assert_select ".empty_state_title", text: I18n.t("follow_lists.following_empty", name: loner.display_name)
   end
 
   # fediverse_test proves the collection itself; this proves the HTML list

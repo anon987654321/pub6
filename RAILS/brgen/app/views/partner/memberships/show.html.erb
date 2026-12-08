@@ -1,6 +1,6 @@
 <% content_for :title, t("partner.membership_title") %>
 
-<section class="partner-membership">
+<section class="partner_membership">
   <%= tag.h1 @membership.program.name %>
   <p>
     <%= t("partner.status_label") %> <%= @membership.status %> ·
@@ -17,7 +17,7 @@
     <% if @clicks.any? %>
       <ul>
         <% @clicks.each do |click| %>
-          <li class="meta-facts">
+          <li class="meta_facts">
             <span><%= click.occurred_at %></span>
             <span><%= t("partner.click_expires", at: click.expires_at) %></span>
             <% if click.listing_id %><span><%= t("partner.click_listing", id: click.listing_id) %></span><% end %>

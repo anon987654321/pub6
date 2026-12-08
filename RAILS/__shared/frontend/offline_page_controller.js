@@ -67,9 +67,9 @@ export default class extends Controller {
     }
 
     this.listTarget.innerHTML = items.map(item => `
-      <li class="offline-page-item">
+      <li class="offline_page_item">
         <a href="${this.safeUrl(item.url)}">${this.escape(item.title)}</a>
-        <div class="offline-page-meta">${this.escape(item.meta || "")}</div>
+        <div class="offline_page_meta">${this.escape(item.meta || "")}</div>
       </li>
     `).join("")
   }
@@ -78,7 +78,7 @@ export default class extends Controller {
     // The words come from the page, in its locale; the English literal here was
     // what every Norwegian visitor read.
     const item = document.createElement("li")
-    item.className = "offline-page-item"
+    item.className = "offline_page_item"
     item.textContent = this.emptyTextValue
     this.listTarget.replaceChildren(item)
   }

@@ -16,8 +16,8 @@ class PostCardBodyTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     refute_includes response.body, "&lt;p&gt;Regnjakke"
-    assert_select ".post-reading-title", text: /Regnjakke-uke i Bergen/
-    assert_select ".feed-card script", count: 0
+    assert_select ".post_reading_title", text: /Regnjakke-uke i Bergen/
+    assert_select ".feed_card script", count: 0
   end
 
   def test_a_long_body_renders_its_markup_and_drops_what_the_allowlist_refuses
@@ -27,8 +27,8 @@ class PostCardBodyTest < ActionDispatch::IntegrationTest
     get posts_url
 
     assert_response :success
-    assert_select ".feed-card-body p", text: /Regnjakke-uke i Bergen/
-    assert_select ".feed-card-body strong", "Bergen"
-    assert_select ".feed-card-body script", count: 0
+    assert_select ".feed_card_body p", text: /Regnjakke-uke i Bergen/
+    assert_select ".feed_card_body strong", "Bergen"
+    assert_select ".feed_card_body script", count: 0
   end
 end

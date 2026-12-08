@@ -6,7 +6,7 @@
 <% chosen = reason.presence || "other" %>
 <% field_id = "report_#{dom_id(target)}" %>
 <%= tag.span id: field_id, data: local_assigns.fetch(:marks, {}) do %>
-  <details class="report-picker">
+  <details class="report_picker">
     <%= tag.summary t("actions.report") %>
     <%= form_with url: main_app.reports_path, data: { turbo_stream: true },
           aria: { label: t("a11y.report_target", type: target.class.model_name.human.downcase) } do |form| %>

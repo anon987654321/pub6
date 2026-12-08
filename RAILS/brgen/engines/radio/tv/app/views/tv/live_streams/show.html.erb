@@ -1,8 +1,8 @@
 <% content_for :title, @live_stream.title %>
 <% content_for :json_ld, json_ld_for(@live_stream, type: :video) %>
 
-<%= tag.article class: "tv-live-stream" do %>
-  <%= tag.header class: "page-header" do %>
+<%= tag.article class: "tv_live_stream" do %>
+  <%= tag.header class: "page_header" do %>
     <%= tag.h1 @live_stream.title %>
     <%= turbo_stream_from @live_stream.status_stream %>
     <%= render "tv/live_streams/status", live_stream: @live_stream %>
@@ -10,17 +10,17 @@
   <%= render "shared/errors", object: @live_stream %>
 
   <div data-controller="tv-player" data-tv-player-auto-wake-lock-value="true">
-    <div class="tv-media">
+    <div class="tv_media">
       <% thumb = @live_stream.channel&.banner %>
       <% if thumb&.attached? %>
         <%= image_tag main_app.url_for(thumb), class: tv_media_image_classes(thumb), alt: @live_stream.title, width: 1280, height: 720 %>
       <% else %>
-        <div class="tv-media-image replicate-hero" role="img" aria-label="<%= @live_stream.title %>"></div>
+        <div class="tv_media_image replicate_hero" role="img" aria-label="<%= @live_stream.title %>"></div>
       <% end %>
     </div>
   </div>
 
-  <%= tag.section class: "live-stream-details" do %>
+  <%= tag.section class: "live_stream_details" do %>
     <%= tag.p @live_stream.description if @live_stream.description.present? %>
     <%# Nothing writes viewer_count yet, so a zero is "not counted", not "nobody
         is watching"; the line shows only for a count something recorded. %>
@@ -36,7 +36,7 @@
     <%= tag.h2 t("tv.live_streams.owner_heading"), id: "live-stream-owner-heading" %>
     <% if @live_stream.status == "scheduled" %>
       <%= button_to t("tv.live_streams.go_live"), go_live_live_stream_path(@live_stream), method: :patch,
-            class: "button button-primary" %>
+            class: "button button_primary" %>
     <% elsif @live_stream.status == "live" %>
       <%= button_to t("tv.live_streams.end_live"), end_live_live_stream_path(@live_stream), method: :patch,
             class: "button", form: { data: { turbo_confirm: t("tv.live_streams.end_live_confirm") } } %>
@@ -51,7 +51,7 @@
   <% end %>
 <% end %>
 
-  <%= tag.section class: "live-stream-chat" do %>
+  <%= tag.section class: "live_stream_chat" do %>
     <%= tag.h2 t("tv.live_streams.chat") %>
     <%= turbo_stream_from "tv:live_stream:#{@live_stream.id}:entries" %>
     <%= tag.div id: "tv-live-stream-#{@live_stream.id}-entries", role: "log", aria: { live: "polite" } do %>

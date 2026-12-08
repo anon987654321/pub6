@@ -67,7 +67,7 @@
   // ============================================================ module: bsdports_tokens
   // BSDPorts stylesheet module; loaded by application.scss in cascade order.
 
-  .nav-actions {
+  .nav_actions {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -144,7 +144,7 @@
   // ============================================================ module: bsdports_layout
   // BSDPorts stylesheet module; loaded by application.scss in cascade order.
 
-  .port-row {
+  .port_row {
     font-family: var(--font);
     font-size: var(--font-size);
   }
@@ -154,7 +154,7 @@
     outline-offset: 2px;
   }
 
-  // The nav lives inside .app-shell and uses a localized accessible name.
+  // The nav lives inside .app_shell and uses a localized accessible name.
   // Its stable identity is the shared PWA marker, not its DOM ancestry or copy.
   // Tabs sit at the inline end, as the 2024 header had them.
   nav[data-pwa-primary-nav] {
@@ -167,7 +167,7 @@
 
   // The 2024 tabs: grey until current, then ink on a 1px ink rule. The grey
   // is --text-secondary, not the original #ababab, which measured 2.3:1.
-  nav[data-pwa-primary-nav] a:not(.button-ghost) {
+  nav[data-pwa-primary-nav] a:not(.button_ghost) {
     color: var(--text-secondary);
   }
 
@@ -192,14 +192,14 @@
 
   // The sign-in link and the search submit sit outside main#main-content, so the
   // tap floor above misses them. The sign-in anchor carries button-ghost alone,
-  // which is why `.nav-actions .button` would not match it.
+  // which is why `.nav_actions .button` would not match it.
   //
   // The search submit is the shared live-search partial's own input, which used
   // to take its compact padding and size from a retired shared size class. This dialect restates those two here — same
   // tokens, same values the shared rule had — so the submit reads exactly as it
   // did while the shared contract carries no size class.
-  div.nav-actions > a.button-ghost,
-  div.search-form > input[type="submit"].button {
+  div.nav_actions > a.button_ghost,
+  div.search_form > input[type="submit"].button {
     min-height: var(--tap-min);
     min-width: var(--tap-min);
     padding: var(--space-1) var(--space-3);
@@ -263,10 +263,10 @@
     margin-block-start: var(--space-8);
   }
 
-  // shell_widgets' .page-header is a slim sticky section bar; this page's header
+  // shell_widgets' .page_header is a slim sticky section bar; this page's header
   // is an intro block (h1, description, search), so it takes the height of its
   // content instead of the bar's and never spills up into the logo.
-  header.page-header {
+  header.page_header {
     height: auto;
     position: static;
     top: auto;
@@ -280,19 +280,19 @@
     background: transparent;
   }
 
-  header.page-header h1 {
+  header.page_header h1 {
     margin: 0;
     font-size: clamp(1.75rem, 5vw, 2.5rem);
     line-height: var(--leading-normal);
     letter-spacing: var(--tracking-tightest);
   }
 
-  header.page-header > p {
+  header.page_header > p {
     max-width: 62ch;
     line-height: var(--leading-loose);
   }
 
-  header.page-header > nav {
+  header.page_header > nav {
     position: static;
     transform: none;
     padding: 0;
@@ -307,14 +307,14 @@
     justify-content: flex-end;
   }
 
-  .search-form {
+  .search_form {
     display: grid;
     gap: var(--space-2);
     width: 100%;
     grid-template-columns: 1fr;
   }
 
-  .search-form input[type="search"] {
+  .search_form input[type="search"] {
     min-width: 0;
     width: 100%;
     min-height: var(--tap-min);
@@ -326,7 +326,7 @@
     width: 100%;
   }
 
-  .port-list {
+  .port_list {
     width: 100%;
     max-width: none;
     margin-top: var(--space-8);
@@ -336,7 +336,7 @@
   // measured the rows reading weakly separated: the hairline is the separation
   // the dialect already promised, and line-height below gives the wrapped text
   // the measure it lacked.
-  .port-row {
+  .port_row {
     display: grid;
     align-items: start;
     gap: var(--space-3);
@@ -348,23 +348,23 @@
 
   // The one hairline the comment above promises: rows separate by a 1px rule
   // on --border, not by a shadow.
-  .port-list .port-row + .port-row {
+  .port_list .port_row + .port_row {
     border-block-start: 1px solid var(--border);
   }
 
-  .port-row > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); margin: 0; }
-  .port-row > p code, .install-panel input, article dd code { font-family: var(--font-mono); }
+  .port_row > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); margin: 0; }
+  .port_row > p code, .install_panel input, article dd code { font-family: var(--font-mono); }
   // The version and pkgpath are identifiers beside the name, not a second name:
   // they read in the secondary ink (7.99:1 on this white) while the name keeps
   // the bold primary ink, which is what separates them now that every row text
   // sits on the dialect's 12px floor.
-  .port-row > p code {
+  .port_row > p code {
     color: var(--text-secondary);
   }
   // The category link and the one-line comment carried the browser's `small`
   // shrink against this dialect's 12px root — 10.4px measured — below the floor
   // the dialect sets for itself. They read at the floor in the secondary ink.
-  .port-row small {
+  .port_row small {
     font-size: var(--text-base);
     color: var(--text-secondary);
   }
@@ -372,7 +372,7 @@
   // pushed "unknown" a few pixels right of every other definition and row line.
   // The extra-small token resolves against this dialect's 12px root — 9px
   // measured, under the floor the dialect keeps — so the age reads at the floor.
-  .data-state {
+  .data_state {
     display: inline-flex;
     width: fit-content;
     padding: var(--space-0-5) 0;
@@ -381,36 +381,36 @@
     color: var(--text-secondary);
     font-size: var(--text-base);
   }
-  // .data-state has border 0, so a border colour alone marked nothing: the
+  // .data_state has border 0, so a border colour alone marked nothing: the
   // stale state gets its own rule on the inline-start edge and bolder text.
-  .data-state--stale {
+  .data_state__stale {
     padding-inline-start: var(--space-2);
     border-inline-start: 2px solid var(--status-stale-border);
     color: var(--status-stale-text);
     font-weight: var(--weight-bold);
   }
-  .ports-purpose {
+  .ports_purpose {
     max-width: 58ch;
     font-size: var(--text-large);
     line-height: var(--leading-normal);
     color: var(--text);
   }
-  .install-panel { margin-block: var(--space-6); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface-elevated); }
-  .install-panel [data-controller="clipboard"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
-  .install-panel input { min-width: 0; background: var(--bg); color: var(--text); border: 0; border-radius: 0; box-shadow: none; padding: var(--space-3); }
+  .install_panel { margin-block: var(--space-6); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-small); background: var(--surface-elevated); }
+  .install_panel [data-controller="clipboard"] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+  .install_panel input { min-width: 0; background: var(--bg); color: var(--text); border: 0; border-radius: 0; box-shadow: none; padding: var(--space-3); }
 
-  .port-row:hover {
+  .port_row:hover {
     background: var(--hover-subtle);
   }
 
-  .port-name {
+  .port_name {
     font-family: var(--font);
     font-weight: var(--weight-bold);
     color: var(--text);
     text-decoration: none;
   }
 
-  .port-name:hover {
+  .port_name:hover {
     text-decoration: underline;
   }
 
@@ -453,7 +453,7 @@
       gap: var(--space-4);
     }
 
-    .search-form {
+    .search_form {
       grid-template-columns: minmax(0, 1fr) auto;
     }
 
@@ -467,7 +467,7 @@
     }
   }
 
-  .category-list {
+  .category_list {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
@@ -477,7 +477,7 @@
   }
 
   // Chips are tap targets: the padding alone left them well under 44px.
-  .category-list .chip {
+  .category_list .chip {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap-min);
@@ -488,7 +488,7 @@
     text-decoration: none;
   }
 
-  .category-list .chip:hover {
+  .category_list .chip:hover {
     background: var(--hover);
     color: var(--text);
     text-decoration: none;
@@ -532,24 +532,24 @@
 
   // The sort order sits above the list: two chips in a row, left-aligned with
   // the import line above them.
-  header.page-header > p,
-  nav.sort-order {
+  header.page_header > p,
+  nav.sort_order {
     text-align: start;
   }
 
-  nav.sort-order {
+  nav.sort_order {
     display: flex;
     gap: var(--space-2);
     justify-content: flex-start;
   }
 
-  nav.sort-order a {
+  nav.sort_order a {
     display: inline-flex;
     align-items: center;
     min-height: var(--tap-min);
   }
 
-  nav.sort-order a[aria-current] {
+  nav.sort_order a[aria-current] {
     color: var(--text);
     font-weight: var(--weight-bold);
   }
@@ -588,7 +588,7 @@
 
   // The 2024 front page, refit: the wordmark and a 584px pill centred on the
   // page, small links under it. The fixed corner mark would say bsdports twice.
-  .ports-landing {
+  .ports_landing {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -598,11 +598,11 @@
     text-align: center;
   }
 
-  body:has(.ports-landing) .brand-mark {
+  body:has(.ports_landing) .brand_mark {
     visibility: hidden;
   }
 
-  .ports-landing-mark {
+  .ports_landing_mark {
     margin: 0;
     font-size: clamp(2.75rem, 10vw, 4rem);
     font-weight: var(--weight-heavy);
@@ -610,19 +610,19 @@
     line-height: 1;
   }
 
-  .ports-landing .ports-purpose {
+  .ports_landing .ports_purpose {
     max-width: 44ch;
     color: var(--text-secondary);
   }
 
-  .ports-landing [role="search"] {
+  .ports_landing [role="search"] {
     width: min(100%, 584px);
     text-align: start;
     border: 0;
     background: transparent;
   }
 
-  .ports-landing .search-form {
+  .ports_landing .search_form {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     padding-inline: 1.25rem 0.25rem;
@@ -631,16 +631,16 @@
     background: var(--bg);
   }
 
-  .ports-landing .search-form:focus-within {
+  .ports_landing .search_form:focus-within {
     border-color: var(--text-secondary);
   }
 
-  .ports-landing .search-form :is(input[type="search"], input[type="submit"]) {
+  .ports_landing .search_form :is(input[type="search"], input[type="submit"]) {
     border: 0;
     background: transparent;
   }
 
-  .ports-landing-links {
+  .ports_landing_links {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -648,14 +648,14 @@
     margin-block-start: var(--space-4);
   }
 
-  .ports-landing-status {
+  .ports_landing_status {
     color: var(--text-secondary);
     font-size: var(--text-small);
   }
 
   // The 2024 footer: small grey type, centred. The shared footer has no layout
   // of its own here, and its four columns ran into each other at 390px.
-  .site-legal {
+  .site_legal {
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-3) var(--space-6);
@@ -664,7 +664,7 @@
     font-size: var(--text-small);
   }
 
-  .site-legal :is(nav, .site-footer-col) {
+  .site_legal :is(nav, .site_footer_col) {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -677,19 +677,19 @@
   // BSDPorts stylesheet module; loaded by application.scss in cascade order.
 
   // Empty states and search misses keep the white search surface's square, flat tone.
-  .empty-state {
+  .empty_state {
     border-radius: 0;
     background: transparent;
     font-family: var(--font);
     max-width: 36rem;
   }
 
-  .empty-state-icon {
+  .empty_state_icon {
     border-radius: 0;
     font-family: var(--font);
   }
 
-  .empty-state-title {
+  .empty_state_title {
     font-family: var(--font);
     font-size: var(--text-large);
     font-weight: var(--weight-bold);
@@ -706,7 +706,7 @@
   }
 
   // Version numbers line up down the listing.
-  .port-row {
+  .port_row {
     font-variant-numeric: tabular-nums;
   }
 
@@ -719,37 +719,37 @@
     a { text-decoration: underline; }
   }
 
-  .dep-graph-panel {
+  .dep_graph_panel {
     margin-block-start: var(--space-8);
     border-block: 1px solid var(--border);
   }
 
-  .dep-graph-panel > summary {
+  .dep_graph_panel > summary {
     padding-block: var(--space-3);
     color: var(--text);
     font-weight: var(--weight-bold);
     cursor: pointer;
   }
 
-  .dep-graph-panel > summary:focus-visible {
+  .dep_graph_panel > summary:focus-visible {
     outline: var(--focus-ring);
     outline-offset: 3px;
   }
 
-  .dep-graph-note {
+  .dep_graph_note {
     margin-block: var(--space-2);
     color: var(--text-secondary);
     font-size: var(--text-small);
   }
 
-  .dep-graph-scroll {
+  .dep_graph_scroll {
     max-width: 100%;
     overflow-x: auto;
     padding-block: var(--space-3);
   }
 
   // The dependency graph is an inline SVG on the port page.
-  .dep-graph {
+  .dep_graph {
     display: block;
     width: 100%;
     height: auto;
@@ -762,23 +762,23 @@
     font-family: var(--font);
   }
 
-  .dep-graph-edge {
+  .dep_graph_edge {
     stroke: var(--border);
     stroke-width: 1.25;
   }
 
-  .dep-graph-node circle {
+  .dep_graph_node circle {
     fill: var(--bg);
     stroke: var(--text-secondary);
     stroke-width: 1.25;
   }
 
-  .dep-graph-node.is-root circle {
+  .dep_graph_node.is_root circle {
     fill: var(--text);
     stroke: var(--text);
   }
 
-  .dep-graph-node text {
+  .dep_graph_node text {
     fill: var(--text);
     font-family: var(--font);
     font-size: 12px;

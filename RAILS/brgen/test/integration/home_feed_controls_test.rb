@@ -22,7 +22,7 @@ class HomeFeedControlsTest < ActionDispatch::IntegrationTest
   test "choosing a neighbourhood applies it, and Apply waits in noscript" do
     get root_path
 
-    form = page.at_css("form.home-neighborhood-filter")
+    form = page.at_css("form.home_neighborhood_filter")
     assert_equal "auto-submit", form["data-controller"]
     assert_equal "change->auto-submit#submit", form.at_css("select#home-neighborhood")["data-action"]
     assert_nil form.at_css("> button[type=submit]"), "Apply is still a visible step for a reader with JavaScript"
@@ -32,7 +32,7 @@ class HomeFeedControlsTest < ActionDispatch::IntegrationTest
   test "the follow hint is one translated sentence around its link" do
     get root_path(feed: "following")
 
-    hint = page.at_css("p.feed-hint")
+    hint = page.at_css("p.feed_hint")
     refute_nil hint
     link = hint.at_css(%(a[href="#{new_session_path}"]))
     assert_equal I18n.t("home.follow_sign_in"), link.text

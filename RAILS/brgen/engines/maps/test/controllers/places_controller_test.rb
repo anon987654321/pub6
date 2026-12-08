@@ -34,7 +34,7 @@ class MapsPlacesControllerTest < ActionDispatch::IntegrationTest
     assert_select "select[name=kind][aria-label=?]", I18n.t("maps.filter_by_kind")
     assert_select "select[name=kind] option", text: I18n.t("maps.all_types")
     assert_select "turbo-frame#maps-places"
-    assert_select "article.place-card h2 a[href=?]", "/places/#{place.to_param}", text: "Bryggen"
+    assert_select "article.place_card h2 a[href=?]", "/places/#{place.to_param}", text: "Bryggen"
   end
 
   test "a generic place kind does not repeat a raw label before the name" do
@@ -43,8 +43,8 @@ class MapsPlacesControllerTest < ActionDispatch::IntegrationTest
     get "/places"
 
     assert_response :success
-    assert_select "article.place-card[aria-label=?] h2", place.name
-    assert_select "article.place-card[aria-label=?] .meta-facts span", place.name, text: "Place", count: 0
+    assert_select "article.place_card[aria-label=?] h2", place.name
+    assert_select "article.place_card[aria-label=?] .meta_facts span", place.name, text: "Place", count: 0
   end
 
   test "the generic place kind is translated in the filter and on the detail page" do
@@ -68,15 +68,15 @@ class MapsPlacesControllerTest < ActionDispatch::IntegrationTest
     get "/places"
 
     assert_response :success
-    assert_select "article.place-card[aria-label=?] .meta-facts span", place.name, text: I18n.t("maps.kinds.attraction")
-    assert_select "article.place-card[aria-label=?] .meta-facts span", place.name, text: @city.name, count: 0
+    assert_select "article.place_card[aria-label=?] .meta_facts span", place.name, text: I18n.t("maps.kinds.attraction")
+    assert_select "article.place_card[aria-label=?] .meta_facts span", place.name, text: @city.name, count: 0
   end
 
   test "an unmatched search answers with the empty state and a way to clear it" do
     get "/places", params: { q: "no-such-place-anywhere" }
 
     assert_response :success
-    assert_select ".empty-state-title", text: I18n.t("empty.no_places")
+    assert_select ".empty_state_title", text: I18n.t("empty.no_places")
     assert_select "a[href=?]", "/places", text: I18n.t("empty.clear_search")
   end
 
@@ -202,9 +202,9 @@ class MapsPlacesControllerTest < ActionDispatch::IntegrationTest
     assert_select "dd", text: "Strandgaten 9"
     assert_select "dt", text: I18n.t("maps.coordinates")
     assert_select "article.place > .place-actions a[href^=?]", "https://www.openstreetmap.org/"
-    assert_select "article.place > .place-actions form.check-in-form"
+    assert_select "article.place > .place-actions form.check_in_form"
     assert_includes response.body, "openstreetmap.org/?mlat="
-    assert_select "aside.also-nearby li a", text: "Nordnes"
+    assert_select "aside.also_nearby li a", text: "Nordnes"
   end
 
   # PlacesController#check_in asks for require_user_session -- the check that

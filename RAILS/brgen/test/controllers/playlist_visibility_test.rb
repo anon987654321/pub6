@@ -31,7 +31,7 @@ class PlaylistVisibilityTest < ActionDispatch::IntegrationTest
 
     get playlist.playlist_path(@playlist)
     assert_response :forbidden
-    assert_select "h2.empty-state-title"
+    assert_select "h2.empty_state_title"
   end
 
   test "the owner still sees a private playlist" do

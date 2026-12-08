@@ -1,8 +1,8 @@
 <%= turbo_stream.replace dom_id(@item, :stats) do %>
-  <%= turbo_frame_tag dom_id(@item, :stats), class: "tag-row item-detail-tags" do %>
-    <span class="interaction-success" data-state="success" aria-hidden="true">
-      <svg class="interaction-mark" viewBox="0 0 24 24">
-        <path class="interaction-check" d="M5 12.5 10 17l9-10"></path>
+  <%= turbo_frame_tag dom_id(@item, :stats), class: "tag_row item_detail_tags" do %>
+    <span class="interaction_success" data-state="success" aria-hidden="true">
+      <svg class="interaction_mark" viewBox="0 0 24 24">
+        <path class="interaction_check" d="M5 12.5 10 17l9-10"></path>
       </svg>
     </span>
     <span class="tag"><%= t("items.wear_count", count: @item.times_worn.to_i) %></span>
@@ -17,5 +17,5 @@
 <%# A wear pressed on a wardrobe card has no stats frame to replace, so the
     card showed nothing; the toast confirms it from the grid and the page alike. %>
 <%= turbo_stream.append_all "body" do %>
-  <%= tag.div render("shared/toast", message: t("flash.worn_today"), variant: "success"), class: "toast-stack" %>
+  <%= tag.div render("shared/toast", message: t("flash.worn_today"), variant: "success"), class: "toast_stack" %>
 <% end %>

@@ -41,7 +41,7 @@ class PortsExactMatchTest < ActionDispatch::IntegrationTest
     Port.find_by(name: "git-annex").update!(name: "agit")
     get ports_path(q: "GIT")
     assert_response :success
-    assert_select "a.port-name" do |links|
+    assert_select "a.port_name" do |links|
       assert_equal "git", links.first.text.strip
     end
   end
@@ -50,7 +50,7 @@ class PortsExactMatchTest < ActionDispatch::IntegrationTest
     Port.find_by(name: "git-annex").update!(name: "agit")
     get ports_path(q: "git")
     assert_response :success
-    assert_select "a.port-name", count: 3 do |links|
+    assert_select "a.port_name", count: 3 do |links|
       assert_equal "git", links.first.text.strip
     end
   end

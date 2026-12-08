@@ -82,7 +82,7 @@ class DatingPathCrossingsTest < ActionDispatch::IntegrationTest
       Dating::PathCrossingRecorder.new(user:, profile: profile_for(user), latitude: 60.3921, longitude: 5.3225).call
     end
     sign_in_as(@me)
-    card = "article.dating-crossing form input[name=user_id][value=?]"
+    card = "article.dating_crossing form input[name=user_id][value=?]"
 
     get dating.path_crossings_path
     assert_select card, @other.id.to_s, 1

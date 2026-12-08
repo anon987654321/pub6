@@ -1,6 +1,6 @@
 <% content_for :title, t("partner.programs_title") %>
 
-<section class="partner-programs">
+<section class="partner_programs">
   <header class="cluster">
     <%= tag.h1 t("partner.programs_title") %>
     <p><%= t("partner.programs_lead") %></p>
@@ -9,7 +9,7 @@
   <% if @mine.any? %>
     <section aria-label="<%= t("partner.your_memberships") %>">
       <%= tag.h2 t("partner.your_memberships") %>
-      <ul class="stack partner-memberships">
+      <ul class="stack partner_memberships">
         <% @mine.each do |m| %>
           <li>
             <%= link_to m.program.name, partner_program_path(m.program) %>
@@ -26,7 +26,7 @@
     <% if @programs.any? %>
       <ul class="stack">
         <% @programs.each do |program| %>
-          <li class="sidebar-card">
+          <li class="sidebar_card">
             <h3><%= link_to program.name, partner_program_path(program) %></h3>
             <p><%= program.store&.name %></p>
             <p>

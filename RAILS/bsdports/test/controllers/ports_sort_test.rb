@@ -12,8 +12,8 @@ class PortsSortTest < ActionDispatch::IntegrationTest
 
     get ports_url(q: "git")
     assert_response :success
-    assert_select "nav.sort-order a[href=?]", ports_path(q: "git")
-    assert_select "nav.sort-order a[href=?]", ports_path(q: "git", sort: "updated")
+    assert_select "nav.sort_order a[href=?]", ports_path(q: "git")
+    assert_select "nav.sort_order a[href=?]", ports_path(q: "git", sort: "updated")
   end
 
   test "a category shortcut keeps the search and sort context" do

@@ -28,7 +28,7 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
     %w[/privacy /terms /cookies].each do |path|
       get path
       assert_response :success, path
-      assert_includes response.body, "legal-prose"
+      assert_includes response.body, "legal_prose"
     end
   end
 
@@ -37,10 +37,10 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
       get root_path
 
       assert_response :success
-      assert_select "footer.site-legal" do
-        assert_select ".site-verify-id strong", text: "24680",
+      assert_select "footer.site_legal" do
+        assert_select ".site_verify_id strong", text: "24680",
                       body: "the publisher team reads the Site ID off this page while signed out"
-        assert_select ".site-verify-contact a[href=?]", "mailto:verify@example.test"
+        assert_select ".site_verify_contact a[href=?]", "mailto:verify@example.test"
       end
     end
   end
@@ -51,7 +51,7 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
     with_env("TRADEDOUBLER_SITE_ID" => "24680", "TRADEDOUBLER_TOKEN" => nil) do
       get root_path
 
-      assert_select ".site-verify-id strong", text: "24680"
+      assert_select ".site_verify_id strong", text: "24680"
     end
   end
 
@@ -60,7 +60,7 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
       get root_path
 
       assert_response :success
-      assert_select ".site-verify", 0
+      assert_select ".site_verify", 0
     end
   end
 
@@ -72,7 +72,7 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
     get marketplace.listings_path
 
     assert_response :success
-    assert_select "footer.site-legal p.affiliate-fine[role=note]",
+    assert_select "footer.site_legal p.affiliate_fine[role=note]",
                   text: /#{Regexp.escape(I18n.t("legal.affiliate_disclosure", locale: :nb))}/
   end
 
@@ -81,7 +81,7 @@ class PublisherVerificationTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_select "footer.site-legal nav a[href=?]", cookies_path
+    assert_select "footer.site_legal nav a[href=?]", cookies_path
 
     get cookies_path
 

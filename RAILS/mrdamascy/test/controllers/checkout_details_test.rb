@@ -15,10 +15,10 @@ class CheckoutDetailsTest < ActionDispatch::IntegrationTest
 
   test "the confirm screen lists the cart lines under one summary" do
     get checkout_url
-    details = Nokogiri::HTML(response.body).at_css("details.checkout-lines")
+    details = Nokogiri::HTML(response.body).at_css("details.checkout_lines")
 
     assert_includes details.at_css("summary").text, "258 kr"
-    line = details.at_css("li.order-line")
+    line = details.at_css("li.order_line")
     assert_includes line.text, "2× Damaskus Kylling Shawarma"
     assert_includes line.text, "Ekstra toum"
   end
@@ -45,7 +45,7 @@ class CheckoutDetailsTest < ActionDispatch::IntegrationTest
     sign_out
     courier_sign_in
     get courier_runs_url
-    assert_includes Nokogiri::HTML(response.body).at_css(".run-stop").text, "Kode 1234, 3. etg"
+    assert_includes Nokogiri::HTML(response.body).at_css(".run_stop").text, "Kode 1234, 3. etg"
   end
 
   test "a pickup order carries no delivery note" do

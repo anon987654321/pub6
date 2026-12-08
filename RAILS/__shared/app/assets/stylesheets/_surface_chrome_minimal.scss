@@ -6,8 +6,8 @@
 // Form controls and focus indicators keep their functional boundaries.
 @mixin ultra_minimal {
   main#main-content h1,
-  main#main-content .page-title,
-  main#main-content .post-reading-title {
+  main#main-content .page_title,
+  main#main-content .post_reading_title {
     max-inline-size: 40ch;
     margin-block: 0 var(--space-5);
     font-family: var(--font);
@@ -25,13 +25,13 @@
     border: 0;
   }
 
-  main#main-content :is(h1, h2, h3, h4, h5, h6, .page-title, .section-title, .empty-state-title, .item-detail-title, .amber-look-title, .store-heading) {
+  main#main-content :is(h1, h2, h3, h4, h5, h6, .page_title, .section_title, .empty_state_title, .item_detail_title, .amber_look_title, .store_heading) {
     font-family: var(--font);
     text-transform: none;
     font-variant-caps: normal;
   }
 
-  main#main-content :is(h2, h3, h4, h5, h6, .section-title, .empty-state-title) {
+  main#main-content :is(h2, h3, h4, h5, h6, .section_title, .empty_state_title) {
     font-size: var(--text-large);
     font-weight: var(--weight-bold);
     line-height: var(--leading-tight);
@@ -41,7 +41,7 @@
   /* The only secondary display headings are product heroes. Ordinary H2-H6
      share one supporting treatment; semantic level no longer means a new type
      style at every depth. */
-  main#main-content :is(.bol-market-hero-copy h2, .store-promo-art h2, .store-heading, .item-detail-title, .amber-look-title) {
+  main#main-content :is(.bol_market_hero_copy h2, .store_promo_art h2, .store_heading, .item_detail_title, .amber_look_title) {
     font-size: clamp(1.75rem, 4vw, 3rem);
     font-weight: var(--weight-heavy);
     line-height: var(--leading-tight);
@@ -93,15 +93,15 @@
   }
 
   :where(
-    .card, .panel, .feed-card, .post-reading, .match,
-    .organize-tip, .brand, .amber-look, .port-row, .nested-field,
-    .flash, .post-show-actions, .post-show-comments, .amber-editorial-nav,
-    .amber-messenger-composer, .composer-title, .radio-track-card,
-    .radio-track-list, .radio-playlist-list, .playlist-queue,
-    .playlist-queue-item, .playlist-comments, .item-card, .item-card--wardrobe,
-    .occasion-card, .style-phase-card, .listing-grid,
-    .deal-card, .store-panel, .store-buybox, .newsletter-cta,
-    .home-feed-view, .city-network-item, .page-header, .feed-header,
+    .card, .panel, .feed_card, .post_reading, .match,
+    .organize_tip, .brand, .amber_look, .port_row, .nested_field,
+    .flash, .post_show_actions, .post_show_comments, .amber_editorial_nav,
+    .amber_messenger_composer, .composer_title, .radio_track_card,
+    .radio_track_list, .radio_playlist_list, .playlist_queue,
+    .playlist_queue_item, .playlist_comments, .item_card, .item_card__wardrobe,
+    .occasion_card, .style_phase_card, .listing_grid,
+    .deal_card, .store_panel, .store_buybox, .newsletter_cta,
+    .home_feed_view, .city_network_item, .page_header, .feed_header,
     .search_palette_panel
   ) {
     border: 0;
@@ -110,23 +110,23 @@
   main#main-content > header,
   main#main-content article > header,
   body.wscons article > header,
-  .page-header,
-  .feed-header {
+  .page_header,
+  .feed_header {
     border: 0;
   }
 
   :where(
-    .radio-home-header, .radio-section-link, .radio-playlist-list,
-    .radio-track-card-art, .messenger-artifact-image, .messenger-details-panel,
-    .messenger-composer-box, .messenger-inbox, .composer, .composer-header,
-    .composer-toolbar, .affiliate_sidebar_card, .affiliate_sidebar_card--amazon,
-    .commerce-fit-suggestion, .commerce-fit-source, .today-look, .today-look-pick,
-    .zone-row, .viz-rows, .viz-row, .viz-column-label, .nearby-chat-widget-panel,
-    .nearby-chat-widget-messenger, .nearby-chat-widget-header, .nearby-chat-widget-status,
-    .nearby-chat-widget-mode, .nearby-chat-widget-log li, .nearby-chat-widget-cta,
-    .playlist-transport, .playlist-artwork, .install-panel, .empty, .empty-state,
-    .skeleton, .data-state, .tabs, .category-list .chip, .amber-footer,
-    .subscribe-box
+    .radio_home_header, .radio_section_link, .radio_playlist_list,
+    .radio_track_card_art, .messenger_artifact_image, .messenger_details_panel,
+    .messenger_composer_box, .messenger_inbox, .composer, .composer_header,
+    .composer_toolbar, .affiliate_sidebar_card, .affiliate_sidebar_card--amazon,
+    .commerce_fit_suggestion, .commerce_fit_source, .today_look, .today_look_pick,
+    .zone_row, .viz_rows, .viz_row, .viz_column_label, .nearby_chat_widget_panel,
+    .nearby_chat_widget_messenger, .nearby_chat_widget_header, .nearby_chat_widget_status,
+    .nearby_chat_widget_mode, .nearby_chat_widget_log li, .nearby_chat_widget_cta,
+    .playlist_transport, .playlist_artwork, .install_panel, .empty, .empty_state,
+    .skeleton, .data_state, .tabs, .category_list .chip, .amber_footer,
+    .subscribe_box
   ) {
     border: 0;
   }
@@ -141,35 +141,35 @@
      input affordances remain usable. */
   main#main-content :where(
     section, article, aside, nav, header, footer, fieldset, details, pre,
-    .card, .panel, .tile, .feed-card, .item-card, .port-row, .match,
-    .swipe-card, .activity-event, .install-panel, .empty-state, .data-state, .zone-row,
-    .today-look, .today-look-pick, .organize-tip, .brand, .flash, .amber-look,
-    .amber-editorial-nav, .amber-footer, .newsletter-cta, .subscribe-box,
+    .card, .panel, .tile, .feed_card, .item_card, .port_row, .match,
+    .swipe_card, .activity_event, .install_panel, .empty_state, .data_state, .zone_row,
+    .today_look, .today_look_pick, .organize_tip, .brand, .flash, .amber_look,
+    .amber_editorial_nav, .amber_footer, .newsletter_cta, .subscribe_box,
     .search_palette_panel, .affiliate_sidebar_card, .affiliate_sidebar_card--amazon,
-    .nearby-chat-widget-panel, .nearby-chat-widget-messenger, .nearby-chat-widget-header,
-    .nearby-chat-widget-status, .nearby-chat-widget-mode, .nearby-chat-widget-log li,
-    .nearby-chat-widget-cta, .messenger-details-panel, .messenger-inbox,
-    .messenger-composer-box, .messenger-artifact-image, .composer, .composer-header,
-    .composer-toolbar, .post-show-actions, .post-show-comments, .comment_item,
-    .radio-home-header, .radio-featured, .radio-section-header, .radio-archaeology,
-    .radio-library, .radio-library-header, .radio-library-item, .radio-track-card,
-    .radio-track-list, .radio-playlist-list, .playlist-transport, .playlist-queue,
-    .playlist-queue-item, .playlist-comments, .playlist-artwork, .radio-nav-button,
-    .storefront-utility--bol, .bol-kind-tabs, .listing-filter-group, .listing-step,
-    .listing-step-link, .listing-photo-gallery, .media-thumb, .media-thumb-rm,
-    .listing-video-field, .listing-source-option, .listing-review-card,
-    .listing-published-notice, .store-terms, .store-buybox, .deal-card,
-    .store-panel, .order-row, .cart-item, .swipe-action, .person-row,
-    .amber-messenger-composer, .composer-title, .nearby-chat-widget-log li,
-    .viz-rows, .viz-row, .viz-column-label, .zone-row, .port-list, .port-row,
-    .install-panel, .empty, .category-list .chip, .tabs, .data-state
+    .nearby_chat_widget_panel, .nearby_chat_widget_messenger, .nearby_chat_widget_header,
+    .nearby_chat_widget_status, .nearby_chat_widget_mode, .nearby_chat_widget_log li,
+    .nearby_chat_widget_cta, .messenger_details_panel, .messenger_inbox,
+    .messenger_composer_box, .messenger_artifact_image, .composer, .composer_header,
+    .composer_toolbar, .post_show_actions, .post_show_comments, .comment_item,
+    .radio_home_header, .radio_featured, .radio_section_header, .radio_archaeology,
+    .radio_library, .radio_library_header, .radio_library_item, .radio_track_card,
+    .radio_track_list, .radio_playlist_list, .playlist_transport, .playlist_queue,
+    .playlist_queue_item, .playlist_comments, .playlist_artwork, .radio_nav_button,
+    .storefront_utility__bol, .bol_kind_tabs, .listing_filter_group, .listing_step,
+    .listing_step_link, .listing_photo_gallery, .media_thumb, .media_thumb_rm,
+    .listing_video_field, .listing_source_option, .listing_review_card,
+    .listing_published_notice, .store_terms, .store_buybox, .deal_card,
+    .store_panel, .order_row, .cart_item, .swipe_action, .person_row,
+    .amber_messenger_composer, .composer_title, .nearby_chat_widget_log li,
+    .viz_rows, .viz_row, .viz_column_label, .zone_row, .port_list, .port_row,
+    .install_panel, .empty, .category_list .chip, .tabs, .data_state
   ) {
     border: 0;
     border-radius: 0;
     box-shadow: none;
   }
 
-  main#main-content .amber-editorial-nav a {
+  main#main-content .amber_editorial_nav a {
     border: 0;
     border-radius: 0;
     text-transform: none;

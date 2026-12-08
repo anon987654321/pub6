@@ -4,7 +4,7 @@
 @use "surface_chrome_endgame" as endgame;
 
 // ============================================================ module: post_gallery
-.post-images {
+.post_images {
   display: flex;
   gap: var(--space-2, 0.5rem);
   max-width: 100%;
@@ -14,7 +14,7 @@
   scroll-snap-type: x proximity;
 }
 
-.post-images > a {
+.post_images > a {
   position: relative;
   display: block;
   flex: 0 0 min(82%, 32rem);
@@ -25,7 +25,7 @@
   scroll-snap-align: start;
 }
 
-.post-images .post-image {
+.post_images .post_image {
   display: block;
   width: 100%;
   height: auto;
@@ -35,7 +35,7 @@
 }
 
 /* "+3" on the first photo: the rest of the set sits off to the side. */
-.post-image-more {
+.post_image_more {
   position: absolute;
   inset-block-end: var(--space-2);
   inset-inline-end: var(--space-2);
@@ -47,7 +47,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .post-images {
+  .post_images {
     scroll-behavior: auto;
   }
 }

@@ -67,7 +67,7 @@ class AdVisualContractTest < Minitest::Test
     text = read("_ad_slot.html.erb")
     assert text.include?("advertising_consent?"),
            "_ad_slot must render nothing without an advertising-consent signal"
-    assert text.include?("ad-slot-label"),
+    assert text.include?("ad_slot_label"),
            "_ad_slot must label the surface as an advertisement"
   end
 

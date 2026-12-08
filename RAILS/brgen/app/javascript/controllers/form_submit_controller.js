@@ -114,16 +114,16 @@ export default class extends Controller {
     this.clearErrors()
     const wrap = this._errorWrap()
     const list = document.createElement("ul")
-    list.className = "form-inline-errors"
+    list.className = "form_inline_errors"
     errors.forEach(({ field, message }) => {
       field.setCustomValidity(message)
-      field.classList.add("field-error")
+      field.classList.add("field_error")
       const item = document.createElement("li")
       item.textContent = message
       list.appendChild(item)
       field.addEventListener("input", () => {
         field.setCustomValidity("")
-        field.classList.remove("field-error")
+        field.classList.remove("field_error")
         this.clearErrors()
       }, { once: true })
     })
@@ -131,7 +131,7 @@ export default class extends Controller {
   }
 
   clearErrors() {
-    this.element.querySelectorAll(".field-error").forEach(field => field.classList.remove("field-error"))
+    this.element.querySelectorAll(".field_error").forEach(field => field.classList.remove("field_error"))
     this.element.querySelectorAll("input, textarea, select").forEach(field => {
       if (typeof field.setCustomValidity === "function") field.setCustomValidity("")
     })
@@ -143,7 +143,7 @@ export default class extends Controller {
     let wrap = this.element.querySelector("[data-form-submit-target='errors']")
     if (!wrap) {
       wrap = document.createElement("div")
-      wrap.className = "form-inline-errors-wrap"
+      wrap.className = "form_inline_errors_wrap"
       wrap.dataset.formSubmitTarget = "errors"
       this.element.prepend(wrap)
     }

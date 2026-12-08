@@ -97,7 +97,7 @@ class MarketplaceStoresTest < ActionDispatch::IntegrationTest
 
     post marketplace.shops_path, params: { store: { name: "" } }
     assert_response :unprocessable_entity
-    assert_select "section.errors[role=alert] li.error-msg"
+    assert_select "section.errors[role=alert] li.error_msg"
   end
 
   test "a stranger cannot release the owner's payout" do

@@ -1,7 +1,7 @@
 <%# Playlist::Set.model_name.route_key is already "playlist_sets", so the
     [:playlist, ...] prefix asked for playlist_sets_path and /sets/new
     500'd. Plain `model:` resolves to sets_path / set_path. %>
-<%= form_with model: @set, class: "playlist-set-form" do |form| %>
+<%= form_with model: @set, class: "playlist_set_form" do |form| %>
   <% if @set.errors.any? %>
     <div class="error"><%= @set.errors.full_messages.to_sentence %></div>
   <% end %>
@@ -15,7 +15,7 @@
     <%= form.label :description %>
     <div data-controller="character-counter" data-character-counter-countdown-value="true">
   <%= form.text_area :description, rows: 4 , maxlength: 1000, data: { character_counter_target: "input" } %>
-  <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+  <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
 </div>
   </div>
 
@@ -24,10 +24,10 @@
     <%= form.select :privacy, Playlist::Set::PRIVACY_LEVELS.map { |level| [t("playlist.privacy.#{level}"), level] } %>
   </div>
 
-  <div class="field field--check">
+  <div class="field field__check">
     <%= form.check_box :collaborative %>
     <%= form.label :collaborative, t("playlist.collaborative") %>
   </div>
 
-  <%= form.submit class: "button button-primary" %>
+  <%= form.submit class: "button button_primary" %>
 <% end %>

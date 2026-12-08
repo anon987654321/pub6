@@ -24,7 +24,7 @@
   </div>
   <div class="actions">
     <%= f.submit @ai_available ? t("ai.generate_suggestions") : t("ai.generate_rules"),
-          class: "button button-primary" %>
+          class: "button button_primary" %>
   </div>
 <% end %>
 
@@ -35,7 +35,7 @@
 
 <% if @suggestions.present? %>
   <% @suggestions.each_with_index do |s, i| %>
-    <article class="ai-card">
+    <article class="ai_card">
       <%= tag.h2 s["name"] || "Option #{i + 1}" %>
       <p><%= Array(s["items"]).join(", ") %></p>
       <%# The rationale was rendered bare, so a reader couldn't tell it *was* the

@@ -152,9 +152,9 @@ class Marketplace::CartsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :success
-    assert_select "form[data-turbo=false] button.cart-pay-vipps", 1
-    assert_select "form[data-turbo=false] [type=submit].cart-pay-stripe", 1
-    assert_select "form[data-turbo=false]:not([data-action~='submit->form-submit#lock']) .cart-pay-vipps", 0
-    assert_select "form[data-turbo=false]:not([data-action~='submit->form-submit#lock']) .cart-pay-stripe", 0
+    assert_select "form[data-turbo=false] button.cart_pay_vipps", 1
+    assert_select "form[data-turbo=false] [type=submit].cart_pay_stripe", 1
+    assert_select "form[data-turbo=false]:not([data-action~='submit->form-submit#lock']) .cart_pay_vipps", 0
+    assert_select "form[data-turbo=false]:not([data-action~='submit->form-submit#lock']) .cart_pay_stripe", 0
   end
 end

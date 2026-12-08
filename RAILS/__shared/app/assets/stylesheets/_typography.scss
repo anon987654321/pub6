@@ -36,8 +36,8 @@
 
 .prose,
 .post_body,
-.feed-post-body,
-.feed-post-prose {
+.feed_post_body,
+.feed_post_prose {
   max-width: var(--measure);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
@@ -119,16 +119,16 @@
 
 /* Quantities align; running prose remains optically proportioned. */
 [data-money],
-.deal-price,
-.listing-price,
-.item-subtotal,
-.feed-action-count {
+.deal_price,
+.listing_price,
+.item_subtotal,
+.feed_action_count {
   font-variant-numeric: lining-nums tabular-nums;
   font-feature-settings: "kern", "liga", "clig", "lnum", "tnum";
 }
 
-.feed-post-meta,
-.feed-post-byline {
+.feed_post_meta,
+.feed_post_byline {
   font-size: var(--text-small);
   line-height: var(--leading-tight);
   color: var(--text-secondary);
@@ -143,8 +143,8 @@
    that has one, and widening it with :not() ties rather than wins — :not() takes
    its argument's specificity — so an opt-out here is a design decision about
    what display type means, not a refactor. */
-.page-title,
-.feed-post-show h1,
+.page_title,
+.feed_post_show h1,
 main#main-content > header h1 {
   font-size: var(--text-extra-extra-large);
   line-height: var(--leading-tight);
@@ -165,8 +165,8 @@ main#main-content > header h1 {
    The widget rule matched no sidebar markup in any of the three apps, so it was
    deleted rather than scoped, and this one takes the descendant combinator.
    Specificity is deliberately class-free: .wardrobe_showcase_label and
-   .empty-state-title still win the properties they set. */
-.section-title,
+   .empty_state_title still win the properties they set. */
+.section_title,
 main section h2 {
   font-family: var(--font);
   font-size: var(--text-title);

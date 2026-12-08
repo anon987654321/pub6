@@ -1,6 +1,6 @@
 <% content_for :title, t("takeaway.delivery_drivers") %>
 
-<div class="page-header">
+<div class="page_header">
   <hgroup>
     <p><%= t("takeaway.operations") %></p>
     <%= tag.h1 t("takeaway.delivery_drivers") %>
@@ -8,7 +8,7 @@
 </div>
 
 <% if @delivery_drivers.any? %>
-  <div class="order-list" role="list" aria-label="<%= t("aria.delivery_drivers") %>">
+  <div class="order_list" role="list" aria-label="<%= t("aria.delivery_drivers") %>">
     <% @delivery_drivers.each do |driver| %>
       <% label = driver.user&.display_name || t("takeaway.anon") %>
       <%= render "shared/feed_card",

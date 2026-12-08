@@ -18,15 +18,15 @@
 <% end %>
 
 <% if @result["items"].present? %>
-  <div class="tag-row">
+  <div class="tag_row">
     <span class="tag"><%= t("ai.items_reviewed", count: @result["items"].size) %></span>
     <span class="tag"><%= t("ai.gap_count", count: Array(@result["gap_items"]).size) %></span>
   </div>
 
-  <div class="capsule-list">
+  <div class="capsule_list">
     <% @result["items"].each do |item| %>
-      <div class="capsule-row capsule-row--<%= item["decision"] %>">
-        <span class="capsule-decision"><%= item["decision"].to_s.humanize %></span>
+      <div class="capsule_row capsule_row__<%= item["decision"] %>">
+        <span class="capsule_decision"><%= item["decision"].to_s.humanize %></span>
         <%= tag.strong item["title"] %>
         <%= item["reason"] %>
       </div>

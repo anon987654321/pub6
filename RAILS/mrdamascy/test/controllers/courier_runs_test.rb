@@ -42,7 +42,7 @@ class CourierRunsTest < ActionDispatch::IntegrationTest
     get courier_runs_url
     page = Nokogiri::HTML(response.body)
 
-    assert page.at_css(%(.run-address a[href^="https://www.google.com/maps/search/?api=1&query=Ny"]))
+    assert page.at_css(%(.run_address a[href^="https://www.google.com/maps/search/?api=1&query=Ny"]))
     assert page.at_css(%(.run-phone a[href="tel:90000004"]))
     confirm = page.at_css(%(form[action="#{courier_deliver_order_path(@on_way)}"]))["data-turbo-confirm"]
     assert_equal I18n.t("courier.deliver_confirm", id: @on_way.id), confirm

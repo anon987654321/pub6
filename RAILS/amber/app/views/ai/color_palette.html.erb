@@ -5,14 +5,14 @@
 <% if @swatches.present? %>
   <section aria-label="<%= t("ai.palette_aria") %>">
     <%= tag.h2 t("ai.swatches_from_items") %>
-    <div class="tag-row color-swatch-row">
+    <div class="tag_row color_swatch_row">
       <% @swatches.each do |title, color| %>
         <%# The chip says its colour; the garment's name follows for a screen
             reader, where it was a hover title naming the item, not the colour. %>
         <%= tag.span class: "chip" do %>
           <%= wardrobe_swatch_tag(color, small: true) %>
           <%= color %>
-          <%= tag.span ", #{title}", class: "visually-hidden" %>
+          <%= tag.span ", #{title}", class: "visually_hidden" %>
         <% end %>
       <% end %>
     </div>
@@ -20,7 +20,7 @@
 <% end %>
 
 <% if @result["palette"] %>
-  <div class="ai-card">
+  <div class="ai_card">
     <p><strong><%= t("ai.palette") %></strong> <%= @result["palette"] %></p>
     <% if @result["season_type"].present? %><p><strong><%= t("ai.seasonal_type") %></strong> <%= @result["season_type"] %></p><% end %>
   </div>

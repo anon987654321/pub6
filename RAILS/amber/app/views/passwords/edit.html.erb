@@ -1,7 +1,7 @@
 <% content_for :title, t("auth.update_password") %>
-<div class="auth-form">
+<div class="auth_form">
   <%= tag.h1 t("auth.update_password") %>
-  <p class="auth-form-lead"><%= t("auth.update_password_lead") %></p>
+  <p class="auth_form_lead"><%= t("auth.update_password_lead") %></p>
   <%= form_with url: password_path(params[:token]), method: :put do |f| %>
     <div class="field">
       <%= f.label :password, t("auth.new_password") %>
@@ -12,9 +12,9 @@
       <%= password_visibility_field f, :password_confirmation, autocomplete: "new-password", required: true %>
     </div>
     <div class="actions">
-      <%= f.submit t("auth.save_password"), class: "button button-primary" %>
+      <%= f.submit t("auth.save_password"), class: "button button_primary" %>
     </div>
-    <p class="auth-form-footer">
+    <p class="auth_form_footer">
       <%= link_to t("auth.back_to_sign_in"), new_session_path %>
     </p>
   <% end %>

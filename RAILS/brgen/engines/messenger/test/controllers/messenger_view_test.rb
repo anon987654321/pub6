@@ -48,7 +48,7 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
     get conversations_path
 
     assert_select "h1", count: 1
-    assert_select ".messenger-inbox-meta .visually-hidden", text: I18n.t("messages.unread_badge", count: 1, locale: :nb)
+    assert_select ".messenger_inbox_meta .visually_hidden", text: I18n.t("messages.unread_badge", count: 1, locale: :nb)
   end
 
   test "search and new message identify their task pane and return to the whole inbox" do
@@ -57,7 +57,7 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
     [new_conversation_path, search_conversations_path].each do |path|
       get path
       assert_response :success
-      assert_select "turbo-frame#messenger-pane > .page-header[data-messenger-task]", count: 1
+      assert_select "turbo-frame#messenger-pane > .page_header[data-messenger-task]", count: 1
       assert_select "turbo-frame#messenger-pane a[href=?][data-turbo-frame='_top']", conversations_path
     end
   end
@@ -77,8 +77,8 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
 
     get conversation_path(@conversation)
 
-    assert_select "header.messenger-conversation-header img.messenger-header-avatar[src=?][alt='']", @friend.avatar_url
-    rail = "##{ActionView::RecordIdentifier.dom_id(@conversation, :rail)} img.messenger-room-avatar[src=?]"
+    assert_select "header.messenger_conversation_header img.messenger_header_avatar[src=?][alt='']", @friend.avatar_url
+    rail = "##{ActionView::RecordIdentifier.dom_id(@conversation, :rail)} img.messenger_room_avatar[src=?]"
     assert_select rail, @friend.avatar_url
   end
 
@@ -90,16 +90,16 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
     get conversation_path(group)
 
     [ @user, @friend ].each do |member|
-      assert_select ".messenger-member-list img.messenger-member-avatar[src=?]", member.avatar_url
+      assert_select ".messenger_member_list img.messenger_member_avatar[src=?]", member.avatar_url
     end
-    assert_select "img.messenger-header-avatar", 0
+    assert_select "img.messenger_header_avatar", 0
   end
 
   test "a DM's header name opens the other person's profile" do
     sign_in_as(@user)
     get conversation_path(@conversation)
 
-    assert_select ".messenger-header-identity h1 a[href=?]", user_path(@friend), text: "Venn Visning"
+    assert_select ".messenger_header_identity h1 a[href=?]", user_path(@friend), text: "Venn Visning"
   end
 
   test "editing a line replaces the composer and says until when it can be edited" do
@@ -107,8 +107,8 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
     get conversation_path(@conversation, edit: mine.id)
 
-    assert_select "form.messenger-edit-form textarea[aria-describedby='edit_window_note']"
-    assert_select "#edit_window_note.form-help"
+    assert_select "form.messenger_edit_form textarea[aria-describedby='edit_window_note']"
+    assert_select "#edit_window_note.form_help"
     assert_select "form#new_message", count: 0
   end
 
@@ -121,22 +121,22 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
     get conversation_path(@conversation)
 
-    assert_select "##{ActionView::RecordIdentifier.dom_id(reply)} .msg-reply-context a[href=?]",
+    assert_select "##{ActionView::RecordIdentifier.dom_id(reply)} .msg_reply_context a[href=?]",
                   "##{ActionView::RecordIdentifier.dom_id(parent)}"
-    assert_select "##{ActionView::RecordIdentifier.dom_id(orphan)} .msg-reply-context",
+    assert_select "##{ActionView::RecordIdentifier.dom_id(orphan)} .msg_reply_context",
                   text: I18n.t("messages.parent_gone", locale: :nb)
   end
 
   test "the line a reply links to is marked on arrival" do
     css = Rails.root.join("app/assets/stylesheets/_brgen_messenger.scss").read
 
-    assert_match(/\.conversation-log > li:target > article \{\s*animation: messenger-reply-target/, css)
+    assert_match(/\.conversation_log > li:target > article \{\s*animation: messenger-reply-target/, css)
   end
 
   test "the actions disclosure is styled on brgen.no as well as the messenger host" do
     css = Rails.root.join("app/assets/stylesheets/_brgen_messenger.scss").read
 
-    assert_match(/^\.messenger-pane \.msg-actions summary \{/, css)
+    assert_match(/^\.messenger_pane \.msg_actions summary \{/, css)
   end
 
   test "a photo says whose it is and sits above the line's actions" do
@@ -163,7 +163,7 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
     get conversation_path(@conversation)
 
     assert_select "audio[aria-label=?]", I18n.t("messages.voice_note_from", name: "Venn Visning", locale: :nb)
-    assert_select "time.msg-voice-duration[datetime='PT75S']", text: "1:15"
+    assert_select "time.msg_voice_duration[datetime='PT75S']", text: "1:15"
   end
 
   # Each line carried a select of every other thread, fifty copies a page. A

@@ -39,12 +39,12 @@
             post.voted_by?(Current.user), reposted, quote, priority] do %>
     <% post_actions = capture do %>
       <%= link_to post_path(post, anchor: "comments-section"),
-            class: "feed-action",
+            class: "feed_action",
             aria: { label: t("post.comment_aria", count: post.comment_count, default: "Comment, %{count} comments") },
             title: t("comments.submit") do %>
         <%= render "shared/feed_icon", name: "comment" %>
         <%= tag.span post.comment_count.positive? ? post.comment_count : "",
-              class: "feed-action-count", data: { post_comment_count: dom_id(post) } %>
+              class: "feed_action_count", data: { post_comment_count: dom_id(post) } %>
       <% end %>
       <%# This button spent a long time with nothing behind it — first carrying
           data-controller="action" with no URL, so a press added the active
@@ -60,25 +60,25 @@
           guess that has to be rolled back when the request fails. %>
       <%= button_to post_repost_path(post),
                     method: :post,
-                    class: "feed-action#{" active" if reposted}",
-                    form_class: "feed-action-form",
+                    class: "feed_action#{" active" if reposted}",
+                    form_class: "feed_action_form",
                     form: { data: { viewer_state: "repost" } },
                     aria: { label: t("post.repost"), pressed: reposted },
                     title: t("post.repost") do %>
         <%= render "shared/feed_icon", name: "repost" %>
         <%= tag.span post.reposts_count.positive? ? post.reposts_count : "",
-            class: "feed-action-count", data: { post_repost_count: dom_id(post) } %>
+            class: "feed_action_count", data: { post_repost_count: dom_id(post) } %>
       <% end %>
       <%# post-menu, not the vendored dropdown: Escape closes, the first item takes
           focus on open and the trigger gets it back on close. %>
-      <div class="feed-action-menu" data-controller="post-menu"
+      <div class="feed_action_menu" data-controller="post-menu"
            data-action="click@window->post-menu#hide keydown->post-menu#keydown">
-        <button type="button" class="feed-action" aria-label="<%= t("post.more_actions") %>"
+        <button type="button" class="feed_action" aria-label="<%= t("post.more_actions") %>"
                 aria-expanded="false" aria-controls="<%= dom_id(post, :actions) %>"
                 data-post-menu-target="button" data-long-press-target="trigger" data-action="click->post-menu#toggle">
           <%= render "shared/feed_icon", name: "more" %>
         </button>
-        <div class="feed-action-menu-list hidden" id="<%= dom_id(post, :actions) %>" data-post-menu-target="menu">
+        <div class="feed_action_menu_list hidden" id="<%= dom_id(post, :actions) %>" data-post-menu-target="menu">
           <%# The vendored clipboard controller reads a `source` target, not a
               value, so these buttons threw and copied nothing; share#copy
               takes the URL as a value. %>
@@ -88,7 +88,7 @@
             <%= tag.span t("post.copy_link"), data: { share_target: "label" } %>
           <% end %>
           <%= link_to t("post.view"), post_path(post) %>
-          <%= form_with url: post_repost_path(post), method: :post, class: "feed-quote-form",
+          <%= form_with url: post_repost_path(post), method: :post, class: "feed_quote_form",
                         data: { viewer_state: "quote" } do %>
             <%# The limit is printed rather than counted down: a counter is a
                 Stimulus instance per card, which FrontPageWeightTest budgets. %>
@@ -102,7 +102,7 @@
         </div>
       </div>
       <%= render "shared/post_embed_action", post: post, url: post_url(post) %>
-      <button type="button" class="feed-action"
+      <button type="button" class="feed_action"
               data-controller="share"
               data-share-title-value="<%= post.title %>"
               data-share-url-value="<%= post_url(post) %>"
@@ -122,7 +122,7 @@
           counts the partial's data-controller attributes). %>
       <% if post.images.attached? || post.image.attached? %>
         <div data-controller="carousel">
-        <div class="post-images swiper-wrapper" tabindex="0" role="group" aria-label="<%= post.title %>"
+        <div class="post_images swiper-wrapper" tabindex="0" role="group" aria-label="<%= post.title %>"
              data-controller="post-gallery">
           <% if post.images.attached? %>
             <%# Each photo is told apart by its place in the set, and the first
@@ -140,9 +140,9 @@
                 <%= image_tag image.variant(resize_to_limit: [800, 800]), alt:,
                       loading: (priority_image ? "eager" : "lazy"),
                       fetchpriority: (priority_image ? "high" : "auto"),
-                      decoding: "async", class: "post-image" %>
+                      decoding: "async", class: "post_image" %>
                 <% if image_index.zero? && total > 1 %>
-                  <%= tag.span "+#{total - 1}", class: "post-image-more", aria: { hidden: true } %>
+                  <%= tag.span "+#{total - 1}", class: "post_image_more", aria: { hidden: true } %>
                 <% end %>
               <% end %>
             <% end %>
@@ -153,7 +153,7 @@
               <%= responsive_image_tag(post.image, alt: post.title,
                     loading: (priority ? "eager" : "lazy"),
                     fetchpriority: (priority ? "high" : "auto"),
-                    class: "post-image") %>
+                    class: "post_image") %>
             <% end %>
           <% end %>
         </div>

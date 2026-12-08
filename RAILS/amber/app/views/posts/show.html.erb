@@ -4,11 +4,11 @@
 <% content_for :description, strip_tags(@post.body.to_s).squish.truncate(160, separator: " ") %>
 <% content_for :json_ld, json_ld_for(@post, type: :article) %>
 <%= turbo_stream_from @post %>
-<article id="<%= dom_id(@post) %>" class="post-reading-card post-show-reading">
-  <div class="post-reading-layout">
+<article id="<%= dom_id(@post) %>" class="post_reading_card post_show_reading">
+  <div class="post_reading_layout">
     <%= render "shared/post_vote_rail", post: @post, vote_path: post_vote_path(@post), vote_score: @post.score %>
-    <div class="post-reading-main">
-  <header class="feed-post-meta feed-post-byline">
+    <div class="post_reading_main">
+  <header class="feed_post_meta feed_post_byline">
     <span class="author"><%= @post.author_name %></span>
     <%# time_ago, not time_ago_in_words: Norwegian marks a past span on both
         sides ("for 2 måneder siden"), so the suffix cannot be appended. The
@@ -21,20 +21,20 @@
   <%# Stripped first: truncating the raw field would cut inside a tag and put
       half an element in the page title. Hidden from sight: the body below
       opens with the same words, and printed it read twice. %>
-  <%= tag.h1 strip_tags(@post.body.to_s).truncate(80, separator: " "), class: "visually-hidden" %>
-  <div class="feed-post-body feed-post-prose prose"><%= rich_text @post.body %></div>
+  <%= tag.h1 strip_tags(@post.body.to_s).truncate(80, separator: " "), class: "visually_hidden" %>
+  <div class="feed_post_body feed_post_prose prose"><%= rich_text @post.body %></div>
   <% if (embed = @post.link_embed_record) %>
     <%= render "shared/link_embed", embed: embed %>
   <% end %>
   <% if @post.outfit %><p><em><%= t("post.outfit_label") %>: <%= link_to @post.outfit.name, outfit_path(@post.outfit) %></em></p><% end %>
   <% if @post.item %><p><em><%= t("post.item_label") %>: <%= link_to @post.item.title, item_path(@post.item) %></em></p><% end %>
-  <footer class="post-show-actions feed-card-actions">
-    <%= link_to post_path(@post, anchor: "comments"), class: "feed-action",
+  <footer class="post_show_actions feed_card_actions">
+    <%= link_to post_path(@post, anchor: "comments"), class: "feed_action",
           aria: { label: t("comments.title"), describedby: dom_id(@post, :comment_count) } do %>
       <%= render "shared/feed_icon", name: "comment" %>
       <%= tag.span(@post.comment_count.to_i.positive? ? @post.comment_count : "",
                    id: dom_id(@post, :comment_count),
-                   class: "feed-action-count",
+                   class: "feed_action_count",
                    data: { post_comment_count: dom_id(@post) }) %>
     <% end %>
     <%= render "posts/like_button", post: @post %>
@@ -42,7 +42,7 @@
     <% if @post.user == Current.user %>
       <%# The same action button the feed card draws, not a second style. %>
       <%= button_to t("actions.delete"), post_path(@post), method: :delete,
-            class: "feed-action", form_class: "feed-action-form",
+            class: "feed_action", form_class: "feed_action_form",
             data: { turbo_confirm: t("actions.confirm_delete") } %>
     <% end %>
   </footer>
@@ -50,7 +50,7 @@
   </div>
 </article>
 
-<section id="comments" class="post-show-comments" aria-label="<%= t("comments.title") %>">
+<section id="comments" class="post_show_comments" aria-label="<%= t("comments.title") %>">
   <%= tag.h2 t("post.comments_heading", count: @post.comment_count.to_i) %>
   <div id="<%= dom_id(@post, "comments") %>">
     <%= render partial: "comments/comment", collection: @comments, as: :comment %>
@@ -62,6 +62,6 @@
   <% end %>
 </section>
 
-<nav class="post-show-back" aria-label="<%= t("comments.back") %>">
+<nav class="post_show_back" aria-label="<%= t("comments.back") %>">
   <%= link_to t("comments.back"), posts_path %>
 </nav>

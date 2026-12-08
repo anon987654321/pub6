@@ -65,7 +65,7 @@ export default class extends Controller {
         const image = document.createElement("img")
         image.src = this.reviewCoverUrl
         image.alt = ""
-        image.className = "listing-review-cover-image"
+        image.className = "listing_review_cover_image"
         this.reviewCoverTarget.appendChild(image)
       } else {
         this.reviewCoverTarget.textContent = title.charAt(0).toUpperCase() || "?"
@@ -105,7 +105,7 @@ export default class extends Controller {
     video.src = this.videoUrl
     video.controls = true
     video.preload = "metadata"
-    video.className = "listing-video-preview"
+    video.className = "listing_video_preview"
     video.setAttribute("aria-label", file.name)
     this.videoPreviewTarget.replaceChildren(video)
   }
@@ -164,7 +164,7 @@ export default class extends Controller {
       section.dataset.current = index === this.step ? "true" : "false"
     })
     this.stepLinkTargets.forEach((link, index) => {
-      link.classList.toggle("is-active", index === this.step)
+      link.classList.toggle("is_active", index === this.step)
       if (index === this.step) link.setAttribute("aria-current", "step")
       else link.removeAttribute("aria-current")
     })

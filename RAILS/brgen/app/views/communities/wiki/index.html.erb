@@ -1,6 +1,6 @@
 <% content_for :title, t("wiki.title", community: @community.name) %>
 
-<div class="page-header collection-header">
+<div class="page_header collection_header">
   <hgroup>
     <p><%= link_to @community.name, community_path(@community) %></p>
     <%= tag.h1 t("wiki.heading") %>
@@ -11,7 +11,7 @@
 </div>
 
 <% if @pages.any? %>
-  <ul role="list" class="community-list">
+  <ul role="list" class="community_list">
     <% @pages.each do |page| %>
       <li role="listitem"><%= link_to page.title, community_wiki_path(@community, page) %></li>
     <% end %>

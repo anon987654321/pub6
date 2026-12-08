@@ -1,12 +1,12 @@
 // Cart lines, summary, and the fixed pay-bar above the tab bar.
-// Lines are cards inside .cart-lines — the view's grid gap separates them.
-.cart-line {
+// Lines are cards inside .cart_lines — the view's grid gap separates them.
+.cart_line {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) auto;
   gap: var(--space-12);
 }
 
-.line-emoji {
+.line_emoji {
   width: 44px;
   height: 44px;
   border-radius: var(--radius-small);
@@ -18,7 +18,7 @@
 }
 
 // The menu card's studio shot, at the emoji tile's size.
-.line-photo {
+.line_photo {
   width: 44px;
   height: 44px;
   border-radius: var(--radius-small);
@@ -28,35 +28,35 @@
 
 // The photo and price are stable columns; the text column must be allowed to
 // shrink between them on narrow phones instead of imposing its min-content width.
-.line-body {
+.line_body {
   min-width: 0;
 }
 
-.line-body h2,
-.line-options,
-.line-note {
+.line_body h2,
+.line_options,
+.line_note {
   overflow-wrap: anywhere;
 }
 
-.line-body h2 {
+.line_body h2 {
   font-size: var(--text-body);
   margin: 0;
 }
 
-.line-options {
+.line_options {
   color: var(--ink-soft);
   font-size: var(--text-meta);
   margin: var(--space-2) 0;
 }
 
-.line-note {
+.line_note {
   color: var(--mint-700);
   font-size: var(--text-meta);
   font-style: italic;
   margin: var(--space-2) 0;
 }
 
-.line-side {
+.line_side {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -64,27 +64,27 @@
   font-size: var(--text-meta);
 }
 
-.line-sum {
+.line_sum {
   font-weight: 700;
   white-space: nowrap;
   font-size: var(--text-body);
 }
 
-.line-tools {
+.line_tools {
   display: flex;
   align-items: center;
   gap: var(--space-4);
   margin-top: var(--space-8);
 }
 
-.quantity-value {
+.quantity_value {
   min-width: 20px;
   text-align: center;
   font-weight: 700;
 }
 
 // Fitts: the remove action is a 44px target too.
-.line-remove {
+.line_remove {
   background: none;
   border: 0;
   padding: var(--space-12) var(--space-8);
@@ -93,11 +93,11 @@
   font-weight: 600;
 }
 
-.cart-summary {
+.cart_summary {
   margin-top: var(--space-16);
 }
 
-.cart-subtotal {
+.cart_subtotal {
   display: flex;
   justify-content: space-between;
   font-size: var(--text-body);
@@ -105,7 +105,7 @@
   padding: var(--space-4) 0 var(--space-8);
 }
 
-.promo-hint {
+.promo_hint {
   display: flex;
   align-items: center;
   gap: var(--space-8);
@@ -116,18 +116,18 @@
   padding: var(--space-8) var(--space-12);
 }
 
-.mode-toggle {
+.mode_toggle {
   display: flex;
   gap: var(--space-8);
   margin: var(--space-12) 0;
 }
 
-.mode-toggle .chip {
+.mode_toggle .chip {
   flex: 1;
   justify-content: center;
 }
 
-.cart-action-note {
+.cart_action_note {
   text-align: center;
   color: var(--ink-soft);
   font-size: var(--text-meta);
@@ -136,7 +136,7 @@
 
 // Pay-bar — dark ink pill with a gold "Betal" chip. Flat: 1px border, no
 // shadow (pixel_perfection).
-.cart-bar {
+.cart_bar {
   position: fixed;
   left: 50%;
   transform: translateX(-50%);
@@ -155,25 +155,25 @@
   font-weight: 700;
 }
 
-.cart-bar-info {
+.cart_bar_info {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-.cart-bar-title {
+.cart_bar_title {
   font-size: var(--text-extra-small);
   color: var(--mint-200);
 }
 
-.cart-bar-meta {
+.cart_bar_meta {
   font-size: var(--text-meta);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.cart-bar-action {
+.cart_bar_action {
   margin-inline-start: auto;
   flex: none;
   display: inline-flex;
@@ -185,7 +185,7 @@
   padding: 0 var(--space-16);
 }
 
-.cart-bar-pulse {
+.cart_bar_pulse {
   animation: cart-bar-pulse var(--transition-normal) var(--ease-out);
 }
 
@@ -204,7 +204,7 @@
 }
 
 // The cart and checkout pages carry their own CTAs — no pay-bar there.
-.page-carts .cart-bar,
-.page-checkout .cart-bar {
+.page_carts .cart_bar,
+.page_checkout .cart_bar {
   display: none;
 }

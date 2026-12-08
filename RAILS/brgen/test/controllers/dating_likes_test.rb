@@ -142,10 +142,10 @@ class DatingLikesTest < ActionDispatch::IntegrationTest
     get dating.likes_path
 
     assert_response :success
-    assert_select ".like-card img.photo-thumb[alt=?]", @them.dating_profile.name
-    assert_select ".like-card .like-age", text: ", 30"
-    assert_select ".like-card details.swipe-overflow form[action=?]", main_app.block_user_path(@them)
-    assert_select ".like-card details.swipe-overflow form[action*='report']"
+    assert_select ".like_card img.photo_thumb[alt=?]", @them.dating_profile.name
+    assert_select ".like_card .like-age", text: ", 30"
+    assert_select ".like_card details.swipe_overflow form[action=?]", main_app.block_user_path(@them)
+    assert_select ".like_card details.swipe_overflow form[action*='report']"
   end
 
   test "someone you passed on does not come back in who-liked-you" do

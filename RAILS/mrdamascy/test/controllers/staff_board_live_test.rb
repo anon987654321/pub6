@@ -28,7 +28,7 @@ class StaffBoardLiveTest < ActionDispatch::IntegrationTest
     page = Nokogiri::HTML(response.body)
 
     assert page.at_css("turbo-cable-stream-source")
-    age = page.at_css("#order_card_#{order.id} time.board-card-age")
+    age = page.at_css("#order_card_#{order.id} time.board_card_age")
     assert_equal I18n.t("staff.age", minutes: 12), age.text
     assert_equal order.placed_at.iso8601, age["datetime"]
   end

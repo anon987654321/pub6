@@ -1,26 +1,26 @@
 <section id="cookie-consent-banner"
-         class="cookie-banner"
+         class="cookie_banner"
          data-cookie-consent-target="banner"
          hidden
          aria-labelledby="cookie-consent-title">
-  <div class="cookie-banner-copy">
-    <p class="cookie-banner-label"><%= t("cookie_consent.kicker") %></p>
+  <div class="cookie_banner_copy">
+    <p class="cookie_banner_label"><%= t("cookie_consent.kicker") %></p>
     <h2 id="cookie-consent-title"><%= t("cookie_consent.title") %></h2>
     <p><%= t("cookie_consent.body") %></p>
-    <p class="cookie-banner-policy"><%= link_to t("cookie_consent.policy"), main_app.cookies_path %></p>
+    <p class="cookie_banner_policy"><%= link_to t("cookie_consent.policy"), main_app.cookies_path %></p>
   </div>
 
-  <div class="cookie-banner-actions">
-    <button type="button" class="cookie-banner-button"
+  <div class="cookie_banner_actions">
+    <button type="button" class="cookie_banner_button"
             data-action="cookie-consent#reject"><%= t("cookie_consent.reject") %></button>
-    <button type="button" class="cookie-banner-button"
+    <button type="button" class="cookie_banner_button"
             data-action="cookie-consent#manage"
             aria-controls="cookie-consent-preferences"><%= t("cookie_consent.manage") %></button>
-    <button type="button" class="cookie-banner-button"
+    <button type="button" class="cookie_banner_button"
             data-action="cookie-consent#accept"><%= t("cookie_consent.accept") %></button>
   </div>
 
-  <div id="cookie-consent-preferences" class="cookie-consent-preferences"
+  <div id="cookie-consent-preferences" class="cookie_consent_preferences"
        data-cookie-consent-target="preferences" hidden>
     <section>
       <h3><%= t("cookie_consent.settings_title") %></h3>
@@ -28,26 +28,26 @@
     </section>
 
     <fieldset>
-      <legend class="visually-hidden"><%= t("cookie_consent.settings_title") %></legend>
-      <div class="cookie-purpose" data-purpose="necessary">
-        <span class="cookie-purpose-state" aria-hidden="true">✓</span>
+      <legend class="visually_hidden"><%= t("cookie_consent.settings_title") %></legend>
+      <div class="cookie_purpose" data-purpose="necessary">
+        <span class="cookie_purpose_state" aria-hidden="true">✓</span>
         <span><strong><%= t("cookie_consent.purposes.necessary.title") %></strong><%= t("cookie_consent.purposes.necessary.body") %></span>
       </div>
 
-      <label class="cookie-purpose">
+      <label class="cookie_purpose">
         <input type="checkbox" data-cookie-consent-target="analytics">
         <span><strong><%= t("cookie_consent.purposes.analytics.title") %></strong><%= t("cookie_consent.purposes.analytics.body") %></span>
       </label>
-      <label class="cookie-purpose">
+      <label class="cookie_purpose">
         <input type="checkbox" data-cookie-consent-target="advertising">
         <span><strong><%= t("cookie_consent.purposes.advertising.title") %></strong><%= t("cookie_consent.purposes.advertising.body") %></span>
       </label>
     </fieldset>
 
-    <div class="cookie-consent-preferences-actions">
-      <button type="button" class="cookie-banner-button"
+    <div class="cookie_consent_preferences_actions">
+      <button type="button" class="cookie_banner_button"
               data-action="cookie-consent#reject"><%= t("cookie_consent.reject") %></button>
-      <button type="button" class="cookie-banner-button"
+      <button type="button" class="cookie_banner_button"
               data-action="cookie-consent#save"><%= t("cookie_consent.save") %></button>
     </div>
   </div>

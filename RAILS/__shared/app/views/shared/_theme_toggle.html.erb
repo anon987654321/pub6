@@ -7,7 +7,7 @@
 <% labels = { system: t("theme.system"), light: t("theme.light"), dark: t("theme.dark") } %>
 <% default_theme = local_assigns[:default_theme].to_s %>
 <% first = labels.fetch(default_theme.presence&.to_sym || :system) %>
-<button type="button" class="theme-toggle"
+<button type="button" class="theme_toggle"
   aria-label="<%= first %>" title="<%= first %>"
   data-controller="theme-toggle"
   data-theme-toggle-storage-key-value="<%= local_assigns.fetch(:storage_key, "pub4-theme") %>"

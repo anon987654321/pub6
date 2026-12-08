@@ -32,33 +32,33 @@
   cursor: default;
 }
 
-.button-primary {
+.button_primary {
   border-color: transparent;
   background: var(--mint-700);
   color: var(--paper);
 }
 
-.button-vipps {
+.button_vipps {
   border-color: transparent;
   background: var(--vipps-button);
   color: var(--paper);
 }
 
 // Vipps mock heart rides the button label.
-.vipps-heart {
+.vipps_heart {
   display: inline-flex;
   vertical-align: -3px;
   margin-inline-start: var(--space-2);
 }
 
-.vipps-heart svg {
+.vipps_heart svg {
   display: block;
 }
 
 // Hand-offs wear the gold: order again, handed over at the door, call a courier.
-.button-reorder,
-.button-deliver,
-.button-dispatch {
+.button_reorder,
+.button_deliver,
+.button_dispatch {
   border-color: transparent;
   background: var(--gold);
   color: var(--ink);
@@ -66,14 +66,14 @@
 
 // Vipps mock approval — the state change itself is the feedback (disabled
 // + dimmed): stillness by default, motion only when meaning moves.
-:where(button.is-loading, .button.is-loading) {
+:where(button.is_loading, .button.is_loading) {
   opacity: 0.8;
   cursor: progress;
 }
 
 // Second payment lane (operator-mandated): Stripe Checkout button — same
-// discipline as .button-vipps (darkened brand surface, white label ≥ 4.5:1).
-.button-stripe {
+// discipline as .button_vipps (darkened brand surface, white label ≥ 4.5:1).
+.button_stripe {
   border-color: transparent;
   background: var(--stripe-button);
   color: var(--paper);
@@ -81,7 +81,7 @@
 
 // Turbo disables only the tapped pay button and marks the form aria-busy
 // while the order is created; the other lane must not take a second tap.
-.checkout-form[aria-busy="true"] button[type="submit"] {
+.checkout_form[aria-busy="true"] button[type="submit"] {
   pointer-events: none;
 }
 
@@ -89,31 +89,31 @@
 // primary_action_min_px). button_to forms are excluded: their buttons sit
 // inline in rows (quantity, tips, courier stops) unless a context below says so.
 form:not(.button_to) > button[type="submit"],
-.vipps-form > button,
-.page-actions > .button,
-.cart-summary > .button,
-.vipps-login > .button,
-.loyalty-rules-card > .button,
-.auth-card > .button,
-.auth-card > .button_to > button,
-.board-card .button_to > button,
-.sheet-footer .button {
+.vipps_form > button,
+.page_actions > .button,
+.cart_summary > .button,
+.vipps_login > .button,
+.loyalty_rules_card > .button,
+.auth_card > .button,
+.auth_card > .button_to > button,
+.board_card .button_to > button,
+.sheet_footer .button {
   width: 100%;
   min-height: 48px;
 }
 
 // Paying and signing in are the screen's decisive step: roomier still.
-.cart-summary > .button-vipps,
-.checkout-form > .button-vipps,
-.auth-card > .button-vipps,
-.vipps-form > button,
-.sheet-footer .button {
+.cart_summary > .button_vipps,
+.checkout_form > .button_vipps,
+.auth_card > .button_vipps,
+.vipps_form > button,
+.sheet_footer .button {
   padding: var(--space-12) var(--space-20);
 }
 
 // Actions inside a list entry (menu card, order card) stay compact.
-.item-add,
-.order-actions .button {
+.item_add,
+.order_actions .button {
   padding: var(--space-4) var(--space-12);
   font-size: var(--text-meta);
 }
@@ -125,21 +125,21 @@ form:not(.button_to) > button[type="submit"],
     background: var(--mint-100);
   }
 
-  .button-primary:hover {
+  .button_primary:hover {
     background: var(--mint-800);
   }
 
-  .button-vipps:hover {
+  .button_vipps:hover {
     background: var(--vipps-button-hover);
   }
 
-  .button-reorder:hover,
-  .button-deliver:hover,
-  .button-dispatch:hover {
+  .button_reorder:hover,
+  .button_deliver:hover,
+  .button_dispatch:hover {
     background: var(--gold-deep);
   }
 
-  .button-stripe:hover {
+  .button_stripe:hover {
     background: var(--stripe-button-hover);
   }
 }
@@ -147,13 +147,13 @@ form:not(.button_to) > button[type="submit"],
 // Windows high contrast drops backgrounds and transparent borders, so
 // the filled buttons and chips draw an edge in the system's text colour.
 @media (forced-colors: active) {
-  .button-primary,
-  .button-vipps,
-  .button-stripe,
-  .button-reorder,
-  .button-deliver,
-  .button-dispatch,
-  .cart-bar-action,
+  .button_primary,
+  .button_vipps,
+  .button_stripe,
+  .button_reorder,
+  .button_deliver,
+  .button_dispatch,
+  .cart_bar_action,
   .chip {
     border: 1px solid ButtonText;
   }

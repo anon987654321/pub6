@@ -33,7 +33,7 @@ module ChatHelper
 
   def format_chat_body(text)
     escaped = ERB::Util.html_escape(text.to_s)
-    escaped = escaped.gsub(/`([^`\n]+)`/) { "<code class=\"chat-code\">#{Regexp.last_match(1)}</code>" }
+    escaped = escaped.gsub(/`([^`\n]+)`/) { "<code class=\"chat_code\">#{Regexp.last_match(1)}</code>" }
     escaped.html_safe
   end
   # The typing line is one broadcast to everyone in the thread, the typer

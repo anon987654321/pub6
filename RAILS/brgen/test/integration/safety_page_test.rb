@@ -10,7 +10,7 @@ class SafetyPageTest < ActionDispatch::IntegrationTest
     get "/safety"
 
     assert_response :success
-    assert_select "article.legal-prose h1", I18n.t("legal.safety_page.heading", locale: :nb)
+    assert_select "article.legal_prose h1", I18n.t("legal.safety_page.heading", locale: :nb)
     assert_includes response.body, "113"
     assert_includes response.body, "116 123"
     assert_select "a[href='https://www.politiet.no/kontakt-politiet/']"
@@ -40,6 +40,6 @@ class SafetyPageTest < ActionDispatch::IntegrationTest
     host! "brgen.no"
     get "/privacy"
 
-    assert_select "footer.site-legal a[href='/safety']"
+    assert_select "footer.site_legal a[href='/safety']"
   end
 end

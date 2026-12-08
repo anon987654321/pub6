@@ -17,7 +17,7 @@ const submitted = (action, success) => ({ target: { action }, detail: { success 
 const pulsed = (event) => {
   classes.clear()
   bar.pulse(event)
-  return classes.has("cart-bar-pulse")
+  return classes.has("cart_bar_pulse")
 }
 
 const seen = {

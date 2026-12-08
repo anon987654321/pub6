@@ -1,4 +1,4 @@
-.avatar-initials {
+.avatar_initials {
 
   display: inline-grid;
   place-items: center;
@@ -10,17 +10,17 @@
   font-weight: var(--weight-bold);
 }
 
-.empty-state {
+.empty_state {
   text-align: center;
   padding: var(--space-12) var(--space-4);
 }
 
-.empty-state-icon {
+.empty_state_icon {
   margin-inline: auto;
   margin-bottom: var(--space-4);
 }
 
-.empty-state-body {
+.empty_state_body {
   font-size: var(--text-base);
   color: var(--text-secondary);
   max-width: 66ch;

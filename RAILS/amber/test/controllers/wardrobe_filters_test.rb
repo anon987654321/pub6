@@ -23,7 +23,7 @@ class WardrobeFiltersTest < ActionDispatch::IntegrationTest
 
   test "the category filter is applied by the server, on later pages too" do
     get items_path(category: "Tops")
-    assert_select "#items article.item-card", 1
+    assert_select "#items article.item_card", 1
     assert_select "#items article##{ActionView::RecordIdentifier.dom_id(@shirt)}"
     assert_select "form[action=?][method=get] select[name=category] option[selected][value=Tops]", items_path
 
@@ -36,7 +36,7 @@ class WardrobeFiltersTest < ActionDispatch::IntegrationTest
     assert_select "a.chip[href=?]", items_path(lifecycle: "box")
 
     get items_path(lifecycle: "all", usage: "never_worn")
-    assert_select "#items article.item-card", 1
+    assert_select "#items article.item_card", 1
     assert_select "#items article##{ActionView::RecordIdentifier.dom_id(@coat)}"
     assert_equal [ @coat ], reflex_scope("lifecycle" => "all", "usage" => "never_worn")
   end

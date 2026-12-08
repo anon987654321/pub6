@@ -8,7 +8,7 @@ require_relative "../../MASTER/tools/rails/operator/fallback_drift_lint"
 # The first half compared a hex fallback against known values and skipped the
 # case where no value was known -- its own line said so, and that skip hid
 # thirteen dead indirections. var(--card-min-width, 280px) was 280px wearing a
-# token's clothes; .tv-feed-title asked for var(--text-md) with no fallback and
+# token's clothes; .tv_feed_title asked for var(--text-md) with no fallback and
 # shipped with no font-size at all.
 #
 # The instrument is the risk here, not the finding. Two shapes look undeclared

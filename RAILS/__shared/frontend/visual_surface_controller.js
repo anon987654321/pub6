@@ -68,8 +68,8 @@ export default class extends Controller {
 
   detectSurface() {
     if (this.surfaceValue) return this.surfaceValue
-    if (document.querySelector(".radio-tunnel")) return "radio"
-    if (document.body.classList.contains("vertical-dating")) return "dating"
+    if (document.querySelector(".radio_tunnel")) return "radio"
+    if (document.body.classList.contains("vertical_dating")) return "dating"
     if (document.body.dataset.surface == "luxury") return "luxury"
     if (window.location.pathname.startsWith("/chat")) return "master"
     return "social"

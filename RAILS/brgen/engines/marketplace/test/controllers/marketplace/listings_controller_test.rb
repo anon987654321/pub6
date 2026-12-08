@@ -44,7 +44,7 @@ class Marketplace::ListingsControllerTest < ActionDispatch::IntegrationTest
     get marketplace.listings_path
 
     assert_response :success
-    assert_select ".bol-market-hero-media--empty .bol-market-hero-empty",
+    assert_select ".bol_market_hero_media__empty .bol_market_hero_empty",
                   text: I18n.t("marketplace.hero_no_photo")
     refute_match(/<span[^>]*>F<\/span>/, response.body)
   end
@@ -87,11 +87,11 @@ class Marketplace::ListingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     base = params.except(:from, :page)
-    assert_select ".listing-filter-group a[href=?]",
+    assert_select ".listing_filter_group a[href=?]",
                   marketplace.listings_path(base)
-    assert_select ".listing-filter-group a[href=?]",
+    assert_select ".listing_filter_group a[href=?]",
                   marketplace.listings_path(base.merge(from: "person"))
-    assert_select ".listing-filter-group a[href=?]",
+    assert_select ".listing_filter_group a[href=?]",
                   marketplace.listings_path(base.merge(from: "shop"))
   end
 
@@ -106,7 +106,7 @@ class Marketplace::ListingsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     Marketplace::Listing::KINDS.each do |kind|
-      assert_select "nav.listing-kinds a[href=?]",
+      assert_select "nav.listing_kinds a[href=?]",
                     marketplace.listings_path(params.except(:page).merge(kind: kind))
     end
   end
@@ -121,9 +121,9 @@ class Marketplace::ListingsControllerTest < ActionDispatch::IntegrationTest
     get marketplace.listings_path, params: params
     assert_response :success
 
-    assert_select "nav.deal-cats a[href=?]",
+    assert_select "nav.deal_cats a[href=?]",
                   marketplace.listings_path(params.except(:page))
-    assert_select "nav.deal-cats a[href=?]",
+    assert_select "nav.deal_cats a[href=?]",
                   marketplace.listings_path(params.except(:page).merge(category_id: @category.id))
   end
 
@@ -131,7 +131,7 @@ class Marketplace::ListingsControllerTest < ActionDispatch::IntegrationTest
     get marketplace.listings_path, params: { category_id: @category.id }
 
     assert_response :success
-    assert_select "nav.deal-cats a[aria-current=page][href=?]",
+    assert_select "nav.deal_cats a[aria-current=page][href=?]",
                   marketplace.listings_path(kind: "goods", category_id: @category.id)
   end
 

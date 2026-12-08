@@ -2,7 +2,7 @@
    page, and each tile's caption sits over the bottom of the image, fading in
    on hover or keyboard focus after a beat so the wall reads as pictures first.
    A touch screen has no hover, so there the caption stays. */
-body:has(.brgen-media-wall) {
+body:has(.brgen_media_wall) {
   --bg: var(--cinema-backdrop);
   --surface-elevated: var(--cinema-backdrop);
   --text: var(--on-media);
@@ -10,12 +10,12 @@ body:has(.brgen-media-wall) {
   background: var(--bg);
 }
 
-.brgen-media-wall .brgen-media-card {
+.brgen_media_wall .brgen_media_card {
   position: relative;
   grid-template-rows: minmax(0, 1fr);
 }
 
-.brgen-media-wall .brgen-media-caption-link {
+.brgen_media_wall .brgen_media_caption_link {
   position: absolute;
   inset-inline: 0;
   inset-block-end: 0;
@@ -27,19 +27,19 @@ body:has(.brgen-media-wall) {
   transition: opacity var(--transition-normal) var(--ease-out) 300ms;
 }
 
-.brgen-media-wall .brgen-media-card:hover .brgen-media-caption-link,
-.brgen-media-wall .brgen-media-card:focus-within .brgen-media-caption-link {
+.brgen_media_wall .brgen_media_card:hover .brgen_media_caption_link,
+.brgen_media_wall .brgen_media_card:focus-within .brgen_media_caption_link {
   opacity: 1;
 }
 
 @media (hover: none) {
-  .brgen-media-wall .brgen-media-caption-link {
+  .brgen_media_wall .brgen_media_caption_link {
     opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brgen-media-wall .brgen-media-caption-link {
+  .brgen_media_wall .brgen_media_caption_link {
     transition: none;
   }
 }

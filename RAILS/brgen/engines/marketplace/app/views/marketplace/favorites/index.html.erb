@@ -1,15 +1,15 @@
 <% content_for :title, t("marketplace.saved_listings") %>
 
-<div class="page-header">
+<div class="page_header">
   <hgroup>
     <p><%= t("marketplace.saved_eyebrow") %></p>
     <%= tag.h1 t("marketplace.saved_listings") %>
   </hgroup>
-  <%= link_to t("marketplace.browse_listings"), listings_path, class: "button button-ghost" %>
+  <%= link_to t("marketplace.browse_listings"), listings_path, class: "button button_ghost" %>
 </div>
 
 <% if @listings.any? %>
-  <ul class="listing-grid feed_list" id="saved-listings" role="list">
+  <ul class="listing_grid feed_list" id="saved-listings" role="list">
     <% @listings.each do |listing| %>
       <li><%= render "marketplace/listings/card", listing: listing %></li>
     <% end %>

@@ -18,7 +18,7 @@ class PostsIndexMarkupTest < ActionDispatch::IntegrationTest
   def current_tabs(path)
     get path
     assert_response :success
-    Nokogiri::HTML(response.body).css("nav.sort-tabs a[aria-current=true]").map { _1["href"] }
+    Nokogiri::HTML(response.body).css("nav.sort_tabs a[aria-current=true]").map { _1["href"] }
   end
 
   test "the active sort tab is marked current" do

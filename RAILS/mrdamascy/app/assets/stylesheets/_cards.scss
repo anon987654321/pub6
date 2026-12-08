@@ -10,7 +10,7 @@
 // A surface's padding owns its bottom edge: the last block inside sits flush.
 .card > :last-child,
 .hero > :last-child,
-.loyalty-card > :last-child {
+.loyalty_card > :last-child {
   margin-bottom: 0;
 }
 
@@ -53,30 +53,30 @@
 }
 
 // Quiet facts: dish weight, payment state, delivery mode on the board.
-.badge-weight,
-.badge-payment,
-.badge-mode {
+.badge_weight,
+.badge_payment,
+.badge_mode {
   background: var(--surface-elevated);
   color: var(--ink-soft);
 }
 
 // Gold highlights: the promo code, the last-used payment, a three-step
 // payment, and the menu's own item badges.
-.badge-promo,
-.badge-last-used,
-.badge-paid-steps,
-.badge-signature,
-.badge-veg,
-.badge-sharing,
-.badge-secret,
-.badge-deal {
+.badge_promo,
+.badge_last_used,
+.badge_paid_steps,
+.badge_signature,
+.badge_veg,
+.badge_sharing,
+.badge_secret,
+.badge_deal {
   background: var(--gold-100);
   color: var(--gold-ink);
 }
 
 // State chips — placed mint, confirmed gold, preparing gold-deep, ready
 // mint-700, picked_up soft, delivered ink-soft, cancelled pom.
-.state-chip {
+.state_chip {
   display: inline-flex;
   align-items: center;
   padding: var(--space-4) var(--space-12);
@@ -86,37 +86,37 @@
   white-space: nowrap;
 }
 
-.state-placed {
+.state_placed {
   background: var(--mint-100);
   color: var(--mint-700);
 }
 
-.state-confirmed {
+.state_confirmed {
   background: var(--gold-100);
   color: var(--gold-ink);
 }
 
-.state-preparing {
+.state_preparing {
   background: var(--gold-150);
   color: var(--gold-ink-deep);
 }
 
-.state-ready {
+.state_ready {
   background: var(--mint-700);
   color: var(--paper);
 }
 
-.state-picked_up {
+.state_picked_up {
   background: var(--mint-200);
   color: var(--mint-700);
 }
 
-.state-delivered {
+.state_delivered {
   background: var(--surface-elevated);
   color: var(--ink-soft);
 }
 
-.state-cancelled {
+.state_cancelled {
   background: var(--pom-100);
   color: var(--danger);
 }
@@ -127,7 +127,7 @@
   padding: var(--space-32) var(--space-20);
 }
 
-.empty-star {
+.empty_star {
   display: block;
   width: 44px;
   height: 44px;
@@ -135,14 +135,14 @@
   background: var(--mint-200);
 }
 
-.empty-title {
+.empty_title {
   font-size: var(--text-title);
 }
 
-.empty-body {
+.empty_body {
   color: var(--ink-soft);
 }
 
-.empty-action {
+.empty_action {
   margin-top: var(--space-8);
 }

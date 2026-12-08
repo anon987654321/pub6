@@ -17,12 +17,12 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     host! "brgen.no"
     get root_url
     assert_response :success
-    # The resting composer is `.compose-launcher` (a pill that opens a <dialog>)
+    # The resting composer is `.compose_launcher` (a pill that opens a <dialog>)
     # since it stopped growing the feed downward; `.compose-box` is now only the
     # inline live-feed form. A guest still gets it — brgen creates a guest user
     # per browser and PostsController#create allows anonymous posts.
-    assert_includes response.body, "compose-launcher"
-    assert_includes response.body, "brgen-top-chrome"
+    assert_includes response.body, "compose_launcher"
+    assert_includes response.body, "brgen_top_chrome"
     assert_match(/name="theme-color"[^>]+#143d5b/, response.body)
     assert_includes response.body, "feed-panel"
     # The "Bergen, akkurat nå" intro banner was removed — the page opens straight
@@ -30,13 +30,13 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "city-home-intro"
     assert_includes response.body, "nav_swiper"
     # AI is a chip / sidebar link, not an eager above-fold iframe hero.
-    assert_not_includes response.body, 'class="ai-embed-frame"'
-    assert_not_includes response.body, 'class="master-embed-frame"'
+    assert_not_includes response.body, 'class="ai_embed_frame"'
+    assert_not_includes response.body, 'class="master_embed_frame"'
     # No left rail and no right rail (operator, 2026-08-27). The tab bar is fixed
     # at every width and the swiper carries the verticals, so both restated what
     # was already on screen. AI moved to the More sheet, which the assertion
     # below still covers.
-    assert_not_includes response.body, "sidebar-swiper"
+    assert_not_includes response.body, "sidebar_swiper"
     assert_not_includes response.body, %(<aside class="widgets")
     # Search left with the rails; it opens over the page now.
     assert_includes response.body, "search_palette"
@@ -85,7 +85,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
   # The verticals stay reachable from root, and reachable exactly once.
   #
-  # This asserted a .feed-tab row in the layout's .feed-header. That row listed
+  # This asserted a .feed_tab row in the layout's .feed_header. That row listed
   # subapp_nav_items -- the same verticals brgen_nav_items already puts in the
   # .nav_swiper_bar immediately above it -- so root shipped two sticky horizontal
   # scrollers at top:0 offering the same destinations. The row is gone; the
@@ -114,7 +114,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal 1, response.body.scan(/class="nav_swiper_bar"/).size
-    assert_equal 0, response.body.scan(/class="feed-tabs"/).size,
+    assert_equal 0, response.body.scan(/class="feed_tabs"/).size,
                  "root must not carry a second nav scroller duplicating the swiper"
   end
 
@@ -159,7 +159,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_url
     assert_response :success
 
-    sheet = response.body[/<section class="mobile-sheet".*?<\/section>/m]
+    sheet = response.body[/<section class="mobile_sheet".*?<\/section>/m]
     refute_nil sheet, "the more sheet should render"
     refute_match(%r{href="/posts/new"}, sheet, "New post is a tab; the sheet is what the bar has no room for")
     refute_match(%r{href="/nearby"}, sheet, "Nearby is a tab")
@@ -272,7 +272,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     host! "brgen.no"
     get root_url(master: 1)
     assert_response :success
-    assert_includes response.body, 'class="master-embed-frame"'
+    assert_includes response.body, 'class="master_embed_frame"'
     # Front-page / embed entry must skip the "launch AI" primer.
     assert_includes response.body, "autostart=1"
     assert_includes response.body, "embed=1"
@@ -282,8 +282,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     host! "brgen.no"
     get new_session_path
     assert_response :success
-    assert_includes response.body, "auth-surface"
-    assert_includes response.body, "auth-form-lead"
+    assert_includes response.body, "auth_surface"
+    assert_includes response.body, "auth_form_lead"
     assert_match(new_user_path, response.body)
   end
   # BRGEN-104: the front page is fresh, and hot is the ordering you ask for.

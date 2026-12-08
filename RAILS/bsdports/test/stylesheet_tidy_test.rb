@@ -2,21 +2,21 @@
 
 require "test_helper"
 
-# application.scss carried rules for markup no view renders (.jox-logo, the
-# header .tabs strip), two .dep-graph blocks and two primary-nav aria-current
+# application.scss carried rules for markup no view renders (.jox_logo, the
+# header .tabs strip), two .dep_graph blocks and two primary-nav aria-current
 # rules that disagreed (the later one won), and blocks that said border: 0
 # twice in a row.
 class StylesheetTidyTest < ActiveSupport::TestCase
   SOURCE = Rails.root.join("app/assets/stylesheets/application.scss").read
 
   test "no rules for markup that is never rendered" do
-    assert_no_match(/\.jox-logo/, SOURCE)
+    assert_no_match(/\.jox_logo/, SOURCE)
     assert_no_match(/^\s*\.tabs \{/, SOURCE)
   end
 
   # The rules sit inside @layer blocks, so they are indented.
   test "the graph and the current nav link each have one definition" do
-    assert_equal 1, SOURCE.scan(/^[ \t]*\.dep-graph \{/).size
+    assert_equal 1, SOURCE.scan(/^[ \t]*\.dep_graph \{/).size
     assert_equal 1, SOURCE.scan(/^[ \t]*nav\[data-pwa-primary-nav\] a\[aria-current\] \{/).size
   end
 

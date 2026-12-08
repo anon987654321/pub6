@@ -8,14 +8,14 @@
    Sizing: the face is a centred head, so it reads badly in a wide letterbox.
    aspect-ratio gives it a near-square viewport on phones and widens gently on
    desktop, with a hard max-height so it never pushes the feed below the fold. */
-.ai-embed {
+.ai_embed {
   /* Bare var(--surface): _tokens.scss declares it on :root for every app, so a
      hex fallback here can only ever be a second copy of the token's value — and
      a copy of one half of it, since --surface is #fff light and #111 dark. */
   background: var(--surface);
 }
 
-.ai-embed-bar {
+.ai_embed_bar {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -23,7 +23,7 @@
   padding: var(--space-2) var(--space-4);
 }
 
-.ai-embed-heading {
+.ai_embed_heading {
   margin: 0;
   font-size: var(--text-small);
   font-weight: var(--weight-bold);
@@ -32,7 +32,7 @@
   color: var(--text-secondary);
 }
 
-.ai-embed-open {
+.ai_embed_open {
   font-size: var(--text-small);
   color: var(--text-secondary);
   text-decoration: none;
@@ -44,7 +44,7 @@
   }
 }
 
-.ai-embed-frame {
+.ai_embed_frame {
   display: block;
   width: 100%;
   border: 0;
@@ -61,12 +61,12 @@
    labelled widget in the feed. Full-bleed out of main's gutter, near-square on
    a phone so the head is not letterboxed, and given real height on desktop
    instead of the 560px cap the in-feed variant uses. */
-.ai-embed--bare {
+.ai_embed__bare {
   margin-inline: calc(50% - 50vw);
   background: var(--face-canvas); // scan: intentional — the MASTER face renders on black in every theme
 }
 
-.ai-embed--bare .ai-embed-frame {
+.ai_embed__bare .ai_embed_frame {
   aspect-ratio: 1 / 1;
   max-block-size: min(78vh, 720px);
 
@@ -79,7 +79,7 @@
 /* The face animates continuously; honour the same guard the rest of the shell
    uses so it does not autoplay motion for users who opted out. */
 @media (prefers-reduced-motion: reduce) {
-  .ai-embed-frame {
+  .ai_embed_frame {
     max-block-size: min(50vh, 420px);
   }
 }
@@ -93,14 +93,14 @@
    css_budget.yml. */
 
 /* The figure, and the plain-link paragraph that stands in for it. */
-.link-embed {
+.link_embed {
   display: grid;
   gap: var(--space-1);
   margin: var(--space-2) 0 0;
   font-size: var(--text-small);
 }
 
-.link-embed-stage {
+.link_embed_stage {
   display: grid;
   aspect-ratio: 16 / 9;
 }
@@ -109,8 +109,8 @@
    whole thumbnail, and the player takes the same box. Each rounds its own
    corners rather than the stage clipping them, so the button's focus ring is
    drawn outside it and stays visible. */
-.link-embed-stage > *,
-.link-embed-stage img.link-embed-thumbnail {
+.link_embed_stage > *,
+.link_embed_stage img.link_embed_thumbnail {
   grid-area: 1 / 1;
   inline-size: 100%;
   block-size: 100%;
@@ -127,7 +127,7 @@
    ring around a triangle, white over the thumbnail at a fifth of its width,
    half-there until the pointer or focus arrives. Painted as a mask so the
    markup stays a bare labelled button and the colour stays a token. */
-.link-embed-play {
+.link_embed_play {
   display: grid;
   place-items: center;
   background: none;
@@ -135,7 +135,7 @@
   cursor: pointer;
 }
 
-.link-embed-play::after {
+.link_embed_play::after {
   content: "";
   inline-size: 22%;
   aspect-ratio: 1;
@@ -145,24 +145,24 @@
   transition: opacity var(--transition-fast) var(--ease-out);
 }
 
-.link-embed-play:hover::after,
-.link-embed-play:focus-visible::after {
+.link_embed_play:hover::after,
+.link_embed_play:focus-visible::after {
   opacity: 0.9;
 }
 
 /* One line each for the title, the provider and the link out; the provider
    and the author are two facts, set apart by the gap rather than a dot. */
-.link-embed figcaption p {
+.link_embed figcaption p {
   margin: 0;
 }
 
-.link-embed-source {
+.link_embed_source {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.link-embed a {
+.link_embed a {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--tap-min);

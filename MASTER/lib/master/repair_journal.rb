@@ -234,7 +234,7 @@ module Master
                       ok: true, intent: entry.fetch("id"), output: "recovered from durable write intent and observed source digest")
       elsif actual == entry["before"]
         ledger.record(tool: "write_aborted", target: path, before: actual, ok: false,
-                      intent: entry.fetch("id"), output: "rename did not occur; preimage still present")
+                      intent: entry.fetch("id"), output: "mutation did not occur; preimage still present")
       else
         raise Error, "source changed during interrupted write: #{path}; preserved at #{@dir}"
       end
@@ -246,7 +246,8 @@ module Master
         raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
       end
       return Digest::SHA256.file(full).hexdigest if File.file?(full) && File.realpath(full) == full
-      return nil if !File.exist?(full) && entry["before"].nil? # A new file whose atomic rename never occurred.
+      # An unapplied creation or an applied removal.
+      return nil if !File.exist?(full) && (entry["before"].nil? || entry.fetch("tool") == "remove")
 
       raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
     end

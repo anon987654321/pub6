@@ -15,7 +15,7 @@
         turbo_stream: true,
         live_search_target: "form"
       } do |f| %>
-    <%= tag.div class: "search-form" do %>
+    <%= tag.div class: "search_form" do %>
       <%= f.search_field :q,
             value: query,
             id: local_assigns.fetch(:input_id, "q"),
@@ -42,7 +42,7 @@
       <% end %>
     <% end %>
   <% end %>
-  <%= tag.span class: "visually-hidden", role: "status", aria: { live: "polite" }, data: { live_search_target: "status" } %>
+  <%= tag.span class: "visually_hidden", role: "status", aria: { live: "polite" }, data: { live_search_target: "status" } %>
 
   <%# Inside .search, not beside it: the pen fuses the results into the box when
       it is active, which is what the 30px pill collapsing to a 16px rectangle

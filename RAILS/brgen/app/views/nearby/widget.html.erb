@@ -1,8 +1,8 @@
-<turbo-frame id="nearby-chat-widget-frame" class="nearby-chat-widget-frame">
+<turbo-frame id="nearby-chat-widget-frame" class="nearby_chat_widget_frame">
   <% if @conversation.present? && Current.user.present? %>
     <%= turbo_stream_from @conversation %>
 
-    <div class="nearby-chat-widget-mode" data-nearby-chat-target="mode">
+    <div class="nearby_chat_widget_mode" data-nearby-chat-target="mode">
       <% if @located %>
         <strong>#<%= ambient_chat_room_label %></strong>
         <span aria-hidden="true">·</span>
@@ -10,7 +10,7 @@
         <span aria-hidden="true">·</span>
         <%= Current.user.anon_handle %>
         <button type="button"
-                class="nearby-chat-widget-linkish"
+                class="nearby_chat_widget_linkish"
                 data-action="nearby-chat#locate"
                 title="<%= t("chat.refresh_location") %>"
                 aria-label="<%= t("chat.refresh_location") %>">↻</button>
@@ -21,12 +21,12 @@
         <span aria-hidden="true">·</span>
         <%= Current.user.channel_handle %>
         <button type="button"
-                class="nearby-chat-widget-linkish"
+                class="nearby_chat_widget_linkish"
                 data-action="nearby-chat#locate"><%= t("chat.use_location") %></button>
       <% end %>
     </div>
 
-    <ul id="nearby-widget-log" class="nearby-chat-widget-log conversation-log"
+    <ul id="nearby-widget-log" class="nearby_chat_widget_log conversation_log"
         data-nearby-chat-target="log"
         data-controller="conversation-log"
         data-conversation-id="<%= @conversation.id %>"
@@ -41,8 +41,8 @@
         aria-relevant="additions"
         aria-label="<%= t("chat.log_label") %>">
       <% if @messages.blank? %>
-        <li class="nearby-chat-widget-empty-item" role="status">
-          <div class="nearby-chat-widget-empty">
+        <li class="nearby_chat_widget_empty_item" role="status">
+          <div class="nearby_chat_widget_empty">
             <% if @located %>
               <%= tag.strong t("chat.nearby_title") %>
               <%= tag.p t("chat.nearby_body") %>
@@ -62,11 +62,11 @@
   <% else %>
     <%# Soft guests are minted every request on brgen; this branch is recovery
         if identity or channel create failed — never a pure loading dead end. %>
-    <div class="nearby-chat-widget-empty">
+    <div class="nearby_chat_widget_empty">
       <%= tag.strong t("chat.lobby_title") %>
       <%= tag.p t("chat.recovery_body") %>
       <%= link_to t("chat.open_brgen_channel"), channel_path("brgen"),
-            class: "nearby-chat-widget-cta", data: { turbo_frame: "_top" } %>
+            class: "nearby_chat_widget_cta", data: { turbo_frame: "_top" } %>
     </div>
   <% end %>
 </turbo-frame>

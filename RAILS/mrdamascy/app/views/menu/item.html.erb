@@ -9,11 +9,11 @@
 <% item = @item %>
 
 <article class="sheet" data-turbo-frame="_top">
-  <header class="sheet-head">
-    <% if (picture = food_picture(item, size: 320, class: "sheet-photo")) %>
+  <header class="sheet_head">
+    <% if (picture = food_picture(item, size: 320, class: "sheet_photo")) %>
       <%= picture %>
     <% else %>
-      <span class="sheet-emoji" aria-hidden="true"><%= item.emoji %></span>
+      <span class="sheet_emoji" aria-hidden="true"><%= item.emoji %></span>
     <% end %>
     <hgroup>
       <%= tag.h1 item.localized(:name), class: "sheet-name" %>
@@ -21,23 +21,23 @@
       <% other_name = I18n.locale == :en ? item.name : item.name_en %>
       <%= tag.p other_name if other_name.present? && other_name != item.localized(:name) %>
     </hgroup>
-    <p class="sheet-facts">
+    <p class="sheet_facts">
       <%= origin_chip(item) %>
       <% if item.weight_g.to_i.positive? %>
-        <%= tag.span "#{item.weight_g} g", class: "badge badge-weight" %>
+        <%= tag.span "#{item.weight_g} g", class: "badge badge_weight" %>
       <% end %>
       <%= heat_dots(item) %>
       <%= badge_tags(item) %>
     </p>
   </header>
 
-  <%= tag.p item.localized(:description), class: "sheet-description" if item.localized(:description).present? %>
+  <%= tag.p item.localized(:description), class: "sheet_description" if item.localized(:description).present? %>
   <% if item.origin.present? %>
-    <p class="origin-story"><%= t(origin_story_key(item.origin)) %></p>
+    <p class="origin_story"><%= t(origin_story_key(item.origin)) %></p>
   <% end %>
 
   <%# Allergens before purchase (matinformasjonsforskriften); see MenuItem::ALLERGENS. %>
-  <%= tag.section class: "sheet-allergens", aria: { labelledby: "allergens_title" } do %>
+  <%= tag.section class: "sheet_allergens", aria: { labelledby: "allergens_title" } do %>
     <%= tag.h2 t("menu.allergens.title"), id: "allergens_title" %>
     <%= tag.p allergen_text(item) %>
   <% end %>
@@ -59,15 +59,15 @@
     <% option_groups.each do |kind, heading| %>
       <% options = @options.select { |option| option.kind == kind } %>
       <% next if options.empty? %>
-      <fieldset class="option-group">
+      <fieldset class="option_group">
         <legend>
           <%= heading %>
           <% if kind != "extra" %><span class="badge"><%= t("menu.free") %></span><% end %>
-          <%= tag.span t("menu.sauce_limit", count: Cart::MAX_SAUCES), class: "legend-note" if kind == "sauce" %>
+          <%= tag.span t("menu.sauce_limit", count: Cart::MAX_SAUCES), class: "legend_note" if kind == "sauce" %>
         </legend>
-        <div class="option-chips">
+        <div class="option_chips">
           <% options.each do |option| %>
-            <label class="option-chip" for="option_<%= option.id %>">
+            <label class="option_chip" for="option_<%= option.id %>">
               <%= check_box_tag "option_ids[]", option.id, option.default_on?,
                     id: "option_#{option.id}",
                     data: { item_sheet_target: "option",
@@ -76,26 +76,26 @@
                             action: "change->item-sheet#recalc" } %>
               <%= tag.span option.localized(:name), class: "option-name" %>
               <% if option.price_ore.to_i.positive? %>
-                <span class="option-price">+<%= money(option.price_ore) %></span>
+                <span class="option_price">+<%= money(option.price_ore) %></span>
               <% end %>
             </label>
           <% end %>
         </div>
         <% if kind == "sauce" %>
-          <%= tag.p "", class: "visually-hidden", "aria-live": "polite",
+          <%= tag.p "", class: "visually_hidden", "aria-live": "polite",
                 data: { item_sheet_target: "sauceNotice" } %>
         <% end %>
       </fieldset>
     <% end %>
 
-    <fieldset class="option-group">
+    <fieldset class="option_group">
       <legend><%= t("menu.qty") %></legend>
-      <div class="quantity-stepper">
-        <button type="button" class="quantity-button" data-action="item-sheet#decrease" aria-label="<%= t("cart.decrease") %>">−</button>
+      <div class="quantity_stepper">
+        <button type="button" class="quantity_button" data-action="item-sheet#decrease" aria-label="<%= t("cart.decrease") %>">−</button>
         <%= number_field_tag :quantity, 1, min: 1, max: Cart::MAX_QUANTITY, inputmode: "numeric",
-              class: "quantity-input", aria: { label: t("menu.qty") },
+              class: "quantity_input", aria: { label: t("menu.qty") },
               data: { item_sheet_target: "quantity", action: "input->item-sheet#recalc" } %>
-        <button type="button" class="quantity-button" data-action="item-sheet#increase" aria-label="<%= t("cart.increase") %>">+</button>
+        <button type="button" class="quantity_button" data-action="item-sheet#increase" aria-label="<%= t("cart.increase") %>">+</button>
       </div>
     </fieldset>
 
@@ -104,14 +104,14 @@
       <%= text_field_tag :note, nil, placeholder: t("menu.note_placeholder") %>
     </div>
 
-    <p class="sheet-total">
+    <p class="sheet_total">
       <span><%= t("menu.total") %></span>
       <strong data-item-sheet-target="price"><%= money(item.price_ore) %></strong>
     </p>
 
-    <footer class="sheet-footer">
+    <footer class="sheet_footer">
       <%= f.submit t("menu.add_with_price", price: money(item.price_ore)),
-            class: "button button-primary",
+            class: "button button_primary",
             data: { item_sheet_target: "submit" } %>
     </footer>
   <% end %>

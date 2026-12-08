@@ -1,5 +1,5 @@
 /* First-party consent banner. Accept and reject are peers, not a conversion funnel. */
-.cookie-banner {
+.cookie_banner {
   position: fixed;
   inset-inline: var(--space-2);
   bottom: calc(var(--safe-bottom) + var(--space-2));
@@ -19,17 +19,17 @@
   color: var(--text);
 }
 
-.cookie-banner[hidden] {
+.cookie_banner[hidden] {
   display: none;
 }
 
-.cookie-banner-label,
-.cookie-purpose strong {
+.cookie_banner_label,
+.cookie_purpose strong {
   display: block;
   font-weight: var(--weight-bold);
 }
 
-.cookie-banner-label {
+.cookie_banner_label {
   margin: 0 0 var(--space-1);
   font-size: var(--text-extra-small);
   letter-spacing: var(--tracking-normal);
@@ -37,37 +37,37 @@
   color: var(--text-secondary);
 }
 
-.cookie-banner-copy h2 {
+.cookie_banner_copy h2 {
   margin: 0 0 var(--space-1);
   font-size: var(--text-title);
 }
 
-.cookie-banner-copy p {
+.cookie_banner_copy p {
   margin: 0;
   max-width: 48rem;
   line-height: var(--leading-normal);
 }
 
-.cookie-banner-policy {
+.cookie_banner_policy {
   margin-top: var(--space-2);
 }
 
-/* Underlined like .cookie-settings-trigger: an app that strips link
+/* Underlined like .cookie_settings_trigger: an app that strips link
    decoration left the policy link as plain prose in the consent copy. */
-.cookie-banner-policy a {
+.cookie_banner_policy a {
   text-decoration: underline;
 }
 
 /* Equal columns, so on a phone the third choice wraps into a cell as wide
    as the other two instead of a full row that outweighed reject. */
-.cookie-banner-actions {
+.cookie_banner_actions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   align-items: center;
   gap: var(--space-2);
 }
 
-.cookie-banner-button {
+.cookie_banner_button {
   flex: 1 1 9rem;
   min-width: 9rem;
   min-height: var(--tap-min);
@@ -83,17 +83,17 @@
   cursor: pointer;
 }
 
-.cookie-banner-button:hover {
+.cookie_banner_button:hover {
   background: var(--hover);
 }
 
-.cookie-banner-button:focus-visible,
-.cookie-settings-trigger:focus-visible {
+.cookie_banner_button:focus-visible,
+.cookie_settings_trigger:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 
-.cookie-consent-preferences {
+.cookie_consent_preferences {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: 1fr;
@@ -102,16 +102,16 @@
   border-top: 0;
 }
 
-.cookie-consent-preferences[hidden] {
+.cookie_consent_preferences[hidden] {
   display: none;
 }
 
-.cookie-consent-preferences h3 {
+.cookie_consent_preferences h3 {
   margin: 0 0 var(--space-1);
   font-size: var(--text-base);
 }
 
-.cookie-purpose {
+.cookie_purpose {
   display: grid;
   grid-template-columns: var(--tap-min) minmax(0, 1fr);
   align-items: start;
@@ -121,29 +121,29 @@
   color: var(--text-secondary);
 }
 
-.cookie-purpose input {
+.cookie_purpose input {
   inline-size: 1.25rem;
   block-size: 1.25rem;
   margin: var(--space-1);
 }
 
-.cookie-purpose span {
+.cookie_purpose span {
   display: block;
   line-height: var(--leading-normal);
 }
 
-.cookie-purpose strong {
+.cookie_purpose strong {
   color: var(--text);
 }
 
-.cookie-consent-preferences-actions {
+.cookie_consent_preferences_actions {
   grid-column: 1 / -1;
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
 }
 
-.cookie-settings-trigger {
+.cookie_settings_trigger {
   min-height: var(--tap-min);
   border: 0;
   padding: 0;
@@ -155,22 +155,22 @@
 }
 
 @media (min-width: 768px) {
-  .cookie-banner {
+  .cookie_banner {
     grid-template-columns: minmax(0, 1fr) auto;
     max-height: none;
     overflow-y: visible;
   }
 
-  .cookie-banner-actions {
+  .cookie_banner_actions {
     display: flex;
     justify-content: flex-end;
   }
 
-  .cookie-banner-button {
+  .cookie_banner_button {
     flex: 0 1 auto;
   }
 
-  .cookie-consent-preferences {
+  .cookie_consent_preferences {
     grid-template-columns: minmax(0, 1fr) minmax(18rem, 1fr);
   }
 }

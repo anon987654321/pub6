@@ -18,7 +18,7 @@ class TimelineI18nTest < ActionDispatch::IntegrationTest
     get timeline_wardrobe_items_path(locale: "nb")
     assert_response :success
     assert_select "title", text: /\A#{Regexp.escape(I18n.t("pages.timeline", locale: :nb))}/
-    assert_select "ol.style-timeline time[datetime='2026-10-02']", text: I18n.l(worn, locale: :nb)
+    assert_select "ol.style_timeline time[datetime='2026-10-02']", text: I18n.l(worn, locale: :nb)
     assert_includes response.body, I18n.t("wardrobe.worn_in", outfit: "Fredag", locale: :nb)
   end
 end

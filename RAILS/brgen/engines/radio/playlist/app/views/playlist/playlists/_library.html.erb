@@ -1,10 +1,10 @@
-<aside class="radio-library" id="radio-library" hidden aria-label="<%= t("aria.playlist_library") %>">
-  <header class="radio-library-header">
+<aside class="radio_library" id="radio-library" hidden aria-label="<%= t("aria.playlist_library") %>">
+  <header class="radio_library_header">
     <h2><%= t("playlist.library") %></h2>
-    <button type="button" class="radio-library-close" data-action="click->radio-tunnel#closeLibrary" aria-label="<%= t("aria.close_library") %>">×</button>
+    <button type="button" class="radio_library_close" data-action="click->radio-tunnel#closeLibrary" aria-label="<%= t("aria.close_library") %>">×</button>
   </header>
   <% if playlists.any? %>
-    <ul id="playlist-library-list" class="radio-library-list feed_list" role="list">
+    <ul id="playlist-library-list" class="radio_library_list feed_list" role="list">
       <% playlists.each do |playlist| %>
         <li><%= render "playlist/playlists/row", playlist: %></li>
       <% end %>

@@ -42,10 +42,10 @@ export default class extends Controller {
         }
 
         img.src = originalSrc
-        img.classList.add("lazy-loaded")
+        img.classList.add("lazy_loaded")
 
         img.onload = () => {
-          img.classList.add("lazy-fade-in")
+          img.classList.add("lazy_fade_in")
           if (this.observer) this.observer.unobserve(img)
         }
 

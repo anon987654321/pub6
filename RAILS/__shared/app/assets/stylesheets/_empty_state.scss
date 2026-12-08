@@ -1,8 +1,8 @@
-/* Shared empty state — shared/_empty_state.html.erb + legacy .empty-state markup */
+/* Shared empty state — shared/_empty_state.html.erb + legacy .empty_state markup */
 
 /* Separation is space, not a box border (operator 2026-07-28). */
 .empty,
-.empty-state {
+.empty_state {
   display: grid;
   justify-items: center;
   gap: var(--space-1);
@@ -18,7 +18,7 @@
   background: transparent;
 }
 
-.empty-state-icon {
+.empty_state_icon {
   display: grid;
   place-items: center;
   width: 2.5rem;
@@ -37,7 +37,7 @@
    fixed grid fading to nothing at the edge, the same dot-and-density language as
    the MASTER face. Drawn, not typed, so it needs no glyph font; still, so it
    needs no reduced-motion branch; the 2.5rem box is unchanged, so layout is. */
-.empty-state:not(:has(.empty-state-icon))::before {
+.empty_state:not(:has(.empty_state_icon))::before {
   content: "";
   display: block;
   margin: 0 auto var(--space-1);
@@ -49,7 +49,7 @@
   opacity: 0.85;
 }
 
-.empty-state-title {
+.empty_state_title {
   margin: 0;
   font-size: var(--text-large);
   line-height: var(--leading-tight);
@@ -62,8 +62,8 @@
   overflow-wrap: anywhere;
 }
 
-.empty-state-body,
-.empty-state p {
+.empty_state_body,
+.empty_state p {
   margin: 0;
   max-width: 28em;
   color: var(--text-secondary);
@@ -71,43 +71,43 @@
   overflow-wrap: anywhere;
 }
 
-/* :not(.button) because this rule is more specific (0,1,1) than .button-primary
-   (0,1,0), so it captured the CTA's colour while .button-primary kept supplying the
+/* :not(.button) because this rule is more specific (0,1,1) than .button_primary
+   (0,1,0), so it captured the CTA's colour while .button_primary kept supplying the
    background: the button painted --accent (#f2f2f2) on --text (#e0e0e0), a
    contrast ratio of 1.17. The label was there and unreadable. Prose links keep
    the accent; anything styled as a button keeps the colour its own rule set. */
-.empty-state a:not(.button) {
+.empty_state a:not(.button) {
   color: var(--accent);
   font-weight: var(--weight-bold);
 }
 
-.empty-state .button,
-.empty-state-action {
+.empty_state .button,
+.empty_state_action {
   margin-block-start: var(--space-3);
 }
 
 /* bsdports: zero radius */
-body.wscons .empty-state,
-body[data-theme="wscons"] .empty-state,
-:root:has(body.bsdports) .empty-state {
+body.wscons .empty_state,
+body[data-theme="wscons"] .empty_state,
+:root:has(body.bsdports) .empty_state {
   border-radius: 0;
   background: transparent;
 }
 
 /* Search loading: a short visible status names the wait; skeletons preserve layout. */
-.search-loading-message {
+.search_loading_message {
   margin-inline: var(--space-4);
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
-.search-skeleton {
+.search_skeleton {
   display: grid;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
 }
 
-.search-skeleton-card {
+.search_skeleton_card {
   display: grid;
   grid-template-columns: 40px 1fr;
   gap: var(--space-3);
@@ -116,26 +116,26 @@ body[data-theme="wscons"] .empty-state,
   border-bottom: 0;
 }
 
-.search-skeleton-avatar {
+.search_skeleton_avatar {
   width: 40px;
   height: 40px;
   border-radius: var(--radius-pill);
 }
 
-.search-skeleton-lines {
+.search_skeleton_lines {
   display: grid;
   gap: var(--space-1);
 }
 
-.search-skeleton-line {
+.search_skeleton_line {
   height: 0.75rem;
   width: 100%;
 }
 
-.search-skeleton-line--short { width: 40%; }
-.search-skeleton-line--mid { width: 70%; }
+.search_skeleton_line__short { width: 40%; }
+.search_skeleton_line__mid { width: 70%; }
 
-/* .visually-hidden is _components.scss's, alongside the other resets, and every
+/* .visually_hidden is _components.scss's, alongside the other resets, and every
    app reaches that sheet through its stack. It was declared here identically
    too — an accessibility utility with two definitions is one that can be
    half-fixed. */

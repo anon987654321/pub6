@@ -14,7 +14,7 @@ class HomeUtilisationMarkupTest < ActionDispatch::IntegrationTest
 
     Weather.stub(:today, nil) { get root_url }
     assert_response :success
-    assert_select ".dash-stats dd", text: "100%" do |nodes|
+    assert_select ".dash_stats dd", text: "100%" do |nodes|
       assert_nil nodes.first["class"]
     end
   end
@@ -26,6 +26,6 @@ class HomeUtilisationMarkupTest < ActionDispatch::IntegrationTest
     user.items.create!(title: "Never worn", category: "Tops")
 
     Weather.stub(:today, nil) { get root_url }
-    assert_select ".dash-stats dd.stat-warn", text: "0%"
+    assert_select ".dash_stats dd.stat_warn", text: "0%"
   end
 end

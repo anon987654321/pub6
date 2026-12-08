@@ -54,9 +54,9 @@ class LocaleNegotiationTest < ActionDispatch::IntegrationTest
     get root_url
 
     assert_response :success
-    assert_select ".amber-footer-locales a", count: I18n.available_locales.size
-    assert_select ".amber-footer-locales a.is-current[aria-current=true]", count: 1
-    assert_select ".amber-footer-locales a.is-current", text: I18n.t("footer.locales.nb")
+    assert_select ".amber_footer_locales a", count: I18n.available_locales.size
+    assert_select ".amber_footer_locales a.is_current[aria-current=true]", count: 1
+    assert_select ".amber_footer_locales a.is_current", text: I18n.t("footer.locales.nb")
   end
 
   test "switching keeps you on the page you were reading" do
@@ -65,7 +65,7 @@ class LocaleNegotiationTest < ActionDispatch::IntegrationTest
     # switcher points back at that same path.
     follow_redirect! while response.redirect?
 
-    href = css_select(".amber-footer-locales a").first["href"]
+    href = css_select(".amber_footer_locales a").first["href"]
     assert href.start_with?(path), "switcher left the current page: #{href}"
     assert_includes href, "locale="
   end

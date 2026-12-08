@@ -111,8 +111,8 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     assert_select "#radio-canvas"
     get "/playlists"
     assert_response :success
-    assert_select ".radio-featured [data-controller=playlist-player]"
-    assert_select ".radio-track-list", text: /Smoke radio/
+    assert_select ".radio_featured [data-controller=playlist-player]"
+    assert_select ".radio_track_list", text: /Smoke radio/
     assert_select "a[href=?]", "/visualizer"
     assert_select "a[href=?]", "/hosted_tracks"
     assert_select "#radio-canvas", count: 0
@@ -136,19 +136,19 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     host! "markedsplass.brgen.no"
     get "/food"
     assert_response :success, "canonical Marketplace food index 500'd: #{@response.body[0, 300]}"
-    assert_select ".deal-cats"
-    assert_select ".deal-card.restaurant .deal-card-hit", href: %r{\A/food/restaurants/}
+    assert_select ".deal_cats"
+    assert_select ".deal_card.restaurant .deal_card_hit", href: %r{\A/food/restaurants/}
 
     get "/food/restaurants/#{restaurant.to_param}"
     assert_response :success, "marketplace food 500'd: #{@response.body[0, 300]}"
     assert_includes response.body, "Smoke Food"
-    assert_select "img.restaurant-cover-image[alt=?]", "Smoke Food"
+    assert_select "img.restaurant_cover_image[alt=?]", "Smoke Food"
     assert_select "h3.menu-category-heading", text: "Middag"
 
     host! "takeaway.brgen.no"
     get "/"
     assert_response :success
-    assert_select ".deal-card.restaurant img.restaurant-cover-image"
+    assert_select ".deal_card.restaurant img.restaurant_cover_image"
   end
 
   test "takeaway home renders the canonical promotional art with a photographed menu item" do
@@ -165,7 +165,7 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     host! "takeaway.brgen.no"
     get "/"
     assert_response :success
-    assert_includes response.body, "store-promo-art"
+    assert_includes response.body, "store_promo_art"
     assert_includes response.body, "Smoke Kitchen"
   end
 

@@ -12,6 +12,6 @@ class AccountPageTest < ActionDispatch::IntegrationTest
     get account_path
 
     assert_response :success
-    assert_select ".account-settings a[href=?]", export_account_path
+    assert_select ".account_settings a[href=?]", export_account_path
   end
 end

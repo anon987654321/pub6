@@ -18,7 +18,7 @@ class BrandAssetsTest < ActiveSupport::TestCase
     base = Rails.root.join("app/assets/stylesheets/_base.scss").read
 
     assert_includes layout, 'image_tag "/logo.svg"'
-    assert_match(/\.brand-logo\s*\{[^}]*height:\s*32px;[^}]*width:\s*auto;[^}]*object-fit:\s*contain;/m, base)
+    assert_match(/\.brand_logo\s*\{[^}]*height:\s*32px;[^}]*width:\s*auto;[^}]*object-fit:\s*contain;/m, base)
     assert_includes base, "object-position: left center"
   end
 
@@ -29,7 +29,7 @@ class BrandAssetsTest < ActiveSupport::TestCase
 
     assert_includes logo, 'fill="#434244"'
     assert_match(/--brand-charcoal:\s*#434244;/, tokens)
-    assert_match(/\.brand-bar\s*\{[^}]*background:\s*var\(--brand-charcoal\)/m, base)
-    assert_match(/\.brand-link\s*\{[^}]*color:\s*var\(--paper\)/m, base)
+    assert_match(/\.brand_bar\s*\{[^}]*background:\s*var\(--brand-charcoal\)/m, base)
+    assert_match(/\.brand_link\s*\{[^}]*color:\s*var\(--paper\)/m, base)
   end
 end

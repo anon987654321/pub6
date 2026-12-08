@@ -55,7 +55,7 @@
   <h2 id="shop-affiliates"><%= t("shop.your_links") %></h2>
   <p><%= t("shop.your_links_body") %></p>
   <% if @affiliate_links.any? %>
-    <ul class="shop-links">
+    <ul class="shop_links">
       <% @affiliate_links.group_by(&:merchant).each do |merchant, links| %>
         <li>
           <%= tag.strong merchant %> <span class="tag"><%= t("shop.link_count", count: links.size) %></span>
@@ -65,7 +65,7 @@
                 <%= link_to link.item.title, link.item %>
                 <%# rel is on the outbound link because these are commercial and
                     user-supplied; the destination is not amber's to vouch for. %>
-                <%= link_to t("shop.open"), link.url, rel: "nofollow noopener sponsored", target: "_blank", class: "button-link" %>
+                <%= link_to t("shop.open"), link.url, rel: "nofollow noopener sponsored", target: "_blank", class: "button_link" %>
                 <% if link.commission_rate.present? %>
                   <%= number_to_percentage(link.commission_rate, precision: 1) %>
                 <% end %>
@@ -89,7 +89,7 @@
     fire — say so rather than leaving an empty section that looks broken. %>
 <section aria-labelledby="shop-feeds">
   <h2 id="shop-feeds"><%= t("shop.store_feeds") %></h2>
-  <p class="shop-feed-note">
+  <p class="shop_feed_note">
     <%= t("shop.feed_unavailable.#{@feed_reason || :available}") %>
     <span class="tag"><%= t("shop.no_feed_tag") %></span>
   </p>

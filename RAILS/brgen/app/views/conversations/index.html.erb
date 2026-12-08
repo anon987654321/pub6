@@ -16,18 +16,18 @@
     the single messenger surface without. The pane's list title is that h1;
     a second, visually hidden one above it gave the page two, and
     aria-labelledby names the window from it so the name is written once. %>
-<section class="messenger-window" aria-labelledby="messenger_window_title">
+<section class="messenger_window" aria-labelledby="messenger_window_title">
   <%= render "conversations/rooms_rail" %>
 
-  <%= turbo_frame_tag "messenger-pane", class: "messenger-pane" do %>
-    <header class="messenger-conversation-header">
-      <div class="messenger-header-identity">
+  <%= turbo_frame_tag "messenger-pane", class: "messenger_pane" do %>
+    <header class="messenger_conversation_header">
+      <div class="messenger_header_identity">
         <%= tag.h1 t(@list_title_key), id: "messenger_window_title" %>
       </div>
     </header>
-    <div class="messenger-inbox-pane-content">
+    <div class="messenger_inbox_pane_content">
       <% if @conversations.any? %>
-        <ul class="messenger-inbox-list" role="list" aria-label="<%= t("messages.title") %>"
+        <ul class="messenger_inbox_list" role="list" aria-label="<%= t("messages.title") %>"
             id="<%= @list_id %>">
           <% @conversations.each do |conversation| %>
             <%= render "conversations/conversation_row",
@@ -62,7 +62,7 @@
             plainly: sign in for the inbox, or join the open room, which asks
             for no account. %>
         <% if Current.user.nil? || Current.user.guest? %>
-          <p class="msg-reply-context">
+          <p class="msg_reply_context">
             <%= t("chat.sign_in_inbox") %>
             <%= link_to t("nav.sign_in"), new_session_path %> ·
             <%= link_to t("chat.join_room"), channel_path("brgen"), data: { turbo_frame: "_top" } %>

@@ -23,7 +23,7 @@ class ItemPhotoCameraTest < ApplicationSystemTestCase
     assert wait_until { evaluate_script("document.getElementById('item_photos').files.length") == 1 },
            "the camera's photo did not reach the gallery input"
     assert_equal 0, evaluate_script("document.getElementById('item_photo_camera').files.length")
-    assert_selector ".media-picker-preview img.media-picker-thumb", count: 1
+    assert_selector ".media_picker_preview img.media_picker_thumb", count: 1
   end
 
   private

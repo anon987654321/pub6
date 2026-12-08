@@ -1,19 +1,19 @@
 /* Shared sign-in/sign-up form shell — shared/_offline_page.scss's sibling. */
 @use "account_settings";
 
-body.auth-surface {
-  .tab-bar,
-  .tab-bar-peel,
-  .tab-bar-coach,
-  .nearby-chat-widget,
-  .nearby-alerts,
-  .edge-grip,
+body.auth_surface {
+  .tab_bar,
+  .tab_bar_peel,
+  .tab_bar_coach,
+  .nearby_chat_widget,
+  .nearby_alerts,
+  .edge_grip,
   .nav_swiper,
-  .mobile-sheet,
-  .mobile-sheet-backdrop,
-  .sidebar-swiper,
-  .widgets-swiper,
-  .push-enable-button {
+  .mobile_sheet,
+  .mobile_sheet_backdrop,
+  .sidebar_swiper,
+  .widgets_swiper,
+  .push_enable_button {
     display: none;
   }
 
@@ -29,13 +29,13 @@ body.auth-surface {
   }
 }
 
-.auth-form {
+.auth_form {
   max-inline-size: 22rem;
   margin-inline: auto;
   padding: clamp(4.5rem, 12vw, 6rem) var(--space-4) var(--space-8);
 }
 
-.auth-form h1 {
+.auth_form h1 {
   margin: 0 0 var(--space-2);
   font-size: var(--text-extra-large);
   font-weight: var(--weight-heavy);
@@ -43,7 +43,7 @@ body.auth-surface {
   color: var(--text);
 }
 
-.auth-form-lead {
+.auth_form_lead {
   max-width: var(--measure-narrow);
   margin: 0 0 var(--space-4);
   font-size: var(--text-small);
@@ -51,43 +51,43 @@ body.auth-surface {
   color: var(--text-secondary);
 }
 
-.auth-form-lead a {
+.auth_form_lead a {
   color: var(--accent);
   font-weight: var(--weight-bold);
   text-decoration: none;
 }
 
-.auth-form-lead a:hover,
-.auth-form-lead a:focus-visible {
+.auth_form_lead a:hover,
+.auth_form_lead a:focus-visible {
   text-decoration: underline;
 }
 
-.auth-form .field {
+.auth_form .field {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   margin-block-end: var(--space-3);
 }
 
-.auth-form .field label {
+.auth_form .field label {
   font-size: var(--text-small);
   color: var(--text-secondary);
 }
 
-/* The rule above outranks .field--float; as a flex column it hung the label
+/* The rule above outranks .field__float; as a flex column it hung the label
    under its input. A floating field keeps its grid. */
-.auth-form .field--float { display: grid; gap: 0; }
+.auth_form .field__float { display: grid; gap: 0; }
 
-.auth-form .field--check {
+.auth_form .field__check {
   flex-direction: row;
   align-items: center;
   gap: 0.5rem;
 }
 
-.auth-form input[type="email"],
-.auth-form input[type="password"],
-.auth-form input[type="text"],
-.auth-form .password-field input {
+.auth_form input[type="email"],
+.auth_form input[type="password"],
+.auth_form input[type="text"],
+.auth_form .password_field input {
   width: 100%;
   min-height: var(--tap-min);
   padding: var(--space-2) 0.75rem;
@@ -100,27 +100,27 @@ body.auth-surface {
   box-sizing: border-box;
 }
 
-.auth-form input:focus-visible,
-.auth-form .password-field input:focus-visible {
+.auth_form input:focus-visible,
+.auth_form .password_field input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
-.auth-form .password-field {
+.auth_form .password_field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-2);
   align-items: center;
 }
 
-.auth-form .password-field .password-toggle,
-.auth-form .password-field .button {
+.auth_form .password_field .password_toggle,
+.auth_form .password_field .button {
   min-height: var(--tap-min);
   min-width: var(--tap-min);
   white-space: nowrap;
 }
 
-.auth-form .actions {
+.auth_form .actions {
   margin-top: var(--space-4);
   display: flex;
   flex-wrap: wrap;
@@ -128,12 +128,12 @@ body.auth-surface {
   gap: 0.75rem;
 }
 
-.auth-form .actions .button,
-.auth-form .actions input[type="submit"] {
+.auth_form .actions .button,
+.auth_form .actions input[type="submit"] {
   min-height: var(--tap-min);
 }
 
-.auth-form-footer {
+.auth_form_footer {
   margin-top: var(--space-4);
   display: flex;
   flex-wrap: wrap;
@@ -144,7 +144,7 @@ body.auth-surface {
   color: var(--text-secondary);
 }
 
-.auth-form-footer a {
+.auth_form_footer a {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -156,29 +156,29 @@ body.auth-surface {
   white-space: nowrap;
 }
 
-.auth-form-footer a:hover,
-.auth-form-footer a:focus-visible {
+.auth_form_footer a:hover,
+.auth_form_footer a:focus-visible {
   text-decoration: underline;
 }
 
-.auth-form-footer-sep {
+.auth_form_footer_sep {
   color: var(--text-secondary);
   opacity: 0.7;
   user-select: none;
 }
 
-.oauth-links {
+.oauth_links {
   display: grid;
   gap: var(--space-2);
   margin: 0 0 var(--space-4);
 }
 
-.oauth-links form {
+.oauth_links form {
   width: 100%;
   margin: 0;
 }
 
-.oauth-button {
+.oauth_button {
   position: relative;
   width: 100%;
   min-height: 3.25rem;
@@ -192,14 +192,14 @@ body.auth-surface {
   transition: background var(--transition-fast) var(--ease-out), transform var(--transition-fast) var(--ease-spring);
 }
 
-.oauth-button::before,
-.oauth-button::after {
+.oauth_button::before,
+.oauth_button::after {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
 }
 
-.oauth-button::before {
+.oauth_button::before {
   left: 1rem;
   display: grid;
   place-items: center;
@@ -213,38 +213,38 @@ body.auth-surface {
   letter-spacing: 0;
 }
 
-.oauth-button::after {
+.oauth_button::after {
   content: "→";
   right: 1rem;
   font-size: 1rem;
   opacity: 0.55;
 }
 
-.oauth-button:hover {
+.oauth_button:hover {
   opacity: 1;
   background: var(--hover-subtle);
 }
 
-.oauth-button.oauth-vipps {
+.oauth_button.oauth_vipps {
   background: var(--text);
   border: 0;
   color: var(--bg);
 }
 
-.oauth-button.oauth-vipps:hover {
+.oauth_button.oauth_vipps:hover {
   background: var(--text);
   border: 0;
   opacity: 0.92;
 }
 
-.oauth-vipps::before { content: none; }
-.oauth-vipps { padding-inline-start: 96px; }
-.oauth-vipps img { position: absolute; left: 1rem; top: 50%; height: 1.5rem; width: auto; transform: translateY(-50%); }
-.oauth-google::before { content: "G"; }
-.oauth-facebook::before { content: "f"; text-transform: lowercase; }
-.oauth-github::before { content: "GH"; font-size: 0.55rem; }
+.oauth_vipps::before { content: none; }
+.oauth_vipps { padding-inline-start: 96px; }
+.oauth_vipps img { position: absolute; left: 1rem; top: 50%; height: 1.5rem; width: auto; transform: translateY(-50%); }
+.oauth_google::before { content: "G"; }
+.oauth_facebook::before { content: "f"; text-transform: lowercase; }
+.oauth_github::before { content: "GH"; font-size: 0.55rem; }
 
-.oauth-divider {
+.oauth_divider {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -253,32 +253,32 @@ body.auth-surface {
   color: var(--text-secondary);
 }
 
-.oauth-divider::before,
-.oauth-divider::after {
+.oauth_divider::before,
+.oauth_divider::after {
   content: "";
   flex: 1;
   height: 1px;
   background: var(--border);
 }
 
-.auth-form-qr {
+.auth_form_qr {
   display: grid;
   place-items: center;
   margin-bottom: var(--space-4);
 }
 
-.auth-form-qr svg,
-.auth-form-qr img {
+.auth_form_qr svg,
+.auth_form_qr img {
   max-width: 12rem;
   height: auto;
 }
 
-body.wscons .auth-form input,
-body.wscons .auth-form .password-field input,
-body[data-theme="wscons"] .auth-form input,
-:root:has(body.bsdports) .auth-form input,
-body.wscons .oauth-button,
-body[data-theme="wscons"] .oauth-button,
-:root:has(body.bsdports) .oauth-button {
+body.wscons .auth_form input,
+body.wscons .auth_form .password_field input,
+body[data-theme="wscons"] .auth_form input,
+:root:has(body.bsdports) .auth_form input,
+body.wscons .oauth_button,
+body[data-theme="wscons"] .oauth_button,
+:root:has(body.bsdports) .oauth_button {
   border-radius: 0;
 }

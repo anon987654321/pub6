@@ -99,7 +99,7 @@
 }
 
 /* Adapt the shared Rails search form to the same surface. */
-.search .search-form {
+.search .search_form {
   display: block;
   margin: 0;
   padding: 0;
@@ -107,18 +107,18 @@
   background: transparent;
 }
 
-.search .search-form:has(> input[type="submit"]) {
+.search .search_form:has(> input[type="submit"]) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
 }
 
-.search .search-form:has(> input[type="submit"]) > input[type="search"] {
+.search .search_form:has(> input[type="submit"]) > input[type="search"] {
   flex: 1 1 8rem;
   width: auto;
 }
 
-.search .search-form > input[type="submit"] {
+.search .search_form > input[type="submit"] {
   flex: 0 0 auto;
   min-height: var(--tap-min);
   margin-inline: var(--space-2);
@@ -131,16 +131,16 @@
 /* A filter select a live index passes in (maps' place kind, amber's outfit
    filter) stays reachable: it ends the pill's row instead of vanishing, which
    left those filters with no control at all. Number fields stay hidden. */
-.search .search-form:has(> select) {
+.search .search_form:has(> select) {
   display: flex;
   align-items: center;
 }
 
-.search .search-form:has(> select) > input {
+.search .search_form:has(> select) > input {
   flex: 1 1 auto;
 }
 
-.search .search-form select {
+.search .search_form select {
   flex: 0 1 auto;
   width: auto;
   min-inline-size: 0;

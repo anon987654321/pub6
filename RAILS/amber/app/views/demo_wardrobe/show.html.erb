@@ -1,10 +1,10 @@
 <% content_for :title, @item.title %>
 <% content_for :json_ld, json_ld_script(demo_garment_schema(@item)) %>
 
-<article class="item-detail">
+<article class="item_detail">
   <p><%= link_to t("demo.back_to_wardrobe"), demo_wardrobe_path %></p>
   <% if @item.photos.attached? %>
-    <%= responsive_image_tag @item.photos.first, alt: @item.title, preset: :detail, sizes: "(max-width: 768px) 100vw, 600px", class: "item-photo item-photo--detail" %>
+    <%= responsive_image_tag @item.photos.first, alt: @item.title, preset: :detail, sizes: "(max-width: 768px) 100vw, 600px", class: "item_photo item_photo__detail" %>
   <% end %>
   <%= tag.h1 @item.title %>
   <%= tag.p [@item.brand, @item.category, @item.color, @item.size].compact.join(", ") %>
@@ -15,7 +15,7 @@
   <% end %>
   <p class="hint"><%= t("demo.create_hint") %></p>
   <p class="actions">
-    <%= link_to t("auth.create_account"), new_registration_path, class: "button button-primary" %>
-    <%= link_to t("nav.sign_in"), new_session_path, class: "button button-ghost" %>
+    <%= link_to t("auth.create_account"), new_registration_path, class: "button button_primary" %>
+    <%= link_to t("nav.sign_in"), new_session_path, class: "button button_ghost" %>
   </p>
 </article>

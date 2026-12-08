@@ -69,8 +69,8 @@ class StaffBoardTest < ActionDispatch::IntegrationTest
     get staff_board_url
     card = Nokogiri::HTML(response.body).at_css("#order_card_#{order.id}")
 
-    assert_equal "Toum", card.at_css(".board-card-options")&.text
-    assert_equal "Uten løk", card.at_css(".board-card-note")&.text
+    assert_equal "Toum", card.at_css(".board_card_options")&.text
+    assert_equal "Uten løk", card.at_css(".board_card_note")&.text
   end
 
   test "a Wolt dispatch names the courier Wolt gave and the card dials the phone" do
@@ -83,7 +83,7 @@ class StaffBoardTest < ActionDispatch::IntegrationTest
     @order.update!(courier_name: "Amina")
     get staff_board_url
     card = Nokogiri::HTML(response.body).at_css("#order_card_#{@order.id}")
-    assert_includes card.at_css(".board-wait").text, "Amina"
-    assert card.at_css(%(.board-card-phone a[href="tel:90000004"]))
+    assert_includes card.at_css(".board_wait").text, "Amina"
+    assert card.at_css(%(.board_card_phone a[href="tel:90000004"]))
   end
 end

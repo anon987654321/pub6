@@ -24,8 +24,8 @@
   outline-offset: 2px;
 }
 
-/* No component clears the outline any more. The ones that did (.theme-toggle,
- * .edge-grip, .tiptap_area, the search and compose fields, the brgen wordmark)
+/* No component clears the outline any more. The ones that did (.theme_toggle,
+ * .edge_grip, .tiptap_area, the search and compose fields, the brgen wordmark)
  * either set nothing or reset only `:focus:not(:focus-visible)`: a mouse click
  * stays quiet and the rule above draws the keyboard ring, with no !important
  * list to keep in step. A new reset belongs in that same form.
@@ -34,6 +34,6 @@
 /* A focusable element that is visually hidden cannot show a ring, so no CSS rule
  * here can fix one — the remedy is to take it out of the tab order at the markup
  * (see amber shared/_widgets.html.erb's hidden submit, now tabindex="-1") or to
- * reveal it on focus the way .skip-link does. Left as a note rather than a rule
+ * reveal it on focus the way .skip_link does. Left as a note rather than a rule
  * so nobody adds an outline here expecting it to help.
  */

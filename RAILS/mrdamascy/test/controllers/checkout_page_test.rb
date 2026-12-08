@@ -28,7 +28,7 @@ class CheckoutPageTest < ActionDispatch::IntegrationTest
     get checkout_url(mode: "pickup")
     get cart_url
 
-    pickup = Nokogiri::HTML(response.body).at_css(".mode-toggle a[href*=\"mode=pickup\"]")
+    pickup = Nokogiri::HTML(response.body).at_css(".mode_toggle a[href*=\"mode=pickup\"]")
     assert_equal "true", pickup["aria-current"]
   end
 
@@ -83,13 +83,13 @@ class CheckoutPageTest < ActionDispatch::IntegrationTest
 
   test "the zone lookup url comes from the route" do
     get checkout_url, env: { "SCRIPT_NAME" => "/mat" }
-    form = Nokogiri::HTML(response.body).at_css("form.checkout-form")
+    form = Nokogiri::HTML(response.body).at_css("form.checkout_form")
 
     assert_equal "/mat/checkout/zone", form["data-zone-check-url-value"]
   end
 
   test "the fields say what they need and the card lane reads as a method" do
-    form = page.at_css("form.checkout-form")
+    form = page.at_css("form.checkout_form")
 
     assert form.at_css("input#address[required]")
     assert_equal "[0-9]{4}", form.at_css("input#postcode[required]")["pattern"]

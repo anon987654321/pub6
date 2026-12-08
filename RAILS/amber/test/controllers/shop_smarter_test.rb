@@ -18,7 +18,7 @@ class ShopSmarterTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#shop-affiliates"
-    assert_select ".shop-links", text: /Vestiaire/
+    assert_select ".shop_links", text: /Vestiaire/
     # Commercial, user-supplied destinations do not get amber's endorsement.
     assert_select "a[href='https://example.com/coat'][rel~=sponsored][rel~=nofollow][rel~=noopener]"
   end
@@ -52,7 +52,7 @@ class ShopSmarterTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#shop-feeds"
-    assert_select ".shop-feed-note", text: /Net-a-porter|produktfeed/i
+    assert_select ".shop_feed_note", text: /Net-a-porter|produktfeed/i
   end
 
   test "ShopTheLook names why the remote feed cannot answer" do

@@ -86,11 +86,11 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     get user_path(author)
 
     assert_response :success
-    assert_select ".profile-header", text: /#{Regexp.escape(I18n.t("community.posts_count", count: 27))}/
-    assert_select ".profile-header img.avatar[src=?]", author.avatar_url
+    assert_select ".profile_header", text: /#{Regexp.escape(I18n.t("community.posts_count", count: 27))}/
+    assert_select ".profile_header img.avatar[src=?]", author.avatar_url
     member_since = I18n.t("profile.member_since", date: I18n.l(author.created_at.to_date, format: "%B %Y"))
-    assert_select ".profile-header", text: /#{Regexp.escape(member_since)}/
-    assert_select "ul.post-feed > li", 25
+    assert_select ".profile_header", text: /#{Regexp.escape(member_since)}/
+    assert_select "ul.post_feed > li", 25
   end
 
   test "the profile edit screen links the account page" do

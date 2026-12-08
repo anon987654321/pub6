@@ -20,7 +20,7 @@ class WardrobeInsightsTest < ActionDispatch::IntegrationTest
     %w[viz-category-mix-title viz-wear-distribution-title viz-cost-per-wear-title viz-idle-title].each do |id|
       assert_select "##{id}", count: 1
     end
-    assert_select ".viz-fill", minimum: 2
+    assert_select ".viz_fill", minimum: 2
   end
 
   test "analytics surfaces cost-per-wear, which the page used to compute and drop" do
@@ -34,7 +34,7 @@ class WardrobeInsightsTest < ActionDispatch::IntegrationTest
     # the figure itself: $900 over two wears is $450 each time it goes on.
     assert_select ".chip", text: /450/
     assert_select "#viz-cost-per-wear-title"
-    assert_select ".viz-row", text: /Gala dress/
+    assert_select ".viz_row", text: /Gala dress/
   end
 
   test "an empty wardrobe renders the analytics page without dividing by zero" do
@@ -43,11 +43,11 @@ class WardrobeInsightsTest < ActionDispatch::IntegrationTest
     get analytics_wardrobe_items_path
 
     assert_response :success
-    assert_select ".viz-plot .viz-column", 6
+    assert_select ".viz_plot .viz_column", 6
     # Each column reads as one sentence; the drawn value and label are hidden from it.
     never = I18n.t("wardrobe.viz.column_items", label: I18n.t("wardrobe.viz.never"), count: 0)
-    assert_select ".viz-plot .viz-column .visually-hidden", text: never
-    assert_select ".viz-plot .viz-column-value[aria-hidden=true]", 6
+    assert_select ".viz_plot .viz_column .visually_hidden", text: never
+    assert_select ".viz_plot .viz_column_value[aria-hidden=true]", 6
   end
 
   test "closet organization is reachable and groups tips by register" do
@@ -61,7 +61,7 @@ class WardrobeInsightsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#register-care"
     assert_select "#register-storage"
-    assert_select ".organize-tip .organize-principle", minimum: 3
+    assert_select ".organize_tip .organize_principle", minimum: 3
   end
 
   test "closet organization says so plainly when there is nothing to correct" do
@@ -70,7 +70,7 @@ class WardrobeInsightsTest < ActionDispatch::IntegrationTest
     get organize_wardrobe_items_path
 
     assert_response :success
-    assert_select ".organize-tip", 0
+    assert_select ".organize_tip", 0
   end
 
   test "both insight pages need a session" do

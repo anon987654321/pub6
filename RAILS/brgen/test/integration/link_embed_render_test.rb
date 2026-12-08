@@ -54,10 +54,10 @@ class LinkEmbedRenderTest < ActionDispatch::IntegrationTest
     assert_select "body[data-controller~='media-exclusive']"
     # shared-029: the image is this app's own cached copy — the digest-named
     # endpoint — and no provider image host is contacted on a page view.
-    assert_select "figure.link-embed" do
+    assert_select "figure.link_embed" do
       assert_select "img[src^='/link_embeds/thumbnails/'][loading='lazy'][referrerpolicy='no-referrer']"
       assert_select "img[src*='i.ytimg.com']", count: 0
-      assert_select "button.link-embed-play[data-action='click->media-exclusive#playEmbed']" do |buttons|
+      assert_select "button.link_embed_play[data-action='click->media-exclusive#playEmbed']" do |buttons|
         button = buttons.first
         assert_equal "https://www.youtube-nocookie.com/embed/d_HlPboLRL8?autoplay=1", button["data-media-exclusive-src-param"]
         assert_equal I18n.t("link_embed.play", title: "AURORA - Runaway", provider: "YouTube"), button["aria-label"]
@@ -81,7 +81,7 @@ class LinkEmbedRenderTest < ActionDispatch::IntegrationTest
     get post_path(post)
     assert_response :success
 
-    assert_select "figure.link-embed button.link-embed-play[data-media-exclusive-allow-param='autoplay']"
+    assert_select "figure.link_embed button.link_embed_play[data-media-exclusive-allow-param='autoplay']"
     assert_select "iframe[src*='soundcloud']", count: 0
   end
 
@@ -91,8 +91,8 @@ class LinkEmbedRenderTest < ActionDispatch::IntegrationTest
     get root_path
     assert_response :success
 
-    assert_select "p.link-embed a[href='https://vimeo.com/1084537'][rel='nofollow noopener noreferrer']"
-    assert_select "figure.link-embed", count: 0
+    assert_select "p.link_embed a[href='https://vimeo.com/1084537'][rel='nofollow noopener noreferrer']"
+    assert_select "figure.link_embed", count: 0
   end
 
   # The title reaches three places — an attribute, an aria-label and the
@@ -107,7 +107,7 @@ class LinkEmbedRenderTest < ActionDispatch::IntegrationTest
     refute_includes response.body, %(<img src=x onerror)
     refute_includes response.body, "<b>x</b>"
     assert_select "figcaption strong", text: %(<img src=x onerror="alert(1)">"')
-    assert_select "button.link-embed-play[data-media-exclusive-title-param=?]", %(<img src=x onerror="alert(1)">"')
+    assert_select "button.link_embed_play[data-media-exclusive-title-param=?]", %(<img src=x onerror="alert(1)">"')
   end
   test "thumbnail endpoint serves cached bytes and does not fetch a cache miss" do
     embed = Shared::LinkEmbed

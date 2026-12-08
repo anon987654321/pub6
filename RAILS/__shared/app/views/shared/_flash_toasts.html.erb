@@ -4,7 +4,7 @@
     carries an undo offers something to press, and neither may run on a timer
     (WCAG 2.2.1) — those stay where each layout already renders them. %>
 <% if notice.present? && flash[:undo].blank? %>
-  <%= tag.div class: "toast-stack" do %>
+  <%= tag.div class: "toast_stack" do %>
     <%= render "shared/toast", message: notice, variant: "success" %>
   <% end %>
 <% end %>

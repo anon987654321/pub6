@@ -76,7 +76,7 @@ class TrackTipTest < ActionDispatch::IntegrationTest
     Rails.configuration.x.tips = false
 
     get track_url(@order.tracking_token)
-    assert_select ".tip-choices", count: 0
+    assert_select ".tip_choices", count: 0
 
     post order_tip_url(@order.tracking_token), params: { tip_ore: 2000 }
     assert_response :not_found

@@ -19,7 +19,7 @@ class MetaFactsContractTest < Minitest::Test
 
   def test_shared_fact_row_uses_flex_gap
     css = read("__shared/app/assets/stylesheets/_shared_coverage_fills.scss")
-    assert_match(/\.meta-facts\s*\{[^}]*display: flex;[^}]*column-gap: var\(--space-2\);[^}]*row-gap: var\(--space-1\);/m, css)
+    assert_match(/\.meta_facts\s*\{[^}]*display: flex;[^}]*column-gap: var\(--space-2\);[^}]*row-gap: var\(--space-1\);/m, css)
   end
 
   def test_shared_feed_card_accepts_fact_arrays_and_preserves_legacy_strings
@@ -40,7 +40,7 @@ class MetaFactsContractTest < Minitest::Test
       brgen/engines/dating/app/views/dating/profiles/show.html.erb
     ]
     paths.each do |path|
-      assert_includes read(path), 'class="meta-facts"', "#{path} must render facts as separate elements"
+      assert_includes read(path), 'class="meta_facts"', "#{path} must render facts as separate elements"
     end
 
     buybox = read("brgen/engines/marketplace/app/views/marketplace/listings/_buybox.html.erb")
@@ -48,7 +48,7 @@ class MetaFactsContractTest < Minitest::Test
     crossings = read("brgen/engines/dating/app/views/dating/path_crossings/index.html.erb")
     # The facts render as one paragraph of separate span/time elements; this
     # view writes the class through tag.p's kwarg, the others as the attribute.
-    assert_match(/class\s*[:=]\s*"?meta-facts/, crossings)
+    assert_match(/class\s*[:=]\s*"?meta_facts/, crossings)
     refute_includes crossings, " · <%= time_ago_in_words(crossing.crossed_at) %>"
   end
 
@@ -57,14 +57,14 @@ class MetaFactsContractTest < Minitest::Test
     assert_includes affiliate, "<hgroup>"
     assert_includes affiliate, 'class="affiliate_feed_label"'
     preferences = read("__shared/app/views/shared/_cookie_banner.html.erb")
-    assert_match(/class="cookie-consent-preferences"[^>]*>\s*<section>\s*<h3/m, preferences)
+    assert_match(/class="cookie_consent_preferences"[^>]*>\s*<section>\s*<h3/m, preferences)
   end
 
   def test_post_card_bylines_do_not_embed_separator_glyphs
     template = read("__shared/app/views/shared/_post_card.html.erb")
     refute_includes template, " · <span class=\"feed-post-place\""
-    refute_includes template, 'class="feed-card-time">· '
+    refute_includes template, 'class="feed_card_time">· '
     # Since the 2026-11-01 canonical card, meta is its own flex row of facts.
-    assert_includes template, '<% if meta.present? %><div class="feed-card-meta"><%= meta %></div><% end %>'
+    assert_includes template, '<% if meta.present? %><div class="feed_card_meta"><%= meta %></div><% end %>'
   end
 end

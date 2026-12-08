@@ -4,12 +4,12 @@
 <% offers = local_assigns[:offers] || @top_offers %>
 <% if offers.present? %>
 <section aria-labelledby="top-offers-heading">
-  <%= tag.h2 t("marketplace.top_offers_heading"), id: "top-offers-heading", class: "store-heading" %>
+  <%= tag.h2 t("marketplace.top_offers_heading"), id: "top-offers-heading", class: "store_heading" %>
 
   <%# The photos keep alt "": each sits inside a link whose visible text is the
       headline or title, and a filled alt would announce it twice. %>
   <div data-controller="carousel">
-  <div class="deal-grid top-offers-rail swiper-wrapper" role="list" tabindex="0" aria-labelledby="top-offers-heading">
+  <div class="deal_grid top_offers_rail swiper-wrapper" role="list" tabindex="0" aria-labelledby="top-offers-heading">
     <% offers.each do |offer| %>
       <% deal = offer if offer.is_a?(Marketplace::Deal) %>
       <% listing = deal ? deal.listing : offer %>
@@ -30,17 +30,17 @@
                  else
                    t("marketplace.top")
                  end %>
-      <%= link_to (deal ? deal_path(deal) : listing_path(listing)), class: "deal-card sale-ad swiper-slide", role: "listitem", data: { design_school: "commerce_editorial", design_composition: "marketplace_sale", font_pairing: "marketplace_sale" } do %>
+      <%= link_to (deal ? deal_path(deal) : listing_path(listing)), class: "deal_card sale_ad swiper-slide", role: "listitem", data: { design_school: "commerce_editorial", design_composition: "marketplace_sale", font_pairing: "marketplace_sale" } do %>
         <%= render "marketplace/card_media", photo:, fallback_char: title.to_s.first&.upcase || "%", badge:, badge_soft: deal.nil?, badge_sale: deal.present? %>
-        <div class="deal-card-body">
-          <% if listing %><div class="deal-price"><%= listing.price_display %></div><% end %>
-          <%= tag.h3 title, class: "deal-card-title" %>
+        <div class="deal_card_body">
+          <% if listing %><div class="deal_price"><%= listing.price_display %></div><% end %>
+          <%= tag.h3 title, class: "deal_card_title" %>
           <%# What a deal sells is its subtitle, as on the deals page; a listing
               has no subtitle and goes straight to its place and category. %>
           <% if deal && listing %>
-            <%= tag.p listing.title, class: "deal-card-subtitle" %>
+            <%= tag.p listing.title, class: "deal_card_subtitle" %>
           <% elsif listing %>
-            <%= tag.p [listing.location, listing.category&.label].compact.join(" · "), class: "deal-meta" %>
+            <%= tag.p [listing.location, listing.category&.label].compact.join(" · "), class: "deal_meta" %>
           <% end %>
         </div>
       <% end %>

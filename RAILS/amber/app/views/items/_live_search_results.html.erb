@@ -1,5 +1,5 @@
 <%# Counted over the whole filtered wardrobe, not the cards loaded so far. %>
-<div class="tag-row">
+<div class="tag_row">
   <%= tag.span t("items.wears_total", count: @totals[:wears].to_i), class: "tag" %>
   <%= tag.span t("items.joy_keepers", count: @totals[:joy]), class: "tag" %>
   <%= tag.span t("items.categories", count: @totals[:categories]), class: "tag" %>
@@ -24,7 +24,7 @@
     grid: the band spans the row rather than sitting in it as a tile.
     ItemsInfiniteScrollReflex#after_row keeps the same rhythm on appended pages,
     counting slots from the top rather than restarting each scroll. %>
-<div class="item-grid item-grid--wardrobe" id="items">
+<div class="item_grid item_grid__wardrobe" id="items">
   <% @items.each_with_index do |item, index| %>
     <%= render item %>
     <% if ((index + 1) % Shared::AffiliateHelper::FEED_EVERY).zero? && index + 1 < @items.size %>

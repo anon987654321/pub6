@@ -32,7 +32,7 @@ module AmberLogoHelper
     asset = amber_variant_logo_asset(variant)
     return unless asset
 
-    image_tag(asset, class: "amber-variant-logo",
+    image_tag(asset, class: "amber_variant_logo",
                      alt: t("amber.logo_aria"),
                      aria: { hidden: false })
   end

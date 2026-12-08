@@ -27,7 +27,7 @@ class ActivityEventsControllerTest < ActionDispatch::IntegrationTest
     get activity_events_path
 
     assert_response :success
-    assert_select ".activity-event-list", count: 0
+    assert_select ".activity_event_list", count: 0
   end
 
   test "removed posts and private-community posts leave the public activity feed" do

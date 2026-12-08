@@ -62,12 +62,12 @@ class Marketplace::ListingAndStoreOutlineTest < ActionDispatch::IntegrationTest
     end
 
     get marketplace.shop_path(store.slug)
-    next_page = Nokogiri::HTML(response.body).at_css("a.pager-link[rel=next]")
+    next_page = Nokogiri::HTML(response.body).at_css("a.pager_link[rel=next]")
     refute_nil next_page, "the shop's listings have no pager"
     assert_includes next_page["href"], "listings_page=2"
 
     get next_page["href"]
     assert_response :success
-    assert_operator Nokogiri::HTML(response.body).css(".deal-grid .deal-card").size, :positive?
+    assert_operator Nokogiri::HTML(response.body).css(".deal_grid .deal_card").size, :positive?
   end
 end

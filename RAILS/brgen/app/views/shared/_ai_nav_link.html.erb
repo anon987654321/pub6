@@ -1,6 +1,6 @@
-<%# locals: (class_name: "nav-item", show_label: true) %>
+<%# locals: (class_name: "nav_item", show_label: true) %>
 <%= link_to brgen_ai_url,
-      class: local_assigns.fetch(:class_name, "nav-item"),
+      class: local_assigns.fetch(:class_name, "nav_item"),
       aria: { label: t("a11y.ai_assistant") },
       data: { turbo: false } do %>
   <%= icon :sparkles, size: 26 %>

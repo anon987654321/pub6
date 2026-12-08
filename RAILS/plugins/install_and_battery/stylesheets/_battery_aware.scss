@@ -1,13 +1,13 @@
 // Battery-aware and visibility-aware helpers.
 // Import from shared or per-app application stylesheet.
 // scan: intentional-important — these classes are JS-applied kill switches
-// (.battery-low, .network-save-data); like the reduced-motion reset they must
+// (.battery_low, .network_save_data); like the reduced-motion reset they must
 // beat whatever the author set, which is the one honest use of !important — a GUARANTEE, not an argument.
 //
 // html classes are toggled by battery-aware / network-aware controllers.
 // css_coverage: ok
 
-.battery-low {
+.battery_low {
   *,
   *::before,
   *::after {
@@ -18,13 +18,13 @@
     scroll-behavior: auto !important;
   }
 
-  .decorative-motion {
+  .decorative_motion {
     display: none !important;
   }
 }
 
-.network-slow img,
-.network-save-data img,
-.power-constrained img {
+.network_slow img,
+.network_save_data img,
+.power_constrained img {
   content-visibility: auto;
 }

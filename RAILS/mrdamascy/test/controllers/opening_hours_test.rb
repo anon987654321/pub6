@@ -58,7 +58,7 @@ class OpeningHoursTest < ActionDispatch::IntegrationTest
     post add_item_cart_url, params: { menu_item_id: @item.id, quantity: 1, option_ids: [], note: "" }
     travel_to(Time.zone.local(2026, 11, 4, 9, 30)) { get checkout_url }
 
-    assert_select ".checkout-closed", text: I18n.t("checkout.opens_today", time: "11:00")
+    assert_select ".checkout_closed", text: I18n.t("checkout.opens_today", time: "11:00")
   end
 
   test "a kitchen with no hours set takes orders at any hour" do

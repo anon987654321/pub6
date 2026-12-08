@@ -62,7 +62,7 @@ class EventsPageTest < ActionDispatch::IntegrationTest
     target = ActionView::RecordIdentifier.dom_id(@event, :attendees)
     assert_select "turbo-stream[action='replace'][target=?]", target
     assert_includes response.body, I18n.t("events.going_count", count: 1, locale: :nb)
-    assert_select "p.visually-hidden[role='status']", text: I18n.t("events.your_answer.going", locale: :nb)
+    assert_select "p.visually_hidden[role='status']", text: I18n.t("events.your_answer.going", locale: :nb)
   end
 
   test "the attendee list says how many more are going than it names" do
@@ -81,9 +81,9 @@ class EventsPageTest < ActionDispatch::IntegrationTest
     get new_event_path
 
     assert_select "input#event_capacity[aria-describedby='event_capacity_hint']"
-    assert_select "small#event_capacity_hint.form-help"
+    assert_select "small#event_capacity_hint.form_help"
     assert_select "input#event_price_kroner[inputmode='decimal'][aria-describedby='event_price_hint']"
-    assert_select "small#event_price_hint.form-help"
+    assert_select "small#event_price_hint.form_help"
   end
 
   test "the event shows its newest comments oldest first, with older ones behind the pager" do
@@ -141,7 +141,7 @@ class EventsPageTest < ActionDispatch::IntegrationTest
                   neighborhood: sandviken)
 
     get events_path(neighborhood_id: nordnes.id)
-    assert_select "form.neighborhood-filter select#events-neighborhood option[selected][value=?]", nordnes.id.to_s
+    assert_select "form.neighborhood_filter select#events-neighborhood option[selected][value=?]", nordnes.id.to_s
     assert_includes response.body, "Nabofest"
     refute_includes response.body, "Sandvikfest"
   end

@@ -16,7 +16,7 @@ class WelcomeStartTest < ActionDispatch::IntegrationTest
   test "the dialog's primary button links to the first step" do
     get root_path
 
-    assert_select ".welcome-onboarding a.welcome-onboarding-primary[href=?]", welcome_start_path,
+    assert_select ".welcome_onboarding a.welcome_onboarding_primary[href=?]", welcome_start_path,
                   text: I18n.t("onboarding.first_step")
   end
 

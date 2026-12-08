@@ -13,20 +13,20 @@ class PublicNavigationTest < ApplicationSystemTestCase
     locale = find("html", visible: :all)[:lang]
     # The heading is for screen readers; the page shows the mark and the looks.
     assert_equal I18n.t("home.looks.title", locale: locale), find("h1", visible: :all).text(:all).strip
-    assert_selector ".amber-corner a[aria-label='#{I18n.t("nav.sign_in", locale: locale)}']"
+    assert_selector ".amber_corner a[aria-label='#{I18n.t("nav.sign_in", locale: locale)}']"
     # The skip link is off-screen until focused, and Selenium reports "" for a
     # hidden node's text — so read textContent explicitly rather than filtering
     # on a string the driver can never see.
-    skip_link = find("a.skip-link[href='#main-content']", visible: :all)
+    skip_link = find("a.skip_link[href='#main-content']", visible: :all)
     assert_equal I18n.t("skip_to_content", locale: locale), skip_link.text(:all).strip
     assert_selector "main#main-content"
     assert_no_selector "meta[name='turbo-cache-control'][content='no-cache']", visible: :all
 
     page.current_window.resize_to(390, 844)
     # Progressive disclosure: tab bar closed by default; peel (+ coach) is the path in.
-    assert_selector "button.tab-bar-peel", visible: :all
-    assert_selector ".tab-bar-coach", visible: :all
-    assert_selector "nav.tab-bar", visible: :all
-    assert_selector "nav.tab-bar a[aria-current='page']", visible: :all
+    assert_selector "button.tab_bar_peel", visible: :all
+    assert_selector ".tab_bar_coach", visible: :all
+    assert_selector "nav.tab_bar", visible: :all
+    assert_selector "nav.tab_bar a[aria-current='page']", visible: :all
   end
 end

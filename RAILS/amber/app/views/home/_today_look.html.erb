@@ -8,8 +8,8 @@
 
   Local: look (a StyleAssistant::Suggestion).
 %>
-<section class="today-look" aria-labelledby="today-look-title">
-  <div class="today-look-head">
+<section class="today_look" aria-labelledby="today-look-title">
+  <div class="today_look_head">
     <h2 id="today-look-title"><%= t("assistant.today") %></h2>
     <p>
       <%= t("assistant.lead") %>
@@ -20,15 +20,15 @@
     </p>
   </div>
 
-  <ol class="today-look-picks">
+  <ol class="today_look_picks">
     <% look.picks.each do |pick| %>
-      <li class="today-look-pick">
-        <span class="today-look-zone"><%= t("assistant.zones.#{pick.zone}") %></span>
-        <%= link_to pick.item.title, pick.item, class: "today-look-item" %>
+      <li class="today_look_pick">
+        <span class="today_look_zone"><%= t("assistant.zones.#{pick.zone}") %></span>
+        <%= link_to pick.item.title, pick.item, class: "today_look_item" %>
         <% if pick.reasons.any? %>
           <%# Symbols are the assistant's own reasons; strings come from
               TasteRanker and are already prose. %>
-          <span class="today-look-why">
+          <span class="today_look_why">
             <%= pick.reasons.map { |reason| reason.is_a?(Symbol) ? t("assistant.reasons.#{reason}") : reason }.join(", ") %>
           </span>
         <% end %>
@@ -38,13 +38,13 @@
 
   <%# Saving reuses outfits#save_look — the same endpoint the dressing room
       posts to — so there is one way to turn a combination into an outfit. %>
-  <%= form_with url: save_look_outfits_path, method: :post, class: "today-look-actions" do |f| %>
+  <%= form_with url: save_look_outfits_path, method: :post, class: "today_look_actions" do |f| %>
     <% look.item_ids.each do |id| %>
       <input type="hidden" name="item_ids[]" value="<%= id %>">
     <% end %>
     <%# ISO date rather than l(): amber ships no nb date formats, so a localised
         strftime would raise on the default locale. %>
     <input type="hidden" name="name" value="<%= t("assistant.saved_name", date: look.date.to_s) %>">
-    <%= f.submit t("assistant.save"), class: "button button-primary" %>
+    <%= f.submit t("assistant.save"), class: "button button_primary" %>
   <% end %>
 </section>

@@ -56,7 +56,7 @@ class PaginatedIndexTest < ActionDispatch::IntegrationTest
       # Counted in the response, not through assigns — that needs the
       # rails-controller-testing gem, and the rendered row count is the thing
       # that actually costs memory on a 1GB box.
-      rendered = css_select(".post-feed > *").size
+      rendered = css_select(".post_feed > *").size
       assert_operator rendered, :>, 0, "the page rendered no posts at all"
       assert_operator rendered, :<, OVERFLOW,
                       "bookmarks#index rendered all #{OVERFLOW} bookmarks; this list only grows"

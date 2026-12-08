@@ -21,7 +21,7 @@
 
 // A fixed-width side column beside a fluid main column; wraps when the main
 // column would fall under --main-min of the row.
-.with-sidebar {
+.with_sidebar {
   --layout-gap: var(--space-4);
   --side-width: 16rem;
   --main-min: 50%;
@@ -41,7 +41,7 @@
 }
 
 // As many equal columns as fit --cell-min.
-.auto-grid {
+.auto_grid {
   --layout-gap: var(--space-4);
   --cell-min: 14rem;
   display: grid;

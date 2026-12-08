@@ -20,13 +20,13 @@ class ItemEnumLabelsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "dd", text: "Yttertøy"
     assert_select ".tag", text: I18n.t("lifecycle_states.repair", locale: :nb).upcase_first
-    assert_select ".tag--phase", text: "Tidligere meg"
+    assert_select ".tag__phase", text: "Tidligere meg"
     assert_includes response.body, "Beroligende"
     assert_no_match(/>past-self<|>Repair</, response.body)
   end
 
   test "a wardrobe card names its category in nb" do
     get items_path(locale: "nb")
-    assert_select "article.item-card span", text: "Yttertøy"
+    assert_select "article.item_card span", text: "Yttertøy"
   end
 end

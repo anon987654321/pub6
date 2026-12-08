@@ -170,42 +170,42 @@ li:focus-within .msg_reaction_picker {
 }
 .comment.comment_item header time { font-variant-numeric: tabular-nums; }
 .comment.comment_item header form { margin-inline-start: auto; }
-.comment-author {
+.comment_author {
   color: var(--text);
   font-weight: var(--weight-bold);
 }
 /* "Svarer @name": which comment a reply answers, quieter than the author. */
-.comment-replying-to {
+.comment_replying_to {
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
-.comment-body {
+.comment_body {
   color: var(--text);
   line-height: var(--leading-normal);
   font-size: var(--text-base);
   margin: 0;
   white-space: pre-wrap;
 }
-.comment-replies {
+.comment_replies {
   margin-inline-start: var(--space-4);
   padding-inline-start: var(--space-3);
   border-inline-start: 2px solid var(--border);
 }
-.comment-replies:not(:has(*)) { display: none; }
-.comment-reply {
+.comment_replies:not(:has(*)) { display: none; }
+.comment_reply {
   margin-top: var(--space-2);
 }
-.comment-reply-toggle {
+.comment_reply_toggle {
   cursor: pointer;
   color: var(--accent);
   font-size: var(--text-small);
   font-weight: var(--weight-bold);
   list-style: none;
 }
-.comment-reply-toggle::-webkit-details-marker { display: none; }
-.comment-reply-toggle:hover { text-decoration: underline; }
-.comment-reply[open] .comment-reply-toggle { margin-bottom: var(--space-2); }
-.comment-delete {
+.comment_reply_toggle::-webkit-details-marker { display: none; }
+.comment_reply_toggle:hover { text-decoration: underline; }
+.comment_reply[open] .comment_reply_toggle { margin-bottom: var(--space-2); }
+.comment_delete {
   display: inline;
   padding: 0;
   min-height: 0;
@@ -233,11 +233,11 @@ li[data-optimistic="true"] article[data-failed="true"] {
   opacity: 1;
 }
 
-li[data-optimistic="true"] article[data-failed="true"] .send-status {
+li[data-optimistic="true"] article[data-failed="true"] .send_status {
   color: var(--danger);
 }
 
-.send-retry {
+.send_retry {
   min-block-size: 44px;
   min-inline-size: 44px;
   padding-inline: var(--space-2);
@@ -249,7 +249,7 @@ li[data-optimistic="true"] article[data-failed="true"] .send-status {
   cursor: pointer;
 }
 
-.send-retry:focus-visible {
+.send_retry:focus-visible {
   outline: var(--focus-ring, 2px solid Highlight);
 }
 
@@ -266,9 +266,9 @@ li[data-optimistic="true"] article[data-failed="true"] .send-status {
    and stacking the full 16px on top of it read as a section break rather than
    a day. The IRC transcript has no gap and gets the whole of it from here.
 
-   0.08em is the same all-caps tracking .messenger-rail-group uses, inside
+   0.08em is the same all-caps tracking .messenger_rail_group uses, inside
    typography.letter_spacing.all_caps_min_em .. max_em (0.05 .. 0.15). */
-.day-break {
+.day_break {
   display: flex;
   justify-content: center;
   margin-block: var(--space-2) var(--space-1);
@@ -285,13 +285,13 @@ li[data-optimistic="true"] article[data-failed="true"] .send-status {
    button stays a real, focusable control, because a control that only a scroll
    gesture can reach is not reachable. Flat like the day break beside it: the
    affordance is text and position, not ornament. */
-.history-sentinel {
+.history_sentinel {
   display: flex;
   justify-content: center;
   margin-block-end: var(--space-1);
 }
 
-.history-load {
+.history_load {
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -301,13 +301,13 @@ li[data-optimistic="true"] article[data-failed="true"] .send-status {
   cursor: pointer;
 }
 
-.history-load:hover,
-.history-load:focus-visible {
+.history_load:hover,
+.history_load:focus-visible {
   border-color: var(--accent);
   color: var(--text);
 }
 
-.history-load:disabled {
+.history_load:disabled {
   cursor: default;
   opacity: 0.62;
 }

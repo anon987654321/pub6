@@ -12,11 +12,11 @@ class BrandMarkNameTest < ActionDispatch::IntegrationTest
       get "/privacy"
 
       assert_response :success
-      mark = css_select("a.brand-mark").first
+      mark = css_select("a.brand_mark").first
       refute_nil mark, "#{host} renders the brand mark"
       assert_nil mark["aria-label"], "#{host}: an aria-label would replace the wordmark in the name"
       # The particle overlay repeats the label under aria-hidden; the name skips it.
-      named = mark.css(".brand-text").first.xpath(".//text()[not(ancestor::*[@aria-hidden=\"true\"])]").text
+      named = mark.css(".brand_text").first.xpath(".//text()[not(ancestor::*[@aria-hidden=\"true\"])]").text
       assert_equal host.split(".").first, named.strip
     end
   end

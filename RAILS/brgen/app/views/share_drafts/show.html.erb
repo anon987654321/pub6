@@ -1,16 +1,16 @@
 <% content_for :title, t("post.new") %>
 
-<div class="page-header">
+<div class="page_header">
   <%= tag.h1 t("post.new") %>
   <p><%= t("post.share_draft_lead") %></p>
 </div>
 
-<div class="form-wrap">
+<div class="form_wrap">
   <% if @post.present? %>
     <%= render "shared/errors", object: @post %>
   <% end %>
 
-  <div class="form-help">
+  <div class="form_help">
     <%= t("post.shared_media_staged") %>:
     <%= pluralize(@share_draft.images.attachments.size, t("post.photo")) %>
     <% if @share_draft.video.attached? %>
@@ -32,17 +32,17 @@
       <%= f.label :content, t("posts.body_optional") %>
       <%= f.text_area :content, value: @post&.content || @share_draft.content, rows: 6, maxlength: 40000 %>
     </div>
-    <div class="field field--check">
+    <div class="field field__check">
       <%= f.check_box :anonymous, checked: @post&.anonymous? || false %>
       <%= f.label :anonymous, t("posts.post_anonymously") %>
     </div>
     <div class="field">
-      <%= f.submit t("post.submit"), class: "button button-primary" %>
-      <%= link_to t("actions.cancel"), posts_path, class: "button button-ghost" %>
+      <%= f.submit t("post.submit"), class: "button button_primary" %>
+      <%= link_to t("actions.cancel"), posts_path, class: "button button_ghost" %>
     </div>
   <% end %>
 
   <%= button_to t("actions.delete"), share_draft_path(@share_draft),
-        method: :delete, class: "button button-ghost",
+        method: :delete, class: "button button_ghost",
         data: { turbo_confirm: t("actions.confirm_delete") } %>
 </div>

@@ -218,8 +218,8 @@ def surface_theme = DEFAULT_SURFACE_THEME
 
   def body_surface_classes
     parts = []
-    parts << "vertical-#{active_vertical}" if active_vertical
-    parts << "auth-surface" if auth_surface?
+    parts << "vertical_#{active_vertical}" if active_vertical
+    parts << "auth_surface" if auth_surface?
     parts.join(" ")
   end
 
@@ -408,11 +408,11 @@ def surface_theme = DEFAULT_SURFACE_THEME
     name = attachment.filename.to_s.downcase
     classes = []
     classes << "postpro-grade" if POSTPRO_PRESETS.any? { |preset| name.include?("_#{preset}") }
-    classes << "replicate-hero" if name.match?(/masterpiece|replicate|flux|selfie/)
+    classes << "replicate_hero" if name.match?(/masterpiece|replicate|flux|selfie/)
     classes.join(" ")
   end
 
   def tv_media_image_classes(attachment)
-    [ "tv-media-image", media_polish_classes(attachment) ].compact_blank.join(" ")
+    [ "tv_media_image", media_polish_classes(attachment) ].compact_blank.join(" ")
   end
 end

@@ -34,10 +34,10 @@ class PortStructuredDataTest < ActionDispatch::IntegrationTest
 
   test "the index lead is one sentence for a visitor and the install note links the rest" do
     get ports_path
-    assert_select ".ports-purpose", text: I18n.t("ports.purpose")
+    assert_select ".ports_purpose", text: I18n.t("ports.purpose")
     assert_no_match(/\?/, I18n.t("ports.purpose"))
 
     get port_path(@port)
-    assert_select ".install-panel a[href=?]", "https://man.openbsd.org/pkg_add"
+    assert_select ".install_panel a[href=?]", "https://man.openbsd.org/pkg_add"
   end
 end

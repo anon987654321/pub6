@@ -18,7 +18,7 @@ class StylesheetRulesTest < ActiveSupport::TestCase
     block = PARTIALS.fetch("_buttons.scss")[/@media \(forced-colors: active\) \{.*?\n\}/m]
 
     assert block, "no forced-colors block"
-    %w[.button-primary .button-vipps .button-stripe .button-reorder .chip].each do |selector|
+    %w[.button_primary .button_vipps .button_stripe .button_reorder .chip].each do |selector|
       assert_includes block, selector
     end
     assert_includes block, "ButtonText"
@@ -46,7 +46,7 @@ test "spacing takes the scale, not raw pixels" do
     block = PARTIALS.fetch("_base.scss")[/@media \(prefers-reduced-motion: reduce\) \{.*?\n\}/m]
 
     assert block, "no reduced-motion block"
-    %w[.skip-link button .button].each do |selector|
+    %w[.skip_link button .button].each do |selector|
       assert_includes block, selector
     end
     assert_match(/button:active,\s*\.button:active/, block)
@@ -54,10 +54,10 @@ test "spacing takes the scale, not raw pixels" do
   end
 
   test "titles balance their lines and amounts use tabular figures" do
-    assert_match(/\.page-title \{[^}]*text-wrap: balance;/, PARTIALS.fetch("_base.scss"))
+    assert_match(/\.page_title \{[^}]*text-wrap: balance;/, PARTIALS.fetch("_base.scss"))
     numerals = PARTIALS.fetch("_base.scss")[/((?:\.[\w-]+,\n)+\.[\w-]+) \{\n  font-variant-numeric: tabular-nums;/, 1]
     assert numerals, "no tabular-nums rule"
-    %w[.item-price .sheet-total .line-sum .totals .cart-bar-meta .board-count].each do |selector|
+    %w[.item_price .sheet_total .line_sum .totals .cart_bar_meta .board_count].each do |selector|
       assert_includes numerals, selector
     end
   end

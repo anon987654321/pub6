@@ -1,7 +1,7 @@
 <% if track.playable_by?(nil, direct_link: true) %>
 <button
   type="button"
-  class="radio-track-card-share"
+  class="radio_track_card_share"
   data-controller="share"
   data-share-title-value="<%= track.title %>"
   data-share-url-value="<%= hosted_track_url(track) %>"

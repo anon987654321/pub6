@@ -2,7 +2,7 @@
   <% @group_order.each do |kind| %>
     <% items = @grouped_notifications[kind] || [] %>
     <% next if items.empty? %>
-    <section class="notification-group">
+    <section class="notification_group">
       <%= tag.h2 t("notifications.kinds.#{kind}") %>
       <% notification_clusters(kind, items).each do |cluster| %>
         <%= notification_cluster_card(cluster) %>

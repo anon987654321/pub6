@@ -13,7 +13,7 @@
   </nav>
 </header>
 
-<section class="form-wrap" aria-label="<%= t("outfits.generate_label") %>">
+<section class="form_wrap" aria-label="<%= t("outfits.generate_label") %>">
   <% if @weather.present? %>
     <%= tag.p StyleAssistant.weather_line(@weather, wind: true) %>
   <% end %>

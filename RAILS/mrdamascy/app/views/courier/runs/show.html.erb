@@ -3,22 +3,22 @@
 <%# Courier::RunsController#show provides @ready_orders (ready → "Hent",
     patch pickup) and @on_the_way_orders (picked_up → "Levert", patch deliver). %>
 
-<h1 class="page-title"><%= t("courier.title") %></h1>
+<h1 class="page_title"><%= t("courier.title") %></h1>
 
 <section class="card">
-  <h2 class="section-title"><%= t("courier.ready_title") %></h2>
+  <h2 class="section_title"><%= t("courier.ready_title") %></h2>
   <% if @ready_orders.empty? %>
     <%= tag.p t("courier.empty") %>
   <% end %>
   <% @ready_orders.each do |order| %>
     <%= render "courier/runs/stop", order:,
           action: button_to(t("courier.pickup"), courier_pickup_order_path(order),
-                            method: :patch, class: "button-primary") %>
+                            method: :patch, class: "button_primary") %>
   <% end %>
 </section>
 
 <section class="card">
-  <h2 class="section-title"><%= t("courier.onway_title") %></h2>
+  <h2 class="section_title"><%= t("courier.onway_title") %></h2>
   <% if @on_the_way_orders.empty? %>
     <%= tag.p t("courier.empty") %>
   <% end %>
@@ -26,7 +26,7 @@
   <% @on_the_way_orders.each do |order| %>
     <%= render "courier/runs/stop", order:,
           action: button_to(t("courier.deliver"), courier_deliver_order_path(order),
-                            method: :patch, class: "button-deliver",
+                            method: :patch, class: "button_deliver",
                             form: { data: { turbo_confirm: t("courier.deliver_confirm", id: order.id) } }) %>
   <% end %>
 </section>

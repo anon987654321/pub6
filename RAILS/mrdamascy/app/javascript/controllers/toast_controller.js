@@ -20,7 +20,7 @@ export default class extends Controller {
   dismiss() {
     if (this.element.dataset.dismissed) return
     this.element.dataset.dismissed = "true"
-    this.element.classList.add("toast-out")
+    this.element.classList.add("toast_out")
     setTimeout(() => this.element.remove(), 200)
   }
 }

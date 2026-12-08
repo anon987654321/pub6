@@ -62,6 +62,6 @@ export default class extends Controller {
     if (document.documentElement.dataset.displayMode !== mode) {
       document.documentElement.dataset.displayMode = mode
     }
-    document.querySelectorAll("nav").forEach((nav) => nav.classList.toggle("nav-visible", standalone))
+    document.querySelectorAll("nav").forEach((nav) => nav.classList.toggle("nav_visible", standalone))
   }
 }

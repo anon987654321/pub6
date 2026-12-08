@@ -94,7 +94,10 @@ class TestFix < Minitest::Test
 
   def test_foreign_changes_are_preserved_while_unrelated_owner_repairs_continue
     FileUtils.mkdir_p(File.join(@dir, "other"))
-    %w[blocked ok].each { |name| File.write(File.join(@dir, "other/#{name}.rb"), "x = 1\n") }
+    File.write(File.join(@dir, "other/blocked.rb"), "x = 1\n")
+    # Distinct content keeps this owner out of the duplicate-lead scope that
+    # now co-locates b.rb and other/blocked.rb.
+    File.write(File.join(@dir, "other/ok.rb"), "y = 1\n")
     commit_all(@dir)
     provider = foreign_repair_provider
     simulate_foreign_edits(provider)
@@ -105,7 +108,7 @@ class TestFix < Minitest::Test
     assert_includes result.reason, "preserved foreign source changes: b.rb, other/blocked.rb"
     assert_equal "x = 7\n", File.read(File.join(@dir, "b.rb"))
     assert_equal "x = 8\n", File.read(File.join(@dir, "other/blocked.rb"))
-    assert_equal "x = 2\n", File.read(File.join(@dir, "other/ok.rb"))
+    assert_equal "y = 2\n", File.read(File.join(@dir, "other/ok.rb"))
     assert_equal ["other/ok.rb"], @ledger.written_paths
     assert_equal %w[b.rb other/blocked.rb], @ledger.receipts.select { |r| r.tool == "foreign_change" }.map(&:target)
     assert @ledger.receipts.any? { |r| r.tool == "write" && !r.ok && r.target == "b.rb" }
@@ -168,6 +171,16 @@ class TestFix < Minitest::Test
     assert_equal [%w[MASTER/lib/deep/only.rb MASTER/lib/other.rb]], measured.fetch(:identical_content)
     assert_equal 1, Master::Scan.architecture_counts(measured).fetch(:identical_content)
     assert_equal measured, Master::Scan.architecture(identities.reverse)
+  end
+
+  def test_bounded_cross_owner_duplicate_groups_share_write_scope
+    paths = %w[MASTER/lib/master/a.rb MASTER/test/test_a.rb MASTER/tools/b.rb MASTER/tools/c.rb]
+    runner = fix
+    runner.instance_variable_set(:@architecture, Master::Scan.architecture(
+      paths.zip(%w[same test same distinct])))
+    scopes = runner.send(:repair_scopes, paths)
+    assert_includes scopes, paths.take(3)
+    assert_equal paths.sort, scopes.flatten.sort
   end
 
   def test_duplicate_excess_cannot_hide_behind_fewer_groups

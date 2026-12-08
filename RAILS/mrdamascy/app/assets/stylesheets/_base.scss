@@ -13,7 +13,7 @@ html {
 }
 
 // Skip link — first focusable element on every page, visible on focus only.
-.skip-link {
+.skip_link {
   position: absolute;
   inset-inline-start: var(--space-16);
   top: var(--space-8);
@@ -27,7 +27,7 @@ html {
   transition: transform var(--transition-fast) var(--ease-out);
 }
 
-.skip-link:focus-visible {
+.skip_link:focus-visible {
   transform: none;
 }
 
@@ -104,14 +104,14 @@ main.shell {
   background: var(--paper);
 }
 
-.brand-bar {
+.brand_bar {
   position: sticky;
   top: 0;
   z-index: var(--z-brand-bar);
   background: var(--brand-charcoal);
 }
 
-.brand-link {
+.brand_link {
   max-width: 480px;
   margin: 0 auto;
   display: flex;
@@ -121,7 +121,7 @@ main.shell {
   color: var(--paper);
 }
 
-.brand-logo {
+.brand_logo {
   display: block;
   flex: 0 0 auto;
   height: 32px;
@@ -131,20 +131,20 @@ main.shell {
   object-position: left center;
 }
 
-.brand-name {
+.brand_name {
   color: var(--paper);
   font-weight: 700;
   letter-spacing: 0.05em;
 }
 
 // Page titles ride the MASTER type_tokens: var(--text-title), var(--font).
-.page-title {
+.page_title {
   font-size: var(--text-title);
   margin: var(--space-4) 0 var(--space-12);
   text-wrap: balance;
 }
 
-.section-title {
+.section_title {
   font-size: var(--text-title);
   margin: var(--space-4) 0 var(--space-12);
   display: flex;
@@ -153,24 +153,24 @@ main.shell {
 }
 
 // A second section inside one card opens with the same 16px as a new card.
-.section-title:not(:first-child) {
+.section_title:not(:first-child) {
   margin-top: var(--space-16);
 }
 
 // Page flow: consecutive cards and greeting surfaces sit 16px apart, and so
 // does the closing row of page actions (track, back, log in).
-main.shell > :is(.card, .hero, .loyalty-card) + .card {
+main.shell > :is(.card, .hero, .loyalty_card) + .card {
   margin-top: var(--space-16);
 }
 
-.page-actions {
+.page_actions {
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
   margin-top: var(--space-16);
 }
 
-.app-footer {
+.app_footer {
   margin-top: var(--space-32);
   padding: var(--space-16) var(--space-4) var(--space-8);
   border-top: 1px solid var(--line);
@@ -178,22 +178,22 @@ main.shell > :is(.card, .hero, .loyalty-card) + .card {
   font-size: var(--text-meta);
 }
 
-.app-footer p {
+.app_footer p {
   margin: 0;
 }
 
-.footer-facts {
+.footer_facts {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   column-gap: var(--space-12);
 }
 
-.footer-facts span {
+.footer_facts span {
   white-space: nowrap;
 }
 
-.footer-sahtein {
+.footer_sahtein {
   color: var(--mint-700);
   font-weight: 700;
 }
@@ -223,15 +223,15 @@ body.act-item main.shell {
   font-size: var(--text-meta);
 }
 
-.toast-ok {
+.toast_ok {
   background: var(--mint-700);
 }
 
-.toast-alert {
+.toast_alert {
   background: var(--danger);
 }
 
-.toast-body {
+.toast_body {
   margin: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -240,7 +240,7 @@ body.act-item main.shell {
 
 // Fitts: the close control is a 44px target; negative margins keep the
 // toast bar visually compact.
-.toast-close {
+.toast_close {
   flex: none;
   width: 44px;
   height: 44px;
@@ -254,43 +254,43 @@ body.act-item main.shell {
   line-height: 1;
 }
 
-.toast-out {
+.toast_out {
   opacity: 0;
   transform: translateX(-50%) translateY(-6px);
   transition: opacity var(--transition-fast) var(--ease-out), transform var(--transition-fast) var(--ease-out);
 }
 
 // Amounts line up digit under digit in lists, totals and counts.
-.item-price,
-.option-price,
-.sheet-total,
-.line-sum,
-.cart-subtotal,
-.order-line,
+.item_price,
+.option_price,
+.sheet_total,
+.line_sum,
+.cart_subtotal,
+.order_line,
 .totals,
-.cart-bar-meta,
-.board-count {
+.cart_bar_meta,
+.board_count {
   font-variant-numeric: tabular-nums;
 }
 
 // MASTER motion law: honor prefers-reduced-motion — keep every state
 // readable, drop the movement. Enumerated per animated element so no
 // !important is needed (NO_IMPORTANT law). Centering transforms on fixed
-// chrome (.toast, .cart-bar) are layout, not motion — they survive.
+// chrome (.toast, .cart_bar) are layout, not motion — they survive.
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
-  .skip-link,
+  .skip_link,
   button,
   .button,
   .tab,
-  .step-star,
+  .step_star,
   .toast,
-  .toast-out,
-  .cart-bar,
-  .cart-bar-pulse {
+  .toast_out,
+  .cart_bar,
+  .cart_bar_pulse {
     transition: none;
     animation: none;
   }

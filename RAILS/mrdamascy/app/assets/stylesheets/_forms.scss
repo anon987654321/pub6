@@ -43,7 +43,7 @@ select:focus-visible {
 }
 
 // The phone and code fields are the login screen's whole job: larger type.
-.auth-form input:not([type="hidden"]) {
+.auth_form input:not([type="hidden"]) {
   font-size: var(--text-title);
   padding: var(--space-12) var(--space-16);
   letter-spacing: 0.05em;

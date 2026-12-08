@@ -16,7 +16,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     %w[/privacy /terms /cookies /safety /rules].each do |path|
       get path
       assert_response :success, path
-      assert_includes response.body, "legal-prose"
+      assert_includes response.body, "legal_prose"
     end
   end
 
@@ -32,34 +32,34 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   def test_guest_root_is_the_mark_four_looks_and_the_footer
     get root_url
     assert_response :success
-    assert_select ".amber-masthead--home .amber-logo-home", 1
-    assert_select ".amber-corner a[href=?]", new_session_path
+    assert_select ".amber_masthead__home .amber_logo_home", 1
+    assert_select ".amber_corner a[href=?]", new_session_path
     # Through the key, so it follows the locale amber resolves to (nb by default).
     assert_select "h1", text: I18n.t("home.looks.title")
-    assert_select ".amber-look", 4
+    assert_select ".amber_look", 4
     # Every look is named: an outfit's own name, else the name for its place.
-    css_select(".amber-look-title").each { |title| assert_predicate title.text.strip, :present? }
+    css_select(".amber_look_title").each { |title| assert_predicate title.text.strip, :present? }
     assert_includes response.body, I18n.t("home.looks.names.morning")
-    assert_select ".amber-look-position", minimum: 8
+    assert_select ".amber_look_position", minimum: 8
     # Each look opens on the whole outfit, then one slide per garment.
-    assert_select ".amber-look:first-of-type .amber-look-slide:first-child figcaption", /\A#{Regexp.escape(I18n.t("home.looks.whole"))}/
+    assert_select ".amber_look:first-of-type .amber_look_slide:first-child figcaption", /\A#{Regexp.escape(I18n.t("home.looks.whole"))}/
     refute_includes response.body, "look-zone"
     # A garment name reaches the page whether or not a demo wardrobe is seeded.
     assert_includes response.body, "Gold hoop earrings"
     # The landing page stays quiet when the public post index has no entries.
     # The one action it offers is the stranger ask, so the furniture stays
     # gone and any button present must be that ask, not dashboard chrome.
-    assert_select ".sidebar, .widgets, .amber-compose-box", 0
+    assert_select ".sidebar, .widgets, .amber_compose_box", 0
     css_select(".button").each do |button|
       assert_equal "encounter-cta", button.ancestors("section").first&.[]("class"),
                    "a guest page button outside the stranger ask is dashboard chrome"
     end
-    assert_not_includes response.body, 'class="master-embed-frame"'
+    assert_not_includes response.body, 'class="master_embed_frame"'
   end
 
   def test_the_footer_links_only_to_routes_that_answer
     get root_url
-    hrefs = css_select(".amber-footer a[href]").map { |a| a["href"] }.reject { |href| href.start_with?("mailto:") }
+    hrefs = css_select(".amber_footer a[href]").map { |a| a["href"] }.reject { |href| href.start_with?("mailto:") }
     assert_operator hrefs.size, :>=, 25
 
     hrefs.uniq.each do |href|
@@ -75,11 +75,11 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_url
 
     assert_response :success
-    assert_select ".amber-home-posts" do
+    assert_select ".amber_home_posts" do
       assert_select "h2", text: I18n.t("pages.community")
-      assert_select "article#post_#{post.id}.feed-card.post-reading-card", 1
-      assert_select "#post_#{post.id} .post-reading-layout", 1
-      assert_select "#post_#{post.id} .post-vote-rail", 1
+      assert_select "article#post_#{post.id}.feed_card.post_reading_card", 1
+      assert_select "#post_#{post.id} .post_reading_layout", 1
+      assert_select "#post_#{post.id} .post_vote_rail", 1
       assert_select "a[href=?]", posts_path
     end
   end
@@ -87,7 +87,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   def test_guest_root_can_open_master_embed
     get root_url(master: 1)
     assert_response :success
-    assert_includes response.body, 'class="master-embed-frame"'
+    assert_includes response.body, 'class="master_embed_frame"'
     assert_includes response.body, Rails.application.config.x.master_web_url
   end
 
@@ -101,7 +101,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     stub_weather { get root_url }
 
     assert_response :success
-    assert_select "ul.cpw-list > li.cpw-row", text: /Gala dress/
+    assert_select "ul.cpw_list > li.cpw_row", text: /Gala dress/
   end
 
   def test_signed_in_dashboard_offers_a_look_for_today
@@ -116,7 +116,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#today-look-title"
     # Cold and snowy, so the assistant reaches for the coat.
-    assert_select ".today-look-pick", text: /Wool coat/
+    assert_select ".today_look_pick", text: /Wool coat/
     # Saving posts to the same endpoint the dressing room uses.
     assert_select "form[action=?]", save_look_outfits_path
   end
@@ -134,7 +134,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     # One of two garments, not two of two.
-    assert_select ".dash-stats dd", text: "50%"
+    assert_select ".dash_stats dd", text: "50%"
   end
 
   # The week's plan formats a Date with :day, which existed only under
@@ -147,8 +147,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     stub_weather { get root_url }
 
     assert_response :success
-    assert_select ".plan-date", text: I18n.l(Date.current, format: :day)
-    assert_select "ul.plan-list > li.plan-row a", text: "Fredagsantrekk"
+    assert_select ".plan_date", text: I18n.l(Date.current, format: :day)
+    assert_select "ul.plan_list > li.plan_row a", text: "Fredagsantrekk"
   end
 
   # The dashboard named no place and kept its own 10/20 °C thresholds; the
@@ -158,8 +158,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     advice = I18n.t("home.wear_layers")
 
     stub_weather(temp: 4.0, description: "Rainy") { get root_url }
-    assert_select ".weather-bar", text: /Bergen.*Rainy.*4.*#{Regexp.escape(advice)}/m
-    assert_select ".weather-bar svg"
+    assert_select ".weather_bar", text: /Bergen.*Rainy.*4.*#{Regexp.escape(advice)}/m
+    assert_select ".weather_bar svg"
 
     stub_weather(temp: 4.0, description: "Rainy") { get outfits_url }
     assert_includes response.body, advice

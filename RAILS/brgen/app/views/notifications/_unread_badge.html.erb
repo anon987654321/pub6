@@ -6,6 +6,6 @@
 <span id="<%= local_assigns.fetch(:badge_id, "notifications-unread-badge") %>">
   <% if count.positive? %>
     <%= tag.sup count, class: "nav_link_badge", aria: { hidden: true } %>
-    <%= tag.span t("notifications.unread_count", count: count), class: "visually-hidden" %>
+    <%= tag.span t("notifications.unread_count", count: count), class: "visually_hidden" %>
   <% end %>
 </span>

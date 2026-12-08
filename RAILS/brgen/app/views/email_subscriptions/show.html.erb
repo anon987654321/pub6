@@ -1,7 +1,7 @@
 <%# Out of the index: the address is a secret token. %>
 <% content_for :head, robots_meta(index: false) %>
 <%# A section: the application layout already provides <main id="main-content">. %>
-<section class="form-wrap">
+<section class="form_wrap">
   <h1><%= t("email_preferences.title") %></h1>
   <p><%= t("email_preferences.intro") %></p>
 
@@ -24,5 +24,5 @@
   <p><%= t("email_preferences.unsubscribe_help") %></p>
   <%# destructive: no-confirm-ok — reversible — the address can subscribe again from any newsletter form %>
   <%= button_to t("email_preferences.unsubscribe"), email_subscription_path(token: @subscription.token),
-        method: :delete, class: "button button-ghost" %>
+        method: :delete, class: "button button_ghost" %>
 </section>

@@ -9,6 +9,6 @@
 <%= tag.span id: badge_id, data: title do %>
   <% if count.positive? %>
     <sup class="nav_link_badge" aria-hidden="true"><%= count > 99 ? "99+" : count %></sup>
-    <%= tag.span t("messages.unread_badge", count:), class: "visually-hidden" %>
+    <%= tag.span t("messages.unread_badge", count:), class: "visually_hidden" %>
   <% end %>
 <% end %>

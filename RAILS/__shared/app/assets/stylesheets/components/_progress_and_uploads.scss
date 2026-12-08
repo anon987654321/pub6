@@ -20,7 +20,7 @@ progress::-webkit-progress-value {
   border-radius: var(--radius-pill);
 }
 
-.direct-upload {
+.direct_upload {
   display: grid;
   align-items: center;
   gap: var(--space-2);
@@ -32,38 +32,38 @@ progress::-webkit-progress-value {
   font-size: var(--text-small);
 }
 
-.direct-upload-name {
+.direct_upload_name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.direct-upload-value {
+.direct_upload_value {
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
-.direct-upload-complete {
+.direct_upload_complete {
   border-color: var(--color-success);
 }
 
-.direct-upload-error {
+.direct_upload_error {
   border-color: var(--color-danger);
   color: var(--color-danger);
 }
 
 /* The phone shape: two tracks, with the progress bar wrapped onto a row of its
-   own. `.direct-upload-progress` has no rule outside this one, so stating it here
+   own. `.direct_upload_progress` has no rule outside this one, so stating it here
    is the whole of its placement. This was the other way round — three tracks in
    the base and a max-width: 480px block cutting back to two — which also made 480
    a ceiling while the inversions elsewhere in this pass made it a floor. At
    exactly 480px both matched and source order decided; breakpoint_lint calls that
    ambiguous_edge and it was the failure that caught this file. */
-.direct-upload {
+.direct_upload {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
-.direct-upload-progress {
+.direct_upload_progress {
   grid-column: 1 / -1;
   grid-row: 2;
 }
@@ -71,11 +71,11 @@ progress::-webkit-progress-value {
 /* From xs up there is room for the third track, and the progress bar rejoins the
    row instead of wrapping under it. */
 @media (min-width: 480px) {
-  .direct-upload {
+  .direct_upload {
     grid-template-columns: minmax(0, 1fr) minmax(80px, 2fr) auto;
   }
 
-  .direct-upload-progress {
+  .direct_upload_progress {
     grid-column: auto;
     grid-row: auto;
   }

@@ -47,8 +47,8 @@ class MapsRefinementsTest < ActionDispatch::IntegrationTest
 
     get maps.place_path(@place)
     assert_response :success
-    assert_select "form.check-in-form[action=?]", maps.check_in_place_path(@place)
-    assert_select "form.check-in-form[style]", 0
+    assert_select "form.check_in_form[action=?]", maps.check_in_place_path(@place)
+    assert_select "form.check_in_form[style]", 0
   end
 
   test "someone who shared a location weeks ago is not nearby" do

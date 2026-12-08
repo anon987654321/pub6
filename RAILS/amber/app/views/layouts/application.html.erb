@@ -11,7 +11,7 @@
     mechanism: _theme_bootstrap overwrites this from localStorage before paint
     if the reader has chosen, so a saved preference still wins and nothing
     flashes. %>
-<html lang="<%= I18n.locale %>" data-theme="light" class="chrome-hidden">
+<html lang="<%= I18n.locale %>" data-theme="light" class="chrome_hidden">
 <head>
   <meta charset="utf-8">
   <meta name="view-transition" content="same-origin">
@@ -45,7 +45,7 @@
   <%= json_ld_script(organization_json_ld(site_name: "Amber", url: root_url)) %>
   <%= javascript_importmap_tags %>
 </head>
-<body class="<%= "auth-surface" if controller_path.in?(%w[sessions passwords registrations]) %>"
+<body class="<%= "auth_surface" if controller_path.in?(%w[sessions passwords registrations]) %>"
       data-layout="document"
       data-layout-contract="shared-layout"
       data-surface="luxury"
@@ -55,14 +55,14 @@
       data-feed-hotkey-coach-value="<%= t("hotkeys.coach") %>"
       data-feed-hotkey-coach-dismiss-value="<%= t("hotkeys.coach_dismiss") %>"
       data-browser-fingerprint-url-value="<%= fingerprint_path %>">
-<a class="skip-link" href="#main-content"><%= t("skip_to_content") %></a>
+<a class="skip_link" href="#main-content"><%= t("skip_to_content") %></a>
     <%# The shared icon sprite: every icon(...) <use> resolves against it. The
         shared theme toggle's sun icon was referencing symbols this app never
         included. %>
     <%= render "shared/icon_sprite" if icon_sprite? %>
 <%# The header is two icons in the top corner, as brgen's is: the account (or
     sign-in) link and the theme toggle. The dark palette is written as
-    :root[data-theme="dark"] .theme-root; the account link sits beside the toggle.
+    :root[data-theme="dark"] .theme_root; the account link sits beside the toggle.
 
     Below it, amber's own Caprasimo mark, centred: large on the home page, where
     it is the first screen, and at a bar's size everywhere else. The viewBox is
@@ -70,29 +70,29 @@
 <%= render "shared/theme_toggle", storage_key: "amber-theme" %>
 <% home = current_page?(root_path) %>
 
-<div class="theme-root">
-<div class="amber-corner" role="region" aria-label="<%= t("nav.account") %>">
+<div class="theme_root">
+<div class="amber_corner" role="region" aria-label="<%= t("nav.account") %>">
   <% if authenticated? %>
-    <%= link_to user_path(Current.user), class: "amber-corner-link", title: t("nav.account"), aria: { label: t("nav.account") } do %><%= icon :profile, size: 20 %><% end %>
+    <%= link_to user_path(Current.user), class: "amber_corner_link", title: t("nav.account"), aria: { label: t("nav.account") } do %><%= icon :profile, size: 20 %><% end %>
   <% else %>
-    <%= link_to new_session_path, class: "amber-corner-link", title: t("nav.sign_in"), aria: { label: t("nav.sign_in") } do %><%= icon :sign_in, size: 20 %><% end %>
+    <%= link_to new_session_path, class: "amber_corner_link", title: t("nav.sign_in"), aria: { label: t("nav.sign_in") } do %><%= icon :sign_in, size: 20 %><% end %>
   <% end %>
 </div>
 
-<header class="amber-masthead<%= " amber-masthead--home" if home %>">
+<header class="amber_masthead<%= " amber_masthead__home" if home %>">
   <% if home %>
     <%# Decorative pixel-anime layer is a sibling of the canonical logo link.
         It cannot mask, filter, transform or otherwise touch the SVG. %>
-    <div class="amber-magic-layer" aria-hidden="true">
-      <span class="amber-magic-pixel-star amber-magic-pixel-star--one"></span>
-      <span class="amber-magic-pixel-star amber-magic-pixel-star--two"></span>
-      <span class="amber-magic-pixel-star amber-magic-pixel-star--three"></span>
-      <span class="amber-magic-sakura amber-magic-sakura--one"></span>
-      <span class="amber-magic-sakura amber-magic-sakura--two"></span>
-      <span class="amber-magic-shooting-star"></span>
+    <div class="amber_magic_layer" aria-hidden="true">
+      <span class="amber_magic_pixel_star amber_magic_pixel_star__one"></span>
+      <span class="amber_magic_pixel_star amber_magic_pixel_star__two"></span>
+      <span class="amber_magic_pixel_star amber_magic_pixel_star__three"></span>
+      <span class="amber_magic_sakura amber_magic_sakura__one"></span>
+      <span class="amber_magic_sakura amber_magic_sakura__two"></span>
+      <span class="amber_magic_shooting_star"></span>
     </div>
   <% end %>
-  <%= link_to root_path, class: "amber-logo-home", aria: { label: t("nav.brand_home") } do %>
+  <%= link_to root_path, class: "amber_logo_home", aria: { label: t("nav.brand_home") } do %>
     <%# The canonical Caprasimo swoosh unless a deploy asked for one of the
         approved alternative marks (AMBER_LOGO_VARIANT -> AmberLogoHelper). %>
     <% variant_mark = amber_variant_logo_tag(amber_logo_variant) %>
@@ -105,7 +105,7 @@
 </header>
 
 <% if home %>
-  <nav class="amber-editorial-nav" aria-label="<%= t("nav.primary_nav") %>">
+  <nav class="amber_editorial_nav" aria-label="<%= t("nav.primary_nav") %>">
     <%= link_to t("home.new_in"), items_path %>
     <%= link_to t("nav.outfits"), outfits_path %>
     <%= link_to t("nav.feed"), posts_path %>
@@ -114,17 +114,17 @@
   </nav>
 <% end %>
 
-<div class="app-shell" data-controller="scroll-chrome" data-scroll-chrome-storage-key-value="pub5:tab-bar:open">
+<div class="app_shell" data-controller="scroll-chrome" data-scroll-chrome-storage-key-value="pub5:tab-bar:open">
   <div class="layout">
     <%# The home page is the logo, the four looks and the footer: no rails. %>
     <% unless home %>
-    <div class="sidebar-swiper" data-controller="edge-swiper" data-edge-swiper-edge-value="left" data-turbo-permanent>
+    <div class="sidebar_swiper" data-controller="edge-swiper" data-edge-swiper-edge-value="left" data-turbo-permanent>
     <aside class="sidebar" data-edge-swiper-target="root">
       <nav role="navigation" aria-label="<%= t("nav.primary_nav") %>">
         <%= render "shared/sidebar_nav" %>
       </nav>
     </aside>
-    <button type="button" class="edge-grip edge-grip-start" data-edge-swiper-target="grip"
+    <button type="button" class="edge_grip edge_grip_start" data-edge-swiper-target="grip"
             data-action="click->edge-swiper#toggle" aria-label="<%= t("nav.show_sidebar") %>" aria-expanded="false"></button>
     </div>
     <% end %>
@@ -137,8 +137,8 @@
     </main>
 
     <% unless home %>
-    <div class="widgets-swiper" data-controller="edge-swiper" data-edge-swiper-edge-value="right">
-    <button type="button" class="edge-grip edge-grip-end" data-edge-swiper-target="grip"
+    <div class="widgets_swiper" data-controller="edge-swiper" data-edge-swiper-edge-value="right">
+    <button type="button" class="edge_grip edge_grip_end" data-edge-swiper-target="grip"
             data-action="click->edge-swiper#toggle" aria-label="<%= t("nav.show_widgets") %>" aria-expanded="false"></button>
     <aside class="widgets" aria-label="<%= t("nav.show_widgets") %>" data-edge-swiper-target="root">
       <%= render "shared/widgets" %>
@@ -155,19 +155,19 @@
       shape Shared::Authentication documents. %>
   <%= render "shared/nearby_chat_widget", title: t("nav.messages") %>
 
-  <div class="tab-bar-coach"
+  <div class="tab_bar_coach"
        data-scroll-chrome-target="coach"
        hidden
        role="status"
        aria-live="polite">
-    <p class="tab-bar-coach-text"><%= t("nav.menu_coach") %></p>
-    <div class="tab-bar-coach-actions">
-      <button type="button" class="tab-bar-coach-dismiss" data-action="scroll-chrome#dismissCoach"><%= t("nav.menu_coach_dismiss") %></button>
-      <button type="button" class="tab-bar-coach-show" data-action="scroll-chrome#reveal"><%= t("nav.show_menu") %></button>
+    <p class="tab_bar_coach_text"><%= t("nav.menu_coach") %></p>
+    <div class="tab_bar_coach_actions">
+      <button type="button" class="tab_bar_coach_dismiss" data-action="scroll-chrome#dismissCoach"><%= t("nav.menu_coach_dismiss") %></button>
+      <button type="button" class="tab_bar_coach_show" data-action="scroll-chrome#reveal"><%= t("nav.show_menu") %></button>
     </div>
   </div>
   <button type="button"
-          class="tab-bar-peel"
+          class="tab_bar_peel"
           data-scroll-chrome-target="peel"
           data-action="scroll-chrome#reveal"
           aria-controls="app-tab-bar"
@@ -175,33 +175,33 @@
           aria-label="<%= t("nav.show_menu") %>"></button>
   <nav id="app-tab-bar"
        role="navigation"
-       class="tab-bar"
+       class="tab_bar"
        aria-label="<%= t("nav.mobile_nav") %>"
        data-scroll-chrome-target="bar"
        data-turbo-permanent>
-    <%= link_to root_path, class: "tab-item", aria: { label: t("nav.home"), current: current_page?(root_path) ? "page" : nil } do %>
+    <%= link_to root_path, class: "tab_item", aria: { label: t("nav.home"), current: current_page?(root_path) ? "page" : nil } do %>
       <%= icon :home, size: 26 %>
     <% end %>
     <% if authenticated? %>
-      <%= link_to feed_posts_path, class: "tab-item", aria: { label: t("nav.feed"), current: current_page?(feed_posts_path) ? "page" : nil } do %>
+      <%= link_to feed_posts_path, class: "tab_item", aria: { label: t("nav.feed"), current: current_page?(feed_posts_path) ? "page" : nil } do %>
         <%= icon :explore, size: 26 %>
       <% end %>
-      <%= link_to items_path, class: "tab-item",
+      <%= link_to items_path, class: "tab_item",
             aria: { label: t("nav.wardrobe"), current: nav_current(items_path, section: "items") } do %>
         <%= icon :shirt, size: 26 %>
       <% end %>
       <% outfits_current = nav_current(outfits_path, section: "outfits", except: %w[dressing_room]) %>
-      <%= link_to outfits_path, class: "tab-item", aria: { label: t("nav.outfits"), current: outfits_current } do %>
+      <%= link_to outfits_path, class: "tab_item", aria: { label: t("nav.outfits"), current: outfits_current } do %>
         <%= icon :layers, size: 26 %>
       <% end %>
     <% else %>
-      <%= link_to posts_path, class: "tab-item", aria: { label: t("nav.feed"), current: current_page?(posts_path) ? "page" : nil } do %>
+      <%= link_to posts_path, class: "tab_item", aria: { label: t("nav.feed"), current: current_page?(posts_path) ? "page" : nil } do %>
         <%= icon :explore, size: 26 %>
       <% end %>
-      <%= link_to demo_wardrobe_path, class: "tab-item", aria: { label: t("nav.demo"), current: current_page?(demo_wardrobe_path) ? "page" : nil } do %>
+      <%= link_to demo_wardrobe_path, class: "tab_item", aria: { label: t("nav.demo"), current: current_page?(demo_wardrobe_path) ? "page" : nil } do %>
         <%= icon :play, size: 26 %>
       <% end %>
-      <%= link_to new_session_path, class: "tab-item", aria: { label: t("nav.sign_in"), current: current_page?(new_session_path) ? "page" : nil } do %>
+      <%= link_to new_session_path, class: "tab_item", aria: { label: t("nav.sign_in"), current: current_page?(new_session_path) ? "page" : nil } do %>
         <%= icon :sign_in, size: 26 %>
       <% end %>
     <% end %>

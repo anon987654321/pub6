@@ -1,21 +1,21 @@
 // Item sheet: head, options, quantity stepper, pinned add button. The
 // option chips and stepper are shared with checkout and the cart.
 // The head is left-aligned like the hero (z-pattern, max 3 centered lines).
-.sheet-head {
+.sheet_head {
   border: 0;
   border-radius: var(--radius);
   padding: var(--space-24) var(--space-20);
   margin-bottom: var(--space-16);
 }
 
-.sheet-emoji {
+.sheet_emoji {
   display: block;
   font-size: var(--text-display-extra-large);
   line-height: 1;
   margin-bottom: var(--space-8);
 }
 
-.sheet-facts {
+.sheet_facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -23,11 +23,11 @@
   margin: var(--space-8) 0 0;
 }
 
-.sheet-description {
+.sheet_description {
   font-size: var(--text-body);
 }
 
-.origin-story {
+.origin_story {
   border-inline-start: 3px solid var(--mint-300);
   padding: var(--space-4) 0 var(--space-4) var(--space-12);
   color: var(--ink-soft);
@@ -35,18 +35,18 @@
   font-style: italic;
 }
 
-.sheet-allergens h2 {
+.sheet_allergens h2 {
   font-size: var(--text-meta);
   font-weight: 700;
   margin: 0;
 }
 
-.sheet-allergens p {
+.sheet_allergens p {
   font-size: var(--text-meta);
   margin: var(--space-4) 0 0;
 }
 
-.option-group legend {
+.option_group legend {
   display: flex;
   align-items: center;
   gap: var(--space-8);
@@ -56,18 +56,18 @@
 }
 
 // The sauce cap, said in the legend beside the group's name.
-.legend-note {
+.legend_note {
   color: var(--ink-soft);
   font-size: var(--text-meta);
 }
 
-.option-chips {
+.option_chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
 }
 
-.option-chip {
+.option_chip {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -80,34 +80,34 @@
   cursor: pointer;
 }
 
-.option-chip input[type="checkbox"],
-.option-chip input[type="radio"] {
+.option_chip input[type="checkbox"],
+.option_chip input[type="radio"] {
   accent-color: var(--mint-600);
   margin: 0;
 }
 
-.option-chip:has(input:checked) {
+.option_chip:has(input:checked) {
   background: var(--mint-100);
   border-color: var(--mint-300);
 }
 
-.option-chip input:disabled {
+.option_chip input:disabled {
   opacity: 0.4;
 }
 
-.option-price {
+.option_price {
   color: var(--ink-soft);
   font-size: var(--text-meta);
 }
 
 // Quantity stepper.
-.quantity-stepper {
+.quantity_stepper {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
 }
 
-.quantity-button {
+.quantity_button {
   flex: none;
   width: 44px;
   height: 44px;
@@ -120,7 +120,7 @@
   padding: 0;
 }
 
-.quantity-input {
+.quantity_input {
   width: 56px;
   text-align: center;
   font-weight: 700;
@@ -129,7 +129,7 @@
   padding: var(--space-12) var(--space-4);
 }
 
-.sheet-total {
+.sheet_total {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -140,7 +140,7 @@
 
 // Sticky pay bar for the sheet — flat chrome above the tab bar: solid
 // surface + 1px border, no gradient (pixel_perfection).
-.sheet-footer {
+.sheet_footer {
   position: fixed;
   inset-inline: 0;
   bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom, 0px));
@@ -153,12 +153,12 @@
   pointer-events: none;
 }
 
-.sheet-footer .button {
+.sheet_footer .button {
   pointer-events: auto;
   max-width: 448px;
 }
 
-.sheet-photo {
+.sheet_photo {
   display: block;
   width: 100%;
   max-width: 320px;

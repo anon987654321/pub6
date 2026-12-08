@@ -52,16 +52,16 @@
       <% palette_recents = SearchRecent.recent_for(Current.user) if Current.user.present? && !Current.user.guest? %>
       <% if palette_recents.present? %>
         <nav class="search_palette_recents" aria-labelledby="search-palette-recents-title">
-          <%= tag.h2 t("nav.recent_searches"), id: "search-palette-recents-title", class: "city-network-heading" %>
-          <ul class="search-recents-list">
+          <%= tag.h2 t("nav.recent_searches"), id: "search-palette-recents-title", class: "city_network_heading" %>
+          <ul class="search_recents_list">
             <% palette_recents.each do |recent| %>
-              <li class="search-recents-item">
-                <%= link_to recent.query, main_app.global_search_path(q: recent.query), class: "search-recents-link" %>
+              <li class="search_recents_item">
+                <%= link_to recent.query, main_app.global_search_path(q: recent.query), class: "search_recents_link" %>
               </li>
             <% end %>
           </ul>
           <%= button_to t("nav.clear_recent_searches"), main_app.clear_recent_searches_path, method: :delete,
-                class: "button button-ghost",
+                class: "button button_ghost",
                 data: { turbo_confirm: t("nav.confirm_clear_recent_searches") } %>
         </nav>
       <% end %>

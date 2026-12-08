@@ -1,19 +1,19 @@
 <% heading = @recording_creator ? t("playlist.creator_recordings", creator: @recording_creator.display_name) : t("playlist.hosted_tracks") %>
 <% content_for :title, heading %>
 
-<div class="radio-home">
-  <header class="radio-home-header">
+<div class="radio_home">
+  <header class="radio_home_header">
     <div>
-      <p class="radio-home-label"><%= t("playlist.home_title") %></p>
+      <p class="radio_home_label"><%= t("playlist.home_title") %></p>
       <%= tag.h1 heading %>
     </div>
     <nav tabindex="0" aria-label="<%= t("radio.navigation") %>">
-      <%= link_to t("playlist.browse_playlists"), playlists_path, class: "radio-home-link" %>
-      <%= link_to t("playlist.sets"), sets_path, class: "radio-home-link" %>
-      <%= link_to t("playlist.all_recordings"), hosted_tracks_path, class: "radio-home-link" if @creator %>
+      <%= link_to t("playlist.browse_playlists"), playlists_path, class: "radio_home_link" %>
+      <%= link_to t("playlist.sets"), sets_path, class: "radio_home_link" %>
+      <%= link_to t("playlist.all_recordings"), hosted_tracks_path, class: "radio_home_link" if @creator %>
       <% if authenticated? %>
-        <%= link_to t(@mine ? "playlist.all_recordings" : "playlist.my_recordings"), hosted_tracks_path(mine: @mine ? nil : "1"), class: "radio-home-link" %>
-        <%= link_to t("playlist.upload_track"), new_hosted_track_path, class: "radio-home-link radio-home-link--primary" %>
+        <%= link_to t(@mine ? "playlist.all_recordings" : "playlist.my_recordings"), hosted_tracks_path(mine: @mine ? nil : "1"), class: "radio_home_link" %>
+        <%= link_to t("playlist.upload_track"), new_hosted_track_path, class: "radio_home_link radio_home_link__primary" %>
       <% end %>
     </nav>
   </header>
@@ -31,16 +31,16 @@
       <%= f.text_field :genre, value: @genre %>
     </div>
     <%= f.submit t("playlist.filter_recordings"), class: "button" %>
-    <%= link_to t("playlist.clear_recording_filters"), hosted_tracks_path(mine: @mine ? "1" : nil, creator: @creator, view: ("covers" if covers)), class: "button button-ghost" %>
+    <%= link_to t("playlist.clear_recording_filters"), hosted_tracks_path(mine: @mine ? "1" : nil, creator: @creator, view: ("covers" if covers)), class: "button button_ghost" %>
   <% end %>
 
   <% if @tracks.any? %>
-    <section class="radio-discovery" aria-label="<%= t("playlist.hosted_tracks") %>">
+    <section class="radio_discovery" aria-label="<%= t("playlist.hosted_tracks") %>">
       <%= link_to t(covers ? "playlist.list_view" : "playlist.cover_view"),
             hosted_tracks_path(request.query_parameters.except("page", "format").merge("view" => (covers ? nil : "covers"))),
-            class: "radio-home-link" %>
+            class: "radio_home_link" %>
       <%= tag.div data: { controller: ("carousel" if covers) } do %>
-        <div id="hosted_tracks" class="radio-track-list<%= " radio-track-list--covers swiper-wrapper" if covers %>"
+        <div id="hosted_tracks" class="radio_track_list<%= " radio_track_list__covers swiper-wrapper" if covers %>"
              <% if covers %>
              tabindex="0" role="group" aria-label="<%= t("playlist.cover_view") %>"
              <% end %>>

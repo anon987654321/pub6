@@ -12,7 +12,7 @@
     previous. A pause button on the tunnel would look live and discard the click,
     which is the exact defect removed from the feed's repost button earlier today.
 
-    The bar owns --tab-bar-h. .nearby-chat-widget already reads that token to lift
+    The bar owns --tab-bar-h. .nearby_chat_widget already reads that token to lift
     itself clear of bottom chrome (shared/_shell_widgets.scss), so declaring the
     height here means the chat tab moves with the bar instead of playlist
     hardcoding 72px and 88px in two rules 340 lines apart. %>
@@ -25,17 +25,17 @@
     bar that has slid off-screen cannot be hovered. 6000ms on arrival so the
     controls can be found before they leave; 3000 once the reader has touched
     them. prefers-reduced-motion keeps it put. %>
-<nav class="playlist-transport-bar"
+<nav class="playlist_transport_bar"
      role="group"
      data-controller="nav-autohide"
-     data-nav-autohide-hidden-class="playlist-transport-bar--hidden"
+     data-nav-autohide-hidden-class="playlist_transport_bar__hidden"
      data-nav-autohide-edge-value="bottom"
      data-nav-autohide-zone-value="72"
      data-nav-autohide-delay-value="6000"
      data-nav-autohide-idle-value="3000"
      aria-label="<%= t("playlist.transport") %>">
   <% if controls.include?("previous") %>
-    <button type="button" class="transport-button" data-action="<%= act.call("previous") %>"
+    <button type="button" class="transport_button" data-action="<%= act.call("previous") %>"
             aria-label="<%= t("playlist.previous") %>">
       <%= icon :previous, size: 20 %>
     </button>
@@ -45,15 +45,15 @@
     <%# Not the playBtn target. That one is the footer's text button and
         #syncPlayButton writes textContent into it, which would erase an SVG.
         This carries both glyphs and flips them by class instead. %>
-    <button type="button" class="transport-button transport-button--primary"
+    <button type="button" class="transport_button transport_button__primary"
             data-action="<%= act.call("toggle") %>"
             data-playlist-player-target="playIcon"
             aria-label="<%= t("playlist.play_pause") %>">
-      <%= icon :play, size: 22, css_class: "transport-icon-play" %>
-      <%= icon :pause, size: 22, css_class: "transport-icon-pause" %>
+      <%= icon :play, size: 22, css_class: "transport_icon_play" %>
+      <%= icon :pause, size: 22, css_class: "transport_icon_pause" %>
     </button>
   <% elsif controls.include?("play") %>
-    <button type="button" class="transport-button transport-button--primary"
+    <button type="button" class="transport_button transport_button__primary"
             data-action="<%= act.call("play") %>"
             aria-label="<%= t("playlist.play") %>">
       <%= icon :play, size: 22 %>
@@ -61,22 +61,22 @@
   <% end %>
 
   <% if controls.include?("stop") %>
-    <button type="button" class="transport-button" data-action="<%= act.call("stop") %>"
+    <button type="button" class="transport_button" data-action="<%= act.call("stop") %>"
             aria-label="<%= t("playlist.stop") %>">
       <%= icon :stop, size: 20 %>
     </button>
   <% end %>
 
   <% if controls.include?("next") %>
-    <button type="button" class="transport-button" data-action="<%= act.call("next") %>"
+    <button type="button" class="transport_button" data-action="<%= act.call("next") %>"
             aria-label="<%= t("playlist.next") %>">
       <%= icon :next, size: 20 %>
     </button>
   <% end %>
 
   <% if controls.include?("volume") %>
-    <label class="transport-volume">
-      <span class="visually-hidden"><%= t("playlist.volume") %></span>
+    <label class="transport_volume">
+      <span class="visually_hidden"><%= t("playlist.volume") %></span>
       <input type="range" min="0" max="1" step="0.01" value="1"
              data-action="input-><%= scope %>#setVolume"
              aria-label="<%= t("playlist.volume") %>">

@@ -10,12 +10,12 @@
   <link rel="stylesheet" href="/styles/master_embed.css">
 </head>
 <body>
-  <a class="skip-link" href="#main-content"><%= t("skip_to_content") %></a>
+  <a class="skip_link" href="#main-content"><%= t("skip_to_content") %></a>
   <main id="main-content">
   <%= link_to t("master.open_full"), master_web_url,
-        class: "master-embed-open", target: "_blank", rel: "noopener noreferrer" %>
+        class: "master_embed_open", target: "_blank", rel: "noopener noreferrer" %>
   <iframe
-    class="master-embed-frame"
+    class="master_embed_frame"
     src="<%= master_web_url(autostart: true, embed: true) %>"
     title="MASTER"
     <% if master_preview_enabled? %>

@@ -7,7 +7,7 @@
 // ============================================================ chrome: nav
 
 /* Sticky feed header — single source (accent underline + scroll fade) */
-.feed-header {
+.feed_header {
   position: sticky;
   top: 0;
   z-index: var(--z-chrome);
@@ -16,7 +16,7 @@
   background: var(--bg);
 }
 
-.feed-header h1 {
+.feed_header h1 {
   margin: 0;
   padding: var(--space-4) var(--space-4) var(--space-2);
   font-size: var(--text-title);
@@ -24,7 +24,7 @@
   letter-spacing: var(--tracking-tighter);
 }
 
-.feed-tabs {
+.feed_tabs {
   display: flex;
   gap: 0;
   overflow-x: auto;
@@ -47,9 +47,9 @@
   scroll-padding-inline-start: var(--brand-mark-inline);
 }
 
-.feed-tabs::-webkit-scrollbar { display: none; }
+.feed_tabs::-webkit-scrollbar { display: none; }
 
-.feed-tab {
+.feed_tab {
   /* These verticals are brgen's primary nav, so they read as destinations, not
      as metadata. scroll-snap-align pairs with the scroller's snap type above. */
   padding: var(--space-3) var(--space-5);
@@ -73,24 +73,24 @@
   transition: color var(--transition-fast) var(--ease-out), background var(--transition-fast) var(--ease-out), border-color var(--transition-fast) var(--ease-out);
 }
 
-.feed-tab:hover {
+.feed_tab:hover {
   color: var(--text);
   background: var(--hover-subtle);
   text-decoration: none;
 }
 
-.feed-tab.active {
+.feed_tab.active {
   color: var(--text);
   font-weight: var(--weight-bold);
   border-bottom-color: var(--accent);
 }
 
-a.feed-tab { text-decoration: none; }
+a.feed_tab { text-decoration: none; }
 
 /* The parts of the compose styling the <dialog> composer uses. */
-.compose-hint details summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; }
+.compose_hint details summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; }
 
-.compose-avatar {
+.compose_avatar {
   width: 40px;
   height: 40px;
   border-radius: var(--radius-pill);
@@ -104,7 +104,7 @@ a.feed-tab { text-decoration: none; }
   color: var(--text-secondary);
 }
 
-.compose-input {
+.compose_input {
   width: 100%;
   border: 0;
   background: transparent;
@@ -117,11 +117,11 @@ a.feed-tab { text-decoration: none; }
   min-height: var(--tap-min);
 }
 
-.compose-input::placeholder { color: var(--text-secondary); }
-.compose-input:focus:not(:focus-visible) { outline: none; }
+.compose_input::placeholder { color: var(--text-secondary); }
+.compose_input:focus:not(:focus-visible) { outline: none; }
 
-.compose-actions { display: flex; gap: var(--space-3); color: var(--text-secondary); font-size: var(--text-base); }
-.compose-action {
+.compose_actions { display: flex; gap: var(--space-3); color: var(--text-secondary); font-size: var(--text-base); }
+.compose_action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -135,13 +135,13 @@ a.feed-tab { text-decoration: none; }
 
 /* Photo/video/audio are real <label> triggers around a hidden file input,
    not disabled placeholder buttons -- give them the enabled treatment. */
-label.compose-action {
+label.compose_action {
   opacity: 1;
   cursor: pointer;
   transition: color var(--transition-fast) var(--ease-out);
 }
-label.compose-action:hover { color: var(--text); }
-.compose-hint { font-size: var(--font-size); margin: var(--space-2) 0 0; }
+label.compose_action:hover { color: var(--text); }
+.compose_hint { font-size: var(--font-size); margin: var(--space-2) 0 0; }
 
 /* Under the wordmark on a phone, beside it from md up. --top-band-block is the
    fixed band's own height, published by _layout_chrome for exactly this: the
@@ -215,7 +215,7 @@ label.compose-action:hover { color: var(--text); }
      the trailing one. */
   margin-inline: var(--nav-clear) var(--nav-clear-end);
   justify-content: safe center;
-  /* Same swipe contract as .feed-tabs: pan-x so Chrome on a phone does not
+  /* Same swipe contract as .feed_tabs: pan-x so Chrome on a phone does not
      wait to see if the gesture is a vertical page scroll, and overscroll that
      does not chain into pull-to-refresh. */
   touch-action: pan-x;
@@ -502,7 +502,7 @@ label.compose-action:hover { color: var(--text); }
 // #ffffff, so a rail on --surface against a pane on --bg would have no seam.
 //
 // Two borders survive and each cites its rule:
-//   .messenger-composer-box   the form-field exemption — you must see where to type
-//   .messenger-details-panel  ui_polish.flat_ui — floating chrome is 1px border
+//   .messenger_composer_box   the form-field exemption — you must see where to type
+//   .messenger_details_panel  ui_polish.flat_ui — floating chrome is 1px border
 //                             plus an elevated surface, never a shadow
 // ============================================================ /module: brgen_navigation

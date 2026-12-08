@@ -1,12 +1,12 @@
 // Sahtein-kortet — Damascus-motif card with 10 stampable 8-point stars.
-.loyalty-card {
+.loyalty_card {
   border: 0;
   border-radius: var(--radius);
   padding: var(--space-24) var(--space-16);
   text-align: center;
 }
 
-.loyalty-brand {
+.loyalty_brand {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -16,13 +16,13 @@
   margin: 0;
 }
 
-.loyalty-mark {
+.loyalty_mark {
   display: inline-block;
   width: 28px;
   height: 28px;
 }
 
-.loyalty-stars {
+.loyalty_stars {
   display: grid;
   grid-template-columns: repeat(5, 32px);
   justify-content: center;
@@ -32,25 +32,25 @@
   margin: var(--space-16) 0 var(--space-12);
 }
 
-.loyalty-star {
+.loyalty_star {
   width: 32px;
   height: 32px;
   background: var(--mint-200);
   transition: background-color var(--transition-normal) var(--ease-out);
 }
 
-.loyalty-star-stamped {
+.loyalty_star_stamped {
   background: var(--gold);
 }
 
-.loyalty-progress {
+.loyalty_progress {
   font-weight: 700;
   color: var(--mint-700);
   margin-bottom: 0;
 }
 
 // Rules list with small star bullets.
-.loyalty-rules li {
+.loyalty_rules li {
   list-style: none;
   position: relative;
   padding: var(--space-8) 0 var(--space-8) var(--space-28);
@@ -58,7 +58,7 @@
   font-size: var(--text-meta);
 }
 
-.loyalty-rules li::before {
+.loyalty_rules li::before {
   content: "✦";
   position: absolute;
   left: var(--space-4);
@@ -67,11 +67,11 @@
   font-size: var(--text-meta);
 }
 
-.loyalty-rules-card .button {
+.loyalty_rules_card .button {
   margin-top: var(--space-8);
 }
 
 // Guests see one line and the way in.
-.loyalty-login p {
+.loyalty_login p {
   margin: 0 0 var(--space-8);
 }

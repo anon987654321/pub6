@@ -82,7 +82,7 @@ export default class extends Controller {
     this._fallbackTimer = window.setTimeout(() => {
       if (!this.app?.audioEngine?.isPlaying && this.hasOverlayTarget) {
         this.overlayTarget.hidden = false
-        this.overlayTarget.querySelector(".radio-start-hint")?.replaceChildren(
+        this.overlayTarget.querySelector(".radio_start_hint")?.replaceChildren(
           document.createTextNode("tap if silent")
         )
       }

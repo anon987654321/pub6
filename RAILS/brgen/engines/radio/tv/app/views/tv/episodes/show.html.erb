@@ -1,7 +1,7 @@
 <% episode_line = t("tv.episode_line", number: @episode.number, title: @episode.title) %>
 <% content_for :title, "#{@show.title} — #{episode_line}" %>
 
-<div class="page-header">
+<div class="page_header">
   <%= tag.h1 "#{@show.title} — #{episode_line}" %>
 </div>
 
@@ -10,9 +10,9 @@
     a card linking somewhere else. %>
 <% if @video&.video_file&.attached? %>
   <% source = main_app.url_for(@video.video_file) %>
-  <div class="tv-media" data-controller="tv-player">
+  <div class="tv_media" data-controller="tv-player">
     <%= tag.video src: source, controls: true, preload: "metadata",
-                  class: "video-player #{tv_media_image_classes(@video.video_file)}",
+                  class: "video_player #{tv_media_image_classes(@video.video_file)}",
                   aria: { label: episode_line }, data: { tv_player_target: "video" } do %>
       <%# Shown only where the browser cannot play the file itself. %>
       <a href="<%= source %>"><%= t("actions.open") %></a>

@@ -10,7 +10,7 @@
     than a width, because the width is the clamp's business, and it goes on
     <html> because --brand-mark-inline is declared on :root and a custom
     property only inherits downward. %>
-<html lang="<%= Current.locale || I18n.locale %>" dir="ltr" data-theme="<%= surface_theme %>" class="chrome-hidden"
+<html lang="<%= Current.locale || I18n.locale %>" dir="ltr" data-theme="<%= surface_theme %>" class="chrome_hidden"
       style="--brand-mark-glyphs: <%= brand_mark_fragments[:label].to_s.length %>">
 <head>
   <meta charset="utf-8">
@@ -68,49 +68,49 @@
       _shell.scss now clips it to 1×1 with clip-path + opacity:0 (see the comment
       at the top of that file, which names this tunnel), so there is nothing left
       to paint. %>
-  <a class="skip-link" href="#main-content"><%= t("skip_to_content") %></a>
+  <a class="skip_link" href="#main-content"><%= t("skip_to_content") %></a>
   <% if Brgen::DemoMode.disclosure_enabled? %>
-    <aside class="demo-mode-notice" role="note">
+    <aside class="demo_mode_notice" role="note">
       <%= t("demo_mode.notice") %>
     </aside>
   <% end %>
   <% if verify_email_banner? %>
-    <aside class="verify-email-notice" role="note">
+    <aside class="verify_email_notice" role="note">
       <%= tag.p t("verify.needed") %>
-      <%= button_to t("verify.resend"), main_app.resend_verification_path, class: "button button-ghost" %>
+      <%= button_to t("verify.resend"), main_app.resend_verification_path, class: "button button_ghost" %>
     </aside>
   <% end %>
-  <div class="brgen-top-chrome" aria-hidden="true"></div>
+  <div class="brgen_top_chrome" aria-hidden="true"></div>
   <%# After the skip link, not before it — the sprite is inert (aria-hidden,
       focusable="false", 0x0) so it cannot take focus either way, but the rule
       above is that nothing precedes the skip link. %>
   <%= render "shared/icon_sprite" if icon_sprite? %>
   <%# <header> only to give the wordmark a banner landmark — axe's region rule
       flagged it as the one piece of page content outside any landmark. It adds
-      no box: .brgen-logo-mark is position:fixed, so the header has no in-flow
+      no box: .brgen_logo_mark is position:fixed, so the header has no in-flow
       child and computes to zero height, and every rule that styles the mark
       selects it by class with no combinator, so none of them can notice a new
       parent. Do not hang layout off this element. %>
   <%# One shared mark across brgen, amber and bsdports (shared/_brand_mark).
-      class_name keeps .brgen-logo-mark so every rule already written against it
+      class_name keeps .brgen_logo_mark so every rule already written against it
       -- including _vertical_shell's playlist case -- still applies. %>
   <%# brand_mark_fragments gives the city name without its TLD. %>
   <%= render "shared/brand_mark", **brand_mark_fragments, href: brand_mark_href,
-             class_name: "brand-mark brgen-logo-mark", particle: true %>
+             class_name: "brand_mark brgen_logo_mark", particle: true %>
   <%# Search lives here now, beside the mark, on every surface. Both rails
       that used to carry it are gone. %>
   <%= render "shared/search_palette" %>
   <% unless vertical_surface? %>
     <%# One corner, two controls. Operator, 2026-09-12: sign-in and light/dark
         sit together in the upper-left on a phone, with the wordmark centred
-        above the nav. .chrome-corner in _root.scss owns the placement and
+        above the nav. .chrome_corner in _root.scss owns the placement and
         returns the pair to the trailing corner from md up. %>
-    <div class="chrome-corner" role="region" aria-label="<%= t("theme.region") %>">
+    <div class="chrome_corner" role="region" aria-label="<%= t("theme.region") %>">
       <%# brgen mints a guest for every cookieless request, so Current.user is
           always set — the question is whether it is a real account. %>
       <% if Current.user.nil? || Current.user.guest? %>
-        <%= link_to new_session_path, class: "chrome-auth", title: t("nav.sign_in"),
-                    "aria-label": t("nav.sign_in") do %><span class="chrome-auth-label"><%= t("nav.sign_in") %></span><%= icon("sign_in", size: 20) %><% end %>
+        <%= link_to new_session_path, class: "chrome_auth", title: t("nav.sign_in"),
+                    "aria-label": t("nav.sign_in") do %><span class="chrome_auth_label"><%= t("nav.sign_in") %></span><%= icon("sign_in", size: 20) %><% end %>
       <% end %>
 <%# Theme preference is restored by the head bootstrap above; the corner
     contains only the user-facing toggle. %>
@@ -118,9 +118,9 @@
     </div>
   <% end %>
 
-  <div class="theme-root" data-controller="bottom-sheet">
+  <div class="theme_root" data-controller="bottom-sheet">
   <%= render "shared/nav_swiper" %>
-  <div id="nearby-alerts" class="nearby-alerts" data-turbo-permanent aria-live="polite"></div>
+  <div id="nearby-alerts" class="nearby_alerts" data-turbo-permanent aria-live="polite"></div>
   <div id="match-overlays" data-turbo-permanent aria-live="polite"></div>
   <div data-controller="geolocation"
        data-geolocation-url-value="<%= main_app.location_path %>"
@@ -151,14 +151,14 @@
          data-turbo-permanent></div>
     <%# Shown by push_controller only after the reader's first post, comment or
         message, which is when hearing about an answer is worth a permission. %>
-    <aside id="push-prompt" class="push-prompt" aria-labelledby="push-prompt-text" data-turbo-permanent hidden>
+    <aside id="push-prompt" class="push_prompt" aria-labelledby="push-prompt-text" data-turbo-permanent hidden>
       <%= tag.p t("push.context_prompt"), id: "push-prompt-text" %>
-      <%= tag.button t("push.enable"), type: "button", id: "push-enable-button", class: "push-enable-button" %>
+      <%= tag.button t("push.enable"), type: "button", id: "push-enable-button", class: "push_enable_button" %>
       <%= tag.button t("push.not_now"), type: "button", class: "button push-prompt-later", data: { push_later: true } %>
     </aside>
   <% end %>
 
-  <div class="app-shell" data-controller="scroll-chrome" data-scroll-chrome-storage-key-value="pub5:tab-bar:open">
+  <div class="app_shell" data-controller="scroll-chrome" data-scroll-chrome-storage-key-value="pub5:tab-bar:open">
     <div class="layout">
       <%# No left rail and no right rail. The tab bar is fixed at every width
           (_shell.scss: it carries no media query), so home, explore, compose,
@@ -172,9 +172,9 @@
 
         <%= render "shared/offline_status" %>
         <% if !vertical_surface? && current_page?(main_app.root_path) %>
-          <div class="feed-header">
-            <%# Visual brand is the fixed top-left .brgen-logo-mark (all surfaces).
-                No .feed-tabs row here. It listed subapp_nav_items -- exactly the
+          <div class="feed_header">
+            <%# Visual brand is the fixed top-left .brgen_logo_mark (all surfaces).
+                No .feed_tabs row here. It listed subapp_nav_items -- exactly the
                 seven verticals brgen_nav_groups already puts in the always-visible
                 .nav_swiper_bar directly above it. Two sticky horizontal scrollers
                 at top:0 showing the same seven destinations read as two nav
@@ -183,7 +183,7 @@
                 (shared/README.md "Layout"); this row was the duplicate. %>
             <%# The page is named as its current tab names it, so the heading a
                 screen reader lands on and the tab it heard are one word. %>
-            <h1 class="visually-hidden"><%= nav_label("front") %></h1>
+            <h1 class="visually_hidden"><%= nav_label("front") %></h1>
           </div>
         <% end %>
         <%# City feed + compose first. AI lives as a compact chip in the home
@@ -194,7 +194,7 @@
         <% end %>
         <%# A notice is a toast, rendered by shared/flash_toasts below. %>
         <% if alert.present? %>
-          <p role="alert" class="flash-alert" aria-live="assertive"><%= alert %></p>
+          <p role="alert" class="flash_alert" aria-live="assertive"><%= alert %></p>
         <% end %>
         <%= yield %>
       </main>
@@ -219,16 +219,16 @@
   <%= render "shared/link_converter" %>
   <%# The quiet footer's first column: the city and every surface of it. %>
   <% content_for :site_footer_columns do %>
-    <div class="site-footer-col">
-      <p class="site-footer-head"><%= city_name %></p>
+    <div class="site_footer_col">
+      <p class="site_footer_head"><%= city_name %></p>
       <% brgen_nav_items.each do |_slug, label, href| %><%= link_to label, href %><% end %>
     </div>
     <%= render "shared/city_network",
-          container_class: "site-footer-col",
-          heading_class: "site-footer-head",
+          container_class: "site_footer_col",
+          heading_class: "site_footer_head",
           heading_id: "site-footer-cities-title" %>
-    <div class="site-footer-col site-footer-company">
-      <p class="site-footer-head">PubHealthcare</p>
+    <div class="site_footer_col site_footer_company">
+      <p class="site_footer_head">PubHealthcare</p>
       <p><%= t("legal.company_owner") %></p>
       <address><%= t("legal.company_address") %></address>
     </div>

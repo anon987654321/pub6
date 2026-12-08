@@ -37,9 +37,9 @@ class CommentContinueThreadTest < ActionDispatch::IntegrationTest
     assert_response :success
     # Depths 0..4 draw open; the reply to the depth-4 comment is folded.
     (0..3).each { |n| assert_select "#replies_comment_#{chain[n].id}", 1 }
-    assert_select "details.comment-continue #replies_comment_#{chain[4].id} #comment_#{chain[5].id}"
-    assert_select "#comment_#{chain[4].id} details.comment-continue > summary", text: "Fortsett tråden (1 svar)"
-    assert_select "#comment_#{chain[3].id} > article > details.comment-continue", 0
+    assert_select "details.comment_continue #replies_comment_#{chain[4].id} #comment_#{chain[5].id}"
+    assert_select "#comment_#{chain[4].id} details.comment_continue > summary", text: "Fortsett tråden (1 svar)"
+    assert_select "#comment_#{chain[3].id} > article > details.comment_continue", 0
   end
 
   test "a comment at the cap with no replies keeps an open, empty reply target" do
@@ -48,6 +48,6 @@ class CommentContinueThreadTest < ActionDispatch::IntegrationTest
     get post_path(@post)
 
     assert_select "#replies_comment_#{chain[4].id}", 1
-    assert_select "details.comment-continue", 0
+    assert_select "details.comment_continue", 0
   end
 end

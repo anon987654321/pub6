@@ -16,16 +16,16 @@ class MessengerRailNamesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     Conversation::CHANNELS.each_value do |spec|
-      assert_select "nav.messenger-rail a.messenger-rail-room .messenger-rail-name", text: spec[:name]
+      assert_select "nav.messenger_rail a.messenger_rail_room .messenger_rail_name", text: spec[:name]
     end
-    assert_select "nav.messenger-rail .visually-hidden", text: "#brgen", count: 0
+    assert_select "nav.messenger_rail .visually_hidden", text: "#brgen", count: 0
   end
 
   test "only the wide rail hides the name" do
     css = Rails.root.join("app/assets/stylesheets/_brgen_messenger.scss").read
     wide = css[/@media \(min-width: 1280px\) \{.*?\n\}/m]
 
-    assert_match(/\.messenger-rail-name \{[^}]*clip-path: inset\(50%\)/, wide)
-    refute_match(/\.messenger-rail-name \{[^}]*clip-path/, css.sub(wide, ""))
+    assert_match(/\.messenger_rail_name \{[^}]*clip-path: inset\(50%\)/, wide)
+    refute_match(/\.messenger_rail_name \{[^}]*clip-path/, css.sub(wide, ""))
   end
 end

@@ -24,7 +24,7 @@ class PostCardTimeTest < ActionDispatch::IntegrationTest
   end
 
   def card_time(post)
-    css_select("##{ActionView::RecordIdentifier.dom_id(post)} time.feed-card-time").first&.text.to_s.strip
+    css_select("##{ActionView::RecordIdentifier.dom_id(post)} time.feed_card_time").first&.text.to_s.strip
   end
 
   def expected(post)

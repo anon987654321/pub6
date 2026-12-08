@@ -77,7 +77,7 @@ class Marketplace::OrderAndDealPagesTest < ActionDispatch::IntegrationTest
     sign_in(@buyer)
     get marketplace.listings_path
 
-    offer = page.css("a.deal-card-offer").find { _1["href"].include?(marketplace.listing_path(@listing)) }
+    offer = page.css("a.deal_card_offer").find { _1["href"].include?(marketplace.listing_path(@listing)) }
     refute_nil offer, "the card's Offer link does not lead to its listing"
     assert offer["href"].end_with?("#make-offer")
   end

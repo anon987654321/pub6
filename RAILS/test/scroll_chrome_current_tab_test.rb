@@ -61,7 +61,7 @@ class ScrollChromeCurrentTabTest < Minitest::Test
   end
 
   FOCUS = <<~JS
-    const classes = new Set(["chrome-hidden"])
+    const classes = new Set(["chrome_hidden"])
     const attributes = { "aria-hidden": "true", inert: "" }
     const barListeners = {}
     const link = {
@@ -101,7 +101,7 @@ class ScrollChromeCurrentTabTest < Minitest::Test
     }
     controller.connect()
     const closed = {
-      hidden: classes.has("chrome-hidden"),
+      hidden: classes.has("chrome_hidden"),
       ariaHidden: attributes["aria-hidden"] ?? null,
       inert: Object.hasOwn(attributes, "inert")
     }
@@ -109,7 +109,7 @@ class ScrollChromeCurrentTabTest < Minitest::Test
     document.activeElement = link
     barListeners.focusin()
     const focused = {
-      hidden: classes.has("chrome-hidden"),
+      hidden: classes.has("chrome_hidden"),
       ariaHidden: attributes["aria-hidden"] ?? null,
       inert: Object.hasOwn(attributes, "inert")
     }

@@ -85,7 +85,7 @@ video {
 }
 
 /* The scroll-away top bar is the primary nav's, and only its. hotwire.js marks
-   that one element with data-pwa-primary-nav and shows it with .nav-visible.
+   that one element with data-pwa-primary-nav and shows it with .nav_visible.
    A bare `nav` here made every other nav a fixed bar parked above the viewport:
    amber's open sidebar rail, its footer columns and its page action rows, and
    bsdports' sort chips, all rendered off screen. */
@@ -103,7 +103,7 @@ nav[data-pwa-primary-nav] {
   transition: transform var(--transition-normal) cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-nav[data-pwa-primary-nav].nav-visible {
+nav[data-pwa-primary-nav].nav_visible {
   transform: translateY(0);
 }
 
@@ -122,9 +122,9 @@ nav a:hover {
   color: var(--black);
 }
 
-/* .skip-nav went with shared/frontend/layouts/_nav.html.erb, the pre-engine
-   layout that was its only consumer. Every live app uses .skip-link. */
-.skip-link {
+/* .skip_nav went with shared/frontend/layouts/_nav.html.erb, the pre-engine
+   layout that was its only consumer. Every live app uses .skip_link. */
+.skip_link {
   position: fixed;
   inset-block-start: 0.75rem;
   inset-inline-start: 0.75rem;
@@ -149,8 +149,8 @@ nav a:hover {
   pointer-events: none;
 }
 
-.skip-link:focus,
-.skip-link:focus-visible {
+.skip_link:focus,
+.skip_link:focus-visible {
   width: auto;
   height: auto;
   margin: 0;
@@ -195,7 +195,7 @@ footer {
   align-items: center;
 }
 
-.page-header {
+.page_header {
   width: 100%;
   max-width: 660px;
   display: flex;
@@ -218,12 +218,12 @@ footer {
   font-size: var(--text-extra-small);
 }
 
-.badge-category {
+.badge_category {
   background: var(--hover);
   color: var(--dark-grey);
 }
 
-.badge-version {
+.badge_version {
   background: var(--hover);
   color: var(--light-blue);
 }
@@ -254,7 +254,7 @@ footer {
   margin-bottom: 0.75rem;
 }
 
-.form .field--check {
+.form .field__check {
   flex-direction: row;
   align-items: center;
   gap: 0.5rem;
@@ -288,7 +288,7 @@ footer {
 
 /* The button family lives in _buttons.scss — the position that wins. */
 
-.flash-alert {
+.flash_alert {
   background: var(--hover-subtle);
   color: var(--warning-red);
   padding: 0.75rem 1rem;
@@ -297,7 +297,7 @@ footer {
 }
 
 .avatar,
-.avatar-initials {
+.avatar_initials {
   display: inline-grid;
   place-items: center;
   border-radius: var(--radius-pill);
@@ -307,21 +307,21 @@ footer {
 
 /* An avatar image takes its size from its width and height attributes. The
    initials have none, so the partial names the step in data-size. */
-.avatar-initials[data-size="24"] { width: 24px; height: 24px; }
-.avatar-initials[data-size="32"] { width: 32px; height: 32px; }
-.avatar-initials[data-size="40"] { width: 40px; height: 40px; }
-.avatar-initials[data-size="48"] { width: 48px; height: 48px; }
-.avatar-initials[data-size="64"] { width: 64px; height: 64px; }
+.avatar_initials[data-size="24"] { width: 24px; height: 24px; }
+.avatar_initials[data-size="32"] { width: 32px; height: 32px; }
+.avatar_initials[data-size="40"] { width: 40px; height: 40px; }
+.avatar_initials[data-size="48"] { width: 48px; height: 48px; }
+.avatar_initials[data-size="64"] { width: 64px; height: 64px; }
 
-.avatar-initials {
+.avatar_initials {
   background: var(--surface-elevated);
   color: var(--black);
   font-weight: var(--weight-bold);
   font-size: var(--text-extra-small);
 }
 
-/* The dating swipe deck used to live here — #swipe-stack, .swipe-card,
-   .swipe-card--stack-0..15, .swipe-placeholder, .swipe-meta, .swipe-actions.
+/* The dating swipe deck used to live here — #swipe-stack, .swipe_card,
+   .swipe_card__stack_0..15, .swipe_placeholder, .swipe_meta, .swipe_actions.
    It was dead in every app that loaded it. Dating is a brgen engine and the
    markup exists only in brgen/engines/dating/app/views/dating/home/, but
    _minimal.scss is forwarded by _stack.scss, which only amber and bsdports
@@ -333,21 +333,21 @@ footer {
    ever match: two apps were shipping a 54-line deck for a feature neither
    has. Removed rather than tokenised. */
 
-.dep-graph {
+.dep_graph {
   background: var(--surface-elevated);
 }
 
-.notification-group {
+.notification_group {
   margin-bottom: 1.25rem;
 }
 
-.notification-group h2 {
+.notification_group h2 {
   font-size: var(--text-large);
   margin-bottom: 0.5rem;
 }
 
-.community-list,
-.deal-grid {
+.community_list,
+.deal_grid {
   display: grid;
   gap: 0.75rem;
 }
@@ -377,7 +377,7 @@ footer {
    Pixel-perfect to x.com: 40px avatar, 12px/16px padding, tight 13-15px type,
    subtle hovers, baseline-aligned header, 44px+ tap targets.
 */
-.feed-card {
+.feed_card {
   display: flex;
   gap: 12px;
   padding: 12px;
@@ -385,18 +385,18 @@ footer {
   transition: background var(--transition-fast) var(--ease-out);
   /* Mobile base: slightly tighter on very small screens */
 }
-.feed-card:hover { background: var(--hover-subtle); }
+.feed_card:hover { background: var(--hover-subtle); }
 
 /* The base above sets the phone padding; from xs up the card gets its wider
    inline gutter. The narrow block this replaces also restated gap: 12px, which
    is the base value, so it never did anything. */
 @media (min-width: 480px) {
-  .feed-card {
+  .feed_card {
     padding: 12px 16px;
   }
 }
 
-.feed-card-avatar {
+.feed_card_avatar {
   width: 40px;
   height: 40px;
   border-radius: 0;
@@ -405,16 +405,16 @@ footer {
   overflow: hidden;
   flex: 0 0 40px; /* prevent shrinking on mobile */
 }
-.feed-card-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.feed-card-avatar-placeholder {
+.feed_card_avatar_img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.feed_card_avatar_placeholder {
   width: 100%; height: 100%;
   display: flex; align-items: center; justify-content: center;
   font-weight: var(--weight-bold); font-size: var(--text-extra-small); color: var(--text-secondary);
   background: var(--surface-elevated);
 }
 
-.feed-card-content { flex: 1; min-width: 0; }
-.feed-card-header {
+.feed_card_content { flex: 1; min-width: 0; }
+.feed_card_header {
   display: flex;
   align-items: baseline; /* pixel-perfect text baseline alignment like x.com */
   gap: 4px;
@@ -424,23 +424,23 @@ footer {
   flex-wrap: wrap; /* mobile-friendly */
   line-height: var(--leading-normal);
 }
-.feed-card-name {
+.feed_card_name {
   color: var(--text);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-tight);
   font-size: var(--text-base); /* ~15px for name */
 }
-.feed-card-handle {
+.feed_card_handle {
   color: var(--text);
   opacity: 0.75;
   font-size: var(--text-small);
 }
-.feed-card-time {
+.feed_card_time {
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
-.feed-card-text {
+.feed_card_text {
   font-size: var(--text-base); /* 15px */
   font-weight: var(--weight-normal);
   line-height: var(--leading-normal);
@@ -448,19 +448,19 @@ footer {
   margin: 0 0 8px;
   color: var(--text);
 }
-.feed-card-text a {
+.feed_card_text a {
   color: var(--text);
   text-decoration: none;
 }
-.feed-card-text a:hover { text-decoration: underline; }
+.feed_card_text a:hover { text-decoration: underline; }
 
-.feed-card-body {
+.feed_card_body {
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   color: var(--text);
   margin-bottom: 8px;
 }
-.feed-card-meta {
+.feed_card_meta {
   font-size: var(--text-small);
   color: var(--text-secondary);
   margin: 4px 0;
@@ -473,7 +473,7 @@ footer {
   margin-top: 4px;
 }
 
-.feed-card-actions {
+.feed_card_actions {
   display: flex;
   align-items: center;
   gap: 0;
@@ -482,7 +482,7 @@ footer {
   margin-top: 8px;
   flex-wrap: wrap; /* mobile: actions can wrap if many */
 }
-.feed-action {
+.feed_action {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -494,22 +494,22 @@ footer {
   min-width: var(--tap-min);
   font-size: var(--text-small);
 }
-.feed-action:hover { color: var(--accent); background: var(--hover); }
-.feed-action.active { color: var(--accent); }
-.feed-action:focus-visible {
+.feed_action:hover { color: var(--accent); background: var(--hover); }
+.feed_action.active { color: var(--accent); }
+.feed_action:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.feed-action-count { font-size: var(--text-small); }
+.feed_action_count { font-size: var(--text-small); }
 
-/* Grid context polish (e.g. marketplace feed-cards in .post-grid)
+/* Grid context polish (e.g. marketplace feed-cards in .post_grid)
    Mobile-first: full-bleed image on small screens, reverts on desktop.
 */
 // :is(...) rather than 3 repeated compound selectors (see _card_modifiers.scss
 // in brgen for the fuller writeup -- the dart-sass corruption theory there
 // didn't hold up under a later re-test; likely a stale Propshaft manifest
 // instead). Keeping :is() anyway: one selector instead of three, no worse.
-.feed-card:is(.listing, .deal, .store) {
+.feed_card:is(.listing, .deal, .store) {
   background: var(--surface-elevated);
   border-radius: 8px;
   margin-bottom: 0;
@@ -517,7 +517,7 @@ footer {
   flex-direction: column;
   gap: 8px;
 }
-.feed-card:is(.listing, .deal, .store) .feed-card-avatar {
+.feed_card:is(.listing, .deal, .store) .feed_card_avatar {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
@@ -527,24 +527,24 @@ footer {
 }
 
 @media (min-width: 768px) {
-  .feed-card {
+  .feed_card {
     padding: 12px 16px;
     gap: 12px;
   }
-  .feed-action {
+  .feed_action {
     padding: 8px;
     min-height: var(--tap-min);
     min-width: var(--tap-min);
   }
-  .feed-card-header {
+  .feed_card_header {
     flex-wrap: nowrap;
   }
   /* Restore horizontal for product cards on desktop */
-  .feed-card:is(.listing, .deal, .store) {
+  .feed_card:is(.listing, .deal, .store) {
     flex-direction: row;
     gap: 12px;
   }
-  .feed-card:is(.listing, .deal, .store) .feed-card-avatar {
+  .feed_card:is(.listing, .deal, .store) .feed_card_avatar {
     width: 80px;
     height: 80px;
     aspect-ratio: auto;
@@ -552,23 +552,23 @@ footer {
     margin-bottom: 0;
   }
 }
-.post-reading-title{margin:0 0 var(--space-2);font-size:clamp(1.15rem,2.4vw,1.6rem);line-height:1.25;font-weight:var(--weight-heavy);letter-spacing:var(--tracking-tight)}
-.post-reading-title a{color:inherit;text-decoration:none}
-.post-reading-title a:hover,.post-reading-title a:focus-visible{text-decoration:underline;text-underline-offset:.12em}
+.post_reading_title{margin:0 0 var(--space-2);font-size:clamp(1.15rem,2.4vw,1.6rem);line-height:1.25;font-weight:var(--weight-heavy);letter-spacing:var(--tracking-tight)}
+.post_reading_title a{color:inherit;text-decoration:none}
+.post_reading_title a:hover,.post_reading_title a:focus-visible{text-decoration:underline;text-underline-offset:.12em}
 /* Byline name and title are a card's own links: each box reaches --tap-min,
    and an equal negative margin hands the padding back to the line box. */
-.feed-card-name a,.feed-post-byline .author a,.feed-card-text a,.post-reading-title a{
+.feed_card_name a,.feed_post_byline .author a,.feed_card_text a,.post_reading_title a{
   display:inline-block;min-inline-size:var(--tap-min);
   padding-block:max(0px,(var(--tap-min) - 1lh) / 2);margin-block:min(0px,(1lh - var(--tap-min)) / 2)}
-.post-reading-preview{position:relative;max-width:72ch}
-.post-reading-body-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
-.post-reading-more{display:inline-flex;align-items:center;justify-content:center;min-width:var(--tap-min);min-height:var(--tap-min);margin-inline-start:2px;font-size:1.2em;font-weight:var(--weight-heavy);line-height:var(--leading-none);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}
-.post-reading-more:hover,.post-reading-more:focus-visible{color:var(--accent)}
-.post-reading-actions{margin-top:var(--space-2)}
-.feed-card-byline{display:flex;align-items:baseline;gap:4px;min-width:0;margin-bottom:var(--space-2)}
+.post_reading_preview{position:relative;max-width:72ch}
+.post_reading_body_preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.post_reading_more{display:inline-flex;align-items:center;justify-content:center;min-width:var(--tap-min);min-height:var(--tap-min);margin-inline-start:2px;font-size:1.2em;font-weight:var(--weight-heavy);line-height:var(--leading-none);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}
+.post_reading_more:hover,.post_reading_more:focus-visible{color:var(--accent)}
+.post_reading_actions{margin-top:var(--space-2)}
+.feed_card_byline{display:flex;align-items:baseline;gap:4px;min-width:0;margin-bottom:var(--space-2)}
 /* The 2014 identicon beside the name: a 20px mark, centred on the line. */
-.feed-card-byline-avatar{align-self:center;flex:none;inline-size:20px;block-size:20px;border-radius:var(--radius-small)}
-.feed-card-byline .feed-card-name{font-size:var(--text-small)}
-.feed-card-byline .feed-card-handle,.feed-card-byline .feed-card-time{font-size:var(--text-extra-small)}
-.feed-card-actions{gap:0px}
-.feed-action-count:empty{display:none}
+.feed_card_byline_avatar{align-self:center;flex:none;inline-size:20px;block-size:20px;border-radius:var(--radius-small)}
+.feed_card_byline .feed_card_name{font-size:var(--text-small)}
+.feed_card_byline .feed_card_handle,.feed_card_byline .feed_card_time{font-size:var(--text-extra-small)}
+.feed_card_actions{gap:0px}
+.feed_action_count:empty{display:none}

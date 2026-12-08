@@ -4,9 +4,9 @@
 @use "surface_chrome_endgame" as endgame;
 
 // ============================================================ module: local_activity
-.home-neighborhood-filter,
-.neighborhood-filter,
-.local-activity {
+.home_neighborhood_filter,
+.neighborhood_filter,
+.local_activity {
   display: flex;
   align-items: center;
   gap: var(--space-2, 0.5rem);
@@ -14,35 +14,35 @@
   margin-block: var(--space-3, 0.75rem);
 }
 
-.home-neighborhood-filter label,
-.neighborhood-filter label,
-.local-activity-heading h2 {
+.home_neighborhood_filter label,
+.neighborhood_filter label,
+.local_activity_heading h2 {
   margin: 0;
   font-size: var(--text-small, 0.875rem);
   font-weight: 600;
   line-height: 1.4;
 }
 
-.home-neighborhood-filter select,
-.neighborhood-filter select {
+.home_neighborhood_filter select,
+.neighborhood_filter select {
   min-width: 10rem;
   max-width: 100%;
 }
 
-.local-activity {
+.local_activity {
   display: block;
   border-block: 1px solid var(--border);
   padding-block: var(--space-3, 0.75rem);
 }
 
-.local-activity-heading {
+.local_activity_heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2, 0.5rem);
 }
 
-.local-activity-item {
+.local_activity_item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
@@ -50,18 +50,18 @@
   padding-block: var(--space-2, 0.5rem);
 }
 
-.local-activity-item > span,
-.local-activity-item small {
+.local_activity_item > span,
+.local_activity_item small {
   color: var(--text-secondary, inherit);
   font-size: var(--text-extra-small, 0.75rem);
   line-height: var(--leading-snug);
 }
 
-.local-activity-item small {
+.local_activity_item small {
   font-variant-numeric: tabular-nums;
 }
 
-.local-activity-item > a {
+.local_activity_item > a {
   grid-column: 1 / -1;
   overflow-wrap: anywhere;
 }

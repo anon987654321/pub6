@@ -7,60 +7,60 @@
     The <dialog> carries the real form. It is in the DOM at rest (so the browser
     owns focus trapping, Esc, and the backdrop) but not rendered until
     showModal(). %>
-<div class="compose-launcher" data-controller="feed-compose"
+<div class="compose_launcher" data-controller="feed-compose"
      data-feed-compose-discard-value="<%= t("feed.compose_discard") %>"
      data-feed-compose-remove-media-value="<%= t("compose.media.remove") %>"
      data-feed-compose-media-alt-value="<%= t("compose.media.photo_alt") %>">
-  <button type="button" class="compose-trigger" data-action="click->feed-compose#open">
+  <button type="button" class="compose_trigger" data-action="click->feed-compose#open">
     <%# A saved guest has an id, so it has its identicon like everyone else; a
         first visit's guest is not saved yet and keeps the plain mark. Its
         prompt says what it is about to do, in the 2014 brgen's words. %>
     <% if Current.user&.persisted? %>
-      <%= image_tag Current.user.avatar_url, class: "compose-avatar", alt: "", width: 40, height: 40 %>
+      <%= image_tag Current.user.avatar_url, class: "compose_avatar", alt: "", width: 40, height: 40 %>
     <% else %>
-      <span class="compose-avatar" aria-hidden="true">G</span>
+      <span class="compose_avatar" aria-hidden="true">G</span>
     <% end %>
-    <span class="compose-trigger-prompt"><%= t(guest? ? "feed.compose_prompt_guest" : "feed.compose_prompt") %></span>
+    <span class="compose_trigger_prompt"><%= t(guest? ? "feed.compose_prompt_guest" : "feed.compose_prompt") %></span>
   </button>
 
   <dialog class="composer" data-feed-compose-target="dialog"
           data-action="click->feed-compose#backdropClose cancel->feed-compose#cancel close->feed-compose#closed">
-    <%= form_with model: Post.new, url: main_app.posts_path, class: "composer-form",
+    <%= form_with model: Post.new, url: main_app.posts_path, class: "composer_form",
           data: { controller: "form-submit draft-store", draft_store_key_value: "brgen-feed-compose",
                   feed_compose_target: "box", pwa_offline: true, pwa_queued_text: t("pwa.queued"),
                   action: "submit->form-submit#lock",
                   form_submit_blank: t("feed.compose_blank") } do |f| %>
-      <header class="composer-header">
-        <h2 class="composer-title"><%= t("feed.compose_title", city: city_name) %></h2>
-        <button type="button" class="composer-close" data-action="click->feed-compose#close"
+      <header class="composer_header">
+        <h2 class="composer_title"><%= t("feed.compose_title", city: city_name) %></h2>
+        <button type="button" class="composer_close" data-action="click->feed-compose#close"
                 aria-label="<%= t("common.close") %>">
           <%= icon :close, size: 20 %>
         </button>
       </header>
 
-      <div class="composer-author">
+      <div class="composer_author">
         <% if guest? %>
-          <span class="compose-avatar" aria-hidden="true">G</span>
-          <span class="composer-author-name">
+          <span class="compose_avatar" aria-hidden="true">G</span>
+          <span class="composer_author_name">
             <%= t("feed.posting_as_guest") %>
             <%= f.hidden_field :anonymous, value: true %>
           </span>
         <% else %>
-          <%= image_tag Current.user.avatar_url, class: "compose-avatar", alt: "", width: 40, height: 40 %>
-          <span class="composer-author-name"><%= Current.user.display_name %></span>
+          <%= image_tag Current.user.avatar_url, class: "compose_avatar", alt: "", width: 40, height: 40 %>
+          <span class="composer_author_name"><%= Current.user.display_name %></span>
         <% end %>
       </div>
 
       <%# draft-store on the form keeps the text across a close or a backdrop
           click; character-counter counts what is written, with the live cap
           beside it, since a Live post stops at 500. %>
-      <div class="composer-body" data-controller="tiptap-editor link-preview character-counter">
-        <%= f.label :content, t("feed.compose_title", city: city_name), class: "visually-hidden" %>
+      <div class="composer_body" data-controller="tiptap-editor link-preview character-counter">
+        <%= f.label :content, t("feed.compose_title", city: city_name), class: "visually_hidden" %>
         <%= f.hidden_field :title, data: { feed_compose_target: "title" } %>
         <%= f.text_area :content,
               rows: 3,
               placeholder: t("feed.compose_prompt"),
-              class: "compose-input",
+              class: "compose_input",
               data: {
                 feed_compose_target: "input",
                 tiptap_editor_target: "field",
@@ -68,7 +68,7 @@
                 action: "input->feed-compose#syncTitle input->link-preview#scan"
               } %>
         <div class="tiptap_mount" data-tiptap-editor-target="mount" hidden></div>
-        <p class="char-counter">
+        <p class="char_counter">
           <%= tag.span data: { character_counter_target: "counter" }, aria: { live: "polite" } %>
           <%= tag.span t("feed.compose_live_limit", count: Post::LIVE_CONTENT_MAX) %>
         </p>
@@ -77,9 +77,9 @@
         <%# One row, two groups: what marks up the text on the left, what
             attaches to it on the right. These were stacked, which read as two
             unrelated toolbars and cost a row of height on a phone. %>
-        <div class="composer-toolbar">
+        <div class="composer_toolbar">
           <%= render "shared/tiptap_toolbar", hidden: false %>
-          <div class="compose-actions">
+          <div class="compose_actions">
             <%# Each of these wraps its input in a <label>, which normally names it —
                 but the label's only content is an aria-hidden icon, so the
                 accessible name computes to "". title= is a tooltip, not a name.
@@ -87,29 +87,29 @@
                 reader, one after another, with nothing to tell them apart.
                 aria-label rather than visible text: these are 20px icon buttons in
                 a row and adding words would redesign the compose bar. %>
-            <label class="compose-action" title="<%= t("compose.add_photo") %>">
+            <label class="compose_action" title="<%= t("compose.add_photo") %>">
               <%= icon :camera, size: 20 %>
               <%= f.file_field :image, accept: "image/*", capture: "environment",
-                    class: "visually-hidden", aria: { label: t("compose.add_photo") },
+                    class: "visually_hidden", aria: { label: t("compose.add_photo") },
                     data: { action: "change->feed-compose#mediaSelected" } %>
             </label>
-            <label class="compose-action" title="<%= t("compose.record_video") %>">
+            <label class="compose_action" title="<%= t("compose.record_video") %>">
               <%= icon :video, size: 20 %>
               <%= f.file_field :video, accept: "video/*", capture: "environment",
-                    class: "visually-hidden", aria: { label: t("compose.record_video") },
+                    class: "visually_hidden", aria: { label: t("compose.record_video") },
                     data: { action: "change->feed-compose#mediaSelected" } %>
             </label>
-            <label class="compose-action" title="<%= t("compose.record_audio") %>">
+            <label class="compose_action" title="<%= t("compose.record_audio") %>">
               <%= icon :mic, size: 20 %>
               <%= f.file_field :audio, accept: "audio/*", capture: "user",
-                    class: "visually-hidden", aria: { label: t("compose.record_audio") },
+                    class: "visually_hidden", aria: { label: t("compose.record_audio") },
                     data: { action: "change->feed-compose#mediaSelected" } %>
             </label>
           </div>
         </div>
         <%# What is attached, with a way to take it off (feed_compose#renderMedia).
             Hidden until a file is chosen, so an empty list says nothing. %>
-        <%= tag.ul class: "compose-media", role: "list", hidden: true,
+        <%= tag.ul class: "compose_media", role: "list", hidden: true,
                    aria: { label: t("compose.media.label"), live: "polite" },
                    data: { feed_compose_target: "media" } %>
       </div>
@@ -126,10 +126,10 @@
           <%= t("feed.post_nearby", count: Post::LIVE_CONTENT_MAX) %>
         </label>
         <%= tag.p t("feed.post_nearby_hint", count: Post::LIVE_CONTENT_MAX), id: "composer-nearby-hint",
-                  class: "compose-hint" %>
+                  class: "compose_hint" %>
       <% end %>
 
-      <%= f.submit t("feed.post_action"), class: "button button-primary composer-submit" %>
+      <%= f.submit t("feed.post_action"), class: "button button_primary composer_submit" %>
 
       <%# Guests used to get two sentences here: how many posts remained in this
           browser, and why the cap exists. The cap is a rule you meet at most once
@@ -138,7 +138,7 @@
           happens. The signed-in link stays — it is a way out of this dialog to the
           full form, not commentary on it. %>
       <% unless guest? %>
-        <div class="compose-hint">
+        <div class="compose_hint">
           <%= link_to t("feed.advanced_post"), main_app.new_post_path %>
         </div>
       <% end %>

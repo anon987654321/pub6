@@ -8,17 +8,17 @@
     the tv vertical's primary destination announced itself as nothing. Visually
     hidden because the feed is full-bleed video and a visible title would sit
     on top of it. %>
-<%= tag.h1 t("tv.feed.title"), class: "visually-hidden" %>
+<%= tag.h1 t("tv.feed.title"), class: "visually_hidden" %>
 
-<div class="tv-feed"
+<div class="tv_feed"
      data-controller="tv-feed"
      data-tv-feed-signed-in-value="<%= authenticated? %>"
      data-tv-feed-sound-on-label-value="<%= t("tv.feed.sound_on") %>"
      data-tv-feed-sound-off-label-value="<%= t("tv.feed.sound_off") %>"
      data-tv-feed-next-url-value="<%= @has_more ? tv.feed_path(offset: @next_offset, format: :turbo_stream) : "" %>">
   <% if @videos.any? %>
-    <div class="tv-feed-carousel" data-controller="carousel" data-carousel-options-value='{"direction":"vertical"}'>
-      <div class="tv-feed-scroller swiper-wrapper" tabindex="0" role="group" aria-label="<%= t("tv.feed.title") %>"
+    <div class="tv_feed_carousel" data-controller="carousel" data-carousel-options-value='{"direction":"vertical"}'>
+      <div class="tv_feed_scroller swiper-wrapper" tabindex="0" role="group" aria-label="<%= t("tv.feed.title") %>"
            data-tv-feed-target="scroller" id="tv-feed-items">
         <%= render partial: "tv/feed/item", collection: @videos, as: :video %>
       </div>

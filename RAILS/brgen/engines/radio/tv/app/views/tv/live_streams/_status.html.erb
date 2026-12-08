@@ -4,6 +4,6 @@
     line is a live region. %>
 <% status = live_stream.status.presence || "scheduled" %>
 <%= tag.p id: "tv-live-stream-#{live_stream.id}-status", class: "live-stream-status", role: "status" do %>
-  <%= tag.span t("tv.live_streams.status.#{status}"), class: "live-badge" %>
+  <%= tag.span t("tv.live_streams.status.#{status}"), class: "live_badge" %>
   <%= t("tv.live_streams.status_line.#{status}") %>
 <% end %>

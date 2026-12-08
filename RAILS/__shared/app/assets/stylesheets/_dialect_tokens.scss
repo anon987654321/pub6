@@ -78,7 +78,7 @@ $vertical-accent-ink: #110f19;
   --danger: #{$danger};
   // --font moved to app-root-tokens. This is a *palette* mixin, and carrying the
   // typeface in it meant any surface that pinned a palette also reset the
-  // typeface. body.vertical-maps pins dark so its basemap and the shared widgets
+  // typeface. body.vertical_maps pins dark so its basemap and the shared widgets
   // agree (see _vertical_maps_shell.scss) and silently got the system stack with
   // it, overriding brgen's face on that vertical alone. A palette is colour.
   --font-mono: "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
@@ -114,7 +114,7 @@ $vertical-accent-ink: #110f19;
   // --feed-max is app-root-tokens', not this mixin's, and it was in both — so
   // every :root that includes a palette and an app root emitted it twice. The
   // same category error the --font note above records: a palette is colour, and
-  // a surface that pins one (body.vertical-maps pins dark) has no business
+  // a surface that pins one (body.vertical_maps pins dark) has no business
   // resetting the column width as a side effect. app-root-tokens sets the
   // identical 600px at every app root, so nothing moves.
 }

@@ -4,11 +4,11 @@
 
 /* Small auth interruption: borrow X's focused follow/login popup without
    turning a read action into a full page detour. */
-.post-auth-prompt-host {
+.post_auth_prompt_host {
   display: inline;
 }
 
-.post-auth-prompt {
+.post_auth_prompt {
   inline-size: min(22rem, calc(100vw - (var(--space-4) * 2)));
   margin: auto;
   padding: var(--space-4);
@@ -18,38 +18,38 @@
   color: var(--text);
 }
 
-.post-auth-prompt[popover] {
+.post_auth_prompt[popover] {
   max-inline-size: min(22rem, calc(100vw - (var(--space-4) * 2)));
   padding: var(--space-4);
 }
 
-.post-auth-prompt > :is(h2, p) {
+.post_auth_prompt > :is(h2, p) {
   margin: 0;
 }
 
-.post-auth-prompt h2 {
+.post_auth_prompt h2 {
   font-size: var(--text-base);
   line-height: var(--leading-snug);
 }
 
-.post-auth-prompt p {
+.post_auth_prompt p {
   margin-block-start: var(--space-2);
   color: var(--text-secondary);
   font-size: var(--text-small);
   line-height: var(--leading-normal);
 }
 
-.post-auth-prompt-actions {
+.post_auth_prompt_actions {
   display: grid;
   gap: var(--space-2);
   margin-block-start: var(--space-4);
 }
 
-.post-auth-prompt-actions .button {
+.post_auth_prompt_actions .button {
   inline-size: 100%;
 }
 
-.post-auth-prompt-trigger {
+.post_auth_prompt_trigger {
   min-block-size: var(--tap-min);
   padding: 0;
   border: 0;
@@ -62,12 +62,12 @@
   cursor: pointer;
 }
 
-.post-auth-prompt-trigger:focus-visible {
+.post_auth_prompt_trigger:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 3px;
 }
 
-.post-auth-prompt-note {
+.post_auth_prompt_note {
   margin-block-start: var(--space-3);
   padding-block-start: var(--space-3);
   border-block-start: 0;

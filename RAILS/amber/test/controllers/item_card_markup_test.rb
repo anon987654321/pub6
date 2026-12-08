@@ -26,6 +26,6 @@ class ItemCardMarkupTest < ActionDispatch::IntegrationTest
     user.items.create!(title: "Linen shirt", category: "Tops")
 
     get items_path
-    assert_select ".item-photo-wrap .item-photo--placeholder[aria-hidden=true]", text: "T"
+    assert_select ".item_photo_wrap .item_photo__placeholder[aria-hidden=true]", text: "T"
   end
 end

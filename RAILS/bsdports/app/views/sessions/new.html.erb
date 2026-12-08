@@ -1,7 +1,7 @@
 <% content_for :title, t("auth.sign_in") %>
-<div class="auth-form">
+<div class="auth_form">
   <%= tag.h1 t("auth.sign_in") %>
-  <p class="auth-form-lead"><%= t("auth.sign_in_lead") %></p>
+  <p class="auth_form_lead"><%= t("auth.sign_in_lead") %></p>
   <%= render "shared/oauth_links" %>
   <%= form_with url: session_path do |f| %>
     <%= render "shared/errors", object: f.object if f.object.respond_to?(:errors) %>
@@ -14,14 +14,14 @@
       <%= password_visibility_field f, :password, required: true, autocomplete: "current-password", maxlength: 72 %>
     </div>
     <div class="actions">
-      <%= f.submit t("auth.sign_in"), class: "button button-primary" %>
+      <%= f.submit t("auth.sign_in"), class: "button button_primary" %>
       <%# formaction, not a second form: the address is already in the field above,
           and formnovalidate lets it through without the password this path does
           not need. %>
       <%= f.submit t("auth.magic_link"), formaction: request_magic_session_path,
-                   formnovalidate: true, class: "button button-link" %>
+                   formnovalidate: true, class: "button button_link" %>
     </div>
-    <p class="auth-form-footer">
+    <p class="auth_form_footer">
       <%= link_to t("auth.forgot_password"), new_password_path %>
     </p>
   <% end %>

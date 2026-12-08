@@ -65,19 +65,19 @@ class CommentThreadTest < ApplicationSystemTestCase
     Comment.create!(user: @author, commentable: @post, content: "<p>Svar to</p>", parent_id: first.id)
     visit_city(nil, post_path(@post))
 
-    toggle = find("#comment_#{@root.id} > article > header > button.comment-collapse")
+    toggle = find("#comment_#{@root.id} > article > header > button.comment_collapse")
     assert_equal "true", toggle["aria-expanded"]
     toggle.click
 
     assert_equal "false", toggle["aria-expanded"]
     assert_equal I18n.t("comments.expand_replies.other").sub("%{count}", "2"), toggle.text
-    assert_no_selector "#comment_#{@root.id} > article > .comment-body", visible: true
+    assert_no_selector "#comment_#{@root.id} > article > .comment_body", visible: true
     assert_no_selector "#replies_comment_#{@root.id}", visible: true
     status = find("#comment_#{@root.id} > article > header > [role=status]", visible: :all)
     assert_equal I18n.t("comments.hidden_replies.other").sub("%{count}", "2"), status.text(:all)
 
     toggle.click
-    assert_selector "#comment_#{@root.id} > article > .comment-body", text: "Første kommentar"
+    assert_selector "#comment_#{@root.id} > article > .comment_body", text: "Første kommentar"
     assert_selector "#replies_comment_#{@root.id}", visible: true
   end
 
@@ -92,12 +92,12 @@ class CommentThreadTest < ApplicationSystemTestCase
     late = Comment.create!(user: @author, commentable: @post, content: "<p>Kom sent</p>")
 
     label = I18n.t("comments.new_comments.one").sub("%{count}", "1")
-    chip = find("button.comments-new-chip", text: label, wait: 5)
+    chip = find("button.comments_new_chip", text: label, wait: 5)
     assert_no_selector "#comment_#{late.id}"
 
     chip.click
     assert_selector "#comment_#{late.id}", text: "Kom sent", wait: 5
-    assert_no_selector "button.comments-new-chip", visible: true
+    assert_no_selector "button.comments_new_chip", visible: true
   end
 
   test "a live comment lands straight away when the reader is at the end" do
@@ -108,6 +108,6 @@ class CommentThreadTest < ApplicationSystemTestCase
     late = Comment.create!(user: @author, commentable: @post, content: "<p>Rett inn</p>")
 
     assert_selector "#comment_#{late.id}", text: "Rett inn", wait: 5
-    assert_no_selector "button.comments-new-chip", visible: true
+    assert_no_selector "button.comments_new_chip", visible: true
   end
 end

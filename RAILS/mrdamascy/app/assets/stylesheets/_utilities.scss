@@ -1,7 +1,7 @@
 // Facts side by side — each fact in its own element, spacing separates them
 // (no glyph strings between words). Used by reorder, cart option lists,
 // order lines and run meta.
-.fact-list {
+.fact_list {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -12,19 +12,19 @@
 }
 
 // Delivery-mode icon rides body text — align to the text's visual middle.
-.mode-icon {
+.mode_icon {
   display: inline-flex;
   vertical-align: -2px;
   margin-inline-end: var(--space-2);
   color: var(--mint-700);
 }
 
-.mode-icon svg {
+.mode_icon svg {
   display: block;
 }
 
 // Screen-reader-only text (heat labels, count badges context).
-.visually-hidden {
+.visually_hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -37,7 +37,7 @@
 }
 
 // About page world-tour credits.
-.about-credits li {
+.about_credits li {
   list-style: none;
   position: relative;
   padding: var(--space-8) 0 var(--space-8) var(--space-28);
@@ -45,7 +45,7 @@
   font-size: var(--text-meta);
 }
 
-.about-credits li::before {
+.about_credits li::before {
   content: "✦";
   position: absolute;
   left: var(--space-4);
@@ -55,30 +55,30 @@
 }
 
 // About page language choice: the heading, then one chip per language.
-.language-switch {
+.language_switch {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
 }
 
-.language-switch .section-title {
+.language_switch .section_title {
   flex-basis: 100%;
 }
 
 // Auth card.
-.auth-card {
+.auth_card {
   max-width: 420px;
   margin: var(--space-8) auto 0;
 }
 
-.auth-status {
+.auth_status {
   font-weight: 700;
   color: var(--mint-700);
 }
 
 // The order page's seller block: name, address and payment lane, one per line.
-.receipt-seller {
+.receipt_seller {
   display: grid;
   gap: var(--space-2);
   margin-block-end: var(--space-12);
@@ -89,12 +89,12 @@
 // Printing the order page prints a receipt: the app's chrome and the page's
 // buttons stay on screen. Last in the cascade so no later display rule wins.
 @media print {
-  .skip-link,
-  .brand-bar,
-  .tab-bar,
-  .app-footer,
+  .skip_link,
+  .brand_bar,
+  .tab_bar,
+  .app_footer,
   #toasts,
-  .page-actions {
+  .page_actions {
     display: none;
   }
 

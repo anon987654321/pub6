@@ -4,7 +4,7 @@ input[type="radio"].star:checked {
   color: var(--color-accent);
 }
 
-.field-error {
+.field_error {
   font-size: var(--text-small);
   color: var(--color-danger);
   margin-block-start: var(--space-1);
@@ -22,19 +22,19 @@ input[type="radio"].star:checked {
   background: color-mix(in srgb, var(--color-danger) 9%, var(--color-surface));
 }
 
-.errors-title {
+.errors_title {
   margin: 0;
   color: var(--color-danger);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
 }
 
-.errors-list {
+.errors_list {
   margin: var(--space-2) 0 0;
   padding-inline-start: var(--space-5);
 }
 
-.error-msg + .error-msg {
+.error_msg + .error_msg {
   margin-block-start: var(--space-1);
 }
 
@@ -72,7 +72,7 @@ legend {
   margin-block-start: 1.5em;
 }
 
-.card-grid {
+.card_grid {
   container-type: inline-size;
   container-name: grid;
 }
@@ -109,7 +109,7 @@ thead th {
 
 @media (forced-colors: active) {
   .button,
-  .compose-button,
+  .compose_button,
   button {
     forced-color-adjust: auto;
     border: 1px solid ButtonText;
@@ -120,7 +120,7 @@ thead th {
   .sidebar,
   .nav,
   .button,
-  .compose-button,
+  .compose_button,
   nav {
     display: none !important;
   }
@@ -135,20 +135,20 @@ thead th {
   }
 }
 
-.read-more-content {
+.read_more_content {
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--read-more-line-clamp, 3);
 }
 
-.password-field {
+.password_field {
   display: flex;
   gap: var(--space-2);
   align-items: center;
 }
 
-.password-field .hidden,
+.password_field .hidden,
 [data-password-visibility-target="icon"].hidden {
   display: none;
 }
@@ -159,10 +159,10 @@ body:has(dialog[data-dialog-target="dialog"][open]) {
 
 /* Mobile sensor affordances */
 @media (pointer: coarse) {
-  .deal-card {
+  .deal_card {
     transition: transform 0.2s var(--ease-out);
   }
-  .deal-card:active {
+  .deal_card:active {
     transform: scale(0.985);
   }
 }

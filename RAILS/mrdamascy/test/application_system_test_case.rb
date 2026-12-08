@@ -31,8 +31,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   # The tab bar's cart tab, once a dish is in the cart (its count badge shows).
   def open_cart_from_tab_bar
-    within("nav.tab-bar") do
-      assert_selector ".tab-badge", text: "1"
+    within("nav.tab_bar") do
+      assert_selector ".tab_badge", text: "1"
       find("a[href='#{cart_path}']").click
     end
     assert_current_path cart_path

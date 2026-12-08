@@ -16,10 +16,10 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     # The id is the frame's; the article inside carries none, so it is not twice.
-    assert_select "turbo-frame#post_#{post_record.id} > article.feed-card.post-reading-card", 1
+    assert_select "turbo-frame#post_#{post_record.id} > article.feed_card.post_reading_card", 1
     assert_select "[id=post_#{post_record.id}]", 1
-    assert_select "#post_#{post_record.id} .post-reading-layout", 1
-    assert_select "#post_#{post_record.id} .post-vote-rail", 1
+    assert_select "#post_#{post_record.id} .post_reading_layout", 1
+    assert_select "#post_#{post_record.id} .post_vote_rail", 1
   end
 
   # The card's Copy link and Share passed the URL as data-clipboard-source-value,
@@ -139,7 +139,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     get post_url(post)
 
     assert_response :success
-    assert_select "article .post-images[data-controller~='post-gallery'] a[data-gallery-item] img.post-image", 3
+    assert_select "article .post_images[data-controller~='post-gallery'] a[data-gallery-item] img.post_image", 3
     assert_select "a[aria-label=?]", I18n.t("post.photo_of", number: 2, total: 3, title: "Tre bilder")
   end
 
@@ -211,16 +211,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     edited = I18n.t("posts.edited", locale: :nb)
 
     get post_url(post_record)
-    assert_select ".feed-post-show-meta .edited-mark", 0
+    assert_select ".feed_post_show_meta .edited_mark", 0
 
     patch post_url(post_record), params: { post: { content: "Rettet tekst" } }
     post_record.reload
     assert post_record.edited_at, "the edit was not stamped"
 
     get post_url(post_record)
-    assert_select ".feed-post-show-meta .edited-mark", text: edited
+    assert_select ".feed_post_show_meta .edited_mark", text: edited
     get posts_url
-    assert_select "turbo-frame#post_#{post_record.id} .feed-card-meta .edited-mark", text: edited
+    assert_select "turbo-frame#post_#{post_record.id} .feed_card_meta .edited_mark", text: edited
   end
 
   test "non-owner cannot update another user's post" do
@@ -271,7 +271,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     get post_url(post_record)
 
     assert_response :forbidden
-    assert_select "h2.empty-state-title"
+    assert_select "h2.empty_state_title"
   end
 
   test "non-owner cannot destroy another user's post" do

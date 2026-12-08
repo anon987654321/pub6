@@ -14,7 +14,7 @@ class OrderReceiptTest < ActionDispatch::IntegrationTest
     get order_url(@order)
     page = Nokogiri::HTML(response.body)
 
-    seller = page.at_css(".receipt-seller").text
+    seller = page.at_css(".receipt_seller").text
     assert_includes seller, @order.kitchen.name
     assert_includes seller, @order.kitchen.address
     assert_includes seller, I18n.t("orders.payment_lane", lane: "Vipps")
@@ -28,6 +28,6 @@ class OrderReceiptTest < ActionDispatch::IntegrationTest
     print = Rails.root.join("app/assets/stylesheets/_utilities.scss").read[/@media print \{.*?\n\}/m]
 
     assert print, "no print rules"
-    %w[.brand-bar .tab-bar .app-footer #toasts .page-actions].each { |selector| assert_includes print, selector }
+    %w[.brand_bar .tab_bar .app_footer #toasts .page_actions].each { |selector| assert_includes print, selector }
   end
 end

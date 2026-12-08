@@ -6,7 +6,7 @@
 <% credit = metadata["demo_media_credit"] %>
 
 <% if photographer.present? || credit.present? %>
-  <p class="demo-media-credit">
+  <p class="demo_media_credit">
     <% if photographer.present? %>
       <%= t("demo_media.photo_by") %>
       <% if photographer_url.present? %>

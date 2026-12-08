@@ -12,7 +12,7 @@
 @include meta.load-css("chat_reactions");
 
 @media (prefers-contrast: high) {
-  .radio-tunnel canvas { filter: contrast(150%); }
+  .radio_tunnel canvas { filter: contrast(150%); }
 }
 
 /* High contrast */
@@ -29,7 +29,7 @@
   .skeleton {
     animation: none !important;
   }
-  .feed-action:active { transform: none; }
+  .feed_action:active { transform: none; }
 }
 
 @include meta.load-css("focus_ring");
@@ -42,15 +42,15 @@
 @include meta.load-css("shared_coverage_fills");
 
 // brgen's own: token-only, no hex, no !important. A class whose element already
-// carries a styled sibling (`.channel-guest-hint dim`, `.affiliate-placeholder
-// dim`, `.conversation-log` beside `.channel-log`) inherits, so it is not here.
+// carries a styled sibling (`.channel_guest_hint dim`, `.affiliate_placeholder
+// dim`, `.conversation_log` beside `.channel_log`) inherits, so it is not here.
 
 // Profile activity feed.
-.profile-activity {
+.profile_activity {
   margin-block-start: var(--space-6);
 }
 
-.activity-list {
+.activity_list {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -59,12 +59,12 @@
   list-style: none;
 }
 
-.activity-vertical {
+.activity_vertical {
   color: var(--text-secondary);
 }
 
 // Hashtag cloud on the front page.
-.tag-cloud {
+.tag_cloud {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -74,9 +74,9 @@
 }
 
 // Partner programme pages.
-.partner-programs,
-.partner-program,
-.partner-membership {
+.partner_programs,
+.partner_program,
+.partner_membership {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -85,7 +85,7 @@
 
 // Media gallery thumbnail link. The anchor is the hit target, so it carries the tap
 // floor rather than the image inside it.
-.media-gallery-item {
+.media_gallery_item {
   display: block;
   min-width: var(--tap-min);
   min-height: var(--tap-min);
@@ -94,11 +94,11 @@
 }
 
 // Place hero image on the maps surface.
-.place-hero {
+.place_hero {
   margin: 0 0 var(--space-3);
 }
 
-.place-hero__image {
+.place_hero__image {
   display: block;
   width: 100%;
   height: auto;
@@ -108,13 +108,13 @@
 // Validation errors. role="alert" is already on the element; this gives the list the
 // shape of an error block without inventing a colour — --danger is the token the
 // dialects already define for it.
-.form-errors {
+.form_errors {
   margin: 0 0 var(--space-3);
   padding-inline-start: var(--space-6);
   color: var(--danger);
 }
 
-.messenger-compose-form {
+.messenger_compose_form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
@@ -128,19 +128,19 @@
 // ---- brgen_shared_social_surfaces ----
 /* Admin rosters are indexes, not feeds: hairline rows, tabular density,
    no card padding — the moderation surfaces share one list pattern. */
-.ban-list > li,
-.member-list > li,
-.attendee-list > li,
-.viewer-list > li {
+.ban_list > li,
+.member_list > li,
+.attendee_list > li,
+.viewer_list > li {
   padding-block: var(--space-2);
   border-block-end: 1px solid var(--border);
 }
 
-.event-list,
-.attendee-list,
-.viewer-list,
-.ban-list,
-.member-list {
+.event_list,
+.attendee_list,
+.viewer_list,
+.ban_list,
+.member_list {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -149,7 +149,7 @@
   list-style: none;
 }
 
-.event-card {
+.event_card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -158,14 +158,14 @@
   border-radius: var(--radius-card);
 }
 
-.event-card-media {
+.event_card_media {
   display: block;
   overflow: hidden;
   border-radius: var(--radius-small);
 }
 
-.event-card-media img,
-.event-hero img {
+.event_card_media img,
+.event_hero img {
   display: block;
   width: 100%;
   height: auto;
@@ -173,49 +173,49 @@
 
 /* The hero is a cover, not a figure: a fixed 16/9 band that crops rather
    than reflows, so the page cannot jump when the image lands. */
-.event-hero img {
+.event_hero img {
   aspect-ratio: 16 / 9;
   object-fit: cover;
 }
 
-.event-card-body {
+.event_card_body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.event-card-body h3 {
+.event_card_body h3 {
   margin: 0;
   font-size: var(--text-title);
   font-family: var(--font);
 }
 
-.event-detail {
+.event_detail {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
   max-width: var(--measure);
 }
 
-.event-hero {
+.event_hero {
   margin: 0;
   overflow: hidden;
   border-radius: var(--radius-medium);
 }
 
-.rsvp-bar {
+.rsvp_bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
-.rsvp-form {
+.rsvp_form {
   display: inline-flex;
   margin: 0;
 }
 
-.story-rings {
+.story_rings {
   display: flex;
   gap: var(--space-4);
   margin: 0;
@@ -225,12 +225,12 @@
   scroll-snap-type: x mandatory;
 }
 
-.story-rings > li {
+.story_rings > li {
   flex: 0 0 var(--space-16);
   scroll-snap-align: start;
 }
 
-.story-rings a {
+.story_rings a {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -241,7 +241,7 @@
   color: inherit;
 }
 
-.story-rings img {
+.story_rings img {
   display: block;
   width: var(--space-16);
   height: var(--space-16);
@@ -252,17 +252,17 @@
 
 /* The ring is the state: unseen wears the accent, seen fades to the border
    grey — the one place the hue means "new here" on a grayscale surface. */
-.story-ring img {
+.story_ring img {
   border: 2px solid var(--accent);
 }
-.story-ring--seen img {
+.story_ring__seen img {
   border-color: var(--border);
 }
-.story-ring--seen .story-ring-name {
+.story_ring__seen .story_ring_name {
   color: var(--text-secondary);
 }
 
-.story-ring-name {
+.story_ring_name {
   max-width: var(--space-16);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -270,28 +270,28 @@
   font-size: var(--text-small);
 }
 
-.story-ring-count {
+.story_ring_count {
   font-size: var(--text-extra-small);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
-.story-viewer {
+.story_viewer {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   max-width: var(--measure);
 }
 
-.story-viewer-head {
+.story_viewer_head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
 }
 
-.story-media img,
-.story-media video {
+.story_media img,
+.story_media video {
   display: block;
   width: 100%;
   max-height: 100dvh;
@@ -301,55 +301,55 @@
   border-radius: var(--radius-medium);
 }
 
-.story-caption {
+.story_caption {
   margin: 0;
   max-width: var(--measure);
 }
 
-.story-ring-nav {
+.story_ring_nav {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.community-rules {
+.community_rules {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   max-width: var(--measure);
 }
 
-.community-rules ol {
+.community_rules ol {
   margin: 0;
   padding-inline-start: var(--space-6);
 }
 
-.mod-queue {
+.mod_queue {
   width: 100%;
   border-collapse: collapse;
 }
 
-.mod-queue th,
-.mod-queue td {
+.mod_queue th,
+.mod_queue td {
   padding: var(--space-2) var(--space-3);
   text-align: start;
   vertical-align: top;
 }
 
-.mod-queue th {
+.mod_queue th {
   font-size: var(--text-small);
   font-weight: var(--weight-bold);
   color: var(--text-secondary);
 }
 
-.post-quotes {
+.post_quotes {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   margin-block-start: var(--space-6);
 }
 
-.post-quotes ul {
+.post_quotes ul {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -360,17 +360,17 @@
 
 // button_to wraps the feed repost control. Without this the form breaks
 // the action row into a stacked block.
-.feed-action-form {
+.feed_action_form {
   display: inline-flex;
   margin: 0;
 }
 
-.chip--live {
+.chip__live {
   color: var(--accent);
   font-weight: var(--weight-bold);
 }
 
-.chip--cancelled {
+.chip__cancelled {
   color: var(--danger);
 }
 
@@ -380,7 +380,7 @@
 // Structural and token-only, like the rest of these fills: geometry so the
 // fallback is legible, and no colour, because what it should look like is a
 // design decision and this is a floor.
-.map-fallback {
+.map_fallback {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -389,7 +389,7 @@
 
 // A card is a link only when the point has a safe same-city destination.
 // Unlinked points keep the same geometry without pretending to be actionable.
-.map-fallback .map-fallback-item {
+.map_fallback .map_fallback_item {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -400,8 +400,8 @@
 }
 
 // lazy_image_tag ships a transparent placeholder pixel and lazy_image_controller
-// (AN506) swaps in the real photo once IntersectionObserver fires: .lazy-loaded
-// lands the instant the fetch starts, .lazy-fade-in lands on the image's own
+// (AN506) swaps in the real photo once IntersectionObserver fires: .lazy_loaded
+// lands the instant the fetch starts, .lazy_fade_in lands on the image's own
 // onload. Nothing styled either state, so every lazy image in messages and
 // media galleries popped in at full opacity with no transition armed. The
 // 240ms duration is not invented here -- it is the same figure the controller
@@ -410,11 +410,11 @@ img[data-controller="lazy-image"][data-lazy-image-src-value] {
   opacity: 0;
 }
 
-img[data-controller="lazy-image"].lazy-loaded {
+img[data-controller="lazy-image"].lazy_loaded {
   transition: opacity 240ms var(--ease-out);
 }
 
-img[data-controller="lazy-image"].lazy-fade-in {
+img[data-controller="lazy-image"].lazy_fade_in {
   opacity: 1;
 }
 // ---- /brgen_shared_social_surfaces ----
@@ -425,11 +425,11 @@ img[data-controller="lazy-image"].lazy-fade-in {
    remain brgen-owned. This block is intentionally scoped to one vertical so
    the rest of brgen keeps its own visual language. */
 
-:root[data-theme="light"] body.vertical-marketplace {
+:root[data-theme="light"] body.vertical_marketplace {
   --bol-blue-text: var(--bol-blue);
 }
 
-body.vertical-marketplace {
+body.vertical_marketplace {
   /* The blue is the vertical accent, not bol's navy (operator, 2026-09-25). */
   --bol-blue: var(--accent);
   --bol-blue-dark: var(--vertical-marketplace-accent-hover);
@@ -457,31 +457,31 @@ body.vertical-marketplace {
   color-scheme: light;
 }
 
-body.vertical-marketplace .app-shell {
+body.vertical_marketplace .app_shell {
   inset: 0;
 }
 
-body.vertical-marketplace .nav_swiper,
-body.vertical-marketplace .search_palette_trigger,
-body.vertical-marketplace .tab-bar-coach,
-body.vertical-marketplace .tab-bar-peel,
-body.vertical-marketplace #app-tab-bar,
-body.vertical-marketplace .brgen-logo-mark {
+body.vertical_marketplace .nav_swiper,
+body.vertical_marketplace .search_palette_trigger,
+body.vertical_marketplace .tab_bar_coach,
+body.vertical_marketplace .tab_bar_peel,
+body.vertical_marketplace #app-tab-bar,
+body.vertical_marketplace .brgen_logo_mark {
   display: none;
 }
 
-body.vertical-marketplace .layout {
+body.vertical_marketplace .layout {
   max-width: none;
 }
 
-body.vertical-marketplace #main-content {
+body.vertical_marketplace #main-content {
   max-width: none;
   margin: 0 auto;
   padding: 0 var(--bol-gutter) 64px;
   background: unset;
 }
 
-body.vertical-marketplace #navBar.storefront-nav--bol {
+body.vertical_marketplace #navBar.storefront_nav__bol {
   position: relative;
   z-index: var(--z-nav);
   margin-inline: calc(50% - 50vw);
@@ -490,7 +490,7 @@ body.vertical-marketplace #navBar.storefront-nav--bol {
   box-shadow: none;
 }
 
-body.vertical-marketplace .storefront-utility--bol {
+body.vertical_marketplace .storefront_utility__bol {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -506,7 +506,7 @@ body.vertical-marketplace .storefront-utility--bol {
   line-height: var(--leading-none);
 }
 
-body.vertical-marketplace .storefront-bol-brand {
+body.vertical_marketplace .storefront_bol_brand {
   z-index: 2;
   inset-block-start: 0;
   inset-inline-start: max(var(--bol-gutter), calc((100vw - var(--bol-max)) / 2));
@@ -519,12 +519,12 @@ body.vertical-marketplace .storefront-bol-brand {
   text-decoration: none;
 }
 
-body.vertical-marketplace .storefront-bol-brand .brand-text {
+body.vertical_marketplace .storefront_bol_brand .brand_text {
   color: inherit;
   font: inherit;
 }
 
-body.vertical-marketplace .bol-market-hero {
+body.vertical_marketplace .bol_market_hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(300px, 42%);
   min-height: 360px;
@@ -533,7 +533,7 @@ body.vertical-marketplace .bol-market-hero {
   background: var(--bol-blue-soft);
 }
 
-body.vertical-marketplace .bol-market-hero-copy {
+body.vertical_marketplace .bol_market_hero_copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -542,14 +542,14 @@ body.vertical-marketplace .bol-market-hero-copy {
   padding: 40px;
 }
 
-body.vertical-marketplace .bol-market-kicker {
+body.vertical_marketplace .bol_market_kicker {
   margin: 0;
   color: var(--bol-blue-text);
   font-size: var(--store-text-meta);
   font-weight: var(--weight-bold);
 }
 
-body.vertical-marketplace .bol-market-hero-copy h2 {
+body.vertical_marketplace .bol_market_hero_copy h2 {
   margin: 0;
   max-width: 16ch;
   color: var(--bol-ink);
@@ -559,7 +559,7 @@ body.vertical-marketplace .bol-market-hero-copy h2 {
   letter-spacing: -0.03em;
 }
 
-body.vertical-marketplace .bol-market-hero-copy > p:not(.bol-market-kicker) {
+body.vertical_marketplace .bol_market_hero_copy > p:not(.bol_market_kicker) {
   max-width: 52ch;
   margin: 0;
   color: var(--bol-muted);
@@ -567,14 +567,14 @@ body.vertical-marketplace .bol-market-hero-copy > p:not(.bol-market-kicker) {
   line-height: var(--leading-normal);
 }
 
-body.vertical-marketplace .bol-market-hero-price {
+body.vertical_marketplace .bol_market_hero_price {
   color: var(--bol-price);
   font-size: var(--store-text-price);
   line-height: var(--leading-none);
   font-variant-numeric: tabular-nums;
 }
 
-body.vertical-marketplace .bol-market-hero-media {
+body.vertical_marketplace .bol_market_hero_media {
   min-width: 0;
   min-height: 360px;
   display: grid;
@@ -583,17 +583,17 @@ body.vertical-marketplace .bol-market-hero-media {
   background: var(--bol-hero-media);
 }
 
-body.vertical-marketplace .bol-market-hero-media img {
+body.vertical_marketplace .bol_market_hero_media img {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
 
-body.vertical-marketplace .bol-market-hero-media--empty {
+body.vertical_marketplace .bol_market_hero_media__empty {
   min-height: clamp(12rem, 22vw, 18rem);
 }
 
-body.vertical-marketplace .bol-market-hero-empty {
+body.vertical_marketplace .bol_market_hero_empty {
   max-width: 22ch;
   margin: 0;
   padding: var(--space-4);
@@ -603,7 +603,7 @@ body.vertical-marketplace .bol-market-hero-empty {
   text-align: center;
 }
 
-body.vertical-marketplace .bol-primary {
+body.vertical_marketplace .bol_primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -618,12 +618,12 @@ body.vertical-marketplace .bol-primary {
   text-decoration: none;
 }
 
-body.vertical-marketplace .bol-primary:hover {
+body.vertical_marketplace .bol_primary:hover {
   color: var(--bol-white);
   text-decoration: none;
 }
 
-body.vertical-marketplace .bol-kind-tabs {
+body.vertical_marketplace .bol_kind_tabs {
   display: flex;
   gap: 0;
   max-width: var(--bol-max);
@@ -632,7 +632,7 @@ body.vertical-marketplace .bol-kind-tabs {
   overflow-x: auto;
 }
 
-body.vertical-marketplace .bol-kind-tabs a {
+body.vertical_marketplace .bol_kind_tabs a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -646,13 +646,13 @@ body.vertical-marketplace .bol-kind-tabs a {
   text-decoration: none;
 }
 
-body.vertical-marketplace .bol-kind-tabs a:hover,
-body.vertical-marketplace .bol-kind-tabs a.active {
+body.vertical_marketplace .bol_kind_tabs a:hover,
+body.vertical_marketplace .bol_kind_tabs a.active {
   color: var(--bol-blue-text);
   border-bottom-color: var(--bol-blue);
 }
 
-body.vertical-marketplace .bol-catalog-layout {
+body.vertical_marketplace .bol_catalog_layout {
   display: grid;
   grid-template-columns: 232px minmax(0, 1fr);
   gap: 32px;
@@ -660,47 +660,47 @@ body.vertical-marketplace .bol-catalog-layout {
   margin-inline: auto;
 }
 
-body.vertical-marketplace .bol-filter-column {
+body.vertical_marketplace .bol_filter_column {
   min-width: 0;
 }
 
-body.vertical-marketplace .bol-filter-column .listing-filters {
+body.vertical_marketplace .bol_filter_column .listing_filters {
   border: 0;
 }
 
-body.vertical-marketplace .bol-filter-column .listing-filters > summary {
+body.vertical_marketplace .bol_filter_column .listing_filters > summary {
   display: none;
 }
 
-body.vertical-marketplace .bol-filter-column .listing-filters-panel {
+body.vertical_marketplace .bol_filter_column .listing_filters_panel {
   display: flex;
   flex-direction: column;
   gap: 24px;
   padding: 0;
 }
 
-body.vertical-marketplace .listing-filter-group {
+body.vertical_marketplace .listing_filter_group {
   margin: 0;
   padding: 0 0 20px;
 
   border: 0;
 }
 
-body.vertical-marketplace .listing-filter-group legend,
-body.vertical-marketplace .listing-facet-name {
+body.vertical_marketplace .listing_filter_group legend,
+body.vertical_marketplace .listing_facet_name {
   margin: 0 0 12px;
   color: var(--bol-ink);
   font-size: var(--store-text-action);
   font-weight: var(--weight-bold);
 }
 
-body.vertical-marketplace .listing-filter-controls {
+body.vertical_marketplace .listing_filter_controls {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-body.vertical-marketplace .listing-filter-controls .deal-cat {
+body.vertical_marketplace .listing_filter_controls .deal_cat {
   justify-content: flex-start;
   min-height: var(--tap-min);
   padding: 0;
@@ -712,14 +712,14 @@ body.vertical-marketplace .listing-filter-controls .deal-cat {
   text-decoration: none;
 }
 
-body.vertical-marketplace .listing-filter-controls .deal-cat:hover,
-body.vertical-marketplace .listing-filter-controls .deal-cat.active {
+body.vertical_marketplace .listing_filter_controls .deal_cat:hover,
+body.vertical_marketplace .listing_filter_controls .deal_cat.active {
   background: transparent;
   color: var(--bol-blue-text);
 }
 
-body.vertical-marketplace .listing-filter-controls select,
-body.vertical-marketplace .listing-filter-controls input {
+body.vertical_marketplace .listing_filter_controls select,
+body.vertical_marketplace .listing_filter_controls input {
   width: 100%;
   min-height: var(--tap-min);
   border: 1px solid var(--bol-rule);
@@ -731,24 +731,24 @@ body.vertical-marketplace .listing-filter-controls input {
   font-size: 16px;
 }
 
-body.vertical-marketplace .bol-results-column {
+body.vertical_marketplace .bol_results_column {
   min-width: 0;
 }
 
-body.vertical-marketplace .deal-grid {
+body.vertical_marketplace .deal_grid {
   --store-cols: 2;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 32px 20px;
 }
 
-body.vertical-marketplace a.deal-card,
-body.vertical-marketplace .deal-card {
+body.vertical_marketplace a.deal_card,
+body.vertical_marketplace .deal_card {
   gap: 12px;
   color: var(--bol-ink);
   background: transparent;
 }
 
-body.vertical-marketplace .deal-card-img {
+body.vertical_marketplace .deal_card_img {
   aspect-ratio: 1 / 1;
   padding: 16px;
   border: 0;
@@ -765,7 +765,7 @@ body.vertical-marketplace .deal-card-img {
    takes the accent, and its red points at the sale red. :root[data-theme]
    matches the accent loop's light rule, which sets a dark --accent-ink here.
    White on #F91906 is 4.06:1, AA for large text only; the hover is 5.17:1. */
-:root[data-theme] body.vertical-marketplace {
+:root[data-theme] body.vertical_marketplace {
   --accent-ink: #fff;
   --sale: #F91906;
   --sale-hover: #D91505;
@@ -775,7 +775,7 @@ body.vertical-marketplace .deal-card-img {
   --store-red: var(--sale);
 }
 
-body.vertical-marketplace .deal-card-img .deal-badge {
+body.vertical_marketplace .deal_card_img .deal_badge {
   inset-block-start: 8px;
   inset-inline-start: 8px;
   background: var(--bol-ink);
@@ -783,7 +783,7 @@ body.vertical-marketplace .deal-card-img .deal-badge {
   border-radius: 2px;
 }
 
-body.vertical-marketplace .deal-card-img .deal-badge--sale {
+body.vertical_marketplace .deal_card_img .deal_badge__sale {
   background: var(--sale);
   color: var(--sale-ink);
 }
@@ -791,31 +791,31 @@ body.vertical-marketplace .deal-card-img .deal-badge--sale {
 /* One button style in the marketplace: pills, in the accent. The buy box's
    primary read --store-red, which is the sale red now, and a buy button is
    not a discount. */
-body.vertical-marketplace :is(.deal-card-buy, .listing-buy-bar-cta, .chip, .store-buybox .button) {
+body.vertical_marketplace :is(.deal_card_buy, .listing_buy_bar_cta, .chip, .store_buybox .button) {
   border-radius: var(--radius-pill);
 }
 
-body.vertical-marketplace .store-buybox .button-primary {
+body.vertical_marketplace .store_buybox .button_primary {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
 }
 
-body.vertical-marketplace .store-buybox .button-primary:hover {
+body.vertical_marketplace .store_buybox .button_primary:hover {
   background: var(--bol-blue-dark);
 }
 
-body.vertical-marketplace .deal-fav svg {
+body.vertical_marketplace .deal_fav svg {
   padding: 8px;
   background: var(--bol-white);
 }
 
-body.vertical-marketplace .deal-card-body {
+body.vertical_marketplace .deal_card_body {
   gap: 8px;
   padding: 0;
 }
 
-body.vertical-marketplace .deal-price {
+body.vertical_marketplace .deal_price {
   order: -1;
   color: var(--bol-price);
   font-size: 24px;
@@ -823,28 +823,28 @@ body.vertical-marketplace .deal-price {
   font-weight: 800;
 }
 
-body.vertical-marketplace .deal-card-title {
+body.vertical_marketplace .deal_card_title {
   color: var(--bol-ink);
   font-size: var(--store-text-action);
   line-height: var(--leading-snug);
   font-weight: 600;
 }
 
-body.vertical-marketplace .deal-meta {
+body.vertical_marketplace .deal_meta {
   color: var(--bol-muted);
   font-size: var(--store-text-meta);
 }
 
-body.vertical-marketplace .store-stars {
+body.vertical_marketplace .store_stars {
   gap: 4px;
   color: var(--bol-muted);
 }
 
-body.vertical-marketplace .store-stars [role="img"]::before {
+body.vertical_marketplace .store_stars [role="img"]::before {
   font-size: var(--store-icon-size);
 }
 
-body.vertical-marketplace .store-badge {
+body.vertical_marketplace .store_badge {
   min-height: 22px;
   padding-inline: 8px;
   border-radius: 2px;
@@ -853,7 +853,7 @@ body.vertical-marketplace .store-badge {
   font-size: 12px;
 }
 
-body.vertical-marketplace .store-terms {
+body.vertical_marketplace .store_terms {
   max-width: var(--bol-max);
   margin: 32px auto 0;
 
@@ -861,7 +861,7 @@ body.vertical-marketplace .store-terms {
   background: transparent;
 }
 
-body.vertical-marketplace .store-pdp {
+body.vertical_marketplace .store_pdp {
   max-width: var(--bol-max);
   margin: 24px auto 48px;
   grid-template-columns: minmax(0, 7fr) minmax(360px, 5fr);
@@ -869,129 +869,129 @@ body.vertical-marketplace .store-pdp {
   align-items: start;
 }
 
-body.vertical-marketplace .store-pdp-media {
+body.vertical_marketplace .store_pdp_media {
   min-width: 0;
   background: var(--store-well);
 }
 
-body.vertical-marketplace .store-pdp-info {
+body.vertical_marketplace .store_pdp_info {
   min-width: 0;
 }
 
-body.vertical-marketplace .marketplace-listing-header h1,
-body.vertical-marketplace .store-pdp-info h1 {
+body.vertical_marketplace .marketplace_listing_header h1,
+body.vertical_marketplace .store_pdp_info h1 {
   color: var(--bol-ink);
   font-size: clamp(24px, 3vw, 36px);
   line-height: 1;
   font-weight: var(--weight-bold);
 }
 
-body.vertical-marketplace .store-buybox {
+body.vertical_marketplace .store_buybox {
 
   border: 0;
   background: var(--bol-white);
   padding: 24px;
 }
 
-body.vertical-marketplace .store-buybox .deal-price,
-body.vertical-marketplace .store-buybox .listing-price,
-body.vertical-marketplace .store-buybox .price {
+body.vertical_marketplace .store_buybox .deal_price,
+body.vertical_marketplace .store_buybox .listing_price,
+body.vertical_marketplace .store_buybox .price {
   color: var(--bol-price);
   font-size: var(--store-text-price);
   font-weight: 800;
 }
 
 @media (min-width: 768px) {
-  body.vertical-marketplace .deal-grid {
+  body.vertical_marketplace .deal_grid {
     --store-cols: 3;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1024px) {
-  body.vertical-marketplace .deal-grid {
+  body.vertical_marketplace .deal_grid {
     --store-cols: 4;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1280px) {
-  body.vertical-marketplace .deal-grid {
+  body.vertical_marketplace .deal_grid {
     --store-cols: 5;
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
   /* The category page keeps four across beside its 256px column, as
-     .store-results--filtered sets at 1265px: the literal five above came later
+     .store_results__filtered sets at 1265px: the literal five above came later
      and beat it, so the page showed five next to the column it was sized for. */
-  body.vertical-marketplace .store-results--filtered .deal-grid {
+  body.vertical_marketplace .store_results__filtered .deal_grid {
     --store-cols: 4;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-/* The rail is a .deal-grid, so the explicit two to five 1fr columns above
+/* The rail is a .deal_grid, so the explicit two to five 1fr columns above
    reached it too: they took what the overflowing auto columns left, which was
    nothing, and the first cards collapsed to a letter wide. The rail has
-   auto columns only (_brgen_marketplace.scss .top-offers-rail). */
-body.vertical-marketplace .deal-grid.top-offers-rail {
+   auto columns only (_brgen_marketplace.scss .top_offers_rail). */
+body.vertical_marketplace .deal_grid.top_offers_rail {
   grid-template-columns: none;
 }
 
 @media (max-width: 767px) {
-  body.vertical-marketplace .storefront-utility--bol {
+  body.vertical_marketplace .storefront_utility__bol {
     justify-content: flex-start;
     gap: 20px;
     overflow-x: auto;
     white-space: nowrap;
   }
 
-  body.vertical-marketplace #navBar.storefront-nav--bol #topHalf {
+  body.vertical_marketplace #navBar.storefront_nav__bol #topHalf {
     grid-template-columns: minmax(0, 1fr) auto;
     min-height: 58px;
   }
 
-  body.vertical-marketplace .storefront-bol-brand {
+  body.vertical_marketplace .storefront_bol_brand {
     grid-column: 1;
   }
 
-  body.vertical-marketplace #navBar.storefront-nav--bol #accountStuff {
+  body.vertical_marketplace #navBar.storefront_nav__bol #accountStuff {
     grid-column: 2;
   }
 
-  body.vertical-marketplace #navBar.storefront-nav--bol #sections .section {
+  body.vertical_marketplace #navBar.storefront_nav__bol #sections .section {
     display: none;
   }
 
-  body.vertical-marketplace #navBar.storefront-nav--bol #bottomHalf {
+  body.vertical_marketplace #navBar.storefront_nav__bol #bottomHalf {
     grid-template-columns: minmax(0, 1fr);
     min-height: 62px;
     padding-block: 8px;
   }
 
-  body.vertical-marketplace #navBar.storefront-nav--bol .nav-deliver {
+  body.vertical_marketplace #navBar.storefront_nav__bol .nav_deliver {
     display: none;
   }
 
-  body.vertical-marketplace #navBar.storefront-nav--bol .marketplace-nav-search {
+  body.vertical_marketplace #navBar.storefront_nav__bol .marketplace_nav_search {
     width: 100%;
   }
 
-  body.vertical-marketplace .bol-market-hero {
+  body.vertical_marketplace .bol_market_hero {
     grid-template-columns: 1fr;
     min-height: 0;
     margin-top: 16px;
   }
 
-  body.vertical-marketplace .bol-market-hero-copy {
+  body.vertical_marketplace .bol_market_hero_copy {
     padding: 28px 20px;
   }
 
-  body.vertical-marketplace .bol-market-hero-copy h2 {
+  body.vertical_marketplace .bol_market_hero_copy h2 {
     font-size: var(--store-text-hero-compact);
   }
 
-  body.vertical-marketplace .bol-market-hero-media {
+  body.vertical_marketplace .bol_market_hero_media {
     order: -1;
     min-height: min(78vw, 420px);
   }
@@ -1000,17 +1000,17 @@ body.vertical-marketplace .deal-grid.top-offers-rail {
      at its own height, instead of a 300px empty well pushing the heading
      below the fold. This block comes after the shorter --empty rule above,
      so it has to say so here. */
-  body.vertical-marketplace .bol-market-hero-media--empty {
+  body.vertical_marketplace .bol_market_hero_media__empty {
     order: 0;
     min-height: 0;
   }
 
-  body.vertical-marketplace .bol-catalog-layout {
+  body.vertical_marketplace .bol_catalog_layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
 
-  body.vertical-marketplace .bol-filter-column .listing-filters > summary {
+  body.vertical_marketplace .bol_filter_column .listing_filters > summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1024,35 +1024,35 @@ body.vertical-marketplace .deal-grid.top-offers-rail {
     font-weight: var(--weight-bold);
   }
 
-  body.vertical-marketplace .bol-filter-column .listing-filters:not([open]) .listing-filters-panel {
+  body.vertical_marketplace .bol_filter_column .listing_filters:not([open]) .listing_filters_panel {
     display: none;
   }
 
-  body.vertical-marketplace .bol-filter-column .listing-filters[open] > summary {
+  body.vertical_marketplace .bol_filter_column .listing_filters[open] > summary {
     margin-bottom: var(--space-4);
   }
 
-  body.vertical-marketplace .deal-grid {
+  body.vertical_marketplace .deal_grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 28px 12px;
   }
 
-  body.vertical-marketplace .store-pdp {
+  body.vertical_marketplace .store_pdp {
     grid-template-columns: 1fr;
     gap: 24px;
     margin-top: 16px;
   }
 
-  body.vertical-marketplace .store-pdp-info h1,
-  body.vertical-marketplace .marketplace-listing-header h1 {
+  body.vertical_marketplace .store_pdp_info h1,
+  body.vertical_marketplace .marketplace_listing_header h1 {
     font-size: clamp(2rem, 9vw, 3rem);
   }
 
-  body.vertical-marketplace .store-buybox {
+  body.vertical_marketplace .store_buybox {
     padding: 20px 16px;
   }
 
-  body.vertical-marketplace #navBar.storefront-nav--bol #accountStuff .nav-block-label {
+  body.vertical_marketplace #navBar.storefront_nav__bol #accountStuff .nav_block_label {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -1066,50 +1066,50 @@ body.vertical-marketplace .deal-grid.top-offers-rail {
    set switches to the denser comparison anatomy visible on bol category pages. */
 
 @media (min-width: 768px) {
-  body.vertical-marketplace #marketplace-listings.deal-grid {
+  body.vertical_marketplace #marketplace-listings.deal_grid {
     display: flex;
     flex-direction: column;
     gap: 0;
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card {
     display: grid;
     gap: 24px;
     padding: 24px 0;
   border: 0;
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-hit {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_hit {
     display: grid;
     grid-template-columns: 220px minmax(0, 1fr);
     gap: 24px;
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-fav-slot {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_fav_slot {
     inset-block-start: 20px;
     inset-inline-start: 196px;
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-img {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_img {
     grid-row: 1;
     width: 220px;
     height: 220px; // scan: intentional — a fixed square product-photo crop frame, not a flowing text container
     padding: 12px;
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-body {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_body {
     align-self: start;
     padding: 4px 0;
     gap: 8px;
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-price {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_price {
     color: var(--bol-price);
     font-size: 28px;
     order: 5;
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-title {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_title {
     font-size: 16px;
     line-height: var(--leading-snug);
   }
@@ -1117,21 +1117,21 @@ body.vertical-marketplace .deal-grid.top-offers-rail {
 }
 
 @media (max-width: 767px) {
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card {
     padding-block: 16px;
   border: 0;
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-body {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_body {
     gap: 8px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.vertical-marketplace .bol-primary,
-  body.vertical-marketplace .deal-card,
-  body.vertical-marketplace .nav-block,
-  body.vertical-marketplace .nav-search-submit {
+  body.vertical_marketplace .bol_primary,
+  body.vertical_marketplace .deal_card,
+  body.vertical_marketplace .nav_block,
+  body.vertical_marketplace .nav_search_submit {
     transition: none;
   }
 }
@@ -1139,7 +1139,7 @@ body.vertical-marketplace .deal-grid.top-offers-rail {
 
 // ---- brgen_shared_marketplace_header ----
 /* Final bol header geometry for the dedicated variant markup. */
-body.vertical-marketplace {
+body.vertical_marketplace {
   // The utility strip is the first painted storefront row in standalone iOS.
   // Count the safe-area inset in its height so the menu offset below follows it.
   --bol-utility-block: calc(36px + var(--safe-top));
@@ -1159,16 +1159,16 @@ body.vertical-marketplace {
   );
 }
 
-body.vertical-marketplace .storefront-utility--bol {
+body.vertical_marketplace .storefront_utility__bol {
   min-height: var(--bol-utility-block);
 }
 
-body.vertical-marketplace #navBar.storefront-nav--bol {
+body.vertical_marketplace #navBar.storefront_nav__bol {
   background: var(--bol-blue);
 }
 
 /* Mobile-first compact layout; the four-track storefront starts at 1024px. */
-body.vertical-marketplace .storefront-bol-header {
+body.vertical_marketplace .storefront_bol_header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -1184,28 +1184,28 @@ body.vertical-marketplace .storefront-bol-header {
    row shows it at 56, scaled whole so the smiley, cart and count keep their
    places. The stage keeps its own 100px box, or it centres in the smaller one
    at a negative offset before the scale and draws clipped at the corner. */
-body.vertical-marketplace .storefront-bol-brand-cell {
+body.vertical_marketplace .storefront_bol_brand_cell {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
 
-body.vertical-marketplace .storefront-bol-brand-cell #logoWrapper {
+body.vertical_marketplace .storefront_bol_brand_cell #logoWrapper {
   flex: none;
   width: 76px;
   height: 76px; // scan: intentional — the logo stage's drawn size, not flowing content
   overflow: hidden;
 }
 
-body.vertical-marketplace .storefront-bol-brand-cell #logoWrapper .banner_wrapper {
+body.vertical_marketplace .storefront_bol_brand_cell #logoWrapper .banner_wrapper {
   width: 100px;
   height: 100px; // scan: intentional — the drawn stage the logo's geometry is set in
   transform: scale(0.76);
   transform-origin: 0 0;
 }
 
-body.vertical-marketplace .storefront-bol-brand {
+body.vertical_marketplace .storefront_bol_brand {
   position: static;
   min-height: var(--bol-brand-row-block);
   min-width: 0;
@@ -1213,7 +1213,7 @@ body.vertical-marketplace .storefront-bol-brand {
   font-size: var(--store-text-brand-compact);
 }
 
-body.vertical-marketplace .storefront-bol-deliver {
+body.vertical_marketplace .storefront_bol_deliver {
   display: none;
   align-items: center;
   gap: 8px;
@@ -1225,12 +1225,12 @@ body.vertical-marketplace .storefront-bol-deliver {
   white-space: nowrap;
 }
 
-body.vertical-marketplace .storefront-bol-deliver:hover {
+body.vertical_marketplace .storefront_bol_deliver:hover {
   color: var(--bol-ink);
   text-decoration: underline;
 }
 
-body.vertical-marketplace .storefront-bol-search {
+body.vertical_marketplace .storefront_bol_search {
   grid-column: 1 / -1;
   grid-row: 2;
   min-width: 0;
@@ -1240,13 +1240,13 @@ body.vertical-marketplace .storefront-bol-search {
   color: var(--text);
 }
 
-body.vertical-marketplace .storefront-bol-search form {
+body.vertical_marketplace .storefront_bol_search form {
   display: flex;
   align-items: center;
   min-height: var(--bol-search-control-block);
 }
 
-body.vertical-marketplace .storefront-bol-search .nav-search-input {
+body.vertical_marketplace .storefront_bol_search .nav_search_input {
   flex: 1 1 auto;
   min-width: 0;
   height: var(--bol-search-control-block);
@@ -1258,7 +1258,7 @@ body.vertical-marketplace .storefront-bol-search .nav-search-input {
   font-size: inherit;
 }
 
-body.vertical-marketplace .storefront-bol-search .nav-search-submit {
+body.vertical_marketplace .storefront_bol_search .nav_search_submit {
   flex: 0 0 52px;
   width: 52px;
   border: 0;
@@ -1267,7 +1267,7 @@ body.vertical-marketplace .storefront-bol-search .nav-search-submit {
   color: inherit;
 }
 
-body.vertical-marketplace .storefront-bol-account {
+body.vertical_marketplace .storefront_bol_account {
   display: flex;
   grid-column: 2;
   grid-row: 1;
@@ -1275,7 +1275,7 @@ body.vertical-marketplace .storefront-bol-account {
   gap: 16px;
 }
 
-body.vertical-marketplace .storefront-bol-account .nav-block {
+body.vertical_marketplace .storefront_bol_account .nav_block {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1288,7 +1288,7 @@ body.vertical-marketplace .storefront-bol-account .nav-block {
   white-space: nowrap;
 }
 
-body.vertical-marketplace .storefront-bol-account .nav-block-label {
+body.vertical_marketplace .storefront_bol_account .nav_block_label {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -1296,12 +1296,12 @@ body.vertical-marketplace .storefront-bol-account .nav-block-label {
   clip-path: inset(50%);
 }
 
-body.vertical-marketplace .storefront-bol-account .nav-hover:hover {
+body.vertical_marketplace .storefront_bol_account .nav_hover:hover {
   color: #fff;
   text-decoration: underline;
 }
 
-body.vertical-marketplace .storefront-bol-mainnav {
+body.vertical_marketplace .storefront_bol_mainnav {
   position: relative;
   display: flex;
   align-items: stretch;
@@ -1316,13 +1316,13 @@ body.vertical-marketplace .storefront-bol-mainnav {
   color: var(--bol-ink);
 }
 
-body.vertical-marketplace .storefront-bol-mainnav::-webkit-scrollbar {
+body.vertical_marketplace .storefront_bol_mainnav::-webkit-scrollbar {
   display: none;
 }
 
-body.vertical-marketplace .storefront-bol-mainnav > a,
-body.vertical-marketplace .storefront-bol-mainnav > .section,
-body.vertical-marketplace .storefront-bol-categories > summary {
+body.vertical_marketplace .storefront_bol_mainnav > a,
+body.vertical_marketplace .storefront_bol_mainnav > .section,
+body.vertical_marketplace .storefront_bol_categories > summary {
   display: inline-flex;
   align-items: center;
   min-height: var(--bol-mainnav-block);
@@ -1340,42 +1340,42 @@ body.vertical-marketplace .storefront-bol-categories > summary {
   cursor: pointer;
 }
 
-body.vertical-marketplace .storefront-bol-mainnav > a:hover,
-body.vertical-marketplace .storefront-bol-mainnav > .section:hover,
-body.vertical-marketplace .storefront-bol-categories > summary:hover {
+body.vertical_marketplace .storefront_bol_mainnav > a:hover,
+body.vertical_marketplace .storefront_bol_mainnav > .section:hover,
+body.vertical_marketplace .storefront_bol_categories > summary:hover {
   color: var(--bol-blue-text);
 }
 
-body.vertical-marketplace .storefront-bol-mainnav > .section--active {
+body.vertical_marketplace .storefront_bol_mainnav > .section__active {
   color: var(--bol-blue-text);
   border-block-end-color: var(--bol-blue);
 }
 
-body.vertical-marketplace .storefront-bol-categories {
+body.vertical_marketplace .storefront_bol_categories {
   position: relative;
   flex: 0 0 auto;
 }
 
-body.vertical-marketplace .storefront-bol-categories > summary {
+body.vertical_marketplace .storefront_bol_categories > summary {
   list-style: none;
 }
 
-body.vertical-marketplace .storefront-bol-categories > summary::-webkit-details-marker {
+body.vertical_marketplace .storefront_bol_categories > summary::-webkit-details-marker {
   display: none;
 }
 
-body.vertical-marketplace .storefront-bol-categories > summary::after {
+body.vertical_marketplace .storefront_bol_categories > summary::after {
   content: "⌄";
   margin-inline-start: var(--space-2);
   font-size: 12px;
 }
 
-body.vertical-marketplace .storefront-bol-categories[open] > summary {
+body.vertical_marketplace .storefront_bol_categories[open] > summary {
   color: var(--bol-blue-text);
   border-block-end-color: var(--bol-blue);
 }
 
-body.vertical-marketplace .storefront-bol-mega {
+body.vertical_marketplace .storefront_bol_mega {
   position: fixed;
   z-index: var(--z-modal);
   inset-inline: 16px;
@@ -1391,56 +1391,56 @@ body.vertical-marketplace .storefront-bol-mega {
   background: #fff;
 }
 
-body.vertical-marketplace .storefront-bol-categories[open] .storefront-bol-mega {
+body.vertical_marketplace .storefront_bol_categories[open] .storefront_bol_mega {
   display: grid;
 }
 
-body.vertical-marketplace .storefront-bol-mega section {
+body.vertical_marketplace .storefront_bol_mega section {
   display: flex;
   flex-direction: column;
   gap: 8px;
   min-width: 0;
 }
 
-body.vertical-marketplace .storefront-bol-mega h3 {
+body.vertical_marketplace .storefront_bol_mega h3 {
   margin: 0 0 3px;
   color: var(--bol-ink);
   font-size: 14px;
   font-weight: 800;
 }
 
-body.vertical-marketplace .storefront-bol-mega h3 a {
+body.vertical_marketplace .storefront_bol_mega h3 a {
   color: inherit;
   text-decoration: none;
 }
 
-body.vertical-marketplace .storefront-bol-mega section > a {
+body.vertical_marketplace .storefront_bol_mega section > a {
   color: var(--bol-muted);
   font-size: var(--store-text-meta);
   line-height: var(--leading-snug);
   text-decoration: none;
 }
 
-body.vertical-marketplace .storefront-bol-mega section > a:hover,
-body.vertical-marketplace .storefront-bol-mega h3 a:hover {
+body.vertical_marketplace .storefront_bol_mega section > a:hover,
+body.vertical_marketplace .storefront_bol_mega h3 a:hover {
   color: var(--bol-blue-text);
   text-decoration: underline;
 }
 
 /* The listing row's two actions at every width; the md block below sets
    their type and the offer's taller target. */
-body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-buy {
+body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_buy {
   width: 100%;
   min-height: var(--tap-min);
   background: var(--bol-blue);
   color: var(--accent-ink);
 }
 
-body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-buy:hover {
+body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_buy:hover {
   background: var(--bol-blue-dark);
 }
 
-body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-offer {
+body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_offer {
   min-height: 36px;
   display: inline-flex;
   align-items: center;
@@ -1451,18 +1451,18 @@ body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-offer {
 
 // Compact actions are the base; the wide layout below stacks them in the
 // third grid track when the cards have room.
-body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-actions {
+body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_actions {
   display: flex;
   gap: 8px;
   padding: 8px 0 0;
 }
 
 @media (min-width: 768px) {
-  body.vertical-marketplace .storefront-bol-brand {
+  body.vertical_marketplace .storefront_bol_brand {
     font-size: var(--store-text-brand);
   }
 
-  body.vertical-marketplace .storefront-bol-account .nav-block-label {
+  body.vertical_marketplace .storefront_bol_account .nav_block_label {
     position: static;
     inline-size: auto;
     block-size: auto;
@@ -1470,27 +1470,27 @@ body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-actions {
     clip-path: none;
   }
 
-  body.vertical-marketplace .storefront-bol-mainnav > a,
-  body.vertical-marketplace .storefront-bol-mainnav > .section,
-  body.vertical-marketplace .storefront-bol-categories > summary {
+  body.vertical_marketplace .storefront_bol_mainnav > a,
+  body.vertical_marketplace .storefront_bol_mainnav > .section,
+  body.vertical_marketplace .storefront_bol_categories > summary {
     padding-inline: 16px;
     font-size: 14px;
   }
 
-  body.vertical-marketplace .storefront-bol-mega {
+  body.vertical_marketplace .storefront_bol_mega {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card {
     grid-template-columns: 220px minmax(0, 1fr) 190px;
     align-items: start;
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-hit {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_hit {
     grid-column: 1 / 3;
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-actions {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_actions {
     grid-column: 3;
     display: flex;
     flex-direction: column;
@@ -1499,12 +1499,12 @@ body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-actions {
     padding-top: 4px;
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-buy {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_buy {
     font-size: var(--store-text-action);
     font-weight: var(--weight-bold);
   }
 
-  body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-offer {
+  body.vertical_marketplace #marketplace-listings.deal_grid .deal_card_offer {
     min-height: var(--tap-min);
     font-size: 14px;
     font-weight: 600;
@@ -1513,33 +1513,33 @@ body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-actions {
 
 // Enhance the compact header with the four-track storefront at the canonical desktop edge.
 @media (min-width: 1024px) {
-  body.vertical-marketplace .storefront-bol-header {
+  body.vertical_marketplace .storefront_bol_header {
     grid-template-columns: 176px 168px minmax(320px, 1fr) auto;
     gap: 16px;
     min-height: 72px;
     padding: 12px var(--bol-gutter);
   }
 
-  body.vertical-marketplace .storefront-bol-deliver {
+  body.vertical_marketplace .storefront_bol_deliver {
     display: inline-flex;
   }
 
-  body.vertical-marketplace .storefront-bol-search {
+  body.vertical_marketplace .storefront_bol_search {
     grid-column: auto;
     grid-row: auto;
     padding-top: 0;
   }
 
-  body.vertical-marketplace .storefront-bol-account {
+  body.vertical_marketplace .storefront_bol_account {
     grid-column: auto;
     grid-row: auto;
   }
 
-  body.vertical-marketplace .storefront-bol-mainnav {
+  body.vertical_marketplace .storefront_bol_mainnav {
     overflow-x: visible;
   }
 
-  body.vertical-marketplace .storefront-bol-mega {
+  body.vertical_marketplace .storefront_bol_mega {
     position: absolute;
     inset-inline: auto;
     inset-inline-start: 0;
@@ -1554,18 +1554,18 @@ body.vertical-marketplace #marketplace-listings.deal-grid .deal-card-actions {
 // ---- brgen_shared_listing_creation ----
 /* Marketplace listing creation: photo-first, progressive on small screens,
    one long form on desktop. */
-body.vertical-marketplace .marketplace-listing-form-wrap {
+body.vertical_marketplace .marketplace_listing_form_wrap {
   max-width: 760px;
 }
 
-body.vertical-marketplace .listing-steps {
+body.vertical_marketplace .listing_steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin: 0 0 24px;
 }
 
-body.vertical-marketplace .listing-step-link {
+body.vertical_marketplace .listing_step_link {
   min-height: var(--tap-min);
   border: 0;
   background: #fff;
@@ -1575,7 +1575,7 @@ body.vertical-marketplace .listing-step-link {
   cursor: pointer;
 }
 
-body.vertical-marketplace .listing-step-link span {
+body.vertical_marketplace .listing_step_link span {
   display: inline-grid;
   width: 24px;
   height: 24px;
@@ -1587,19 +1587,19 @@ body.vertical-marketplace .listing-step-link span {
   font-weight: var(--weight-bold);
 }
 
-body.vertical-marketplace .listing-step-link.is-active {
+body.vertical_marketplace .listing_step_link.is_active {
   border-color: var(--bol-blue);
   color: var(--bol-blue-text);
   font-weight: var(--weight-bold);
 }
 
-body.vertical-marketplace .listing-step {
+body.vertical_marketplace .listing_step {
   margin: 0 0 28px;
   padding: 0;
   border: 0;
 }
 
-body.vertical-marketplace .listing-step legend {
+body.vertical_marketplace .listing_step legend {
   margin: 0 0 16px;
   padding: 0;
   color: var(--bol-ink);
@@ -1607,19 +1607,19 @@ body.vertical-marketplace .listing-step legend {
   font-weight: var(--weight-bold);
 }
 
-body.vertical-marketplace .listing-step-actions {
+body.vertical_marketplace .listing_step_actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 20px;
 }
 
-body.vertical-marketplace .listing-photo-entry {
+body.vertical_marketplace .listing_photo_entry {
   display: grid;
   gap: 16px;
 }
 
-body.vertical-marketplace .listing-photo-camera {
+body.vertical_marketplace .listing_photo_camera {
   display: grid;
   min-height: 132px;
   width: 100%;
@@ -1629,13 +1629,13 @@ body.vertical-marketplace .listing-photo-camera {
   cursor: pointer;
 }
 
-body.vertical-marketplace .listing-photo-camera small {
+body.vertical_marketplace .listing_photo_camera small {
   color: var(--bol-muted);
   font-size: 12px;
   font-weight: 400;
 }
 
-body.vertical-marketplace .listing-photo-gallery {
+body.vertical_marketplace .listing_photo_gallery {
   min-height: var(--tap-min);
   margin-top: 8px;
   padding: 0 12px;
@@ -1646,7 +1646,7 @@ body.vertical-marketplace .listing-photo-gallery {
   cursor: pointer;
 }
 
-body.vertical-marketplace .listing-photo-guidance {
+body.vertical_marketplace .listing_photo_guidance {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1659,11 +1659,11 @@ body.vertical-marketplace .listing-photo-guidance {
   font-size: var(--store-text-meta);
 }
 
-body.vertical-marketplace .listing-photo-guidance[hidden] {
+body.vertical_marketplace .listing_photo_guidance[hidden] {
   display: none;
 }
 
-body.vertical-marketplace .listing-photo-guidance-dismiss {
+body.vertical_marketplace .listing_photo_guidance_dismiss {
   flex: 0 0 auto;
   min-width: 32px;
   min-height: 32px;
@@ -1674,14 +1674,14 @@ body.vertical-marketplace .listing-photo-guidance-dismiss {
   cursor: pointer;
 }
 
-body.vertical-marketplace .listing-media-preview {
+body.vertical_marketplace .listing_media_preview {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-top: 12px;
 }
 
-body.vertical-marketplace .media-thumb {
+body.vertical_marketplace .media_thumb {
   position: relative;
   min-width: 0;
   border: 0;
@@ -1689,18 +1689,18 @@ body.vertical-marketplace .media-thumb {
   cursor: grab;
 }
 
-body.vertical-marketplace .media-thumb:active {
+body.vertical_marketplace .media_thumb:active {
   cursor: grabbing;
 }
 
-body.vertical-marketplace .media-picker-thumb {
+body.vertical_marketplace .media_picker_thumb {
   display: block;
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
 }
 
-body.vertical-marketplace .media-thumb-controls {
+body.vertical_marketplace .media_thumb_controls {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -1708,7 +1708,7 @@ body.vertical-marketplace .media-thumb-controls {
   padding: 4px;
 }
 
-body.vertical-marketplace .media-thumb-cover {
+body.vertical_marketplace .media_thumb_cover {
   margin-inline-end: auto;
   padding: 3px 4px;
   background: var(--bol-blue);
@@ -1717,8 +1717,8 @@ body.vertical-marketplace .media-thumb-cover {
   font-weight: var(--weight-bold);
 }
 
-body.vertical-marketplace .media-thumb-move,
-body.vertical-marketplace .media-thumb-rm {
+body.vertical_marketplace .media_thumb_move,
+body.vertical_marketplace .media_thumb_rm {
   min-width: 32px;
   min-height: 32px;
   border: 0;
@@ -1727,13 +1727,13 @@ body.vertical-marketplace .media-thumb-rm {
   cursor: pointer;
 }
 
-body.vertical-marketplace .listing-video-field {
+body.vertical_marketplace .listing_video_field {
   border: 0;
   padding-top: 16px;
 }
 
-body.vertical-marketplace .listing-video-preview,
-body.vertical-marketplace .listing-video {
+body.vertical_marketplace .listing_video_preview,
+body.vertical_marketplace .listing_video {
   display: block;
   width: 100%;
   max-height: 520px;
@@ -1741,12 +1741,12 @@ body.vertical-marketplace .listing-video {
   background: #000;
 }
 
-body.vertical-marketplace .listing-source-choice {
+body.vertical_marketplace .listing_source_choice {
   display: grid;
   gap: 8px;
 }
 
-body.vertical-marketplace .listing-source-option {
+body.vertical_marketplace .listing_source_option {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1758,17 +1758,17 @@ body.vertical-marketplace .listing-source-option {
   cursor: pointer;
 }
 
-body.vertical-marketplace .listing-source-option input {
+body.vertical_marketplace .listing_source_option input {
   margin: 0;
 }
 
-body.vertical-marketplace .listing-location-row {
+body.vertical_marketplace .listing_location_row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
 }
 
-body.vertical-marketplace .listing-review-card {
+body.vertical_marketplace .listing_review_card {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   gap: 16px;
@@ -1778,7 +1778,7 @@ body.vertical-marketplace .listing-review-card {
   background: #fff;
 }
 
-body.vertical-marketplace .listing-review-cover {
+body.vertical_marketplace .listing_review_cover {
   display: grid;
   aspect-ratio: 1;
   place-items: center;
@@ -1788,21 +1788,21 @@ body.vertical-marketplace .listing-review-cover {
   font-weight: var(--weight-bold);
 }
 
-body.vertical-marketplace .listing-review-title {
+body.vertical_marketplace .listing_review_title {
   margin: 0;
   color: var(--bol-ink);
   font-size: 18px;
   font-weight: var(--weight-bold);
 }
 
-body.vertical-marketplace .listing-draft-row {
+body.vertical_marketplace .listing_draft_row {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-top: 12px;
 }
 
-body.vertical-marketplace .listing-published-notice {
+body.vertical_marketplace .listing_published_notice {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1815,41 +1815,41 @@ body.vertical-marketplace .listing-published-notice {
   color: var(--bol-ink);
 }
 
-body.vertical-marketplace .listing-source-badges {
+body.vertical_marketplace .listing_source_badges {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
 
-body.vertical-marketplace .listing-source-badge {
+body.vertical_marketplace .listing_source_badge {
   background: unset;
   color: var(--bol-muted);
 }
 
-body.vertical-marketplace .listing-source-badge--shop {
+body.vertical_marketplace .listing_source_badge__shop {
   background: var(--bol-blue-soft);
   color: var(--bol-blue-text);
   font-weight: var(--weight-bold);
 }
 
 @media (min-width: 768px) {
-  body.vertical-marketplace .listing-step {
+  body.vertical_marketplace .listing_step {
     display: block;
     padding-bottom: 20px;
   border: 0;
   }
 
-  body.vertical-marketplace .listing-step-link {
+  body.vertical_marketplace .listing_step_link {
     pointer-events: none;
   }
 
-  body.vertical-marketplace .listing-step-actions .button-ghost {
+  body.vertical_marketplace .listing_step_actions .button_ghost {
     display: none;
   }
 }
 
 @media (max-width: 767px) {
-  body.vertical-marketplace .listing-steps {
+  body.vertical_marketplace .listing_steps {
     position: sticky;
     top: 0;
     z-index: 2;
@@ -1858,29 +1858,29 @@ body.vertical-marketplace .listing-source-badge--shop {
     background: var(--nav-badge-ink);
   }
 
-  body.vertical-marketplace .listing-step-link {
+  body.vertical_marketplace .listing_step_link {
     flex: 1 0 96px;
     white-space: nowrap;
   }
 
-  body.vertical-marketplace .listing-location-row {
+  body.vertical_marketplace .listing_location_row {
     grid-template-columns: 1fr;
   }
 
-  body.vertical-marketplace .listing-review-card {
+  body.vertical_marketplace .listing_review_card {
     grid-template-columns: 72px minmax(0, 1fr);
     padding: 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.vertical-marketplace .listing-step-link,
-  body.vertical-marketplace .media-thumb {
+  body.vertical_marketplace .listing_step_link,
+  body.vertical_marketplace .media_thumb {
     transition: none;
   }
 }
 
-body.vertical-marketplace .listing-review-cover-image {
+body.vertical_marketplace .listing_review_cover_image {
   display: block;
   width: 100%;
   height: 100%;
@@ -1890,7 +1890,7 @@ body.vertical-marketplace .listing-review-cover-image {
 
 // ---- brgen_shared_media_feed ----
 /* BRGEN sketch: the media wall is a picture index, not a second article feed. */
-.home-feed-views {
+.home_feed_views {
   display: inline-flex;
   align-items: center;
   max-inline-size: 100%;
@@ -1901,7 +1901,7 @@ body.vertical-marketplace .listing-review-cover-image {
   border-block-end: 1px solid var(--border);
 }
 
-.home-feed-view {
+.home_feed_view {
   display: inline-flex;
   align-items: center;
   flex: none;
@@ -1912,17 +1912,17 @@ body.vertical-marketplace .listing-review-cover-image {
   white-space: nowrap;
 }
 
-.home-feed-view + .home-feed-view {
+.home_feed_view + .home_feed_view {
   border-inline-start: 1px solid var(--border);
 }
 
-.home-feed-view.is-active {
+.home_feed_view.is_active {
   color: var(--text);
   font-weight: var(--weight-heavy);
   border-block-end: 2px solid var(--text);
 }
 
-.brgen-media-wall {
+.brgen_media_wall {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-rows: minmax(6rem, 14vw);
@@ -1930,7 +1930,7 @@ body.vertical-marketplace .listing-review-cover-image {
   gap: var(--space-2);
 }
 
-.brgen-media-card {
+.brgen_media_card {
   min-width: 0;
   min-height: 0;
   display: grid;
@@ -1938,47 +1938,47 @@ body.vertical-marketplace .listing-review-cover-image {
   height: 100%;
 }
 
-.brgen-media-card--wide {
+.brgen_media_card__wide {
   grid-column: span 2;
   grid-row: span 2;
 }
 
-.brgen-media-card--tall {
+.brgen_media_card__tall {
   grid-row: span 2;
 }
 
-.brgen-media-link,
-.brgen-media-lightbox-link,
-.brgen-media-caption-link {
+.brgen_media_link,
+.brgen_media_lightbox_link,
+.brgen_media_caption_link {
   display: block;
   color: inherit;
   text-decoration: none;
 }
 
-.brgen-media-lightbox-link {
+.brgen_media_lightbox_link {
   width: 100%;
   height: 100%;
 }
 
-.brgen-media-image {
+.brgen_media_image {
   min-height: 0;
   overflow: hidden;
   background: var(--surface-elevated);
 }
 
-.brgen-media-image-tag {
+.brgen_media_image_tag {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.brgen-media-caption {
+.brgen_media_caption {
   display: grid;
   gap: 2px;
   padding-block: var(--space-1);
 }
 
-.brgen-media-caption strong {
+.brgen_media_caption strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1986,7 +1986,7 @@ body.vertical-marketplace .listing-review-cover-image {
   line-height: 1.25;
 }
 
-.brgen-media-caption span {
+.brgen_media_caption span {
   color: var(--text-secondary);
   font-size: var(--text-extra-small);
   line-height: 1.4;
@@ -1994,20 +1994,20 @@ body.vertical-marketplace .listing-review-cover-image {
 }
 
 @media (max-width: 767px) {
-  .brgen-media-wall {
+  .brgen_media_wall {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-.brgen-media-wall > li {
+.brgen_media_wall > li {
   min-width: 0;
 }
 
-.brgen-media-add {
+.brgen_media_add {
   list-style: none;
 }
 
-.brgen-media-add-link {
+.brgen_media_add_link {
   display: grid;
   place-items: center;
   align-content: center;
@@ -2020,64 +2020,64 @@ body.vertical-marketplace .listing-review-cover-image {
   text-decoration: none;
 }
 
-.brgen-media-add-link:hover,
-.brgen-media-add-link:focus-visible {
+.brgen_media_add_link:hover,
+.brgen_media_add_link:focus-visible {
   background: var(--hover-subtle);
   text-decoration: none;
 }
 
-.brgen-media-add-link > span:first-child {
+.brgen_media_add_link > span:first-child {
   font-size: clamp(2rem, 6vw, 3rem);
   font-weight: var(--weight-normal);
   line-height: var(--leading-none);
 }
 
-.brgen-media-add-link small {
+.brgen_media_add_link small {
   color: var(--text-secondary);
   font-size: var(--text-extra-small);
 }
 
-.brgen-media-image {
+.brgen_media_image {
   position: relative;
 }
 
-.brgen-media-video {
+.brgen_media_video {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
 @media (max-width: 479px) {
-  .brgen-media-video::-webkit-media-controls-panel {
+  .brgen_media_video::-webkit-media-controls-panel {
     min-height: 2.5rem;
   }
 }
 
 /* BRGEN sketch: progressive posting is one writing flow with a clear media-first entry. */
-.post-progressive-nav {
+.post_progressive_nav {
   display: flex;
   gap: var(--space-1);
   margin-block-end: var(--space-4);
   border-block-end: 1px solid var(--border);
 }
 
-.post-progressive-indicator {
+.post_progressive_indicator {
   padding: 0 var(--space-2) var(--space-2);
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
-.post-progressive-indicator.is-active {
+.post_progressive_indicator.is_active {
   color: var(--text);
   font-weight: var(--weight-heavy);
   border-block-end: 2px solid var(--brand-signal);
 }
 
-html[data-theme="light"] .post-progressive-indicator.is-active {
+html[data-theme="light"] .post_progressive_indicator.is_active {
   border-block-end-color: var(--brand-signal-on-light);
 }
 
-.post-progressive-step > h2 {
+.post_progressive_step > h2 {
   margin-block-end: var(--space-1);
   font-size: clamp(1.2rem, 3vw, 1.5rem);
   line-height: 1.25;
@@ -2085,11 +2085,11 @@ html[data-theme="light"] .post-progressive-indicator.is-active {
 
 /* Pointer/programmatic focus stays quiet, but keyboard focus keeps the
    shared high-contrast outline. The reset must not erase :focus-visible. */
-.post-progressive-step > h2:focus:not(:focus-visible) {
+.post_progressive_step > h2:focus:not(:focus-visible) {
   outline: none;
 }
 
-.post-publishing {
+.post_publishing {
   min-height: 8rem;
   display: grid;
   place-items: center;
@@ -2102,19 +2102,19 @@ html[data-theme="light"] .post-progressive-indicator.is-active {
 
 /* display: grid above outranks the UA [hidden] rule, so "Publiserer…" stood on
    every fresh compose form before anything was sent. Hidden means hidden. */
-.post-publishing[hidden] {
+.post_publishing[hidden] {
   display: none;
 }
 
-form[data-publishing="true"] .post-progressive-nav {
+form[data-publishing="true"] .post_progressive_nav {
   display: none;
 }
 
-.post-photo-entry {
+.post_photo_entry {
   margin-block-start: var(--space-4);
 }
 
-.post-photo-camera {
+.post_photo_camera {
   width: 100%;
   min-height: 180px;
   justify-content: center;
@@ -2124,19 +2124,19 @@ form[data-publishing="true"] .post-progressive-nav {
   text-align: center;
 }
 
-.post-photo-camera small {
+.post_photo_camera small {
   color: var(--text-secondary);
   font-size: var(--text-extra-small);
 }
 
-.post-media-secondary {
+.post_media_secondary {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
   margin-block-start: var(--space-2);
 }
 
-.post-media-choice {
+.post_media_choice {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -2147,31 +2147,31 @@ form[data-publishing="true"] .post-progressive-nav {
   cursor: pointer;
 }
 
-.post-media-choice:hover,
-.post-media-choice:focus-within {
+.post_media_choice:hover,
+.post_media_choice:focus-within {
   background: var(--hover-subtle);
 }
 
-.post-media-choice > svg {
+.post_media_choice > svg {
   flex: none;
 }
 
-.post-media-choice > span {
+.post_media_choice > span {
   min-width: 0;
 }
 
-.post-media-choice strong,
-.post-media-choice small {
+.post_media_choice strong,
+.post_media_choice small {
   display: block;
 }
 
-.post-media-choice small {
+.post_media_choice small {
   margin-block-start: 2px;
   color: var(--text-secondary);
   font-size: var(--text-extra-small);
 }
 
-.post-progressive-actions {
+.post_progressive_actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2179,20 +2179,20 @@ form[data-publishing="true"] .post-progressive-nav {
   margin-block-start: var(--space-4);
 }
 
-.post-progressive-actions .button-primary {
+.post_progressive_actions .button_primary {
   min-width: 8rem;
 }
 
 @media (max-width: 479px) {
-  .post-progressive-actions .button {
+  .post_progressive_actions .button {
     flex: 1 1 auto;
   }
 
-  .post-photo-camera {
+  .post_photo_camera {
     min-height: 160px;
   }
 
-  .post-media-secondary {
+  .post_media_secondary {
     grid-template-columns: 1fr;
   }
 }
@@ -2201,20 +2201,20 @@ form[data-publishing="true"] .post-progressive-nav {
 // ---- brgen_shared_city_campaigns ----
 /* City navigation is secondary chrome: compact, keyboard reachable, and flat.
    The same partial feeds the search palette, More sheet, and footer. */
-.city-network-heading {
+.city_network_heading {
   margin: 0 0 var(--space-2);
   color: var(--text);
   font-size: var(--text-small);
   font-weight: 600;
 }
 
-.city-network-list {
+.city_network_list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: var(--space-1);
 }
 
-.city-network-item {
+.city_network_item {
   display: flex;
   min-block-size: var(--tap-min);
   align-items: center;
@@ -2225,12 +2225,12 @@ form[data-publishing="true"] .post-progressive-nav {
   text-decoration: none;
 }
 
-.city-network-item:hover,
-.city-network-item:focus-visible {
+.city_network_item:hover,
+.city_network_item:focus-visible {
   border-color: var(--border);
 }
 
-.city-network-item[aria-current="page"] {
+.city_network_item[aria-current="page"] {
   border-color: var(--border);
   font-weight: 600;
 }
@@ -2241,13 +2241,13 @@ form[data-publishing="true"] .post-progressive-nav {
   border-block-end: 1px solid var(--border);
 }
 
-.mobile-sheet-cities {
+.mobile_sheet_cities {
   margin-block-end: var(--space-3);
   padding-block-end: var(--space-3);
   border-block-end: 1px solid var(--border);
 }
 
-.mobile-sheet-cities .city-network-list {
+.mobile_sheet_cities .city_network_list {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -2255,7 +2255,7 @@ form[data-publishing="true"] .post-progressive-nav {
    Keep the existing bol-derived anatomy, but make the storefront feel lighter,
    friendlier and more product-led: white paper, clear blue actions, soft wells,
    rounded product imagery and restrained red only for price/deal signals. */
-body.vertical-marketplace {
+body.vertical_marketplace {
   --bol-mint: #e9f8f0;
   --bol-peach: #fff2e8;
   --bol-ink: #20242a;
@@ -2278,7 +2278,7 @@ body.vertical-marketplace {
    header and hero stayed white on a black page. The dark branch covers these
    tokens too, so the store keeps its anatomy in one palette. --bol-white stays
    white: it is ink on the blue. */
-:root[data-theme="dark"] body.vertical-marketplace {
+:root[data-theme="dark"] body.vertical_marketplace {
   --store-page: var(--surface);
   --bol-ink: var(--text);
   --bol-muted: var(--text-secondary);
@@ -2290,57 +2290,57 @@ body.vertical-marketplace {
   color-scheme: dark;
 }
 
-body.vertical-marketplace #navBar.storefront-nav--bol {
+body.vertical_marketplace #navBar.storefront_nav__bol {
   background: var(--store-page);
   color: var(--bol-ink);
   border-block-end: 1px solid var(--bol-rule);
 }
 
-body.vertical-marketplace .storefront-utility--bol {
+body.vertical_marketplace .storefront_utility__bol {
   min-height: var(--bol-utility-block);
   border-block-end: 1px solid var(--bol-rule);
 }
 
-body.vertical-marketplace #topHalf {
+body.vertical_marketplace #topHalf {
   min-height: 64px;
   padding-block: 8px;
 }
 
-body.vertical-marketplace #navBar .section {
+body.vertical_marketplace #navBar .section {
   color: var(--bol-ink);
   border: 0;
   border-radius: 10px 10px 0 0;
 }
 
-body.vertical-marketplace #navBar .section--active,
-body.vertical-marketplace #navBar .section:hover {
+body.vertical_marketplace #navBar .section__active,
+body.vertical_marketplace #navBar .section:hover {
   color: var(--bol-blue-text);
   background: var(--bol-blue-soft);
 }
 
-body.vertical-marketplace #bottomHalf {
+body.vertical_marketplace #bottomHalf {
   min-height: 72px;
   background: var(--store-well);
   border-block-start: 1px solid var(--bol-rule);
 }
 
-body.vertical-marketplace #navBar .nav-search-input {
+body.vertical_marketplace #navBar .nav_search_input {
   border-color: var(--store-rule);
   border-radius: 999px 0 0 999px;
   background: var(--store-page);
 }
 
-body.vertical-marketplace #navBar .nav-search-submit {
+body.vertical_marketplace #navBar .nav_search_submit {
   width: 52px;
   border-radius: 0 999px 999px 0;
   background: var(--bol-blue);
 }
 
-body.vertical-marketplace #navBar .nav-search-submit:hover {
+body.vertical_marketplace #navBar .nav_search_submit:hover {
   background: var(--bol-blue-dark);
 }
 
-body.vertical-marketplace .bol-market-hero {
+body.vertical_marketplace .bol_market_hero {
   min-height: 340px;
   margin-block: 24px 32px;
   border: 1px solid var(--bol-rule);
@@ -2348,30 +2348,30 @@ body.vertical-marketplace .bol-market-hero {
   overflow: hidden;
 }
 
-body.vertical-marketplace .bol-market-hero-media {
+body.vertical_marketplace .bol_market_hero_media {
   background: var(--store-well);
 }
 
-body.vertical-marketplace .bol-primary {
+body.vertical_marketplace .bol_primary {
   border-radius: 999px;
 }
 
-body.vertical-marketplace .bol-primary:hover {
+body.vertical_marketplace .bol_primary:hover {
   background: var(--bol-blue-dark);
 }
 
 /* The owner's marketplace pen used a small, white campaign card with a
    crisp blue shopping action. Keep those micro-cues in the campaign layer only:
    no global button restyle, no second commerce dialect. */
-body.vertical-marketplace .store-promo-art {
+body.vertical_marketplace .store_promo_art {
   border-radius: 6px;
 }
 
-body.vertical-marketplace .store-promo-art-copy h2 {
+body.vertical_marketplace .store_promo_art_copy h2 {
   text-transform: lowercase;
 }
 
-body.vertical-marketplace .store-promo-art-cta {
+body.vertical_marketplace .store_promo_art_cta {
   min-height: var(--tap-min);
   margin-top: var(--space-2);
   padding: 8px 20px 12px;
@@ -2382,7 +2382,7 @@ body.vertical-marketplace .store-promo-art-cta {
   font-weight: var(--weight-bold);
 }
 
-body.vertical-marketplace .store-promo-art-cta:hover {
+body.vertical_marketplace .store_promo_art_cta:hover {
   background: var(--bol-blue-dark);
   color: var(--store-page);
 }
@@ -2391,81 +2391,81 @@ body.vertical-marketplace .store-promo-art-cta:hover {
    Keep them scoped to campaign art; the catalogue itself keeps its established
    commerce grammar. */
 
-body.vertical-marketplace .bol-kind-tabs {
+body.vertical_marketplace .bol_kind_tabs {
   margin-block-end: 32px;
   border-color: var(--bol-rule);
 }
 
-body.vertical-marketplace .bol-kind-tabs a {
+body.vertical_marketplace .bol_kind_tabs a {
 }
 
-body.vertical-marketplace .bol-filter-column .listing-filter-group {
+body.vertical_marketplace .bol_filter_column .listing_filter_group {
   border-color: var(--bol-rule);
 }
 
-body.vertical-marketplace .listing-filter-controls select,
-body.vertical-marketplace .listing-filter-controls input {
+body.vertical_marketplace .listing_filter_controls select,
+body.vertical_marketplace .listing_filter_controls input {
   border-color: var(--store-rule);
   border-radius: 12px;
 }
 
-body.vertical-marketplace .deal-grid {
+body.vertical_marketplace .deal_grid {
   gap: 28px 16px;
 }
 
-body.vertical-marketplace a.deal-card:hover .deal-card-title,
-body.vertical-marketplace .deal-card:hover .deal-card-title {
+body.vertical_marketplace a.deal_card:hover .deal_card_title,
+body.vertical_marketplace .deal_card:hover .deal_card_title {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
-body.vertical-marketplace .deal-card-img {
+body.vertical_marketplace .deal_card_img {
   padding: 16px;
   border: 1px solid var(--bol-rule);
   border-radius: 14px;
   background: var(--store-well);
 }
 
-body.vertical-marketplace .deal-card:nth-child(3n) .deal-card-img {
+body.vertical_marketplace .deal_card:nth-child(3n) .deal_card_img {
   background: var(--bol-mint);
 }
 
-body.vertical-marketplace .deal-card:nth-child(4n) .deal-card-img {
+body.vertical_marketplace .deal_card:nth-child(4n) .deal_card_img {
   background: var(--bol-peach);
 }
 
-body.vertical-marketplace .deal-card-img .deal-badge--sale {
+body.vertical_marketplace .deal_card_img .deal_badge__sale {
   border-radius: 999px;
   background: var(--bol-price);
 }
 
-body.vertical-marketplace .store-badge {
+body.vertical_marketplace .store_badge {
   border-radius: 999px;
 }
 
-body.vertical-marketplace .store-buybox {
+body.vertical_marketplace .store_buybox {
   border-color: var(--bol-rule);
   border-radius: 16px;
 }
 
-body.vertical-marketplace .store-buybox .button-primary {
+body.vertical_marketplace .store_buybox .button_primary {
   border-radius: 999px;
   background: var(--bol-blue);
 }
 
 @media (max-width: 767px) {
-  body.vertical-marketplace #bottomHalf {
+  body.vertical_marketplace #bottomHalf {
     min-height: 64px;
   }
 
-  body.vertical-marketplace .bol-market-hero {
+  body.vertical_marketplace .bol_market_hero {
     border-radius: 16px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.vertical-marketplace .deal-card:hover .deal-card-title {
+  body.vertical_marketplace .deal_card:hover .deal_card_title {
     transition: none;
   }
 }
@@ -2473,40 +2473,40 @@ body.vertical-marketplace .store-buybox .button-primary {
 /* Commerce typography
    Shopping UI and campaign moments share the one Swiss sans stack; contrast
    comes from scale and weight. */
-body.vertical-marketplace {
+body.vertical_marketplace {
   --font-commerce-sans: "Helvetica Neue", "Helvetica Neue Pro", Arial, sans-serif;
 }
 
-body.vertical-marketplace .bol-market-hero-copy h2,
-body.vertical-marketplace .store-promo-art :is(h1, h2, h3),
-body.vertical-marketplace .store-heading {
+body.vertical_marketplace .bol_market_hero_copy h2,
+body.vertical_marketplace .store_promo_art :is(h1, h2, h3),
+body.vertical_marketplace .store_heading {
   font-family: var(--font);
   font-weight: 400;
   letter-spacing: -0.018em;
   text-wrap: balance;
 }
 
-body.vertical-marketplace .bol-market-hero-copy h2 {
+body.vertical_marketplace .bol_market_hero_copy h2 {
   font-size: clamp(2.25rem, 4.4vw, 4.25rem);
   line-height: 1;
 }
 
-body.vertical-marketplace :is(
-  .deal-card-title,
-  .deal-price,
-  .deal-meta,
-  .store-badge,
-  .listing-filter-group,
-  .bol-kind-tabs,
-  .bol-primary,
+body.vertical_marketplace :is(
+  .deal_card_title,
+  .deal_price,
+  .deal_meta,
+  .store_badge,
+  .listing_filter_group,
+  .bol_kind_tabs,
+  .bol_primary,
   #navBar
 ) {
   font-family: var(--font-commerce-sans);
   font-optical-sizing: auto;
 }
 
-body.vertical-marketplace .store-pdp-info h1,
-body.vertical-marketplace .marketplace-listing-header h1 {
+body.vertical_marketplace .store_pdp_info h1,
+body.vertical_marketplace .marketplace_listing_header h1 {
   font-family: var(--font);
   font-size: clamp(2rem, 3.4vw, 3.5rem);
   font-weight: 400;
@@ -2515,17 +2515,17 @@ body.vertical-marketplace .marketplace-listing-header h1 {
   text-wrap: balance;
 }
 
-body.vertical-marketplace .store-pdp-description > div {
+body.vertical_marketplace .store_pdp_description > div {
   max-inline-size: 66ch;
   font-family: var(--font-commerce-sans);
   line-height: var(--leading-normal);
 }
 
-body.vertical-marketplace .deal-card-title {
+body.vertical_marketplace .deal_card_title {
   letter-spacing: 0;
 }
 
-body.vertical-marketplace .deal-price {
+body.vertical_marketplace .deal_price {
   font-variant-numeric: tabular-nums;
 }
 // ---- /brgen_shared_city_campaigns ----
@@ -2541,10 +2541,10 @@ body:not([data-surface="luxury"]) {
 }
 
 body:not([data-surface="luxury"]) :is(
-  .feed-header h1,
-  .feed-post-show h1,
-  .post-reading-title,
-  .page-header h1
+  .feed_header h1,
+  .feed_post_show h1,
+  .post_reading_title,
+  .page_header h1
 ) {
   font-family: var(--font);
   font-weight: 400;
@@ -2554,9 +2554,9 @@ body:not([data-surface="luxury"]) :is(
 }
 
 body:not([data-surface="luxury"]) :is(
-  .feed-post-prose,
-  .post-reading-body-preview,
-  .feed-post-body,
+  .feed_post_prose,
+  .post_reading_body_preview,
+  .feed_post_body,
   main article > p
 ) {
   max-inline-size: 66ch;
@@ -2565,7 +2565,7 @@ body:not([data-surface="luxury"]) :is(
 
 body:not([data-surface="luxury"]) :is(
   .nav_link,
-  .nav-block,
+  .nav_block,
   button,
   input,
   select,
@@ -2575,11 +2575,11 @@ body:not([data-surface="luxury"]) :is(
   font-kerning: normal;
 }
 
-body.vertical-tv :is(
-  .radio-section-header h2,
-  .channel-card h2,
-  .show-card h2,
-  .tv-show-title
+body.vertical_tv :is(
+  .radio_section_header h2,
+  .channel_card h2,
+  .show_card h2,
+  .tv_show_title
 ) {
   font-family: var(--font);
   font-weight: 400;
@@ -2588,8 +2588,8 @@ body.vertical-tv :is(
   text-wrap: balance;
 }
 
-body.vertical-maps .place-card h2,
-body.vertical-maps article.place h1 {
+body.vertical_maps .place_card h2,
+body.vertical_maps article.place h1 {
   font-family: var(--font);
   font-weight: 400;
   line-height: 1;
@@ -2599,26 +2599,26 @@ body.vertical-maps article.place h1 {
 
 /* Keep interaction-heavy verticals deliberately sans: the content is scanned,
    compared or acted upon rather than read as a continuous editorial column. */
-body.vertical-dating,
-body.vertical-takeaway,
-body.vertical-messenger,
-body.vertical-playlist {
+body.vertical_dating,
+body.vertical_takeaway,
+body.vertical_messenger,
+body.vertical_playlist {
   font-family: var(--font);
 }
 
-body.vertical-dating :is(h1, h2, h3),
-body.vertical-takeaway :is(h1, h2, h3),
-body.vertical-messenger :is(h1, h2, h3),
-body.vertical-playlist :is(h1, h2, h3) {
+body.vertical_dating :is(h1, h2, h3),
+body.vertical_takeaway :is(h1, h2, h3),
+body.vertical_messenger :is(h1, h2, h3),
+body.vertical_playlist :is(h1, h2, h3) {
   font-family: var(--font);
   text-wrap: balance;
 }
 
 /* Bringhurst's measure is a reading constraint, not a grid width. */
 body:not([data-surface="luxury"]) :is(
-  .feed-post-prose,
-  .post-reading-body-preview,
-  .feed-post-body,
+  .feed_post_prose,
+  .post_reading_body_preview,
+  .feed_post_body,
   main article > p
 ) {
   max-width: 66ch;
@@ -2626,9 +2626,9 @@ body:not([data-surface="luxury"]) :is(
 
 @media (max-width: 767px) {
   body:not([data-surface="luxury"]) :is(
-    .feed-header h1,
-    .feed-post-show h1,
-    .post-reading-title
+    .feed_header h1,
+    .feed_post_show h1,
+    .post_reading_title
   ) {
     font-size: clamp(2rem, 9vw, 3rem);
   }
@@ -2636,20 +2636,20 @@ body:not([data-surface="luxury"]) :is(
 
 @media (prefers-reduced-motion: reduce) {
   body:not([data-surface="luxury"]) :is(
-    .feed-header h1,
-    .feed-post-show h1,
-    .post-reading-title
+    .feed_header h1,
+    .feed_post_show h1,
+    .post_reading_title
   ) {
     transition: none;
   }
 }
 /* BRGEN_OLD-inspired top header: retain the current feed anatomy, but
    restore the dark-blue utility/header band from the legacy visual language. */
-.brgen-top-chrome {
+.brgen_top_chrome {
   display: none;
 }
 
-body:not([class*="vertical-"]) .brgen-top-chrome {
+body:not([class*="vertical_"]) .brgen_top_chrome {
   display: block;
   position: fixed;
   inset: 0 0 auto;
@@ -2659,38 +2659,38 @@ body:not([class*="vertical-"]) .brgen-top-chrome {
   pointer-events: none;
 }
 
-body:not([class*="vertical-"]) :is(.brand-mark.brgen-logo-mark,
+body:not([class*="vertical_"]) :is(.brand_mark.brgen_logo_mark,
 .search_palette_trigger,
 .nav_switch,
-.chrome-corner .chrome-auth,
-.chrome-corner .theme-toggle) {
+.chrome_corner .chrome_auth,
+.chrome_corner .theme_toggle) {
   color: var(--brgen-header-ink);
 }
 
-body:not([class*="vertical-"]) .nav_swiper_bar {
+body:not([class*="vertical_"]) .nav_swiper_bar {
   background: var(--brgen-header-bg);
   color: var(--brgen-header-ink);
   mask-image: linear-gradient(to right, transparent 0, var(--brgen-header-bg) var(--nav-fade-lead), var(--brgen-header-bg) var(--nav-fade-start), transparent var(--nav-fade-stop));
 }
 
-body:not([class*="vertical-"]) .nav_link {
+body:not([class*="vertical_"]) .nav_link {
   color: var(--brgen-header-muted);
 }
 
-body:not([class*="vertical-"]) .nav_link:hover {
+body:not([class*="vertical_"]) .nav_link:hover {
   color: var(--brgen-header-ink);
 }
 
-body:not([class*="vertical-"]) .nav_link.active {
+body:not([class*="vertical_"]) .nav_link.active {
   color: var(--brgen-header-ink);
 }
 
-body:not([class*="vertical-"]) .chrome-corner .theme-toggle {
+body:not([class*="vertical_"]) .chrome_corner .theme_toggle {
   background: transparent;
 }
 
 @media (max-width: 767px) {
-  body:not([class*="vertical-"]) .brgen-top-chrome {
+  body:not([class*="vertical_"]) .brgen_top_chrome {
     block-size: calc(var(--top-band-block) + var(--nav-swiper-h));
   }
 }
@@ -2699,12 +2699,12 @@ body:not([class*="vertical-"]) .chrome-corner .theme-toggle {
    the band keeps only the wordmark row. Sized for the run, it left an empty
    black block under the wordmark on exactly the pages that have the least on
    them. */
-body.auth-surface:not([class*="vertical-"]) .brgen-top-chrome {
+body.auth_surface:not([class*="vertical_"]) .brgen_top_chrome {
   block-size: calc(var(--top-band-block) + var(--safe-top));
 }
 
 @media (min-width: 1265px) {
-  body:not([class*="vertical-"]) .chrome-corner .chrome-auth {
+  body:not([class*="vertical_"]) .chrome_corner .chrome_auth {
     background: var(--brgen-header-ink);
     color: var(--brgen-header-bg);
   }
@@ -2712,26 +2712,26 @@ body.auth-surface:not([class*="vertical-"]) .brgen-top-chrome {
 
 /* Interaction polish: feed controls use the live home-template classes, and
    the composer remains usable as the visual viewport changes on a phone. */
-.home-feed-view:focus-visible,
-.feed-card a:focus-visible,
-.feed-card button:focus-visible,
-.messenger-window a:focus-visible,
-.messenger-window button:focus-visible,
-.messenger-window input:focus-visible,
-.messenger-window textarea:focus-visible {
+.home_feed_view:focus-visible,
+.feed_card a:focus-visible,
+.feed_card button:focus-visible,
+.messenger_window a:focus-visible,
+.messenger_window button:focus-visible,
+.messenger_window input:focus-visible,
+.messenger_window textarea:focus-visible {
   outline: var(--focus-ring);
   outline-offset: 2px;
 }
 
 /* The feed-views nav is one group inside the row; its links lay out as the
    row's own, beside the messenger link that sits outside the nav. */
-.home-feed-view-group {
+.home_feed_view_group {
   display: contents;
 }
 
 /* The three home destinations must remain reachable at narrow widths and when
    labels are translated. Wrap rather than silently hiding the final control. */
-.home-feed-views {
+.home_feed_views {
   display: flex;
   flex-wrap: wrap;
   align-items: stretch;
@@ -2741,7 +2741,7 @@ body.auth-surface:not([class*="vertical-"]) .brgen-top-chrome {
   min-inline-size: 0;
 }
 
-.home-feed-view {
+.home_feed_view {
   flex: 0 1 auto;
   justify-content: center;
   min-inline-size: var(--tap-min);
@@ -2750,21 +2750,21 @@ body.auth-surface:not([class*="vertical-"]) .brgen-top-chrome {
   text-decoration: none;
 }
 
-.home-feed-view + .home-feed-view {
+.home_feed_view + .home_feed_view {
   border-inline-start: 0;
 }
 
-.home-feed-view:not(.is-active):hover {
+.home_feed_view:not(.is_active):hover {
   background: var(--hover-subtle, var(--hover));
   color: var(--text);
   text-decoration: none;
 }
 
-.home-feed-view.is-active {
+.home_feed_view.is_active {
   border-block-end-color: var(--brand-signal);
 }
 
-html[data-theme="light"] .home-feed-view.is-active {
+html[data-theme="light"] .home_feed_view.is_active {
   border-block-end-color: var(--brand-signal-on-light);
 }
 
@@ -2774,22 +2774,22 @@ html[data-theme="light"] .home-feed-view.is-active {
   min-inline-size: 0;
 }
 
-.post-feed .feed-card {
+.post_feed .feed_card {
   border-radius: 0;
   scroll-margin-block-start: 7rem;
 }
 
-.feed-card-content,
-.messenger-room-copy,
-.messenger-inbox-main {
+.feed_card_content,
+.messenger_room_copy,
+.messenger_inbox_main {
   overflow-wrap: anywhere;
 }
 
-.messenger-pane .conversation-log {
+.messenger_pane .conversation_log {
   scrollbar-gutter: stable;
 }
 
-.messenger-composer-field textarea {
+.messenger_composer_field textarea {
   max-block-size: min(35dvh, 12rem);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -2798,46 +2798,46 @@ html[data-theme="light"] .home-feed-view.is-active {
 
 // ---- brgen_shared_feed_responsive_finish ----
 @media (max-width: 767px) {
-  .compose-launcher {
+  .compose_launcher {
     margin-inline-start: max(var(--space-4), env(safe-area-inset-left));
     margin-inline-end: max(var(--space-4), env(safe-area-inset-right));
   }
 
-  .post-feed .feed-card {
+  .post_feed .feed_card {
     padding-inline-start: max(var(--space-3), env(safe-area-inset-left));
     padding-inline-end: max(var(--space-3), env(safe-area-inset-right));
   }
 
   /* Four tiny columns are a catalogue view, not a usable phone media wall. */
-  .brgen-media-wall {
+  .brgen_media_wall {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: minmax(7rem, 34vw);
   }
 
-  .messenger-window {
+  .messenger_window {
     min-inline-size: 0;
   }
 
-  .messenger-pane,
-  .messenger-rail,
-  .messenger-inbox {
+  .messenger_pane,
+  .messenger_rail,
+  .messenger_inbox {
     min-inline-size: 0;
   }
 
-  .messenger-composer-area {
+  .messenger_composer_area {
     padding-inline-end: max(var(--space-3), env(safe-area-inset-right));
     padding-inline-start: max(var(--space-3), env(safe-area-inset-left));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-feed-view,
-  .feed-card {
+  .home_feed_view,
+  .feed_card {
     transition: none;
   }
 }
 
-.demo-mode-notice {
+.demo_mode_notice {
   position: sticky;
   inset-block-start: 0;
   z-index: 1000;
@@ -2851,7 +2851,7 @@ html[data-theme="light"] .home-feed-view.is-active {
   line-height: 1.4;
 }
 
-.demo-media-credit {
+.demo_media_credit {
   margin-block: var(--space-1, 0.25rem) 0;
   color: var(--text);
   font-size: 0.75rem;

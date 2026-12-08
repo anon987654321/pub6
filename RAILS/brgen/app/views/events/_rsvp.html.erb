@@ -5,7 +5,7 @@
 
     Pressing the answer you already hold withdraws it — otherwise there is no
     way back out of "going" without a fourth button. %>
-<div class="rsvp-bar" role="group" aria-label="<%= t("events.rsvp") %>">
+<div class="rsvp_bar" role="group" aria-label="<%= t("events.rsvp") %>">
   <% if authenticated? %>
     <% if event.cancelled? %>
       <p><%= t("events.cancelled_body") %></p>
@@ -18,7 +18,7 @@
               method: :post,
               disabled: blocked,
               class: "button#{" active" if held}",
-              form_class: "rsvp-form",
+              form_class: "rsvp_form",
               aria: { pressed: held } do %>
           <%= t("events.rsvp_#{status}") %>
         <% end %>
@@ -31,7 +31,7 @@
       <% if local_assigns[:announce] %>
         <% said = rsvp ? t("events.your_answer.#{rsvp.status}") : t("events.answer_withdrawn") %>
         <%= tag.p said,
-                  class: "visually-hidden", role: "status", aria: { live: "polite" } %>
+                  class: "visually_hidden", role: "status", aria: { live: "polite" } %>
       <% end %>
     <% end %>
   <% else %>

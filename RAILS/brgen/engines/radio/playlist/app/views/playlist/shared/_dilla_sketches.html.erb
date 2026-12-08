@@ -10,7 +10,7 @@
   <h2><%= t("playlist.dilla_sketches") %></h2>
   <% if sketches.any? %>
     <% sketches.each do |sk| %>
-      <div class="dilla-sketch">
+      <div class="dilla_sketch">
         <%= tag.strong sk.name %>
 
           <%= sk.try(:style).presence || "dilla" %>
@@ -19,9 +19,9 @@
 
         <%= t("playlist.sketch_by", name: sk.user&.try(:display_name) || sk.user&.email || t("chat.anon")) %>
         <% if can_manage %>
-          <%= button_to t("playlist.render"), render_path_proc.call(sk), method: :post, class: "button button-primary", params: { publish: "1" } %>
+          <%= button_to t("playlist.render"), render_path_proc.call(sk), method: :post, class: "button button_primary", params: { publish: "1" } %>
           <% if local_assigns[:destroy_path_proc] %>
-            <%= button_to t("actions.remove"), destroy_path_proc.call(sk), method: :delete, class: "button button-ghost",
+            <%= button_to t("actions.remove"), destroy_path_proc.call(sk), method: :delete, class: "button button_ghost",
                 data: { turbo_confirm: t("playlist.confirm_remove_sketch") } %>
           <% end %>
         <% end %>
@@ -45,9 +45,9 @@
   <% end %>
 
   <% if can_manage %>
-    <div class="form-wrap">
+    <div class="form_wrap">
       <% if rich_form %>
-        <%= form_with model: [:playlist, parent, Playlist::DillaSketch.new], url: create_url, class: "dilla-sketch-form" do |f| %>
+        <%= form_with model: [:playlist, parent, Playlist::DillaSketch.new], url: create_url, class: "dilla_sketch_form" do |f| %>
           <%= f.text_field :name, placeholder: t("playlist.sketch_name"), aria: { label: t("playlist.sketch_name") }, required: true %>
           <%= f.select :style, %w[dilla flylo baroque neo-soul jazz], { selected: "dilla" }, { aria: { label: t("playlist.style") } } %>
           <%= f.number_field :bars, value: 12, min: 4, max: 64, aria: { label: t("playlist.bars") }, inputmode: "numeric" %>
@@ -55,23 +55,23 @@
           <%= f.text_field :notes, placeholder: t("playlist.notes_optional"), aria: { label: t("playlist.notes_optional") } %>
           <label><input type="checkbox" name="render_now" value="1" checked /> <%= t("playlist.render_now") %></label>
           <label><input type="checkbox" name="publish" value="1" checked /> <%= t("playlist.publish_as_track") %></label>
-          <%= f.submit t("playlist.save_sketch"), class: "button button-primary" %>
+          <%= f.submit t("playlist.save_sketch"), class: "button button_primary" %>
         <% end %>
       <% else %>
-        <%= form_with url: create_url, scope: local_assigns[:form_scope] || :playlist_dilla_sketch, class: "dilla-sketch-form" do |f| %>
+        <%= form_with url: create_url, scope: local_assigns[:form_scope] || :playlist_dilla_sketch, class: "dilla_sketch_form" do |f| %>
           <div class="field"><%= f.text_field :name, placeholder: t("playlist.beat_name"), aria: { label: t("playlist.beat_name") }, required: true %></div>
           <div class="field" data-controller="character-counter" data-character-counter-countdown-value="true">
             <%= f.text_area :state, placeholder: t("playlist.paste_state"),
                   aria: { label: t("playlist.paste_state") },
                   rows: 3, data: { character_counter_target: "input" } %>
-            <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+            <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
           </div>
           <div class="field" data-controller="character-counter" data-character-counter-countdown-value="true">
             <%= f.text_area :notes, placeholder: t("playlist.notes_instructions"), aria: { label: t("playlist.notes_instructions") }, rows: 2, data: { character_counter_target: "input" } %>
-            <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+            <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
           </div>
           <div class="field"><%= f.submit t("playlist.save_sketch_collab"),
-                class: "button button-primary" %></div>
+                class: "button button_primary" %></div>
         <% end %>
       <% end %>
     </div>

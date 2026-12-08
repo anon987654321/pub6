@@ -1,8 +1,8 @@
 <% content_for :title, t("auth.create_account") %>
 
-<div class="auth-form">
+<div class="auth_form">
   <%= tag.h1 t("auth.create_account") %>
-  <p class="auth-form-lead"><%= t("auth.create_lead") %></p>
+  <p class="auth_form_lead"><%= t("auth.create_lead") %></p>
 
   <%= render "shared/oauth_links" %>
 
@@ -15,9 +15,9 @@
         <%= label_tag :homepage, t("auth.honeypot_label") %>
         <%= text_field_tag :homepage, nil, tabindex: -1, autocomplete: "off" %>
       </div>
-      <%= f.submit t("auth.create_account"), class: "button button-primary" %>
+      <%= f.submit t("auth.create_account"), class: "button button_primary" %>
     </div>
-    <p class="auth-form-footer">
+    <p class="auth_form_footer">
       <%= link_to t("auth.already_have_account"), new_session_path %>
     </p>
   <% end %>

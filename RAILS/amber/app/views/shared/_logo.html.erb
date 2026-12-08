@@ -22,14 +22,14 @@
 <%# decorative: true inside a link that already carries the name, so the
     mark is not announced a second (and third, via <title>) time. %>
 <% decorative = local_assigns.fetch(:decorative, false) %>
-<div class="amber-instance">
+<div class="amber_instance">
   <% naming = if decorative
                { "aria-hidden" => "true", "focusable" => "false" }
              else
                { "role" => "img", "aria-label" => t("amber.logo_aria") }
              end %>
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="<%= view_box %>" preserveAspectRatio="xMinYMid meet"
-       class="amber-logo-svg" <%= tag.attributes(naming) %>>
+       class="amber_logo_svg" <%= tag.attributes(naming) %>>
     <% unless decorative %><title><%= t("amber.logo_aria") %></title><% end %>
     <defs>
       <%# The six Caprasimo glyph outlines in font units (2048/em). %>
@@ -50,7 +50,7 @@
     </defs>
     <g clip-path="url(#<%= id_prefix %>-text-mask)">
       <foreignObject x="0" y="100" width="1000" height="300">
-        <div xmlns="http://www.w3.org/1999/xhtml" class="animated-gradient"></div>
+        <div xmlns="http://www.w3.org/1999/xhtml" class="animated_gradient"></div>
       </foreignObject>
     </g>
     <path stroke="#FFFFFF" stroke-width="0.5" stroke-opacity="1.0" fill="none" d="M50,180 C200,100 400,200 600,100 S850,160 950,130"/>

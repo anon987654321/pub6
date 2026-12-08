@@ -32,33 +32,33 @@
         upvoted: upvoted, downvoted: downvoted %>
 <% end %>
 <% card = capture do %>
-    <%= tag.article id: article_id, class: "feed-card post-reading-card",
+    <%= tag.article id: article_id, class: "feed_card post_reading_card",
                        data: { post_card: true, post_id: post.id } do %>
-      <div class="post-reading-layout"><%= vote_rail if show_votes %><div class="post-reading-main post-reading-main--card">
+      <div class="post_reading_layout"><%= vote_rail if show_votes %><div class="post_reading_main post-reading-main--card">
         <%# The byline is a flex row, so the line breaks here render as nothing. %>
-        <%= tag.header class: "feed-card-header feed-card-byline" do %>
-          <%= image_tag avatar_url, class: "feed-card-byline-avatar", alt: "", width: 20, height: 20, loading: "lazy", decoding: "async" if avatar_url.present? %>
-          <%= tag.span(author_url.present? ? link_to(name, author_url) : name, class: "feed-card-name") %>
-          <%= tag.span handle, class: "feed-card-handle" if handle.present? %>
+        <%= tag.header class: "feed_card_header feed_card_byline" do %>
+          <%= image_tag avatar_url, class: "feed_card_byline_avatar", alt: "", width: 20, height: 20, loading: "lazy", decoding: "async" if avatar_url.present? %>
+          <%= tag.span(author_url.present? ? link_to(name, author_url) : name, class: "feed_card_name") %>
+          <%= tag.span handle, class: "feed_card_handle" if handle.present? %>
           <% if time.present? && post.created_at %>
-            <%= tag.time time, class: "feed-card-time", datetime: post.created_at.iso8601,
+            <%= tag.time time, class: "feed_card_time", datetime: post.created_at.iso8601,
                                title: l(post.created_at, format: :long) %>
           <% elsif time.present? %>
-            <%= tag.span time, class: "feed-card-time" %>
+            <%= tag.span time, class: "feed_card_time" %>
           <% end %>
         <% end %>
-        <% if derived_title.present? %><h2 class="feed-card-text post-reading-title"><%= post_url.present? ? link_to(derived_title, post_url) : derived_title %></h2><% end %>
+        <% if derived_title.present? %><h2 class="feed_card_text post_reading_title"><%= post_url.present? ? link_to(derived_title, post_url) : derived_title %></h2><% end %>
         <%# A body that only repeats the title is not shown a second time. %>
         <% if content.present? && body_plain != derived_title %>
-          <div class="post-reading-preview">
-            <%= tag.div emojify(content), class: "feed-card-body post-reading-body-preview" %>
+          <div class="post_reading_preview">
+            <%= tag.div emojify(content), class: "feed_card_body post_reading_body_preview" %>
             <% if post_url.present? && body_plain.length > 260 %>
-              <%= link_to more_label, post_url, class: "post-reading-more" %>
+              <%= link_to more_label, post_url, class: "post_reading_more" %>
             <% end %>
           </div>
         <% end %>
-        <% if meta.present? %><div class="feed-card-meta"><%= meta %></div><% end %><% if media.present? %><div class="feed-card-media"><%= media %></div><% end %>
-        <% if actions.present? %><div class="feed-card-actions post-reading-actions"><%= actions %></div><% elsif local_assigns[:record].present? %><%= render "shared/action_bar", record: local_assigns[:record], reply_path: local_assigns[:reply_path], repost_path: local_assigns[:repost_path], reposted: local_assigns.fetch(:reposted, false), repost_count: local_assigns.fetch(:repost_count, 0), liked: local_assigns.fetch(:liked, false), like_count: local_assigns.fetch(:like_count, 0), comment_count: local_assigns.fetch(:comment_count, 0), view_count: local_assigns[:view_count], share_url: local_assigns[:share_url] || url %><% end %>
+        <% if meta.present? %><div class="feed_card_meta"><%= meta %></div><% end %><% if media.present? %><div class="feed_card_media"><%= media %></div><% end %>
+        <% if actions.present? %><div class="feed_card_actions post_reading_actions"><%= actions %></div><% elsif local_assigns[:record].present? %><%= render "shared/action_bar", record: local_assigns[:record], reply_path: local_assigns[:reply_path], repost_path: local_assigns[:repost_path], reposted: local_assigns.fetch(:reposted, false), repost_count: local_assigns.fetch(:repost_count, 0), liked: local_assigns.fetch(:liked, false), like_count: local_assigns.fetch(:like_count, 0), comment_count: local_assigns.fetch(:comment_count, 0), view_count: local_assigns[:view_count], share_url: local_assigns[:share_url] || url %><% end %>
       </div></div>
     <% end %>
 <% end %>

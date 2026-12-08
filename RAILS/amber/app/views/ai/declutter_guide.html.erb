@@ -3,7 +3,7 @@
 <p><%= link_to t("ai.declutter_dashboard"), declutter_index_path, class: "button" %></p>
 <% if @candidates.any? %>
   <p><%= t("ai.letting_go") %></p>
-  <div class="item-grid"><%= render @candidates %></div>
+  <div class="item_grid"><%= render @candidates %></div>
 <% else %>
   <%= tag.p t("ai.no_candidates") %>
 <% end %>

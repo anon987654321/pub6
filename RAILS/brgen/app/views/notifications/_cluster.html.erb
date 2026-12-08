@@ -3,10 +3,10 @@
     with its own Mark read and Dismiss. %>
 <% newest = cluster.first %>
 <% unread = cluster.any? { |notification| !notification.read? } %>
-<article class="<%= unread ? "unread" : "read" %> notification-card notification-cluster">
+<article class="<%= unread ? "unread" : "read" %> notification_card notification-cluster">
   <% headline = notification_cluster_headline(cluster) %>
   <% if notification_href(newest).present? %>
-    <%= tag.h3 link_to(headline, open_notification_path(newest), class: "notification-title-link") %>
+    <%= tag.h3 link_to(headline, open_notification_path(newest), class: "notification_title_link") %>
   <% else %>
     <%= tag.h3 headline %>
   <% end %>

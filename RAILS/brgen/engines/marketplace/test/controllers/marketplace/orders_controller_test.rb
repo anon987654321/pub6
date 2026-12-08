@@ -189,7 +189,7 @@ class Marketplace::OrdersControllerTest < ActionDispatch::IntegrationTest
     get marketplace.orders_path
 
     assert_response :success
-    assert_select "ul#buyer-orders li.order-row", count: 2
+    assert_select "ul#buyer-orders li.order_row", count: 2
     assert_includes response.body, "Sykkelhjelm"
     assert_includes response.body, "Fjellsofa"
     assert_not_includes response.body, @listing.title

@@ -47,7 +47,7 @@
   <% current = brgen_nav_items.find { |slug, *| nav_item_active?(slug) } %>
   <button type="button" class="nav_switch" popovertarget="nav_sections">
     <span class="nav_switch_label"><%= current ? current[1] : nav_label("front") %></span>
-    <%= tag.span t("nav.switch_vertical"), class: "visually-hidden" %>
+    <%= tag.span t("nav.switch_vertical"), class: "visually_hidden" %>
     <%= icon("chevron_down", size: 20) %>
   </button>
   <%# navigation-glide gives a mouse the wheel, drag and edge glide a finger
@@ -81,7 +81,7 @@
           <% elsif (badge = nav_item_badge(slug)) %>
             <sup class="nav_link_badge" aria-hidden="true"><%= badge %></sup>
           <% end %>
-          <%= tag.span t("nav.new_tab_suffix"), class: "visually-hidden" %>
+          <%= tag.span t("nav.new_tab_suffix"), class: "visually_hidden" %>
         <% end %>
       <% end %>
     </div>

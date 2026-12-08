@@ -61,6 +61,8 @@ module Master
            id: "Exact admitted diagnostic receipt ID"),
       spec("write", "Create or replace a file with the given content.", %i[path content],
            path: "path relative to the project root", content: "complete new file content"),
+      spec("remove", "Remove one redundant tracked text source file inside a durable repair. Read it first; preserve behavior, callers and tests. No glob, directory, history or foreign edits.", %i[path reason],
+           path: "exact admitted source path", reason: "natural owner and concrete evidence of redundancy"),
       spec("edit", "Replace one exact, unique passage in a file.", %i[path old new],
            path: "path relative to the project root", old: "exact existing text, unique in the file",
            new: "replacement text"),
@@ -125,6 +127,10 @@ module Master
 
     def tool_read(args)
       path = resolve(args.fetch("path"))
+      if !File.exist?(path) && !File.symlink?(path) && @ledger.removed_paths.include?(relative(path))
+        receipt("read", path, output: "observed absent after recorded removal")
+        return "absent: #{relative(path)} (recorded removal)"
+      end
       text = File.read(path, encoding: "UTF-8")
       raise Denied, "not valid UTF-8: #{relative(path)}" unless text.valid_encoding?
 
@@ -158,6 +164,80 @@ module Master
       updated = text.sub(old) { args.fetch("new") }
       commit_file("edit", path, text, updated)
       "edited #{relative(path)}"
+    end
+
+    def tool_remove(args)
+      path, target, reason, stat, original = removal_source(args)
+      before = sha(original)
+      require_read_preimage(target, before)
+      require_clean_preimage(target, original)
+      intent = @journal.prepare("remove", target, original, nil, stat.mode & 0o777)
+      unlink_unchanged(path, target, stat, original)
+      receipt("remove", path, before: before, output: reason, intent: intent)
+      @expected_digests[target] = nil
+      "removed #{target}; durable preimage retained"
+    end
+
+    def removal_source(args)
+      raise Denied, "removal requires an active durable repair scope" unless @journal&.lease && @write_scope && @expected_digests
+      raise Denied, "removal prohibited on production" if ProductionHost.detected?
+
+      path = writable(args.fetch("path"))
+      target = relative(path)
+      raise Denied, "outside durable mission scope: #{target}" unless @journal.scope&.include?(target)
+      reason = args.fetch("reason")
+      raise Denied, "name the natural owner and redundancy evidence" unless reason.is_a?(String) && !reason.strip.empty?
+      require_removable_boundary(target)
+      stat = File.lstat(path)
+      raise Denied, "only ordinary single-link files may be removed" unless stat.file? && stat.nlink == 1 && stat.size <= MAX_TEXT_BYTES
+      original = File.binread(path)
+      raise Denied, "removal requires readable text source" if original.include?("\0") || !original.dup.force_encoding(Encoding::UTF_8).valid_encoding?
+
+      [path, target, reason, stat, original]
+    end
+
+    # Protect test and migration history, framework entrypoints, host image and
+    # governing contracts. Removing these needs a distinct admission.
+    def require_removable_boundary(target)
+      protected_path = target.match?(%r{(?:\A|/)(?:test|tests|spec|fixtures|db|config|bin|mirror)(?:/|\z)}) ||
+                       File.basename(target).match?(/\A(?:Rakefile|Gemfile(?:\.lock)?|README\.md|AGENTS\.md|CORE\.md)\z/)
+      raise Denied, "protected structural boundary: #{target}" if protected_path
+    end
+
+    def require_read_preimage(target, before)
+      return if @expected_digests.fetch(target) == before && @ledger.read_content?(target, before)
+
+      raise Denied, "read the admitted preimage before removal: #{target}"
+    end
+
+    # A clean HEAD preimage is independently restorable. Never delete an
+    # operator's uncommitted edit, an untracked file or a Git symlink.
+    def require_clean_preimage(target, original)
+      env = removal_git_env
+      entry, status = Open3.capture2(env, "git", "--no-replace-objects", "--literal-pathspecs", "-C", @root, "ls-tree", "HEAD", "--", target)
+      match = entry.match(/\A100(?:644|755) blob ([0-9a-f]{40,64})\t(.+)\n\z/)
+      raise Denied, "no regular committed preimage: #{target}" unless status.success? && match && match[2] == target
+
+      committed, status = Open3.capture2(env, "git", "--no-replace-objects", "-C", @root, "cat-file", "blob", match[1], binmode: true)
+      raise Denied, "preserve uncommitted source: #{target}" unless status.success? && committed == original
+
+      _, index_status = Open3.capture2(env, "git", "--no-replace-objects", "--literal-pathspecs", "-C", @root,
+                                      "diff", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", "HEAD", "--", target)
+      raise Denied, "preserve staged operator changes: #{target}" unless index_status.success?
+    end
+
+    def removal_git_env
+      { "GIT_DIR" => nil, "GIT_WORK_TREE" => nil, "GIT_INDEX_FILE" => nil, "GIT_OPTIONAL_LOCKS" => "0" }
+    end
+
+    def unlink_unchanged(path, target, stat, original)
+      current = File.lstat(path)
+      unless current.file? && current.nlink == 1 && current.ino == stat.ino && current.dev == stat.dev &&
+             File.binread(path) == original && canonical(path) == path
+        raise Denied, "source changed before removal: #{target}"
+      end
+      File.unlink(path)
+      File.open(File.dirname(path), File::RDONLY, &:fsync)
     end
 
     def tool_search(args)

@@ -7,9 +7,9 @@
     aria-label="<%= title %>"
   >
     <div data-controller="carousel">
-      <div class="media-gallery swiper-wrapper" tabindex="0" role="group" aria-label="<%= title %>">
+      <div class="media_gallery swiper-wrapper" tabindex="0" role="group" aria-label="<%= title %>">
         <% attachments.each do |attachment| %>
-          <a href="<%= main_app.url_for(attachment) %>" class="media-gallery-item swiper-slide">
+          <a href="<%= main_app.url_for(attachment) %>" class="media_gallery_item swiper-slide">
             <%= lazy_image_tag attachment, alt: title, blurhash: attachment.try(:metadata).try(:[], "blurhash") %>
           </a>
         <% end %>

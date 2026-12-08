@@ -22,7 +22,7 @@ class ReorderTest < ActionDispatch::IntegrationTest
 
   test "the menu card posts the last order back into the cart" do
     get root_url
-    form = Nokogiri::HTML(response.body).at_css(".reorder-card form")
+    form = Nokogiri::HTML(response.body).at_css(".reorder_card form")
     assert_equal reorder_cart_path, form["action"]
     assert_equal @order.id.to_s, form.at_css("input[name=order_id]")["value"]
 

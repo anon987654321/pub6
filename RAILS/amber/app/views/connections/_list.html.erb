@@ -8,7 +8,7 @@
         <% if avatar&.attached? %>
           <%= image_tag avatar, alt: "", class: "avatar", width: 32, height: 32, loading: "lazy" %>
         <% else %>
-          <%= tag.span other.display_name.to_s.first.to_s.upcase, class: "avatar-initials", data: { size: 32 },
+          <%= tag.span other.display_name.to_s.first.to_s.upcase, class: "avatar_initials", data: { size: 32 },
                                                                   aria: { hidden: true } %>
         <% end %>
         <%= tag.strong link_to(other.display_name, user_path(other)) %>
@@ -19,8 +19,8 @@
         <% if connection.addressee == Current.user && connection.status == "pending" %>
           <%= button_to t("actions.accept"), connection_path(connection), method: :patch, params: { accept: true }, class: "button", data: { turbo_frame: "connections" } %>
           <%= button_to t("actions.decline"), connection_path(connection), method: :patch, params: { decline: true },
-                class: "button button-ghost", data: { turbo_frame: "connections" } %>
-          <%= button_to t("actions.block"), connection_path(connection), method: :patch, params: { block: true }, class: "button button-ghost", data: { turbo_frame: "connections" } %>
+                class: "button button_ghost", data: { turbo_frame: "connections" } %>
+          <%= button_to t("actions.block"), connection_path(connection), method: :patch, params: { block: true }, class: "button button_ghost", data: { turbo_frame: "connections" } %>
         <% end %>
         <% if connection.status == "accepted" %>
           <%= link_to t("actions.message"), messages_path(recipient_id: other.id),

@@ -1,6 +1,6 @@
 <% content_for :title, t("events.title") %>
 
-<div class="page-header collection-header">
+<div class="page_header collection_header">
   <%= tag.h1 t("events.title") %>
   <% if authenticated? %>
     <%= link_to t("events.new"), new_event_path, class: "button" %>
@@ -16,14 +16,14 @@
 <%# The index already filters by neighborhood_id; this is the way to ask for it.
     Choosing one applies it; the button is for a browser without JavaScript. %>
 <% if neighborhood_choices.any? %>
-  <%= form_with url: events_path, method: :get, class: "neighborhood-filter",
+  <%= form_with url: events_path, method: :get, class: "neighborhood_filter",
         data: { controller: "auto-submit", auto_submit_delay_value: 0 } do |form| %>
     <%= form.label :neighborhood_id, t("events.neighborhood_filter"), for: "events-neighborhood" %>
     <%= form.select :neighborhood_id,
           options_from_collection_for_select(neighborhood_choices, :id, :name, params[:neighborhood_id]),
           { include_blank: t("events.all_neighborhoods") },
           id: "events-neighborhood", data: { action: "change->auto-submit#submit" } %>
-    <noscript><%= form.submit t("actions.apply"), name: nil, class: "button button-ghost" %></noscript>
+    <noscript><%= form.submit t("actions.apply"), name: nil, class: "button button_ghost" %></noscript>
   <% end %>
 <% end %>
 
@@ -34,7 +34,7 @@
 <section aria-labelledby="events-upcoming-heading">
   <%= tag.h2 t("events.upcoming"), id: "events-upcoming-heading" %>
   <% if @events.any? %>
-    <ul class="event-list feed_list" role="list">
+    <ul class="event_list feed_list" role="list">
       <% @events.each do |event| %>
         <li><%= render "events/event", event: event, rsvp_status: @my_rsvps[event.id] %></li>
       <% end %>
@@ -66,7 +66,7 @@
       last month to find tonight. %>
   <section aria-labelledby="events-past-heading">
     <%= tag.h2 t("events.past"), id: "events-past-heading" %>
-    <ul class="event-list event-list--past feed_list" role="list">
+    <ul class="event_list event-list--past feed_list" role="list">
       <% @past.each do |event| %>
         <li><%= render "events/event", event: event %></li>
       <% end %>

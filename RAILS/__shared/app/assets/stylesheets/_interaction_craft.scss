@@ -1,17 +1,17 @@
 /* Shared interaction craft. These are opt-in physical cues, not a new visual theme. */
 
-.interaction-press {
+.interaction_press {
   touch-action: manipulation;
   transition:
     transform var(--transition-fast) var(--ease-spring),
     opacity var(--transition-fast) var(--ease-out);
 }
 
-.interaction-press:active {
+.interaction_press:active {
   transform: scale(0.985);
 }
 
-.interaction-success {
+.interaction_success {
   display: inline-grid;
   place-items: center;
   inline-size: 1.5rem;
@@ -19,13 +19,13 @@
   flex: 0 0 auto;
 }
 
-.interaction-mark {
+.interaction_mark {
   inline-size: 100%;
   block-size: 100%;
   overflow: visible;
 }
 
-.interaction-check {
+.interaction_check {
   fill: none;
   stroke: currentColor;
   stroke-width: 2.25;
@@ -35,7 +35,7 @@
   stroke-dashoffset: 24;
 }
 
-.interaction-success[data-state="success"] .interaction-check {
+.interaction_success[data-state="success"] .interaction_check {
   animation: interaction-success-check var(--transition-fast) var(--ease-spring) forwards;
 }
 
@@ -44,7 +44,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .interaction-success[data-state="success"] .interaction-check {
+  .interaction_success[data-state="success"] .interaction_check {
     stroke-dashoffset: 0;
   }
 }
@@ -53,7 +53,7 @@
 // print guarantee in _animations.scss) would freeze the dash at its undrawn
 // offset and a receipt would print an empty tick.
 @media print {
-  .interaction-success[data-state="success"] .interaction-check {
+  .interaction_success[data-state="success"] .interaction_check {
     stroke-dashoffset: 0;
   }
 }
@@ -83,15 +83,15 @@
   }
 }
 
-.interaction-stateful[data-interaction-state="working"] {
+.interaction_stateful[data-interaction-state="working"] {
   opacity: 0.72;
 }
 
-.interaction-stateful[data-interaction-state="confirmed"] {
+.interaction_stateful[data-interaction-state="confirmed"] {
   animation: interaction-confirmed var(--transition-fast) var(--ease-spring);
 }
 
-.interaction-stateful[data-interaction-state="error"] {
+.interaction_stateful[data-interaction-state="error"] {
   animation: interaction-error var(--transition-fast) var(--ease-out);
 }
 
@@ -104,8 +104,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .interaction-stateful[data-interaction-state="confirmed"],
-  .interaction-stateful[data-interaction-state="error"] {
+  .interaction_stateful[data-interaction-state="confirmed"],
+  .interaction_stateful[data-interaction-state="error"] {
     animation: none;
   }
 }

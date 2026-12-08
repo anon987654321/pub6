@@ -21,7 +21,7 @@ class SharedMailLayoutTest < ActionMailer::TestCase
     assert_equal I18n.t("mailer.password_reset_subject"), page.at("title").text
     assert_equal "light dark", page.at("meta[name='color-scheme']")&.[]("content")
     assert_equal "light dark", page.at("meta[name='supported-color-schemes']")&.[]("content")
-    assert_nil page.at(".skip-link"), "a mail has no page chrome to skip"
+    assert_nil page.at(".skip_link"), "a mail has no page chrome to skip"
   end
 
   test "an edition's preheader opens the body and its subject is the title" do

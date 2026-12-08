@@ -18,14 +18,14 @@ class PlaylistHomeTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select ".radio-tunnel--autostart[data-radio-tunnel-auto-start-value=true] canvas#radio-canvas"
-    assert_select ".radio-overlay[hidden]"
+    assert_select ".radio_overlay[hidden]"
     assert_select "button[data-action='click->radio-tunnel#stop'][aria-label]"
   end
 
   test "J Dilla opens the queue" do
     get "/"
 
-    queue = JSON.parse(css_select(".radio-tunnel").first["data-radio-tunnel-tracks-value"])
+    queue = JSON.parse(css_select(".radio_tunnel").first["data-radio-tunnel-tracks-value"])
     dilla = Brgen::RadioBergenManifest.youtube_tracks.count { |t| t[:artist] == "J Dilla" }
 
     assert_operator dilla, :>=, 4

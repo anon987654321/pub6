@@ -18,27 +18,27 @@ class SidebarNavCurrentTest < ActionDispatch::IntegrationTest
 
     get item_path(item)
     assert_response :success
-    assert_select ".sidebar a.nav-item[href=?][aria-current=true]", items_path
-    assert_select ".tab-bar a.tab-item[href=?][aria-current=true]", items_path
-    assert_select ".sidebar a.nav-item[href=?][aria-current]", outfits_path, 0
+    assert_select ".sidebar a.nav_item[href=?][aria-current=true]", items_path
+    assert_select ".tab_bar a.tab_item[href=?][aria-current=true]", items_path
+    assert_select ".sidebar a.nav_item[href=?][aria-current]", outfits_path, 0
   end
 
   test "the index itself is the page, and no nav item carries an active class" do
     get items_path
-    assert_select ".sidebar a.nav-item[href=?][aria-current=page]", items_path
-    assert_select ".sidebar .nav-item.active", 0
+    assert_select ".sidebar a.nav_item[href=?][aria-current=page]", items_path
+    assert_select ".sidebar .nav_item.active", 0
   end
 
   test "the dressing room is its own page, not a place inside Outfits" do
     get dressing_room_outfits_path
-    assert_select ".sidebar a.nav-item[href=?][aria-current=page]", dressing_room_outfits_path
-    assert_select ".sidebar a.nav-item[href=?][aria-current]", outfits_path, 0
+    assert_select ".sidebar a.nav_item[href=?][aria-current=page]", dressing_room_outfits_path
+    assert_select ".sidebar a.nav_item[href=?][aria-current]", outfits_path, 0
   end
 
   test "the signed-in sidebar reaches notifications, live sessions, declutter and connections" do
     get items_path
     [ notifications_path, live_streams_path, declutter_index_path, connections_path ].each do |path|
-      assert_select ".sidebar a.nav-item[href=?]", path
+      assert_select ".sidebar a.nav_item[href=?]", path
     end
   end
 end

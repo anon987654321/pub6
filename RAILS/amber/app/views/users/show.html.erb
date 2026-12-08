@@ -4,17 +4,17 @@
     The public, indexable page is the creator profile. %>
 <% content_for :head, robots_meta(index: false) %>
 <%= turbo_stream_from @user %>
-<header class="profile-header" aria-label="<%= t("users.profile_header") %>">
+<header class="profile_header" aria-label="<%= t("users.profile_header") %>">
   <%= tag.h1 @user.display_name %>
   <%= tag.p t("users.profile_counts", items: @user.items.count, followers: @user.followers.count, following: @user.following.count) %>
   <%= render "users/follow", user: @user %>
   <% if @user.public_creator? %>
     <%= tag.p link_to(t("actions.creator_profile"), creator_profile_path(@user.creator_profile.handle),
                       class: "button"),
-              class: "profile-creator-link" %>
+              class: "profile_creator_link" %>
   <% elsif authenticated? && Current.user == @user %>
     <%= tag.p link_to(t("actions.setup_creator"), new_my_creator_profile_path, class: "button"),
-              class: "profile-creator-link" %>
+              class: "profile_creator_link" %>
   <% end %>
 </header>
 <%= tag.h2 t("users.recent_items") %>
@@ -25,17 +25,17 @@
 <% end %>
 <%# The card the wardrobe and the demo draw, without the owner's wear, joy and
     edit buttons: a bare link with an image and a <p> looked like neither. %>
-<div class="item-grid">
+<div class="item_grid">
   <% @items.each do |item| %>
-    <%= tag.article class: "item-card", id: dom_id(item) do %>
+    <%= tag.article class: "item_card", id: dom_id(item) do %>
       <% if item.photos.attached? %>
         <%= responsive_image_tag item.photos.first, alt: item.title, preset: :card,
-                                                    sizes: "(max-width: 768px) 50vw, 240px", class: "item-photo" %>
+                                                    sizes: "(max-width: 768px) 50vw, 240px", class: "item_photo" %>
       <% else %>
-        <%= tag.div item.category.to_s.first, class: "item-photo item-photo--placeholder", aria: { hidden: true } %>
+        <%= tag.div item.category.to_s.first, class: "item_photo item_photo__placeholder", aria: { hidden: true } %>
       <% end %>
-      <%= link_to item.title, item_path(item), class: "item-title" %>
-      <p class="item-meta">
+      <%= link_to item.title, item_path(item), class: "item_title" %>
+      <p class="item_meta">
         <%= tag.span item_category_label(item.category) %>
         <%= tag.span item.color if item.color.present? %>
       </p>
@@ -46,13 +46,13 @@
     and never drawn until now; hidden when there is nothing to show. %>
 <% if @outfits.load.any? %>
   <%= tag.h2 t("users.outfits") %>
-  <%= tag.div render(@outfits), class: "item-grid item-grid--wardrobe" %>
+  <%= tag.div render(@outfits), class: "item_grid item_grid__wardrobe" %>
 <% end %>
 <%= tag.h2 t("users.posts") %>
 <%# A list like posts#index, and only the owner is invited to write one:
     a visitor on someone else's empty profile was asked to post. %>
 <% if @posts.any? %>
-  <ul class="feed_list post-card-list" role="list">
+  <ul class="feed_list post_card_list" role="list">
     <% @posts.each do |post| %>
       <%= tag.li render(post) %>
     <% end %>

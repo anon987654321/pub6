@@ -44,8 +44,8 @@ class CommentTombstoneTest < ActionDispatch::IntegrationTest
     assert Comment.exists?(@reply.id)
 
     get post_path(@post)
-    assert_select "#comment_#{@root.id} .comment-deleted", text: "[slettet]"
-    assert_select "#comment_#{@root.id} > article > header .comment-author", 0
+    assert_select "#comment_#{@root.id} .comment_deleted", text: "[slettet]"
+    assert_select "#comment_#{@root.id} > article > header .comment_author", 0
     assert_select "#replies_comment_#{@root.id} #comment_#{@reply.id}"
     assert_no_match "hemmelig innhold", response.body
   end

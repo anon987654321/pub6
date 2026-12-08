@@ -16,19 +16,19 @@
   # a richer row (e.g. posts with upvote + quote) still pass custom `actions:`.
 %>
 
-<article class="feed-card <%= local_assigns[:class] %>" <%= local_assigns[:data_attributes] || "" %>>
-  <div class="feed-card-avatar">
+<article class="feed_card <%= local_assigns[:class] %>" <%= local_assigns[:data_attributes] || "" %>>
+  <div class="feed_card_avatar">
     <% if local_assigns[:avatar_url].present? %>
-      <%= image_tag local_assigns[:avatar_url], class: "feed-card-avatar-img", alt: local_assigns[:name] || "avatar", width: 40, height: 40 %>
+      <%= image_tag local_assigns[:avatar_url], class: "feed_card_avatar_img", alt: local_assigns[:name] || "avatar", width: 40, height: 40 %>
     <% else %>
       <% monogram = (local_assigns[:name] || "?").first.upcase %>
-      <div class="feed-card-avatar-placeholder monogram monogram--<%= monogram.ord % 6 %>" role="img" aria-label="<%= local_assigns[:name] || "Anonymous" %> monogram"><%= monogram %></div>
+      <div class="feed_card_avatar_placeholder monogram monogram__<%= monogram.ord % 6 %>" role="img" aria-label="<%= local_assigns[:name] || "Anonymous" %> monogram"><%= monogram %></div>
     <% end %>
   </div>
 
-  <div class="feed-card-content">
-    <div class="feed-card-header">
-      <span class="feed-card-name">
+  <div class="feed_card_content">
+    <div class="feed_card_header">
+      <span class="feed_card_name">
         <% if local_assigns[:url] %>
           <%= link_to local_assigns[:name], local_assigns[:url] %>
         <% else %>
@@ -36,15 +36,15 @@
         <% end %>
       </span>
       <% if local_assigns[:handle] %>
-        <span class="feed-card-handle"><%= local_assigns[:handle] %></span>
+        <span class="feed_card_handle"><%= local_assigns[:handle] %></span>
       <% end %>
       <% if local_assigns[:time] %>
-        <span class="feed-card-time">· <%= local_assigns[:time] %></span>
+        <span class="feed_card_time">· <%= local_assigns[:time] %></span>
       <% end %>
     </div>
 
     <% if local_assigns[:title].present? %>
-      <div class="feed-card-text">
+      <div class="feed_card_text">
         <% if local_assigns[:url] %>
           <%= link_to local_assigns[:title], local_assigns[:url] %>
         <% else %>
@@ -54,11 +54,11 @@
     <% end %>
 
     <% if local_assigns[:content].present? %>
-      <div class="feed-card-body"><%= local_assigns[:content] %></div>
+      <div class="feed_card_body"><%= local_assigns[:content] %></div>
     <% end %>
 
     <% if local_assigns[:meta].present? %>
-      <div class="feed-card-meta">
+      <div class="feed_card_meta">
         <% if local_assigns[:meta].is_a?(Array) %>
           <% local_assigns[:meta].compact.each do |fact| %>
             <span><%= fact %></span>
@@ -70,11 +70,11 @@
     <% end %>
 
     <% if local_assigns[:media].present? %>
-      <div class="feed-card-media"><%= local_assigns[:media] %></div>
+      <div class="feed_card_media"><%= local_assigns[:media] %></div>
     <% end %>
 
     <% if local_assigns[:actions].present? %>
-      <div class="feed-card-actions">
+      <div class="feed_card_actions">
         <%= local_assigns[:actions] %>
       </div>
     <% elsif local_assigns[:record].present? %>

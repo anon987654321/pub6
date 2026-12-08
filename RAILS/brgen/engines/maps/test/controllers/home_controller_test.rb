@@ -25,9 +25,9 @@ class MapsHomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "section[data-controller~='map']"
     assert_includes response.body, "https://tiles.openfreemap.org/styles/positron"
-    assert_select "#map.map-canvas[data-map-target='canvas']"
+    assert_select "#map.map_canvas[data-map-target='canvas']"
     assert_select "input#map-search[type=search]"
-    assert_select "#place-popup.map-place-popup[role=status][aria-live=polite]"
+    assert_select "#place-popup.map_place_popup[role=status][aria-live=polite]"
   end
 
   test "home carries the morph guard that keeps the canvas out of a Turbo morph" do
@@ -52,7 +52,7 @@ class MapsHomeControllerTest < ActionDispatch::IntegrationTest
     get "/"
 
     assert_response :success
-    assert_select "h1.visually-hidden", text: I18n.t("maps.map")
+    assert_select "h1.visually_hidden", text: I18n.t("maps.map")
     assert_includes response.body, I18n.t("maps.needs_js")
     assert_includes response.body, I18n.t("maps.browse_as_list")
   end
@@ -77,8 +77,8 @@ class MapsHomeControllerTest < ActionDispatch::IntegrationTest
   test "fallback points without a safe URL are not rendered as links" do
     controller = Rails.root.join("app/javascript/controllers/map_controller.js").read
     assert_includes controller, 'document.createElement(href ? "a" : "div")'
-    assert_includes controller, 'item.className = "map-fallback-item"'
+    assert_includes controller, 'item.className = "map_fallback_item"'
     styles = Rails.root.join("app/assets/stylesheets/_brgen_shared_overrides.scss").read
-    assert_includes styles, ".map-fallback .map-fallback-item"
+    assert_includes styles, ".map_fallback .map_fallback_item"
   end
 end

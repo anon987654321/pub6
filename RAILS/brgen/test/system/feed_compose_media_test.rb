@@ -10,14 +10,14 @@ class FeedComposeMediaTest < ApplicationSystemTestCase
     visit root_path
     answer_first_visit
 
-    find("button.compose-trigger").click
+    find("button.compose_trigger").click
     within("dialog.composer") do
       attach_file "post[image]", file_fixture("tiny.png").to_s, make_visible: true
 
-      assert_selector "ul.compose-media li img[alt='#{I18n.t("compose.media.photo_alt")}']"
+      assert_selector "ul.compose_media li img[alt='#{I18n.t("compose.media.photo_alt")}']"
       click_button I18n.t("compose.media.remove", name: "tiny.png")
 
-      assert_no_selector "ul.compose-media li"
+      assert_no_selector "ul.compose_media li"
       assert_equal "", find("input[name='post[image]']", visible: :all).value
     end
   end

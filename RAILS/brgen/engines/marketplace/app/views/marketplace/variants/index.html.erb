@@ -1,34 +1,34 @@
 <% content_for :title, t("marketplace.variants") %>
 
-<div class="page-header">
+<div class="page_header">
   <hgroup>
     <p><%= link_to @listing.title, listing_path(@listing) %></p>
     <%= tag.h1 t("marketplace.variants") %>
   </hgroup>
 </div>
 
-<p class="form-help"><%= t("marketplace.variants_help") %></p>
+<p class="form_help"><%= t("marketplace.variants_help") %></p>
 
 <% if @variants.any? %>
   <%# Drag a version to reorder it. Each row PATCHes its own new place, and
       the buyer's size picker lists them in this order. %>
-  <ul role="list" class="variant-list" data-controller="sortable" data-sortable-resource-name-value="variant" data-sortable-move-up-label-value="<%= t("marketplace.move_up") %>" data-sortable-move-down-label-value="<%= t("marketplace.move_down") %>">
+  <ul role="list" class="variant_list" data-controller="sortable" data-sortable-resource-name-value="variant" data-sortable-move-up-label-value="<%= t("marketplace.move_up") %>" data-sortable-move-down-label-value="<%= t("marketplace.move_down") %>">
     <% @variants.each do |variant| %>
-      <li class="listing-variant" role="listitem" data-sortable-update-url="<%= listing_variant_path(@listing, variant) %>">
-        <span class="variant-label"><%= variant.label %></span>
-        <span class="variant-price"><%= variant.price_display %></span>
-        <span class="variant-stock">
+      <li class="listing_variant" role="listitem" data-sortable-update-url="<%= listing_variant_path(@listing, variant) %>">
+        <span class="variant_label"><%= variant.label %></span>
+        <span class="variant_price"><%= variant.price_display %></span>
+        <span class="variant_stock">
           <%= variant.unlimited_stock? ? t("marketplace.stock_unlimited") : t("marketplace.stock_left", count: variant.stock.to_i) %>
         </span>
         <%= button_to t("actions.remove"), listing_variant_path(@listing, variant), method: :delete,
-              class: "button button-ghost",
+              class: "button button_ghost",
               data: { turbo_confirm: t("marketplace.confirm_remove_variant") } %>
       </li>
     <% end %>
   </ul>
 <% end %>
 
-<div class="form-wrap form-wrap--flush">
+<div class="form_wrap form_wrap__flush">
   <%= form_with model: @variant, url: listing_variants_path(@listing) do |f| %>
     <%= render "shared/errors", object: @variant %>
     <div class="field">
@@ -51,6 +51,6 @@
       <%= f.label :stock, t("marketplace.variant_stock") %>
       <%= f.number_field :stock, min: 0, step: 1, inputmode: "numeric" %>
     </div>
-    <p><%= f.submit t("marketplace.add_variant"), class: "button button-primary" %></p>
+    <p><%= f.submit t("marketplace.add_variant"), class: "button button_primary" %></p>
   <% end %>
 </div>

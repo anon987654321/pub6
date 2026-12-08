@@ -7,7 +7,7 @@ export default class extends Controller {
     const button = event.currentTarget
     if (this.element.dataset.approving) return
     this.element.dataset.approving = "true"
-    button.classList.add("is-loading")
+    button.classList.add("is_loading")
     button.disabled = true
     setTimeout(() => this.element.requestSubmit(), 400)
   }

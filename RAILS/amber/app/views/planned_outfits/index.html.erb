@@ -11,12 +11,12 @@
         action: { label: t("pages.new_outfit"), path: new_outfit_path } %>
 <% end %>
 <%= form_with model: PlannedOutfit.new, url: planned_outfits_path do |f| %>
-  <%# aria-label rather than visible <label>s: .field-row lays these out as one
+  <%# aria-label rather than visible <label>s: .field_row lays these out as one
       horizontal strip ending in the submit, and stacking three labels over it
       would redesign the row. The names are for assistive tech only; the visible
       affordances (the date picker, the "Select outfit…" blank, the placeholder)
       stay exactly as they are. %>
-  <div class="field-row">
+  <div class="field_row">
     <%= f.date_field :planned_date, min: Date.current, class: "input",
           aria: { label: t("planned.date") } %>
     <%= f.select :outfit_id, @outfits.map { |o| [o.name, o.id] },

@@ -140,6 +140,6 @@ class StructuredDataTest < ActionDispatch::IntegrationTest
 
     get post_url(post_record)
 
-    assert_select "h1.visually-hidden", text: "A linen shirt is the whole summer wardrobe."
+    assert_select "h1.visually_hidden", text: "A linen shirt is the whole summer wardrobe."
   end
 end

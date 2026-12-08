@@ -234,7 +234,7 @@ end
   def wardrobe_swatch_tag(color, label: nil, small: false)
     dot = tag.circle(cx: 10, cy: 10, r: 10, fill: wardrobe_color_swatch(color))
     tag.svg(safe_join([ (tag.title(label) if label), dot ].compact),
-            class: [ "color-swatch", ("color-swatch--sm" if small) ], viewBox: "0 0 20 20",
+            class: [ "color_swatch", ("color_swatch__sm" if small) ], viewBox: "0 0 20 20",
             role: ("img" if label), aria: label ? { label: } : { hidden: true })
   end
 

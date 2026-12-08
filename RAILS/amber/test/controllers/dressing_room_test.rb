@@ -76,7 +76,7 @@ class DressingRoomTest < ActionDispatch::IntegrationTest
 
     get dressing_room_outfits_path
 
-    room = css_select(".dressing-room").first
+    room = css_select(".dressing_room").first
     assert_equal I18n.t("dressing_room.zone_empty"), room["data-wardrobe-carousel-empty-label-value"]
     assert_equal I18n.t("dressing_room.resume"), room["data-wardrobe-carousel-resume-label-value"]
     assert_equal I18n.t("dressing_room.pause"), room["data-wardrobe-carousel-pause-label-value"]

@@ -63,6 +63,6 @@ class PortPageSectionsTest < ActionDispatch::IntegrationTest
 
     get maintainer_path(maintainer)
     assert_response :success
-    assert_select "p.data-state", text: I18n.t("maintainers.no_ports")
+    assert_select "p.data_state", text: I18n.t("maintainers.no_ports")
   end
 end

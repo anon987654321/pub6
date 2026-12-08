@@ -53,8 +53,8 @@ export default class extends Controller {
     this.element.addEventListener("input", this.onChange)
     this.element.addEventListener("change", this.onChange)
     window.addEventListener("online", this.onOnline)
-    this.log = this.element.closest(".nearby-chat-widget-panel, .messenger-pane")
-      ?.querySelector(".conversation-log")
+    this.log = this.element.closest(".nearby_chat_widget_panel, .messenger_pane")
+      ?.querySelector(".conversation_log")
     this.#rotateToken()
   }
 
@@ -110,8 +110,8 @@ export default class extends Controller {
     li.setAttribute("role", "listitem")
     li.dataset.optimistic = "true"
     li.innerHTML = `<article data-from="self" aria-busy="true">
-      <header><span class="msg-nick">${this.#escape(this.handleValue)}</span>
-      <span class="send-status" role="status">· ${this.#escape(this.pendingLabelValue)}</span></header>
+      <header><span class="msg_nick">${this.#escape(this.handleValue)}</span>
+      <span class="send_status" role="status">· ${this.#escape(this.pendingLabelValue)}</span></header>
       <p></p></article>`
     li.querySelector("p").textContent = text
     log.appendChild(li)
@@ -141,7 +141,7 @@ export default class extends Controller {
       article.removeAttribute("aria-busy")
       const retry = document.createElement("button")
       retry.type = "button"
-      retry.className = "send-retry"
+      retry.className = "send_retry"
       retry.textContent = this.retryLabelValue
       retry.addEventListener("click", () => this.#retry({ focusComposer: true }))
       article.append(retry)
@@ -167,9 +167,9 @@ export default class extends Controller {
 
     const canRetry = this.#canRetry()
     const waiting = canRetry && this.retryOnReconnect && navigator.onLine === false
-    const retry = this.failed.querySelector(".send-retry")
+    const retry = this.failed.querySelector(".send_retry")
     retry.hidden = !canRetry || waiting
-    const note = this.failed.querySelector(".send-status")
+    const note = this.failed.querySelector(".send_status")
     const label = `· ${waiting ? this.offlineLabelValue : this.failedLabelValue}`
     if (note.textContent !== label) note.textContent = label
   }

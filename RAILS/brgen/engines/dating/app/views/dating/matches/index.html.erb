@@ -1,9 +1,9 @@
 <% content_for :title, t("dating.matches") %>
 
-<div class="page-header">
+<div class="page_header">
   <%= tag.h1 t("dating.matches") %>
-  <nav class="collection-header" aria-label="<%= t("dating.matches") %>">
-    <%= link_to t("dating.discover"), root_path, class: "button button-ghost" %>
+  <nav class="collection_header" aria-label="<%= t("dating.matches") %>">
+    <%= link_to t("dating.discover"), root_path, class: "button button_ghost" %>
   </nav>
 </div>
 
@@ -14,7 +14,7 @@
         body: t("dating.no_matches_body"),
         action: { label: t("dating.discover"), path: root_path } %>
 <% else %>
-  <section id="dating-matches-list" class="match-list" role="list" aria-label="<%= t("dating.matches") %>">
+  <section id="dating-matches-list" class="match_list" role="list" aria-label="<%= t("dating.matches") %>">
     <% @matches.each do |match| %>
       <%= render "dating/matches/match", match: %>
     <% end %>

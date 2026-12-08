@@ -6,26 +6,26 @@
   Locals: id, title, columns [{label:, share:, value:, emphasis:}], and
   optionally caption.
 %>
-<figure class="viz viz-columns" aria-labelledby="viz-<%= id %>-title">
-  <figcaption class="viz-head">
-    <h3 class="viz-title" id="viz-<%= id %>-title"><%= title %></h3>
+<figure class="viz viz_columns" aria-labelledby="viz-<%= id %>-title">
+  <figcaption class="viz_head">
+    <h3 class="viz_title" id="viz-<%= id %>-title"><%= title %></h3>
     <% if local_assigns[:caption].present? %>
-      <p class="viz-caption"><%= caption %></p>
+      <p class="viz_caption"><%= caption %></p>
     <% end %>
   </figcaption>
 
-  <ol class="viz-plot">
+  <ol class="viz_plot">
     <% columns.each do |column| %>
       <%# One sentence per column for a screen reader ("Never worn: 12 garments");
           the drawn value and label read as two loose fragments. %>
-      <li class="viz-column<%= " is-emphasis" if column[:emphasis] %>">
+      <li class="viz_column<%= " is_emphasis" if column[:emphasis] %>">
         <%= tag.span t("wardrobe.viz.column_items", label: column[:label], count: column[:value].to_i),
-                     class: "visually-hidden" %>
-        <%= tag.span column[:value], class: "viz-column-value", aria: { hidden: true } %>
+                     class: "visually_hidden" %>
+        <%= tag.span column[:value], class: "viz_column_value", aria: { hidden: true } %>
         <% if column[:share].to_f.positive? %>
-          <span class="viz-column-fill" style="--share: <%= column[:share] %>"></span>
+          <span class="viz_column_fill" style="--share: <%= column[:share] %>"></span>
         <% end %>
-        <%= tag.span column[:label], class: "viz-column-label", aria: { hidden: true } %>
+        <%= tag.span column[:label], class: "viz_column_label", aria: { hidden: true } %>
       </li>
     <% end %>
   </ol>

@@ -10,7 +10,7 @@
 /* .layout caps every surface at --feed-max (600px). A storefront is a grid, not
    a timeline, so it opens up; main takes Kaufland's container from the
    vertical shell rules. */
-:is(body.vertical-marketplace, body.vertical-takeaway) .layout {
+:is(body.vertical_marketplace, body.vertical_takeaway) .layout {
   max-width: 100%;
 }
 
@@ -18,7 +18,7 @@
    the views for why neither has anything permanent to photograph. Marketplace
    uses the house grotesk as an authoritative commerce face; takeaway may use
    its own campaign face. */
-.store-hero {
+.store_hero {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -31,11 +31,11 @@
 }
 
 /* Standing alone, as on takeaway, the banner keeps the teaser row's offset. */
-.store-hero--alone {
+.store_hero__alone {
   margin-block: 24px var(--store-section);
 }
 
-.store-hero h1 {
+.store_hero h1 {
   margin: 0;
   color: var(--store-ink);
   font-family: var(--font-ad);
@@ -47,14 +47,14 @@
 
 /* A marketplace hero is authoritative commerce, not decorative editorial type:
    one grotesk, emphatic weight, tight tracking and a short measure. */
-body.vertical-marketplace .store-hero h1 {
+body.vertical_marketplace .store_hero h1 {
   font-family: var(--font);
   font-weight: var(--weight-heavy);
   letter-spacing: var(--tracking-tightest);
   max-width: 12ch;
 }
 
-.store-hero p {
+.store_hero p {
   margin: 0;
   max-width: 46ch;
   color: var(--store-ink-soft);
@@ -62,7 +62,7 @@ body.vertical-marketplace .store-hero h1 {
   line-height: var(--leading-normal);
 }
 
-:is(body.vertical-marketplace, body.vertical-takeaway) .page-header h1 {
+:is(body.vertical_marketplace, body.vertical_takeaway) .page_header h1 {
   color: var(--store-ink);
   font-family: var(--font);
   font-size: var(--store-text-heading);
@@ -70,22 +70,22 @@ body.vertical-marketplace .store-hero h1 {
   text-transform: none;
 }
 
-body.vertical-marketplace .listing-status {
+body.vertical_marketplace .listing_status {
   margin: 0 0 var(--space-2);
   font-weight: var(--weight-bold);
 }
 
-body.vertical-marketplace .listing-status--notice {
+body.vertical_marketplace .listing_status__notice {
   color: var(--text-secondary);
   font-weight: var(--weight-normal);
 }
 
 @media (min-width: 768px) {
-  .store-hero {
+  .store_hero {
     padding: 32px;
   }
 
-  :is(body.vertical-marketplace, body.vertical-takeaway) .page-header h1 {
+  :is(body.vertical_marketplace, body.vertical_takeaway) .page_header h1 {
     font-size: 28px;
   }
 }
@@ -95,7 +95,7 @@ body.vertical-marketplace .listing-status--notice {
 
 // ---- listing page ------------------------------------------------------
 
-.store-breadcrumb {
+.store_breadcrumb {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -103,7 +103,7 @@ body.vertical-marketplace .listing-status--notice {
   font-size: var(--store-text-meta);
 }
 
-.store-breadcrumb a {
+.store_breadcrumb a {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -111,36 +111,36 @@ body.vertical-marketplace .listing-status--notice {
   text-decoration: none;
 }
 
-.store-breadcrumb > * + *::before {
+.store_breadcrumb > * + *::before {
   content: "›";
   padding-inline: 8px;
   color: var(--store-ink-soft);
 }
 
-.store-breadcrumb a:hover {
+.store_breadcrumb a:hover {
   color: var(--store-ink);
   text-decoration: underline;
 }
 
-.store-pdp {
+.store_pdp {
   display: grid;
   gap: 16px;
   margin-block-end: var(--store-section);
 }
 
 /* Kaufland's picture well is 679 by 536 beside its thumbnails. */
-.store-pdp-media .deal-card-img {
+.store_pdp_media .deal_card_img {
   aspect-ratio: 5 / 4;
 }
 
-.store-pdp-info {
+.store_pdp_info {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
 }
 
-:is(body.vertical-marketplace, body.vertical-takeaway) .store-pdp .page-header {
+:is(body.vertical_marketplace, body.vertical_takeaway) .store_pdp .page_header {
   display: flex;
   background: none;
   align-items: flex-start;
@@ -150,14 +150,14 @@ body.vertical-marketplace .listing-status--notice {
   padding: 0;
 }
 
-.store-pdp .page-header h1 {
+.store_pdp .page_header h1 {
   margin: 0;
   line-height: var(--leading-snug);
 }
 
 /* The buy box: white, 8px corners, 16px padding, facts parted by a hairline.
    Its shadow is one of the two Kaufland draws; it sits in the storefront pen. */
-.store-buybox {
+.store_buybox {
   display: grid;
   gap: 16px;
   padding: 16px;
@@ -166,13 +166,13 @@ body.vertical-marketplace .listing-status--notice {
   color: var(--store-ink);
 }
 
-.store-buybox > p {
+.store_buybox > p {
   margin: 0;
   padding-block-end: 16px;
   border-block-end: 1px solid var(--store-hairline);
 }
 
-.store-buybox > :is(.listing-price, .store-buybox-price) {
+.store_buybox > :is(.listing_price, .store_buybox_price) {
   padding: 0;
   border: 0;
   color: var(--store-ink);
@@ -183,7 +183,7 @@ body.vertical-marketplace .listing-status--notice {
 }
 
 /* What the big figure is, when it is not a price: takeaway's delivery fee. */
-.store-buybox-price small {
+.store_buybox_price small {
   display: block;
   padding-block-end: 8px;
   color: var(--store-ink-soft);
@@ -191,42 +191,42 @@ body.vertical-marketplace .listing-status--notice {
   font-weight: var(--weight-normal);
 }
 
-.listing-buy-bar {
+.listing_buy_bar {
   display: grid;
   gap: 8px;
 }
 
-.listing-buy-bar-actions {
+.listing_buy_bar_actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.listing-buy-bar-actions > * {
+.listing_buy_bar_actions > * {
   flex: 1 1 12rem;
 }
 
 /* The floor the buy box raises to 48px, held on the CTA itself so it survives
    the buy bar rendering outside a buy box. */
-.listing-buy-bar-cta {
+.listing_buy_bar_cta {
   min-height: var(--tap-min);
 }
 
 /* The Vipps wordmark sits before the label on Vipps's own pay buttons, at its
    own proportions (images/vipps/README.md: never stretched or recoloured). */
-:is(.listing-buy-bar-cta, .cart-pay-vipps):has(> img) {
+:is(.listing_buy_bar_cta, .cart_pay_vipps):has(> img) {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
 }
 
-:is(.listing-buy-bar-cta, .cart-pay-vipps) > img {
+:is(.listing_buy_bar_cta, .cart_pay_vipps) > img {
   flex: none;
   height: 1.5rem;
   width: auto;
 }
 
-.store-pdp .store-buybox .button {
+.store_pdp .store_buybox .button {
   width: 100%;
   min-height: 48px;
   padding-inline: 24px;
@@ -238,47 +238,47 @@ body.vertical-marketplace .listing-status--notice {
   font-weight: var(--weight-bold);
 }
 
-.store-pdp .store-buybox .button:hover {
+.store_pdp .store_buybox .button:hover {
   background: var(--store-well);
 }
 
-.store-pdp .store-buybox .button-primary {
+.store_pdp .store_buybox .button_primary {
   border-color: var(--store-red);
   background: var(--store-red);
   color: var(--store-page);
 }
 
-.store-pdp .store-buybox .button-primary:hover {
+.store_pdp .store_buybox .button_primary:hover {
   background: var(--store-red);
   text-decoration: underline;
 }
 
 /* Below the fold Kaufland heads each section at 21px 600. */
-body.vertical-marketplace :is(.also-nearby h2, .section-heading--md) {
+body.vertical_marketplace :is(.also_nearby h2, .section_heading__md) {
   color: var(--store-ink);
   font-size: var(--store-text-heading);
   font-weight: var(--weight-bold);
 }
 
-.store-pdp-description {
+.store_pdp_description {
   max-width: 66ch;
   margin-block-end: var(--store-section);
 }
 
 /* A review is a row parted by a hairline, as Kaufland lists them. */
-.store-reviews article {
+.store_reviews article {
   padding-block: 16px;
   border-block-end: 1px solid var(--store-hairline);
 }
 
-.store-order {
+.store_order {
   margin-block: 24px var(--store-section);
 }
 
 /* Kaufland's fields: 48px, a 1px muted border, 8px corners; the quantity is
    its 85px pill beside the buy button. */
-.store-order :is(input, textarea),
-.deal-card .qty-field {
+.store_order :is(input, textarea),
+.deal_card .qty_field {
   min-height: 48px;
   padding-inline: 12px;
   border: 1px solid var(--store-rule);
@@ -286,13 +286,13 @@ body.vertical-marketplace :is(.also-nearby h2, .section-heading--md) {
   background: var(--store-page);
 }
 
-.deal-card .qty-field {
+.deal_card .qty_field {
   inline-size: 85px;
   border-radius: var(--radius-pill);
 }
 
 @media (min-width: 768px) {
-  .store-pdp {
+  .store_pdp {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: 16px 32px;
     align-items: start;
@@ -304,7 +304,7 @@ body.vertical-marketplace :is(.also-nearby h2, .section-heading--md) {
 /* Kaufland's list row: the image well, the title and seller, the sum at the
    end, a hairline under each line. The well is 96px on a phone and 200px from
    1024px, as its list view draws it. */
-.cart-item {
+.cart_item {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   gap: 12px 24px;
@@ -312,7 +312,7 @@ body.vertical-marketplace :is(.also-nearby h2, .section-heading--md) {
   border-block-end: 1px solid var(--store-hairline);
 }
 
-.cart-item > div {
+.cart_item > div {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -320,60 +320,60 @@ body.vertical-marketplace :is(.also-nearby h2, .section-heading--md) {
   min-width: 0;
 }
 
-.cart-item .deal-card-title a {
+.cart_item .deal_card_title a {
   color: inherit;
 }
 
-.cart-item-sum {
+.cart_item_sum {
   grid-column: 2;
 }
 
 /* The quantity, its field and the update button read as one line. */
-.cart-quantity {
+.cart_quantity {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
 
-.cart-summary .hint {
+.cart_summary .hint {
   margin-top: var(--space-2);
 }
 
 /* Grid tracks, so a long title wraps inside the column instead of widening it. */
-.cart-items,
-.store-results-body {
+.cart_items,
+.store_results_body {
   min-width: 0;
 }
 
-.cart-summary .store-buybox-price strong {
+.cart_summary .store_buybox_price strong {
   font-weight: inherit;
 }
 
 @media (min-width: 768px) {
-  .cart-item {
+  .cart_item {
     grid-template-columns: 128px minmax(0, 1fr) auto;
   }
 
-  .cart-item-sum {
+  .cart_item_sum {
     grid-column: auto;
     align-items: flex-end;
   }
 
-  .cart-summary {
+  .cart_summary {
     position: sticky;
     inset-block-start: 16px;
   }
 }
 
 @media (min-width: 1265px) {
-  .cart-item {
+  .cart_item {
     grid-template-columns: 200px minmax(0, 1fr) auto;
   }
 }
 
 // Order list and detail.
-.order-row {
+.order_row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -383,28 +383,28 @@ body.vertical-marketplace :is(.also-nearby h2, .section-heading--md) {
   padding-block: var(--space-2);
 }
 
-.order-link {
+.order_link {
   color: var(--text);
   text-decoration: none;
 }
 
-.order-link:hover,
-.order-link:focus-visible {
+.order_link:hover,
+.order_link:focus-visible {
   text-decoration: underline;
 }
 
-.order-title {
+.order_title {
   font-weight: var(--weight-bold);
 }
 
-.order-meta {
+.order_meta {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   color: var(--text-secondary);
 }
 
-.order-actions {
+.order_actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -413,8 +413,8 @@ body.vertical-marketplace :is(.also-nearby h2, .section-heading--md) {
 
 // The two payment buttons on the cart. Shape only: each provider's brand colour is
 // theirs, and choosing one here would be inventing a brand.
-.cart-pay-stripe,
-.cart-pay-vipps {
+.cart_pay_stripe,
+.cart_pay_vipps {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -422,7 +422,7 @@ body.vertical-marketplace :is(.also-nearby h2, .section-heading--md) {
   width: 100%;
 }
 
-.cart-address {
+.cart_address {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -432,7 +432,7 @@ body.vertical-marketplace :is(.also-nearby h2, .section-heading--md) {
 
 // ---- brgen_vertical_radio_home ----
 /* Radio tunnel + library drawer (immersive playlist home) */
-.radio-tunnel {
+.radio_tunnel {
   position: fixed;
   inset: 0;
   z-index: 50;
@@ -446,7 +446,7 @@ body.vertical-marketplace :is(.also-nearby h2, .section-heading--md) {
   -webkit-tap-highlight-color: transparent;
 }
 
-.radio-tunnel canvas {
+.radio_tunnel canvas {
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -463,7 +463,7 @@ display: block;
   height: 100dvh;
 }
 
-.radio-brand-mark {
+.radio_brand_mark {
   display: block;
   flex: 0 0 auto;
   width: 1.2em;
@@ -471,7 +471,7 @@ display: block;
   color: var(--color-accent);
 }
 
-.radio-nav {
+.radio_nav {
   position: fixed;
   // The global nav paints above the full-screen tunnel. Keep radio actions below
   // that published chrome band rather than letting the bar cover their hit area.
@@ -489,17 +489,17 @@ display: block;
   overscroll-behavior-inline: contain;
 }
 
-.radio-nav > * { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; }
+.radio_nav > * { flex: 0 0 auto; white-space: nowrap; scroll-snap-align: start; }
 
 // At desktop widths the brand shares the nav row, so only the nav band clears.
 @media (min-width: 768px) {
-  .radio-nav {
+  .radio_nav {
     inset-block-start: calc(var(--nav-swiper-h) + var(--space-4));
   }
 }
 
-.radio-nav a,
-.radio-nav-button {
+.radio_nav a,
+.radio_nav_button {
   padding: 8px 12px;
 
   background: var(--scrim-deep);
@@ -510,7 +510,7 @@ display: block;
   cursor: pointer;
 }
 
-.radio-now-playing {
+.radio_now_playing {
   position: fixed;
   inset-block-end: var(--space-8);
   inset-inline-end: var(--space-8);
@@ -536,7 +536,7 @@ font-size: clamp(12px, 3vw, var(--text-small));
 }
 
 /* Minimal home: keep title readable above the tab safe area / home indicator. */
-.radio-now-playing--minimal {
+.radio_now_playing__minimal {
   inset-block-end: calc(var(--space-8) + var(--safe-bottom));
   inset-inline: var(--space-6);
   justify-content: center;
@@ -547,21 +547,21 @@ font-size: clamp(12px, 3vw, var(--text-small));
   transform: translateX(-50%);
 }
 
-.radio-source-credit {
+.radio_source_credit {
   flex: none;
   pointer-events: auto;
   color: inherit;
   text-decoration: underline;
 }
 
-.radio-track-display {
+.radio_track_display {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: min(300px, 60vw);
 }
 
-.radio-overlay {
+.radio_overlay {
   position: fixed;
   inset: 0;
   background: var(--color-overlay);
@@ -576,18 +576,18 @@ font-size: clamp(12px, 3vw, var(--text-small));
   padding: var(--space-6);
 }
 
-.radio-overlay[hidden] {
+.radio_overlay[hidden] {
   display: none;
 }
 
-.radio-start-hint {
+.radio_start_hint {
   margin: 0;
   font: var(--text-small)/1.5 var(--font);
   color: var(--color-muted);
   pointer-events: none;
 }
 
-.radio-archaeology {
+.radio_archaeology {
   position: fixed;
   inset-block-end: calc(var(--space-8) + 3rem);
   inset-inline-start: var(--space-8);
@@ -602,11 +602,11 @@ font-size: clamp(12px, 3vw, var(--text-small));
   pointer-events: none;
 }
 
-.radio-archaeology-line + .radio-archaeology-line {
+.radio_archaeology_line + .radio_archaeology_line {
   margin-top: var(--space-1);
 }
 
-.radio-youtube-container {
+.radio_youtube_container {
   position: fixed;
   inset-block-start: -1000px;
   inset-inline-start: -1000px;
@@ -617,7 +617,7 @@ font-size: clamp(12px, 3vw, var(--text-small));
   z-index: -1;
 }
 
-.radio-library {
+.radio_library {
   position: fixed;
   inset-block-start: 0;
   inset-inline-end: 0;
@@ -632,11 +632,11 @@ font-size: clamp(12px, 3vw, var(--text-small));
   cursor: auto;
 }
 
-.radio-library[hidden] {
+.radio_library[hidden] {
   display: none;
 }
 
-.radio-library-header {
+.radio_library_header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -644,13 +644,13 @@ font-size: clamp(12px, 3vw, var(--text-small));
   border: 0;
 }
 
-.radio-library-header h2 {
+.radio_library_header h2 {
   margin: 0;
   font-size: var(--text-base);
   color: var(--color-muted);
 }
 
-.radio-library-close {
+.radio_library_close {
   border: 0;
   background: transparent;
   color: var(--color-text);
@@ -659,12 +659,12 @@ font-size: clamp(12px, 3vw, var(--text-small));
   cursor: pointer;
 }
 
-.radio-library-list {
+.radio_library_list {
   overflow: auto;
   padding: var(--space-4);
 }
 
-.radio-library-item {
+.radio_library_item {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -674,41 +674,41 @@ font-size: clamp(12px, 3vw, var(--text-small));
   text-decoration: none;
 }
 
-.radio-library-item:hover {
+.radio_library_item:hover {
   background: rgba(78, 205, 196, 0.08); // scan: intentional — the tunnel's teal wash, its own stage light
 }
 
-.radio-library-item span {
+.radio_library_item span {
   font-size: var(--text-extra-small);
   color: var(--color-muted);
 }
 // ---- /brgen_vertical_radio_home ----
 
 // ---- brgen_vertical_radio_library ----
-/* No .visually-hidden here. shared/_components.scss declares it identically for
+/* No .visually_hidden here. shared/_components.scss declares it identically for
    all three apps and compiles into the same application.css; a second copy is
    a utility that can drift out from under a screen reader. */
 
-.radio-home {
+.radio_home {
   width: min(100% - 32px, 960px);
   margin-inline: auto;
   padding-block: 24px 96px;
   color: var(--text);
 }
 
-.radio-home-header,
-.radio-section-header {
+.radio_home_header,
+.radio_section_header {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
 }
 
-.radio-home-header {
+.radio_home_header {
   padding-block: 24px 40px;
 }
 
-.radio-home-label {
+.radio_home_label {
   margin: 0 0 var(--space-2);
   color: var(--text-secondary);
   font-size: var(--text-small);
@@ -717,7 +717,7 @@ font-size: clamp(12px, 3vw, var(--text-small));
   text-transform: none;
 }
 
-.radio-section-label {
+.radio_section_label {
   margin: 0 0 var(--space-3);
   color: var(--text);
   font-size: var(--text-large);
@@ -727,25 +727,25 @@ font-size: clamp(12px, 3vw, var(--text-small));
   text-transform: none;
 }
 
-.radio-home-header h1,
-.radio-section-header h2 {
+.radio_home_header h1,
+.radio_section_header h2 {
   margin: 0;
   color: var(--text);
   font-weight: var(--weight-heavy);
   line-height: var(--leading-tight);
 }
 
-.radio-home-header h1 {
+.radio_home_header h1 {
   font-size: clamp(2rem, 5vw, 4rem);
 }
 
-.radio-home-header p:not(.radio-home-label) {
+.radio_home_header p:not(.radio_home_label) {
   max-width: 52ch;
   margin: 12px 0 0;
   color: var(--text-secondary);
 }
 
-.radio-home-header nav {
+.radio_home_header nav {
   display: flex;
   max-width: 100%;
   min-width: 0;
@@ -755,10 +755,10 @@ font-size: clamp(12px, 3vw, var(--text-small));
   gap: 8px;
 }
 
-.radio-home-header nav > * { flex: 0 0 auto; scroll-snap-align: start; }
+.radio_home_header nav > * { flex: 0 0 auto; scroll-snap-align: start; }
 
-.radio-home-link,
-.radio-section-link {
+.radio_home_link,
+.radio_section_link {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -770,17 +770,17 @@ font-size: clamp(12px, 3vw, var(--text-small));
   white-space: nowrap;
 }
 
-.radio-home-link--primary {
+.radio_home_link__primary {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
 }
 
-.radio-featured {
+.radio_featured {
   margin-block: 32px 48px;
 }
 
-.radio-featured > .playlist-app {
+.radio_featured > .playlist_app {
   max-width: none;
   margin: 0;
   padding: 0;
@@ -788,33 +788,33 @@ font-size: clamp(12px, 3vw, var(--text-small));
   border: 1px solid var(--border);
 }
 
-.radio-featured > .playlist-app .playlist-stage {
+.radio_featured > .playlist_app .playlist_stage {
   grid-template-columns: minmax(180px, 320px) minmax(0, 1fr);
   align-items: center;
   gap: 24px;
   padding: 24px;
 }
 
-.radio-featured > .playlist-app .playlist-artwork-wrap {
+.radio_featured > .playlist_app .playlist_artwork_wrap {
   width: 100%;
   max-width: 320px;
 }
 
-.radio-featured > .playlist-app .playlist-now-playing {
+.radio_featured > .playlist_app .playlist_now_playing {
   text-align: start;
 }
 
-.radio-featured > .playlist-app .playlist-waveform-canvas {
+.radio_featured > .playlist_app .playlist_waveform_canvas {
   grid-column: 1 / -1;
 }
 
-.radio-featured > .playlist-app .playlist-queue,
-.radio-featured > .playlist-app .playlist-comments,
-.radio-featured > .playlist-app .playlist-comment-form {
+.radio_featured > .playlist_app .playlist_queue,
+.radio_featured > .playlist_app .playlist_comments,
+.radio_featured > .playlist_app .playlist_comment_form {
   display: none;
 }
 
-.radio-featured-link {
+.radio_featured_link {
   display: inline-flex;
   margin-block-start: 12px;
   color: var(--accent);
@@ -822,12 +822,12 @@ font-size: clamp(12px, 3vw, var(--text-small));
   font-weight: var(--weight-bold);
 }
 
-.radio-discovery {
+.radio_discovery {
   margin-block-start: 48px;
 }
 
-.radio-track-list,
-.radio-playlist-list {
+.radio_track_list,
+.radio_playlist_list {
   display: grid;
   gap: 1px;
   margin-block-start: 16px;
@@ -835,7 +835,7 @@ font-size: clamp(12px, 3vw, var(--text-small));
   background: var(--border);
 }
 
-.radio-track-card {
+.radio_track_card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -845,7 +845,7 @@ font-size: clamp(12px, 3vw, var(--text-small));
   background: var(--surface);
 }
 
-.radio-track-card-main {
+.radio_track_card_main {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
   gap: 12px;
@@ -855,7 +855,7 @@ font-size: clamp(12px, 3vw, var(--text-small));
   text-decoration: none;
 }
 
-.radio-track-card-art {
+.radio_track_card_art {
   display: grid;
   place-items: center;
   width: 64px;
@@ -871,43 +871,43 @@ font-size: clamp(12px, 3vw, var(--text-small));
 /* The playlist's light accent is 3.59:1 as text on the page and 3.21:1 on the
    art tile; its text takes it 20% toward black (5.21:1 and 4.65:1). Dark keeps
    the accent (7.21:1 on #16181C), and fills keep it in both themes. */
-:root[data-theme="light"] :is(.radio-track-card-share, .radio-track-card-art) {
+:root[data-theme="light"] :is(.radio_track_card_share, .radio_track_card_art) {
   color: color-mix(in srgb, var(--accent) 80%, #000);
 }
 
-.radio-track-card-art img {
+.radio_track_card_art img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.radio-track-card-copy {
+.radio_track_card_copy {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
 
-.radio-track-card-copy strong,
-.radio-track-card-copy span,
-.radio-track-card-copy small {
+.radio_track_card_copy strong,
+.radio_track_card_copy span,
+.radio_track_card_copy small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.radio-track-card-copy strong {
+.radio_track_card_copy strong {
   font-size: var(--text-base);
 }
 
-.radio-track-card-copy span,
-.radio-track-card-copy small,
-.radio-playlist-card span,
-.radio-playlist-card small {
+.radio_track_card_copy span,
+.radio_track_card_copy small,
+.radio_playlist_card span,
+.radio_playlist_card small {
   color: var(--text-secondary);
 }
 
-.radio-track-card-share {
+.radio_track_card_share {
   min-height: var(--tap-min);
   padding-inline: 12px;
   border: 0;
@@ -918,16 +918,16 @@ font-size: clamp(12px, 3vw, var(--text-small));
   cursor: pointer;
 }
 
-.radio-track-card-share:hover,
-.radio-track-card-share:focus-visible {
+.radio_track_card_share:hover,
+.radio_track_card_share:focus-visible {
   background: var(--hover-subtle);
 }
 
-.radio-playlist-list {
+.radio_playlist_list {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.radio-track-list--covers {
+.radio_track_list__covers {
   grid-template-columns: none;
   grid-auto-flow: column;
   grid-auto-columns: min(76vw, 20rem);
@@ -937,25 +937,25 @@ font-size: clamp(12px, 3vw, var(--text-small));
   scroll-snap-type: x mandatory;
 }
 
-.radio-track-list--covers > .radio-track-card {
+.radio_track_list__covers > .radio_track_card {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   scroll-snap-align: start;
 }
 
-.radio-track-list--covers .radio-track-card-main {
+.radio_track_list__covers .radio_track_card_main {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.radio-track-list--covers .radio-track-card-art {
+.radio_track_list__covers .radio_track_card_art {
   width: 100%;
   height: auto;
   aspect-ratio: 1;
 }
 
-.radio-track-list--covers .radio-track-card-share { justify-self: start; }
+.radio_track_list__covers .radio_track_card_share { justify-self: start; }
 
-.radio-playlist-card {
+.radio_playlist_card {
   display: grid;
   gap: 4px;
   min-width: 0;
@@ -965,49 +965,49 @@ font-size: clamp(12px, 3vw, var(--text-small));
   text-decoration: none;
 }
 
-.radio-playlist-card strong {
+.radio_playlist_card strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 @media (max-width: 767px) {
-  .radio-home {
+  .radio_home {
     width: min(100% - 24px, 960px);
     padding-block-end: 88px;
   }
 
-  .radio-home-header,
-  .radio-section-header {
+  .radio_home_header,
+  .radio_section_header {
     align-items: flex-start;
     flex-direction: column;
   }
 
-  .radio-home-header nav {
+  .radio_home_header nav {
     justify-content: flex-start;
   }
 
-  .radio-featured > .playlist-app .playlist-stage {
+  .radio_featured > .playlist_app .playlist_stage {
     grid-template-columns: 1fr;
     padding: 16px;
   }
 
-  .radio-featured > .playlist-app .playlist-artwork-wrap {
+  .radio_featured > .playlist_app .playlist_artwork_wrap {
     margin-inline: auto;
   }
 
-  .radio-featured > .playlist-app .playlist-now-playing {
+  .radio_featured > .playlist_app .playlist_now_playing {
     text-align: center;
   }
 
-  .radio-playlist-list {
+  .radio_playlist_list {
     grid-template-columns: 1fr;
   }
 }
 // ---- /brgen_vertical_radio_library ----
 
 // ---- brgen_vertical_playlist ----
-body.vertical-playlist {
+body.vertical_playlist {
   /* The immersive dark-glass idiom: near-black panes with white-alpha
      hairlines, worn regardless of theme — the player is a stage, not a page.
      Values defined once here; every pane and edge cites them. */
@@ -1031,7 +1031,7 @@ body.vertical-playlist {
 /* Bottom transport bar.
 
    Height is published as --tab-bar-h on the body rather than kept private,
-   because .nearby-chat-widget lifts itself by that token
+   because .nearby_chat_widget lifts itself by that token
    (shared/_shell_widgets.scss). One token keeps the chat tab's position and
    the bar's height equal without anyone keeping them equal by hand. */
 --transport-bar-h: 60px;
@@ -1044,11 +1044,11 @@ body.vertical-playlist {
    rules hide the core chrome here, so there is no column for content to sit
    in. .layout is display:flex on every surface (shared/_shell.scss), so only
    max-width matters. */
-body.vertical-playlist .layout {
+body.vertical_playlist .layout {
   max-width: 100%;
 }
 
-body.vertical-playlist main {
+body.vertical_playlist main {
   max-width: 100%;
   padding: 0;
   margin: 0;
@@ -1056,7 +1056,7 @@ body.vertical-playlist main {
   overflow: auto;
 }
 
-body.vertical-playlist .playlist-reorder {
+body.vertical_playlist .playlist_reorder {
   margin: 0;
   padding-inline-start: var(--space-5);
 }
@@ -1064,51 +1064,51 @@ body.vertical-playlist .playlist-reorder {
 /* The shell keeps scrolling here as on every other page: html and body never
    scroll, so overflow: hidden on it left everything below the window out of
    reach -- a long playlist's tracks, the queue and the comments. */
-body.vertical-playlist .app-shell {
+body.vertical_playlist .app_shell {
   background: var(--color-bg);
 }
 
 /* Playlist show / admin still readable on dark shell */
-body.vertical-playlist .radio-back-link {
+body.vertical_playlist .radio_back_link {
   max-width: 720px;
   margin: 0 auto;
   padding: max(12px, env(safe-area-inset-top)) 16px 0;
 }
 
-body.vertical-playlist .radio-back-link a {
+body.vertical_playlist .radio_back_link a {
   color: var(--color-accent);
   text-decoration: none;
   font-size: var(--text-small);
 }
 
-body.vertical-playlist .playlist-app,
-body.vertical-playlist .playlist-admin,
-body.vertical-playlist details,
-body.vertical-playlist .playlist-details {
+body.vertical_playlist .playlist_app,
+body.vertical_playlist .playlist_admin,
+body.vertical_playlist details,
+body.vertical_playlist .playlist_details {
   position: relative;
   z-index: 3;
   background: var(--color-bg);
 }
 
 @media (min-width: 768px) {
-  .radio-track-display { max-width: 350px; }
+  .radio_track_display { max-width: 350px; }
 }
 
 /* Playlist detail player (library drill-down) */
-.playlist-app {
+.playlist_app {
   max-width: 720px;
   margin: 0 auto;
   padding: 0 16px 24px;
   font-family: var(--font);
 }
 
-.playlist-top-title,
-.playlist-now-playing-title {
+.playlist_top_title,
+.playlist_now_playing_title {
   font-weight: var(--weight-heavy);
   letter-spacing: 0;
 }
 
-.playlist-waveform-canvas {
+.playlist_waveform_canvas {
   width: 100%;
   height: 96px;
   display: block;
@@ -1116,7 +1116,7 @@ body.vertical-playlist .playlist-details {
   cursor: pointer;
 }
 
-.playlist-transport {
+.playlist_transport {
   display: grid;
   grid-template-columns: auto auto 1fr auto;
   gap: 12px;
@@ -1129,8 +1129,8 @@ body.vertical-playlist .playlist-details {
 
 /* Black ink on the accent in light mode: its darker teal measured 4.13 under
    white and 3.06 under the #333 text colour (2026-12-08). */
-:root[data-theme="light"] .playlist-transport-play { color: #000; }
-.playlist-transport-play {
+:root[data-theme="light"] .playlist_transport_play { color: #000; }
+.playlist_transport_play {
   background: var(--color-accent);
   color: var(--color-bg);
   border: 0;
@@ -1139,19 +1139,19 @@ body.vertical-playlist .playlist-details {
   font-weight: var(--weight-bold);
 }
 
-.playlist-scrub {
+.playlist_scrub {
   height: 6px;
   border-radius: var(--radius-pill);
   background: var(--edge-strong);
   overflow: hidden;
 }
 
-.playlist-scrub-fill {
+.playlist_scrub_fill {
   height: 100%;
   background: var(--color-accent);
 }
 
-.playlist-embed-frame {
+.playlist_embed_frame {
   width: 100%;
   min-height: 180px;
   border: 0;
@@ -1159,7 +1159,7 @@ body.vertical-playlist .playlist-details {
   background: var(--color-elevated);
 }
 
-.playlist-queue-item {
+.playlist_queue_item {
   width: 100%;
   display: grid;
   grid-template-columns: 28px 48px 1fr;
@@ -1173,12 +1173,12 @@ body.vertical-playlist .playlist-details {
   text-align: start;
 }
 
-.playlist-queue-item.is-active {
+.playlist_queue_item.is_active {
   background: rgb(from var(--color-accent) r g b / var(--opacity-faint));
 }
 
 /* Player chrome — header, stage, queue, comments */
-.playlist-top {
+.playlist_top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1186,7 +1186,7 @@ body.vertical-playlist .playlist-details {
   padding: max(12px, env(safe-area-inset-top)) 0 var(--space-6);
 }
 
-.playlist-top-action {
+.playlist_top_action {
   padding: 8px 16px;
 
   border: 0;
@@ -1196,18 +1196,18 @@ body.vertical-playlist .playlist-details {
   font-weight: var(--weight-bold);
 }
 
-.playlist-stage {
+.playlist_stage {
   display: grid;
   gap: var(--space-6);
   margin-bottom: var(--space-6);
 }
 
-.playlist-artwork-wrap {
+.playlist_artwork_wrap {
   width: min(100%, 420px);
   margin-inline: auto;
 }
 
-.playlist-artwork {
+.playlist_artwork {
   width: 100%;
   aspect-ratio: 1;
   object-fit: cover;
@@ -1216,37 +1216,37 @@ body.vertical-playlist .playlist-details {
   border: 0;
 }
 
-.playlist-artwork--fallback {
+.playlist_artwork__fallback {
   background: var(--color-elevated);
 }
 
-.playlist-now-playing {
+.playlist_now_playing {
   text-align: center;
 }
 
-.playlist-now-playing.is-compact .playlist-now-playing-title {
+.playlist_now_playing.is_compact .playlist_now_playing_title {
   font-size: var(--text-base);
 }
 
-.playlist-now-playing-artist {
+.playlist_now_playing_artist {
   margin: 4px 0 0;
   color: var(--color-muted);
   font-size: var(--text-base);
 }
 
-.playlist-now-playing-meta {
+.playlist_now_playing_meta {
   margin: 8px 0 0;
   font-size: var(--text-small);
 }
 
-.playlist-transport-time {
+.playlist_transport_time {
   font: 0.75rem/1 var(--font);
   color: var(--color-muted);
   min-width: 2.5rem;
   text-align: center;
 }
 
-.playlist-add-comment {
+.playlist_add_comment {
 
   background: transparent;
   color: var(--color-text);
@@ -1256,14 +1256,14 @@ body.vertical-playlist .playlist-details {
   cursor: pointer;
 }
 
-.playlist-comment-form {
+.playlist_comment_form {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px 0;
 }
 
-.playlist-comment-form input {
+.playlist_comment_form input {
   flex: 1 1 12rem;
   min-width: 0;
   padding: 8px 12px;
@@ -1273,24 +1273,24 @@ body.vertical-playlist .playlist-details {
   color: inherit;
 }
 
-.playlist-queue {
+.playlist_queue {
   margin-top: var(--space-8);
   border: 0;
 }
 
-.playlist-queue-heading {
+.playlist_queue_heading {
   margin: var(--space-6) 0 var(--space-4);
   font-size: var(--text-small);
   color: var(--color-muted);
 }
 
-.playlist-queue-index {
+.playlist_queue_index {
   font: 0.75rem/1 var(--font);
   color: var(--color-muted);
   text-align: center;
 }
 
-.playlist-queue-art img {
+.playlist_queue_art img {
   width: 48px;
   height: 48px;
   object-fit: cover;
@@ -1298,38 +1298,38 @@ body.vertical-playlist .playlist-details {
   background: var(--color-elevated);
 }
 
-.playlist-queue-meta {
+.playlist_queue_meta {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
 }
 
-.playlist-queue-meta strong {
+.playlist_queue_meta strong {
   font-size: var(--text-base);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.playlist-queue-meta span {
+.playlist_queue_meta span {
   font-size: var(--text-small);
   color: var(--color-muted);
 }
 
-.playlist-comments {
+.playlist_comments {
   margin-top: var(--space-8);
   padding-top: var(--space-6);
   border: 0;
 }
 
-.playlist-comments h3 {
+.playlist_comments h3 {
   margin: 0 0 var(--space-4);
   font-size: var(--text-small);
 }
 
 /* A button, so seeking to a comment is a control; it keeps the row's look. */
-.playlist-comment {
+.playlist_comment {
   display: flex;
   gap: 12px;
   inline-size: 100%;
@@ -1343,29 +1343,29 @@ body.vertical-playlist .playlist-details {
   cursor: pointer;
 }
 
-.playlist-comment .time {
+.playlist_comment .time {
   font: 0.75rem/1.4 var(--font);
   color: var(--color-accent);
   flex-shrink: 0;
 }
 
-.playlist-comment .text {
+.playlist_comment .text {
   color: var(--color-text, var(--text));
 }
 
-.vote-form {
+.vote_form {
   display: inline;
   margin: 0;
 }
 
 /* The place page's check-in sits in the action row beside its links. */
-.check-in-form {
+.check_in_form {
   display: inline;
 }
 // ---- /brgen_vertical_playlist ----
 
 // ---- brgen_vertical_playlist_controls ----
-.playlist-transport-bar {
+.playlist_transport_bar {
   position: fixed;
   /* Floats free above the footer: a gap on every side lifts it off all four
      viewport edges, so it reads as a rounded rectangle rather than a bar welded
@@ -1393,14 +1393,14 @@ body.vertical-playlist .playlist-details {
    focusin brings it back (nav_autohide_controller). translate rather than
    display or visibility for the same reason: a hidden button is not a
    focusable one. */
-.playlist-transport-bar--hidden {
+.playlist_transport_bar__hidden {
   transform: translateY(100%);
 }
 
 /* The permanent dock that holds a track playing across a page change
    (playlist/shared/_dock). It sits where the transport bar sits: a page with
    its own player has no dock showing, and a page without one has no bar. */
-.playlist-dock:not([hidden]) {
+.playlist_dock:not([hidden]) {
   position: fixed;
   inset-inline: var(--space-4);
   inset-block-end: calc(var(--space-4) + var(--safe-bottom));
@@ -1417,7 +1417,7 @@ body.vertical-playlist .playlist-details {
   color: var(--text);
 }
 
-.playlist-dock-title {
+.playlist_dock_title {
   flex: 1;
   margin: 0;
   overflow: hidden;
@@ -1430,16 +1430,16 @@ body.vertical-playlist .playlist-details {
    declines to schedule a hide under this query; this is the belt to that
    brace, for a class left behind by a disconnect mid-transition. */
 @media (prefers-reduced-motion: reduce) {
-  .playlist-transport-bar {
+  .playlist_transport_bar {
     transition: none;
   }
 
-  .playlist-transport-bar--hidden {
+  .playlist_transport_bar__hidden {
     transform: none;
   }
 }
 
-.playlist-transport-bar .transport-button {
+.playlist_transport_bar .transport_button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1452,36 +1452,36 @@ body.vertical-playlist .playlist-details {
   cursor: pointer;
 }
 
-.playlist-transport-bar .transport-button:hover {
+.playlist_transport_bar .transport_button:hover {
   background: var(--hover);
 }
 
 /* The one emphasised control, filled rather than enlarged so the row keeps a
    single tap-target height. */
-.playlist-transport-bar .transport-button--primary {
+.playlist_transport_bar .transport_button__primary {
   background: var(--text);
   color: var(--bg);
 }
 
-.playlist-transport-bar .transport-volume {
+.playlist_transport_bar .transport_volume {
   display: inline-flex;
   align-items: center;
   min-inline-size: 96px;
 }
 
-.playlist-transport-bar .transport-volume input[type="range"] {
+.playlist_transport_bar .transport_volume input[type="range"] {
   inline-size: 100%;
   accent-color: var(--text);
 }
 
 /* One button, two glyphs, swapped by state — see #syncPlayButton. */
-.playlist-transport-bar .transport-icon-pause { display: none; }
-.playlist-transport-bar .transport-button--primary.is-playing .transport-icon-play { display: none; }
-.playlist-transport-bar .transport-button--primary.is-playing .transport-icon-pause { display: inline; }
+.playlist_transport_bar .transport_icon_pause { display: none; }
+.playlist_transport_bar .transport_button__primary.is_playing .transport_icon_play { display: none; }
+.playlist_transport_bar .transport_button__primary.is_playing .transport_icon_pause { display: inline; }
 
 // Classes the markup uses that nothing else defines, as
 // Operator::CssCoverageLint finds them. Token-only, no hex.
-.playlist-row {
+.playlist_row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -1491,14 +1491,14 @@ body.vertical-playlist .playlist-details {
   padding-block: var(--space-2);
 }
 
-.playlist-analytics {
+.playlist_analytics {
   display: grid;
   gap: var(--space-2);
   margin-block-start: var(--space-3);
 }
 
 // A dilla sketch is a generated audio idea; the form posts one back.
-.dilla-sketch {
+.dilla_sketch {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1507,7 +1507,7 @@ body.vertical-playlist .playlist-details {
   padding-block: var(--space-2);
 }
 
-.dilla-sketch-form {
+.dilla_sketch_form {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -1517,9 +1517,9 @@ body.vertical-playlist .playlist-details {
 
 // ---- brgen_vertical_takeaway ----
 /* Takeaway — DoorDash urgency + Foodora/Wolt restaurant discovery */
-body.vertical-takeaway {
+body.vertical_takeaway {
   /* 64% resolved to #ed4c3a = 4.42 on --food-eta-bg (#202020), under the 4.5
-     floor for the 14px bold .eta-badge. 66% clears it at 4.78 without leaving
+     floor for the 14px bold .eta_badge. 66% clears it at 4.78 without leaving
      the hue. */
   --food-dash: oklch(66% 0.2 30);
   --foodora: oklch(52% 0.2 350);
@@ -1543,26 +1543,26 @@ body.vertical-takeaway {
    at 5.85:1.
 
    The data-theme lane, not the checkbox one: shared/_theme_toggle renders its
-   input inside a region wrapper, not as a sibling of .theme-root, and brgen
+   input inside a region wrapper, not as a sibling of .theme_root, and brgen
    renders no toggle on a vertical at all, so `#dark-toggle:checked ~` could
    never match here. The vertical shell's light accents use this selector too. */
-:root[data-theme="dark"] body.vertical-takeaway {
+:root[data-theme="dark"] body.vertical_takeaway {
   --food-dash-ink: var(--food-dash);
 }
 
 /* Flat, in Kaufland's dark primary: #3c3c3c with white 600 type in a pill, the
    same button markedsplass wears. --food-dash and --foodora keep their other
    jobs, the eta chip's urgency red and the discovery border. */
-body.vertical-takeaway .button,
-body.vertical-takeaway .button-primary {
+body.vertical_takeaway .button,
+body.vertical_takeaway .button_primary {
   background: var(--store-ink);
   color: var(--store-page);
   border-radius: var(--radius-pill);
   font-weight: var(--weight-bold);
 }
 
-body.vertical-takeaway .live-badge,
-body.vertical-takeaway .eta-badge {
+body.vertical_takeaway .live_badge,
+body.vertical_takeaway .eta_badge {
   display: inline-block;
   padding: 4px var(--space-2);
   border-radius: var(--radius-pill);
@@ -1572,19 +1572,19 @@ body.vertical-takeaway .eta-badge {
   color: var(--food-dash);
 }
 
-body.vertical-takeaway .eta-badge--done {
+body.vertical_takeaway .eta_badge__done {
   background: color-mix(in srgb, var(--color-success) 20%, var(--surface-elevated));
   color: var(--color-success);
 }
 
-body.vertical-takeaway .eta-badge--cancelled {
+body.vertical_takeaway .eta_badge__cancelled {
   background: var(--surface-elevated);
   color: var(--text-secondary);
 }
 
 /* Real progress fill (order stage / total stages) — not a looping
    animation, just the actual state rendered as width. */
-body.vertical-takeaway .order-progress {
+body.vertical_takeaway .order_progress {
   height: 4px;
   margin-block: var(--space-3);
   border-radius: var(--radius-pill);
@@ -1592,7 +1592,7 @@ body.vertical-takeaway .order-progress {
   overflow: hidden;
 }
 
-body.vertical-takeaway .order-progress-fill {
+body.vertical_takeaway .order_progress_fill {
   height: 100%;
   /* The view hands progress over as a custom property — the value is data,
      the rule reading it lives here. */
@@ -1601,7 +1601,7 @@ body.vertical-takeaway .order-progress-fill {
   transition: width var(--transition-normal) var(--ease-out);
 }
 
-body.vertical-takeaway .courier {
+body.vertical_takeaway .courier {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -1609,39 +1609,39 @@ body.vertical-takeaway .courier {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.vertical-takeaway .order-progress-fill {
+  body.vertical_takeaway .order_progress_fill {
     transition: none;
   }
 }
 
-body.vertical-takeaway .chip {
+body.vertical_takeaway .chip {
   border-color: var(--foodora);
   color: var(--foodora);
 }
 
-body.vertical-takeaway .order-list .feed-card.takeaway:hover {
+body.vertical_takeaway .order_list .feed_card.takeaway:hover {
   background: var(--hover-subtle);
 }
 
-body.vertical-takeaway .order-status,
-body.vertical-takeaway .feed-card-meta:has(+ .feed-card-meta) {
+body.vertical_takeaway .order_status,
+body.vertical_takeaway .feed_card_meta:has(+ .feed_card_meta) {
   font-weight: var(--weight-bold);
 }
 
-body.vertical-takeaway .feed-card.takeaway .feed-card-meta {
+body.vertical_takeaway .feed_card.takeaway .feed_card_meta {
   color: var(--text-secondary);
 }
 
-body.vertical-takeaway .feed-card.takeaway .feed-card-meta:first-of-type {
+body.vertical_takeaway .feed_card.takeaway .feed_card_meta:first-of-type {
   color: var(--food-dash-ink);
 }
 
-body.vertical-takeaway .qty-field {
+body.vertical_takeaway .qty_field {
   width: var(--space-16);
   min-height: var(--tap-min);
 }
 
-body.vertical-takeaway .order-status {
+body.vertical_takeaway .order_status {
   position: sticky;
   /* 72px = tab-bar clearance on 8px rhythm (design_rules eight_px_rhythm) */
   bottom: calc(72px + var(--safe-bottom));
@@ -1656,7 +1656,7 @@ body.vertical-takeaway .order-status {
 /* A shared ticket: who asked for what, and what it comes to. The name is the
    column that matters — the whole point is that nobody has to remember whose
    pizza is whose. */
-.group-lines {
+.group_lines {
   list-style: none;
   padding: 0;
   display: flex;
@@ -1664,32 +1664,32 @@ body.vertical-takeaway .order-status {
   gap: var(--space-2);
 }
 
-.group-lines li {
+.group_lines li {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
 }
 
-.group-line-who {
+.group_line_who {
   min-width: 8ch;
   font-weight: var(--weight-bold);
 }
 
-.group-line-what {
+.group_line_what {
   flex: 1;
 }
 
-.group-line-sum {
+.group_line_sum {
   margin-inline-start: auto;
 }
 
-.group-total {
+.group_total {
   font-weight: var(--weight-bold);
 }
 
-.group-note,
-.group-share {
+.group_note,
+.group_share {
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
@@ -1697,17 +1697,17 @@ body.vertical-takeaway .order-status {
 
 // ---- brgen_vertical_tv ----
 /* TV — Odyssey-style cinematic watch + postpro/replicate media polish */
-body.vertical-tv {
+body.vertical_tv {
   --tv-stage: var(--bg);
   --tv-accent: var(--accent);
 }
 
-body.vertical-tv main {
+body.vertical_tv main {
   max-width: var(--container-max);
   margin-inline: auto;
 }
 
-.episode-list {
+.episode_list {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -1716,7 +1716,7 @@ body.vertical-tv main {
   list-style: none;
 }
 
-.episode-list a {
+.episode_list a {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -1724,8 +1724,8 @@ body.vertical-tv main {
   min-height: var(--tap-min);
 }
 
-body.vertical-tv .tv-media,
-body.vertical-tv .video-player {
+body.vertical_tv .tv_media,
+body.vertical_tv .video_player {
   width: 100%;
   max-height: min(72vh, 720px);
   border-radius: var(--radius-small);
@@ -1733,14 +1733,14 @@ body.vertical-tv .video-player {
 }
 
 /* Grade is server-side (postpro); no CSS filter ornament (flat rule) */
-body.vertical-tv .replicate-hero,
-body.vertical-tv .tv-media-image.replicate-hero {
+body.vertical_tv .replicate_hero,
+body.vertical_tv .tv_media_image.replicate_hero {
   object-fit: cover;
   background: var(--tv-stage);
   border: 1px solid var(--border);
 }
 
-body.vertical-tv .live-badge {
+body.vertical_tv .live_badge {
   background: var(--tv-accent);
   color: var(--text);
   border: none;
@@ -1749,20 +1749,20 @@ body.vertical-tv .live-badge {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.vertical-tv .live-badge {
+  body.vertical_tv .live_badge {
     animation: none;
   }
 }
 
-body.vertical-tv .tv {
+body.vertical_tv .tv {
   margin-bottom: var(--space-2);
 }
 
-body.vertical-tv .preset-strip {
+body.vertical_tv .preset_strip {
   padding: var(--space-3) var(--space-4);
 }
 
-body.vertical-tv .preset-opt input:checked + span {
+body.vertical_tv .preset_opt input:checked + span {
   background: var(--tv-accent);
   border-color: var(--tv-accent);
   color: var(--accent-ink);
@@ -1772,30 +1772,30 @@ body.vertical-tv .preset-opt input:checked + span {
    rule already reads the ink the vertical accent map tunes for it. Overriding
    the background without the ink would put --text (#333333) on #dc635c at
    3.60, under the 4.5 floor for 15.8px type. */
-body.vertical-tv .button-primary {
+body.vertical_tv .button_primary {
   background: var(--tv-accent);
   color: var(--accent-ink);
   border-radius: var(--radius-pill);
 }
 
-body.vertical-tv [data-controller="tv-player"] {
+body.vertical_tv [data-controller="tv-player"] {
   margin: 0 var(--space-4) var(--space-6);
 }
 
-body.vertical-tv .video-grid,
-body.vertical-tv .show-grid {
+body.vertical_tv .video_grid,
+body.vertical_tv .show_grid {
   display: grid;
   gap: var(--space-3);
 }
 
-body.vertical-tv .show-grid {
+body.vertical_tv .show_grid {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-min-extra-large)), 1fr));
   padding: 0 var(--space-4) var(--space-6);
 }
 
 // A class the markup uses that nothing else defines, as
 // Operator::CssCoverageLint finds it.
-.episode-link {
+.episode_link {
   display: flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -1803,8 +1803,8 @@ body.vertical-tv .show-grid {
   text-decoration: none;
 }
 
-.episode-link:hover,
-.episode-link:focus-visible {
+.episode_link:hover,
+.episode_link:focus-visible {
   text-decoration: underline;
 }
 
@@ -1812,7 +1812,7 @@ body.vertical-tv .show-grid {
    Snapping is CSS, not JS: the browser already does momentum, rubber-banding
    and keyboard paging correctly, and a hand-rolled scroller gets at least one
    of the three wrong on some device. Stimulus only decides what plays. */
-.tv-feed {
+.tv_feed {
   position: relative;
   /* dvh, not vh: mobile browser chrome collapses on scroll, and vh leaves a
      strip of the next video showing under the address bar the whole way down. */
@@ -1824,11 +1824,11 @@ width: 100dvw;
 }
 
 /* Swiper's container around the scroller: the feed's full height passes through. */
-.tv-feed-carousel {
+.tv_feed_carousel {
   height: 100%;
 }
 
-.tv-feed-scroller {
+.tv_feed_scroller {
   height: 100%;
   overflow-y: auto;
   scroll-snap-type: y mandatory;
@@ -1836,9 +1836,9 @@ width: 100dvw;
   scrollbar-width: none;
 }
 
-.tv-feed-scroller::-webkit-scrollbar { display: none; }
+.tv_feed_scroller::-webkit-scrollbar { display: none; }
 
-.tv-feed-item {
+.tv_feed_item {
   position: relative;
   height: 100%;
   scroll-snap-align: start;
@@ -1846,7 +1846,7 @@ width: 100dvw;
   background: var(--tv-stage);
 }
 
-.tv-feed-video {
+.tv_feed_video {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -1854,7 +1854,7 @@ width: 100dvw;
 }
 
 /* Flat: a solid band rather than a gradient scrim, per the design rules. */
-.tv-feed-overlay {
+.tv_feed_overlay {
   position: absolute;
   inset-inline: 0;
   bottom: 0;
@@ -1863,18 +1863,18 @@ width: 100dvw;
   color: var(--text);
 }
 
-.tv-feed-title {
+.tv_feed_title {
   font-size: var(--text-base);
   font-weight: var(--weight-bold);
   margin: 0;
 }
 
-.tv-feed-channel { margin: 0; color: var(--text-secondary); }
+.tv_feed_channel { margin: 0; color: var(--text-secondary); }
 
 /* A sound is a name and a count of what was built on it; a clip's lineage is
    one quiet line under the title, because it is a way out of the page rather
    than the page itself. */
-.sound-list {
+.sound_list {
   list-style: none;
   padding: 0;
   display: flex;
@@ -1882,25 +1882,25 @@ width: 100dvw;
   gap: var(--space-2);
 }
 
-.sound-count {
+.sound_count {
   margin-inline-start: var(--space-2);
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
-.video-lineage {
+.video_lineage {
   margin-block: var(--space-2);
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
-.video-lineage + p {
+.video_lineage + p {
   margin-top: var(--space-3);
 }
 
 /* A channel's or a video's counts: each fact its own item, spaced apart rather
    than run together or joined by dots. */
-.tv-facts {
+.tv_facts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-4);
@@ -1914,27 +1914,27 @@ width: 100dvw;
 
 /* TV live streams + video card chrome */
 
-.tv-live-streams {
+.tv_live_streams {
   padding: 0 var(--space-4) var(--space-6);
 }
 
-.tv-live-streams h2 {
+.tv_live_streams h2 {
   font-size: var(--text-base);
   font-weight: var(--weight-bold);
   margin: var(--space-4) 0 var(--space-3);
 }
 
-.live-stream-grid {
+.live_stream_grid {
   display: grid;
   gap: var(--space-3);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-min-extra-extra-large)), 1fr));
 }
 
-.tv-live-stream {
+.tv_live_stream {
   padding: 0 var(--space-4) var(--space-6);
 }
 
-.tv-live-stream .page-header {
+.tv_live_stream .page_header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1942,29 +1942,29 @@ width: 100dvw;
   padding: var(--space-4) 0;
 }
 
-.live-stream-details {
+.live_stream_details {
   padding: var(--space-4) 0;
   color: var(--text-secondary);
   line-height: var(--leading-normal);
 }
 
-.live-stream-chat {
+.live_stream_chat {
   margin-top: var(--space-4);
   padding-top: var(--space-4);
 }
 
-.live-stream-chat h2 {
+.live_stream_chat h2 {
   font-size: var(--text-base);
   margin-bottom: var(--space-3);
 }
 
-.live-stream-chat form {
+.live_stream_chat form {
   display: flex;
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
 
-.live-stream-chat input[type="text"] {
+.live_stream_chat input[type="text"] {
   flex: 1;
   min-width: 0;
   padding: 0.75rem; /* 12px — eight_px_rhythm; form field keeps 1px border */
@@ -1974,19 +1974,19 @@ width: 100dvw;
   color: var(--text);
 }
 
-.tv-live-stream-form {
+.tv_live_stream_form {
   max-width: 42rem;
   padding: var(--space-4);
 }
 
-.tv-live-stream-form .field {
+.tv_live_stream_form .field {
   margin-bottom: var(--space-4);
 }
 
 /* Video card: 16:9 poster + duration chip (UI_REFINEMENTS §C.47) */
-.tv-card { display: flex; flex-direction: column; }
-.tv-poster-link { display: block; text-decoration: none; }
-.tv-poster {
+.tv_card { display: flex; flex-direction: column; }
+.tv_poster_link { display: block; text-decoration: none; }
+.tv_poster {
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
@@ -1994,9 +1994,9 @@ width: 100dvw;
   border: 0;
   border-radius: var(--radius-small);
 }
-.tv-poster-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tv-poster--empty { background: var(--hover-subtle); }
-.tv-duration {
+.tv_poster_img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tv_poster__empty { background: var(--hover-subtle); }
+.tv_duration {
   position: absolute;
   inset-block-end: 8px;
   inset-inline-end: 8px;
@@ -2008,17 +2008,17 @@ width: 100dvw;
   border: 0;
   border-radius: var(--radius-extra-small);
 }
-.tv-card-meta { padding-block-start: 8px; }
-.tv-card-title { display: block; font-weight: var(--weight-bold); color: var(--text); line-height: var(--leading-tight); text-decoration: none; }
-.tv-card-title:hover { color: var(--accent); }
-.tv-card-sub { color: var(--text-secondary); font-size: var(--text-small); margin-block-start: 4px; }
-.tv-views { font-variant-numeric: tabular-nums; }
+.tv_card_meta { padding-block-start: 8px; }
+.tv_card_title { display: block; font-weight: var(--weight-bold); color: var(--text); line-height: var(--leading-tight); text-decoration: none; }
+.tv_card_title:hover { color: var(--accent); }
+.tv_card_sub { color: var(--text-secondary); font-size: var(--text-small); margin-block-start: 4px; }
+.tv_views { font-variant-numeric: tabular-nums; }
 // ---- /brgen_vertical_tv ----
 
 // ---- brgen_vertical_maps ----
 /* Maps: immersive vertical branding. The vertical shell rules hide the core chrome. */
 
-body.vertical-maps {
+body.vertical_maps {
   /* maps is a light surface and the layout pins it, so this dialect follows
      the theme like every other vertical. */
 
@@ -2038,11 +2038,11 @@ body.vertical-maps {
 
 /* Full bleed. .layout is display:flex on every surface (shared/_shell.scss),
    so only max-width reaches it. */
-body.vertical-maps .layout {
+body.vertical_maps .layout {
   max-width: 100%;
 }
 
-body.vertical-maps main {
+body.vertical_maps main {
   max-width: 100%;
   padding: 0;
   margin: 0;
@@ -2050,20 +2050,20 @@ body.vertical-maps main {
   overflow: hidden;
 }
 
-body.vertical-maps .app-shell {
+body.vertical_maps .app_shell {
   background: var(--maps-bg);
 }
 
-body.vertical-maps .map-canvas {
+body.vertical_maps .map_canvas {
   position: fixed;
   inset: 0;
   z-index: var(--z-canvas);
 }
 
-body.vertical-maps .map-hud {
+body.vertical_maps .map_hud {
   position: fixed;
   // The map canvas can sit under persistent chrome; its controls cannot. Match
-  // .app-shell's mobile inset so the search never lands in the nav's hit area.
+  // .app_shell's mobile inset so the search never lands in the nav's hit area.
   // --nav-swiper-h includes the safe area; match the content shell exactly.
   inset-block-start: calc(var(--top-band-block) + var(--nav-swiper-h));
 /* Clear the fixed city brand, which sits on the left edge of #map-search, so
@@ -2083,12 +2083,12 @@ inset-inline-start: calc(var(--brand-mark-inline) + var(--safe-left));
 
 // Desktop places the brand beside the nav, so the shell clears only one band.
 @media (min-width: 768px) {
-  body.vertical-maps .map-hud {
+  body.vertical_maps .map_hud {
     inset-block-start: var(--nav-swiper-h);
   }
 }
 
-body.vertical-maps .map-hud > * {
+body.vertical_maps .map_hud > * {
   pointer-events: auto;
 }
 
@@ -2097,27 +2097,27 @@ body.vertical-maps .map-hud > * {
    flex column it squeezed every card to its 44px floor, spilled the names over
    the next card and ran under the fixed search. The list joins the page flow
    below the HUD instead, and the page scrolls. */
-body.vertical-maps main:has(.map-fallback) {
+body.vertical_maps main:has(.map_fallback) {
   overflow: visible;
 }
 
-body.vertical-maps section:has(> .map-fallback) {
+body.vertical_maps section:has(> .map_fallback) {
   display: flex;
   flex-direction: column;
 }
 
-body.vertical-maps section:has(> .map-fallback) .map-hud {
+body.vertical_maps section:has(> .map_fallback) .map_hud {
   position: static;
   order: -1;
   max-width: none;
   padding: var(--space-4) var(--space-4) 0;
 }
 
-body.vertical-maps .map-canvas.map-fallback {
+body.vertical_maps .map_canvas.map_fallback {
   position: static;
 }
 
-body.vertical-maps .map-place-popup {
+body.vertical_maps .map_place_popup {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-card);
   border: 1px solid var(--maps-border);
@@ -2125,23 +2125,23 @@ body.vertical-maps .map-place-popup {
   color: var(--maps-ink);
 }
 
-body.vertical-maps .map-marker span {
+body.vertical_maps .map_marker span {
   border-color: rgba(255, 255, 255, 0.9); // scan: intentional — drawn over map tiles, not theme surfaces
 }
 
-body.vertical-maps .page-header {
+body.vertical_maps .page_header {
   max-width: min(100%, 720px);
   margin-inline: auto;
   padding: max(16px, env(safe-area-inset-top)) 16px 0.75rem;
 }
 
-body.vertical-maps article.place {
+body.vertical_maps article.place {
   max-width: min(100%, 720px);
   margin: 0 auto;
   padding: 0 16px max(24px, env(safe-area-inset-bottom));
 }
 
-body.vertical-maps article.place dl {
+body.vertical_maps article.place dl {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 4px 1rem;
@@ -2151,12 +2151,12 @@ body.vertical-maps article.place dl {
   border: 0;
 }
 
-body.vertical-maps article.place dt {
+body.vertical_maps article.place dt {
   color: var(--maps-muted);
   font-size: var(--text-extra-small);
 }
 
-body.vertical-maps article.place dd {
+body.vertical_maps article.place dd {
   margin: 0;
 }
 
@@ -2164,8 +2164,8 @@ body.vertical-maps article.place dd {
    --maps-surface, which is what its other three uses ask of it, and on the
    accent it reads 3.34 against the 4.5 floor. The vertical shell tunes one
    ink for anything painted on an accent; this is that. */
-body.vertical-maps .button,
-body.vertical-maps .button-primary {
+body.vertical_maps .button,
+body.vertical_maps .button_primary {
   background: var(--maps-accent);
   color: var(--accent-ink);
   border: 1px solid color-mix(in srgb, var(--maps-accent) 40%, var(--maps-border));
@@ -2173,18 +2173,18 @@ body.vertical-maps .button-primary {
   font-weight: var(--weight-bold);
 }
 
-body.vertical-maps .button-ghost {
+body.vertical_maps .button_ghost {
   background: transparent;
   border-color: var(--maps-border);
   color: var(--maps-muted);
 }
 
-body.vertical-maps .map-browse-link {
+body.vertical_maps .map_browse_link {
   margin-top: 0.5rem;
   display: inline-flex;
 }
 
-body.vertical-maps .place-list {
+body.vertical_maps .place_list {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -2195,23 +2195,23 @@ body.vertical-maps .place-list {
 
 /* The places search sits over the list, so it takes the list's column instead
    of running full bleed beside it on a wide screen. */
-body.vertical-maps .layout > main > .search {
+body.vertical_maps .layout > main > .search {
   margin-inline: max(16px, (100% - 720px) / 2 + 16px);
 }
 
-body.vertical-maps .place-card {
+body.vertical_maps .place_card {
   padding: var(--space-3) 1rem;
   border-radius: var(--radius-small);
   background: rgba(255, 255, 255, 0.04); // scan: intentional — white-alpha lift on the maps night shell
   border: 0;
 }
 
-body.vertical-maps .place-card h2 {
+body.vertical_maps .place_card h2 {
   margin: 0 0 0.25rem;
   font-size: var(--text-base);
 }
 
-body.vertical-maps .place-card a {
+body.vertical_maps .place_card a {
   color: inherit;
   text-decoration: none;
 }
@@ -2219,7 +2219,7 @@ body.vertical-maps .place-card a {
 
 // ---- brgen_vertical_messenger_threads ----
 /* Messenger — iMessage-style threads on messenger.brgen.no */
-body.vertical-messenger {
+body.vertical_messenger {
   --msg-bg: var(--bg);
   --msg-ink: var(--text);
   --msg-muted: var(--text-secondary);
@@ -2236,28 +2236,28 @@ body.vertical-messenger {
 
 /* Full bleed. .layout is display:flex on every surface (shared/_shell.scss),
    so only max-width reaches it. */
-body.vertical-messenger .layout {
+body.vertical_messenger .layout {
   max-width: 100%;
 }
 
-body.vertical-messenger main {
+body.vertical_messenger main {
   max-width: min(100%, 520px);
   margin-inline: auto;
   padding: max(12px, env(safe-area-inset-top)) 12px max(96px, env(safe-area-inset-bottom));
   min-height: 100dvh;
 }
 
-body.vertical-messenger .app-shell {
+body.vertical_messenger .app_shell {
   background: var(--msg-bg);
 }
 
-body.vertical-messenger .page-header {
+body.vertical_messenger .page_header {
   margin-bottom: 1rem;
   padding-bottom: 0.75rem;
   border-bottom: 0;
 }
 
-body.vertical-messenger ul[aria-label="Conversations"] {
+body.vertical_messenger ul[aria-label="Conversations"] {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -2266,7 +2266,7 @@ body.vertical-messenger ul[aria-label="Conversations"] {
   gap: 4px;
 }
 
-body.vertical-messenger ul[aria-label="Conversations"] li a {
+body.vertical_messenger ul[aria-label="Conversations"] li a {
   display: grid;
   grid-template-columns: 1fr auto;
   grid-template-rows: auto auto;
@@ -2280,16 +2280,16 @@ body.vertical-messenger ul[aria-label="Conversations"] li a {
   transition: background 160ms var(--ease-out);
 }
 
-body.vertical-messenger ul[aria-label="Conversations"] li a:hover {
+body.vertical_messenger ul[aria-label="Conversations"] li a:hover {
   background: var(--hover);
 }
 
-body.vertical-messenger ul[aria-label="Conversations"] strong {
+body.vertical_messenger ul[aria-label="Conversations"] strong {
   font-size: var(--text-base);
   font-weight: var(--weight-bold);
 }
 
-body.vertical-messenger ul[aria-label="Conversations"] span {
+body.vertical_messenger ul[aria-label="Conversations"] span {
   grid-column: 1;
   color: var(--msg-muted);
   font-size: var(--text-small);
@@ -2298,7 +2298,7 @@ body.vertical-messenger ul[aria-label="Conversations"] span {
   white-space: nowrap;
 }
 
-body.vertical-messenger ul[aria-label="Conversations"] time {
+body.vertical_messenger ul[aria-label="Conversations"] time {
   grid-column: 2;
   grid-row: 1 / span 2;
   align-self: center;
@@ -2306,7 +2306,7 @@ body.vertical-messenger ul[aria-label="Conversations"] time {
   color: var(--msg-muted);
 }
 
-body.vertical-messenger ul[aria-label="Conversations"] mark {
+body.vertical_messenger ul[aria-label="Conversations"] mark {
   grid-column: 2;
   align-self: start;
   background: var(--msg-accent);
@@ -2323,12 +2323,12 @@ body.vertical-messenger ul[aria-label="Conversations"] mark {
 
 /* The people picker.
 
-   Unscoped, unlike everything above it. body.vertical-messenger is only set
+   Unscoped, unlike everything above it. body.vertical_messenger is only set
    when active_vertical is messenger, i.e. on the messenger subdomain — and
    conversations are routed on the main city domain too, where none of the
    rules above apply. These are specific enough not to collide, and the picker
    has to look the same from both. */
-.people-results {
+.people_results {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -2336,7 +2336,7 @@ body.vertical-messenger ul[aria-label="Conversations"] mark {
   gap: var(--space-1);
 }
 
-.person-row {
+.person_row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2347,14 +2347,14 @@ body.vertical-messenger ul[aria-label="Conversations"] mark {
   border: 0;
 }
 
-.person-row:last-child { border-bottom: 0; }
+.person_row:last-child { border-bottom: 0; }
 
-.person-row--empty {
+.person_row__empty {
   justify-content: flex-start;
   color: var(--text-secondary);
 }
 
-.person-identity {
+.person_identity {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -2363,20 +2363,20 @@ body.vertical-messenger ul[aria-label="Conversations"] mark {
   text-decoration: none;
 }
 
-.person-avatar {
+.person_avatar {
   inline-size: 40px;
   block-size: 40px;
   border-radius: var(--radius-pill);
   flex: none;
 }
 
-.person-names {
+.person_names {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
-.person-name {
+.person_name {
   font-weight: var(--weight-bold);
   /* One line each: a display name is user-supplied and can be any length, and
      a picker row that wraps to three lines stops being scannable. */
@@ -2385,12 +2385,12 @@ body.vertical-messenger ul[aria-label="Conversations"] mark {
   white-space: nowrap;
 }
 
-.person-handle {
+.person_handle {
   font-size: var(--text-small);
   color: var(--text-secondary);
 }
 
-.person-message {
+.person_message {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -2401,13 +2401,13 @@ body.vertical-messenger ul[aria-label="Conversations"] mark {
 /* The field-and-submit row on conversations/search. Unscoped, like the picker
    rules above: the search view renders on the city domain as well as the
    messenger subdomain, and its field is a search_field, not a text input. */
-.messenger-compose-row {
+.messenger_compose_row {
   display: flex;
   gap: var(--space-2);
   align-items: center;
 }
 
-.messenger-compose-row input {
+.messenger_compose_row input {
   flex: 1;
   min-width: 0;
 }
@@ -2415,13 +2415,13 @@ body.vertical-messenger ul[aria-label="Conversations"] mark {
 /* The sender's state, "· sent" or "· read", shown on the viewer's own lines
    only. The partial renders the same text for every viewer, so a peer's line
    must not tell the reader what their own message's state is. */
-body.vertical-messenger article[data-from="peer"] > header .read-receipt {
+body.vertical_messenger article[data-from="peer"] > header .read_receipt {
   display: none;
 }
 
 /* "· edited", after the timestamp. Quiet on purpose — it is provenance, not
    content, and it sits in a line the reader scans rather than reads. */
-.edited-mark {
+.edited_mark {
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
@@ -2429,14 +2429,14 @@ body.vertical-messenger article[data-from="peer"] > header .read-receipt {
 /* card-embed extensions: shared/_minimal.scss carries these for the other
    apps, and brgen's stack does not forward it. */
 
-.feed-card-body {
+.feed_card_body {
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   color: var(--text);
   margin-bottom: 8px;
 }
 
-.feed-card-meta {
+.feed_card_meta {
   font-size: var(--text-small);
   color: var(--text-secondary);
   margin: 4px 0;
@@ -2452,7 +2452,7 @@ body.vertical-messenger article[data-from="peer"] > header .read-receipt {
   margin-top: 4px;
 }
 
-.feed-action--primary {
+.feed_action__primary {
   color: var(--accent);
   font-weight: var(--weight-bold);
 }
@@ -2460,7 +2460,7 @@ body.vertical-messenger article[data-from="peer"] > header .read-receipt {
 // :is(...) rather than eight repeated compound selectors: one selector, and
 // no worse either way.
 /* Space, not hairlines — elevated surface only (family "separation is space"). */
-.feed-card:is(.listing, .deal, .store, .community, .match, .playlist, .tv, .takeaway) {
+.feed_card:is(.listing, .deal, .store, .community, .match, .playlist, .tv, .takeaway) {
   background: var(--surface-elevated);
   border: 0;
   border-radius: var(--radius-card);
@@ -2470,7 +2470,7 @@ body.vertical-messenger article[data-from="peer"] > header .read-receipt {
   gap: 8px;
 }
 
-.feed-card:is(.listing, .deal, .store, .community, .match, .playlist, .tv, .takeaway) .feed-card-avatar {
+.feed_card:is(.listing, .deal, .store, .community, .match, .playlist, .tv, .takeaway) .feed_card_avatar {
   width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
@@ -2480,13 +2480,13 @@ body.vertical-messenger article[data-from="peer"] > header .read-receipt {
 }
 
 @media (min-width: 768px) {
-  .feed-card:is(.listing, .deal, .store, .community, .match, .playlist, .tv, .takeaway) {
+  .feed_card:is(.listing, .deal, .store, .community, .match, .playlist, .tv, .takeaway) {
     flex-direction: row;
     gap: 12px;
     padding: 12px 16px;
   }
 
-  .feed-card:is(.listing, .deal, .store, .community, .match, .playlist, .tv, .takeaway) .feed-card-avatar {
+  .feed_card:is(.listing, .deal, .store, .community, .match, .playlist, .tv, .takeaway) .feed_card_avatar {
     width: 80px;
     height: 80px;
     aspect-ratio: auto;
@@ -2495,31 +2495,31 @@ body.vertical-messenger article[data-from="peer"] > header .read-receipt {
   }
 }
 
-body.vertical-messenger header[aria-label="Conversation header"] {
+body.vertical_messenger header[aria-label="Conversation header"] {
   margin-bottom: var(--space-4);
   padding-bottom: var(--space-3);
   border-bottom: 0;
 }
 
-body.vertical-messenger header[aria-label="Conversation header"] h1 {
+body.vertical_messenger header[aria-label="Conversation header"] h1 {
   margin: 0 0 var(--space-1);
   font: var(--weight-bold) 1.25rem / 1 var(--font);
   letter-spacing: var(--tracking-tighter);
 }
 
-body.vertical-messenger header[aria-label="Conversation header"] nav a {
+body.vertical_messenger header[aria-label="Conversation header"] nav a {
   color: var(--msg-muted);
   font: var(--text-small) / 1 var(--font);
   text-decoration: none;
 }
 
-body.vertical-messenger .disappearing-settings {
+body.vertical_messenger .disappearing_settings {
   margin-top: 0.5rem;
   font-size: var(--text-small);
   color: var(--msg-muted);
 }
 
-body.vertical-messenger .disappearing-settings select {
+body.vertical_messenger .disappearing_settings select {
   margin-inline-start: 4px;
   background: var(--msg-surface);
   border: 1px solid var(--msg-border);
@@ -2530,7 +2530,7 @@ body.vertical-messenger .disappearing-settings select {
 
 /* Dot communicates the thread's disappearing state at a glance — off by
    default, lit in the vertical's own accent once a duration is set. */
-body.vertical-messenger .disappearing-badge {
+body.vertical_messenger .disappearing_badge {
   display: inline-block;
   width: 6px;
   height: 6px;
@@ -2540,25 +2540,25 @@ body.vertical-messenger .disappearing-badge {
   vertical-align: middle;
 }
 
-body.vertical-messenger .disappearing-settings--active .disappearing-badge {
+body.vertical_messenger .disappearing_settings__active .disappearing_badge {
   background: var(--msg-accent);
 }
 
 /* Per-message decay chip — same accent, dims as the thread's own fresh/
    later/soon tiers instead of a fixed color, so urgency is read from the
    message's actual remaining lifespan (Message#expiry_urgency). */
-body.vertical-messenger .expiry-chip {
+body.vertical_messenger .expiry_chip {
   color: var(--msg-muted);
 }
 
 /* Urgency reads from weight, not from the messenger accent: #6b7fd7 is 3.24:1 on
    the light ground, under TYPOGRAPHY's 7.0 for text this small. */
-body.vertical-messenger .expiry-chip[data-expiry="soon"] {
+body.vertical_messenger .expiry_chip[data-expiry="soon"] {
   color: var(--text);
   font-weight: var(--weight-bold);
 }
 
-body.vertical-messenger #messages {
+body.vertical_messenger #messages {
   list-style: none;
   margin: 0 0 1rem;
   padding: 0;
@@ -2568,7 +2568,7 @@ body.vertical-messenger #messages {
   min-height: 50dvh;
 }
 
-body.vertical-messenger #messages article {
+body.vertical_messenger #messages article {
   max-width: none;
   width: 100%;
   padding: var(--space-3) 0;
@@ -2578,14 +2578,14 @@ body.vertical-messenger #messages article {
   color: var(--text);
 }
 
-body.vertical-messenger #messages article[data-from="self"],
-body.vertical-messenger #messages article[data-from="peer"] {
+body.vertical_messenger #messages article[data-from="self"],
+body.vertical_messenger #messages article[data-from="peer"] {
   align-self: stretch;
   background: transparent;
   border-inline: 0;
 }
 
-body.vertical-messenger #messages article[data-from="self"] {
+body.vertical_messenger #messages article[data-from="self"] {
   text-align: start;
 }
 
@@ -2593,16 +2593,16 @@ body.vertical-messenger #messages article[data-from="self"] {
    nears its expiry, so "this will vanish" is legible in the thread itself
    rather than only as a timestamp in the header. Border-style only — no
    opacity/blur ornament, so read messages already delivered stay legible. */
-body.vertical-messenger #messages article[data-expiry="later"] {
+body.vertical_messenger #messages article[data-expiry="later"] {
   border-style: dashed;
 }
 
-body.vertical-messenger #messages article[data-expiry="soon"] {
+body.vertical_messenger #messages article[data-expiry="soon"] {
   border-style: dashed;
   border-color: var(--msg-accent);
 }
 
-body.vertical-messenger #messages article header {
+body.vertical_messenger #messages article header {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
@@ -2612,17 +2612,17 @@ body.vertical-messenger #messages article header {
   font-family: var(--font);
 }
 
-body.vertical-messenger #messages article[data-from="self"] header {
+body.vertical_messenger #messages article[data-from="self"] header {
   justify-content: flex-end;
 }
 
-body.vertical-messenger #messages article p {
+body.vertical_messenger #messages article p {
   margin: 0;
   line-height: var(--leading-normal);
   word-break: break-word;
 }
 
-body.vertical-messenger #messages article img {
+body.vertical_messenger #messages article img {
   margin-top: 0.5rem;
   border-radius: var(--radius-medium);
   max-width: 100%;
@@ -2631,9 +2631,9 @@ body.vertical-messenger #messages article img {
 
 // ---- brgen_vertical_messenger_composer ----
 /* The stacked composer of the channel page. The DM composer is a
-   .messenger-composer and styles itself; these ID-specific rules used to win
+   .messenger_composer and styles itself; these ID-specific rules used to win
    over it and gave its send button the full row. */
-body.vertical-messenger #new_message:not(.messenger-composer) {
+body.vertical_messenger #new_message:not(.messenger_composer) {
   position: sticky;
   bottom: max(var(--space-3), env(safe-area-inset-bottom), var(--keyboard-inset));
   padding: var(--space-3);
@@ -2642,7 +2642,7 @@ body.vertical-messenger #new_message:not(.messenger-composer) {
   border: 1px solid var(--msg-border);
 }
 
-body.vertical-messenger #new_message:not(.messenger-composer) textarea {
+body.vertical_messenger #new_message:not(.messenger_composer) textarea {
   width: 100%;
   resize: vertical;
   min-height: 4rem;
@@ -2655,7 +2655,7 @@ body.vertical-messenger #new_message:not(.messenger-composer) textarea {
   font-size: var(--text-base);
 }
 
-body.vertical-messenger #new_message:not(.messenger-composer) input[type="submit"] {
+body.vertical_messenger #new_message:not(.messenger_composer) input[type="submit"] {
   margin-top: var(--space-2);
   width: 100%;
   min-height: var(--tap-min);
@@ -2668,14 +2668,14 @@ body.vertical-messenger #new_message:not(.messenger-composer) input[type="submit
   cursor: pointer;
 }
 
-body.vertical-messenger #typing-indicator {
+body.vertical_messenger #typing-indicator {
   min-height: var(--space-4);
   color: var(--msg-muted);
   font-size: var(--text-extra-small);
   font-style: italic;
 }
 
-body.vertical-messenger #typing-indicator[data-active="true"]::before {
+body.vertical_messenger #typing-indicator[data-active="true"]::before {
   content: "";
   display: inline-block;
   width: 2rem;
@@ -2687,15 +2687,15 @@ body.vertical-messenger #typing-indicator[data-active="true"]::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body.vertical-messenger #typing-indicator[data-active="true"]::before {
+  body.vertical_messenger #typing-indicator[data-active="true"]::before {
     animation: none;
     opacity: 0.7;
   }
 
-  .tv-feed-scroller { scroll-behavior: auto; }
+  .tv_feed_scroller { scroll-behavior: auto; }
 }
 
-body.vertical-messenger p[role="status"] {
+body.vertical_messenger p[role="status"] {
   text-align: center;
   color: var(--msg-muted);
   padding: var(--space-4) var(--space-3);
@@ -2704,8 +2704,8 @@ body.vertical-messenger p[role="status"] {
 /* Forward attribution and the reply referent: quiet lines that say where a
    message came from and what it answers, at the thread's muted tier so they
    never outweigh the message itself. */
-body.vertical-messenger .msg-forwarded,
-body.vertical-messenger .msg-reply-context {
+body.vertical_messenger .msg_forwarded,
+body.vertical_messenger .msg_reply_context {
   margin: 0 0 var(--space-1);
   color: var(--msg-muted);
   font-size: var(--text-small);
@@ -2713,12 +2713,12 @@ body.vertical-messenger .msg-reply-context {
 
 /* Reply, edit, unsend and forward, folded away until asked for — a message
    list is long, and four controls per line would outweigh the lines. */
-body.vertical-messenger .msg-actions {
+body.vertical_messenger .msg_actions {
   margin-top: var(--space-1);
   font-size: var(--text-small);
 }
 
-body.vertical-messenger .msg-actions summary {
+body.vertical_messenger .msg_actions summary {
   display: flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -2726,16 +2726,16 @@ body.vertical-messenger .msg-actions summary {
   cursor: pointer;
 }
 
-body.vertical-messenger .msg-actions a,
-body.vertical-messenger .msg-actions button,
-body.vertical-messenger .msg-action {
+body.vertical_messenger .msg_actions a,
+body.vertical_messenger .msg_actions button,
+body.vertical_messenger .msg_action {
   margin-inline-end: var(--space-2);
   color: var(--text);
 }
 
 /* What a pasted link is, without opening it. A block link at the thread's own
    surface tier — never an image, see LinkPreview. */
-body.vertical-messenger .link-preview {
+body.vertical_messenger .link_preview {
   display: block;
   margin-top: var(--space-2);
   padding: var(--space-2);
@@ -2745,18 +2745,18 @@ body.vertical-messenger .link-preview {
   text-decoration: none;
 }
 
-body.vertical-messenger .link-preview-site {
+body.vertical_messenger .link_preview_site {
   display: block;
   color: var(--msg-muted);
   font-size: var(--text-small);
 }
 
-body.vertical-messenger .link-preview-title {
+body.vertical_messenger .link_preview_title {
   display: block;
   font-weight: var(--weight-bold);
 }
 
-body.vertical-messenger .link-preview-body {
+body.vertical_messenger .link_preview_body {
   display: block;
   color: var(--msg-muted);
   font-size: var(--text-small);
@@ -2776,7 +2776,7 @@ body.vertical-messenger .link-preview-body {
    (ConversationParticipant::PREFIX), humans get `Stranger #A3F1` handles, and
 lib/brgen/irc/ speaks the actual protocol on 127.0.0.1:6667. Only the
 presentation differs: the messenger thread rules style
-`body.vertical-messenger #messages article` as iMessage bubbles — max-width
+`body.vertical_messenger #messages article` as iMessage bubbles — max-width
 82%, alternating flex-end/flex-start, rounded with a tail — and the channel
 page would inherit that because its <ul> also carries id="messages".
 
@@ -2786,12 +2786,12 @@ page would inherit that because its <ul> also carries id="messages".
    gutter, every body starting at the same x. That column is what makes a
    channel scannable, and it is what IRC clients have done since irssi.
 
-   Scoped to `#messages.channel-log` so the DM thread (conversations/show, which
-   has id="messages" but not .channel-log) keeps its bubbles. Both selectors are
-   needed: the bubble rules are `body.vertical-messenger #messages article`
-   (0,1,1,2) and a bare `.channel-log article` (0,0,1,1) loses to them. */
+   Scoped to `#messages.channel_log` so the DM thread (conversations/show, which
+   has id="messages" but not .channel_log) keeps its bubbles. Both selectors are
+   needed: the bubble rules are `body.vertical_messenger #messages article`
+   (0,1,1,2) and a bare `.channel_log article` (0,0,1,1) loses to them. */
 
-body.vertical-messenger #messages.channel-log {
+body.vertical_messenger #messages.channel_log {
 /* Hanging indent for wrapped lines. Named because the article's padding and
    its negative text-indent have to stay equal and opposite, including in the
    [data-bot] rule below, or the indent drags `19:` off the left edge. */
@@ -2816,11 +2816,11 @@ body.vertical-messenger #messages.channel-log {
    wrapped lines from starting under the timestamp, so the message body is
    still findable down the left edge. The aligned grid comes back in the 40rem
    query after these rules, where it fits. */
-body.vertical-messenger #messages.channel-log article {
+body.vertical_messenger #messages.channel_log article {
   display: block;
 
   /* Undo the bubble. Every one of these is load-bearing against the messenger
-     thread's `body.vertical-messenger #messages article` rule. */
+     thread's `body.vertical_messenger #messages article` rule. */
   max-width: none;
   align-self: stretch;
   background: none;
@@ -2837,7 +2837,7 @@ body.vertical-messenger #messages.channel-log article {
    within 5 minutes of the same sender and shared/_chat_reactions.scss hides
    the header for those — correct for a bubble thread, wrong for a transcript,
    where it would leave orphan lines under a gutter that says nothing. */
-body.vertical-messenger #messages.channel-log article[data-grouped="true"] > header {
+body.vertical_messenger #messages.channel_log article[data-grouped="true"] > header {
   display: flex;
 }
 
@@ -2846,7 +2846,7 @@ body.vertical-messenger #messages.channel-log article[data-grouped="true"] > hea
    partial the DM thread and the corner widget also render. `nowrap` matters:
    the messenger thread sets flex-wrap: wrap on this header, and that wrap
    would let the nick fall below the timestamp. */
-body.vertical-messenger #messages.channel-log article > header {
+body.vertical_messenger #messages.channel_log article > header {
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: baseline;
@@ -2865,7 +2865,7 @@ text-indent: 0;
 }
 
 /* Header order in the ERB is nick, time, chips. IRC reads time first. */
-body.vertical-messenger #messages.channel-log article > header time {
+body.vertical_messenger #messages.channel_log article > header time {
   order: -1;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
@@ -2875,14 +2875,14 @@ body.vertical-messenger #messages.channel-log article > header time {
    header says so once), so a per-line "disappears in about 6 hours" chip is the
    same sentence 100 times and it would break the gutter. The read receipt is a
    DM concept — there is no "read" in a room with N lurkers. */
-body.vertical-messenger #messages.channel-log article > header .expiry-chip,
-body.vertical-messenger #messages.channel-log article > header .read-receipt {
+body.vertical_messenger #messages.channel_log article > header .expiry_chip,
+body.vertical_messenger #messages.channel_log article > header .read_receipt {
   display: none;
 }
 
 /* Inline so it continues the same line as the header. The newline between
    </header> and <p> in the ERB collapses to the separating space. */
-body.vertical-messenger #messages.channel-log article > p {
+body.vertical_messenger #messages.channel_log article > p {
   display: inline;
   margin: 0;
   line-height: inherit;
@@ -2892,7 +2892,7 @@ body.vertical-messenger #messages.channel-log article > p {
 
 /* Reactions, images and audio are their own block under the line, and they
    opt out of the hanging indent rather than hanging off the left edge. */
-body.vertical-messenger #messages.channel-log article > *:not(header):not(p) {
+body.vertical_messenger #messages.channel_log article > *:not(header):not(p) {
   display: block;
   text-indent: 0;
 }
@@ -2901,18 +2901,18 @@ body.vertical-messenger #messages.channel-log article > *:not(header):not(p) {
    `next unless` means humans never render a mode), and data-bot is already on
    the article — so the prefix comes from CSS rather than a per-message
    ConversationParticipant lookup, which would be an N+1 across the log. */
-body.vertical-messenger #messages.channel-log .msg-nick::before { content: "<"; }
-body.vertical-messenger #messages.channel-log .msg-nick::after { content: ">"; }
-body.vertical-messenger #messages.channel-log article[data-bot] .msg-nick::before { content: "<@"; }
+body.vertical_messenger #messages.channel_log .msg_nick::before { content: "<"; }
+body.vertical_messenger #messages.channel_log .msg_nick::after { content: ">"; }
+body.vertical_messenger #messages.channel_log article[data-bot] .msg_nick::before { content: "<@"; }
 
-body.vertical-messenger #messages.channel-log .msg-nick {
+body.vertical_messenger #messages.channel_log .msg_nick {
   font-weight: var(--weight-normal);
 }
 
 /* No accent rule down the side of bot lines: in a transcript the @ prefix and
    the nick colour already separate a bot, and a rule beside every bot line is
    a line. */
-body.vertical-messenger #messages.channel-log article[data-bot] {
+body.vertical_messenger #messages.channel_log article[data-bot] {
   border-inline-start: 0;
   /* Keeps the hanging indent: the channel [data-bot] rules set their own
      padding-inline-start, and zeroing it instead would break the
@@ -2921,34 +2921,34 @@ body.vertical-messenger #messages.channel-log article[data-bot] {
 }
 
 /* Own lines: no side, no bubble — just weight, the way a client highlights you. */
-body.vertical-messenger #messages.channel-log article[data-from="self"] .msg-nick {
+body.vertical_messenger #messages.channel_log article[data-from="self"] .msg_nick {
   font-weight: var(--weight-bold);
 }
 
 /* Expiry stays legible as the transcript ages, without the eroding border the
    bubbles used (there is no border left to erode). */
-body.vertical-messenger #messages.channel-log article[data-expiry="soon"] > header time {
+body.vertical_messenger #messages.channel_log article[data-expiry="soon"] > header time {
   opacity: 0.45;
 }
 
 /* Topic bar: the room's blurb is what lib/brgen/irc/bridge.rb serves as TOPIC,
    so it is the topic — set it as one line under the channel name. */
-body.vertical-messenger .channel-room-header h1 {
+body.vertical_messenger .channel_room_header h1 {
   font-family: var(--font-mono);
   font-size: var(--text-large);
   letter-spacing: 0;
 }
 
-body.vertical-messenger .channel-room-header .channel-topic {
+body.vertical_messenger .channel_room_header .channel_topic {
   font-family: var(--font-mono);
   font-size: var(--text-extra-small);
   color: var(--text-secondary);
 }
 
 /* Names list, mono so the modes line up with the log. */
-body.vertical-messenger .roster-list { gap: 0 var(--space-2); }
+body.vertical_messenger .roster_list { gap: 0 var(--space-2); }
 
-body.vertical-messenger .roster-nick {
+body.vertical_messenger .roster_nick {
   font-family: var(--font-mono);
   font-size: var(--text-extra-small);
 }
@@ -2956,12 +2956,12 @@ body.vertical-messenger .roster-nick {
 /* One edge around one control: the "no lines at all" rule exempts form-field
    outlines, so the textarea keeps its edge and the box around it is a
    surface rather than a second border. */
-.channel-composer {
+.channel_composer {
   border: 0;
   background: var(--surface-elevated);
 }
 
-.channel-composer textarea {
+.channel_composer textarea {
   font-family: var(--font-mono);
   font-size: var(--text-base);
   min-height: 2.75rem;
@@ -2973,7 +2973,7 @@ body.vertical-messenger .roster-nick {
    more than half the line for text. Below it the inline flow above is the
    layout; there is no third mode. */
 @media (min-width: 40rem) {
-  body.vertical-messenger #messages.channel-log {
+  body.vertical_messenger #messages.channel_log {
     --irc-gutter: 11.5rem;
     /* Zeroing the variable retires the hanging indent for every row at once.
        Resetting padding-inline-start on `article` instead would miss
@@ -2982,7 +2982,7 @@ body.vertical-messenger .roster-nick {
     --irc-hang: 0rem;
   }
 
-  body.vertical-messenger #messages.channel-log article {
+  body.vertical_messenger #messages.channel_log article {
     display: grid;
     grid-template-columns: var(--irc-gutter) minmax(0, 1fr);
     column-gap: var(--space-2);
@@ -2991,7 +2991,7 @@ body.vertical-messenger .roster-nick {
 
   /* Right-aligned against the gutter's inner edge, so every body starts at the
      same x no matter how long the handle is. */
-  body.vertical-messenger #messages.channel-log article > header {
+  body.vertical_messenger #messages.channel_log article > header {
     grid-column: 1;
     display: flex;
     justify-content: flex-end;
@@ -3000,17 +3000,17 @@ body.vertical-messenger .roster-nick {
 
   /* Only here does a handle need to give way: the gutter is fixed, so a long
      one clips rather than pushing that row's body out of the column. */
-  body.vertical-messenger #messages.channel-log .msg-nick {
+  body.vertical_messenger #messages.channel_log .msg_nick {
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  body.vertical-messenger #messages.channel-log article > p {
+  body.vertical_messenger #messages.channel_log article > p {
     display: block;
     grid-column: 2;
   }
 
-  body.vertical-messenger #messages.channel-log article > *:not(header):not(p) {
+  body.vertical_messenger #messages.channel_log article > *:not(header):not(p) {
     grid-column: 2;
   }
 }
@@ -3021,7 +3021,7 @@ body.vertical-messenger .roster-nick {
 
 /* Restaurant owner onboarding: one readable row per weekday, with the closed
    toggle kept beside its day rather than hidden in a separate settings panel. */
-.opening-hours-fields {
+.opening_hours_fields {
   display: grid;
   gap: 8px;
   margin-block: 20px;
@@ -3029,12 +3029,12 @@ body.vertical-messenger .roster-nick {
   border: 0;
 }
 
-.opening-hours-fields legend {
+.opening_hours_fields legend {
   margin-block-end: 8px;
   font-weight: var(--weight-bold);
 }
 
-.opening-hours-row {
+.opening_hours_row {
   display: grid;
   grid-template-columns: minmax(6rem, 1fr) repeat(2, minmax(6rem, 0.8fr)) auto;
   align-items: center;
@@ -3043,21 +3043,21 @@ body.vertical-messenger .roster-nick {
   border-block-end: 1px solid var(--border);
 }
 
-.opening-hours-row input[type="time"] {
+.opening_hours_row input[type="time"] {
   min-width: 0;
   min-height: var(--tap-min);
 }
 
-.opening-hours-row label {
+.opening_hours_row label {
   font-size: var(--text-small);
 }
 
 @media (max-width: 479px) {
-  .opening-hours-row {
+  .opening_hours_row {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .opening-hours-day {
+  .opening_hours_day {
     grid-column: 1 / -1;
     font-weight: var(--weight-bold);
   }

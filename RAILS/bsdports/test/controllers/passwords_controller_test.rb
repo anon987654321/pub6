@@ -12,6 +12,6 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     get new_password_url
     assert_response :success
     assert_includes response.body, I18n.t("auth.forgot_title")
-    assert_includes response.body, "auth-form"
+    assert_includes response.body, "auth_form"
   end
 end

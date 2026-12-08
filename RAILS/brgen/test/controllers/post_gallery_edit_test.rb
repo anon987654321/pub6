@@ -50,7 +50,7 @@ class PostGalleryEditTest < ActionDispatch::IntegrationTest
     assert_equal %w[bilde-1.png bilde-0.png tiny.png], gallery_names
 
     get post_path(@post)
-    shown = css_select(".post-images img").map { _1["alt"] }
+    shown = css_select(".post_images img").map { _1["alt"] }
     assert_equal 3, shown.size
   end
 

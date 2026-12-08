@@ -236,11 +236,11 @@ export default class extends Controller {
     if (!this.historyUrlValue) return
 
     this.sentinel = document.createElement("li")
-    this.sentinel.className = "history-sentinel"
+    this.sentinel.className = "history_sentinel"
     this.sentinel.setAttribute("role", "listitem")
     const button = document.createElement("button")
     button.type = "button"
-    button.className = "history-load"
+    button.className = "history_load"
     button.textContent = this.olderLabelValue
     button.addEventListener("click", () => this.loadOlder())
     this.sentinel.append(button)
@@ -248,7 +248,7 @@ export default class extends Controller {
   }
 
   get #historyButton() {
-    return this.sentinel?.querySelector(".history-load")
+    return this.sentinel?.querySelector(".history_load")
   }
 
   // Consecutive lines from one speaker lose their repeated name/time header, so
@@ -267,7 +267,7 @@ export default class extends Controller {
   // list is a conversation, not a table: it is short enough that recomputing is
   // cheaper than reasoning about which break a late-arriving message invalidated.
   #dayBreaks() {
-    this.element.querySelectorAll(":scope > .day-break").forEach((el) => el.remove())
+    this.element.querySelectorAll(":scope > .day_break").forEach((el) => el.remove())
 
     let prevDay = null
 
@@ -292,7 +292,7 @@ export default class extends Controller {
   // and it stops being unambiguous.
   #dayBreakFor(at) {
     const li = document.createElement("li")
-    li.className = "day-break"
+    li.className = "day_break"
     li.setAttribute("role", "separator")
 
     const full = at.toLocaleDateString(this.localeValue, {

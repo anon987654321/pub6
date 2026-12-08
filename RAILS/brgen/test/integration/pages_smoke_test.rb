@@ -7,13 +7,13 @@ class PagesSmokeTest < ActionDispatch::IntegrationTest
     %w[/privacy /terms /cookies].each do |path|
       get path
       assert_response :success, "#{path} failed"
-      assert_select "article.legal-prose h1"
+      assert_select "article.legal_prose h1"
     end
   end
   test "homepage renders the legal footer with links" do
     get "/"
     assert_response :success
-    assert_select "footer.site-legal a[href=?]", "/privacy"
+    assert_select "footer.site_legal a[href=?]", "/privacy"
   end
 
   test "the Brgen footer identifies PubHealthcare and its Bergen address in both locales" do
@@ -22,8 +22,8 @@ class PagesSmokeTest < ActionDispatch::IntegrationTest
       get "/"
 
       assert_response :success
-      assert_select "footer.site-legal .site-footer-company" do
-        assert_select "p.site-footer-head", "PubHealthcare"
+      assert_select "footer.site_legal .site_footer_company" do
+        assert_select "p.site_footer_head", "PubHealthcare"
         assert_select "p", I18n.t("legal.company_owner", locale:)
         assert_select "address", I18n.t("legal.company_address", locale:)
       end

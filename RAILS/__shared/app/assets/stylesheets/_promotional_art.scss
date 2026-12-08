@@ -1,4 +1,4 @@
-.store-promo-art {
+.store_promo_art {
   --promo-matte: var(--store-well);
   position: relative;
   display: grid;
@@ -10,16 +10,16 @@
   border-radius: var(--radius-small);
 }
 
-.store-promo-art--campaign {
+.store_promo_art__campaign {
   grid-template-columns: 1fr;
 }
 
-.store-promo-art--tile,
-.store-promo-art--portrait {
+.store_promo_art__tile,
+.store_promo_art__portrait {
   grid-template-columns: 1fr;
 }
 
-.store-promo-art-copy {
+.store_promo_art_copy {
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -32,7 +32,7 @@
   background: var(--promo-matte);
 }
 
-.store-promo-art-badge {
+.store_promo_art_badge {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -44,7 +44,7 @@
   font-weight: var(--weight-bold);
 }
 
-.store-promo-art-copy h2 {
+.store_promo_art_copy h2 {
   max-width: 12ch;
   margin: 0;
   color: var(--promo-ink, var(--store-ink));
@@ -55,7 +55,7 @@
   text-wrap: balance;
 }
 
-.store-promo-art-copy p {
+.store_promo_art_copy p {
   max-width: 38ch;
   margin: 0;
   /* A tint of the card's own ink toward its matte: the card keeps its matte in
@@ -65,7 +65,7 @@
   line-height: var(--leading-normal);
 }
 
-.store-promo-art-price {
+.store_promo_art_price {
   margin-top: var(--space-2);
   color: var(--promo-ink, var(--store-ink));
   font-size: clamp(2rem, 4vw, 3rem);
@@ -73,7 +73,7 @@
   line-height: var(--leading-none);
 }
 
-.store-promo-art-cta {
+.store_promo_art_cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -88,13 +88,13 @@
   text-decoration: none;
 }
 
-.store-promo-art-cta:hover {
+.store_promo_art_cta:hover {
   background: var(--store-ink-soft);
   color: var(--store-page);
   text-decoration: none;
 }
 
-.store-promo-art-media {
+.store_promo_art_media {
   min-width: 0;
   min-height: 300px;
   position: static;
@@ -104,7 +104,7 @@
   background: color-mix(in srgb, var(--promo-matte) 92%, var(--store-page));
 }
 
-.store-promo-art-image {
+.store_promo_art_image {
   width: 100%;
   height: 100%;
   max-width: 82%;
@@ -114,68 +114,68 @@
   display: block;
 }
 
-.store-promo-art-placeholder {
+.store_promo_art_placeholder {
   width: 62%;
   aspect-ratio: 1;
   border-radius: var(--radius-card);
   background: color-mix(in srgb, var(--store-ink) 7%, var(--promo-matte));
 }
 
-.store-promo-art--tile,
-.store-promo-art--portrait {
+.store_promo_art__tile,
+.store_promo_art__portrait {
   min-height: 460px;
 }
 
-.store-promo-art--tile .store-promo-art-copy,
-.store-promo-art--portrait .store-promo-art-copy {
+.store_promo_art__tile .store_promo_art_copy,
+.store_promo_art__portrait .store_promo_art_copy {
   justify-content: flex-end;
 }
 
-.store-promo-art--tile .store-promo-art-media,
-.store-promo-art--portrait .store-promo-art-media {
+.store_promo_art__tile .store_promo_art_media,
+.store_promo_art__portrait .store_promo_art_media {
   position: static;
   inset: 0;
 }
 
-.store-promo-art--tile .store-promo-art-copy,
-.store-promo-art--portrait .store-promo-art-copy {
+.store_promo_art__tile .store_promo_art_copy,
+.store_promo_art__portrait .store_promo_art_copy {
   background: var(--promo-matte);
 }
 
 @media (min-width: 768px) {
-  .store-promo-art {
+  .store_promo_art {
     grid-template-columns: minmax(0, 42%) minmax(0, 58%);
     min-height: clamp(320px, 42vw, 540px);
   }
 
-  .store-promo-art--campaign {
+  .store_promo_art__campaign {
     grid-template-columns: minmax(0, 40%) minmax(0, 60%);
   }
 
-  .store-promo-art-copy {
+  .store_promo_art_copy {
     justify-content: center;
     min-height: auto;
     padding: var(--promo-safe-inset);
     background: transparent;
   }
 
-  .store-promo-art-media {
+  .store_promo_art_media {
     min-height: 0;
   }
 
-  .store-promo-art-image {
+  .store_promo_art_image {
     max-width: 92%;
     max-height: 92%;
     margin: 0;
   }
 
-  .store-promo-art--tile,
-  .store-promo-art--portrait {
+  .store_promo_art__tile,
+  .store_promo_art__portrait {
     min-height: 360px;
   }
 
-  .store-promo-art--tile .store-promo-art-media,
-  .store-promo-art--portrait .store-promo-art-media {
+  .store_promo_art__tile .store_promo_art_media,
+  .store_promo_art__portrait .store_promo_art_media {
     position: absolute;
     inset: 0;
   }

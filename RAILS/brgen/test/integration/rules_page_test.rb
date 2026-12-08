@@ -10,9 +10,9 @@ class RulesPageTest < ActionDispatch::IntegrationTest
     get "/rules"
 
     assert_response :success
-    assert_select "article.legal-prose h1", I18n.t("legal.rules_page.heading", locale: :nb)
+    assert_select "article.legal_prose h1", I18n.t("legal.rules_page.heading", locale: :nb)
     rule_count = Shared::Rules::RULE_SECTIONS.values.sum(&:size)
-    assert_select "article.legal-prose li", rule_count
+    assert_select "article.legal_prose li", rule_count
     assert_includes response.body, I18n.t("legal.rules_page.impersonation.pretending", locale: :nb)
   end
 
@@ -28,6 +28,6 @@ class RulesPageTest < ActionDispatch::IntegrationTest
     host! "brgen.no"
     get "/privacy"
 
-    assert_select "footer.site-legal a[href='/rules']"
+    assert_select "footer.site_legal a[href='/rules']"
   end
 end

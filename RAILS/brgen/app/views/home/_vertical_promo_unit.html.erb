@@ -11,19 +11,19 @@
 
 <%# Named by the post it follows: the feed carries several, and each landmark
     needs its own name. %>
-<aside class="brgen-vertical-promo" data-promo="<%= slug %>"
+<aside class="brgen_vertical_promo" data-promo="<%= slug %>"
        aria-label="<%= t("promo.aria_label", position: local_assigns.fetch(:position)) %>">
-  <%= link_to href, class: "promo-link", data: { turbo: false } do %>
-    <span class="promo-disc" aria-hidden="true">
-      <span class="promo-host"><%= host %></span>
-      <span class="promo-dot"></span>
+  <%= link_to href, class: "promo_link", data: { turbo: false } do %>
+    <span class="promo_disc" aria-hidden="true">
+      <span class="promo_host"><%= host %></span>
+      <span class="promo_dot"></span>
     </span>
 
-    <span class="promo-copy">
-      <span class="promo-kicker"><%= t("promo.#{slug}.kicker") %></span>
-      <strong class="promo-title"><%= t("promo.#{slug}.title") %></strong>
-      <span class="promo-body"><%= t("promo.#{slug}.body") %></span>
-      <span class="promo-action">
+    <span class="promo_copy">
+      <span class="promo_kicker"><%= t("promo.#{slug}.kicker") %></span>
+      <strong class="promo_title"><%= t("promo.#{slug}.title") %></strong>
+      <span class="promo_body"><%= t("promo.#{slug}.body") %></span>
+      <span class="promo_action">
         <%= t("promo.#{slug}.action") %>
       </span>
     </span>

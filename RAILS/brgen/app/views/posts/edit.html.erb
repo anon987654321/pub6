@@ -1,8 +1,8 @@
 <% content_for :title, t("pages.edit_post") %>
 
-<div class="page-header"><%= tag.h1 t("pages.edit_post") %></div>
+<div class="page_header"><%= tag.h1 t("pages.edit_post") %></div>
 
-<div class="form-wrap">
+<div class="form_wrap">
   <% draft_key = "brgen-post-#{@post.to_param}" %>
   <%= form_with(model: @post, data: { controller: "draft-store autosave form-submit", "draft-store-key-value": draft_key, **autosave_data(key: draft_key, url: draft_path(draft_key)) }) do |f| %>
     <%= render "shared/errors", object: @post %>
@@ -17,7 +17,7 @@
     </div>
     <div class="field">
       <%= f.label :content, t("posts.body_optional") %>
-      <div class="compose-surface" data-controller="tiptap-editor character-counter" data-character-counter-countdown-value="true">
+      <div class="compose_surface" data-controller="tiptap-editor character-counter" data-character-counter-countdown-value="true">
   <%# The stored value is already Tiptap's HTML — posts/new has mounted an editor
       since it shipped — so editing a post showed the author raw "<p>" tags in a
       textarea and invited them to save it back. %>
@@ -25,7 +25,7 @@
         data: { character_counter_target: "input", tiptap_editor_target: "field" } %>
   <div class="tiptap_mount" data-tiptap-editor-target="mount" hidden></div>
   <%= render "shared/tiptap_toolbar" %>
-  <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+  <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
 </div>
     </div>
     <div class="field" data-controller="media-picker direct-upload">
@@ -35,23 +35,23 @@
             accept: "image/*",
             capture: "environment",
             direct_upload: true,
-            class: "media-input-hidden",
+            class: "media_input_hidden",
             aria: { label: t("posts.add_photo") },
             data: { media_picker_target: "input", action: "change->media-picker#pick" } %>
-      <div class="media-actions">
-        <button type="button" class="media-button" data-action="click->media-picker#trigger"><%= t("posts.photo_camera") %></button>
+      <div class="media_actions">
+        <button type="button" class="media_button" data-action="click->media-picker#trigger"><%= t("posts.photo_camera") %></button>
       </div>
-      <div class="media-preview" data-media-picker-target="preview"></div>
+      <div class="media_preview" data-media-picker-target="preview"></div>
       <%= render "shared/preset_strip", f: f %>
     </div>
     <%= render "posts/gallery_editor", f:, post: @post %>
-    <div class="field field--check">
+    <div class="field field__check">
       <%= f.check_box :anonymous %>
       <%= f.label :anonymous, t("posts.post_anonymously") %>
     </div>
     <div class="field">
-      <%= f.submit t("actions.save"), class: "button button-primary" %>
-      <%= link_to t("actions.cancel"), @post, class: "button button-ghost" %>
+      <%= f.submit t("actions.save"), class: "button button_primary" %>
+      <%= link_to t("actions.cancel"), @post, class: "button button_ghost" %>
       <span data-autosave-target="status" aria-live="polite"></span>
     </div>
   <% end %>

@@ -31,17 +31,17 @@ class MarketplaceCategoryPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", text: @bikes.name
-    assert_select ".store-results-count", text: I18n.t("marketplace.listing_count", count: 2)
-    assert_select ".store-breadcrumb a[href=?]", marketplace.category_path(@parent)
-    assert_select ".store-filters a[href=?]", marketplace.category_path(@skis)
-    assert_select ".store-filters a[aria-current=page]", text: @bikes.name
+    assert_select ".store_results_count", text: I18n.t("marketplace.listing_count", count: 2)
+    assert_select ".store_breadcrumb a[href=?]", marketplace.category_path(@parent)
+    assert_select ".store_filters a[href=?]", marketplace.category_path(@skis)
+    assert_select ".store_filters a[aria-current=page]", text: @bikes.name
   end
 
   test "price sort puts the cheapest first and marks itself current" do
     get marketplace.category_path(@bikes, sort: "price_low")
 
     assert_operator response.body.index(@cheap.title), :<, response.body.index(@dear.title)
-    assert_select ".store-pills a.active[aria-current=page]", text: I18n.t("marketplace.sort_price_low")
+    assert_select ".store_pills a.active[aria-current=page]", text: I18n.t("marketplace.sort_price_low")
 
     get marketplace.category_path(@bikes, sort: "price_high")
     assert_operator response.body.index(@dear.title), :<, response.body.index(@cheap.title)
@@ -52,6 +52,6 @@ class MarketplaceCategoryPageTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, I18n.t("empty.no_category")
-    assert_select ".deal-grid", count: 0
+    assert_select ".deal_grid", count: 0
   end
 end

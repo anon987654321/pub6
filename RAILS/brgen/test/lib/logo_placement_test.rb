@@ -24,8 +24,8 @@ class LogoPlacementTest < ActiveSupport::TestCase
   def logo_override_declarations
     STYLESHEETS.flat_map do |path|
       source = path.read
-      # body.vertical-x .brgen-logo-mark { ... } — the surface-scoped ones only.
-      source.scan(/^\s*body\.vertical-[\w-]+[^{]*\.brgen-logo-mark[^{]*\{([^}]*)\}/m).flat_map do |(body)|
+      # body.vertical-x .brgen_logo_mark { ... } — the surface-scoped ones only.
+      source.scan(/^\s*body\.vertical-[\w-]+[^{]*\.brgen_logo_mark[^{]*\{([^}]*)\}/m).flat_map do |(body)|
         body.scan(/^\s*([a-z-]+)\s*:/).flatten.map { |prop| [ path.basename.to_s, prop ] }
       end
     end
@@ -45,14 +45,14 @@ class LogoPlacementTest < ActiveSupport::TestCase
   # moved into shared/_brand_mark so brgen, amber and bsdports render the same
   # one: brgen had a fixed wordmark, amber a non-fixed SVG, bsdports none at all
   # (and, once counted, three separate links home). brgen still passes
-  # .brgen-logo-mark alongside .brand-mark, so every rule already written against
+  # .brgen_logo_mark alongside .brand_mark, so every rule already written against
   # it keeps applying — but the class name is now an argument, not markup, and a
   # test that greps for the literal was testing the spelling.
   def test_layout_renders_exactly_one_wordmark
     layout = Rails.root.join("app/views/layouts/application.html.erb").read
 
     assert_equal 1, layout.scan(%r{render "shared/brand_mark"}).size
-    assert_includes layout, "brgen-logo-mark"
+    assert_includes layout, "brgen_logo_mark"
   end
 
   # Unconditional: no vertical, auth or guest branch may skip it.
@@ -79,7 +79,7 @@ class LogoPlacementTest < ActiveSupport::TestCase
     refute_includes amber_layout, "particle: true"
     refute_includes bsdports_layout, "particle: true"
     assert_includes partial, "local_assigns.fetch(:particle, false) == true"
-    assert_includes partial, 'class="brand-text__particles" aria-hidden="true"'
+    assert_includes partial, 'class="brand_text__particles" aria-hidden="true"'
     assert_includes core, '$brgen-logo-font: "Helvetica Neue", Helvetica, Arial, sans-serif;'
     assert_includes core, 'font: 700 clamp(0.9375rem, 2.8vw, 1.125rem) / 1 #{$brgen-logo-font};'
     assert_includes core, "letter-spacing: var(--tracking-tightest)"
@@ -127,7 +127,7 @@ class LogoPlacementTest < ActiveSupport::TestCase
     assert_includes controller, 'import("css-doodle")'
 
     # A single animation under five seconds needs no persistent pause control.
-    assert_includes stylesheet, ".dating-splash-heart css-doodle"
+    assert_includes stylesheet, ".dating_splash_heart css-doodle"
     assert_includes stylesheet, "--heart-trail-duration: 4.6s"
     assert_includes stylesheet, "--heart-trail-duration: 0s"
     assert_includes stylesheet, "css-doodle:not(:defined)"
@@ -141,11 +141,11 @@ class LogoPlacementTest < ActiveSupport::TestCase
     tunnel = Rails.root.join("engines", "radio", "playlist", "app", "views", "playlist", "playlists", "_radio_tunnel.html.erb").read
     stylesheet = Rails.root.join("app/assets/stylesheets/_brgen_vertical_surfaces.scss").read
 
-    assert_includes tunnel, '<svg class="radio-brand-mark"'
+    assert_includes tunnel, '<svg class="radio_brand_mark"'
     assert_includes tunnel, 'aria-hidden="true" focusable="false"'
-    assert_match(/radio-now-playing.*radio-brand-mark.*radio-track-display/m, tunnel)
+    assert_match(/radio_now_playing.*radio_brand_mark.*radio_track_display/m, tunnel)
     refute_includes tunnel, '<header class="radio-header">'
-    assert_includes stylesheet, ".radio-brand-mark"
+    assert_includes stylesheet, ".radio_brand_mark"
     assert_includes stylesheet, "color: var(--color-accent)"
     refute_includes stylesheet, ".radio-header h1"
   end

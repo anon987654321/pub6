@@ -196,10 +196,10 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
     sign_in_as(@diner)
 
     get takeaway.restaurant_path(@restaurant)
-    assert_select ".store-breadcrumb a[href=?]", takeaway.restaurants_path(cuisine: "Norwegian")
-    assert_select ".store-buybox .store-buybox-price", text: /#{Regexp.escape(@restaurant.delivery_fee_display)}/
-    assert_select "#menu .deal-card .deal-price", text: @soup.price_display
-    assert_select "#menu .deal-card input.qty-field[name=?]", "takeaway_order[items][#{@soup.id}]"
+    assert_select ".store_breadcrumb a[href=?]", takeaway.restaurants_path(cuisine: "Norwegian")
+    assert_select ".store_buybox .store_buybox_price", text: /#{Regexp.escape(@restaurant.delivery_fee_display)}/
+    assert_select "#menu .deal_card .deal_price", text: @soup.price_display
+    assert_select "#menu .deal_card input.qty_field[name=?]", "takeaway_order[items][#{@soup.id}]"
   end
 
   test "cuisine and sort controls keep the restaurant location search" do
@@ -212,11 +212,11 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
     get "/food", params: search
 
     assert_response :success
-    assert_select "nav.deal-cats a[href=?]",
+    assert_select "nav.deal_cats a[href=?]",
                   takeaway.restaurants_path(search.except(:cuisine, :page))
-    assert_select "nav.deal-cats a[href=?]",
+    assert_select "nav.deal_cats a[href=?]",
                   takeaway.restaurants_path(search.except(:page))
-    assert_select "nav.store-pills a[href=?]",
+    assert_select "nav.store_pills a[href=?]",
                   takeaway.restaurants_path(search.except(:page).merge(sort: "minimum_order"))
   end
 
@@ -245,21 +245,21 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
     host! "markedsplass.brgen.no"
     get "/food", params: { sort: "delivery_fee" }
     assert_response :success
-    fee_hrefs = Nokogiri::HTML(response.body).css(".deal-card.restaurant .deal-card-hit").map { |link| link["href"] }
+    fee_hrefs = Nokogiri::HTML(response.body).css(".deal_card.restaurant .deal_card_hit").map { |link| link["href"] }
     assert_operator fee_hrefs.index("/food/restaurants/#{low_fee.to_param}"), :<,
                     fee_hrefs.index("/food/restaurants/#{high_fee.to_param}")
     assert_operator fee_hrefs.index("/food/restaurants/#{low_fee.to_param}"), :<,
                     fee_hrefs.index("/food/restaurants/#{unknown_values.to_param}")
-    assert_select "nav.store-pills a[aria-current=page]", text: I18n.t("takeaway.sorts.delivery_fee")
+    assert_select "nav.store_pills a[aria-current=page]", text: I18n.t("takeaway.sorts.delivery_fee")
 
     get "/food", params: { sort: "minimum_order" }
     assert_response :success
-    minimum_hrefs = Nokogiri::HTML(response.body).css(".deal-card.restaurant .deal-card-hit").map { |link| link["href"] }
+    minimum_hrefs = Nokogiri::HTML(response.body).css(".deal_card.restaurant .deal_card_hit").map { |link| link["href"] }
     assert_operator minimum_hrefs.index("/food/restaurants/#{low_minimum.to_param}"), :<,
                     minimum_hrefs.index("/food/restaurants/#{high_minimum.to_param}")
     assert_operator minimum_hrefs.index("/food/restaurants/#{low_minimum.to_param}"), :<,
                     minimum_hrefs.index("/food/restaurants/#{unknown_values.to_param}")
-    assert_select "nav.store-pills a[aria-current=page]", text: I18n.t("takeaway.sorts.minimum_order")
+    assert_select "nav.store_pills a[aria-current=page]", text: I18n.t("takeaway.sorts.minimum_order")
   end
 
   test "advancing a guest's order sends no push to the guest" do

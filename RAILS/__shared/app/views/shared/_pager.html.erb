@@ -23,18 +23,18 @@
     see it: a chevron is the whole meaning of a pager control, and "Previous"
     beside it says the same thing twice. visually-hidden rather than
     aria-label so the accessible name is still the translated string. %>
-    <%= link_to url_for(param => previous_page), class: "pager-link", rel: "prev" do %>
+    <%= link_to url_for(param => previous_page), class: "pager_link", rel: "prev" do %>
       <%= icon :chevron_left, size: 18 %>
-      <span class="visually-hidden"><%= t("pagination.previous") %></span>
+      <span class="visually_hidden"><%= t("pagination.previous") %></span>
     <% end %>
     <% end %>
-    <span class="pager-position">
+    <span class="pager_position">
       <%= t("pagination.position", page: pagy.page, pages: pagy.pages,
             default: "Page %{page} of %{pages}") %>
     </span>
     <% if pagy.next %>
-    <%= link_to url_for(param => pagy.next), class: "pager-link", rel: "next" do %>
-      <span class="visually-hidden"><%= t("pagination.next") %></span>
+    <%= link_to url_for(param => pagy.next), class: "pager_link", rel: "next" do %>
+      <span class="visually_hidden"><%= t("pagination.next") %></span>
       <%= icon :chevron_right, size: 18 %>
     <% end %>
     <% end %>

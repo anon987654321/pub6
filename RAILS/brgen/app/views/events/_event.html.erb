@@ -4,21 +4,21 @@
     asked per card, and it only changes the chip below. Its labels are
     translated, so the locale is in the key too. %>
 <% cache [I18n.locale, event, local_assigns[:rsvp_status]] do %>
-  <article class="event-card" aria-labelledby="event-<%= event.id %>-title">
+  <article class="event_card" aria-labelledby="event-<%= event.id %>-title">
     <% if event.cover.attached? %>
-      <%= link_to event_path(event), class: "event-card-media", tabindex: -1, aria: { hidden: true } do %>
+      <%= link_to event_path(event), class: "event_card_media", tabindex: -1, aria: { hidden: true } do %>
         <%= responsive_image_tag event.cover, alt: "" %>
       <% end %>
     <% end %>
 
-    <div class="event-card-body">
+    <div class="event_card_body">
       <p>
         <time datetime="<%= event.starts_at.iso8601 %>"><%= l(event.starts_at, format: :event) %></time>
         <% if event.in_progress? %>
-          <span class="chip chip--live"><%= t("events.happening_now") %></span>
+          <span class="chip chip__live"><%= t("events.happening_now") %></span>
         <% end %>
         <% if event.cancelled? %>
-          <span class="chip chip--cancelled"><%= t("events.cancelled") %></span>
+          <span class="chip chip__cancelled"><%= t("events.cancelled") %></span>
         <% end %>
       </p>
 

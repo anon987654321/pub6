@@ -29,7 +29,7 @@ class ProfileBioAndAvatarTest < ActionDispatch::IntegrationTest
     patch user_path(@me), params: { user: { bio: "Syklist fra Sandviken." } }
 
     follow_redirect!
-    assert_select ".profile-header .profile-bio", text: "Syklist fra Sandviken."
+    assert_select ".profile_header .profile-bio", text: "Syklist fra Sandviken."
   end
 
   test "a bio over the limit is refused" do

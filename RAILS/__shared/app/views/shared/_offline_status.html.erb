@@ -1,4 +1,4 @@
 <%# Shown by network-aware while the browser reports no connection. The flash
     alert's own style, so being offline reads like any other notice; status
     rather than alert because it is a state, not an error the person caused. %>
-<%= tag.p t("offline.connection_lost"), class: "flash-alert", role: "status", data: { network_aware_target: "offline" }, hidden: true %>
+<%= tag.p t("offline.connection_lost"), class: "flash_alert", role: "status", data: { network_aware_target: "offline" }, hidden: true %>

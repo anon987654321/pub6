@@ -52,43 +52,46 @@ class TestRailsCapture < Minitest::Test
     assert_equal "http://markedsplass.brgen.no:4123/listings", capture.send(:local, "https://markedsplass.brgen.no/listings?page=2#top", 4123)
   end
 
-# A page whose published screenshot repeats an earlier one is kept once and
-# names the page it repeats; a different page keeps its own screenshot.
-def test_near_identical_published_screenshots_are_kept_once
-  require "vips"
-  FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
-  File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")
-  File.write(File.join(@dir, "RAILS", "apps.yml"), "apps:\n  city:\n    domain: city.no\n")
-  grey = Vips::Image.black(390, 844).add(200).cast(:uchar)
-  { "a" => grey, "b" => grey.add(0.2).cast(:uchar), "c" => grey.draw_rect(20, 0, 0, 390, 400, fill: true) }.each do |name, image|
-    image.write_to_file(File.join(@dir, "RAILS", "screenshot_city_#{name}.png"))
-  end
-  pages = %w[a b c].map { { tracked: "RAILS/screenshot_city_#{_1}.png" } }
-  Master::RailsCapture.new(root: @dir, app: "RAILS/city", ledger: @ledger).send(:dedupe, pages)
+  # A page whose published screenshot repeats an earlier one is kept once and
+  # names the page it repeats; a different page keeps its own screenshot.
+  def test_near_identical_published_screenshots_are_kept_once
+    require "vips"
+    FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
+    File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")
+    File.write(File.join(@dir, "RAILS", "apps.yml"), "apps:\n  city:\n    domain: city.no\n")
+    grey = Vips::Image.black(390, 844).add(200).cast(:uchar)
+    { "a" => grey, "b" => grey.add(0.2).cast(:uchar), "c" => grey.draw_rect(20, 0, 0, 390, 400, fill: true) }.each do |name, image|
+      image.write_to_file(File.join(@dir, "RAILS", "screenshot_city_#{name}.png"))
+    end
+    pages = %w[a b c].map { { tracked: "RAILS/screenshot_city_#{_1}.png" } }
+    Master::RailsCapture.new(root: @dir, app: "RAILS/city", ledger: @ledger).send(:dedupe, pages)
 
-  assert_equal ["RAILS/screenshot_city_a.png", nil, "RAILS/screenshot_city_c.png"], pages.map { _1[:tracked] }
-  assert_equal "RAILS/screenshot_city_a.png", pages[1][:duplicate_of]
-  refute File.exist?(File.join(@dir, "RAILS", "screenshot_city_b.png"))
-end
-
-# A crawl cut short by its page limit cannot tell an obsolete screenshot
-# from one it never reached, so nothing is deleted; a complete crawl deletes.
-def test_only_a_complete_crawl_deletes_screenshots_it_did_not_make
-  FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
-  File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")
-  File.write(File.join(@dir, "RAILS", "apps.yml"), "apps:\n  city:\n    domain: city.no\n")
-  old = File.join(@dir, "RAILS", "screenshot_city_old.png")
-  [[false, true], [true, false]].each do |complete, survives|
-    File.write(old, "png")
-    capture = Master::RailsCapture.new(root: @dir, app: "RAILS/city", ledger: @ledger, server: Struct.new(:port).new(1), browser: Object.new)
-    capture.define_singleton_method(:crawl) { |*| @complete = complete; [] }
-    capture.define_singleton_method(:layer) { |*| [] }
-    capture.define_singleton_method(:write_manifest) { |*| File.join(@out, "m.json").tap { File.write(_1, "{}") } }
-    outcome = capture.run
-    assert_equal ["RAILS/screenshot_city_old.png"], outcome[:stale]
-    assert_equal survives, File.exist?(old), "complete=#{complete}"
+    assert_equal ["RAILS/screenshot_city_a.png", nil, "RAILS/screenshot_city_c.png"], pages.map { _1[:tracked] }
+    assert_equal "RAILS/screenshot_city_a.png", pages[1][:duplicate_of]
+    refute File.exist?(File.join(@dir, "RAILS", "screenshot_city_b.png"))
   end
-end
+
+  # A crawl cut short by its page limit cannot tell an obsolete screenshot
+  # from one it never reached, so nothing is deleted; a complete crawl deletes.
+  def test_only_a_complete_crawl_deletes_screenshots_it_did_not_make
+    FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
+    File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")
+    File.write(File.join(@dir, "RAILS", "apps.yml"), "apps:\n  city:\n    domain: city.no\n")
+    old = File.join(@dir, "RAILS", "screenshot_city_city_no_old.png")
+    foreign = File.join(@dir, "RAILS", "screenshot_city_signed_in_page.png")
+    File.write(foreign, "png")
+    [[false, true], [true, false]].each do |complete, survives|
+      File.write(old, "png")
+      capture = Master::RailsCapture.new(root: @dir, app: "RAILS/city", ledger: @ledger, server: Struct.new(:port).new(1), browser: Object.new)
+      capture.define_singleton_method(:crawl) { |*| @complete = complete; [] }
+      capture.define_singleton_method(:layer) { |*| [] }
+      capture.define_singleton_method(:write_manifest) { |*| File.join(@out, "m.json").tap { File.write(_1, "{}") } }
+      outcome = capture.run
+      assert_equal ["RAILS/screenshot_city_city_no_old.png"], outcome[:stale]
+      assert_equal survives, File.exist?(old), "complete=#{complete}"
+    end
+    assert File.exist?(foreign), "a name outside the capture scheme is never deleted"
+  end
 
   def test_every_inventory_host_is_a_crawl_root
     FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))

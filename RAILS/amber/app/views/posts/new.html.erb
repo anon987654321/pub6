@@ -4,7 +4,7 @@
   <%= render "shared/errors", object: @post %>
   <div class="field">
     <%= f.label :body, t("post.body_label") %>
-    <div class="compose-surface" data-controller="tiptap-editor character-counter link-preview"
+    <div class="compose_surface" data-controller="tiptap-editor character-counter link-preview"
          data-character-counter-countdown-value="true">
       <%= f.text_area :body, rows: 3,
             placeholder: t("post.body_placeholder"),
@@ -14,7 +14,7 @@
                      aria: { live: "polite", label: t("link_preview.label") } %>
       <div class="tiptap_mount" data-tiptap-editor-target="mount" hidden></div>
       <%= render "shared/tiptap_toolbar" %>
-      <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+      <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
     </div>
   </div>
   <div class="field">
@@ -25,5 +25,5 @@
     <%= f.label :item_id, t("post.tag_item") %>
     <%= f.select :item_id, Current.user.items.map { |i| [i.title, i.id] }, { include_blank: "—" } %>
   </div>
-  <div class="actions"><%= f.submit t("post.submit"), class: "button button-primary" %></div>
+  <div class="actions"><%= f.submit t("post.submit"), class: "button button_primary" %></div>
 <% end %>

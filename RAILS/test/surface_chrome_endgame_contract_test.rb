@@ -22,8 +22,8 @@ class SurfaceChromeEndgameContractTest < Minitest::Test
     app = stylesheet_source("brgen")
     endpoint = stylesheet_module("brgen", "brgen_shared_overrides")
 
-    [".radio-home-header {", ".radio-track-card-art {", ".playlist-transport-bar {",
-     "body.vertical-messenger #new_message", "body.vertical-marketplace .bol-market-hero {"].each do |selector|
+    [".radio_home_header {", ".radio_track_card_art {", ".playlist_transport_bar {",
+     "body.vertical_messenger #new_message", "body.vertical_marketplace .bol_market_hero {"].each do |selector|
       assert_includes app, selector
     end
 
@@ -31,7 +31,7 @@ class SurfaceChromeEndgameContractTest < Minitest::Test
     assert_match(%r{\n@include endgame\.brgen;\s*(?://[^\n]*\s*)*\z}, endpoint,
                  "the endgame include must remain the module's last rule")
     assert_operator app.rindex("module: brgen_shared_overrides"), :>,
-                    app.rindex(".radio-home-header {"),
+                    app.rindex(".radio_home_header {"),
                     "the overrides module must load after the late radio, marketplace and messenger rules"
   end
 
@@ -39,15 +39,15 @@ class SurfaceChromeEndgameContractTest < Minitest::Test
     app = application_scss("amber")
     endpoint = stylesheet_module("amber", "amber_shared_overrides")
 
-    [".feed-card {", ".amber-editorial-nav{", ".amber-messenger-composer textarea,.amber-messenger-composer select",
-     'body[data-surface="luxury"] .item-card--wardrobe {'].each do |selector|
+    [".feed_card {", ".amber_editorial_nav{", ".amber_messenger_composer textarea,.amber_messenger_composer select",
+     'body[data-surface="luxury"] .item_card__wardrobe {'].each do |selector|
       assert_includes app, selector
     end
 
     assert_match(/\n\s*@include endgame\.amber;\s*\z/, endpoint,
                  "the endgame include must remain the module's last rule")
     assert_operator app.rindex("module: amber_shared_overrides"), :>,
-                    app.rindex(".feed-card {"),
+                    app.rindex(".feed_card {"),
                     "the overrides module must load after the late luxury and messenger rules"
   end
 

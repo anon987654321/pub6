@@ -5,11 +5,11 @@
 <%# The reflex that appends a page of cards renders this too, outside a request's helpers. %>
 <% signed_in = respond_to?(:authenticated?) ? authenticated? : (Current.user.present? && !Current.user.guest?) %>
 <% if signed_in && Current.user.id != community.user_id %>
-  <% form = { id: dom_id(community, :membership), class: "button_to community-membership" } %>
+  <% form = { id: dom_id(community, :membership), class: "button_to community_membership" } %>
   <% if joined %>
     <%# destructive: no-confirm-ok — reversible — a community you leave is one you can rejoin; posts stay %>
     <%= button_to t("community.leave"), leave_community_path(community), method: :delete, form:,
-          class: "button button-ghost" %>
+          class: "button button_ghost" %>
   <% else %>
     <%= button_to t("community.join"), join_community_path(community), method: :post, form:,
           class: "button" %>

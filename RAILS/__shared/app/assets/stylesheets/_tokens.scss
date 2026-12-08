@@ -246,7 +246,7 @@ $palette: true !default;
    sweep of the marketplace engine on 2026-09-08 found four columns outside this
    list: the cart's per-row totals, the order summary's total, the store's
    payout list and the variant table's prices. The first three carry data-money
-   now — the generic hook, rather than three new class names — and .variant-price
+   now — the generic hook, rather than three new class names — and .variant_price
    already had a name, so it joins the list.
 
    Four other money renderings were left alone deliberately, because tabular
@@ -255,9 +255,9 @@ $palette: true !default;
    the price bands in the facet chips (a wrapping row, not a stack) and a
    variant's price inside a select option label. */
 [data-money],
-.deal-price,
-.listing-price,
-.variant-price,
-.item-subtotal {
+.deal_price,
+.listing_price,
+.variant_price,
+.item_subtotal {
   font-variant-numeric: tabular-nums lining-nums;
 }

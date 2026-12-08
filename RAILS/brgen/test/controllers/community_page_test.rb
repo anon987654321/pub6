@@ -72,7 +72,7 @@ class CommunityPageTest < ActionDispatch::IntegrationTest
 
     get community_path(@community, flair: "Nyhet")
 
-    assert_select ".community-header p", text: /\A#{I18n.t("community.posts_count", count: 1, locale: :nb)}/
+    assert_select ".community_header p", text: /\A#{I18n.t("community.posts_count", count: 1, locale: :nb)}/
     assert_select "nav.chips a[aria-current='page']", count: 1, text: "Nyhet"
   end
 
@@ -92,7 +92,7 @@ class CommunityPageTest < ActionDispatch::IntegrationTest
     counter = ->(*, payload) { counts += 1 if payload[:sql].match?(/SELECT COUNT\(\*\) FROM "posts"/) }
     ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get community_path(@community) }
 
-    assert_select ".community-header p", text: /\A#{I18n.t("community.posts_count", count: 1, locale: :nb)}/
+    assert_select ".community_header p", text: /\A#{I18n.t("community.posts_count", count: 1, locale: :nb)}/
     assert_equal 1, counts
   end
 end

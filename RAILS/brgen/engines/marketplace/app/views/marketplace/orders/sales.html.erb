@@ -1,6 +1,6 @@
 <% content_for :title, t("marketplace.orders.sales_title") %>
 
-<header class="page-header">
+<header class="page_header">
   <%= tag.h1 t("marketplace.orders.sales_title") %>
 </header>
 <%= render "marketplace/orders/sides", side: "sales" %>
@@ -15,7 +15,7 @@
 </nav>
 
 <% if @orders.any? %>
-  <ul class="order-list" id="seller-orders">
+  <ul class="order_list" id="seller-orders">
     <%= render partial: "marketplace/orders/sale_row", collection: @orders, as: :order %>
   </ul>
   <%= render "shared/pager", pagy: @pagy %>

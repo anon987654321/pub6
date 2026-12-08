@@ -105,6 +105,84 @@ class TestRepairJournal < Minitest::Test
     assert_equal "x = 4\n", File.read(@path)
   end
 
+  def test_receipted_removal_retains_preimage_and_requires_observed_absence
+    File.write(@path, "x = 1\n")
+    journal.run(["a.rb"]) do |j, ledger|
+      j.admit(["a.rb"], [])
+      tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
+      digests = { "a.rb" => Digest::SHA256.file(@path).hexdigest }
+      args = { "path" => "a.rb", "reason" => "same behavior owned by b.rb" }
+      assert_match(/error:/, tools.call("remove", args))
+      tools.with_write_scope(["a.rb"], expected_digests: digests) do
+        assert_match(/read the admitted preimage/, tools.call("remove", args))
+        tools.call("read", "path" => "a.rb")
+        assert_match(/removed a.rb/, tools.call("remove", args))
+        refute File.exist?(@path)
+        assert_nil digests["a.rb"]
+        assert_equal ["a.rb"], ledger.removed_paths
+        assert_equal "x = 1\n", File.binread(File.join(j.dir, "00000001.before"))
+        assert_equal ["a.rb"], ledger.unread_changes
+        assert_match(/absent: a.rb/, tools.call("read", "path" => "a.rb"))
+        assert_empty ledger.unread_changes
+        ledger.record_integration_review(ledger.latest_writes, "integration: behavior lives in b.rb")
+        assert_nil ledger.integration_gap
+        assert_empty Master::Scan.new(["a.rb"], root: @root, removed: ledger.removed_paths).run.skipped
+        assert_match(/deleted file mode/, Master::Council.current_patch(@root, ledger.latest_writes))
+      end
+      done
+    end
+  end
+
+  def test_removal_refuses_operator_preimage
+    journal.run(["a.rb"]) do |j, ledger|
+      j.admit(["a.rb"], [])
+      tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
+      tools.call("read", "path" => "a.rb")
+      tools.with_write_scope(["a.rb"], expected_digests: { "a.rb" => Digest::SHA256.file(@path).hexdigest }) do
+        assert_match(/preserve uncommitted source/, tools.call("remove", "path" => "a.rb", "reason" => "redundant"))
+      end
+      assert_equal "x = 2\n", File.read(@path)
+      assert_empty ledger.writes
+      done
+    end
+  end
+
+  def test_removal_preserves_staged_changes_even_when_worktree_matches_head
+    File.write(@path, "staged\n")
+    assert system("git", "-C", @root, "add", "a.rb")
+    File.write(@path, "x = 1\n")
+    journal.run(["a.rb"]) do |j, ledger|
+      j.admit(["a.rb"], [])
+      tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
+      tools.call("read", "path" => "a.rb")
+      tools.with_write_scope(["a.rb"], expected_digests: { "a.rb" => Digest::SHA256.file(@path).hexdigest }) do
+        assert_match(/preserve staged operator changes/, tools.call("remove", "path" => "a.rb", "reason" => "duplicate"))
+      end
+      assert_equal "x = 1\n", File.read(@path)
+      assert_empty ledger.writes
+      done
+    end
+  end
+
+  def test_interrupted_removal_reconciles_absence_without_inventing_review
+    File.write(@path, "x = 1\n")
+    assert_raises(Interrupt) do
+      journal.run(["a.rb"]) do |j, ledger|
+        j.admit(["a.rb"], [])
+        Master::Tools.new(root: @root, ledger: ledger).call("read", "path" => "a.rb")
+        j.prepare("remove", "a.rb", File.binread(@path), nil, 0o755)
+        File.unlink(@path)
+        raise Interrupt
+      end
+    end
+    journal.run([]) do |_j, ledger|
+      assert_equal ["a.rb"], ledger.removed_paths
+      assert_equal ["a.rb"], ledger.unread_changes
+      refute File.exist?(@path)
+      done
+    end
+  end
+
   def test_external_edit_never_overwritten_during_resume
     dir = interrupt_before_receipt(apply: true)
     File.write(@path, "operator changed\n")

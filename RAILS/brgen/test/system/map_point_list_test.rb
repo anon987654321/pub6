@@ -56,11 +56,11 @@ class MapPointListTest < ApplicationSystemTestCase
   test "the list fallback sits below the HUD and every card holds its text" do
     visit_city("maps", "/")
     decline_optional_cookies if has_css?("#cookie-consent-banner", wait: 3)
-    assert_selector ".map-fallback a", text: "Bryggen"
+    assert_selector ".map_fallback a", text: "Bryggen"
 
-    hud_bottom = evaluate_script("document.querySelector('.map-hud').getBoundingClientRect().bottom")
-    first_top = evaluate_script("document.querySelector('.map-fallback a').getBoundingClientRect().top")
-    spilled = evaluate_script("[...document.querySelectorAll('.map-fallback a')]" \
+    hud_bottom = evaluate_script("document.querySelector('.map_hud').getBoundingClientRect().bottom")
+    first_top = evaluate_script("document.querySelector('.map_fallback a').getBoundingClientRect().top")
+    spilled = evaluate_script("[...document.querySelectorAll('.map_fallback a')]" \
                               ".filter((card) => card.scrollHeight > card.clientHeight + 1).length")
     assert_operator first_top, :>=, hud_bottom, "the first card starts below the HUD"
     assert_equal 0, spilled, "no card is squeezed below its own text"
@@ -69,13 +69,13 @@ class MapPointListTest < ApplicationSystemTestCase
   # The places search ran full bleed at desktop width beside a 720px list.
   test "the places search shares the list's column" do
     visit_city("maps", "/places")
-    assert_selector ".place-card", text: "Bryggen"
+    assert_selector ".place_card", text: "Bryggen"
 
     edges = lambda do |selector|
       evaluate_script("(r => [r.left, r.right])(document.querySelector(arguments[0]).getBoundingClientRect())",
                       selector)
     end
-    assert_equal edges.call(".place-card").map(&:round), edges.call("main > .search").map(&:round)
+    assert_equal edges.call(".place_card").map(&:round), edges.call("main > .search").map(&:round)
   end
 
   # The shared search pill hid every filter select, so the places list had a
@@ -91,8 +91,8 @@ class MapPointListTest < ApplicationSystemTestCase
     filter = find("main > .search select[name=kind]")
     assert_operator filter.native.size.width, :>, 0
     filter.find("option[value=cafe]").select_option
-    assert_selector ".place-card", text: "Kafeteket"
-    assert_no_selector ".place-card", text: "Bryggen"
+    assert_selector ".place_card", text: "Kafeteket"
+    assert_no_selector ".place_card", text: "Bryggen"
   end
 
   # The shared search pill set its placeholder #aaa on a #ccc field, 1.3:1,

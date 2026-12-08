@@ -29,19 +29,19 @@ class VerifyEmailBannerTest < ActionDispatch::IntegrationTest
     sign_in(member(verified: false))
 
     get root_path
-    assert_select "aside.verify-email-notice p", text: I18n.t("verify.needed")
-    assert_select "aside.verify-email-notice form[action=?]", resend_verification_path
+    assert_select "aside.verify_email_notice p", text: I18n.t("verify.needed")
+    assert_select "aside.verify_email_notice form[action=?]", resend_verification_path
 
     get root_path
-    assert_select "aside.verify-email-notice", count: 0
+    assert_select "aside.verify_email_notice", count: 0
   end
 
   test "a verified account and a guest see no banner" do
     get root_path
-    assert_select "aside.verify-email-notice", count: 0
+    assert_select "aside.verify_email_notice", count: 0
 
     sign_in(member(verified: true))
     get root_path
-    assert_select "aside.verify-email-notice", count: 0
+    assert_select "aside.verify_email_notice", count: 0
   end
 end

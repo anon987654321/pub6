@@ -38,9 +38,9 @@
   }
   .button:active,
   button:active,
-  .interaction-press:active,
-  .deal-card:active,
-  .swipe-action:active {
+  .interaction_press:active,
+  .deal_card:active,
+  .swipe_action:active {
     // These transforms apply immediately on :active; disabling transitions alone
     // does not suppress them. Keep the press semantic, not spatial, under reduce.
     transform: none !important;

@@ -282,7 +282,7 @@ export default class extends Controller {
     }
 
     const content = document.createElement("div")
-    content.className = "map-popup"
+    content.className = "map_popup"
 
     const title = document.createElement("strong")
     title.textContent = feature.properties.title || this.pointLabelValue
@@ -356,13 +356,13 @@ export default class extends Controller {
     const canvas = this._rootCanvas()
     if (!canvas) return
 
-    canvas.classList.add("map-fallback")
+    canvas.classList.add("map_fallback")
     const fragment = document.createDocumentFragment()
 
     points.forEach(point => {
       const href = this._safeHref(point.url)
       const item = document.createElement(href ? "a" : "div")
-      item.className = "map-fallback-item"
+      item.className = "map_fallback_item"
       if (href) item.href = href
 
       const label = document.createElement("span")

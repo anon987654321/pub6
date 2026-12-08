@@ -48,22 +48,22 @@ class MessengerChromeTest < ApplicationSystemTestCase
       open_actions
       click_link I18n.t("actions.edit")
     end
-    assert_selector "form.messenger-edit-form textarea", wait: 10
+    assert_selector "form.messenger_edit_form textarea", wait: 10
     assert_log_kept
     caret = page.evaluate_script("(f => [f.id, f.selectionStart, f.value.length])(document.activeElement)")
     assert_equal [ "message_content", "Sees kl 8".length, "Sees kl 8".length ], caret
 
-    find("form.messenger-edit-form textarea").send_keys(:escape)
+    find("form.messenger_edit_form textarea").send_keys(:escape)
     assert_selector "#new_message", wait: 5
-    assert_no_selector "form.messenger-edit-form"
+    assert_no_selector "form.messenger_edit_form"
     assert_log_kept
 
     within("##{ActionView::RecordIdentifier.dom_id(mine)}") do
       open_actions
       click_link I18n.t("actions.edit")
     end
-    find("form.messenger-edit-form textarea").send_keys(" eller 9")
-    find("form.messenger-edit-form input[type=submit]").click
+    find("form.messenger_edit_form textarea").send_keys(" eller 9")
+    find("form.messenger_edit_form input[type=submit]").click
     assert_selector "#new_message", wait: 5
     assert wait_until { mine.reload.content == "Sees kl 8 eller 9" }
     assert_selector "##{ActionView::RecordIdentifier.dom_id(mine)}", text: "Sees kl 8 eller 9"
@@ -74,13 +74,13 @@ class MessengerChromeTest < ApplicationSystemTestCase
     conversation = thread_with_line_from_friend("Hei")
     open_thread(conversation)
 
-    assert_selector ".messenger-composer-preview", visible: :hidden
+    assert_selector ".messenger_composer_preview", visible: :hidden
     find("#new_message input[type=file]", visible: :all).attach_file(file_fixture("tiny.png"), make_visible: true)
-    within(".messenger-composer-preview") do
+    within(".messenger_composer_preview") do
       assert_selector "img[alt=?]".sub("?", I18n.t("messages.chosen_photo").inspect)
       click_button I18n.t("messages.remove_photo")
     end
-    assert_selector ".messenger-composer-preview", visible: :hidden
+    assert_selector ".messenger_composer_preview", visible: :hidden
     assert_equal 0, page.evaluate_script("document.querySelector(\"#new_message input[type=file]\").files.length")
   end
 
@@ -101,7 +101,7 @@ class MessengerChromeTest < ApplicationSystemTestCase
       log.append(line)
     JS
 
-    find(".messenger-composer-area .conversation_unread_pill", wait: 5).click
+    find(".messenger_composer_area .conversation_unread_pill", wait: 5).click
     assert wait_until { page.evaluate_script(at_tail_js) }, "the button did not bring the newest line into view"
     assert_no_selector ".conversation_unread_pill"
   ensure
@@ -132,7 +132,7 @@ class MessengerChromeTest < ApplicationSystemTestCase
 
   # The line's actions sit in a <details>; open it as a click on its summary does.
   def open_actions
-    find("details.msg-actions").execute_script("this.open = true")
+    find("details.msg_actions").execute_script("this.open = true")
   end
 
   def assert_log_kept

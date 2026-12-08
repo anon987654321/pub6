@@ -2,7 +2,7 @@
     replaces it whenever the order moves, so the page follows the kitchen
     without a reload; only the "now" line is a live region, so a screen reader
     hears the new status rather than the whole timeline again. %>
-<%= tag.div id: dom_id(order, :status), class: "order-status" do %>
+<%= tag.div id: dom_id(order, :status), class: "order_status" do %>
   <%= tag.p t("takeaway.status_now", status: t("takeaway.statuses.#{order.status}")), role: "status" %>
   <%= tag.h2 t("takeaway.status_timeline") %>
   <div class="chips">
@@ -11,22 +11,22 @@
         end) %>
   </div>
   <% if (fraction = order.progress_fraction) %>
-    <div class="order-progress" role="presentation">
-      <div class="order-progress-fill" style="--progress: <%= (fraction * 100).round %>%"></div>
+    <div class="order_progress" role="presentation">
+      <div class="order_progress_fill" style="--progress: <%= (fraction * 100).round %>%"></div>
     </div>
   <% end %>
   <%# An unaccepted cart expires on a clock; say so while it still can. Same
       countdown controller as the ETA, pointed at the same kind of deadline. %>
   <% if order.status == "pending" && order.expires_at.present? %>
-    <%= tag.p t("takeaway.cart_expiring"), class: "eta-badge",
+    <%= tag.p t("takeaway.cart_expiring"), class: "eta_badge",
               data: { controller: "countdown", countdown_target_time_value: order.expires_at.iso8601 } %>
   <% end %>
   <% if order.status == "delivered" %>
-    <%= tag.p t("takeaway.delivered"), class: "eta-badge eta-badge--done" %>
+    <%= tag.p t("takeaway.delivered"), class: "eta_badge eta_badge__done" %>
   <% elsif order.status == "cancelled" %>
-    <%= tag.p t("takeaway.order_cancelled"), class: "eta-badge eta-badge--cancelled" %>
+    <%= tag.p t("takeaway.order_cancelled"), class: "eta_badge eta_badge__cancelled" %>
   <% else %>
-    <%= tag.p t("takeaway.eta_calculating"), class: "eta-badge",
+    <%= tag.p t("takeaway.eta_calculating"), class: "eta_badge",
               data: { controller: "countdown", countdown_target_time_value: order.estimated_ready_at.iso8601 } %>
   <% end %>
 

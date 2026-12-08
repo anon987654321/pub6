@@ -62,27 +62,27 @@ class ItemDetailPhotosTest < ActionDispatch::IntegrationTest
 
   test "the colour swatch is drawn without a style attribute" do
     get item_path(@item)
-    assert_select "svg.color-swatch[role=img][aria-label=?] circle[fill]", I18n.t("items.color_named", color: "navy")
-    assert_select ".color-swatch[style]", 0
+    assert_select "svg.color_swatch[role=img][aria-label=?] circle[fill]", I18n.t("items.color_named", color: "navy")
+    assert_select ".color_swatch[style]", 0
   end
 
   test "a palette chip names its colour and its garment, with no inline style" do
     get ai_palette_path
     assert_response :success
-    assert_select ".color-swatch-row .chip", text: /navy\s*, Wool coat/
-    assert_select ".color-swatch-row .chip[title]", 0
-    assert_select ".color-swatch-row svg.color-swatch[aria-hidden=true]"
-    assert_select ".color-swatch-row [style]", 0
+    assert_select ".color_swatch_row .chip", text: /navy\s*, Wool coat/
+    assert_select ".color_swatch_row .chip[title]", 0
+    assert_select ".color_swatch_row svg.color_swatch[aria-hidden=true]"
+    assert_select ".color_swatch_row [style]", 0
   end
 
   # Eight actions sat in one row. Worn today, joy and Edit stay in reach; AI
   # analysis, tagging, the declutter review and archiving sit under More tools.
   test "the item page leads with its everyday actions and folds the rest away" do
     get item_path(@item)
-    nav = "nav.item-detail-actions"
+    nav = "nav.item_detail_actions"
     assert_select "#{nav} > form[action=?]", wear_item_path(@item)
     assert_select "#{nav} > a[href=?]", edit_item_path(@item)
-    assert_select "#{nav} > details.wardrobe-more-tools > summary", text: I18n.t("wardrobe.more_tools")
+    assert_select "#{nav} > details.wardrobe_more_tools > summary", text: I18n.t("wardrobe.more_tools")
     [ ai_analyze_item_path(@item), ai_tag_item_path(@item), archive_item_path(@item) ].each do |path|
       assert_select "#{nav} > details form[action=?]", path
     end

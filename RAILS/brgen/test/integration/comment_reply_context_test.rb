@@ -29,7 +29,7 @@ class CommentReplyContextTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#comment_#{@answer.id} header", text: /Svarer @spoer/
-    assert_select "#comment_#{@question.id} > article > header .comment-replying-to", 0
+    assert_select "#comment_#{@question.id} > article > header .comment_replying_to", 0
   end
 
   test "the age reads with siden and carries the full date" do

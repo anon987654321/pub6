@@ -88,7 +88,7 @@ class CheckRequiresResolveTest < Minitest::Test
   #
   # walk.js carried three. The one that mattered was in classSig: the class
   # attribute was never split, so every element with more than one class keyed
-  # as `a.brand-mark brgen-logo-mark` instead of `a.brand-mark.brgen-logo-mark`,
+  # as `a.brand_mark brgen-logo-mark` instead of `a.brand_mark.brgen_logo_mark`,
   # and VOLATILE_CLASS filtered the whole blob or none of it. Every layout
   # snapshot baseline written before the extraction compared against a key
   # format that no longer existed: 739 removals and 965 additions across 69

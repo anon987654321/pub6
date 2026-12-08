@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-# The demo's outfits rendered as div.plan-list/div.plan-row, a list a screen
+# The demo's outfits rendered as div.plan_list/div.plan_row, a list a screen
 # reader could not count; the creator profile form wrapped each single field
 # in a fieldset with no legend, a group of one with no name.
 class PlanListsMarkupTest < ActionDispatch::IntegrationTest
@@ -14,7 +14,7 @@ class PlanListsMarkupTest < ActionDispatch::IntegrationTest
 
     get demo_wardrobe_path
     assert_response :success
-    assert_select "ul.plan-list > li.plan-row strong", text: "Søndagsbrunsj"
+    assert_select "ul.plan_list > li.plan_row strong", text: "Søndagsbrunsj"
   end
 
   # The dressing room had a read-only mode (savable: false) for exactly this
