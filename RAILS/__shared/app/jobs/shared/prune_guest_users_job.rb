@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 require "shared/contracts"
-require File.join(Shared::Contracts.root, "OPENBSD", "lib", "load_average")
+# RAILS owns its load guard; OPENBSD keeps only the host image (f1ef860).
+require_relative "../../../lib/operator/load_average"
 
 module Shared
   # Delete guest rows nobody is behind any more.
