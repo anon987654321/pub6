@@ -70,6 +70,14 @@ module StaticDns
     nameserver(root: root)
     declared = zone_declarations(root: root)
     files = zones(root: root)
+    errors = declaration_errors(root, declared, files)
+    errors.concat(zone_record_errors(root))
+    errors.concat(certificate_errors(root, files))
+    errors
+  end
+
+  # nsd.conf must name every zone file exactly once with the signed name.
+  def declaration_errors(root, declared, files)
     names = declared.map(&:first)
     errors = []
     errors << "no zone source files" if files.empty?
@@ -81,18 +89,28 @@ module StaticDns
     declared.each do |domain, file|
       errors << "#{domain}: expected #{domain}.zone.signed" unless file == "#{domain}.zone.signed"
     end
+    errors
+  end
 
-    zone_paths(root: root).each do |path|
+  # Every zone file declares its own origin, one SOA, two apex
+  # nameservers, one apex SPF record and one DMARC record.
+  def zone_record_errors(root)
+    zone_paths(root: root).filter_map do |path|
       domain = File.basename(path, ".zone")
       body = File.read(path, encoding: "UTF-8")
-      errors << "#{domain}: origin mismatch" unless body[/^\$ORIGIN\s+(\S+)/, 1] == "#{domain}."
-      errors << "#{domain}: expected one apex SOA" unless body.scan(/^@\s+IN\s+SOA\s+/).size == 1
-      errors << "#{domain}: expected two distinct apex nameservers" unless body.scan(/^@\s+IN\s+NS\s+(\S+)/).flatten.uniq.size == 2
-      errors << "#{domain}: expected one apex SPF record" unless body.scan(/^@\s+IN\s+TXT\s+"v=spf1\b/).size == 1
-      errors << "#{domain}: expected one DMARC record" unless body.scan(/^_dmarc\s+IN\s+TXT\b/).size == 1
-    end
+      issues = []
+      issues << "#{domain}: origin mismatch" unless body[/^\$ORIGIN\s+(\S+)/, 1] == "#{domain}."
+      issues << "#{domain}: expected one apex SOA" unless body.scan(/^@\s+IN\s+SOA\s+/).size == 1
+      issues << "#{domain}: expected two distinct apex nameservers" unless body.scan(/^@\s+IN\s+NS\s+(\S+)/).flatten.uniq.size == 2
+      issues << "#{domain}: expected one apex SPF record" unless body.scan(/^@\s+IN\s+TXT\s+"v=spf1\b/).size == 1
+      issues << "#{domain}: expected one DMARC record" unless body.scan(/^_dmarc\s+IN\s+TXT\b/).size == 1
+      issues
+    end.flatten
+  end
 
+  def certificate_errors(root, files)
     certs = certificates(root: root)
+    errors = []
     errors << "acme-client.conf has no certificate declarations" if certs.empty?
     certs.each do |domain, sans|
       labels = files.fetch(domain, [])

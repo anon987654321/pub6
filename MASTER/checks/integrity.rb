@@ -36,33 +36,49 @@ module Deploy
       incomplete << "no checks" if checks.empty?
       checks.each do |name, command|
         output, status = execute(command, root, runner)
-        case status
-        when 0 then io.puts "integrity0: #{name} PASS"
-        when 3
-          incomplete << name
-          io.puts "integrity0: #{name} INCONCLUSIVE"
-        else
-          failed << name
-          io.puts "integrity0: #{name} FAIL (exit #{status})"
-        end
-        io.puts output unless output.empty?
+        record_check(name, status, output, io, failed, incomplete)
       end
 
+      verdict(failed, incomplete, io)
+    end
+
+    def record_check(name, status, output, io, failed, incomplete)
+      case status
+      when 0 then io.puts "integrity0: #{name} PASS"
+      when 3
+        incomplete << name
+        io.puts "integrity0: #{name} INCONCLUSIVE"
+      else
+        failed << name
+        io.puts "integrity0: #{name} FAIL (exit #{status})"
+      end
+      io.puts output unless output.empty?
+    end
+
+    # Strict mode treats incomplete coverage as failure; anything else is
+    # an honest INCONCLUSIVE, never a silent pass.
+    def verdict(failed, incomplete, io)
       io.puts "integrity: incomplete - #{incomplete.join(', ')}" unless incomplete.empty?
-      unless failed.empty?
-        io.puts "integrity: FAIL - #{failed.join(', ')}"
+      return fail_verdict(failed, io) unless failed.empty?
+
+      if incomplete.any? && %w[1 true yes on].include?(ENV["CHECK_STRICT_INCONCLUSIVE"].to_s.downcase)
+        io.puts "integrity: FAIL - incomplete coverage"
         return 1
       end
-      unless incomplete.empty?
-        if %w[1 true yes on].include?(ENV["CHECK_STRICT_INCONCLUSIVE"].to_s.downcase)
-          io.puts "integrity: FAIL - incomplete coverage"
-          return 1
-        end
-        io.puts "integrity: INCONCLUSIVE - #{incomplete.join(', ')}"
-        return 3
-      end
+      return incomplete_verdict(incomplete, io) if incomplete.any?
+
       io.puts "integrity: clean"
       0
+    end
+
+    def fail_verdict(failed, io)
+      io.puts "integrity: FAIL - #{failed.join(', ')}"
+      1
+    end
+
+    def incomplete_verdict(incomplete, io)
+      io.puts "integrity: INCONCLUSIVE - #{incomplete.join(', ')}"
+      3
     end
 
     def execute(command, root, runner)

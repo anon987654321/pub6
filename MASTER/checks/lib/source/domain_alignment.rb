@@ -27,6 +27,20 @@ module Deploy
       registry = parse_registry_entries
       routes = parse_registry_subdomains
 
+      compare_dns(result, openbsd, registry)
+      validate_routes(result, routes)
+      relayd_keys = compare_relayd(result, registry.keys)
+
+      live_domains_check(result, registry.keys, relayd_keys)
+
+      result
+    end
+
+    private
+
+    # Every registry domain must exist in DNS with exactly the expected
+    # subdomains.
+    def compare_dns(result, openbsd, registry)
       missing_dns = registry.keys - openbsd.keys
       result.fail("domain set mismatch: missing DNS #{missing_dns.sort.join(', ')}") if missing_dns.any?
 
@@ -38,7 +52,9 @@ module Deploy
         result.fail("#{domain}: DNS missing #{missing.join(', ')}") if missing.any?
         result.fail("#{domain}: DNS extra #{extra.join(', ')}") if extra.any?
       end
+    end
 
+    def validate_routes(result, routes)
       %w[tv dating takeaway maps messenger].each do |subapp|
         routes.fetch(subapp.to_sym).each do |label|
           next if COMMON_SUBAPPS.include?(label) || MASTER_ONLY_SUBAPPS.include?(label)
@@ -55,26 +71,22 @@ module Deploy
 
         result.fail("routes radio lists unknown label #{label}")
       end
+    end
 
+    # Derived, for the same reason the port table above it is. A literal list
+    # of the four app apexes stood here -- the last hardcoded fleet list
+    # inside the check whose whole purpose is proving the fleet agrees.
+    # A fourth app would have shipped with no keypair assertion and the check would
+    # have passed, which is exactly how relayd.conf drifted unnoticed for ports.
+    def compare_relayd(result, domains)
       Inventory.new(root: ROOT.to_s).mirror_errors.each { |error| result.fail(error) }
       relayd_keys = parse_relayd_keypairs
-      result.checked!(registry.size)
-
-      # Derived, for the same reason the port table above it is. A literal list
-      # of the four app apexes stood here -- the last hardcoded fleet list
-      # inside the check whose whole purpose is proving the fleet agrees.
-      # A fourth app would have shipped with no keypair assertion and the check would
-      # have passed, which is exactly how relayd.conf drifted unnoticed for ports.
+      result.checked!(domains.size)
       live_apexes.each do |dom|
         result.fail("relayd.conf missing tls keypair for #{dom}") unless relayd_keys.include?(dom)
       end
-
-      live_domains_check(result, registry.keys, relayd_keys)
-
-      result
+      relayd_keys
     end
-
-    private
 
     # LIVE_DOMAINS must be exactly the city apexes relayd holds a keypair for.
     #
