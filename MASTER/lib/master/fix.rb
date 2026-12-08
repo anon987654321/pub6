@@ -179,6 +179,7 @@ module Master
       @foreign_paths = @ledger.since(@first_receipt).receipts.select { |r| r.tool == "foreign_change" }.map(&:target).to_set
       seen = { previous => 0 }
       @max_passes.times do |pass|
+        @architecture = previous.fetch(:architecture)
         outcomes = repair_pass(files, current, pass)
         @journal&.checkpoint("rescan", pass: pass + 1)
         current = scan(files)
@@ -258,7 +259,6 @@ module Master
     def repair_pass(files, current, pass)
       @journal&.checkpoint("repair", pass: pass + 1)
       @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
-      @architecture = current.measure.fetch(:architecture)
       chunks = repair_scopes(files - current.skipped.keys)
       pending = @journal&.state&.fetch("pending_chunk", nil)
       # Resume the interrupted owner first, then review every other owner again.
@@ -504,7 +504,7 @@ module Master
       remaining = Scan.new(files, root: @root).run
       return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless remaining.measure == before
       log_changes(changed, remaining, files)
-      closing = verdict(changed, verified, remaining, outcomes, stop_reason)
+      closing = verdict(changed, verified, remaining, outcomes, stop_reason, before.fetch(:architecture))
       return result("INCONCLUSIVE", "scope changed during final review; rerun on stable inputs") unless remaining.measure == before
       if closing.status == "PASS"
         gap = candidate_application_gap
@@ -519,7 +519,7 @@ module Master
       @log.out("fix", git("diff", "--stat", "--", *files).to_s.lines.last.to_s.strip) unless changed.empty?
     end
 
-    def verdict(changed, verified, remaining, outcomes, stop_reason)
+    def verdict(changed, verified, remaining, outcomes, stop_reason, architecture)
       worst = outcomes.map(&:status).find { |s| %w[REFUSED FAIL].include?(s) }
       return result(worst, "the model reported #{worst}") if worst
       return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
@@ -540,7 +540,7 @@ module Master
       @journal&.checkpoint("council review")
       council_gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
                                          paths: changed, specialists: @council, ledger: @ledger,
-                                         required: architecture_growth?(remaining.measure.fetch(:architecture)) ||
+                                         required: architecture_growth?(architecture) ||
                                                    evidence.receipts.any? { |r| r.tool == "council" })
       return result("INCONCLUSIVE", council_gap) if council_gap
 

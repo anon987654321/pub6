@@ -162,6 +162,16 @@ class TestFix < Minitest::Test
     assert_equal measured, Master::Scan.architecture(identities.reverse)
   end
 
+  def test_duplicate_excess_cannot_hide_behind_fewer_groups
+    runner = fix
+    before = Master::Scan.architecture([["a", "x"], ["b", "x"], ["c", "y"], ["d", "y"]])
+    after = Master::Scan.architecture([["a", "x"], ["b", "x"], ["c", "x"], ["d", "x"]])
+    assert_equal 2, Master::Scan.architecture_counts(before).fetch(:duplicate_excess_paths)
+    assert_equal 3, Master::Scan.architecture_counts(after).fetch(:duplicate_excess_paths)
+    runner.instance_variable_set(:@architecture_baseline, before)
+    assert runner.send(:architecture_growth?, after)
+  end
+
   def test_architecture_growth_requests_review_without_treating_counts_as_findings
     runner = fix
     before = Master::Scan.architecture([["a.rb", "a"], ["b.rb", "b"]])

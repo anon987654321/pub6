@@ -120,7 +120,8 @@ module Master
     end
 
     def self.architecture_counts(observation)
-      observation.transform_values { |value| value.is_a?(Array) ? value.size : value }
+      counts = observation.transform_values { |value| value.is_a?(Array) ? value.size : value }
+      counts.merge(duplicate_excess_paths: observation.fetch(:identical_content).sum { |group| group.size - 1 })
     end
 
     private
