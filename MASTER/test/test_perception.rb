@@ -96,6 +96,11 @@ class TestPerception < Minitest::Test
     assert_equal [scope], view.unresolved([scope], result)
     refute @ledger.receipts.last.ok
     refute_empty @ledger.receipts.last.before
+    artifact = File.join(@dir, "RAILS", "brgen.png")
+    assert File.file?(artifact)
+    assert_equal [1280, 800], Master::Perception.send(:new, root: @dir, ledger: @ledger,
+                                                      browser: "/fixture/browser", model: @model,
+                                                      runner: @runner, log: quiet_log).send(:photograph_dimensions, File.binread(artifact))
   end
 
   def test_rails_home_build_failure_prevents_capture
