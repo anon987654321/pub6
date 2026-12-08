@@ -69,6 +69,26 @@ class TestReleasePlan < Minitest::Test
     end
   end
 
+  def test_missing_relayd_and_master_ci_are_explicit_gaps
+    with_checkout do |root|
+      gaps = Deploy::ReleasePlan.new(root: root, io: StringIO.new).run("master")
+      assert_includes gaps, "relayd mirror missing"
+      assert_includes gaps, "master: executable workstation CI entrypoint missing"
+    end
+  end
+
+  def test_git_environment_cannot_redirect_plan
+    with_checkout do |root|
+      previous = ENV["GIT_DIR"]
+      ENV["GIT_DIR"] = File.join(root, "nonexistent")
+      out = StringIO.new
+      Deploy::ReleasePlan.new(root: root, io: out).run("all")
+      assert_includes out.string, "git0: clean"
+    ensure
+      ENV["GIT_DIR"] = previous
+    end
+  end
+
   def test_mirror_only_plan_pins_tree_without_selecting_apps
     with_checkout do |root|
       out = StringIO.new
@@ -119,7 +139,7 @@ class TestReleasePlan < Minitest::Test
           master:
             domain: ai.brgen.no
             port: 53187
-            deploy_script: OPENBSD/bin/vps_deploy_master.sh
+            deploy_script: RAILS/master/master.sh
             deploy_root: RAILS/master
           brgen:
             domain: brgen.no

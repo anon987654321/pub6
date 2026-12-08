@@ -64,7 +64,7 @@ module Deploy
       gaps << "checkout must be clean on main at cached origin/main" unless dirty.empty? && branch == "main" && sha == upstream
       gaps << "configured SSH identity unavailable" unless File.file?(identity) && File.readable?(identity)
       selected.each do |app|
-        if app.deploy_group == "rails" && !File.executable?(File.join(@root, app.deploy_root, "bin/ci"))
+        if !File.executable?(File.join(@root, app.deploy_root, "bin/ci"))
           gaps << "#{app.name}: executable workstation CI entrypoint missing"
         end
       end
@@ -75,6 +75,7 @@ module Deploy
         gaps.concat(missing.map { |path| "#{app.name}: committed native source missing or unsafe: #{path}" })
         gaps << "#{app.name}: native web migration and rollback not verified"
       end
+      gaps.concat(inventory.mirror_errors)
       gaps << "fresh origin/main and target host identity not verified"
       gaps << "off-host build, compatible artifacts, transfer and rollback workflow not restored"
       gaps.each { |gap| @io.puts "deploy0: BLOCKED #{gap}" }
@@ -99,7 +100,8 @@ module Deploy
     end
 
     def git(*args)
-      out, err, status = Open3.capture3({ "GIT_OPTIONAL_LOCKS" => "0" }, "git", "-C", @root, *args)
+      env = { "GIT_OPTIONAL_LOCKS" => "0", "GIT_DIR" => nil, "GIT_WORK_TREE" => nil, "GIT_INDEX_FILE" => nil }
+      out, err, status = Open3.capture3(env, "git", "--no-replace-objects", "-C", @root, *args)
       raise ArgumentError, "git #{args.join(' ')}: #{err.strip}" unless status.success?
 
       out.chomp

@@ -381,6 +381,10 @@ own verification. Unset these overrides to restore the preceding contract.
 Do not replace the legacy origin or redirect billing, pairing or chat routes
 merely because the new face passes its staging probe.
 
+The compatibility entrypoints `zsh RAILS/deploy.sh TARGET` and each app's
+`<app>.sh` now delegate to MASTER's read-only plan. They cannot authorize a
+live deployment. The legacy mutation helpers remain unadmitted.
+
 ## Off-host integrity
 
 ```zsh

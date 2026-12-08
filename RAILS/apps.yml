@@ -1,6 +1,6 @@
 # Rails deploy matrix — canonical inventory for RAILS.
 #
-# deploy_root: tracked tree copied to /home/<app>/app by <app>.sh
+# deploy_root: source tree for release preparation; app scripts currently plan only.
 # status: done | port | missing | planned
 #
 # deploy_order controls serial production ordering; groups are derived from the
@@ -336,7 +336,7 @@ apps:
     stack_now: Rails 8.2.0.alpha, Falcon, MASTER runtime (pub6 candidate; legacy production migration pending), OpenBSD, relayd
     # Rails owns the web application; the retained legacy deployer is not an
     # activation path for this candidate. Keep the master deployment group separate.
-    deploy_script: OPENBSD/bin/vps_deploy_master.sh
+    deploy_script: RAILS/master/master.sh
     deploy_root: RAILS/master
     public: true
     features:

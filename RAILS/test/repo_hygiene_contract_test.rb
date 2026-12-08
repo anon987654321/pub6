@@ -110,16 +110,19 @@ class RepoHygieneContractTest < Minitest::Test
     assert_equal names.sort, declared.sort
   end
 
-  def test_openbsd_has_operator_surfaces
+  def test_master_owns_operator_surfaces
     %w[
-      OPENBSD/OPERATOR.sh
-      OPENBSD/bin/check
-      OPENBSD/lib/check_environment.rb
-      OPENBSD/checks/integrity_check.rb
-      OPENBSD/bin/vps_ci.sh
+      MASTER/bin/master
+      MASTER/lib/master/release_plan.rb
+      MASTER/lib/master/master_release.rb
+      MASTER/checks/integrity.rb
+      MASTER/data/operator.yml
     ].each do |rel|
-      assert File.exist?(File.join(REPO_ROOT, rel)), "missing #{rel}"
+      assert File.file?(File.join(REPO_ROOT, rel)), "missing #{rel}"
     end
+    assert_empty git_files("OPENBSD").reject { |path|
+      path == "OPENBSD/README.md" || path == "OPENBSD/data/root.crontab" || path.start_with?("OPENBSD/mirror/")
+    }, "operator tooling belongs in MASTER, not the host image"
   end
 
   def test_rails_has_no_retired_tools_requires
