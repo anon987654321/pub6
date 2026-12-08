@@ -19,43 +19,63 @@ module Master
 
       def render_file(path, text:, language: "en", env: ENV, runner: ProcessRunner)
         raise ArgumentError, "voice rendering prohibited on production" if ProductionHost.detected?(env: env)
-        raise ArgumentError, "language must be en or nb" unless %w[en nb].include?(language)
-        raise ArgumentError, "speech input too large" if text.bytesize > Voice::MAX_SPEECH_BYTES
-        raise ArgumentError, "speech input must be valid UTF-8" unless text.valid_encoding? && !text.include?("\0")
-        raise Errno::EEXIST, path if File.exist?(path) || File.symlink?(path)
+        validate_speech!(path, text, language)
 
-        engine = %w[say espeak-ng espeak].filter_map { |name| executable(name, env) }.first
-        ffmpeg = executable("ffmpeg", env)
-        raise ArgumentError, "local say or eSpeak and ffmpeg required" unless engine && ffmpeg
-
+        engine, ffmpeg = resolve_engines(env)
         words = Voice.new(File.basename(engine), language: language).spoken(text)
         raise ArgumentError, "no speakable prose" if words.empty?
         raise ArgumentError, "shaped speech too large" if words.bytesize > Voice::MAX_SPEECH_BYTES
 
         Dir.mktmpdir("master-speech-") do |dir|
-          raw = File.join(dir, "native.wav")
-          mixed = File.join(dir, "house.wav")
-          if File.basename(engine) == "say"
-            native_voice = env["MASTER_SAY_VOICE"]
-            raise ArgumentError, "set MASTER_SAY_VOICE to an installed Norwegian voice" if language == "nb" && native_voice.to_s.empty?
+          write_rendered(path, runner, engine, ffmpeg, words, language, env, dir)
+        end
+      end
 
-            input = File.join(dir, "speech.txt")
-            File.write(input, words)
-            argv = [engine, "-o", raw, "--data-format=LEI16@24000", "-f", input]
-            argv += ["-v", native_voice] unless native_voice.to_s.empty?
-          else
-            argv = [engine, "-v", language, "-w", raw, "--", words]
-          end
-          run!(runner, argv, dir)
-          run!(runner, [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-i", raw,
-                        "-af", HOUSE_CHAIN, "-ar", "24000", "-c:a", "pcm_s16le", mixed], dir)
-          bytes = File.binread(mixed)
-          unless bytes.start_with?("RIFF") && bytes.byteslice(8, 4) == "WAVE" && bytes.bytesize > 44
-            raise IOError, "invalid rendered WAV"
+      def validate_speech!(path, text, language)
+        raise ArgumentError, "language must be en or nb" unless %w[en nb].include?(language)
+        raise ArgumentError, "speech input too large" if text.bytesize > Voice::MAX_SPEECH_BYTES
+        raise ArgumentError, "speech input must be valid UTF-8" unless text.valid_encoding? && !text.include?("\0")
+        raise Errno::EEXIST, path if File.exist?(path) || File.symlink?(path)
+      end
+
+      def resolve_engines(env)
+        engine = %w[say espeak-ng espeak].filter_map { |name| executable(name, env) }.first
+        ffmpeg = executable("ffmpeg", env)
+        raise ArgumentError, "local say or eSpeak and ffmpeg required" unless engine && ffmpeg
+
+        [engine, ffmpeg]
+      end
+
+      # Synthesize with the native engine, apply the historical house chain
+      # and atomically publish the WAV at the requested path.
+      def write_rendered(path, runner, engine, ffmpeg, words, language, env, dir)
+        raw = File.join(dir, "native.wav")
+        mixed = File.join(dir, "house.wav")
+        run!(runner, synthesis_argv(engine, raw, words, language, env, dir), dir)
+        run!(runner, [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-i", raw,
+                      "-af", HOUSE_CHAIN, "-ar", "24000", "-c:a", "pcm_s16le", mixed], dir)
+        bytes = File.binread(mixed)
+        unless bytes.start_with?("RIFF") && bytes.byteslice(8, 4) == "WAVE" && bytes.bytesize > 44
+          raise IOError, "invalid rendered WAV"
+        end
+
+        File.open(path, File::WRONLY | File::CREAT | File::EXCL, 0o600) { |file| file.write(bytes) }
+        bytes.bytesize
+      end
+
+      def synthesis_argv(engine, raw, words, language, env, dir)
+        if File.basename(engine) == "say"
+          native_voice = env["MASTER_SAY_VOICE"]
+          if language == "nb" && native_voice.to_s.empty?
+            raise ArgumentError, "set MASTER_SAY_VOICE to an installed Norwegian voice"
           end
 
-          File.open(path, File::WRONLY | File::CREAT | File::EXCL, 0o600) { |file| file.write(bytes) }
-          bytes.bytesize
+          input = File.join(dir, "speech.txt")
+          File.write(input, words)
+          argv = [engine, "-o", raw, "--data-format=LEI16@24000", "-f", input]
+          native_voice.to_s.empty? ? argv : argv + ["-v", native_voice]
+        else
+          [engine, "-v", language, "-w", raw, "--", words]
         end
       end
 

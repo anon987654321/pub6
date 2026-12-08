@@ -93,12 +93,8 @@ module Master
       when "agent-contracts" then agent_contracts(paths)
       when "sandbox" then sandbox(paths)
       when "models" then finish(prepare_models(paths))
-      when "research"
-        require_relative "research"
-        finish(Research.new(env: @env, io: @io, ledger: @ledger).run(paths))
-      when "browse"
-        require_relative "browser"
-        finish(Browser.new(env: @env, io: @io, ledger: @ledger).run(paths))
+      when "research" then finish(research_command(paths))
+      when "browse" then finish(browse_command(paths))
       when "photo-review" then photo_review(paths)
       when "capture" then finish(capture(paths))
       when "council-tally" then finish(council_tally(paths))
@@ -106,10 +102,23 @@ module Master
       when "grep" then finish(repo_grep(paths))
       when "affected" then finish(affected(paths))
       when "help", "-h", "--help" then show(HELP)
-      else
-        Log.out("master", "unknown command #{command}; see master help")
-        1
+      else unknown_command(command)
       end
+    end
+
+    def research_command(paths)
+      require_relative "research"
+      Research.new(env: @env, io: @io, ledger: @ledger).run(paths)
+    end
+
+    def browse_command(paths)
+      require_relative "browser"
+      Browser.new(env: @env, io: @io, ledger: @ledger).run(paths)
+    end
+
+    def unknown_command(command)
+      Log.out("master", "unknown command #{command}; see master help")
+      1
     end
 
     def deploy(args)
@@ -374,11 +383,7 @@ module Master
           if @deferred_local && !@provider && keyless_boot? && !line.empty? && !line.start_with?("/")
             next if public_compute.greeting?(line) && public_reply(line)
 
-            outcome = prepare_terminal_lead do
-              @deferred_local = false
-              converse(line)
-              repl_loop(boot: false)
-            end
+            outcome = deferred_lead(line)
             return outcome if outcome.is_a?(Integer)
 
             Log.out("model", "#{outcome.status} #{outcome.reason}", io: @io)
@@ -396,6 +401,16 @@ module Master
       0
     ensure
       @voice&.stop
+    end
+
+    # The first free-form prompt can wake the deferred local model; an
+    # Integer outcome exits the REPL instead of prompting again.
+    def deferred_lead(line)
+      prepare_terminal_lead do
+        @deferred_local = false
+        converse(line)
+        repl_loop(boot: false)
+      end
     end
 
     def run_command(line)

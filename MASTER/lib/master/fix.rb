@@ -110,20 +110,14 @@ module Master
       return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless git("rev-parse", "--is-inside-work-tree") == "true\n"
 
       @journal&.checkpoint("scope")
-      files, source = @journal&.scope ? [@journal.scope, "interrupted repair"] : scope(@journal ? @journal.args : args)
-      @unadmitted = @journal&.omitted&.dup || []
+      files, source = restore_scope(args)
       files = admit(files)
       @journal&.admit(files, @unadmitted)
       return result("REFUSED", "nothing restorable in scope") if files.empty?
 
       @first_receipt = @journal ? 0 : @ledger.receipts.size
       @log.out("fix", "scope #{files.size} files from #{source}")
-      @journal&.checkpoint("baseline")
-      baseline = scan(files)
-      @architecture_baseline = baseline.measure.fetch(:architecture)
-      record_architecture("baseline", @architecture_baseline)
-      @log.out("fix", "baseline #{baseline.findings.size} findings")
-      baseline.skipped.each { |path, reason| @log.out("fix", "not scanned #{path}: #{reason}") }
+      baseline = scan_baseline(files)
       return offline(baseline) unless @agent
 
       @council_feedback = @journal&.rejected_feedback(@ledger, baseline.measure)
@@ -134,6 +128,24 @@ module Master
       result("INCONCLUSIVE", e.message)
     rescue ArgumentError, SystemCallError => e
       result("INCONCLUSIVE", e.message)
+    end
+
+    # Resume the interrupted scope first; a fresh run derives it from args.
+    def restore_scope(args)
+      files, source = @journal&.scope ? [@journal.scope, "interrupted repair"] : scope(@journal ? @journal.args : args)
+      @unadmitted = @journal&.omitted&.dup || []
+      [files, source]
+    end
+
+    # Measure the admitted scope and retain the architecture baseline.
+    def scan_baseline(files)
+      @journal&.checkpoint("baseline")
+      baseline = scan(files)
+      @architecture_baseline = baseline.measure.fetch(:architecture)
+      record_architecture("baseline", @architecture_baseline)
+      @log.out("fix", "baseline #{baseline.findings.size} findings")
+      baseline.skipped.each { |path, reason| @log.out("fix", "not scanned #{path}: #{reason}") }
+      baseline
     end
 
     private
@@ -277,31 +289,14 @@ module Master
       @journal&.checkpoint("repair", pending_chunk: chunk)
       first = @ledger.receipts.size
       diagnostics = @test_feedback ? @test_feedback.fetch(:ids) : []
-      # Earlier owners may have changed inputs since the pass baseline.
-      current = scan(chunk)
-      observe_foreign(current.measure.fetch(:identities))
-      held, eligible = owner_units(chunk).values.partition { |unit| unit.any? { |path| @foreign_paths.include?(path) } }
-      if held.any?
-        reason = "preserved conflicting owner files: #{held.flatten.join(', ')}"
-        @log.out("fix", reason)
-        @journal&.checkpoint("repair", pending_chunk: nil)
-        return [result("INCONCLUSIVE", reason)] + (eligible.empty? ? [] : repair_chunk(eligible.flatten, current))
-      end
+      current, held = foreign_hold(chunk, current)
+      return held if held
 
       outcome = @tools.with_write_scope(chunk, diagnostic_receipts: diagnostics, expected_digests: @expected_digests) { ask(chunk, current) }
       events = @ledger.since(first).receipts
-      failure = events.find { |r| !r.ok && %w[provider_error provider_context_overflow].include?(r.tool) }
-      if failure
-        split = context_split(chunk, events, failure)
-        if split
-          @context_splits[chunk] = split
-          @log.out("fix", "context overflow: splitting #{chunk.size} files into #{split.map(&:size).join(' + ')}")
-          return split.flat_map { |part| repair_chunk(part, current) }
-        end
-        reason = "provider interrupted repair: #{failure.output}"
-        @journal&.pause(reason)
-        raise Paused, reason
-      end
+      interrupted = provider_interrupt(chunk, events, current)
+      return interrupted if interrupted
+
       stall = events.find { |r| r.tool == "agent_stop" && r.target == "observation" && !r.ok }
       if stall
         @journal&.pause(stall.output)
@@ -309,6 +304,39 @@ module Master
       end
       @journal&.checkpoint("repair", pending_chunk: nil)
       [outcome]
+    end
+
+    # Earlier owners may have changed inputs since the pass baseline; those
+    # owners are preserved and reported while the rest of the chunk repairs.
+    def foreign_hold(chunk, current)
+      current = scan(chunk)
+      observe_foreign(current.measure.fetch(:identities))
+      held, eligible = owner_units(chunk).values.partition { |unit| unit.any? { |path| @foreign_paths.include?(path) } }
+      return [current, nil] if held.empty?
+
+      reason = "preserved conflicting owner files: #{held.flatten.join(', ')}"
+      @log.out("fix", reason)
+      @journal&.checkpoint("repair", pending_chunk: nil)
+      results = [result("INCONCLUSIVE", reason)]
+      results.concat(repair_chunk(eligible.flatten, current)) unless eligible.empty?
+      [current, results]
+    end
+
+    # A provider failure either splits the chunk for context or pauses the
+    # whole repair; only measured overflow splits, never anything else.
+    def provider_interrupt(chunk, events, current)
+      failure = events.find { |r| !r.ok && %w[provider_error provider_context_overflow].include?(r.tool) }
+      return nil unless failure
+
+      split = context_split(chunk, events, failure)
+      if split
+        @context_splits[chunk] = split
+        @log.out("fix", "context overflow: splitting #{chunk.size} files into #{split.map(&:size).join(' + ')}")
+        return split.flat_map { |part| repair_chunk(part, current) }
+      end
+      reason = "provider interrupted repair: #{failure.output}"
+      @journal&.pause(reason)
+      raise Paused, reason
     end
 
     # Retry only measured overflow with observation-only history, never after
