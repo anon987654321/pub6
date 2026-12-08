@@ -56,6 +56,29 @@ class TestPublicCompute < Minitest::Test
     end
   end
 
+  def test_recovered_free_route_is_rediscovered_while_fallback_is_healthy
+    env = { "OPENROUTER_API_KEY" => "fixture", "GEMINI_API_KEY" => "fixture", "MASTER_CREDIT_COMPUTE" => "1" }
+    compute = Master::PublicCompute.new(env: env, io: StringIO.new, inventory: ->(*) { [] })
+    now = Master::ProcessRunner.clock
+    calls = []
+    fixture = Module.new do
+      define_method(:chat) do |**request|
+        calls << label
+        raise Master::Provider::Error, "quota" if label == "openrouter:openrouter/free" && calls.size == 1
+
+        { text: "Hello.", calls: [] }
+      end
+    end
+    # Stub construction, not the network or a live provider account.
+    build = Master::Provider.method(:new)
+    factory = ->(**args) { build.call(**args).extend(fixture) }
+    Master::Provider.stub(:new, factory) do
+      Master::ProcessRunner.stub(:clock, now) { assert_equal "Hello.", compute.reply("hello") }
+      Master::ProcessRunner.stub(:clock, now + 61) { assert_equal "Hello.", compute.reply("hello") }
+    end
+    assert_equal ["openrouter:openrouter/free", "gemini:gemini-flash-lite-latest", "openrouter:openrouter/free"], calls
+  end
+
   def test_replicate_uses_prediction_api_and_never_follows_returned_urls
     calls = []
     compute = Master::PublicCompute.new(env: { "REPLICATE_API_KEY" => "fixture", "MASTER_CREDIT_COMPUTE" => "1" },

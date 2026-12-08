@@ -31,6 +31,7 @@ module Master
       @inventory = inventory || method(:catalog)
       @routes = []
       @retry_at = {}
+      @discovered_at = nil
       @label = nil
     end
 
@@ -43,6 +44,8 @@ module Master
     def discover
       @routes = []
       return @routes unless enabled?
+
+      @discovered_at = ProcessRunner.clock
 
       GATEWAYS.each do |name, base, allowed, key_name|
         key = @env[key_name].to_s
@@ -83,7 +86,7 @@ module Master
     def reply(message)
       return unless enabled?
 
-      discover if @routes.empty?
+      discover if @discovered_at.nil? || ProcessRunner.clock - @discovered_at >= RETRY_AFTER
       @routes.dup.each do |route|
         begin
           result = route.chat(system: SYSTEM, history: [{ role: :user, text: message }], tools: [])
