@@ -232,6 +232,15 @@ body.vertical-messenger .layout > main#main-content > section.messenger-window {
   font-weight: var(--weight-bold);
 }
 
+// On a phone the rail is the room list, so each row says which room it is:
+// a full-width row holding one letter named nothing.
+.messenger-rail-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 // The name cell of a list row, wherever the window draws one: a room in the
 // inbox and a person in the member list. min-inline-size: 0 is the half that matters — a
 // flex item defaults to min-inline-size: auto and will not shrink below its text, so
@@ -769,6 +778,15 @@ body.vertical-messenger .layout > main#main-content > section.messenger-window {
     overflow-y: auto;
     overscroll-behavior: contain;
     padding-inline: 4px;
+  }
+
+  // 56px holds the letter; the link's aria-label still names the room.
+  .messenger-rail-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   /* Each pane scrolls to the bottom of the viewport rather than to a viewport's

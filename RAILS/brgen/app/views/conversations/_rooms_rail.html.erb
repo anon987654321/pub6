@@ -17,7 +17,9 @@
               letter behind the hash is the chip; the hash stays only as the
               fallback for a nameless room. %>
           <span class="messenger-rail-hash" aria-hidden="true"><%= spec[:name].to_s.delete_prefix("#").first&.upcase || "#" %></span>
-          <span class="visually-hidden"><%= spec[:name] %></span>
+          <%# Shown on a phone, where this rail is the list of rooms; the wide
+              56px rail keeps the letter alone. %>
+          <span class="messenger-rail-name"><%= spec[:name] %></span>
         <% end %>
       </li>
     <% end %>
