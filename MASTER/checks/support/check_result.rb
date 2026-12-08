@@ -297,6 +297,10 @@ module Deploy
       end
     end
 
+    def report!(success_message)
+      exit 1 if %i[failed errored].include?(render(success_message))
+    end
+
     private
 
     def merge_messages(other, tag)
