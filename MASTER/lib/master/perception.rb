@@ -49,12 +49,13 @@ module Master
         return nil if browser.to_s.empty? || !browser.start_with?("/") || !File.file?(browser) || !File.executable?(browser)
       end
 
-      model = Provider.from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: true)
-      return nil unless model&.local_repair?(env)
+      external = env["MASTER_ALLOW_EXTERNAL_REVIEW"] == "1"
+      model = Provider.from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: !external)
+      return nil unless model && (external || model.local_repair?(env))
 
       reviewers = council&.values
       reviewers = nil unless reviewers&.size == 3 && reviewers.map(&:label).uniq.size == 3 &&
-                             reviewers.all? { |reviewer| reviewer.local_repair?(env) }
+                             (external || reviewers.all? { |reviewer| reviewer.local_repair?(env) })
       new(root: root, ledger: ledger, browser: browser, model: model, log: log, reviewers: reviewers)
     rescue Provider::Error => e
       log.out("view", e.message)

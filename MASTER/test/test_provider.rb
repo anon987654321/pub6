@@ -176,6 +176,20 @@ class TestProvider < Minitest::Test
     assert_equal "data:image/png;base64,fixture", content.last[:image_url][:url]
   end
 
+def test_external_image_payload_requires_explicit_review_gate
+  history = [{ role: :user, text: "review", image_pngs: %w[first second] }]
+  external = Master::Provider.new(name: "gemini", model: "gemini-2.5-flash", key: "fixture",
+                                  base: "https://generativelanguage.googleapis.com/v1beta/openai",
+                                  format: :openai, external_review: true)
+  parts = external.openai_body("S", history, [])[:messages].last[:content]
+  assert_equal %w[first second].map { |value| "data:image/png;base64,#{value}" },
+               parts.drop(1).map { |part| part.fetch(:image_url).fetch(:url) }
+
+  assert_raises(Master::Provider::Error) do
+    provider(:openai, ->(*) {}).chat(system: "S", history: history, tools: [])
+  end
+end
+
   def test_ordered_multi_image_payload_is_local_only
     history = [{ role: :user, text: "compare", image_pngs: %w[first second third] }]
     local = Master::Provider.new(name: "ollama", model: "vision", key: nil,

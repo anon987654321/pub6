@@ -11,6 +11,37 @@ This project owns subject-aware training, inference, evaluation and photography 
 
 
 
+## Editorial review gate
+
+`selfie.rb` runs the configured editorial council after rendering and writes a
+receipt under `selfie/receipts/`. Final `SELFIE_*` stills are converted to PNG;
+`PROMO_*` cuts contribute three sampled frames. Raw sources, reference photos,
+datasets, consent records and working renders are never uploaded.
+
+The gate is fail-closed. Without a configured provider it records
+`REVIEW_BLOCKED` and exits non-zero. Local Ollama remains the default. External
+vision requires an explicit flag and a fresh provider key in the environment,
+never in this repository:
+
+```sh
+MASTER_ALLOW_EXTERNAL_REVIEW=1 \
+MASTER_VISION_MODEL=gemini:<editor-model> \
+MASTER_COUNCIL_MODELS=gemini:<critic-1>,gemini:<critic-2>,gemini:<critic-3> \
+ruby STUDIO/selfie/selfie.rb --all-subjects --count 4
+```
+
+Review the delivered finals directly, or rerun the council over existing
+assets:
+
+```sh
+ruby STUDIO/selfie/review_assets.rb
+ruby STUDIO/repligen/bin/studio review
+rake -f STUDIO/repligen/Rakefile review
+```
+
+`STUDIO_SKIP_REVIEW=1` skips the gate for a local render that is not being
+delivered. Audio review is separate; the visual council does not judge WAVs.
+
 ## Editorial portrait directions
 
 Choose `--direction presence`, `gesture`, `intimacy` or `counterpoint`

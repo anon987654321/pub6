@@ -507,6 +507,20 @@ class TestAgent < Minitest::Test
     end)
   end
 
+def test_external_council_requires_explicit_review_gate
+  env = {
+    "MASTER_ALLOW_EXTERNAL_REVIEW" => "1",
+    "MASTER_COUNCIL_MODELS" => "gemini:one,gemini:two,gemini:three",
+    "GEMINI_API_KEY" => "fixture",
+  }
+  assert_equal %w[gemini:one gemini:two gemini:three],
+               Master::Provider.council_from_env(env).values.map(&:label)
+
+  assert_raises(Master::Provider::Error) do
+    Master::Provider.council_from_env(env.reject { |key, _| key == "MASTER_ALLOW_EXTERNAL_REVIEW" })
+  end
+end
+
   def test_council_configuration_requires_distinct_local_models
     assert_nil Master::Provider.council_from_env({})
     env = { "MASTER_COUNCIL_MODELS" => "ollama:first,ollama:second,ollama:third" }

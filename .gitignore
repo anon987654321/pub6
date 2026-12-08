@@ -297,6 +297,7 @@ STUDIO/selfie/*_film_*.mov
 # selfie/selfies_gallery.rb. The page names it; the render step writes it;
 # a fresh checkout shows the page's empty state instead of a stale list.
 STUDIO/selfie/selfies/manifest.js
+STUDIO/selfie/receipts/review-*.json
 
 # The dilla bed the gallery plays, rendered with:
 #   ruby STUDIO/dilla/dilla.rb --progression 20 --bars 8 --out STUDIO/selfie/selfies/dilla.mp3

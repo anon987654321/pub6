@@ -33,6 +33,7 @@ TOOLS = {
   "lora" => File.join(STUDIO_ROOT, "selfie", "lora.rb"),
   "photograph" => File.join(STUDIO_ROOT, "selfie", "photograph.rb"),
   "gallery" => File.join(STUDIO_ROOT, "selfie", "selfies_gallery.rb"),
+  "review" => File.join(STUDIO_ROOT, "selfie", "review_assets.rb"),
   "doctor" => File.join(STUDIO_ROOT, "repligen", "doctor.rb"),
   "logo" => File.join(STUDIO_ROOT, "repligen", "particle_logo.rb"),
   "promo" => File.join(STUDIO_ROOT, "repligen", "promo.rb"),
@@ -45,7 +46,7 @@ ABLETON_TOOLS = {
 }.freeze
 
 def usage
-  warn "usage: STUDIO/repligen/bin/studio <dilla|postpro|selfie|lora|photograph|gallery|doctor|promo|logo> [args...]"
+  warn "usage: STUDIO/repligen/bin/studio <dilla|postpro|selfie|lora|photograph|gallery|review|doctor|promo|logo> [args...]"
   warn "       STUDIO/repligen/bin/studio ableton <inventory|export|midi> [args...]"
   warn "       STUDIO/repligen/bin/studio --list"
   warn "  dilla     the beat engine — see STUDIO/dilla/README.md"
@@ -54,6 +55,7 @@ def usage
   warn "  lora      subject-aware likeness tools, private recovery and read-only audit"
   warn "  photograph generate subject-aware stills and films"
   warn "  gallery   rebuild the publication-gated selfie gallery manifest"
+  warn "  review    run the configured editorial council over final selfies and promos"
   warn "  doctor    inspect local readiness; read-only, no provider calls"
   warn "  promo     cut stills into one vertical clip with a soundtrack"
   warn "  logo      render the deterministic plur1bus particle mark"

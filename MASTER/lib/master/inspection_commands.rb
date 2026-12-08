@@ -52,7 +52,7 @@ module Master
       perception = Perception.from_env(root: @root, ledger: @ledger, env: @env,
                                        council: council, photos_only: true)
       unless perception && council
-        return finish(Result.new(status: "INCONCLUSIVE", reason: "configure MASTER_VISION_MODEL and three local MASTER_COUNCIL_MODELS", reply: ""))
+        return finish(Result.new(status: "INCONCLUSIVE", reason: "configure MASTER_VISION_MODEL and three MASTER_COUNCIL_MODELS; local-only by default, or set MASTER_ALLOW_EXTERNAL_REVIEW=1 for configured external vision", reply: ""))
       end
 
       review = perception.compare_photographs(paths)

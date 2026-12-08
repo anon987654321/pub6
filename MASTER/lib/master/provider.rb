@@ -37,8 +37,9 @@ module Master
     attr_reader :name, :model
 
     # The configured provider, or nil when none is usable (offline mode).
-    def self.from_env(env = nil, local_only: false, **variables)
+    def self.from_env(env = nil, local_only: false, external_review: nil, **variables)
       env = variables.empty? ? (env || ENV) : (env || {}).to_h.merge(variables)
+      external_review = env["MASTER_ALLOW_EXTERNAL_REVIEW"] == "1" if external_review.nil?
       spec = configured_spec(env, local_only)
       return nil unless spec
 
@@ -54,7 +55,7 @@ module Master
         timeout = Float(env.fetch("MASTER_RELAY_TIMEOUT", "3600"))
         raise Error, "invalid relay timeout" unless timeout.finite? && timeout >= 0
         return new(name: name, model: model, key: nil, base: base, format: :openai, http: relay(base, timeout),
-                   timeout: model_timeout(env, default: timeout + 1))
+                   timeout: model_timeout(env, default: timeout + 1), external_review: external_review)
       end
       return nil if local_only && (!%w[ollama gateway].include?(name) || !loopback?(base))
 
@@ -63,7 +64,7 @@ module Master
 
       reserve = gateway_reserve(name, base, env)
       new(name: name, model: model, key: key, base: base, format: preset[:format], gateway_reserve: reserve,
-          timeout: model_timeout(env))
+          timeout: model_timeout(env), external_review: external_review)
     end
 
     # One elapsed-time budget covers discovery, tokenization, retries and reply.
@@ -145,14 +146,26 @@ module Master
       return nil if configured.to_s.strip.empty?
 
       specs = configured.split(",", -1).map(&:strip)
-      unless specs.size == Agent::SPECIALISTS.size && specs.uniq.size == specs.size &&
-             specs.all? { |spec| spec.match?(/\Aollama:[^\s,]+\z/) && !cloud_model?(spec.delete_prefix("ollama:")) } &&
-             specs.map { |spec| canonical_ollama_name(spec.delete_prefix("ollama:")) }.uniq.size == specs.size
-        raise Error, "MASTER_COUNCIL_MODELS requires three distinct ollama:model specifications"
-      end
+      external = env["MASTER_ALLOW_EXTERNAL_REVIEW"] == "1"
+      if external
+        unless specs.size == Agent::SPECIALISTS.size && specs.uniq.size == specs.size &&
+               specs.all? { |spec| spec.match?(/\A[a-z0-9][a-z0-9_-]*:[^\s,]+\z/i) }
+          raise Error, "MASTER_COUNCIL_MODELS requires three distinct provider:model specifications when external review is enabled"
+        end
 
-      Agent::SPECIALISTS.zip(specs).to_h.transform_values do |spec|
-        from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: true)
+        Agent::SPECIALISTS.zip(specs).to_h.transform_values do |spec|
+          from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: false, external_review: true)
+        end
+      else
+        unless specs.size == Agent::SPECIALISTS.size && specs.uniq.size == specs.size &&
+               specs.all? { |spec| spec.match?(/\Aollama:[^\s,]+\z/) && !cloud_model?(spec.delete_prefix("ollama:")) } &&
+               specs.map { |spec| canonical_ollama_name(spec.delete_prefix("ollama:")) }.uniq.size == specs.size
+          raise Error, "MASTER_COUNCIL_MODELS requires three distinct ollama:model specifications"
+        end
+
+        Agent::SPECIALISTS.zip(specs).to_h.transform_values do |spec|
+          from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: true)
+        end
       end
     end
 
@@ -221,7 +234,7 @@ module Master
       nil
     end
 
-    def initialize(name:, model:, key:, base:, format:, http: nil, gateway_reserve: nil, timeout: MODEL_TIMEOUT)
+    def initialize(name:, model:, key:, base:, format:, http: nil, gateway_reserve: nil, timeout: MODEL_TIMEOUT, external_review: false)
       @name = name
       @model = model
       @key = key
@@ -230,6 +243,7 @@ module Master
       @http = http || method(:post)
       @gateway_reserve = gateway_reserve
       @timeout = self.class.model_timeout({ "MASTER_MODEL_TIMEOUT" => timeout })
+      @external_review = external_review
     end
 
     def label = "#{name}:#{model}"
@@ -365,7 +379,7 @@ module Master
     def user_content(message)
       images = message[:image_pngs] || (message[:image_png] && [message[:image_png]])
       return message[:text] unless images
-      raise Error, "image review requires a loopback provider" unless self.class.loopback?(@base)
+      raise Error, "image review requires a loopback provider unless external review is explicitly enabled" unless self.class.loopback?(@base) || @external_review
       unless images.is_a?(Array) && !images.empty? && images.all? { |image| image.is_a?(String) && !image.empty? }
         raise Error, "image review requires a nonempty ordered image array"
       end

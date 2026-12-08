@@ -4,6 +4,7 @@
 # answer, `rake test` runs the full studio suite. Keep both quiet and fast.
 require "rbconfig"
 require "open3"
+require "json"
 
 STUDIO_ROOT = File.expand_path("..", __dir__)
 RUBY = RbConfig.ruby
@@ -81,6 +82,7 @@ task :check do
   raise "studio --list does not expose the selfie gallery" unless cli_out.include?("gallery")
   raise "studio --list does not expose the read-only doctor" unless cli_out.include?("doctor")
   raise "studio --list does not expose the promo cut" unless cli_out.include?("promo")
+  raise "studio --list does not expose the review gate" unless cli_out.include?("review")
 
   python_sources = Dir.glob(File.join(STUDIO_ROOT, "**", "*.py"))
   raise "Python source files remain in STUDIO: #{python_sources.map { |path| path.delete_prefix("#{STUDIO_ROOT}/") }.join(", ")}" unless python_sources.empty?
@@ -92,7 +94,7 @@ task :check do
 
   %w[
     repligen/bin/studio repligen/doctor.rb selfie/lora.rb selfie/photograph.rb selfie/idea_picture.rb selfie/selfie_series.rb selfie/selfie_film.rb selfie/selfies_gallery.rb
-    selfie/quality.rb selfie/review.rb
+    selfie/quality.rb selfie/review.rb selfie/review_gate.rb selfie/review_assets.rb
     repligen/client.rb selfie/consent.rb selfie/validate.rb selfie/migrate_local.rb selfie/judge.rb repligen/subprocess.rb repligen/test_runner.rb repligen/promo.rb
     dilla/lib/als.rb dilla/lib/als_export.rb dilla/lib/als_to_midi.rb dilla/lib/reference_analyzer.rb
     dilla/analog_core.rb postpro/postpro.rb postpro/uncanny.rb postpro/motion.rb postpro/motion_process.rb
@@ -110,6 +112,14 @@ task :check do
   raise "selfie film CLI does not document private local output" unless film_help.include?("selfie_film.rb")
 
   puts "check0: studio contracts answer"
+end
+
+desc "Run the configured editorial council over final selfies and promos"
+task :review do
+  require_relative "../selfie/review_gate"
+  result = Studio::Visual::ReviewGate.new.run
+  puts JSON.pretty_generate(result)
+  abort "review0: #{result.fetch('status')} — #{result.fetch('reason')}" if result.fetch("status") == "REVIEW_BLOCKED"
 end
 
 desc "Run the STUDIO test suite with bounded, non-empty Minitest proof"
