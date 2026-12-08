@@ -53,12 +53,11 @@ class TestRailsRelease < Minitest::Test
   def busy = ["1.90 1.20 0.90\ntotal: 100 1K-blocks allocated, 50 used, 50 available\n", true]
 
   def host(overrides = {})
-    lock = "GEM\n  specs:\n    rails (8.2.0.alpha)\n"
     FakeHost.new({
       LOCK => ["", true],
       /hostname; uname/ => ["city.example\nOpenBSD 7.8 amd64\n", true],
       /vm\.loadavg/ => quiet,
-      /Gemfile\.lock/ => [lock, true],
+      /command -v falcon/ => ["/home/city/.bundle/gems/ruby/3.4/bin/falcon\n", true],
       /db\/migrate/ => ["", true],
       /REVISION/ => ["", true],
       /rcctl ls on/ => ["city\ncity_jobs\nsshd\n", true]
@@ -71,7 +70,6 @@ class TestRailsRelease < Minitest::Test
     subject = Deploy::RailsRelease.new(root: @root, app:, io: out, runner: fake, sleeper: ->(_) { clock += 30 }, clock: -> { clock })
     work = File.join(@root, "work")
     FileUtils.mkdir_p(File.join(work, "export", "RAILS", "city"))
-    File.write(File.join(work, "export", "RAILS", "city", "Gemfile.lock"), "GEM\n  specs:\n    rails (8.2.0.alpha)\n")
     subject.define_singleton_method(:pinned_revision) { "a" * 40 }
     subject.define_singleton_method(:build) { @work = work }
     subject.define_singleton_method(:boot_check) { nil }
@@ -120,12 +118,25 @@ class TestRailsRelease < Minitest::Test
     refute fake.scripts.any? { |s| s.match?(/vm\.loadavg|tar -xzf|rcctl restart/) }
   end
 
-  def test_a_missing_gem_stops_before_transfer_and_releases_the_lock
-    fake = host(/Gemfile\.lock/ => ["GEM\n  specs:\n    rails (8.1.0)\n", true])
+  def test_a_bundle_vm23_cannot_resolve_never_replaces_the_live_release
+    fake = host(/command -v falcon/ => ["Could not find sass-embedded-1.108.2 in locally installed gems (Bundler::GemNotFound)\n", false])
     error, = release(fake)
-    assert_includes error.message, "not installed on vm23"
-    refute fake.calls.any? { |argv| argv.first == "scp" }
+    assert_includes error.message, "live release untouched"
+    assert_includes error.message, "sass-embedded-1.108.2"
+    assert fake.scripts.any? { |s| s.include?("rm -rf /home/city/release.new") }
+    refute fake.scripts.any? { |s| s.include?("mv app app.prev") || s.include?("rcctl restart") }
     assert fake.scripts.last.include?("rmdir"), "the lock is released"
+  end
+
+  def test_a_service_that_fails_to_start_is_rolled_back
+    fake = host(/rcctl restart city\z/ => [["city(failed)", false], ["", true]])
+    error, out = release(fake)
+    assert_includes error.message, "city did not start after the restart; previous release restored"
+    swap = fake.scripts.index { |s| s.include?("mv app app.prev") }
+    back = fake.scripts.index { |s| s.include?("mv app.prev app") }
+    assert swap && back && swap < back
+    assert_includes out, "rollback0: city restarted"
+    refute fake.scripts.include?("doas rcctl restart city_jobs") && fake.scripts.index("doas rcctl restart city_jobs") < back
   end
 
   def test_a_busy_box_waits_then_releases

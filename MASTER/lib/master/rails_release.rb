@@ -64,8 +64,10 @@ module Deploy
         locked do
           admit
           @services = enabled_services
-          compatible!
+          no_pending_migrations!
           transfer
+          stage
+          runnable!
           swap_and_restart
         end
       end
@@ -93,8 +95,6 @@ module Deploy
     def self.quiet?(first, second)
       ADMIT.all? { |key, ceiling| second[:load][key] < ceiling } && second[:swap] <= first[:swap]
     end
-
-    def self.specs(lockfile) = lockfile.to_s.scan(/^    ([\w\-.]+) \(([^)]+)\)$/).to_h
 
     private
 
@@ -218,19 +218,14 @@ module Deploy
       { load: self.class.loads(load), swap: self.class.swap_used(swap) }
     end
 
-    # Nothing is installed or migrated on vm23: the release must need neither.
-    def compatible!
-      live = self.class.specs(remote("cat /home/#{@name}/app/Gemfile.lock"))
-      wanted = self.class.specs(File.read(File.join(app_dir, "Gemfile.lock")))
-      missing = wanted.reject { |gem, version| live[gem] == version || gem == "pub5-shared" }
-      raise Failure, "#{missing.size} gem versions are not installed on vm23: #{missing.first(5).map { _1.join(' ') }.join(', ')}" if missing.any?
-
+    # Nothing is migrated on vm23: a release with new migrations needs its own.
+    def no_pending_migrations!
       known = remote("cd /home/#{@name} && find app/db app/engines __shared/db -path \"*/db/migrate/*.rb\" 2>/dev/null; true")
               .lines.map { File.basename(_1.strip) }
       pending = Dir[File.join(File.dirname(app_dir), "**/db/migrate/*.rb")].map { File.basename(_1) } - known
       raise Failure, "#{pending.size} migrations are not on vm23 (#{pending.first(3).join(', ')}); migrations need their own release" if pending.any?
 
-      log "compat0: gems installed, no pending migrations"
+      log "compat0: no pending migrations"
     end
 
     def transfer
@@ -255,24 +250,41 @@ module Deploy
       services
     end
 
-    def swap_and_restart
-      services = @services
+    # Unpacked beside the live release, with the host's state hard-linked in.
+    def stage
       remote(<<~SH)
         doas sh -ec 'cd /home/#{@name} && rm -rf release.new && mkdir release.new
         nice -n 10 tar -xzf /tmp/release_#{@name}.tgz -C release.new && mv release.new/#{File.basename(@app.deploy_root)} release.new/app
-        chown -R #{@name}:$(id -gn #{@name}) release.new && cd app
-        for p in #{PRESERVE.join(' ')}; do if [ -e "$p" ]; then pax -rw -l -k -pe "$p" ../release.new/app/; fi; done
-        cd .. && rm -rf app.prev __shared.prev && mv app app.prev && mv release.new/app app
-        mv __shared __shared.prev && mv release.new/__shared __shared && rmdir release.new && rm -f /tmp/release_#{@name}.tgz'
+        chown -R #{@name}:$(id -gn #{@name}) release.new && rm -f /tmp/release_#{@name}.tgz && cd app
+        for p in #{PRESERVE.join(' ')}; do if [ -e "$p" ]; then pax -rw -l -k -pe "$p" ../release.new/app/; fi; done'
+      SH
+    end
+
+    # As the service will: resolve the installed bundle and find the server.
+    # A gem built for another platform, a version vm23 lacks or a missing
+    # launcher stops here, before the live release is touched.
+    def runnable!
+      out, ok = @runner.call("ssh", *ssh_args, <<~SH)
+        doas su -m #{@name} -c 'cd /home/#{@name}/release.new/app && env HOME=/home/#{@name} RAILS_ENV=production BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system nice -n 10 /usr/local/bin/bundle exec sh -c "command -v falcon"' 2>&1
+      SH
+      return log("bundle0: installed gems resolve; falcon found") if ok
+
+      remote("doas rm -rf /home/#{@name}/release.new")
+      raise Failure, "the release does not run with the gems installed on vm23; live release untouched: #{out.lines.reject { _1.strip.empty? }.first(3).join.strip[0, 300]}"
+    end
+
+    def swap_and_restart
+      remote(<<~SH)
+        doas sh -ec 'cd /home/#{@name} && rm -rf app.prev __shared.prev && mv app app.prev && mv release.new/app app
+        mv __shared __shared.prev && mv release.new/__shared __shared && rmdir release.new'
       SH
       log "swap0: release in place, previous kept as app.prev"
-      services.each do |service|
-        remote("doas rcctl restart #{service}")
-        next unless service == @name
-        next if healthy?
+      @services.each do |service|
+        _, ok = @runner.call("ssh", *ssh_args, "doas rcctl restart #{service}")
+        next if ok && (service != @name || healthy?)
 
-        rollback(services)
-        raise Failure, "#{@app.domain} did not answer after the restart; previous release restored"
+        rollback
+        raise Failure, "#{service} #{ok ? 'did not answer' : 'did not start'} after the restart; previous release restored"
       end
       log "health0: #{@app.domain} answers /up, / and its stylesheet"
     end
@@ -287,9 +299,13 @@ module Deploy
       end
     end
 
-    def rollback(services)
-      remote("doas sh -ec 'cd /home/#{@name} && mv app app.failed && mv app.prev app && mv __shared __shared.failed && mv __shared.prev __shared'")
-      services.each { |service| remote("doas rcctl restart #{service}") }
+    # The previous release may not run either; its restart is reported, not retried.
+    def rollback
+      remote("doas sh -ec 'cd /home/#{@name} && rm -rf app.failed __shared.failed && mv app app.failed && mv app.prev app && mv __shared __shared.failed && mv __shared.prev __shared'")
+      @services.each do |service|
+        _, ok = @runner.call("ssh", *ssh_args, "doas rcctl restart #{service}")
+        log "rollback0: #{service} #{ok ? 'restarted' : 'did not start on the previous release either'}"
+      end
       log "rollback0: previous release restored; failed release kept as app.failed"
     end
 
@@ -302,8 +318,10 @@ module Deploy
 
     def build_env = { "PUB6_ROOT" => @root, "RAILS_ENV" => "production", "SECRET_KEY_BASE_DUMMY" => "1" }
 
+    def ssh_args = [*SSH, "-i", File.expand_path(@meta.fetch("ssh_identity_file")), @meta.fetch("vps")]
+
     def remote(script)
-      out, ok = @runner.call("ssh", *SSH, "-i", File.expand_path(@meta.fetch("ssh_identity_file")), @meta.fetch("vps"), script)
+      out, ok = @runner.call("ssh", *ssh_args, script)
       raise Failure, "vm23: #{script.lines.first.strip[0, 60]} failed: #{out.strip[0, 300]}" unless ok
 
       out
