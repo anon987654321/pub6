@@ -2,6 +2,7 @@
 
 require "digest"
 require "open3"
+require "socket"
 require_relative "repair_journal"
 require_relative "inspection_commands"
 
@@ -28,6 +29,7 @@ module Master
         photo-review PNG PNG ...   compare explicitly selected local photographs
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
+      Bare interactive startup prepares a local lead if needed; MASTER_AUTO_INSTALL_MODELS=0 disables this
       MASTER_YES=1 approves non-destructive commands without asking
       MASTER_TTS=0 silences speech, which is on by default in a terminal
     HELP
@@ -48,6 +50,7 @@ module Master
     end
 
     def initialize(io: $stdout, input: $stdin, env: ENV, root: nil, provider: :env, voice: :env, state_dir: nil)
+      @boot_started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       @io = io
       @input = input
       @env = env
@@ -55,6 +58,7 @@ module Master
       @state_dir = state_dir
       @ledger = Ledger.new(dir: state_dir)
       @tools = Tools.new(root: @root, ledger: @ledger, confirm: method(:confirm))
+      @provider_from_env = provider == :env
       @provider = configured_provider(provider)
       @voice = voice == :env ? Voice.from_env(env) : voice
       @conversation = nil
@@ -173,11 +177,13 @@ module Master
       with_local_models(auto: args.include?("--auto")) { ModelProbe.new(env: @env, io: @io).run }
     end
 
-    def with_local_models(auto:, propagate_consumer_errors: false)
+    def with_local_models(auto:, propagate_consumer_errors: false, lead_only: false)
       require_relative "local_runtime"
       previous = @env
       runtime = LocalRuntime.new(env: @env, io: @io)
-      runtime.prepare(auto: auto, propagate_consumer_errors: propagate_consumer_errors) do |configured, prepared|
+      options = { auto: auto, propagate_consumer_errors: propagate_consumer_errors }
+      options[:lead_only] = true if lead_only
+      runtime.prepare(**options) do |configured, prepared|
         @env = configured
         block_given? ? yield : prepared
       end
@@ -251,14 +257,43 @@ module Master
     def configured_provider(provider)
       return provider unless provider == :env
 
-      Provider.from_env(@env)
+      return nil if ProductionHost.detected?(env: @env)
+
+      Provider.from_env(@env, local_only: @env["MASTER_MODEL"].to_s.strip.empty?)
     rescue Provider::Error => e
-      Log.out("model", e.message)
+      Log.out("model", e.message, io: @io)
       nil
     end
 
     def repl
-      status
+      boot_identity
+      if keyless_boot?
+        Log.out("model", "preparing local lead; no API key required", io: @io)
+        outcome = with_local_models(auto: true, lead_only: true) do
+          @provider = Provider.from_env(@env, local_only: true)
+          if @provider && @provider.local_repair?(@env)
+            repl_loop
+          else
+            @provider = nil
+            Result.new(status: "INCONCLUSIVE", reason: "prepared lead is not admitted locally", reply: "")
+          end
+        end
+        return outcome if outcome.is_a?(Integer)
+
+        Log.out("model", "#{outcome.status} #{outcome.reason}", io: @io)
+      end
+      repl_loop
+    end
+
+    def keyless_boot?
+      @provider_from_env && !@provider && @input.tty? && @io.tty? &&
+        @env["MASTER_AUTO_INSTALL_MODELS"] != "0" &&
+        %w[MASTER_MODEL MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].all? { |key| @env[key].to_s.strip.empty? } &&
+        !ProductionHost.detected?(env: @env)
+    end
+
+    def repl_loop
+      boot_ready
       while (line = prompt_line)
         break if %w[/quit /exit].include?(line)
 
@@ -284,7 +319,8 @@ module Master
     end
 
     def converse(line)
-      return Log.out("model", NO_MODEL) unless @provider
+      return Log.out("model", "REFUSED: inference prohibited on production", io: @io) if ProductionHost.detected?(env: @env)
+      return Log.out("model", NO_MODEL, io: @io) unless @provider
 
       @conversation ||= new_agent
       outcome = @conversation.run(line, scope: @root)
@@ -294,9 +330,53 @@ module Master
     end
 
     def prompt_line
-      @io.print("master> ")
+      @io.print(shell_prompt)
+      @io.flush
       @input.gets&.strip
     end
+
+    def boot_identity
+      @io.puts "master0 at mainbus0: MASTER"
+      @io.puts "host0 at mainbus0: #{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}:#{plain_terminal(@root)}"
+      @io.puts "ruby0 at mainbus0: #{RUBY_DESCRIPTION}"
+    end
+
+    def boot_ready
+      c = Constitution.load
+      @io.puts "soul0 at master0: constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles"
+      @io.puts "model0 at master0: #{plain_terminal(@provider ? @provider.label : NO_MODEL)}"
+      @io.puts "voice0 at master0: #{@voice ? @voice.engine : 'off'}"
+      @io.puts "law0 at master0: #{Law.all.size} detectors"
+      repair_status
+      revision = git_terminal("rev-parse", "--short", "HEAD")&.strip
+      elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - @boot_started) * 1000).round
+      @io.puts "root on master0#{revision ? " (#{plain_terminal(revision)})" : ""} boot #{elapsed}ms"
+    end
+
+    def shell_prompt
+      cwd = Dir.pwd
+      path = if cwd == @root || cwd.start_with?("#{@root}/")
+               File.basename(@root) + cwd.delete_prefix(@root)
+             else
+               cwd
+             end
+      git = git_terminal("status", "--porcelain=v1", "--branch", "--untracked-files=normal")
+      branch = git&.lines&.first&.delete_prefix("## ")&.strip&.split("...", 2)&.first
+      branch = "#{branch}*" if branch && git.lines.drop(1).any?
+      lane = @provider ? @provider.label.split(":", 2).last : "offline"
+      [plain_terminal(path), ("git:(#{plain_terminal(branch)})" if branch), "[#{plain_terminal(lane)}]", "$ "].compact.join(" ")
+    end
+
+    def git_terminal(*args)
+      return if ProductionHost.detected?(env: @env)
+
+      output, exit_code = ProcessRunner.capture(["git", "--no-optional-locks", "-C", @root, *args], cwd: @root, timeout: 2)
+      output if exit_code.zero?
+    rescue SystemCallError
+      nil
+    end
+
+    def plain_terminal(value) = value.to_s.scrub.gsub(/[[:cntrl:]]/, "?")
 
     def show(text)
       @io.print(text)

@@ -130,6 +130,14 @@ MASTER_GATEWAY_LOCAL_ONLY=1, and benchmark gateway:<model>. Keep the
 server's caches private and inference isolated. Backend compatibility
 requires a live probe; text preflight is specific to llama.cpp.
 
+Bare `bin/master` on a terminal starts a keyless local session: reuse an
+installed model, or prepare one lead through the existing local runtime.
+It does not provision a council just to open the shell, does not implicitly
+select a paid provider, and never installs on production. Set
+`MASTER_AUTO_INSTALL_MODELS=0` to disable automatic interactive preparation.
+Missing Homebrew, RAM, disk or a usable local model leaves an honest offline
+shell; explicit model choices remain explicit.
+
 Set MASTER_AUTO_INSTALL_MODELS=1 to prepare before /fix. Automatic
 configuration lasts one invocation; downloaded weights persist.
 

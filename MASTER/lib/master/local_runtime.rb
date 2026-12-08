@@ -5,7 +5,7 @@ require_relative "production_host"
 require "rbconfig"
 
 module Master
-  # Provision only on explicit preparation or opted-in repair, never at login.
+  # Provision on explicit preparation, keyless interactive boot or opted-in repair.
   # Small profiles are estimates, not evidence of usable context or vision.
   class LocalRuntime
     GIB = 1024**3
@@ -36,7 +36,7 @@ module Master
       result("INCONCLUSIVE", e.message)
     end
 
-    def prepare(auto:, propagate_consumer_errors: false)
+    def prepare(auto:, propagate_consumer_errors: false, lead_only: false)
       consumer_started = false
       return result("REFUSED", "model provisioning is prohibited on production") if ProductionHost.detected?(env: @env)
 
@@ -49,7 +49,7 @@ module Master
       with_service(auto: auto) do
         # Query the running daemon before estimating missing weights; a stopped
         # daemon cannot tell us which weights are already present on disk.
-        configured = configured.merge(automatic_configuration) if automatic
+        configured = configured.merge(automatic_configuration(lead_only: lead_only)) if automatic
         prepared = LocalModels.new(env: configured, io: @io).prepare
         return prepared unless prepared.status == "PASS"
 
@@ -75,12 +75,16 @@ module Master
       [ram, ram >= 8 * GIB ? PROFILE : SMALL]
     end
 
-    def automatic_configuration
+    def automatic_configuration(lead_only: false)
       ram, profile = memory_profile
       installed = Provider.installed_local_models
+      if lead_only
+        lead = profile.keys.find { |name| installed.include?(name) } || installed.sort.first || profile.keys.first
+        profile = { lead => profile.fetch(lead, 0) }
+      end
       missing = profile.reject { |name, _| installed.include?(name) }
       required = missing.values.sum
-      free = @disk.call
+      free = @disk.call if required.positive?
       if required.positive? && (!free || free < required + 2 * GIB)
         raise ArgumentError, "insufficient or unknown model-store disk space (estimated #{required} bytes plus 2 GiB reserve)"
       end
