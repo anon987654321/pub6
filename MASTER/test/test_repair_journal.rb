@@ -135,12 +135,30 @@ class TestRepairJournal < Minitest::Test
 
   def test_removal_refuses_operator_preimage
     journal.run(["a.rb"]) do |j, ledger|
+      j.admit(["a.rb"], [])
       tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
       tools.call("read", "path" => "a.rb")
       tools.with_write_scope(["a.rb"], expected_digests: { "a.rb" => Digest::SHA256.file(@path).hexdigest }) do
         assert_match(/preserve uncommitted source/, tools.call("remove", "path" => "a.rb", "reason" => "redundant"))
       end
       assert_equal "x = 2\n", File.read(@path)
+      assert_empty ledger.writes
+      done
+    end
+  end
+
+  def test_removal_preserves_staged_changes_even_when_worktree_matches_head
+    File.write(@path, "staged\n")
+    assert system("git", "-C", @root, "add", "a.rb")
+    File.write(@path, "x = 1\n")
+    journal.run(["a.rb"]) do |j, ledger|
+      j.admit(["a.rb"], [])
+      tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
+      tools.call("read", "path" => "a.rb")
+      tools.with_write_scope(["a.rb"], expected_digests: { "a.rb" => Digest::SHA256.file(@path).hexdigest }) do
+        assert_match(/preserve staged operator changes/, tools.call("remove", "path" => "a.rb", "reason" => "duplicate"))
+      end
+      assert_equal "x = 1\n", File.read(@path)
       assert_empty ledger.writes
       done
     end

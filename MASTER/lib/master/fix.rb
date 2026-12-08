@@ -122,8 +122,9 @@ module Master
       @log.out("fix", "scope #{files.size} files from #{source}")
       @journal&.checkpoint("baseline")
       baseline = scan(files)
-      @architecture_baseline = baseline.measure.fetch(:architecture)
-      record_architecture("baseline", @architecture_baseline)
+      original = @journal && @ledger.receipts.find { |r| r.tool == "architecture" && r.target == "baseline" && r.ok }
+      @architecture_baseline = original ? JSON.parse(original.output, symbolize_names: true) : baseline.measure.fetch(:architecture)
+      record_architecture("baseline", @architecture_baseline) unless original
       @log.out("fix", "baseline #{baseline.findings.size} findings")
       baseline.skipped.each { |path, reason| @log.out("fix", "not scanned #{path}: #{reason}") }
       return offline(baseline) unless @agent
@@ -363,7 +364,19 @@ module Master
     end
 
     def repair_scopes(files)
-      owner_units(files).group_by { |owner, _| File.dirname(owner) }.values.flat_map do |group|
+      units = owner_units(files)
+      # Co-locate bounded cross-owner duplicate leads so the agent can absorb
+      # behavior and remove its former owner in the same admitted write scope.
+      # Exact equality does not authorize removal; the council reviews it.
+      grouped = []
+      Array(@architecture && @architecture[:identical_content]).each do |group|
+        candidates = units.select { |_, paths| (paths & group).any? }
+        next if candidates.size < 2 || candidates.values.sum(&:size) > MAX_SCOPE_FILES
+
+        grouped << candidates.values.flatten
+        candidates.each_key { |owner| units.delete(owner) }
+      end
+      grouped + units.group_by { |owner, _| File.dirname(owner) }.values.flat_map do |group|
         group.each_with_object([]) do |(_, paths), batches|
           batches << [] if batches.empty? || batches.last.size + paths.size > MAX_SCOPE_FILES
           batches.last.concat(paths)

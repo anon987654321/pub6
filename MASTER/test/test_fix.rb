@@ -162,6 +162,16 @@ class TestFix < Minitest::Test
     assert_equal measured, Master::Scan.architecture(identities.reverse)
   end
 
+  def test_bounded_cross_owner_duplicate_groups_share_write_scope
+    paths = %w[MASTER/lib/master/a.rb MASTER/test/test_a.rb MASTER/tools/b.rb MASTER/tools/c.rb]
+    runner = fix
+    runner.instance_variable_set(:@architecture, Master::Scan.architecture(
+      paths.zip(%w[same test same distinct])))
+    scopes = runner.send(:repair_scopes, paths)
+    assert_includes scopes, paths.take(3)
+    assert_equal paths.sort, scopes.flatten.sort
+  end
+
   def test_duplicate_excess_cannot_hide_behind_fewer_groups
     runner = fix
     before = Master::Scan.architecture([["a", "x"], ["b", "x"], ["c", "y"], ["d", "y"]])

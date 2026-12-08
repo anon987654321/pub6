@@ -160,12 +160,14 @@ module Master
     def current_patch(root, writes, paths: writes.map(&:target))
       writes.each do |write|
         path = File.expand_path(write.target, root)
+        raise Provider::Error, "final source outside checkout: #{write.target}" unless path.start_with?("#{root}/")
+
         observed = if write.tool == "remove" && write.after.nil?
                      !File.exist?(path) && !File.symlink?(path) && File.realpath(File.dirname(path)) == File.dirname(path)
                    else
                      File.file?(path) && File.realpath(path) == path && Digest::SHA256.file(path).hexdigest == write.after
                    end
-        unless path.start_with?("#{root}/") && observed
+        unless observed
           raise Provider::Error, "final source differs from repair receipt: #{write.target}"
         end
       end

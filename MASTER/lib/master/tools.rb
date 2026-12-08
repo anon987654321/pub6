@@ -172,6 +172,7 @@ module Master
 
       path = writable(args.fetch("path"))
       target = relative(path)
+      raise Denied, "outside durable mission scope: #{target}" unless @journal.scope&.include?(target)
       reason = args.fetch("reason")
       raise Denied, "name the natural owner and redundancy evidence" unless reason.is_a?(String) && !reason.strip.empty?
       # Protect test and migration history, framework entrypoints, host image
@@ -197,6 +198,10 @@ module Master
       raise Denied, "no regular committed preimage: #{target}" unless status.success? && match && match[2] == target
       committed, status = Open3.capture2(env, "git", "--no-replace-objects", "-C", @root, "cat-file", "blob", match[1], binmode: true)
       raise Denied, "preserve uncommitted source: #{target}" unless status.success? && committed == original
+
+      _, index_status = Open3.capture2(env, "git", "--no-replace-objects", "--literal-pathspecs", "-C", @root,
+                                      "diff", "--cached", "--quiet", "--no-ext-diff", "--no-textconv", "HEAD", "--", target)
+      raise Denied, "preserve staged operator changes: #{target}" unless index_status.success?
 
       intent = @journal.prepare("remove", target, original, nil, stat.mode & 0o777)
       current = File.lstat(path)
