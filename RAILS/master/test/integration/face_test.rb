@@ -10,7 +10,7 @@ class FaceTest < ActionDispatch::IntegrationTest
     @token = SecureRandom.hex(32)
     @previous = Rails.application.config.x.master_runtime
     runtime = Master::Web.new(port: 53188, token: @token, provider: nil,
-      root: Rails.root.join("../..").to_s, state_dir: @state,
+      root: File.realpath(Rails.root.join("../..")), state_dir: @state,
       public_origin: "https://ai.brgen.no", env: {
         "MASTER_WEB_EMBED_ORIGINS" => "https://brgen.no",
         "XDG_STATE_HOME" => @state

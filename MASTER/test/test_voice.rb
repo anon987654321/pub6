@@ -40,6 +40,31 @@ class TestVoice < Minitest::Test
     assert_equal [["say", "Fixed a.rb; see."]], spoken
   end
 
+  def test_local_transcription_uses_only_private_files_and_argument_vectors
+    with_engine("rec") do |env|
+      dir = env.fetch("PATH")
+      File.write(File.join(dir, "whisper-cli"), "")
+      File.chmod(0o755, File.join(dir, "whisper-cli"))
+      model = File.join(dir, "model.bin")
+      File.write(model, "model")
+      calls = []
+      runner = Object.new
+      runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+        calls << [argv, cwd, timeout]
+        if argv.first == "rec"
+          File.write(argv[8], "audio")
+        else
+          File.write("#{argv.last}.txt", "Hello MASTER.\n")
+        end
+        ["", 0]
+      end
+      assert_equal "Hello MASTER.", Master::Voice.transcribe(
+        env: env.merge("MASTER_WHISPER_MODEL" => model), io: StringIO.new, runner: runner)
+      assert_equal %w[rec whisper-cli], calls.map { |argv, _, _| argv.first }
+      refute File.exist?(calls.first[1])
+    end
+  end
+
   def test_nothing_to_say_spawns_nothing
     voice = Master::Voice.new("say", spawner: ->(_) { flunk "spawned for empty prose" })
     voice.speak("```\ncode only\n```\nstatus: PASS")

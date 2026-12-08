@@ -12,7 +12,7 @@ module Master
 
     HELP = <<~HELP
       usage: master [command] [paths]
-        (none)   interactive session; also /fix, /check, /status, /prompt, /tts, /quit
+        (none)   interactive session; also /fix, /check, /status, /prompt, /tts, /listen, /quit
         /ask TEXT   public conversation through discovered external compute; no project context
         /auth [claude|chatgpt|grok|glm]   subscription status or provider-owned login
         fix      exhaustive repair of every file in scope until plateau
@@ -373,6 +373,7 @@ module Master
       when "/prompt" then show(Constitution.load.system_prompt(full: false))
       when %r{\A/prompt\s+--full\b} then show(Constitution.load.system_prompt(full: true))
       when "/tts" then toggle_voice
+      when "/listen" then listen
       when "/help" then show(HELP)
       else converse(line)
       end
@@ -480,6 +481,22 @@ module Master
       Log.out("master", "#{outcome.status} #{outcome.reason}")
       @voice&.speak("#{outcome.status.downcase}. #{outcome.reason}") if outcome.reply.to_s.empty?
       EXIT_CODES.fetch(outcome.status)
+    end
+
+    def listen
+      return Log.out("voice", "REFUSED: microphone unavailable on production", io: @io) if ProductionHost.detected?(env: @env)
+      return Log.out("voice", "REFUSED: an interactive terminal is required", io: @io) unless @input.tty?
+
+      text = Voice.transcribe(env: @env, io: @io)
+      return unless text
+
+      @io.puts "voice0: #{plain_terminal(text)}"
+      @io.print "voice0: send as conversation? [y/N] "
+      @io.flush
+      return unless @input.gets.to_s.strip.match?(/\Ay(es)?\z/i)
+
+      # Speech is conversation, never a slash command or approval response.
+      converse(text)
     end
 
     def toggle_voice

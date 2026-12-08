@@ -216,7 +216,7 @@ class TestWeb < Minitest::Test
   end
 
   def test_falcon_rehearsal_uses_the_host_configuration
-    assert_equal ["falcon", "host"], FaceProbe.rehearsal_command("falcon")
+    assert_equal ["bundle", "exec", "falcon", "host"], FaceProbe.rehearsal_command("falcon")
     config = File.read(File.join(FaceProbe::WEB, "falcon.rb"))
     assert_includes config, "count 1"
     assert_includes config, "127.0.0.1"

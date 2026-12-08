@@ -70,7 +70,8 @@ module Master
            pattern: "optional glob; when set, list matching paths flat",
            depth: "max directory depth for the tree (default 4, max 8)"),
       spec("search", "Search file contents with a Ruby regular expression.", [:pattern],
-           pattern: "regular expression", path: "directory, default the root"),
+           pattern: "regular expression", path: "directory or file, default the root",
+           after: "exact next cursor returned by the preceding search page; repeat the pattern and path"),
       spec("manual", "Read a public OpenBSD manual, pinned to the target release. Send only a public page name, never repository content.", %i[page section release],
            page: "manual name, e.g. pf.conf", section: "manual section, e.g. 5", release: "OpenBSD release, e.g. 7.9"),
       spec("run", "Run a shell command in the project root and return exit status and output.", [:command],
@@ -161,21 +162,46 @@ module Master
     def tool_search(args)
       regex = Regexp.new(args.fetch("pattern"))
       base = resolve(args.fetch("path", "."))
+      cursor = search_cursor(args["after"])
       hits = []
-      text_files(base).each do |file|
-        break if hits.size >= MAX_SEARCH_HITS
+      files = File.file?(base) ? [base] : text_files(base)
+      files.sort.each do |file|
+        break if hits.size > MAX_SEARCH_HITS
+
+        path = relative(file)
+        next if cursor && path < cursor.first
 
         File.foreach(file, encoding: "UTF-8").with_index(1) do |line, n|
-          break if hits.size >= MAX_SEARCH_HITS
+          next if cursor && path == cursor.first && n <= cursor.last
+          next unless line.valid_encoding? && regex.match?(line)
 
-          hits << "#{relative(file)}:#{n}: #{line.strip}" if line.valid_encoding? && regex.match?(line)
+          hits << [path, n, line.delete_suffix("\n")]
+          break if hits.size > MAX_SEARCH_HITS
         end
       end
+      more = hits.size > MAX_SEARCH_HITS
+      page = hits.first(MAX_SEARCH_HITS)
       receipt("search", base)
-      return "no matches" if hits.empty?
+      return "no matches" if page.empty?
 
-      extra = hits.size >= MAX_SEARCH_HITS ? "\n… truncated at #{MAX_SEARCH_HITS} hits" : ""
-      hits.join("\n") + extra
+      result = page.map { |path, n, line| "#{path}:#{n}: #{line}" }.join("\n")
+      return result unless more
+
+      result + "\nsearch0: next cursor #{JSON.generate(page.last.first(2))}; repeat search with after set to this JSON value as a string"
+    end
+
+    def search_cursor(value)
+      return if value.nil? || value.empty?
+
+      cursor = JSON.parse(value)
+      unless cursor.is_a?(Array) && cursor.size == 2 && cursor.first.is_a?(String) &&
+             cursor.last.is_a?(Integer) && cursor.last.positive?
+        raise Denied, "invalid search cursor"
+      end
+
+      cursor
+    rescue JSON::ParserError
+      raise Denied, "invalid search cursor"
     end
 
     # Only runtime-owned verification calls this entrypoint; it is not a model tool.

@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 
+require "tmpdir"
+require_relative "process_runner"
+require_relative "production_host"
+
 module Master
   # Speech for the CLI. On by default in an interactive terminal. Speaks prose
   # only and never blocks: a new utterance stops the previous one.
@@ -24,6 +28,43 @@ module Master
       return new(name) if name && ENGINES.key?(name)
 
       log.out("voice", "off: no speech engine found (#{ENGINES.keys.join(', ')})")
+      nil
+    end
+
+    # Batch recognition is local and explicitly requested. The recording and
+    # transcript stay in a private temporary directory and are removed on exit.
+    def self.transcribe(env: ENV, io: $stdout, runner: ProcessRunner)
+      return nil if ProductionHost.detected?(env: env)
+
+      recorder = "rec" if on_path?("rec", env)
+      binary = %w[whisper-cli whisper-cpp].find { |name| on_path?(name, env) }
+      model = env["MASTER_WHISPER_MODEL"] || File.join(Dir.home, ".local/share/master/ggml-base.en.bin")
+      unless recorder && binary && File.file?(model) && File.readable?(model)
+        Log.out("voice", "INCONCLUSIVE: local SoX rec, whisper.cpp and model required", io: io)
+        return nil
+      end
+
+      Dir.mktmpdir("master-voice-") do |dir|
+        audio = File.join(dir, "speech.wav")
+        output = File.join(dir, "transcript")
+        Log.out("voice", "listening for eight seconds; local microphone only", io: io)
+        _, code = runner.capture([recorder, "-q", "-r", "16000", "-c", "1", "-b", "16", audio,
+                                  "trim", "0", "8"], cwd: dir, timeout: 12)
+        unless code.zero? && File.file?(audio)
+          Log.out("voice", "INCONCLUSIVE: local recording failed", io: io)
+          return nil
+        end
+
+        _, code = runner.capture([binary, "-m", File.expand_path(model), "-f", audio, "-l", "en",
+                                  "-nt", "-otxt", "-of", output], cwd: dir, timeout: 90)
+        transcript = File.read("#{output}.txt", encoding: "UTF-8").strip if code.zero? && File.file?("#{output}.txt")
+        return transcript if transcript && transcript.valid_encoding? && !transcript.empty?
+
+        Log.out("voice", "INCONCLUSIVE: no complete local transcript", io: io)
+        nil
+      end
+    rescue SystemCallError, IOError
+      Log.out("voice", "INCONCLUSIVE: local speech recognition unavailable", io: io)
       nil
     end
 

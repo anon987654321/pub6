@@ -60,6 +60,32 @@ class TestTools < Minitest::Test
     end
   end
 
+  def test_search_returns_complete_pages_and_preserves_source_spacing
+    source = (1..405).map { |n| "  needle #{n}  \n" }.join
+    File.write(File.join(@dir, "many.rb"), source)
+    args = { "pattern" => "needle", "path" => "many.rb" }
+    matches = []
+    loop do
+      page = @tools.call("search", args)
+      lines = page.lines(chomp: true)
+      cursor = lines.last.match(/\Asearch0: next cursor (.*); repeat search/)
+      lines.pop if cursor
+      matches.concat(lines)
+      break unless cursor
+
+      args["after"] = cursor[1]
+    end
+    assert_equal (1..405).map { |n| "many.rb:#{n}:   needle #{n}  " }, matches
+    assert_match(/invalid search cursor/, @tools.call("search", args.merge("after" => "invalid")))
+  end
+
+  def test_search_does_not_claim_more_when_page_is_exactly_full
+    File.write(File.join(@dir, "many.rb"), "needle\n" * Master::Tools::MAX_SEARCH_HITS)
+    result = @tools.call("search", "pattern" => "needle", "path" => "many.rb")
+    refute_includes result, "next cursor"
+    assert_equal Master::Tools::MAX_SEARCH_HITS, result.lines.size
+  end
+
   def test_list_never_names_files_outside_the_root
     Dir.mktmpdir do |outside|
       File.write(File.join(outside, "secret-name.txt"), "")
