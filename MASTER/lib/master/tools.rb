@@ -235,7 +235,7 @@ module Master
 
     def test_command?(argv)
       [%w[rake test], %w[rake check test], %w[bin/rails test], %w[bundle exec rspec],
-       %w[ruby RAILS/test/run_all.rb], %w[ruby OPENBSD/test/run_all.rb]].include?(argv)
+       %w[ruby RAILS/test/run_all.rb]].include?(argv)
     end
 
     def completed_tests?(output)
