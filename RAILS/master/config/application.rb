@@ -1,0 +1,21 @@
+# frozen_string_literal: true
+
+require_relative "boot"
+require "rails"
+require "action_controller/railtie"
+require "rails/test_unit/railtie"
+
+module MasterApp
+  class Application < Rails::Application
+    config.load_defaults 8.2
+    config.api_only = true
+    config.eager_load = Rails.env.production?
+    config.public_file_server.enabled = false
+    # The shared HTTP boundary checks the exact host on every request,
+    # including the narrowly scoped loopback health and ingress routes.
+    config.hosts.clear
+    config.filter_parameters += %i[text token authorization]
+    config.log_level = :warn if Rails.env.production?
+    config.generators.system_tests = nil
+  end
+end

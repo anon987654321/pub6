@@ -1,0 +1,73 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "tmpdir"
+require "securerandom"
+
+class FaceTest < ActionDispatch::IntegrationTest
+  setup do
+    @state = Dir.mktmpdir
+    @token = SecureRandom.hex(32)
+    @previous = Rails.application.config.x.master_runtime
+    runtime = Master::Web.new(port: 53188, token: @token, provider: nil,
+      root: Rails.root.join("../..").to_s, state_dir: @state,
+      public_origin: "https://ai.brgen.no", env: {
+        "MASTER_WEB_EMBED_ORIGINS" => "https://brgen.no",
+        "XDG_STATE_HOME" => @state
+      })
+    Rails.application.config.x.master_runtime = -> { runtime }
+    host! "ai.brgen.no"
+  end
+
+  teardown do
+    Rails.application.config.x.master_runtime = @previous
+    FileUtils.remove_entry(@state)
+  end
+
+  test "Rails serves the original face and scripts without rewriting bytes" do
+    get "/"
+    assert_response :success
+    expected = File.read(Rails.root.join("index.html")).sub(
+      'name="master-runtime" content="preview"', 'name="master-runtime" content="connected"')
+    assert_equal expected, response.body
+    assert_includes response.headers.fetch("content-security-policy"), "frame-ancestors 'none'"
+    refute_includes response.body, @token
+
+    %w[particles.js speech.js].each do |name|
+      get "/#{name}"
+      assert_response :success
+      assert_equal File.binread(Rails.root.join(name)), response.body.b
+    end
+  end
+
+  test "embedded preview cannot use operator or device capabilities" do
+    get "/preview"
+    assert_response :success
+    assert_includes response.body, 'name="master-runtime" content="embedded"'
+    assert_includes response.headers.fetch("content-security-policy"), "connect-src 'none'"
+    assert_includes response.headers.fetch("permissions-policy"), "microphone=()"
+  end
+
+  test "public turns preserve token origin and repair restrictions" do
+    headers = { "Origin" => "https://ai.brgen.no", "Content-Type" => "application/json" }
+    post "/turn", params: JSON.generate(text: "/status"), headers: headers
+    assert_response :unauthorized
+    headers["Authorization"] = "Bearer #{@token}"
+    post "/turn", params: JSON.generate(text: "/fix MASTER"), headers: headers
+    assert_response :success
+    assert_equal "REFUSED", JSON.parse(response.body).fetch("status")
+
+    headers["Origin"] = "https://invalid.example"
+    post "/turn", params: JSON.generate(text: "/status"), headers: headers
+    assert_response :forbidden
+  end
+
+  test "foreign host and unknown routes fail closed" do
+    host! "invalid.example"
+    get "/"
+    assert_response :forbidden
+    host! "ai.brgen.no"
+    get "/missing"
+    assert_response :not_found
+  end
+end

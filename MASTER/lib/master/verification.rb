@@ -49,7 +49,9 @@ module Master
         entries += [[".", %w[ruby MASTER/tools/design_tokens.rb --check], "MASTER/tools/design_tokens.rb"]]
       end
       apps = roots.include?("RAILS") ? rails_apps(files) : []
-      ui_apps = apps.select { |directory, _, _| files.any? { |path| system_scope?(path, directory) } }
+      # The face has its own byte-exact browser probes and no Sass pipeline.
+      ui_apps = apps.reject { |directory, _, _| directory == "RAILS/master" }
+                    .select { |directory, _, _| files.any? { |path| system_scope?(path, directory) } }
       entries += ui_apps.map { |directory, _, marker| [directory, RAILS_ASSET_BUILD, marker] }
       entries += apps
       if entries.empty?
