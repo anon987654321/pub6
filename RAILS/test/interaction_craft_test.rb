@@ -48,9 +48,9 @@ class TestRailsInteractionCraft < Minitest::Test
     %w[
       .button:active
       button:active
-      .interaction-press:active
-      .deal-card:active
-      .swipe-action:active
+      .interaction_press:active
+      .deal_card:active
+      .swipe_action:active
     ].each do |selector|
       assert_includes reduced_motion, selector
     end
@@ -82,11 +82,11 @@ class TestRailsInteractionCraft < Minitest::Test
   def test_waiting_state_names_the_task_without_replacing_the_skeleton
     erb = File.read(SEARCH_LOADING)
     css = File.read(EMPTY_STATE)
-    assert_includes erb, "search-loading-message"
+    assert_includes erb, "search_loading_message"
     assert_includes erb, 'aria-hidden="true"'
     assert_includes erb, 'role="status"'
     assert_includes erb, 'aria-busy="true"'
-    assert_includes css, ".search-loading-message"
+    assert_includes css, ".search_loading_message"
   end
 
   def test_swipe_threshold_has_one_shared_haptic_and_no_raw_vibration
@@ -133,8 +133,8 @@ class TestRailsInteractionCraft < Minitest::Test
   def test_success_toast_has_a_static_and_animated_state
     erb = File.read(TOAST)
     assert_includes erb, 'variant == "success"'
-    assert_includes erb, 'class="interaction-success"'
-    assert_includes erb, 'class="interaction-check"'
+    assert_includes erb, 'class="interaction_success"'
+    assert_includes erb, 'class="interaction_check"'
     assert_includes erb, 'role="status"'
   end
 end

@@ -1,7 +1,7 @@
 <%# The menu is the tile grid: a dish is a product, so it wears the product
     tile, price first. Only dishes on offer reach this list. %>
 <section id="menu" aria-labelledby="menu-heading">
-  <%= tag.h2 t("takeaway.menu"), id: "menu-heading", class: "store-heading" %>
+  <%= tag.h2 t("takeaway.menu"), id: "menu-heading", class: "store_heading" %>
   <%# The kitchen is told which dishes still lack allergen information; the
       diner sees "not stated" on those dishes rather than nothing. %>
   <% if authenticated? && @restaurant.owner?(Current.user) %>
@@ -16,36 +16,36 @@
   <% else %>
     <% menu_sections = @menu_items.group_by { |item| item.menu_category&.name.presence || t("takeaway.other_items") } %>
     <% if menu_sections.size > 1 %>
-      <nav class="store-pills takeaway-menu-jumps" tabindex="0" aria-label="<%= t("takeaway.menu") %>">
+      <nav class="store_pills takeaway-menu-jumps" tabindex="0" aria-label="<%= t("takeaway.menu") %>">
         <% menu_sections.each_key.with_index do |section_name, index| %>
-          <%= link_to section_name, "#menu-category-#{index}", class: "deal-cat" %>
+          <%= link_to section_name, "#menu-category-#{index}", class: "deal_cat" %>
         <% end %>
       </nav>
     <% end %>
     <%= form_with scope: :takeaway_order, url: restaurant_orders_path(@restaurant), data: { controller: "form-submit", action: "submit->form-submit#lock" } do |f| %>
       <% menu_sections.each_with_index do |(section_name, items), index| %>
         <% section_id = "menu-category-#{index}" %>
-        <section class="takeaway-menu-section" aria-labelledby="<%= section_id %>">
-          <%= tag.h3 section_name, id: section_id, class: "store-heading menu-category-heading" %>
-          <div class="deal-grid" role="list">
+        <section class="takeaway_menu_section" aria-labelledby="<%= section_id %>">
+          <%= tag.h3 section_name, id: section_id, class: "store_heading menu-category-heading" %>
+          <div class="deal_grid" role="list">
             <% items.each do |item| %>
-              <article class="deal-card" role="listitem">
-                <div class="deal-card-img">
+              <article class="deal_card" role="listitem">
+                <div class="deal_card_img">
                   <% if item.photo.attached? %>
                     <%= responsive_image_tag item.photo, alt: "", widths: [ 360, 720 ], sizes: "(max-width: 768px) 50vw, 260px" %>
                   <% else %>
-                    <div class="deal-card-placeholder" aria-hidden="true"><%= item.name.to_s.first&.upcase %></div>
+                    <div class="deal_card_placeholder" aria-hidden="true"><%= item.name.to_s.first&.upcase %></div>
                   <% end %>
                 </div>
-                <div class="deal-card-body">
-                  <div class="deal-price"><%= item.price_display %></div>
-                  <%= tag.h4 item.name, class: "deal-card-title" %>
-                  <%= tag.p item.description, class: "deal-meta deal-meta--clamp" if item.description.present? %>
-                  <%= tag.span t("takeaway.vegetarian"), class: "store-badge" if item.vegetarian? %>
-                  <%= tag.span t("takeaway.vegan"), class: "store-badge" if item.vegan? %>
+                <div class="deal_card_body">
+                  <div class="deal_price"><%= item.price_display %></div>
+                  <%= tag.h4 item.name, class: "deal_card_title" %>
+                  <%= tag.p item.description, class: "deal_meta deal_meta__clamp" if item.description.present? %>
+                  <%= tag.span t("takeaway.vegetarian"), class: "store_badge" if item.vegetarian? %>
+                  <%= tag.span t("takeaway.vegan"), class: "store_badge" if item.vegan? %>
                   <%= render "takeaway/menu_items/allergens", item: item %>
                   <% if authenticated? && @restaurant.owner?(Current.user) %>
-                    <details class="menu-item-allergens-edit">
+                    <details class="menu_item_allergens_edit">
                       <summary><%= t("takeaway.allergens_edit") %></summary>
                       <%= form_with scope: :takeaway_menu_item, method: :patch,
                                     url: restaurant_menu_item_path(@restaurant, item) do |af| %>
@@ -55,7 +55,7 @@
                     </details>
                   <% end %>
                   <% if Current.user.present? %>
-                    <%= number_field_tag "takeaway_order[items][#{item.id}]", 0, min: 0, class: "qty-field", aria: { label: t("takeaway.qty_for", name: item.name) } %>
+                    <%= number_field_tag "takeaway_order[items][#{item.id}]", 0, min: 0, class: "qty_field", aria: { label: t("takeaway.qty_for", name: item.name) } %>
                   <% end %>
                 </div>
               </article>
@@ -65,7 +65,7 @@
       <% end %>
 
       <% if Current.user.present? %>
-        <div class="store-panel store-order">
+        <div class="store_panel store_order">
           <div class="field">
             <%= f.label :delivery_address, t("takeaway.delivery_address") %>
             <%= f.text_field :delivery_address, required: true, autocomplete: "street-address" %>
@@ -74,16 +74,16 @@
             <%= f.label :special_instructions, t("takeaway.special_instructions") %>
             <div data-controller="character-counter" data-character-counter-countdown-value="true">
               <%= f.text_area :special_instructions, maxlength: 500, data: { character_counter_target: "input" } %>
-              <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+              <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
             </div>
           </div>
-          <%= f.submit t("takeaway.place_order"), class: "button button-primary" %>
+          <%= f.submit t("takeaway.place_order"), class: "button button_primary" %>
         </div>
       <% end %>
     <% end %>
     <% unless Current.user.present? %>
       <p><%= t("takeaway.reload_to_order") %></p>
-      <p><%= link_to t("actions.reload"), restaurant_path(@restaurant), class: "button button-primary" %></p>
+      <p><%= link_to t("actions.reload"), restaurant_path(@restaurant), class: "button button_primary" %></p>
     <% end %>
   <% end %>
 </section>

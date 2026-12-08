@@ -54,7 +54,7 @@ module ApplicationHelper
   # by its aria-describedby (field_error_aria), or nothing when it passed.
   def field_error(errors, field)
     message = errors.to_h[field]
-    tag.p(message, id: "#{field}_error", class: "field-error") if message
+    tag.p(message, id: "#{field}_error", class: "field_error") if message
   end
 
   def field_error_aria(errors, field)
@@ -63,18 +63,18 @@ module ApplicationHelper
 
   # Three dots, the lit ones in the level's colour (1 Mild, 2 Middels,
   # 3 Sterk!), and the level in words — read as "Styrke: Mild". Nothing for
-  # a dish without heat. SCSS: .heat.heat-N > .heat-dot.on, .heat-label.
+  # a dish without heat. SCSS: .heat.heat-N > .heat_dot.on, .heat_label.
   def heat_dots(item)
     heat = item.heat.to_i.clamp(0, 3)
     return if heat.zero?
 
-    words = [ tag.span("#{t('menu.heat_label')}:", class: "visually-hidden"),
-             tag.span(t("menu.heat.#{heat}"), class: "heat-label") ]
-    tag.span(safe_join([ words.first, *heat_dot_spans(heat), words.last ]), class: "heat heat-#{heat}")
+    words = [ tag.span("#{t('menu.heat_label')}:", class: "visually_hidden"),
+             tag.span(t("menu.heat.#{heat}"), class: "heat_label") ]
+    tag.span(safe_join([ words.first, *heat_dot_spans(heat), words.last ]), class: "heat heat_#{heat}")
   end
 
   def heat_dot_spans(heat)
-    Array.new(3) { |dot| tag.span(class: [ "heat-dot", ("on" if dot < heat) ], "aria-hidden": true) }
+    Array.new(3) { |dot| tag.span(class: [ "heat_dot", ("on" if dot < heat) ], "aria-hidden": true) }
   end
 
   # Flag-free origin badge ("Fra Damaskus"), or nothing without an origin.
@@ -90,11 +90,11 @@ module ApplicationHelper
 
   def badge_tags(item)
     badges = item.badges.to_s.split(",").map(&:strip) & MENU_BADGES
-    safe_join(badges.map { |badge| tag.span(t("menu.badges.#{badge}"), class: "badge badge-#{badge}") })
+    safe_join(badges.map { |badge| tag.span(t("menu.badges.#{badge}"), class: "badge badge_#{badge}") })
   end
 
   # One spelling for the order list and the order page, so a state's colour
-  # cannot drift between them. SCSS: .state-chip.state-<state>.
+  # cannot drift between them. SCSS: .state_chip.state-<state>.
   # The tracking page's tip chips (0/20/40 kr). An order takes one tip: once
   # given, its chip shows pressed and every chip is spent.
   def tip_buttons(order)
@@ -120,7 +120,7 @@ module ApplicationHelper
   end
 
   def state_chip(order)
-    tag.span(t("orders.states.#{order.state}"), class: "state-chip state-#{order.state}")
+    tag.span(t("orders.states.#{order.state}"), class: "state_chip state_#{order.state}")
   end
 
   # "tel_aviv" / "Tel Aviv" → "origins.tel_aviv" (APP_SPEC §10 keys).

@@ -103,7 +103,7 @@ class DatingRefinementsTest < ActionDispatch::IntegrationTest
 
     get dating.likes_path
     assert_response :success
-    assert_select ".like-card", count: 1
+    assert_select ".like_card", count: 1
     assert_select "form[action=?]", dating.likes_path(user_id: visible.id)
   end
 

@@ -56,16 +56,16 @@ export default class extends Controller {
 
   dragover(event) {
     event.preventDefault()
-    this.element.classList.add("is-dragging")
+    this.element.classList.add("is_dragging")
   }
 
   dragleave() {
-    this.element.classList.remove("is-dragging")
+    this.element.classList.remove("is_dragging")
   }
 
   drop(event) {
     event.preventDefault()
-    this.element.classList.remove("is-dragging")
+    this.element.classList.remove("is_dragging")
     const accepted = Array.from(event.dataTransfer.files).filter((file) => file.type.startsWith("image/"))
     const transfer = new DataTransfer()
     accepted.forEach((file) => transfer.items.add(file))
@@ -132,7 +132,7 @@ export default class extends Controller {
       if (!file.type.startsWith("image/")) return
 
       const wrap = document.createElement("div")
-      wrap.className = "media-thumb"
+      wrap.className = "media_thumb"
       wrap.draggable = true
       wrap.dataset.index = index
       wrap.addEventListener("dragstart", () => { this.dragIndex = index })
@@ -144,32 +144,32 @@ export default class extends Controller {
 
       const img = document.createElement("img")
       img.alt = file.name
-      img.className = "media-picker-thumb"
+      img.className = "media_picker_thumb"
 
       const url = URL.createObjectURL(file)
       this.objectUrls.push(url)
       img.src = url
 
       const controls = document.createElement("div")
-      controls.className = "media-thumb-controls"
+      controls.className = "media_thumb_controls"
 
       if (index === 0) {
         const cover = document.createElement("span")
-        cover.className = "media-thumb-cover"
+        cover.className = "media_thumb_cover"
         cover.textContent = this.coverLabelValue
         controls.appendChild(cover)
       }
 
       const move = document.createElement("button")
       move.type = "button"
-      move.className = "media-thumb-move"
+      move.className = "media_thumb_move"
       move.textContent = index === 0 ? "→" : "←"
       move.setAttribute("aria-label", `${this.moveLabelValue}: ${file.name}`)
       move.addEventListener("click", () => this.#moveFile(index, index === 0 ? Math.min(index + 1, files.length - 1) : index - 1))
 
       const remove = document.createElement("button")
       remove.type = "button"
-      remove.className = "media-thumb-rm"
+      remove.className = "media_thumb_rm"
       remove.textContent = "✕"
       remove.setAttribute("aria-label", `${this.removeLabelValue} ${file.name}`)
       remove.addEventListener("click", () => this.#removeFile(index))

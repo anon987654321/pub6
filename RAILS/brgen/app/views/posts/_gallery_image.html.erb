@@ -5,5 +5,5 @@
       data: { gallery_item: true, action: "click->post-gallery#open" }, aria: { label: alt } do %>
   <%# reserved: container %>
   <%= image_tag gallery_image.variant(resize_to_limit: [ 1600, 1600 ]), alt:,
-        loading: (number == 1 ? "eager" : "lazy"), decoding: "async", class: "post-image" %>
+        loading: (number == 1 ? "eager" : "lazy"), decoding: "async", class: "post_image" %>
 <% end %>

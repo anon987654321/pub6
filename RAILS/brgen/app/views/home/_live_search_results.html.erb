@@ -5,7 +5,7 @@
 
 <% if @posts.any? %>
  <%= turbo_frame_tag "home-feed-frame", target: "_top" do %>
- <ul role="list" class="post-feed feed_list<%= " post-card-list" unless params[:view].to_s == "media" %><%= " brgen-media-wall" if params[:view].to_s == "media" %>" id="home-feed" data-feed-updates-target="feed">
+ <ul role="list" class="post_feed feed_list<%= " post_card_list" unless params[:view].to_s == "media" %><%= " brgen_media_wall" if params[:view].to_s == "media" %>" id="home-feed" data-feed-updates-target="feed">
  <% if params[:view].to_s == "media" %>
    <%= render "home/media_add_card" %>
  <% end %>
@@ -45,7 +45,7 @@
  <% end %>
 <% else %>
  <% if params[:view].to_s == "media" %>
-   <ul role="list" class="post-feed feed_list brgen-media-wall" id="home-feed" aria-label="<%= t("home.media_wall_view") %>">
+   <ul role="list" class="post_feed feed_list brgen_media_wall" id="home-feed" aria-label="<%= t("home.media_wall_view") %>">
      <%= render "home/media_add_card" %>
    </ul>
  <% elsif @neighborhood_id.present? %>

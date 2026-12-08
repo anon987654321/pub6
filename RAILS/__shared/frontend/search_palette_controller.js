@@ -61,7 +61,7 @@ export default class extends Controller {
     this.returnFocus = document.activeElement
     this.element.classList.add("open")
     if (this.hasTriggerTarget) this.triggerTarget.setAttribute("aria-expanded", "true")
-    document.documentElement.classList.add("palette-open")
+    document.documentElement.classList.add("palette_open")
     // Queried, not a target: the field belongs to shared/live_search_form,
     // which is rendered by four other surfaces and should not grow a data
     // attribute for this one.
@@ -83,7 +83,7 @@ export default class extends Controller {
   }
 
   release() {
-    document.documentElement.classList.remove("palette-open")
+    document.documentElement.classList.remove("palette_open")
   }
 
   // Only the backdrop dismisses. A click inside the panel is a click on the

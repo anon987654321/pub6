@@ -10,13 +10,13 @@
 <% end if embed %>
 <% comment_count = post.comment_count.to_i %>
 <% post_actions = capture do %>
-  <%= link_to post_path(post, anchor: "comments"), class: "feed-action",
+  <%= link_to post_path(post, anchor: "comments"), class: "feed_action",
         aria: { label: t("comments.title"), describedby: dom_id(post, :comment_count) },
         title: t("comments.title") do %>
     <%= render "shared/feed_icon", name: "comment" %>
     <%= tag.span(comment_count.positive? ? comment_count : "",
                  id: dom_id(post, :comment_count),
-                 class: "feed-action-count",
+                 class: "feed_action_count",
                  data: { post_comment_count: dom_id(post) }) %>
   <% end %>
   <% unless guest? %>
@@ -25,8 +25,8 @@
   <% end %>
   <% if post.user == Current.user && !guest? %>
     <%= button_to t("actions.delete"), post_path(post), method: :delete,
-          class: "feed-action",
-          form_class: "feed-action-form",
+          class: "feed_action",
+          form_class: "feed_action_form",
           data: { turbo_confirm: t("actions.confirm_delete") } %>
   <% end %>
 <% end %>

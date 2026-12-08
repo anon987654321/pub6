@@ -129,7 +129,7 @@ class CartsController < ApplicationController
 
   def cart_badge_stream
     count = current_cart.total_quantity
-    badge = view_context.tag.span(count, id: "cart_count", class: "tab-badge", hidden: count.zero?)
+    badge = view_context.tag.span(count, id: "cart_count", class: "tab_badge", hidden: count.zero?)
     turbo_stream.replace("cart_count", badge)
   end
 end

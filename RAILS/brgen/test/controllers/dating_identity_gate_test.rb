@@ -114,17 +114,17 @@ class DatingIdentityGateTest < ActionDispatch::IntegrationTest
     get dating.root_path
 
     assert_response :success
-    assert_select ".dating-splash-trust img[alt=Vipps]"
-    assert_select ".dating-splash-trust strong", count: 0
-    assert_select "a.dating-splash-start[href=?]", dating.root_path(start: 1)
+    assert_select ".dating_splash_trust img[alt=Vipps]"
+    assert_select ".dating_splash_trust strong", count: 0
+    assert_select "a.dating_splash_start[href=?]", dating.root_path(start: 1)
   end
 
   test "BankID-only installations retain honest fallback branding" do
     Rails.application.config.x.oauth_provider_slugs = %w[bankid]
     host! "dating.brgen.no"
     get dating.root_path
-    assert_select ".dating-splash-trust strong", "BankID"
-    assert_select ".dating-splash-trust img[alt=Vipps]", count: 0
+    assert_select ".dating_splash_trust strong", "BankID"
+    assert_select ".dating_splash_trust img[alt=Vipps]", count: 0
   end
 
   test "without a verifier the splash claims no protection" do
@@ -133,7 +133,7 @@ class DatingIdentityGateTest < ActionDispatch::IntegrationTest
 
     get dating.root_path
 
-    assert_select ".dating-splash-trust", count: 0
+    assert_select ".dating_splash_trust", count: 0
   end
 
   test "starting remembers it, so the next visit is the deck" do
@@ -143,6 +143,6 @@ class DatingIdentityGateTest < ActionDispatch::IntegrationTest
     assert_redirected_to dating.root_path
 
     get dating.root_path
-    assert_select ".dating-splash", count: 0
+    assert_select ".dating_splash", count: 0
   end
 end

@@ -1,14 +1,14 @@
 <% track = local_assigns.fetch(:track) %>
-<article class="radio-track-card<%= " swiper-slide" if local_assigns[:cover_view] %>">
-  <%= link_to hosted_track_path(track), class: "radio-track-card-main" do %>
-    <div class="radio-track-card-art" aria-hidden="true">
+<article class="radio_track_card<%= " swiper-slide" if local_assigns[:cover_view] %>">
+  <%= link_to hosted_track_path(track), class: "radio_track_card_main" do %>
+    <div class="radio_track_card_art" aria-hidden="true">
       <% if track.artwork.attached? %>
         <%= image_tag main_app.url_for(track.artwork.variant(:thumb)), alt: "", width: (local_assigns[:cover_view] ? 320 : 64), height: (local_assigns[:cover_view] ? 320 : 64), loading: "lazy", decoding: "async" %>
       <% else %>
         <span><%= track.title.to_s.first&.upcase || "R" %></span>
       <% end %>
     </div>
-    <div class="radio-track-card-copy">
+    <div class="radio_track_card_copy">
       <strong><%= track.title %></strong>
       <span><%= track.artist.presence || t("playlist.unknown_artist") %></span>
       <small><%= track.duration_formatted %></small>

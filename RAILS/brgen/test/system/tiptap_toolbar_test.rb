@@ -11,8 +11,8 @@ class TiptapToolbarTest < ApplicationSystemTestCase
   test "the composer's toolbar is one tab stop the arrow keys move through" do
     visit root_path
     decline_optional_cookies if has_css?("#cookie-consent-banner", wait: 3)
-    find("button.welcome-onboarding-close", wait: 5).click if has_css?("button.welcome-onboarding-close", wait: 3)
-    find("button.compose-trigger").click
+    find("button.welcome_onboarding_close", wait: 5).click if has_css?("button.welcome_onboarding_close", wait: 3)
+    find("button.compose_trigger").click
     # Opening the composer mounts the editor and carries the caret into it;
     # the toolbar is driven once that has happened.
     assert_selector "dialog.composer .tiptap_area[contenteditable=true]"

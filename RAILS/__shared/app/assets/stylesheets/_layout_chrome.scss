@@ -43,7 +43,7 @@
 
 /* One refresh gesture, not two. The document is the scroll container on every
    RAILS surface -- pull_to_refresh_controller checks on window.scrollY -- so
-   .app-shell's own overscroll-behavior:contain (_shell.scss) applies to an
+   .app_shell's own overscroll-behavior:contain (_shell.scss) applies to an
    element that never scrolls, and <html> measured `auto`. Without containment
    the browser's native pull-to-refresh runs alongside brgen's custom one, so a
    single downward drag fires two refreshes, or none when the native gesture
@@ -64,7 +64,7 @@ body[data-layout="document"] {
 }
 
 /* Shared page header — vertical homes, indexes, auth siblings. */
-.page-header {
+.page_header {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -75,21 +75,21 @@ body[data-layout="document"] {
   min-inline-size: 0;
 }
 
-.page-header > :where(h1, h2, h3, hgroup, .page-title, .button, nav) {
+.page_header > :where(h1, h2, h3, hgroup, .page_title, .button, nav) {
   min-inline-size: 0;
 }
 
-.page-header hgroup {
+.page_header hgroup {
   display: grid;
   gap: var(--space-1);
   min-inline-size: 0;
 }
 
-.page-header hgroup > :where(h1, h2, h3, p) {
+.page_header hgroup > :where(h1, h2, h3, p) {
   margin: 0;
 }
 
- .page-header h1 {
+ .page_header h1 {
   margin: 0;
   max-inline-size: 100%;
   font-size: var(--text-title);
@@ -103,7 +103,7 @@ body[data-layout="document"] {
 
 /* Opt-in editorial display scale. Use only for a page's primary focal title;
    ordinary product screens keep the compact shared heading role. */
-.page-header h1.primary-title {
+.page_header h1.primary-title {
   max-inline-size: 14ch;
   font-size: var(--text-display);
   font-weight: var(--weight-heavy);
@@ -112,7 +112,7 @@ body[data-layout="document"] {
   text-wrap: balance;
 }
 
-.page-header p {
+.page_header p {
   margin: 0;
   max-inline-size: var(--measure);
   color: var(--text-secondary);
@@ -121,24 +121,24 @@ body[data-layout="document"] {
 }
 
 @media (min-width: 640px) {
-  .page-header {
+  .page_header {
     flex-direction: row;
     align-items: flex-end;
     gap: var(--space-4);
   }
 
-  .page-header > :where(h1, hgroup, .page-title) {
+  .page_header > :where(h1, hgroup, .page_title) {
     flex: 1 1 auto;
   }
 
-  .page-header > :where(.button, nav, .page-actions) {
+  .page_header > :where(.button, nav, .page_actions) {
     flex: 0 0 auto;
   }
 }
 
 /* Prose / lead blocks share one measure with face HUD caption width discipline. */
-.auth-form-lead,
-.vertical-purpose {
+.auth_form_lead,
+.vertical_purpose {
   max-width: var(--measure);
 }
 
@@ -152,13 +152,13 @@ body[data-layout="document"] {
 :where(
   button,
   .button,
-  .tab-item,
-  .nav-item,
+  .tab_item,
+  .nav_item,
   .nav_link,
-  .feed-action,
+  .feed_action,
   a.chip,
-  .push-enable-button,
-  .password-toggle
+  .push_enable_button,
+  .password_toggle
 ) {
   min-height: var(--tap-min);
   min-inline-size: var(--tap-min);
@@ -179,15 +179,15 @@ main[role="main"] {
 }
 
 /* A flash alert shares the toast z-tier with face errors. */
-.flash-alert {
+.flash_alert {
   z-index: var(--z-toast);
 }
 
 /* shared/_flash_toasts — where a confirmation lands. Pinned above the bottom
-   chrome by the same max() .install-prompt reads, so the tab bar's peel handle
+   chrome by the same max() .install_prompt reads, so the tab bar's peel handle
    stays pressable under it, and centred so the corner stays the chat dock's.
    The stack lets presses through; only the toast itself takes them. */
-.toast-stack {
+.toast_stack {
   position: fixed;
   inset-inline: var(--chrome-inset);
   bottom: calc(max(var(--tab-bar-h), var(--tap-min)) + var(--safe-bottom) + var(--chrome-inset));
@@ -201,7 +201,7 @@ main[role="main"] {
 
 /* The one brand mark — shared/_brand_mark, fixed top-left on every surface of
    every app. Type only: no chip, no border, no background, no shadow.
-   brgen's .brgen-logo-mark is the same treatment and keeps its own selector for
+   brgen's .brgen_logo_mark is the same treatment and keeps its own selector for
    the rules that already reference it.
 
    --brand-mark-inline publishes this footprint so anything anchored to the top
@@ -233,7 +233,7 @@ main[role="main"] {
      returned the nav. Below --z-modal and --z-toast; above any nav. */
 }
 
-.brand-mark {
+.brand_mark {
   position: fixed;
   /* Above app chrome, not merely above the drawer -- see --z-brand. */
   z-index: var(--z-brand);
@@ -272,7 +272,7 @@ font: var(--weight-heavy) clamp(0.9375rem, 2.8vw, 1.125rem) / 1 var(--font-brand
   -webkit-tap-highlight-color: transparent;
 }
 
-.brand-mark .brand-text {
+.brand_mark .brand_text {
   text-transform: none;
   letter-spacing: inherit;
   font-weight: inherit;
@@ -281,14 +281,14 @@ font: var(--weight-heavy) clamp(0.9375rem, 2.8vw, 1.125rem) / 1 var(--font-brand
 /* The mark is one length on every host, so nothing here reserves a gutter for
    it any more. Until 2026-08-27 a vertical's mark read markedsplass.brgen.no,
    and that string varying per host needed: a dimmed treatment for the subdomain
-   and TLD, a :has(.brand-sub) inset reservation measured against the widest
+   and TLD, a :has(.brand_sub) inset reservation measured against the widest
    real host, a narrow-width rule dropping the TLD to buy back gutter, and an
    overflow bound so a longer host than any measured could not silently eat the
    first taps on the nav beside it. All four went with the hostname. */
 
-.brand-mark:hover,
-.brand-mark:focus:not(:focus-visible),
-.brand-mark:active {
+.brand_mark:hover,
+.brand_mark:focus:not(:focus-visible),
+.brand_mark:active {
   text-decoration: none;
   color: var(--text);
   opacity: 0.85;
@@ -297,7 +297,7 @@ font: var(--weight-heavy) clamp(0.9375rem, 2.8vw, 1.125rem) / 1 var(--font-brand
 /* :focus-visible deliberately keeps its ring. The wordmark was the one nav
    element in brgen with no keyboard indicator at all, because a blanket
    outline:none swallowed it. */
-.brand-mark:focus-visible {
+.brand_mark:focus-visible {
   color: var(--text);
   text-decoration: none;
   outline: var(--focus-ring);

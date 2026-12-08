@@ -1,9 +1,9 @@
 <%# The quotes — reposts that arrived with a comment — and the form that asks
     for the next one. Its own partial because posts/show carries a length
     ceiling (RAILS/test/file_length_ratchet_test.rb). %>
-<section id="quotes" class="post-quotes">
+<section id="quotes" class="post_quotes">
   <%= tag.h2 t("post.quotes") %>
-  <%= form_with url: post_repost_path(post), method: :post, class: "feed-quote-form" do %>
+  <%= form_with url: post_repost_path(post), method: :post, class: "feed_quote_form" do %>
     <%= text_area_tag :comment, quote_comment, maxlength: Repost::COMMENT_MAX, required: true,
           rows: 3, placeholder: t("post.quote_placeholder"),
           aria: { label: t("post.quote") } %>

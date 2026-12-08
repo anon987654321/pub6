@@ -370,10 +370,10 @@ class ApplicationHelperTest < ActionView::TestCase
     blob = image_blob
     src = main_app.url_for(blob)
 
-    assert_equal %(<img alt="a" width="4" height="3" class="photo-thumb" loading="lazy" data-controller="lazy-image" ) +
+    assert_equal %(<img alt="a" width="4" height="3" class="photo_thumb" loading="lazy" data-controller="lazy-image" ) +
                  %(data-lazy-image-target="image" data-lazy-image-src-value="#{src}" data-lazy-image-blurhash-value="LEHV6nWB2yk8" ) +
                  %(src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />),
-                 lazy_image_tag(blob, alt: "a", class: "photo-thumb")
+                 lazy_image_tag(blob, alt: "a", class: "photo_thumb")
     assert_equal %(<img alt="b" width="400" height="600" loading="lazy" data-controller="lazy-image" ) +
                  %(data-lazy-image-target="image" data-lazy-image-src-value="#{src}" data-lazy-image-blurhash-value="zz" ) +
                  %(src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />),
@@ -389,8 +389,8 @@ class ApplicationHelperTest < ActionView::TestCase
 
     assert_equal %(<picture><source type="image/webp" srcset="#{set.([ 400, 800, 1200 ], { format: :webp })}" sizes="(max-width: 768px) 100vw, 800px">) +
                  %(<img alt="c" srcset="#{set.([ 400, 800, 1200 ], {})}" sizes="(max-width: 768px) 100vw, 800px" width="4" height="3" ) +
-                 %(class="post-image" loading="lazy" data-controller="lazy-image" data-lazy-image-target="image" data-lazy-image-blurhash-value="LEHV6nWB2yk8" src="#{largest.(1200)}" /></picture>),
-                 responsive_image_tag(blob, alt: "c", class: "post-image")
+                 %(class="post_image" loading="lazy" data-controller="lazy-image" data-lazy-image-target="image" data-lazy-image-blurhash-value="LEHV6nWB2yk8" src="#{largest.(1200)}" /></picture>),
+                 responsive_image_tag(blob, alt: "c", class: "post_image")
     assert_equal %(<picture><source type="image/webp" srcset="#{set.([ 360, 720 ], { format: :webp })}" sizes="(max-width: 768px) 50vw, 220px">) +
                  %(<img alt="" srcset="#{set.([ 360, 720 ], {})}" sizes="(max-width: 768px) 50vw, 220px" width="4" height="3" ) +
                  %(loading="eager" src="#{largest.(720)}" /></picture>),

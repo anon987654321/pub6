@@ -31,11 +31,11 @@ export default class extends Controller {
 
     if (postcode.length < 4) {
       this.feedbackTarget.textContent = ""
-      this.feedbackTarget.classList.remove("zone-ok", "zone-fail")
+      this.feedbackTarget.classList.remove("zone_ok", "zone_fail")
       return
     }
 
-    this.feedbackTarget.classList.remove("zone-ok", "zone-fail")
+    this.feedbackTarget.classList.remove("zone_ok", "zone_fail")
     this.feedbackTarget.textContent = this.checkingValue || "…"
 
     clearTimeout(this.timer)
@@ -56,10 +56,10 @@ export default class extends Controller {
               fee: data.fee_text || "",
               name: data.name || "",
             })
-            this.feedbackTarget.classList.add("zone-ok")
+            this.feedbackTarget.classList.add("zone_ok")
           } else {
             this.feedbackTarget.textContent = this.interpolate(this.failValue, { postcode: postcode })
-            this.feedbackTarget.classList.add("zone-fail")
+            this.feedbackTarget.classList.add("zone_fail")
           }
           this.showLines(data || {})
         })
@@ -112,7 +112,7 @@ export default class extends Controller {
     if (this.hasFeedbackTarget) {
       if (pickup) {
         this.feedbackTarget.textContent = this.pickupValue || ""
-        this.feedbackTarget.classList.add("zone-ok")
+        this.feedbackTarget.classList.add("zone_ok")
       } else if (this.hasPostcodeTarget && this.postcodeTarget.value.trim().length >= 4) {
         this.check()
       }

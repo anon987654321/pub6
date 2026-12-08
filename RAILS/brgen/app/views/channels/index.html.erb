@@ -1,24 +1,24 @@
 <% content_for :title, t("channels.title") %>
 <%# empty_state: coverage-ok — Conversation::CHANNELS is a static roster; this list cannot be empty %>
 
-<section class="channels-index" aria-label="<%= t("channels.aria") %>">
-  <header class="page-header">
+<section class="channels_index" aria-label="<%= t("channels.aria") %>">
+  <header class="page_header">
     <h1><%= t("channels.title") %><%= " · #{@city.name}" if @city %></h1>
     <p><%= t("channels.intro", city: (@city ? t("channels.intro_city", name: @city.name) : "")) %></p>
   </header>
 
-  <ul class="channel-list" role="list">
+  <ul class="channel_list" role="list">
     <% Conversation::CHANNELS.each do |slug, spec| %>
       <% room = @channels[slug] %>
-      <li class="channel-card" role="listitem">
-        <%= link_to channel_path(slug), class: "channel-card-link" do %>
-          <span class="channel-name"><%= spec[:name] %></span>
-          <span class="channel-blurb"><%= Conversation.channel_blurb(slug) %></span>
-          <span class="channel-meta">
+      <li class="channel_card" role="listitem">
+        <%= link_to channel_path(slug), class: "channel_card_link" do %>
+          <span class="channel_name"><%= spec[:name] %></span>
+          <span class="channel_blurb"><%= Conversation.channel_blurb(slug) %></span>
+          <span class="channel_meta">
             <% if room %>
               <% active = @active_counts.fetch(room.id, 0) %>
               <% if active.positive? %>
-                <span class="channel-live">● <%= t("channels.active_count", count: active) %></span>
+                <span class="channel_live">● <%= t("channels.active_count", count: active) %></span>
               <% else %>
                 <%= t("channels.messages_count", count: @message_counts.fetch(room.id, 0)) %>
               <% end %>

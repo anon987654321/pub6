@@ -5,7 +5,7 @@
 <% auto_start = local_assigns.fetch(:auto_start, true) %>
 <% hide_overlay = local_assigns.fetch(:hide_overlay, auto_start) %>
 <%= tag.div(
-      class: "radio-tunnel#{' radio-tunnel--autostart' if auto_start}",
+      class: "radio_tunnel#{' radio-tunnel--autostart' if auto_start}",
       data: {
         controller: "radio-tunnel",
         radio_tunnel_tracks_value: radio_tunnel_catalog(lead_artist: local_assigns[:lead_artist]),
@@ -21,51 +21,51 @@
   ></canvas>
 
   <% unless local_assigns.fetch(:minimal, false) %>
-  <nav class="radio-nav" tabindex="0" aria-label="<%= t("radio.navigation") %>">
+  <nav class="radio_nav" tabindex="0" aria-label="<%= t("radio.navigation") %>">
     <%= link_to t("radio.browse_tracks"), hosted_tracks_path %>
     <% if authenticated? %>
       <%= link_to t("playlist.new_playlist"), new_playlist_path %>
       <%= link_to t("radio.upload"), new_hosted_track_path %>
     <% end %>
     <% if local_assigns.fetch(:show_library, false) %>
-      <button type="button" class="radio-nav-button" data-action="click->radio-tunnel#openLibrary"><%= t("playlist.library") %></button>
+      <button type="button" class="radio_nav_button" data-action="click->radio-tunnel#openLibrary"><%= t("playlist.library") %></button>
     <% end %>
   </nav>
 
-  <aside class="radio-archaeology" data-radio-tunnel-target="archaeology" hidden aria-label="<%= t("aria.git_archaeology_log") %>">
+  <aside class="radio_archaeology" data-radio-tunnel-target="archaeology" hidden aria-label="<%= t("aria.git_archaeology_log") %>">
     <% radio_archaeology_lines.each do |line| %>
-      <div class="radio-archaeology-line"><%= line %></div>
+      <div class="radio_archaeology_line"><%= line %></div>
     <% end %>
   </aside>
   <% end %>
 
   <%# Now-playing stays on for minimal home too — auto-start is useless if you
       cannot see the track. %>
-  <div class="radio-now-playing<%= " radio-now-playing--minimal" if local_assigns.fetch(:minimal, false) %>" aria-live="polite">
-    <svg class="radio-brand-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+  <div class="radio_now_playing<%= " radio_now_playing__minimal" if local_assigns.fetch(:minimal, false) %>" aria-live="polite">
+    <svg class="radio_brand_mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
       <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="4" y="4" width="40" height="40" rx="8" opacity=".32"/>
         <rect x="10" y="10" width="28" height="28" rx="5" opacity=".58"/>
         <path d="M6 24h6l4-7 8 14 8-14 4 7h6"/>
       </g>
     </svg>
-    <span class="radio-track-display" data-radio-tunnel-target="trackDisplay">…</span>
+    <span class="radio_track_display" data-radio-tunnel-target="trackDisplay">…</span>
     <%# Shown while a whyp.it track plays; the tunnel sets its href. %>
-    <%= link_to t("playlist.on_whyp"), "https://whyp.it", class: "radio-source-credit", hidden: true,
+    <%= link_to t("playlist.on_whyp"), "https://whyp.it", class: "radio_source_credit", hidden: true,
                 target: "_blank", rel: "noopener", data: { radio_tunnel_target: "sourceCredit" } %>
   </div>
 
   <div
-    class="radio-overlay"
+    class="radio_overlay"
     data-radio-tunnel-target="overlay"
     <%= "hidden" if hide_overlay %>
     aria-labelledby="radio-overlay-title"
   >
-    <h2 id="radio-overlay-title" class="visually-hidden"><%= t("radio.name") %></h2>
-    <p class="radio-start-hint"><%= t("playlist.tap_to_start") %></p>
+    <h2 id="radio-overlay-title" class="visually_hidden"><%= t("radio.name") %></h2>
+    <p class="radio_start_hint"><%= t("playlist.tap_to_start") %></p>
   </div>
 
-  <div class="radio-youtube-container" aria-hidden="true">
+  <div class="radio_youtube_container" aria-hidden="true">
     <iframe
       data-radio-tunnel-target="youtubePlayer"
       width="1"

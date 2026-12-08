@@ -1,6 +1,6 @@
-<li role="listitem" class="port-row">
+<li role="listitem" class="port_row">
   <p>
-    <%= link_to port.name, port, class: "port-name" %>
+    <%= link_to port.name, port, class: "port_name" %>
     <code><%= port.version %></code>
     <code><%= port.pkgpath %></code>
   </p>
@@ -19,6 +19,6 @@
     <%# A machine date for the relative age, and the date itself on hover. %>
     <%= tag.span tag.time(t(stale ? "ports.age_stale" : "ports.age_updated", count: age),
                           datetime: port.last_updated.iso8601, title: l(port.last_updated)),
-                 class: class_names("data-state", "data-state--stale": stale) %>
+                 class: class_names("data_state", "data_state__stale": stale) %>
   <% end %>
 </li>

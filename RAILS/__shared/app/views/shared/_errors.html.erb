@@ -3,10 +3,10 @@
     wrong instead of at the top of the page. %>
 <% if object.errors.any? %>
   <section class="errors" role="alert" aria-labelledby="form-errors-title" tabindex="-1" autofocus>
-    <%= tag.h2 t("shared.errors_prevented", count: object.errors.count), id: "form-errors-title", class: "errors-title" %>
-    <ul class="errors-list">
+    <%= tag.h2 t("shared.errors_prevented", count: object.errors.count), id: "form-errors-title", class: "errors_title" %>
+    <ul class="errors_list">
     <% object.errors.full_messages.each do |msg| %>
-      <%= tag.li msg, class: "error-msg" %>
+      <%= tag.li msg, class: "error_msg" %>
     <% end %>
     </ul>
   </section>

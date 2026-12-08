@@ -70,7 +70,7 @@ export default class extends Controller {
 
     this.indicators.forEach((indicator, index) => {
       const active = index === this.index
-      indicator.classList.toggle("is-active", active)
+      indicator.classList.toggle("is_active", active)
       indicator.setAttribute("aria-current", active ? "step" : "false")
     })
 

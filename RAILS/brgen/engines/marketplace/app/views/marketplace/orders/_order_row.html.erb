@@ -1,10 +1,10 @@
 <%# One row of the buyer's order history. Extracted from orders/index for the
     reflex; the markup is unchanged. %>
-<li class="order-row">
-  <%= link_to order, class: "order-link" do %>
-    <span class="order-title"><%= order.listing&.title || t("marketplace.orders.listing") %></span>
+<li class="order_row">
+  <%= link_to order, class: "order_link" do %>
+    <span class="order_title"><%= order.listing&.title || t("marketplace.orders.listing") %></span>
   <% end %>
-  <span class="order-status chip"><%= order.try(:status) %></span>
+  <span class="order_status chip"><%= order.try(:status) %></span>
   <% if order.payment_status == "paid" && order.listing %>
     <% commerce_key = Shared::Commerce.canonical_id(
          source: "brgen",

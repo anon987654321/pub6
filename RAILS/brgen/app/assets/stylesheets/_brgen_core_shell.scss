@@ -46,12 +46,12 @@ label { display: block; font-size: var(--text-small); color: var(--text-secondar
    each carry a guard, and this one sits with the definitions so a sheet move
    cannot orphan the set. */
 @media (prefers-reduced-motion: reduce) {
-  .nearby-alert,
-  .nearby-alert-dot,
-  .push-enable-button,
-  .match-overlay,
-  body.vertical-tv .live-badge,
-  body.vertical-messenger #typing-indicator[data-active="true"]::before,
+  .nearby_alert,
+  .nearby_alert_dot,
+  .push_enable_button,
+  .match_overlay,
+  body.vertical_tv .live_badge,
+  body.vertical_messenger #typing-indicator[data-active="true"]::before,
   .skeleton {
     animation: none;
   }
@@ -144,7 +144,7 @@ label { display: block; font-size: var(--text-small); color: var(--text-secondar
    reuses the city network's small-heading pattern; the list is real list
    markup so it reads as history, and the chips are the panel's own border
    language rather than a new visual invention. */
-.search-recents-list {
+.search_recents_list {
   margin: 0;
   padding: 0;
   display: flex;
@@ -153,7 +153,7 @@ label { display: block; font-size: var(--text-small); color: var(--text-secondar
   list-style: none;
 }
 
-.search-recents-link {
+.search_recents_link {
   display: inline-block;
   padding-block: var(--space-1);
   padding-inline: var(--space-3);
@@ -168,7 +168,7 @@ label { display: block; font-size: var(--text-small); color: var(--text-secondar
   margin-block: var(--space-4) 0;
 }
 
-.search-recents-item {
+.search_recents_item {
   display: inline-flex;
   min-height: var(--tap-min);
 }
@@ -176,7 +176,7 @@ label { display: block; font-size: var(--text-small); color: var(--text-secondar
 /* The newsletter card's email field. The name it wears is the map search's,
    borrowed when the sidebar card was written; the row shape below is the one
    every text field in a sidebar card gets. Token-only. */
-.map-search-input {
+.map_search_input {
   inline-size: 100%;
   min-block-size: var(--tap-min);
   padding-inline: var(--space-2);
@@ -186,7 +186,7 @@ label { display: block; font-size: var(--text-small); color: var(--text-secondar
 }
 
 /* The page behind holds still while the palette is open. */
-html.palette-open {
+html.palette_open {
   overflow: hidden;
 }
 
@@ -196,7 +196,7 @@ html.palette-open {
 .search_palette_panel .search,
 .search_palette_panel .search.focus,
 .search_palette_panel .search.active,
-.search_palette_panel .search-form {
+.search_palette_panel .search_form {
   display: block;
   margin: 0;
   padding: 0;
@@ -208,64 +208,64 @@ html.palette-open {
    Marketplace keeps its restrained storefront language: flat surfaces, one
    accent, hairlines, compact metadata, generous product imagery. */
 
-body.vertical-marketplace .store-results {
+body.vertical_marketplace .store_results {
   gap: 12px;
 }
 
-body.vertical-marketplace .store-results-head {
+body.vertical_marketplace .store_results_head {
   gap: 8px 12px;
   margin-block: 8px 12px;
 }
 
-body.vertical-marketplace .store-results-count {
+body.vertical_marketplace .store_results_count {
   font-size: var(--text-small);
 }
 
-body.vertical-marketplace .store-results-head .store-pills {
+body.vertical_marketplace .store_results_head .store_pills {
   gap: 8px;
 }
 
-body.vertical-marketplace .deal-cat {
+body.vertical_marketplace .deal_cat {
   min-height: var(--tap-min);
   padding-inline: 12px;
   border-radius: var(--radius-small);
   font-size: var(--text-small);
 }
 
-body.vertical-marketplace .store-pdp {
+body.vertical_marketplace .store_pdp {
   gap: 20px;
 }
 
-body.vertical-marketplace .store-pdp-info {
+body.vertical_marketplace .store_pdp_info {
   gap: 20px;
 }
 
-body.vertical-marketplace .store-pdp .page-header h1 {
+body.vertical_marketplace .store_pdp .page_header h1 {
   max-width: 24ch;
   font-size: clamp(1.35rem, 2.7vw, 2rem);
   letter-spacing: var(--tracking-tight);
 }
 
-body.vertical-marketplace .store-buybox {
+body.vertical_marketplace .store_buybox {
   gap: 12px;
   padding: 20px;
   border: 0;
   box-shadow: none;
 }
 
-body.vertical-marketplace .store-buybox > p {
+body.vertical_marketplace .store_buybox > p {
   padding-block-end: 12px;
 }
 
-body.vertical-marketplace .store-buybox > :is(.listing-price, .store-buybox-price) {
+body.vertical_marketplace .store_buybox > :is(.listing_price, .store_buybox_price) {
   letter-spacing: -0.02em;
 }
 
-body.vertical-marketplace .listing-buy-bar-actions > * {
+body.vertical_marketplace .listing_buy_bar_actions > * {
   flex: 1 1 10rem;
 }
 
-body.vertical-marketplace .store-pdp-description {
+body.vertical_marketplace .store_pdp_description {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -274,20 +274,20 @@ body.vertical-marketplace .store-pdp-description {
   margin-block: 4px var(--store-section);
 }
 
-body.vertical-marketplace .store-pdp-description > div {
+body.vertical_marketplace .store_pdp_description > div {
   flex: 1 1 100%;
   min-inline-size: 0;
 }
 
-body.vertical-marketplace .store-pdp-description .button-share,
-body.vertical-marketplace .store-pdp-description a.button {
+body.vertical_marketplace .store_pdp_description .button_share,
+body.vertical_marketplace .store_pdp_description a.button {
   min-height: var(--tap-min);
   padding-inline: 12px;
   color: var(--store-ink);
   font-size: var(--text-small);
 }
 
-.listing-ranking-reasons {
+.listing_ranking_reasons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -295,7 +295,7 @@ body.vertical-marketplace .store-pdp-description a.button {
   min-width: 0;
 }
 
-.listing-ranking-reason {
+.listing_ranking_reason {
   display: inline-flex;
   align-items: center;
   min-height: 28px;
@@ -313,17 +313,17 @@ body.vertical-marketplace .store-pdp-description a.button {
   white-space: nowrap;
 }
 
-.store-seller-center {
+.store_seller_center {
   margin-block: var(--store-section) 0;
   padding-block: 20px 4px;
   border-block: 1px solid var(--store-hairline);
 }
 
-.store-seller-center > h2 {
+.store_seller_center > h2 {
   margin-block-end: var(--space-3);
 }
 
-.seller-summary {
+.seller_summary {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 20px;
@@ -332,18 +332,18 @@ body.vertical-marketplace .store-pdp-description a.button {
   max-inline-size: 46rem;
 }
 
-.seller-summary dt,
-.seller-summary dd {
+.seller_summary dt,
+.seller_summary dd {
   padding-block: 8px;
   border-block-end: 1px solid var(--store-hairline);
 }
 
-.seller-summary dt {
+.seller_summary dt {
   color: var(--store-ink-soft);
   font-size: var(--text-small);
 }
 
-.seller-summary dd {
+.seller_summary dd {
   margin: 0;
   color: var(--store-ink);
   font-size: var(--text-small);
@@ -352,7 +352,7 @@ body.vertical-marketplace .store-pdp-description a.button {
   text-align: end;
 }
 
-.order-row {
+.order_row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content max-content;
   align-items: center;
@@ -361,53 +361,53 @@ body.vertical-marketplace .store-pdp-description a.button {
   border-block-end: 1px solid var(--store-hairline);
 }
 
-.order-title {
+.order_title {
   min-width: 0;
 }
 
-.order-title a {
+.order_title a {
   font-weight: var(--weight-bold);
 }
 
-.order-row time {
+.order_row time {
   color: var(--store-ink-soft);
   font-size: var(--text-extra-small);
   white-space: nowrap;
 }
 
-.order-row .chip {
+.order_row .chip {
   min-height: 28px;
 }
 
 @media (max-width: 767px) {
-  body.vertical-marketplace .store-pdp {
+  body.vertical_marketplace .store_pdp {
     gap: 16px;
   }
 
-  body.vertical-marketplace .store-buybox {
+  body.vertical_marketplace .store_buybox {
     padding: 16px;
   }
 
-  .order-row {
+  .order_row {
     grid-template-columns: minmax(0, 1fr) max-content;
   }
 
-  .order-row time {
+  .order_row time {
     grid-column: 1;
   }
 
-  .order-row .chip {
+  .order_row .chip {
     grid-column: 2;
     grid-row: 1;
   }
 
-  .seller-summary {
+  .seller_summary {
     column-gap: 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .listing-ranking-reason {
+  .listing_ranking_reason {
     transition: none;
   }
 }
@@ -417,7 +417,7 @@ body.vertical-marketplace .store-pdp-description a.button {
 
 // ============================================================ layout: root and canvas
 
-.theme-root {
+.theme_root {
   min-height: 100dvh;
 }
 
@@ -464,25 +464,25 @@ a:hover { text-decoration: underline; }
 
 /* Brgen-specific shell tweaks on top of the shared x shell. */
 /* Inset below the fixed top chrome. This shell is the scroll container, so
-   without the offset main starts at y=0 and .compose-trigger lands inside the
+   without the offset main starts at y=0 and .compose_trigger lands inside the
    nav's band. Content scrolls under the bar, which is what its opaque
    background is for. On a phone the wordmark has its own band and the nav runs
    under it, so the shell clears both; from md up the nav sits beside the mark
    and the shell clears one band. */
-.app-shell {
+.app_shell {
   position: fixed;
   // --nav-swiper-h already includes the safe area; adding it again leaves a blank strip on notched phones.
   inset: calc(var(--top-band-block) + var(--nav-swiper-h)) 0 0 0;
 }
 
 @media (min-width: 768px) {
-  .app-shell {
+  .app_shell {
     inset: var(--nav-swiper-h) 0 0 0;
   }
 }
 
 /* City wordmark: Helvetica Bold remains the identity; particles are a brief secondary resolution layer. */
-.brand-text {
+.brand_text {
   text-transform: none;
   letter-spacing: var(--tracking-tightest);
   font-weight: var(--weight-heavy);
@@ -490,8 +490,8 @@ a:hover { text-decoration: underline; }
 
 /* City brand: fixed top-left, identical on core + every vertical.
    Helvetica Bold is the anchor; a short monochrome particle pass is the finish. */
-a.brgen-logo-mark,
-.brgen-logo-mark {
+a.brgen_logo_mark,
+.brgen_logo_mark {
   position: fixed;
   /* Above the nav band, not below it. .nav_swiper carries --z-nav (--z-ui, 90)
      with an opaque `background: var(--bg)` on .nav_swiper_bar, so below it the
@@ -508,7 +508,7 @@ a.brgen-logo-mark,
   /* Same corner inset as the theme control and the chat widget, and additive
      over the safe area rather than max()'d against it; see --chrome-inset.
 
-     No `top` here: the shared .brand-mark owns positioning, with
+     No `top` here: the shared .brand_mark owns positioning, with
      --top-band-nudge centring it on the nav link, and a `top` on this
      a.-prefixed selector would outrank it at (0,1,1) on every surface. */
   inset-inline-start: calc(var(--chrome-inset) + var(--safe-left));
@@ -530,7 +530,7 @@ a.brgen-logo-mark,
   -webkit-tap-highlight-color: transparent;
 }
 
-.brgen-logo-mark .brand-text {
+.brgen_logo_mark .brand_text {
   text-transform: none;
   letter-spacing: inherit;
   font-weight: inherit;
@@ -542,8 +542,8 @@ a.brgen-logo-mark,
 
 /* The particle pass is clipped to the live tenant letters. The crisp wordmark
    remains underneath it as the permanent identity and the accessible name. */
-.brgen-logo-mark .brand-text,
-.storefront-bol-brand .brand-text {
+.brgen_logo_mark .brand_text,
+.storefront_bol_brand .brand_text {
   position: relative;
   display: inline-block;
 }
@@ -569,8 +569,8 @@ a.brgen-logo-mark,
   }
 }
 
-.brgen-logo-mark .brand-text__particles,
-.storefront-bol-brand .brand-text__particles {
+.brgen_logo_mark .brand_text__particles,
+.storefront_bol_brand .brand_text__particles {
   position: absolute;
   inset: 0;
   display: block;
@@ -588,23 +588,23 @@ a.brgen-logo-mark,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .brgen-logo-mark .brand-text__particles,
-  .storefront-bol-brand .brand-text__particles {
+  .brgen_logo_mark .brand_text__particles,
+  .storefront_bol_brand .brand_text__particles {
     animation: none;
   }
 }
 
-/* :focus-visible is deliberately NOT in this list: `a.brgen-logo-mark:focus-visible`
-   (0,2,1) outranks the design system's `.brgen-logo-mark:focus-visible` (0,2,0),
+/* :focus-visible is deliberately NOT in this list: `a.brgen_logo_mark:focus-visible`
+   (0,2,1) outranks the design system's `.brgen_logo_mark:focus-visible` (0,2,0),
    so listing it here would strip the wordmark's keyboard focus ring. The intent
    is "no chrome around the wordmark", which `:focus:not(:focus-visible)`
    expresses without also suppressing the keyboard indicator. */
-a.brgen-logo-mark:hover,
-a.brgen-logo-mark:focus:not(:focus-visible),
-a.brgen-logo-mark:active,
-.brgen-logo-mark:hover,
-.brgen-logo-mark:focus:not(:focus-visible),
-.brgen-logo-mark:active {
+a.brgen_logo_mark:hover,
+a.brgen_logo_mark:focus:not(:focus-visible),
+a.brgen_logo_mark:active,
+.brgen_logo_mark:hover,
+.brgen_logo_mark:focus:not(:focus-visible),
+.brgen_logo_mark:active {
   background: transparent;
   border: none;
   /* outline stays: the keyboard ring is cleared only by the
@@ -616,8 +616,8 @@ a.brgen-logo-mark:active,
 }
 
 /* Keyboard focus keeps the wordmark's flat look but shows the ring. */
-a.brgen-logo-mark:focus-visible,
-.brgen-logo-mark:focus-visible {
+a.brgen_logo_mark:focus-visible,
+.brgen_logo_mark:focus-visible {
   background: transparent;
   border: none;
   text-decoration: none;
@@ -628,16 +628,16 @@ a.brgen-logo-mark:focus-visible,
 }
 
 /* Marketplace Amazon bar sits under the fixed brand strip. */
-body.vertical-marketplace #navBar {
+body.vertical_marketplace #navBar {
   margin-top: 0;
 }
 
-.feed-hint { padding: 0 var(--space-4) var(--space-2); }
+.feed_hint { padding: 0 var(--space-4) var(--space-2); }
 
 /* Inline only. The block axis is the shared rule's job — restating it as a
    bare --space-2 dropped --top-band-nudge and left the control on 31 against
    the bar's 33, the same misalignment as desktop in a smaller dose. */
-.theme-toggle {
+.theme_toggle {
   inset-inline-end: var(--space-2);
 }
 
@@ -645,7 +645,7 @@ body.vertical-marketplace #navBar {
    12px of transparent padding, so the icon sits --chrome-inset from the edge
    only if that padding is subtracted back off. See _shell_widgets.scss. */
 @media (min-width: 768px) {
-  .theme-toggle {
+  .theme_toggle {
     inset-inline-end: calc(var(--chrome-inset) + var(--safe-right) - 12px);
   }
 }
@@ -662,7 +662,7 @@ table.lines {
    corner. inset-inline: 0 with auto margins is what centres a fixed box — the
    shared rule sets inset-inline-end: auto to let it shrink-wrap, so both ends
    have to be restated here or the box keeps hugging the leading edge. */
-.brand-mark.brgen-logo-mark {
+.brand_mark.brgen_logo_mark {
   inset-inline: 0;
   margin-inline: auto;
   justify-content: center;
@@ -670,11 +670,11 @@ table.lines {
 }
 
 /* Both icon controls in one corner, in a row, at the same optical top as the
-   wordmark. The shared .theme-toggle carries 12px of transparent padding and
+   wordmark. The shared .theme_toggle carries 12px of transparent padding and
    compensates for it on the inline axis, which is why this zeroes the
    compensation rather than repeating it: inside a flex row the padding is the
    gap, not an offset from the screen edge. */
-.chrome-corner {
+.chrome_corner {
   position: fixed;
   z-index: var(--z-chrome-toggle);
   inset-block-start: calc(var(--chrome-inset-block) + var(--safe-top) + var(--top-band-nudge));
@@ -684,12 +684,12 @@ table.lines {
   gap: 0;
 }
 
-.chrome-corner .theme-toggle {
+.chrome_corner .theme_toggle {
   position: static;
   inset: auto;
 }
 
-.chrome-corner .chrome-auth {
+.chrome_corner .chrome_auth {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -702,19 +702,19 @@ table.lines {
   -webkit-tap-highlight-color: transparent;
 }
 
-.chrome-corner .chrome-auth:hover,
-.chrome-corner .chrome-auth:focus-visible {
+.chrome_corner .chrome_auth:hover,
+.chrome_corner .chrome_auth:focus-visible {
   opacity: 1;
 }
 
 /* The label shows only where the sign-in becomes a pill, below. */
-.chrome-auth-label { display: none; }
+.chrome_auth_label { display: none; }
 
 /* The one black pill in the header, antigravity.google's (operator,
    2026-09-25). Fixed width, so the search glyph beside it can clear it by
    arithmetic; 7.5rem holds "Logg inn" and "Sign in" with the icon. */
 @media (min-width: 1265px) {
-  .chrome-corner .chrome-auth {
+  .chrome_corner .chrome_auth {
     inline-size: 7.5rem;
     gap: var(--space-2);
     margin-inline-end: var(--space-2);
@@ -726,7 +726,7 @@ table.lines {
     font-size: var(--text-small);
   }
 
-  .chrome-auth-label { display: inline; }
+  .chrome_auth_label { display: inline; }
 }
 
 /* Rounded, smooth, flat (operator, 2026-11-26). The consent sheet floats
@@ -734,8 +734,8 @@ table.lines {
    its choices take the pill every other brgen button wears. Still no border,
    no shadow. The shared partial keeps its square for the apps whose dialect
    is square. */
-.cookie-banner { border-radius: var(--radius-card); }
-.cookie-banner-button { border-radius: var(--radius-pill); }
+.cookie_banner { border-radius: var(--radius-card); }
+.cookie_banner_button { border-radius: var(--radius-pill); }
 
 /* The nearby-chat tab sits flush in the bottom-right corner and stays square
    on its two screen edges, as _nearby_chat_widget explains; its one inner
@@ -743,14 +743,14 @@ table.lines {
    the consent sheet is open the tab is hidden: it peeked 9px out from under the
    sheet's corner, the ragged edge measured at 1280, and the sheet is the one
    decision on screen until it is answered. */
-.nearby-chat-widget-tab { border-start-start-radius: var(--radius-medium); }
-body:has(.cookie-banner:not([hidden])) .nearby-chat-widget-tab { visibility: hidden; }
+.nearby_chat_widget_tab { border-start-start-radius: var(--radius-medium); }
+body:has(.cookie_banner:not([hidden])) .nearby_chat_widget_tab { visibility: hidden; }
 
 /* From md the wordmark returns to the leading edge beside the nav, and the
    light/dark control returns to the opposite corner, where the base
-   .brgen-logo-mark and .theme-toggle rules place them. */
+   .brgen_logo_mark and .theme_toggle rules place them. */
 @media (min-width: 768px) {
-  .brand-mark.brgen-logo-mark {
+  .brand_mark.brgen_logo_mark {
     inset-inline-start: calc(var(--chrome-inset) + var(--safe-left));
     inset-inline-end: auto;
     margin-inline: 0;
@@ -758,7 +758,7 @@ body:has(.cookie-banner:not([hidden])) .nearby-chat-widget-tab { visibility: hid
     font-size: clamp(0.9375rem, 2.8vw, 1.125rem);
   }
 
-  .chrome-corner {
+  .chrome_corner {
     inset-inline-start: auto;
     inset-inline-end: calc(var(--chrome-inset) + var(--safe-right) - 12px);
   }

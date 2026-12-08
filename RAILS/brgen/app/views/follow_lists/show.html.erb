@@ -3,7 +3,7 @@
 <%# A list of people is not a page a search engine needs. %>
 <% content_for :head, robots_meta(index: false) %>
 
-<header class="page-header">
+<header class="page_header">
   <%= tag.h1 heading %>
   <%= tag.p link_to(t("follow_lists.back", name: @user.display_name), main_app.user_path(@user)) %>
 </header>

@@ -3,14 +3,14 @@
 @use "cookie_banner";
 @use "swiper";
 
-.sidebar-card {
+.sidebar_card {
   background: var(--surface-elevated);
   border-radius: 0;
   padding: 1rem;
   margin-bottom: 1rem;
 }
 
-.sidebar-card h3 {
+.sidebar_card h3 {
   font-size: var(--text-title);
   font-weight: var(--weight-heavy);
   color: var(--text);
@@ -18,11 +18,11 @@
   font-family: var(--font);
 }
 
-.sidebar-card ul {
+.sidebar_card ul {
   list-style: none;
 }
 
-.sidebar-card li {
+.sidebar_card li {
   padding: 0.75rem 0; /* 12px — eight_px_rhythm */
 }
 
@@ -30,7 +30,7 @@
    Keeping one authority prevents the old sticky widget header from leaking
    into document pages, where the same class is a normal title/action row. */
 
-.flash-alert {
+.flash_alert {
   background: var(--hover-subtle);
   color: var(--text-secondary);
   border-radius: 0;
@@ -42,13 +42,13 @@
    is the invisible half of --tap-min: it paints nothing (no background, no
    border) and the inset compensation keeps the icon exactly where it was,
    while the corner hit area reaches 44px (probe: 20px icon, 13px input). */
-.theme-toggle {
+.theme_toggle {
   position: fixed;
   padding: 12px;
   /* No -12px here. The inline axis compensates for the transparent padding so the
      icon still sits --chrome-inset from the edge; the block axis must not, because
      what this has to line up with is the bar, not the top of the screen.
-     .brgen-logo-mark is the same --tap-min box at this same top and centres on 33;
+     .brgen_logo_mark is the same --tap-min box at this same top and centres on 33;
      subtracting the padding put this one at -1.4 and centred it on 21, 12px above
      everything beside it. The icon was there before the padding was added too — the
      compensation preserved the misalignment rather than causing it. */
@@ -69,8 +69,8 @@
   transition: opacity var(--transition-fast) var(--ease-out), color var(--transition-fast) var(--ease-out);
 }
 
-.theme-toggle:hover,
-.theme-toggle:focus-visible {
+.theme_toggle:hover,
+.theme_toggle:focus-visible {
   background: transparent;
   border: none;
   opacity: 1;
@@ -82,10 +82,10 @@
 /* Unread state on a notification row: weight plus a leading accent dot —
    two signals, so the state survives grayscale and colour-blindness alike
    (visual_contract undefined_class: read/unread had no rule anywhere). */
-article.unread .notification-title-link {
+article.unread .notification_title_link {
   font-weight: var(--weight-bold);
 }
-article.unread .notification-title-link::before {
+article.unread .notification_title_link::before {
   content: "";
   display: inline-block;
   inline-size: var(--space-2);

@@ -7,26 +7,26 @@
    so even in the right order it would have moved a flex-column label further up
    into empty space.
 
-   .field--float is that missing half, and it is opt-in for the reason the comment
+   .field__float is that missing half, and it is opt-in for the reason the comment
    below records: an unscoped form pattern once reached the theme toggle and
    float-labelled the brand chrome. A class cannot do that.
 
    Mobile first, no framework, grid rather than absolute where it can be: the
    label is placed in the same grid cell as the input, so it inherits the input's
    box instead of being positioned against it by hand. */
-.field--float {
+.field__float {
   display: grid;
   position: relative;
 }
 
-.field--float > input,
-.field--float > textarea {
+.field__float > input,
+.field__float > textarea {
   grid-area: 1 / 1;
   /* Room above the text for the label to sit in once it has risen. */
   padding-block: calc(var(--space-4) + var(--space-1)) var(--space-2);
 }
 
-.field--float > label {
+.field__float > label {
   grid-area: 1 / 1;
   align-self: center;
   justify-self: start;
@@ -42,36 +42,36 @@
    something to be true about. It is never seen: the label covers it.
 
    :has() rather than only the adjacent sibling, because password_visibility_field
-   wraps its input in a .password-field div to sit the show/hide button beside it
+   wraps its input in a .password_field div to sit the show/hide button beside it
    — so for a password the label is the wrapper's sibling, not the input's, and
    `input + label` cannot reach it. Asking the field whether it contains a filled
    or focused control works for both shapes and needs no markup change. */
-.field--float:has(> input:not(:placeholder-shown)) > label,
-.field--float:has(> input:focus) > label,
-.field--float:has(> textarea:not(:placeholder-shown)) > label,
-.field--float:has(> textarea:focus) > label,
-.field--float:has(.password-field input:not(:placeholder-shown)) > label,
-.field--float:has(.password-field input:focus) > label {
+.field__float:has(> input:not(:placeholder-shown)) > label,
+.field__float:has(> input:focus) > label,
+.field__float:has(> textarea:not(:placeholder-shown)) > label,
+.field__float:has(> textarea:focus) > label,
+.field__float:has(.password_field input:not(:placeholder-shown)) > label,
+.field__float:has(.password_field input:focus) > label {
   transform: translateY(-0.9em) scale(0.78);
   color: var(--text-secondary);
 }
 
 /* The wrapper has to fill the same cell, or the password input sits in its own
    row and the label floats over nothing. */
-.field--float > .password-field {
+.field__float > .password_field {
   grid-area: 1 / 1;
   display: flex;
   align-items: center;
 }
 
-.field--float > .password-field > input {
+.field__float > .password_field > input {
   flex: 1;
   min-width: 0;
   padding-block: calc(var(--space-4) + var(--space-1)) var(--space-2);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .field--float > label { transition: none; }
+  .field__float > label { transition: none; }
 }
 
 /* Text entries only, spelled out. :placeholder-shown never applies to a

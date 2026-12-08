@@ -2,7 +2,7 @@
 
 require "application_system_test_case"
 
-# html and body never scroll in brgen; .app-shell is the scroller. The radio
+# html and body never scroll in brgen; .app_shell is the scroller. The radio
 # vertical set the shell to overflow: hidden, so on a playlist longer than the
 # window the tracks, the queue and the comments below the fold could not be
 # reached at all.

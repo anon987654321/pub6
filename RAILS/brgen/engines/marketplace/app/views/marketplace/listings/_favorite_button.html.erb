@@ -7,16 +7,16 @@
     <%# destructive: no-confirm-ok — reversible — the listing is favourited again from the same button %>
     <%= button_to listing_favorite_path(listing),
           method: :delete,
-          class: "deal-fav deal-fav--on",
-          form: { class: "deal-fav-form", data: { turbo: true } },
+          class: "deal_fav deal_fav__on",
+          form: { class: "deal_fav_form", data: { turbo: true } },
           aria: { label: t("marketplace.wishlist.remove"), pressed: true } do %>
       <%= icon :like, size: 16 %>
     <% end %>
   <% else %>
     <%= button_to listing_favorite_path(listing),
           method: :post,
-          class: "deal-fav",
-          form: { class: "deal-fav-form", data: { turbo: true } },
+          class: "deal_fav",
+          form: { class: "deal_fav_form", data: { turbo: true } },
           aria: { label: t("marketplace.wishlist.add"), pressed: false } do %>
       <%= icon :like, size: 16 %>
     <% end %>

@@ -1,30 +1,30 @@
 <% art = local_assigns.fetch(:art) %>
 <% spec = art.respond_to?(:layout) ? art : Shared::PromotionalArt.build(**art) %>
-<article class="store-promo-art store-promo-art--<%= spec.layout %>"
+<article class="store_promo_art store_promo_art__<%= spec.layout %>"
          data-promotional-art="<%= spec.layout %>"
          style="--promo-safe-inset: <%= spec.safe_inset %>; --promo-copy-zone: <%= spec.copy_zone %>; --promo-matte: <%= spec.background_color %>; --promo-ink: <%= spec.background_ink %>;">
-  <div class="store-promo-art-copy">
+  <div class="store_promo_art_copy">
     <% if spec.badge %>
-      <span class="store-promo-art-badge"><%= spec.badge %></span>
+      <span class="store_promo_art_badge"><%= spec.badge %></span>
     <% end %>
     <h2><%= spec.headline %></h2>
     <% if spec.body %>
       <p><%= spec.body %></p>
     <% end %>
     <% if spec.price %>
-      <strong class="store-promo-art-price"><%= spec.price %></strong>
+      <strong class="store_promo_art_price"><%= spec.price %></strong>
     <% end %>
     <% if spec.cta && local_assigns[:url].present? %>
-      <%= link_to spec.cta, local_assigns[:url], class: "store-promo-art-cta" %>
+      <%= link_to spec.cta, local_assigns[:url], class: "store_promo_art_cta" %>
     <% end %>
   </div>
 
-  <figure class="store-promo-art-media">
+  <figure class="store_promo_art_media">
     <% if local_assigns[:image_url].present? %>
       <%# reserved: container %>
-      <%= image_tag local_assigns[:image_url], alt: spec.product.join(", "), class: "store-promo-art-image", loading: "eager" %>
+      <%= image_tag local_assigns[:image_url], alt: spec.product.join(", "), class: "store_promo_art_image", loading: "eager" %>
     <% else %>
-      <div class="store-promo-art-placeholder" aria-hidden="true"></div>
+      <div class="store_promo_art_placeholder" aria-hidden="true"></div>
     <% end %>
   </figure>
 </article>

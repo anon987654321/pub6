@@ -1,7 +1,7 @@
 <% content_for :title, @page.title %>
 
-<article class="wiki-page">
-  <div class="page-header">
+<article class="wiki_page">
+  <div class="page_header">
     <hgroup>
       <p><%= link_to t("wiki.heading"), community_wiki_index_path(@community) %></p>
       <%= tag.h1 @page.title %>
@@ -13,13 +13,13 @@
 
   <div class="prose"><%= simple_format(@page.body) %></div>
 
-  <p class="wiki-byline">
+  <p class="wiki_byline">
     <%= t("wiki.last_edited", who: @page.updated_by&.display_name || t("wiki.someone")) %>
     <time datetime="<%= @page.updated_at.iso8601 %>"><%= time_ago(@page.updated_at) %></time>
   </p>
 
   <% if @revisions.any? %>
-    <section class="wiki-history" aria-label="<%= t("wiki.history") %>">
+    <section class="wiki_history" aria-label="<%= t("wiki.history") %>">
       <%= tag.h2 t("wiki.history") %>
       <ul role="list">
         <% @revisions.each do |revision| %>
@@ -28,7 +28,7 @@
             <%= revision.user&.display_name || t("wiki.someone") %>
             <% if @community.moderator?(Current.user) %>
               <%= button_to t("wiki.revert"), revert_community_wiki_path(@community, @page, revision_id: revision.id),
-                    method: :post, class: "button button-ghost",
+                    method: :post, class: "button button_ghost",
                     data: { turbo_confirm: t("wiki.confirm_revert") } %>
             <% end %>
           </li>

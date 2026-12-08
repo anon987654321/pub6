@@ -6,7 +6,7 @@ body {
   background: #000;
 }
 
-.master-embed-frame {
+.master_embed_frame {
   border: 0;
   display: block;
   width: 100%;
@@ -20,7 +20,7 @@ body {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.master-embed-open {
+.master_embed_open {
   color: #dedede;
   font: 14px/1.5 ui-monospace, monospace;
   min-height: 44px;
@@ -28,7 +28,7 @@ body {
   justify-self: center;
 }
 
-.skip-link {
+.skip_link {
   position: absolute;
   top: 0;
   left: 0;
@@ -39,6 +39,6 @@ body {
   z-index: 1;
 }
 
-.skip-link:focus {
+.skip_link:focus {
   transform: none;
 }

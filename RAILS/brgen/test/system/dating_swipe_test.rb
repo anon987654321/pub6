@@ -24,13 +24,13 @@ class DatingSwipeTest < ApplicationSystemTestCase
     # A first visit opens on the splash (3c539cc2ee); its link starts the deck.
     click_link I18n.t("dating.splash.start", locale: :nb)
 
-    assert_selector "section.dating-discover-panel", visible: true, wait: 5
+    assert_selector "section.dating_discover_panel", visible: true, wait: 5
     decline_optional_cookies
 
-    card = find("article.swipe-card[data-user-id='#{@other.id}']")
-    within(card) { find("button.swipe-action--like").click }
+    card = find("article.swipe_card[data-user-id='#{@other.id}']")
+    within(card) { find("button.swipe_action__like").click }
 
-    assert_no_selector "article.swipe-card[data-user-id='#{@other.id}']", wait: 5
+    assert_no_selector "article.swipe_card[data-user-id='#{@other.id}']", wait: 5
     assert wait_until { Dating::Like.exists?(liker_id: @me.id, likee_id: @other.id) },
            "the card left the deck and no like was recorded"
   end

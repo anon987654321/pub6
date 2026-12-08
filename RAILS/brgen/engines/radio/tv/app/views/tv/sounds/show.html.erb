@@ -1,6 +1,6 @@
 <% content_for :title, @sound.title %>
 
-<div class="page-header">
+<div class="page_header">
   <hgroup>
     <p><%= link_to t("tv.sounds"), sounds_path %></p>
     <%= tag.h1 @sound.title %>
@@ -9,7 +9,7 @@
 </div>
 
 <% if @videos.any? %>
-  <ul class="video-grid feed_list" id="sound-videos" role="list">
+  <ul class="video_grid feed_list" id="sound-videos" role="list">
     <% @videos.each do |video| %>
       <li><%= render "tv/videos/tv_video", tv_video: video %></li>
     <% end %>

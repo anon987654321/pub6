@@ -53,11 +53,11 @@ module Shared
     PRODUCT_PEN_SELECTORS = /
       \#(?:navBar|topHalf|sections|accountStuff|bottomHalf)\b
       | \.nav-(?:cart-count|search-submit)\b
-      | \Abody\.vertical-marketplace\ (?:main\ >\ |\.marketplace-(?:deals|stores)\ >\ )?
+      | \Abody\.vertical_marketplace\ (?:main\ >\ |\.marketplace-(?:deals|stores)\ >\ )?
           (?:\.search\b|\#live_search_results|\[data-controller\*="live-search"\])
-      | :is\(body\.vertical-marketplace,\ body\.vertical-takeaway\)\ :is\(\.store-shortcut-well,\ \.store-buybox\)
+      | :is\(body\.vertical_marketplace,\ body\.vertical_takeaway\)\ :is\(\.store_shortcut_well,\ \.store_buybox\)
       | \#logoWrapper\b | \.banner(?:_wrapper)?\b | \.smileyface\b | \.number_animate\b | \.shopping_cart\b
-      | \.jox-logo\b | \Abody\ \.search\b
+      | \.jox_logo\b | \Abody\ \.search\b
     /x
 
     MOTION = {

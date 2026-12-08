@@ -1,4 +1,4 @@
-<div class="page-header">
+<div class="page_header">
   <hgroup>
     <%= tag.p t("notifications.inbox_kicker", city: city_name) %>
     <%# The heading is the page's name alone; the count is its own line, read
@@ -11,7 +11,7 @@
 
   <% if @unread_count.to_i.positive? %>
     <%= button_to t("notifications.mark_all"), read_all_notifications_path, method: :patch,
-          params: { view: @view }, class: "button button-primary", data: { turbo_stream: true } %>
+          params: { view: @view }, class: "button button_primary", data: { turbo_stream: true } %>
   <% end %>
 </div>
 

@@ -6,12 +6,12 @@
 // ============================================================ module: brgen_composer
 // ============================================================ chrome: composer and tabs
 
-.compose-launcher {
+.compose_launcher {
   margin: var(--space-3) var(--space-4);
 }
 
 /* Thin: one row, avatar-height, no vertical padding beyond what centres it. */
-.compose-trigger {
+.compose_trigger {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -29,12 +29,12 @@
   transition: background var(--transition-fast) var(--ease-out), border-color var(--transition-fast) var(--ease-out);
 }
 
-.compose-trigger:hover {
+.compose_trigger:hover {
   background: var(--hover);
   border-color: var(--border);
 }
 
-.compose-trigger-prompt {
+.compose_trigger_prompt {
   flex: 1;
   min-width: 0;
   font-size: var(--text-large);
@@ -44,7 +44,7 @@
 }
 
 /* 32px: the pill stays thin, and the avatar sets its height. */
-.compose-trigger .compose-avatar {
+.compose_trigger .compose_avatar {
   width: 32px;
   height: 32px;
   font-size: var(--text-small);
@@ -78,13 +78,13 @@
   background: var(--scrim);
 }
 
-.composer-form {
+.composer_form {
   display: flex;
   flex-direction: column;
   max-height: inherit;
 }
 
-.composer-header {
+.composer_header {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -93,13 +93,13 @@
   border: 0;
 }
 
-.composer-title {
+.composer_title {
   margin: 0;
   font-size: var(--text-large);
   font-weight: var(--weight-bold);
 }
 
-.composer-close {
+.composer_close {
   position: absolute;
   inset-inline-end: var(--space-3);
   display: grid;
@@ -113,23 +113,23 @@
   cursor: pointer;
 }
 
-.composer-close:hover { color: var(--text); }
+.composer_close:hover { color: var(--text); }
 
-.composer-author {
+.composer_author {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-4) var(--space-2);
 }
 
-.composer-author-name {
+.composer_author_name {
   font-weight: var(--weight-bold);
   font-size: var(--text-small);
 }
 
 /* The one part that scrolls. Header, attach row and submit stay put, so the
    post button never leaves the screen no matter how long the draft gets. */
-.composer-body {
+.composer_body {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -138,8 +138,8 @@
 /* The field spans the dialog. The horizontal inset sits on the input rather
    than on the scrolling container, so it keeps the text off the edge without
    stopping the writing surface short of it, a box inside a box. */
-.composer-body .compose-input,
-.composer-body .tiptap_area {
+.composer_body .compose_input,
+.composer_body .tiptap_area {
   min-height: 120px;
   font-size: var(--text-large);
   padding-inline: var(--space-4);
@@ -147,8 +147,8 @@
   background: transparent;
 }
 
-.composer-body .composer-toolbar,
-.composer-body .char-counter {
+.composer_body .composer_toolbar,
+.composer_body .char_counter {
   margin-inline: var(--space-4);
 }
 
@@ -160,7 +160,7 @@
    Anchored to the bottom of the writing area rather than floating in the middle
    of it: the editor is min-height 120px, so an unattached toolbar would sit in
    blank space belonging to neither the text nor the controls. */
-.composer-body .composer-toolbar {
+.composer_body .composer_toolbar {
   position: sticky;
   bottom: 0;
   display: flex;
@@ -172,10 +172,10 @@
   background: inherit;
 }
 
-/* The groups carry no chrome: .composer-body .composer-toolbar owns the rule,
+/* The groups carry no chrome: .composer_body .composer_toolbar owns the rule,
    the stickiness and the ground, so each group is just its own run of buttons. */
-.composer-body .tiptap_toolbar,
-.composer-body .compose-actions {
+.composer_body .tiptap_toolbar,
+.composer_body .compose_actions {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -187,7 +187,7 @@
 
 /* Full ink, not --text-secondary: at default weight on a dark surface the B,
    the i and the bullet would be the dimmest thing in the dialog. */
-.composer-body .tiptap_button {
+.composer_body .tiptap_button {
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   border: 0;
@@ -198,15 +198,15 @@
   font-size: var(--text-base);
 }
 
-.composer-body .tiptap_button:hover { background: var(--hover); }
-.composer-body .tiptap_button[aria-pressed="true"] { background: var(--hover); }
+.composer_body .tiptap_button:hover { background: var(--hover); }
+.composer_body .tiptap_button[aria-pressed="true"] { background: var(--hover); }
 
 /* The "attach my area" opt-in, selected by what it is rather than by a class
    the markup has to carry. :has() is the reason this is possible at all — a
    label wrapping a checkbox is a structural fact, so the ERB stays a plain
    <label> and this rule cannot fall out of sync with a renamed class.
    > in the :has() so a label containing a nested fieldset never matches. */
-.composer-form label:has(> input[type="checkbox"]) {
+.composer_form label:has(> input[type="checkbox"]) {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
@@ -216,18 +216,18 @@
   cursor: pointer;
 }
 
-.composer-submit {
+.composer_submit {
   width: calc(100% - var(--space-4) * 2);
   margin: var(--space-3) var(--space-4);
   min-height: var(--tap-min);
 }
 
-.composer .compose-hint {
+.composer .compose_hint {
   padding: 0 var(--space-4) var(--space-4);
   font-size: var(--text-small);
 }
 
-.composer .compose-hint p {
+.composer .compose_hint p {
   /* Capped in ch: design_rules.typography.line_length wants prose inside the
      measure, and this ran past it. */
   max-width: var(--measure-narrow);
@@ -299,27 +299,27 @@
 }
 
 /* Verticals hide the launcher. */
-body[class*="vertical-"] .compose-launcher {
+body[class*="vertical_"] .compose_launcher {
   display: none;
 }
 
-/* Mobile tab bar. .tab-bar, .tab-item, its aria-current state, that state's dot
+/* Mobile tab bar. .tab_bar, .tab_item, its aria-current state, that state's dot
    and its hover are shared/_tab_bar.scss's, reached through _shell.scss. What
    brgen adds is the button reset shared has no rule for and the :active state. */
-.tab-item-button {
+.tab_item_button {
   background: transparent;
   border: 0;
   font: inherit;
   cursor: pointer;
 }
 
-.tab-item:active {
+.tab_item:active {
   background: var(--hover);
 }
 
 /* The unread counts on Messages and More: the swiper's pill, pinned to the
    icon's top corner rather than set after a word, since a tab has none. */
-.tab-item .nav_link_badge {
+.tab_item .nav_link_badge {
   position: absolute;
   inset-block-start: var(--space-1);
   inset-inline-start: 55%;
@@ -327,7 +327,7 @@ body[class*="vertical-"] .compose-launcher {
   margin: 0;
 }
 
-.mobile-sheet-backdrop {
+.mobile_sheet_backdrop {
   position: fixed;
   inset: 0;
   background: var(--scrim);
@@ -337,12 +337,12 @@ body[class*="vertical-"] .compose-launcher {
   z-index: calc(var(--z-nav) + 1);
 }
 
-.mobile-sheet-backdrop[data-open="1"] {
+.mobile_sheet_backdrop[data-open="1"] {
   opacity: 1;
   pointer-events: auto;
 }
 
-.mobile-sheet {
+.mobile_sheet {
   position: fixed;
   inset-inline-start: 0;
   inset-inline-end: 0;
@@ -367,15 +367,15 @@ body[class*="vertical-"] .compose-launcher {
   display: grid;
   gap: var(--space-4);
 }
-.mobile-sheet[data-level="1"],
-.mobile-sheet[data-level="2"] {
+.mobile_sheet[data-level="1"],
+.mobile_sheet[data-level="2"] {
   visibility: visible;
   transition:
     transform 220ms cubic-bezier(0.32, 0.72, 0, 1),
     visibility 0s;
 }
 
-.mobile-sheet-handle {
+.mobile_sheet_handle {
   width: 42px;
   height: 4px;
   border-radius: var(--radius-pill);
@@ -383,12 +383,12 @@ body[class*="vertical-"] .compose-launcher {
   justify-self: center;
 }
 
-.mobile-sheet-links {
+.mobile_sheet_links {
   display: grid;
   gap: var(--space-3);
 }
 
-.mobile-sheet-links a {
+.mobile_sheet_links a {
   display: block;
   padding: var(--space-3) var(--space-3);
   border-radius: var(--radius-small);
@@ -397,5 +397,5 @@ body[class*="vertical-"] .compose-launcher {
   text-decoration: none;
 }
 
-.mobile-sheet-links a:hover { background: var(--hover); }
+.mobile_sheet_links a:hover { background: var(--hover); }
 // ============================================================ /module: brgen_composer

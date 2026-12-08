@@ -2,25 +2,25 @@
 
 // The zero-typing path: "Logg inn med Vipps" card for guests (§12). Flat,
 // mint-tinted, with the orange Vipps CTA — the fastest way through checkout.
-.vipps-login {
+.vipps_login {
   margin: var(--space-16) 0;
   text-align: center;
 }
 
-.vipps-login strong {
+.vipps_login strong {
   display: block;
   margin-bottom: var(--space-4);
 }
 
-.vipps-login strong + p {
+.vipps_login strong + p {
   margin: 0;
 }
 
-.vipps-login .button {
+.vipps_login .button {
   margin-top: var(--space-12);
 }
 
-.login-or {
+.login_or {
   display: flex;
   align-items: center;
   gap: var(--space-12);
@@ -37,29 +37,29 @@
   }
 }
 
-.payment-option {
+.payment_option {
   display: flex;
   align-items: center;
   gap: var(--space-12);
   margin: var(--space-16) 0;
 }
 
-.payment-option-text {
+.payment_option_text {
   flex: 1;
   margin: 0;
 }
 
-.payment-option strong {
+.payment_option strong {
   display: block;
 }
 
-.vipps-wordmark {
+.vipps_wordmark {
   flex: none;
   height: 32px;
   width: auto;
 }
 
-.promo-line {
+.promo_line {
   display: flex;
   align-items: center;
   gap: var(--space-8);
@@ -68,7 +68,7 @@
   font-size: var(--text-meta);
 }
 
-.promo-line span {
+.promo_line span {
   color: var(--mint-700);
   font-weight: 700;
 }
@@ -77,7 +77,7 @@
   margin: var(--space-12) 0;
 }
 
-.checkout-subtotal {
+.checkout_subtotal {
   display: flex;
   justify-content: space-between;
   gap: var(--space-12);
@@ -85,13 +85,13 @@
   padding: var(--space-4) 0;
 }
 
-.totals-discount {
+.totals_discount {
   color: var(--mint-700);
   font-weight: 600;
 }
 
 // The grand total closes the list.
-.totals-sum {
+.totals_sum {
   font-size: var(--text-title);
   font-weight: 700;
   border-top: 1px solid var(--line);
@@ -99,40 +99,40 @@
   padding-top: var(--space-12);
 }
 
-.totals-note {
+.totals_note {
   color: var(--ink-soft);
   font-size: var(--text-meta);
   margin: var(--space-8) 0 0;
 }
 
-.zone-feedback {
+.zone_feedback {
   min-height: 20px;
   font-size: var(--text-meta);
   font-weight: 600;
   margin: var(--space-8) 0 0;
 }
 
-.zone-feedback:empty {
+.zone_feedback:empty {
   margin: 0;
 }
 
-.zone-ok {
+.zone_ok {
   color: var(--mint-700);
 }
 
-.zone-fail {
+.zone_fail {
   color: var(--danger);
 }
 
 // A field's own server-side error, named by its aria-describedby.
-.field-error {
+.field_error {
   color: var(--danger);
   font-size: var(--text-meta);
   font-weight: 600;
   margin: var(--space-8) 0 0;
 }
 
-.steps-note {
+.steps_note {
   text-align: center;
   color: var(--ink-soft);
   font-size: var(--text-meta);
@@ -140,13 +140,13 @@
 }
 
 // Vipps mock — mint header, orange wordmark, amount, approve/cancel.
-.vipps-mock {
+.vipps_mock {
   max-width: 360px;
   margin: var(--space-32) auto;
   text-align: center;
 }
 
-.vipps-head {
+.vipps_head {
   background: var(--surface-elevated);
   border: 0;
   border-radius: var(--radius);
@@ -154,51 +154,51 @@
   margin-bottom: var(--space-16);
 }
 
-.vipps-head .vipps-wordmark {
+.vipps_head .vipps_wordmark {
   display: block;
   height: 64px;
   width: auto;
   margin: 0 auto var(--space-12);
 }
 
-.vipps-amount {
+.vipps_amount {
   font-size: var(--text-display);
   font-weight: 700;
   margin: var(--space-4) 0;
 }
 
 // Mock login header — a verify line in place of the amount.
-.vipps-verify {
+.vipps_verify {
   font-size: var(--text-title);
   font-weight: 700;
   margin: var(--space-4) 0;
 }
 
 // "Beløp · #id" under the amount.
-.vipps-reference {
+.vipps_reference {
   margin: 0;
 }
 
-.vipps-merchant {
+.vipps_merchant {
   color: var(--ink-soft);
   margin: 0;
 }
 
-.vipps-cancel {
+.vipps_cancel {
   display: inline-block;
   margin-top: var(--space-16);
   color: var(--ink-soft);
   font-weight: 600;
 }
 
-.vipps-note {
+.vipps_note {
   color: var(--ink-soft);
   font-size: var(--text-extra-small);
   margin-top: var(--space-12);
 }
 
-// Stripe wordmark chips — the payment-option variant mirrors .vipps-wordmark; the
-// mock page reuses the .vipps-mock chrome with a Stripe tone.
+// Stripe wordmark chips — the payment-option variant mirrors .vipps_wordmark; the
+// mock page reuses the .vipps_mock chrome with a Stripe tone.
 .stripe-wordmark {
   flex: none;
   font-weight: 700;
@@ -209,7 +209,7 @@
   padding: var(--space-4) var(--space-12);
 }
 
-.vipps-head .stripe-wordmark {
+.vipps_head .stripe-wordmark {
   display: block;
   border: 0;
   padding: 0;
@@ -241,21 +241,21 @@ dl.totals dd {
 }
 
 // The confirm screen's folded cart: one summary line, then the lines.
-.checkout-lines summary {
+.checkout_lines summary {
   cursor: pointer;
   font-weight: 600;
 }
 
-.checkout-lines summary > * + * {
+.checkout_lines summary > * + * {
   margin-inline-start: var(--space-8);
 }
 
-.checkout-lines .order-line {
+.checkout_lines .order_line {
   grid-template-columns: 1fr auto;
 }
 
 // Outside opening hours: said before the pay buttons, not after the tap.
-.checkout-closed {
+.checkout_closed {
   border-inline-start: 3px solid var(--gold);
   padding: var(--space-8) var(--space-12);
   font-weight: 700;

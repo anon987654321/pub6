@@ -9,10 +9,10 @@
     ])) %>
 
 <% if params[:listed] == "1" && Current.user.present? && Current.user == @listing.user %>
-  <aside class="listing-published-notice" role="status">
+  <aside class="listing_published_notice" role="status">
     <strong><%= t("marketplace.listing_published_heading") %></strong>
     <%= link_to t("marketplace.list_another"), new_listing_path(kind: @listing.kind),
-          class: "button button-primary" %>
+          class: "button button_primary" %>
   </aside>
 <% end %>
 
@@ -24,7 +24,7 @@
     the picture on the left seven twelfths and, on the right, the title, the
     stars and a white buy box holding price, facts and the actions. On a phone
     the two columns stack, picture first. %>
-<nav class="store-breadcrumb" aria-label="<%= t("storefront.breadcrumb") %>">
+<nav class="store_breadcrumb" aria-label="<%= t("storefront.breadcrumb") %>">
   <%= link_to t("marketplace.home_title", city: city_name), listings_path %>
   <% if @listing.category %>
     <%= link_to @listing.category.label, listings_path(kind: @listing.kind, category_id: @listing.category_id) %>
@@ -32,28 +32,28 @@
   <%= tag.span @listing.title, aria: { current: "page" } %>
 </nav>
 
-<div class="store-pdp">
-  <div class="store-pdp-media">
+<div class="store_pdp">
+  <div class="store_pdp_media">
     <% if @listing.video.attached? %>
-      <%= video_tag @listing.video, controls: true, preload: "metadata", class: "listing-video", aria: { label: t("marketplace.optional_video") } %>
+      <%= video_tag @listing.video, controls: true, preload: "metadata", class: "listing_video", aria: { label: t("marketplace.optional_video") } %>
     <% end %>
     <% if @listing.photos.attached? %>
       <%= render "shared/media_gallery", attachments: @listing.photos, title: @listing.title %>
     <% else %>
       <%# No photograph was uploaded, so the well says so with the title's initial
           rather than a picture of something else. %>
-      <div class="deal-card-img" aria-hidden="true">
-        <div class="deal-card-placeholder"><%= @listing.title.to_s.first&.upcase %></div>
+      <div class="deal_card_img" aria-hidden="true">
+        <div class="deal_card_placeholder"><%= @listing.title.to_s.first&.upcase %></div>
       </div>
     <% end %>
   </div>
 
-  <div class="store-pdp-info">
-    <div class="page-header marketplace-listing-header">
+  <div class="store_pdp_info">
+    <div class="page_header marketplace_listing_header">
       <%= tag.h1 @listing.title %>
-      <nav aria-label="<%= t("aria.listing_actions") %>" class="marketplace-actions">
+      <nav aria-label="<%= t("aria.listing_actions") %>" class="marketplace_actions">
         <% if Current.user.present? && Current.user == @listing.user %>
-          <%= link_to t("actions.edit"), edit_listing_path(@listing), class: "button button-ghost" %>
+          <%= link_to t("actions.edit"), edit_listing_path(@listing), class: "button button_ghost" %>
         <% elsif Current.user.present? %>
           <%= render "marketplace/listings/favorite_button",
                 listing: @listing,
@@ -71,15 +71,15 @@
   </div>
 </div>
 
-<section class="store-pdp-description">
+<section class="store_pdp_description">
   <div><%= read_more(@listing.description, lines: 6, more: t("actions.read_more"), less: t("actions.read_less")) %></div> <%# scan: intentional — read_more needs one block to clamp %>
-  <button class="button-share" data-controller="share"
+  <button class="button_share" data-controller="share"
           data-share-title-value="<%= @listing.title %>"
           data-share-url-value="<%= request.original_url %>"
           data-action="click->share#share"><%= t("marketplace.share") %></button>
   <%= link_to t("marketplace.share_to_feed"),
         main_app.new_post_path(title: @listing.title, url: request.original_url),
-        class: "button button-ghost" %>
+        class: "button button_ghost" %>
   <%= render "shared/affiliate_disclosure" %>
 </section>
 
@@ -91,17 +91,17 @@
 
 <%# Kaufland's review rows, the markup takeaway's restaurant page already uses:
     the stars drawn from the rating, then who and when. %>
-<section class="section-divider store-reviews" aria-labelledby="listing-reviews-heading">
-  <%= tag.h2 t("marketplace.reviews"), id: "listing-reviews-heading", class: "section-heading--md" %>
+<section class="section_divider store_reviews" aria-labelledby="listing-reviews-heading">
+  <%= tag.h2 t("marketplace.reviews"), id: "listing-reviews-heading", class: "section_heading__md" %>
   <% if @review %>
-    <div class="form-wrap form-wrap--flush">
+    <div class="form_wrap form_wrap__flush">
       <%= form_with(model: @review, url: listing_reviews_path(@listing)) do |f| %>
         <div class="field"><%= f.label :rating %><%= f.select :rating, options_for_select((1..5).map { |n| [ "#{n} ★", n ] }) %></div>
         <div class="field"><%= f.label :body %><div data-controller="character-counter" data-character-counter-countdown-value="true">
   <%= f.text_area :body, rows: 3 , data: { character_counter_target: "input" } %>
-  <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+  <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
 </div></div>
-        <div class="field"><%= f.submit t("marketplace.post_review"), class: "button button-primary" %></div>
+        <div class="field"><%= f.submit t("marketplace.post_review"), class: "button button_primary" %></div>
       <% end %>
     </div>
   <% end %>
@@ -116,16 +116,16 @@
 </section>
 
 <% if Current.user.present? && Current.user != @listing.user && @listing.buyable? %>
-  <div id="make-offer" class="section-divider">
+  <div id="make-offer" class="section_divider">
     <%# h2, not a styled p: the page's sections are its outline. %>
-    <%= tag.h2 t("marketplace.make_offer"), class: "section-heading--md" %>
+    <%= tag.h2 t("marketplace.make_offer"), class: "section_heading__md" %>
     <p><%= t("marketplace.message_seller_hint") %></p>
-    <div class="form-wrap form-wrap--flush">
+    <div class="form_wrap form_wrap__flush">
       <% draft_key = "brgen-marketplace-order-#{@listing.to_param}-new" %>
       <%= form_with(model: @order, url: listing_orders_path(@listing), data: { controller: "draft-store autosave", "draft-store-key-value": draft_key, **autosave_data(key: draft_key, url: main_app.draft_path(draft_key)) }) do |f| %>
         <div class="field"><div data-controller="character-counter" data-character-counter-countdown-value="true">
   <%= f.text_area :message, placeholder: t("marketplace.message_seller"), aria: { label: t("marketplace.message_seller") }, rows: 3 , data: { character_counter_target: "input" } %>
-  <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+  <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
 </div></div>
         <% if @variants.present? %>
           <%# A listing with sizes is bought by the size: an order naming none is
@@ -137,7 +137,7 @@
                   { include_blank: t("marketplace.choose_variant_blank") } %>
           </div>
         <% end %>
-        <div class="field"><%= f.submit t("marketplace.send_offer"), class: "button button-primary" %> <span data-autosave-target="status" aria-live="polite"></span></div>
+        <div class="field"><%= f.submit t("marketplace.send_offer"), class: "button button_primary" %> <span data-autosave-target="status" aria-live="polite"></span></div>
       <% end %>
     </div>
   </div>

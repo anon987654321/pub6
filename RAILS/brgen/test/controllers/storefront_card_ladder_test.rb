@@ -12,7 +12,7 @@ require "test_helper"
 # or delivery window is stored anywhere, so none is drawn. Price leads the title
 # because layout_search holds that as a hard floor.
 class StorefrontCardLadderTest < ActionDispatch::IntegrationTest
-  LADDER = %w[deal-card-img deal-price deal-card-title deal-card-subtitle store-stars deal-meta store-badge].freeze
+  LADDER = %w[deal_card_img deal_price deal_card_title deal_card_subtitle store_stars deal_meta store_badge].freeze
 
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
@@ -49,7 +49,7 @@ class StorefrontCardLadderTest < ActionDispatch::IntegrationTest
   def assert_ladder(path)
     get path
     assert_response :success
-    cards = css_select(".deal-card")
+    cards = css_select(".deal_card")
     assert cards.any?, "#{path} rendered no tile to measure"
     cards.each do |card|
       rungs = rungs_in(card)
@@ -71,7 +71,7 @@ class StorefrontCardLadderTest < ActionDispatch::IntegrationTest
     host! "markedsplass.brgen.no"
     get marketplace.listings_path
 
-    card = css_select(".deal-card.listing[data-product-id='#{@listing.id}']").first
+    card = css_select(".deal_card.listing[data-product-id='#{@listing.id}']").first
     assert card, "the listing tile should be present"
     delivery_lines = card.css(".store-badge--delivery")
     assert_equal 1, delivery_lines.length
@@ -82,8 +82,8 @@ class StorefrontCardLadderTest < ActionDispatch::IntegrationTest
     host! "markedsplass.brgen.no"
     get marketplace.deals_path
 
-    deal = css_select(".deal-card.deal").first
-    assert_equal %w[deal-card-img deal-price deal-card-title deal-card-subtitle store-stars deal-meta], rungs_in(deal).uniq
+    deal = css_select(".deal_card.deal").first
+    assert_equal %w[deal_card_img deal_price deal_card_title deal_card_subtitle store_stars deal_meta], rungs_in(deal).uniq
   end
 
   test "takeaway tiles keep the ladder" do

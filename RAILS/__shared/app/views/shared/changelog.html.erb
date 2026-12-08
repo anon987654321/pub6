@@ -3,15 +3,15 @@
 %>
 <%# article, not main: the layout already gives every page its one main#main-content. %>
 <article class="page">
-  <header class="page-header">
-    <h1 class="page-title"><%= t("changelog.title") %></h1>
-    <p class="page-intro"><%= t("changelog.intro") %></p>
+  <header class="page_header">
+    <h1 class="page_title"><%= t("changelog.title") %></h1>
+    <p class="page_intro"><%= t("changelog.intro") %></p>
   </header>
 
   <p class="page-back"><%= link_to t("changelog.back"), main_app.root_path %></p>
 
   <% entries.each do |entry| %>
-    <article class="changelog-entry">
+    <article class="changelog_entry">
       <p class="meta"><%= entry.fetch("date") %></p>
       <h2><%= entry.fetch("title") %></h2>
       <ul>

@@ -1,15 +1,15 @@
 // Hotkey controller — vim-style j/k navigation, Enter open, / search, ? help
-// Triangle feeds: .feed-card (brgen), .feed-post (amber), listings, comments.
+// Triangle feeds: .feed_card (brgen), .feed_post (amber), listings, comments.
 // NN/g #6/#7: recognition over recall — first-visit coach once; ? always shows help.
 import { Controller } from "@hotwired/stimulus"
 
 const ITEM_SEL = [
-  ".feed-card",
-  ".feed-post",
+  ".feed_card",
+  ".feed_post",
   ".comment.comment_item",
   ".post",
   ".listing",
-  ".swipe-card",
+  ".swipe_card",
   "article.card",
   ".card"
 ].join(", ")
@@ -81,7 +81,7 @@ export default class extends Controller {
         newLink.click()
       }
     } else if (e.key === "Escape") {
-      document.querySelectorAll(".hotkey-focus").forEach((el) => el.classList.remove("hotkey-focus"))
+      document.querySelectorAll(".hotkey_focus").forEach((el) => el.classList.remove("hotkey_focus"))
       this.index = -1
       this.#hideCoach()
     }
@@ -95,8 +95,8 @@ export default class extends Controller {
     const el = items[this.index]
     const behavior = this.prefersReduced ? "auto" : "smooth"
     el.scrollIntoView({ behavior, block: "center" })
-    document.querySelectorAll(".hotkey-focus").forEach((n) => n.classList.remove("hotkey-focus"))
-    el.classList.add("hotkey-focus")
+    document.querySelectorAll(".hotkey_focus").forEach((n) => n.classList.remove("hotkey_focus"))
+    el.classList.add("hotkey_focus")
     if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1")
     try { el.focus({ preventScroll: true }) } catch (_) { /* older browsers */ }
   }
@@ -116,13 +116,13 @@ export default class extends Controller {
     const active = document.activeElement
     if (active?.matches?.("a[href], button, summary, [role=button], [role=menuitem]")) return false
 
-    const focused = document.querySelector(".hotkey-focus") || active
+    const focused = document.querySelector(".hotkey_focus") || active
 
     if (!focused || !focused.closest) return false
     const card = focused.closest(ITEM_SEL) || (focused.matches?.(ITEM_SEL) ? focused : null)
     if (!card) return false
     const link =
-      card.querySelector("a.feed-card-name, a.link-inherit, .feed-card-text a, a[href]")
+      card.querySelector("a.feed_card_name, a.link_inherit, .feed_card_text a, a[href]")
     if (link) {
       link.click()
       return true
@@ -132,7 +132,7 @@ export default class extends Controller {
 
   #focusSearch() {
     const field = document.querySelector(
-      'input[type=search], input[name=q], .nav-search-input, [data-hotkey-search]'
+      'input[type=search], input[name=q], .nav_search_input, [data-hotkey-search]'
     )
     if (field) {
       field.focus()
@@ -141,13 +141,13 @@ export default class extends Controller {
   }
 
   showHelp() {
-    const existing = document.querySelector(".hotkey-help")
+    const existing = document.querySelector(".hotkey_help")
     if (existing) {
       existing.remove()
       return
     }
     const help = document.createElement("div")
-    help.className = "hotkey-help"
+    help.className = "hotkey_help"
     help.setAttribute("role", "status")
     help.setAttribute("aria-live", "polite")
     help.textContent = this.helpValue
@@ -176,8 +176,8 @@ export default class extends Controller {
     // One onboarding hint per visit, and the menu coach goes first.
     //
     // Both coaches are position:fixed at the bottom centre. Measured on the
-    // brgen front page at 390x844: .hotkey-coach (z 1100) painted over
-    // .tab-bar-coach (z 91) AND over .tab-bar-peel (z 90) — elementFromPoint at
+    // brgen front page at 390x844: .hotkey_coach (z 1100) painted over
+    // .tab_bar_coach (z 91) AND over .tab_bar_peel (z 90) — elementFromPoint at
     // the centre of each returned the hotkey box. So the keyboard hint covered
     // both the "Vis meny" button and the peel grip, which are the only two
     // controls that reveal the hidden chrome. Two hints at once is a Hick's-law
@@ -188,7 +188,7 @@ export default class extends Controller {
     // Presence, not just the flag: on a surface with no menu coach (amber,
     // bsdports, the verticals) that flag is never set, and gating on it alone
     // would strand this coach forever.
-    const menuCoach = document.querySelector('.tab-bar-coach, [data-scroll-chrome-target="coach"]')
+    const menuCoach = document.querySelector('.tab_bar_coach, [data-scroll-chrome-target="coach"]')
     if (menuCoach) {
       let menuCoachDone = false
       try {
@@ -200,16 +200,16 @@ export default class extends Controller {
     }
 
     const coach = document.createElement("div")
-    coach.className = "hotkey-coach"
+    coach.className = "hotkey_coach"
     coach.setAttribute("role", "status")
     coach.setAttribute("aria-live", "polite")
     coach.innerHTML = ""
     const text = document.createElement("p")
-    text.className = "hotkey-coach-text"
+    text.className = "hotkey_coach_text"
     text.textContent = this.coachValue
     const button = document.createElement("button")
     button.type = "button"
-    button.className = "hotkey-coach-dismiss"
+    button.className = "hotkey_coach_dismiss"
     button.textContent = this.coachDismissValue
     button.addEventListener("click", () => {
       try { localStorage.setItem(COACH_KEY, "1") } catch (_) { /* private mode */ }

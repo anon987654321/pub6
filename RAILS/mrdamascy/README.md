@@ -286,7 +286,7 @@ Delivery-zone rule: order postcode must match an active DeliveryZone and subtota
 - `checkout/show.html.erb` — confirm: address block (prefilled, postcode with zone check feedback via Stimulus `zone_check`), eta estimate, payment row (Vipps logo text, "Sist brukt" chip when returning), promo line (auto-applied, green), totals, big CTA. One screen only. `checkout/create` posts from here.
 - `vipps/mock.html.erb` — mint header, Vipps wordmark styled text (#FF5B24), merchant, amount, "Godkjenn" button (patch `vipps/mock/approve`), "Avbryt" link → cart. Dev/test only.
 - `stripe/mock.html.erb` — same chrome, Stripe blurple wordmark, "Betal med kort" button (patch `stripe/mock/approve`, vipps_mock Stimulus shimmer). Dev/test only.
-- Item photos: `shared/_item_card` renders the dish photo (`.item-photo`) via the `ApplicationHelper#food_photo` map (name → `food/<slug>.jpg`), emoji tile as fallback; `menu/item` sheet head shows `.sheet-photo` hero. Photos are generated studio shots with provenance in `app/assets/images/food/provenance.json`.
+- Item photos: `shared/_item_card` renders the dish photo (`.item_photo`) via the `ApplicationHelper#food_photo` map (name → `food/<slug>.jpg`), emoji tile as fallback; `menu/item` sheet head shows `.sheet_photo` hero. Photos are generated studio shots with provenance in `app/assets/images/food/provenance.json`.
 - `orders/index.html.erb`, `orders/show.html.erb` — cards with state chip colors (placed mint, confirmed gold, preparing gold-deep, ready mint-700, delivered ink-soft).
 - `orders/track.html.erb` — live tracking: big state icon steps (5 steps with 8-point star milestones), ETA, courier line ("Kader henter maten din" when courier role exists), poll `track_status` every 10s (Stimulus `track`), after `delivered`: tip chips (0/20/40 kr) + review stars + "Takk for handelen — Sahtein! صحتين".
 - `loyalty/show.html.erb` — Sahtein Card: 10 8-point stars, filled=gold, empty=mint-200; progress "2 stjerner til en gratis wrap!"; rules list; CTA to menu.
@@ -310,7 +310,7 @@ Delivery-zone rule: order postcode must match an active DeliveryZone and subtota
 
 ## 9. SCSS (app/assets/stylesheets)
 
-`application.scss` imports: `_tokens.scss` (§1 vars + star-pattern data-uri), `_base.scss` (reset-lite, typography, focus rings), `_buttons.scss` (`.btn`, `.btn-primary` mint-600, `.btn-vipps` #FF5B24, `.btn-gold`), `_cards.scss` (item cards, `.chip`, `.badge`), `_tab_bar.scss` (safe-area aware), `_menu.scss`, `_cart.scss` (+cart bar), `_checkout.scss`, `_tracking.scss` (timeline + steps), `_staff.scss`, `_loyalty.scss`, `_forms.scss`, `_utilities.scss`. All flat/mint pastels, no scrollbars visible on mobile, `scroll-behavior: smooth`, `env(safe-area-inset-bottom)` padding on tab bar.
+`application.scss` imports: `_tokens.scss` (§1 vars + star-pattern data-uri), `_base.scss` (reset-lite, typography, focus rings), `_buttons.scss` (`.btn`, `.btn_primary` mint-600, `.btn-vipps` #FF5B24, `.btn-gold`), `_cards.scss` (item cards, `.chip`, `.badge`), `_tab_bar.scss` (safe-area aware), `_menu.scss`, `_cart.scss` (+cart bar), `_checkout.scss`, `_tracking.scss` (timeline + steps), `_staff.scss`, `_loyalty.scss`, `_forms.scss`, `_utilities.scss`. All flat/mint pastels, no scrollbars visible on mobile, `scroll-behavior: smooth`, `env(safe-area-inset-bottom)` padding on tab bar.
 
 ## 10. Locales (config/locales/nb.yml default, en.yml)
 

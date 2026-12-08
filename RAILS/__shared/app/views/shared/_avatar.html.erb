@@ -14,5 +14,5 @@
                 else
                   (user&.respond_to?(:name) ? user.name.to_s : "U").split.map { |part| part[0] }.join[0, 2].upcase
                 end %>
-  <%= tag.span initials, class: "avatar-initials", data: { size: size } %>
+  <%= tag.span initials, class: "avatar_initials", data: { size: size } %>
 <% end %>

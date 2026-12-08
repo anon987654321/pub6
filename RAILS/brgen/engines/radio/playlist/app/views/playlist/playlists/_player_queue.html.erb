@@ -3,15 +3,15 @@
     reads, plus the empty-state well. Its own partial because _player carries a
     length ceiling (RAILS/test/file_length_ratchet_test.rb); the parent forwards
     its own track_comments and comments so per-track comment threads survive. %>
-<section class="playlist-queue" aria-label="<%= t("playlist.queue") %>">
-  <h2 class="playlist-queue-heading"><%= t("playlist.queue") %></h2>
+<section class="playlist_queue" aria-label="<%= t("playlist.queue") %>">
+  <h2 class="playlist_queue_heading"><%= t("playlist.queue") %></h2>
   <% rows.each_with_index do |track, index| %>
     <% track_src = track.audio_file.attached? ? audio_hosted_track_path(track) : (track.source_type == "direct" ? track.source_url : nil) %>
     <% track_embed = track.external_embed_url %>
     <% track_art = track.artwork.attached? ? main_app.url_for(track.artwork) : nil %>
     <button
       type="button"
-      class="playlist-queue-item<%= " is-active" if track == active %>"
+      class="playlist_queue_item<%= " is_active" if track == active %>"
       data-playlist-player-target="queueItem"
       data-action="playlist-player#load"
       data-playlist-player-src-param="<%= track_src %>"
@@ -27,13 +27,13 @@
       itemscope
       itemtype="https://schema.org/MusicRecording"
     >
-      <span class="playlist-queue-index"><%= index + 1 %></span>
-      <span class="playlist-queue-art" aria-hidden="true">
+      <span class="playlist_queue_index"><%= index + 1 %></span>
+      <span class="playlist_queue_art" aria-hidden="true">
         <% if track_art %>
           <%= image_tag track_art, alt: track.title, width: 48, height: 48 %>
         <% end %>
       </span>
-      <span class="playlist-queue-meta">
+      <span class="playlist_queue_meta">
         <strong itemprop="name"><%= track.title %></strong>
         <%# Only a named artist is marked up as byArtist; "unknown artist" is copy for the reader, not a fact about the track. %>
         <span><%= tag.span track.artist.presence || t("playlist.unknown_artist"), itemprop: ("byArtist" if track.artist.present?) %> · <%= track.duration_formatted %></span>

@@ -1,12 +1,12 @@
 <% content_for :title, t("profile.edit") %>
 
-<header class="page-header">
+<header class="page_header">
   <%= tag.h1 t("profile.edit") %>
 </header>
 
 <%= form_with model: @user, url: main_app.user_path(@user), method: :patch, class: "stack" do |f| %>
   <% if @user.errors.any? %>
-    <ul class="form-errors" role="alert">
+    <ul class="form_errors" role="alert">
       <% @user.errors.full_messages.each do |message| %><li><%= message %></li><% end %>
     </ul>
   <% end %>
@@ -26,15 +26,15 @@
           aria: { describedby: "user_username_rule user_username_hint" },
           data: { username_availability_target: "input", action: "input->username-availability#check" } %>
     <%= tag.p t("profile.username_rule", min: User::USERNAME_LENGTH.min, max: User::USERNAME_LENGTH.max),
-          id: "user_username_rule", class: "form-help" %>
-    <%= tag.p "", id: "user_username_hint", class: "form-help", role: "status",
+          id: "user_username_rule", class: "form_help" %>
+    <%= tag.p "", id: "user_username_hint", class: "form_help", role: "status",
           data: { username_availability_target: "hint" } %>
   </div>
 
   <div class="field">
     <%= f.label :bio, t("profile.bio") %>
     <%= f.text_area :bio, rows: 3, maxlength: User::BIO_LENGTH, aria: { describedby: "user_bio_hint" } %>
-    <%= tag.p t("profile.bio_hint", count: User::BIO_LENGTH), id: "user_bio_hint", class: "form-help" %>
+    <%= tag.p t("profile.bio_hint", count: User::BIO_LENGTH), id: "user_bio_hint", class: "form_help" %>
   </div>
 
   <fieldset class="field">
@@ -43,9 +43,9 @@
     <%= f.label :avatar, t("profile.avatar_choose") %>
     <%= f.file_field :avatar, accept: Shared::AttachmentLimits::IMAGE_TYPES.join(","),
           aria: { describedby: "user_avatar_hint" } %>
-    <%= tag.p t("profile.avatar_hint"), id: "user_avatar_hint", class: "form-help" %>
+    <%= tag.p t("profile.avatar_hint"), id: "user_avatar_hint", class: "form_help" %>
     <% if @user.avatar.attached? %>
-      <div class="field field--check">
+      <div class="field field__check">
         <%= check_box_tag "user[remove_avatar]", "1", false, id: "user_remove_avatar" %>
         <%= label_tag "user_remove_avatar", t("profile.avatar_remove") %>
       </div>
@@ -54,7 +54,7 @@
 
   <div class="cluster">
     <%= f.submit t("actions.save"), class: "button" %>
-    <%= link_to t("actions.cancel"), main_app.user_path(@user), class: "button button-ghost" %>
+    <%= link_to t("actions.cancel"), main_app.user_path(@user), class: "button button_ghost" %>
   </div>
 <% end %>
 

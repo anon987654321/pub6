@@ -2,7 +2,7 @@
 <% content_for :description, meta_description_for(@store) %>
 <% content_for :json_ld, json_ld_for(@store, type: :local_business) %>
 
-<%= tag.section class: "marketplace-store" do %>
+<%= tag.section class: "marketplace_store" do %>
   <%= tag.header do %>
     <%= tag.h1 @store.name %>
     <%= render "business_verifications/status", business: @store, kind: "store", owner: authenticated? && Current.user&.id == @store.owner_id %>
@@ -10,14 +10,14 @@
     <%= tag.p @store.description if @store.description.present? %>
     <% if @store.place.present? %>
       <%= tag.p link_to(t("maps.on_the_map"), record_public_href(@store.place),
-            class: "button button-ghost"), class: "store-map-link" %>
+            class: "button button_ghost"), class: "store_map_link" %>
     <% end %>
     <% if authenticated? && Current.user&.id == @store.owner_id %>
-      <%= tag.nav class: "cluster store-owner-actions" do %>
+      <%= tag.nav class: "cluster store_owner_actions" do %>
         <%= link_to t("marketplace.stores.edit"), edit_shop_path(@store.slug),
-              class: "button button-ghost" %>
-        <%= link_to t("marketplace.partner_program"), main_app.new_partner_program_path(store_id: @store.slug), class: "button button-ghost" %>
-        <%= button_to t("marketplace.stores.delete"), shop_path(@store.slug), method: :delete, data: { turbo_confirm: t("marketplace.stores.delete_confirm") }, class: "button button-danger" %>
+              class: "button button_ghost" %>
+        <%= link_to t("marketplace.partner_program"), main_app.new_partner_program_path(store_id: @store.slug), class: "button button_ghost" %>
+        <%= button_to t("marketplace.stores.delete"), shop_path(@store.slug), method: :delete, data: { turbo_confirm: t("marketplace.stores.delete_confirm") }, class: "button button_danger" %>
       <% end %>
     <% elsif authenticated? %>
       <%= render "shared/report_button", target: @store, reason: nil %>
@@ -25,9 +25,9 @@
   <% end %>
 
   <% if @seller_summary %>
-    <section class="store-seller-center" aria-labelledby="store-seller-center"> <%# scan: intentional — seller center is the feature name, not a text alignment class %>
+    <section class="store_seller_center" aria-labelledby="store-seller-center"> <%# scan: intentional — seller center is the feature name, not a text alignment class %>
       <h2 id="store-seller-center"><%= t("marketplace.seller_center.title") %></h2>
-      <dl class="seller-summary">
+      <dl class="seller_summary">
         <dt><%= t("marketplace.seller_center.live") %></dt>
         <dd><%= @inventory_summary[:live] %></dd>
         <dt><%= t("marketplace.seller_center.expiring") %></dt>
@@ -58,7 +58,7 @@
           <article>
             <p data-money><%= Shared::MoneyDisplay.format(payout.amount_cents, payout.currency) %> · <%= t("marketplace.payout_statuses.#{payout.status}") %></p>
             <% if payout.releasable? %>
-              <%= button_to t("marketplace.payout_release"), shop_payouts_path(@store, payout_id: payout.id), method: :post, form: { class: "store-payout-release", data: { turbo_frame: "_top" } }, data: { turbo_confirm: t("marketplace.payout_release_confirm") }, class: "button" %>
+              <%= button_to t("marketplace.payout_release"), shop_payouts_path(@store, payout_id: payout.id), method: :post, form: { class: "store_payout_release", data: { turbo_frame: "_top" } }, data: { turbo_confirm: t("marketplace.payout_release_confirm") }, class: "button" %>
             <% elsif payout.pending? %>
               <p><%= t("marketplace.payout_held") %></p>
             <% end %>
@@ -70,7 +70,7 @@
   <% end %>
 
   <% if @listings.any? %>
-    <div class="deal-grid" aria-label="<%= t("aria.store_listings") %>">
+    <div class="deal_grid" aria-label="<%= t("aria.store_listings") %>">
       <%= render partial: "marketplace/listings/card", collection: @listings, as: :listing %>
     </div>
     <%= render "shared/pager", pagy: @pagy_listings, label: t("aria.store_listings"), param: :listings_page %>

@@ -2,16 +2,16 @@
   <% if block_given? %>
     <%= yield %>
   <% else %>
-    <div class="search-skeleton" role="status">
-      <span class="search-loading-message" aria-hidden="true"><%= local_assigns.fetch(:loading_label, t("status.loading_results")) %></span>
-      <span class="visually-hidden"><%= t("status.loading_results") %></span>
+    <div class="search_skeleton" role="status">
+      <span class="search_loading_message" aria-hidden="true"><%= local_assigns.fetch(:loading_label, t("status.loading_results")) %></span>
+      <span class="visually_hidden"><%= t("status.loading_results") %></span>
       <% 4.times do %>
-        <div class="search-skeleton-card" aria-hidden="true">
-          <div class="skeleton search-skeleton-avatar"></div>
-          <div class="search-skeleton-lines">
-            <div class="skeleton search-skeleton-line"></div>
-            <div class="skeleton search-skeleton-line search-skeleton-line--short"></div>
-            <div class="skeleton search-skeleton-line search-skeleton-line--mid"></div>
+        <div class="search_skeleton_card" aria-hidden="true">
+          <div class="skeleton search_skeleton_avatar"></div>
+          <div class="search_skeleton_lines">
+            <div class="skeleton search_skeleton_line"></div>
+            <div class="skeleton search_skeleton_line search_skeleton_line__short"></div>
+            <div class="skeleton search_skeleton_line search_skeleton_line__mid"></div>
           </div>
         </div>
       <% end %>

@@ -7,7 +7,7 @@
       [@place.name, seo_canonical_url]
     ])) %>
 
-<div class="page-header">
+<div class="page_header">
   <%= tag.h1 @place.name %>
   <nav aria-label="<%= t("aria.place_navigation") %>">
     <%= link_to t("actions.back"), :back, class: "button" %>
@@ -16,8 +16,8 @@
 
 <article class="place" aria-label="<%= t("aria.place_information") %>">
   <% if @place.photo.attached? %>
-    <figure class="place-hero">
-      <%= responsive_image_tag(@place.photo, alt: @place.name, class: "place-hero__image") %>
+    <figure class="place_hero">
+      <%= responsive_image_tag(@place.photo, alt: @place.name, class: "place_hero__image") %>
     </figure>
   <% end %>
   <dl role="list">
@@ -51,8 +51,8 @@
         hid it from exactly the visitors that check exists to admit. %>
     <% if authenticated? || guest? %>
       <% unless @checked_in %>
-        <%= form_with url: check_in_place_path(@place), method: :post, local: true, class: "check-in-form" do |f| %>
-          <%= f.text_field :note, placeholder: t("maps.optional_note"), aria: { label: t("maps.optional_note") }, class: "field--grow" %>
+        <%= form_with url: check_in_place_path(@place), method: :post, local: true, class: "check_in_form" do |f| %>
+          <%= f.text_field :note, placeholder: t("maps.optional_note"), aria: { label: t("maps.optional_note") }, class: "field__grow" %>
           <%= f.submit t("maps.check_in"), class: "button" %>
         <% end %>
       <% else %>

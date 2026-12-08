@@ -1,9 +1,9 @@
 <% content_for :title, t("tv.channels_title") %>
 
-<div class="page-header">
+<div class="page_header">
   <%= tag.h1 t("tv.channels_title") %>
-  <nav class="tv-channel-actions" aria-label="<%= t("tv.channel_actions_aria") %>">
-    <%= link_to t("tv.new_channel"), new_channel_path, class: "button button-primary" if authenticated? %>
+  <nav class="tv_channel_actions" aria-label="<%= t("tv.channel_actions_aria") %>">
+    <%= link_to t("tv.new_channel"), new_channel_path, class: "button button_primary" if authenticated? %>
   </nav>
 </div>
 

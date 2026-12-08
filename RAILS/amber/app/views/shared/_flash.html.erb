@@ -9,12 +9,12 @@
              else :info
              end %>
   <% content = capture do %>
-    <%= tag.span msg, class: "flash-msg" %>
+    <%= tag.span msg, class: "flash_msg" %>
     <% if (undo = flash[:undo]).is_a?(Hash) && undo["path"].present? %>
       <%= button_to undo["label"].presence || t("items.undo_restore"),
             undo["path"],
             method: (undo["method"].presence || :post).to_sym,
-            class: "button button-ghost flash-undo" %>
+            class: "button button_ghost flash_undo" %>
     <% end %>
   <% end %>
   <%= render "shared/system_signal", state:, classes: ["flash", "flash--#{type}"], content: %>

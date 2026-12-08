@@ -34,14 +34,14 @@ class PostCardMarkupTest < ActionDispatch::IntegrationTest
   end
 
   test "the read-more link is a word, not a glyph" do
-    more = card.at_css("a.post-reading-more")
+    more = card.at_css("a.post_reading_more")
 
     refute_nil more
     assert_equal I18n.t("post.read_more"), more.text.strip
   end
 
   test "the card time is a time element with the full date on hover" do
-    time = card.at_css("time.feed-card-time")
+    time = card.at_css("time.feed_card_time")
 
     refute_nil time
     assert_equal @post.created_at.iso8601, time["datetime"]
@@ -51,7 +51,7 @@ class PostCardMarkupTest < ActionDispatch::IntegrationTest
   end
 
   test "the author name leads to the author's profile" do
-    assert_equal user_path(@author), card.at_css(".feed-card-name a")["href"]
+    assert_equal user_path(@author), card.at_css(".feed_card_name a")["href"]
   end
 
   test "each photo is told apart and the first counts the rest" do
@@ -59,17 +59,17 @@ class PostCardMarkupTest < ActionDispatch::IntegrationTest
       @post.images.attach(io: File.open(file_fixture("tiny.png")), filename: "tiny.png", content_type: "image/png")
     end
 
-    images = card.css(".post-images img")
+    images = card.css(".post_images img")
     assert_equal 3, images.size
     assert_equal I18n.t("post.photo_of", number: 2, total: 3, title: @post.title), images[1]["alt"]
-    assert_equal "+2", card.at_css(".post-images a:first-child .post-image-more").text
+    assert_equal "+2", card.at_css(".post_images a:first-child .post_image_more").text
   end
 
   test "the quote box shows its limit" do
-    hint = card.at_css(".feed-quote-form small")
+    hint = card.at_css(".feed_quote_form small")
 
     assert_equal I18n.t("post.quote_limit", count: Repost::COMMENT_MAX), hint.text
-    assert_equal hint["id"], card.at_css(".feed-quote-form textarea")["aria-describedby"]
+    assert_equal hint["id"], card.at_css(".feed_quote_form textarea")["aria-describedby"]
   end
 
   test "the cache key carries the reader's presence, the author and the community" do
@@ -83,13 +83,13 @@ class PostCardMarkupTest < ActionDispatch::IntegrationTest
 
   # From 640px the action row packs left and its children drop to their
   # content width: an icon-only action measured 42px across. Both rules that
-  # set min-width auto there now restore the tap floor for .feed-action.
+  # set min-width auto there now restore the tap floor for .feed_action.
   test "feed actions keep the tap floor once the row packs left" do
     brgen = File.read(Rails.root.join("app/assets/stylesheets/_brgen_feed_posts.scss"))
     shared = File.read(Rails.root.join("../__shared/app/assets/stylesheets/_post_voting.scss"))
 
-    assert_match(/\.feed-card-actions > \.feed-action \{\s*min-width: var\(--tap-min\);/, brgen)
-    floor = /\.feed-card\.post-reading-card \.feed-card-actions > \.feed-action \{\s*min-inline-size: var\(--tap-min\);/
+    assert_match(/\.feed_card_actions > \.feed_action \{\s*min-width: var\(--tap-min\);/, brgen)
+    floor = /\.feed_card\.post_reading_card \.feed_card_actions > \.feed_action \{\s*min-inline-size: var\(--tap-min\);/
     assert_match floor, shared
   end
 end

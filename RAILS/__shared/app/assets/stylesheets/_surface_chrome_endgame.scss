@@ -8,37 +8,37 @@
 @use "surface_chrome_minimal" as *;
 
 @mixin brgen {
-  .newsletter-cta,
-  .subscribe-box,
-  .post-media-choice,
-  .post-progressive-nav,
-  .home-feed-views,
+  .newsletter_cta,
+  .subscribe_box,
+  .post_media_choice,
+  .post_progressive_nav,
+  .home_feed_views,
   .search_palette_cities,
-  .mobile-sheet-cities,
-  .brgen-media-add-link {
+  .mobile_sheet_cities,
+  .brgen_media_add_link {
     border: 0;
     border-radius: 0;
   }
 
-  .home-feed-view,
-  .city-network-item {
+  .home_feed_view,
+  .city_network_item {
     border: 0;
     border-radius: 0;
   }
 
-  .home-feed-view + .home-feed-view {
+  .home_feed_view + .home_feed_view {
     border-inline-start: 0;
   }
 
-  .home-feed-view.is-active,
-  .post-progressive-indicator.is-active {
+  .home_feed_view.is_active,
+  .post_progressive_indicator.is_active {
     border-block-end: 0;
     text-decoration: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 0.18em;
   }
 
-  .post-photo-camera {
+  .post_photo_camera {
     border: 0;
     border-radius: 0;
   }
@@ -47,65 +47,65 @@
     border-inline-start: 0;
   }
 
-  .radio-home-header,
-  .radio-featured > .playlist-app,
-  .radio-track-list,
-  .radio-playlist-list,
-  .playlist-queue,
-  .playlist-comments {
+  .radio_home_header,
+  .radio_featured > .playlist_app,
+  .radio_track_list,
+  .radio_playlist_list,
+  .playlist_queue,
+  .playlist_comments {
     border: 0;
   }
 
-  .radio-home-link,
-  .radio-section-link,
-  .radio-nav a,
-  .radio-nav-button,
-  .playlist-top-action,
-  .playlist-add-comment,
-  .playlist-transport-play,
-  .playlist-transport-bar {
+  .radio_home_link,
+  .radio_section_link,
+  .radio_nav a,
+  .radio_nav_button,
+  .playlist_top_action,
+  .playlist_add_comment,
+  .playlist_transport_play,
+  .playlist_transport_bar {
     border: 0;
     border-radius: 0;
   }
 
-  .radio-track-list,
-  .radio-playlist-list {
+  .radio_track_list,
+  .radio_playlist_list {
     border-block-start: 0;
     background: transparent;
     gap: 0;
   }
 
-  .radio-track-card-art {
+  .radio_track_card_art {
     border: 0;
     border-radius: 0;
   }
 
-  .radio-archaeology {
+  .radio_archaeology {
     border: 0;
   }
 
-  .playlist-comment-form input,
-  .playlist-transport-bar {
+  .playlist_comment_form input,
+  .playlist_transport_bar {
     border: 0;
     border-radius: 0;
   }
 
-  .playlist-queue-item {
+  .playlist_queue_item {
     border-block-end: 0;
   }
 
-  .channel-composer textarea,
-  .live-stream-chat input[type="text"] {
+  .channel_composer textarea,
+  .live_stream_chat input[type="text"] {
     border: 0;
     border-radius: 0;
   }
 
-  body.vertical-messenger {
+  body.vertical_messenger {
     #messages article,
     #new_message,
     #new_message textarea,
-    .disappearing-settings select,
-    .link-preview {
+    .disappearing_settings select,
+    .link_preview {
       border: 0;
       border-radius: 0;
     }
@@ -117,36 +117,36 @@
     }
   }
 
-  body.vertical-marketplace {
-    #navBar.storefront-nav--bol,
-    .storefront-utility--bol,
+  body.vertical_marketplace {
+    #navBar.storefront_nav__bol,
+    .storefront_utility__bol,
     #bottomHalf,
-    .store-buybox,
-    .deal-card-img,
-    .listing-review-card,
-    .listing-published-notice,
-    .listing-source-option,
-    .listing-step,
-    .listing-video-field,
-    .listing-photo-gallery,
-    .listing-filter-controls select,
-    .listing-filter-controls input,
-    .media-thumb-move,
-    .media-thumb-rm,
-    .store-order input,
-    .store-order textarea,
-    .deal-card .qty-field,
-    .store-seller-center,
-    .store-terms,
-    .seller-summary dt,
-    .seller-summary dd,
-    .order-row,
-    .marketplace-deal,
-    .deal-listing,
-    .store-pdp-media,
-    .listing-questions,
-    .listing-question,
-    .cart-item {
+    .store_buybox,
+    .deal_card_img,
+    .listing_review_card,
+    .listing_published_notice,
+    .listing_source_option,
+    .listing_step,
+    .listing_video_field,
+    .listing_photo_gallery,
+    .listing_filter_controls select,
+    .listing_filter_controls input,
+    .media_thumb_move,
+    .media_thumb_rm,
+    .store_order input,
+    .store_order textarea,
+    .deal_card .qty_field,
+    .store_seller_center,
+    .store_terms,
+    .seller_summary dt,
+    .seller_summary dd,
+    .order_row,
+    .marketplace_deal,
+    .deal_listing,
+    .store_pdp_media,
+    .listing_questions,
+    .listing_question,
+    .cart_item {
       border: 0;
       border-radius: 0;
     }
@@ -156,7 +156,7 @@
     // The hero is an inset panel, so it is a card; the id carries the rule
     // past ultra_minimal's main#main-content :where(section) reset. Its
     // overflow clips the media half to the same corners.
-    main#main-content .bol-market-hero {
+    main#main-content .bol_market_hero {
       border: 0;
       border-radius: var(--radius-card);
       overflow: hidden;
@@ -166,41 +166,41 @@
       border-radius: var(--radius-pill);
     }
 
-    #navBar .nav-search-input,
-    .search-form input[type="search"] {
+    #navBar .nav_search_input,
+    .search_form input[type="search"] {
       border: 0;
       border-radius: 0;
     }
 
-    .store-panel,
-    .store-shortcut-well {
+    .store_panel,
+    .store_shortcut_well {
       border: 0;
       border-radius: 0;
     }
 
-    .store-buybox > p {
+    .store_buybox > p {
       border-block-end: 0;
     }
 
-    .bol-kind-tabs {
+    .bol_kind_tabs {
       border-color: transparent;
     }
 
-    .bol-kind-tabs a,
-    .listing-step-link.is-active {
+    .bol_kind_tabs a,
+    .listing_step_link.is_active {
       border-bottom-width: 0;
       border-bottom-color: transparent;
     }
 
-    .store-buybox .button,
-    .deal-card-buy,
-    .listing-buy-bar-cta,
-    .bol-primary {
+    .store_buybox .button,
+    .deal_card_buy,
+    .listing_buy_bar_cta,
+    .bol_primary {
       border: 0;
       border-radius: var(--radius-pill);
     }
 
-    .store-results-body > .deal-card {
+    .store_results_body > .deal_card {
       border-bottom: 0;
     }
   }
@@ -215,15 +215,15 @@
     border-radius: 0;
   }
 
-  .color-swatch,
-  .style-phase-card,
-  .occasion-card,
-  .zone-row,
-  .carousel-button,
-  .today-look,
-  .today-look-pick,
-  .newsletter-cta,
-  .subscribe-box {
+  .color_swatch,
+  .style_phase_card,
+  .occasion_card,
+  .zone_row,
+  .carousel_button,
+  .today_look,
+  .today_look_pick,
+  .newsletter_cta,
+  .subscribe_box {
     border: 0;
     border-radius: 0;
   }
@@ -231,49 +231,49 @@
   // Timelines and charts retain their axes/rules: here a line carries
   // information, not surface decoration.
 
-  .occasion-card--sparse {
+  .occasion_card__sparse {
     border: 0;
     background: color-mix(in srgb, var(--color-warning) 15%, var(--surface-elevated));
   }
 
-  .occasion-card--covered {
+  .occasion_card__covered {
     border: 0;
     background: color-mix(in srgb, var(--color-success) 10%, var(--surface-elevated));
   }
 
-  .amber-editorial-nav,
-  .amber-messenger-composer,
-  .post-show-actions,
-  .post-show-comments {
+  .amber_editorial_nav,
+  .amber_messenger_composer,
+  .post_show_actions,
+  .post_show_comments {
     border-block-start: 0;
     border-block-end: 0;
   }
 
-  .amber-look {
+  .amber_look {
     border: 0;
     border-radius: 0;
   }
 
-  .amber-messenger-composer textarea,
-  .amber-messenger-composer select {
+  .amber_messenger_composer textarea,
+  .amber_messenger_composer select {
     border: 0;
     border-radius: 0;
   }
 
   body[data-surface="luxury"] {
-    .amber-editorial-nav {
+    .amber_editorial_nav {
       border: 0;
     }
 
-    .amber-look,
-    .item-card--wardrobe,
-    .item-detail-section {
+    .amber_look,
+    .item_card__wardrobe,
+    .item_detail_section {
       border: 0;
       border-radius: 0;
     }
 
     .button,
-    .item-card-actions :is(a, button),
+    .item_card_actions :is(a, button),
     input,
     select,
     textarea {
@@ -281,7 +281,7 @@
     }
   }
 
-  .nested-field {
+  .nested_field {
     border-block-end: 0;
   }
 
@@ -295,8 +295,8 @@
   main#main-content {
     min-inline-size: 0;
   }
-  .page-header, .feed-header { min-inline-size: 0; }
-  .page-header :is(h1, h2), .feed-header :is(h1, h2) { max-inline-size: 22ch; margin-block: 0; text-wrap: balance; }
+  .page_header, .feed_header { min-inline-size: 0; }
+  .page_header :is(h1, h2), .feed_header :is(h1, h2) { max-inline-size: 22ch; margin-block: 0; text-wrap: balance; }
   // break-word, not anywhere: both break a word too long for its line, but
   // anywhere also lets a heading's min-content shrink to one letter, so a
   // heading in a grid or flex track collapsed and broke inside its word
@@ -305,7 +305,7 @@
   main#main-content :is(p, li, dd) { text-wrap: pretty; }
   main#main-content :is(button, input, select, textarea) { box-sizing: border-box; }
   // Fields only. A submit input is a button: matched here at (1,1,1) it lost
-  // .button-primary's fill and pill to the field surface, so "Publiser" and
+  // .button_primary's fill and pill to the field surface, so "Publiser" and
   // "Kommenter" sat as grey slabs beside black pill buttons in the same row.
   $field: "input:not([type=submit], [type=button], [type=reset], [type=image])";
   // Flat and soft (operator, 2026-11-26: "rounded smooth flat"). Still no
@@ -324,51 +324,51 @@
     outline: var(--focus-ring);
     outline-offset: 2px;
   }
-  .feed-card, .post-reading, .comment_item, .newsletter-cta { min-inline-size: 0; overflow-wrap: anywhere; }
-  .feed-card :is(img, video), .post-reading :is(img, video) { display: block; max-inline-size: 100%; block-size: auto; }
-  .feed-post-prose, .feed-post-body, .post-reading-body-preview { max-inline-size: 66ch; line-height: var(--leading-normal); }
-  .feed-post-meta, .feed-card-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); font-variant-numeric: tabular-nums; }
-  .feed-post-actions, .feed-card-actions, .post-show-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
-  :is(.feed-action, .feed-post-actions a, .feed-post-actions button) { min-inline-size: var(--tap-min); min-block-size: var(--tap-min); display: inline-flex; align-items: center; justify-content: center; }
-  .card-grid, .items-grid, .results-grid { min-inline-size: 0; column-gap: var(--tile-gap-col); row-gap: var(--tile-gap-row); }
-  body.vertical-marketplace {
-    .store-results-body { min-inline-size: 0; }
-    .deal-card, .cart-item, .store-buybox, .store-panel { min-inline-size: 0; overflow-wrap: anywhere; }
-    .deal-card :is(img, picture) { display: block; inline-size: 100%; block-size: auto; }
-    .deal-card-title, .store-pdp-info h1 { text-wrap: balance; overflow-wrap: anywhere; }
-    .deal-price, .listing-price, [data-money] { font-variant-numeric: tabular-nums lining-nums; }
-    .listing-filter-controls { display: grid; gap: var(--space-2); align-content: start; }
-    .listing-filter-controls :is(input, select) { min-block-size: var(--tap-min); }
-    .store-buybox { align-self: start; }
+  .feed_card, .post_reading, .comment_item, .newsletter_cta { min-inline-size: 0; overflow-wrap: anywhere; }
+  .feed_card :is(img, video), .post_reading :is(img, video) { display: block; max-inline-size: 100%; block-size: auto; }
+  .feed_post_prose, .feed_post_body, .post_reading_body_preview { max-inline-size: 66ch; line-height: var(--leading-normal); }
+  .feed_post_meta, .feed_card_meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); font-variant-numeric: tabular-nums; }
+  .feed_post_actions, .feed_card_actions, .post_show_actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+  :is(.feed_action, .feed_post_actions a, .feed_post_actions button) { min-inline-size: var(--tap-min); min-block-size: var(--tap-min); display: inline-flex; align-items: center; justify-content: center; }
+  .card_grid, .items_grid, .results_grid { min-inline-size: 0; column-gap: var(--tile-gap-col); row-gap: var(--tile-gap-row); }
+  body.vertical_marketplace {
+    .store_results_body { min-inline-size: 0; }
+    .deal_card, .cart_item, .store_buybox, .store_panel { min-inline-size: 0; overflow-wrap: anywhere; }
+    .deal_card :is(img, picture) { display: block; inline-size: 100%; block-size: auto; }
+    .deal_card_title, .store_pdp_info h1 { text-wrap: balance; overflow-wrap: anywhere; }
+    .deal_price, .listing_price, [data-money] { font-variant-numeric: tabular-nums lining-nums; }
+    .listing_filter_controls { display: grid; gap: var(--space-2); align-content: start; }
+    .listing_filter_controls :is(input, select) { min-block-size: var(--tap-min); }
+    .store_buybox { align-self: start; }
   }
-  body.vertical-messenger {
+  body.vertical_messenger {
     #messages { min-inline-size: 0; }
     #messages article { min-inline-size: 0; overflow-wrap: anywhere; }
     #messages article p { max-inline-size: 66ch; text-wrap: pretty; }
     #new_message { min-inline-size: 0; }
     #new_message :is(textarea, input) { min-block-size: var(--tap-min); resize: vertical; }
   }
-  body.vertical-playlist {
-    .radio-track-card, .playlist-queue-item { min-inline-size: 0; }
-    .radio-track-card :is(h2, h3), .playlist-queue-item :is(h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
-    .playlist-transport-play, .playlist-top-action { min-inline-size: var(--tap-min); min-block-size: var(--tap-min); }
+  body.vertical_playlist {
+    .radio_track_card, .playlist_queue_item { min-inline-size: 0; }
+    .radio_track_card :is(h2, h3), .playlist_queue_item :is(h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
+    .playlist_transport_play, .playlist_top_action { min-inline-size: var(--tap-min); min-block-size: var(--tap-min); }
   }
-  body.vertical-dating {
-    .dating-discover, .swipe-card, .dating-profile-form { min-inline-size: 0; }
-    .dating-intro :is(h1, h2, h3), .swipe-card :is(h1, h2, h3), .dating-profile-form :is(h1, h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
+  body.vertical_dating {
+    .dating_discover, .swipe_card, .dating_profile_form { min-inline-size: 0; }
+    .dating_intro :is(h1, h2, h3), .swipe_card :is(h1, h2, h3), .dating_profile_form :is(h1, h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
   }
-  body.vertical-takeaway {
+  body.vertical_takeaway {
     main#main-content :is(h1, h2, h3, h4) { text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
-    .cart-item { min-inline-size: 0; overflow-wrap: anywhere; }
-    .cart-item :is([data-money], .price, .total) { font-variant-numeric: tabular-nums lining-nums; }
+    .cart_item { min-inline-size: 0; overflow-wrap: anywhere; }
+    .cart_item :is([data-money], .price, .total) { font-variant-numeric: tabular-nums lining-nums; }
   }
-  body.vertical-maps {
-    .place-card, .map-popup, .map-place-popup { min-inline-size: 0; }
-    .place-card :is(h2, h3), .map-popup :is(h2, h3), .map-place-popup :is(h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
+  body.vertical_maps {
+    .place_card, .map_popup, .map_place_popup { min-inline-size: 0; }
+    .place_card :is(h2, h3), .map_popup :is(h2, h3), .map_place_popup :is(h2, h3) { text-wrap: balance; overflow-wrap: anywhere; }
   }
-  body.vertical-tv {
-    .channel-card, .show-card, .tv-show-title { min-inline-size: 0; }
-    .channel-card :is(h2, h3), .show-card :is(h2, h3), .tv-show-title { text-wrap: balance; overflow-wrap: anywhere; }
+  body.vertical_tv {
+    .channel_card, .show_card, .tv_show_title { min-inline-size: 0; }
+    .channel_card :is(h2, h3), .show_card :is(h2, h3), .tv_show_title { text-wrap: balance; overflow-wrap: anywhere; }
   }
   /* Compact defaults. The stronger layout-scoped selector restores the gutter
      deliberately zeroed by the shared shell for document surfaces. */
@@ -376,7 +376,7 @@
     padding-inline: max(var(--space-4), var(--page-gutter));
     padding-block-end: calc(var(--space-16) + env(safe-area-inset-bottom));
   }
-  body[data-layout-contract="shared-layout"] :is(.page-header, .feed-header) {
+  body[data-layout-contract="shared-layout"] :is(.page_header, .feed_header) {
     margin-block-end: var(--space-6);
   }
 
@@ -385,7 +385,7 @@
       padding-inline: 0;
       padding-block-end: calc(var(--space-12) + var(--safe-bottom));
     }
-    body[data-layout-contract="shared-layout"] :is(.page-header, .feed-header) {
+    body[data-layout-contract="shared-layout"] :is(.page_header, .feed_header) {
       margin-block-end: var(--space-8);
     }
   }
@@ -396,12 +396,12 @@
   body[data-surface="luxury"] main#main-content { min-inline-size: 0; }
   body[data-surface="luxury"] main#main-content :is(h1, h2, h3, h4) { text-wrap: balance; overflow-wrap: anywhere; font-kerning: normal; }
   body[data-surface="luxury"] main#main-content :is(p, li, dd) { text-wrap: pretty; }
-  body[data-surface="luxury"] .page-header, body[data-surface="luxury"] .amber-page-header { min-inline-size: 0; margin-block-end: var(--space-8); }
-  body[data-surface="luxury"] .item-detail-layout, body[data-surface="luxury"] .item-detail-grid, body[data-surface="luxury"] .items-grid { min-inline-size: 0; column-gap: var(--tile-gap-row); row-gap: var(--space-8); }
-  body[data-surface="luxury"] :is(.item-card--wardrobe, .style-phase-card, .occasion-card) { min-inline-size: 0; overflow-wrap: anywhere; }
-  body[data-surface="luxury"] .item-card--wardrobe :is(img, picture) { display: block; inline-size: 100%; block-size: auto; }
-  body[data-surface="luxury"] .item-card--wardrobe .item-title { text-wrap: balance; overflow-wrap: anywhere; }
-  body[data-surface="luxury"] .item-card--wardrobe .item-meta, body[data-surface="luxury"] .commerce-fit-reasons, body[data-surface="luxury"] .shop-feed-note { text-wrap: pretty; line-height: var(--leading-normal); }
+  body[data-surface="luxury"] .page_header, body[data-surface="luxury"] .amber_page_header { min-inline-size: 0; margin-block-end: var(--space-8); }
+  body[data-surface="luxury"] .item_detail_layout, body[data-surface="luxury"] .item_detail_grid, body[data-surface="luxury"] .items_grid { min-inline-size: 0; column-gap: var(--tile-gap-row); row-gap: var(--space-8); }
+  body[data-surface="luxury"] :is(.item_card__wardrobe, .style_phase_card, .occasion_card) { min-inline-size: 0; overflow-wrap: anywhere; }
+  body[data-surface="luxury"] .item_card__wardrobe :is(img, picture) { display: block; inline-size: 100%; block-size: auto; }
+  body[data-surface="luxury"] .item_card__wardrobe .item_title { text-wrap: balance; overflow-wrap: anywhere; }
+  body[data-surface="luxury"] .item_card__wardrobe .item_meta, body[data-surface="luxury"] .commerce_fit_reasons, body[data-surface="luxury"] .shop_feed_note { text-wrap: pretty; line-height: var(--leading-normal); }
   // A field keeps its outline (the shared README's one exception): borderless white on white hid every input.
   body[data-surface="luxury"] :is(.form input, .form select, .form textarea, .input) {
     min-block-size: var(--tap-min); border: 1px solid var(--luxury-border); border-radius: 0;
@@ -410,22 +410,22 @@
   body[data-surface="luxury"] :is(.form input, .form select, .form textarea, .input):focus-visible {
     outline: var(--focus-ring); outline-offset: 2px;
   }
-  body[data-surface="luxury"] .item-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-  body[data-surface="luxury"] .item-detail-actions .button {
+  body[data-surface="luxury"] .item_detail_actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  body[data-surface="luxury"] .item_detail_actions .button {
     min-block-size: var(--tap-min);
     min-inline-size: var(--tap-min);
   }
-  body[data-surface="luxury"] .item-detail-title { max-inline-size: 12ch; text-wrap: balance; overflow-wrap: anywhere; }
-  body[data-surface="luxury"] .amber-looks { min-inline-size: 0; row-gap: var(--section-rhythm); }
-  body[data-surface="luxury"] .amber-look { min-inline-size: 0; }
-  body[data-surface="luxury"] .amber-look-stage { min-inline-size: 0; contain: layout paint; }
-  body[data-surface="luxury"] :is(.amber-footer, .site-legal-footer) { min-inline-size: 0; overflow-wrap: anywhere; }
+  body[data-surface="luxury"] .item_detail_title { max-inline-size: 12ch; text-wrap: balance; overflow-wrap: anywhere; }
+  body[data-surface="luxury"] .amber_looks { min-inline-size: 0; row-gap: var(--section-rhythm); }
+  body[data-surface="luxury"] .amber_look { min-inline-size: 0; }
+  body[data-surface="luxury"] .amber_look_stage { min-inline-size: 0; contain: layout paint; }
+  body[data-surface="luxury"] :is(.amber_footer, .site_legal_footer) { min-inline-size: 0; overflow-wrap: anywhere; }
   /* Compact defaults; wide luxury typography and gutters are restored below. */
   body[data-surface="luxury"] main#main-content {
     padding-inline: max(var(--space-4), var(--page-gutter));
     padding-block-end: calc(var(--space-16) + env(safe-area-inset-bottom));
   }
-  body[data-surface="luxury"] .item-detail-title {
+  body[data-surface="luxury"] .item_detail_title {
     max-inline-size: none;
     font-size: clamp(2.4rem, 12vw, 4rem);
   }
@@ -435,7 +435,7 @@
       padding-inline: 0;
       padding-block-end: calc(var(--space-12) + var(--safe-bottom));
     }
-    body[data-surface="luxury"] .item-detail-title {
+    body[data-surface="luxury"] .item_detail_title {
       max-inline-size: 12ch;
       font-size: clamp(2.4rem, 5vw, 5rem);
     }
@@ -453,22 +453,22 @@
   }
   body.wscons main#main-content :is(h1, h2, h3, h4) { text-wrap: balance; overflow-wrap: anywhere; }
   body.wscons main#main-content :is(p, li, dd) { text-wrap: pretty; }
-  body.wscons .port-list { min-inline-size: 0; }
-  body.wscons .port-row {
+  body.wscons .port_list { min-inline-size: 0; }
+  body.wscons .port_row {
     min-inline-size: 0;
     column-gap: var(--space-4);
     row-gap: var(--space-1);
     grid-template-columns: minmax(0, 1fr);
   }
-  body.wscons .port-name { overflow-wrap: anywhere; }
-  body.wscons .ports-purpose { max-inline-size: 62ch; text-wrap: pretty; }
-  body.wscons .install-panel, body.wscons .install-panel [data-controller="clipboard"] { min-inline-size: 0; }
-  body.wscons .install-panel input { min-inline-size: 0; min-block-size: var(--tap-min); }
+  body.wscons .port_name { overflow-wrap: anywhere; }
+  body.wscons .ports_purpose { max-inline-size: 62ch; text-wrap: pretty; }
+  body.wscons .install_panel, body.wscons .install_panel [data-controller="clipboard"] { min-inline-size: 0; }
+  body.wscons .install_panel input { min-inline-size: 0; min-block-size: var(--tap-min); }
   body.wscons :is(input, select, textarea, button, .button) { box-sizing: border-box; }
   body.wscons :is(input, select, textarea, button, .button):focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
   body.wscons article :is(pre, code) { overflow-wrap: anywhere; }
   body.wscons article pre { max-inline-size: 100%; white-space: pre-wrap; tab-size: 2; }
-  body.wscons .install-panel [data-controller="clipboard"] {
+  body.wscons .install_panel [data-controller="clipboard"] {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -477,8 +477,8 @@
       padding-inline: var(--page-gutter);
       padding-block: var(--space-8) var(--space-16);
     }
-    body.wscons .port-row { grid-template-columns: none; }
-    body.wscons .install-panel [data-controller="clipboard"] {
+    body.wscons .port_row { grid-template-columns: none; }
+    body.wscons .install_panel [data-controller="clipboard"] {
       grid-template-columns: minmax(0, 1fr) auto;
     }
   }

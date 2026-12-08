@@ -22,7 +22,7 @@ class MessagesInboxTest < ActionDispatch::IntegrationTest
 
     get messages_path
     assert_response :success
-    assert_select "ol#conversation-list > li.amber-conversation", 1
+    assert_select "ol#conversation-list > li.amber_conversation", 1
     assert_select "section > li", 0
     assert_select "#message-list-empty", 0
   end
@@ -40,10 +40,10 @@ class MessagesInboxTest < ActionDispatch::IntegrationTest
     assert_equal [ "conversation_user_#{@bob.id}", "conversation_user_#{@carol.id}" ], rows.map { _1["id"] }
     assert_select "##{rows.first['id']} p", text: "Latest from Bob"
     assert_select "##{rows.first['id']} a[href=?]", messages_path(with: @bob.id), text: @bob.display_name
-    assert_select "##{rows.first['id']} .amber-conversation-unread .visually-hidden", text: I18n.t("messages.unread")
+    assert_select "##{rows.first['id']} .amber_conversation_unread .visually_hidden", text: I18n.t("messages.unread")
     assert_select "##{rows.last['id']} p", text: I18n.t("messages.you_wrote", body: "Hello Carol")
-    assert_select "##{rows.last['id']} .amber-conversation-unread", 0
-    assert_select "li.amber-message", 0
+    assert_select "##{rows.last['id']} .amber_conversation_unread", 0
+    assert_select "li.amber_message", 0
   end
 
   test "a row opens the messages with that person alone, the composer addressed to them" do
@@ -53,7 +53,7 @@ class MessagesInboxTest < ActionDispatch::IntegrationTest
     get messages_path(with: @bob.id)
     assert_response :success
     assert_select "h2", text: I18n.t("messages.conversation_with", name: @bob.display_name)
-    assert_select "ol#message-list > li.amber-message", 1
+    assert_select "ol#message-list > li.amber_message", 1
     assert_select "ol#message-list", text: /From Bob/
     assert_select "select#message_recipient_id option[selected][value=?]", @bob.id.to_s
     assert_select "form#message-form input[type=hidden][name=with][value=?]", @bob.id.to_s

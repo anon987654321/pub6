@@ -1,8 +1,8 @@
 <% content_for :title, t("playlist.analytics_title", name: @playlist.name) %>
 
-<p class="radio-back-link"><%= link_to t("playlist.back_to_playlist"), playlist_path(@playlist) %></p>
+<p class="radio_back_link"><%= link_to t("playlist.back_to_playlist"), playlist_path(@playlist) %></p>
 
-<section class="playlist-analytics" aria-labelledby="playlist-analytics-title">
+<section class="playlist_analytics" aria-labelledby="playlist-analytics-title">
   <h1 id="playlist-analytics-title"><%= t("playlist.analytics_title", name: @playlist.name) %></h1>
   <p><%= t("playlist.analytics_blurb") %></p>
 

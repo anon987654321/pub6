@@ -11,8 +11,8 @@ class SharedEmptyStateTest < ActionView::TestCase
              action: { label: "Browse items", path: "/items" },
            }
 
-    assert_select "section.empty-state[role=status]"
-    assert_select "a.empty-state-action[href='/items']", text: "Browse items"
+    assert_select "section.empty_state[role=status]"
+    assert_select "a.empty_state_action[href='/items']", text: "Browse items"
     refute_select ".empty-state-actions"
   end
 
@@ -20,7 +20,7 @@ class SharedEmptyStateTest < ActionView::TestCase
   test "the old message alias renders nothing" do
     render partial: "shared/empty_state", locals: { title: "Nothing here", message: "Old words" }
 
-    assert_select "h2.empty-state-title", text: "Nothing here"
-    refute_select ".empty-state-body"
+    assert_select "h2.empty_state_title", text: "Nothing here"
+    refute_select ".empty_state_body"
   end
 end

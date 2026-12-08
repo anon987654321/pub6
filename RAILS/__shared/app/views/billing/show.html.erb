@@ -1,6 +1,6 @@
 <% content_for :title, t("billing.title") %>
 
-<div class="page-header">
+<div class="page_header">
   <hgroup>
     <%= tag.h1 t("billing.title") %>
     <%= tag.p t("billing.lede") %>
@@ -41,7 +41,7 @@
         <%= t("billing.per_#{plan.interval}") %>
       </p>
       <% if plan.available? %>
-        <%= button_to t("billing.subscribe"), billing_path, params: { plan: plan.key }, class: "button button-primary",
+        <%= button_to t("billing.subscribe"), billing_path, params: { plan: plan.key }, class: "button button_primary",
                                                            data: { turbo: false } %>
       <% else %>
         <p><%= t("billing.not_yet") %></p>

@@ -8,7 +8,7 @@ export default class extends Controller {
 
   // Mount on first interaction, not on connect.
   //
-  // This controller lives on .composer-body inside the compose <dialog>, which
+  // This controller lives on .composer_body inside the compose <dialog>, which
   // is closed on page load. Stimulus connects controllers inside a closed dialog
   // all the same, so connect() used to fetch the editor and the
   // whole ProseMirror tree -- dozens of module requests -- on every front-page
@@ -80,7 +80,7 @@ export default class extends Controller {
       })
 
       // Tiptap is live: hide the raw textarea, reveal editor + toolbar.
-      this.fieldTarget.classList.add("visually-hidden")
+      this.fieldTarget.classList.add("visually_hidden")
       this.fieldTarget.setAttribute("aria-hidden", "true")
       this.fieldTarget.tabIndex = -1
       this.mountTarget.hidden = false

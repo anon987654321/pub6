@@ -1,13 +1,13 @@
 <% content_for :title, t("notifications.title") %>
 
 <%= turbo_frame_tag "notifications" do %>
-  <div class="page-header">
+  <div class="page_header">
     <hgroup>
       <%= tag.h1 t("notifications.title") %>
     </hgroup>
     <% unread = @notifications.count { |n| !n.read? } %>
     <% if unread.positive? %>
-      <%= button_to t("notifications.mark_all"), read_all_notifications_path, method: :patch, class: "button button-primary", data: { turbo_stream: true } %>
+      <%= button_to t("notifications.mark_all"), read_all_notifications_path, method: :patch, class: "button button_primary", data: { turbo_stream: true } %>
     <% end %>
   </div>
 

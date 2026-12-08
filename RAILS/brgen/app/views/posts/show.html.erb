@@ -8,14 +8,14 @@
 <% end %>
 <%= turbo_stream_from @post %>
 
-<article id="<%= dom_id(@post) %>" class="feed-post-show post-reading-card post-show-reading">
-  <div class="post-reading-layout">
+<article id="<%= dom_id(@post) %>" class="feed_post_show post_reading_card post_show_reading">
+  <div class="post_reading_layout">
     <%= turbo_frame_tag "post-vote-#{@post.id}", "aria-live": "polite" do %>
       <%= render "shared/post_vote_rail", post: @post, vote_path: post_vote_path(@post) %>
     <% end %>
 
-    <div class="post-reading-main">
-      <p class="feed-post-show-meta">
+    <div class="post_reading_main">
+      <p class="feed_post_show_meta">
         <% if @post.community %>
           <%= link_to @post.community.name, community_path(@post.community) %> ·
         <% end %>
@@ -33,14 +33,14 @@
       <% if @post.image.attached? %>
         <div data-controller="lightbox">
           <a href="<%= url_for(@post.image) %>" data-lg-size="1600-1200">
-            <%= responsive_image_tag @post.image, alt: @post.title, class: "post-image" %>
+            <%= responsive_image_tag @post.image, alt: @post.title, class: "post_image" %>
           </a>
           <%= render "shared/photo_credit", blob: @post.image.blob %>
         </div>
       <% elsif @post.images.attached? %>
         <%# A gallery post keeps every photo on its own page, not only on the card. %>
         <div data-controller="carousel">
-          <div class="post-images swiper-wrapper" tabindex="0" role="group" aria-label="<%= @post.title %>"
+          <div class="post_images swiper-wrapper" tabindex="0" role="group" aria-label="<%= @post.title %>"
                data-controller="post-gallery">
             <% gallery = @post.ordered_images %>
             <%= render partial: "posts/gallery_image", collection: gallery,
@@ -50,11 +50,11 @@
         <%= render "shared/photo_credit", blob: gallery.first.blob %>
       <% elsif @post.video.attached? %>
         <%= video_tag @post.video, controls: true, playsinline: true, preload: "metadata",
-              class: "post-image post-video", aria: { label: @post.title.presence || t("posts.video") } %>
+              class: "post_image post_video", aria: { label: @post.title.presence || t("posts.video") } %>
       <% end %>
 
       <% if @post.audio.attached? %>
-        <%= audio_tag @post.audio, controls: true, preload: "metadata", class: "post-audio",
+        <%= audio_tag @post.audio, controls: true, preload: "metadata", class: "post_audio",
               aria: { label: @post.title.presence || t("posts.audio") } %>
       <% end %>
 
@@ -70,14 +70,14 @@
 
       <%= render "posts/quotes", post: @post, quote_comment: @quote_comment, quotes: @quotes %>
 
-      <div class="feed-post-actions">
-        <%= link_to post_path(@post, anchor: "comments-section"), class: "feed-action",
+      <div class="feed_post_actions">
+        <%= link_to post_path(@post, anchor: "comments-section"), class: "feed_action",
               aria: { label: t("post.comment_aria", count: @post.comment_count) } do %>
           <%= render "shared/feed_icon", name: "comment" %>
           <%= tag.span @post.comment_count.positive? ? @post.comment_count : "",
-                class: "feed-action-count", data: { post_comment_count: dom_id(@post) } %>
+                class: "feed_action_count", data: { post_comment_count: dom_id(@post) } %>
         <% end %>
-        <button type="button" class="feed-action" data-controller="share"
+        <button type="button" class="feed_action" data-controller="share"
                 data-share-title-value="<%= @post.title %>"
                 data-share-url-value="<%= request.original_url %>"
                 data-share-copied-value="<%= t("posts.link_copied") %>"
@@ -88,16 +88,16 @@
           <% if Current.user.bookmarked?(@post) %>
             <%# destructive: no-confirm-ok — reversible — the post is saved again with one click %>
             <%= button_to t("bookmark.unsave"), unbookmark_post_path(@post), method: :delete,
-                  class: "button button-ghost" %>
+                  class: "button button_ghost" %>
           <% else %>
             <%= button_to t("bookmark.save"), bookmark_post_path(@post), method: :post,
-                  class: "button button-ghost" %>
+                  class: "button button_ghost" %>
           <% end %>
           <%= render "shared/report_button", target: @post, reason: nil %>
           <% if Current.user == @post.user %>
-            <%= link_to t("actions.edit"), edit_post_path(@post), class: "button button-ghost" %>
+            <%= link_to t("actions.edit"), edit_post_path(@post), class: "button button_ghost" %>
             <%= button_to t("actions.delete"), post_path(@post), method: :delete,
-                  class: "button button-ghost", form: { data: { turbo_confirm: t("posts.confirm_delete") } } %>
+                  class: "button button_ghost", form: { data: { turbo_confirm: t("posts.confirm_delete") } } %>
           <% end %>
         <% end %>
       </div>
@@ -126,11 +126,11 @@
   <% end %>
 
   <% if @comments.any? %>
-    <nav class="comment-sort feed-tabs" aria-label="<%= t("comments.sort_label") %>">
+    <nav class="comment-sort feed_tabs" aria-label="<%= t("comments.sort_label") %>">
       <% PostsController::COMMENT_SORTS.each do |sort| %>
         <%= link_to t("comments.sort.#{sort}", default: sort.capitalize),
               main_app.post_path(@post, sort: sort),
-              class: "feed-tab#{' active' if @comment_sort == sort}",
+              class: "feed_tab#{' active' if @comment_sort == sort}",
               aria: { current: ("true" if @comment_sort == sort) } %>
       <% end %>
     </nav>
@@ -152,13 +152,13 @@
   <%# Comments that arrived while the reader was above the end of the thread
       wait behind this (live_comments_controller). %>
   <%= tag.button t("comments.new_comments.other", count: 0), type: "button", hidden: true,
-        class: "comments-new-chip button button-primary", aria: { live: "polite" },
+        class: "comments_new_chip button button_primary", aria: { live: "polite" },
         data: { live_comments_target: "chip", action: "live-comments#showNew" } %>
   <%# Thirty threads a page: a post with hundreds of root comments loaded them all. %>
   <%= render "shared/pager", pagy: @comments_pagy, param: :comments_page %>
 </section>
 
-<aside class="post-show-aside">
+<aside class="post_show_aside">
   <%= tag.h2 t("posts.about") %>
   <% if @post.community %>
     <%= tag.p @post.community.description.presence || @post.community.name %>

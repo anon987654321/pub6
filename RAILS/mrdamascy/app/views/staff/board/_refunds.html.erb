@@ -4,7 +4,7 @@
     Locals: refunds. %>
 <%= tag.section id: "refunds_due", class: "card board-refunds", hidden: refunds.empty?,
                 aria: { labelledby: "refunds_due_title" } do %>
-  <%= tag.h2 t("staff.refunds_title"), id: "refunds_due_title", class: "section-title" %>
+  <%= tag.h2 t("staff.refunds_title"), id: "refunds_due_title", class: "section_title" %>
   <%= tag.p t("staff.refunds_hint") %>
-  <%= tag.ul render(partial: "staff/board/refund", collection: refunds, as: :order), class: "fact-list" %>
+  <%= tag.ul render(partial: "staff/board/refund", collection: refunds, as: :order), class: "fact_list" %>
 <% end %>

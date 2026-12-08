@@ -67,7 +67,7 @@ class Marketplace::SavedSearchesControllerTest < ActionDispatch::IntegrationTest
 
     get marketplace.listings_path(location: "Sandviken")
 
-    grid = Nokogiri::HTML(response.body).at_css("div.deal-grid#marketplace-listings").text
+    grid = Nokogiri::HTML(response.body).at_css("div.deal_grid#marketplace-listings").text
     assert_includes grid, here.title
     refute_includes grid, there.title
   end

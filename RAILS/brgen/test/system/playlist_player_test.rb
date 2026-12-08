@@ -28,11 +28,11 @@ class PlaylistPlayerTest < ApplicationSystemTestCase
     visit_city("radio", "/playlists/#{@list.to_param}")
     decline_optional_cookies
     wait_for_player
-    find("button.transport-button--primary").click
+    find("button.transport_button__primary").click
 
     assert_selector "p.playlist-player-status[role=status]",
                     text: I18n.t("playlist.status_load_error", locale: :nb), wait: 10
-    assert_selector "button.transport-button--primary[aria-pressed=false]"
+    assert_selector "button.transport_button__primary[aria-pressed=false]"
   end
 
   test "a playing track keeps playing after a Turbo visit to another radio page" do
@@ -44,7 +44,7 @@ class PlaylistPlayerTest < ApplicationSystemTestCase
     visit_city("radio", "/playlists/#{@list.to_param}")
     decline_optional_cookies
     wait_for_player
-    find("button.transport-button--primary").click
+    find("button.transport_button__primary").click
     assert wait_until { evaluate_script("!document.querySelector('audio').paused") }, "the track never started"
 
     execute_script("Turbo.visit('/sets')")
@@ -52,7 +52,7 @@ class PlaylistPlayerTest < ApplicationSystemTestCase
     # outran Capybara's 2 s default and the test read the playlist path still
     # in place (brgen bin/ci, 2026-11-25).
     assert_current_path "/sets", wait: 10
-    assert_no_selector ".playlist-app"
+    assert_no_selector ".playlist_app"
     docked = "(a => a && !a.paused && a.currentTime > 0)(document.querySelector('#playlist-dock audio'))"
     assert wait_until { evaluate_script(docked) },
            "the track stopped when the page changed"
@@ -63,8 +63,8 @@ class PlaylistPlayerTest < ApplicationSystemTestCase
     assert_current_path "/playlists/#{@list.to_param}", wait: 10
     wait_for_player
     assert wait_until { evaluate_script(docked) }, "opening a player interrupted the dock"
-    find("button.transport-button--primary").click
-    assert wait_until { evaluate_script("!document.querySelector('.playlist-app audio').paused") }
+    find("button.transport_button__primary").click
+    assert wait_until { evaluate_script("!document.querySelector('.playlist_app audio').paused") }
     assert_no_selector "#playlist-dock audio", visible: :all
   end
 

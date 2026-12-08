@@ -3,7 +3,7 @@
 // The shell is single-column at every width (see _shell.scss), so the tab bar
 // is the one always-reachable nav and stays fixed on desktop too. Without
 // clearance above 768px the last row of every page sits underneath it, and a
-// link there resolves to .tab-item instead of to itself -- reproducible at
+// link there resolves to .tab_item instead of to itself -- reproducible at
 // 1440px on takeaway and tv/channels.
 //
 // Reads the published --tab-bar-h rather than a literal height so the

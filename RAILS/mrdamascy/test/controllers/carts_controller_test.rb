@@ -124,11 +124,11 @@ class CartsControllerTest < ActionDispatch::IntegrationTest
     post add_item_cart_url, params: { menu_item_id: @item.id, quantity: 1 }
 
     get cart_url
-    assert_nil Nokogiri::HTML(response.body).at_css(".badge-promo"), "no active code, no badge"
+    assert_nil Nokogiri::HTML(response.body).at_css(".badge_promo"), "no active code, no badge"
 
     seed_promo!(code: "YALLA15", kind: "percent", value: 15)
     get cart_url
-    assert_equal "YALLA15", Nokogiri::HTML(response.body).at_css(".badge-promo")&.text
+    assert_equal "YALLA15", Nokogiri::HTML(response.body).at_css(".badge_promo")&.text
   end
 
   test "quick-add, the stepper and the item sheet share one quantity ceiling" do
@@ -172,9 +172,9 @@ class CartsControllerTest < ActionDispatch::IntegrationTest
     stream = Nokogiri::HTML(response.body).at_css(%(turbo-stream[action="replace"][target="cart_contents"]))
     assert stream, "update_item must replace the cart contents"
     contents = Nokogiri::HTML(stream.at_css("template").inner_html)
-    assert_equal "3", contents.at_css("#cart_item_#{line.id} .quantity-value").text
-    assert_equal "387 kr", contents.at_css("#cart_item_#{line.id} .line-sum").text
-    assert_equal "387 kr", contents.at_css(".cart-subtotal strong").text
+    assert_equal "3", contents.at_css("#cart_item_#{line.id} .quantity_value").text
+    assert_equal "387 kr", contents.at_css("#cart_item_#{line.id} .line_sum").text
+    assert_equal "387 kr", contents.at_css(".cart_subtotal strong").text
     get cart_url
     assert Nokogiri::HTML(response.body).at_css("#cart_contents"), "the page carries the stream target"
   end
@@ -185,7 +185,7 @@ class CartsControllerTest < ActionDispatch::IntegrationTest
     line = open_cart_for(user).cart_items.sole
 
     get cart_url
-    minus = Nokogiri::HTML(response.body).at_css(%(#cart_item_#{line.id} form:first-child button.quantity-button))
+    minus = Nokogiri::HTML(response.body).at_css(%(#cart_item_#{line.id} form:first-child button.quantity_button))
     assert_equal "−", minus&.text, "a line at one still carries its minus"
     assert_equal I18n.t("cart.remove"), minus["aria-label"]
     assert_equal "0", minus.ancestors("form").first.at_css(%(input[name="quantity"]))["value"]
@@ -200,13 +200,13 @@ class CartsControllerTest < ActionDispatch::IntegrationTest
     post add_item_cart_url, params: { menu_item_id: @item.id, quantity: 1 }
 
     get cart_url
-    assert Nokogiri::HTML(response.body).at_css("img.line-photo"), "the cart line shows the dish photo"
+    assert Nokogiri::HTML(response.body).at_css("img.line_photo"), "the cart line shows the dish photo"
 
     order = seed_order!(user:)
     OrderItem.create!(order:, menu_item_id: @item.id, name: @item.name, emoji: @item.emoji,
                       quantity: 1, unit_price_ore: 12_900, line_total_ore: 12_900)
     get order_url(order)
-    assert Nokogiri::HTML(response.body).at_css(".order-line img.line-photo"), "the order line shows it too"
+    assert Nokogiri::HTML(response.body).at_css(".order_line img.line_photo"), "the order line shows it too"
   end
 
   test "the pay-bar knows the cart path it pulses for" do

@@ -2,7 +2,7 @@
    stage, the historical heart mark and the colour contracts, split from
    _brgen_dating.scss at the module boundary. */
 /* Dating: the immersive vertical's own branding. */
-body.vertical-dating {
+body.vertical_dating {
   --dating-bg: var(--bg);
   --dating-ink: var(--text);
   --dating-muted: var(--text-secondary);
@@ -19,7 +19,7 @@ body.vertical-dating {
      to the map's light slot #009579 and measures 3.77 on #ffffff. That clears
      the 3:1 non-text floor visual_contract_lint holds accents to and misses AA
      for text, and the BankID trust line is text. #00705c is 6.05 there, so it
-     is the ink, and the :root[data-theme="dark"] body.vertical-dating rule below
+     is the ink, and the :root[data-theme="dark"] body.vertical_dating rule below
      restores the bright teal, 9.11 on the card. Operator decision. */
   --dating-accent-ink: #00705c;
   --dating-pass: var(--danger);
@@ -30,7 +30,7 @@ body.vertical-dating {
 
 /* Original first-screen composition: dark stage, open neon light trails,
    red bloom and the provider line. Colours belong to this drawn artwork. */
-.dating-splash {
+.dating_splash {
   --dating-splash-bg: #202224;
   --dating-splash-ink: #fff;
   --dating-splash-quiet: #a2a2a2;
@@ -53,7 +53,7 @@ body.vertical-dating {
   user-select: none;
 }
 
-.dating-splash-start {
+.dating_splash_start {
   color: inherit;
   font-size: clamp(1.125rem, min(5.75cqi, 3.2svh), 3.25rem);
   font-weight: var(--weight-normal);
@@ -61,7 +61,7 @@ body.vertical-dating {
   text-decoration: none;
 }
 
-.dating-splash-heart {
+.dating_splash_heart {
   --heart-trail-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22white%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M200%20363%20C187%20316%20120%20248%2062%20188%20C-7%20114%2039%2035%20112%2035%20C156%2035%20189%2061%20200%20111%20C211%2061%20244%2035%20288%2035%20C361%2035%20407%20114%20338%20188%20C280%20248%20213%20316%20200%20363Z%22%20stroke-width%3D%225%22%20stroke-dasharray%3D%22162%2038%20212%2018%20130%2066%22%20stroke-dashoffset%3D%2278%22%2F%3E%3Cpath%20d%3D%22M200%20363%20C187%20316%20120%20248%2062%20188%20C-7%20114%2039%2035%20112%2035%20C156%2035%20189%2061%20200%20111%20C211%2061%20244%2035%20288%2035%20C361%2035%20407%20114%20338%20188%20C280%20248%20213%20316%20200%20363Z%22%20transform%3D%22translate%28200%20200%29%20scale%28.935%29%20translate%28-200%20-200%29%22%20stroke-width%3D%223.5%22%20stroke-dasharray%3D%22126%2056%20196%2040%2096%2088%22%20stroke-dashoffset%3D%22-23%22%20opacity%3D%22.72%22%2F%3E%3Cpath%20d%3D%22M200%20363%20C187%20316%20120%20248%2062%20188%20C-7%20114%2039%2035%20112%2035%20C156%2035%20189%2061%20200%20111%20C211%2061%20244%2035%20288%2035%20C361%2035%20407%20114%20338%20188%20C280%20248%20213%20316%20200%20363Z%22%20transform%3D%22translate%28200%20200%29%20scale%28.86%29%20translate%28-200%20-200%29%22%20stroke-width%3D%223.7%22%20stroke-dasharray%3D%22146%20110%2076%2063%20112%20165%22%20stroke-dashoffset%3D%22111%22%20opacity%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M200%20363%20C187%20316%20120%20248%2062%20188%20C-7%20114%2039%2035%20112%2035%20C156%2035%20189%2061%20200%20111%20C211%2061%20244%2035%20288%2035%20C361%2035%20407%20114%20338%20188%20C280%20248%20213%20316%20200%20363Z%22%20transform%3D%22translate%28200%20200%29%20scale%28.77%29%20translate%28-200%20-200%29%22%20stroke-width%3D%222.7%22%20stroke-dasharray%3D%2280%20148%2094%20126%20108%20135%22%20stroke-dashoffset%3D%2222%22%20opacity%3D%22.65%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   --heart-trail-color: linear-gradient(115deg, #792e19 0%, #ff4b18 18%, #e8d6a9 30%, #98ffd1 44%, #fff0c8 50%, #3dba98 58%, #9d351b 72%, #ff5719 86%, #e7e6bc 100%);
   --heart-trail-duration: 4.6s;
@@ -74,7 +74,7 @@ body.vertical-dating {
   isolation: isolate;
 }
 
-.dating-splash-heart::before {
+.dating_splash_heart::before {
   content: "";
   position: absolute;
   z-index: -1;
@@ -83,7 +83,7 @@ body.vertical-dating {
   pointer-events: none;
 }
 
-.dating-splash-heart css-doodle {
+.dating_splash_heart css-doodle {
   display: block;
   width: 100%;
   aspect-ratio: 1;
@@ -91,7 +91,7 @@ body.vertical-dating {
 }
 
 @supports (mask-composite: intersect) {
-  .dating-splash-heart css-doodle {
+  .dating_splash_heart css-doodle {
     mask: var(--heart-stipple) 0 0 / 2.5px 2.5px repeat;
   }
 }
@@ -100,7 +100,7 @@ body.vertical-dating {
    children are the doodle's rule text, which the mask would otherwise show as
    white fragments inside the strokes; it carries no meaning, so it is not
    painted. */
-.dating-splash-heart css-doodle:not(:defined) {
+.dating_splash_heart css-doodle:not(:defined) {
   color: transparent;
   font-size: 0;
   background-image: var(--heart-trail-color);
@@ -110,7 +110,7 @@ body.vertical-dating {
 }
 
 @supports (mask-composite: intersect) {
-  .dating-splash-heart css-doodle:not(:defined) {
+  .dating_splash_heart css-doodle:not(:defined) {
     mask: var(--heart-trail-mask) center / contain no-repeat,
           var(--heart-stipple) 0 0 / 2.5px 2.5px repeat;
     mask-composite: intersect;
@@ -124,7 +124,7 @@ body.vertical-dating {
    governs instead, keeping the same 1.78 ratio beside a 60svh heart. The ID
    in the selector outranks the shared page-title rule (ultra_minimal's
    main#main-content h1), which would otherwise shrink the word to 36px. */
-main#main-content .dating-splash-title {
+main#main-content .dating_splash_title {
   max-inline-size: none;
   margin: 0;
   align-self: start;
@@ -133,7 +133,7 @@ main#main-content .dating-splash-title {
   line-height: 1;
 }
 
-.dating-splash-trust {
+.dating_splash_trust {
   margin: 0;
   color: var(--dating-splash-quiet);
   font-size: clamp(1rem, 3.2vw, 2rem);
@@ -144,24 +144,24 @@ main#main-content .dating-splash-title {
   text-align: center;
 }
 
-.dating-splash-trust img {
+.dating_splash_trust img {
   display: block;
   width: 4.7em;
   height: auto;
 }
 
-.dating-splash-trust strong {
+.dating_splash_trust strong {
   color: var(--dating-splash-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dating-splash-heart { --heart-trail-duration: 0s; }
+  .dating_splash_heart { --heart-trail-duration: 0s; }
 }
 
 @media (max-height: 480px) {
-  .dating-splash { grid-template-rows: auto 1fr auto auto; }
-  .dating-splash-heart { width: min(80vw, 46svh); }
-  .dating-splash-title { margin-block-end: var(--space-3); }
+  .dating_splash { grid-template-rows: auto 1fr auto auto; }
+  .dating_splash_heart { width: min(80vw, 46svh); }
+  .dating_splash_title { margin-block-end: var(--space-3); }
 }
 
 /* The operator's mockup is chromeless on a phone: the splash is the whole
@@ -169,28 +169,28 @@ main#main-content .dating-splash-title {
    as the way home and the footer still lists every vertical. From md up the
    nav sits beside the mark, and the splash still runs the full width: its
    ground is the artwork's, not a 600px feed column. */
-body.vertical-dating:has(.dating-splash) .nearby-chat-widget {
+body.vertical_dating:has(.dating_splash) .nearby_chat_widget {
   display: none;
 }
 
-body.vertical-dating:has(.dating-splash) .layout {
+body.vertical_dating:has(.dating_splash) .layout {
   max-width: none;
 }
 
-body.vertical-dating:has(.dating-splash) .layout > main#main-content {
+body.vertical_dating:has(.dating_splash) .layout > main#main-content {
   padding: 0;
 }
 
 @media (max-width: 767.98px) {
-  body.vertical-dating:has(.dating-splash) :is(.nav_swiper, .search_palette_trigger) {
+  body.vertical_dating:has(.dating_splash) :is(.nav_swiper, .search_palette_trigger) {
     display: none;
   }
 
-  body.vertical-dating:has(.dating-splash) .app-shell {
+  body.vertical_dating:has(.dating_splash) .app_shell {
     inset: 0;
   }
 
-  .dating-splash {
+  .dating_splash {
     padding-block-start: max(4svh, var(--top-band-block), env(safe-area-inset-top));
   }
 }

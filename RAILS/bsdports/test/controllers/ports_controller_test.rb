@@ -20,7 +20,7 @@ class PortsControllerTest < ActionDispatch::IntegrationTest
     %w[/privacy /terms /cookies].each do |path|
       get path
       assert_response :success, path
-      assert_includes response.body, "legal-prose"
+      assert_includes response.body, "legal_prose"
     end
   end
 
@@ -48,7 +48,7 @@ class PortsControllerTest < ActionDispatch::IntegrationTest
     seed_port.update!(last_updated: 400.days.ago.to_date)
     get ports_url
     assert_response :success
-    assert_select "span.data-state.data-state--stale", text: I18n.t("ports.age_stale", count: 400)
+    assert_select "span.data_state.data_state__stale", text: I18n.t("ports.age_stale", count: 400)
     assert_not_includes response.body, "stale · 400d"
   end
 
@@ -60,12 +60,12 @@ class PortsControllerTest < ActionDispatch::IntegrationTest
 
     get port_url(git)
     assert_response :success
-    assert_select "dd span.data-state.data-state--stale", text: /#{Regexp.escape(I18n.t("ports.stale", count: 400))}\z/
+    assert_select "dd span.data_state.data_state__stale", text: /#{Regexp.escape(I18n.t("ports.stale", count: 400))}\z/
     assert_select "section[aria-label=?] ul[aria-label=?] li a",
                   I18n.t("ports.tree_heading"), I18n.t("ports.tree_heading")
-    assert_select "details.dep-graph-panel > summary", text: I18n.t("ports.graph_heading")
-    assert_select "svg.dep-graph line.dep-graph-edge", 1
-    assert_select "svg.dep-graph g.dep-graph-node", 2
+    assert_select "details.dep_graph_panel > summary", text: I18n.t("ports.graph_heading")
+    assert_select "svg.dep_graph line.dep_graph_edge", 1
+    assert_select "svg.dep_graph g.dep_graph_node", 2
   end
 
   # The graph is the only view of transitive depth and was aria-hidden, its
@@ -77,10 +77,10 @@ class PortsControllerTest < ActionDispatch::IntegrationTest
     Dependency.create!(port: git, depends_on: gettext, dep_type: "build")
 
     get port_url(git)
-    assert_select "svg.dep-graph[role=img]:not([aria-hidden]) desc",
+    assert_select "svg.dep_graph[role=img]:not([aria-hidden]) desc",
                   text: I18n.t("ports.graph_summary", name: "git", count: 1, depth: 1)
-    assert_select "svg.dep-graph a[href=?] g.dep-graph-node", port_path(gettext)
-    assert_select "svg.dep-graph a g.dep-graph-node.is-root", 0
+    assert_select "svg.dep_graph a[href=?] g.dep_graph_node", port_path(gettext)
+    assert_select "svg.dep_graph a g.dep_graph_node.is_root", 0
   end
 
   def test_the_updated_sort_has_a_control_on_the_page

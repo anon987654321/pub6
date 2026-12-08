@@ -9,7 +9,7 @@ class FlashToastTest < ActionView::TestCase
     flash[:notice] = I18n.t("items.undo_restore")
 
     render partial: "shared/flash_toasts"
-    assert_includes rendered, %(class="toast-stack")
+    assert_includes rendered, %(class="toast_stack")
     assert_includes rendered, %(data-controller="toast")
     assert_includes rendered, "data-turbo-temporary"
     assert_includes rendered, I18n.t("items.undo_restore")
@@ -23,18 +23,18 @@ class FlashToastTest < ActionView::TestCase
     flash[:undo] = { "path" => "/items/1/restore", "label" => I18n.t("items.undo_restore") }
 
     render partial: "shared/flash_toasts"
-    assert_not_includes rendered, "toast-stack"
+    assert_not_includes rendered, "toast_stack"
 
     render partial: "shared/flash"
     assert_includes rendered, "flash--notice"
-    assert_includes rendered, "flash-undo"
+    assert_includes rendered, "flash_undo"
   end
 
   test "an alert stays inline and never becomes a toast" do
     flash[:alert] = I18n.t("shared.flash.not_authorized")
 
     render partial: "shared/flash_toasts"
-    assert_not_includes rendered, "toast-stack"
+    assert_not_includes rendered, "toast_stack"
 
     render partial: "shared/flash"
     assert_includes rendered, %(role="alert")

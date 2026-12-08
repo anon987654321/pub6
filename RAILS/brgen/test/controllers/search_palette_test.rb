@@ -63,7 +63,7 @@ class SearchPaletteTest < ActionDispatch::IntegrationTest
   test "the palette exposes only TLS-ready city network entries" do
     get communities_path
 
-    assert_select ".search_palette_cities .city-network-item", Brgen::DomainRegistry.live_network_entries.size
+    assert_select ".search_palette_cities .city_network_item", Brgen::DomainRegistry.live_network_entries.size
     assert_select ".search_palette_cities a[href='https://oshlo.no/']", 1
     assert_select ".search_palette_cities a[href='https://lndon.uk/']", 0
     assert_select ".search_palette_cities a[href='https://lsangeles.com/']", 0
@@ -72,8 +72,8 @@ class SearchPaletteTest < ActionDispatch::IntegrationTest
   test "the mobile More sheet exposes the same TLS-ready city network" do
     get communities_path
 
-    assert_select ".mobile-sheet-cities .city-network-item", Brgen::DomainRegistry.live_network_entries.size
-    assert_select ".mobile-sheet-cities a[href='https://lndon.uk/']", 0
+    assert_select ".mobile_sheet_cities .city_network_item", Brgen::DomainRegistry.live_network_entries.size
+    assert_select ".mobile_sheet_cities a[href='https://lndon.uk/']", 0
     assert_select "#mobile-sheet-cities-title", 1
   end
 

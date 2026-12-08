@@ -1,6 +1,6 @@
 <% content_for :title, t("business_verifications.queue_title") %>
 
-<div class="page-header">
+<div class="page_header">
   <hgroup>
     <%= tag.p t("admin.moderation") %>
     <%= tag.h1 t("business_verifications.queue_title") %>
@@ -14,15 +14,15 @@
       <%= tag.p t("business_verifications.organisation_number", number: verification.organisation_number) %>
       <%= tag.p t("business_verifications.for_business", name: verification.business&.name) %>
       <%= tag.p t("business_verifications.requested_by", name: verification.requested_by.display_name.presence || verification.requested_by.username) %>
-      <%= form_with url: admin_business_verification_path(verification), method: :patch, class: "form-wrap" do |f| %>
+      <%= form_with url: admin_business_verification_path(verification), method: :patch, class: "form_wrap" do |f| %>
         <div class="field">
           <%= f.label :note, t("business_verifications.note"), for: "note-#{verification.id}" %>
           <%= f.text_area :note, id: "note-#{verification.id}", rows: 2 %>
         </div>
-        <p class="cluster verification-actions">
+        <p class="cluster verification_actions">
           <%= f.button t("business_verifications.approve"), name: "decision", value: "approve",
                 class: "button" %>
-          <%= f.button t("business_verifications.reject"), name: "decision", value: "reject", class: "button button-ghost" %>
+          <%= f.button t("business_verifications.reject"), name: "decision", value: "reject", class: "button button_ghost" %>
         </p>
       <% end %>
     </article>

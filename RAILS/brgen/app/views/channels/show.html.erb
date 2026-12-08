@@ -2,25 +2,25 @@
     thing to the reader — a room with a log — so switching between them must not be
     a different motion, and arriving at a channel URL must not give a pane with no
     way out of it. %>
-<section class="messenger-window" aria-label="<%= t("messages.title") %>">
+<section class="messenger_window" aria-label="<%= t("messages.title") %>">
   <%= render "conversations/rooms_rail" %>
-  <%= turbo_frame_tag "messenger-pane", class: "messenger-pane" do %>
+  <%= turbo_frame_tag "messenger-pane", class: "messenger_pane" do %>
   <% spec = Conversation::CHANNELS[@conversation.slug] || {} %>
   <% content_for :title, @conversation.channel_title %>
 
   <%= turbo_stream_from @conversation %>
   <% content_for :body_attrs do %>data-push-seen="true"<% end %>
 
-  <section class="channel-room" aria-label="<%= t("aria.channel") %>">
-    <header class="channel-room-header">
-      <%= link_to t("messages.back_channels"), channels_path, class: "channel-back" %>
+  <section class="channel_room" aria-label="<%= t("aria.channel") %>">
+    <header class="channel_room_header">
+      <%= link_to t("messages.back_channels"), channels_path, class: "channel_back" %>
       <%= tag.h1 @conversation.channel_title %>
       <%# This blurb is what lib/brgen/irc/bridge.rb:27 already serves to a real
           IRC client as the TOPIC reply, so name it that on the web too rather
           than having one room description with two names. %>
       <% blurb = Conversation.channel_blurb(@conversation.slug) %>
       <% if blurb.present? %>
-        <p class="channel-topic"><%= t("channels.topic", topic: blurb) %></p>
+        <p class="channel_topic"><%= t("channels.topic", topic: blurb) %></p>
       <% end %>
       <%# Heartbeat lives on the header, not the log, so it keeps running while the
           reader scrolls back through history. %>
@@ -32,7 +32,7 @@
     </header>
 
     <%# See conversations/show — role="log" so arrivals are announced. %>
-    <ul id="messages" role="log" class="channel-log conversation-log"
+    <ul id="messages" role="log" class="channel_log conversation_log"
         data-controller="conversation-log conversation-catch-up"
         data-conversation-id="<%= @conversation.id %>"
         data-conversation-catch-up-url-value="<%= conversation_messages_path(@conversation) %>"
@@ -63,8 +63,8 @@
           load, not a Turbo visit: the cable connection authenticates once, when it
           opens, from the session guest id, so only a fresh page reconnects it as
           the guest this request creates. %>
-      <p class="channel-signin"><%= t("chat.anyone_join") %></p>
-      <p><%= link_to t("chat.join_room"), channel_path(@conversation.slug), class: "button button-primary", data: { turbo: false } %></p>
+      <p class="channel_signin"><%= t("chat.anyone_join") %></p>
+      <p><%= link_to t("chat.join_room"), channel_path(@conversation.slug), class: "button button_primary", data: { turbo: false } %></p>
     <% end %>
   </section>
   <% end %>

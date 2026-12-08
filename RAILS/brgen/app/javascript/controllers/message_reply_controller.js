@@ -25,13 +25,13 @@ export default class extends Controller {
     parent.dataset.messageReplyParent = ""
 
     const line = document.createElement("p")
-    line.className = "msg-reply-context"
+    line.className = "msg_reply_context"
     line.dataset.messageReplyLine = ""
     line.append(`${this.labelValue.replace("%{name}", name)}: ${excerpt} `)
 
     const cancel = document.createElement("button")
     cancel.type = "button"
-    cancel.className = "button button-ghost"
+    cancel.className = "button button_ghost"
     cancel.textContent = this.cancelValue
     cancel.addEventListener("click", () => {
       this.#clear(form)
@@ -50,7 +50,7 @@ export default class extends Controller {
   // Who wrote the line and how it starts, read from the line itself, the way
   // the server's copy is truncated to sixty characters.
   #quote(article) {
-    const name = article?.querySelector(".msg-nick")?.textContent.trim() ?? ""
+    const name = article?.querySelector(".msg_nick")?.textContent.trim() ?? ""
     const body = article?.querySelector(":scope > p:not([class])")?.textContent.trim() ?? ""
     return { name, excerpt: body.length > 60 ? `${body.slice(0, 57)}...` : body }
   }

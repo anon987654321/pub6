@@ -1,11 +1,11 @@
 <% content_for :title, t("tv.sounds") %>
 
-<div class="page-header">
+<div class="page_header">
   <%= tag.h1 t("tv.sounds") %>
 </div>
 
 <% if @sounds.any? %>
-  <ul role="list" class="sound-list" id="tv-sounds">
+  <ul role="list" class="sound_list" id="tv-sounds">
     <%= render partial: "tv/sounds/sound", collection: @sounds, as: :sound %>
   </ul>
   <%= render "shared/infinite_scroll_sentinel",

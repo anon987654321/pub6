@@ -13,13 +13,13 @@ class AccessibilityTest < ApplicationSystemTestCase
 
   test "the menu has no axe-core violations" do
     visit root_path
-    assert_selector ".item-card"
+    assert_selector ".item_card"
     assert_accessible
   end
 
   test "the item sheet has no axe-core violations" do
     visit menu_item_path(@item)
-    assert_selector ".sheet-allergens"
+    assert_selector ".sheet_allergens"
     assert_accessible
   end
 
@@ -30,7 +30,7 @@ class AccessibilityTest < ApplicationSystemTestCase
     assert_accessible
 
     visit checkout_path(mode: "pickup")
-    assert_selector ".checkout-form"
+    assert_selector ".checkout_form"
     assert_accessible
   end
 

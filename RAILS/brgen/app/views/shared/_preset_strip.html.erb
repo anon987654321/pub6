@@ -9,12 +9,12 @@
     optional: checked (preset selected by default), hidden (start collapsed),
               picker_target (wire to media-picker, which reveals the strip
               once a file is chosen) %>
-<%= tag.fieldset class: "preset-strip",
+<%= tag.fieldset class: "preset_strip",
       hidden: local_assigns[:hidden],
       data: (local_assigns[:picker_target] ? { media_picker_target: "presets" } : {}) do %>
-  <legend class="preset-strip-legend"><%= t("media.preset_legend") %></legend>
+  <legend class="preset_strip_legend"><%= t("media.preset_legend") %></legend>
   <% %w[none portrait landscape street blockbuster].each do |preset| %>
-    <label class="preset-opt">
+    <label class="preset_opt">
       <%# checked passes only when a default was asked for: forcing
           checked: false otherwise would override the record's own value. %>
       <%= f.radio_button :preset, preset,

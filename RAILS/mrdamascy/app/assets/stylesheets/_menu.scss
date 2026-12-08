@@ -8,23 +8,23 @@
   padding: var(--space-24) var(--space-20);
 }
 
-.hero-mark {
+.hero_mark {
   width: 56px;
   height: 56px;
   margin: 0 0 var(--space-8);
 }
 
-.hero-greeting {
+.hero_greeting {
   color: var(--mint-700);
   font-weight: 700;
   margin-bottom: var(--space-2);
 }
 
-.hero-title {
+.hero_title {
   font-size: var(--text-display);
 }
 
-.hero-meta {
+.hero_meta {
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -34,37 +34,37 @@
 }
 
 // Address and hours each stay on one line.
-.hero-meta span {
+.hero_meta span {
   white-space: nowrap;
 }
 
-.hero-rating {
+.hero_rating {
   display: inline-flex;
   color: var(--gold-deep);
 }
 
 // "Yalla igjen" reorder card.
-.reorder-card {
+.reorder_card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-12);
 }
 
-.reorder-title {
+.reorder_title {
   color: var(--gold-ink);
   font-size: var(--text-title);
   margin: 0;
 }
 
-.reorder-copy p {
+.reorder_copy p {
   margin: var(--space-2) 0 0;
   font-size: var(--text-meta);
 }
 
 // Sticky anchor chips under the brand bar (its content height; the 1px
 // hairline tucks beneath).
-.category-chips {
+.category_chips {
   position: sticky;
   top: var(--brand-bar-height);
   z-index: var(--z-category-chips);
@@ -80,26 +80,26 @@
   mask-image: linear-gradient(to right, #000 85%, transparent);
 }
 
-.category-chips::-webkit-scrollbar {
+.category_chips::-webkit-scrollbar {
   display: none;
 }
 
 // Cards in a section separate by grid gap, not margins (space_not_lines).
-.menu-section {
+.menu_section {
   scroll-margin-top: 130px;
   display: grid;
   gap: var(--space-12);
 }
 
 // Item card — emoji tile, facts, price, quick-add.
-.item-card {
+.item_card {
   display: flex;
   align-items: center;
   gap: var(--space-12);
   padding: var(--space-16);
 }
 
-.item-card-hit {
+.item_card_hit {
   flex: 1;
   display: flex;
   align-items: center;
@@ -108,7 +108,7 @@
   color: inherit;
 }
 
-.item-emoji {
+.item_emoji {
   flex: none;
   width: 56px;
   height: 56px;
@@ -120,16 +120,16 @@
   font-size: var(--text-display);
 }
 
-.item-body {
+.item_body {
   min-width: 0;
 }
 
-.item-name {
+.item_name {
   display: block;
   font-weight: 700;
 }
 
-.item-facts {
+.item_facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -137,14 +137,14 @@
   margin-top: var(--space-4);
 }
 
-.item-badges {
+.item_badges {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
   margin-top: var(--space-4);
 }
 
-.item-side {
+.item_side {
   flex: none;
   display: flex;
   flex-direction: column;
@@ -152,7 +152,7 @@
   gap: var(--space-8);
 }
 
-.item-price {
+.item_price {
   font-weight: 700;
   white-space: nowrap;
 }
@@ -164,26 +164,26 @@
   gap: var(--space-3);
 }
 
-.heat-dot {
+.heat_dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--line);
 }
 
-.heat-1 .heat-dot.on {
+.heat_1 .heat_dot.on {
   background: var(--mint-500);
 }
 
-.heat-2 .heat-dot.on {
+.heat_2 .heat_dot.on {
   background: var(--gold);
 }
 
-.heat-3 .heat-dot.on {
+.heat_3 .heat_dot.on {
   background: var(--pom);
 }
 
-.heat-label {
+.heat_label {
   margin-inline-start: var(--space-4);
   font-size: var(--text-extra-small);
   font-weight: 700;
@@ -192,7 +192,7 @@
 
 // Food photos — same footprint as the emoji tile. Flat rules only (no
 // shadow/blur/glow).
-.item-photo {
+.item_photo {
   flex: none;
   width: 56px;
   height: 56px;

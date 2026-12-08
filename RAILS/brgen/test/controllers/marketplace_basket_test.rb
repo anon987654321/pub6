@@ -86,8 +86,8 @@ class MarketplaceBasketTest < ActionDispatch::IntegrationTest
 
     get marketplace.cart_path
     assert_response :success
-    assert_select ".cart-summary .store-buybox-price", count: 2
-    assert_select ".cart-pay-actions", count: 0
+    assert_select ".cart_summary .store_buybox_price", count: 2
+    assert_select ".cart_pay_actions", count: 0
 
     assert_no_difference -> { Marketplace::Checkout.count } do
       post marketplace.checkout_path, params: { provider: "stripe" }
@@ -106,8 +106,8 @@ class MarketplaceBasketTest < ActionDispatch::IntegrationTest
 
     get marketplace.cart_path
     assert_response :success
-    assert_select ".cart-item", count: 2
-    assert_select ".cart-pay-actions", count: 0
+    assert_select ".cart_item", count: 2
+    assert_select ".cart_pay_actions", count: 0
     assert_no_difference -> { Marketplace::Checkout.count } do
       post marketplace.checkout_path, params: { provider: "stripe" }
     end
@@ -122,7 +122,7 @@ class MarketplaceBasketTest < ActionDispatch::IntegrationTest
     in_market
 
     get marketplace.cart_path
-    assert_select ".cart-item", count: 1
+    assert_select ".cart_item", count: 1
     delete marketplace.cart_item_path(order)
     assert_equal "declined", order.reload.status
   end
@@ -184,7 +184,7 @@ class MarketplaceBasketTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "Marken 4", response.body
     # One list row per line, and the total leads the buy box beside them.
-    assert_select "article.cart-item .deal-card-img"
-    assert_select ".store-buybox.cart-summary > p.store-buybox-price:first-child strong"
+    assert_select "article.cart_item .deal_card_img"
+    assert_select ".store_buybox.cart_summary > p.store_buybox_price:first-child strong"
   end
 end

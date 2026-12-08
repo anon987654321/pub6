@@ -5,13 +5,13 @@
    separates them (layout_rules.whitespace.gap_over_margin); &nbsp; entities
    would collapse at some widths, wrap mid-pair at others and read aloud as a
    space. */
-.profile-meta {
+.profile_meta {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-4);
 }
 
-.swipe-body {
+.swipe_body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -20,7 +20,7 @@
 
 /* Gender and what the person looks for: hairline pills, so two facts read as
    two tags rather than one run of text. */
-.swipe-traits {
+.swipe_traits {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -29,29 +29,29 @@
   list-style: none;
 }
 
-.swipe-traits li {
+.swipe_traits li {
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   font: var(--text-extra-small) / 1 var(--font);
   padding: var(--space-1) var(--space-2);
 }
 
-.swipe-prompt {
+.swipe_prompt {
   margin: 0;
   font: var(--text-small) / 1.4 var(--font);
 }
 
-.swipe-recency {
+.swipe_recency {
   margin: var(--space-1) 0 0;
   font: var(--text-extra-small) / 1.25 var(--font);
   color: var(--dating-muted, var(--text-secondary));
 }
 
-.swipe-overflow {
+.swipe_overflow {
   margin-top: var(--space-1);
 }
 
-.swipe-overflow summary {
+.swipe_overflow summary {
   list-style: none;
   cursor: pointer;
   min-height: var(--tap-min);
@@ -60,9 +60,9 @@
   color: var(--dating-muted, var(--text-secondary));
 }
 
-.swipe-overflow summary::-webkit-details-marker { display: none; }
+.swipe_overflow summary::-webkit-details-marker { display: none; }
 
-.swipe-overflow-menu {
+.swipe_overflow_menu {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -70,7 +70,7 @@
   margin-top: var(--space-2);
 }
 
-.swipe-actions {
+.swipe_actions {
   display: flex;
   gap: var(--space-5);
   margin-top: var(--space-1);
@@ -78,11 +78,11 @@
   align-items: center;
 }
 
-.swipe-actions form {
+.swipe_actions form {
   display: contents;
 }
 
-.swipe-action {
+.swipe_action {
   /* Primary action (like/pass) — rounded up to the 64px rhythm step, not
      down to 48, since ux_laws.fitts favors larger for primary actions. */
   width: var(--space-16);
@@ -97,23 +97,23 @@
   transition: transform 160ms var(--ease-out), background 160ms var(--ease-out);
 }
 
-.swipe-action:active {
+.swipe_action:active {
   transform: scale(0.94);
 }
 
-.swipe-action--pass {
+.swipe_action__pass {
   background: rgb(from var(--dating-pass) r g b / var(--opacity-soft));
   border-color: color-mix(in srgb, var(--dating-pass) 45%, transparent);
   color: var(--dating-pass);
 }
 
-.swipe-action--like {
+.swipe_action__like {
   background: color-mix(in srgb, var(--dating-accent) 18%, var(--surface-elevated));
   border-color: color-mix(in srgb, var(--dating-accent) 55%, transparent);
   color: var(--dating-accent);
 }
 
-.swipe-action--rewind {
+.swipe_action__rewind {
   width: var(--space-12);
   height: var(--space-12);
   font-size: var(--text-large);
@@ -122,25 +122,25 @@
   color: var(--dating-muted, var(--text-secondary));
 }
 
-.swipe-signin {
+.swipe_signin {
   width: 100%;
   text-align: center;
 }
 
-.swipe-card.dragging {
+.swipe_card.dragging {
   cursor: grabbing;
   border-color: var(--dating-accent);
 }
 
-.swipe-card.liked {
+.swipe_card.liked {
   border-color: color-mix(in srgb, var(--dating-accent) 55%, transparent);
 }
 
-.swipe-card.passed {
+.swipe_card.passed {
   border-color: color-mix(in srgb, var(--dating-pass) 55%, transparent);
 }
 
-.media-gallery {
+.media_gallery {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(72%, 1fr);
@@ -152,7 +152,7 @@
   touch-action: pan-x pan-y;
 }
 
-.photo-thumb-wrap {
+.photo_thumb_wrap {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);

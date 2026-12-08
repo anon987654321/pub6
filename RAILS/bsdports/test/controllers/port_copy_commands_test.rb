@@ -17,7 +17,7 @@ class PortCopyCommandsTest < ActionDispatch::IntegrationTest
       "cd /usr/ports/devel/git && make install" => "ports.copy_make_install",
       "devel/git" => "ports.copy_pkgpath",
     }.each do |text, key|
-      assert_select ".install-panel input[readonly][value=?][aria-label=?]", text, I18n.t(key)
+      assert_select ".install_panel input[readonly][value=?][aria-label=?]", text, I18n.t(key)
     end
   end
 end

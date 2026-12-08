@@ -15,7 +15,7 @@
     cannot reach. The name is the prompt's own title, so the region announces
     what it offers rather than "region". %>
 <div id="install-prompt"
-     class="install-prompt"
+     class="install_prompt"
      role="region"
      aria-label="<%= title %>"
      hidden
@@ -26,8 +26,8 @@
      data-install-prompt-android-value="<%= t("install.android") %>">
   <%= tag.strong title %>
   <%= tag.p body, data: { install_prompt_target: "body" } %>
-  <div class="install-prompt-actions">
-    <button type="button" class="install-prompt-secondary" data-action="click->install-prompt#dismiss"><%= t("install.not_now") %></button>
-    <button type="button" class="install-prompt-primary" data-install-prompt-target="installButton" data-action="click->install-prompt#install"><%= t("install.action") %></button>
+  <div class="install_prompt_actions">
+    <button type="button" class="install_prompt_secondary" data-action="click->install-prompt#dismiss"><%= t("install.not_now") %></button>
+    <button type="button" class="install_prompt_primary" data-install-prompt-target="installButton" data-action="click->install-prompt#install"><%= t("install.action") %></button>
   </div>
 </div>

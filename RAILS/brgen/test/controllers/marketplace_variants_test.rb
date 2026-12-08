@@ -143,8 +143,8 @@ class MarketplaceVariantsTest < ActionDispatch::IntegrationTest
 
     get marketplace.listing_path(@listing)
     assert_response :success
-    assert_select ".listing-buy-bar select[name='order[variant_id]'] option[value=?]", @medium.id.to_s
-    assert_select ".listing-buy-bar select[name='order[variant_id]'] option[value=?]", @large.id.to_s, count: 0
+    assert_select ".listing_buy_bar select[name='order[variant_id]'] option[value=?]", @medium.id.to_s
+    assert_select ".listing_buy_bar select[name='order[variant_id]'] option[value=?]", @large.id.to_s, count: 0
     assert_difference -> { Marketplace::Order.count }, 1 do
       post marketplace.listing_orders_path(@listing), params: { quantity: 1, order: { variant_id: @medium.id } }
     end

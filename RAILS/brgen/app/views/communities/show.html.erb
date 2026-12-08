@@ -20,7 +20,7 @@
 <%# Asked once: the compose link, the empty state and the About aside all hang on it. %>
 <% can_post = @community.postable_by?(Current.user) %>
 
-<header class="community-header">
+<header class="community_header">
   <%= tag.h1 @community.name %>
   <% if @community.description.present? %><%= tag.p @community.description %><% end %>
   <p>
@@ -35,24 +35,24 @@
   <%# The wiki is readable by whoever can read the community, so the link is not
       moderator-only — only writing it is. %>
   <p class="cluster">
-    <%= link_to t("wiki.heading"), community_wiki_index_path(@community), class: "button button-ghost" %>
+    <%= link_to t("wiki.heading"), community_wiki_index_path(@community), class: "button button_ghost" %>
   </p>
   <%# Moderators maintain rules and flair; only an owner can delete the place. %>
   <% if @moderator %>
     <p class="cluster">
-      <%= link_to t("actions.edit"), edit_community_path(@community), class: "button button-ghost" %>
-      <%= link_to t("community.mod_queue"), community_moderation_index_path(@community), class: "button button-ghost" %>
+      <%= link_to t("actions.edit"), edit_community_path(@community), class: "button button_ghost" %>
+      <%= link_to t("community.mod_queue"), community_moderation_index_path(@community), class: "button button_ghost" %>
       <% if @community.owner?(Current.user) %>
         <%= link_to t("community.moderators"), community_moderators_path(@community),
-              class: "button button-ghost" %>
-        <%= button_to t("actions.delete"), community_path(@community), method: :delete, data: { turbo_confirm: t("communities.confirm_delete") }, class: "button button-danger" %>
+              class: "button button_ghost" %>
+        <%= button_to t("actions.delete"), community_path(@community), method: :delete, data: { turbo_confirm: t("communities.confirm_delete") }, class: "button button_danger" %>
       <% end %>
     </p>
   <% end %>
 </header>
 
 <% if @community.rule_list.any? %>
-  <section class="community-rules" role="region" aria-label="<%= t("community.rules") %>">
+  <section class="community_rules" role="region" aria-label="<%= t("community.rules") %>">
     <%= tag.h2 t("community.rules") %>
     <ol>
       <% @community.rule_list.each do |rule| %><li><%= rule %></li><% end %>
@@ -81,7 +81,7 @@
 <% end %>
 
 <% if @posts.any? %>
-  <ul class="post-feed feed_list post-card-list" id="community-posts" role="list">
+  <ul class="post_feed feed_list post_card_list" id="community-posts" role="list">
     <%= safe_join(@posts.map { |post| tag.li(render("posts/post", post:)) }) %>
   </ul>
   <%# The sentinel the other feeds use, with this community's scope in

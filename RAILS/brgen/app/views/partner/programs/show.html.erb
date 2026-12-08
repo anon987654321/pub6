@@ -1,6 +1,6 @@
 <% content_for :title, @program.name %>
 
-<article class="partner-program">
+<article class="partner_program">
   <header>
     <%= tag.h1 @program.name %>
     <p><%= @program.store&.name %> · <%= @program.status %></p>
@@ -48,6 +48,6 @@
     <% else %>
       <%= link_to t("partner.sign_in_to_join"), new_session_path, class: "button" %>
     <% end %>
-    <%= link_to t("partner.all_programs"), partner_programs_path, class: "button button-ghost" %>
+    <%= link_to t("partner.all_programs"), partner_programs_path, class: "button button_ghost" %>
   </nav>
 </article>

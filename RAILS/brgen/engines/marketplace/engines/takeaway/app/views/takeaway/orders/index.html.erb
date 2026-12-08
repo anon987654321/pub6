@@ -1,9 +1,9 @@
 <% content_for :title, t("pages.my_orders") %>
 
-<div class="page-header"><%= tag.h1 t("pages.my_orders") %></div>
+<div class="page_header"><%= tag.h1 t("pages.my_orders") %></div>
 
 <% if @orders.any? %>
-<section id="takeaway-orders-list" class="order-list" role="list" aria-label="<%= t("aria.order_history") %>">
+<section id="takeaway-orders-list" class="order_list" role="list" aria-label="<%= t("aria.order_history") %>">
   <% @orders.each do |order| %>
     <%= render "takeaway/orders/order", order: %>
   <% end %>

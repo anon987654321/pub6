@@ -1,6 +1,6 @@
 <%= form_with model: @event do |f| %>
   <% if @event.errors.any? %>
-    <ul class="form-errors" role="alert">
+    <ul class="form_errors" role="alert">
       <% @event.errors.full_messages.each do |msg| %><li><%= msg %></li><% end %>
     </ul>
   <% end %>
@@ -34,7 +34,7 @@
     <%= f.label :neighborhood_id, t("events.form.neighborhood") %>
     <%= f.collection_select :neighborhood_id, neighborhood_choices, :id, :name,
           { include_blank: t("events.form.no_neighborhood") }, aria: { describedby: "event_neighborhood_hint" } %>
-    <%= tag.small t("events.form.neighborhood_hint"), id: "event_neighborhood_hint", class: "form-help" %>
+    <%= tag.small t("events.form.neighborhood_hint"), id: "event_neighborhood_hint", class: "form_help" %>
   </p>
 <% end %>
 
@@ -53,14 +53,14 @@
     <div data-controller="character-counter" data-character-counter-countdown-value="true">
       <%= f.text_area :description, rows: 5, maxlength: 20_000,
             data: { character_counter_target: "input" } %>
-      <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+      <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
     </div>
   </div>
 
   <p>
     <%= f.label :capacity, t("events.form.capacity") %>
     <%= f.number_field :capacity, min: 1, inputmode: "numeric", aria: { describedby: "event_capacity_hint" } %>
-    <%= tag.small t("events.form.capacity_hint"), id: "event_capacity_hint", class: "form-help" %>
+    <%= tag.small t("events.form.capacity_hint"), id: "event_capacity_hint", class: "form_help" %>
   </p>
 
   <p>
@@ -69,7 +69,7 @@
     <%= f.label :price_kroner, t("events.form.price") %>
     <%= f.text_field :price_kroner, inputmode: "decimal", autocomplete: "off",
           aria: { describedby: "event_price_hint" } %>
-    <%= tag.small t("events.form.price_hint"), id: "event_price_hint", class: "form-help" %>
+    <%= tag.small t("events.form.price_hint"), id: "event_price_hint", class: "form_help" %>
   </p>
 
   <p>
@@ -83,7 +83,7 @@
   </p>
 
   <p>
-    <%= f.submit t("events.form.submit"), class: "button button-primary" %>
-    <%= link_to t("actions.cancel"), events_path, class: "button button-ghost" %>
+    <%= f.submit t("events.form.submit"), class: "button button_primary" %>
+    <%= link_to t("actions.cancel"), events_path, class: "button button_ghost" %>
   </p>
 <% end %>

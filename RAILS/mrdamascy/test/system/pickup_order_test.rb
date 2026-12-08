@@ -28,7 +28,7 @@ class PickupOrderTest < ApplicationSystemTestCase
     fill_in "phone", with: "90000004"
     click_on I18n.t("checkout.vipps_cta_total", total: "129 kr")
 
-    assert_selector ".vipps-mock"
+    assert_selector ".vipps_mock"
     order = Order.order(:id).last
     assert_equal "pickup", order.delivery_mode
     assert_equal [ "Toum" ], order.order_items.pluck(:options_text)

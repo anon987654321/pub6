@@ -24,9 +24,9 @@ export default class extends Controller {
   pulse(event) {
     if (!this.cartFormSucceeded(event)) return
 
-    this.element.classList.add("cart-bar-pulse")
+    this.element.classList.add("cart_bar_pulse")
     clearTimeout(this.timer)
-    this.timer = setTimeout(() => this.element.classList.remove("cart-bar-pulse"), 600)
+    this.timer = setTimeout(() => this.element.classList.remove("cart_bar_pulse"), 600)
   }
 
   cartFormSucceeded(event) {

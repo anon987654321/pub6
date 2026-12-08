@@ -14,22 +14,22 @@ class LocaleSwitchTest < ActionDispatch::IntegrationTest
   test "the footer offers both languages, and the choice sticks" do
     get root_path
     assert_select "html[lang=nb]"
-    assert_select ".site-legal nav a[lang=en][href=?]", "/?locale=en"
-    assert_select ".site-legal nav a[lang=nb][aria-current=true]"
+    assert_select ".site_legal nav a[lang=en][href=?]", "/?locale=en"
+    assert_select ".site_legal nav a[lang=nb][aria-current=true]"
 
     get root_path(locale: "en")
     assert_select "html[lang=en]"
 
     get port_path(@port)
     assert_select "html[lang=en]"
-    assert_select ".site-legal nav a[lang=en][aria-current=true]"
+    assert_select ".site_legal nav a[lang=en][aria-current=true]"
   end
 
   test "switching language preserves search, category and sort on the current page" do
     get ports_url(q: "git", sort: "updated", category_id: @port.category_id)
 
     assert_response :success
-    link = css_select(".site-legal nav a[lang=en]").first
+    link = css_select(".site_legal nav a[lang=en]").first
     refute_nil link
     uri = URI.parse(link["href"])
     assert_equal ports_path, uri.path

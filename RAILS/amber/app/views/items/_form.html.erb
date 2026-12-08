@@ -4,7 +4,7 @@
   <% if commerce.is_a?(Hash) && commerce["key"].present? %>
     <%= hidden_field_tag "item[commerce_key]", commerce["key"] %>
     <%= hidden_field_tag "item[source_url]", commerce["source_url"] %>
-    <p class="form-note commerce-handoff-note"><%= t("commerce_fit.handoff") %></p>
+    <p class="form-note commerce_handoff_note"><%= t("commerce_fit.handoff") %></p>
   <% end %>
   <%= render "shared/errors", object: item %>
   <div class="field"><%= f.label :title %><%= f.text_field :title, autofocus: true %></div>
@@ -40,18 +40,18 @@
     <%= f.label :life_phase, t("items.life_phase") %>
     <%= f.select :life_phase, amber_life_phase_options, include_blank: t("items.not_set") %>
   </div>
-  <div class="field media-picker" data-controller="media-picker direct-upload" data-action="dragover->media-picker#dragover dragleave->media-picker#dragleave drop->media-picker#drop">
+  <div class="field media_picker" data-controller="media-picker direct-upload" data-action="dragover->media-picker#dragover dragleave->media-picker#dragleave drop->media-picker#drop">
     <%= f.label :photos %>
     <%= f.file_field :photos, multiple: true, accept: "image/*", direct_upload: true, data: { media_picker_target: "input", action: "change->media-picker#pick" } %>
-    <button type="button" class="button button-ghost" data-action="click->media-picker#trigger"><%= t("items.choose_or_drop") %></button>
+    <button type="button" class="button button_ghost" data-action="click->media-picker#trigger"><%= t("items.choose_or_drop") %></button>
     <%# The gallery picker stays; this asks a phone for its rear camera instead.
         No name: media-picker adds each photo to the gallery input, which uploads. %>
     <input type="file" id="item_photo_camera" accept="image/*" capture="environment" hidden
            aria-label="<%= t("items.take_photo") %>"
            data-media-picker-target="camera" data-action="change->media-picker#capture">
-    <%= tag.button t("items.take_photo"), type: "button", class: "button button-ghost",
+    <%= tag.button t("items.take_photo"), type: "button", class: "button button_ghost",
                                           data: { action: "click->media-picker#takePhoto" } %>
-    <div class="media-picker-preview" data-media-picker-target="preview"></div>
+    <div class="media_picker_preview" data-media-picker-target="preview"></div>
     <p><%= t("items.photo_processing_html") %></p>
   </div>
   <div class="actions">

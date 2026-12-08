@@ -10,7 +10,7 @@
   first_step = local_assigns[:first_step]
 %>
 <div id="welcome-onboarding-<%= surface %>"
-     class="welcome-onboarding welcome-onboarding--<%= surface %>"
+     class="welcome_onboarding welcome_onboarding__<%= surface %>"
      data-controller="welcome-onboarding"
      data-welcome-onboarding-surface-value="<%= surface %>"
      hidden
@@ -20,9 +20,9 @@
      aria-describedby="<%= lead_id %>">
   <%# Without generated art the card is copy alone: a placeholder letter took a
       third of a phone screen and pushed the actions below the fold. %>
-  <div class="welcome-onboarding-card<%= " welcome-onboarding-card--copy" if artwork_url.blank? %>">
+  <div class="welcome_onboarding_card<%= " welcome_onboarding_card__copy" if artwork_url.blank? %>">
     <% if artwork_url.present? %>
-      <figure class="welcome-onboarding-art">
+      <figure class="welcome_onboarding_art">
         <%# Decorative: the title beside it already says what it shows.
             reserved: container %>
         <%= image_tag artwork_url,
@@ -33,21 +33,21 @@
       </figure>
     <% end %>
 
-    <div class="welcome-onboarding-copy">
+    <div class="welcome_onboarding_copy">
       <button type="button"
-              class="welcome-onboarding-close"
+              class="welcome_onboarding_close"
               data-action="welcome-onboarding#close"
               aria-label="<%= t("onboarding.skip") %>">×</button>
 
-      <p class="welcome-onboarding-label"><%= t("#{namespace}.kicker") %></p>
+      <p class="welcome_onboarding_label"><%= t("#{namespace}.kicker") %></p>
       <%# h2: the page under the dialog already has its h1. %>
       <h2 id="<%= title_id %>"><%= t("#{namespace}.title", city: city) %></h2>
-      <p id="<%= lead_id %>" class="welcome-onboarding-lead"><%= t("#{namespace}.lead", city: city) %></p>
+      <p id="<%= lead_id %>" class="welcome_onboarding_lead"><%= t("#{namespace}.lead", city: city) %></p>
 
-      <ol class="welcome-onboarding-steps">
+      <ol class="welcome_onboarding_steps">
         <% (1..3).each do |step| %>
           <li>
-            <span class="welcome-onboarding-step-number" aria-hidden="true"><%= step %></span>
+            <span class="welcome_onboarding_step_number" aria-hidden="true"><%= step %></span>
             <div> <%# scan: intentional — the ordered-list grid needs one child for each step title and explanation %>
               <strong><%= t("#{namespace}.steps.#{step}.title") %></strong>
               <p><%= t("#{namespace}.steps.#{step}.body", city: city) %></p>
@@ -56,16 +56,16 @@
         <% end %>
       </ol>
 
-      <div class="welcome-onboarding-actions">
+      <div class="welcome_onboarding_actions">
         <button type="button"
-                class="welcome-onboarding-secondary"
+                class="welcome_onboarding_secondary"
                 data-action="welcome-onboarding#close"><%= t("onboarding.skip") %></button>
         <% if first_step %>
-          <%= link_to first_step.fetch(:label), first_step.fetch(:path), class: "welcome-onboarding-primary",
+          <%= link_to first_step.fetch(:label), first_step.fetch(:path), class: "welcome_onboarding_primary",
                 data: { action: "welcome-onboarding#remember" } %>
         <% else %>
           <button type="button"
-                  class="welcome-onboarding-primary"
+                  class="welcome_onboarding_primary"
                   data-action="welcome-onboarding#close"><%= t("onboarding.enter") %></button>
         <% end %>
       </div>

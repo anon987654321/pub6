@@ -6,7 +6,7 @@ import Haptics from "pub5/haptics"
 // button's; a row that fails to go simply stays, with the button still there.
 //
 // A press that moves more up or down than sideways is a scroll and is left to
-// the page (.notification-card's touch-action: pan-y keeps vertical scrolling native).
+// the page (.notification_card's touch-action: pan-y keeps vertical scrolling native).
 //
 // A swipe is easy to make by accident, so it hides the row and offers Undo
 // before anything is deleted. There is no timer on the offer (WCAG 2.2.1, the
@@ -107,10 +107,10 @@ export default class extends Controller {
   }
 
   #showToast() {
-    const stack = document.querySelector(".toast-stack") || this.#newStack()
+    const stack = document.querySelector(".toast_stack") || this.#newStack()
 
     const toast = document.createElement("div")
-    toast.className = "toast notification-undo-toast"
+    toast.className = "toast notification_undo_toast"
     toast.setAttribute("role", "status")
     toast.setAttribute("aria-live", "polite")
 
@@ -119,7 +119,7 @@ export default class extends Controller {
 
     const undo = document.createElement("button")
     undo.type = "button"
-    undo.className = "button button-ghost"
+    undo.className = "button button_ghost"
     undo.textContent = this.undoValue
     undo.addEventListener("click", () => this.undo())
     toast.append(text, undo)
@@ -129,7 +129,7 @@ export default class extends Controller {
 
   #newStack() {
     const stack = document.createElement("div")
-    stack.className = "toast-stack"
+    stack.className = "toast_stack"
     return document.body.appendChild(stack)
   }
 }

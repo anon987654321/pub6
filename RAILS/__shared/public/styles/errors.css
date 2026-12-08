@@ -70,10 +70,10 @@ main header h1 { font-size: 1.5rem; margin-bottom: var(--space-3); }
 
 .kicker { color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 0.5rem; }
 
-.error-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: 1.25rem; justify-content: center; }
+.error_actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: 1.25rem; justify-content: center; }
 
-.error-actions a,
-.error-actions button {
+.error_actions a,
+.error_actions button {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -88,5 +88,5 @@ main header h1 { font-size: 1.5rem; margin-bottom: var(--space-3); }
   cursor: pointer;
 }
 
-.error-actions a.primary,
-.error-actions button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.error_actions a.primary,
+.error_actions button.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }

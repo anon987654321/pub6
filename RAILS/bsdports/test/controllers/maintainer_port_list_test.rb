@@ -16,6 +16,6 @@ class MaintainerPortListTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#ports", 0
     label = I18n.t("maintainers.ports_label", name: "Jane Porter")
-    assert_select "ul#maintainer-ports[role=list][aria-label=?] li.port-row", label
+    assert_select "ul#maintainer-ports[role=list][aria-label=?] li.port_row", label
   end
 end

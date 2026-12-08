@@ -7,7 +7,7 @@
 
 // ============================================================ components: posts, forms, feed cards
 
-.vote-button {
+.vote_button {
   background: none;
   border: none;
   color: var(--text-secondary);
@@ -24,11 +24,11 @@
   justify-content: center;
 }
 
-.vote-button:hover { color: var(--upvote); }
-.vote-button.down:hover { color: var(--downvote); }
-.vote-button.active-up { color: var(--upvote); }
-.vote-button.active-down { color: var(--downvote); }
-.vote-score { font: var(--weight-heavy) var(--vote-score-size) / 1 var(--font); font-variant-numeric: tabular-nums; color: var(--text); }
+.vote_button:hover { color: var(--upvote); }
+.vote_button.down:hover { color: var(--downvote); }
+.vote_button.active-up { color: var(--upvote); }
+.vote_button.active-down { color: var(--downvote); }
+.vote_score { font: var(--weight-heavy) var(--vote-score-size) / 1 var(--font); font-variant-numeric: tabular-nums; color: var(--text); }
 
 .post_body { color: var(--text); line-height: var(--leading-loose); font-size: var(--text-base); }
 .post_body p { margin: 0 0 var(--space-5); }
@@ -68,7 +68,7 @@
 .comment_item a { color: var(--accent); text-decoration: none; }
 .comment_item a:hover { text-decoration: underline; }
 
-.comment_item .comment-replies,
+.comment_item .comment_replies,
 .comment_item .comment_item {
   margin-inline-start: var(--space-4);
   padding-inline-start: var(--space-3);
@@ -81,13 +81,13 @@
    lives in the engine all three apps read. */
 
 /* Forms — x.com minimal */
-.form-wrap { padding: var(--space-6) var(--space-4); max-width: 480px; }
-.form-wrap--compact { padding: var(--space-3) var(--space-4); max-width: none; }
+.form_wrap { padding: var(--space-6) var(--space-4); max-width: 480px; }
+.form_wrap__compact { padding: var(--space-3) var(--space-4); max-width: none; }
 .field { flex-direction: column; margin-bottom: var(--space-4); }
 /* .field is a one-column grid (city surfaces), which put the box on one row and
    its label centred on the next. A check field is the box and its label side by
    side, so it leaves the grid for a row. */
-.field.field--check { display: flex; flex-direction: row; align-items: center; gap: var(--space-2); }
+.field.field__check { display: flex; flex-direction: row; align-items: center; gap: var(--space-2); }
 
 /* Not in the list below, because a file input must keep the browser's own
    button rather than take the field treatment — but it ships an intrinsic
@@ -126,23 +126,23 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
 
 /* Where a crosspost came from, where it also went, and the control that sends
    it somewhere new. Quiet lines around the post body — the post is the page. */
-.post-crosspost-source,
-.post-crosspost-list {
+.post_crosspost_source,
+.post_crosspost_list {
   margin-block: var(--space-2);
   font-size: var(--text-small);
   color: var(--text-secondary);
 }
 
-.post-crosspost-list a {
+.post_crosspost_list a {
   margin-inline-end: var(--space-2);
 }
 
-.post-crosspost {
+.post_crosspost {
   margin-block: var(--space-3);
 }
 
 /* Answering a story: one line under the photo, in the viewer's own chrome. */
-.story-reply {
+.story_reply {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -152,7 +152,7 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
 
 /* Days running, on the ring it belongs to. Text, not a flame: the family is
    flat and a badge that shouts outweighs the photograph it sits on. */
-.story-ring-streak {
+.story_ring_streak {
   display: block;
   font-size: var(--text-extra-small);
   color: var(--text-secondary);
@@ -161,7 +161,7 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
 /* Who this account follows elsewhere. The state is the column that matters:
    "asked" and "following" are different facts, and a spinner would hide the
    difference. */
-.fedi-follow-list {
+.fedi_follow_list {
   list-style: none;
   padding: 0;
   display: flex;
@@ -169,26 +169,26 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   gap: var(--space-2);
 }
 
-.fedi-follow-list li {
+.fedi_follow_list li {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
 }
 
-.fedi-follow-handle {
+.fedi_follow_handle {
   font-weight: var(--weight-bold);
 }
 
-.fedi-follow-state {
+.fedi_follow_state {
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
 /* A column of filled cards keeps a gutter of its own: .layout gives main
    none, and a filled card on the screen edge reads as a bleed. */
-.community-list,
-.card-list {
+.community_list,
+.card_list {
   list-style: none;
   padding: 16px;
   margin: 0;
@@ -196,16 +196,16 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   gap: var(--space-3);
 }
 
-.community-list li {
+.community_list li {
   padding: var(--space-3) var(--space-4);
   background: var(--surface-elevated);
   border-radius: var(--radius-card);
   transition: background var(--transition-fast) var(--ease-out);
 }
 
-.community-list li:hover { background: var(--hover); }
+.community_list li:hover { background: var(--hover); }
 
-.community-list a {
+.community_list a {
   font-weight: var(--weight-bold);
   text-decoration: none;
 }
@@ -244,23 +244,23 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
 
 /* The community's own reference pages. Reading measure for the body, the
    history quiet under it — the page is what someone came for. */
-.wiki-page .prose {
+.wiki_page .prose {
   max-width: var(--measure);
 }
 
-.wiki-byline {
+.wiki_byline {
   margin-block: var(--space-2);
   font-size: var(--text-small);
   color: var(--text-secondary);
 }
 
-.wiki-history {
+.wiki_history {
   margin-block-start: var(--space-4);
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 
-.wiki-history ul {
+.wiki_history ul {
   list-style: none;
   padding: 0;
 }
@@ -293,43 +293,43 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
 /* Fill instead of outline. A transparent button with a 1px edge is a line;
    a subtle surface is a button. */
 .button:focus-visible,
-.media-button:focus-visible {
+.media_button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.char-counter {
+.char_counter {
   align-self: flex-end;
   color: var(--text-secondary);
   font-size: var(--text-extra-small);
   font-variant-numeric: tabular-nums;
 }
 
-.form-help {
+.form_help {
   color: var(--text-secondary);
   font-size: var(--text-extra-small);
   line-height: var(--leading-normal);
 }
 
-.advanced-fields {
+.advanced_fields {
   margin-block-end: var(--space-4);
   padding: var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-small);
 }
 
-.advanced-fields summary {
+.advanced_fields summary {
   cursor: pointer;
   color: var(--text-secondary);
   font-size: var(--text-small);
   font-weight: var(--weight-bold);
 }
 
-.advanced-fields[open] summary {
+.advanced_fields[open] summary {
   margin-block-end: var(--space-3);
 }
 
-.disappearing-settings {
+.disappearing_settings {
   display: flex;
   gap: var(--space-2);
   align-items: center;
@@ -353,15 +353,15 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
    hairlines down a feed is twenty-five horizontal marks competing with the
    text; the reader already knows where one post ends because the next one
    starts. Padding does the whole job. */
-.feed-card {
+.feed_card {
   display: flex;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-3);
   transition: background var(--transition-fast) var(--ease-out);
 }
-.feed-card:hover { background: var(--hover-subtle); }
+.feed_card:hover { background: var(--hover-subtle); }
 
-.feed-card-avatar {
+.feed_card_avatar {
   width: 40px;
   height: 40px;
   border-radius: 50%;
@@ -369,10 +369,10 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   flex: 0 0 40px;
   overflow: hidden;
 }
-.feed-card-avatar-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.feed_card_avatar_img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* No radius of its own: the avatar clips it, round in the feed and a 16/9
    band on a listing or community card, where a 50% radius drew an ellipse. */
-.feed-card-avatar-placeholder {
+.feed_card_avatar_placeholder {
   width: 100%;
   height: 100%;
   display: flex;
@@ -382,8 +382,8 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   font-size: var(--text-small);
 }
 
-.feed-card-content { flex: 1; min-width: 0; }
-.feed-card-header {
+.feed_card_content { flex: 1; min-width: 0; }
+.feed_card_header {
   display: flex;
   align-items: baseline;
   gap: 4px;
@@ -393,71 +393,71 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   flex-wrap: wrap;
   line-height: var(--leading-normal);
 }
-.feed-card-name {
+.feed_card_name {
   color: var(--text);
   font-weight: var(--weight-bold);
   font-size: var(--text-base);
 }
-.feed-card-handle { color: var(--text); opacity: 0.75; }
-.feed-card-time { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.feed-card-text {
+.feed_card_handle { color: var(--text); opacity: 0.75; }
+.feed_card_time { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.feed_card_text {
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   margin: 0 0 8px;
   color: var(--text);
 }
-.feed-card-text a { color: var(--text); text-decoration: none; }
-.feed-card-text a:hover { text-decoration: underline; }
+.feed_card_text a { color: var(--text); text-decoration: none; }
+.feed_card_text a:hover { text-decoration: underline; }
 
 /* The byline name and the post title are each a card's own way somewhere, so
    each box reaches --tap-min: padding grows it and an equal negative margin
    hands the space back, leaving the line box and the card's rhythm as drawn.
    The guards keep a title whose line already clears the floor untouched. */
-.feed-card-name a,
-.feed-post-byline .author a,
-.feed-card-text a,
-.post-reading-title a {
+.feed_card_name a,
+.feed_post_byline .author a,
+.feed_card_text a,
+.post_reading_title a {
   display: inline-block;
   min-inline-size: var(--tap-min);
   padding-block: max(0px, (var(--tap-min) - 1lh) / 2);
   margin-block: min(0px, (1lh - var(--tap-min)) / 2);
 }
 
-.post-feed { display: block; }
+.post_feed { display: block; }
 /* Padding is the only thing separating one post from the next, so it carries
    that job at every breakpoint. */
-.post-feed .feed-card {
+.post_feed .feed_card {
   margin: 0;
   padding: var(--space-4) var(--space-3);
   /* Skip rendering off-screen feed cards; the browser remembers each card's
      real height after first paint (auto), falling back to ~320px before then.
-     Scoped to .post-feed so grid/match contexts keep normal sizing. */
+     Scoped to .post_feed so grid/match contexts keep normal sizing. */
   content-visibility: auto;
   contain-intrinsic-size: auto 320px;
 }
 
 @media (min-width: 768px) {
-  .post-feed .feed-card {
+  .post_feed .feed_card {
     padding: var(--space-5) var(--space-4);
   }
 }
 
 /* From xs up the card opens out to its full padding. */
 @media (min-width: 480px) {
-  .feed-card,
-  .post-feed .feed-card {
+  .feed_card,
+  .post_feed .feed_card {
     padding: var(--space-5) var(--space-4);
   }
 }
 
-.feed-card-actions {
+.feed_card_actions {
   display: flex;
   align-items: center;
   gap: 0;
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
-.feed-action {
+.feed_action {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -472,26 +472,26 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   color: inherit;
   font-size: var(--text-small);
 }
-.feed-action:hover { color: var(--accent); background: var(--hover); }
-.feed-action.active { color: var(--accent); }
-.feed-action:focus-visible {
+.feed_action:hover { color: var(--accent); background: var(--hover); }
+.feed_action.active { color: var(--accent); }
+.feed_action:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 /* The press scale moves only for a reader who has not asked for less motion. */
 @media (prefers-reduced-motion: no-preference) {
-  .feed-action {
+  .feed_action {
     transition: color var(--transition-fast), background var(--transition-fast),
                 transform var(--transition-fast) cubic-bezier(0.32, 0.72, 0, 1);
   }
 }
 
-.feed-action-count {
+.feed_action_count {
   font-size: var(--text-extra-small);
   font-variant-numeric: tabular-nums;
   line-height: var(--leading-none);
 }
-.feed-action-icon {
+.feed_action_icon {
   flex-shrink: 0;
   width: 1.125rem;
   height: 1.125rem;
@@ -502,11 +502,11 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
    triangle-arrow submenu off the post's more-trigger); this is the modern
    equivalent, using the same dropdown pattern as the sidebar's own
    More menu rather than reintroducing a bespoke CSS-triangle popover. */
-.feed-action-menu {
+.feed_action_menu {
   position: relative;
   display: inline-flex;
 }
-.feed-action-menu-list {
+.feed_action_menu_list {
   position: absolute;
   inset-inline-start: 0;
   bottom: calc(100% + var(--space-2));
@@ -519,8 +519,8 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   background: var(--surface);
   z-index: var(--z-ui);
 }
-.feed-action-menu-list a,
-.feed-action-menu-list button {
+.feed_action_menu_list a,
+.feed_action_menu_list button {
   display: flex;
   align-items: center;
   width: 100%;
@@ -535,13 +535,13 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   font-size: var(--text-small);
   cursor: pointer;
 }
-.feed-action-menu-list a:hover,
-.feed-action-menu-list button:hover { background: var(--hover); }
-.feed-quote-form {
+.feed_action_menu_list a:hover,
+.feed_action_menu_list button:hover { background: var(--hover); }
+.feed_quote_form {
   display: grid;
   gap: var(--space-1);
 }
-.feed-quote-form textarea {
+.feed_quote_form textarea {
   width: 100%;
   min-height: calc(var(--tap-min) * 2);
   padding: var(--space-1) var(--space-2);
@@ -559,20 +559,20 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
 
 /* PRESERVE_THEN_IMPROVE action bar — mobile optical distribution.
    Spaces and taps on scale (4 / 8 / 44). Line-heights on scale only. */
-.feed-action-form {
+.feed_action_form {
   padding: 0;
   border: 0;
   background: none;
 }
 
-.feed-action-form .feed-action {
+.feed_action_form .feed_action {
   width: 100%;
 }
 
 /* The phone action row: one line, each control an equal share of the width, no
    wrapping, and the view count dropped because five targets do not fit a 375px
    card at the 44px tap floor. */
-.feed-card-actions {
+.feed_card_actions {
   width: 100%;
   justify-content: space-between;
   flex-wrap: nowrap;
@@ -580,16 +580,16 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   padding-inline: var(--space-1);
 }
 
-.feed-card-actions > .feed-action,
-.feed-card-actions > .feed-action-form,
-.feed-card-actions > span {
+.feed_card_actions > .feed_action,
+.feed_card_actions > .feed_action_form,
+.feed_card_actions > span {
   flex: 1 1 0;
   display: inline-flex;
   justify-content: center;
   min-width: 0;
 }
 
-.feed-action {
+.feed_action {
   justify-content: center;
   padding-block: var(--space-2);
   padding-inline: var(--space-1);
@@ -606,14 +606,14 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
   position: relative;
 }
 
-.feed-action--views {
+.feed_action__views {
   display: none;
 }
 
 /* From md up there is room: the row stops stretching its children, packs left,
    and the view count comes back. Every declaration here undoes one above it. */
 @media (min-width: 640px) {
-  .feed-card-actions {
+  .feed_card_actions {
     width: auto;
     justify-content: flex-start;
     flex-wrap: wrap;
@@ -622,38 +622,38 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
     padding-inline: 0;
   }
 
-  .feed-card-actions > .feed-action,
-  .feed-card-actions > .feed-action-form,
-  .feed-card-actions > span {
+  .feed_card_actions > .feed_action,
+  .feed_card_actions > .feed_action_form,
+  .feed_card_actions > span {
     flex: 0 1 auto;
     min-width: auto;
   }
 
   /* Packed left, an icon-only action is as wide as its icon and padding,
      42px; the tap floor holds here as it does on the phone. */
-  .feed-card-actions > .feed-action {
+  .feed_card_actions > .feed_action {
     min-width: var(--tap-min);
   }
 
-  .feed-action {
+  .feed_action {
     justify-content: flex-start;
     padding-block: 8px;
     padding-inline: 12px;
   }
 
-  .feed-action--views {
+  .feed_action__views {
     display: inline-flex;
   }
 }
 
-.feed-post-show .post_body {
+.feed_post_show .post_body {
   max-width: var(--measure);
   letter-spacing: var(--tracking-normal);
   hanging-punctuation: first allow-end last;
   hyphens: auto;
 }
 
-.feed-post-show h1 {
+.feed_post_show h1 {
   max-width: var(--measure-wide);
 }
 

@@ -5,11 +5,11 @@
 <% flash.each do |type, message| %>
   <% next if message.blank? %>
   <% notice = type.to_s == "notice" %>
-  <%= tag.div class: ["toast", notice ? "toast-ok" : "toast-alert"],
+  <%= tag.div class: ["toast", notice ? "toast_ok" : "toast_alert"],
         data: { controller: "toast", toast_persist_value: !notice },
         role: notice ? "status" : "alert",
         aria: { live: (notice ? "polite" : "assertive") } do %>
-    <%= tag.p message, class: "toast-body" %>
-    <button type="button" class="toast-close" data-action="toast#dismiss" aria-label="<%= t("flash.dismiss") %>">×</button>
+    <%= tag.p message, class: "toast_body" %>
+    <button type="button" class="toast_close" data-action="toast#dismiss" aria-label="<%= t("flash.dismiss") %>">×</button>
   <% end %>
 <% end %>

@@ -66,9 +66,9 @@ class LikeCountStreamTest < ActionDispatch::IntegrationTest
     get posts_path
 
     assert_response :success
-    assert_select ".feed-card-actions a[href=?][aria-label=?][aria-describedby=?]",
+    assert_select ".feed_card_actions a[href=?][aria-label=?][aria-describedby=?]",
                   post_path(record, anchor: "comments"), I18n.t("comments.title"), target
-    assert_select ".feed-card-actions span##{target}[data-post-comment-count=?]",
+    assert_select ".feed_card_actions span##{target}[data-post-comment-count=?]",
                   ActionView::RecordIdentifier.dom_id(record), "1"
   end
 
@@ -79,9 +79,9 @@ class LikeCountStreamTest < ActionDispatch::IntegrationTest
     get post_path(record)
 
     assert_response :success
-    assert_select ".post-show-actions a[aria-label=?][aria-describedby=?]",
+    assert_select ".post_show_actions a[aria-label=?][aria-describedby=?]",
                   I18n.t("comments.title"), target
-    assert_select ".post-show-actions span##{target}[data-post-comment-count=?]",
+    assert_select ".post_show_actions span##{target}[data-post-comment-count=?]",
                   ActionView::RecordIdentifier.dom_id(record)
   end
 
@@ -93,8 +93,8 @@ class LikeCountStreamTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-stream[action=replace][target=?]", target do
-      assert_select "template div##{target}.post-vote-rail"
-      assert_select "template .post-vote-score", "1"
+      assert_select "template div##{target}.post_vote_rail"
+      assert_select "template .post_vote_score", "1"
     end
     assert_select "turbo-stream[action=replace][target=?]", ActionView::RecordIdentifier.dom_id(record), 0
   end

@@ -1,7 +1,7 @@
 <% content_for :title, @profile.display_name %>
 <%= turbo_stream_from @profile %>
 
-<header class="profile-header creator-profile-header" aria-label="<%= t("creator.profile_label") %>">
+<header class="profile_header creator_profile_header" aria-label="<%= t("creator.profile_label") %>">
   <%= tag.h1 @profile.display_name %>
   <p>@<%= @profile.handle %></p>
   <% if @profile.bio.present? %>
@@ -17,13 +17,13 @@
 
 <%= tag.h2 t("creator.showcase") %>
 <% if @showcase_items.any? %>
-  <div class="item-grid">
+  <div class="item_grid">
     <% @showcase_items.each do |showcase| %>
       <%= link_to item_path(showcase.item) do %>
         <% if showcase.item.photos.attached? %>
           <%= responsive_image_tag showcase.item.photos.first, alt: showcase.item.title %>
         <% else %>
-          <div class="item-placeholder"><%= showcase.item.category %></div>
+          <div class="item_placeholder"><%= showcase.item.category %></div>
         <% end %>
         <%= tag.p showcase.caption.presence || showcase.item.title %>
       <% end %>

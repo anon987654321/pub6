@@ -6,7 +6,7 @@
   <%= tag.legend t("posts.gallery.legend") %>
   <% images = post.ordered_images %>
   <% if images.any? %>
-    <%= tag.p t("posts.gallery.help"), class: "form-help" %>
+    <%= tag.p t("posts.gallery.help"), class: "form_help" %>
     <ol class="post-gallery-list" role="list">
       <% images.each_with_index do |image, index| %>
         <% field_id = "post_image_positions_#{image.id}" %>

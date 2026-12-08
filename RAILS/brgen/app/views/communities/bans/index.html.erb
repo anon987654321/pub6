@@ -1,16 +1,16 @@
 <% content_for :title, t("community.bans") %>
 
-<div class="page-header collection-header">
+<div class="page_header collection_header">
   <hgroup>
     <p><%= link_to @community.name, community_path(@community) %></p>
     <%= tag.h1 t("community.bans") %>
   </hgroup>
   <%= link_to t("community.mod_queue"), community_moderation_index_path(@community),
-        class: "button button-ghost" %>
+        class: "button button_ghost" %>
 </div>
 
 <% if @bans.any? %>
-  <ul class="ban-list" role="list">
+  <ul class="ban_list" role="list">
     <% @bans.each do |ban| %>
       <li class="cluster">
         <%= tag.strong ban.user.display_name %>
@@ -23,7 +23,7 @@
             other's mistakes escalates every disagreement to the owner. %>
         <%# destructive: no-confirm-ok — reversible — the comment above is the whole argument: a mod team undoes its own mistakes, and banning again is a click %>
         <%= button_to t("community.lift_ban"), community_ban_path(@community, ban),
-              method: :delete, class: "button button-ghost" %>
+              method: :delete, class: "button button_ghost" %>
       </li>
     <% end %>
   </ul>

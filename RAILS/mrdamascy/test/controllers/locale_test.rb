@@ -16,11 +16,11 @@ class LocaleTest < ActionDispatch::IntegrationTest
     get root_url(locale: "en")
     page = Nokogiri::HTML(response.body)
 
-    assert_includes page.at_css(".menu-section .section-title").text, "Wraps & Rolls"
-    assert_equal "Damascus Chicken Shawarma", page.at_css(".item-name").text
+    assert_includes page.at_css(".menu_section .section_title").text, "Wraps & Rolls"
+    assert_equal "Damascus Chicken Shawarma", page.at_css(".item_name").text
 
     get root_url(locale: "nb")
-    assert_equal "Damaskus Kylling Shawarma", Nokogiri::HTML(response.body).at_css(".item-name").text
+    assert_equal "Damaskus Kylling Shawarma", Nokogiri::HTML(response.body).at_css(".item_name").text
   end
 
   test "the item sheet prints the English name, description and options" do
@@ -28,7 +28,7 @@ class LocaleTest < ActionDispatch::IntegrationTest
     sheet = Nokogiri::HTML(response.body)
 
     assert_equal "Damascus Chicken Shawarma", sheet.at_css(".sheet-name").text
-    assert_equal "Chicken in leavened bread.", sheet.at_css(".sheet-description").text
+    assert_equal "Chicken in leavened bread.", sheet.at_css(".sheet_description").text
     assert_equal "Garlic sauce", sheet.at_css(".option-name").text
   end
 
@@ -38,10 +38,10 @@ class LocaleTest < ActionDispatch::IntegrationTest
 
     page = Nokogiri::HTML(response.body)
     assert_equal "en", page.at_css("html")["lang"]
-    assert_includes page.at_css(".tab-bar a.tab")["href"], "locale=en"
+    assert_includes page.at_css(".tab_bar a.tab")["href"], "locale=en"
 
     get about_url
-    switch = Nokogiri::HTML(response.body).at_css("nav.language-switch")
+    switch = Nokogiri::HTML(response.body).at_css("nav.language_switch")
     assert_equal "true", switch.at_css("a[lang=en]")["aria-current"]
 
     get about_url(locale: "nb")

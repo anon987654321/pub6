@@ -31,7 +31,7 @@ class PostShowMarkupTest < ActionDispatch::IntegrationTest
   end
 
   test "the byline links the author and dates the time in full" do
-    meta = page.at_css(".feed-post-show-meta")
+    meta = page.at_css(".feed_post_show_meta")
 
     assert_equal user_path(@author), meta.at_css(%(a[href="#{user_path(@author)}"]))&.[]("href")
     assert_equal I18n.l(@post.created_at, format: :long), meta.at_css("time")["title"]

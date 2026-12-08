@@ -31,7 +31,7 @@ export default class extends Controller {
   press(event) {
     if (event?.button != null && event.button !== 0) return
     if (this.element.matches(":disabled, [aria-disabled='true']")) return
-    this.element.classList.add("interaction-stateful")
+    this.element.classList.add("interaction_stateful")
     this.element.dataset.interactionState = "pressed"
     Haptics.pulse(8)
   }
@@ -51,7 +51,7 @@ export default class extends Controller {
     }
 
     if (this.urlValue) {
-      this.element.classList.add("interaction-stateful")
+      this.element.classList.add("interaction_stateful")
       this.element.dataset.interactionState = "working"
       this.element.setAttribute("aria-busy", "true")
 
@@ -112,7 +112,7 @@ export default class extends Controller {
   }
 
   _notify(message) {
-    const stack = document.querySelector(".toast-stack") || this._createToastStack()
+    const stack = document.querySelector(".toast_stack") || this._createToastStack()
     const toast = document.createElement("div")
     toast.className = "toast"
     toast.dataset.variant = "error"
@@ -127,7 +127,7 @@ export default class extends Controller {
 
   _createToastStack() {
     const stack = document.createElement("div")
-    stack.className = "toast-stack"
+    stack.className = "toast_stack"
     document.body.append(stack)
     return stack
   }

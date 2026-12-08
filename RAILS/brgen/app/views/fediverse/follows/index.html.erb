@@ -1,35 +1,35 @@
 <% content_for :title, t("fediverse.following_title") %>
 
-<div class="page-header">
+<div class="page_header">
   <hgroup>
     <p><%= t("fediverse.following_eyebrow") %></p>
     <%= tag.h1 t("fediverse.following_title") %>
   </hgroup>
 </div>
 
-<%= form_with url: fediverse_follows_path, method: :post, class: "form-wrap" do |f| %>
+<%= form_with url: fediverse_follows_path, method: :post, class: "form_wrap" do |f| %>
   <div class="field">
     <%= f.label :uri, t("fediverse.follow_label") %>
     <%# A text field, not url: the handle people know (@kari@mastodon.example)
         is no URL, and FollowRemote resolves it through WebFinger. %>
     <%= f.text_field :uri, required: true, placeholder: "@kari@mastodon.example", autocomplete: "off",
                      autocapitalize: "none", spellcheck: false %>
-    <p class="form-help"><%= t("fediverse.follow_help") %></p>
+    <p class="form_help"><%= t("fediverse.follow_help") %></p>
   </div>
-  <p><%= f.submit t("fediverse.follow_send"), class: "button button-primary" %></p>
+  <p><%= f.submit t("fediverse.follow_send"), class: "button button_primary" %></p>
 <% end %>
 
 <% if @follows.any? %>
-  <ul role="list" class="fedi-follow-list">
+  <ul role="list" class="fedi_follow_list">
     <% @follows.each do |follow| %>
       <li role="listitem">
-        <span class="fedi-follow-handle"><%= follow.fedi_actor.username %>@<%= follow.fedi_actor.domain %></span>
+        <span class="fedi_follow_handle"><%= follow.fedi_actor.username %>@<%= follow.fedi_actor.domain %></span>
         <%# Pending is a real state, not a spinner: the Accept may never come,
             and "asked and not answered" is what a fire-and-forget POST cannot
             tell you. %>
-        <span class="fedi-follow-state"><%= t("fediverse.states.#{follow.state}") %></span>
+        <span class="fedi_follow_state"><%= t("fediverse.states.#{follow.state}") %></span>
         <%# destructive: no-confirm-ok — reversible — the remote actor is followed again from the same page %>
-        <%= button_to t("actions.unfollow"), fediverse_follow_path(uri: follow.fedi_actor.uri), method: :delete, class: "button button-ghost" %>
+        <%= button_to t("actions.unfollow"), fediverse_follow_path(uri: follow.fedi_actor.uri), method: :delete, class: "button button_ghost" %>
       </li>
     <% end %>
   </ul>

@@ -50,7 +50,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
       get new_registration_url
 
       assert_response :success
-      assert_select 'nav.oauth-links'
+      assert_select 'nav.oauth_links'
       assert_select 'form[action="/auth/vipps"]'
       assert_select 'form[action="/auth/google_oauth2"]'
       assert_select 'form[action="/auth/facebook"]'

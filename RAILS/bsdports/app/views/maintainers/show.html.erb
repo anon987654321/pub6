@@ -8,9 +8,9 @@
   <% end %>
 </header>
 <%# A re-import can leave a maintainer with no ports; say so instead of an empty list. %>
-<%= tag.p t("maintainers.no_ports"), class: "data-state" if @pagy.count.zero? %>
+<%= tag.p t("maintainers.no_ports"), class: "data_state" if @pagy.count.zero? %>
 <%# Not id="ports": that id is the ports index turbo-frame. %>
-<ul id="maintainer-ports" role="list" class="port-list"
+<ul id="maintainer-ports" role="list" class="port_list"
     aria-label="<%= t("maintainers.ports_label", name: @maintainer.name) %>">
   <% @ports.each do |port| %>
     <%= render "ports/row", port: %>

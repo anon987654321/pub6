@@ -1,10 +1,10 @@
 <% content_for :title, t("wiki.new_page") %>
 
-<div class="page-header">
+<div class="page_header">
   <%= tag.h1 t("wiki.new_page") %>
 </div>
 
-<%= form_with model: @page, url: community_wiki_index_path(@community), class: "form-wrap" do |f| %>
+<%= form_with model: @page, url: community_wiki_index_path(@community), class: "form_wrap" do |f| %>
   <%= render "shared/errors", object: @page %>
   <div class="field">
     <%= f.label :title, t("wiki.page_title") %>
@@ -14,5 +14,5 @@
     <%= f.label :body, t("wiki.body") %>
     <%= f.text_area :body, rows: 14, required: true %>
   </div>
-  <p><%= f.submit t("actions.create"), class: "button button-primary" %></p>
+  <p><%= f.submit t("actions.create"), class: "button button_primary" %></p>
 <% end %>

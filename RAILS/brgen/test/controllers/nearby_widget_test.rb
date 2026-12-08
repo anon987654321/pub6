@@ -63,7 +63,7 @@ class NearbyWidgetTest < ActionDispatch::IntegrationTest
            as: :turbo_stream
     end
     assert_response :success
-    assert_match(/nearby_widget_message|nearby-chat-widget-composer/, response.body)
+    assert_match(/nearby_widget_message|nearby_chat_widget_composer/, response.body)
   end
 
   # The composer that comes back after a send has to be usable for the *next*
@@ -130,7 +130,7 @@ class NearbyWidgetTest < ActionDispatch::IntegrationTest
     # 64,640 bytes -- and included a second copy of the chat widget that had
     # requested it -- for the frame Turbo actually keeps.
     refute_match(/<!DOCTYPE html>/i, response.body)
-    refute_match(/nearby-chat-widget-tab/, response.body)
+    refute_match(/nearby_chat_widget_tab/, response.body)
     assert_select "turbo-frame#nearby-chat-widget-frame"
   end
 
@@ -150,7 +150,7 @@ class NearbyWidgetTest < ActionDispatch::IntegrationTest
   # nearby_chat_controller#syncLabelsFromFrame rewrite it to the room name once
   # the turbo-frame arrived. That is a visible relabel a beat after the page
   # settles, and it made layout_snapshot report
-  # `.nearby-chat-widget-tab: w 92 -> 102` on and off for many runs in both
+  # `.nearby_chat_widget_tab: w 92 -> 102` on and off for many runs in both
   # directions -- re-baselining never converged, because it re-recorded
   # whichever side of the race that run caught.
   #
@@ -174,7 +174,7 @@ class NearbyWidgetTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_select ".nearby-chat-widget-header a.nearby-chat-widget-messenger",
+    assert_select ".nearby_chat_widget_header a.nearby_chat_widget_messenger",
                   text: I18n.t("chat.open_messenger"), count: 1
   end
 

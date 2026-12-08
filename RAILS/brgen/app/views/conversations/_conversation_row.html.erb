@@ -21,25 +21,25 @@
 <li role="listitem" id="<%= dom_id(conversation, :inbox) %>">
   <% display_name = conversation.display_name_for(viewer) %>
   <% last = local_assigns[:last] %>
-  <div class="messenger-inbox-row">
-    <%= link_to conversation_path(conversation), class: "messenger-inbox-link" do %>
-      <span class="messenger-inbox-avatar" aria-hidden="true">
+  <div class="messenger_inbox_row">
+    <%= link_to conversation_path(conversation), class: "messenger_inbox_link" do %>
+      <span class="messenger_inbox_avatar" aria-hidden="true">
         <%= display_name.to_s.first&.upcase || "?" %>
       </span>
-      <span class="messenger-inbox-main">
-        <strong class="messenger-inbox-name"><%= display_name.presence || t("messages.anonymous") %></strong>
+      <span class="messenger_inbox_main">
+        <strong class="messenger_inbox_name"><%= display_name.presence || t("messages.anonymous") %></strong>
         <% if last %>
-          <%= tag.span conversation_preview(conversation, last, length: 80), class: "messenger-inbox-preview" %>
+          <%= tag.span conversation_preview(conversation, last, length: 80), class: "messenger_inbox_preview" %>
         <% end %>
       </span>
-      <span class="messenger-inbox-meta">
+      <span class="messenger_inbox_meta">
         <% if local_assigns[:muted] %>
           <small><%= t("messages.muted") %></small>
         <% end %>
         <% if unread.positive? %>
           <%# A bare number says nothing to a screen reader; the rail row says "unread" too. %>
           <%= tag.mark unread, aria: { hidden: true } %>
-          <%= tag.span t("messages.unread_badge", count: unread), class: "visually-hidden" %>
+          <%= tag.span t("messages.unread_badge", count: unread), class: "visually_hidden" %>
         <% elsif last %>
           <time datetime="<%= last.created_at.iso8601 %>"><%= time_ago(last.created_at) %></time>
         <% end %>
@@ -47,13 +47,13 @@
     <% end %>
     <% if local_assigns.fetch(:archived, @archive) %>
       <%# destructive: no-confirm-ok — reversible — it moves the thread back to the inbox, nothing else %>
-      <%= button_to t("messages.unarchive"), conversation_archive_path(conversation), method: :delete, class: "button button-ghost" %>
+      <%= button_to t("messages.unarchive"), conversation_archive_path(conversation), method: :delete, class: "button button_ghost" %>
     <% end %>
     <% if pinned %>
       <%# destructive: no-confirm-ok — reversible — unpinning changes the order of the list, nothing else %>
-      <%= button_to t("messages.unpin"), conversation_pin_path(conversation), method: :delete, class: "button button-ghost" %>
+      <%= button_to t("messages.unpin"), conversation_pin_path(conversation), method: :delete, class: "button button_ghost" %>
     <% else %>
-      <%= button_to t("messages.pin"), conversation_pin_path(conversation), class: "button button-ghost" %>
+      <%= button_to t("messages.pin"), conversation_pin_path(conversation), class: "button button_ghost" %>
     <% end %>
   </div>
 </li>

@@ -8,20 +8,20 @@
     and nothing else. Results arrive under the field as you type; /ports
     holds the listing. %>
 <% if @landing %>
-<section class="ports-landing" aria-labelledby="ports-landing-title">
-  <h1 id="ports-landing-title" class="ports-landing-mark">bsdports</h1>
-  <p class="ports-purpose"><%= t("ports.purpose") %></p>
+<section class="ports_landing" aria-labelledby="ports-landing-title">
+  <h1 id="ports-landing-title" class="ports_landing_mark">bsdports</h1>
+  <p class="ports_purpose"><%= t("ports.purpose") %></p>
   <%= live_search_index url: ports_path,
                         results_partial: "ports/live_search_results",
                         placeholder: t("ports.search_placeholder"),
                         label: t("ports.search_label"),
                         frame_id: "bsdports-ports" %>
-  <p class="ports-landing-links">
+  <p class="ports_landing_links">
     <%= link_to t("ports.browse_all"), ports_path %>
     <%= link_to t("ports.categories"), categories_path %>
     <%= link_to t("ports.rss_link"), ports_path(format: :rss) %>
   </p>
-  <p class="ports-landing-status">
+  <p class="ports_landing_status">
     <% if @catalog_empty %>
       <%= t("ports.empty_unimported") %>
     <% elsif @last_import %>
@@ -35,9 +35,9 @@
   </p>
 </section>
 <% else %>
-<header class="page-header" aria-label="<%= t("ports.header_page_label") %>" data-visitor-orientation>
+<header class="page_header" aria-label="<%= t("ports.header_page_label") %>" data-visitor-orientation>
   <%= tag.h1 t("pages.ports") %>
-  <p class="ports-purpose"><%= t("ports.purpose") %></p>
+  <p class="ports_purpose"><%= t("ports.purpose") %></p>
   <p><%= t("ports.search_hint") %></p>
   <nav aria-label="<%= t("nav.ports") %>">
     <%= link_to t("ports.rss_link"), ports_path(format: :rss) %>
@@ -70,7 +70,7 @@
     <% by_updated = params[:sort] == "updated" %>
     <%# q rides along, or switching the order threw the search away. %>
     <% kept = { q: params[:q].presence, category_id: params[:category_id].presence } %>
-    <nav class="sort-order" aria-label="<%= t("ports.sort_label") %>">
+    <nav class="sort_order" aria-label="<%= t("ports.sort_label") %>">
       <%= link_to t("ports.sort_name"), ports_path(kept),
                   class: "chip", aria: { current: by_updated ? nil : "true" } %>
       <%= link_to t("ports.updated"), ports_path(kept.merge(sort: "updated")),
@@ -98,7 +98,7 @@
   <% if @categories&.any? %>
     <section class="categories" aria-label="<%= t("ports.categories_section_label") %>">
       <h2><%= t("ports.categories") %></h2>
-      <ul class="category-list">
+      <ul class="category_list">
         <% @categories.each do |cat| %>
           <li><%= link_to cat.name, ports_path(q: params[:q].presence, sort: params[:sort].presence, category_id: cat.id), class: "chip" %></li>
         <% end %>

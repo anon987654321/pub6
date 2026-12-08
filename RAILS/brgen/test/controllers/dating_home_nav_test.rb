@@ -53,10 +53,10 @@ class DatingHomeNavTest < ActionDispatch::IntegrationTest
     sign_in_as(@viewer)
     open_deck
 
-    deck = css_select(".dating-discover[data-controller=swipe]").first
+    deck = css_select(".dating_discover[data-controller=swipe]").first
     assert deck, "deck rendered"
     assert_not_includes deck["data-action"], "touchstart"
-    assert_select ".dating-discover [data-swipe-target=announcement][aria-live=polite]"
+    assert_select ".dating_discover [data-swipe-target=announcement][aria-live=polite]"
     assert_select "[data-swipe-target=announcement][data-liked=?]", I18n.t("dating.announce_liked")
   end
 
@@ -66,7 +66,7 @@ class DatingHomeNavTest < ActionDispatch::IntegrationTest
     open_deck
 
     assert_response :success
-    assert_select ".swipe-card[data-user-id=?] .swipe-caption .chip", @candidate.id.to_s,
+    assert_select ".swipe_card[data-user-id=?] .swipe_caption .chip", @candidate.id.to_s,
                   text: I18n.t("dating.verified")
   end
 

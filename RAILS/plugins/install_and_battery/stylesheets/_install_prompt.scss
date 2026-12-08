@@ -1,7 +1,7 @@
 // The add-to-home-screen prompt.
 //
 // Split out of _shell_widgets.scss with the chat dock, for the same reason
-// and on the same terms: one .install-prompt prefix, no selector shared with
+// and on the same terms: one .install_prompt prefix, no selector shared with
 // its old neighbours, loaded by @use so it emits just ahead of them.
 //
 // Worth keeping the note that came with it: this partial rendered in all
@@ -14,7 +14,7 @@
    install_prompt_controller.js cleared [hidden], the markup appeared as
    unstyled text in document flow under the last thing on the page. Flat card,
    pinned above the progressive tab bar like the chat widget. */
-.install-prompt {
+.install_prompt {
   position: fixed;
   inset-inline: var(--chrome-inset);
   /* The panel spans the width, so it has to clear everything pinned to the
@@ -39,28 +39,28 @@
   font-family: var(--font);
 }
 
-.install-prompt[hidden] { display: none; }
+.install_prompt[hidden] { display: none; }
 
-.install-prompt strong {
+.install_prompt strong {
   font-size: var(--text-base);
   font-weight: var(--weight-heavy);
 }
 
-.install-prompt p {
+.install_prompt p {
   margin: 0;
   font-size: var(--text-small);
   line-height: var(--leading-normal);
   color: var(--text-secondary);
 }
 
-.install-prompt-actions {
+.install_prompt_actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--sp);
 }
 
-.install-prompt-primary,
-.install-prompt-secondary {
+.install_prompt_primary,
+.install_prompt_secondary {
   min-height: var(--tap-min);
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
@@ -70,26 +70,26 @@
   cursor: pointer;
 }
 
-.install-prompt-secondary {
+.install_prompt_secondary {
   background: transparent;
   color: var(--text-secondary);
 }
 
 /* Family primary is inverted type-on-background, not an accent fill — see
-   .button-primary in _minimal.scss. */
-.install-prompt-primary {
+   .button_primary in _minimal.scss. */
+.install_prompt_primary {
   background: var(--text);
   border-color: var(--text);
   color: var(--bg);
 }
 
-.install-prompt-secondary:hover { color: var(--text); }
-.install-prompt-primary:hover { border-color: var(--text-secondary); }
+.install_prompt_secondary:hover { color: var(--text); }
+.install_prompt_primary:hover { border-color: var(--text-secondary); }
 
 /* Installed launches: pwa_standalone_controller.js stamps this on <html>. There
    is nothing left to install, and the OS home indicator now sits where the
    browser's own chrome used to. */
-:root[data-pwa-display="standalone"] .install-prompt { display: none; }
+:root[data-pwa-display="standalone"] .install_prompt { display: none; }
 
 :root[data-pwa-display="standalone"] body {
   padding-bottom: var(--safe-bottom);

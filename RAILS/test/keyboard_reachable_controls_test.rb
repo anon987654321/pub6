@@ -90,7 +90,7 @@ class KeyboardReachableControlsTest < Minitest::Test
 
   # Values that leave the browser both pans, so they settle nothing between a
   # scroll and a drag. manipulation is pan-x pan-y pinch-zoom: it drops the
-  # double-tap delay and keeps every pan, which is why .app-shell declaring it
+  # double-tap delay and keeps every pan, which is why .app_shell declaring it
   # covers none of the surfaces inside the shell.
   PANNING_TOUCH_ACTION = %w[auto manipulation inherit initial unset revert].freeze
 
@@ -109,7 +109,7 @@ class KeyboardReachableControlsTest < Minitest::Test
       "owns the conflict instead, cancelling a downward touchmove at scroll top from " \
       "a non-passive listener.",
     "brgen/app/views/shared/_mobile_chrome.html.erb bottom-sheet" =>
-      ".mobile-sheet is dragged vertically and declares nothing, so a touch drag can " \
+      ".mobile_sheet is dragged vertically and declares nothing, so a touch drag can " \
       "become a page scroll and pointercancel snaps the sheet back through pointerUp. " \
       "none on the sheet, or on its handle alone so the link list still scrolls, is " \
       "a choice about how the sheet feels.",

@@ -2,11 +2,11 @@
     `script-src 'self' https: 'nonce-…'`, which does not admit inline handlers --
     the old onclick worked only because the policy is still Report-Only, and
     enforcing it would have stopped this button closing anything. %>
-<div class="nearby-alert" data-user-id="<%= user_id %>" role="alert" data-controller="dismiss">
-  <div class="nearby-alert-body">
-    <span class="nearby-alert-dot"></span>
+<div class="nearby_alert" data-user-id="<%= user_id %>" role="alert" data-controller="dismiss">
+  <div class="nearby_alert_body">
+    <span class="nearby_alert_dot"></span>
     <%= t("nearby.is_nearby_html", handle: tag.strong(handle)) %>
   </div>
-  <%= button_to t("nearby.chat"), nearby_path, params: { user_id: user_id }, method: :post, class: "button button-primary nearby-alert-cta" %>
-  <button type="button" class="nearby-alert-close" data-action="dismiss#remove" aria-label="<%= t("actions.dismiss") %>">✕</button>
+  <%= button_to t("nearby.chat"), nearby_path, params: { user_id: user_id }, method: :post, class: "button button_primary nearby_alert_cta" %>
+  <button type="button" class="nearby_alert_close" data-action="dismiss#remove" aria-label="<%= t("actions.dismiss") %>">✕</button>
 </div>

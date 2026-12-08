@@ -70,7 +70,7 @@ class PwaControllerTest < ActionDispatch::IntegrationTest
 
   test "the offline retry reloads the url that failed" do
     get "/offline"
-    assert_equal "retry", Nokogiri::HTML(response.body).at_css(".offline-page a")["data-controller"]
+    assert_equal "retry", Nokogiri::HTML(response.body).at_css(".offline_page a")["data-controller"]
   end
 
   test "the browser chrome takes its colours from the design tokens" do
@@ -88,8 +88,8 @@ class PwaControllerTest < ActionDispatch::IntegrationTest
     get root_path
     page = Nokogiri::HTML(response.body)
 
-    assert_equal 4, page.css(".tab-bar .tab-icon svg").size
-    assert page.at_css(".hero-rating svg polygon")
+    assert_equal 4, page.css(".tab_bar .tab_icon svg").size
+    assert page.at_css(".hero_rating svg polygon")
     %w[app/views/layouts/application.html.erb app/views/menu/show.html.erb].each do |path|
       assert_not_includes Rails.root.join(path).read, "<svg", "#{path} draws an icon inline"
     end

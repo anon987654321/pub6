@@ -31,7 +31,7 @@ img, video {
   height: auto;
 }
 
-.visually-hidden {
+.visually_hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -88,12 +88,12 @@ select {
 }
 
 // Only the step a view asks for: marketplace's cart and listing pages carry
-// .mt-8. Every other step, and every .px- twin, was a class no template named.
-.mt-8 { margin-top: var(--space-8); }
+// .mt_8. Every other step, and every .px- twin, was a class no template named.
+.mt_8 { margin-top: var(--space-8); }
 
-.text-sm { font-size: var(--text-small); line-height: var(--leading-normal); }
+.text_sm { font-size: var(--text-small); line-height: var(--leading-normal); }
 
-.full-bleed {
+.full_bleed {
   width: 100vw;
   margin-inline: calc(50% - 50vw);
 }

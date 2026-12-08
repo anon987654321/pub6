@@ -1,8 +1,8 @@
-<%= turbo_frame_tag "messenger-pane", class: "messenger-pane" do %>
+<%= turbo_frame_tag "messenger-pane", class: "messenger_pane" do %>
   <% content_for :title, t("messages.group_add") %>
 
-  <div class="page-header">
-    <%= link_to t("messages.back_to_group"), conversation_path(@group), class: "button button-ghost" %>
+  <div class="page_header">
+    <%= link_to t("messages.back_to_group"), conversation_path(@group), class: "button button_ghost" %>
     <%= tag.h1 t("messages.group_add") %>
   </div>
 

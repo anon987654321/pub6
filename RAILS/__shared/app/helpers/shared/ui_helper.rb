@@ -120,7 +120,7 @@ module Shared
     end
 
     def feed_tab(label:, path:, active: false)
-      link_to label, path, class: "feed-tab#{" active" if active}"
+      link_to label, path, class: "feed_tab#{" active" if active}"
     end
 
     def render_sidebar_nav(items)
@@ -441,7 +441,7 @@ module Shared
 
     def tab_bar_link(item)
       attrs = nav_item_attrs(item)
-      link_to(attrs[:path], class: "tab-item", aria: tab_aria(item, attrs)) do
+      link_to(attrs[:path], class: "tab_item", aria: tab_aria(item, attrs)) do
         icon(attrs[:icon], size: 26)
       end
     end
@@ -452,7 +452,7 @@ module Shared
           label: item.label,
           path: item.path,
           icon: item.icon,
-          class: "nav-item#{" active" if item.active}",
+          class: "nav_item#{" active" if item.active}",
           aria: item.aria || { label: item.label },
           data: item.data,
         }
@@ -461,7 +461,7 @@ module Shared
           label: item.fetch(:label),
           path: item.fetch(:path),
           icon: item.fetch(:icon),
-          class: "nav-item#{" active" if item[:active]}",
+          class: "nav_item#{" active" if item[:active]}",
           aria: item[:aria] || { label: item[:label] },
           data: item[:data],
         }

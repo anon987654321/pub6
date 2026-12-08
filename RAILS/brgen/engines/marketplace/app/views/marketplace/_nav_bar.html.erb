@@ -10,8 +10,8 @@
       variant: :bol,
       cart: { path: cart_path, count: local_assigns[:cart_count], active: active == "cart" }
     } do %>
-  <%= link_to t("storefront.listings"), listings_path, class: "section nav-hover#{" section--active" if active == "listings"}" %>
-  <%= link_to t("storefront.todays_deals"), deals_path, class: "section nav-hover#{" section--active" if active == "deals"}" %>
-  <%= link_to t("storefront.stores"), shops_path, class: "section nav-hover#{" section--active" if active == "stores"}" %>
-  <%= link_to t("storefront.sell"), new_listing_path, class: "section nav-hover" %>
+  <%= link_to t("storefront.listings"), listings_path, class: "section nav_hover#{" section__active" if active == "listings"}" %>
+  <%= link_to t("storefront.todays_deals"), deals_path, class: "section nav_hover#{" section__active" if active == "deals"}" %>
+  <%= link_to t("storefront.stores"), shops_path, class: "section nav_hover#{" section__active" if active == "stores"}" %>
+  <%= link_to t("storefront.sell"), new_listing_path, class: "section nav_hover" %>
 <% end %>

@@ -6,7 +6,7 @@ class PostsControllerAnonymousTest < ActionDispatch::IntegrationTest
   def test_guest_can_post_anonymously_from_the_feed
     get posts_url
     assert_response :success
-    assert_includes response.body, "amber-compose-box"
+    assert_includes response.body, "amber_compose_box"
 
     assert_difference -> { Post.count }, 1 do
       post posts_url, params: { post: { body: "Loving this linen capsule #ootd", anonymous: true } }
@@ -41,20 +41,20 @@ class PostsControllerAnonymousTest < ActionDispatch::IntegrationTest
     get posts_url
 
     assert_response :success
-    assert_select "section.empty-state[role=status]"
-    assert_select "h2.empty-state-title", I18n.t("empty.no_posts_yet")
-    assert_select "a.empty-state-action[href='#{new_post_path}']", I18n.t("empty.first_post")
-    assert_includes response.body, "amber-compose-box"
+    assert_select "section.empty_state[role=status]"
+    assert_select "h2.empty_state_title", I18n.t("empty.no_posts_yet")
+    assert_select "a.empty_state_action[href='#{new_post_path}']", I18n.t("empty.first_post")
+    assert_includes response.body, "amber_compose_box"
   end
 
   # The inline compose box had no counter for its 500-character limit, which
   # posts/new shows, and three hashtag pills that looked tappable and did nothing.
   def test_the_feed_compose_box_counts_down_and_offers_no_dead_pills
     get posts_url
-    box = "form.amber-compose-box"
+    box = "form.amber_compose_box"
     assert_select "#{box}[data-controller~=character-counter][data-character-counter-countdown-value=true]"
-    assert_select "form.amber-compose-box textarea[maxlength=\"500\"][data-character-counter-target=input]"
-    assert_select "form.amber-compose-box .char-counter[data-character-counter-target=counter][aria-live=polite]"
+    assert_select "form.amber_compose_box textarea[maxlength=\"500\"][data-character-counter-target=input]"
+    assert_select "form.amber_compose_box .char_counter[data-character-counter-target=counter][aria-live=polite]"
     assert_select ".amber-compose-tags", 0
   end
 end

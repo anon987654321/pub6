@@ -49,7 +49,7 @@ class SurfaceRefinementsTest < ActionDispatch::IntegrationTest
 
     get stories_path
     assert_response :success
-    ring = css_select(".story-ring a").first
+    ring = css_select(".story_ring a").first
     assert_includes ring["aria-label"], I18n.t("stories.ring_count", count: 2)
     assert_includes ring["aria-label"], I18n.t("stories.ring_unseen")
     assert_equal "320", ring.at_css("img")["height"]
@@ -59,7 +59,7 @@ class SurfaceRefinementsTest < ActionDispatch::IntegrationTest
     sign_in_as(@viewer)
 
     get root_path
-    assert_select ".mobile-sheet-links a[href=?]", account_path
+    assert_select ".mobile_sheet_links a[href=?]", account_path
     # scroll-chrome owns the bar and re-marks its current tab after each visit.
     assert_select "[data-controller~=scroll-chrome] nav#app-tab-bar[data-scroll-chrome-target=bar]"
   end
@@ -67,9 +67,9 @@ class SurfaceRefinementsTest < ActionDispatch::IntegrationTest
   test "the onboarding dialog titles itself below the page heading, with decorative art" do
     get root_path
 
-    assert_select ".welcome-onboarding h2[id^=welcome-onboarding-title]"
-    assert_select ".welcome-onboarding h1", 0
-    css_select(".welcome-onboarding-art img").each { |img| assert_equal "", img["alt"] }
+    assert_select ".welcome_onboarding h2[id^=welcome-onboarding-title]"
+    assert_select ".welcome_onboarding h1", 0
+    css_select(".welcome_onboarding_art img").each { |img| assert_equal "", img["alt"] }
   end
 
   test "email preferences sit inside the layout's one main landmark" do
@@ -86,6 +86,6 @@ class SurfaceRefinementsTest < ActionDispatch::IntegrationTest
 
     get account_path
     assert_response :success
-    assert_select ".account-settings a[href=?]", email_subscription_path(token: subscription.token)
+    assert_select ".account_settings a[href=?]", email_subscription_path(token: subscription.token)
   end
 end

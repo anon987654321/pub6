@@ -1,7 +1,7 @@
 <%# The corner widget's compact composer. Extracted so the turbo_stream
     response after a send can re-render *this* markup: the shared
     messages/create.turbo_stream.erb replaces id="new_message" with the
-    full-page channel form, which stripped .nearby-chat-widget-composer and
+    full-page channel form, which stripped .nearby_chat_widget_composer and
     left a page-sized form crammed into a 360px panel after the first send.
 
     `origin=widget` is what tells MessagesController to answer with the widget
@@ -9,7 +9,7 @@
 <% handle = Current.user&.channel_handle || t("chat.anon") %>
 <%= form_with model: local_assigns.fetch(:message, Message.new),
               url: conversation_messages_path(conversation),
-              id: "nearby_widget_message", class: "nearby-chat-widget-composer",
+              id: "nearby_widget_message", class: "nearby_chat_widget_composer",
               data: {
                 turbo: true,
                 controller: "typing-input optimistic-send",
@@ -30,5 +30,5 @@
   <%= f.hidden_field :message_type, value: "text" %>
   <%= f.hidden_field :client_token, value: nil, data: { optimistic_send_target: "token" } %>
   <%= hidden_field_tag "origin", "widget" %>
-  <%= f.submit t("actions.send"), class: "button button-primary" %>
+  <%= f.submit t("actions.send"), class: "button button_primary" %>
 <% end %>

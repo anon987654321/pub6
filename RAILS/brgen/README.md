@@ -955,7 +955,7 @@ set adds a like and a `listening_party` with its party messages, and `hosted_tra
 The engine depends on `pub5-shared` for `User`, authentication, tenancy and the shared UI. On
 screen it uses an immersive stage with a transport bar, and it publishes the bar's height so
 floating widgets clear it. Its stylesheet rules live in brgen's single `application.scss`,
-scoped under `body.vertical-playlist`.
+scoped under `body.vertical_playlist`.
 
 ## Visual direction
 

@@ -1,42 +1,42 @@
 <%# Public questions on the listing and the seller's answers. Its own partial
     because listings/show carries a length ceiling
     (RAILS/test/file_length_ratchet_test.rb). %>
-<div class="section-divider" id="questions">
-  <%= tag.h2 t("marketplace.questions"), class: "section-heading--md" %>
+<div class="section_divider" id="questions">
+  <%= tag.h2 t("marketplace.questions"), class: "section_heading__md" %>
   <%# Public, because a question is worth more to the buyers who never asked it
       than to the one who did. %>
   <% if questions.any? %>
-    <ul role="list" class="listing-questions">
+    <ul role="list" class="listing_questions">
       <% questions.each do |question| %>
         <li role="listitem">
-          <p class="listing-question"><%= question.body %></p>
-          <p class="listing-question-meta"><%= question.user&.display_name || t("chat.anon") %> · <%= time_ago(question.created_at) %></p>
+          <p class="listing_question"><%= question.body %></p>
+          <p class="listing_question_meta"><%= question.user&.display_name || t("chat.anon") %> · <%= time_ago(question.created_at) %></p>
           <% if authenticated? && question.user_id != Current.user.id %>
             <%= render "shared/report_button", target: question, reason: nil %>
           <% end %>
           <% if question.answered? %>
-            <p class="listing-answer"><%= question.answer %></p>
+            <p class="listing_answer"><%= question.answer %></p>
           <% elsif question.answerable_by?(Current.user) %>
-            <%= form_with model: question, url: listing_question_path(listing, question), method: :patch, class: "listing-answer-form" do |f| %>
+            <%= form_with model: question, url: listing_question_path(listing, question), method: :patch, class: "listing_answer_form" do |f| %>
               <%= f.label :answer, t("marketplace.answer") %>
               <%= f.text_area :answer, rows: 2, required: true %>
               <%= f.submit t("marketplace.post_answer"), class: "button" %>
             <% end %>
           <% else %>
-            <p class="listing-question-meta"><%= t("marketplace.awaiting_answer") %></p>
+            <p class="listing_question_meta"><%= t("marketplace.awaiting_answer") %></p>
           <% end %>
         </li>
       <% end %>
     </ul>
   <% end %>
   <% if question_form && Current.user != listing.user %>
-    <div class="form-wrap form-wrap--flush">
+    <div class="form_wrap form_wrap__flush">
       <%= form_with model: question_form, url: listing_questions_path(listing) do |f| %>
         <div class="field">
           <%= f.label :body, t("marketplace.ask_question") %>
           <%= f.text_area :body, rows: 2, required: true, placeholder: t("marketplace.ask_placeholder") %>
         </div>
-        <div class="field"><%= f.submit t("marketplace.post_question"), class: "button button-primary" %></div>
+        <div class="field"><%= f.submit t("marketplace.post_question"), class: "button button_primary" %></div>
       <% end %>
     </div>
   <% end %>

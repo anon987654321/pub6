@@ -8,8 +8,8 @@ const ARM_EVENTS = ["pointermove", "scroll", "wheel", "keydown", "touchmove"]
 // The primary nav shows itself, then gets out of the way.
 //
 // It was permanent (operator decision 2026-08-08) because a drawer had been
-// dodging a collision with .compose-trigger rather than resolving it. That
-// collision is resolved — .app-shell is inset below the bar — so the bar can
+// dodging a collision with .compose_trigger rather than resolving it. That
+// collision is resolved — .app_shell is inset below the bar — so the bar can
 // retire without the old problem coming back. It rests visible long enough to be
 // read, slides up, and comes back on any sign the reader wants it.
 //

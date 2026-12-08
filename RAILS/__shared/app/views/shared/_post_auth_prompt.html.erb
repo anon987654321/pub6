@@ -8,10 +8,10 @@
     local_assigns[:sign_up_path] ||
     (respond_to?(:new_registration_path) ? new_registration_path : new_user_path)
 %>
-<span class="post-auth-prompt-host">
+<span class="post_auth_prompt_host">
   <% if trigger %>
   <button type="button"
-          class="post-auth-prompt-trigger"
+          class="post_auth_prompt_trigger"
           popovertarget="<%= prompt_id %>"
           popovertargetaction="toggle"
           aria-controls="<%= prompt_id %>">
@@ -19,14 +19,14 @@
   </button>
   <% end %>
 
-  <section id="<%= prompt_id %>" class="post-auth-prompt" popover
+  <section id="<%= prompt_id %>" class="post_auth_prompt" popover
            aria-label="<%= local_assigns[:title] || t("post.auth_prompt_title") %>">
     <h2><%= local_assigns[:title] || t("post.auth_prompt_title") %></h2>
     <p><%= local_assigns[:body] || t("post.auth_prompt_body") %></p>
-    <div class="post-auth-prompt-actions">
-      <%= link_to t("nav.sign_in"), new_session_path, class: "button button-primary" %>
-      <%= link_to t("auth.create_account"), sign_up_path, class: "button button-ghost" %>
+    <div class="post_auth_prompt_actions">
+      <%= link_to t("nav.sign_in"), new_session_path, class: "button button_primary" %>
+      <%= link_to t("auth.create_account"), sign_up_path, class: "button button_ghost" %>
     </div>
-    <p class="post-auth-prompt-note"><%= local_assigns[:note] || t("post.auth_prompt_note") %></p>
+    <p class="post_auth_prompt_note"><%= local_assigns[:note] || t("post.auth_prompt_note") %></p>
   </section>
 </span>

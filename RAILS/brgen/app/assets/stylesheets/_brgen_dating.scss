@@ -8,44 +8,44 @@
 
 /* The dataset lane, like takeaway's twin: the checkbox is nested inside the
    toggle's wrapper and is not rendered on a vertical at all, so
-   `#dark-toggle:checked ~ .theme-root` could never match. The base block names
+   `#dark-toggle:checked ~ .theme_root` could never match. The base block names
    the light ink, so this override carries the dark one: --dating-accent, the
    map's bright teal at 9.11 on the card. */
-:root[data-theme="dark"] body.vertical-dating {
+:root[data-theme="dark"] body.vertical_dating {
   --dating-accent-ink: var(--dating-accent);
 }
 
 /* Dating uses the same single content column as the rest of Brgen. The deck is
    the product; the shell should not become a second canvas around it. */
-body.vertical-dating .layout {
+body.vertical_dating .layout {
   max-width: var(--feed-max);
 }
 
-body.vertical-dating main {
+body.vertical_dating main {
   max-width: none;
   padding: 0;
   min-height: 100dvh;
 }
 
-body.vertical-dating .app-shell {
+body.vertical_dating .app_shell {
   background: var(--dating-bg);
 }
 
-.dating-app {
+.dating_app {
   min-height: 100dvh;
   background: var(--dating-bg);
 }
 
-body.vertical-dating .match {
+body.vertical_dating .match {
   border: 0;
 }
 
-body.vertical-dating .match .feed-card-avatar-img {
+body.vertical_dating .match .feed_card_avatar_img {
   border-radius: var(--radius-pill);
   object-fit: cover;
 }
 
-.dating-page-intro {
+.dating_page_intro {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -56,22 +56,22 @@ body.vertical-dating .match .feed-card-avatar-img {
   padding: var(--space-6) var(--space-3) 0;
 }
 
-.dating-page-intro > hgroup {
+.dating_page_intro > hgroup {
   min-width: 0;
 }
 
-.dating-page-intro h1 {
+.dating_page_intro h1 {
   margin: 0;
   font-size: clamp(1.5rem, 5vw, 2rem);
 }
 
-.dating-page-intro p {
+.dating_page_intro p {
   margin: var(--space-1) 0 0;
   max-width: 52ch;
   color: var(--text-secondary);
 }
 
-.dating-page-intro nav {
+.dating_page_intro nav {
   display: flex;
   flex-wrap: wrap;
   flex-shrink: 0;
@@ -80,19 +80,19 @@ body.vertical-dating .match .feed-card-avatar-img {
 }
 
 @media (max-width: 639px) {
-  .dating-page-intro {
+  .dating_page_intro {
     flex-direction: column;
     align-items: stretch;
   }
 }
 
-body.vertical-dating .nearby-chat-widget,
-body.vertical-dating .hotkey-coach {
+body.vertical_dating .nearby_chat_widget,
+body.vertical_dating .hotkey_coach {
   display: block;
 }
 
 /* Progressive profile form — essentials first, optional under details. */
-.dating-profile-essentials {
+.dating_profile_essentials {
   border: 0;
   margin: 0 0 var(--space-4);
   padding: 0;
@@ -103,11 +103,11 @@ body.vertical-dating .hotkey-coach {
   min-width: 0;
 }
 
-.dating-profile-more {
+.dating_profile_more {
   margin-block-end: var(--space-4);
 }
 
-.dating-profile-more > summary {
+.dating_profile_more > summary {
   cursor: pointer;
   min-height: var(--tap-min);
   display: inline-flex;
@@ -117,21 +117,21 @@ body.vertical-dating .hotkey-coach {
   list-style: none;
 }
 
-.dating-profile-more > summary::-webkit-details-marker { display: none; }
+.dating_profile_more > summary::-webkit-details-marker { display: none; }
 
-.dating-profile-more[open] > summary {
+.dating_profile_more[open] > summary {
   margin-block-end: var(--space-3);
 }
 
-.dating-profile-more .field {
+.dating_profile_more .field {
   margin-bottom: var(--space-3);
 }
 
-.vertical-purpose {
+.vertical_purpose {
   margin-block-end: var(--space-3);
 }
 
-.dating-discover-panel {
+.dating_discover_panel {
   min-height: 100dvh;
   /* --space-16 (4rem) is the largest declared step and clears the tab bar plus
      composer. An undeclared step would invalidate the whole max(), and with it
@@ -139,18 +139,18 @@ body.vertical-dating .hotkey-coach {
   padding: max(var(--space-3), env(safe-area-inset-top)) var(--space-3) max(var(--space-16), env(safe-area-inset-bottom));
 }
 
-.dating-discover-panel[hidden] {
+.dating_discover_panel[hidden] {
   display: none;
 }
 
-body.vertical-dating .page-header {
+body.vertical_dating .page_header {
   max-width: min(100%, 420px);
   margin-inline: auto;
   margin-bottom: var(--space-3);
   padding-bottom: var(--space-2);
 }
 
-body.vertical-dating header h1 {
+body.vertical_dating header h1 {
   font-family: var(--font);
   font-weight: var(--weight-bold);
   font-size: clamp(1.5rem, 5vw, 1.875rem);
@@ -158,24 +158,24 @@ body.vertical-dating header h1 {
   margin: var(--space-1) 0 0;
 }
 
-body.vertical-dating header nav {
+body.vertical_dating header nav {
   display: flex;
   gap: 4px;
   flex-wrap: wrap;
 }
 
-body.vertical-dating .button-ghost {
+body.vertical_dating .button_ghost {
   color: var(--dating-muted);
   border-color: var(--border);
   font: var(--text-extra-small) / 1 var(--font);
 }
 
-body.vertical-dating .dating-discover {
+body.vertical_dating .dating_discover {
   max-width: min(100%, 420px);
   margin-inline: auto;
 }
 
-body.vertical-dating .swipe-card {
+body.vertical_dating .swipe_card {
   background: var(--dating-card);
   border-color: var(--dating-border);
   border-radius: var(--radius-card);
@@ -187,8 +187,8 @@ body.vertical-dating .swipe-card {
    (6.05:1 under the light ground) and dark mode's bright teal (the ink there is
    the dark ground itself, ≈4.6:1 against #16181c), so the one filled button
    clears AA both ways. */
-body.vertical-dating .button-primary,
-body.vertical-dating .swipe-signin {
+body.vertical_dating .button_primary,
+body.vertical_dating .swipe_signin {
   background: var(--dating-accent-ink);
   color: var(--dating-bg);
   border: none;
@@ -196,7 +196,7 @@ body.vertical-dating .swipe-signin {
   font-weight: var(--weight-bold);
 }
 
-body.vertical-dating .empty {
+body.vertical_dating .empty {
   max-width: min(100%, 420px);
   margin-inline: auto;
   text-align: center;
@@ -204,7 +204,7 @@ body.vertical-dating .empty {
   padding: var(--space-8) var(--space-4);
 }
 
-.like-list {
+.like_list {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -214,7 +214,7 @@ body.vertical-dating .empty {
   max-width: min(100%, 420px);
 }
 
-.like-card {
+.like_card {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -223,7 +223,7 @@ body.vertical-dating .empty {
   border-radius: var(--radius-card);
 }
 
-.like-comment {
+.like_comment {
   margin: 0;
   font-style: italic;
 }

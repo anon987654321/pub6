@@ -24,15 +24,15 @@ class MenuControllerTest < ActionDispatch::IntegrationTest
     get root_url
 
     assert_response :success
-    assert_select "header.brand-bar a.brand-link" do
-      assert_select "img.brand-logo[src=?][alt=?]", "/logo.svg", I18n.t("app.brand")
-      assert_select "span.brand-name", text: I18n.t("app.name")
+    assert_select "header.brand_bar a.brand_link" do
+      assert_select "img.brand_logo[src=?][alt=?]", "/logo.svg", I18n.t("app.brand")
+      assert_select "span.brand_name", text: I18n.t("app.name")
     end
   end
 
   test "a menu card is named by everything it shows, not the dish name alone" do
     get root_url
-    card = Nokogiri::HTML(response.body).at_css("a.item-card-hit")
+    card = Nokogiri::HTML(response.body).at_css("a.item_card_hit")
 
     assert_nil card["aria-label"]
     assert_includes card.text, @item.name
@@ -84,7 +84,7 @@ class MenuControllerTest < ActionDispatch::IntegrationTest
 
     get menu_item_url(@item)
     page = Nokogiri::HTML(response.body)
-    legend = page.css("fieldset.option-group legend").find { |node| node.text.include?(I18n.t("menu.sauces")) }
+    legend = page.css("fieldset.option_group legend").find { |node| node.text.include?(I18n.t("menu.sauces")) }
 
     assert_includes legend.text, I18n.t("menu.sauce_limit", count: Cart::MAX_SAUCES)
     notice = page.at_css("[data-item-sheet-target=sauceNotice]")
@@ -94,8 +94,8 @@ class MenuControllerTest < ActionDispatch::IntegrationTest
 
   test "food photos are sized WebP pictures with a reserved box" do
     get menu_item_url(@item)
-    picture = Nokogiri::HTML(response.body).at_css(".sheet-head picture")
-    img = picture.at_css("img.sheet-photo")
+    picture = Nokogiri::HTML(response.body).at_css(".sheet_head picture")
+    img = picture.at_css("img.sheet_photo")
 
     assert_equal %w[320 320 async], [ img["width"], img["height"], img["decoding"] ]
     srcset = picture.at_css("source[type='image/webp']")["srcset"]
@@ -107,13 +107,13 @@ class MenuControllerTest < ActionDispatch::IntegrationTest
     end
 
     get root_url
-    card = Nokogiri::HTML(response.body).at_css(".item-card picture img.item-photo")
+    card = Nokogiri::HTML(response.body).at_css(".item_card picture img.item_photo")
     assert_equal %w[56 lazy], [ card["width"], card["loading"] ]
   end
 
   test "the category chips are watched for the section in view" do
     get root_url
-    nav = Nokogiri::HTML(response.body).at_css("nav.category-chips")
+    nav = Nokogiri::HTML(response.body).at_css("nav.category_chips")
 
     assert_equal "category-spy", nav["data-controller"]
     assert_equal "chip", nav.at_css("a.chip")["data-category-spy-target"]
@@ -123,14 +123,14 @@ class MenuControllerTest < ActionDispatch::IntegrationTest
     @item.update!(name: "Damaskus Kylling Shawarma — stor")
 
     get root_url
-    assert Nokogiri::HTML(response.body).at_css(".item-card picture img.item-photo"), "the photo follows the row"
+    assert Nokogiri::HTML(response.body).at_css(".item_card picture img.item_photo"), "the photo follows the row"
 
     user = customer_sign_in
     order = seed_order!(user:, kitchen: @kitchen)
     order.order_items.create!(menu_item: @item, name: "Gammelt navn", quantity: 1, unit_price_ore: 12_900,
                               line_total_ore: 12_900)
     get order_url(order)
-    assert Nokogiri::HTML(response.body).at_css(".order-line img.line-photo")
+    assert Nokogiri::HTML(response.body).at_css(".order_line img.line_photo")
   end
 
   test "every seeded photo names a dish in the seeds and a file that exists" do

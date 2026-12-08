@@ -4,18 +4,18 @@
   <div class="field">
     <%= f.label :description, t("ai.mood_describe") %>
     <div data-controller="character-counter" data-character-counter-countdown-value="true">
-  <%= f.text_area :description, value: @description, rows: 3, class: "input input--wide" , data: { character_counter_target: "input" } %>
-  <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+  <%= f.text_area :description, value: @description, rows: 3, class: "input input__wide" , data: { character_counter_target: "input" } %>
+  <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
 </div>
   </div>
   <div class="actions"><%= f.submit t("ai.match_wardrobe"), class: "button" %></div>
 <% end %>
 <% if @outfit_name.present? %>
-  <div class="ai-card">
+  <div class="ai_card">
     <%= tag.h2 @outfit_name %>
     <%= tag.p @reasoning %>
   </div>
-  <div class="item-grid"><%= render @items %></div>
+  <div class="item_grid"><%= render @items %></div>
 <% end %>
 <%# A description that matched nothing left the page as if it had not been asked. %>
 <% if @description.present? && @items.blank? %>

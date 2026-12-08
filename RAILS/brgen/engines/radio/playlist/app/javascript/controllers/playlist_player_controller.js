@@ -95,12 +95,12 @@ export default class extends Controller {
     this.#tick()
 
     if (!this.showArtworkValue && this.hasArtworkTarget) {
-      const wrap = this.artworkTarget.closest(".playlist-artwork-wrap")
+      const wrap = this.artworkTarget.closest(".playlist_artwork_wrap")
       if (wrap) wrap.style.display = "none"
       else this.artworkTarget.hidden = true
     }
     if (this.compactValue) {
-      this.element.classList.add("is-compact")
+      this.element.classList.add("is_compact")
     }
   }
 
@@ -175,7 +175,7 @@ export default class extends Controller {
     const items = this.queueItemTargets
     if (!items.length) return
 
-    const current = items.findIndex((el) => el.classList.contains("is-active"))
+    const current = items.findIndex((el) => el.classList.contains("is_active"))
     const from = current >= 0 ? current : 0
     const target = items[(from + delta + items.length) % items.length]
     if (!target) return
@@ -342,7 +342,7 @@ export default class extends Controller {
     }
 
     this.queueItemTargets.forEach(el => {
-      el.classList.toggle("is-active", el === item)
+      el.classList.toggle("is_active", el === item)
     })
 
     this.#syncPlayButton()
@@ -448,7 +448,7 @@ export default class extends Controller {
   #onEnded() {
     this.playing = false
     this.#syncPlayButton()
-    const activeIndex = this.queueItemTargets.findIndex(el => el.classList.contains("is-active"))
+    const activeIndex = this.queueItemTargets.findIndex(el => el.classList.contains("is_active"))
     const next = this.queueItemTargets[activeIndex + 1]
     if (next) next.click()
   }
@@ -459,7 +459,7 @@ export default class extends Controller {
     // two cannot share a target without one erasing the other's markup.
     if (this.hasPlayIconTarget) {
       const playing = this.hasAudioTarget && !this.audioTarget.paused
-      this.playIconTarget.classList.toggle("is-playing", playing)
+      this.playIconTarget.classList.toggle("is_playing", playing)
       this.playIconTarget.setAttribute("aria-pressed", playing ? "true" : "false")
     }
     if (!this.hasPlayBtnTarget) return
@@ -564,12 +564,12 @@ export default class extends Controller {
     if (!this.hasCommentsListTarget) return
     const list = this.commentsListTarget
     // Clear previous dynamic children (keep h3)
-    Array.from(list.querySelectorAll(".playlist-comment")).forEach(el => el.remove())
+    Array.from(list.querySelectorAll(".playlist_comment")).forEach(el => el.remove())
     const h3 = list.querySelector("h3")
     ;(this.commentsValue || []).forEach(c => {
       const button = document.createElement("button")
       button.type = "button"
-      button.className = "playlist-comment"
+      button.className = "playlist_comment"
       button.dataset.time = c.time ?? 0
       button.setAttribute("data-action", "click->playlist-player#seekToComment")
       const time = document.createElement("span")

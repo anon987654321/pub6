@@ -41,9 +41,9 @@ class MarketplaceCheckoutTest < ApplicationSystemTestCase
   test "a hero with no photo leads with its copy on a phone" do
     current_window.resize_to(390, 844)
     visit_city("markedsplass", "/")
-    heading = evaluate_script("document.querySelector('.bol-market-hero h2').getBoundingClientRect().top")
+    heading = evaluate_script("document.querySelector('.bol_market_hero h2').getBoundingClientRect().top")
     well = evaluate_script("(r => [r.top, r.height])" \
-                           "(document.querySelector('.bol-market-hero-media--empty').getBoundingClientRect())")
+                           "(document.querySelector('.bol_market_hero_media__empty').getBoundingClientRect())")
 
     assert_operator heading, :<, well[0], "the copy comes before the empty well"
     assert_operator well[1], :<=, 160, "the empty well keeps to its note"
@@ -54,15 +54,15 @@ class MarketplaceCheckoutTest < ApplicationSystemTestCase
   test "a buyer adds a listing to the cart and pays the basket with Stripe" do
     sign_in_on_city(@buyer)
     visit_city("markedsplass", "/listings/#{@listing.to_param}")
-    within(".listing-buy-bar") { click_button I18n.t("marketplace.add_to_cart") }
+    within(".listing_buy_bar") { click_button I18n.t("marketplace.add_to_cart") }
     assert wait_until { Marketplace::Order.exists?(buyer_id: @buyer.id, listing_id: @listing.id) },
            "add to cart created no order"
 
     visit_city("markedsplass", "/cart")
-    assert_selector ".cart-item", text: @listing.title
+    assert_selector ".cart_item", text: @listing.title
     # The amount is set with non-breaking spaces, so compare with spacing folded.
     total = I18n.t("marketplace.cart_total", amount: Shared::MoneyDisplay.format(@listing.price_cents))
-    assert_equal total.gsub(/[[:space:]]/, " "), find(".cart-summary > p:first-child strong").text.gsub(/[[:space:]]/, " ")
+    assert_equal total.gsub(/[[:space:]]/, " "), find(".cart_summary > p:first-child strong").text.gsub(/[[:space:]]/, " ")
 
     charged = []
     start = lambda do |order:, success_url:, cancel_url:|

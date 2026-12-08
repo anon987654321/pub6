@@ -1,7 +1,7 @@
 /* Shared semantic state signal. It carries one state in text, weight and a
    leading rule; color is never the only channel. No shadow, blur or glow. */
 
-.system-signal {
+.system_signal {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2, 0.5rem);
@@ -15,7 +15,7 @@
     border-color var(--motion-quick) ease;
 }
 
-.system-signal::before {
+.system_signal::before {
   content: "";
   inline-size: 0.5rem;
   block-size: 0.5rem;
@@ -24,22 +24,22 @@
   background: currentColor;
 }
 
-.system-signal[data-state="success"] {
+.system_signal[data-state="success"] {
   border-inline-color: var(--signal-success);
   color: var(--signal-success);
 }
 
-.system-signal[data-state="warning"] {
+.system_signal[data-state="warning"] {
   border-inline-color: var(--signal-warning);
   color: var(--signal-warning);
 }
 
-.system-signal[data-state="error"] {
+.system_signal[data-state="error"] {
   border-inline-color: var(--signal-error);
   color: var(--signal-error);
 }
 
-.system-signal[data-state="working"] {
+.system_signal[data-state="working"] {
   border-inline-color: var(--signal-info);
   animation: system-signal-pulse var(--motion-rest) var(--ease-in-out) infinite alternate;
 }
@@ -50,7 +50,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .system-signal {
+  .system_signal {
     transition: none;
     animation: none;
   }

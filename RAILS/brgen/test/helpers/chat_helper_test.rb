@@ -9,12 +9,12 @@ class ChatHelperTest < ActionView::TestCase
     out = format_chat_body("<script>alert(1)</script> run `bin/ci` now")
     assert_not_includes out, "<script>", "raw html must not survive"
     assert_includes out, "&lt;script&gt;"
-    assert_includes out, %(<code class="chat-code">bin/ci</code>)
+    assert_includes out, %(<code class="chat_code">bin/ci</code>)
   end
 
   test "code capture is escaped too" do
     out = format_chat_body("`<b>x</b>`")
-    assert_includes out, %(<code class="chat-code">&lt;b&gt;x&lt;/b&gt;</code>)
+    assert_includes out, %(<code class="chat_code">&lt;b&gt;x&lt;/b&gt;</code>)
   end
 
   test "nick_hue is deterministic and in range" do

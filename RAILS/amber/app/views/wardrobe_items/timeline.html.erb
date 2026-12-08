@@ -21,17 +21,17 @@
 
 <section aria-label="<%= t("wardrobe.life_phase_groups") %>">
   <%= tag.h2 t("wardrobe.life_phases") %>
-  <div class="style-phase-grid">
+  <div class="style_phase_grid">
     <% @timeline[:phases].each do |group| %>
-      <article class="style-phase-card" aria-labelledby="phase-<%= group[:phase] %>">
+      <article class="style_phase_card" aria-labelledby="phase-<%= group[:phase] %>">
         <header>
           <h3 id="phase-<%= group[:phase] %>"><%= group[:label] %></h3>
           <p><%= t("wardrobe.chip_items", count: group[:count]) %></p>
         </header>
         <% if group[:items].any? %>
-          <ol class="style-phase-list" role="list" data-controller="scroll-reveal">
+          <ol class="style_phase_list" role="list" data-controller="scroll-reveal">
             <% group[:items].each do |item| %>
-              <li role="listitem" class="timeline-item" data-scroll-reveal-target="item">
+              <li role="listitem" class="timeline_item" data-scroll-reveal-target="item">
                 <%= link_to item[:title], item_path(item[:id]) %>
                 <%= item[:category] %>
                 <% if item[:mood_effect].present? %>
@@ -54,7 +54,7 @@
 <section aria-label="<%= t("wardrobe.wear_history_label") %>">
   <%= tag.h2 t("wardrobe.wear_history") %>
   <% if @timeline[:wear_events].any? %>
-    <ol class="style-timeline" role="list">
+    <ol class="style_timeline" role="list">
       <% @timeline[:wear_events].each do |event| %>
         <li role="listitem">
           <%= tag.time l(event[:worn_on].to_date), datetime: event[:worn_on].to_date.iso8601 %>
@@ -65,7 +65,7 @@
             <% end %>
           </p>
           <% if event[:life_phase].present? %>
-            <span class="tag tag--phase"><%= event[:life_phase] %></span>
+            <span class="tag tag__phase"><%= event[:life_phase] %></span>
           <% end %>
           <% if event[:context].present? %>
             <p><%= event[:context] %></p>

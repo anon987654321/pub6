@@ -2,7 +2,7 @@
 // composer, empty state and the sheet it becomes on a narrow screen.
 //
 // Kept apart from _shell_widgets.scss, which stays under its length ceiling
-// without these 360 lines. Every selector carries the .nearby-chat-widget
+// without these 360 lines. Every selector carries the .nearby_chat_widget
 // prefix: one component, one file.
 //
 // Loaded by _shell_widgets with @use, which emits it just before the rest of
@@ -13,7 +13,7 @@
 /* Fleet nearby/chat bar — absolute bottom-right corner (no chrome-inset
    padding). Safe-area only for notched devices. When the progressive footer
    tab bar is open, --tab-bar-h lifts it clear of the menu. */
-.nearby-chat-widget {
+.nearby_chat_widget {
   position: fixed;
   bottom: calc(var(--tab-bar-h) + var(--safe-bottom));
   inset-inline-end: var(--safe-right);
@@ -31,7 +31,7 @@
    the chat tab's offset were two numbers kept equal by hand — and they had
    already drifted once, which is what a46dc643e was cleaning up. */
 
-.nearby-chat-widget-tab {
+.nearby_chat_widget_tab {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -42,7 +42,7 @@
   /* Square. This 8px sat flush in the bottom-right corner of the viewport, so
      it did not read as a rounded control — it read as the PAGE having a rounded
      corner, which is what it was reported as. Nothing else at the viewport edge
-     is rounded: html, body, .theme-root, .app-shell, .layout and main are all 0
+     is rounded: html, body, .theme_root, .app_shell, .layout and main are all 0
      at every width. */
   border-radius: 0;
   color: var(--text);
@@ -53,11 +53,11 @@
   cursor: pointer;
 }
 
-.nearby-chat-widget-tab:hover {
+.nearby_chat_widget_tab:hover {
   color: var(--text-secondary);
 }
 
-.nearby-chat-widget-panel {
+.nearby_chat_widget_panel {
   position: absolute;
   bottom: 0;
   inset-inline-end: 0;
@@ -83,10 +83,10 @@
    so on amber and bsdports the panel was permanently expanded. The class
    selector above also outranks the UA sheet's [hidden] rule, so being
    explicit is required, not merely defensive. */
-.nearby-chat-widget-panel[hidden] { display: none; }
+.nearby_chat_widget_panel[hidden] { display: none; }
 
 /* When open, hide the tab under the panel (panel owns the corner). */
-.nearby-chat-widget:has(.nearby-chat-widget-panel:not([hidden])) .nearby-chat-widget-tab {
+.nearby_chat_widget:has(.nearby_chat_widget_panel:not([hidden])) .nearby_chat_widget_tab {
   visibility: hidden;
   pointer-events: none;
 }
@@ -114,14 +114,14 @@
   /* Only while open. Closed, the tab stays a corner chip — and the tab is
      already visibility:hidden when the panel is open, so widening the container
      cannot stretch it. The :has() selector is the same one used above. */
-  .nearby-chat-widget:has(.nearby-chat-widget-panel:not([hidden])) {
+  .nearby_chat_widget:has(.nearby_chat_widget_panel:not([hidden])) {
     inset-inline: 0;
     /* Cover the tab bar the way a sheet should. --safe-bottom moves inside the
        panel below, so the composer still clears the home indicator. */
     bottom: 0;
   }
 
-  .nearby-chat-widget-panel {
+  .nearby_chat_widget_panel {
     width: 100%;
     /* dvh, not vh: vh is the tallest viewport, so 92vh sits partly behind the
        browser's own chrome on a phone and the composer goes under the URL bar.
@@ -144,10 +144,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nearby-chat-widget-panel { animation: none; }
+  .nearby_chat_widget_panel { animation: none; }
 }
 
-.nearby-chat-widget-header {
+.nearby_chat_widget_header {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -157,7 +157,7 @@
   flex-shrink: 0;
 }
 
-.nearby-chat-widget-header-title {
+.nearby_chat_widget_header_title {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
@@ -165,24 +165,24 @@
   margin-inline-end: auto;
 }
 
-.nearby-chat-widget-header-title strong {
+.nearby_chat_widget_header_title strong {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.nearby-chat-widget-header-title span {
+.nearby_chat_widget_header_title span {
   color: var(--text-secondary);
   font-size: var(--text-extra-small);
 }
 
-.nearby-chat-widget-header-actions {
+.nearby_chat_widget_header_actions {
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
 
-.nearby-chat-widget-messenger {
+.nearby_chat_widget_messenger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -195,20 +195,20 @@
   white-space: nowrap;
 }
 
-.nearby-chat-widget-messenger:hover,
-.nearby-chat-widget-messenger:focus-visible {
+.nearby_chat_widget_messenger:hover,
+.nearby_chat_widget_messenger:focus-visible {
   border-color: var(--accent);
   text-decoration: none;
 }
 
-.nearby-chat-widget-messenger--empty {
+.nearby_chat_widget_messenger__empty {
   width: fit-content;
   margin-top: var(--space-2);
   color: var(--accent);
   border-color: var(--accent);
 }
 
-.nearby-chat-widget-close {
+.nearby_chat_widget_close {
   background: none;
   border: none;
   color: var(--text-secondary);
@@ -224,17 +224,17 @@
   border-radius: 0;
 }
 
-.nearby-chat-widget-close:hover { color: var(--text); }
+.nearby_chat_widget_close:hover { color: var(--text); }
 
 /* Frame must flex so log scrolls and composer sticks to the bottom. */
-.nearby-chat-widget-frame {
+.nearby_chat_widget_frame {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-.nearby-chat-widget-log {
+.nearby_chat_widget_log {
   flex: 1;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -247,7 +247,7 @@
   line-height: var(--leading-normal);
 }
 
-.nearby-chat-widget-composer {
+.nearby_chat_widget_composer {
   display: flex;
   align-items: flex-end;
   gap: var(--space-2);
@@ -257,7 +257,7 @@
   font-family: var(--font);
 }
 
-.nearby-chat-widget-composer textarea {
+.nearby_chat_widget_composer textarea {
   flex: 1;
   resize: none;
   background: var(--bg);
@@ -272,30 +272,30 @@
   line-height: var(--leading-normal);
 }
 
-.nearby-chat-widget-composer textarea:focus {
+.nearby_chat_widget_composer textarea:focus {
   outline: var(--focus-ring, 2px solid Highlight);
   outline-offset: 2px;
 }
 
-.nearby-chat-widget-composer .button {
+.nearby_chat_widget_composer .button {
   flex-shrink: 0;
   min-height: var(--tap-min);
   min-width: var(--tap-min);
 }
 
-.nearby-chat-widget-composer .button:disabled {
+.nearby_chat_widget_composer .button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.nearby-chat-widget-body {
+.nearby_chat_widget_body {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
-.nearby-chat-widget-empty {
+.nearby_chat_widget_empty {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -306,24 +306,24 @@
   color: var(--text);
 }
 
-/* Scoped like `.nearby-chat-widget-log li` so the hint keeps no row padding. */
-.nearby-chat-widget-log .nearby-chat-widget-empty-item {
+/* Scoped like `.nearby_chat_widget_log li` so the hint keeps no row padding. */
+.nearby_chat_widget_log .nearby_chat_widget_empty_item {
   list-style: none;
   border-bottom: 0;
   padding: 0;
 }
 
 /* First live message should retire the empty hint without a full reload. */
-.nearby-chat-widget-log:has(li:not(.nearby-chat-widget-empty-item)) .nearby-chat-widget-empty-item {
+.nearby_chat_widget_log:has(li:not(.nearby_chat_widget_empty_item)) .nearby_chat_widget_empty_item {
   display: none;
 }
 
-.nearby-chat-widget-empty p {
+.nearby_chat_widget_empty p {
   margin: 0;
   color: var(--text-secondary);
 }
 
-.nearby-chat-widget-status {
+.nearby_chat_widget_status {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   font-family: var(--font);
@@ -334,11 +334,11 @@
   color: var(--text-secondary);
 }
 
-.nearby-chat-widget-status[hidden] {
+.nearby_chat_widget_status[hidden] {
   display: none;
 }
 
-.nearby-chat-widget-mode {
+.nearby_chat_widget_mode {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -352,7 +352,7 @@
   flex-shrink: 0;
 }
 
-.nearby-chat-widget-linkish {
+.nearby_chat_widget_linkish {
   appearance: none;
   border: 0;
   background: transparent;
@@ -368,21 +368,21 @@
   border-radius: 0;
 }
 
-.nearby-chat-widget-linkish:hover {
+.nearby_chat_widget_linkish:hover {
   color: var(--text);
 }
 
-.nearby-chat-widget-empty strong {
+.nearby_chat_widget_empty strong {
   color: var(--text);
   font-weight: var(--weight-bold);
 }
 
-.nearby-chat-widget-empty a,
-.nearby-chat-widget-cta {
+.nearby_chat_widget_empty a,
+.nearby_chat_widget_cta {
   color: var(--accent);
 }
 
-.nearby-chat-widget-cta {
+.nearby_chat_widget_cta {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -396,17 +396,17 @@
   width: fit-content;
 }
 
-.nearby-chat-widget-cta:hover {
+.nearby_chat_widget_cta:hover {
   border-color: var(--text-secondary);
   text-decoration: none;
 }
 
-.nearby-chat-widget-log li {
+.nearby_chat_widget_log li {
   padding: var(--space-1) 0;
   border: 0;
 }
 
-.nearby-chat-widget-log li:last-child {
+.nearby_chat_widget_log li:last-child {
   border-bottom: 0;
 }
 

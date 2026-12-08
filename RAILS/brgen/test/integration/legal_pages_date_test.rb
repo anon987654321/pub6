@@ -16,7 +16,7 @@ class LegalPagesDateTest < ActionDispatch::IntegrationTest
         get path
 
         assert_response :success
-        assert_select "p.legal-updated time[datetime='#{ISO}']", text: words
+        assert_select "p.legal_updated time[datetime='#{ISO}']", text: words
       end
     end
   end
@@ -34,7 +34,7 @@ class LegalPagesDateTest < ActionDispatch::IntegrationTest
     %w[/privacy /terms /cookies].each do |path|
       get path
 
-      assert_select "article.legal-prose nav[aria-label=?]", "Andre juridiske sider"
+      assert_select "article.legal_prose nav[aria-label=?]", "Andre juridiske sider"
     end
   end
 end

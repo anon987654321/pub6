@@ -1,55 +1,55 @@
 // ============================================================ module: commerce_polish
 /* Commerce polish — recommendations read as editorial product notes, not
    shopping-app clutter. The wardrobe remains the visual subject. */
-.item-detail--wardrobe .item-detail-layout {
+.item_detail__wardrobe .item_detail_layout {
   gap: clamp(1.5rem, 4vw, 4rem);
 }
 
-.item-detail--wardrobe .item-detail-facts {
+.item_detail__wardrobe .item_detail_facts {
   min-width: 0;
 }
 
-.item-detail--wardrobe .item-detail-title {
+.item_detail__wardrobe .item_detail_title {
   max-inline-size: 11ch;
   text-wrap: balance;
 }
 
-.item-detail--wardrobe .item-detail-tags {
+.item_detail__wardrobe .item_detail_tags {
   gap: 8px;
 }
 
-.item-detail--wardrobe .item-detail-fact-list {
+.item_detail__wardrobe .item_detail_fact_list {
   row-gap: 8px;
 }
 
-.item-detail--wardrobe .item-detail-section {
+.item_detail__wardrobe .item_detail_section {
   margin-block: clamp(2rem, 4vw, 3.5rem);
 }
 
-.item-detail--wardrobe .item-detail-actions {
+.item_detail__wardrobe .item_detail_actions {
   gap: 8px;
   margin-block-start: 1.5rem;
 }
 
-.item-detail--wardrobe .item-detail-actions .button {
+.item_detail__wardrobe .item_detail_actions .button {
   min-height: var(--tap-min);
   padding-inline: 1rem;
 }
 
 /* The secondary actions' disclosure takes the whole row, in the flex row and
    in the two-column grid phones get. */
-.item-detail--wardrobe .item-detail-actions > .wardrobe-more-tools {
+.item_detail__wardrobe .item_detail_actions > .wardrobe_more_tools {
   flex-basis: 100%;
   grid-column: 1 / -1;
 }
 
-.commerce-fit-list {
+.commerce_fit_list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.commerce-fit-suggestion {
+.commerce_fit_suggestion {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 8px;
@@ -58,12 +58,12 @@
   border-block-start: 1px solid var(--luxury-border);
 }
 
-.commerce-fit-suggestion:first-child {
+.commerce_fit_suggestion:first-child {
   border-block-start: 0;
   padding-block-start: 2px;
 }
 
-.commerce-fit-suggestion a {
+.commerce_fit_suggestion a {
   display: inline;
   max-inline-size: 62ch;
   font-size: var(--text-base);
@@ -71,7 +71,7 @@
   line-height: var(--leading-snug);
 }
 
-.commerce-fit-source {
+.commerce_fit_source {
   width: fit-content;
   margin: 0;
   background: transparent;
@@ -83,7 +83,7 @@
   text-transform: none;
 }
 
-.commerce-fit-reasons {
+.commerce_fit_reasons {
   display: block;
   max-inline-size: 66ch;
   color: var(--luxury-muted);
@@ -91,11 +91,11 @@
   line-height: var(--leading-snug);
 }
 
-.commerce-fit-local {
+.commerce_fit_local {
   color: var(--text);
 }
 
-.commerce-handoff-note {
+.commerce_handoff_note {
   max-inline-size: 58ch;
   margin-block-start: -4px;
   color: var(--luxury-muted);
@@ -103,21 +103,21 @@
 }
 
 @media (max-width: 767px) {
-  .item-detail--wardrobe .item-detail-layout {
+  .item_detail__wardrobe .item_detail_layout {
     gap: 1.5rem;
   }
 
-  .item-detail--wardrobe .item-detail-title {
+  .item_detail__wardrobe .item_detail_title {
     max-inline-size: none;
     font-size: clamp(2rem, 11vw, 3rem);
   }
 
-  .item-detail--wardrobe .item-detail-actions {
+  .item_detail__wardrobe .item_detail_actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .item-detail--wardrobe .item-detail-actions .button {
+  .item_detail__wardrobe .item_detail_actions .button {
     width: 100%;
   }
 }

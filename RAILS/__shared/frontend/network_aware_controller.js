@@ -6,10 +6,10 @@ import { Controller } from "@hotwired/stimulus"
 //   <body data-controller="battery-aware network-aware ...">
 //
 // Classes:
-//   .network-slow
-//   .network-save-data
+//   .network_slow
+//   .network_save_data
 //   .network-offline
-//   .power-constrained
+//   .power_constrained
 //
 // An `offline` target (shared/_offline_status) is shown while the browser
 // reports no connection, and hidden again when it comes back.
@@ -56,15 +56,15 @@ export default class extends Controller {
     }
 
     // Combined low battery + slow network (the patch's || form collapsed to
-    // battery-only; AND is what .power-constrained's comment describes).
+    // battery-only; AND is what .power_constrained's comment describes).
     const powerConstrained = this.#batteryLow && slow
     const offline = navigator.onLine === false
 
     document.documentElement.classList.toggle("network-offline", offline)
     this.offlineTargets.forEach(el => { el.hidden = !offline })
-    document.documentElement.classList.toggle("network-slow", !!slow)
-    document.documentElement.classList.toggle("network-save-data", saveData)
-    document.documentElement.classList.toggle("power-constrained", powerConstrained)
+    document.documentElement.classList.toggle("network_slow", !!slow)
+    document.documentElement.classList.toggle("network_save_data", saveData)
+    document.documentElement.classList.toggle("power_constrained", powerConstrained)
 
     this.heavyTargets.forEach(el => {
       if (el.tagName === "VIDEO" || el.tagName === "AUDIO") {

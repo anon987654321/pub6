@@ -1,42 +1,42 @@
 <% content_for :title, @playlist.name %>
 <% content_for :json_ld, json_ld_for(@playlist, type: :music_playlist) if @playlist.public_access? %>
 
-<p class="radio-back-link"><%= link_to t("playlist.back_to_radio"), root_path %></p>
+<p class="radio_back_link"><%= link_to t("playlist.back_to_radio"), root_path %></p>
 <%= render "playlist/playlists/player", playlist: @playlist, tracks: @tracks, color: params[:color], comments: @comments, track_comments: @track_comments %>
 
 <p><%= t("playlist.set_stats", plays: @playlist.plays_count.to_i, tracks: @tracks.size, comments: @comments.size) %></p>
 <% if authenticated? && Current.user == @playlist.user && @playlist.public_access? && @playlist.plays_count.to_i >= 100 %>
-  <%= button_to t("growth.referral_share"), referral_splinters_path, params: { vertical: "playlist" }, method: :post, form: { class: "playlist-referral" }, class: "button button-ghost" %>
+  <%= button_to t("growth.referral_share"), referral_splinters_path, params: { vertical: "playlist" }, method: :post, form: { class: "playlist_referral" }, class: "button button_ghost" %>
 <% end %>
 
 <% if authenticated? && (Current.user == @playlist.user || @playlist.collaborations.exists?(user: Current.user, role: %w[owner editor])) %>
-  <section class="playlist-admin" aria-label="<%= t("playlist.management") %>">
+  <section class="playlist_admin" aria-label="<%= t("playlist.management") %>">
     <nav class="cluster" aria-label="<%= t("playlist.actions") %>">
-      <%= link_to t("actions.edit"), edit_playlist_path(@playlist), class: "button button-ghost" %>
-      <%= link_to t("playlist.analytics"), analytics_playlist_path(@playlist), class: "button button-ghost" if Current.user == @playlist.user %>
-      <%= button_to t("actions.delete"), playlist_path(@playlist), method: :delete, data: { turbo_confirm: t("actions.confirm_delete") }, class: "button button-danger" %>
+      <%= link_to t("actions.edit"), edit_playlist_path(@playlist), class: "button button_ghost" %>
+      <%= link_to t("playlist.analytics"), analytics_playlist_path(@playlist), class: "button button_ghost" if Current.user == @playlist.user %>
+      <%= button_to t("actions.delete"), playlist_path(@playlist), method: :delete, data: { turbo_confirm: t("actions.confirm_delete") }, class: "button button_danger" %>
     </nav>
 
     <details>
       <summary><%= t("playlist.add_track") %></summary>
-      <div class="form-wrap form-wrap--flush">
+      <div class="form_wrap form_wrap__flush">
         <%= form_with url: playlist_tracks_path(@playlist), scope: :playlist_track do |f| %>
           <div class="field"><%= f.text_field :title, placeholder: t("playlist.title"), aria: { label: t("playlist.title") } %></div>
           <div class="field"><%= f.text_field :artist, placeholder: t("playlist.artist"), aria: { label: t("playlist.artist") } %></div>
           <div class="field"><%= f.select :source_type, Playlist::Track::SOURCE_TYPES.map { |type| [type.humanize, type] }, { include_blank: t("playlist.source") }, { aria: { label: t("playlist.source") } } %></div>
           <div class="field"><%= f.url_field :source_url, placeholder: t("playlist.url_optional"), aria: { label: t("playlist.url_optional") }, inputmode: "url" %></div>
           <div class="field"><%= f.datetime_field :expires_at, aria: { label: t("playlist.expires_at") } %></div>
-          <div class="field"><%= f.submit t("takeaway.add"), class: "button button-primary" %></div>
+          <div class="field"><%= f.submit t("takeaway.add"), class: "button button_primary" %></div>
         <% end %>
       </div>
     </details>
 
     <details>
       <summary><%= t("playlist.import_links") %></summary>
-      <div class="form-wrap form-wrap--flush">
+      <div class="form_wrap form_wrap__flush">
         <%= form_with url: playlist_imports_path(@playlist), method: :post do |f| %>
           <div class="field"><%= f.text_area :urls, rows: 4, placeholder: t("playlist.import_urls_placeholder"), aria: { label: t("playlist.import_urls_placeholder") } %></div>
-          <div class="field"><%= f.submit t("playlist.import"), class: "button button-primary" %></div>
+          <div class="field"><%= f.submit t("playlist.import"), class: "button button_primary" %></div>
         <% end %>
       </div>
     </details>
@@ -58,7 +58,7 @@
     <% if @tracks.any? %>
       <details>
         <summary><%= t("playlist.reorder_tracks") %></summary>
-        <ol class="playlist-reorder" data-controller="sortable" data-sortable-param-name-value="position">
+        <ol class="playlist_reorder" data-controller="sortable" data-sortable-param-name-value="position">
           <% @tracks.each do |entry| %>
             <li data-sortable-update-url="<%= playlist_track_path(@playlist, entry) %>">
               <%= entry.track.title %>

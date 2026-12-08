@@ -20,7 +20,7 @@ class VerticalFrontPageContractTest < Minitest::Test
 
     assert_includes brgen, 'render "shared/post_card"'
     assert_includes amber, 'render "shared/post_card"'
-    assert_includes card, 'class: "feed-card post-reading-card"'
+    assert_includes card, 'class: "feed_card post_reading_card"'
     assert_includes rail, "dom_id(post, :vote_rail)"
   end
 
@@ -28,11 +28,11 @@ class VerticalFrontPageContractTest < Minitest::Test
   FRONT_PAGE_MARKERS = {
     "marketplace" => [
       "brgen/engines/marketplace/app/views/marketplace/listings/index.html.erb",
-      ["bol-market-hero", "listing-kinds"],
+      ["bol_market_hero", "listing_kinds"],
     ],
     "dating" => [
       "brgen/engines/dating/app/views/dating/home/index.html.erb",
-      ["dating-discover-panel", 'data-controller="swipe"'],
+      ["dating_discover_panel", 'data-controller="swipe"'],
     ],
     "tv" => [
       "brgen/engines/radio/tv/app/views/tv/home/index.html.erb",

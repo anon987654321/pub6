@@ -31,7 +31,7 @@ class SharedChromeBehaviourTest < ApplicationSystemTestCase
   # new visitor light and then black.
   test "the theme toggle keeps the server's dark and swaps light and dark" do
     visit_city(nil, "/")
-    toggle = find("button.theme-toggle")
+    toggle = find("button.theme_toggle")
     assert_equal "dark", theme
     assert_nil stored_theme
     assert_equal label(:dark), toggle["aria-label"]
@@ -110,8 +110,8 @@ class SharedChromeBehaviourTest < ApplicationSystemTestCase
       evaluate_script("(r => r.left + r.width / 2)(document.querySelector(arguments[0]).getBoundingClientRect())",
                       selector)
     end
-    title = centre.call(".page-header h1")
-    actions = centre.call(".page-header > div")
+    title = centre.call(".page_header h1")
+    actions = centre.call(".page_header > div")
     assert_in_delta title, actions, 2, "the actions share the title's centre"
   end
 

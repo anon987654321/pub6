@@ -83,7 +83,7 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
 
     get playlist.hosted_tracks_path, params: { q: "marker", genre: "techno" }
     assert_response :success
-    assert_select ".radio-track-card", count: 1
+    assert_select ".radio_track_card", count: 1
     assert_includes response.body, public_track.title
     assert_not_includes response.body, hidden.title
 
@@ -94,7 +94,7 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
     sign_in_as(@owner)
     get playlist.hosted_tracks_path, params: { mine: "1" }
     assert_includes response.body, hidden.title
-    assert_select ".radio-track-card-share", count: 1
+    assert_select ".radio_track_card_share", count: 1
   end
 
   test "creator catalogue names only creators with visible recordings and preserves its filters" do
@@ -106,7 +106,7 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
     get playlist.hosted_tracks_path, params: { creator: @owner.id, q: "catalogue" }
     assert_response :success
     assert_select "h1", text: /#{Regexp.escape(@owner.display_name)}/
-    assert_select ".radio-track-card", count: 1
+    assert_select ".radio_track_card", count: 1
     assert_includes response.body, visible.title
     assert_not_includes response.body, hidden.title
     assert_not_includes response.body, "Other catalogue marker"
@@ -115,7 +115,7 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
     visible.update!(privacy: "private")
     get playlist.hosted_tracks_path, params: { creator: @owner.id }
     assert_response :success
-    assert_select ".radio-track-card", count: 0
+    assert_select ".radio_track_card", count: 0
     assert_select "h1", text: /#{Regexp.escape(@owner.display_name)}/, count: 0
   end
 
@@ -332,8 +332,8 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
     sign_in_as(@friend)
 
     get playlist.hosted_track_path(track)
-    assert_select "button.playlist-comment[data-time]"
-    assert_select ".playlist-now-playing[aria-live=polite]"
+    assert_select "button.playlist_comment[data-time]"
+    assert_select ".playlist_now_playing[aria-live=polite]"
     assert_select "[data-playlist-player-pause-label-value=?]", I18n.t("playlist.pause")
   end
 

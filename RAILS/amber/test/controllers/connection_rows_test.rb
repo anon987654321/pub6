@@ -33,7 +33,7 @@ class ConnectionRowsTest < ActionDispatch::IntegrationTest
   test "rows link to the other person and an accepted one offers a message" do
     get connections_path
     assert_select "article a[href=?]", user_path(@stranger)
-    assert_select "article .avatar-initials", 2
+    assert_select "article .avatar_initials", 2
     assert_select "article a[href=?]", messages_path(recipient_id: @friend.id), text: I18n.t("actions.message")
     assert_select "article a[href=?]", messages_path(recipient_id: @stranger.id), 0
 

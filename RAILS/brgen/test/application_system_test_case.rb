@@ -99,8 +99,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # something on the page. Either may be absent on a later visit.
   def answer_first_visit
     decline_optional_cookies if has_css?("#cookie-consent-banner", wait: 3)
-    find("button.welcome-onboarding-close", wait: 5).click if has_css?("button.welcome-onboarding-close", wait: 3)
+    find("button.welcome_onboarding_close", wait: 5).click if has_css?("button.welcome_onboarding_close", wait: 3)
     assert_no_selector "#cookie-consent-banner", visible: true, wait: 5
-    assert_no_selector "button.welcome-onboarding-close", wait: 5
+    assert_no_selector "button.welcome_onboarding_close", wait: 5
   end
 end

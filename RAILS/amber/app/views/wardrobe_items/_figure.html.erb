@@ -8,10 +8,10 @@
   service that produced the numbers deals only in numbers.
 %>
 <figure class="viz" aria-labelledby="viz-<%= id %>-title">
-  <figcaption class="viz-head">
-    <h3 class="viz-title" id="viz-<%= id %>-title"><%= title %></h3>
+  <figcaption class="viz_head">
+    <h3 class="viz_title" id="viz-<%= id %>-title"><%= title %></h3>
     <% if local_assigns[:caption].present? %>
-      <p class="viz-caption"><%= caption %></p>
+      <p class="viz_caption"><%= caption %></p>
     <% end %>
   </figcaption>
 
@@ -19,22 +19,22 @@
     <%# empty_state: no-action-ok — nothing to plot is a legible answer %>
     <p><%= local_assigns[:empty] %></p>
   <% else %>
-    <ol class="viz-rows">
+    <ol class="viz_rows">
       <% rows.each do |row| %>
-        <li class="viz-row">
-          <span class="viz-label">
-            <span class="viz-label-text">
+        <li class="viz_row">
+          <span class="viz_label">
+            <span class="viz_label_text">
               <%= row[:href].present? ? link_to(row[:label], row[:href]) : row[:label] %>
             </span>
-            <% if row[:note].present? %><span class="viz-note"><%= row[:note] %></span><% end %>
+            <% if row[:note].present? %><span class="viz_note"><%= row[:note] %></span><% end %>
           </span>
           <%# The value printed beside the bar is the accessible reading of it,
               so the track itself carries no semantics. A zero share draws no
               fill at all rather than a misleading sliver. %>
-          <span class="viz-track" aria-hidden="true">
-            <% if row[:share].to_f.positive? %><span class="viz-fill" style="--share: <%= row[:share] %>"></span><% end %>
+          <span class="viz_track" aria-hidden="true">
+            <% if row[:share].to_f.positive? %><span class="viz_fill" style="--share: <%= row[:share] %>"></span><% end %>
           </span>
-          <span class="viz-value"><%= row[:value] %></span>
+          <span class="viz_value"><%= row[:value] %></span>
         </li>
       <% end %>
     </ol>

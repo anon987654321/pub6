@@ -10,18 +10,18 @@ class FeedComposerMarkupTest < ActionDispatch::IntegrationTest
     host! "brgen.no"
     get root_path
     assert_response :success
-    @launcher = Nokogiri::HTML(response.body).at_css(".compose-launcher")
+    @launcher = Nokogiri::HTML(response.body).at_css(".compose_launcher")
   end
 
   test "the draft is kept by the shared draft store" do
-    form = @launcher.at_css("dialog form.composer-form")
+    form = @launcher.at_css("dialog form.composer_form")
 
     assert_includes form["data-controller"].split, "draft-store"
     assert_equal "brgen-feed-compose", form["data-draft-store-key-value"]
   end
 
   test "the composer counts what is written beside the Live cap" do
-    body = @launcher.at_css(".composer-body")
+    body = @launcher.at_css(".composer_body")
 
     assert_includes body["data-controller"].split, "character-counter"
     assert_equal "input", body.at_css("textarea")["data-character-counter-target"]

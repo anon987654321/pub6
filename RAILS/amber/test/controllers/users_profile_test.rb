@@ -18,7 +18,7 @@ class UsersProfileTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "title", text: "#{@owner.display_name} — Amber"
     assert_select "h2", text: I18n.t("users.outfits")
-    assert_select ".item-grid article##{ActionView::RecordIdentifier.dom_id(@outfit)}"
+    assert_select ".item_grid article##{ActionView::RecordIdentifier.dom_id(@outfit)}"
   end
 
   # Posts rendered as bare siblings, and the empty state invited whoever was
@@ -27,7 +27,7 @@ class UsersProfileTest < ActionDispatch::IntegrationTest
     Post.create!(user: @owner, body: "Ny jakke")
 
     get user_path(@owner)
-    assert_select "ul.post-card-list > li", 1
+    assert_select "ul.post_card_list > li", 1
   end
 
   test "only the owner is invited to write a first post" do
@@ -64,10 +64,10 @@ class UsersProfileTest < ActionDispatch::IntegrationTest
     post session_path, params: { email_address: @owner.email_address, password: "password" }
 
     get user_path(@owner)
-    assert_select ".item-grid article.item-card##{ActionView::RecordIdentifier.dom_id(item)}" do
-      assert_select ".item-photo--placeholder", text: "O"
-      assert_select "a.item-title[href=?]", item_path(item), text: "Wool coat"
-      assert_select ".item-meta span", text: "navy"
+    assert_select ".item_grid article.item_card##{ActionView::RecordIdentifier.dom_id(item)}" do
+      assert_select ".item_photo__placeholder", text: "O"
+      assert_select "a.item_title[href=?]", item_path(item), text: "Wool coat"
+      assert_select ".item_meta span", text: "navy"
       assert_select "form", 0
     end
   end

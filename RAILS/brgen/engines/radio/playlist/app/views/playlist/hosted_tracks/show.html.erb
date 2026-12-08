@@ -1,7 +1,7 @@
 <% content_for :title, @track.title %>
 
 <% if @track.user_id && @track.playable_by?(nil) %>
-  <p class="radio-back-link"><%= link_to t("playlist.creator_recordings", creator: @track.user.display_name), hosted_tracks_path(creator: @track.user_id) %></p>
+  <p class="radio_back_link"><%= link_to t("playlist.creator_recordings", creator: @track.user.display_name), hosted_tracks_path(creator: @track.user_id) %></p>
 <% end %>
 <%= render "playlist/playlists/share_track", track: @track %>
 
@@ -29,10 +29,10 @@
 <% end %>
 
 <% if authenticated? && @track.user_id == Current.user.id %>
-  <section class="playlist-admin" aria-label="<%= t("aria.track_management") %>">
+  <section class="playlist_admin" aria-label="<%= t("aria.track_management") %>">
     <div class="cluster">
-      <%= link_to t("actions.edit"), edit_hosted_track_path(@track), class: "button button-ghost" %>
-      <%= button_to t("actions.delete"), hosted_track_path(@track), method: :delete, data: { turbo_confirm: t("actions.confirm_delete") }, class: "button button-danger" %>
+      <%= link_to t("actions.edit"), edit_hosted_track_path(@track), class: "button button_ghost" %>
+      <%= button_to t("actions.delete"), hosted_track_path(@track), method: :delete, data: { turbo_confirm: t("actions.confirm_delete") }, class: "button button_danger" %>
     </div>
     <% if @versions.any? %>
       <h2><%= t("playlist.audio_history") %></h2>
@@ -42,7 +42,7 @@
             <%= version.original_filename %> · <%= l(version.created_at.to_date) %>
             <% if version.audio_file.attached? && @track.playable_by?(Current.user) %>
               <%= audio_tag version_audio_hosted_track_path(@track, version_id: version.id), controls: true, preload: "none" %>
-              <%= button_to t("playlist.restore_version"), hosted_track_path(@track), method: :patch, params: { track: { restore_version_id: version.id } }, class: "button button-ghost" %>
+              <%= button_to t("playlist.restore_version"), hosted_track_path(@track), method: :patch, params: { track: { restore_version_id: version.id } }, class: "button button_ghost" %>
             <% end %>
           </li>
         <% end %>
@@ -51,14 +51,14 @@
   </section>
 <% end %>
 
-<section class="playlist-analytics" aria-label="<%= t("aria.track_analytics") %>">
+<section class="playlist_analytics" aria-label="<%= t("aria.track_analytics") %>">
   <%= tag.h3 t("playlist.analytics") %>
   <p><%= t("playlist.track_stats", plays: @track.listens.count, comments: @comments.size, versions: @track.audio_versions.count) %></p>
   <p><%= t("playlist.privacy_line", value: @track.privacy.presence || t("playlist.privacy_private")) %> <% if @track.expires_at %><%= t("playlist.expires_on", date: l(@track.expires_at.to_date)) %><% end %></p>
 </section>
 
 <% if @comments.any? %>
-  <section class="playlist-details">
+  <section class="playlist_details">
     <%= tag.h2 t("playlist.timestamped_comments") %>
     <% @comments.each do |comment| %>
       <article>

@@ -58,7 +58,7 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
     get post_path(post_record)
 
     assert_response :success
-    assert_select ".comment-author", text: "anon", count: 1
+    assert_select ".comment_author", text: "anon", count: 1
     refute_includes response.body, author.username
   end
 
@@ -177,10 +177,10 @@ class CommentsControllerTest < ActionDispatch::IntegrationTest
 
       get post_path(post_record)
 
-      assert_select "a.comment-author[href=?]", user_path(author)
-      assert_select "a.comment-author[href=?]", user_path(reader)
-      assert_select ".comment-op", count: 1, text: I18n.t("comments.op_badge", locale: :nb)
-      assert_select "a.comment-permalink[href=?] time", "#comment_#{own.id}"
+      assert_select "a.comment_author[href=?]", user_path(author)
+      assert_select "a.comment_author[href=?]", user_path(reader)
+      assert_select ".comment_op", count: 1, text: I18n.t("comments.op_badge", locale: :nb)
+      assert_select "a.comment_permalink[href=?] time", "#comment_#{own.id}"
     end
   end
 

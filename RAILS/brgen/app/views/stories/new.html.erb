@@ -5,7 +5,7 @@
 
 <%= form_with model: @story do |f| %>
   <% if @story.errors.any? %>
-    <ul class="form-errors" role="alert">
+    <ul class="form_errors" role="alert">
       <% @story.errors.full_messages.each do |msg| %><li><%= msg %></li><% end %>
     </ul>
   <% end %>
@@ -23,7 +23,7 @@
     <%= f.label :caption, t("stories.caption") %>
     <div data-controller="character-counter" data-character-counter-countdown-value="true">
       <%= f.text_field :caption, maxlength: 280, data: { character_counter_target: "input" } %>
-      <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+      <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
     </div>
   </div>
 
@@ -44,7 +44,7 @@
   <% end %>
 
   <p>
-    <%= f.submit t("stories.post"), class: "button button-primary" %>
-    <%= link_to t("actions.cancel"), stories_path, class: "button button-ghost" %>
+    <%= f.submit t("stories.post"), class: "button button_primary" %>
+    <%= link_to t("actions.cancel"), stories_path, class: "button button_ghost" %>
   </p>
 <% end %>

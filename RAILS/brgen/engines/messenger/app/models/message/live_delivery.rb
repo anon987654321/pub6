@@ -31,7 +31,7 @@ class Message
       fresh = reloaded_for_render
       fresh.broadcast_append_to(
         fresh.conversation,
-        targets: ".conversation-log[data-conversation-id='#{fresh.conversation_id}']",
+        targets: ".conversation_log[data-conversation-id='#{fresh.conversation_id}']",
         partial: "messages/message",
         locals: { message: fresh, broadcast: true },
       )
@@ -44,7 +44,7 @@ class Message
       fresh = reloaded_for_render
       fresh.broadcast_replace_to(
         fresh.conversation,
-        targets: ".conversation-log[data-conversation-id='#{fresh.conversation_id}'] > ##{ActionView::RecordIdentifier.dom_id(fresh)}",
+        targets: ".conversation_log[data-conversation-id='#{fresh.conversation_id}'] > ##{ActionView::RecordIdentifier.dom_id(fresh)}",
         partial: "messages/message",
         locals: { message: fresh, broadcast: true },
       )

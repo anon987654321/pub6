@@ -12,7 +12,7 @@ class ChannelsControllerTest < ActionDispatch::IntegrationTest
   test "index lists public channel rooms" do
     get channels_path
     assert_response :success
-    assert_includes response.body, "channels-index"
+    assert_includes response.body, "channels_index"
     assert_includes response.body, "#brgen"
     assert_includes response.body, "#marketplace"
     assert_includes response.body, channel_path("dating")
@@ -23,9 +23,9 @@ class ChannelsControllerTest < ActionDispatch::IntegrationTest
       get channel_path("brgen")
     end
     assert_response :success
-    assert_includes response.body, "channel-room"
+    assert_includes response.body, "channel_room"
     assert_includes response.body, "#brgen"
-    assert_includes response.body, "channel-log"
+    assert_includes response.body, "channel_log"
 
     channel = Conversation.find_by!(slug: "brgen")
     assert channel.channel?
@@ -53,10 +53,10 @@ class ChannelsControllerTest < ActionDispatch::IntegrationTest
     get "/"
 
     assert_response :success
-    rooms = css_select(".messenger-rail-room")
+    rooms = css_select(".messenger_rail_room")
     assert_equal Conversation::CHANNELS.size, rooms.size
     rooms.each do |room|
-      assert_match(/\A[[:upper:]]\z/, room.at_css(".messenger-rail-hash").text.strip, room["aria-label"])
+      assert_match(/\A[[:upper:]]\z/, room.at_css(".messenger_rail_hash").text.strip, room["aria-label"])
       assert room["aria-label"].start_with?("#"), room["aria-label"]
     end
   end
@@ -78,9 +78,9 @@ class ChannelsControllerTest < ActionDispatch::IntegrationTest
       get channel_path("brgen")
 
       assert_response :success
-      assert_includes response.body, "channel-room"
+      assert_includes response.body, "channel_room"
       assert_includes response.body, "#brgen · #{@city.name}"
-      assert_includes response.body, "channel-log"
+      assert_includes response.body, "channel_log"
 
       channel = Conversation.find_by!(slug: "brgen", city_id: @city.id)
       assert channel.messages.exists?, "welcome line from host bot"

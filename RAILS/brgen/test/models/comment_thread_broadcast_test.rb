@@ -37,7 +37,7 @@ class CommentThreadBroadcastTest < ActiveSupport::TestCase
     assert append.key?("data-viewer-neutral")
     html = append.at_css("template").inner_html
     assert_includes html, "Første"
-    assert_not_includes html, "comment-delete", "the writer's delete button must not go to every reader"
+    assert_not_includes html, "comment_delete", "the writer's delete button must not go to every reader"
     assert(streams.any? { |stream| stream["action"] == "remove" && stream["target"] == "comments_empty" })
   end
 

@@ -24,7 +24,7 @@ class SharedChromeSourceContractTest < Minitest::Test
       File.read(path, encoding: "UTF-8").scan(/^([^\n{}]*)\{([^}]*)\}/m).filter_map do |selector, body|
         next unless body.match?(/^\s*outline:\s*(?:none|0)\b/)
         pointer_only = selector.split(",").all? { _1.include?(":focus:not(:focus-visible)") }
-        next if pointer_only || selector.include?(".brand-text")
+        next if pointer_only || selector.include?(".brand_text")
 
         "#{path.delete_prefix("#{ROOT}/")}: #{selector.strip}"
       end
@@ -37,10 +37,10 @@ class SharedChromeSourceContractTest < Minitest::Test
   def test_buttons_hover_only_under_a_hovering_pointer_and_use_the_main_motion_tokens
     buttons = read("__shared/app/assets/stylesheets/_buttons.scss")
     assert_match(/@media \(hover: hover\) \{\s*\.button:hover \{/, buttons)
-    assert_match(/@media \(hover: hover\) \{\s*\.button\.button-ghost:hover \{/, buttons)
+    assert_match(/@media \(hover: hover\) \{\s*\.button\.button_ghost:hover \{/, buttons)
     amber = read("amber/app/assets/stylesheets/application.scss")
     assert_match(/@media \(hover: hover\) \{\s*body\[data-surface="luxury"\] \.button:hover \{/, amber)
-    assert_match(/@media \(hover: hover\) \{\s*body\[data-surface="luxury"\] \.item-card-actions :is\(a, button\):hover \{/, amber)
+    assert_match(/@media \(hover: hover\) \{\s*body\[data-surface="luxury"\] \.item_card_actions :is\(a, button\):hover \{/, amber)
     stylesheets = app_sources("*.scss").map { File.read(_1, encoding: "UTF-8") }.join
     refute_match(/--(?:ease-m3-spring|duration-m3-short)/, stylesheets)
     assert_includes buttons, "transform var(--transition-fast) var(--ease-spring)"
@@ -49,7 +49,7 @@ class SharedChromeSourceContractTest < Minitest::Test
   # shared-012, shared-014
   def test_markup_names_no_double_dash_modifier_for_avatars_toasts_or_cookie_purposes
     sources = app_sources("*.{erb,rb,js,scss}").reject { _1.include?("/test/") }
-    found = sources.select { File.read(_1, encoding: "UTF-8").match?(/\b(?:avatar|toast|cookie-purpose)--\w/) }
+    found = sources.select { File.read(_1, encoding: "UTF-8").match?(/\b(?:avatar|toast|cookie[-_]purpose)(?:--|__)\w/) }
     assert_empty found.map { _1.delete_prefix("#{ROOT}/") }
     avatar = read("__shared/app/views/shared/_avatar.html.erb")
     assert_includes avatar, %(t("shared.avatar.alt"))

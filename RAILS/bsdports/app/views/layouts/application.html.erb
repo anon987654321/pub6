@@ -41,7 +41,7 @@
   <%= json_ld_script(website_json_ld(site_name: "BSDports", url: root_url, description: "Full-text search for OpenBSD ports.")) %>
   <%= javascript_importmap_tags %>
 </head>
-<body class="wscons <%= "auth-surface" if controller_path.in?(%w[sessions passwords]) %>"
+<body class="wscons <%= "auth_surface" if controller_path.in?(%w[sessions passwords]) %>"
       data-layout="document"
       data-layout-contract="shared-layout"
       data-surface="wscons"
@@ -50,7 +50,7 @@
       data-feed-hotkey-help-value="<%= t("hotkeys.help") %>"
       data-feed-hotkey-coach-value="<%= t("hotkeys.coach") %>"
       data-feed-hotkey-coach-dismiss-value="<%= t("hotkeys.coach_dismiss") %>">
-<a class="skip-link" href="#main-content"><%= t("skip_to_content") %></a>
+<a class="skip_link" href="#main-content"><%= t("skip_to_content") %></a>
     <%# The shared icon sprite: every icon(...) <use> resolves against it. The
         shared theme toggle's sun icon was referencing symbols this app never
         included. %>
@@ -59,8 +59,8 @@
     not the same thing and is not in the same place as brgen's or amber's. After
     the skip link, which must stay the first focusable element. %>
 <%= render "shared/brand_mark", label: "bsdports" %>
-<div class="app-shell">
-<nav class="nav-visible" data-pwa-primary-nav data-turbo-permanent aria-label="<%= t("nav.primary_nav") %>">
+<div class="app_shell">
+<nav class="nav_visible" data-pwa-primary-nav data-turbo-permanent aria-label="<%= t("nav.primary_nav") %>">
   <%# The wordmark is shared/_brand_mark, fixed top-left above this nav. A
       second copy inside the nav was the same link twice, 9px apart. %>
   <%# The section, not the exact URL: "/" is the ports index and a port page is
@@ -70,17 +70,17 @@
   <%= link_to t("nav.ports"), ports_path, aria: { current: section_current.("ports") } %>
   <%= link_to t("nav.categories"), categories_path, aria: { current: section_current.("categories") } %>
   <%= link_to t("nav.maintainers"), maintainers_path, aria: { current: section_current.("maintainers") } %>
-  <div class="nav-actions">
+  <div class="nav_actions">
     <% if authenticated? %>
       <%= render "shared/inbox_link" %>
       <%# destructive: no-confirm-ok — reversible — signing out, and signing in again is the same click %>
-      <%= link_to t("nav.sign_out"), session_path, class: "button button-ghost", data: { turbo_method: :delete, turbo_prefetch: false } %>
+      <%= link_to t("nav.sign_out"), session_path, class: "button button_ghost", data: { turbo_method: :delete, turbo_prefetch: false } %>
     <% else %>
-      <%= link_to t("nav.sign_in"), new_session_path, class: "button button-ghost" %>
+      <%= link_to t("nav.sign_in"), new_session_path, class: "button button_ghost" %>
     <% end %>
   </div>
 </nav>
-<%= tag.p(alert, role: "alert", class: "flash-alert") if alert %>
+<%= tag.p(alert, role: "alert", class: "flash_alert") if alert %>
 <main id="main-content" role="main">
   <%= render "shared/offline_status" %>
   <%# A third link home lived here, class="logo", inside main. With the nav's
@@ -92,7 +92,7 @@
     second. Plain links, so they work before any JavaScript; the choice sticks
     in the session. %>
 <% content_for :site_footer_columns do %>
-  <%= tag.nav locale_links, class: "site-footer-col", aria: { label: t("footer.language") } %>
+  <%= tag.nav locale_links, class: "site_footer_col", aria: { label: t("footer.language") } %>
 <% end %>
 <%= render "shared/site_legal_footer" %>
 </div>

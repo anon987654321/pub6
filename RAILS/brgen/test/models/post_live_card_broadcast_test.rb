@@ -70,7 +70,7 @@ class PostLiveCardBroadcastTest < ActiveSupport::TestCase
     assert_includes html, "Rettet tittel"
     # Rendered for nobody, the rail is a visitor's: arrows that open the sign-in
     # prompt, never a form that votes as the editor.
-    assert_not_includes html, "post-vote-form", "a card for the stream must not carry the editor's vote buttons"
+    assert_not_includes html, "post_vote_form", "a card for the stream must not carry the editor's vote buttons"
     assert_not_includes html, %(aria-pressed="true")
   end
 

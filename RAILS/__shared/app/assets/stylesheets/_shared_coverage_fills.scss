@@ -14,7 +14,7 @@
 // next touched; this file exists so the gap was closed in one reviewable place.
 
 /* Independent facts stay in separate elements; flex gap replaces separator glyphs. */
-.meta-facts {
+.meta_facts {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -31,7 +31,7 @@
   margin-block: var(--space-6);
 }
 
-.pager-link {
+.pager_link {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -42,13 +42,13 @@
   text-decoration: none;
 }
 
-.pager-link:hover,
-.pager-link:focus-visible {
+.pager_link:hover,
+.pager_link:focus-visible {
   background: var(--hover);
 }
 
 // Tabular numerals so "2 / 14" does not reflow as the page count changes.
-.pager-position {
+.pager_position {
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -58,7 +58,7 @@
 // meta/prose and feed-post-show/actions, so these four had no reader left.
 
 // Comment row.
-.comment-form {
+.comment_form {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -68,7 +68,7 @@
 // Vipps sign-in. The brand colour is Vipps's own and belongs to them, so this only
 // gives the button its shape and lets the accent token colour it — picking a hex here
 // would be inventing a brand.
-.oauth-vipps {
+.oauth_vipps {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -80,28 +80,28 @@
 // Ad slot. Inert until a consent platform exists (see Shared::ConsentHelper), and
 // labelled, because an unlabelled ad beside real listings is indistinguishable from
 // editorial content.
-.ad-slot {
+.ad_slot {
   margin-block: var(--space-6);
   border: 1px solid var(--border);
   border-radius: var(--radius-small);
   padding: var(--space-2);
 }
 
-.ad-slot-label {
+.ad_slot_label {
   margin: 0 0 var(--space-1);
   font-size: var(--text-small);
 }
 
 // Publisher verification, rendered in the legal footer when the ids are configured.
-.site-verify-id,
-.site-verify-contact {
+.site_verify_id,
+.site_verify_contact {
   display: inline-block;
   margin-inline-end: var(--space-3);
 }
 
 // The MASTER face embedded in an app surface. An iframe carries a border and an
 // inline size by default, which is never what an embed wants.
-.master-embed-frame {
+.master_embed_frame {
   display: block;
   width: 100%;
   border: 0;
@@ -117,19 +117,19 @@
   padding-inline: var(--space-4);
 }
 
-.page-intro {
+.page_intro {
   margin-block: 0 var(--space-5);
   color: var(--text-secondary);
 }
 
-.changelog-entry {
+.changelog_entry {
   padding-block: var(--space-4);
   border-top: 1px solid var(--border);
 }
 
 // The "MASTER is already in this thread" chip the messenger invite renders
 // once the invite has been accepted. A quiet status, not a control.
-.messenger-master-present {
+.messenger_master_present {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);

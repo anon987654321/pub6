@@ -117,8 +117,8 @@ class DatingProfilesTest < ActionDispatch::IntegrationTest
 
     assert_select "select[name='profile[gender]'] option[value=woman]", text: I18n.t("dating.genders.woman", locale: :nb)
     assert_select "select[name='profile[looking_for]'] option[value=everyone]", text: I18n.t("dating.looking_for_options.everyone", locale: :nb)
-    assert_select "fieldset.dating-profile-essentials input[name='profile[age]'][required]"
-    assert_select "details.dating-profile-more input[name='profile[age]']", count: 0
+    assert_select "fieldset.dating_profile_essentials input[name='profile[age]'][required]"
+    assert_select "details.dating_profile_more input[name='profile[age]']", count: 0
   end
 
   test "a like reaches only someone the deck could show" do

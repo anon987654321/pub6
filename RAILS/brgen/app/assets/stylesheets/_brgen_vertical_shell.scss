@@ -7,14 +7,14 @@
 // ============================================================ layout: vertical shell
 
 /* Vertical surfaces — x shell underneath, product chrome on top */
-body[class*="vertical-"] .feed-header {
+body[class*="vertical_"] .feed_header {
   display: none;
 }
 
 /* The storefront display slot is used only by promotional surfaces. Marketplace
    resolves it to the house grotesk (--font-ad in the bol block below); takeaway
    still resolves the legacy display face. */
-body.vertical-takeaway {
+body.vertical_takeaway {
   --font-ad: var(--font);
 }
 
@@ -23,7 +23,7 @@ body.vertical-takeaway {
    The old selector named only takeaway, leaving marketplace declarations such
    as background: var(--store-page) and font-size: var(--store-text-meta)
    unresolved even though all its layout rules were active. */
-:is(body.vertical-marketplace, body.vertical-takeaway) {
+:is(body.vertical_marketplace, body.vertical_takeaway) {
   /* Kaufland.de's storefront system, measured from its archived home, category
      and product pages at 1440 and 400 (the owner's instruction: copy it
      exactly, then mould). The palette is its light theme; the three sizes are the
@@ -57,7 +57,7 @@ body.vertical-takeaway {
 
 /* A dark reader keeps the anatomy and takes brgen's own dark greys, because
    Kaufland ships no dark theme to copy. */
-:root[data-theme="dark"] :is(body.vertical-marketplace, body.vertical-takeaway) {
+:root[data-theme="dark"] :is(body.vertical_marketplace, body.vertical_takeaway) {
   --store-ink: var(--text);
   --store-ink-soft: var(--text-secondary);
   --store-rule: var(--border);
@@ -68,15 +68,15 @@ body.vertical-takeaway {
 /* Kaufland widens its gutter and section rhythm, and sets body copy at 16px,
    from the tablet edge up. */
 @media (min-width: 768px) {
-  body.vertical-marketplace,
-  body.vertical-takeaway {
+  body.vertical_marketplace,
+  body.vertical_takeaway {
     --store-gutter: 44px;
     --store-section: 48px;
     font-size: 16px;
   }
 }
 
-body[class*="vertical-"] main {
+body[class*="vertical_"] main {
   padding-top: 0;
 }
 
@@ -90,7 +90,7 @@ body[class*="vertical-"] main {
    fleet default — the wordmark lands in the same place on every surface, so it
    reads as one product rather than a set of lookalikes. The only thing playlist
    needs is to win the stacking contest with the tunnel canvas. */
-body.vertical-playlist .brgen-logo-mark {
+body.vertical_playlist .brgen_logo_mark {
   z-index: calc(var(--z-toast) + 1);
   color: var(--color-text, var(--text));
 }
@@ -98,13 +98,13 @@ body.vertical-playlist .brgen-logo-mark {
 /* One column, one left edge.
 
    <main> is the same 600px column the front page uses, so the verticals need
-   only an inset. .page-header carries var(--space-4) inline; without the same
+   only an inset. .page_header carries var(--space-4) inline; without the same
    inset on the sections beneath it, a bare section heading would sit to the
    left of the intro text directly above it.
 
    The inset is the header's own token rather than its current value, so the two
    cannot drift apart. */
-body[class*="vertical-"] main > section {
+body[class*="vertical_"] main > section {
   padding-inline: var(--space-4);
 }
 
@@ -112,7 +112,7 @@ body[class*="vertical-"] main > section {
    44px desktop gutter on main itself, so their sections take none of their own.
    The id is carried because `.layout > main#main-content` zeroes the gutter at
    (1,1,1), and no class selector outranks an id. */
-:is(body.vertical-marketplace, body.vertical-takeaway) .layout > main#main-content {
+:is(body.vertical_marketplace, body.vertical_takeaway) .layout > main#main-content {
   /* .layout is a flex column that does not stretch its children, so main
      sized to its content: the tile slider pushed it to 537px on a 400px phone. */
   width: 100%;
@@ -121,13 +121,13 @@ body[class*="vertical-"] main > section {
   padding-inline: var(--store-gutter);
 }
 
-:is(body.vertical-marketplace, body.vertical-takeaway) main > section {
+:is(body.vertical_marketplace, body.vertical_takeaway) main > section {
   padding-inline: 0;
 }
 
 // Classes the match overlay and profile form name and nothing else defines, as
 // Operator::CssCoverageLint finds them. Token-only.
-.match-overlay-card {
+.match_overlay_card {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -138,7 +138,7 @@ body[class*="vertical-"] main > section {
   text-align: center;
 }
 
-.match-list {
+.match_list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-min-medium)), 1fr));
   gap: var(--space-3);
@@ -147,7 +147,7 @@ body[class*="vertical-"] main > section {
   list-style: none;
 }
 
-.dating-profile-form {
+.dating_profile_form {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -157,8 +157,8 @@ body[class*="vertical-"] main > section {
 /* Today's five, and the verification queue. A picks card is a photo with a name
    under it — the deck's card carries the whole profile, and this list is a
    shortlist, not a second deck. */
-.pick-list,
-.verify-queue {
+.pick_list,
+.verify_queue {
   list-style: none;
   padding: 0;
   display: grid;
@@ -166,18 +166,18 @@ body[class*="vertical-"] main > section {
   gap: var(--space-3);
 }
 
-.pick-card img {
+.pick_card img {
   width: 100%;
   height: auto;
   display: block;
 }
 
-.pick-name {
+.pick_name {
   margin: var(--space-1) 0 0;
   font-weight: var(--weight-bold);
 }
 
-.pick-meta {
+.pick_meta {
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--text-small);
@@ -185,15 +185,15 @@ body[class*="vertical-"] main > section {
 
 /* The gesture we asked for, stated once and plainly — a reviewer and the person
    holding the phone have to read the same sentence. */
-.verify-pose {
+.verify_pose {
   font-weight: var(--weight-bold);
 }
 
-.media-gallery.dragging {
+.media_gallery.dragging {
   cursor: grabbing;
 }
 
-.media-gallery__item {
+.media_gallery__item {
   scroll-snap-align: start;
   display: block;
   border-radius: var(--radius-card);
@@ -202,7 +202,7 @@ body[class*="vertical-"] main > section {
   background: var(--surface-elevated);
 }
 
-.media-gallery__item img {
+.media_gallery__item img {
   display: block;
   width: 100%;
   height: auto;
@@ -211,12 +211,12 @@ body[class*="vertical-"] main > section {
 }
 
 @media (min-width: 48rem) {
-  .media-gallery {
+  .media_gallery {
     grid-auto-columns: minmax(340px, 1fr);
   }
 }
 
-.map-marker {
+.map_marker {
   width: 16px;
   height: 16px;
   display: grid;
@@ -224,7 +224,7 @@ body[class*="vertical-"] main > section {
   cursor: pointer;
 }
 
-.map-marker span {
+.map_marker span {
   display: block;
   width: var(--space-3);
   height: var(--space-3);
@@ -240,46 +240,46 @@ body[class*="vertical-"] main > section {
    fourth palette entry is a design decision, not a wiring one.
 
    Flat throughout — no shadow, blur or glow, per the design rules. */
-.map-marker--courier span,
-.map-marker--food span {
+.map_marker__courier span,
+.map_marker__food span {
   background: var(--color-success);
 }
 
-.map-marker--place span,
-.map-marker--resource span {
+.map_marker__place span,
+.map_marker__resource span {
   background: var(--color-info);
 }
 
 /* event falls through to the base rule, which is already --accent. */
-.map-marker--story span {
+.map_marker__story span {
   background: var(--text);
 }
 
 /* The viewer's own courier, and nobody else's: larger because it is the one pin
    on the map that moves, and the reason they opened the page. */
-.map-marker--courier span {
+.map_marker__courier span {
   width: var(--space-4);
   height: var(--space-4);
 }
 
-.map-popup {
+.map_popup {
   display: grid;
   gap: var(--space-1);
   min-width: 12rem;
 }
 
-.map-popup p {
+.map_popup p {
   margin: 0;
   color: var(--text-secondary);
 }
 
-.map-popup a {
+.map_popup a {
   color: var(--accent);
   font-weight: var(--weight-heavy);
   text-decoration: none;
 }
 
-.match-overlay {
+.match_overlay {
   position: fixed;
   inset: 0;
   display: grid;
@@ -291,7 +291,7 @@ body[class*="vertical-"] main > section {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .match-overlay {
+  .match_overlay {
     animation: none;
   }
 }
@@ -310,14 +310,14 @@ body[class*="vertical-"] main > section {
   padding-inline-end: var(--space-12);
 }
 
-[dir="rtl"] .live-badge {
+[dir="rtl"] .live_badge {
   margin-inline-end: 0;
   margin-inline-start: var(--space-1);
 }
 
 /* Markedsplass — Kaufland.de's storefront, measured from its archived pages at
-   1440 and 400. The shared storefront catalogue starts at .store-heading and the
-   --store-* palette sits on body.vertical-marketplace, body.vertical-takeaway;
+   1440 and 400. The shared storefront catalogue starts at .store_heading and the
+   --store-* palette sits on body.vertical_marketplace, body.vertical_takeaway;
    what follows is what only markedsplass renders: the teaser banner, the listing
    page and the basket. */
 // ============================================================ /module: brgen_vertical_shell

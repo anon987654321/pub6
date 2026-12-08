@@ -19,7 +19,7 @@
          <%= " data-expiry=\"#{message.expiry_urgency}\"" if message.expiry_urgency %>
          aria-label="<%= t("messages.from_aria", name: who) %>">
   <header>
-    <span class="msg-nick" style="<%= nick_style(who) %>"><%= who %></span> <%# scan: intentional — nick_style emits only the --nick-hue custom property %>
+    <span class="msg_nick" style="<%= nick_style(who) %>"><%= who %></span> <%# scan: intentional — nick_style emits only the --nick-hue custom property %>
     <%# A channel is a transcript, so the time is absolute and stable: [19:32],
         the way every IRC client prints it. Relative time ("3 minutes ago")
         suits a DM, where recency is the question, but in a room it rewrites
@@ -37,14 +37,14 @@
     could change under a reader with no sign that it had. The marker is the
     whole contract: an edit is allowed because it is visible. %>
 <% if message.edited_at.present? %>
-  <span class="edited-mark" title="<%= l(message.edited_at, format: :short) %>">· <%= t("messages.edited") %></span>
+  <span class="edited_mark" title="<%= l(message.edited_at, format: :short) %>">· <%= t("messages.edited") %></span>
 <% end %>
     <% if message.expires_at %>
       <%# A future span, so not time_ago — "forsvinner om …", not "for … siden". %>
-      <span class="expiry-chip" data-expiry="<%= message.expiry_urgency %>">· <%= t("messages.disappears_in", time: time_ago_in_words(message.expires_at)) %></span>
+      <span class="expiry_chip" data-expiry="<%= message.expiry_urgency %>">· <%= t("messages.disappears_in", time: time_ago_in_words(message.expires_at)) %></span>
     <% end %>
     <% if message.conversation.view_once? %>
-      <span class="expiry-chip">· <%= t("messages.view_once_chip") %></span>
+      <span class="expiry_chip">· <%= t("messages.view_once_chip") %></span>
     <% end %>
     <%# The sender's state for this line: sent, or read. It used to print the
         VIEWER's own receipt, so it said "read" on lines the reader had opened
@@ -54,14 +54,14 @@
         viewer's own lines only. The id is what Conversation#mark_read_for!
         updates in place when the recipient opens the thread. %>
     <% unless in_channel %>
-      <span class="read-receipt" id="delivery_<%= dom_id(message) %>"><%= render "messages/delivery", message: message %></span>
+      <span class="read_receipt" id="delivery_<%= dom_id(message) %>"><%= render "messages/delivery", message: message %></span>
     <% end %>
   </header>
   <% if message.story_id %>
-    <p class="msg-reply-context"><%= t("messages.replying_to_story") %></p>
+    <p class="msg_reply_context"><%= t("messages.replying_to_story") %></p>
   <% end %>
   <% if message.forwarded? %>
-    <p class="msg-forwarded"><%= t("messages.forwarded") %></p>
+    <p class="msg_forwarded"><%= t("messages.forwarded") %></p>
   <% end %>
   <%# An unsent parent keeps its row with a blank body and an expired one is
       gone from the log, so either reads as a note rather than "Name: ".
@@ -69,11 +69,11 @@
   <% if message.reply? && message.parent %>
     <% parent = message.parent %>
     <% if parent.deleted? || parent.expired? %>
-      <%= tag.p t("messages.parent_gone"), class: "msg-reply-context" %>
+      <%= tag.p t("messages.parent_gone"), class: "msg_reply_context" %>
     <% else %>
       <% replying = t("messages.replying_to", name: parent.sender.display_name) %>
       <% quoted = [ replying, truncate(parent.content.to_s, length: 60) ] %>
-      <%= tag.p link_to(quoted.join(": "), "##{dom_id(parent)}"), class: "msg-reply-context" %>
+      <%= tag.p link_to(quoted.join(": "), "##{dom_id(parent)}"), class: "msg_reply_context" %>
     <% end %>
   <% end %>
   <%= tag.p format_chat_body(message.content) %>
@@ -81,11 +81,11 @@
     <%# Title, site and summary — no remote image. Hotlinking one would tell
         that server the IP of everyone reading the thread, and proxying it is
         remote media hosting, which is a larger problem than a chat preview. %>
-    <%= link_to message.link_preview.url, class: "link-preview", rel: "nofollow noopener", target: "_blank" do %>
-      <span class="link-preview-site"><%= message.link_preview.site_name.presence || message.link_preview.host %></span>
-      <span class="link-preview-title"><%= message.link_preview.title.presence || message.link_preview.url %></span>
+    <%= link_to message.link_preview.url, class: "link_preview", rel: "nofollow noopener", target: "_blank" do %>
+      <span class="link_preview_site"><%= message.link_preview.site_name.presence || message.link_preview.host %></span>
+      <span class="link_preview_title"><%= message.link_preview.title.presence || message.link_preview.url %></span>
       <% if message.link_preview.description.present? %>
-        <span class="link-preview-body"><%= truncate(message.link_preview.description, length: 160) %></span>
+        <span class="link_preview_body"><%= truncate(message.link_preview.description, length: 160) %></span>
       <% end %>
     <% end %>
   <% end %>
@@ -100,7 +100,7 @@
       <%= audio_tag message.attachment, controls: true, aria: { label: t("messages.voice_note_from", name: who) } %>
       <% if message.duration_seconds.to_i.positive? %>
         <%= tag.time format("%d:%02d", *message.duration_seconds.to_i.divmod(60)),
-              datetime: "PT#{message.duration_seconds.to_i}S", class: "msg-voice-duration" %>
+              datetime: "PT#{message.duration_seconds.to_i}S", class: "msg_voice_duration" %>
       <% end %>
     <% elsif message.message_type == "file" %>
       <%# A document is a download, never an inline render: the filename
@@ -120,13 +120,13 @@
       page. Plain forms and links rather than a Stimulus controller: the state
       each one needs lives in the URL, and a message list is long. %>
   <% if !message.deleted? && (broadcast || !in_channel || message.sender_id != viewer&.id) %>
-    <details class="msg-actions">
+    <details class="msg_actions">
       <summary><%= t("messages.actions") %></summary>
       <% sender = message.sender %>
       <% messageable = !sender.guest? && !sender.bot? && sender.deleted_at.blank? %>
       <% if in_channel && (broadcast || viewer.present?) && messageable %>
         <%= button_to t("messages.private_message_action"), user_conversations_path(message.sender),
-              method: :post, class: "msg-action", form: { data: { for: "others" } } %>
+              method: :post, class: "msg_action", form: { data: { for: "others" } } %>
       <% else %>
         <%# Reply fills the composer in place (message-reply on the pane); Edit
             swaps only the composer's frame. Both hrefs are the no-JS path. %>

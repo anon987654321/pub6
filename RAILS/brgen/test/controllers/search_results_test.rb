@@ -20,7 +20,7 @@ class SearchResultsTest < ActionDispatch::IntegrationTest
     get global_search_path(q: query)
 
     assert_response :success
-    assert_select ".empty-state-title", text: I18n.t("search.no_results", query:)
+    assert_select ".empty_state_title", text: I18n.t("search.no_results", query:)
   end
 
   test "a section heading counts its results" do

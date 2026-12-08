@@ -61,7 +61,7 @@ class StoriesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal 1, queries.size, queries.join("\n")
-    assert_select "li.story-ring--seen", 1
+    assert_select "li.story_ring__seen", 1
   end
 
   # The form takes video/*; asking a clip for an image variant raised, so a
@@ -76,7 +76,7 @@ class StoriesControllerTest < ActionDispatch::IntegrationTest
 
     get story_path(clip)
     assert_response :success
-    assert_select ".story-media video[controls][playsinline][muted][aria-label=?]", "Klipp"
+    assert_select ".story_media video[controls][playsinline][muted][aria-label=?]", "Klipp"
 
     get stories_path
     assert_response :success
@@ -138,7 +138,7 @@ class StoriesControllerTest < ActionDispatch::IntegrationTest
   test "only the author sees who watched" do
     sign_in_as(@viewer)
     get story_path(@story)
-    refute_match @viewer.display_name, response.body.split("story-caption").last.to_s
+    refute_match @viewer.display_name, response.body.split("story_caption").last.to_s
 
     sign_in_as(@author)
     get story_path(@story)

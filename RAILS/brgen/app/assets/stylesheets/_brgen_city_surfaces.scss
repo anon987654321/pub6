@@ -6,7 +6,7 @@
 // ============================================================ module: brgen_city_surfaces
 // ============================================================ pages: city home and surfaces
 
-.profile-header {
+.profile_header {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -14,13 +14,13 @@
   padding: var(--space-4);
 }
 
-.profile-header h1 {
+.profile_header h1 {
   margin: 0;
   font-size: var(--text-title);
   font-weight: var(--weight-heavy);
 }
 
-.thread-summary {
+.thread_summary {
   margin: var(--space-2) 0;
   padding: var(--space-3);
   background: var(--hover-subtle);
@@ -30,11 +30,11 @@
   color: var(--text-secondary);
 }
 
-.feed-post-show {
+.feed_post_show {
   padding: var(--space-4);
 }
 
-.feed-post-show h1 {
+.feed_post_show h1 {
   font-size: clamp(1.25rem, 3vw, 1.5rem);
   font-weight: var(--weight-heavy);
   line-height: var(--leading-normal);
@@ -42,36 +42,36 @@
   letter-spacing: var(--tracking-tighter);
 }
 
-.feed-post-show .post_body {
+.feed_post_show .post_body {
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   color: var(--text);
   margin-bottom: var(--space-4);
 }
 
-.feed-post-show .post_body p {
+.feed_post_show .post_body p {
   margin: 0 0 var(--space-3);
 }
 
-.feed-post-show .post-image {
+.feed_post_show .post_image {
   width: 100%;
   border-radius: var(--radius-card);
   margin-bottom: var(--space-4);
 }
 
-.feed-post-show-meta {
+.feed_post_show_meta {
   font-size: var(--text-small);
   color: var(--text-secondary);
   margin-bottom: var(--space-2);
 }
 
-.feed-post-show .feed-post-actions {
+.feed_post_show .feed_post_actions {
   display: flex;
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
 
-.post-show-aside {
+.post_show_aside {
   padding: var(--space-4);
   color: var(--text-secondary);
   font-size: var(--text-small);
@@ -80,7 +80,7 @@
 // h2, not h3: these follow the page h1 with no h2 between them, and a skipped
 // level breaks the outline screen readers navigate by. The rule sizes them so
 // the heading level does not change the rendered size.
-.post-show-aside h2 {
+.post_show_aside h2 {
   margin: 0 0 var(--space-2);
   font-size: var(--text-base);
   color: var(--text);
@@ -105,8 +105,8 @@
 // the type scale: at brgen's 20.25px root the scale offers --text-large 20.25px and
 // --text-extra-large 27px, and moving them onto it is a visual decision.
 //
-// :not([class]) keeps this off .post-show-aside, .sidebar-card, .sidebar,
-// .widgets and .channel-roster, all of which size their own headings.
+// :not([class]) keeps this off .post_show_aside, .sidebar_card, .sidebar,
+// .widgets and .channel_roster, all of which size their own headings.
 aside:not([class]) > h2 {
   font-size: var(--text-large);
   margin-bottom: var(--space-2);
@@ -128,7 +128,7 @@ aside:not([class]) > h2 {
    with align-items:flex-end from 640px, and only the direction was taken
    back here, so every desktop header pushed its actions to the right edge
    while the title stayed centred. */
-.page-header {
+.page_header {
   position: static;
   flex-direction: column;
   justify-content: center;
@@ -141,7 +141,7 @@ aside:not([class]) > h2 {
   text-align: center;
 }
 
-.page-header h1 {
+.page_header h1 {
   margin: 0;
   font-size: var(--text-display);
   font-weight: var(--weight-normal);
@@ -167,7 +167,7 @@ aside:not([class]) > h2 {
 /* The quiet multi-column footer from the same reference: small secondary type
    in columns, the city's surfaces first and the legal links last, a
    section's rhythm above it and room below for the bottom chrome. */
-.site-legal {
+.site_legal {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: var(--space-8);
@@ -178,40 +178,40 @@ aside:not([class]) > h2 {
   color: var(--text-secondary);
 }
 
-.site-legal :is(nav, .site-footer-col) {
+.site_legal :is(nav, .site_footer_col) {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-3);
 }
 
-.site-legal a { color: inherit; text-decoration: none; }
-.site-legal a:hover { color: var(--text); }
-.site-footer-head { margin: 0; color: var(--text); }
-.site-footer-company address { margin: 0; font-style: normal; }
-.site-legal .affiliate-fine { grid-column: 1 / -1; margin: 0; }
+.site_legal a { color: inherit; text-decoration: none; }
+.site_legal a:hover { color: var(--text); }
+.site_footer_head { margin: 0; color: var(--text); }
+.site_footer_company address { margin: 0; font-style: normal; }
+.site_legal .affiliate_fine { grid-column: 1 / -1; margin: 0; }
 
 /* The first step (welcome/show): groups spaced by the grid, a wrapping row of
    neighbourhoods, and running text at the reading leading. */
-.welcome-start,
-.welcome-start > section {
+.welcome_start,
+.welcome_start > section {
   display: grid;
   gap: var(--space-4);
 }
 
-.welcome-start {
+.welcome_start {
   gap: var(--space-8);
 }
 
-.welcome-start :is(p, h1, h2) {
+.welcome_start :is(p, h1, h2) {
   margin: 0;
 }
 
-.welcome-start p {
+.welcome_start p {
   line-height: var(--leading-normal);
 }
 
-.welcome-start ul {
+.welcome_start ul {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -227,13 +227,13 @@ a.chip {
 }
 
 /* G · a11y floor + touch targets */
-:where(button, .button, .feed-action, .nav-item, .nav_link, a.chip, .push-enable-button) {
+:where(button, .button, .feed_action, .nav_item, .nav_link, a.chip, .push_enable_button) {
   min-height: var(--tap-min);
   min-width: var(--tap-min);
 }
 
-.feed-action-count,
-.feed-card-time,
+.feed_action_count,
+.feed_card_time,
 .price,
 [data-count],
 time {
@@ -241,16 +241,16 @@ time {
 }
 
 /* H · list perf — taller intrinsic for media cards to reduce scroll jump.
-   (.feed-post left with the markup that named it; the card families remain.) */
-.item-card {
+   (.feed_post left with the markup that named it; the card families remain.) */
+.item_card {
   content-visibility: auto;
   contain-intrinsic-size: auto 160px;
 }
-.channel-card,
-.feed-card:has(.feed-card-media),
-.flash-alert,
+.channel_card,
+.feed_card:has(.feed_card_media),
+.flash_alert,
 .toast,
-.nearby-alerts > * {
+.nearby_alerts > * {
   border: var(--elev-1);
   border-radius: var(--radius-small);
   background: var(--surface-elevated);
@@ -258,7 +258,7 @@ time {
   z-index: var(--z-toast);
 }
 
-.flash-alert { border-color: color-mix(in srgb, var(--danger) 50%, var(--border)); }
+.flash_alert { border-color: color-mix(in srgb, var(--danger) 50%, var(--border)); }
 
 /* .nav_swiper_bar's scroll-snap lives with the rest of the bar in the nav
    swiper rules. One owner per property: a later scroll-padding-inline here
@@ -272,23 +272,23 @@ time {
 }
 
 /* Vote punch */
-.feed-action:active {
+.feed_action:active {
   transform: scale(0.94);
   transition: transform var(--transition-fast) var(--ease-out);
 }
 
 /* TV 16:9 + duration chip */
-body.vertical-tv .channel-card {
+body.vertical_tv .channel_card {
   position: relative;
 }
-body.vertical-tv .channel-card img,
-body.vertical-tv .tv-poster {
+body.vertical_tv .channel_card img,
+body.vertical_tv .tv_poster {
   aspect-ratio: 16 / 9;
   object-fit: cover;
   width: 100%;
   border-radius: var(--radius-small);
 }
-body.vertical-tv .live-badge::before {
+body.vertical_tv .live_badge::before {
   content: "● ";
 /* No hex fallback: --danger is set by the dialect mixin at :root for every
    dialect, with a different value in each (#e46151, #b24c3f, #a9483c, …).
@@ -299,45 +299,45 @@ color: var(--danger);
 
 /* Playlist embed controls. The play button is filled with the accent, so it
    keeps its own --color-bg text; accent on accent measured 1:1 (2026-12-08). */
-body.vertical-playlist .playlist-player button:not(.playlist-transport-play),
-body.vertical-playlist [data-controller="playlist-player"] button:not(.playlist-transport-play) {
+body.vertical_playlist .playlist_player button:not(.playlist_transport_play),
+body.vertical_playlist [data-controller="playlist-player"] button:not(.playlist_transport_play) {
   color: var(--accent);
   min-height: var(--tap-min);
   min-width: var(--tap-min);
 }
-body.vertical-playlist input[type="range"] {
+body.vertical_playlist input[type="range"] {
   accent-color: var(--accent);
 }
 
 /* Shell surfaces — cart, community, flash, sidebar, empty states. */
 
-.marketplace-deal {
+.marketplace_deal {
   padding: var(--space-4);
 }
 
-.deal-listing {
+.deal_listing {
   margin-top: var(--space-4);
   padding-top: var(--space-4);
 }
 
-.community-header {
+.community_header {
   padding: var(--space-4);
 }
 
-.community-header h1 {
+.community_header h1 {
   margin: 0 0 var(--space-2);
   font-size: var(--text-title);
   font-weight: var(--weight-heavy);
 }
 
-.flash-alert {
+.flash_alert {
   margin: var(--space-3) var(--space-4) 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-small);
   font-size: var(--text-small);
 }
 
-.flash-alert {
+.flash_alert {
   background: rgb(from var(--danger) r g b / var(--opacity-soft));
   border: 1px solid color-mix(in srgb, var(--danger) 20%, transparent);
 }
@@ -345,49 +345,49 @@ body.vertical-playlist input[type="range"] {
 /* The city-interconnection surfaces are the same shape as a sidebar card — a
    heading over a list of links to things that already exist on another host —
    so they share its treatment rather than each inventing one.
-   .also-nearby is the show-page aside; .profile-verticals
+   .also_nearby is the show-page aside; .profile_verticals
    is the same list on a public profile. Grouped into the selectors below
    instead of copied: three near-identical blocks is how the card and its
    cousins drift apart. Compose is the writing control; this strip is not. */
-.sidebar-card,
-.also-nearby,
-.profile-verticals {
+.sidebar_card,
+.also_nearby,
+.profile_verticals {
   padding: var(--space-4);
 }
 
-/* Same inline inset as .compose-launcher. .post-feed is the home list, the
+/* Same inline inset as .compose_launcher. .post_feed is the home list, the
    posts index, bookmarks and hashtags, so every sibling feed sits in the same
    inset column as the home feed. */
-.post-feed {
+.post_feed {
   margin-inline: var(--space-4);
   box-sizing: border-box;
 }
-.sidebar-card h2,
-.also-nearby h2,
-.profile-verticals h2 {
+.sidebar_card h2,
+.also_nearby h2,
+.profile_verticals h2 {
   margin: 0 0 var(--space-3);
   font-size: var(--text-base);
   font-weight: var(--weight-heavy);
 }
 
-.sidebar-card ul,
-.also-nearby ul,
-.profile-verticals ul {
+.sidebar_card ul,
+.also_nearby ul,
+.profile_verticals ul {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 
-.sidebar-card li + li,
-.also-nearby li + li,
-.profile-verticals li + li {
+.sidebar_card li + li,
+.also_nearby li + li,
+.profile_verticals li + li {
   margin-top: var(--space-2);
 }
 
 /* The strip pairs each link with its vertical ("marketplace", "tv"). Baseline
    the two and let the label sit at the end, so the links stay a scannable
    column instead of a ragged one. */
-.sidebar-card li {
+.sidebar_card li {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -398,9 +398,9 @@ body.vertical-playlist input[type="range"] {
    the tap, so it holds the 44px design_rules.ux_laws.fitts floor. The li above
    stays baseline-aligned, so the text keeps its column; only the hit area
    grows. */
-.sidebar-card li a,
-.also-nearby li a,
-.profile-verticals li a {
+.sidebar_card li a,
+.also_nearby li a,
+.profile_verticals li a {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -408,7 +408,7 @@ body.vertical-playlist input[type="range"] {
 }
 
 /* Each vertical's rows under one subheading. */
-.profile-verticals ul + h3 {
+.profile_verticals ul + h3 {
   margin-top: var(--space-4);
 }
 
@@ -416,27 +416,27 @@ body.vertical-playlist input[type="range"] {
 
 /* Notification deep-link cards. A card swipes left to dismiss
    (swipe_dismiss_controller), so the browser keeps only the vertical pan. */
-.notification-card {
+.notification_card {
   touch-action: pan-y;
 }
 /* One kind of notification under its heading. */
-.notification-group {
+.notification_group {
   margin-bottom: var(--space-3);
 }
-.notification-group > h2 {
+.notification_group > h2 {
   font-size: var(--text-base);
   font-weight: var(--weight-heavy);
   margin-bottom: var(--space-3);
 }
-.notification-card .notification-title-link {
+.notification_card .notification_title_link {
   color: inherit;
   text-decoration: none;
 }
-.notification-card .notification-title-link:hover {
+.notification_card .notification_title_link:hover {
   color: var(--accent);
   text-decoration: underline;
 }
-.notification-actions {
+.notification_actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -462,7 +462,7 @@ body.vertical-playlist input[type="range"] {
 /* The vertical filters: one horizontal row of hairline pills that scrolls
    rather than wraps, the active one filled. They were bare inline links with
    no gap, read as one sentence of words. */
-.activity-filters {
+.activity_filters {
   display: flex;
   gap: var(--space-2);
   overflow-x: auto;
@@ -470,7 +470,7 @@ body.vertical-playlist input[type="range"] {
   scrollbar-width: none;
 }
 
-.activity-filters a {
+.activity_filters a {
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -483,13 +483,13 @@ body.vertical-playlist input[type="range"] {
   text-decoration: none;
 }
 
-.activity-filters a[aria-current="page"] {
+.activity_filters a[aria-current="page"] {
   background: var(--text);
   border-color: var(--text);
   color: var(--bg);
 }
 
-.activity-event-list {
+.activity_event_list {
   display: grid;
   gap: var(--space-3);
   margin: 0;
@@ -497,29 +497,29 @@ body.vertical-playlist input[type="range"] {
   list-style: none;
 }
 
-.activity-event {
+.activity_event {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-medium);
   background: var(--surface-elevated);
 }
 
-.activity-event h2 {
+.activity_event h2 {
   margin: 0 0 4px;
   font-size: var(--text-large);
 }
 
-.activity-event-link {
+.activity_event_link {
   color: var(--text);
   text-decoration: none;
 }
 
-.activity-event-link:hover {
+.activity_event_link:hover {
   color: var(--accent);
   text-decoration: underline;
 }
 
-.activity-event-meta {
+.activity_event_meta {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
@@ -528,7 +528,7 @@ body.vertical-playlist input[type="range"] {
   font-size: var(--text-small);
 }
 
-.activity-event-cta {
+.activity_event_cta {
   margin: 0.5rem 0 0;
 }
 /* UI_REFINEMENTS surfaces — forms, empty, skeleton, motion, contrast */
@@ -574,7 +574,7 @@ body.vertical-playlist input[type="range"] {
 
 /* Safe area + tap highlight */
 .nav_swiper,
-.push-enable-button {
+.push_enable_button {
   padding-inline: max(0px, env(safe-area-inset-left));
 }
 // ============================================================ /module: brgen_city_surfaces

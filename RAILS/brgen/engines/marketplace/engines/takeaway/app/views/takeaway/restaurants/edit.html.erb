@@ -1,14 +1,14 @@
 <% content_for :title, t("takeaway.edit_restaurant") %>
 
-<div class="page-header"><%= tag.h1 t("takeaway.edit_restaurant") %></div>
+<div class="page_header"><%= tag.h1 t("takeaway.edit_restaurant") %></div>
 
-<div class="form-wrap">
+<div class="form_wrap">
   <%= form_with model: @restaurant, url: restaurant_path(@restaurant), method: :patch do |f| %>
     <%= render "shared/errors", object: @restaurant %>
     <div class="field"><%= f.label :name %><%= f.text_field :name %></div>
     <div class="field"><%= f.label :description %><div data-controller="character-counter" data-character-counter-countdown-value="true">
   <%= f.text_area :description, rows: 3 , data: { character_counter_target: "input" } %>
-  <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+  <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
 </div></div>
     <div class="field"><%= f.label :address %><%= f.text_field :address %></div>
     <div class="field"><%= f.label :city %>
@@ -20,16 +20,16 @@
     <div class="field">
       <%= f.label :cover, t("takeaway.restaurant_cover") %>
       <%= f.file_field :cover, accept: "image/jpeg,image/png,image/webp" %>
-      <%= tag.p t("takeaway.restaurant_cover_hint"), class: "form-help" %>
+      <%= tag.p t("takeaway.restaurant_cover_hint"), class: "form_help" %>
       <% if @restaurant.cover.attached? %>
-        <%= image_tag main_app.url_for(@restaurant.media_variant(:cover, :card)), width: 960, height: 640, alt: "", class: "restaurant-cover-preview" %>
+        <%= image_tag main_app.url_for(@restaurant.media_variant(:cover, :card)), width: 960, height: 640, alt: "", class: "restaurant_cover_preview" %>
       <% end %>
     </div>
     <div class="field"><%= f.label :delivery_fee_cents, t("takeaway.delivery_fee") %><%= f.number_field :delivery_fee_cents, inputmode: "numeric" %></div>
     <div class="field"><%= f.label :min_order_cents, t("takeaway.min_order") %><%= f.number_field :min_order_cents, inputmode: "numeric" %></div>
     <div class="field"><%= f.label :delivery_radius_km, t("takeaway.delivery_radius") %><%= f.number_field :delivery_radius_km, min: 1, max: Takeaway::Restaurant::MAX_DELIVERY_RADIUS_KM, inputmode: "numeric" %></div>
 
-    <fieldset class="field opening-hours-fields">
+    <fieldset class="field opening_hours_fields">
       <legend><%= t("takeaway.opening_hours_heading") %></legend>
       <% weekdays = [[1, :monday], [2, :tuesday], [3, :wednesday], [4, :thursday], [5, :friday], [6, :saturday], [0, :sunday]] %>
       <% weekdays.each do |weekday, day_key| %>
@@ -39,8 +39,8 @@
         <% closes_value = submitted["closes_at"].presence || (hour && format("%02d:%02d", (hour.closes_minute % Takeaway::OpeningHour::DAY_MINUTES) / 60, hour.closes_minute % 60)) %>
         <% closed = submitted.key?("closed") ? ActiveModel::Type::Boolean.new.cast(submitted["closed"]) : hour.nil? %>
         <% closed_id = "opening-hours-#{weekday}-closed" %>
-        <div class="opening-hours-row">
-          <span class="opening-hours-day"><%= t("takeaway.weekdays.#{day_key}") %></span>
+        <div class="opening_hours_row">
+          <span class="opening_hours_day"><%= t("takeaway.weekdays.#{day_key}") %></span>
           <%= time_field_tag "opening_hours[#{weekday}][opens_at]", opens_value, aria: { label: t("takeaway.weekdays.#{day_key}") + " " + t("takeaway.opens_at") } %>
           <%= time_field_tag "opening_hours[#{weekday}][closes_at]", closes_value, aria: { label: t("takeaway.weekdays.#{day_key}") + " " + t("takeaway.closes_at") } %>
           <%= check_box_tag "opening_hours[#{weekday}][closed]", "1", closed, id: closed_id, aria: { label: t("takeaway.closed_all_day") } %>
@@ -51,8 +51,8 @@
         <p class="form-error" role="alert"><%= @opening_hours_error %></p>
       <% end %>
     </fieldset>
-    <div class="field field--check"><%= f.check_box :active %><%= f.label :active, t("takeaway.active") %></div>
+    <div class="field field__check"><%= f.check_box :active %><%= f.label :active, t("takeaway.active") %></div>
     <%= render "takeaway/restaurants/place_field", f: f %>
-    <div class="field"><%= f.submit t("takeaway.save"), class: "button button-primary" %></div>
+    <div class="field"><%= f.submit t("takeaway.save"), class: "button button_primary" %></div>
   <% end %>
 </div>

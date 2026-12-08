@@ -67,7 +67,7 @@
 .affiliate_feed_cta--2 { inset-block-start: 44%; inset-inline-end: 6%; }
 .affiliate_feed_cta--3 { inset-block-end: 10%; inset-inline-start: 18%; }
 
-.affiliate_feed_unit--collage.is-drifting .affiliate_feed_tile {
+.affiliate_feed_unit--collage.is_drifting .affiliate_feed_tile {
   animation: affiliate-drift 1200ms var(--ease-out) var(--drift-delay, 0ms) both;
 }
 
@@ -77,7 +77,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .affiliate_feed_unit--collage.is-drifting .affiliate_feed_tile {
+  .affiliate_feed_unit--collage.is_drifting .affiliate_feed_tile {
     animation: none;
   }
 }

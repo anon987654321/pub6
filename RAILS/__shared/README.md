@@ -80,7 +80,7 @@ delegated, 2026-10-31), and are recorded so that no one reopens them as drift:
   1px field and tile rules, corner radii and commerce sans
   (`--font-commerce-sans`, a Helvetica Neue stack). This is the named exception to
   "flat, no hairline rules" and to the one family, scoped under
-  `body.vertical-marketplace`. It does not travel to any other surface.
+  `body.vertical_marketplace`. It does not travel to any other surface.
 - That dialect is two layers in brgen's stylesheet, the Kaufland `--store-*` rules
   and the later bol `--bol-*` rules. Where both set one property the later layer
   wins, so a rule meant to hold in both is written in the bol layer. The category
@@ -270,7 +270,7 @@ TikTok:
 
 Brgen and Amber share one social-post anatomy: `shared/post_card` owns the post's reading structure and `shared/post_vote_rail` owns its vote controls. The app partials provide the facts and actions that belong to their own product. Brgen remains the local, community-aware stream; Amber remains the editorial, wardrobe-aware reading surface. A shared card is not a shared front page.
 
-The card's root is also a stable interaction boundary: its `article.feed-card.post-reading-card` carries `data-post-card="true"` and `data-post-id="ID"`. Future controllers can scope updates to one post without relying on title text, list position, or a broad feed selector. These attributes add no client-side state and do not turn the generic entity card into a social post.
+The card's root is also a stable interaction boundary: its `article.feed_card.post_reading_card` carries `data-post-card="true"` and `data-post-id="ID"`. Future controllers can scope updates to one post without relying on title text, list position, or a broad feed selector. These attributes add no client-side state and do not turn the generic entity card into a social post.
 
 The card's live targets are deliberately small and stable:
 

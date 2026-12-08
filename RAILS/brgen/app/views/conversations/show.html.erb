@@ -3,14 +3,14 @@
     this URL directly still renders the whole window, because the rail is loaded
     for show as well as index. %>
 <section
-  class="messenger-window"
+  class="messenger_window"
   aria-label="<%= t("messages.title") %>"
   data-conversation-presence-url="<%= conversation_presence_path(@conversation) %>"
 >
   <%= render "conversations/rooms_rail" %>
   <%# message-reply: a Reply on any line in the log fills the composer below
       without reloading the pane; the link's ?reply_to= is the no-JS path. %>
-  <%= turbo_frame_tag "messenger-pane", class: "messenger-pane",
+  <%= turbo_frame_tag "messenger-pane", class: "messenger_pane",
         data: { controller: "message-reply",
                 message_reply_label_value: t("messages.replying_to", name: "%{name}"),
                 message_reply_cancel_value: t("actions.cancel") } do %>
@@ -29,8 +29,8 @@
         under `honest`. A group says how many people are in it, which is true and
         cheap — participants is already preloaded for the roster. A DM says
         nothing, because there is nothing true to say yet. %>
-    <header class="messenger-conversation-header">
-      <%= link_to conversations_path, class: "messenger-header-back",
+    <header class="messenger_conversation_header">
+      <%= link_to conversations_path, class: "messenger_header_back",
                   data: { turbo_frame: "_top" },
                   aria: { label: t("messages.back_all") } do %>
         <%= icon :chevron_left, size: 20 %>
@@ -38,9 +38,9 @@
 
       <%= render "conversations/person_avatar",
                  person: (@conversation.other_participants(Current.user).first if @conversation.direct?),
-                 name: @conversation.display_name_for(Current.user), css_class: "messenger-header-avatar", size: 40 %>
+                 name: @conversation.display_name_for(Current.user), css_class: "messenger_header_avatar", size: 40 %>
 
-      <div class="messenger-header-identity">
+      <div class="messenger_header_identity">
         <%# A DM's name is a person, so it opens their profile; a group's is not. %>
         <% other = @conversation.direct? ? @conversation.other_participants(Current.user).first : nil %>
         <% if other && !other.guest? && other.deleted_at.blank? %>
@@ -49,36 +49,36 @@
           <%= tag.h1 @conversation.display_name_for(Current.user) %>
         <% end %>
         <% if @conversation.group_dm? %>
-          <p class="messenger-header-meta"><%= t("messages.member_count", count: @conversation.participants.size) %></p>
+          <p class="messenger_header_meta"><%= t("messages.member_count", count: @conversation.participants.size) %></p>
         <% end %>
       </div>
 
-      <nav class="messenger-header-actions" aria-label="<%= t("messages.nav_label") %>">
+      <nav class="messenger_header_actions" aria-label="<%= t("messages.nav_label") %>">
         <%= link_to search_conversations_path(conversation_id: @conversation.id),
-                    class: "messenger-header-action",
+                    class: "messenger_header_action",
                     aria: { label: t("messages.search") } do %>
           <%= icon :search, size: 19 %>
         <% end %>
 
-        <details class="messenger-details">
-          <summary class="messenger-header-action" aria-label="<%= t("messages.nav_label") %>">
+        <details class="messenger_details">
+          <summary class="messenger_header_action" aria-label="<%= t("messages.nav_label") %>">
             <%= icon :more, size: 20 %>
           </summary>
 
-          <div class="messenger-details-panel">
+          <div class="messenger_details_panel">
             <% if @conversation.group_dm? %>
-              <section class="messenger-details-section messenger-group-members" aria-label="<%= t("messages.group_members_label") %>">
+              <section class="messenger_details_section messenger_group_members" aria-label="<%= t("messages.group_members_label") %>">
                 <h2><%= t("messages.group_members_label") %></h2>
-                <ul class="messenger-member-list" role="list">
+                <ul class="messenger_member_list" role="list">
                   <% @conversation.participants.each do |participant| %>
                     <li role="listitem">
                       <%= render "conversations/person_avatar", person: participant, name: participant.display_name,
-                                                                css_class: "messenger-member-avatar", size: 32 %>
-                      <span class="messenger-member-name"><%= participant.display_name %></span>
+                                                                css_class: "messenger_member_avatar", size: 32 %>
+                      <span class="messenger_member_name"><%= participant.display_name %></span>
                       <% if @is_group_admin || participant.id == Current.user.id %>
                         <%= button_to participant.id == Current.user.id ? t("messages.group_leave") : t("actions.remove"),
                               group_member_path(@conversation, participant), method: :delete,
-                              class: "button button-ghost",
+                              class: "button button_ghost",
                               data: { turbo_confirm: t("messages.confirm_group_remove") } %>
                       <% end %>
                     </li>
@@ -89,7 +89,7 @@
                             class: "button" %>
                 <% if @is_group_admin %>
                   <%= form_with model: @conversation, url: group_path(@conversation), method: :patch,
-                                class: "messenger-details-form" do |f| %>
+                                class: "messenger_details_form" do |f| %>
                     <%= f.label :name, t("messages.group_name") %>
                     <%= f.text_field :name, value: @conversation.name, maxlength: 80 %>
                     <%= f.submit t("actions.save"), class: "button" %>
@@ -98,7 +98,7 @@
               </section>
             <% end %>
 
-            <section class="messenger-details-section">
+            <section class="messenger_details_section">
               <%= render "shared/master_invite",
                     path: invite_master_conversation_path(@conversation),
                     invited: @master_invited %>
@@ -107,37 +107,37 @@
             <%# Handling of your own inbox: each of these is yours alone and the
                 other side is told nothing. Block is only offered in a direct
                 thread; a group is left by leaving it. %>
-            <section class="messenger-details-section messenger-inbox-settings">
+            <section class="messenger_details_section messenger_inbox_settings">
               <% if @participant&.muted? %>
                 <%# destructive: no-confirm-ok — reversible — the thread is muted again with one click %>
-                <%= button_to t("messages.unmute"), conversation_mute_path(@conversation), method: :delete, class: "button button-ghost" %>
+                <%= button_to t("messages.unmute"), conversation_mute_path(@conversation), method: :delete, class: "button button_ghost" %>
               <% else %>
-                <%= button_to t("messages.mute"), conversation_mute_path(@conversation), class: "button button-ghost" %>
+                <%= button_to t("messages.mute"), conversation_mute_path(@conversation), class: "button button_ghost" %>
               <% end %>
               <% if @participant&.archived? %>
                 <%# destructive: no-confirm-ok — reversible — the thread is archived again with one click %>
-                <%= button_to t("messages.unarchive"), conversation_archive_path(@conversation), method: :delete, class: "button button-ghost" %>
+                <%= button_to t("messages.unarchive"), conversation_archive_path(@conversation), method: :delete, class: "button button_ghost" %>
               <% else %>
-                <%= button_to t("messages.archive"), conversation_archive_path(@conversation), class: "button button-ghost", form: { data: { turbo_frame: "_top" } } %>
+                <%= button_to t("messages.archive"), conversation_archive_path(@conversation), class: "button button_ghost", form: { data: { turbo_frame: "_top" } } %>
               <% end %>
               <% if @conversation.direct? && (blockee = @conversation.other_participants(Current.user).first) %>
                 <% if @blocked_by_me %>
                   <%# destructive: no-confirm-ok — reversible — lifting a block loses nothing; the person can be blocked again %>
-                  <%= button_to t("messages.unblock_user"), unblock_user_path(blockee), method: :delete, class: "button button-ghost" %>
+                  <%= button_to t("messages.unblock_user"), unblock_user_path(blockee), method: :delete, class: "button button_ghost" %>
                 <% else %>
                   <%= button_to t("messages.block_user"), block_user_path(blockee),
-                        class: "button button-ghost",
+                        class: "button button_ghost",
                         data: { turbo_confirm: t("messages.confirm_block") } %>
                 <% end %>
               <% end %>
             </section>
 
-            <section class="messenger-details-section">
+            <section class="messenger_details_section">
               <% if @conversation.disappearing_settable_by?(Current.user) %>
               <%= form_with url: conversation_path(@conversation), method: :patch,
                     data: { controller: "auto-submit", auto_submit_delay_value: 0 },
-                    class: "disappearing-settings#{" disappearing-settings--active" if @conversation.disappearing_messages?}" do |form| %>
-                <span class="disappearing-badge" aria-hidden="true"></span>
+                    class: "disappearing_settings#{" disappearing_settings__active" if @conversation.disappearing_messages?}" do |form| %>
+                <span class="disappearing_badge" aria-hidden="true"></span>
                 <label for="disappearing"><%= t("messages.disappearing") %></label>
                 <%= form.select :disappearing,
                       Conversation::DISAPPEARING_OPTIONS.keys.map { |key| [t("messages.disappearing_options.#{key}"), key] },
@@ -152,7 +152,7 @@
                   courtesy between people, not a guarantee. We cannot see a
                   screenshot, so we do not claim to. %>
               <% if @conversation.ephemeral? %>
-                <p class="messenger-header-meta"><%= t("messages.disappearing_note") %></p>
+                <p class="messenger_header_meta"><%= t("messages.disappearing_note") %></p>
               <% end %>
             </section>
           </div>
@@ -168,8 +168,8 @@
     <%= turbo_frame_tag "message_log", target: "_top" do %>
       <%# Three attributes this list did not have, and each was a real absence.
 
-          class="conversation-log" — Message#broadcast_to_logs appends to
-          `targets: ".conversation-log"`. Channels carried the class and the
+          class="conversation_log" — Message#broadcast_to_logs appends to
+          `targets: ".conversation_log"`. Channels carried the class and the
           nearby widget carried it; the DM did not. So a message was delivered
           live everywhere except the one surface where somebody is waiting for
           it, and the recipient had to reload to see anything. The stylesheet
@@ -190,7 +190,7 @@
           its ceiling: the extra row show fetched said there is more behind
           the log. The conversation-log controller owns the "load earlier"
           control that URL feeds, so the markup carries no button of its own. %>
-      <%= tag.ul id: "messages", role: "log", class: "conversation-log",
+      <%= tag.ul id: "messages", role: "log", class: "conversation_log",
             data: {
               controller: "conversation-log conversation-catch-up",
               conversation_id: @conversation.id,
@@ -203,7 +203,7 @@
               conversation_log_yesterday_label_value: t("messages.yesterday"),
               conversation_log_locale_value: I18n.locale,
               conversation_log_older_label_value: t("messages.older"),
-              conversation_log_pill_home_value: ".messenger-composer-area"
+              conversation_log_pill_home_value: ".messenger_composer_area"
             }.merge(@older_available && @messages.any? ? {
               conversation_log_history_url_value: conversation_messages_path(@conversation, before: @messages.first.id)
             } : {}) do %>
@@ -216,19 +216,19 @@
     <%# The composer and everything that speaks for it sit in one region at the
         foot of the pane, so the log scrolls under a fixed floor rather than the
         composer scrolling away with the conversation. %>
-    <div class="messenger-composer-area">
-      <p id="typing-indicator" class="messenger-typing" role="status"
+    <div class="messenger_composer_area">
+      <p id="typing-indicator" class="messenger_typing" role="status"
          data-controller="typing" data-typing-conversation-id-value="<%= @conversation.id %>"
          data-typing-viewer-value="<%= Current.user&.id %>"></p>
 
       <%# The box at the foot is its own frame: Edit on a line swaps only this,
           the edit form in place of the composer, and saving or cancelling swaps
           the composer back, so the log above is never reloaded. %>
-      <%= turbo_frame_tag "messenger_composer", class: "messenger-composer-frame" do %>
+      <%= turbo_frame_tag "messenger_composer", class: "messenger_composer_frame" do %>
       <% if @editing %>
         <%# edit-box: the cursor lands at the end of the text, Escape cancels. %>
         <%= form_with model: @editing, url: conversation_message_path(@conversation, @editing), method: :patch,
-                      class: "messenger-edit-form",
+                      class: "messenger_edit_form",
                       data: { controller: "edit-box", action: "keydown.esc->edit-box#cancel" } do |f| %>
           <div class="field">
             <%= f.label :content, t("messages.editing") %>
@@ -238,17 +238,17 @@
           </div>
           <%# The window is the model's rule; saying when it shuts beats a refusal after it has. %>
           <%= tag.p t("messages.editable_until", time: l(@editing.created_at + Message::EDIT_WINDOW, format: "%H:%M")),
-                    id: "edit_window_note", class: "form-help" %>
+                    id: "edit_window_note", class: "form_help" %>
           <p>
-            <%= f.submit t("actions.save"), class: "button button-primary" %>
-            <%= link_to t("actions.cancel"), conversation_path(@conversation), class: "button button-ghost",
+            <%= f.submit t("actions.save"), class: "button button_primary" %>
+            <%= link_to t("actions.cancel"), conversation_path(@conversation), class: "button button_ghost",
                         data: { edit_box_target: "cancel" } %>
           </p>
         <% end %>
       <% end %>
 
       <% if @blocked %>
-        <p class="messenger-blocked" role="status"><%= @blocked_by_me ? t("messages.blocked_by_me") : t("messages.blocked_either") %></p>
+        <p class="messenger_blocked" role="status"><%= @blocked_by_me ? t("messages.blocked_by_me") : t("messages.blocked_either") %></p>
       <% elsif @participant&.request? %>
         <%# A message request: read it, then accept or decline. Answering is
             accepting, so the composer waits behind the choice. %>
@@ -257,13 +257,13 @@
                      id: "message_request_title" %>
           <%= tag.p t("messages.request_body") %>
           <%= button_to t("messages.request_accept"), conversation_request_path(@conversation),
-                class: "button button-primary", form: { data: { turbo_frame: "_top" } } %>
+                class: "button button_primary", form: { data: { turbo_frame: "_top" } } %>
           <%= button_to t("messages.request_decline"), conversation_request_path(@conversation), method: :delete,
-                class: "button button-ghost",
+                class: "button button_ghost",
                 form: { data: { turbo_frame: "_top", turbo_confirm: t("messages.confirm_request_decline") } } %>
           <% if @conversation.direct? %>
             <%= button_to t("messages.request_report_block"), conversation_request_path(@conversation, report: 1),
-                  method: :delete, class: "button button-ghost",
+                  method: :delete, class: "button button_ghost",
                   form: { data: { turbo_frame: "_top", turbo_confirm: t("messages.confirm_request_report_block") } } %>
           <% end %>
         </section>

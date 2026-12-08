@@ -1,6 +1,6 @@
 <% content_for :title, t("takeaway.order_from", restaurant: @restaurant.name) %>
 
-<header class="page-header">
+<header class="page_header">
   <hgroup>
     <p><%= @restaurant.cuisine_label %> · <%= @restaurant.city_label %></p>
     <%= tag.h1 t("takeaway.order_from", restaurant: @restaurant.name) %>
@@ -32,7 +32,7 @@
     <%= tag.h2 t("takeaway.menu") %>
     <% if @menu_items.any? %>
       <% @menu_items.each do |item| %>
-        <article class="grid-menu-row">
+        <article class="grid_menu_row">
           <hgroup>
             <%= tag.h3 item.name %>
             <% if item.description.present? %>
@@ -48,7 +48,7 @@
           <div class="field">
             <%= label_tag "takeaway_order_items_#{item.id}", t("takeaway.qty_for", name: item.name) %>
             <%= number_field_tag "takeaway_order[items][#{item.id}]", @order.quantity_for(item), min: 0,
-                  id: "takeaway_order_items_#{item.id}", class: "qty-field",
+                  id: "takeaway_order_items_#{item.id}", class: "qty_field",
                   data: { takeaway_total_target: "quantity", price_cents: item.price_cents.to_i,
                           action: "input->takeaway-total#update" } %>
           </div>
@@ -89,7 +89,7 @@
         placeholder: t("takeaway.special_instructions_placeholder"),
         maxlength: 500,
         data: { character_counter_target: "input" } %>
-  <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+  <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
 </div>
     </div>
   </section>
@@ -103,13 +103,13 @@
       <%= form.label :tip_kroner, t("takeaway.tip_label") %>
       <%= form.text_field :tip_kroner, value: (@order.tip_cents.to_i.positive? ? @order.tip_kroner : ""),
             inputmode: "decimal", autocomplete: "off", aria: { describedby: "takeaway_tip_help" } %>
-      <%= tag.p t("takeaway.tip_help"), class: "form-help", id: "takeaway_tip_help" %>
+      <%= tag.p t("takeaway.tip_help"), class: "form_help", id: "takeaway_tip_help" %>
     </div>
     <div class="field">
       <%= form.label :scheduled_for, t("takeaway.scheduled_for_label") %>
       <%= form.datetime_local_field :scheduled_for, min: Time.zone.now.strftime("%Y-%m-%dT%H:%M"),
             aria: { describedby: "takeaway_scheduled_help" } %>
-      <%= tag.p t("takeaway.scheduled_for_help"), class: "form-help", id: "takeaway_scheduled_help" %>
+      <%= tag.p t("takeaway.scheduled_for_help"), class: "form_help", id: "takeaway_scheduled_help" %>
     </div>
   </section>
 
@@ -121,5 +121,5 @@
     <%= tag.p vipps ? t("takeaway.payment_vipps_body") : t("takeaway.payment_body") %>
   </section>
 
-  <%= form.submit t("takeaway.place_order"), class: "button button-primary" %>
+  <%= form.submit t("takeaway.place_order"), class: "button button_primary" %>
 <% end %>

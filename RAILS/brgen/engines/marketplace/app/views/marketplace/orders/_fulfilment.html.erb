@@ -4,7 +4,7 @@
 <% if order.payment_status == "paid" %>
   <section class="order-fulfilment" aria-labelledby="order-fulfilment-heading">
     <%= tag.h2 t("marketplace.fulfilment_heading"), id: "order-fulfilment-heading" %>
-    <dl class="order-meta">
+    <dl class="order_meta">
       <%= tag.dt t("marketplace.fulfilment_status") %>
       <%= tag.dd tag.span(t("marketplace.fulfilment_statuses.#{order.fulfilment_status}"), class: "chip") %>
       <% if order.tracking_code.present? %>
@@ -26,7 +26,7 @@
         <%= tag.p f.submit(t("marketplace.order_mark_shipped"), class: "button") %>
       <% end %>
       <%= button_to t("marketplace.order_mark_delivered"), deliver_order_path(order), method: :post,
-            class: "button button-ghost",
+            class: "button button_ghost",
             form: { data: { turbo_confirm: t("marketplace.order_mark_delivered_confirm") } } %>
     <% end %>
 
@@ -37,7 +37,7 @@
     <% if order.receipt_confirmable_by?(viewer) %>
       <%= tag.p t("marketplace.order_confirm_receipt_hint") %>
       <%= button_to t("marketplace.order_confirm_receipt"), confirm_receipt_order_path(order), method: :post,
-            class: "button button-primary",
+            class: "button button_primary",
             form: { data: { turbo_confirm: t("marketplace.order_confirm_receipt_confirm") } } %>
     <% end %>
   </section>

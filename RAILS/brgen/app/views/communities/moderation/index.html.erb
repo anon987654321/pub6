@@ -1,6 +1,6 @@
 <% content_for :title, t("community.mod_queue") %>
 
-<div class="page-header">
+<div class="page_header">
   <hgroup>
     <p><%= link_to @community.name, community_path(@community) %></p>
     <%= tag.h1 t("community.mod_queue") %>
@@ -12,7 +12,7 @@
 </div>
 
 <% if @reports.any? %>
-  <table class="mod-queue">
+  <table class="mod_queue">
     <thead>
       <tr>
         <th scope="col"><%= t("community.reported") %></th>
@@ -42,7 +42,7 @@
               <% next if report.status == status %>
               <%= button_to t("community.mark_#{status}"),
                     community_moderation_path(@community, report, status: status),
-                    method: :patch, class: "button button-ghost" %>
+                    method: :patch, class: "button button_ghost" %>
             <% end %>
             <%# Resolving a report takes the content down; without this the same
                 account posts the same thing a minute later. The author id comes
@@ -52,7 +52,7 @@
             <% if author_id && !@community.banned_user_ids.include?(author_id) %>
               <%= button_to t("community.ban_author"),
                     community_bans_path(@community, user_id: author_id),
-                    method: :post, class: "button button-ghost",
+                    method: :post, class: "button button_ghost",
                     data: { turbo_confirm: t("community.confirm_ban") } %>
             <% end %>
           </td>

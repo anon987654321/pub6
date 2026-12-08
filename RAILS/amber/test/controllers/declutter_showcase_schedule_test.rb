@@ -18,8 +18,8 @@ class DeclutterShowcaseScheduleTest < ActionDispatch::IntegrationTest
                                times_worn: 0)
 
     get declutter_index_path
-    assert_select ".items-grid > a[href=?]", review_declutter_path(item), 0
-    assert_select ".items-grid article##{ActionView::RecordIdentifier.dom_id(item)} nav a[href=?]",
+    assert_select ".items_grid > a[href=?]", review_declutter_path(item), 0
+    assert_select ".items_grid article##{ActionView::RecordIdentifier.dom_id(item)} nav a[href=?]",
                   review_declutter_path(item)
   end
 

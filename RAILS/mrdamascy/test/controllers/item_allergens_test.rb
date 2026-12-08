@@ -13,7 +13,7 @@ class ItemAllergensTest < ActionDispatch::IntegrationTest
   def allergen_line
     get menu_item_url(@item)
     assert_response :success
-    Nokogiri::HTML(response.body).at_css(".sheet-allergens p").text
+    Nokogiri::HTML(response.body).at_css(".sheet_allergens p").text
   end
 
   test "a dish the kitchen has not recorded says so and gives the kitchen's number" do

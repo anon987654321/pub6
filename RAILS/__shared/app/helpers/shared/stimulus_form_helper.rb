@@ -16,7 +16,7 @@ module Shared
 
         safe_join([
           form.text_area(method, **field_options),
-          tag.span(class: "char-counter", data: { character_counter_target: "counter" }, aria: { live: "polite" }),
+          tag.span(class: "char_counter", data: { character_counter_target: "counter" }, aria: { live: "polite" }),
         ])
       end
     end
@@ -27,12 +27,12 @@ module Shared
       opts[:data] = (opts[:data] || {}).merge(password_visibility_target: "input")
       opts[:spellcheck] = false unless opts.key?(:spellcheck)
 
-      tag.div(data: { controller: "password-visibility" }, class: "password-field") do
+      tag.div(data: { controller: "password-visibility" }, class: "password_field") do
         safe_join([
           form.password_field(method, **opts),
           tag.button(
             type: "button",
-            class: "button button-ghost password-toggle",
+            class: "button button_ghost password_toggle",
             data: { action: "password-visibility#toggle" },
             aria: { label: I18n.t("auth.toggle_password_visibility") },
           ) do
@@ -49,7 +49,7 @@ module Shared
     # Defaults through t(), not English literals: a default argument bypasses
     # the i18n discipline the rest of the tree keeps, and these render inside
     # a page whose default locale is nb.
-    def read_more(text, lines: 3, more: nil, less: nil, class_name: "read-more-content")
+    def read_more(text, lines: 3, more: nil, less: nil, class_name: "read_more_content")
       more ||= t("shared.read_more", default: "Read more")
       less ||= t("shared.read_less", default: "Read less")
       return "" if text.blank?
@@ -73,7 +73,7 @@ tag.div(
            tags: Shared::RichTextHelper::TAGS, attributes: []),
   class: class_name, data: { read_more_target: "content" }
 ),
-          tag.button(type: "button", class: "button-link", data: { action: "read-more#toggle" }) { more },
+          tag.button(type: "button", class: "button_link", data: { action: "read-more#toggle" }) { more },
         ])
       end
     end

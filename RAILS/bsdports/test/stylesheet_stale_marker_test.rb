@@ -2,14 +2,14 @@
 
 require "test_helper"
 
-# .data-state--stale set only border-color on an element whose border is 0,
+# .data_state__stale set only border-color on an element whose border is 0,
 # so a stale port looked exactly like a fresh one apart from a slight hue.
 class StylesheetStaleMarkerTest < ActiveSupport::TestCase
   test "the stale state draws a visible rule" do
     source = Rails.root.join("app/assets/stylesheets/application.scss").read
     # The rule sits inside @layer components, so it is indented.
-    block = source[/^([ \t]*)\.data-state--stale \{\n(.*?)\n\1\}/m, 2]
-    assert block, "no .data-state--stale block"
+    block = source[/^([ \t]*)\.data_state__stale \{\n(.*?)\n\1\}/m, 2]
+    assert block, "no .data_state__stale block"
     assert_match(/border-inline-start: 2px solid var\(--status-stale-border\);/, block)
   end
 end

@@ -1,6 +1,6 @@
 <% handle = Current.user.channel_handle %>
 <%= form_with model: message, url: conversation_messages_path(conversation),
-              id: "new_message", class: "channel-composer",
+              id: "new_message", class: "channel_composer",
                 aria: { label: t("messages.composer_label") },
               data: {
                 turbo: true,
@@ -15,8 +15,8 @@
           enterkeyhint: "send",
           aria: { label: t("chat.message_label") },
           data: { character_counter_target: "input" } %>
-    <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+    <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
   </div>
   <%= f.hidden_field :message_type, value: "text" %>
-  <%= f.submit t("actions.send"), class: "button button-primary" %>
+  <%= f.submit t("actions.send"), class: "button button_primary" %>
 <% end %>

@@ -2,15 +2,15 @@
 <% restaurant_filter_params = request.query_parameters.except("page", "format") %>
 <%# The cuisines are the category shortcut rail: a white square well with the
     cuisine's initial above its name, "Alle" first. %>
-<nav class="deal-cats" tabindex="0" aria-label="<%= t("actions.all_cuisines") %>">
-  <%= link_to restaurants_path(restaurant_filter_params.except("cuisine")), class: "deal-cat#{" active" if params[:cuisine].blank?}", aria: { current: (params[:cuisine].blank? ? "page" : nil) } do %>
-    <span class="store-shortcut-well" aria-hidden="true"><%= icon :layers, size: 32 %></span>
+<nav class="deal_cats" tabindex="0" aria-label="<%= t("actions.all_cuisines") %>">
+  <%= link_to restaurants_path(restaurant_filter_params.except("cuisine")), class: "deal_cat#{" active" if params[:cuisine].blank?}", aria: { current: (params[:cuisine].blank? ? "page" : nil) } do %>
+    <span class="store_shortcut_well" aria-hidden="true"><%= icon :layers, size: 32 %></span>
     <%= t("actions.all_cuisines") %>
   <% end %>
   <% Takeaway::Restaurant::CUISINE_TYPES.each do |cuisine| %>
-    <%= link_to restaurants_path(restaurant_filter_params.merge("cuisine" => cuisine)), class: "deal-cat#{" active" if params[:cuisine] == cuisine}", aria: { current: (params[:cuisine] == cuisine ? "page" : nil) } do %>
+    <%= link_to restaurants_path(restaurant_filter_params.merge("cuisine" => cuisine)), class: "deal_cat#{" active" if params[:cuisine] == cuisine}", aria: { current: (params[:cuisine] == cuisine ? "page" : nil) } do %>
       <% label = Takeaway::Restaurant.cuisine_label(cuisine) %>
-      <span class="store-shortcut-well" aria-hidden="true"><%= label.first %></span>
+      <span class="store_shortcut_well" aria-hidden="true"><%= label.first %></span>
       <%= label %>
     <% end %>
   <% end %>
@@ -18,17 +18,17 @@
 
 <section aria-labelledby="takeaway-restaurants-heading">
   <%= tag.h2 (live_search_query.present? ? t("takeaway.restaurant_results") : t("takeaway.top_rated_heading", city: city_name)),
-             id: "takeaway-restaurants-heading", class: "store-heading" %>
-  <nav class="store-pills" aria-label="<%= t("takeaway.sort_label") %>">
+             id: "takeaway-restaurants-heading", class: "store_heading" %>
+  <nav class="store_pills" aria-label="<%= t("takeaway.sort_label") %>">
     <% Takeaway::Restaurant::SORTS.each do |sort_key| %>
       <%= link_to t("takeaway.sorts.#{sort_key}"),
             restaurants_path(restaurant_filter_params.merge("sort" => sort_key)),
-            class: "deal-cat#{" active" if @sort == sort_key}",
+            class: "deal_cat#{" active" if @sort == sort_key}",
             aria: { current: (@sort == sort_key ? "page" : nil) } %>
     <% end %>
   </nav>
   <% if @restaurants.any? %>
-    <div class="deal-grid" role="list" id="takeaway-restaurants-grid">
+    <div class="deal_grid" role="list" id="takeaway-restaurants-grid">
       <% @restaurants.each do |r| %>
         <%= render "takeaway/restaurants/card", restaurant: r, open_status: open_status[r.id] %>
       <% end %>

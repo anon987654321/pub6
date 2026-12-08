@@ -7,12 +7,12 @@
     advance turbo-stream can replace or remove them. %>
 <% orders_by_state = @orders_by_state.presence || {} %>
 
-<header class="board-head">
+<header class="board_head">
   <%= tag.h1 t("staff.title") %>
 </header>
 
 <% if orders_by_state.values.all?(&:empty?) %>
-  <%= tag.p t("staff.empty"), class: "board-empty" %>
+  <%= tag.p t("staff.empty"), class: "board_empty" %>
 <% end %>
 
 <%= render "staff/board/refunds", refunds: @refunds_due %>

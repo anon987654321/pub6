@@ -3,7 +3,7 @@
    comments" button live comments wait behind. */
 
 /* Replies past the depth cap, folded behind "Continue thread". */
-.comment-continue > summary {
+.comment_continue > summary {
   cursor: pointer;
   color: var(--accent);
   font-size: var(--text-small);
@@ -12,13 +12,13 @@
 }
 
 /* A deleted comment that others answered, and "endret" beside an edited one. */
-.comment-deleted,
-.comment-edited {
+.comment_deleted,
+.comment_edited {
   color: var(--text-secondary);
 }
 
 /* Collapses a comment and its replies (comment_thread_controller). */
-.comment-collapse {
+.comment_collapse {
   padding: 0;
   min-height: 0;
   border: 0;
@@ -30,11 +30,11 @@
 
 /* Held live comments, pinned to the bottom of the view while the reader is
    above the end of the thread. */
-.comments-new-chip {
+.comments_new_chip {
   position: sticky;
   /* Above the bottom-pinned tab bar and its peel. */
   bottom: calc(var(--tab-bar-h, 0px) + var(--space-16));
   display: block;
   margin-inline: auto;
 }
-.comments-new-chip[hidden] { display: none; }
+.comments_new_chip[hidden] { display: none; }

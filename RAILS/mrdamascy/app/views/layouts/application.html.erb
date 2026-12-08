@@ -44,12 +44,12 @@
          when "pages", "sessions", "orders" then "mer"
          end %>
 
-    <a class="skip-link" href="#main-content"><%= t("nav.skip") %></a>
+    <a class="skip_link" href="#main-content"><%= t("nav.skip") %></a>
 
-    <header class="brand-bar">
-      <%= link_to root_path, class: "brand-link" do %>
-        <%= image_tag "/logo.svg", alt: t("app.brand"), class: "brand-logo" %>
-        <%= tag.span t("app.name"), class: "brand-name" %>
+    <header class="brand_bar">
+      <%= link_to root_path, class: "brand_link" do %>
+        <%= image_tag "/logo.svg", alt: t("app.brand"), class: "brand_logo" %>
+        <%= tag.span t("app.name"), class: "brand_name" %>
       <% end %>
     </header>
 
@@ -58,25 +58,25 @@
       <%= tag.div render("shared/toast"), id: "toasts" %>
       <%= yield %>
 
-      <footer class="app-footer">
+      <footer class="app_footer">
         <% if current_kitchen %>
-          <p class="footer-facts">
+          <p class="footer_facts">
             <%= tag.span t("app.name") %>
             <%= tag.span current_kitchen.address %>
             <%= tag.span current_kitchen.localized_opening_hours %>
           </p>
         <% end %>
-        <%= tag.p t("footer.sahtein"), class: "footer-sahtein" %>
+        <%= tag.p t("footer.sahtein"), class: "footer_sahtein" %>
       </footer>
     </main>
 
     <%= render "shared/cart_bar", cart_count: cart_count, cart_total_ore: cart_subtotal_ore %>
 
-    <nav class="tab-bar" aria-label="<%= t("nav.label") %>">
+    <nav class="tab_bar" aria-label="<%= t("nav.label") %>">
       <ul>
         <li>
           <%= link_to root_path, class: "tab", aria: { current: ("page" if active_tab == "menu") } do %>
-            <span class="tab-icon" aria-hidden="true">
+            <span class="tab_icon" aria-hidden="true">
               <%= render "shared/icons/utensils" %>
             </span>
             <%= tag.span t("nav.meny"), class: "tab-label" %>
@@ -84,16 +84,16 @@
         </li>
         <li>
           <%= link_to cart_path, class: "tab", aria: { current: ("page" if active_tab == "cart") } do %>
-            <span class="tab-icon" aria-hidden="true">
+            <span class="tab_icon" aria-hidden="true">
               <%= render "shared/icons/bag" %>
-              <%= tag.span cart_count.to_i, id: "cart_count", class: "tab-badge", hidden: cart_count.to_i.zero? %>
+              <%= tag.span cart_count.to_i, id: "cart_count", class: "tab_badge", hidden: cart_count.to_i.zero? %>
             </span>
             <%= tag.span t("nav.bestill"), class: "tab-label" %>
           <% end %>
         </li>
         <li>
           <%= link_to loyalty_path, class: "tab", aria: { current: ("page" if active_tab == "loyalty") } do %>
-            <span class="tab-icon" aria-hidden="true">
+            <span class="tab_icon" aria-hidden="true">
               <%= render "shared/icons/khatam" %>
             </span>
             <%= tag.span t("nav.klubb"), class: "tab-label" %>
@@ -101,7 +101,7 @@
         </li>
         <li>
           <%= link_to about_path, class: "tab", aria: { current: ("page" if active_tab == "mer") } do %>
-            <span class="tab-icon" aria-hidden="true">
+            <span class="tab_icon" aria-hidden="true">
               <%= render "shared/icons/ellipsis" %>
             </span>
             <%= tag.span t("nav.mer"), class: "tab-label" %>

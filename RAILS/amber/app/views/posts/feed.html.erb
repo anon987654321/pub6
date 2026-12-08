@@ -1,6 +1,6 @@
 <% content_for :title, t("pages.feed") %>
 <% content_for :description, t("post.feed_description") %>
-<div class="page-header">
+<div class="page_header">
   <%= tag.h1 t("pages.feed") %>
   <%= link_to t("actions.new_post"), new_post_path, class: "button" %>
 </div>
@@ -12,7 +12,7 @@
     garment reads as the app working. %>
 <% if @posts.any? %>
   <%# A list like posts#index, so screen readers announce how many posts. %>
-  <ul class="feed_list post-card-list" role="list">
+  <ul class="feed_list post_card_list" role="list">
     <% @posts.each_with_index do |post, index| %>
       <%= tag.li render(post) %>
       <% if ((index + 1) % Shared::AffiliateHelper::FEED_EVERY).zero? && index + 1 < @posts.size %>

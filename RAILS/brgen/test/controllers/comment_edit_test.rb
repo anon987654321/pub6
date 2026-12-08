@@ -45,12 +45,12 @@ class CommentEditTest < ActionDispatch::IntegrationTest
     assert @comment.edited_at.present?
 
     get post_path(@post)
-    assert_select "#comment_#{@comment.id} .comment-edited", text: "endret"
+    assert_select "#comment_#{@comment.id} .comment_edited", text: "endret"
   end
 
   test "an unchanged comment carries no edited mark" do
     get post_path(@post)
-    assert_select "#comment_#{@comment.id} .comment-edited", 0
+    assert_select "#comment_#{@comment.id} .comment_edited", 0
   end
 
   test "someone else cannot edit it" do

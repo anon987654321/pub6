@@ -20,17 +20,17 @@ class DatingSplashLayoutTest < ApplicationSystemTestCase
       const box = s => document.querySelector(s).getBoundingClientRect()
       const size = s => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)
       const shown = s => [...document.querySelectorAll(s)].some(e => e.getClientRects().length > 0)
-      const splash = box(".dating-splash")
-      return { viewport: innerWidth, left: splash.left, top: splash.top, width: splash.width, prompt: size(".dating-splash-start"),
-               title: size(".dating-splash-title"), nav: shown(".nav_swiper"), chat: shown(".nearby-chat-widget"),
-               brand: shown(".brand-mark"), touch: getComputedStyle(document.querySelector(".dating-splash")).touchAction }
+      const splash = box(".dating_splash")
+      return { viewport: innerWidth, left: splash.left, top: splash.top, width: splash.width, prompt: size(".dating_splash_start"),
+               title: size(".dating_splash_title"), nav: shown(".nav_swiper"), chat: shown(".nearby_chat_widget"),
+               brand: shown(".brand_mark"), touch: getComputedStyle(document.querySelector(".dating_splash")).touchAction }
     })()
   JS
 
   def measure_at(width, height)
     current_window.resize_to(width, height)
     visit_city("dating", "/")
-    assert_selector ".dating-splash"
+    assert_selector ".dating_splash"
     evaluate_script(MEASURE)
   end
 

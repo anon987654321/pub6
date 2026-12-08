@@ -4,13 +4,13 @@
 %>
 <% collaborations = local_assigns[:collaborations] || parent.collaborations %>
 <% can_manage = local_assigns.fetch(:can_manage) { authenticated? && (Current.user == parent.user || collaborations.exists?(user: Current.user, role: %w[owner editor])) } %>
-<section class="playlist-collaborators" role="region" aria-label="<%= t("aria.collaborators") %>">
+<section class="playlist_collaborators" role="region" aria-label="<%= t("aria.collaborators") %>">
   <h2><%= t("playlist.collaborators") %></h2>
   <% if collaborations.any? %>
     <% collaborations.includes(:user).each do |c| %>
       <%= c.user&.username || c.user&.email %> (<%= t("playlist.roles.#{c.role}") %>)
       <% if Current.user == parent.user || c.user == Current.user %>
-        <%= button_to t("actions.remove"), collaboration_path_proc.call(c), method: :delete, class: "button button-ghost",
+        <%= button_to t("actions.remove"), collaboration_path_proc.call(c), method: :delete, class: "button button_ghost",
               data: { turbo_confirm: t("playlist.confirm_remove_collaborator") } %>
       <% end %>
     <% end %>
@@ -22,12 +22,12 @@
   <% end %>
 
   <% if can_manage %>
-    <div class="form-wrap">
+    <div class="form_wrap">
       <%= form_with url: collaborations_path, method: :post do |f| %>
-        <div class="field field--row">
-          <%= f.text_field :username, placeholder: t("playlist.username"), aria: { label: t("playlist.username") }, class: "field--grow" %>
+        <div class="field field__row">
+          <%= f.text_field :username, placeholder: t("playlist.username"), aria: { label: t("playlist.username") }, class: "field__grow" %>
           <%= f.select :role, %w[editor viewer].map { |role| [t("playlist.roles.#{role}"), role] }, {}, { aria: { label: t("playlist.role") } } %>
-          <%= f.submit t("playlist.add_collaborator"), class: "button button-primary" %>
+          <%= f.submit t("playlist.add_collaborator"), class: "button button_primary" %>
         </div>
       <% end %>
     </div>

@@ -49,11 +49,11 @@ test "only a deal badge wears the sale red" do
   host! "markedsplass.brgen.no"
 
   get marketplace.deals_path
-  assert_select ".deal-badge.deal-badge--sale", text: I18n.t("marketplace.percent_off", percent: 50)
+  assert_select ".deal_badge.deal_badge__sale", text: I18n.t("marketplace.percent_off", percent: 50)
 
   @listing.update!(status: "sold")
   get marketplace.listings_path
-  assert_select ".deal-badge--sale", count: 0
+  assert_select ".deal_badge__sale", count: 0
 end
 
   test "a deal is found by its headline or by the title of what it sells" do

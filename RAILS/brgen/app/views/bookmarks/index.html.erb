@@ -1,11 +1,11 @@
 <% content_for :title, t("bookmark.saved_title") %>
 
-<header class="page-header">
+<header class="page_header">
   <%= tag.h1 t("bookmark.saved_title") %>
 </header>
 
 <% if @posts.any? %>
-  <ul class="post-feed feed_list post-card-list" id="bookmarks-list" role="list">
+  <ul class="post_feed feed_list post_card_list" id="bookmarks-list" role="list">
     <% @posts.each do |post| %>
       <li><%= render "posts/post", post: post %></li>
     <% end %>

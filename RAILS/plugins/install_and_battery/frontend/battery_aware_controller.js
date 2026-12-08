@@ -6,7 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 //   <body data-controller="battery-aware network-aware ...">
 //
 // Classes toggled on <html>:
-//   .battery-low       → level < threshold and not charging
+//   .battery_low       → level < threshold and not charging
 //   .battery-charging  → currently charging
 //   .page-hidden       → document.hidden === true
 //
@@ -82,7 +82,7 @@ export default class extends Controller {
     const charging = this.#battery.charging
     const low = level < this.lowThresholdValue && !charging
 
-    document.documentElement.classList.toggle("battery-low", low)
+    document.documentElement.classList.toggle("battery_low", low)
     document.documentElement.classList.toggle("battery-charging", charging)
 
     window.dispatchEvent(new CustomEvent("pub4:battery-change", {

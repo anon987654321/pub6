@@ -7,7 +7,7 @@
 // ============================================================ pages: nearby and channels
 
 /* Nearby alerts — clear the flush corner chat tab (~48px) + tab-bar when open. */
-.nearby-alerts {
+.nearby_alerts {
   position: fixed;
   bottom: calc(var(--tab-bar-h) + 3.5rem + var(--safe-bottom));
   inset-inline-end: calc(0.5rem + var(--safe-right));
@@ -19,7 +19,7 @@
   pointer-events: none;
 }
 
-.nearby-alert {
+.nearby_alert {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -33,14 +33,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nearby-alert {
+  .nearby_alert {
     animation: none;
   }
 }
 
-.nearby-alert-body { display: flex; align-items: center; gap: 8px; flex: 1; font-size: var(--text-base); }
+.nearby_alert_body { display: flex; align-items: center; gap: 8px; flex: 1; font-size: var(--text-base); }
 
-.nearby-alert-dot {
+.nearby_alert_dot {
   width: 8px;
   height: 8px;
   border-radius: var(--radius-small);
@@ -50,15 +50,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nearby-alert,
-  .nearby-alert-dot {
+  .nearby_alert,
+  .nearby_alert_dot {
     animation: none;
   }
 }
 
-.nearby-alert-cta { flex-shrink: 0; }
+.nearby_alert_cta { flex-shrink: 0; }
 
-.nearby-alert-close {
+.nearby_alert_close {
   background: none;
   border: none;
   color: var(--text-secondary);
@@ -68,10 +68,10 @@
   flex-shrink: 0;
 }
 
-.nearby-alert-close:hover { color: var(--text); }
+.nearby_alert_close:hover { color: var(--text); }
 
 /* Share + push-enable buttons */
-.button-share {
+.button_share {
   background: transparent;
   border: 1px solid var(--border);
   color: var(--text-secondary);
@@ -82,24 +82,24 @@
   transition: color var(--transition-fast) var(--ease-out), border-color var(--transition-fast) var(--ease-out);
 }
 
-.button-share:hover { color: var(--text); border-color: var(--text-secondary); }
+.button_share:hover { color: var(--text); border-color: var(--text-secondary); }
 
 /* Nearby chat widget styles live in shared/_shell_widgets.scss (fleet-wide). */
 
 /* Media picker */
-.media-input-hidden { display: none; }
+.media_input_hidden { display: none; }
 .hidden { display: none; }
 [hidden] { display: none; }
 
-/* Public IRC-style channels (apex /channels) — messenger chrome via body.vertical-messenger */
+/* Public IRC-style channels (apex /channels) — messenger chrome via body.vertical_messenger */
 
-.channels-index {
+.channels_index {
   max-width: var(--feed-max);
   margin-inline: auto;
   padding: var(--space-4);
 }
 
-.channel-list {
+.channel_list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -107,14 +107,14 @@
   gap: var(--space-3);
 }
 
-/* Distinct from TV .channel-card (video posters) */
-.channel-list .channel-card {
+/* Distinct from TV .channel_card (video posters) */
+.channel_list .channel_card {
   border: 0;
   border-radius: var(--radius-medium);
   background: var(--surface-elevated);
 }
 
-.channel-card-link {
+.channel_card_link {
   display: grid;
   gap: 0.25rem;
   padding: var(--space-3) var(--space-4);
@@ -123,7 +123,7 @@
   min-height: var(--tap-min);
 }
 
-.channel-card-link:hover {
+.channel_card_link:hover {
   background: var(--hover);
   text-decoration: none;
 }
@@ -131,25 +131,25 @@
 /* Scoped to the link it lives in, which is where it always lives: the accent
    belongs to interactive elements, and visual_contract_lint reads the
    selector because compiled CSS cannot show it the ancestor <a>. */
-.channel-card-link .channel-name {
+.channel_card_link .channel_name {
   font-weight: var(--weight-bold);
   font-size: var(--text-large);
   letter-spacing: var(--tracking-tight);
   color: var(--accent);
 }
 
-.channel-blurb {
+.channel_blurb {
   font-size: var(--text-base);
   color: var(--text);
   line-height: var(--leading-snug);
 }
 
-.channel-meta {
+.channel_meta {
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 
-.channel-room {
+.channel_room {
   max-width: min(100%, 520px);
   margin-inline: auto;
   padding: max(12px, env(safe-area-inset-top)) 12px max(96px, env(safe-area-inset-bottom));
@@ -159,18 +159,18 @@
   gap: var(--space-3);
 }
 
-.channel-room-header {
+.channel_room_header {
   border-bottom: 0;
   padding-bottom: var(--space-3);
 }
 
-.channel-room-header h1 {
+.channel_room_header h1 {
   margin: 0.25rem 0;
   font: var(--weight-bold) 1.25rem / 1.2 var(--font);
   letter-spacing: var(--tracking-tighter);
 }
 
-.channel-back {
+.channel_back {
   font-size: var(--text-small);
   color: var(--text-secondary);
   text-decoration: none;
@@ -179,11 +179,11 @@
   align-items: center;
 }
 
-.channel-back:hover {
+.channel_back:hover {
   color: var(--accent);
 }
 
-.channel-log {
+.channel_log {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -194,14 +194,14 @@
   min-height: 40dvh;
 }
 
-.channel-composer {
+.channel_composer {
   position: sticky;
   bottom: max(var(--space-3), env(safe-area-inset-bottom));
   padding: var(--space-3);
   border-radius: var(--radius-medium);
 }
 
-.channel-composer textarea {
+.channel_composer textarea {
   width: 100%;
   resize: vertical;
   border: 1px solid var(--border);
@@ -212,29 +212,29 @@
   font: inherit;
 }
 
-.channel-composer input[type="submit"],
-.channel-composer .button {
+.channel_composer input[type="submit"],
+.channel_composer .button {
   margin-top: var(--space-2);
   min-height: var(--tap-min);
   width: 100%;
 }
 
-.channel-signin {
+.channel_signin {
   text-align: center;
   padding: var(--space-4);
 }
 
 /* Bot messages read apart from anonymous lurkers: accented handle + faint tint. */
-.channel-log article[data-bot] { border-inline-start: 2px solid var(--accent); padding-inline-start: var(--space-2); }
-.channel-log article[data-bot] header span:first-child { color: var(--accent); font-weight: var(--weight-bold); }
+.channel_log article[data-bot] { border-inline-start: 2px solid var(--accent); padding-inline-start: var(--space-2); }
+.channel_log article[data-bot] header span:first-child { color: var(--accent); font-weight: var(--weight-bold); }
 
 /* Live-activity signal on channel cards */
-.channel-live { color: oklch(var(--hue-ink-lightness) 0.13 145); font-weight: var(--weight-bold); }
+.channel_live { color: oklch(var(--hue-ink-lightness) 0.13 145); font-weight: var(--weight-bold); }
 
 /* IRC roster + coloured nicks. Each handle gets a stable hue (ChatHelper#nick_hue)
    at the lightness above. Ops render @, voices +. */
-.channel-roster { margin-block-start: var(--space-2); }
-.roster-list {
+.channel_roster { margin-block-start: var(--space-2); }
+.roster_list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -242,15 +242,15 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
 }
-.roster-nick {
+.roster_nick {
   font: var(--text-small)/1 var(--font);
   color: oklch(var(--hue-ink-lightness) 0.13 var(--nick-hue, 240));
   white-space: nowrap;
 }
-.roster-nick[data-role="op"] { font-weight: var(--weight-bold); }
-.roster-mode { color: var(--text-secondary); font-weight: var(--weight-bold); margin-inline-end: 1px; }
-.msg-nick { color: oklch(var(--hue-ink-lightness) 0.13 var(--nick-hue, 240)); font-weight: var(--weight-bold); }
-.chat-code {
+.roster_nick[data-role="op"] { font-weight: var(--weight-bold); }
+.roster_mode { color: var(--text-secondary); font-weight: var(--weight-bold); margin-inline-end: 1px; }
+.msg_nick { color: oklch(var(--hue-ink-lightness) 0.13 var(--nick-hue, 240)); font-weight: var(--weight-bold); }
+.chat_code {
   font-family: var(--font-mono);
   font-size: 0.92em;
   background: var(--hover);

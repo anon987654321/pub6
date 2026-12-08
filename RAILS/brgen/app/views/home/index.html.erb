@@ -25,27 +25,27 @@
 <%# One row, two meanings: the nav names the views of the feed, and the
     messenger link beside it is a way out of the feed, so it sits outside the
     labelled nav rather than being read as a third view. %>
-<div class="home-feed-views">
-<nav class="home-feed-view-group" aria-label="<%= t("home.feed_views") %>">
-  <%= link_to t("home.feed_view"), root_path(feed: params[:feed]), class: "home-feed-view#{' is-active' if params[:view].to_s != "media"}", aria: { current: ("page" if params[:view].to_s != "media") } %>
-  <%= link_to t("home.media_wall_view"), root_path(feed: params[:feed], view: "media"), class: "home-feed-view#{' is-active' if params[:view].to_s == "media"}", aria: { current: ("page" if params[:view].to_s == "media") } %>
+<div class="home_feed_views">
+<nav class="home_feed_view_group" aria-label="<%= t("home.feed_views") %>">
+  <%= link_to t("home.feed_view"), root_path(feed: params[:feed]), class: "home_feed_view#{' is_active' if params[:view].to_s != "media"}", aria: { current: ("page" if params[:view].to_s != "media") } %>
+  <%= link_to t("home.media_wall_view"), root_path(feed: params[:feed], view: "media"), class: "home_feed_view#{' is_active' if params[:view].to_s == "media"}", aria: { current: ("page" if params[:view].to_s == "media") } %>
 </nav>
   <%# The way into the messenger from the front page, one tap on a phone and
       visible without the tab bar, which rests hidden. It is a link to this
       host's own inbox, not the Messenger host in the swiper: the same session,
       no second sign-in. The count is the unread badge's, and its words are
       spoken because a number alone names nothing. %>
-  <%= link_to conversations_path, class: "home-feed-view" do %>
+  <%= link_to conversations_path, class: "home_feed_view" do %>
     <%= t("nav.messages") %>
     <% if (unread = messenger_unread_badge) %>
       <sup class="nav_link_badge" aria-hidden="true"><%= unread %></sup>
-      <span class="visually-hidden"><%= t("messages.unread_badge", count: messenger_unread_total) %></span>
+      <span class="visually_hidden"><%= t("messages.unread_badge", count: messenger_unread_total) %></span>
     <% end %>
   <% end %>
 </div>
 
 <% if @neighborhoods.present? %>
-  <form class="home-neighborhood-filter" action="<%= root_path %>" method="get"
+  <form class="home_neighborhood_filter" action="<%= root_path %>" method="get"
         data-controller="auto-submit" data-auto-submit-delay-value="0">
     <% if params[:feed].present? %><input type="hidden" name="feed" value="<%= params[:feed] %>"><% end %>
     <% if params[:sort].present? %><input type="hidden" name="sort" value="<%= params[:sort] %>"><% end %>
@@ -59,7 +59,7 @@
     </select>
     <%# Choosing a neighbourhood applies it; the button is for a browser
         without JavaScript, where nothing listens for the change. %>
-    <noscript><button type="submit" class="button button-ghost"><%= t("actions.apply") %></button></noscript>
+    <noscript><button type="submit" class="button button_ghost"><%= t("actions.apply") %></button></noscript>
   </form>
 <% end %>
 
@@ -87,7 +87,7 @@
   <p class="chips" hidden data-feed-updates-target="chip">
     <%= button_tag type: "button", class: "chip", data: { action: "feed-updates#show" } do %>
       <span data-feed-updates-target="count"></span>
-      <span class="visually-hidden"><%= t("home.show_new_posts") %></span>
+      <span class="visually_hidden"><%= t("home.show_new_posts") %></span>
     <% end %>
   </p>
   <%# No feed-ordering chips on the front page — operator decision 2026-09-17.
@@ -99,10 +99,10 @@
       language orders its own words around it. %>
   <% if home_feed_following? && !authenticated? %>
     <%= tag.p t("home.follow_hint_html", sign_in: link_to(t("home.follow_sign_in"), new_session_path)),
-              class: "feed-hint" %>
+              class: "feed_hint" %>
   <% end %>
   <% if @following_cold_start %>
-    <%= tag.p t("home.following_cold_start"), class: "feed-hint" %>
+    <%= tag.p t("home.following_cold_start"), class: "feed_hint" %>
   <% end %>
   <%= render "home/live_search_results" %>
 </section>

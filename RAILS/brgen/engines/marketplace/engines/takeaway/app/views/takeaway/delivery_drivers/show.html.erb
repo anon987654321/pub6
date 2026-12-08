@@ -1,11 +1,11 @@
 <% content_for :title, t("takeaway.delivery_driver") %>
 
-<div class="page-header courier-header">
+<div class="page_header courier_header">
   <hgroup>
     <p><%= t("takeaway.operations") %></p>
     <%= tag.h1 @delivery_driver.user&.display_name || t("takeaway.anon") %>
   </hgroup>
-  <%= link_to t("actions.all_drivers"), delivery_drivers_path, class: "button button-ghost" %>
+  <%= link_to t("actions.all_drivers"), delivery_drivers_path, class: "button button_ghost" %>
 </div>
 
 <article aria-label="<%= t("takeaway.driver_details") %>">
@@ -32,7 +32,7 @@
 <% end %>
 
 <% if authenticated? && Current.user == @delivery_driver.user %>
-  <%= form_with model: @delivery_driver, url: delivery_driver_path(@delivery_driver), scope: :delivery_driver, method: :patch, class: "courier-update-form" do |form| %>
+  <%= form_with model: @delivery_driver, url: delivery_driver_path(@delivery_driver), scope: :delivery_driver, method: :patch, class: "courier_update_form" do |form| %>
     <%= render "shared/errors", object: @delivery_driver %>
     <div class="field">
       <%= form.label :vehicle_type %>
@@ -60,11 +60,11 @@
         <%= form.label :current_lng, t("takeaway.longitude") %>
         <%= form.text_field :current_lng, inputmode: "decimal", data: { current_location_target: "longitude" } %>
       </div>
-      <button type="button" class="button button-ghost" data-action="current-location#fill">
+      <button type="button" class="button button_ghost" data-action="current-location#fill">
         <%= t("takeaway.use_current_location") %>
       </button>
       <p role="status" data-current-location-target="status"></p>
     </fieldset>
-    <%= form.submit t("takeaway.update"), class: "button button-primary" %>
+    <%= form.submit t("takeaway.update"), class: "button button_primary" %>
   <% end %>
 <% end %>

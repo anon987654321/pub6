@@ -12,7 +12,7 @@
         invited: @master_invited %>
 </header>
 
-<section class="form-wrap" aria-label="<%= t("messages.composer") %>">
+<section class="form_wrap" aria-label="<%= t("messages.composer") %>">
   <%= render "messages/form", message: @message, recipients: @recipients, with: @partner&.id %>
 </section>
 
@@ -22,7 +22,7 @@
     <%= link_to t("messages.all_conversations"), messages_path %>
     <%# create.turbo_stream prepends a message sent to this person here. %>
     <%= tag.ol render(partial: "messages/message", collection: @messages, as: :message),
-               id: "message-list", class: "amber-message-list" %>
+               id: "message-list", class: "amber_message_list" %>
   </section>
 <% else %>
   <section aria-label="<%= t("messages.title") %>">
@@ -30,7 +30,7 @@
         puts the first conversation into it and removes the empty state beside it. %>
     <%= tag.ol render(partial: "messages/conversation", collection: @conversations, as: :message,
                       locals: { unread_from: @unread_from }),
-               id: "conversation-list", class: "amber-message-list" %>
+               id: "conversation-list", class: "amber_message_list" %>
     <% if @conversations.empty? %>
       <%= tag.div render("shared/empty_state",
                          title: t("empty.no_messages"),

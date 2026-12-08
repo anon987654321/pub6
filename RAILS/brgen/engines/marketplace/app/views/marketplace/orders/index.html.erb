@@ -1,12 +1,12 @@
 <% content_for :title, t("marketplace.orders.title") %>
 
-<header class="page-header">
+<header class="page_header">
   <%= tag.h1 t("marketplace.orders.title") %>
 </header>
 <%= render "marketplace/orders/sides", side: "purchases" %>
 
 <% if @orders.any? %>
-  <ul class="order-list" id="buyer-orders">
+  <ul class="order_list" id="buyer-orders">
     <%= render partial: "marketplace/orders/order_row", collection: @orders, as: :order %>
   </ul>
 <% else %>

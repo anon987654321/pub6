@@ -60,24 +60,24 @@
       <% author = comment_author_name(comment) unless tombstone %>
       <% if tombstone %>
       <% elsif author == t("chat.anon") %>
-        <%= tag.span author, class: "comment-author" %>
+        <%= tag.span author, class: "comment_author" %>
       <% else %>
-        <%= link_to author, main_app.user_path(comment.user), class: "comment-author" %>
+        <%= link_to author, main_app.user_path(comment.user), class: "comment_author" %>
       <% end %>
       <% if !tombstone && root_post.present? && comment.user_id == root_post.try(:user_id) %>
-        <%= tag.span t("comments.op_badge"), class: "comment-op", title: t("comments.op_badge_title") %>
+        <%= tag.span t("comments.op_badge"), class: "comment_op", title: t("comments.op_badge_title") %>
       <% end %>
       <% if (answers = comment_reply_target(comment, local_assigns[:parent])) %>
-        <%= tag.span t("comments.replying_to", name: answers), class: "comment-replying-to" %>
+        <%= tag.span t("comments.replying_to", name: answers), class: "comment_replying_to" %>
       <% end %>
       <%# The age is the comment's permalink: its own #comment_<id>, which
           :target marks on arrival. %>
-      <%= link_to "##{dom_id(comment)}", class: "comment-permalink" do %>
+      <%= link_to "##{dom_id(comment)}", class: "comment_permalink" do %>
         <%= tag.time time_ago(comment.created_at),
               datetime: comment.created_at.iso8601, title: l(comment.created_at, format: :long) %>
       <% end %>
       <% if comment.try(:edited_at).present? && !tombstone %>
-        <%= tag.span t("comments.edited"), class: "comment-edited", title: l(comment.edited_at, format: :long) %>
+        <%= tag.span t("comments.edited"), class: "comment_edited", title: l(comment.edited_at, format: :long) %>
       <% end %>
       <% if can_edit %>
         <%= link_to t("comments.edit"), main_app.edit_comment_path(comment), class: "comment-edit" %>
@@ -86,7 +86,7 @@
         <%= button_to t("actions.delete"), destroy_arg,
               method: :delete,
               data: { turbo_confirm: t("actions.confirm_delete") },
-              class: "button button-ghost comment-delete" %>
+              class: "button button_ghost comment_delete" %>
       <% end %>
       <%# A community's moderators take a comment down from the comment itself
           (brgen's CommentModerationHelper; other apps have no communities). %>
@@ -94,16 +94,16 @@
         <%= button_to t("comments.moderator_remove"), main_app.remove_comment_path(comment),
               method: :patch,
               data: { turbo_confirm: t("comments.moderator_remove_confirm") },
-              class: "button button-ghost comment-delete" %>
+              class: "button button_ghost comment_delete" %>
       <% end %>
       <% if can_report %>
         <%= render "shared/report_button", target: comment, reason: nil %>
       <% end %>
       <% if threaded %>
-        <%= tag.button t("comments.collapse"), type: "button", class: "comment-collapse", hidden: true,
+        <%= tag.button t("comments.collapse"), type: "button", class: "comment_collapse", hidden: true,
               aria: { expanded: "true", controls: dom_id(comment, :replies) },
               data: { comment_thread_target: "toggle", action: "comment-thread#toggle" } %>
-        <%= tag.span "", class: "visually-hidden", role: "status", data: { comment_thread_target: "status" } %>
+        <%= tag.span "", class: "visually_hidden", role: "status", data: { comment_thread_target: "status" } %>
       <% end %>
     </header>
 
@@ -111,21 +111,21 @@
         editor. rich_text is the one allow-list (shared/helpers rich_text_helper);
         a div because its output starts with <p>, which a <p> cannot contain. %>
     <% if tombstone %>
-      <%= tag.p t("comments.deleted"), class: "comment-body comment-deleted", data: { comment_thread_target: "part" } %>
+      <%= tag.p t("comments.deleted"), class: "comment_body comment_deleted", data: { comment_thread_target: "part" } %>
     <% else %>
-      <%= tag.div rich_text(comment.content), class: "comment-body prose", data: { comment_thread_target: "part" } %>
+      <%= tag.div rich_text(comment.content), class: "comment_body prose", data: { comment_thread_target: "part" } %>
     <% end %>
 
     <% if threaded && comment_long_thread?(comment) %>
       <% if comment.respond_to?(:has_thread_summary?) && comment.has_thread_summary? %>
-        <p class="thread-summary" data-comment-thread-target="part">
+        <p class="thread_summary" data-comment-thread-target="part">
           <%= tag.strong t("comments.master_summary") %>
           <%= comment.thread_summary %>
         </p>
       <% elsif can_interact && respond_to?(:generate_summary_comment_path) %>
         <%= button_to t("comments.ai_summary"), generate_summary_comment_path(comment),
               method: :post,
-              class: "button button-ghost",
+              class: "button button_ghost",
               data: { turbo: true } %>
       <% end %>
     <% end %>
@@ -141,13 +141,13 @@
       <%# Past the depth cap a thread folds behind "Continue thread" instead of
           flattening every further reply at the deepest indent. %>
       <% folded = raw_depth >= depth_cap && children.any? %>
-      <% replies = tag.div(id: dom_id(comment, :replies), class: "comment-replies",
+      <% replies = tag.div(id: dom_id(comment, :replies), class: "comment_replies",
                            data: { comment_thread_target: (folded ? "replies" : "replies part") }) do %>
         <%= render partial: "comments/comment", collection: children, as: :comment,
                    locals: { threaded: true, parent: comment, depth: raw_depth + 1 } %>
       <% end %>
       <% if folded %>
-        <details class="comment-continue" data-comment-thread-target="part">
+        <details class="comment_continue" data-comment-thread-target="part">
           <summary><%= t("comments.continue_thread", count: children.size) %></summary>
           <%= replies %>
         </details>

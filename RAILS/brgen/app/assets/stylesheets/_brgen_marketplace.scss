@@ -48,7 +48,7 @@
   white-space: nowrap;
 }
 
-#navBar .section--active {
+#navBar .section__active {
   font-weight: var(--weight-bold);
 }
 
@@ -60,7 +60,7 @@
   margin-inline-start: auto;
 }
 
-#navBar .nav-block {
+#navBar .nav_block {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -76,7 +76,7 @@
 }
 
 /* Kaufland's header links turn green and stay underline-free. */
-#navBar .nav-hover:hover {
+#navBar .nav_hover:hover {
   color: var(--store-green);
 }
 
@@ -86,8 +86,8 @@
 }
 
 /* On a phone Kaufland shows the icons alone; the label stays in the
-   accessibility tree, clipped the way .visually-hidden clips. */
-#navBar .nav-block-label {
+   accessibility tree, clipped the way .visually_hidden clips. */
+#navBar .nav_block_label {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -96,11 +96,11 @@
   white-space: nowrap;
 }
 
-.nav-cart-count {
+.nav_cart_count {
   font-variant-numeric: tabular-nums;
 }
 
-#navBar .nav-cart--active {
+#navBar .nav_cart__active {
   color: var(--store-green);
 }
 
@@ -112,23 +112,23 @@
   background: var(--store-well);
 }
 
-#navBar .nav-deliver {
+#navBar .nav_deliver {
   flex: 0 0 auto;
   min-width: 52px;
 }
 
-#navBar .marketplace-nav-search {
+#navBar .marketplace_nav_search {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-#navBar .marketplace-nav-search form {
+#navBar .marketplace_nav_search form {
   display: flex;
   align-items: stretch;
   height: var(--tap-min);
 }
 
-#navBar .nav-search-input {
+#navBar .nav_search_input {
   flex: 1 1 auto;
   min-width: 0;
   height: 100%;
@@ -142,11 +142,11 @@
   font-size: 16px;
 }
 
-#navBar .nav-search-input::placeholder {
+#navBar .nav_search_input::placeholder {
   color: var(--store-ink-soft);
 }
 
-.nav-search-submit {
+.nav_search_submit {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -160,11 +160,11 @@
   transition: background-color var(--transition-fast) var(--ease-out);
 }
 
-.nav-search-submit:hover {
+.nav_search_submit:hover {
   background: var(--store-ink-soft);
 }
 
-#navBar .marketplace-nav-search:focus-within form {
+#navBar .marketplace_nav_search:focus-within form {
   outline: 2px solid var(--store-focus);
   outline-offset: 1px;
   border-radius: 4px;
@@ -175,12 +175,12 @@
 /* The field is the header's (StorefrontSearch); what streams into the page is
    the results region. #live_search_results is the search palette's, which
    opens over every page. */
-body.vertical-marketplace #storefront-results,
-body.vertical-marketplace #live_search_results {
+body.vertical_marketplace #storefront-results,
+body.vertical_marketplace #live_search_results {
   margin-block: 16px;
 }
 
-body.vertical-marketplace .search {
+body.vertical_marketplace .search {
   margin-block: 12px;
   max-width: 100%;
 }
@@ -206,7 +206,7 @@ body.vertical-marketplace .search {
     font-size: 16px;
   }
 
-  #navBar .section--active,
+  #navBar .section__active,
   #navBar .section:hover {
     background: var(--store-well);
   }
@@ -216,7 +216,7 @@ body.vertical-marketplace .search {
     gap: 32px;
   }
 
-  #navBar .nav-block-label {
+  #navBar .nav_block_label {
     position: static;
     inline-size: auto;
     block-size: auto;
@@ -228,20 +228,20 @@ body.vertical-marketplace .search {
     padding-inline-start: var(--brand-mark-inline);
   }
 
-  #navBar .nav-deliver {
+  #navBar .nav_deliver {
     padding-inline-end: var(--space-6);
     color: var(--store-ink);
     font-size: 16px;
   }
 
-  #navBar .nav-deliver .nav-block-label {
+  #navBar .nav_deliver .nav_block_label {
     color: var(--store-red);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #navBar .nav-block,
-  .nav-search-submit {
+  #navBar .nav_block,
+  .nav_search_submit {
     transition: none;
   }
 }
@@ -254,11 +254,11 @@ body.vertical-marketplace .search {
    language, which LAYOUT.md forbids; the owner asked for the copy first and the
    moulding after, so they are named here, in the pen, for the operator to keep
    or flatten to a 1px --store-hairline border. */
-:is(body.vertical-marketplace, body.vertical-takeaway) {
+:is(body.vertical_marketplace, body.vertical_takeaway) {
   --store-lift: 0 2px 8px rgb(0 0 0 / var(--opacity-medium));
 }
 
-:is(body.vertical-marketplace, body.vertical-takeaway) :is(.store-shortcut-well, .store-buybox) {
+:is(body.vertical_marketplace, body.vertical_takeaway) :is(.store_shortcut_well, .store_buybox) {
   box-shadow: none;
 }
 
@@ -401,10 +401,10 @@ body.vertical-marketplace .search {
 /* The storefront catalogue, shared by markedsplass and takeaway: Kaufland.de's
    grid tile, category shortcut rail, teaser row and search-terms panel,
    measured from its archived home page at 1440 and 400. Colours and the
-   off-ladder type steps are the --store-* tokens on body.vertical-marketplace,
-   body.vertical-takeaway. */
+   off-ladder type steps are the --store-* tokens on body.vertical_marketplace,
+   body.vertical_takeaway. */
 
-.store-heading {
+.store_heading {
   margin: 0 0 16px;
   color: var(--store-ink);
   font-size: var(--store-text-heading);
@@ -415,7 +415,7 @@ body.vertical-marketplace .search {
 
 /* A takeaway menu is one section per menu category, heading then tile grid;
    the next category starts a full step below the grid's 24px row gap. */
-.takeaway-menu-section + .takeaway-menu-section {
+.takeaway_menu_section + .takeaway_menu_section {
   margin-block-start: 48px;
 }
 
@@ -423,7 +423,7 @@ body.vertical-marketplace .search {
 
 /* Kaufland's rule is repeat(columns, minmax(130px, 1fr)) with a 24px row gap
    and a 12px column gap: two columns on a phone, five at 1440. */
-.deal-grid {
+.deal_grid {
   --store-cols: 2;
   display: grid;
   grid-template-columns: repeat(var(--store-cols), minmax(0, 1fr));
@@ -435,7 +435,7 @@ body.vertical-marketplace .search {
 
 /* A slider is the same tile on one row, each track the width a grid column
    would have, scrolling sideways past the fifth. */
-.top-offers-rail {
+.top_offers_rail {
   grid-template-columns: none;
   grid-auto-flow: column;
   grid-auto-columns: calc((100% - (var(--store-cols) - 1) * 12px) / var(--store-cols));
@@ -444,25 +444,25 @@ body.vertical-marketplace .search {
 }
 
 @media (min-width: 640px) {
-  .deal-grid {
+  .deal_grid {
     --store-cols: 3;
   }
 }
 
 @media (min-width: 768px) {
-  .deal-grid {
+  .deal_grid {
     --store-cols: 4;
   }
 }
 
 @media (min-width: 1265px) {
-  .deal-grid {
+  .deal_grid {
     --store-cols: 5;
   }
 }
 
-a.deal-card,
-.deal-card {
+a.deal_card,
+.deal_card {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -472,7 +472,7 @@ a.deal-card,
   text-decoration: none;
 }
 
-.deal-card-hit {
+.deal_card_hit {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -481,17 +481,17 @@ a.deal-card,
 }
 
 /* No raised state: Kaufland's tile answers a pointer by underlining its title. */
-.deal-card:hover .deal-card-title {
+.deal_card:hover .deal_card_title {
   text-decoration: underline;
 }
 
-:is(.deal-card, .deal-card-hit):focus-visible {
+:is(.deal_card, .deal_card_hit):focus-visible {
   outline: 2px solid var(--store-focus);
   outline-offset: 2px;
   border-radius: var(--radius-small);
 }
 
-.deal-card-img {
+.deal_card_img {
   position: relative;
   display: grid;
   place-items: center;
@@ -502,8 +502,8 @@ a.deal-card,
   background: var(--store-well);
 }
 
-.deal-card-img img,
-.deal-card-img picture {
+.deal_card_img img,
+.deal_card_img picture {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -511,12 +511,12 @@ a.deal-card,
 }
 
 /* Restaurant photography is a scene, not a product cutout: fill the well. */
-.deal-card-img img.restaurant-cover-image {
+.deal_card_img img.restaurant_cover_image {
   object-fit: cover;
 }
 
 /* The :card variant is 960x640, so 3/2 reserves the box before it loads. */
-.restaurant-cover-preview {
+.restaurant_cover_preview {
   display: block;
   inline-size: min(100%, 18rem);
   aspect-ratio: 3 / 2;
@@ -525,11 +525,11 @@ a.deal-card,
   object-fit: cover;
 }
 
-.deal-card-img--store {
+.deal_card_img__store {
   aspect-ratio: 16 / 10;
 }
 
-.deal-card-placeholder {
+.deal_card_placeholder {
   display: grid;
   place-items: center;
   color: var(--store-ink-soft);
@@ -540,7 +540,7 @@ a.deal-card,
 
 /* Kaufland's corner badge: 24px, 4px corners, 13px 600. The loud one is its
    discount red; the soft one sits white on the grey well. */
-.deal-card-img .deal-badge {
+.deal_card_img .deal_badge {
   position: absolute;
   inset-block-start: 4px;
   inset-inline-start: 4px;
@@ -556,25 +556,25 @@ a.deal-card,
   line-height: var(--leading-none);
 }
 
-.deal-card-img .deal-badge--soft {
+.deal_card_img .deal_badge__soft {
   background: var(--store-page);
   color: var(--store-ink);
 }
 
 /* The heart sits in a 32px white disc, as Kaufland draws it, inside the 44px
    target the family floor asks for. */
-.deal-card-fav-slot {
+.deal_card_fav_slot {
   position: absolute;
   inset-block-start: 0;
   inset-inline-end: 0;
   z-index: 1;
 }
 
-.deal-fav-form {
+.deal_fav_form {
   display: contents;
 }
 
-.deal-fav {
+.deal_fav {
   display: grid;
   place-items: center;
   min-width: var(--tap-min);
@@ -586,18 +586,18 @@ a.deal-card,
   cursor: pointer;
 }
 
-.deal-fav svg {
+.deal_fav svg {
   box-sizing: content-box;
   padding: 8px;
   border-radius: 50%;
   background: var(--store-page);
 }
 
-.deal-fav--on svg {
+.deal_fav__on svg {
   fill: currentColor;
 }
 
-.deal-card-body {
+.deal_card_body {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -605,7 +605,7 @@ a.deal-card,
   min-width: 0;
 }
 
-.deal-price {
+.deal_price {
   color: var(--store-ink);
   font-size: var(--store-text-heading);
   font-weight: var(--weight-heavy);
@@ -613,7 +613,7 @@ a.deal-card,
   font-variant-numeric: tabular-nums;
 }
 
-.deal-card-title {
+.deal_card_title {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
@@ -627,7 +627,7 @@ a.deal-card,
 
 /* Marketplace sale ads use one authoritative grotesk family. Character comes
    from scale, weight, measure and alignment. */
-body.vertical-marketplace .top-offers-rail .sale-ad .deal-card-title {
+body.vertical_marketplace .top_offers_rail .sale_ad .deal_card_title {
   font-family: var(--font);
   font-size: var(--text-title);
   font-weight: var(--weight-heavy);
@@ -636,20 +636,20 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-card-title {
   text-wrap: balance;
 }
 
-body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
+body.vertical_marketplace .top_offers_rail .sale_ad .deal_price {
   font-family: var(--font);
   letter-spacing: var(--tracking-tightest);
 }
 
-.deal-card-subtitle,
-.deal-meta {
+.deal_card_subtitle,
+.deal_meta {
   margin: 0;
   color: var(--store-ink-soft);
   font-size: var(--store-text-meta);
   line-height: var(--leading-tight);
 }
 
-.deal-meta--clamp {
+.deal_meta__clamp {
   display: -webkit-box;
   overflow: hidden;
   -webkit-line-clamp: 2;
@@ -658,7 +658,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 
 /* Five stars filled to the average: one glyph run painted twice, the orange
    up to --rating and the hairline grey after it. */
-.store-stars {
+.store_stars {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -667,7 +667,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   line-height: var(--leading-none);
 }
 
-.store-stars [role="img"]::before {
+.store_stars [role="img"]::before {
   content: "★★★★★";
   font-size: 16px;
   letter-spacing: var(--tracking-wide);
@@ -677,7 +677,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   color: transparent;
 }
 
-.store-badge {
+.store_badge {
   display: inline-flex;
   align-items: center;
   max-width: 100%;
@@ -695,7 +695,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 
 /* ---- category shortcut rail ----------------------------------------- */
 
-.deal-cats {
+.deal_cats {
   display: flex;
   gap: 16px;
   min-width: 0;
@@ -705,23 +705,23 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   scrollbar-width: none;
 }
 
-.deal-cats::-webkit-scrollbar {
+.deal_cats::-webkit-scrollbar {
   display: none;
 }
 
 /* A swipe on either rail settles on a whole tile at the leading edge, never
    mid-tile; at rest only the trailing tile is cut, which is the sign the row
    scrolls. */
-:is(.deal-cats, .top-offers-rail) {
+:is(.deal_cats, .top_offers_rail) {
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 4px;
 }
 
-:is(.deal-cats, .top-offers-rail) > * {
+:is(.deal_cats, .top_offers_rail) > * {
   scroll-snap-align: start;
 }
 
-.deal-cats .deal-cat {
+.deal_cats .deal_cat {
   flex: 0 0 72px;
   flex-direction: column;
   gap: 8px;
@@ -737,8 +737,8 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   white-space: normal;
 }
 
-.deal-cats .deal-cat:hover,
-.deal-cats .deal-cat.active {
+.deal_cats .deal_cat:hover,
+.deal_cats .deal_cat.active {
   background: none;
   color: var(--store-ink);
   text-decoration: underline;
@@ -746,7 +746,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 
 /* inline-grid, so the underline a hovered name takes does not run through the
    well: decoration stops at an atomic inline box. */
-.store-shortcut-well {
+.store_shortcut_well {
   display: inline-grid;
   place-items: center;
   inline-size: 100%;
@@ -758,7 +758,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   font-weight: var(--weight-bold);
 }
 
-.store-panel {
+.store_panel {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -768,14 +768,14 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 }
 
 /* Two across on a phone, so the four kinds cost two rows rather than four. */
-.listing-kinds.store-panel {
+.listing_kinds.store_panel {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   padding: 16px;
 }
 
-.store-panel h2 {
+.store_panel h2 {
   grid-column: 1 / -1;
   margin: 0;
   color: var(--store-ink);
@@ -783,7 +783,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   font-weight: var(--weight-bold);
 }
 
-.store-panel a {
+.store_panel a {
   display: flex;
   align-items: center;
   min-height: 48px;
@@ -797,15 +797,15 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   text-decoration: none;
 }
 
-.store-panel a:hover,
-.store-panel a.active {
+.store_panel a:hover,
+.store_panel a.active {
   background: var(--store-ink);
   color: var(--store-page);
 }
 
 /* ---- search-terms panel --------------------------------------------- */
 
-.store-terms {
+.store_terms {
   display: flex;
   flex-wrap: wrap;
   gap: 0 24px;
@@ -815,12 +815,12 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   background: var(--store-well);
 }
 
-.store-terms .store-heading {
+.store_terms .store_heading {
   flex-basis: 100%;
   margin-block-end: 8px;
 }
 
-.store-terms a {
+.store_terms a {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
@@ -830,23 +830,23 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 }
 
 @media (min-width: 768px) {
-  .deal-cats .deal-cat {
+  .deal_cats .deal_cat {
     flex-basis: 110px;
     font-size: 16px;
   }
 
-  .store-shortcut-well {
+  .store_shortcut_well {
     font-size: var(--store-text-price);
   }
 
-  .listing-kinds.store-panel {
+  .listing_kinds.store_panel {
     display: flex;
     gap: 16px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .deal-cat {
+  .deal_cat {
     transition: none !important;
   }
 
@@ -854,7 +854,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 
 /* Marketplace chrome — subnav, filters, cats, PDP, store grid. */
 
-.marketplace-actions {
+.marketplace_actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -863,7 +863,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 
 /* A row of Kaufland's smart-filter pills: sort orders, store kinds, sibling
    categories. It scrolls sideways on a phone rather than wrapping into rows. */
-.store-pills {
+.store_pills {
   display: flex;
   gap: 8px;
   min-width: 0;
@@ -876,7 +876,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 
 /* Kaufland.de's smart-filter pill: 14px in a 1px #8e8e8e pill that darkens to
    the ink on hover. The applied one fills with the ink. */
-.deal-cat {
+.deal_cat {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -891,12 +891,12 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   transition: border-color var(--transition-fast) var(--ease-out);
 }
 
-.deal-cat:hover {
+.deal_cat:hover {
   border-color: var(--store-ink, var(--text));
   text-decoration: none;
 }
 
-.deal-cat.active {
+.deal_cat.active {
   border-color: var(--store-ink, var(--text));
   background: var(--store-ink, var(--text));
   color: var(--store-page, var(--bg));
@@ -904,13 +904,13 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 
 /* Kaufland's result header: the name at 28px (21px on a phone) with the count
    beside it in the muted grey, and the sort under both. */
-.store-results {
+.store_results {
   display: grid;
   gap: 16px;
   min-width: 0;
 }
 
-.store-results-head {
+.store_results_head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -918,7 +918,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   margin-block: 16px;
 }
 
-.store-results-head h1 {
+.store_results_head h1 {
   margin: 0;
   color: var(--store-ink);
   font-size: var(--store-text-heading);
@@ -926,24 +926,24 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   line-height: var(--leading-snug);
 }
 
-.store-results-count {
+.store_results_count {
   margin: 0;
   color: var(--store-ink-soft);
   font-size: 16px;
 }
 
-.store-results-head .store-pills {
+.store_results_head .store_pills {
   flex-basis: 100%;
 }
 
-.store-filters h2 {
+.store_filters h2 {
   margin: 0 0 8px;
   font-size: 16px;
   font-weight: var(--weight-bold);
 }
 
 @media (min-width: 768px) {
-  .store-results-head h1 {
+  .store_results_head h1 {
     font-size: 28px;
   }
 }
@@ -951,21 +951,21 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 /* From 1265px the categories stand in Kaufland's 256px column as a list; the
    family has no 1024 edge, so narrower screens keep the pill row. */
 @media (min-width: 1265px) {
-  .store-results--filtered {
+  .store_results__filtered {
     grid-template-columns: 256px minmax(0, 1fr);
   }
 
-  .store-filters {
+  .store_filters {
     padding-inline-end: 24px;
     border-inline-end: 1px solid var(--store-hairline);
   }
 
-  .store-filters .store-pills {
+  .store_filters .store_pills {
     flex-direction: column;
     gap: 0;
   }
 
-  .store-filters .deal-cat {
+  .store_filters .deal_cat {
     padding: 0;
     border: 0;
     background: none;
@@ -974,24 +974,24 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
     white-space: normal;
   }
 
-  .store-filters .deal-cat.active {
+  .store_filters .deal_cat.active {
     font-weight: var(--weight-bold);
     text-decoration: underline;
   }
 
-  .store-results--filtered .deal-grid {
+  .store_results__filtered .deal_grid {
     --store-cols: 4;
   }
 }
 
-.cart-pay-actions {
+.cart_pay_actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: var(--space-3) 0;
 }
 
-.cart-pay-actions .button {
+.cart_pay_actions .button {
   min-height: var(--tap-min);
 }
 
@@ -1000,14 +1000,14 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 // inside a <section> __components's `section h2` takes it to --text-extra-small (13.5px).
 // The class (0,1,1) outranks that pair (0,0,2), and 1.17em is the UA h3 ratio,
 // the size the heading reads at.
-.order-chat h2 {
+.order_chat h2 {
   font-size: var(--text-large);
   margin-bottom: var(--space-2);
 }
 
 /* Questions on a listing. Answered ones read as the answer they carry; an
    unanswered one still shows, because it is the question the next buyer has. */
-.listing-questions {
+.listing_questions {
   list-style: none;
   padding: 0;
   display: flex;
@@ -1015,18 +1015,18 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   gap: var(--space-3);
 }
 
-.listing-question {
+.listing_question {
   margin: 0;
   font-weight: var(--weight-bold);
 }
 
-.listing-question-meta {
+.listing_question_meta {
   margin: 0;
   font-size: var(--text-small);
   color: var(--text-secondary);
 }
 
-.listing-answer {
+.listing_answer {
   margin: var(--space-1) 0 0;
   padding-inline-start: var(--space-3);
   border-inline-start: 1px solid var(--border);
@@ -1035,14 +1035,14 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 /* Facets: what each filter would leave, next to the filter. Counts sit beside
    their label rather than under it — a number on its own line reads as a
    heading. */
-.listing-facets {
+.listing_facets {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
   margin-block: var(--space-3);
 }
 
-.listing-facet ul {
+.listing_facet ul {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -1050,7 +1050,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   padding: 0;
 }
 
-.listing-facet-name {
+.listing_facet_name {
   margin: 0 0 var(--space-1);
   font-size: var(--text-small);
   color: var(--text-secondary);
@@ -1059,13 +1059,13 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 /* A chip is a link, and an inline box ignores the shared tap floor's min-height,
    so the facet chips rendered 24px tall. inline-flex gives the floor a box to
    act on (LAYOUT_RULES touch 44). */
-.listing-facet .chip {
+.listing_facet .chip {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
 }
 
-.listing-facet-count {
+.listing_facet_count {
   margin-inline-start: var(--space-1);
   color: var(--text-secondary);
 }
@@ -1076,22 +1076,22 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
    first listing on the densest surface in the family, against a Hick ceiling of
    seven.
 
-   The summary wears .deal-cat, so nothing new is introduced — it is the chip
+   The summary wears .deal_cat, so nothing new is introduced — it is the chip
    that opens the drawer holding the other chips. Only the marker, the count and
    the open state are declared here.
 
    A row of its own in the page, where the in-page search field used to sit, at
    that field's 16px. Its controls belong to the header search through their
    form attribute. Out of .search, the yep pen's rule that hides a select, a
-   number field and a .button inside a .search-form no longer reaches them: inside
+   number field and a .button inside a .search_form no longer reaches them: inside
    it, the category, sort, radius and price controls and "near me" were never
    shown. */
-.listing-filters {
+.listing_filters {
   min-width: 0;
   margin-block: 16px;
 }
 
-.listing-filters-toggle {
+.listing_filters_toggle {
   cursor: pointer;
   /* Three spellings for one marker: Safari and Chrome read the pseudo-element,
      Firefox and the spec read ::marker, and list-style covers the summary's
@@ -1099,12 +1099,12 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   list-style: none;
 }
 
-.listing-filters-toggle::-webkit-details-marker { display: none; }
-.listing-filters-toggle::marker { content: ""; }
+.listing_filters_toggle::-webkit-details-marker { display: none; }
+.listing_filters_toggle::marker { content: ""; }
 
 /* Open reads the same as an applied chip, because it is the same state: the
    drawer opens itself whenever a filter inside it is set. */
-.listing-filters[open] > .listing-filters-toggle {
+.listing_filters[open] > .listing_filters_toggle {
   background: var(--text);
   color: var(--bg);
   border-color: var(--text);
@@ -1112,7 +1112,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 
 /* How many filters are on, on the handle, so a closed drawer never hides state.
    Tabular so the chip does not change width between 1 and 7. */
-.listing-filters-count {
+.listing_filters_count {
   margin-inline-start: var(--space-2);
   padding-inline: var(--space-1);
   border-radius: var(--radius-pill);
@@ -1123,7 +1123,7 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   font-variant-numeric: tabular-nums;
 }
 
-.listing-filters-panel {
+.listing_filters_panel {
   display: grid;
   gap: var(--space-4);
   margin-block-start: var(--space-3);
@@ -1139,21 +1139,21 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
    some engines and leaves it in the special legend box in others, so the label
    lands in a different place per browser — which is why the controls sit in
    their own group below it rather than beside it. */
-.listing-filter-group {
+.listing_filter_group {
   margin: 0;
   padding: 0;
   border: 0;
   min-width: 0;
 }
 
-.listing-filter-group legend {
+.listing_filter_group legend {
   padding: 0;
   margin-block-end: var(--space-1);
   font-size: var(--text-small);
   color: var(--text-secondary);
 }
 
-.listing-filter-controls {
+.listing_filter_controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1164,24 +1164,24 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 /* Number fields in the drawer size to their content rather than stretching to
    the row: a radius and a price bound are two or three digits, and a full-width
    input says a paragraph is expected. */
-.listing-filter-controls input[type="number"] {
+.listing_filter_controls input[type="number"] {
   inline-size: 8ch;
   min-height: var(--tap-min);
 }
 
-.listing-filter-controls select {
+.listing_filter_controls select {
   min-height: var(--tap-min);
 }
 
 /* The facets partial is a nav of links inside the drawer, so it stops being a
    row of its own and becomes the last group in the column. */
-.listing-filters-panel .listing-facets {
+.listing_filters_panel .listing_facets {
   margin-block: 0;
 }
 
 /* The seller's list of sizes and colours. A row per version, its price and
    what is left of it — the three things the seller is deciding between. */
-.variant-list {
+.variant_list {
   list-style: none;
   padding: 0;
   display: flex;
@@ -1189,19 +1189,19 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   gap: var(--space-2);
 }
 
-.variant-list li {
+.variant_list li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
 }
 
-.variant-label {
+.variant_label {
   font-weight: var(--weight-bold);
 }
 
-.variant-price,
-.variant-stock {
+.variant_price,
+.variant_stock {
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
@@ -1209,30 +1209,30 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
 /* A return on the order page: what was asked, what was answered, and whether
    the money has moved — three separate facts, and the third is the one people
    are actually waiting on. */
-.order-returns article {
+.order_returns article {
   margin-block: var(--space-3);
   padding-inline-start: var(--space-3);
   border-inline-start: 1px solid var(--border);
 }
 
-.order-return-status {
+.order_return_status {
   margin: 0;
   font-weight: var(--weight-bold);
 }
 
-.order-return-note {
+.order_return_note {
   margin: var(--space-1) 0 0;
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
-.order-return-form {
+.order_return_form {
   margin-block: var(--space-4);
 }
 
 /* Saved addresses. The default is the selected card: accent border plus the
    chip the view already renders — state as geometry, not colour alone. */
-.address-list {
+.address_list {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -1255,16 +1255,16 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   min-inline-size: 12ch;
   margin: 0;
 }
-.address--default {
+.address__default {
   border-color: var(--accent);
 }
 
-.marketplace-stores,
-.marketplace-store,
-.store-form {
+.marketplace_stores,
+.marketplace_store,
+.store_form {
   display: grid;
   /* An implicit auto track sizes to max-content, so the widest child set the
-     width: .deal-cats is a horizontal scroller, and its full content stretched
+     width: .deal_cats is a horizontal scroller, and its full content stretched
      the track to 512px inside a 351px section — the scroll box hung past the
      viewport instead of scrolling inside it. minmax(0, 1fr) caps the track at
      the container so overflow-x can do its job. */
@@ -1273,19 +1273,19 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
   padding: var(--space-4);
 }
 
-.listing-grid {
+.listing_grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--tile-min-extra-extra-large)), 1fr));
   gap: var(--space-3);
 }
 
-.store-form form,
-.store-form fieldset {
+.store_form form,
+.store_form fieldset {
   display: grid;
   gap: var(--space-2);
 }
 
-.store-form fieldset {
+.store_form fieldset {
   min-width: 0;
   padding: 0;
   border: 0;
@@ -1295,27 +1295,27 @@ body.vertical-marketplace .top-offers-rail .sale-ad .deal-price {
    seller-feedback reasons band, the delivery line and the form's field labels.
    Structural and token-only — boxes and rhythm from the tokens the app already
    defines, no visual invention. */
-.field-label {
+.field_label {
   display: block;
   margin-block-end: var(--space-1);
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
-.listing-delivery {
+.listing_delivery {
   margin: 0 0 var(--space-2);
   color: var(--text-secondary);
   font-size: var(--text-small);
 }
 
-.buy-box-offers {
+.buy_box_offers {
   margin-block: var(--space-2);
   padding: var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-small);
 }
 
-.buy-box-reasons {
+.buy_box_reasons {
   display: grid;
   gap: var(--space-2);
   margin-block: var(--space-4);

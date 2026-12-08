@@ -55,8 +55,8 @@
      inheriting it.
 
      0.64 is the measured worst-case glyph advance. The mark does not render in
-     --font-brand here: `a.brgen-logo-mark` at (0,1,1) sets
-     `font: ... $brgen-logo-font`, which outranks the shared .brand-mark's
+     --font-brand here: `a.brgen_logo_mark` at (0,1,1) sets
+     `font: ... $brgen-logo-font`, which outranks the shared .brand_mark's
      var(--font-brand) at (0,1,0), so on brgen the wordmark is system-ui.
      system-ui on macOS is SF Pro, which switches optical size around 20px, so
      an 8-glyph mark measured 83.3px at a 20.25px font and 84.1px at 16.875px: wider
@@ -68,7 +68,7 @@
      is width to spare, and is right on the phone, where there is not. Narrowing it
      is safe only while the wordmark keeps $brgen-logo-font.
 
-     The clamp is the same one .brand-mark sets its own type in, so the gutter
+     The clamp is the same one .brand_mark sets its own type in, so the gutter
      widens and narrows exactly when the mark does rather than being right at one
      viewport. 0.5rem is the mark's own 4px inline padding, both sides.
 
@@ -170,17 +170,17 @@ body {
    clears two tap targets (clearing only the toggle put it over sign-in by
    28px); from 1265 sign-in is the fixed 7.5rem pill. */
 @media (min-width: 768px) {
-  body:has(.chrome-auth) {
+  body:has(.chrome_auth) {
     --search-trigger-end: calc(var(--chrome-inset) + 2 * var(--tap-min) + var(--space-1));
   }
 }
 @media (min-width: 1265px) {
-  body:has(.chrome-auth) {
+  body:has(.chrome_auth) {
     --search-trigger-end: calc(var(--chrome-inset) + var(--tap-min) + 7.5rem + var(--space-2) + var(--space-1));
   }
 }
 @each $v, $c in x.$vertical-accents {
-  body.vertical-#{$v} {
+  body.vertical_#{$v} {
     --accent: #{list.nth($c, 1)};
     --accent-ink: #{list.nth($c, 4)};
     // The marketplace bol layer reads its hover by name (--bol-blue-dark);
@@ -190,7 +190,7 @@ body {
     }
   }
   /* Light restates rather than carries: the dataset is the one light path. */
-  :root[data-theme="light"] body.vertical-#{$v} {
+  :root[data-theme="light"] body.vertical_#{$v} {
     --accent: #{list.nth($c, 3)};
     --accent-ink: #{list.nth($c, 4)};
   }

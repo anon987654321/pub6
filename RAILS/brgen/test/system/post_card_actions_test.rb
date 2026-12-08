@@ -22,7 +22,7 @@ class PostCardActionsTest < ApplicationSystemTestCase
 
   # Centred, so the open list is not under the sticky composer bar.
   def menu_button
-    button = find("##{ActionView::RecordIdentifier.dom_id(@post)} .feed-action-menu > button")
+    button = find("##{ActionView::RecordIdentifier.dom_id(@post)} .feed_action_menu > button")
     page.execute_script("arguments[0].scrollIntoView({ block: 'center' })", button)
     button
   end

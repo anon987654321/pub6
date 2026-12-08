@@ -1,4 +1,4 @@
-<div class="tag-row">
+<div class="tag_row">
   <%= tag.span t("outfits.linked_items", count: @outfits.sum { |outfit| outfit.items.size }), class: "tag" %>
   <span class="tag"><%= t("outfits.likes_on_page", count: @outfits.sum { |outfit| outfit.likes_count.to_i }) %></span>
   <span class="tag"><%= t("outfits.combined_wears", count: @outfits.sum(&:total_wears)) %></span>
@@ -7,7 +7,7 @@
 <%= turbo_frame_tag "outfits", target: "_top" do %>
 <%# Same cadence and the same grid caveat as the wardrobe — see
     items/_live_search_results. %>
-<div class="item-grid item-grid--wardrobe" id="outfits">
+<div class="item_grid item_grid__wardrobe" id="outfits">
   <% @outfits.each_with_index do |outfit, index| %>
     <%= render outfit %>
     <% if ((index + 1) % Shared::AffiliateHelper::FEED_EVERY).zero? && index + 1 < @outfits.size %>

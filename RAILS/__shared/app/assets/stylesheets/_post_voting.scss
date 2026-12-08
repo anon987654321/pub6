@@ -5,42 +5,42 @@
 /* Post-card actions are one family across Brgen and Amber. The controls
    distribute evenly on phones and return to a compact left-aligned row on
    wider screens; each app keeps its own accent and action set. */
-.feed-card.post-reading-card .feed-card-actions {
+.feed_card.post_reading_card .feed_card_actions {
   width: 100%;
   justify-content: space-between;
   flex-wrap: nowrap;
   margin-block-start: var(--space-3);
   padding-inline: var(--space-1);
 }
-.feed-card.post-reading-card .feed-card-actions > :is(
-  .feed-action, .feed-action-form, .feed-action-menu, span
+.feed_card.post_reading_card .feed_card_actions > :is(
+  .feed_action, .feed_action_form, .feed_action_menu, span
 ) {
   flex: 1 1 0;
   display: inline-flex;
   justify-content: center;
   min-inline-size: 0;
 }
-.feed-card.post-reading-card .feed-card-actions .feed-action {
+.feed_card.post_reading_card .feed_card_actions .feed_action {
   justify-content: center;
   padding-block: var(--space-2);
   padding-inline: var(--space-1);
   border-radius: var(--radius-pill);
 }
-.feed-card.post-reading-card .feed-action-form .feed-action {
+.feed_card.post_reading_card .feed_action_form .feed_action {
   inline-size: 100%;
 }
-.feed-card.post-reading-card .feed-card-name a,
-.feed-card.post-reading-card .feed-card-text a {
+.feed_card.post_reading_card .feed_card_name a,
+.feed_card.post_reading_card .feed_card_text a {
   display: inline-block;
   min-inline-size: var(--tap-min);
   padding-block: max(0px, (var(--tap-min) - 1lh) / 2);
   margin-block: min(0px, (1lh - var(--tap-min)) / 2);
 }
-.feed-card.post-reading-card .feed-card-time {
+.feed_card.post_reading_card .feed_card_time {
   font-variant-numeric: tabular-nums;
 }
 @media (min-width: 640px) {
-  .feed-card.post-reading-card .feed-card-actions {
+  .feed_card.post_reading_card .feed_card_actions {
     width: auto;
     justify-content: flex-start;
     flex-wrap: wrap;
@@ -48,29 +48,29 @@
     margin-block-start: var(--space-2);
     padding-inline: 0;
   }
-  .feed-card.post-reading-card .feed-card-actions > :is(
-    .feed-action, .feed-action-form, .feed-action-menu, span
+  .feed_card.post_reading_card .feed_card_actions > :is(
+    .feed_action, .feed_action_form, .feed_action_menu, span
   ) {
     flex: 0 1 auto;
     min-inline-size: auto;
   }
-  .feed-card.post-reading-card .feed-card-actions > .feed-action {
+  .feed_card.post_reading_card .feed_card_actions > .feed_action {
     min-inline-size: var(--tap-min);
   }
-  .feed-card.post-reading-card .feed-card-actions .feed-action {
+  .feed_card.post_reading_card .feed_card_actions .feed_action {
     justify-content: flex-start;
     padding-block: 8px;
     padding-inline: 12px;
   }
 }
-.post-reading-layout {
+.post_reading_layout {
   display: grid;
   grid-template-columns: var(--vote-target) minmax(0, 1fr);
   gap: var(--space-2);
   align-items: start;
 }
-.post-reading-main { min-width: 0; }
-.post-vote-rail {
+.post_reading_main { min-width: 0; }
+.post_vote_rail {
   position: sticky;
   top: calc(var(--top-band-block, 0px) + var(--space-3));
   display: grid;
@@ -78,8 +78,8 @@
   gap: 0;
   inline-size: var(--vote-target);
 }
-.post-vote-form { margin: 0; }
-.post-vote-button {
+.post_vote_form { margin: 0; }
+.post_vote_button {
   display: grid;
   place-items: center;
   inline-size: var(--vote-target);
@@ -94,7 +94,7 @@
 }
 /* The arrow fills most of its target. Drawn by the icon set at 18px; sized here
    so a retune is the token's, and the SVG attribute loses to this rule. */
-.post-vote-button svg {
+.post_vote_button svg {
   inline-size: var(--vote-icon);
   block-size: var(--vote-icon);
 }
@@ -103,26 +103,26 @@
    colour alone. Sprite symbols carry fill="none" and stroke-width="2"; author
    CSS outranks those attributes, and the fill arrives as a custom property
    because nothing else crosses into a <use>. */
-.vote-arrow {
+.vote_arrow {
   fill: var(--vote-fill, none);
   stroke-width: 1.5px;
   vector-effect: non-scaling-stroke;
 }
-.post-vote-button[aria-pressed="true"] {
+.post_vote_button[aria-pressed="true"] {
   --vote-fill: currentColor;
 }
 /* Colour answers a hover; a filled disc behind an arrow this large is chrome.
    Keyboard focus keeps the shared focus ring (_focus_ring.scss). */
-.post-vote-button:hover,
-.post-vote-button:focus-visible {
+.post_vote_button:hover,
+.post_vote_button:focus-visible {
   background: transparent;
   color: var(--text);
 }
-.post-vote-button.is-active {
+.post_vote_button.is_active {
   background: transparent;
   color: var(--accent);
 }
-.post-vote-score {
+.post_vote_score {
   display: grid;
   place-items: center;
   min-inline-size: var(--vote-target);
@@ -135,26 +135,26 @@
   color: var(--text);
 }
 @media (min-width: 480px) {
-  .post-reading-layout {
+  .post_reading_layout {
     gap: var(--space-3);
   }
 }
 
-.post-vote-frame { display: block; inline-size: var(--vote-target); }
+.post_vote_frame { display: block; inline-size: var(--vote-target); }
 
 /* Shared post-card presentation.
    Brgen and Amber use the same card geometry and action treatment; their
    surrounding site chrome and palette tokens remain app-owned. */
-.post-reading-card.feed-card {
+.post_reading_card.feed_card {
   display: block;
   margin: 0;
   padding: var(--space-4) var(--space-3);
   transition: background var(--transition-fast) var(--ease-out);
 }
-.post-reading-card.feed-card:hover {
+.post_reading_card.feed_card:hover {
   background: var(--hover-subtle);
 }
-.post-reading-card.feed-card .feed-card-byline {
+.post_reading_card.feed_card .feed_card_byline {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
@@ -165,20 +165,20 @@
   font-size: var(--text-small);
   line-height: var(--leading-normal);
 }
-.post-reading-card.feed-card .feed-card-byline .feed-card-name {
+.post_reading_card.feed_card .feed_card_byline .feed_card_name {
   color: var(--text);
   font-size: var(--text-small);
   font-weight: var(--weight-bold);
 }
-.post-reading-card.feed-card .feed-card-byline :is(.feed-card-handle, .feed-card-time) {
+.post_reading_card.feed_card .feed_card_byline :is(.feed_card_handle, .feed_card_time) {
   color: var(--text-secondary);
   font-size: var(--text-extra-small);
 }
-.post-reading-card.feed-card .post-reading-preview {
+.post_reading_card.feed_card .post_reading_preview {
   position: relative;
   max-inline-size: 66ch;
 }
-.post-reading-card.feed-card .post-reading-body-preview {
+.post_reading_card.feed_card .post_reading_body_preview {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
@@ -186,36 +186,36 @@
   max-inline-size: 66ch;
   line-height: var(--leading-normal);
 }
-.post-reading-card.feed-card .post-reading-actions {
+.post_reading_card.feed_card .post_reading_actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
   margin-block-start: var(--space-2);
 }
-.post-reading-card.feed-card .post-reading-actions .feed-action {
+.post_reading_card.feed_card .post_reading_actions .feed_action {
   padding: 8px;
   border: 0;
   border-radius: 0;
   background: transparent;
 }
-.post-reading-card.feed-card .post-reading-actions .feed-action:hover {
+.post_reading_card.feed_card .post_reading_actions .feed_action:hover {
   background: var(--hover);
 }
-.post-reading-card.feed-card .post-reading-actions .feed-action-form {
+.post_reading_card.feed_card .post_reading_actions .feed_action_form {
   margin: 0;
 }
 @media (min-width: 480px) {
-  .post-reading-card.feed-card {
+  .post_reading_card.feed_card {
     padding: var(--space-5) var(--space-4);
   }
 }
-.post-feed .post-reading-card.feed-card {
+.post_feed .post_reading_card.feed_card {
   margin: 0;
   padding: var(--space-4) var(--space-3);
 }
 @media (min-width: 480px) {
-  .post-feed .post-reading-card.feed-card {
+  .post_feed .post_reading_card.feed_card {
     padding: var(--space-5) var(--space-4);
   }
 }

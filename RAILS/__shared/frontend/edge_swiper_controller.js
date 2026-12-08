@@ -124,20 +124,20 @@ export default class extends Controller {
 
   // A revealed drawer is an opaque, full-height panel. Anything fixed beneath it
   // is invisible AND unclickable, while still being a tab stop and still counting
-  // as a target. The drawer cannot be a CSS sibling of that chrome — .tab-bar-peel
-  // hangs off .app-shell while the drawer sits inside .layout — so the state goes
+  // as a target. The drawer cannot be a CSS sibling of that chrome — .tab_bar_peel
+  // hangs off .app_shell while the drawer sits inside .layout — so the state goes
   // on the root, where any of it can reach the fact.
   //
   // Recomputed from the DOM rather than counted, because two panels share this
   // controller and a counter would drift the first time one was removed while open.
   syncRootState() {
     const open = !!document.querySelector('[data-controller~="edge-swiper"].revealed')
-    document.documentElement.classList.toggle("drawer-open", open)
+    document.documentElement.classList.toggle("drawer_open", open)
   }
 
   show() {
     this.revealed = true
-    // The wrapper, not the root target: the CSS keys .sidebar-swiper.revealed
+    // The wrapper, not the root target: the CSS keys .sidebar_swiper.revealed
     // .sidebar, and classing the aside itself matched nothing — the reveal
     // toggled state and painted NOTHING, on every panel, since the split.
     // Found 2026-08-22 proving the first-visit intro; the 'deliberately

@@ -37,7 +37,7 @@ class TakeawayCuisineLabelsTest < ActionDispatch::IntegrationTest
     get "/", params: { locale: "nb" }
 
     assert_response :success
-    assert_select "nav.deal-cats a[href*='cuisine=Norwegian']", text: /Norsk/
+    assert_select "nav.deal_cats a[href*='cuisine=Norwegian']", text: /Norsk/
     assert_no_match(/>\s*Norwegian\s*</, response.body)
   end
 end

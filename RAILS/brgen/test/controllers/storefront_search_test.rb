@@ -54,7 +54,7 @@ class StorefrontSearchTest < ActionDispatch::IntegrationTest
     assert_equal StorefrontSearch::FORM, css_select("select[name=category_id]").first["form"]
     # The sort left the drawer for pills over the results (13c3f05c50); each
     # pill keeps the page's query, so narrowing the jobs list stays on jobs.
-    sort_pills = css_select("nav.store-pills[aria-label=\"#{I18n.t("marketplace.sort_label")}\"] a")
+    sort_pills = css_select("nav.store_pills[aria-label=\"#{I18n.t("marketplace.sort_label")}\"] a")
     assert sort_pills.any?, "the results carry the sort pills"
     sort_pills.each do |pill|
       assert_equal "job", Rack::Utils.parse_nested_query(URI.parse(pill["href"]).query)["kind"], pill["href"]
@@ -157,7 +157,7 @@ class StorefrontSearchTest < ActionDispatch::IntegrationTest
     get marketplace.listings_path
 
     assert_response :success
-    label = css_select(".storefront-bol-account a.nav-block .nav-block-label").first
+    label = css_select(".storefront_bol_account a.nav_block .nav_block_label").first
     assert label, "the storefront header carries the account link"
     assert_equal I18n.t("nav.sign_in"), label.text.strip
   end

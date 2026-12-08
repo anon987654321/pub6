@@ -16,7 +16,7 @@ class PublicNavigationTest < ApplicationSystemTestCase
     # clipped content -- so the plain `text:` filter asserted something the design
     # guarantees can never be true. Matching on all text still proves what this
     # test is for: the link is present, points at #main-content, and is labelled.
-    assert_selector "a.skip-link[href='#main-content']",
+    assert_selector "a.skip_link[href='#main-content']",
                     text: I18n.t("skip_to_content"), visible: :all
     assert_selector "main#main-content"
     assert_selector "nav[aria-label='#{I18n.t("nav.primary_nav")}']"
@@ -24,10 +24,10 @@ class PublicNavigationTest < ApplicationSystemTestCase
 
     page.current_window.resize_to(390, 844)
     # Progressive disclosure: tab bar closed by default; peel (+ coach) is the path in.
-    assert_selector "button.tab-bar-peel", visible: :all
-    assert_selector ".tab-bar-coach", visible: :all
-    assert_selector "nav.tab-bar", visible: :all
-    assert_selector "nav.tab-bar a[aria-current='page']", visible: :all
+    assert_selector "button.tab_bar_peel", visible: :all
+    assert_selector ".tab_bar_coach", visible: :all
+    assert_selector "nav.tab_bar", visible: :all
+    assert_selector "nav.tab_bar a[aria-current='page']", visible: :all
     MasterScreenshotEvidence.capture(page)
   end
 

@@ -112,8 +112,8 @@ class HotwireSurfacesTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal 1, item.reload.times_worn
     assert_includes response.body, I18n.t("items.wear_count", count: 1)
-    assert_includes response.body, "interaction-success"
-    assert_includes response.body, "interaction-check"
+    assert_includes response.body, "interaction_success"
+    assert_includes response.body, "interaction_check"
   end
 
   # From a wardrobe card there is no stats frame to replace, so the press must
@@ -121,7 +121,7 @@ class HotwireSurfacesTest < ActionDispatch::IntegrationTest
   test "wearing an item confirms with a toast and a translated state" do
     item = @user.items.create!(title: "Coat", category: "Outerwear", times_worn: 0, lifecycle_state: "active")
     post wear_item_path(item), as: :turbo_stream
-    assert_select "turbo-stream[action=append][targets=body] template .toast-stack .toast[role=status]",
+    assert_select "turbo-stream[action=append][targets=body] template .toast_stack .toast[role=status]",
                   text: I18n.t("flash.worn_today")
     assert_not_includes response.body, %(<span class="tag">Active</span>)
   end

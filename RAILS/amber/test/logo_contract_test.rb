@@ -22,7 +22,7 @@ class LogoContractTest < ActionView::TestCase
     # anybody meant to ship. Both say the same thing through the same key, so
     # neither can drift into English on a Norwegian page.
     assert_equal 2, html.scan(I18n.t("amber.logo_aria")).size
-    assert_includes html, "animated-gradient"
+    assert_includes html, "animated_gradient"
     assert_includes html, 'stroke="#FFFFFF"'
     assert_includes html, 'stroke-width="0.5"'
     assert_includes html, 'stroke-width="4"'
@@ -56,7 +56,7 @@ class LogoContractTest < ActionView::TestCase
 
     css = Rails.root.join("app/assets/stylesheets/application.scss").read
     refute_match(/@font-face[^}]*Caprasimo/m, css)
-    refute_match(/\.amber-logo-svg \.amber-logo-word/, css)
+    refute_match(/\.amber_logo_svg \.amber-logo-word/, css)
   end
 
   test "logo uses unique ids per instance" do
@@ -83,16 +83,16 @@ class LogoContractTest < ActionView::TestCase
     logo = Rails.root.join("app/views/shared/_logo.html.erb").read
     css = Rails.root.join("app/assets/stylesheets/application.scss").read
 
-    assert_includes layout, 'class="amber-magic-layer" aria-hidden="true"'
-    assert_operator layout.index('class="amber-magic-layer"'), :<,
-                    layout.index('class: "amber-logo-home"')
+    assert_includes layout, 'class="amber_magic_layer" aria-hidden="true"'
+    assert_operator layout.index('class="amber_magic_layer"'), :<,
+                    layout.index('class: "amber_logo_home"')
     assert_includes layout, 'if home'
-    assert_includes css, ".amber-magic-layer"
+    assert_includes css, ".amber_magic_layer"
     assert_includes css, "pointer-events: none"
     assert_includes css, "@media (prefers-reduced-motion: reduce)"
     # The decorations must never become part of, or style, the canonical SVG.
     refute_includes logo, "amber-magic"
-    refute_match(/\.amber-magic[^}]*\.amber-logo-svg/m, css)
+    refute_match(/\.amber-magic[^}]*\.amber_logo_svg/m, css)
   end
 
   test "public brand icons exist with amber palette" do

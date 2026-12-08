@@ -48,7 +48,7 @@ class TvFeedTest < ActionDispatch::IntegrationTest
     get tv.feed_path
     assert_response :success
     assert_match clip.title, response.body
-    assert_match "tv-feed-item", response.body
+    assert_match "tv_feed_item", response.body
   end
 
   # A vertical feed with nothing to play is a blank screen you cannot scroll
@@ -135,12 +135,12 @@ class TvFeedTest < ActionDispatch::IntegrationTest
 
     get tv.feed_path
     assert_response :success
-    assert_select "video.tv-feed-video[preload=none][playsinline][controls]", 1
-    assert_select "video.tv-feed-video[autoplay]", 0
+    assert_select "video.tv_feed_video[preload=none][playsinline][controls]", 1
+    assert_select "video.tv_feed_video[autoplay]", 0
 
     stylesheet = File.read(Rails.root.join("app/assets/stylesheets/_brgen_vertical_surfaces.scss"))
-    feed_rule = stylesheet[/^\.tv-feed \{.*?^\}/m]
-    assert feed_rule, "the .tv-feed rule is gone from brgen's vertical surfaces stylesheet"
+    feed_rule = stylesheet[/^\.tv_feed \{.*?^\}/m]
+    assert feed_rule, "the .tv_feed rule is gone from brgen's vertical surfaces stylesheet"
     assert_match "height: 100dvh", feed_rule
   end
 

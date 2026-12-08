@@ -4,7 +4,7 @@ window.sharedChromeProbes = {
   // Each consent choice's width, and whether its own centre reaches it or
   // something drawn over it.
   consentButtons() {
-    return [ ...document.querySelectorAll("#cookie-consent-banner .cookie-banner-actions > button") ].map((button) => {
+    return [ ...document.querySelectorAll("#cookie-consent-banner .cookie_banner_actions > button") ].map((button) => {
       const box = button.getBoundingClientRect()
       const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
       return { width: Math.round(box.width), reachable: button.contains(top) }

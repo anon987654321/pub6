@@ -10,17 +10,17 @@
 
     Pending or failed, it is the plain link. %>
 <% if embed.ok? %>
-  <figure class="link-embed">
-    <div class="link-embed-stage">
+  <figure class="link_embed">
+    <div class="link_embed_stage">
       <% if embed.thumbnail_url && Shared::LinkEmbed.thumbnail_cached?(embed.thumbnail_url) %>
-        <%# reserved: container — .link-embed-stage is a 16:9 box the img fills
+        <%# reserved: container — .link_embed_stage is a 16:9 box the img fills
             shared-029: the image is this app's own cached copy, served from
             /link_embeds/thumbnails/:digest. The provider's CDN is contacted
             once, where the oEmbed answer arrives — never on a page view. %>
         <%# reserved: container %>
-        <img src="<%= link_embed_thumbnail_path(Shared::LinkEmbed.thumbnail_digest(embed.thumbnail_url)) %>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="link-embed-thumbnail">
+        <img src="<%= link_embed_thumbnail_path(Shared::LinkEmbed.thumbnail_digest(embed.thumbnail_url)) %>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="link_embed_thumbnail">
       <% end %>
-      <button type="button" class="link-embed-play"
+      <button type="button" class="link_embed_play"
               data-action="click->media-exclusive#playEmbed"
               data-media-exclusive-src-param="<%= embed.player_url %>"
               data-media-exclusive-allow-param="<%= embed.allow %>"
@@ -29,7 +29,7 @@
     </div>
     <figcaption>
       <%= tag.p tag.strong(embed.title) %>
-      <p class="link-embed-source">
+      <p class="link_embed_source">
         <%= safe_join(embed.credits.map { |credit| tag.small(credit) }) %>
       </p>
       <p><%= link_to t("link_embed.open", provider: embed.label), embed.canonical_url,
@@ -37,7 +37,7 @@
     </figcaption>
   </figure>
 <% else %>
-  <p class="link-embed">
+  <p class="link_embed">
     <%= link_to embed.source_url, embed.source_url, rel: "nofollow noopener noreferrer", target: "_blank" %>
   </p>
 <% end %>

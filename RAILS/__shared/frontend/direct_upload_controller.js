@@ -23,23 +23,23 @@ export default class extends Controller {
 
   initializeUpload({ detail: { id, file } }) {
     const row = document.createElement("div")
-    row.className = "direct-upload"
+    row.className = "direct_upload"
     row.id = `direct-upload-${id}`
     row.setAttribute("role", "status")
     row.setAttribute("aria-live", "polite")
 
     const name = document.createElement("span")
-    name.className = "direct-upload-name"
+    name.className = "direct_upload_name"
     name.textContent = file.name
 
     const progress = document.createElement("progress")
-    progress.className = "direct-upload-progress"
+    progress.className = "direct_upload_progress"
     progress.max = 100
     progress.value = 0
     progress.setAttribute("aria-label", `Uploading ${file.name}`)
 
     const value = document.createElement("span")
-    value.className = "direct-upload-value"
+    value.className = "direct_upload_value"
     value.textContent = "0%"
 
     row.append(name, progress, value)
@@ -62,17 +62,17 @@ export default class extends Controller {
     const upload = this.rows.get(id)
     if (!upload) return
 
-    upload.row.classList.add("direct-upload-error")
+    upload.row.classList.add("direct_upload_error")
     upload.row.setAttribute("role", "alert")
     upload.value.textContent = error || "Upload failed"
   }
 
   finishUpload({ detail: { id } }) {
     const upload = this.rows.get(id)
-    if (!upload || upload.row.classList.contains("direct-upload-error")) return
+    if (!upload || upload.row.classList.contains("direct_upload_error")) return
 
     upload.progress.value = 100
     upload.value.textContent = "Uploaded"
-    upload.row.classList.add("direct-upload-complete")
+    upload.row.classList.add("direct_upload_complete")
   }
 }

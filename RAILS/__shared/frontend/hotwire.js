@@ -24,7 +24,7 @@ const syncStandaloneMode = () => {
   document.documentElement.dataset.displayMode = standalone ? "standalone" : "browser"
   document.querySelectorAll("nav").forEach((nav) => {
     const primaryNavigation = nav.hasAttribute("data-pwa-primary-nav")
-    nav.classList.toggle("nav-visible", standalone || primaryNavigation)
+    nav.classList.toggle("nav_visible", standalone || primaryNavigation)
   })
 }
 
@@ -54,7 +54,7 @@ const webVitalsSampled = () => {
 }
 
 // The element behind the slowest interaction, so a slow INP in the log names
-// the control ("button.vote-button[data-controller=action]") rather than only a number.
+// the control ("button.vote_button[data-controller=action]") rather than only a number.
 const describeTarget = (element) => {
   if (!(element instanceof Element)) return ""
 

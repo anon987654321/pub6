@@ -33,7 +33,7 @@
         other, for keyboard and switch users. The status starts empty so a
         page load announces nothing; the controller writes the loading text
         only while a page is on its way. %>
-    <%= tag.button t("status.load_more"), type: "button", class: "button button-ghost",
+    <%= tag.button t("status.load_more"), type: "button", class: "button button_ghost",
                    data: { action: "infinite-scroll#appear" } %>
     <span role="status" class="infinite-scroll-status" data-infinite-scroll-target="status"></span>
   </div>

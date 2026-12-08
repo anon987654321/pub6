@@ -27,10 +27,10 @@
     ]
   }
 %>
-<footer class="amber-footer" role="contentinfo">
-  <nav class="amber-footer-cols" aria-label="<%= t("footer.label") %>">
+<footer class="amber_footer" role="contentinfo">
+  <nav class="amber_footer_cols" aria-label="<%= t("footer.label") %>">
     <% columns.each do |heading, links| %>
-      <div class="amber-footer-col">
+      <div class="amber_footer_col">
         <%= tag.h2 t("footer.#{heading}") %>
         <ul>
           <% links.each do |key, path| %>
@@ -42,7 +42,7 @@
         </ul>
       </div>
     <% end %>
-    <div class="amber-footer-col">
+    <div class="amber_footer_col">
       <%= tag.h2 t("footer.legal") %>
       <ul>
         <li><%= link_to t("legal.privacy"), privacy_path %></li>
@@ -50,31 +50,31 @@
         <li><%= link_to t("legal.cookies"), cookies_path %></li>
         <%= tag.li link_to(t("legal.safety"), safety_path) %>
         <%= tag.li link_to(t("legal.rules"), rules_path) %>
-        <li><button type="button" class="cookie-settings-trigger"
+        <li><button type="button" class="cookie_settings_trigger"
                     data-action="click->cookie-consent#open"><%= t("legal.cookie_settings") %></button></li>
       </ul>
     </div>
     <%# The only route into the English half of the locale files. Plain links,
         so it works before any JavaScript runs; the choice sticks in the
         session. %>
-    <div class="amber-footer-col amber-footer-locales">
+    <div class="amber_footer_col amber_footer_locales">
       <%= tag.h2 t("footer.language") %>
       <ul>
         <% available_locales.each do |locale| %>
           <li><%= link_to t("footer.locales.#{locale}"),
                 locale_url(locale),
-                class: ("is-current" if locale == current_locale),
+                class: ("is_current" if locale == current_locale),
                 lang: locale,
                 "aria-current": ("true" if locale == current_locale) %></li>
         <% end %>
       </ul>
     </div>
   </nav>
-  <div class="amber-footer-mark">
-    <%= link_to root_path, class: "amber-footer-home", aria: { label: t("nav.brand_home") } do %>
+  <div class="amber_footer_mark">
+    <%= link_to root_path, class: "amber_footer_home", aria: { label: t("nav.brand_home") } do %>
       <%= render "shared/logo", id_prefix: "amber-footer", view_box: "58 105 410 108", decorative: true %>
     <% end %>
-    <p class="amber-footer-legal">&copy; <%= Date.current.year %> <%= t("app.name") %>. <%= t("footer.tagline") %></p>
+    <p class="amber_footer_legal">&copy; <%= Date.current.year %> <%= t("app.name") %>. <%= t("footer.tagline") %></p>
     <%# The affiliate note the shared legal row carried; its privacy, terms and
         cookies links are the Legal column above. %>
     <%= render "shared/affiliate_disclosure" %>

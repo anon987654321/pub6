@@ -6,9 +6,9 @@
     comment   — the comment being answered
     root_post — the thread the reply is posted to
 %>
-<%= tag.details class: "comment-reply", id: dom_id(comment, :reply_disclosure),
+<%= tag.details class: "comment_reply", id: dom_id(comment, :reply_disclosure),
       data: { comment_thread_target: "part", action: "toggle->comment-thread#focusReply" } do %>
-  <summary class="comment-reply-toggle"><%= t("comments.reply") %></summary>
+  <summary class="comment_reply_toggle"><%= t("comments.reply") %></summary>
   <%= render "comments/form",
         comment: comment.class.new,
         commentable: root_post,

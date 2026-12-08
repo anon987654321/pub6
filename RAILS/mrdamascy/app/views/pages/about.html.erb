@@ -1,10 +1,10 @@
 <% content_for :title, t("about.title") %>
 
 <section class="hero">
-  <%= image_tag "/icon.svg", alt: "", class: "hero-mark" %>
-  <h1 class="hero-title"><%= t("about.title") %></h1>
+  <%= image_tag "/icon.svg", alt: "", class: "hero_mark" %>
+  <h1 class="hero_title"><%= t("about.title") %></h1>
   <% if current_kitchen %>
-    <p class="hero-meta">
+    <p class="hero_meta">
       <%= tag.span current_kitchen.address %>
       <%= tag.span current_kitchen.localized_opening_hours %>
     </p>
@@ -12,19 +12,19 @@
 </section>
 
 <section class="card">
-  <h2 class="section-title"><%= t("about.story_title") %></h2>
+  <h2 class="section_title"><%= t("about.story_title") %></h2>
   <%= tag.p t("about.story_body") %>
 </section>
 
 <section class="card">
-  <h2 class="section-title"><%= t("about.fairness_title") %></h2>
+  <h2 class="section_title"><%= t("about.fairness_title") %></h2>
   <%= tag.p t("about.fairness_body") %>
 </section>
 
 <section class="card">
-  <h2 class="section-title"><%= t("about.worldtour_title") %></h2>
+  <h2 class="section_title"><%= t("about.worldtour_title") %></h2>
   <%= tag.p t("about.worldtour_intro") %>
-  <ul class="about-credits">
+  <ul class="about_credits">
     <li><%= t("about.credit_damaskus") %></li>
     <li><%= t("about.credit_beirut") %></li>
     <li><%= t("about.credit_berlin") %></li>
@@ -41,20 +41,20 @@
 </section>
 
 <section class="card">
-  <h2 class="section-title"><%= t("about.vipps_title") %></h2>
+  <h2 class="section_title"><%= t("about.vipps_title") %></h2>
   <%= tag.p t("about.vipps_body") %>
 </section>
 
 <%# Each language is named in itself, so either reader finds theirs. %>
-<%= tag.nav class: "card language-switch", aria: { label: t("about.language") } do %>
-  <%= tag.h2 t("about.language"), class: "section-title" %>
+<%= tag.nav class: "card language_switch", aria: { label: t("about.language") } do %>
+  <%= tag.h2 t("about.language"), class: "section_title" %>
   <%= link_to "Norsk", about_path(locale: "nb"), class: "chip", lang: "nb",
         aria: { current: ("true" if I18n.locale == :nb) } %>
   <%= link_to "English", about_path(locale: "en"), class: "chip", lang: "en",
         aria: { current: ("true" if I18n.locale == :en) } %>
 <% end %>
 
-<%= tag.nav class: "page-actions", aria: { label: t("about.title") } do %>
+<%= tag.nav class: "page_actions", aria: { label: t("about.title") } do %>
   <% if current_user %>
     <%= link_to t("about.orders_link"), orders_path, class: "button" %>
   <% else %>

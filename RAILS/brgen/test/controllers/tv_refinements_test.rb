@@ -102,7 +102,7 @@ class TvRefinementsTest < ActionDispatch::IntegrationTest
     reads = queries_matching(/tv_broadcasts/) { get tv.channels_path }
     assert_response :success
     assert_equal 1, reads
-    assert_select ".live-badge", 1
+    assert_select ".live_badge", 1
   end
 
   test "a live stream names its status in the locale" do
@@ -110,7 +110,7 @@ class TvRefinementsTest < ActionDispatch::IntegrationTest
     host! "tv.brgen.no"
 
     get tv.live_stream_path(stream)
-    assert_select ".live-badge", text: I18n.t("tv.live_streams.status.scheduled")
+    assert_select ".live_badge", text: I18n.t("tv.live_streams.status.scheduled")
   end
 
   test "the owner goes live and ends the stream from its page, and only the owner sees the key" do

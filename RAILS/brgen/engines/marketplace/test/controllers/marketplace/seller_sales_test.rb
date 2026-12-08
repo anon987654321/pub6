@@ -33,13 +33,13 @@ class Marketplace::SellerSalesTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "nav a[aria-current=page][href=?]", marketplace.orders_path(side: "sales")
-    assert_select "ul#seller-orders li.order-row", 2
+    assert_select "ul#seller-orders li.order_row", 2
     assert_select "ul#seller-orders a[href=?]", marketplace.order_path(sold)
     refute_includes response.body, "Kjøperens sykkel"
 
     get marketplace.orders_path(side: "sales", status: "paid")
-    assert_select "ul#seller-orders li.order-row", 1
-    assert_select "ul#seller-orders .order-status", I18n.t("marketplace.order_statuses.paid")
+    assert_select "ul#seller-orders li.order_row", 1
+    assert_select "ul#seller-orders .order_status", I18n.t("marketplace.order_statuses.paid")
   end
 
   test "the purchases list links across to sales" do

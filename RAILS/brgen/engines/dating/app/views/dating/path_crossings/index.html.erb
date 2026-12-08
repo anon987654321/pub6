@@ -1,20 +1,20 @@
 <% content_for :title, t("dating.path_crossings_title") %>
 
-<div class="dating-app">
-  <header class="dating-page-intro">
+<div class="dating_app">
+  <header class="dating_page_intro">
     <hgroup>
       <p><%= t("dating.local") %></p>
       <h1><%= t("dating.path_crossings_title") %></h1>
       <p><%= t("dating.path_crossings_intro") %></p>
     </hgroup>
     <nav aria-label="<%= t("dating.path_crossings_title") %>">
-      <%= link_to t("dating.discover"), dating.root_path, class: "button button-ghost" %>
-      <%= link_to t("dating.edit_profile"), edit_profile_path, class: "button button-ghost" %>
+      <%= link_to t("dating.discover"), dating.root_path, class: "button button_ghost" %>
+      <%= link_to t("dating.edit_profile"), edit_profile_path, class: "button button_ghost" %>
     </nav>
   </header>
 
   <% if @location_enabled %>
-    <section class="dating-discover-panel" aria-labelledby="crossed-paths-locate-heading"
+    <section class="dating_discover_panel" aria-labelledby="crossed-paths-locate-heading"
              data-controller="dating-location"
              data-dating-location-url-value="<%= locate_path_crossings_path %>"
              data-dating-location-unsupported-value="<%= t("dating.location_status.unsupported") %>"
@@ -27,28 +27,28 @@
              data-dating-location-failed-value="<%= t("dating.location_status.failed") %>">
       <h2 id="crossed-paths-locate-heading"><%= t("dating.path_crossings_check_in") %></h2>
       <p><%= t("dating.path_crossings_check_in_hint") %></p>
-      <button type="button" class="button button-primary" data-action="dating-location#locate">
+      <button type="button" class="button button_primary" data-action="dating-location#locate">
         <%= t("dating.path_crossings_locate") %>
       </button>
       <p role="status" aria-live="polite" data-dating-location-target="status"></p>
     </section>
 
-    <section class="section-divider" aria-label="<%= t("dating.path_crossings_title") %>">
+    <section class="section_divider" aria-label="<%= t("dating.path_crossings_title") %>">
       <% if @crossings.any? %>
         <% neighborhood_names = Neighborhood.where(id: @crossings.filter_map(&:neighborhood_id)).pluck(:id, :name).to_h %>
         <% @crossings.each do |crossing| %>
           <% profile = @profiles_by_user_id[crossing.other_user_id(Current.user.id)] %>
           <% next unless profile %>
-          <article class="dating-crossing">
+          <article class="dating_crossing">
             <% if profile.photos.attached? %>
-              <%= lazy_image_tag profile.photos.first, alt: t("dating.profile_photo"), class: "photo-thumb" %>
+              <%= lazy_image_tag profile.photos.first, alt: t("dating.profile_photo"), class: "photo_thumb" %>
             <% end %>
             <div> <%# scan: intentional — the crossing card has a photo column and one text/action column %>
               <h2><%= profile.name %></h2>
               <% area = neighborhood_names[crossing.neighborhood_id] || t("dating.path_crossings_approximate_area") %>
               <% ago = t("dating.crossed_ago", time: time_ago_in_words(crossing.crossed_at)) %>
-              <%= tag.p safe_join([ tag.span(area), time_tag(crossing.crossed_at, ago) ]), class: "meta-facts" %>
-              <%= button_to t("dating.like"), likes_path, params: { user_id: profile.user_id }, method: :post, class: "button button-primary" %>
+              <%= tag.p safe_join([ tag.span(area), time_tag(crossing.crossed_at, ago) ]), class: "meta_facts" %>
+              <%= button_to t("dating.like"), likes_path, params: { user_id: profile.user_id }, method: :post, class: "button button_primary" %>
             </div>
           </article>
         <% end %>

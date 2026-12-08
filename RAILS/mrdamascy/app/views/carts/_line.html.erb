@@ -1,34 +1,34 @@
 <%# One cart line: photo or emoji, name, options, note, stepper and sum. %>
-<article id="<%= dom_id(line) %>" class="cart-line card">
+<article id="<%= dom_id(line) %>" class="cart_line card">
   <% if (photo = food_photo(line.menu_item)) %>
-    <%= image_tag photo, alt: "", class: "line-photo", loading: "lazy", size: "44x44" %>
+    <%= image_tag photo, alt: "", class: "line_photo", loading: "lazy", size: "44x44" %>
   <% else %>
-    <%= tag.span line.menu_item&.emoji, class: "line-emoji", aria: { hidden: true } %>
+    <%= tag.span line.menu_item&.emoji, class: "line_emoji", aria: { hidden: true } %>
   <% end %>
-  <div class="line-body">
+  <div class="line_body">
     <%= tag.h2 line.menu_item&.name %>
     <% if line.options_list.any? %>
       <%= tag.ul safe_join(line.options_list.map { |option_name| tag.li(option_name) }),
-             class: "fact-list line-options" %>
+             class: "fact_list line_options" %>
     <% end %>
-    <%= tag.p "“#{line.note}”", class: "line-note" if line.note.present? %>
-    <div class="line-tools">
+    <%= tag.p "“#{line.note}”", class: "line_note" if line.note.present? %>
+    <div class="line_tools">
       <%# At one the minus stays in place and removes the line, so the
           stepper never jumps sideways. %>
       <%= button_to "−", update_item_cart_path(line.id), method: :patch,
             params: { quantity: line.quantity.to_i - 1 },
-            class: "quantity-button",
+            class: "quantity_button",
             aria: { label: line.quantity.to_i > 1 ? t("cart.decrease") : t("cart.remove") } %>
-      <span class="quantity-value" aria-label="<%= t("menu.qty") %>"><%= line.quantity %></span>
+      <span class="quantity_value" aria-label="<%= t("menu.qty") %>"><%= line.quantity %></span>
       <%= button_to "+", update_item_cart_path(line.id), method: :patch,
             params: { quantity: line.quantity.to_i + 1 },
-            class: "quantity-button", aria: { label: t("cart.increase") } %>
+            class: "quantity_button", aria: { label: t("cart.increase") } %>
       <%= button_to t("cart.remove"), remove_item_cart_path(line.id), method: :delete,
-            class: "line-remove" %>
+            class: "line_remove" %>
     </div>
   </div>
-  <div class="line-side">
-    <%= tag.strong money(line.line_total_ore), class: "line-sum" %>
+  <div class="line_side">
+    <%= tag.strong money(line.line_total_ore), class: "line_sum" %>
     <% if line.quantity.to_i > 1 %>
       <%= tag.span "#{money(line.unit_price_ore)} × #{line.quantity}" %>
     <% end %>

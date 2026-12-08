@@ -10,23 +10,23 @@
 <section class="order-pay" aria-labelledby="order-pay-heading">
   <%= tag.h2 t("marketplace.order_pay_heading"), id: "order-pay-heading" %>
   <% if dintero_ready || vipps_ready || stripe_ready %>
-    <div class="order-actions" role="group" aria-label="<%= t("marketplace.payment_methods") %>">
+    <div class="order_actions" role="group" aria-label="<%= t("marketplace.payment_methods") %>">
       <% lock = { turbo: false, controller: "form-submit", action: "submit->form-submit#lock" } %>
       <% if dintero_ready %>
         <%= button_to t("marketplace.pay_dintero"), checkout_path, method: :post,
-              params: { provider: "dintero", order_id: order.id }, class: "button button-primary",
+              params: { provider: "dintero", order_id: order.id }, class: "button button_primary",
               form: { data: lock } %>
       <% end %>
       <% if vipps_ready %>
         <%= button_to checkout_path, method: :post, params: { provider: "vipps", order_id: order.id },
-              class: "button button-primary cart-pay-vipps", form: { data: lock } do %>
+              class: "button button_primary cart_pay_vipps", form: { data: lock } do %>
           <%= image_tag "vipps/vipps-wordmark-on-orange.svg", alt: "", width: 59, height: 24 %>
           <%= t("marketplace.pay_vipps") %>
         <% end %>
       <% end %>
       <% if stripe_ready %>
         <%= button_to t("marketplace.pay_stripe"), checkout_path, method: :post,
-              params: { provider: "stripe", order_id: order.id }, class: "button button-ghost", form: { data: lock } %>
+              params: { provider: "stripe", order_id: order.id }, class: "button button_ghost", form: { data: lock } %>
       <% end %>
     </div>
   <% else %>

@@ -29,7 +29,7 @@ class FrontPageMessengerEntryTest < ActionDispatch::IntegrationTest
   end
 
   def entry(html)
-    Nokogiri::HTML(html).at_css(%(.home-feed-views a[href="#{conversations_path}"]))
+    Nokogiri::HTML(html).at_css(%(.home_feed_views a[href="#{conversations_path}"]))
   end
 
   test "the front page links to the inbox with the Norwegian label" do
@@ -89,7 +89,7 @@ class FrontPageMessengerEntryTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
     get root_path
 
-    nav = Nokogiri::HTML(response.body).at_css(".home-feed-views nav")
+    nav = Nokogiri::HTML(response.body).at_css(".home_feed_views nav")
     assert_equal I18n.t("home.feed_views", locale: :nb), nav["aria-label"]
     assert_includes nav.text, I18n.t("home.media_wall_view", locale: :nb)
   end

@@ -1,17 +1,17 @@
-<article class="item-card item-card--demo" id="<%= dom_id(item) %>">
+<article class="item_card item_card__demo" id="<%= dom_id(item) %>">
   <% if item.photos.attached? %>
-    <%= responsive_image_tag item.photos.first, alt: item.title, preset: :card, sizes: "(max-width: 768px) 50vw, 240px", class: "item-photo" %>
+    <%= responsive_image_tag item.photos.first, alt: item.title, preset: :card, sizes: "(max-width: 768px) 50vw, 240px", class: "item_photo" %>
   <% else %>
-    <div class="item-photo item-photo--placeholder" aria-hidden="true"><%= item.category.first %></div>
+    <div class="item_photo item_photo__placeholder" aria-hidden="true"><%= item.category.first %></div>
   <% end %>
-  <%= link_to item.title, demo_wardrobe_item_path(item), class: "item-title" %>
-  <%# The card's facts are separate words in .item-meta, spaced by the
+  <%= link_to item.title, demo_wardrobe_item_path(item), class: "item_title" %>
+  <%# The card's facts are separate words in .item_meta, spaced by the
       stylesheet; a middle dot between them was punctuation standing in for layout. %>
-  <p class="item-meta">
+  <p class="item_meta">
     <%= tag.span item.category %>
     <%= tag.span item.color if item.color.present? %>
   </p>
-  <p class="item-meta">
+  <p class="item_meta">
     <%= tag.span item.brand if item.brand.present? %>
     <%= tag.span t("items.worn_times_short", count: item.times_worn.to_i) %>
     <%= tag.span cost_per_wear_label(item) if cost_per_wear_label(item).present? %>

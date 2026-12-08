@@ -61,7 +61,7 @@ export default class extends Controller {
 
   #shouldSuppress() {
     return document.hidden ||
-           document.documentElement.classList.contains("battery-low") ||
+           document.documentElement.classList.contains("battery_low") ||
            document.documentElement.classList.contains("page-hidden")
   }
 

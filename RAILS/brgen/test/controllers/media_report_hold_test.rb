@@ -28,7 +28,7 @@ class MediaReportHoldTest < ActionDispatch::IntegrationTest
     get tv.video_path(@video)
 
     assert_response :success
-    assert_select "details.report-picker input[type=radio][name=reason][value=copyright][checked]"
+    assert_select "details.report_picker input[type=radio][name=reason][value=copyright][checked]"
   end
 
   test "a copyright report hides the video until a moderator dismisses it" do
@@ -77,7 +77,7 @@ class MediaReportHoldTest < ActionDispatch::IntegrationTest
 
     get playlist.hosted_track_path(@track)
 
-    assert_select "details.report-picker input[type=radio][name=reason][value=copyright][checked]"
+    assert_select "details.report_picker input[type=radio][name=reason][value=copyright][checked]"
   end
 
   private

@@ -29,7 +29,7 @@ class SvgTypeScaleTest < Minitest::Test
   # tell us this — the viewBox is in the markup — so the list is explicit. Add a
   # row when a new SVG gets its own text styling.
   VIEWBOX_SCOPES = [
-    ".amber-logo-svg",
+    ".amber_logo_svg",
   ].freeze
 
   RELATIVE_UNIT = /\b\d*\.?\d+(rem|em)\b|var\(\s*--text-/

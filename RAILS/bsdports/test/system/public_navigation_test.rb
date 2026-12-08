@@ -17,7 +17,7 @@ class PublicNavigationTest < ApplicationSystemTestCase
     # The skip link is off-screen until focused, and Selenium reports "" for a
     # hidden node's text — read textContent rather than filtering on a string
     # the driver can never see.
-    skip_link = find("a.skip-link[href='#main-content']", visible: :all)
+    skip_link = find("a.skip_link[href='#main-content']", visible: :all)
     assert_equal I18n.t("skip_to_content", locale: locale), skip_link.text(:all).strip
     assert_selector "main#main-content"
     # The primary-navigation landmark has its own name, separate from the

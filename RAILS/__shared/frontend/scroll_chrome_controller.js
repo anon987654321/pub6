@@ -85,7 +85,7 @@ export default class extends Controller {
   }
 
   get hidden() {
-    return document.documentElement.classList.contains("chrome-hidden")
+    return document.documentElement.classList.contains("chrome_hidden")
   }
 
   onScroll() {
@@ -111,7 +111,7 @@ export default class extends Controller {
   }
 
   #apply(hidden) {
-    document.documentElement.classList.toggle("chrome-hidden", hidden)
+    document.documentElement.classList.toggle("chrome_hidden", hidden)
 
     if (this.hasBarTarget) {
       // Transform/pointer-events hide the bar visually. Do not remove it from

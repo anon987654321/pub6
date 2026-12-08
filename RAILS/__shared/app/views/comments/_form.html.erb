@@ -27,7 +27,7 @@
 <% raise ArgumentError, "comment form needs commentable or post (or url:)" if url.blank? && commentable.blank? %>
 
 <% if url.present? %>
-  <%= form_with model: comment, url: url, id: form_id, class: "comment-form", data: { turbo: true } do |form| %>
+  <%= form_with model: comment, url: url, id: form_id, class: "comment_form", data: { turbo: true } do |form| %>
     <%= render "comments/form_fields",
           form: form,
           comment: comment,
@@ -39,7 +39,7 @@
           submit: submit %>
   <% end %>
 <% else %>
-  <%= form_with model: [ commentable, comment ], id: form_id, class: "comment-form", data: { turbo: true } do |form| %>
+  <%= form_with model: [ commentable, comment ], id: form_id, class: "comment_form", data: { turbo: true } do |form| %>
     <%= render "comments/form_fields",
           form: form,
           comment: comment,

@@ -26,7 +26,7 @@ class ExpandingTabsTest < ApplicationSystemTestCase
     dialog = find("dialog.composer", visible: :all)
     assert_not dialog.visible?, "the composer dialog should rest closed"
 
-    find(".compose-trigger").click
+    find(".compose_trigger").click
     assert_selector "dialog.composer", visible: true, wait: 5
 
     # Escape is the browser's own affordance for a <dialog>; if the composer ever
@@ -36,7 +36,7 @@ class ExpandingTabsTest < ApplicationSystemTestCase
   end
 
   test "the composer pill is reachable and operable from the keyboard" do
-    trigger = find(".compose-trigger")
+    trigger = find(".compose_trigger")
     trigger.send_keys(:enter)
     assert_selector "dialog.composer", visible: true, wait: 5
 
@@ -52,14 +52,14 @@ class ExpandingTabsTest < ApplicationSystemTestCase
     # whole feature's front door.
     # The tab button a person presses, not the widget container: clicking the
     # container's centre landed on whatever covered it.
-    tab = find("button.nearby-chat-widget-tab[aria-controls='nearby-chat-widget-panel']")
+    tab = find("button.nearby_chat_widget_tab[aria-controls='nearby-chat-widget-panel']")
     tab.click
     assert_equal "true", tab["aria-expanded"]
     assert_selector "form#nearby_widget_message, form[action*='nearby']", wait: 8
   end
 
   test "home has no accessibility violations once the composer is open" do
-    find(".compose-trigger").click
+    find(".compose_trigger").click
     assert_selector "dialog.composer", visible: true, wait: 5
 
     # The resting page is already audited by public_navigation_test. An open

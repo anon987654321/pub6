@@ -1,6 +1,6 @@
 <% content_for :title, t("community.moderators") %>
 
-<div class="page-header">
+<div class="page_header">
   <hgroup>
     <p><%= link_to @community.name, community_path(@community) %></p>
     <%= tag.h1 t("community.moderators") %>
@@ -10,7 +10,7 @@
 <p><%= t("community.moderators_hint") %></p>
 
 <% if @memberships.any? %>
-<ul class="member-list">
+<ul class="member_list">
   <% @memberships.each do |membership| %>
     <li class="cluster">
       <%= membership.user.display_name %>
@@ -18,12 +18,12 @@
       <% if membership.role == "member" %>
         <%= button_to t("community.make_moderator"),
               community_moderators_path(@community, user_id: membership.user_id),
-              method: :post, class: "button button-ghost" %>
+              method: :post, class: "button button_ghost" %>
       <% elsif membership.role == "moderator" %>
         <%# destructive: no-confirm-ok — reversible — the same row offers Make moderator once the role is member %>
         <%= button_to t("community.remove_moderator"),
               community_moderator_path(@community, membership),
-              method: :delete, class: "button button-ghost" %>
+              method: :delete, class: "button button_ghost" %>
       <% else %>
         <%# The last owner cannot be demoted: there would be nobody left who can
             appoint anyone, and nothing else in the app creates an owner. %>

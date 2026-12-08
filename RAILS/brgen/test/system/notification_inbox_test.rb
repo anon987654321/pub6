@@ -26,12 +26,12 @@ class NotificationInboxTest < ApplicationSystemTestCase
 
     swipe_left(first)
     assert_no_selector "##{dom_id(first)}", wait: 5
-    within(".notification-undo-toast") { click_button I18n.t("notifications.undo_dismiss") }
+    within(".notification_undo_toast") { click_button I18n.t("notifications.undo_dismiss") }
     assert_selector "##{dom_id(first)}", visible: true
     assert Notification.exists?(first.id), "Undo kept the notification"
 
     swipe_left(first)
-    assert_selector ".notification-undo-toast", text: I18n.t("notifications.swiped_away")
+    assert_selector ".notification_undo_toast", text: I18n.t("notifications.swiped_away")
     sleep 1
     assert Notification.exists?(first.id), "nothing is deleted while Undo is on offer"
 

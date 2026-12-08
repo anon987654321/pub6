@@ -67,7 +67,7 @@ export default class extends Controller {
       style.setProperty("--drift-y", scatter())
       style.setProperty("--drift-delay", `${index * 50}ms`)
     })
-    this.element.classList.add("is-drifting")
+    this.element.classList.add("is_drifting")
   }
 
   reset() {

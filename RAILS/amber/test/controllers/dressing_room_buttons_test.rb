@@ -13,7 +13,7 @@ class DressingRoomButtonsTest < ActionDispatch::IntegrationTest
 
     get dressing_room_outfits_path
     assert_response :success
-    assert_select "button.carousel-button"
-    assert_select "button.carousel-button:not([type=button])", 0
+    assert_select "button.carousel_button"
+    assert_select "button.carousel_button:not([type=button])", 0
   end
 end

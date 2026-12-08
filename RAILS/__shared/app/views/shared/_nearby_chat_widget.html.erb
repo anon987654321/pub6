@@ -7,7 +7,7 @@
     Shared::UiHelper#ambient_chat_room_label. %>
 <% widget_title = local_assigns.fetch(:title, ambient_chat_room_label || t("chat.title")) %>
 <% messenger_href = messenger_path if respond_to?(:messenger_path) %>
-<div class="nearby-chat-widget"
+<div class="nearby_chat_widget"
      data-controller="nearby-chat"
      data-nearby-chat-storage-key-value="pub4:ambient-chat:open"
      data-nearby-chat-label-chat-value="<%= t("chat.title") %>"
@@ -20,7 +20,7 @@
      data-nearby-chat-status-server-value="<%= t("chat.status_server") %>"
      data-nearby-chat-status-network-value="<%= t("chat.status_network") %>">
   <button type="button"
-          class="nearby-chat-widget-tab"
+          class="nearby_chat_widget_tab"
           data-nearby-chat-target="tab"
           data-action="nearby-chat#toggle"
           aria-expanded="false"
@@ -31,50 +31,50 @@
   </button>
 
   <div id="nearby-chat-widget-panel"
-       class="nearby-chat-widget-panel"
+       class="nearby_chat_widget_panel"
        data-nearby-chat-target="panel"
        role="dialog"
        aria-modal="false"
        aria-label="<%= widget_title %>"
        hidden>
-    <header class="nearby-chat-widget-header">
-      <div class="nearby-chat-widget-header-title">
+    <header class="nearby_chat_widget_header">
+      <div class="nearby_chat_widget_header_title">
         <strong data-nearby-chat-target="headerLabel"><%= widget_title %></strong>
         <span><%= ambient_chat_is_messenger? ? t("chat.private_messages_lead") : t("chat.local_room") %></span>
       </div>
-      <nav class="nearby-chat-widget-header-actions" aria-label="<%= t("chat.actions_label") %>">
+      <nav class="nearby_chat_widget_header_actions" aria-label="<%= t("chat.actions_label") %>">
         <%# Random pairing where the host app offers it (brgen): one ask, one
             stranger, one conversation - the widget's own voice for it. %>
         <% if respond_to?(:encounters_path) %>
           <%= button_to t("chat.random"), encounters_path, method: :post,
-                class: "nearby-chat-widget-messenger", form_class: "nearby-chat-widget-random" %>
+                class: "nearby_chat_widget_messenger", form_class: "nearby-chat-widget-random" %>
         <% end %>
         <% if messenger_href %>
           <%= link_to t("chat.open_messenger"), messenger_href,
-                class: "nearby-chat-widget-messenger", data: { turbo_frame: "_top" } %>
+                class: "nearby_chat_widget_messenger", data: { turbo_frame: "_top" } %>
         <% end %>
         <button type="button"
-              class="nearby-chat-widget-close"
+              class="nearby_chat_widget_close"
               data-action="nearby-chat#close"
               aria-label="<%= t("chat.close") %>">&times;</button>
       </nav>
     </header>
 
-    <p class="nearby-chat-widget-status" data-nearby-chat-target="status" hidden aria-live="polite"></p>
+    <p class="nearby_chat_widget_status" data-nearby-chat-target="status" hidden aria-live="polite"></p>
 
-    <div class="nearby-chat-widget-body">
+    <div class="nearby_chat_widget_body">
       <%# ambient_chat_frame_path, not respond_to?(:nearby_widget_path): the
           brgen verticals are engines and an engine's helpers do not carry the
           host app's routes. See Shared::UiHelper#ambient_chat_frame_path. %>
       <% if (chat_frame_src = ambient_chat_frame_path) %>
         <%# Lazy: the panel rests closed, so the room loads when it is opened, not
             on every page view (it also reloaded once more when located). %>
-        <% frame_options = { src: chat_frame_src, loading: :lazy, class: "nearby-chat-widget-frame" } %>
+        <% frame_options = { src: chat_frame_src, loading: :lazy, class: "nearby_chat_widget_frame" } %>
         <%= turbo_frame_tag "nearby-chat-widget-frame", **frame_options do %>
-          <div class="nearby-chat-widget-empty">
+          <div class="nearby_chat_widget_empty">
             <% if messenger_href %>
               <%= link_to t("chat.private_messages_lead"), messenger_href,
-                    class: "nearby-chat-widget-messenger nearby-chat-widget-messenger--empty",
+                    class: "nearby_chat_widget_messenger nearby_chat_widget_messenger__empty",
                     data: { turbo_frame: "_top" } %>
             <% end %>
             <%= tag.strong t("chat.title") %>
@@ -82,24 +82,24 @@
           </div>
         <% end %>
       <% elsif respond_to?(:messages_path) %>
-        <div class="nearby-chat-widget-empty">
+        <div class="nearby_chat_widget_empty">
           <%= tag.strong t("nav.messages") %>
           <% if respond_to?(:authenticated?) && authenticated? %>
             <%= tag.p t("chat.open_inbox") %>
-            <%= link_to t("chat.open_messages"), messages_path, class: "nearby-chat-widget-cta" %>
+            <%= link_to t("chat.open_messages"), messages_path, class: "nearby_chat_widget_cta" %>
           <% else %>
             <%= tag.p t("chat.sign_in_inbox") %>
             <% if respond_to?(:new_session_path) %>
-              <%= link_to t("nav.sign_in"), new_session_path, class: "nearby-chat-widget-cta" %>
+              <%= link_to t("nav.sign_in"), new_session_path, class: "nearby_chat_widget_cta" %>
             <% end %>
-            <%= link_to t("chat.open_brgen"), "https://brgen.no/channels/brgen", class: "nearby-chat-widget-cta", rel: "noopener" %>
+            <%= link_to t("chat.open_brgen"), "https://brgen.no/channels/brgen", class: "nearby_chat_widget_cta", rel: "noopener" %>
           <% end %>
         </div>
       <% else %>
-        <div class="nearby-chat-widget-empty">
+        <div class="nearby_chat_widget_empty">
           <%= tag.strong t("chat.on_brgen") %>
           <%= tag.p t("chat.lobby_body") %>
-          <%= link_to t("chat.open_brgen_channel"), "https://brgen.no/channels/brgen", class: "nearby-chat-widget-cta", rel: "noopener" %>
+          <%= link_to t("chat.open_brgen_channel"), "https://brgen.no/channels/brgen", class: "nearby_chat_widget_cta", rel: "noopener" %>
         </div>
       <% end %>
     </div>

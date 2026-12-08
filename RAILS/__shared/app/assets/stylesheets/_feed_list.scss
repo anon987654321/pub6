@@ -8,8 +8,8 @@
    The li generates no box: per spec display:contents removes the element from
    the box tree and promotes its children, so the container's own grid or flex
    still treats the card as its item and the layout cannot move. That matters
-   here because these sheets size cards through the container — .deal-grid sets
-   grid-template-columns and .deal-grid .feed-card sets height:100% — and an
+   here because these sheets size cards through the container — .deal_grid sets
+   grid-template-columns and .deal_grid .feed_card sets height:100% — and an
    li box in between would take the grid slot and leave the card resolving
    100% against auto. Descendant selectors keep matching either way. */
 .feed_list {
@@ -24,7 +24,7 @@
 
 /* Post feeds are linear collections, not grid slots. Keep a real li box so
    its native listitem semantics survive across browser accessibility trees. */
-.feed_list.post-card-list > li {
+.feed_list.post_card_list > li {
   display: block;
   min-inline-size: 0;
 }

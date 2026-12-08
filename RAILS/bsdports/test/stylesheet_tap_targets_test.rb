@@ -8,7 +8,7 @@ class StylesheetTapTargetsTest < ActiveSupport::TestCase
   SOURCE = Rails.root.join("app/assets/stylesheets/application.scss").read
 
   test "sort and category chips meet the tap floor" do
-    [ "nav.sort-order a", ".category-list .chip" ].each do |selector|
+    [ "nav.sort_order a", ".category_list .chip" ].each do |selector|
       # The rules sit inside @layer components, so they are indented.
       block = SOURCE[/^([ \t]*)#{Regexp.escape(selector)} \{\n(.*?)\n\1\}/m, 2]
       assert block, "no #{selector} rule"

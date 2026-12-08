@@ -1,20 +1,20 @@
 <% content_for :title, t("dating.who_liked_you") %>
 
-<div class="page-header collection-header">
+<div class="page_header collection_header">
   <%= tag.h1 t("dating.who_liked_you") %>
-  <%= link_to t("dating.back_to_deck"), root_path, class: "button button-ghost" %>
+  <%= link_to t("dating.back_to_deck"), root_path, class: "button button_ghost" %>
 </div>
 
 <% if @likes.any? %>
   <%# A separate page rather than folded into the deck: people who have already
       said yes are a different decision from people who have not seen you. %>
-  <ul class="like-list" role="list">
+  <ul class="like_list" role="list">
     <% @likes.each do |like| %>
       <% profile = like.liker.dating_profile %>
       <% name = profile&.name || like.liker.display_name %>
-      <li class="like-card">
+      <li class="like_card">
         <% if profile&.photos&.attached? %>
-          <%= lazy_image_tag profile.photos.first, alt: name, class: "photo-thumb" %>
+          <%= lazy_image_tag profile.photos.first, alt: name, class: "photo_thumb" %>
         <% end %>
         <%# The age follows the name as it does on the deck card, comma and all. %>
         <p>
@@ -28,30 +28,30 @@
           <p><%= tag.em like.dating_prompt.answer %></p>
         <% elsif like.photo_attachment %>
           <p><%= t("dating.liked_photo") %></p>
-          <%= lazy_image_tag like.photo_attachment, alt: t("dating.liked_photo"), class: "photo-thumb" %>
+          <%= lazy_image_tag like.photo_attachment, alt: t("dating.liked_photo"), class: "photo_thumb" %>
         <% end %>
         <% if like.commented? %>
-          <blockquote class="like-comment"><%= like.comment %></blockquote>
+          <blockquote class="like_comment"><%= like.comment %></blockquote>
         <% end %>
 
-        <div class="cluster dating-like-actions">
+        <div class="cluster dating_like_actions">
           <%= button_to t("dating.like_back"), likes_path(user_id: like.liker_id),
-                method: :post, class: "button button-primary" %>
+                method: :post, class: "button button_primary" %>
           <%= button_to t("dating.pass"), dislikes_path(user_id: like.liker_id),
-                method: :post, class: "button button-ghost" %>
+                method: :post, class: "button button_ghost" %>
         </div>
         <%# The same report and block the deck card offers. %>
-        <details class="swipe-overflow">
+        <details class="swipe_overflow">
           <summary aria-label="<%= t("dating.more") %>"><%= icon :more, size: 18 %></summary>
-          <div class="swipe-overflow-menu">
+          <div class="swipe_overflow_menu">
             <%= render "shared/report_button", target: like.liker, reason: nil %>
             <% if @blocked_ids.include?(like.liker_id) %>
               <%# destructive: no-confirm-ok — reversible — the button becomes Block again in place %>
-              <%= button_to t("block.unblock"), main_app.unblock_user_path(like.liker), method: :delete, form_class: "button_to dating-block-action",
-                    class: "button button-ghost" %>
+              <%= button_to t("block.unblock"), main_app.unblock_user_path(like.liker), method: :delete, form_class: "button_to dating_block_action",
+                    class: "button button_ghost" %>
             <% else %>
-              <%= button_to t("block.block"), main_app.block_user_path(like.liker), method: :post, form_class: "button_to dating-block-action",
-                    class: "button button-ghost" %>
+              <%= button_to t("block.block"), main_app.block_user_path(like.liker), method: :post, form_class: "button_to dating_block_action",
+                    class: "button button_ghost" %>
             <% end %>
           </div>
         </details>

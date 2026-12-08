@@ -68,9 +68,9 @@ class DatingRewindTest < ActionDispatch::IntegrationTest
     follow_redirect!
 
     assert_response :success
-    assert_select ".dating-page-intro nav > .button", count: 1
-    assert_select ".dating-page-intro nav > details > summary", text: I18n.t("dating.more")
-    assert_select ".dating-page-intro nav > details form[action=?][method=post] button", dating.rewind_path,
+    assert_select ".dating_page_intro nav > .button", count: 1
+    assert_select ".dating_page_intro nav > details > summary", text: I18n.t("dating.more")
+    assert_select ".dating_page_intro nav > details form[action=?][method=post] button", dating.rewind_path,
                   text: I18n.t("dating.rewind")
   end
 end

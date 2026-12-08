@@ -1,8 +1,8 @@
 <% content_for :title, t("tv.upload_video") %>
 
-<div class="page-header"><%= tag.h1 t("tv.upload_video") %></div>
+<div class="page_header"><%= tag.h1 t("tv.upload_video") %></div>
 
-<div class="form-wrap">
+<div class="form_wrap">
   <%# videos_path does not exist -- upload is only routed under a channel
       (the one link in, new_channel_video_path), so the channel comes from
       the URL rather than from a picker the create action never read. %>
@@ -12,7 +12,7 @@
     <div class="field"><%= f.label :title %><%= f.text_field :title, required: true %></div>
     <div class="field"><%= f.label :description %><div data-controller="character-counter" data-character-counter-countdown-value="true">
   <%= f.text_area :description, rows: 4 , data: { character_counter_target: "input" } %>
-  <span class="char-counter" data-character-counter-target="counter" aria-live="polite"></span>
+  <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
 </div></div>
     <div class="field"><%= f.label :video_file %><%= f.file_field :video_file, accept: "video/*", required: true, direct_upload: true, data: { controller: "direct-upload" } %></div>
 <%# What this clip is built on. Answering another clip carries its sound
@@ -43,6 +43,6 @@
       <%= f.file_field :captions, accept: ".vtt,text/vtt", aria: { describedby: "video_captions_hint" } %>
       <%= tag.p t("tv.captions_hint"), id: "video_captions_hint" %>
     </div>
-    <div class="field"><%= f.submit t("tv.upload"), class: "button button-primary" %></div>
+    <div class="field"><%= f.submit t("tv.upload"), class: "button button_primary" %></div>
   <% end %>
 </div>

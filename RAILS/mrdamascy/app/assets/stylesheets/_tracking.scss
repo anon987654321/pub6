@@ -1,9 +1,9 @@
 // Live tracking — 8-point star milestones on a mint line.
-.track-head h1 {
+.track_head h1 {
   font-size: var(--text-title);
 }
 
-.track-eta {
+.track_eta {
   display: inline-flex;
   align-items: center;
   gap: var(--space-8);
@@ -40,7 +40,7 @@
   color: var(--ink-soft);
 }
 
-.step-star {
+.step_star {
   position: relative;
   z-index: 1;
   flex: none;
@@ -50,11 +50,11 @@
   transition: background-color var(--transition-fast) var(--ease-out);
 }
 
-.step-done {
+.step_done {
   color: var(--mint-700);
 }
 
-.step-done .step-star {
+.step_done .step_star {
   background: var(--mint-500);
 }
 
@@ -62,19 +62,19 @@
   color: var(--ink);
 }
 
-.step[aria-current="step"] .step-star {
+.step[aria-current="step"] .step_star {
   background: var(--gold);
 }
 
-.step-label {
+.step_label {
   font-weight: 600;
 }
 
-.step[aria-current="step"] .step-label {
+.step[aria-current="step"] .step_label {
   font-weight: 700;
 }
 
-.courier-line {
+.courier_line {
   display: flex;
   align-items: center;
   gap: var(--space-8);
@@ -85,7 +85,7 @@
   font-weight: 600;
 }
 
-.track-cancelled {
+.track_cancelled {
   background: var(--pom-100);
   color: var(--danger);
   border-radius: var(--radius-small);
@@ -94,14 +94,14 @@
 }
 
 // Tip chips (after delivery only).
-.tip-choices {
+.tip_choices {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
   margin: var(--space-8) 0 var(--space-4);
 }
 
-.thanks-line {
+.thanks_line {
   text-align: center;
   font-weight: 700;
   color: var(--mint-700);
@@ -109,7 +109,7 @@
 }
 
 // Orders index / show cards.
-.order-card-head {
+.order_card_head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -117,39 +117,39 @@
   margin-bottom: var(--space-8);
 }
 
-.order-lines {
+.order_lines {
   font-size: var(--text-meta);
   margin: 0 0 var(--space-12);
 }
 
-.order-card-foot {
+.order_card_foot {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-8);
 }
 
-.order-actions {
+.order_actions {
   margin-inline-start: auto;
   display: flex;
   gap: var(--space-8);
 }
 
-.order-head .state-chip,
-.order-head .badge {
+.order_head .state_chip,
+.order_head .badge {
   margin-inline-end: var(--space-8);
 }
 
-.order-head p {
+.order_head p {
   margin: 0;
 }
 
-.order-lines-list {
+.order_lines_list {
   list-style: none;
 }
 
 // Emoji | name and options | price.
-.order-line {
+.order_line {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -159,11 +159,11 @@
   font-size: var(--text-meta);
 }
 
-.order-line .line-options {
+.order_line .line_options {
   display: block;
 }
 
-.order-delivery {
+.order_delivery {
   margin-top: var(--space-16);
   border-top: 1px solid var(--line);
   padding-top: var(--space-8);

@@ -8,11 +8,11 @@ export default class extends Controller {
 
   connect() {
     this.stack = this.element.querySelector("#swipe-stack")
-    this.gallery = this.element.querySelector(".media-gallery")
+    this.gallery = this.element.querySelector(".media_gallery")
     this.mode = this.hasModeValue ? this.modeValue : this._defaultMode()
-    this.cards = this.stack ? Array.from(this.stack.querySelectorAll(".swipe-card")).reverse() : []
+    this.cards = this.stack ? Array.from(this.stack.querySelectorAll(".swipe_card")).reverse() : []
     this.currentCard = this.cards[this.cards.length - 1]
-    this.carouselItems = this.gallery ? Array.from(this.gallery.querySelectorAll(".media-gallery__item")) : []
+    this.carouselItems = this.gallery ? Array.from(this.gallery.querySelectorAll(".media_gallery__item")) : []
     this.startX = 0
     this.currentX = 0
     this.isDragging = false
@@ -111,7 +111,7 @@ export default class extends Controller {
     if (this.mode === "carousel" && this.gallery) {
       if (Math.abs(delta) > this.threshold) {
         const direction = delta > 0 ? -1 : 1
-        const item = this.carouselItems.find(el => el.getBoundingClientRect().width > 0) || this.gallery.querySelector(".media-gallery__item")
+        const item = this.carouselItems.find(el => el.getBoundingClientRect().width > 0) || this.gallery.querySelector(".media_gallery__item")
         const width = item ? item.getBoundingClientRect().width + 12 : this.gallery.clientWidth * 0.75
         this.gallery.scrollBy({ left: direction * width, behavior: "smooth" })
       }
@@ -301,7 +301,7 @@ export default class extends Controller {
   _hydrateNextCard() {
     const frame = document.getElementById("dating-next")
     if (!frame) return
-    const nextCard = frame.querySelector(".swipe-card")
+    const nextCard = frame.querySelector(".swipe_card")
     if (!nextCard || this.cards.some(card => card.dataset.userId === nextCard.dataset.userId)) {
       const src = frame.getAttribute("src")
       if (src) this._refreshNextFrame(frame, src)
@@ -312,7 +312,7 @@ export default class extends Controller {
     nextCard.style.inset = "0"
     nextCard.style.willChange = "transform,opacity"
     this.stack.prepend(nextCard)
-    this.cards = Array.from(this.stack.querySelectorAll(".swipe-card")).reverse()
+    this.cards = Array.from(this.stack.querySelectorAll(".swipe_card")).reverse()
     this.currentCard = this.cards[this.cards.length - 1]
 
     const src = frame.getAttribute("src")

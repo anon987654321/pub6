@@ -1,6 +1,6 @@
 // Bottom tab bar — 4 tabs, safe-area aware, active state mint-100.
 // Fitts: each tab link is a 44px+ target (tap_min).
-.tab-bar {
+.tab_bar {
   position: fixed;
   inset-inline: 0;
   bottom: 0;
@@ -12,7 +12,7 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.tab-bar ul {
+.tab_bar ul {
   display: flex;
   width: 100%;
   max-width: 480px;
@@ -41,7 +41,7 @@
   color: var(--mint-700);
 }
 
-.tab-icon {
+.tab_icon {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -51,13 +51,13 @@
   line-height: 1;
 }
 
-.tab-icon svg {
+.tab_icon svg {
   display: block;
 }
 
 // Cart count badge riding the bag icon; hidden via [hidden] when empty.
 // Non-interactive: the surrounding .tab link carries the 44px target.
-.tab-badge {
+.tab_badge {
   position: absolute;
   top: calc(-1 * var(--space-4));
   right: calc(-1 * var(--space-8));
@@ -74,6 +74,6 @@
   justify-content: center;
 }
 
-.tab-badge[hidden] {
+.tab_badge[hidden] {
   display: none;
 }

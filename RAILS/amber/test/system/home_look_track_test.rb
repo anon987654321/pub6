@@ -8,14 +8,14 @@ class HomeLookTrackTest < ApplicationSystemTestCase
   test "home looks give every outfit an editorial media frame" do
     visit root_path
 
-    assert_selector ".amber-look-media", minimum: 4
+    assert_selector ".amber_look_media", minimum: 4
   end
 
   test "the arrow keys and the previous and next buttons step a look one slide at a time" do
     visit root_path
     locale = page_locale
     track = find("#amber-look-track-0")
-    stage = track.ancestor(".amber-look-stage")
+    stage = track.ancestor(".amber_look_stage")
     previous = stage.find_button(I18n.t("home.looks.previous", locale: locale), disabled: :all)
     following = stage.find_button(I18n.t("home.looks.next", locale: locale))
 
@@ -38,17 +38,17 @@ class HomeLookTrackTest < ApplicationSystemTestCase
 
   # At 1440 "Bymorgen" broke inside the word as Bym / orge / n. A look title
   # wraps only between words, in Norwegian and English, at each tile width.
-  BROKEN_WORDS = "[...document.querySelectorAll('.amber-look-title')].flatMap((title) => {" \
+  BROKEN_WORDS = "[...document.querySelectorAll('.amber_look_title')].flatMap((title) => {" \
                  " const node = title.firstChild; let start = 0;" \
                  " return title.textContent.split(' ').filter((word) => {" \
                  " const range = document.createRange(); range.setStart(node, start);" \
                  " range.setEnd(node, start + word.length); start += word.length + 1;" \
                  " return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1 }) })"
 
-  SPILLED = "[...document.querySelectorAll('.amber-look-title')].filter((title) => {" \
+  SPILLED = "[...document.querySelectorAll('.amber_look_title')].filter((title) => {" \
             " const range = document.createRange(); range.selectNodeContents(title);" \
             " const text = range.getBoundingClientRect();" \
-            " const tile = title.closest('.amber-look').getBoundingClientRect();" \
+            " const tile = title.closest('.amber_look').getBoundingClientRect();" \
             " return text.left < tile.left - 1 || text.right > tile.right + 1 }).map((title) => title.textContent)"
 
   test "a look title wraps only between words at every tile width" do
@@ -80,7 +80,7 @@ class HomeLookTrackTest < ApplicationSystemTestCase
   # waits for the cable stream and times out on a loaded machine.
   def open_home(locale)
     browser.navigate.to("#{Capybara.current_session.server.base_url}#{root_path(locale:)}")
-    assert_selector ".amber-look-title", minimum: 4
+    assert_selector ".amber_look_title", minimum: 4
   end
 
   def press(track, key)

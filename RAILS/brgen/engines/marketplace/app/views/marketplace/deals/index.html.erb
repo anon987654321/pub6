@@ -8,9 +8,9 @@
       cart_count: (Current.user.present? ? Current.user.marketplace_orders.where(status: "pending").count : 0) %>
 
 <%= tag.section role: "region", "aria-label": t("marketplace.deals.title") do %>
-  <header class="store-results-head">
+  <header class="store_results_head">
     <%= tag.h1 t("marketplace.deals.title") %>
-    <%= tag.p t("marketplace.deal_count", count: @pagy.count), class: "store-results-count" %>
+    <%= tag.p t("marketplace.deal_count", count: @pagy.count), class: "store_results_count" %>
   </header>
   <%= live_search_results frame_id: "marketplace-deals", results_partial: "marketplace/deals/live_search_results",
         label: t("search.deals_label"), target: StorefrontSearch::RESULTS, suggestions: StorefrontSearch::SUGGESTIONS %>

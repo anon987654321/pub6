@@ -1,7 +1,7 @@
 <% content_for :title, t("dating.home_title") %>
 
-<div class="dating-app">
-  <header class="dating-page-intro">
+<div class="dating_app">
+  <header class="dating_page_intro">
     <hgroup>
       <p><%= t("dating.local") %></p>
       <h1><%= t("dating.discover") %></h1>
@@ -13,34 +13,34 @@
     <% needs_profile = Current.user.present? && Current.user.dating_profile.blank? %>
     <nav aria-label="<%= t("dating.home_title") %>">
       <% if needs_profile %>
-        <%= link_to t("dating.create_profile"), new_profile_path, class: "button button-primary" %>
+        <%= link_to t("dating.create_profile"), new_profile_path, class: "button button_primary" %>
       <% else %>
         <%= link_to t("dating.matches"), matches_path, class: "button" %>
       <% end %>
       <details>
-        <summary class="button button-ghost"><%= t("dating.more") %></summary>
-        <div class="swipe-overflow-menu">
-          <%= button_to t("dating.rewind"), rewind_path, method: :post, class: "button button-ghost" %>
+        <summary class="button button_ghost"><%= t("dating.more") %></summary>
+        <div class="swipe_overflow_menu">
+          <%= button_to t("dating.rewind"), rewind_path, method: :post, class: "button button_ghost" %>
           <% if needs_profile %>
-            <%= link_to t("dating.matches"), matches_path, class: "button button-ghost" %>
+            <%= link_to t("dating.matches"), matches_path, class: "button button_ghost" %>
           <% end %>
           <% if Current.user.present? %>
-            <%= link_to t("dating.who_liked_you"), likes_path, class: "button button-ghost" %>
-            <%= link_to t("dating.picks_title"), picks_path, class: "button button-ghost" %>
-            <%= link_to t("dating.path_crossings_title"), path_crossings_path, class: "button button-ghost" %>
+            <%= link_to t("dating.who_liked_you"), likes_path, class: "button button_ghost" %>
+            <%= link_to t("dating.picks_title"), picks_path, class: "button button_ghost" %>
+            <%= link_to t("dating.path_crossings_title"), path_crossings_path, class: "button button_ghost" %>
           <% end %>
           <% if Current.user&.dating_profile.present? && Current.user.dating_profile.verified_at.nil? %>
-            <%= link_to t("dating.verify_title"), new_verification_path, class: "button button-ghost" %>
+            <%= link_to t("dating.verify_title"), new_verification_path, class: "button button_ghost" %>
           <% end %>
           <% if Current.user&.dating_profile.present? %>
-            <%= link_to t("dating.edit_profile"), edit_profile_path, class: "button button-ghost" %>
+            <%= link_to t("dating.edit_profile"), edit_profile_path, class: "button button_ghost" %>
           <% end %>
         </div>
       </details>
     </nav>
   </header>
 
-  <section class="dating-discover-panel">
+  <section class="dating_discover_panel">
     <turbo-frame id="dating-discover" data-turbo-action="replace">
       <section
         data-controller="swipe"
@@ -48,10 +48,10 @@
         data-swipe-dislike-url-value="<%= dislikes_path %>"
         data-action="pointerdown->swipe#pointerDown pointermove->swipe#pointerMove pointerup->swipe#pointerUp
                      pointercancel->swipe#pointerCancel keydown.left@window->swipe#pass keydown.right@window->swipe#like"
-        class="dating-discover"
+        class="dating_discover"
       >
         <%# The card leaves the deck silently; this says what the choice was. %>
-        <p class="visually-hidden" role="status" aria-live="polite" data-swipe-target="announcement"
+        <p class="visually_hidden" role="status" aria-live="polite" data-swipe-target="announcement"
            data-liked="<%= t("dating.announce_liked") %>" data-passed="<%= t("dating.announce_passed") %>"></p>
         <div id="swipe-stack">
           <% @profiles.each_with_index do |profile, index| %>

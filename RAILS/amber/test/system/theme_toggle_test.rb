@@ -7,12 +7,12 @@ require "application_system_test_case"
 class ThemeToggleTest < ApplicationSystemTestCase
   def theme_color = find("meta[name='theme-color']", visible: :all)[:content]
   def ground
-    evaluate_script("getComputedStyle(document.querySelector('.theme-root')).getPropertyValue('--bg').trim()")
+    evaluate_script("getComputedStyle(document.querySelector('.theme_root')).getPropertyValue('--bg').trim()")
   end
 
   test "the toggle cycles system, light and dark, and the theme colour follows" do
     visit root_path
-    toggle = find("button.theme-toggle")
+    toggle = find("button.theme_toggle")
     light_ground = ground
     # System follows the device; headless Chrome may report either scheme.
     device = evaluate_script(%(matchMedia("(prefers-color-scheme: dark)").matches)) ? "#000000" : "#ffffff"
@@ -25,7 +25,7 @@ class ThemeToggleTest < ApplicationSystemTestCase
     toggle.click
     assert_equal "dark", evaluate_script("document.documentElement.dataset.theme")
     assert_equal "#000000", theme_color, "theme-color stayed on the light page's colour"
-    refute_equal light_ground, ground, "the dark palette did not reach .theme-root"
+    refute_equal light_ground, ground, "the dark palette did not reach .theme_root"
 
     toggle.click
     assert_nil evaluate_script("document.documentElement.dataset.theme || null")

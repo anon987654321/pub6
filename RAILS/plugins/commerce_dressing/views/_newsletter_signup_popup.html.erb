@@ -1,15 +1,15 @@
-<dialog class="newsletter-capture"
+<dialog class="newsletter_capture"
          data-controller="newsletter-capture"
          data-newsletter-capture-delay-value="12000"
          data-action="click->newsletter-capture#backdropClose"
          aria-labelledby="newsletter-capture-title"
          aria-describedby="newsletter-capture-lede">
   <button type="button"
-          class="newsletter-capture-close"
+          class="newsletter_capture_close"
           data-action="newsletter-capture#close"
           aria-label="<%= t("newsletter_popup.close") %>">×</button>
 
-  <div class="newsletter-capture-art" aria-hidden="true">
+  <div class="newsletter_capture_art" aria-hidden="true">
     <% if local_assigns[:artwork_url].present? %>
       <%= image_tag local_assigns[:artwork_url], alt: "", loading: "eager", decoding: "async" %>
     <% else %>
@@ -17,16 +17,16 @@
     <% end %>
   </div>
 
-  <div class="newsletter-capture-copy">
-    <p class="newsletter-capture-label"><%= t("newsletter_popup.kicker") %></p>
+  <div class="newsletter_capture_copy">
+    <p class="newsletter_capture_label"><%= t("newsletter_popup.kicker") %></p>
     <h2 id="newsletter-capture-title"><%= t("newsletter_popup.title") %></h2>
     <p id="newsletter-capture-lede"><%= t("newsletter_popup.lede") %></p>
-    <p class="newsletter-capture-reward"><%= t("newsletter_popup.reward") %></p>
+    <p class="newsletter_capture_reward"><%= t("newsletter_popup.reward") %></p>
 
     <%= form_with url: email_subscriptions_path, method: :post, scope: :email_subscription,
           data: { action: "submit->newsletter-capture#remember" } do |form| %>
       <%= hidden_field_tag "email_subscription[city]", local_assigns.fetch(:city, nil) %>
-      <div class="newsletter-capture-field">
+      <div class="newsletter_capture_field">
         <%= form.email_field :email,
               placeholder: t("newsletter.email_placeholder"),
               aria: { label: t("newsletter_popup.email_label") },
@@ -35,12 +35,12 @@
               required: true,
               data: { newsletter_capture_target: "email" } %>
       </div>
-      <label class="field--check-label newsletter-capture-consent">
+      <label class="field__check_label newsletter_capture_consent">
         <%= form.check_box :agreed_to_marketing, { required: true }, "1", "0" %>
         <%= t("newsletter_popup.marketing_opt_in") %>
       </label>
       <p class="newsletter-capture-consent-note"><%= t("newsletter_popup.consent") %></p>
-      <div class="newsletter-capture-actions">
+      <div class="newsletter_capture_actions">
         <%= form.submit t("newsletter_popup.submit") %>
         <button type="button" data-action="newsletter-capture#close"><%= t("newsletter_popup.not_now") %></button>
       </div>

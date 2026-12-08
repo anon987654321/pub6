@@ -8,8 +8,8 @@
       [@event.title, seo_canonical_url]
     ])) %>
 
-<article class="event-detail">
-  <div class="page-header">
+<article class="event_detail">
+  <div class="page_header">
     <hgroup>
       <p>
         <time datetime="<%= @event.starts_at.iso8601 %>"><%= l(@event.starts_at, format: :event) %></time>
@@ -18,14 +18,14 @@
       <%= tag.h1 @event.title %>
     </hgroup>
     <% if @event.cancelled? %>
-      <span class="chip chip--cancelled"><%= t("events.cancelled") %></span>
+      <span class="chip chip__cancelled"><%= t("events.cancelled") %></span>
     <% elsif @event.in_progress? %>
-      <span class="chip chip--live"><%= t("events.happening_now") %></span>
+      <span class="chip chip__live"><%= t("events.happening_now") %></span>
     <% end %>
   </div>
 
   <% if @event.cover.attached? %>
-    <div class="event-hero">
+    <div class="event_hero">
       <%= responsive_image_tag @event.cover, alt: @event.title %>
     </div>
   <% end %>
@@ -66,7 +66,7 @@
   <% if @nearby.any? %>
     <section role="region" aria-label="<%= t("events.nearby") %>">
       <%= tag.h2 t("events.nearby") %>
-      <div class="event-list">
+      <div class="event_list">
         <% @nearby.each { |event| %><%= render "events/event", event: event %><% } %>
       </div>
     </section>
@@ -91,13 +91,13 @@
   </section>
 
   <% if authenticated? && Current.user.id == @event.user_id %>
-    <nav class="event-organiser-actions" aria-label="<%= t("events.organiser_actions") %>">
-      <%= link_to t("actions.edit"), edit_event_path(@event), class: "button button-ghost" %>
+    <nav class="event_organiser_actions" aria-label="<%= t("events.organiser_actions") %>">
+      <%= link_to t("actions.edit"), edit_event_path(@event), class: "button button_ghost" %>
       <% unless @event.cancelled? %>
         <%# Cancel, not delete: people have it in their calendar, and an event
             that vanishes tells them nothing. %>
         <%= button_to t("events.cancel_event"), cancel_event_path(@event), method: :patch,
-              class: "button button-ghost",
+              class: "button button_ghost",
               data: { turbo_confirm: t("events.confirm_cancel") } %>
       <% end %>
     </nav>
