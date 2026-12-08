@@ -2,32 +2,22 @@
 
 // One persistent point field; both renderers use the same geometry and motion.
 function particleRenderer(canvas) {
-  const count = 6400;
+  const count = 3800;
   const points = Array.from({ length: count }, (_, i) => {
+    const y = 2 * (i + .5) / count - 1;
     const phase = i * Math.PI * (3 - Math.sqrt(5));
+    const radial = Math.sqrt(1 - y * y);
+    const x = radial * Math.cos(phase) * .73 * (1 - .28 * Math.max(0, y));
+    let z = radial * Math.sin(phase);
+    const front = z > 0;
+    const eye = front ? Math.exp(-((Math.abs(x) - .27) ** 2 / .009 + (y + .17) ** 2 / .008)) : 0;
+    const nose = Math.exp(-(x ** 2 / .012 + (y - .02) ** 2 / .065));
+    const mouth = front ? Math.exp(-(x ** 2 / .050 + (y - .37) ** 2 / .0018)) : 0;
+    if (front) z += .25 * nose - .19 * eye - .09 * mouth;
     const seed = ((i * 2654435761) >>> 0) / 4294967296;
-    const r = Math.sqrt((i + .5) / count);
-    const y = r * Math.sin(phase);
-    const x = .57 * r * Math.cos(phase) * (1 - .39 * Math.max(0, y));
-    const side = Math.abs(x);
-    const front = i % 6 !== 0;
-    const eye = Math.hypot((side - .235) / .178, (y + .22 + .24 * (side - .235)) / .103);
-    const mouth = Math.hypot(x / .18, (y - .48 + .07 * (x / .18) ** 2) / .053);
-    const hollow = Math.min(1, Math.max(0, (eye - .90) / .35), Math.max(0, (mouth - .86) / .35));
-    const ridge = d => Math.exp(-d * d);
-    const orbit = ridge((eye - 1.25) / .16) + .7 * ridge((eye - 1.76) / .14) + .45 * ridge((eye - 2.24) / .13);
-    const nose = ridge(x / .085) * ridge((y - .045) / .43);
-    const cheek = Math.hypot((side - .46) / .38, (y - .36) / .64);
-    const grooves = .5 + .5 * Math.cos(35 * cheek + 2.8 * y);
-    const relief = .045 * orbit + .12 * nose + .032 * grooves;
-    const shell = Math.sqrt(1 - r * r);
-    const z = front ? .39 * shell + relief - .16 * (1 - hollow) : -.26 * shell;
-    // Relief and oblique light define the sculpture, not a painted outline.
-    const light = .79 + .21 * Math.tanh(4 * x + .8);
-    const shade = front ? hollow * light * (.40 + .62 * orbit + 1.0 * nose + .55 * grooves + .24 * seed + .18 * r ** 6) : 0;
-    // Every carrier retains a stable identity and aperture destination.
+    // Every face point has one stable destination in the signal aperture.
     const ring = .64 + .18 * (seed - .5);
-    return { x, y, z, seed, phase, shade,
+    return { x, y, z: z * .65, seed, phase, shade: (1 - .82 * eye) * (1 - .63 * mouth),
       sx: ring * Math.cos(phase), sy: ring * Math.sin(phase), sz: .08 * (seed - .5) };
   });
   const gpuCanvas = canvas.cloneNode(false);
@@ -48,13 +38,13 @@ function particleRenderer(canvas) {
   }
   function draw(state) {
     last = state;
-    const scale = Math.min(width * .72, height * .48);
+    const scale = Math.min(width * .37, height * .43);
     if (gpu) {
       gpu.draw(width, height, pixel, scale, state);
       return;
     }
     if (!ctx) return;
-    ctx.fillStyle = "#000";
+    ctx.fillStyle = "#080808";
     ctx.fillRect(0, 0, width, height);
     const signal = state.signal || 0;
     const c = Math.cos(state.turn), s = Math.sin(state.turn);
@@ -65,8 +55,8 @@ function particleRenderer(canvas) {
       const z = p.z * (1 - signal) + p.sz * signal + state.ripple * Math.sin(state.t * 1.5 + y * 7 + p.phase);
       const depth = z * c - x * s;
       const perspective = 1 / (1 - depth * .25);
-      const light = Math.max(0, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * (p.shade * (1 - signal) + signal)));
-      const dot = pixel * (.95 + .55 * p.seed);
+      const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * (p.shade * (1 - signal) + signal)));
+      const dot = pixel * (.7 + .5 * p.seed);
       ctx.fillStyle = "rgba(235,235,235," + light.toFixed(3) + ")";
       ctx.fillRect(width / 2 + (x * c + z * s) * perspective * scale, height / 2 + y * perspective * scale, dot, dot);
     }
@@ -109,8 +99,8 @@ function webgl(canvas, points) {
       float perspective = 1.0 / (1.0 - depth * 0.25);
       vec2 p = vec2(x * c + z * s, -y) * perspective * scale.x;
       gl_Position = vec4(2.0 * p / resolution, 0.0, 1.0);
-      gl_PointSize = scale.y * (0.95 + 0.55 * detail.x);
-      light = clamp((0.12 + 0.79 * (depth + 0.65) / 1.3) * mix(detail.z, 1.0, signal), 0.0, 0.95);
+      gl_PointSize = scale.y * (0.7 + 0.5 * detail.x);
+      light = clamp((0.12 + 0.79 * (depth + 0.65) / 1.3) * mix(detail.z, 1.0, signal), 0.025, 0.95);
     }`;
   const fragment = `
     precision mediump float;
@@ -141,7 +131,7 @@ function webgl(canvas, points) {
     const uniforms = Object.fromEntries(["resolution", "motion", "scale", "signal"].map(name => [name, gl.getUniformLocation(program, name)]));
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.clearColor(0, 0, 0, 1);
+    gl.clearColor(8 / 255, 8 / 255, 8 / 255, 1);
     return { draw(width, height, pixel, scale, state) {
       gl.viewport(0, 0, width, height);
       gl.clear(gl.COLOR_BUFFER_BIT);

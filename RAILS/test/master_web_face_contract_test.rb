@@ -17,7 +17,7 @@ class MasterWebFaceContractTest < Minitest::Test
     refute File.exist?(File.join(ROOT, "MASTER", "web"))
     assert_includes page, 'src="particles.js"'
     assert_equal 1, page.scan(/particleRenderer\(document/).size
-    assert_includes particles, "const count = 6400"
+    assert_includes particles, "const count = 3800"
     assert_includes particles, "vec3 form = mix(position, aperture, signal)"
     assert_includes particles, "webglcontextlost"
     assert_includes particles, "state.signal"
@@ -49,7 +49,7 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, "<h1>ai.brgen.no</h1>"
     refute_includes page, "<h1>MASTER</h1>"
     assert_includes page, "Helvetica, Arial, sans-serif"
-    assert_includes page, "background: #000"
+    assert_includes page, "background: #080808"
     assert_includes page, "grid-template-rows: auto minmax(0, 1fr) auto"
     assert_includes page, "height: 100%; max-height: 860px"
     assert_includes page, "#command:placeholder-shown + #send { visibility: hidden; }"
@@ -58,9 +58,12 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, 'aria-controls="settings-panel"'
     assert_includes page, 'id="settings-panel" aria-label="Settings" hidden'
     assert_includes page, "master0: preview; terminal not connected"
-    assert_includes particles, "const hollow"
-    assert_includes particles, "const relief"
-    assert_includes particles, "gl.clearColor(0, 0, 0, 1)"
+    assert_includes particles, "const y = 2 * (i + .5) / count - 1"
+    assert_includes particles, "const radial = Math.sqrt(1 - y * y)"
+    assert_includes particles, "if (front) z += .25 * nose - .19 * eye - .09 * mouth"
+    assert_includes particles, "const dot = pixel * (.7 + .5 * p.seed)"
+    assert_includes particles, "gl.clearColor(8 / 255, 8 / 255, 8 / 255, 1)"
+    refute_includes particles, "const grooves"
   end
 
   def test_preview_cannot_become_the_operator_interface
