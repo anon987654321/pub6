@@ -257,7 +257,7 @@ body.vertical-tv .live-badge::before {
   content: "● ";
 /* No hex fallback: --danger is set by the dialect mixin at :root for every
    dialect, with a different value in each (#e46151, #b24c3f, #a9483c, …).
-   #d1594a is MASTER/data/laws.yml#design_system's color_danger, a different token, so a
+   #d1594a is shared_chrome's color_danger in MASTER/data/tokens.yml, a different token, so a
    literal here would drift from the dialect it sits in. */
 color: var(--danger);
 }

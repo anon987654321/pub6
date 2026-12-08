@@ -152,8 +152,8 @@ the actual socket.
 
 ## Visual identity
 
-The shared contract is `MASTER/data/laws.yml#visual_identity_contract`, and its
-values are generated from `MASTER/data/tokens.yml`. Shared hierarchy and the
+The shared contract is `visual_identity` in `MASTER/data/tokens.yml`, which also
+holds its values. Shared hierarchy and the
 semantic signal may travel across apps; product dialects do not collapse into one
 palette. Brgen retains its local editorial identity, Amber protects garment colour
 and neutral presentation, and BSDPorts keeps its ultra-minimal white, classic-Google-style

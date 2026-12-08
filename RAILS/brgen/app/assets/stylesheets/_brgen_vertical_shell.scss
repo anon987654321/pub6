@@ -246,7 +246,7 @@ body[class*="vertical-"] main > section {
 
 /* The layers besides places. Both read status tokens rather than introducing
    new hex values: --color-success and --color-info are declared on :root in
-   shared/_tokens.scss and pinned to MASTER/data/laws.yml#design_system shared_chrome, so a
+   shared/_tokens.scss and pinned to shared_chrome in MASTER/data/tokens.yml, so a
    literal fallback here would be a second copy of each. Inventing a third and
    fourth palette entry is a design decision, not a wiring one.
 

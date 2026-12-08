@@ -29,9 +29,9 @@ and developed images; inspect finalists at full size. See
 > the four layers are runtime data in `STUDIO/lora/guides.yml` (`layers:`),
 > the house grade default lives in `../postpro/postpro.rb` and
 > `../postpro/lib/presets.rb`, and §4's uncanny metrics are measured by
-> `../postpro/uncanny.rb` with its ratchet. MASTER's rule file in this
-> repository is `MASTER/data/laws.yml`; the refit section below keeps the
-> historical wording. The repligen chain engine did not migrate; the
+> `../postpro/uncanny.rb` with its ratchet. MASTER's rules in this
+> repository are `MASTER/constitution.yml` and `MASTER/laws.yml`; the refit
+> section below keeps pub5's wording. The repligen chain engine did not migrate; the
 > generation lane is `./` with `../replicate/client.rb`.
 
 Research note, 2026-08-25. Written because three STUDIO tools now depend on the
