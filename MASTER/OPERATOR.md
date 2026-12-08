@@ -293,6 +293,16 @@ unanimous review. An unchanged rejected patch stops rather than polling for
 a favorable vote. Missing models or failed transports do not trigger retries.
 This is model review, not human approval or proof of independent weights.
 
+## Voice sound
+
+The historical Lysbue score and Ruby DSP are retained in `data/voice_sound.yml`
+and `lib/master/voice_sound.rb`. The terminal remains silent at startup.
+Use `/chime` for deliberate local playback through afplay or ffplay, or
+`bin/master voice render /path/to/new.wav cli` to render without playback.
+The `web` surface renders the longer historical score; browser playback is
+not yet connected. Rendering never runs on production and refuses to
+overwrite a file. No cloud speech or player installation is attempted.
+
 ## Terminal microphone
 
 `/listen` records eight seconds with local SoX `rec` and transcribes with an installed

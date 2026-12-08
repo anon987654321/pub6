@@ -24,6 +24,8 @@ module Master
         prompt   print constitution (add --full for law corpus)
         law      list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --evidence [ID ...], --diff REF
         status   show constitution, model, voice and detector state
+        voice render PATH [cli|web]   render the original Lysbue WAV off-host
+        /chime   play the original Lysbue sound locally
         agent-contracts --check | --write   verify or regenerate native agent instructions
         sandbox [--images] [--json]   inspect the development toolchain; no installation
         models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ...   local model readiness
@@ -46,7 +48,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint check prompt law models research photo-review capture council-tally deploy help -h --help].include?(argv.first)
+      if %w[agent-contracts sandbox lint check prompt law models research photo-review capture council-tally deploy voice help -h --help].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -79,6 +81,7 @@ module Master
       when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
       when "law" then law(paths)
       when "status" then status
+      when "voice" then finish(render_voice(paths))
       when "agent-contracts" then agent_contracts(paths)
       when "sandbox" then sandbox(paths)
       when "models" then finish(prepare_models(paths))
@@ -374,6 +377,7 @@ module Master
       when "/prompt" then show(Constitution.load.system_prompt(full: false))
       when %r{\A/prompt\s+--full\b} then show(Constitution.load.system_prompt(full: true))
       when "/tts" then toggle_voice
+      when "/chime" then play_chime
       when "/listen" then listen
       when "/help" then show(HELP)
       else converse(line)
@@ -482,6 +486,32 @@ module Master
       Log.out("master", "#{outcome.status} #{outcome.reason}")
       @voice&.speak("#{outcome.status.downcase}. #{outcome.reason}") if outcome.reply.to_s.empty?
       EXIT_CODES.fetch(outcome.status)
+    end
+
+    def render_voice(args)
+      return Result.new(status: "REFUSED", reason: "voice rendering prohibited on production", reply: "") if ProductionHost.detected?(env: @env)
+      unless args.size.between?(2, 3) && args.first == "render" && %w[cli web].include?(args.fetch(2, "cli"))
+        return Result.new(status: "REFUSED", reason: "usage: master voice render PATH [cli|web]", reply: "")
+      end
+
+      require_relative "voice_sound"
+      path = File.expand_path(args[1])
+      bytes = Voice::BootSound.render_file(path, surface: args.fetch(2, "cli").to_sym, env: @env)
+      Result.new(status: "PASS", reason: "rendered #{bytes} WAV bytes at #{path}; audible quality unverified", reply: "")
+    rescue ArgumentError, SystemCallError, IOError => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
+    def play_chime
+      return Log.out("voice", "REFUSED: chime prohibited on production", io: @io) if ProductionHost.detected?(env: @env)
+      return Log.out("voice", "REFUSED: interactive terminal required", io: @io) unless @input.tty?
+
+      @voice&.stop
+      require_relative "voice_sound"
+      played = Voice::BootSound.play(env: @env)
+      Log.out("voice", played ? "Lysbue player completed; audible quality unverified" : "INCONCLUSIVE: local chime disabled or player unavailable", io: @io)
+    rescue SystemCallError, IOError => e
+      Log.out("voice", "INCONCLUSIVE: #{e.message}", io: @io)
     end
 
     def listen

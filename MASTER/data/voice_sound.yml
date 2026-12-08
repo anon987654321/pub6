@@ -1,0 +1,68 @@
+boot_sound:
+  # The original pub5 score. Rendering and playback are explicit in pub6.
+  # Two detuned copies per note, panned apart, wowing 0.55 Hz; the index swells with the level, as brass.
+  pad:
+    ratio: 1
+    index_from: 0.2
+    index_peak: 1.1
+    index_ms: 900
+    index_fall_ms: 1200
+    index_to: 0.6
+    attack_ms: 700
+    release_ms: 450
+    wow: { hz: 0.55, cents: 5 }
+    copies:
+      - { detune_cents: -6, pan: 0.3 }
+      - { detune_cents: 6, pan: 0.7 }
+    notes:
+      - { midi: 41, at_ms: 0, gain: 0.11 }
+      - { midi: 48, at_ms: 40, gain: 0.11 }
+      - { midi: 52, at_ms: 80, gain: 0.11 }
+      - { midi: 57, at_ms: 120, gain: 0.11 }
+      - { midi: 67, at_ms: 160, gain: 0.077 }
+  # Inharmonic 1:3.5 bells, bright at the strike and decaying toward a sine, crushed to 8 bits and held at
+  # half rate. The second enters 35 ms behind the 84 BPM grid.
+  bells:
+    ratio: 3.5
+    index_from: 1.8
+    index_ms: 250
+    index_to: 0.15
+    attack_ms: 35
+    release_ms: 600
+    gain: 0.07
+    crush: true
+    crush_bits: 8
+    hold: 2
+    notes:
+      - { midi: 72, at_ms: 550, pan: 0.4 }
+      - { midi: 76, at_ms: 985, pan: 0.62 }
+  # On the pad only; the bells bypass it.
+  filter: { from_hz: 350, to_hz: 2400, sweep_ms: 1100, settle_hz: 1500, settle_ms: 1000 }
+  # Freeverb's delay lengths halved for 22.05 kHz.
+  room:
+    combs_left: [558, 594, 638, 678]
+    combs_right: [569, 605, 650, 689]
+    allpasses_left: [278, 170]
+    allpasses_right: [289, 181]
+    feedback: 0.84
+    damping: 0.3
+    wet: 0.28
+    dry: 0.8
+  tape: { drive: 1.4, hiss_dbfs: -58, hiss_smoothing: 0.25, seed: 7 }
+  master: { fade_in_ms: 300, tail_ms: 150 }
+  # The ceilings hold the face under -24 LUFS momentary and the terminal under -26; the terminal has no page
+  # volume control, so it sits 2 dB under the face.
+  surfaces:
+    cli:
+      seconds: 2.2
+      ceiling_dbfs: -18.5
+      bells: 1
+      pad_attack_ms: 450
+      pad_release_at_ms: 1100
+      bells_shift_ms: -100
+    web:
+      seconds: 3.2
+      ceiling_dbfs: -16.5
+      bells: 2
+      late_gesture_s: 15
+      pad_release_at_ms: 1700
