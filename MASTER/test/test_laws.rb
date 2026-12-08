@@ -44,7 +44,7 @@ class TestLaws < Minitest::Test
   def test_js_debug_spares_programs_whose_stdout_is_their_interface
     law = Master::Law::REGISTRY.fetch("js_debug")
     log = "console.log(JSON.stringify({ printed }))\n"
-    assert_empty law.check("RAILS/mrdamascy/test/javascript/print_press.mjs", log)
+    assert_empty law.check("RAILS/brgen/test/javascript/print_press.mjs", log)
     assert_empty law.check("RAILS/amber/__logo/generate.mjs", %(import { join } from "node:path";\n#{log}))
     refute_empty law.check("RAILS/brgen/app/javascript/controllers/feed_controller.js", log)
   end

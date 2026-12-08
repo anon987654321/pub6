@@ -43,13 +43,8 @@ module RailsCss
     return ["#{app}: missing or empty #{OUTPUT}"] unless File.file?(path) && File.size(path).positive?
 
     css = File.read(path, encoding: "UTF-8")
-    markers = if app == "mrdamascy"
-                source = File.join(root, app, "app/assets/stylesheets/_tokens.scss")
-                File.read(source).scan(/^\s*(--[\w-]+):\s*([^;\n]+);/)
-              else
-                social = DesignTokens.load.fetch("social")
-                [["--text", social.fetch("text")], ["--accent", social.fetch("accent")]]
-              end
+    social = DesignTokens.load.fetch("social")
+    markers = [["--text", social.fetch("text")], ["--accent", social.fetch("accent")]]
     return ["#{app}: no token markers declared"] if markers.empty?
 
     markers.filter_map do |name, value|

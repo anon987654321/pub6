@@ -1526,19 +1526,6 @@ tokens:
       compiled.bsdports.gap: 18
       compiled.bsdports.box-shadow: 1
       compiled.bsdports.z-index: 10
-      compiled.mrdamascy.font-size: 6
-      compiled.mrdamascy.line-height: 3
-      compiled.mrdamascy.font-weight: 2
-      compiled.mrdamascy.letter-spacing: 1
-      compiled.mrdamascy.color: 12
-      compiled.mrdamascy.background-color: 1
-      compiled.mrdamascy.border-color: 3
-      compiled.mrdamascy.border-radius: 5
-      compiled.mrdamascy.padding: 30
-      compiled.mrdamascy.margin: 25
-      compiled.mrdamascy.gap: 6
-      compiled.mrdamascy.box-shadow: 0
-      compiled.mrdamascy.z-index: 8
 
   layout_rules:
     grid:

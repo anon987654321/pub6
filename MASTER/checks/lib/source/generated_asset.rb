@@ -127,8 +127,7 @@ module Deploy
     end
 
     # The shared stylesheets and the Workbox worker reach only the apps whose
-    # Gemfile mounts pub5-shared. mrdamascy mounts none: its CSS is its own and
-    # its service-worker.js.erb is hand-written, served by its PwaController.
+    # Gemfile mounts pub5-shared; an app that mounts none owns its CSS and worker.
     def mounts_shared_engine?(app_dir)
       gemfile = File.join(app_dir, "Gemfile")
       File.file?(gemfile) && File.read(gemfile).include?('gem "pub5-shared"')

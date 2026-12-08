@@ -236,7 +236,7 @@ class TestRailsCapture < Minitest::Test
     assert_equal %w[brgen], calls
 
     fix.send(:capture_rails, %w[RAILS/__shared/app/views/shared/_x.html.erb])
-    assert_equal %w[brgen amber bsdports mrdamascy], calls
+    assert_equal %w[brgen amber bsdports], calls
     failure = @ledger.receipts.find { |receipt| receipt.tool == "perceptual_capture" }
     assert_equal "RAILS/amber", failure.target
     refute failure.ok
