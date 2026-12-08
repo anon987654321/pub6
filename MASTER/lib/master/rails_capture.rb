@@ -131,6 +131,18 @@ module Master
         if (!b) return false; b.click(); return true; })()
     JS
 
+    # A first-visit modal (brgen's welcome guide) is fixed over every screen,
+    # so the page beneath was never photographed. It is closed through its own
+    # control: the one labelled to close or skip, else its first button.
+    MODAL_JS = <<~JS
+      (() => { const m = [...document.querySelectorAll("dialog:modal, [role=dialog][aria-modal=true]")]
+          .find((n) => n.getClientRects().length && getComputedStyle(n).visibility !== "hidden");
+        if (!m) return false;
+        const buttons = [...m.querySelectorAll("button, [role=button]")];
+        const close = buttons.find((b) => /lukk|close|hopp over|skip|avvis|dismiss|×/i.test((b.getAttribute("aria-label") || "") + " " + b.innerText)) || buttons[0];
+        if (!close) return false; close.click(); return true; })()
+    JS
+
     # A record is a number, a long hex id, or a hyphenated slug under a
     # collection (/posts/sol-pa-floyen). A hyphenated top-level segment is a
     # route of its own (/link-previews).
@@ -366,6 +378,11 @@ module Master
       page = visit(browser, url, width, height, mobile, theme)
       consent = page.evaluate(CONSENT_JS)
       sleep 0.6
+      # Keep the first screen as a first visitor sees it, then close the modal
+      # and photograph the page itself.
+      modal = File.join(@out, "#{slug}-#{view}-modal.png")
+      page.screenshot(path: modal) if page.evaluate("!!document.querySelector('dialog:modal, [role=dialog][aria-modal=true]')")
+      sleep 0.4 if page.evaluate(MODAL_JS)
       slices = [page.evaluate(SCROLLER_JS).to_i, 1].max
       ledger = File.join(@out, "#{slug}-#{view}.json")
       File.write(ledger, page.evaluate(LEDGER_JS))
@@ -375,7 +392,7 @@ module Master
         File.join(@out, "#{slug}-#{view}-#{index + 1}.png").tap { |file| page.screenshot(path: file) }
       end
       page.close
-      { consent_rejected: consent, screens: slices, captured: shots.size, ledger:, shots: }
+      { consent_rejected: consent, modal: (modal if File.exist?(modal)), screens: slices, captured: shots.size, ledger:, shots: }
     end
 
     # Each view's first screen across every page, and across each host, so
