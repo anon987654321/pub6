@@ -3,7 +3,8 @@
 require_relative "../../support/check_result"
 require_relative "../../support/brgen_vertical_surfaces"
 require "set"
-require_relative "../../../../OPENBSD/lib/deploy_inventory"
+require_relative "../../../lib/master/deploy_inventory"
+require_relative "../../../lib/master/production_host"
 
 module Deploy
   class GeneratedAssetCheck
@@ -277,6 +278,7 @@ module Deploy
 end
 
 if $PROGRAM_NAME == __FILE__
+  abort "generated_asset: REFUSED production host" if Master::ProductionHost.detected?
   result = Deploy::GeneratedAssetCheck.run
   exit({ passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(result.render("generated_asset: checked fleet assets")))
 end
