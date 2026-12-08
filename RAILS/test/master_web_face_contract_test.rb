@@ -17,7 +17,7 @@ class MasterWebFaceContractTest < Minitest::Test
     refute File.exist?(File.join(ROOT, "MASTER", "web"))
     assert_includes page, 'src="particles.js"'
     assert_equal 1, page.scan(/particleRenderer\(document/).size
-    assert_includes particles, "const count = 3800"
+    assert_includes particles, "const count = 6400"
     assert_includes particles, "vec3 form = mix(position, aperture, signal)"
     assert_includes particles, "webglcontextlost"
     assert_includes particles, "state.signal"
@@ -43,6 +43,21 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, 'src="speech.js"'
     assert_includes page, "ui-monospace"
     refute_match(/<pre id="wordmark"/, page)
+  end
+
+  def test_approved_face_composition_and_controls
+    assert_includes page, "<h1>ai.brgen.no</h1>"
+    refute_includes page, "<h1>MASTER</h1>"
+    assert_includes page, "Helvetica, Arial, sans-serif"
+    assert_includes page, "background: #000"
+    assert_includes page, 'aria-label="Focus terminal"'
+    assert_includes page, 'aria-controls="info-panel"'
+    assert_includes page, 'aria-controls="settings-panel"'
+    assert_includes page, 'id="settings-panel" aria-label="Settings" hidden'
+    assert_includes page, "master0: preview; terminal not connected"
+    assert_includes particles, "const hollow"
+    assert_includes particles, "const relief"
+    assert_includes particles, "gl.clearColor(0, 0, 0, 1)"
   end
 
   def test_preview_cannot_become_the_operator_interface

@@ -4,4 +4,6 @@ A face and voice for intelligence with discipline.
 
 The native Rack application uses the Ruby runtime in [MASTER](../../MASTER/README.md). No Rails boot or duplicate assistant runtime. Open `index.html` for a standalone preview; run `ruby RAILS/master/probe.rb --rehearse` from the repository root for off-host transport rehearsal.
 
+The approved resting composition is black, with a quiet volumetric stipple sculpture, the Helvetica-style ai.brgen.no wordmark, terminal/information/settings controls above and a plain terminal below. Media and motion controls live in settings. Status comes from real activity, never a fabricated boot sequence.
+
 Production cutover remains blocked pending migration and rollback proof. See the [operator guide](../../MASTER/OPERATOR.md).
