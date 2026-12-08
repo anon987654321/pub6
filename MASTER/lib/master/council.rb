@@ -21,7 +21,7 @@ module Master
 
     # Local inference stays serial unless the operator has spare capacity.
     # Workers return observations only; the caller owns receipts and writes.
-    def observe(members, parallel: ENV["MASTER_COUNCIL_PARALLEL"] == "1", &block)
+    def observe(members, parallel: false, &block)
       return members.to_h(&block) unless parallel && members.size == 3
 
       workers = members.map do |role, model|
