@@ -64,6 +64,7 @@ module Master
       @io = io
       @input = input
       @env = env
+      @explicit_lead = !env["MASTER_MODEL"].to_s.strip.empty?
       @root = root || project_root
       @state_dir = state_dir
       @ledger = Ledger.new(dir: state_dir)
@@ -198,7 +199,7 @@ module Master
         passed
       end
       return model if admit.call(model)
-      return unless @env["MASTER_MODEL"].to_s.strip.empty? && model.name == "ollama"
+      return if @explicit_lead || model.name != "ollama"
 
       installed = Provider.installed_local_models
       preferences = @env["MASTER_LOCAL_MODELS"].to_s.split(",").map(&:strip).reject(&:empty?)

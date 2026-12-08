@@ -189,6 +189,36 @@ class TestModelProbe < Minitest::Test
     assert_equal %w[fixture:first fixture:second], attempted
   end
 
+  def test_repair_admission_fails_over_prepared_lead_but_never_explicit_model
+    first = Master::Provider.new(name: "ollama", model: "first:latest", key: nil,
+      base: "http://127.0.0.1:11434/v1", format: :openai)
+    second = Master::Provider.new(name: "ollama", model: "second:latest", key: nil,
+      base: "http://127.0.0.1:11434/v1", format: :openai)
+    probe = Object.new
+    probe.define_singleton_method(:repair_admission) { |model| model.equal?(second) }
+    probe.define_singleton_method(:select_lead) do |names, &admit|
+      second if names == ["second:latest"] && admit.call(second)
+    end
+    env = { "MASTER_LOCAL_MODELS" => "first,second" }
+    Master::ModelProbe.stub(:new, probe) do
+      Master::Provider.stub(:installed_local_models, %w[first:latest second:latest]) do
+        cli = Master::CLI.new(env: env, provider: first, voice: nil, io: @io, state_dir: @state)
+        # LocalRuntime fills MASTER_MODEL after the original operator config.
+        cli.instance_variable_set(:@env, env.merge("MASTER_MODEL" => first.label))
+        ledger = Master::Ledger.new
+        assert_same second, cli.send(:admit_repair_lead, first, ledger)
+        assert_equal [false, true], ledger.receipts.map(&:ok)
+        assert_equal [first.label, second.label], ledger.receipts.map(&:target)
+
+        pinned = Master::CLI.new(env: env.merge("MASTER_MODEL" => first.label),
+          provider: first, voice: nil, io: @io, state_dir: @state)
+        ledger = Master::Ledger.new
+        assert_nil pinned.send(:admit_repair_lead, first, ledger)
+        assert_equal [first.label], ledger.receipts.map(&:target)
+      end
+    end
+  end
+
   def test_lead_selection_exhaustion_and_production
     remote = Fixture.new("fixture:remote", local: false)
     Master::Provider.stub(:from_env, remote) do
