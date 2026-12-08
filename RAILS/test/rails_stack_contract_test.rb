@@ -36,9 +36,7 @@ class RailsStackContractTest < Minitest::Test
   def test_every_locked_app_resolves_the_current_rails_source
     APP_ROOTS.each do |root|
       path = File.join(REPO_ROOT, root, "Gemfile.lock")
-      # The native MASTER candidate has no resolved bundle yet. Its dedicated
-      # bin/ci refuses missing locks; validate its lock here as soon as it lands.
-      next if root == "RAILS/master" && !File.file?(path)
+      assert File.file?(path), "#{root}/Gemfile.lock missing"
 
       body = File.read(path)
       rails = body[/^    rails \(([^)]+)\)$/m, 1]

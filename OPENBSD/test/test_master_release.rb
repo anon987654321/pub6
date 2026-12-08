@@ -21,7 +21,7 @@ class TestMasterRelease < Minitest::Test
     end
   end
 
-  def test_stage_includes_the_candidate_lock_once_committed
+  def test_stage_preserves_committed_lock_bytes
     fixture do |root, output|
       lock = "RAILS/master/Gemfile.lock"
       bytes = "pinned bundle fixture\n"
@@ -34,6 +34,18 @@ class TestMasterRelease < Minitest::Test
       assert_equal bytes, File.read(File.join(dir, lock))
       receipt = release.verify(dir, revision: git(root, "rev-parse", "HEAD").strip)
       assert_includes receipt.fetch(:files).map { |file| file.fetch(:path) }, lock
+    end
+  end
+
+  def test_missing_committed_lock_refuses_staging
+    fixture do |root, output|
+      lock = "RAILS/master/Gemfile.lock"
+      git(root, "rm", lock)
+      git(root, "commit", "-qm", "remove lock")
+      git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
+      error = assert_raises(ArgumentError) { Deploy::MasterRelease.new(root: root).stage(output) }
+      assert_includes error.message, lock
+      assert_empty Dir.children(output)
     end
   end
 

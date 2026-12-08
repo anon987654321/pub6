@@ -391,8 +391,8 @@ ruby MASTER/bin/master deploy master --stage /path/to/staging
 ruby MASTER/bin/master deploy master --verify-stage /path/to/staged-release FULL_COMMIT_SHA
 ```
 
-The stage contains committed native source and a read-only manifest of Git
-blobs and SHA-256 hashes. Verify against a trusted full commit ID, not one
+The stage contains committed native source, its required Rails bundle lock,
+and a read-only manifest of Git blobs and SHA-256 hashes. Verify against a trusted full commit ID, not one
 read from the staged manifest. Staging and verification are local-only and
 refuse production. They do not prove current remote HEAD, runtime compatibility,
 artifact transfer, activation, rollback or health; deployment remains INCONCLUSIVE.
@@ -402,7 +402,7 @@ artifact transfer, activation, rollback or health; deployment remains INCONCLUSI
 The inherited OpenBSD service and deployer still expect pub5's Rails bundles,
 assets and API contracts. The legacy deployer refuses a missing Rails runtime
 before migration. Keep the production service on its existing verified release.
-On a separate, unprivileged development host, resolve and install the Rails bundle, lock the target platform, and run the integration tests. Never do this on vm23. Then run from the repository root:
+On a separate, unprivileged development host, install the committed Rails bundle in frozen mode and run `RAILS/master/bin/ci`. Verify native target compatibility separately. Never install dependencies or run tests on vm23. Then run from the repository root:
 
 ```zsh
 ruby RAILS/master/probe.rb --rehearse

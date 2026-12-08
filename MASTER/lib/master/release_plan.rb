@@ -73,7 +73,6 @@ module Deploy
       inventory.apps.select { |app| app.deploy_group == "master" }.each do |app|
         missing = MasterRelease::REQUIRED.reject { |path| blob_at(sha, path) }
         gaps.concat(missing.map { |path| "#{app.name}: committed native source missing or unsafe: #{path}" })
-        gaps << "#{app.name}: committed Rails bundle lock missing" unless blob_at(sha, "#{app.deploy_root}/Gemfile.lock")
         gaps << "#{app.name}: native web migration and rollback not verified"
       end
       gaps << "fresh origin/main and target host identity not verified"

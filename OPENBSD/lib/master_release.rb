@@ -15,7 +15,7 @@ module Deploy
       MASTER/constitution.yml MASTER/laws.yml MASTER/data/law_evidence.yml
       MASTER/data/receipt_schema.yml MASTER/data/review_evidence_classes.yml
       RAILS/master/config.ru RAILS/master/falcon.rb RAILS/master/probe.rb
-      RAILS/master/Gemfile RAILS/master/Rakefile RAILS/master/bin/rails
+      RAILS/master/Gemfile RAILS/master/Gemfile.lock RAILS/master/Rakefile RAILS/master/bin/rails
       RAILS/master/config/boot.rb RAILS/master/config/application.rb
       RAILS/master/config/environment.rb RAILS/master/config/routes.rb
       RAILS/master/config/initializers/master_runtime.rb
@@ -24,9 +24,7 @@ module Deploy
       RAILS/__shared/public/fonts/JetBrainsMonoNerdFont-Regular.woff2
       RAILS/__shared/public/fonts/JetBrainsMono-OFL.txt
     ].freeze
-    # Source staging remains possible before dependency resolution. Once the
-    # candidate lock is committed, its exact bytes travel with the source.
-    SCOPE = (REQUIRED + %w[MASTER/lib RAILS/master/Gemfile.lock]).uniq.freeze
+    SCOPE = (REQUIRED + ["MASTER/lib"]).uniq.freeze
 
     def initialize(root:)
       @root = File.realpath(root)
