@@ -225,7 +225,7 @@ class TestProvider < Minitest::Test
   def test_local_preflight_refuses_oversized_request_before_generation
     p = preflight_provider(->(*) { flunk "generation must not run" })
     p.stub(:context_request, ->(path, body = nil) { preflight_response(path, body, capacity: 11) }) do
-      error = assert_raises(Master::Provider::Error) { p.chat(system: "S", history: HISTORY, tools: Master::Tools::SPECS) }
+      error = assert_raises(Master::Provider::ContextOverflow) { p.chat(system: "S", history: HISTORY, tools: Master::Tools::SPECS) }
       assert_match(/8 prompt tokens \+ 4 reply tokens; capacity 11/, error.message)
       assert_includes error.message, "no generation sent"
     end

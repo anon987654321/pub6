@@ -90,6 +90,7 @@ module Master
       return result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?
 
       @detector_cache = {}
+      @context_splits = {}
       return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless git("rev-parse", "--is-inside-work-tree") == "true\n"
 
       @journal&.checkpoint("scope")
@@ -240,30 +241,57 @@ module Master
       # Resume the interrupted owner first, then review every other owner again.
       # Changed dependencies can invalidate earlier approvals.
       chunks.sort_by! { |chunk| (chunk & pending).empty? ? 1 : 0 } if pending
-      chunks.map do |chunk|
-        @journal&.checkpoint("repair", pending_chunk: chunk)
-        first = @ledger.receipts.size
-        diagnostics = @test_feedback ? @test_feedback.fetch(:ids) : []
-        outcome = @tools.with_write_scope(chunk, diagnostic_receipts: diagnostics) { ask(chunk, current) }
-        failure = @ledger.since(first).receipts.find { |receipt| receipt.tool == "provider_error" && !receipt.ok }
-        if failure
-          reason = "provider interrupted repair: #{failure.output}"
-          @journal&.pause(reason)
-          raise Paused, reason
+      chunks.flat_map { |chunk| repair_chunk(chunk, current) }
+    end
+
+    def repair_chunk(chunk, current)
+      split = @context_splits[chunk]
+      return split.flat_map { |part| repair_chunk(part, current) } if split
+
+      @journal&.checkpoint("repair", pending_chunk: chunk)
+      first = @ledger.receipts.size
+      diagnostics = @test_feedback ? @test_feedback.fetch(:ids) : []
+      outcome = @tools.with_write_scope(chunk, diagnostic_receipts: diagnostics) { ask(chunk, current) }
+      events = @ledger.since(first).receipts
+      failure = events.find { |r| !r.ok && %w[provider_error provider_context_overflow].include?(r.tool) }
+      if failure
+        split = context_split(chunk, events, failure)
+        if split
+          @context_splits[chunk] = split
+          @log.out("fix", "context overflow: splitting #{chunk.size} files into #{split.map(&:size).join(' + ')}")
+          return split.flat_map { |part| repair_chunk(part, current) }
         end
-        @journal&.checkpoint("repair", pending_chunk: nil)
-        outcome
+        reason = "provider interrupted repair: #{failure.output}"
+        @journal&.pause(reason)
+        raise Paused, reason
+      end
+      @journal&.checkpoint("repair", pending_chunk: nil)
+      [outcome]
+    end
+
+    # Retry only measured overflow with observation-only history, never after
+    # commands, edits, council or perceptual work. Keep owner/test pairs intact.
+    def context_split(chunk, events, failure)
+      return unless failure.tool == "provider_context_overflow"
+      return unless events.all? { |r| %w[read list search law law_coverage provider_context_overflow].include?(r.tool) }
+
+      units = owner_units(chunk).values
+      return if units.size < 2
+
+      units.each_slice((units.size + 1) / 2).map(&:flatten)
+    end
+
+    def owner_units(files)
+      admitted = files.to_set
+      files.group_by do |path|
+        owner = path.sub(%r{\AMASTER/test/test_(.+)\.rb\z}, 'MASTER/lib/master/\1.rb')
+        admitted.include?(owner) ? owner : path
       end
     end
 
     # Keep named MASTER tests with their implementation; bound large owner groups.
     def repair_scopes(files)
-      admitted = files.to_set
-      units = files.group_by do |path|
-        owner = path.sub(%r{\AMASTER/test/test_(.+)\.rb\z}, 'MASTER/lib/master/\1.rb')
-        admitted.include?(owner) ? owner : path
-      end
-      units.group_by { |owner, _| File.dirname(owner) }.values.flat_map do |group|
+      owner_units(files).group_by { |owner, _| File.dirname(owner) }.values.flat_map do |group|
         group.each_with_object([]) do |(_, paths), batches|
           batches << [] if batches.empty? || batches.last.size + paths.size > MAX_SCOPE_FILES
           batches.last.concat(paths)

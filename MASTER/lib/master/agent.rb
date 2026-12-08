@@ -113,7 +113,8 @@ module Master
     def provider_reply(provider, **request)
       provider.chat(**request)
     rescue Provider::Error => error
-      @ledger.record(tool: "provider_error", target: provider.label, ok: false, output: error.message)
+      tool = error.is_a?(Provider::ContextOverflow) ? "provider_context_overflow" : "provider_error"
+      @ledger.record(tool: tool, target: provider.label, ok: false, output: error.message)
       raise
     rescue StandardError => error
       diagnostic = [error.class.name, *Array(error.backtrace)].join("\n")

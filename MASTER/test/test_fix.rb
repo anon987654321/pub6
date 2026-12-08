@@ -41,6 +41,37 @@ class TestFix < Minitest::Test
     assert @ledger.receipts.any? { |receipt| receipt.tool == "provider_error" }
   end
 
+  def test_measured_context_overflow_retries_smaller_owner_batches
+    provider = ScriptedProvider.new
+    requests = []
+    provider.define_singleton_method(:chat) do |**request|
+      task = request.fetch(:history).first.fetch(:text)
+      requests << task
+      if task.include?("- a.rb\n") && task.include?("- b.rb\n")
+        raise Master::Provider::ContextOverflow, "measured overflow"
+      end
+      { text: "status: REFUSED", calls: [] }
+    end
+    result = fix(provider).run(%w[a.rb b.rb])
+    assert_equal "REFUSED", result.status
+    assert_equal 3, requests.size
+    assert_includes requests[1], "- a.rb\n"
+    refute_includes requests[1], "- b.rb\n"
+    assert_includes requests[2], "- b.rb\n"
+    assert @ledger.receipts.any? { |r| r.tool == "provider_context_overflow" && !r.ok }
+    assert_empty @ledger.writes
+  end
+
+  def test_context_split_preserves_owners_and_refuses_side_effects
+    repair = fix
+    paths = %w[MASTER/lib/master/a.rb MASTER/test/test_a.rb MASTER/lib/master/b.rb]
+    failure = @ledger.record(tool: "provider_context_overflow", target: "fixture", ok: false)
+    assert_equal [paths.take(2), [paths.last]], repair.send(:context_split, paths, [failure], failure)
+    assert_nil repair.send(:context_split, paths.take(2), [failure], failure)
+    write = @ledger.record(tool: "edit", target: paths.first, ok: true, before: "old", after: "new")
+    assert_nil repair.send(:context_split, paths, [write, failure], failure)
+  end
+
   def test_convergence_measure_ignores_external_symlink_contents
     Dir.mktmpdir do |outside|
       secret = File.join(outside, "external.rb")

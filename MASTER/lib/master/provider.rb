@@ -13,6 +13,7 @@ module Master
   # and back. It knows no policy. Model spec: MASTER_MODEL=provider:model.
   class Provider
     Error = Class.new(StandardError)
+    ContextOverflow = Class.new(Error)
 
     OPENAI_PATH = "/chat/completions"
     PRESETS = {
@@ -410,7 +411,7 @@ module Master
       end
 
       detail = "#{tokens.size} prompt tokens + #{@gateway_reserve} reply tokens; capacity #{capacity}"
-      raise Error, "#{label}: context does not fit (#{detail}); no generation sent" if tokens.size + @gateway_reserve > capacity
+      raise ContextOverflow, "#{label}: context does not fit (#{detail}); no generation sent" if tokens.size + @gateway_reserve > capacity
 
       Log.out("model", "#{label}: context preflight #{detail}")
     end
