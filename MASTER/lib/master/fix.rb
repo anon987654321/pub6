@@ -22,6 +22,11 @@ module Master
     EXHAUSTIVE = <<~TEXT.freeze
       /fix is exhaustive and ultra-aggressive. Not polite cleanup. Not findings-only.
 
+      STRUCTURAL_ELEGANCE: survey the entire admitted architecture before local repair.
+      Treat every boundary as a cost. Inspect duplicate-content groups, fragmented owners,
+      dependency edges, dead paths and decorative nesting. Prove preservation before subtraction.
+      A cross-owner repair outside the write admission is an evidence gap, not a completed repair.
+
       FOR EVERY FILE IN SCOPE (listed below):
       - Read every whole file; batch independent read calls in one turn. Read final versions again after edits.
       - Apply every applicable core law. Surface laws only if this artifact is that surface.
@@ -115,6 +120,8 @@ module Master
       @log.out("fix", "scope #{files.size} files from #{source}")
       @journal&.checkpoint("baseline")
       baseline = scan(files)
+      @architecture_baseline = baseline.measure.fetch(:architecture)
+      record_architecture("baseline", @architecture_baseline)
       @log.out("fix", "baseline #{baseline.findings.size} findings")
       baseline.skipped.each { |path, reason| @log.out("fix", "not scanned #{path}: #{reason}") }
       return offline(baseline) unless @agent
@@ -172,11 +179,13 @@ module Master
       @foreign_paths = @ledger.since(@first_receipt).receipts.select { |r| r.tool == "foreign_change" }.map(&:target).to_set
       seen = { previous => 0 }
       @max_passes.times do |pass|
+        @architecture = previous.fetch(:architecture)
         outcomes = repair_pass(files, current, pass)
         @journal&.checkpoint("rescan", pass: pass + 1)
         current = scan(files)
         measured = current.measure
         observe_foreign(measured.fetch(:identities))
+        record_architecture("pass #{pass + 1}", measured.fetch(:architecture))
         @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
         if measured == previous
           closing = close_plateau(files, outcomes, pass, measured)
@@ -323,6 +332,33 @@ module Master
     end
 
     # Keep named MASTER tests with their implementation; bound large owner groups.
+    def record_architecture(stage, observation)
+      counts = Scan.architecture_counts(observation)
+      counts.each { |key, count| @log.out("architecture", "#{stage}: #{key}: #{count}") }
+      @ledger.record(tool: "architecture", target: stage, ok: true, output: JSON.generate(observation))
+    end
+
+    def architecture_context(chunk)
+      observation = @architecture
+      return "" unless observation
+
+      # Keep whole-scope counts and surface cross-owner leads to both owners.
+      # The full observation is retained in the architecture receipt.
+      relevant = observation.fetch(:identical_content).select { |group| (group & chunk).any? }
+      directories = observation.fetch(:single_child_directories).select do |dir|
+        chunk.any? { |path| path.start_with?("#{dir}/") }
+      end
+      "\nAdmitted architecture (signals, not deletion authority): #{JSON.generate(Scan.architecture_counts(observation))}\n" \
+        "Identical-content groups touching this owner: #{JSON.generate(relevant)}\n" \
+        "Single-child directories touching this owner: #{JSON.generate(directories)}\n" \
+        "Inspect dependencies and distinct responsibilities; resolve real fragmentation or name the exact blocked structural repair.\n"
+    end
+
+    def architecture_growth?(observation)
+      baseline = Scan.architecture_counts(@architecture_baseline)
+      Scan.architecture_counts(observation).any? { |key, count| count > baseline.fetch(key) }
+    end
+
     def repair_scopes(files)
       owner_units(files).group_by { |owner, _| File.dirname(owner) }.values.flat_map do |group|
         group.each_with_object([]) do |(_, paths), batches|
@@ -338,6 +374,7 @@ module Master
       task = "/fix\n#{EXHAUSTIVE}\nCurrent law evidence guide (requirements, not proof):\n#{Constitution.load.evidence_prompt}\n" \
              "scope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
              "Detector findings (seeds only):\n#{findings.empty? ? 'none' : findings.join("\n")}\n"
+      task += architecture_context(chunk)
       pending = @ledger.since(@first_receipt).unreviewed_changes.select { |write| chunk.include?(write.target) }
       unless pending.empty?
         task += "\nFinish contextual review for #{pending.map(&:target).join(', ')}. Read final contents and include an integration: line naming ownership and subtraction or justified growth."
@@ -467,7 +504,7 @@ module Master
       remaining = Scan.new(files, root: @root).run
       return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless remaining.measure == before
       log_changes(changed, remaining, files)
-      closing = verdict(changed, verified, remaining, outcomes, stop_reason)
+      closing = verdict(changed, verified, remaining, outcomes, stop_reason, before.fetch(:architecture))
       return result("INCONCLUSIVE", "scope changed during final review; rerun on stable inputs") unless remaining.measure == before
       if closing.status == "PASS"
         gap = candidate_application_gap
@@ -482,7 +519,7 @@ module Master
       @log.out("fix", git("diff", "--stat", "--", *files).to_s.lines.last.to_s.strip) unless changed.empty?
     end
 
-    def verdict(changed, verified, remaining, outcomes, stop_reason)
+    def verdict(changed, verified, remaining, outcomes, stop_reason, architecture)
       worst = outcomes.map(&:status).find { |s| %w[REFUSED FAIL].include?(s) }
       return result(worst, "the model reported #{worst}") if worst
       return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
@@ -503,7 +540,8 @@ module Master
       @journal&.checkpoint("council review")
       council_gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
                                          paths: changed, specialists: @council, ledger: @ledger,
-                                         required: evidence.receipts.any? { |r| r.tool == "council" })
+                                         required: architecture_growth?(architecture) ||
+                                                   evidence.receipts.any? { |r| r.tool == "council" })
       return result("INCONCLUSIVE", council_gap) if council_gap
 
       result("PASS", acceptance_summary(changed))

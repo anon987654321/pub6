@@ -62,7 +62,7 @@ class TestLaws < Minitest::Test
                 "@media print {\n  .x { opacity: 1 !important; }\n}\n"
     assert_empty law.check("a/_animations.scss", guarantee)
     assert_empty law.check("a/_focus.scss", "/* no !important here\n * nor !important here */\n// or !important\n")
-    %w[RAILS/amber/public/swiper-bundle.min.css RAILS/hjerterom/app/assets/builds/application.css].each do |path|
+    %w[RAILS/amber/public/swiper-bundle.min.css RAILS/brgen/app/assets/builds/application.css].each do |path|
       assert_empty law.check(path, ".a { color: red !important; }\n"), path
     end
     assert_equal [4], law.check("b.scss", "#{guarantee.lines.first(3).join}.card { color: red !important; }\n").map(&:line)

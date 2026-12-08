@@ -64,6 +64,9 @@ ONE_OWNER:
 SEAMLESS_INTEGRATION:
   types: [mechanical, semantic, perceptual]
   criterion: "Read whole change and callers; compare ownership, complexity, alternatives and affected behavior or surface."
+STRUCTURAL_ELEGANCE:
+  types: [mechanical, semantic]
+  criterion: "Compare scoped path topology and exact-content groups; inspect distinct owners, caller/dependency edges, native conventions and subtractive alternatives. Prove preserved capabilities and justify structural growth; never infer redundancy from counts alone."
 SCOPE_IS_CONTRACT:
   types: [mechanical, semantic]
   criterion: "Compare admitted paths, writes and commands; review any explicit expansion and reversibility."
