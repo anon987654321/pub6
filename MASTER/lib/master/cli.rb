@@ -35,6 +35,8 @@ module Master
         capture RAILS/APP [--limit N]   crawl and photograph an app for the screen council; no model
         council-tally BALLOTS.json   qualify candidates: a measured cause, two KEEP and no REJECT
         probe URL SELECTOR ... [--width N] [--theme dark|light]   measure elements and the rules that style them, locally
+        grep REGEX [PATH ...]   search tracked text files in Ruby, bounded and counted
+        affected   test commands the working change most likely touches; not proof
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       Bare interactive startup prepares a local lead if needed; MASTER_AUTO_INSTALL_MODELS=0 disables this
@@ -50,7 +52,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint check prompt law models research photo-review capture council-tally probe deploy voice help -h --help].include?(argv.first)
+      if %w[agent-contracts sandbox lint check prompt law models research photo-review capture council-tally probe grep affected deploy voice help -h --help].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -94,6 +96,8 @@ module Master
       when "capture" then finish(capture(paths))
       when "council-tally" then finish(council_tally(paths))
       when "probe" then finish(probe(paths))
+      when "grep" then finish(repo_grep(paths))
+      when "affected" then finish(affected(paths))
       when "help", "-h", "--help" then show(HELP)
       else
         Log.out("master", "unknown command #{command}; see master help")

@@ -1,0 +1,50 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+require_relative "../lib/master/repo_tools"
+
+class TestRepoTools < Minitest::Test
+  def setup
+    @dir = File.realpath(Dir.mktmpdir)
+    write("RAILS/city/bin/rails", "")
+    write("RAILS/town/bin/rails", "")
+    write("RAILS/city/test/models/category_test.rb", "Category.new # category\n")
+    write("RAILS/town/test/models/category_test.rb", "Category.new # category\n")
+    write("RAILS/town/test/views/post_card_test.rb", "render 'shared/post_card'\n")
+    write("RAILS/test/post_card_contract_test.rb", "post_card\n")
+    write("notes.txt", "needle one\nhay\nneedle two\n")
+    system("git", "-C", @dir, "init", "-q") && system("git", "-C", @dir, "add", ".")
+  end
+
+  def teardown
+    FileUtils.rm_rf(@dir)
+  end
+
+  def write(path, text)
+    FileUtils.mkdir_p(File.dirname(File.join(@dir, path)))
+    File.write(File.join(@dir, path), text)
+  end
+
+  def test_grep_bounds_its_view_and_counts_what_it_left_out
+    hits, more = Master::RepoTools.grep(@dir, "needle", limit: 1)
+    assert_equal ["notes.txt:1: needle one"], hits
+    assert_equal 1, more
+  end
+
+  def test_a_change_selects_tests_only_in_apps_that_can_see_it
+    found = Master::RepoTools.affected(@dir, ["RAILS/city/app/models/category.rb"])
+    assert_equal ["bin/rails", "test", "test/models/category_test.rb"], found.fetch("RAILS/city")
+    refute found.key?("RAILS/town"), "town has its own Category"
+  end
+
+  def test_a_shared_change_reaches_every_app_and_the_contracts
+    found = Master::RepoTools.affected(@dir, ["RAILS/__shared/app/views/shared/_post_card.html.erb", "RAILS/city/x.png"])
+    assert_equal ["bin/rails", "test", "test/views/post_card_test.rb"], found.fetch("RAILS/town")
+    refute found.key?("RAILS/city")
+    assert_includes found.fetch("RAILS"), "test/post_card_contract_test.rb"
+  end
+
+  def test_generic_names_select_nothing
+    assert_empty Master::RepoTools.affected(@dir, ["RAILS/city/config/application.rb", "RAILS/city/app/views/x/show.html.erb"])
+  end
+end

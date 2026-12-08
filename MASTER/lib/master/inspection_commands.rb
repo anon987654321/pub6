@@ -79,6 +79,31 @@ module Master
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     end
 
+    # master grep REGEX [PATH ...]: tracked text files only, Ruby only.
+    def repo_grep(args)
+      require_relative "repo_tools"
+      pattern, *paths = args
+      return Result.new(status: "REFUSED", reason: "grep needs a pattern", reply: "") if pattern.to_s.empty?
+
+      hits, more = RepoTools.grep(@root, pattern, paths)
+      hits.each { |hit| @io.puts hit }
+      Log.out("grep", "#{more} more matches not shown; narrow the pattern or the paths", io: @io) if more.positive?
+      Result.new(status: "PASS", reply: "", reason: "#{hits.size + more} matches")
+    rescue RegexpError, ArgumentError => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
+    # master affected: the test commands a working change most likely touches.
+    def affected(_args)
+      require_relative "repo_tools"
+      commands = RepoTools.affected(@root)
+      commands.each { |dir, command| Log.out("affected", "#{dir}: #{command.join(' ')}", io: @io) }
+      Log.out("affected", "a selection for quick iteration, not proof; run the full suites before committing", io: @io)
+      Result.new(status: "PASS", reply: "", reason: "#{commands.size} suites selected")
+    rescue ArgumentError => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    end
+
     # master probe URL SELECTOR ... [--width N] [--theme dark|light]
     def probe(args)
       return Result.new(status: "REFUSED", reason: "probe is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
