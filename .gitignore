@@ -449,6 +449,8 @@ STUDIO/lora/*_chronophoto.png.json
 # of git; the graded still (postpro_*.png) is already covered above.
 STUDIO/lora/avedon_*.png
 STUDIO/lora/avedon_*.png.json
+STUDIO/lora/avedon_*.jpeg
+STUDIO/lora/avedon_*.jpeg.json
 STUDIO/lora/*-promo.mp4
 STUDIO/lora/*-promo.promo.json
 STUDIO/lora/postpro_*.json
