@@ -52,7 +52,11 @@ module Shared
               next
             end
 
-            uri = URI.parse(request.url) rescue nil
+            uri = begin
+              URI.parse(request.url)
+            rescue URI::InvalidURIError
+              nil
+            end
             host = uri&.hostname.to_s.downcase.delete_suffix(".")
             if uri && public_browser_url?(uri) && pins.key?(host)
               request.continue
