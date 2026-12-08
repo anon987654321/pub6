@@ -30,7 +30,7 @@ module Deploy
       Check.new(name: "domain_align", path: "OPENBSD/checks/domain_alignment.rb"),
       Check.new(name: "crawl_inventory", path: "MASTER/tools/rails/crawl_probe.rb"),
       Check.new(name: "schema_migration", path: "OPENBSD/checks/schema_migration.rb"),
-      Check.new(name: "asset_freshness", path: RAILS_CHECKS, args: %w[generated_asset]),
+      Check.new(name: "asset_freshness", path: "MASTER/checks/lib/source/generated_asset.rb"),
       Check.new(name: "human_walkthrough", path: RAILS_CHECKS, args: %w[human_walkthrough]),
       Check.new(name: "vps_health", path: "OPENBSD/checks/health_check.rb", args: ["--core"], needs: %i[vps]),
     ].freeze
