@@ -62,12 +62,12 @@ def integrity_run(checks, root: INTEGRITY_ROOT, on_vps: Deploy::Environment.on_v
     end
 
     out, ok = execute.call([Deploy::RubyRunner.check_ruby, script, *Array(check.args)])
-    # A check that measured nothing is neither a pass nor a failure. It is listed
+    # A partial or unmeasured check has an inconclusive verdict. It is listed
     # as skipped with its own reason; required checks prevent clean acceptance.
     # Strict mode promotes an inconclusive subprocess to a failure.
     if ok == :inconclusive && !%w[1 true yes on].include?(ENV["CHECK_STRICT_INCONCLUSIVE"].to_s.downcase)
       report[:inconclusive] << check.name unless check.optional
-      report[:skipped] << "#{check.name}: measured nothing - #{out.lines.first.to_s.strip}"
+      report[:skipped] << "#{check.name}: incomplete verification"
       io.puts "#{label} inconclusive"
       io.puts out unless out.strip.empty?
     elsif ok == true
