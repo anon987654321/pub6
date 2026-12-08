@@ -23,6 +23,24 @@ class TestFix < Minitest::Test
     Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log)
   end
 
+  def test_provider_failure_stops_before_another_owner
+    FileUtils.mkdir_p(File.join(@dir, "other"))
+    File.write(File.join(@dir, "other", "c.rb"), "x = 1\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new
+    requests = []
+    provider.define_singleton_method(:chat) do |**request|
+      requests << request
+      raise Master::Provider::Error, "context does not fit"
+    end
+
+    result = fix(provider).run(%w[b.rb other/c.rb])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "context does not fit"
+    assert_equal 1, requests.size
+    assert @ledger.receipts.any? { |receipt| receipt.tool == "provider_error" }
+  end
+
   def test_convergence_measure_ignores_external_symlink_contents
     Dir.mktmpdir do |outside|
       secret = File.join(outside, "external.rb")

@@ -10,6 +10,7 @@ require_relative "perception"
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
   class Fix
+    Paused = Class.new(StandardError)
     DEFAULT_MAX_PASSES = 32
     MAX_SCOPE_FILES = 8
     CORE_PATHS = %w[
@@ -41,6 +42,17 @@ module Master
         file modes and service dependencies. Validate off-host with native tools when available.
         Never run production mutations, signing, reloads or builds during repair.
       - Detector findings are seeds, not the ceiling. Review semantic architecture and perceptual artifacts.
+      - For Rails, trace each affected application, nested engine and shared consumer through
+        complete user journeys: entry, success, error, recovery, authorization and accessibility.
+        Measure actual mobile and desktop pages, keyboard and touch behavior, focus, contrast,
+        reduced motion and both supported themes. A home screenshot cannot certify an application.
+      - Preserve product identity and operator decisions. Share stable behavior, not visual skins.
+        Prefer removing redundant wrappers, controllers, override layers and dependencies.
+        Compare behavior, accessibility, performance and complexity before and after;
+        distinguish measurements, inference and proposals. Registered red tests remain red.
+      - Creative excellence requires distinct alternatives, not decorative variations.
+        Consider composition, typography, negative space, rhythm, motion and emotional character.
+        Report unmeasured dimensions as evidence gaps, not as excellent or complete.
       - Use the current evidence guide below for each applicable law. Identify applicability from
         the artifact and affected behavior, not the presence of a detector. Explain material exclusions.
         For each unresolved requirement, write evidence-gap: LAW_ID concrete missing proof.
@@ -97,6 +109,8 @@ module Master
       @visual_feedback = nil
       @test_feedback = nil
       repair(files, baseline)
+    rescue Paused => e
+      result("INCONCLUSIVE", e.message)
     rescue ArgumentError, SystemCallError => e
       result("INCONCLUSIVE", e.message)
     end
@@ -215,8 +229,23 @@ module Master
     def repair_pass(files, current, pass)
       @journal&.checkpoint("repair", pass: pass + 1)
       @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
-      repair_scopes(files - current.skipped.keys).map do |chunk|
-        @tools.with_write_scope(chunk) { ask(chunk, current) }
+      chunks = repair_scopes(files - current.skipped.keys)
+      pending = @journal&.state&.fetch("pending_chunk", nil)
+      # Resume the interrupted owner first, then review every other owner again.
+      # Changed dependencies can invalidate earlier approvals.
+      chunks.sort_by! { |chunk| (chunk & pending).empty? ? 1 : 0 } if pending
+      chunks.map do |chunk|
+        @journal&.checkpoint("repair", pending_chunk: chunk)
+        first = @ledger.receipts.size
+        outcome = @tools.with_write_scope(chunk) { ask(chunk, current) }
+        failure = @ledger.since(first).receipts.find { |receipt| receipt.tool == "provider_error" && !receipt.ok }
+        if failure
+          reason = "provider interrupted repair: #{failure.output}"
+          @journal&.pause(reason)
+          raise Paused, reason
+        end
+        @journal&.checkpoint("repair", pending_chunk: nil)
+        outcome
       end
     end
 

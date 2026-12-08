@@ -41,7 +41,7 @@ module Master
           if @state.fetch("phase") == "model preflight"
             interrupt_phase("preflight_failed")
             checkpoint("interrupted", status: result.status, reason: result.reason)
-          else
+          elsif @state.fetch("phase") != "interrupted"
             checkpoint("finished", status: result.status, reason: result.reason)
           end
           result
@@ -99,6 +99,11 @@ module Master
       { state: rejected ? measured : nil, reason: "prior council rejection", votes: receipt.output }
     rescue Provider::Error
       { state: nil, reason: "prior council rejection", votes: receipt.output }
+    end
+
+    def pause(reason)
+      interrupt_phase("provider_unavailable")
+      checkpoint("interrupted", status: "INCONCLUSIVE", reason: reason)
     end
 
     def checkpoint(phase, **fields)

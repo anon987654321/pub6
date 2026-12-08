@@ -44,6 +44,26 @@ class TestRepairJournal < Minitest::Test
     session.dir
   end
 
+  def test_provider_pause_retains_mission_and_pending_owner
+    first = journal
+    first.run(["a.rb"]) do |j, _ledger|
+      j.admit(["a.rb"], [])
+      j.checkpoint("repair", pass: 1, pending_chunk: ["a.rb"])
+      j.pause("context does not fit")
+      done
+    end
+    state = Master::RepairJournal.current(base: File.join(@tmp, "state"))
+    assert_equal "interrupted", state.fetch("phase")
+    assert_equal "provider_unavailable", state.fetch("interruption_reason")
+    assert_equal ["a.rb"], state.fetch("pending_chunk")
+    journal.run([]) do |j, _ledger|
+      assert_equal first.dir, j.dir
+      assert_equal ["a.rb"], j.state.fetch("pending_chunk")
+      assert_equal ["a.rb"], j.scope
+      done
+    end
+  end
+
   def test_resume_recovers_rename_without_receipt_and_preserves_operator_preimage
     dir = interrupt_before_receipt(apply: true)
     assert_equal "x = 2\n", File.binread(File.join(dir, "00000001.before"))
