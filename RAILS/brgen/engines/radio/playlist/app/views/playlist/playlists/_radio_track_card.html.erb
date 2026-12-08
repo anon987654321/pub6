@@ -14,17 +14,5 @@
       <small><%= track.duration_formatted %></small>
     </div>
   <% end %>
-  <% if track.playable_by?(nil, direct_link: true) %>
-  <button
-    type="button"
-    class="radio-track-card-share"
-    data-controller="share"
-    data-share-title-value="<%= track.title %>"
-    data-share-url-value="<%= hosted_track_url(track) %>"
-    data-share-copied-value="<%= t("playlist.link_copied") %>"
-    data-action="share#share"
-    aria-label="<%= t("playlist.share_track", title: track.title) %>">
-    <%= t("playlist.share") %>
-  </button>
-  <% end %>
+  <%= render "playlist/playlists/share_track", track: track %>
 </article>

@@ -17,12 +17,16 @@ class Playlist::HostedTracksController < Playlist::BaseController
     @query = params[:q].to_s.strip.first(100)
     @genre = params[:genre].to_s.strip.first(80)
     @creator = params[:creator].to_s.match?(/\A\d+\z/) ? params[:creator] : nil
+    if @creator
+      scope = scope.where(user_id: @creator)
+      # Resolve the creator through visible recordings, not a public user lookup.
+      @recording_creator = scope.includes(:user).first&.user
+    end
     if @query.present?
       pattern = "%#{ActiveRecord::Base.sanitize_sql_like(@query)}%"
       scope = scope.where("playlist_tracks.title LIKE :q OR playlist_tracks.artist LIKE :q OR playlist_tracks.album LIKE :q", q: pattern)
     end
     scope = scope.where("LOWER(playlist_tracks.genre) = ?", @genre.downcase) if @genre.present?
-    scope = scope.where(user_id: @creator) if @creator
     @pagy, @tracks = pagy(scope.recent.includes(:user, artwork_attachment: { blob: :variant_records }))
   end
 

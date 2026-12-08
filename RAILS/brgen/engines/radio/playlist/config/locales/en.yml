@@ -62,6 +62,8 @@ en:
     filter_recordings: "Filter"
     clear_recording_filters: "Clear filters"
     more_from_creator: "More from this creator"
+    creator_recordings: "Recordings by %{creator}"
+    external_player: "External audio player"
     back_to_playlist: "Back to playlist"
     featured: "Featured track"
     open_track: "Open track"

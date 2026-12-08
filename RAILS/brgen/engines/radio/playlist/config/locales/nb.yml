@@ -62,6 +62,8 @@ nb:
     filter_recordings: "Filtrer"
     clear_recording_filters: "Nullstill filtre"
     more_from_creator: "Mer fra denne skaperen"
+    creator_recordings: "Opptak av %{creator}"
+    external_player: "Ekstern lydavspiller"
     back_to_playlist: "Tilbake til spillelisten"
     featured: "Utvalgt spor"
     open_track: "Åpne spor"

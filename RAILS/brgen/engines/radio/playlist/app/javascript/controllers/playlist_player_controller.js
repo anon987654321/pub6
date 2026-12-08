@@ -108,7 +108,11 @@ export default class extends Controller {
   }
 
   toggle() {
-    if (!this.hasAudioTarget || !this.audioTarget.src) return
+    if (this.hasEmbedTarget && !this.embedTarget.hidden) {
+      this.embedTarget.focus()
+      return
+    }
+    if (!this.hasAudioTarget || !this.audioTarget.getAttribute("src")) return
     if (this.audioTarget.paused) {
       this.#play()
     } else {
@@ -306,7 +310,8 @@ export default class extends Controller {
     }
 
     if (this.hasEmbedTarget) {
-      this.embedTarget.src = embed ?? ""
+      if (embed) this.embedTarget.src = embed
+      else this.embedTarget.removeAttribute("src")
       this.embedTarget.hidden = !embed
     }
 
@@ -430,7 +435,9 @@ export default class extends Controller {
       this.playIconTarget.setAttribute("aria-pressed", playing ? "true" : "false")
     }
     if (!this.hasPlayBtnTarget) return
-    if (this.hasEmbedTarget && !this.embedTarget.hidden) {
+    const embedded = this.hasEmbedTarget && !this.embedTarget.hidden
+    this.playBtnTarget.disabled = !embedded && (!this.hasAudioTarget || !this.audioTarget.getAttribute("src"))
+    if (embedded) {
       this.playBtnTarget.setAttribute("aria-pressed", "false")
       this.playBtnTarget.textContent = this.openLabelValue
       return
@@ -537,8 +544,13 @@ export default class extends Controller {
       button.className = "playlist-comment"
       button.dataset.time = c.time ?? 0
       button.setAttribute("data-action", "click->playlist-player#seekToComment")
-      const text = (c.text || "").replace(/</g, "&lt;")
-      button.innerHTML = `<span class="time">${this.#formatTime(c.time || 0)}</span> <span class="text">${text}</span>`
+      const time = document.createElement("span")
+      time.className = "time"
+      time.textContent = this.#formatTime(c.time || 0)
+      const text = document.createElement("span")
+      text.className = "text"
+      text.textContent = c.text || ""
+      button.append(time, " ", text)
       list.appendChild(button)
     })
   }

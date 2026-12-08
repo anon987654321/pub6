@@ -1,8 +1,9 @@
 <% content_for :title, @track.title %>
 
 <% if @track.user_id && @track.playable_by?(nil) %>
-  <p class="radio-back-link"><%= link_to t("playlist.more_from_creator"), hosted_tracks_path(creator: @track.user_id) %></p>
+  <p class="radio-back-link"><%= link_to t("playlist.creator_recordings", creator: @track.user.display_name), hosted_tracks_path(creator: @track.user_id) %></p>
 <% end %>
+<%= render "playlist/playlists/share_track", track: @track %>
 
 <% if @track.playable_by?(Current.user, direct_link: true) %>
 <%= render "playlist/playlists/player",

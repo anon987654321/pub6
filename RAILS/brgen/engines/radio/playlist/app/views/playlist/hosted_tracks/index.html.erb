@@ -1,14 +1,16 @@
-<% content_for :title, t("playlist.hosted_tracks") %>
+<% heading = @recording_creator ? t("playlist.creator_recordings", creator: @recording_creator.display_name) : t("playlist.hosted_tracks") %>
+<% content_for :title, heading %>
 
 <div class="radio-home">
   <header class="radio-home-header">
     <div>
       <p class="radio-home-label"><%= t("playlist.home_title") %></p>
-      <%= tag.h1 t("playlist.hosted_tracks") %>
+      <%= tag.h1 heading %>
     </div>
     <nav tabindex="0" aria-label="<%= t("radio.navigation") %>">
       <%= link_to t("playlist.browse_playlists"), playlists_path, class: "radio-home-link" %>
       <%= link_to t("playlist.sets"), sets_path, class: "radio-home-link" %>
+      <%= link_to t("playlist.all_recordings"), hosted_tracks_path, class: "radio-home-link" if @creator %>
       <% if authenticated? %>
         <%= link_to t(@mine ? "playlist.all_recordings" : "playlist.my_recordings"), hosted_tracks_path(mine: @mine ? nil : "1"), class: "radio-home-link" %>
         <%= link_to t("playlist.upload_track"), new_hosted_track_path, class: "radio-home-link radio-home-link--primary" %>
@@ -29,7 +31,7 @@
       <%= f.text_field :genre, value: @genre %>
     </div>
     <%= f.submit t("playlist.filter_recordings"), class: "button" %>
-    <%= link_to t("playlist.clear_recording_filters"), hosted_tracks_path(mine: @mine ? "1" : nil, view: ("covers" if covers)), class: "button button-ghost" %>
+    <%= link_to t("playlist.clear_recording_filters"), hosted_tracks_path(mine: @mine ? "1" : nil, creator: @creator, view: ("covers" if covers)), class: "button button-ghost" %>
   <% end %>
 
   <% if @tracks.any? %>

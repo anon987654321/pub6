@@ -94,8 +94,8 @@
       data-playlist-player-target="playBtn"
       data-action="playlist-player#toggle"
       aria-pressed="false"
-      <%= "disabled" unless active_src %>
-    ><%= t("playlist.play") %></button>
+      <%= "disabled" unless active_src || active_embed %>
+    ><%= t(active_embed ? "playlist.open_embed" : "playlist.play") %></button>
 
     <span class="playlist-transport-time" data-playlist-player-target="currentTime">0:00</span>
 
@@ -129,7 +129,7 @@
     <%= render "playlist/playlists/comment_form" %>
   <% end %>
 
-  <iframe class="playlist-embed-frame" src="<%= active_embed %>" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" data-playlist-player-target="embed" <%= "hidden" unless active_embed %>></iframe>
+  <iframe class="playlist-embed-frame" <% if active_embed %>src="<%= active_embed %>"<% end %> title="<%= t("playlist.external_player") %>" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" data-playlist-player-target="embed" <%= "hidden" unless active_embed %>></iframe>
   <% if active_src %>
     <%= audio_tag active_src, data: { playlist_player_target: "audio" }, preload: "metadata" %>
   <% else %>

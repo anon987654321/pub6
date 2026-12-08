@@ -97,6 +97,41 @@ class PlaylistRefinementsTest < ActionDispatch::IntegrationTest
     assert_select ".radio-track-card-share", count: 1
   end
 
+  test "creator catalogue names only creators with visible recordings and preserves its filters" do
+    visible = track_for(@owner, title: "Public catalogue marker")
+    hidden = track_for(@owner, title: "Private catalogue marker", privacy: "private")
+    track_for(@friend, title: "Other catalogue marker")
+    sign_in_as(@friend)
+
+    get playlist.hosted_tracks_path, params: { creator: @owner.id, q: "catalogue" }
+    assert_response :success
+    assert_select "h1", text: /#{Regexp.escape(@owner.display_name)}/
+    assert_select ".radio-track-card", count: 1
+    assert_includes response.body, visible.title
+    assert_not_includes response.body, hidden.title
+    assert_not_includes response.body, "Other catalogue marker"
+    assert_select "a[href*='creator=#{@owner.id}']"
+
+    visible.update!(privacy: "private")
+    get playlist.hosted_tracks_path, params: { creator: @owner.id }
+    assert_response :success
+    assert_select ".radio-track-card", count: 0
+    assert_select "h1", text: /#{Regexp.escape(@owner.display_name)}/, count: 0
+  end
+
+  test "recording sharing respects direct-link visibility" do
+    track = track_for(@owner, privacy: "unlisted")
+    sign_in_as(@friend)
+    get playlist.hosted_track_path(track)
+    assert_response :success
+    assert_select "[data-share-url-value=?]", playlist.hosted_track_url(track)
+    track.update!(privacy: "private")
+    sign_in_as(@owner)
+    get playlist.hosted_track_path(track)
+    assert_response :success
+    assert_select "[data-share-url-value]", count: 0
+  end
+
   test "deleted creators' public recordings cannot be opened or counted" do
     track = track_for(@owner)
     @owner.update_columns(deletion_scheduled_at: 7.days.from_now)
