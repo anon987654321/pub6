@@ -70,6 +70,8 @@ POSTPRO_USAGE = <<~TXT
     --video FILE --output FILE.mp4 [--preset NAME] [--grain-hold]
                                     grade a constant-rate video in one Ruby process
 
+    --latest [DIR]                    add the newest photo in DIR (default: downloads)
+    --recipe FILE IMAGE... | --latest  grade each image once through a JSON recipe
     --input FILE --output FILE --preset NAME   grade one image
     --reference FILE                  add a quality report against a reference
     --compare                         side-by-side after a one-shot grade

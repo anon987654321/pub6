@@ -245,84 +245,28 @@ module Deploy
     # label: prefixes every merged message, so a composite's output still names
     # which leaf produced each line.
     def merge!(other, label: nil)
-      tag = label ? "[#{label}] " : ""
-      Array(other.failures).each { |m| @failures << "#{tag}#{m}" }
-      Array(other.warnings).each { |w| @warnings << "#{tag}#{w}" }
-      Array(other.soft_failures).each { |m| @soft_failures << "#{tag}#{m}" }
-
-      Array(other.unchecked).each { |m| @unchecked << "#{tag}#{m}" }
-      other.gaps.each { |m, gap| @gaps["#{tag}#{m}"] = gap } if other.respond_to?(:gaps)
-      # Without this a composite swallows a leaf that crashed: the leaf's errors
-      # would be neither failures nor unchecked, so the composite would report
-      # PASSED for a leaf that never ran. That is the same false green the third
-      # state was added to close, one level up.
-      Array(other.errors).each { |m| @errors << "#{tag}#{m}" } if other.respond_to?(:errors)
-
-      # A composite measured whatever its leaves measured, or one leaf with no
-      # Chrome would speak for the whole suite the way one app used to speak for
-      # a whole check.
-      @checks_ran += other.checks_ran if other.respond_to?(:checks_ran)
-      @incomplete ||= other.incomplete? if other.respond_to?(:incomplete?)
-
-      # Same reason as checks_ran: without this a composite whose every leaf
-      # live-skipped would look like a composite that had nothing to skip.
-      @live_skips += other.live_skips if other.respond_to?(:live_skips)
+      tag = label ? "[" + label + "] " : ""
+      merge_messages(other, tag)
+      merge_measurements(other)
       self
     end
 
-    # Everything report! does except exiting, so an aggregating caller gets the
-    # same rendering. Pass no success_message when the caller prints its own.
-    def render(success_message = nil)
-      emit("Warnings:", @warnings)
-      emit("Not checked:", @unchecked.map { |reason| @gaps[reason] ? "#{reason} (#{@gaps[reason].clause})" : reason })
-      emit("Check errors (no verdict produced):", @errors)
-      emit("Failures:", @failures)
-
-      case outcome
-      when :errored
-        puts "errored: the check itself broke - #{@errors.size} error(s) above; this run cannot pass"
-        :errored
-      when :failed
-        # The strict-mode failure has no message of its own -- the promotion moved
-        # out of inconclusive! and into outcome -- so say why, or the runner reports
-        # FAILED with nothing under it.
-        if @failures.empty?
-          emit("Failures:", ["nothing measured, and CHECK_STRICT_INCONCLUSIVE is set " \
-                             "(#{nothing_measured_reason})"])
-        end
-
-        :failed
-      when :inconclusive
-        # Deliberately not the success message: the point of the third state is
-        # that this check has nothing to report success about.
-        if measured_nothing?
-          puts "inconclusive: nothing measured - #{nothing_measured_reason} " \
-               "(set CHECK_STRICT_INCONCLUSIVE=1 to treat as failure)"
-        else
-          puts "inconclusive: #{@checks_ran} check(s) ran, #{@unchecked.size} declared check(s) could not " \
-               "(see Not checked above; this is not a pass)"
-        end
-
-        :inconclusive
-      else
-        # A pass that skipped something says so, instead of printing a clean
-        # success line over a "Not checked:" block.
-        if success_message
-          detail = ["#{@checks_ran} check(s) ran"]
-          detail << "#{@unchecked.size} check(s) not checked" unless @unchecked.empty?
-
-          detail << "#{@live_skips} live check(s) skipped" if @live_skips.positive?
-          puts conclusive? ? success_message : "#{success_message} (#{detail.join(', ')})"
-        end
-        :passed
-      end
-    end
-
-    def report!(success_message)
-      exit 1 if %i[failed errored].include?(render(success_message))
-    end
-
     private
+
+    def merge_messages(other, tag)
+      Array(other.failures).each { |message| @failures << tag + message }
+      Array(other.warnings).each { |message| @warnings << tag + message }
+      Array(other.soft_failures).each { |message| @soft_failures << tag + message }
+      Array(other.unchecked).each { |message| @unchecked << tag + message }
+      other.gaps.each { |message, gap| @gaps[tag + message] = gap } if other.respond_to?(:gaps)
+      Array(other.errors).each { |message| @errors << tag + message } if other.respond_to?(:errors)
+    end
+
+    def merge_measurements(other)
+      @checks_ran += other.checks_ran if other.respond_to?(:checks_ran)
+      @incomplete ||= other.incomplete? if other.respond_to?(:incomplete?)
+      @live_skips += other.live_skips if other.respond_to?(:live_skips)
+    end
 
     def emit(header, messages)
       return if messages.empty?

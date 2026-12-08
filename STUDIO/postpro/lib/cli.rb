@@ -144,15 +144,55 @@ end
 VALUE_FLAGS = %w[
   --input --output --preset --reference --count -n --watch --describe-preset
   --css-filter --export-lut --size --stock-sheet --random --rescue --measure
-  --against --set --fit-grain --quality --style-contract
+  --against --set --fit-grain --quality --style-contract --recipe
 ].freeze
+
+# A render is never a subject again: a run over a folder must not grade its own
+# earlier output.
+RENDER_NAME = /processed|masterpiece|postpro|_v\d+_/
 
 # Every bare path on the line is a subject, so `postpro.rb a.jpg b.jpg c.jpg`
 # grades all three; it used to grade the first and drop the rest in silence.
-# `uplift` is a mode word for --random, not a path.
+# `uplift` is a mode word for --random, not a path. `--latest` adds the newest
+# photograph in its folder.
 def positional_subjects
   flag_values = VALUE_FLAGS.filter_map { |flag| argv_flag(flag) }
-  ARGV.reject { |token| token.start_with?("-") || flag_values.include?(token) || token == "uplift" }
+  flag_values << latest_dir if ARGV.include?("--latest")
+  bare = ARGV.reject { |token| token.start_with?("-") || flag_values.include?(token) || token == "uplift" }
+  ARGV.include?("--latest") ? bare + [latest_image] : bare
+end
+
+# --latest takes an optional folder; without one it reads the downloads folder.
+def latest_dir
+  named = argv_flag("--latest")
+  named && File.directory?(named) ? named : downloads_dir
+end
+
+def latest_image
+  newest = Dir.glob(File.join(latest_dir, "*.{jpg,jpeg,JPG,JPEG,png,PNG,webp,WEBP}"))
+              .reject { |file| File.basename(file).match?(RENDER_NAME) }
+              .max_by { |file| File.mtime(file) }
+  return newest if newest
+
+  $cli_logger.error "No photographs in #{latest_dir}"
+  exit 1
+end
+
+# --recipe FILE IMAGE...: one headless grade per image through a JSON recipe,
+# the path the interactive "Custom JSON Recipe" choice takes.
+def run_recipe_subjects(subjects)
+  recipe_data = load_recipe_file(argv_flag("--recipe"))
+  refuse_bad_subjects!(subjects)
+  folder = subjects.find { |subject| !File.file?(subject) }
+  if subjects.empty? || folder
+    $cli_logger.error(folder ? "--recipe grades images, not folders: #{folder}" : "--recipe needs an image or --latest")
+    exit 2
+  end
+
+  subjects.each { |file| process_file(file, 1, nil, recipe_data) }
+rescue ArgumentError, JSON::ParserError => e
+  $cli_logger.error "recipe: #{e.message}"
+  exit 2
 end
 
 def positional_subject = positional_subjects.first
@@ -222,7 +262,7 @@ def run_random(subject = nil)
       [subject]
     else
       Dir.glob(File.join(dir, "**", "*.{jpg,jpeg,JPG,JPEG,png,PNG,webp,WEBP}"))
-         .reject { |f| File.basename(f).match?(/processed|masterpiece|postpro|_v\d+_/) }
+         .reject { |f| File.basename(f).match?(RENDER_NAME) }
     end
 
   if files.empty?

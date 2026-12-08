@@ -1,5 +1,14 @@
 # frozen_string_literal: true
 
+def load_recipe_file(file)
+  raise ArgumentError, "recipe file not found: #{file}" unless file && File.file?(file)
+
+  recipe_data = JSON.parse(File.read(file))
+  raise ArgumentError, "recipe must be an array or an effect map" unless recipe_data.is_a?(Array) || recipe_data.is_a?(Hash)
+
+  recipe_data
+end
+
 # Main Workflow
 def get_input
   $cli_logger.info "postpro.rb v18.0.0 full-analog#{REPLICATE_PRESENT ? " replicate=active" : ""}"
@@ -27,10 +36,7 @@ def get_input
       [patterns, variations, { type: :random, mode: mode.downcase, fx: fx_count }]
 
     when "Custom JSON Recipe"
-      file = PROMPT.ask("Recipe file path:").strip
-      raise ArgumentError, "recipe file not found: #{file}" unless File.file?(file)
-      recipe_data = JSON.parse(File.read(file))
-      raise ArgumentError, "recipe must be an array or an effect map" unless recipe_data.is_a?(Array) || recipe_data.is_a?(Hash)
+      recipe_data = load_recipe_file(PROMPT.ask("Recipe file path:").strip)
       [patterns, variations, { type: :recipe, recipe: recipe_data }]
     end
   else
