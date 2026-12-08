@@ -107,23 +107,11 @@ module Master
 
       @detector_cache = {}
       @context_splits = {}
-      return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless git("rev-parse", "--is-inside-work-tree") == "true\n"
-
-      @journal&.checkpoint("scope")
-      files, source = @journal&.scope ? [@journal.scope, "interrupted repair"] : scope(@journal ? @journal.args : args)
-      @unadmitted = @journal&.omitted&.dup || []
-      files = admit(files)
-      @journal&.admit(files, @unadmitted)
+      files, source = scope_for_run(args)
+      return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless files
       return result("REFUSED", "nothing restorable in scope") if files.empty?
 
-      @first_receipt = @journal ? 0 : @ledger.receipts.size
-      @log.out("fix", "scope #{files.size} files from #{source}")
-      @journal&.checkpoint("baseline")
-      baseline = scan(files)
-      @architecture_baseline = baseline.measure.fetch(:architecture)
-      record_architecture("baseline", @architecture_baseline)
-      @log.out("fix", "baseline #{baseline.findings.size} findings")
-      baseline.skipped.each { |path, reason| @log.out("fix", "not scanned #{path}: #{reason}") }
+      baseline = establish_baseline(files, source)
       return offline(baseline) unless @agent
 
       @council_feedback = @journal&.rejected_feedback(@ledger, baseline.measure)
@@ -137,6 +125,29 @@ module Master
     end
 
     private
+
+    def scope_for_run(args)
+      return unless git("rev-parse", "--is-inside-work-tree") == "true\n"
+
+      @journal&.checkpoint("scope")
+      files, source = @journal&.scope ? [@journal.scope, "interrupted repair"] : scope(@journal ? @journal.args : args)
+      @unadmitted = @journal&.omitted&.dup || []
+      files = admit(files)
+      @journal&.admit(files, @unadmitted)
+      [files, source]
+    end
+
+    def establish_baseline(files, source)
+      @first_receipt = @journal ? 0 : @ledger.receipts.size
+      @log.out("fix", "scope #{files.size} files from #{source}")
+      @journal&.checkpoint("baseline")
+      baseline = scan(files)
+      @architecture_baseline = baseline.measure.fetch(:architecture)
+      record_architecture("baseline", @architecture_baseline)
+      @log.out("fix", "baseline #{baseline.findings.size} findings")
+      baseline.skipped.each { |path, reason| @log.out("fix", "not scanned #{path}: #{reason}") }
+      baseline
+    end
 
     def scope(args)
       return [Scan.files(@root, args), "arguments"] unless args.empty?

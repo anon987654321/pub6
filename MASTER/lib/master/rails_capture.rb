@@ -321,15 +321,19 @@ module Master
         seen[final] = true
         pages << page.merge(shape: final)
         @io.puts "capture: #{pages.size} #{final} status #{page[:status]}"
-        page[:links].each do |link|
-          next unless self.class.same_site?(link, @domain)
-
-          link = local(link, port)
-          queue << link unless seen[self.class.shape(link)]
-        end
+        enqueue_links(queue, seen, page[:links], port)
       end
       @complete &&= queue.all? { |url| seen[self.class.shape(url)] }
       pages
+    end
+
+    def enqueue_links(queue, seen, links, port)
+      links.each do |link|
+        next unless self.class.same_site?(link, @domain)
+
+        link = local(link, port)
+        queue << link unless seen[self.class.shape(link)]
+      end
     end
 
     # Every front page first, then paths no host has shown yet, then the
