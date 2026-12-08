@@ -43,6 +43,37 @@ class TestProvider < Minitest::Test
     assert_equal({ "path" => "b.rb" }, reply[:calls].first[:args])
   end
 
+  def test_openai_reports_cache_reads_as_part_of_input
+    http = ->(*) do
+      { "choices" => [{ "message" => { "content" => "ok" } }],
+        "usage" => { "prompt_tokens" => 100, "completion_tokens" => 3,
+                     "prompt_tokens_details" => { "cached_tokens" => 80 } } }
+    end
+    _, log = capture_io do
+      assert_equal({ text: "ok", calls: [] }, provider(:openai, http).chat(system: "S", history: [], tools: []))
+    end
+    assert_includes log, "tokens0: p:m: input 100; cache_read 80; output 3 (provider reported)"
+  end
+
+  def test_anthropic_reports_separate_input_and_cache_counts
+    http = ->(*) do
+      { "content" => [{ "type" => "text", "text" => "ok" }],
+        "usage" => { "input_tokens" => 20, "cache_read_input_tokens" => 80,
+                     "cache_creation_input_tokens" => 0, "output_tokens" => 3 } }
+    end
+    _, log = capture_io { provider(:anthropic, http).chat(system: "S", history: [], tools: []) }
+    assert_includes log, "tokens0: p:m: uncached_input 20; cache_read 80; cache_write 0; output 3 (provider reported)"
+  end
+
+  def test_missing_or_malformed_usage_is_not_invented_or_logged
+    [nil, [], { "prompt_tokens" => -1, "completion_tokens" => "private response", "prompt_tokens_details" => [] }].each do |usage|
+      http = ->(*) { { "choices" => [{ "message" => { "content" => "ok" } }], "usage" => usage } }
+      _, log = capture_io { provider(:openai, http).chat(system: "S", history: [], tools: []) }
+      refute_includes log, "tokens0:"
+      refute_includes log, "private response"
+    end
+  end
+
   def test_environment_selects_the_provider
     assert_nil Master::Provider.from_env({})
     assert_equal "anthropic:claude-opus-5-5", Master::Provider.from_env("ANTHROPIC_API_KEY" => "k").label

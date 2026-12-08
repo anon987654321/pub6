@@ -269,14 +269,38 @@ module Master
 
       if @format == :anthropic
         body = anthropic_body(system, history, tools)
-        parse_anthropic(@http.call("#{@base}/messages", body, anthropic_headers))
+        data = @http.call("#{@base}/messages", body, anthropic_headers)
+        reply = parse_anthropic(data)
       else
         body = openai_body(system, history, tools)
         preflight_context(body) if @gateway_reserve
-        parse_openai(@http.call("#{@base}#{OPENAI_PATH}", body, openai_headers))
+        data = @http.call("#{@base}#{OPENAI_PATH}", body, openai_headers)
+        reply = parse_openai(data)
       end
+      log_usage(data["usage"])
+      reply
     end
     private :exchange
+
+    # Provider-reported counts only. Anthropic separates cache reads and writes
+    # from uncached input; OpenAI reports cached tokens within prompt tokens.
+    def log_usage(usage)
+      return unless usage.is_a?(Hash)
+
+      counts = if @format == :anthropic
+                 { uncached_input: usage["input_tokens"], cache_read: usage["cache_read_input_tokens"],
+                   cache_write: usage["cache_creation_input_tokens"], output: usage["output_tokens"] }
+               else
+                 details = usage["prompt_tokens_details"]
+                 { input: usage["prompt_tokens"], cache_read: details.is_a?(Hash) ? details["cached_tokens"] : nil,
+                   output: usage["completion_tokens"] }
+               end
+      counts.select! { |_, count| count.is_a?(Integer) && count >= 0 }
+      return if counts.empty?
+
+      Log.out("tokens", "#{label}: #{counts.map { |kind, count| "#{kind} #{count}" }.join('; ')} (provider reported)")
+    end
+    private :log_usage
 
     def anthropic_body(system, history, tools)
       messages = []
