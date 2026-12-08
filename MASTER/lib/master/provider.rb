@@ -30,6 +30,8 @@ module Master
     }.freeze
     DEFAULT = "anthropic:claude-opus-5-5"
     RETRIES = 2
+    MODEL_TIMEOUT = 900
+    INVENTORY_TIMEOUT = 3
 
     attr_reader :name, :model
 
@@ -50,7 +52,8 @@ module Master
 
         timeout = Float(env.fetch("MASTER_RELAY_TIMEOUT", "3600"))
         raise Error, "invalid relay timeout" unless timeout.finite? && timeout >= 0
-        return new(name: name, model: model, key: nil, base: base, format: :openai, http: relay(base, timeout))
+        return new(name: name, model: model, key: nil, base: base, format: :openai, http: relay(base, timeout),
+                   timeout: model_timeout(env, default: timeout + 1))
       end
       return nil if local_only && (!%w[ollama gateway].include?(name) || !loopback?(base))
 
@@ -58,7 +61,19 @@ module Master
       raise Error, "#{preset[:key]} is not set for #{spec}" if preset[:key] && key.to_s.empty?
 
       reserve = gateway_reserve(name, base, env)
-      new(name: name, model: model, key: key, base: base, format: preset[:format], gateway_reserve: reserve)
+      new(name: name, model: model, key: key, base: base, format: preset[:format], gateway_reserve: reserve,
+          timeout: model_timeout(env))
+    end
+
+    # One elapsed-time budget covers discovery, tokenization, retries and reply.
+    # Socket inactivity limits alone cannot bound a trickling response.
+    def self.model_timeout(env, default: MODEL_TIMEOUT)
+      seconds = Float(env.fetch("MASTER_MODEL_TIMEOUT", default))
+      raise Error, "MASTER_MODEL_TIMEOUT must be positive and finite" unless seconds.finite? && seconds.positive?
+
+      seconds
+    rescue ArgumentError, TypeError
+      raise Error, "MASTER_MODEL_TIMEOUT must be positive and finite"
     end
 
     # An attended session answers each request: MASTER writes request-N.json
@@ -167,8 +182,10 @@ module Master
 
     # Discovery reads only model metadata. Cloud aliases can have local names.
     def self.ollama_models
-      response = Net::HTTP.start("127.0.0.1", 11434, nil, open_timeout: 0.5, read_timeout: 1) do |http|
-        http.get("/api/tags")
+      response = Timeout.timeout(INVENTORY_TIMEOUT) do
+        Net::HTTP.start("127.0.0.1", 11434, nil, open_timeout: 0.5, read_timeout: 1) do |http|
+          http.get("/api/tags")
+        end
       end
       return [] unless response.is_a?(Net::HTTPSuccess)
 
@@ -176,7 +193,7 @@ module Master
       return [] unless data.is_a?(Hash) && data["models"].is_a?(Array)
 
       data["models"]
-    rescue SystemCallError, IOError, Net::OpenTimeout, Net::ReadTimeout, JSON::ParserError
+    rescue SystemCallError, IOError, Timeout::Error, JSON::ParserError
       []
     end
 
@@ -203,7 +220,7 @@ module Master
       nil
     end
 
-    def initialize(name:, model:, key:, base:, format:, http: nil, gateway_reserve: nil)
+    def initialize(name:, model:, key:, base:, format:, http: nil, gateway_reserve: nil, timeout: MODEL_TIMEOUT)
       @name = name
       @model = model
       @key = key
@@ -211,6 +228,7 @@ module Master
       @format = format
       @http = http || method(:post)
       @gateway_reserve = gateway_reserve
+      @timeout = self.class.model_timeout({ "MASTER_MODEL_TIMEOUT" => timeout })
     end
 
     def label = "#{name}:#{model}"
@@ -235,6 +253,16 @@ module Master
     # history: [{role: :user|:assistant|:tool, text:, calls:, id:, name:, result:}]
     # returns {text:, calls: [{id:, name:, args:}]}
     def chat(system:, history:, tools:)
+      Timeout.timeout(@timeout) { exchange(system: system, history: history, tools: tools) }
+    rescue Timeout::Error
+      raise Error, "#{label}: model request timed out; server-side cancellation unverified"
+    rescue SystemCallError, IOError, OpenSSL::SSL::SSLError, SocketError => e
+      raise Error, "#{label} transport unavailable (#{e.class})"
+    rescue JSON::ParserError, KeyError, TypeError, NoMethodError => e
+      raise Error, "#{label} invalid response (#{e.class})"
+    end
+
+    def exchange(system:, history:, tools:)
       if name == "ollama" && !installed_ollama?
         raise Error, "#{label} is not an installed local model"
       end
@@ -247,11 +275,8 @@ module Master
         preflight_context(body) if @gateway_reserve
         parse_openai(@http.call("#{@base}#{OPENAI_PATH}", body, openai_headers))
       end
-    rescue SystemCallError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, SocketError => e
-      raise Error, "#{label} transport unavailable (#{e.class})"
-    rescue JSON::ParserError, KeyError, TypeError, NoMethodError => e
-      raise Error, "#{label} invalid response (#{e.class})"
     end
+    private :exchange
 
     def anthropic_body(system, history, tools)
       messages = []
