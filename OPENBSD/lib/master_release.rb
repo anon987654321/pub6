@@ -14,8 +14,8 @@ module Deploy
       MASTER/lib/master.rb MASTER/lib/master/web.rb
       MASTER/constitution.yml MASTER/laws.yml MASTER/data/law_evidence.yml
       MASTER/data/receipt_schema.yml MASTER/data/review_evidence_classes.yml
-      MASTER/web/config.ru MASTER/web/falcon.rb MASTER/web/probe.rb
-      MASTER/web/index.html MASTER/web/particles.js MASTER/web/speech.js
+      RAILS/master/config.ru RAILS/master/falcon.rb RAILS/master/probe.rb
+      RAILS/master/index.html RAILS/master/particles.js RAILS/master/speech.js
     ].freeze
     SCOPE = (REQUIRED + ["MASTER/lib"]).uniq.freeze
 
@@ -131,7 +131,7 @@ module Deploy
         metadata, path = line.split("\t", 2)
         mode, type, oid = metadata.split(" ")
         unless type == "blob" && %w[100644 100755].include?(mode) &&
-               path.match?(%r{\AMASTER/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z}) &&
+               path.match?(%r{\A(?:MASTER/|RAILS/master/)(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z}) &&
                (path.split("/") & %w[. ..]).empty?
           raise ArgumentError, "unsupported release entry: #{path.inspect}"
         end

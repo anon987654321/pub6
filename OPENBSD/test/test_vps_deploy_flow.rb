@@ -176,8 +176,8 @@ class VpsDeployFlowTest < Minitest::Test
   def test_native_master_migration_refuses_before_shared_checkout_changes
     with_box do |_dir, box, work, git|
       before = git.call("rev-parse", "HEAD", chdir: box)
-      FileUtils.mkdir_p(File.join(work, "MASTER/web"))
-      tip = push_commit(work, git, "MASTER/web/config.ru", "run app")
+      FileUtils.mkdir_p(File.join(work, "RAILS/master"))
+      tip = push_commit(work, git, "RAILS/master/config.ru", "run app")
       out, status = run_pin(box, VPS_DEPLOY_SHA: tip, VPS_DEPLOY_PREFLIGHT_SHA: tip)
 
       assert_equal 1, status

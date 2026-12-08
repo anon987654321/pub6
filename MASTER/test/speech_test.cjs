@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
-const source = fs.readFileSync(path.join(__dirname, "../web/speech.js"), "utf8");
+const source = fs.readFileSync(path.join(__dirname, "../../RAILS/master/speech.js"), "utf8");
 const make = vm.runInNewContext(source + "\nlocalSpeech");
 
 test("remote speech voices are refused and local voices retain the full text", () => {

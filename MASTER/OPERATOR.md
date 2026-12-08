@@ -295,7 +295,7 @@ This is model review, not human approval or proof of independent weights.
 
 ## Web face and ingress
 
-[Face preview](web/index.html) works standalone with its adjacent `particles.js`.
+[Face preview](../RAILS/master/index.html) works standalone with its adjacent `particles.js`.
 A persistent 3D point field uses WebGL when available and Canvas2D otherwise,
 including after GPU context loss. Reduced motion and hidden-tab handling remain. To connect the terminal, install
 `webrick` with `gem install webrick`, then run `ruby bin/master web`. Open the
@@ -308,7 +308,7 @@ starts on-device dictation when the English language pack is already installed.
 Review the resulting terminal text before sending. Type `/tts` in the browser
 terminal to toggle speech through an installed local English voice. There is no
 cloud fallback or automatic language-pack download. Run `node --test test/speech_test.cjs`
-for the speech privacy and lifecycle regression tests. The Rack adapter in `web/config.ru` supports Falcon behind a TLS proxy.
+for the speech privacy and lifecycle regression tests. The Rack adapter in `RAILS/master/config.ru` supports Falcon behind a TLS proxy.
 It requires `MASTER_WEB_ORIGIN=https://ai.brgen.no` and a service-user-owned
 0600 `MASTER_WEB_TOKEN_FILE` containing 64 random hex digits. Set
 `MASTER_WEB_PORT` to the bound loopback port. No token is printed by the Rack
@@ -370,10 +370,10 @@ On a separate, unprivileged development host with Falcon already installed,
 run from the repository root:
 
 ```zsh
-ruby MASTER/web/probe.rb --rehearse
+ruby RAILS/master/probe.rb --rehearse
 ```
 
-If Falcon is unavailable, run `ruby MASTER/web/probe.rb --rehearse --webrick`
+If Falcon is unavailable, run `ruby RAILS/master/probe.rb --rehearse --webrick`
 with the existing WEBrick gem. This exercises the same application dispatcher
 and HTTP assertions, not Falcon or the Rack server integration.
 
@@ -392,7 +392,7 @@ See https://socketry.github.io/falcon/guides/deployment/index.
 
 For a manually supervised listener, set the public origin, private staging
 token file, MASTER_WEB_PORT=53188 and an existing absolute XDG_STATE_HOME
-outside the source tree, then run from web/. Public runtime state is stored
+outside the source tree, then run from `RAILS/master/`. Public runtime state is stored
 under master/web in that state directory, independent of release revision.
 Production public web runs without local model inference.
 
@@ -401,7 +401,7 @@ falcon host
 ```
 
 In another terminal with the same staging configuration, run
-`ruby web/probe.rb` from MASTER/. It checks the live transport and denies scans,
+`ruby RAILS/master/probe.rb` from the repository root. It checks the live transport and denies scans,
 repairs and invalid credentials. It refuses the production port. This is not a
 cutover procedure. Preserve and verify existing paid API keys, subscriptions,
 quota usage, billing webhooks, copy-review receipts, pairing, sessions, chat

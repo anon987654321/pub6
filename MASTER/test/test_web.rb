@@ -2,7 +2,7 @@
 
 require_relative "helper"
 require_relative "../lib/master/web"
-require_relative "../web/probe"
+require_relative "../../RAILS/master/probe"
 
 class TestWeb < Minitest::Test
   Request = Struct.new(:request_method, :path, :headers, :body) do

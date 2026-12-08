@@ -12,10 +12,10 @@ class RailsStackContractTest < Minitest::Test
   RAILS_SOURCE = STACK.fetch("rails_source")
   RAILS_REF = STACK.fetch("rails_ref")
 
-  # MASTER/web is a separate Rack application. Inactive concepts have no deploy root.
-  APP_ROOTS = INVENTORY.fetch("apps").values.filter_map do |app|
+  # MASTER is native Rack, not a Rails application.
+  APP_ROOTS = INVENTORY.fetch("apps").filter_map do |name, app|
     root = app["deploy_root"]
-    root if root&.start_with?("RAILS/")
+    root if name != "master" && root&.start_with?("RAILS/")
   end.freeze
 
   def test_active_rails_inventory_is_not_empty

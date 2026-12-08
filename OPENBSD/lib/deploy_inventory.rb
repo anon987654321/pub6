@@ -8,7 +8,7 @@ module Deploy
     # Single canonical inventory implementation. MASTER's support path is a
     # require-only adapter into this file, so both toolchains share behavior.
     App = Struct.new(:name, :title, :domain, :port, :deploy_script, :deploy_root, :public, :deploy_order, keyword_init: true) do
-      def deploy_group = deploy_root.to_s.split("/", 2).first.to_s.downcase
+      def deploy_group = name == "master" ? "master" : deploy_root.to_s.split("/", 2).first.to_s.downcase
     end unless defined?(App)
 
     attr_reader :root

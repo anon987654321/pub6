@@ -195,8 +195,8 @@ class DeployIdentityFixtureTest < Minitest::Test
         File.write(full, "fixture")
       end
       assert_empty native_master_source_failures(dir)
-      File.delete(File.join(dir, "MASTER/web/config.ru"))
-      assert_equal ["missing or symlinked native MASTER source: MASTER/web/config.ru"], native_master_source_failures(dir)
+      File.delete(File.join(dir, "RAILS/master/config.ru"))
+      assert_equal ["missing or symlinked native MASTER source: RAILS/master/config.ru"], native_master_source_failures(dir)
     end
   end
 

@@ -389,7 +389,7 @@ class TestPerception < Minitest::Test
       file = argv.find { |a| a.start_with?("--screenshot=") }.split("=", 2).last
       width, height = argv.find { |a| a.start_with?("--window-size=") }.split("=", 2).last.split(",").map(&:to_i)
       File.binwrite(file, fixture.call(width, height))
-      File.write(File.join(dir, "MASTER/web/speech.js"), "changed")
+      File.write(File.join(dir, "RAILS/master/speech.js"), "changed")
       ["", 0]
     end
     files = Master::Perception::FACE_FILES

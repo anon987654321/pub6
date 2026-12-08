@@ -9,7 +9,7 @@ character where it matters.
   marketplace listings, dating and media across cities.
 - [Amber](amber/README.md) helps people organize their wardrobes and put outfits together.
 - [BSDPorts](bsdports/README.md) helps people find and explore BSD software packages.
-- [MASTER](../MASTER/README.md) provides an assistant with a web face.
+- [MASTER](master/README.md) provides an assistant with a web face.
 - [Mr Damascy](mrdamascy/) handles ordering for a Bergen kitchen.
 
 [apps.yml](apps.yml) owns active features, ports, domains and stack versions.
@@ -61,9 +61,9 @@ loads it by local path. On the box, the copy-tree deploy puts each app at
 `/home/<app>/app` and gives it its own copy of the engine at `/home/<app>/__shared`,
 a sibling and never a subdirectory. Syncing to the wrong one makes the asset
 precompile a silent no-op. `__shared/README.md` describes what the engine owns.
-master does not mount the engine and is not copied: it runs in place under
-`/home/dev/pub5/MASTER/web`, deployed by `OPENBSD/bin/vps_deploy_master.sh`,
-and its own `CLAUDE.md` governs it.
+MASTER is native Rack in `RAILS/master`, with the runtime in `MASTER/lib`.
+The retained pub5 service still runs under `/home/dev/pub5/MASTER/web`;
+its legacy deployer is not a native migration path.
 
 The following cross-app commands and paths describe the inherited pub5
 workflow. The CSS builder is restored at `MASTER/tools/rails/build_all_css.rb`.

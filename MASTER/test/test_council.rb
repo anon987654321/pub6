@@ -173,7 +173,7 @@ class TestCouncil < Minitest::Test
 
   def test_small_source_change_needs_no_council
     refute Master::Council.consequential?(["a.rb"])
-    assert Master::Council.consequential?(["MASTER/web/index.html"])
+    assert Master::Council.consequential?(["RAILS/master/index.html"])
     assert Master::Council.consequential?(%w[a.rb b.rb c.rb])
   end
 

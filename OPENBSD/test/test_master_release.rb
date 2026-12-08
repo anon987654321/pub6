@@ -16,8 +16,8 @@ class TestMasterRelease < Minitest::Test
         assert_equal file.fetch("bytes"), File.size(path)
       end
       refute File.exist?(File.join(dir, "MASTER/.master/token"))
-      File.write(File.join(root, "MASTER/web/index.html"), "changed")
-      assert_equal "MASTER/web/index.html\n", File.read(File.join(dir, "MASTER/web/index.html"))
+      File.write(File.join(root, "RAILS/master/index.html"), "changed")
+      assert_equal "RAILS/master/index.html\n", File.read(File.join(dir, "RAILS/master/index.html"))
     end
   end
 
@@ -50,7 +50,7 @@ class TestMasterRelease < Minitest::Test
       File.write(manifest, original)
       File.chmod(0o444, manifest)
 
-      path = File.join(dir, "MASTER/web/index.html")
+      path = File.join(dir, "RAILS/master/index.html")
       File.chmod(0o644, path)
       assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
       File.write(path, "tampered")
@@ -120,9 +120,9 @@ class TestMasterRelease < Minitest::Test
       release = Deploy::MasterRelease.new(root: root)
       dir = release.stage(output)
       revision = git(root, "rev-parse", "HEAD").strip
-      path = File.join(dir, "MASTER/web/index.html")
+      path = File.join(dir, "RAILS/master/index.html")
       File.delete(path)
-      File.symlink(File.join(root, "MASTER/web/index.html"), path)
+      File.symlink(File.join(root, "RAILS/master/index.html"), path)
       assert_raises(ArgumentError) { release.verify(dir, revision: revision) }
     end
   end

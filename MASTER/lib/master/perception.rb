@@ -28,7 +28,7 @@ module Master
       "RAILS/bsdports" => "test/system/public_navigation_test.rb",
       "RAILS/mrdamascy" => "test/system/accessibility_test.rb",
     }.freeze
-    FACE_FILES = %w[MASTER/web/index.html MASTER/web/particles.js MASTER/web/speech.js].freeze
+    FACE_FILES = %w[RAILS/master/index.html RAILS/master/particles.js RAILS/master/speech.js].freeze
     SURFACE = /\.(?:html?|erb|haml|slim|css|scss|sass|svg|pdf|png|jpe?g|webp|wav|mp3|ogg|flac|mp4|webm)\z/i
 
     def self.targets(files)

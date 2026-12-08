@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "../lib/master/production_host"
+require_relative "../../MASTER/lib/master/production_host"
 
 raise ArgumentError, "Falcon rehearsal prohibited on production" if Master::ProductionHost.detected?
 raise ArgumentError, "run Falcon rehearsal as an unprivileged user" if Process.euid.zero?

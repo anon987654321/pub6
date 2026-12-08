@@ -111,7 +111,7 @@ metadata.each do |app, expected|
     next
   end
 
-  if deploy_root == "MASTER/web"
+  if app == "master"
     failures.concat(native_master_source_failures(ROOT))
     puts "deploy_identity: native MASTER source only; live migration and rollback unverified"
     next

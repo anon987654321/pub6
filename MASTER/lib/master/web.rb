@@ -12,9 +12,10 @@ module Master
   # and a private token file; the reverse proxy supplies TLS.
   class Web
     MAX_BODY = 1_048_576
-    FACE = File.join(ROOT, "web", "index.html")
-    PARTICLES = File.join(ROOT, "web", "particles.js")
-    SPEECH = File.join(ROOT, "web", "speech.js")
+    FACE_ROOT = File.join(File.dirname(ROOT), "RAILS", "master")
+    FACE = File.join(FACE_ROOT, "index.html")
+    PARTICLES = File.join(FACE_ROOT, "particles.js")
+    SPEECH = File.join(FACE_ROOT, "speech.js")
 
     def self.start(env: ENV, output: $stdout)
       require "webrick"

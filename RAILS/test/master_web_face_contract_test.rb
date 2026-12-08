@@ -3,10 +3,10 @@
 require "minitest/autorun"
 
 # pub5's generated THREE assets and Rails chat view were retired from MASTER.
-# Verify the replacement and the embedding boundary, not deleted filenames.
+# Verify the sole Rack face and the embedding boundary.
 class MasterWebFaceContractTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
-  WEB = File.join(ROOT, "MASTER", "web")
+  WEB = File.join(ROOT, "RAILS", "master")
   SHARED = File.join(ROOT, "RAILS", "__shared")
 
   def page = File.read(File.join(WEB, "index.html"))
@@ -14,6 +14,7 @@ class MasterWebFaceContractTest < Minitest::Test
   def adapter = File.read(File.join(ROOT, "MASTER", "lib", "master", "web.rb"))
 
   def test_one_canonical_particle_renderer_with_preserved_identity
+    refute File.exist?(File.join(ROOT, "MASTER", "web"))
     assert_includes page, 'src="particles.js"'
     assert_equal 1, page.scan(/particleRenderer\(document/).size
     assert_includes particles, "const count = 3800"

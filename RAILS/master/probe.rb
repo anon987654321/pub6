@@ -7,8 +7,8 @@ require "socket"
 require "tmpdir"
 require "securerandom"
 require "rbconfig"
-require_relative "../lib/master"
-require_relative "../lib/master/web"
+require_relative "../../MASTER/lib/master"
+require_relative "../../MASTER/lib/master/web"
 
 # Probe the staging listener directly; do not use a production credential.
 module FaceProbe
@@ -213,6 +213,6 @@ if $PROGRAM_NAME == __FILE__
   when ["--rehearse"] then FaceProbe.rehearse(ENV)
   when ["--rehearse", "--webrick"] then FaceProbe.rehearse(ENV, transport: "webrick")
   when ["--webrick-child"] then FaceProbe.webrick_child(ENV)
-  else abort "usage: ruby web/probe.rb [--rehearse [--webrick]]"
+  else abort "usage: ruby RAILS/master/probe.rb [--rehearse [--webrick]]"
   end
 end

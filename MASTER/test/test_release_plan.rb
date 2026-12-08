@@ -83,7 +83,7 @@ class TestReleasePlan < Minitest::Test
     with_checkout do |root|
       out = StringIO.new
       Deploy::ReleasePlan.new(root: root, io: out).run("all")
-      %w[MASTER/web RAILS/brgen RAILS/__shared OPENBSD/mirror].each do |path|
+      %w[RAILS/master RAILS/brgen RAILS/__shared OPENBSD/mirror].each do |path|
         assert_match(/source0: #{Regexp.escape(path)} tree [0-9a-f]{40,64}/, out.string)
       end
     end
@@ -106,10 +106,10 @@ class TestReleasePlan < Minitest::Test
     Dir.mktmpdir do |root|
       FileUtils.mkdir_p(File.join(root, "OPENBSD/data"))
       FileUtils.mkdir_p(File.join(root, "RAILS/brgen/bin"))
-      FileUtils.mkdir_p(File.join(root, "MASTER/web"))
+      FileUtils.mkdir_p(File.join(root, "RAILS/master"))
       FileUtils.mkdir_p(File.join(root, "OPENBSD/mirror/etc"))
       FileUtils.mkdir_p(File.join(root, "RAILS/__shared"))
-      File.write(File.join(root, "MASTER/web/index.html"), "<html></html>")
+      File.write(File.join(root, "RAILS/master/index.html"), "<html></html>")
       File.write(File.join(root, "OPENBSD/mirror/etc/httpd.conf"), "# fixture\n")
       File.write(File.join(root, "RAILS/__shared/README.md"), "fixture\n")
       File.write(File.join(root, "RAILS/brgen/bin/ci"), "#!/bin/sh\nexit 0\n")
@@ -120,7 +120,7 @@ class TestReleasePlan < Minitest::Test
             domain: ai.brgen.no
             port: 53187
             deploy_script: OPENBSD/bin/vps_deploy_master.sh
-            deploy_root: MASTER/web
+            deploy_root: RAILS/master
           brgen:
             domain: brgen.no
             port: 38182
