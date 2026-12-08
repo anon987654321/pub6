@@ -375,19 +375,22 @@ The local `series_plan` action returns up to 24 proposed sittings before any pai
 ## Default selfie route
 
 `ruby STUDIO/lora/photograph.rb --selfie-series --subject NAME` uses the
-subject's `references/` photographs when present. With none, it falls back to
-the published `sources/`: up to four recent `sources/additional/` photographs
-and four archive `sources/` photographs. It sends them to the catalogue's
-default reference engine, `google/nano-banana-2.1`, and records `engine` and
-`reference_photographs` in the subject's `ledger.jsonl`. Without references the
-series uses the pinned LoRA. `--engine` and `--inference-profile` remain
-explicit overrides; no new flag is required for the default.
+subject's pinned, reviewed LoRA by default. When the subject has no reviewed
+LoRA it falls back to the `references/` photographs, then to the published
+`sources/`: up to four recent `sources/additional/` photographs and four archive
+`sources/` photographs, sent to the catalogue's default reference engine,
+`google/nano-banana-2.1`. The ledger records `engine` and
+`reference_photographs`. `--engine` and `--inference-profile` remain explicit
+overrides; no new flag is required for the default.
 
 Each render also records an ArcFace cosine under `likeness` in `ledger.jsonl`.
-The scorer runs only with separate likeness-review consent, an eligible independent holdout set and `insightface` installed for `python3` (or the interpreter named by `STUDIO_INSIGHTFACE_PYTHON`). Without those prerequisites the state is `INCONCLUSIVE`, never PASS. Generation reference images are not used as review evidence. A cosine below `0.55` is `FAIL`; review it before
-publishing. The house sitting keeps portrait-distance geometry with selfie
+The scorer runs only with separate likeness-review consent, an eligible independent holdout set and the Ruby `onnxruntime` and `numo-narray` gems with the buffalo_l models (default `~/.insightface/models/buffalo_l`; override with `STUDIO_FACE_MODELS`). ffmpeg and ffprobe decode and resize pixels. Without those prerequisites the state is `INCONCLUSIVE`, never PASS. Generation reference images are not used as review evidence. A cosine below `0.55` is `FAIL`; review it before publishing. The house sitting keeps portrait-distance geometry with selfie
 framing (README §1); `Selfie.phone_selfie` is an explicit arm's-length
 distortion study, not the default.
+
+## Free compute
+
+Audit, likeness, evaluation, validation and postpro are local and free; they need only Ruby, ffmpeg and libvips. Training is the one paid step. Export the exact subject package with `ruby STUDIO/lora/train.rb --subject NAME --package-only`, then run that package on a free GPU (Kaggle or Colab) if you accept the third-party data exposure. Replicate remains the default because it keeps the subject photographs inside the existing provider relationship and produces a receipt; do not trade likeness or privacy for free GPU time.
 
 ## Prompting the models you can reach
 

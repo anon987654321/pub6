@@ -308,9 +308,12 @@ STUDIO/lora/selfies/dilla.mp3
 
 # --- STUDIO/lora subject data -----------------------------------------------
 #
-# Subject data is local by default: source photographs, reference images,
-# descriptors, consent and evidence must not be added by reflex. These rules
-# protect future files; they do NOT untrack the copies already in Git history.
+# Raw subject data is local by default: source photographs, reference images,
+# descriptors, consent and evidence must not be added by reflex. Sources are
+# low-quality generation inputs, kept only until the curated set is made and
+# then discarded. The captioned dataset/ is the reviewed training set and is
+# tracked. These rules protect future files; they do NOT untrack the copies
+# already in Git history.
 STUDIO/lora/*/sources/
 STUDIO/lora/*/references/
 STUDIO/lora/*/subject.env
@@ -319,7 +322,6 @@ STUDIO/lora/*/evidence/
 STUDIO/lora/*/weights/
 STUDIO/lora/*/out/
 STUDIO/lora/*/retouched/
-STUDIO/lora/*/dataset/
 STUDIO/lora/*/dataset_*/
 STUDIO/lora/*/ledger.jsonl
 
@@ -441,3 +443,12 @@ STUDIO/lora/*_chronophoto.png.json
 !STUDIO/lora/*_depth_warp.mp4.json
 !STUDIO/lora/*_chronophoto.png
 !STUDIO/lora/*_chronophoto.png.json
+
+# Generated Avedon stills and promo cuts: replaceable output, not source.
+# The raw still, its capture receipt, the assembled promo and its plan stay out
+# of git; the graded still (postpro_*.png) is already covered above.
+STUDIO/lora/avedon_*.png
+STUDIO/lora/avedon_*.png.json
+STUDIO/lora/*-promo.mp4
+STUDIO/lora/*-promo.promo.json
+STUDIO/lora/postpro_*.json

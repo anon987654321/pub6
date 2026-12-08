@@ -182,7 +182,11 @@ module Studio
       if staging_root && File.directory?(staging_root) && !File.symlink?(staging_root) && !Dir.empty?(staging_root)
         report["recovery_staging_root"] = staging_root
       end
-      write_report(report) rescue nil
+      begin
+        write_report(report)
+      rescue StandardError => error
+        warn("merethe-prepare: could not write report: #{error.class}: #{error.message}")
+      end
       report
     ensure
       # Remove only an empty staging directory. Never recursively discard staged assets.

@@ -362,6 +362,10 @@ module Studio
       SKIN = "visible pores and fine vellus hair, uneven skin texture across the " \
              "face, subsurface scattering warming the light through the ears and " \
              "nostrils, natural asymmetry"
+      # For a subject whose likeness should stay soft, the texture clause is the
+      # difference between honest skin and a face aged by the prompt.
+      SKIN_SOFT = "smooth, even skin with natural warmth, soft light across the " \
+                  "face, subtle texture only where the light catches it, natural asymmetry"
       LIGHT = "one clear light direction with a real shadow side, catchlights in " \
               "both eyes shaped by the source, highlights rolling off with retained texture"
       FOCUS = "sharp focus on the nearest eye"
@@ -373,11 +377,18 @@ module Studio
                     "every visible object serving the frame"
       PHOTOGRAPHIC_CRAFT = [GEOMETRY, LIGHT, SKIN, FOCUS, COMPOSITION, "no text in the frame"].join(", ")
 
-      def self.photographic(words)
+      def self.photographic(words, skin: SKIN)
         # Phone perspective is an intentional alternative, not a contradiction
         # appended to portrait-distance geometry.
-        tail = words.to_s.include?("24mm-equivalent phone lens") ? [LIGHT, SKIN, FOCUS, COMPOSITION] : [PHOTOGRAPHIC_CRAFT]
+        craft = [GEOMETRY, LIGHT, skin, FOCUS, COMPOSITION, "no text in the frame"].join(", ")
+        tail = words.to_s.include?("24mm-equivalent phone lens") ? [LIGHT, skin, FOCUS, COMPOSITION] : [craft]
         [words, *tail].compact.join(", ")
+      end
+
+      # A subject whose reference set reads younger than a hard texture clause
+      # would render. This is a look decision, not a likeness override.
+      def self.skin_for(subject)
+        subject.to_s == "ragnhild" ? SKIN_SOFT : SKIN
       end
 
       # A shot is a capture plan and a single laboratory decision, not a stack

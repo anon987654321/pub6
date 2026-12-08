@@ -321,6 +321,15 @@ module Studio
           digest = dataset_digest(dataset)
           zip_path = build_training_zip(subject, dataset, digest)
 
+          configured_steps = STANDARD.dig("subject_overrides", subject, "training_steps") ||
+                             STANDARD.fetch("replicate").fetch("training_steps")
+          training_steps = begin
+            Integer(configured_steps)
+          rescue TypeError, ArgumentError
+            raise Error, "#{subject}: training_steps must be an integer"
+          end
+          raise Error, "#{subject}: training_steps must be 400..1500" unless training_steps.between?(400, 1500)
+
           {
             "subject" => subject,
             "subject_directory" => subject_directory,
@@ -329,7 +338,7 @@ module Studio
             "destination" => destination,
             "model_directory" => model_directory,
             "trigger_word" => plan.fetch("trigger_word"),
-            "training_steps" => STANDARD.fetch("replicate").fetch("training_steps"),
+            "training_steps" => training_steps,
             "lora_type" => STANDARD.fetch("replicate").fetch("lora_type"),
             "seed" => STANDARD.fetch("replicate").fetch("seed"),
           }

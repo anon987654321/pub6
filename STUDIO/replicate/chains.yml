@@ -10,8 +10,10 @@
 # (`image`, `input_image`, `start_image`, `first_frame_image`), so a step only
 # names the inputs it actually decides.
 #
-# There is no video chain yet: the catalogue has no video-to-video stage, so
-# motion is one image-to-video call followed by the local video grade.
+# The chains above are linear image-to-image passes. `spectacle` below is a
+# typed graph (image, depth, mask, video, audio, mesh) run by
+# `Chain.run_graph`; `Chain.plan` validates it and estimates cost without
+# spending.
 
 stills:
   # restore-image takes no prompt: it repairs what it is given.
@@ -70,3 +72,150 @@ vintage:
       prompt_strength: 0.2
       aspect_ratio: "2:3"
       output_format: png
+
+# A long chain of radically different model types: portrait, depth, mask,
+# upscale, motion, restyle, local tape degradation, repair, score, 3D, cut.
+# `$source` is the starting frame; `$id` is an earlier step's output.
+spectacle:
+  - id: portrait
+    model: google/nano-banana
+    produces: image
+    inputs:
+      prompt: >-
+        A black-and-white portrait photograph in the style of Richard Avedon.
+        The subject stands frontally against a plain seamless white studio
+        background, looking directly into the lens. Even, high-key, frontal
+        studio light with open shadows; sharp focus on the eyes; visible skin
+        texture and pores. Full tonal range with luminous whites and deep
+        blacks. No props, no background detail. 8x10 large-format view-camera
+        look, black film border retained, full-frame, unretouched, honest and
+        unglamorous.
+      image_input: ["$source"]
+      aspect_ratio: "4:5"
+      output_format: png
+  - id: gate
+    local: gate
+    produces: image
+    inputs:
+      candidate: "$portrait"
+      reference: "$reference"
+  - id: depth
+    model: cjwbw/depth-anything
+    produces: image
+    inputs:
+      image: "$portrait"
+  - id: mask
+    model: meta/sam-2
+    produces: image
+    inputs:
+      image: "$portrait"
+  - id: upscale
+    model: philz1337x/clarity-pro-upscaler
+    produces: image
+    inputs:
+      image: "$portrait"
+      scale_factor: 2
+      creativity: -2
+      output_format: png
+  - id: motion
+    model: bytedance/seedance-1.5-pro
+    produces: video
+    timeout: 900
+    inputs:
+      image: "$upscale"
+      prompt: >-
+        Slow, almost imperceptible motion: the subject breathes, blinks once,
+        and holds the direct gaze. The camera does not move. No new objects,
+        no change of clothing, no change of background.
+      duration: 6
+      resolution: "720p"
+      generate_audio: false
+  - id: restyle
+    model: wan-video/wan-2.7-videoedit
+    produces: video
+    timeout: 900
+    inputs:
+      video: "$motion"
+      prompt: >-
+        Restyle as a 1960s black-and-white television broadcast: soft
+        halation, fine grain, slight vertical hold wobble, deep blacks and
+        blown highlights. Keep the face, framing and motion exactly.
+      duration: 6
+      resolution: "720p"
+  - id: degrade
+    local: degrade
+    produces: video
+    inputs:
+      media: "$restyle"
+      mode: vhs
+      intensity: 0.6
+  - id: heal
+    model: wan-video/wan-2.7-videoedit
+    produces: video
+    timeout: 900
+    inputs:
+      video: "$degrade"
+      prompt: >-
+        Restore the damaged signal: remove tape noise and colour fringing,
+        stabilise the frame, and recover the face and skin texture. Keep the
+        motion and framing.
+      duration: 6
+      resolution: "720p"
+  - id: score
+    model: minimax/music-1.5
+    produces: audio
+    timeout: 600
+    inputs:
+      prompt: >-
+        Sparse, unsettling chamber music for a black-and-white portrait film:
+        low strings, a single struck piano note, long silences.
+      duration: 6
+  - id: mesh
+    model: firtoz/trellis
+    produces: mesh
+    timeout: 900
+    inputs:
+      images: ["$upscale"]
+  - id: assemble
+    local: assemble
+    produces: file
+    inputs:
+      video: "$heal"
+      audio: "$score"
+      out: "spectacle.mp4"
+
+# The cheap verification slice: one portrait, the identity gate, a depth map,
+# then the local destructive pass. No video, no upscale, no 3D. It proves the
+# graph executor end to end before a full spectacle run.
+slice:
+  - id: portrait
+    model: google/nano-banana
+    produces: image
+    inputs:
+      prompt: >-
+        A black-and-white portrait photograph in the style of Richard Avedon.
+        The subject stands frontally against a plain seamless white studio
+        background, looking directly into the lens. Even, high-key, frontal
+        studio light with open shadows; sharp focus on the eyes; visible skin
+        texture and pores. Full tonal range, full-frame, black film border.
+      image_input: ["$source"]
+      aspect_ratio: "4:5"
+      output_format: png
+  - id: gate
+    local: gate
+    produces: image
+    inputs:
+      candidate: "$portrait"
+      reference: "$reference"
+  - id: depth
+    model: cjwbw/depth-anything
+    produces: image
+    inputs:
+      image: "$portrait"
+  - id: degrade
+    local: degrade
+    produces: image
+    inputs:
+      media: "$depth"
+      mode: vhs
+      intensity: 0.6

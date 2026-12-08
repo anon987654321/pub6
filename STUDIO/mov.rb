@@ -1812,7 +1812,11 @@ def content_exclusion(meta)
   return "metadata unavailable" unless meta.is_a?(Hash)
   released = meta["released"].to_s
   if released.match?(/\A\d{4}-\d{2}-\d{2}/)
-    date = Date.iso8601(released[0, 10]) rescue nil
+    date = begin
+      Date.iso8601(released[0, 10])
+    rescue Date::Error
+      nil
+    end
     return "not yet released" if date && date > Date.today
   end
   genres = Array(meta["genres"] || meta["genre"]).map { |g| title_identity(g) }
@@ -2357,7 +2361,11 @@ def sparql(query, tries: 2)
       nil
     end
     if res&.code == "200"
-      rows = JSON.parse(res.body).dig("results", "bindings") rescue nil
+      rows = begin
+        JSON.parse(res.body).dig("results", "bindings")
+      rescue JSON::ParserError, TypeError
+        nil
+      end
       return rows if rows.is_a?(Array)
     end
     sleep(2 * (n + 1)) if n + 1 < tries

@@ -230,7 +230,11 @@ module Postpro
           end
           if monotonic >= deadline
             terminate_child(pid, group: true)
-            Process.waitpid(pid) rescue nil
+            begin
+              Process.waitpid(pid)
+            rescue Errno::ECHILD
+              nil
+            end
             log.rewind
             raise Unavailable,
                   "#{File.basename(args.first)} exceeded the video runtime budget: " \

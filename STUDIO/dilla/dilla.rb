@@ -1271,7 +1271,7 @@ module Dilla
     def melody_events(chord, slot, plan)
       style = (@progress["feel"] || {}).fetch("melody", "dorian_moan")
       motif = Array(@progress["melody_midi"]).filter_map do |note|
-        value = Integer(note) rescue nil
+        value = Integer(note, exception: false)
         value if value && value.between?(48, 84)
       end
       return [] if motif.empty? && @rng.chance(0.22)

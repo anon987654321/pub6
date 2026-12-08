@@ -27,3 +27,9 @@ source_rights:
       covers: generation_use, provider_processing, training_use, model_publication,
         model_distribution
       stored_at: evidence/training_dataset-rights.txt
+    subject_sources:
+      granted_by: OpenHands operator instruction
+      granted_on: '2026-12-08'
+      covers: generation_use, provider_processing, training_use, model_publication,
+        model_distribution
+      stored_at: evidence/subject_sources-rights.txt

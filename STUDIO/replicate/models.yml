@@ -288,3 +288,24 @@ training:
   replicate/fast-flux-kontext-trainer:
     inputs: [input_images, kontext_prompt_instruction, training_steps, seed, hf_repo_id, hf_token]
     note: "Trains a Kontext edit LoRA from paired images (x_start.jpg/x_end.jpg, optional x.txt captions); kontext_prompt_instruction is the trigger when captions are absent, training_steps defaults to 1000. The destination model is set on the training call, not in inputs."
+
+# Repligen graph models: stages that are not part of the everyday photo or
+# film path but are available to a typed chain. Pricing is deliberately absent
+# where the rate card is not pinned in this catalogue; the planner then reports
+# the step's cost as unknown rather than guessing.
+repligen:
+  bytedance/seedance-1.5-pro:
+    inputs: [prompt, image, duration, resolution, aspect_ratio, generate_audio]
+    note: "Joint audio-video, up to 12 s, 720p; the image-to-video stage."
+  wan-video/wan-2.7-videoedit:
+    inputs: [video, prompt, duration, resolution, aspect_ratio, audio_setting, reference_image]
+    note: "Video-to-video restyle and repair."
+  cjwbw/depth-anything:
+    inputs: [image, encoder]
+    note: "Monocular depth map; a structural branch for the chain."
+  meta/sam-2:
+    inputs: [image, use_m2m, points_per_side, pred_iou_thresh, stability_score_thresh]
+    note: "Subject segmentation mask."
+  firtoz/trellis:
+    inputs: [images, texture_size, mesh_simplify, generate_color, generate_model, generate_normal, save_gaussian_ply, randomize_seed, seed]
+    note: "Image-to-3D mesh; the sculptural branch."

@@ -40,6 +40,24 @@ module Studio
           upload_binary(path, mime: "application/zip")
         end
 
+        # Upload non-image media for a graph step. Images keep using
+        # upload_file; this adds the MIME types a chain needs (video, audio,
+        # mesh) without widening the image path.
+        def upload_media(path, subject:)
+          mime = {
+            ".jpg" => "image/jpeg", ".jpeg" => "image/jpeg", ".png" => "image/png",
+            ".webp" => "image/webp", ".gif" => "image/gif",
+            ".mp4" => "video/mp4", ".mov" => "video/quicktime", ".webm" => "video/webm",
+            ".mp3" => "audio/mpeg", ".wav" => "audio/wav", ".m4a" => "audio/mp4",
+            ".glb" => "model/gltf-binary", ".gltf" => "model/gltf+json"
+          }[File.extname(path).downcase]
+          raise ArgumentError, "unsupported media type #{File.extname(path)}" unless mime
+
+          authorize_subject!(subject, action: :generation)
+          validate_upload_source!(path)
+          upload_binary(path, mime:)
+        end
+
         private
 
         def authorize_subject!(subject, action:)
@@ -193,11 +211,13 @@ module Studio
           timeout = operation_timeout!(timeout, "training timeout")
           photos_zip_url = training_zip_url!(photos_zip_url)
           standards = TRAINING_STANDARDS.fetch("replicate")
+          expected_steps = TRAINING_STANDARDS.dig("subject_overrides", subject_name, "training_steps") ||
+                           standards.fetch("training_steps")
           trigger_word = training_trigger_for_subject(subject_directory, trigger_word)
-          training_steps = standards.fetch("training_steps") if training_steps.nil?
+          training_steps = expected_steps if training_steps.nil?
           lora_type = standards.fetch("lora_type") if lora_type.nil?
           seed = standards.fetch("seed") if seed.nil?
-          raise ArgumentError, "training_steps must match the shared standard (#{standards.fetch("training_steps")})" unless training_steps == standards.fetch("training_steps")
+          raise ArgumentError, "training_steps must match the shared standard (#{expected_steps})" unless training_steps == expected_steps
           raise ArgumentError, "lora_type must be #{standards.fetch("lora_type").inspect}" unless lora_type == standards.fetch("lora_type")
           raise ArgumentError, "seed must match the shared standard (#{standards.fetch("seed")})" unless seed == standards.fetch("seed")
           positive_integer!(training_steps, "training_steps")

@@ -67,3 +67,10 @@ inference:
   output_format: png
   output_quality: null
   go_fast: false
+
+# A subject may lower the shared step count when the full 1000 steps bake in
+# texture. The shared value stays the default; each override is explicit and
+# bounded by train.rb to 400..1500.
+subject_overrides:
+  ragnhild:
+    training_steps: 700

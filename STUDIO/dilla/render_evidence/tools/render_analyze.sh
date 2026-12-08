@@ -3,7 +3,7 @@
 # reference canon: demucs htdemucs -> pure-node per-stem/mix analysis.
 # Resumable: skips demucs if 4 stems exist, skips existing analysis JSONs.
 # Laws: TRUTHFUL_STATUS, EXTERNAL_RESEARCH_IS_EVIDENCE_NOT_AUTHORITY.
-set -u
+set -eu
 DA="${DILLA_ANALYSIS_DIR:-/home/z/my-project/dilla-analysis}"
 RA=$DA/render_analysis
 WAV="${DILLA_RENDER_WAV:-/home/z/my-project/download/dilla-renders/dilla.wav}"

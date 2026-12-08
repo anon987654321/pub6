@@ -510,14 +510,15 @@ module Studio
         name == "$subject_lora" ? still_model : name
       end
 
-      # The engine this render reaches for first: the catalogue's default
-      # reference model when the subject has reference photographs, otherwise
-      # the pinned subject LoRA. An explicit engine is an override.
+      # The engine this render reaches for first: the pinned subject LoRA when
+      # one is configured, otherwise the catalogue's default reference model
+      # when the subject has reference photographs. An explicit engine is an
+      # override.
       def engine
         return "$subject_lora" if @lora_only
         return @engine if @engine
-        return Studio::ReplicateClient::Models.default_engine if references_available?
         return "$subject_lora" if lora_configured?
+        return Studio::ReplicateClient::Models.default_engine if references_available?
 
         Studio::ReplicateClient::Models.default_engine
       end
@@ -540,7 +541,7 @@ module Studio
       # scene text, model version, seed, output format or post-production.
       def lora_input(words, seed: nil)
         settings = Studio::ReplicateClient::TRAINING_STANDARDS.fetch("inference")
-        profile = settings.fetch("profiles").fetch(inference_profile)
+        profile = settings.fetch("profiles").fetch(@inference_profile)
         desired = {
           prompt: photographic(words),
           model: settings.fetch("model"),
@@ -781,7 +782,11 @@ module Studio
         env = subject_env
         trigger = env["TRIGGER"].to_s.strip
         trigger = training_trigger if trigger.empty?
-        capture = @compiled_capture ? words : Studio::Lora::Craft.photographic(words)
+        capture = if @compiled_capture
+                    words
+                  else
+                    Studio::Lora::Craft.photographic(words, skin: Studio::Lora::Craft.skin_for(@subject))
+                  end
         [trigger, env["DESCRIPTOR"], capture].compact.reject(&:empty?).join(", ")
       end
 
