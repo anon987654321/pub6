@@ -56,6 +56,8 @@ module Master
 
     SPECS = [
       spec("read", "Read a whole text file.", [:path], path: "path relative to the project root"),
+      spec("verification_receipt", "Read a complete failed verification receipt listed in the current repair task.", [:id],
+           id: "Exact admitted diagnostic receipt ID"),
       spec("write", "Create or replace a file with the given content.", %i[path content],
            path: "path relative to the project root", content: "complete new file content"),
       spec("edit", "Replace one exact, unique passage in a file.", %i[path old new],
@@ -94,12 +96,26 @@ module Master
     end
 
     # Repair writes are restricted to the admitted files, not model promises.
-    def with_write_scope(paths)
+    def with_write_scope(paths, diagnostic_receipts: [])
       previous = @write_scope
+      previous_diagnostics = @diagnostic_receipts
       @write_scope = paths.map { |path| resolve(path) }.freeze
+      @diagnostic_receipts = diagnostic_receipts.dup.freeze
       yield
     ensure
       @write_scope = previous
+      @diagnostic_receipts = previous_diagnostics
+    end
+
+    def tool_verification_receipt(args)
+      id = args.fetch("id")
+      raise Denied, "diagnostic receipt outside current repair task" unless @diagnostic_receipts&.include?(id)
+
+      event = @ledger.receipts.find { |entry| entry.id == id && entry.run? && !entry.ok && entry.verification }
+      raise Denied, "failed verification receipt unavailable: #{id}" unless event
+
+      @ledger.record(tool: "verification_receipt", target: id, ok: true, before: sha(event.output.to_s))
+      JSON.generate(event.to_h)
     end
 
     def tool_read(args)

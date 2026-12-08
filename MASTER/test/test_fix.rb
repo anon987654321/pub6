@@ -385,7 +385,10 @@ class TestFix < Minitest::Test
     task = provider.requests.fetch(2).fetch(:history).first.fetch(:text)
     failure = @ledger.receipts.select { |r| r.run? && !r.ok }.last
     assert_includes task, "Failed runtime-owned verification receipts"
-    assert_includes task, JSON.generate(failure.to_h)
+    assert_includes task, failure.id
+    assert_includes task, Digest::SHA256.hexdigest(failure.output)
+    refute_includes task, JSON.generate(failure.to_h)
+    assert_includes task, "verification_receipt"
     assert_includes task, "preserve test expectations"
     assert_equal 8, provider.requests.size
     assert @log.lines.any? { |line| line.include?("plateau at pass 3") }

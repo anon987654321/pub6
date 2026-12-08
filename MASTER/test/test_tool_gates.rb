@@ -19,6 +19,19 @@ class TestToolGates < Minitest::Test
     FileUtils.remove_entry(@dir) if @dir && File.directory?(@dir)
   end
 
+  def test_verification_receipt_is_complete_and_admitted_only
+    output = "failure\n" * 1000
+    event = @ledger.record(tool: "run", target: ".: rake test", ok: false, exit: 1,
+                           verification: "test_suite", output: output)
+    assert_match(/outside current repair task/, @tools.call("verification_receipt", "id" => event.id))
+    @tools.with_write_scope(["ok.txt"], diagnostic_receipts: [event.id]) do
+      assert_equal JSON.parse(JSON.generate(event.to_h)), JSON.parse(@tools.call("verification_receipt", "id" => event.id))
+      assert_equal Digest::SHA256.hexdigest(output), @ledger.receipts.last.before
+      assert_match(/outside current repair task/, @tools.call("verification_receipt", "id" => "r999"))
+    end
+    assert_match(/outside current repair task/, @tools.call("verification_receipt", "id" => event.id))
+  end
+
   def test_unknown_tool_is_denied
     out = @tools.call("explode", {})
     assert_match(/error: unknown tool/, out)
