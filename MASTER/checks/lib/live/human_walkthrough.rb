@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "net/http"
-require_relative "../../../../OPENBSD/lib/deploy_inventory"
+require_relative "../../../lib/master/deploy_inventory"
 require_relative "../../support/check_result"
 require_relative "../../../lib/master/production_host"
 

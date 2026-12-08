@@ -1,0 +1,4 @@
+# Operator connection identity. The constitution owns release policy.
+meta:
+  vps: dev@brgen.no
+  ssh_identity_file: ~/.ssh/id_ed25519_brgen

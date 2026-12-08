@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
 require "net/http"
-require_relative "../../../OPENBSD/lib/deploy_inventory"
-require_relative "../../../OPENBSD/lib/check_result"
+require_relative "../../lib/master/deploy_inventory"
+require_relative "../../checks/support/check_result"
 require_relative "../../lib/master/production_host"
 
 module Deploy
@@ -13,9 +13,8 @@ module Deploy
       inventory = Inventory.new(root:)
       manifest = YAML.safe_load_file(File.join(root, "RAILS", "crawl_manifest.yml")).fetch("apps")
       result = CheckResult.new
-      deployed = inventory.master_apps.to_h { |app| [app.name, [app.port, app.domain]] }
       apps = inventory.apps.to_h { |app| [app.name, [app.port, app.domain]] }
-      result.fail("deploy inventory disagrees with RAILS/apps.yml") unless apps == deployed
+      inventory.mirror_errors.each { |error| result.fail(error) }
       result.fail("crawl manifest does not cover deployed apps") unless manifest.keys.sort == apps.keys.sort
       manifest.each do |name, spec|
         port, domain = apps[name]

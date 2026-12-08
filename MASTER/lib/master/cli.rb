@@ -115,12 +115,12 @@ module Master
     def deploy(args)
       return Result.new(status: "REFUSED", reason: "deploy is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
       if args.size == 3 && args.first == "master" && args[1] == "--stage"
-        require_relative "../../../OPENBSD/lib/master_release"
+        require_relative "master_release"
         directory = Deploy::MasterRelease.new(root: @root).stage(args.last)
         return Result.new(status: "INCONCLUSIVE", reason: "source staged at #{directory}; remote identity, compatible runtime, activation and rollback unverified", reply: "")
       end
       if args.size == 4 && args.first == "master" && args[1] == "--verify-stage"
-        require_relative "../../../OPENBSD/lib/master_release"
+        require_relative "master_release"
         manifest = Deploy::MasterRelease.new(root: @root).verify(args[2], revision: args[3])
         return Result.new(status: "INCONCLUSIVE", reason: "#{manifest.fetch(:files).size} staged files verified at #{manifest.fetch(:revision)}; live deployment unverified", reply: "")
       end

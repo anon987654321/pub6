@@ -104,7 +104,7 @@ class TestReleasePlan < Minitest::Test
   def with_checkout
     skip "production" if Master::ProductionHost.detected?
     Dir.mktmpdir do |root|
-      FileUtils.mkdir_p(File.join(root, "OPENBSD/data"))
+      FileUtils.mkdir_p(File.join(root, "MASTER/data"))
       FileUtils.mkdir_p(File.join(root, "RAILS/brgen/bin"))
       FileUtils.mkdir_p(File.join(root, "RAILS/master"))
       FileUtils.mkdir_p(File.join(root, "OPENBSD/mirror/etc"))
@@ -127,7 +127,7 @@ class TestReleasePlan < Minitest::Test
             deploy_script: RAILS/brgen/brgen.sh
             deploy_root: RAILS/brgen
       YAML
-      File.write(File.join(root, "OPENBSD/data/operator.yml"), <<~YAML)
+      File.write(File.join(root, "MASTER/data/operator.yml"), <<~YAML)
         meta:
           vps: dev@brgen.no
           ssh_identity_file: /nonexistent/test-key

@@ -2,8 +2,8 @@
 
 require "open3"
 require "yaml"
-require_relative "../../../OPENBSD/lib/deploy_inventory"
-require_relative "../../../OPENBSD/lib/master_release"
+require_relative "deploy_inventory"
+require_relative "master_release"
 require_relative "production_host"
 
 module Deploy
@@ -28,7 +28,7 @@ module Deploy
                  end
       raise ArgumentError, "empty deployment scope" if selected.empty? && target != "openbsd"
 
-      config = YAML.safe_load_file(File.join(@root, "OPENBSD/data/operator.yml"))
+      config = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml"))
       host = config.fetch("meta").fetch("vps")
       identity = File.expand_path(config.fetch("meta").fetch("ssh_identity_file"))
       sha = git("rev-parse", "--verify", "HEAD")

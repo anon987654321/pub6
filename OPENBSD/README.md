@@ -3,18 +3,14 @@
 Filesystem image for **vm23** (`46.23.89.226`).
 
 vm23 is the production OpenBSD host for this repository: it runs the
-**RAILS** apps (brgen, amber, bsdports, mrdamascy, …) and **MASTER/web**.
+**RAILS** apps (brgen, amber, bsdports, mrdamascy, …) and the MASTER service.
 This tree is the host shape only — not the applications and not the
 deploy operator.
 
 Every path under `mirror/` maps 1:1 onto the host root.
 
-```sh
-# from repository root (review SSH/doas/cron/secrets first)
-doas cp -R OPENBSD/mirror/* /
-```
-
-Prefer a verified, serialized release with rollback over a blind copy.
+Install only through a verified, serialized release with rollback. Do not
+copy the mirror blindly over the host.
 Never overwrite host-only state: signed DNS zones, `/etc/*.env`, private
 keys, or a live root crontab without merging.
 
