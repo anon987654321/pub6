@@ -77,33 +77,34 @@ module Master
       @conversation = nil
     end
 
+    # Scoped commands scan paths and finish with an exit status.
+    COMMANDS = {
+      "fix" => [:fix, {}], "resume" => [:fix, { resume_only: true }],
+      "check" => [:check, {}], "deploy" => [:deploy, {}], "lint" => [:lint, {}],
+      "voice" => [:render_voice, {}], "models" => [:prepare_models, {}],
+      "research" => [:research_command, {}], "browse" => [:browse_command, {}],
+      "capture" => [:capture, {}], "council-tally" => [:council_tally, {}],
+      "probe" => [:probe, {}], "grep" => [:repo_grep, {}], "affected" => [:affected, {}]
+    }.freeze
+    # Commands that answer inline without the finish wrapper.
+    DIRECT_COMMANDS = {
+      "law" => :law, "status" => :status, "agent-contracts" => :agent_contracts,
+      "sandbox" => :sandbox, "photo-review" => :photo_review
+    }.freeze
+
     def dispatch(argv)
       command, *paths = argv
-      case command
-      when nil then repl
-      when "fix" then finish(fix(paths))
-      when "resume" then finish(fix(paths, resume_only: true))
-      when "check" then finish(check(paths))
-      when "deploy" then finish(deploy(paths))
-      when "lint" then finish(lint(paths))
-      when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
-      when "law" then law(paths)
-      when "status" then status
-      when "voice" then finish(render_voice(paths))
-      when "agent-contracts" then agent_contracts(paths)
-      when "sandbox" then sandbox(paths)
-      when "models" then finish(prepare_models(paths))
-      when "research" then finish(research_command(paths))
-      when "browse" then finish(browse_command(paths))
-      when "photo-review" then photo_review(paths)
-      when "capture" then finish(capture(paths))
-      when "council-tally" then finish(council_tally(paths))
-      when "probe" then finish(probe(paths))
-      when "grep" then finish(repo_grep(paths))
-      when "affected" then finish(affected(paths))
-      when "help", "-h", "--help" then show(HELP)
-      else unknown_command(command)
-      end
+      return repl if command.nil?
+      return show(HELP) if %w[help -h --help].include?(command)
+
+      scoped = COMMANDS[command]
+      return finish(method(scoped.first).call(paths, **scoped.last)) if scoped
+
+      direct = DIRECT_COMMANDS[command]
+      return method(direct).call(paths) if direct
+      return show(Constitution.load.system_prompt(full: paths.include?("--full"))) if command == "prompt"
+
+      unknown_command(command)
     end
 
     def research_command(paths)
