@@ -52,6 +52,22 @@ class TestRailsCapture < Minitest::Test
     assert_equal "http://markedsplass.brgen.no:4123/listings", capture.send(:local, "https://markedsplass.brgen.no/listings?page=2#top", 4123)
   end
 
+  def test_every_inventory_host_is_a_crawl_root
+    FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
+    File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")
+    File.write(File.join(@dir, "RAILS", "apps.yml"), <<~YAML)
+      apps:
+        city:
+          domain: city.no
+          mobile:
+            city: { android: { package: no.city } }
+            dating: { host: dating.city.no }
+            radio: { host: radio.city.no }
+    YAML
+    capture = Master::RailsCapture.new(root: @dir, app: "RAILS/city", ledger: @ledger)
+    assert_equal %w[city.no dating.city.no radio.city.no], capture.instance_variable_get(:@hosts)
+  end
+
   def test_slug_names_the_tracked_screenshot_by_host_and_path
     slug = Master::RailsCapture.method(:slug)
     assert_equal "brgen_brgen_no", slug.call("brgen", "http://brgen.no:3921/")

@@ -128,9 +128,12 @@ module Master
       @app_dir = File.join(@root, "RAILS", @app)
       raise ArgumentError, "no Rails app at RAILS/#{@app}" unless File.file?(File.join(@app_dir, "bin", "rails"))
 
-      @domain = YAML.safe_load_file(File.join(@root, "RAILS", "apps.yml"), aliases: false)
-                    .fetch("apps").fetch(@app, {}).fetch("domain", nil)
+      entry = YAML.safe_load_file(File.join(@root, "RAILS", "apps.yml"), aliases: false).fetch("apps").fetch(@app, {})
+      @domain = entry["domain"]
       raise ArgumentError, "RAILS/apps.yml gives #{@app} no domain" if @domain.to_s.empty?
+
+      # A host the inventory names is a front page even when nothing links to it.
+      @hosts = [@domain, *entry.fetch("mobile", {}).values.filter_map { |app| app["host"] if app.is_a?(Hash) }].uniq
 
       @ledger = ledger
       @io = io
@@ -203,7 +206,7 @@ module Master
     end
 
     def crawl(browser, port)
-      queue = ["http://#{@domain}:#{port}/"]
+      queue = @hosts.map { |host| "http://#{host}:#{port}/" }
       seen = {}
       pages = []
       until queue.empty? || pages.size >= @limit
