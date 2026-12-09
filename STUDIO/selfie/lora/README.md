@@ -6,6 +6,13 @@ ledgers and `out/` stay local; do not add them to Git by reflex. The subject
 must grant the action at hand, and the source rights must cover it, before a
 render or upload.
 
+Git does not preserve private directory and file modes. In a local checkout,
+restore them explicitly before validating:
+
+    rake -f STUDIO/repligen/Rakefile secure
+
+This does not create consent, authorize training, or upload anything.
+
 - `johann` — trained subject LoRA, likeness reviewed.
 - `ragnhild` — trained subject LoRA, likeness reviewed.
 - `wenche` — reference-photograph route; no trained LoRA. The four curated

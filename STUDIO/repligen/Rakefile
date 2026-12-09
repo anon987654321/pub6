@@ -9,6 +9,13 @@ require "json"
 STUDIO_ROOT = File.expand_path("..", __dir__)
 RUBY = RbConfig.ruby
 
+desc "Restore owner-only permissions on private LoRA subject trees"
+task :secure do
+  require_relative "../selfie/migrate_local"
+  names = Studio::Lora::LocalMigration.restore_private_modes!
+  puts "secure0: #{names.size} private subject tree(s) set owner-only"
+end
+
 desc "Load every STUDIO entrypoint and prove the contracts answer"
 task :check do
   require_relative "doctor"

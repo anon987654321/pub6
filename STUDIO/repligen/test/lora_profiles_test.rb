@@ -7,6 +7,36 @@ require "yaml"
 require_relative "../../selfie/validate"
 
 class TestStudioLoraValidator < Minitest::Test
+  def test_private_mode_restoration_refuses_links_before_changing_any_entry
+    require_relative "../../selfie/migrate_local"
+    migration = Studio::Lora::LocalMigration
+    Dir.mktmpdir do |dir|
+      root = File.realpath(dir)
+      subject = File.join(root, "fixture")
+      FileUtils.mkdir_p(subject, mode: 0o755)
+      marker = File.join(subject, "train.yaml")
+      outside = File.join(root, "outside")
+      File.write(marker, "schema: 1")
+      File.write(outside, "unchanged")
+      File.chmod(0o644, marker)
+      File.chmod(0o644, outside)
+      link = File.join(subject, "link")
+      File.link(outside, link)
+      assert_raises(migration::Error) { migration.restore_private_modes!(root:) }
+      assert_equal 0o644, File.stat(outside).mode & 0o777
+      assert_equal 0o644, File.stat(marker).mode & 0o777
+      File.unlink(link)
+      File.symlink(outside, link)
+      assert_raises(migration::Error) { migration.restore_private_modes!(root:) }
+      File.unlink(link)
+      assert_equal ["fixture"], migration.restore_private_modes!(root:)
+      assert_equal 0o700, File.stat(subject).mode & 0o777
+      assert_equal 0o600, File.stat(marker).mode & 0o777
+      assert_equal 0o644, File.stat(outside).mode & 0o777
+      assert_raises(migration::Error) { migration.restore_private_modes!(root:, env: { "MASTER_PRODUCTION" => "1" }) }
+    end
+  end
+
   def test_repository_profiles_are_discovered_without_provider_calls
     report = Studio::Lora::Validator.new.validate_all
     names = report.fetch("subjects").map { |item| item.fetch("subject") }
