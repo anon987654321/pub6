@@ -38,9 +38,33 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, "((turnBusy ? 1 : 0) - signal)"
     assert_includes page, "prefers-reduced-motion: reduce"
     assert_includes page, "signal = still ? 0 :"
-    assert_includes page, "!turnBusy && !analyser && signal < .001"
+    assert_includes page, "now - lastDraw >= 32"
+    assert_includes page, "if (paused || document.hidden) return"
+    refute_includes page, "draw(now, true);\n    scheduleMask()"
     assert_includes page, "document.hidden"
     assert_equal 1, page.scan(/function tick\(/).size
+  end
+
+  def test_living_face_has_bounded_local_parallax_and_idle_breath
+    assert_includes page, 'window.addEventListener("pointermove"'
+    assert_includes page, 'window.addEventListener("deviceorientation", orient)'
+    assert_includes page, 'await sensor.requestPermission() !== "granted"'
+    assert_includes page, 'const clamp = n => Math.max(-1, Math.min(1, n))'
+    assert_includes page, '.018 * Math.sin(t * 1.35)'
+    assert_includes page, 'gazeX + (targetX - gazeX) * ease'
+    assert_includes particles, 'uniform float pitch;'
+    assert_includes particles, 'Math.cos(state.pitch || 0)'
+    assert_includes particles, 'gl.uniform1f(uniforms.pitch, state.pitch || 0)'
+  end
+
+  def test_terminal_connection_is_explicit_and_keeps_token_out_of_history
+    assert_includes page, 'requestTurn("/status", access)'
+    assert_includes page, 'command.disabled = send.disabled = !token'
+    assert_includes page, 'history.push(line)'
+    assert_includes page, 'line === "/quit" || line === "/exit"'
+    refute_includes page, "localStorage"
+    refute_includes page, "sessionStorage"
+    assert_includes page, 'credentials: "omit"'
   end
 
   def test_idle_mask_shares_the_original_carriers_and_stops_for_activity
@@ -79,7 +103,8 @@ class MasterWebFaceContractTest < Minitest::Test
   def test_approved_face_composition_and_controls
     assert_includes page, "<h1>ai.brgen.no</h1>"
     refute_includes page, "<h1>MASTER</h1>"
-    assert_includes page, "Helvetica, Arial, sans-serif"
+    assert_includes page, 'font: 700 clamp(.9375rem, 2.8vw, 1.125rem)/1 "Helvetica Neue", Helvetica, Arial, sans-serif'
+    assert_includes page, "letter-spacing: -.03em"
     assert_includes page, "background: #080808"
     assert_includes page, "grid-template-rows: auto minmax(0, 1fr) auto"
     assert_includes page, "height: 100%; max-height: 860px"
