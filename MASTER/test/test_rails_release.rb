@@ -2,7 +2,7 @@
 
 require_relative "helper"
 require "stringio"
-require_relative "../../RAILS/operator/release"
+require_relative "../tools/rails/operator/release"
 
 # The release's decisions, against a scripted vm23. Build and boot run for
 # real only in `master deploy APP --release`; here they are stubbed so each

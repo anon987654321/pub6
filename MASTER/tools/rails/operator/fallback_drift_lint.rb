@@ -2,7 +2,7 @@
 
 require "set"
 require_relative "../../master_design"
-require_relative "../../../../RAILS/operator/brgen_vertical_surfaces"
+require_relative "brgen_vertical_surfaces"
 require_relative "../../../lib/master/log"
 
 module Operator

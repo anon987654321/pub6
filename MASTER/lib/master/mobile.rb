@@ -19,22 +19,34 @@ module Master
       home = File.realpath(home)
       directory = File.join(home, ".shortcuts")
       path = File.join(directory, "MASTER")
-      if args.empty?
-        Log.out("mobile", "Termux foreground; no background service", io: io)
-        Log.out("mobile", "speech #{Voice.on_path?('termux-tts-speak', env) ? 'available; opt in with /tts' : 'unavailable'}", io: io)
-        Log.out("mobile", "microphone #{Voice.microphone(env) || 'unavailable'}", io: io)
-        Log.out("mobile", "widget #{File.file?(path) && !File.symlink?(path) ? 'shortcut exists' : 'not installed'}", io: io)
-        return result("PASS", "mobile capabilities inspected; Android widget and permissions unverified")
-      end
+      return inspect_capabilities(path, env, io) if args.empty?
 
       source = launcher(root)
-      if args == ["--install-widget"]
-        Dir.mkdir(directory, 0o700) unless File.exist?(directory) || File.symlink?(directory)
-        validate_directory(directory)
-        File.open(path, File::WRONLY | File::CREAT | File::EXCL | File::NOFOLLOW, 0o700) { |file| file.write(source) }
-        return result("PASS", "created #{path}; add or refresh Termux:Widget on your home screen")
-      end
+      return install_widget(directory, path, source) if args == ["--install-widget"]
 
+      remove_widget(directory, path, source)
+    rescue Errno::EEXIST
+      result("REFUSED", "shortcut already exists; left unchanged")
+    rescue ArgumentError, KeyError, SystemCallError, IOError => error
+      result("INCONCLUSIVE", error.message)
+    end
+
+    def inspect_capabilities(path, env, io)
+      Log.out("mobile", "Termux foreground; no background service", io: io)
+      Log.out("mobile", "speech #{Voice.on_path?('termux-tts-speak', env) ? 'available; opt in with /tts' : 'unavailable'}", io: io)
+      Log.out("mobile", "microphone #{Voice.microphone(env) || 'unavailable'}", io: io)
+      Log.out("mobile", "widget #{File.file?(path) && !File.symlink?(path) ? 'shortcut exists' : 'not installed'}", io: io)
+      result("PASS", "mobile capabilities inspected; Android widget and permissions unverified")
+    end
+
+    def install_widget(directory, path, source)
+      Dir.mkdir(directory, 0o700) unless File.exist?(directory) || File.symlink?(directory)
+      validate_directory(directory)
+      File.open(path, File::WRONLY | File::CREAT | File::EXCL | File::NOFOLLOW, 0o700) { |file| file.write(source) }
+      result("PASS", "created #{path}; add or refresh Termux:Widget on your home screen")
+    end
+
+    def remove_widget(directory, path, source)
       validate_directory(directory)
       original = File.lstat(path)
       return result("REFUSED", "shortcut is not the owned, unchanged MASTER launcher") unless original.file? && original.uid == Process.euid && original.size == source.bytesize
@@ -49,10 +61,6 @@ module Master
 
       File.unlink(path)
       result("PASS", "removed MASTER shortcut")
-    rescue Errno::EEXIST
-      result("REFUSED", "shortcut already exists; left unchanged")
-    rescue ArgumentError, KeyError, SystemCallError, IOError => error
-      result("INCONCLUSIVE", error.message)
     end
 
     def validate_directory(path)

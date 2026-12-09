@@ -36,15 +36,7 @@ class TestTerminalBoot < Minitest::Test
   end
 
   def test_mobile_widget_is_explicit_private_and_never_overwrites
-    require_relative "../lib/master/mobile"
-    home = File.join(@tmp, "home")
-    FileUtils.mkdir_p(home)
-    bin = File.join(@cwd, "bin")
-    FileUtils.mkdir_p(bin)
-    File.write(File.join(bin, "master"), "# fixture\n")
-    env = { "HOME" => home, "TERMUX_VERSION" => "fixture", "PATH" => "" }
-    run = ->(args, overrides = {}) { Master::Mobile.run(args, root: @root, env: env.merge(overrides), io: @output) }
-    shortcut = File.join(home, ".shortcuts", "MASTER")
+    run, shortcut, = mobile_widget_fixture
     assert_equal "PASS", run.call([]).status
     refute File.exist?(shortcut)
     assert_equal "REFUSED", run.call(["--install-widget"], "MASTER_PRODUCTION" => "1").status
@@ -54,6 +46,12 @@ class TestTerminalBoot < Minitest::Test
     assert_includes original, "MASTER_COMPACT"
     assert_equal "REFUSED", run.call(["--install-widget"]).status
     assert_equal original, File.read(shortcut)
+  end
+
+  def test_mobile_widget_refuses_foreign_and_symlinked_shortcuts
+    run, shortcut, home = mobile_widget_fixture
+    assert_equal "PASS", run.call(["--install-widget"]).status
+    original = File.read(shortcut)
     File.write(shortcut, "foreign launcher")
     assert_equal "REFUSED", run.call(["--remove-widget"]).status
     assert_equal "foreign launcher", File.read(shortcut)
@@ -67,6 +65,18 @@ class TestTerminalBoot < Minitest::Test
     assert_equal "PASS", run.call(["--install-widget"]).status
     assert_equal "PASS", run.call(["--remove-widget"]).status
     refute File.exist?(shortcut)
+  end
+
+  def mobile_widget_fixture
+    require_relative "../lib/master/mobile"
+    home = File.join(@tmp, "home")
+    FileUtils.mkdir_p(home)
+    bin = File.join(@cwd, "bin")
+    FileUtils.mkdir_p(bin)
+    File.write(File.join(bin, "master"), "# fixture\n")
+    env = { "HOME" => home, "TERMUX_VERSION" => "fixture", "PATH" => "" }
+    run = ->(args, overrides = {}) { Master::Mobile.run(args, root: @root, env: env.merge(overrides), io: @output) }
+    [run, File.join(home, ".shortcuts", "MASTER"), home]
   end
 
   def test_interrupt_drops_incomplete_project_agent_and_keeps_prompt_usable

@@ -64,7 +64,7 @@ module Master
     def verification_plan(files, roots)
       entries = roots.filter_map { |root| PRODUCT[root] }.flatten(1)
       # Product-owned runtime adapters also participate in MASTER's integration suite.
-      entries += PRODUCT.fetch("MASTER") if files.any? { |path| path.start_with?("RAILS/operator/") || %w[BIZ/verify.rb OPENBSD/dns.rb].include?(path) }
+      entries += PRODUCT.fetch("MASTER") if files.any? { |path| path.start_with?("MASTER/tools/rails/operator/") || %w[BIZ/verify.rb MASTER/tools/openbsd/dns.rb].include?(path) }
       if roots.include?("RAILS") || files.any? { |path| path == "MASTER/data/tokens.yml" || path.start_with?("MASTER/tools/design_") }
         entries += [[".", %w[ruby MASTER/tools/design_tokens.rb --check], "MASTER/tools/design_tokens.rb"]]
       end
@@ -114,14 +114,14 @@ module Master
     # or start daemons. A missing parser is a verification gap, not success.
     def verify_openbsd(files)
       mirror = files.select { |path| path.start_with?(MIRROR) }
-      unverified = files.select { |path| path.start_with?("OPENBSD/") && !path.start_with?(MIRROR) && path != "OPENBSD/dns.rb" }
+      unverified = files.select { |path| path.start_with?("OPENBSD/") && !path.start_with?(MIRROR) }
       results = unverified.map do |path|
         @log.out("fix", "verify #{path}: no product-specific verification command")
         false
       end
-      return results if mirror.empty? && !files.include?("OPENBSD/dns.rb")
+      return results if mirror.empty? && !files.include?("MASTER/tools/openbsd/dns.rb")
 
-      results << verify(".", %w[ruby OPENBSD/dns.rb --check], "OPENBSD/dns.rb")
+      results << verify(".", %w[ruby MASTER/tools/openbsd/dns.rb --check], "MASTER/tools/openbsd/dns.rb")
       results.concat(mirror.flat_map { |path| verify_mirror_path(path) })
     end
 

@@ -9,9 +9,9 @@ require "socket"
 require "time"
 require "tmpdir"
 require "yaml"
-require_relative "../../MASTER/lib/master/deploy_inventory"
-require_relative "../../MASTER/lib/master/master_release"
-require_relative "../../MASTER/lib/master/production_host"
+require_relative "../../../lib/master/deploy_inventory"
+require_relative "../../../lib/master/master_release"
+require_relative "../../../lib/master/production_host"
 
 module Deploy
   # One Rails app onto vm23, the way PRODUCTION_RESOURCE_STEWARDSHIP reads.

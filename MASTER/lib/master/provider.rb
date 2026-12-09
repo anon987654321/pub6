@@ -498,62 +498,74 @@ module Master
     # Never treat a partial reply, reasoning field or tool call as a verdict.
     def stream_reply(body, control)
       uri = URI("#{@base}#{OPENAI_PATH}")
+      request = stream_request(uri, body)
+      state = { text: +"", done: false, finished: false }
+      buffer = +"".b
+      Net::HTTP.start(uri.host, uri.port, nil, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: @timeout) do |http|
+        http.max_retries = 0
+        http.request(request) do |response|
+          validate_stream_response(response)
+          response.read_body do |chunk|
+            raise Error, "#{label}: stream cancelled; provider-side cancellation unverified" if control.cancelled?
+
+            buffer << chunk.b
+            while (boundary = buffer.match(/\r?\n\r?\n/))
+              consume_frame(buffer.slice!(0, boundary.end(0)), state, control)
+            end
+            raise Error, "#{label}: SSE frame exceeds limit" if buffer.bytesize > 1_048_576
+          end
+        end
+      end
+      raise Error, "#{label}: incomplete stream; no final verdict" unless state[:done] && state[:finished] && buffer.strip.empty?
+
+      { text: state[:text], calls: [] }
+    end
+
+    def stream_request(uri, body)
       request = Net::HTTP::Post.new(uri)
       openai_headers.each { |key, value| request[key] = value }
       request["Content-Type"] = "application/json"
       request["Accept"] = "text/event-stream"
       request["Accept-Encoding"] = "identity"
       request.body = JSON.generate(body)
-      text = +""
-      buffer = +"".b
-      done = false
-      finished = false
-      Net::HTTP.start(uri.host, uri.port, nil, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: @timeout) do |http|
-        http.max_retries = 0
-        http.request(request) do |response|
-          unless response.is_a?(Net::HTTPSuccess) && response["content-type"].to_s.split(";").first == "text/event-stream"
-            raise Error, "#{label}: streaming unavailable (HTTP #{response.code}); no automatic retry"
-          end
-          response.read_body do |chunk|
-            raise Error, "#{label}: stream cancelled; provider-side cancellation unverified" if control.cancelled?
+      request
+    end
 
-            buffer << chunk.b
-            while (boundary = buffer.match(/\r?\n\r?\n/))
-              frame = buffer.slice!(0, boundary.end(0))
-              data = frame.lines.filter_map { |line| line.delete_prefix("data:").sub(/\A /, "").chomp if line.start_with?("data:") }.join("\n")
-              next if data.empty?
-              raise Error, "#{label}: data after stream completion" if done
-              if data == "[DONE]"
-                done = true
-                next
-              end
-              event = JSON.parse(data.force_encoding(Encoding::UTF_8))
-              raise Error, "#{label}: provider stream error" if event["error"]
-              log_usage(event["usage"])
-              Array(event["choices"]).each do |choice|
-                delta = choice.fetch("delta", {})
-                if choice.fetch("index", 0) != 0 || delta["tool_calls"] || delta["function_call"]
-                  raise Error, "#{label}: unexpected tool call or alternative in read-only stream"
-                end
-                reason = choice["finish_reason"]
-                raise Error, "#{label}: incomplete stream (#{reason})" if reason && reason != "stop"
-                part = delta["content"]
-                unless part.nil? || part == ""
-                  raise Error, "#{label}: invalid text delta" unless part.is_a?(String) && !finished
-                  text << part
-                  raise Error, "#{label}: reply exceeds stream limit; no final verdict" if text.bytesize > 1_048_576
-                  raise Error, "#{label}: stream cancelled; provider-side cancellation unverified" unless control.publish(part)
-                end
-                finished = true if reason == "stop"
-              end
-            end
-            raise Error, "#{label}: SSE frame exceeds limit" if buffer.bytesize > 1_048_576
-          end
-        end
+    def validate_stream_response(response)
+      return if response.is_a?(Net::HTTPSuccess) && response["content-type"].to_s.split(";").first == "text/event-stream"
+
+      raise Error, "#{label}: streaming unavailable (HTTP #{response.code}); no automatic retry"
+    end
+
+    def consume_frame(frame, state, control)
+      data = frame.lines.filter_map { |line| line.delete_prefix("data:").sub(/\A /, "").chomp if line.start_with?("data:") }.join("\n")
+      return if data.empty?
+      raise Error, "#{label}: data after stream completion" if state[:done]
+      if data == "[DONE]"
+        state[:done] = true
+        return
       end
-      raise Error, "#{label}: incomplete stream; no final verdict" unless done && finished && buffer.strip.empty?
+      event = JSON.parse(data.force_encoding(Encoding::UTF_8))
+      raise Error, "#{label}: provider stream error" if event["error"]
+      log_usage(event["usage"])
+      Array(event["choices"]).each { |choice| consume_choice(choice, state, control) }
+    end
 
-      { text: text, calls: [] }
+    def consume_choice(choice, state, control)
+      delta = choice.fetch("delta", {})
+      if choice.fetch("index", 0) != 0 || delta["tool_calls"] || delta["function_call"]
+        raise Error, "#{label}: unexpected tool call or alternative in read-only stream"
+      end
+      reason = choice["finish_reason"]
+      raise Error, "#{label}: incomplete stream (#{reason})" if reason && reason != "stop"
+      part = delta["content"]
+      unless part.nil? || part == ""
+        raise Error, "#{label}: invalid text delta" unless part.is_a?(String) && !state[:finished]
+        state[:text] << part
+        raise Error, "#{label}: reply exceeds stream limit; no final verdict" if state[:text].bytesize > 1_048_576
+        raise Error, "#{label}: stream cancelled; provider-side cancellation unverified" unless control.publish(part)
+      end
+      state[:finished] = true if reason == "stop"
     end
 
     def post(url, body, headers)

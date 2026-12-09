@@ -7,7 +7,7 @@ require "net/http"
 require "socket"
 require "time"
 require "yaml"
-require_relative "../../MASTER/lib/master/onion"
+require_relative "../../../lib/master/onion"
 
 module Master
   # Deterministic evidence for a perceptual council: no model runs here.
@@ -214,23 +214,31 @@ module Master
       onions = layer(pages)
       manifest = write_manifest(pages, onions)
       tracked = pages.filter_map { |page| page[:tracked] }
+      stale = stale_screenshots(tracked)
+      complete = @complete && pages.any?
+      stale.each { |file| File.delete(File.join(@root, file)) } if complete
+      record_capture(manifest, pages, complete)
+      { status: complete ? "PASS" : "INCONCLUSIVE", pages: pages.size, evidence: @out, tracked: tracked, stale: stale, removed: complete }
+    ensure
+      browser&.quit unless @browser
+      stop_server
+    end
+
+    def stale_screenshots(tracked)
       # The operator's rule: a screenshot capture no longer makes is deleted,
       # not left to describe a page as it used to be. Only a crawl that reached
       # every route without a failure can tell obsolete from unvisited, and
       # only for names this capture makes (app, then host): a screenshot under
       # another scheme shows a page the anonymous crawl may never reach.
       ours = @hosts.map { |host| self.class.slug(@app, "http://#{host}/") }
-      stale = Dir[File.join(@root, SCREENSHOTS, "screenshot_#{@app}_*.png")].map { |f| f.delete_prefix("#{@root}/") }
-                .select { |f| ours.any? { |slug| File.basename(f, ".png").start_with?("screenshot_#{slug}") } } - tracked
-      complete = @complete && pages.any?
-      stale.each { |file| File.delete(File.join(@root, file)) } if complete
+      Dir[File.join(@root, SCREENSHOTS, "screenshot_#{@app}_*.png")].map { |f| f.delete_prefix("#{@root}/") }
+         .select { |f| ours.any? { |slug| File.basename(f, ".png").start_with?("screenshot_#{slug}") } } - tracked
+    end
+
+    def record_capture(manifest, pages, complete)
       @ledger.record(tool: "perceptual_capture", target: "RAILS/#{@app}", ok: complete,
                      after: Digest::SHA256.file(manifest).hexdigest,
                      output: "#{complete ? 'complete' : 'incomplete'} crawl, #{pages.size} route shapes, #{VIEWS.size} views each, evidence #{@out.delete_prefix("#{@root}/")}")
-      { status: complete ? "PASS" : "INCONCLUSIVE", pages: pages.size, evidence: @out, tracked: tracked, stale: stale, removed: complete }
-    ensure
-      browser&.quit unless @browser
-      stop_server
     end
 
     # Compiled stylesheets older than any source would photograph the page as it

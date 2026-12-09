@@ -1,12 +1,12 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-require_relative "../MASTER/lib/master/production_host"
+require_relative "../../lib/master/production_host"
 
 # Inspect the native files, never generate or change them.
 # This checks relationships in our literal source format, not DNS grammar.
 module StaticDns
-  ROOT = File.expand_path("..", __dir__)
+  ROOT = File.expand_path("../../..", __dir__)
   NSD_CONF = "OPENBSD/mirror/var/nsd/etc/nsd.conf"
   ZONES_DIR = "OPENBSD/mirror/var/nsd/zones/master"
   ACME_CONF = "OPENBSD/mirror/etc/acme-client.conf"
@@ -127,7 +127,7 @@ module StaticDns
       return 1
     end
     unless argv == ["--check"]
-      warn "usage: ruby OPENBSD/dns.rb --check"
+      warn "usage: ruby MASTER/tools/openbsd/dns.rb --check"
       return 1
     end
 

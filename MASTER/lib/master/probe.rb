@@ -2,7 +2,7 @@
 
 require "json"
 require "uri"
-require_relative "../../../RAILS/operator/capture"
+require_relative "../../tools/rails/operator/capture"
 
 module Master
   # Measures elements on a locally served page: box, computed values, contrast
