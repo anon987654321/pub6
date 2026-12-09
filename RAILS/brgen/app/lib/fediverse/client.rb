@@ -27,10 +27,10 @@ module Fediverse
 
     def post_signed(url:, body:, key:, key_id:)
       headers = Signature.sign(key: key, key_id: key_id, method: :post, url: url, body: body)
-      request(:post, url, headers: headers, body: body)
+      request(:post, url, headers: headers, body: body, retry_network: true)
     end
 
-    def request(method, url, headers: {}, body: nil)
+    def request(method, url, headers: {}, body: nil, retry_network: false)
       uri = URI(url)
       # http:// is refused rather than followed: an unencrypted delivery leaks
       # who follows whom to anyone on the path, and a fediverse peer that only
@@ -42,8 +42,13 @@ module Fediverse
       # for the check and 127.0.0.1 for the connection. Inbox and key fetches
       # run before signature verification, so the host is attacker-chosen here.
       Shared::OutboundHttp.request(uri, method: method, headers: headers, body: body)
-    rescue *NETWORK_ERRORS => e
-      Rails.logger.warn("fediverse: #{method} #{url} failed: #{e.class}") if defined?(Rails)
+    rescue URI::InvalidURIError, Shared::OutboundHttp::RejectedDestination, Shared::OutboundHttp::BodyTooLarge => e
+      Rails.logger.warn("fediverse: #{method} refused: #{e.class}") if defined?(Rails)
+      nil
+    rescue *NETWORK_ERRORS, IOError, SystemCallError => e
+      Rails.logger.warn("fediverse: #{method} network failure: #{e.class}") if defined?(Rails)
+      raise if retry_network
+
       nil
     end
 

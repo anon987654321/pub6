@@ -458,3 +458,12 @@ STUDIO/selfie/*-promo.promo.json
 STUDIO/selfie/postpro_*.json
 # Private model-weight transfer archives, not repository assets.
 STUDIO/selfie/*.tar
+
+# Named delivery files belong in the private output directory, not Git.
+STUDIO/selfie/SELFIE_*.jpg
+STUDIO/selfie/SELFIE_*.jpeg
+STUDIO/selfie/SELFIE_*.png
+STUDIO/selfie/SELFIE_*.webp
+STUDIO/selfie/PROMO_*.mp4
+STUDIO/selfie/PROMO_*.mov
+STUDIO/selfie/PROMO_*.webm

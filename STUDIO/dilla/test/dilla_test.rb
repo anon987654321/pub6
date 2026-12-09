@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 require "fileutils"
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "open3"
 require "tmpdir"
-require_relative "../output_paths"
-require_relative "../subprocess"
+require_relative "../../repligen/output_paths"
+require_relative "../../repligen/subprocess"
 require "digest"
 require_relative "../../dilla/dilla"
 
@@ -613,6 +613,17 @@ class TestDillaHistoricalMaterial < Minitest::Test
     assert_equal parsed.first[:root] % 12, events[0].midi % 12
     events[1...-1].each { |event| assert_includes chord_pcs, event.midi % 12 }
     assert_equal 43, events.last.midi, "G2 leads by a semitone into Abm7"
+  end
+
+  def test_walking_bass_preserves_altered_chord_tones
+    seq = sequencer({})
+    [{ root: 0, intervals: [0, 3, 6] }, { root: 8, intervals: [0, 4, 8] },
+     { root: 3, intervals: [0, 7] }, { root: 1, intervals: [0] }].each do |chord|
+      expected = chord.fetch(:intervals).map { |iv| (chord.fetch(:root) + iv) % 12 }
+      tones = seq.send(:walk_tones, chord)
+      refute_empty tones
+      assert_empty tones.map { |midi| midi % 12 } - expected
+    end
   end
 
   def test_pedal_bass_follows_the_progression_pedal

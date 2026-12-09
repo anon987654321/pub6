@@ -121,6 +121,30 @@ class FediverseSsrfTest < Minitest::Test
   # The point of the whole exercise: the address that was checked is the address
   # the socket connects to. Without ipaddr= the host would be resolved a second
   # time inside Net::HTTP and a rebinding answer would land on the private net.
+  def test_delivery_distinguishes_rejected_destinations_from_dns_failure
+    with_stubbed_dns("127.0.0.1") do
+      assert_nil Fediverse::Client.request(:post, "https://remote.test/inbox", retry_network: true)
+    end
+    with_stubbed_dns do
+      assert_nil Fediverse::Client.request(:get, "https://remote.test/actor")
+      assert_raises(SocketError) do
+        Fediverse::Client.request(:post, "https://remote.test/inbox", retry_network: true)
+      end
+    end
+    assert_nil Fediverse::Client.request(:post, "https://remote.test:8443/inbox", retry_network: true)
+  end
+
+  def test_delivery_propagates_transport_failures_without_changing_fetch_behavior
+    with_stubbed_dns("93.184.216.34") do
+      with_stubbed_request(->(*) { raise Net::ReadTimeout }) do
+        assert_nil Fediverse::Client.request(:get, "https://remote.test/actor")
+        assert_raises(Net::ReadTimeout) do
+          Fediverse::Client.request(:post, "https://remote.test/inbox", retry_network: true)
+        end
+      end
+    end
+  end
+
   def test_the_checked_address_is_the_one_connected_to
     pinned = with_stubbed_dns("93.184.216.34") do
       with_stubbed_request(->(http, _request, _block) { http.ipaddr }) do

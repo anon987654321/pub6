@@ -4,6 +4,7 @@ require "minitest/autorun"
 require "open3"
 require "rbconfig"
 require "stringio"
+require "tmpdir"
 require_relative "../../../MASTER/tools/rails/ci"
 
 class CiGuardTest < Minitest::Test
@@ -38,6 +39,29 @@ class CiGuardTest < Minitest::Test
     assert_includes err, "production host: CI prohibited"
   ensure
     ENV["MASTER_PRODUCTION"] = previous
+  end
+
+  def test_freeze_bundle_rejects_missing_lock_before_boot
+    Dir.mktmpdir do |directory|
+      output, status = Open3.capture2e(
+        RbConfig.ruby, "-r", File.join(ROOT, "MASTER/tools/rails/ci"),
+        "-e", "Master::RailsCI.freeze_bundle!(ARGV.fetch(0))", directory
+      )
+      refute status.success?
+      assert_includes output, "missing Gemfile.lock"
+    end
+  end
+
+  def test_freeze_bundle_selects_the_app_lock_and_frozen_mode
+    Dir.mktmpdir do |directory|
+      File.write(File.join(directory, "Gemfile.lock"), "")
+      output, status = Open3.capture2e(
+        RbConfig.ruby, "-r", File.join(ROOT, "MASTER/tools/rails/ci"),
+        "-e", 'Master::RailsCI.freeze_bundle!(ARGV.fetch(0)); puts ENV.values_at("BUNDLE_GEMFILE", "BUNDLE_FROZEN")', directory
+      )
+      assert status.success?, output
+      assert_equal [File.join(directory, "Gemfile"), "true"], output.lines.map(&:chomp)
+    end
   end
 
   def test_runner_retains_complete_output_and_continues_after_failure

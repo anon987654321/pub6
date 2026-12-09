@@ -1267,10 +1267,9 @@ module Dilla
     # the pedal.
     def walk_tones(chord)
       chord_root = bass_note_for_pc(chord[:root])
-      allowed = [2, 3, 4, 5, 7, 9, 10, 11]
-      intervals = chord[:intervals].map { |iv| iv % 12 }.select { |iv| allowed.include?(iv) }.uniq
-      intervals = [3, 7] if intervals.length < 2
-      intervals.map { |iv| chord_root + iv }.select { |midi| midi.between?(33, 55) }
+      intervals = chord.fetch(:intervals).map { |iv| iv % 12 }.uniq - [0]
+      intervals = [0] if intervals.empty?
+      intervals.map { |iv| chord_root + iv }
     end
 
     # A pedal sits in the E1..D#2 octave whatever its pitch class. The old
@@ -1342,7 +1341,7 @@ module Dilla
       scale_tones = scale.map { |degree| (root_pc + degree) % 12 }.uniq
       pitch_classes = (strong || @rng.chance(0.35)) ? chord_tones : scale_tones
       candidates = (72..83).select { |midi| pitch_classes.include?(midi % 12) }
-      return @rng.pick(candidates) if candidates.empty?
+      raise ArgumentError, "no melody pitches for #{chord[:symbol]}" if candidates.empty?
       return arc_melody_note(candidates, previous) if @opts[:form] == "arc"
       return @rng.pick(candidates) unless previous
 

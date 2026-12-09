@@ -21,7 +21,7 @@ module Master
     end
 
     def turn(line, session:)
-      unless !line.start_with?("/") || %w[/quit /exit].include?(line)
+      unless !line.start_with?("/") || %w[/new /quit /exit].include?(line)
         return Result.new(status: "REFUSED", reason: "upstream command refused", reply: "")
       end
 

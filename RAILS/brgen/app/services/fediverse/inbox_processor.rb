@@ -19,31 +19,24 @@ module Fediverse
       type = @activity["type"].to_s
       return :ignored unless HANDLED.include?(type)
 
-      # Record only after the handler succeeds. If processing or its outbound
-      # delivery fails, the sender will retry and the activity must remain
-      # retryable rather than being mistaken for work already completed.
       uri = @activity["id"].to_s
       return :ignored if uri.blank?
-      return :duplicate if FediActivity.exists?(uri: uri)
 
-      result = send(:"handle_#{type.downcase}")
-      record_once!
-      result
+      # Claim through the unique index before executing any handler. Roll back
+      # the claim and primary database effects together on failure. The queue
+      # database is separate; this does not prove exactly-once remote delivery.
+      FediActivity.transaction(requires_new: true) do
+        claim = FediActivity.insert_all(
+          [{ uri: uri, activity_type: type, fedi_actor_id: @actor.id, received_at: Time.current }],
+          unique_by: :index_fedi_activities_on_uri, returning: %w[id]
+        )
+        next :duplicate if claim.rows.empty?
+
+        send(:"handle_#{type.downcase}")
+      end
     end
 
     private
-
-    def record_once!
-      uri = @activity["id"].to_s
-      return false if uri.blank?
-
-      FediActivity.create!(
-        uri: uri, activity_type: @activity["type"], fedi_actor: @actor, received_at: Time.current
-      )
-      true
-    rescue ActiveRecord::RecordNotUnique
-      false
-    end
 
     def handle_follow
       target = local_user(@activity["object"])
@@ -111,11 +104,13 @@ module Fediverse
     # A Delete may only remove something its sender owns. A verified signature
     # proves who is asking, not what they are allowed to ask for.
     def handle_delete
-      object_uri = @activity.dig("object", "id") || @activity["object"]
+      object = @activity["object"]
+      object_uri = object.is_a?(Hash) ? object["id"] : object
       return :ignored unless object_uri.is_a?(String)
       return :not_ours unless actor_owned_uri?(object_uri)
 
-      FediActivity.where(uri: object_uri).destroy_all
+      FediActivity.where(uri: object_uri, fedi_actor_id: @actor.id)
+                  .where.not(uri: @activity["id"]).destroy_all
       :deleted
     end
 

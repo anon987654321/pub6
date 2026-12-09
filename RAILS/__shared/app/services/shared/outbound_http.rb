@@ -24,6 +24,7 @@ module Shared
     MAX_MEDIA_BODY = 8_000_000
 
     class BodyTooLarge < StandardError; end
+    class RejectedDestination < SocketError; end
     class DeadlineExceeded < Timeout::Error; end
 
     REQUEST_CLASSES = {
@@ -117,25 +118,28 @@ module Shared
     # of a mixed set makes a rebinding-shaped answer look like a benign round
     # robin response; fail closed instead.
     def public_address(host)
+      public_address!(host)
+    rescue SocketError
+      nil
+    end
+
+    def public_address!(host)
       name = host.to_s.downcase.delete_suffix(".")
-      return nil unless valid_resolver_host?(name)
-      return nil if name == "localhost" || BLOCKED_HOST_SUFFIXES.any? { |suffix| name.end_with?(suffix) }
+      message = "unsafe or unresolvable remote host"
+      unless valid_resolver_host?(name) && name != "localhost" &&
+             BLOCKED_HOST_SUFFIXES.none? { |suffix| name.end_with?(suffix) }
+        raise RejectedDestination, message
+      end
 
       addresses = resolve_addresses(name)
-      return nil if addresses.empty?
-      return nil if addresses.any? { |address| unsafe_ip?(address) }
+      raise SocketError, message if addresses.empty?
+      raise RejectedDestination, message if addresses.any? { |address| unsafe_ip?(address) }
 
       ip = IPAddr.new(addresses.first)
       ip = ip.native if ip.respond_to?(:ipv4_mapped?) && ip.ipv4_mapped?
       ip.to_s
     rescue IPAddr::InvalidAddressError, IPAddr::AddressFamilyError
-      # A string IPAddr cannot place in a family (a hostname that reached
-      # this far, an odd literal) is no verifiable public address.
-      nil
-    end
-
-    def public_address!(host)
-      public_address(host) || raise(SocketError, "unsafe or unresolvable remote host")
+      raise RejectedDestination, "unsafe or unresolvable remote host"
     end
 
     def unsafe_ip?(addr)
@@ -223,7 +227,7 @@ module Shared
       end
       ip = IPAddr.new(address.to_s)
       ip = ip.native if ip.respond_to?(:ipv4_mapped?) && ip.ipv4_mapped?
-      raise SocketError, "refusing a non-public pinned address" if unsafe_ip?(ip)
+      raise RejectedDestination, "refusing a non-public pinned address" if unsafe_ip?(ip)
 
       # Passing nil disables Net::HTTP's implicit :ENV proxy lookup; a proxy
       # would otherwise route around the IP address this guard approved.

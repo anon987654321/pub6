@@ -13,8 +13,7 @@ module Fediverse
     limits_concurrency to: 1, duration: 10.minutes, on_conflict: :discard,
                        key: ->(args) { "fedi-#{Digest::SHA256.hexdigest("#{args[:inbox_url]}|#{args[:payload]}")}" }
 
-    # A dead instance is common and permanent often enough that infinite retries
-    # would fill the queue. Five attempts over roughly a day, then give up.
+    # Bound retries of transport failures and retryable HTTP responses.
     retry_on StandardError, wait: :polynomially_longer, attempts: 5
 
     def perform(inbox_url:, user_id:, payload:)
@@ -31,13 +30,18 @@ module Fediverse
         key_id: user.key_id
       )
 
-      # nil is a network failure the client already logged; a 4xx other than 429
-      # means the remote will never accept this, so retrying is pointless noise.
-      return if response.nil?
+      # Transport failures raise into Active Job's bounded retry policy.
+      # A refused destination or response body is terminal.
+      if response.nil?
+        Rails.logger.warn("fediverse delivery refused")
+        return
+      end
       return if response.is_a?(Net::HTTPSuccess)
 
       code = response.code.to_i
-      raise "fediverse delivery to #{inbox_url} failed: #{code}" if code == 429 || code >= 500
+      raise "fediverse delivery failed: HTTP #{code}" if code == 429 || code >= 500
+
+      Rails.logger.warn("fediverse delivery rejected: HTTP #{code}")
     end
   end
 end

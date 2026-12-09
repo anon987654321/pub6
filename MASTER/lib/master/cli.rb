@@ -3,6 +3,7 @@
 require "digest"
 require "open3"
 require "socket"
+require "io/console"
 require_relative "repair_journal"
 require_relative "inspection_commands"
 
@@ -12,7 +13,7 @@ module Master
 
     HELP = <<~HELP
       usage: master [command] [paths]
-        (none) interactive session; prefix commands with /; /tts, /listen, /quit
+        (none) interactive session; prefix commands with /; /tts, /listen, /stop, /new, /clear, /quit
         /ask TEXT public conversation through discovered external compute; no project context
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
         fix exhaustive repair of every file in scope until plateau
@@ -48,7 +49,8 @@ module Master
       Bare interactive startup uses free routes (oxllm, freellmpool, OpenRouter free); MASTER_AUTO_INSTALL_MODELS=1 allows local models
       A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this
       MASTER_YES=1 approves non-destructive commands without asking
-      MASTER_TTS=0 silences speech, which is on by default in a terminal
+      MASTER_TTS=0 silences speech; MASTER_TTS=1 enables it
+      MASTER_COMPACT=1 selects a short terminal prompt; narrow terminals select it automatically
     HELP
 
     NO_MODEL = "none configured; set MASTER_MODEL=provider:model"
@@ -267,9 +269,9 @@ module Master
       when %r{\A/law(?:\s+[A-Z][A-Z0-9_]*?)*\z}
         code = law(line.split.drop(1))
         Result.new(status: code.zero? ? "PASS" : "INCONCLUSIVE", reason: "law lookup", reply: "")
-      when "/quit", "/exit"
+      when "/new", "/quit", "/exit"
         @browser_conversations&.delete(session)
-        Result.new(status: "PASS", reason: "conversation ended", reply: "")
+        Result.new(status: "PASS", reason: line == "/new" ? "new conversation" : "conversation ended", reply: "")
       when "/help"
         browser_help(allow_check, upstream)
       when %r{\A/}
@@ -282,7 +284,7 @@ module Master
     private
 
     def browser_help(allow_check, upstream)
-      commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /quit"
+      commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /stop, /clear, /new, /quit"
       commands += ", /check MASTER" if allow_check
       model = if upstream
                 "ordinary text uses the configured off-host runtime"
@@ -322,7 +324,10 @@ module Master
 
     def repl
       boot_identity
-      if keyless_boot?
+      if keyless_boot? && compact_terminal?
+        @deferred_local = local_models?
+        @discovery_pending = true
+      elsif keyless_boot?
         public_compute.discover
         if public_compute.available?
           @deferred_local = local_models?
@@ -412,6 +417,9 @@ module Master
       when %r{\A/auth\s+(claude|chatgpt|grok|glm)\z} then Log.out("auth", public_compute.login(Regexp.last_match(1)) ? "login completed; inference unverified" : "login unavailable", io: @io)
       when "/status" then status
       when "/tts" then toggle_voice
+      when "/stop" then @voice&.stop; Log.out("voice", "stopped", io: @io)
+      when "/new" then @voice&.stop; @conversation = nil; Log.out("master", "new conversation", io: @io)
+      when "/clear" then @io.print("\e[2J\e[H") if @io.tty?
       when "/chime" then play_chime
       when "/listen" then listen
       when "/help" then show(HELP)
@@ -448,6 +456,7 @@ module Master
     end
 
     def public_reply(message)
+      @discovery_pending = false
       reply = public_compute.reply(message)
       unless reply
         Log.out("model", "INCONCLUSIVE: #{CLI.no_route}", io: @io)
@@ -460,9 +469,36 @@ module Master
     end
 
     def prompt_line
+      if @input.equal?($stdin) && @io.equal?($stdout) && @input.tty? && @io.tty?
+        editor = line_editor
+        return editor.readline(shell_prompt, true)&.strip if editor
+      end
       @io.print(shell_prompt)
       @io.flush
       @input.gets&.strip
+    end
+
+    def line_editor
+      return @line_editor if defined?(@line_editor)
+
+      require "reline"
+      commands = (FINISHED_COMMANDS.keys + DIRECT_COMMANDS.keys + %w[ask auth status tts stop new clear chime listen help quit exit]).uniq
+      Reline.completion_proc = ->(word) { word.start_with?("/") ? commands.map { |name| "/#{name}" }.grep(/\A#{Regexp.escape(word)}/) : [] }
+      Reline.completion_append_character = " "
+      Reline::HISTORY.clear
+      @line_editor = Reline
+    rescue LoadError
+      @line_editor = nil
+    end
+
+    def compact_terminal?
+      return @env["MASTER_COMPACT"] == "1" if @env.key?("MASTER_COMPACT")
+      return false unless @io.tty?
+
+      rows, columns = @io.winsize
+      (columns.positive? && columns < 72) || (rows.positive? && rows < 20)
+    rescue IOError, SystemCallError, NoMethodError
+      false
     end
 
     def boot_identity
@@ -471,11 +507,20 @@ module Master
       @revision = build&.first
       stamp = build ? " ##{plain_terminal(@revision)}: #{Time.at(Integer(build[1])).strftime('%a %b %e %H:%M:%S %Z %Y')}" : ""
       @io.puts "MASTER #{File.read(File.join(ROOT, "VERSION")).strip}#{stamp}"
+      return if compact_terminal?
+
       @io.puts "    #{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}:#{plain_terminal(@root)}"
       @io.puts "ruby0 at master0: #{RUBY_DESCRIPTION}"
     end
 
     def boot_ready
+      if compact_terminal?
+        @io.puts "model0: #{plain_terminal(model_line)}"
+        @io.puts "voice0: #{@voice ? @voice.engine : 'off'}"
+        repair_status
+        return
+      end
+
       c = Constitution.load
       @io.puts "soul0 at master0: constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles"
       @io.puts "law0 at master0: #{Law.all.size} detectors"
@@ -493,17 +538,26 @@ module Master
       routes = @public_compute&.routes.to_a.map(&:label)
       return "#{routes.join(', ')} (public text)" if routes.any?
 
+      return "discovery on first request" if @discovery_pending
+
       @provider_from_env ? "no free route" : NO_MODEL
     end
 
     def shell_prompt
+      return "master> " if compact_terminal?
+
       cwd = Dir.pwd
       path = if cwd == @root || cwd.start_with?("#{@root}/")
                File.basename(@root) + cwd.delete_prefix(@root)
              else
                cwd
              end
-      git = git_terminal("status", "--porcelain=v1", "--branch", "--untracked-files=normal")
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      if !@git_prompt_at || now - @git_prompt_at >= 5
+        @git_prompt = git_terminal("status", "--porcelain=v1", "--branch", "--untracked-files=normal")
+        @git_prompt_at = now
+      end
+      git = @git_prompt
       branch = git&.lines&.first&.delete_prefix("## ")&.strip&.split("...", 2)&.first
       branch = branch.delete_prefix("No commits yet on ") if branch
       branch = "detached" if branch == "HEAD (no branch)"

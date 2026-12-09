@@ -3,6 +3,8 @@
 
 require "digest"
 require "fileutils"
+require "find"
+require_relative "../../MASTER/lib/master/production_host"
 require "json"
 require "open3"
 require "optparse"
@@ -38,6 +40,49 @@ module Studio
       }.freeze
 
       class Error < StandardError; end
+
+      # Git preserves executable bits, not privacy modes. Restore them only
+      # on an explicit local request; validation itself remains read-only.
+      def self.restore_private_modes!(root: DESTINATION_ROOT, env: ENV)
+        raise Error, "private mode repair prohibited on production" if Master::ProductionHost.detected?(env: env)
+
+        root = File.expand_path(root)
+        unless File.directory?(root) && File.realpath(root) == root && File.stat(root).uid == Process.uid
+          raise Error, "LoRA root must be a real current-user-owned directory"
+        end
+
+        names = Validator.subject_names(root: root)
+        raise Error, "no private subject trees found" if names.empty?
+
+        entries = names.flat_map do |name|
+          Find.find(File.join(root, name)).map { |path| [path, private_entry!(path)] }
+        end
+        entries.each { |path, stat| restore_entry_mode!(path, stat) }
+        names
+      end
+
+      def self.private_entry!(path)
+        stat = File.lstat(path)
+        unless stat.uid == Process.uid && (stat.directory? || (stat.file? && stat.nlink == 1))
+          raise Error, "refusing linked, foreign-owned or nonregular private entry: #{path}"
+        end
+        stat
+      end
+
+      def self.restore_entry_mode!(path, original)
+        raise Error, "private entry path changed: #{path}" unless File.realpath(path) == path
+
+        File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+          current = file.stat
+          unless [current.dev, current.ino, current.uid, current.ftype, current.nlink] ==
+                 [original.dev, original.ino, original.uid, original.ftype, original.nlink]
+            raise Error, "private entry identity changed: #{path}"
+          end
+          mode = current.directory? || (current.mode & 0o100).positive? ? 0o700 : 0o600
+          file.chmod(mode) unless (current.mode & 0o7777) == mode
+        end
+      end
+      private_class_method :private_entry!, :restore_entry_mode!
 
       def self.run(argv)
         options = {
