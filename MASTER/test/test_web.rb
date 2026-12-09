@@ -75,6 +75,10 @@ class TestWeb < Minitest::Test
     assert_equal "PASS", JSON.parse(fresh.body).fetch("status")
     refute fresh.headers.key?("Set-Cookie"), "new conversation must not revoke authentication"
     assert_equal 200, request(**auth).status
+    assert_session_revoked(auth)
+  end
+
+  def assert_session_revoked(auth)
     assert_equal 401, request(**auth.merge(authorization: "Bearer wrong")).status
     assert_equal 403, request(**auth.merge(origin: "https://other.example")).status
     assert_equal 401, request(**auth.merge(cookie: "__Host-master_session")).status
@@ -157,7 +161,7 @@ class TestWeb < Minitest::Test
     page = request("GET", "/").body
     assert_includes page, "((turnBusy ? 1 : 0) - signal)"
     assert_includes page, "signal = still ? 0 :"
-    assert_includes page, "now - lastDraw >= 32"
+    assert_includes page, "now - lastDraw >= interval - 1"
     assert_includes request("GET", "/").body, 'src="particles.js"'
     assert_includes request("GET", "/").body, 'src="speech.js"'
     assert_includes request("GET", "/speech.js").body, "processLocally: true"
@@ -509,14 +513,7 @@ class TestWeb < Minitest::Test
 
   def test_progress_is_session_scoped_and_uses_utf8_byte_cursors
     entered, release = Queue.new, Queue.new
-    provider = ScriptedProvider.new
-    provider.define_singleton_method(:chat_stream) do |system:, history:, tools:, control:|
-      control.publish("Hei å")
-      entered << true
-      release.pop
-      control.publish(" verden")
-      { text: "Hei å verden\n\nstatus: INCONCLUSIVE", calls: [] }
-    end
+    provider = blocking_stream_provider(entered, release)
     @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
                            env: { "XDG_STATE_HOME" => @dir })
     session, turn_id = "a" * 32, "c" * 32
@@ -538,9 +535,46 @@ class TestWeb < Minitest::Test
     end
   end
 
+  def blocking_stream_provider(entered, release)
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat_stream) do |system:, history:, tools:, control:|
+      control.publish("Hei å")
+      entered << true
+      release.pop
+      control.publish(" verden")
+      { text: "Hei å verden\n\nstatus: INCONCLUSIVE", calls: [] }
+    end
+    provider
+  end
+
   def test_stop_is_turn_and_session_scoped_and_rolls_back_only_cancelled_history
     entered, release = Queue.new, Queue.new
     histories = []
+    provider = stop_history_provider(entered, release, histories)
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
+                           env: { "XDG_STATE_HOME" => @dir })
+    session, turn_id = "a" * 32, "c" * 32
+    request(text: "first", session: session)
+    pending = Thread.new { request(text: "cancel this", session: session, turn_id: turn_id) }
+    Timeout.timeout(5) { entered.pop }
+    assert_stop_scope_refused(session, turn_id)
+    stopped = request(text: "/stop", session: session, turn_id: turn_id)
+    assert_equal "PASS", JSON.parse(stopped.body).fetch("status")
+    assert_match(/provider may still be computing/, JSON.parse(stopped.body).fetch("reason"))
+    release << true
+    final = JSON.parse(Timeout.timeout(5) { pending.value }.body)
+    assert_cancelled_result(final)
+    request(text: "next", session: session)
+    assert_equal [["first"], ["first", "cancel this"], ["first", "next"]], histories
+    assert_equal "REFUSED", JSON.parse(request(text: "/stop", session: session, turn_id: turn_id).body).fetch("status")
+  ensure
+    if pending&.alive?
+      release << true
+      pending.join(5)
+    end
+  end
+
+  def stop_history_provider(entered, release, histories)
     provider = ScriptedProvider.new
     provider.define_singleton_method(:chat) do |system:, history:, tools:|
       histories << history.select { |row| row[:role] == :user }.map { |row| row[:text] }
@@ -550,32 +584,20 @@ class TestWeb < Minitest::Test
       end
       { text: "Answer.\n\nstatus: INCONCLUSIVE", calls: [] }
     end
-    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
-                           env: { "XDG_STATE_HOME" => @dir })
-    session, turn_id = "a" * 32, "c" * 32
-    request(text: "first", session: session)
-    pending = Thread.new { request(text: "cancel this", session: session, turn_id: turn_id) }
-    Timeout.timeout(5) { entered.pop }
+    provider
+  end
+
+  def assert_stop_scope_refused(session, turn_id)
     wrong = request(text: "/stop", session: "b" * 32, turn_id: turn_id)
     assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
     wrong = request(text: "/stop", session: session, turn_id: "d" * 32)
     assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
-    stopped = request(text: "/stop", session: session, turn_id: turn_id)
-    assert_equal "PASS", JSON.parse(stopped.body).fetch("status")
-    assert_match(/provider may still be computing/, JSON.parse(stopped.body).fetch("reason"))
-    release << true
-    final = JSON.parse(Timeout.timeout(5) { pending.value }.body)
+  end
+
+  def assert_cancelled_result(final)
     assert_equal "INCONCLUSIVE", final.fetch("status")
     assert_empty final.fetch("reply")
     assert_match(/provider-side cancellation unverified/, final.fetch("reason"))
-    request(text: "next", session: session)
-    assert_equal [["first"], ["first", "cancel this"], ["first", "next"]], histories
-    assert_equal "REFUSED", JSON.parse(request(text: "/stop", session: session, turn_id: turn_id).body).fetch("status")
-  ensure
-    if pending&.alive?
-      release << true
-      pending.join(5)
-    end
   end
 
   def test_offhost_transport_only_admits_conversation_and_logout
@@ -605,8 +627,7 @@ class TestWeb < Minitest::Test
   end
 
   def test_public_upstream_requires_separate_private_credential_and_routes_only_text
-    path = File.join(@dir, "upstream-token")
-    File.open(path, "w", 0o600) { |file| file.puts("b" * 64) }
+    path = write_upstream_token(@dir, "b" * 64)
     env = { "XDG_STATE_HOME" => @dir, "MASTER_WEB_UPSTREAM_ORIGIN" => "https://worker.example",
             "MASTER_WEB_UPSTREAM_TOKEN_FILE" => path }
     calls = []
@@ -619,20 +640,34 @@ class TestWeb < Minitest::Test
                              public_origin: "https://ai.brgen.no", env: env)
     end
     headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
-    assert_equal 401, request(text: "hello", **headers, authorization: "Bearer wrong").status
-    assert_equal 400, request(text: "hello", **headers, session: "bad").status
-    assert_equal 400, request(text: "hello", **headers).status
-    assert_equal 403, request(text: "hello", session: "c" * 32, **headers, "x-master-upstream" => "1").status
-    assert_equal "REFUSED", JSON.parse(request(text: "/fix MASTER", **headers).body).fetch("status")
-    assert_includes JSON.parse(request(**headers).body).fetch("output"), "availability unverified"
-    assert_empty calls
-    assert_equal "Hello", JSON.parse(request(text: "hello", session: "c" * 32, **headers).body).fetch("reply")
-    assert_equal [{ "text" => "hello", "session" => "c" * 32 }], calls
+    assert_upstream_rejects_bad_requests(headers)
+    assert_upstream_routes_text(headers, calls)
     File.write(path, "#{@token}\n")
     assert_raises(ArgumentError) do
       Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
                       public_origin: "https://ai.brgen.no", env: env)
     end
+  end
+
+  def write_upstream_token(dir, token)
+    path = File.join(dir, "upstream-token")
+    File.open(path, "w", 0o600) { |file| file.puts(token) }
+    path
+  end
+
+  def assert_upstream_rejects_bad_requests(headers)
+    assert_equal 401, request(text: "hello", **headers, authorization: "Bearer wrong").status
+    assert_equal 400, request(text: "hello", **headers, session: "bad").status
+    assert_equal 400, request(text: "hello", **headers).status
+    assert_equal 403, request(text: "hello", session: "c" * 32, **headers, "x-master-upstream" => "1").status
+  end
+
+  def assert_upstream_routes_text(headers, calls)
+    assert_equal "REFUSED", JSON.parse(request(text: "/fix MASTER", **headers).body).fetch("status")
+    assert_includes JSON.parse(request(**headers).body).fetch("output"), "availability unverified"
+    assert_empty calls
+    assert_equal "Hello", JSON.parse(request(text: "hello", session: "c" * 32, **headers).body).fetch("reply")
+    assert_equal [{ "text" => "hello", "session" => "c" * 32 }], calls
   end
 
   def test_browser_rejects_remote_provider_configuration
