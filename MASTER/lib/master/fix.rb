@@ -25,7 +25,10 @@ module Master
 
       Survey the admitted architecture first (STRUCTURAL_ELEGANCE). Inspect duplicate content,
       fragmented owners, dependencies, dead paths and decorative nesting. Prove preservation.
-      Cross-owner repair outside write admission is an evidence gap.
+      Exhaustive review is bounded by the listed admitted files. Inspect dependencies
+      as evidence, not as permission to expand the write scope. Cross-owner repair
+      outside write admission is an evidence gap. A targeted repair never becomes
+      a fleet-wide rewrite merely because an unrelated finding is visible.
 
       FOR EVERY FILE IN SCOPE (listed below):
       - Read each whole file; batch independent reads. Read final versions again.

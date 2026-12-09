@@ -16,6 +16,8 @@ daemon="/bin/ksh"
 _web="MASTER_PRODUCTION=1 MASTER_WEB_PORT=${PORT} MASTER_WEB_ORIGIN=https://ai.brgen.no MASTER_WEB_TOKEN_FILE=/home/master/.config/master.token XDG_STATE_HOME=/home/master/.local/state"
 _bundle="BUNDLE_GEMFILE=${APP_DIR}/Gemfile BUNDLE_PATH=/home/brgen/.bundle/gems BUNDLE_FROZEN=true BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system"
 _env="RUBY_YJIT_ENABLE=0 RAILS_ENV=production HOME=/home/master LANG=C.UTF-8 ${_web} ${_bundle}"
+# Falcon serve accepts an explicit HTTP endpoint. Worker health timeout is
+# separate from the rc.d process and readiness deadline.
 _exec="exec /usr/local/bin/bundle exec falcon serve -n 1 --health-check-timeout 300 --bind http://127.0.0.1:${PORT}"
 daemon_flags="-c 'cd ${APP_DIR} && set -a && . /etc/master.env && set +a && export ${_env} && ${_exec}'"
 daemon_user="master"
@@ -32,11 +34,16 @@ rc=$?
 # relayd checks /up every interval, so no relayd restart follows; this only
 # logs a start that never became healthy.
 if [[ $rc = 0 && ( $1 = start || $1 = restart ) ]]; then
-  _i=0
-  until curl -fsS -m 5 "http://127.0.0.1:${PORT}/up" >/dev/null 2>&1; do
-    _i=$((_i + 1))
-    (( _i >= 120 )) && { logger -t master "/up not ready 240s after start"; break; }
-    sleep 2
+  SECONDS=0
+  while (( SECONDS < daemon_timeout )); do
+    _remaining=$((daemon_timeout - SECONDS))
+    (( _remaining > 5 )) && _remaining=5
+    if curl -fsS -m "$_remaining" "http://127.0.0.1:${PORT}/up" >/dev/null 2>&1; then
+      exit 0
+    fi
+    (( daemon_timeout - SECONDS > 2 )) && sleep 2
   done
+  logger -t master "/up not ready ${daemon_timeout}s after start"
+  rc=1
 fi
 exit $rc

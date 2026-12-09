@@ -41,27 +41,24 @@ relayd_conf = read("/etc/relayd.conf") || ""
 acme_conf   = read("/etc/acme-client.conf") || ""
 nsd_conf    = read("/var/nsd/etc/nsd.conf") || read("/etc/nsd.conf") || ""
 
-hosts = relayd_conf.scan(/match request header "Host" value "([^"]+)"/).flatten.uniq.sort
-sans  = acme_conf.scan(/"([a-z0-9.*-]+\.[a-z]{2,})"/i).flatten.uniq.sort
-
-# An explicit Host route is not how most of these reach a backend, and demanding
-# one produced 404 failures the first time this check ever ran — one per SAN
-# without a `match request header "Host"` line, which is nearly all of them.
-#
-# relayd.conf ends with a bare `pass`, so any host that matches no rule falls
-# through to the relay's first backend. That is deliberate: it is what lets a new
-# city apex serve on a `tls keypair` line alone, with no per-host rule to add. The
-# explicit routes exist only to send amber, ai and bsdports somewhere other than
-# <brgen>. So the real drift is a SAN with no route AND no fallthrough to catch
-# it — and if the fallthrough is ever removed, this check turns back on by itself.
-fallthrough = relayd_conf.match?(/^\s*pass\s*$/)
-
-sans.each do |host|
-  next if hosts.include?(host) || fallthrough
-  failures << "relayd missing Host route for acme SAN: #{host}"
+hosts = relayd_conf.scan(/pass request header "Host" value "([^"]+)"/).flatten.map { |host| host.delete_suffix(":443") }.uniq.sort
+certs = acme_conf.scan(/^domain "([^"]+)"\s*\{(.*?)^\}/m).to_h do |domain, body|
+  names = body[/alternative names\s*\{([^}]*)\}/m, 1].to_s.scan(/"([^"]+)"/).flatten
+  [domain, [domain, *names]]
 end
+sans = certs.values.flatten.uniq.sort
 
-# The keypair is the thing a city cannot serve without, fallthrough or not. Every
+# Only certificates loaded by relayd describe live web routes. Prepared names
+# may remain in ACME before first issuance; they must not open a fallback.
+live_keypairs = relayd_conf.scan(/^\s*tls keypair "([^"]+)"/).flatten
+live_names = certs.slice(*live_keypairs).values.flatten
+live_names.each do |host|
+  failures << "relayd missing Host route for live certificate name: #{host}" unless hosts.include?(host)
+end
+failures << "relayd permits unmatched requests" unless relayd_conf.match?(/^\s*block request\s*$/) &&
+  !relayd_conf.match?(/^\s*pass\s*$/)
+
+# The keypair is the thing a city cannot serve without. Every
 # apex we hold a certificate for must have one, or it completes the TCP
 # connection on 443 and then refuses the handshake — which a browser reports as
 # an attack rather than as a missing site. Five cities sat like that until

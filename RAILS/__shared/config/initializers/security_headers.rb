@@ -2,7 +2,7 @@
 
 require "shared/cross_origin_resource_policy"
 
-# GitHub/Shopify-style baseline security headers for all pub4 Rails apps.
+# Shared security headers for Rails apps.
 Rails.application.config.action_dispatch.default_headers.merge!(
   "X-Content-Type-Options" => "nosniff",
   "X-Frame-Options" => "SAMEORIGIN",
@@ -20,10 +20,7 @@ Rails.application.config.action_dispatch.default_headers.merge!(
   # browsing-topics=() — no page here asks the browser for ad topics, so none
   # is offered to the third parties a page embeds.
   #
-  # In production this header never reaches the browser: relayd does
-  # `match response header set "Permissions-Policy"`, which overwrites it for
-  # every backend. Keep the two in agreement — OPENBSD/mirror/etc/relayd.conf is the
-  # one that decides.
+  # relayd preserves each backend's policy, including MASTER's restricted preview.
   "Permissions-Policy" => "accelerometer=(self), browsing-topics=(), camera=(), geolocation=(self), gyroscope=(self), microphone=(self), payment=(), usb=()",
   "X-XSS-Protection" => "0",
 )

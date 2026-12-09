@@ -147,7 +147,7 @@ relayd_add_relay() {
     finish = source.index("\n}", start)
     abort "https_proxy protocol block is unterminated" unless finish
     protocol = source[start..finish]
-    pattern = /^\s*match request header "Host" value "#{Regexp.escape(domain)}" forward to <([a-z0-9_]+)>\s*$/
+    pattern = /^\s*pass request header "Host" value "#{Regexp.escape(domain)}" forward to <([a-z0-9_]+)>\s*$/
     routes = protocol.lines.filter_map { |line| (match = line.match(pattern)) && match[1] }.uniq
     abort "no approved Host route for #{domain}" if routes.empty?
     abort "#{domain} routes to #{routes.join(", ")}, not #{app}" unless routes == [app]

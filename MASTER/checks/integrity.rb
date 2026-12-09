@@ -25,7 +25,16 @@ module Deploy
     }.freeze
     # These instruments were removed with the legacy operator. Their absence
     # is an explicit acceptance gap, not an optional or successful check.
-    RELEASE_GAPS = %w[deploy_identity mirror_install transfer rollback live_health].freeze
+    # Owners are repository roles, not promises of production access. Target:
+    # before the next production release; no calendar date can substitute for proof.
+    RELEASE_EVIDENCE = {
+      "deploy_identity" => "MASTER release operator: pinned revision and verified host identity",
+      "mirror_install" => "OPENBSD release operator: native validation and staged mirror receipt",
+      "transfer" => "MASTER release operator: verified artifact transfer receipt",
+      "rollback" => "MASTER release operator: off-host rollback rehearsal",
+      "live_health" => "production operator: approved bounded live health receipt"
+    }.freeze
+    RELEASE_GAPS = RELEASE_EVIDENCE.keys.freeze
 
     module_function
 

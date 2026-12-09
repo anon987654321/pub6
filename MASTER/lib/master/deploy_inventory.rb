@@ -60,7 +60,7 @@ module Deploy
         errors = []
         errors << "#{app.name}: relayd backend missing" unless source.match?(/^table\s+<#{name}>\s+\{/)
         errors << "#{app.name}: relayd health port differs" unless source.match?(%r{^\s*forward to <#{name}> port #{app.port} check http "/up"})
-        errors << "#{app.name}: relayd host route missing" unless source.match?(/^\s*match request header "Host" value "#{domain}" forward to <#{name}>/)
+        errors << "#{app.name}: relayd host route missing" unless source.match?(/^\s*pass request header "Host" value "#{domain}" forward to <#{name}>/)
         errors
       end
     end
