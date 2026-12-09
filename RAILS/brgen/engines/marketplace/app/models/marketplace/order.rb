@@ -5,7 +5,7 @@ class Marketplace::Order < ApplicationRecord
   include Fulfilment
   tracks_activity created: "MarketplaceOrder", source_vertical: "marketplace", actor: :buyer
 
-  belongs_to :buyer,   class_name: "User"
+  belongs_to :buyer, class_name: "User"
   belongs_to :listing, class_name: "Marketplace::Listing"
   # Which version of the listing this is for. Optional, because a classifieds
   # listing has no variants and that is most of them; required by validation

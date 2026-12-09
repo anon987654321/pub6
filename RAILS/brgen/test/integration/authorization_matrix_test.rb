@@ -57,20 +57,20 @@ class AuthorizationMatrixTest < ActionDispatch::IntegrationTest
   # than on a missing parameter; a 400 from `params.require` would satisfy
   # "not served" for entirely the wrong reason.
   MATRIX = [
-    [ "/communities/new", :get,  :redirect, :ok,  {} ],
-    [ "/events/new",      :get,  :redirect, :ok,  {} ],
-    [ "/notifications",   :get,  :redirect, :ok,  {} ],
-    [ "/communities",     :post, :redirect, :any, { community: { name: "Authz", description: "d" } } ],
+    [ "/communities/new", :get, :redirect, :ok, {} ],
+    [ "/events/new", :get, :redirect, :ok, {} ],
+    [ "/notifications", :get, :redirect, :ok, {} ],
+    [ "/communities", :post, :redirect, :any, { community: { name: "Authz", description: "d" } } ],
     # starts_at is required; without it the signed-in row lands on 422 and
     # the assertion reads as a closed door when the door in fact opened.
-    [ "/events",          :post, :redirect, :any,
+    [ "/events", :post, :redirect, :any,
       { event: { title: "Authz", description: "d", starts_at: "2027-01-01 19:00" } } ],
     # reports#create requires a signed GlobalID for a real target before it
     # does anything, so a signed-in row here would be a test of GlobalID
     # signing rather than of the check. The refusal is the security property and
     # `before_action :require_real_user` carries no `only:`, so the guest row
     # covers every action on the controller.
-    [ "/reports",         :post, :redirect, :guest_only, { reason: "spam" } ],
+    [ "/reports", :post, :redirect, :guest_only, { reason: "spam" } ],
   ].freeze
 
   # Surfaces deliberately open to anyone, listed rather than skipped, so
@@ -78,12 +78,12 @@ class AuthorizationMatrixTest < ActionDispatch::IntegrationTest
   # Each is `allow_unauthenticated_access` in its controller; this is the reader
   # that notices when one stops being.
   PUBLIC = [
-    [ "/",             :get ],
-    [ "/events",       :get ],
-    [ "/stories",      :get ],
-    [ "/search",       :get ],
-    [ "/session/new",  :get ],
-    [ "/users/new",    :get ],
+    [ "/", :get ],
+    [ "/events", :get ],
+    [ "/stories", :get ],
+    [ "/search", :get ],
+    [ "/session/new", :get ],
+    [ "/users/new", :get ],
   ].freeze
 
   def sign_in!

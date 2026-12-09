@@ -59,9 +59,9 @@ class WardrobeAi
 
     result.tap do |r|
       r["sparks_joy"] = nil unless r.key?("sparks_joy")
-      r["reason"]     ||= "Analysis unavailable"
+      r["reason"] ||= "Analysis unavailable"
       r["suggestion"] ||= "Trust your instincts"
-      r["source"]     ||= @client ? PROVIDER_SOURCE : "heuristic"
+      r["source"] ||= @client ? PROVIDER_SOURCE : "heuristic"
     end
   end
 

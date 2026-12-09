@@ -33,8 +33,8 @@ class Story < ApplicationRecord
   }
 
   validates :caption, length: { maximum: 280 }
-  validate  :media_must_be_attached
-  validate  :media_is_a_photo_or_clip, if: -> { attachment_changes.key?("media") }
+  validate :media_must_be_attached
+  validate :media_is_a_photo_or_clip, if: -> { attachment_changes.key?("media") }
 
   # Opt-in tagging of roughly where the author is. The position is the one
   # locations#update already stored — coarsened there to a ~1 km grid — rather

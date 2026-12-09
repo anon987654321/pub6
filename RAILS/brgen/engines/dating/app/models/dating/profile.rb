@@ -65,7 +65,7 @@ class Dating::Profile < ApplicationRecord
   # bio holds Tiptap's HTML; the maximum measures the text inside it.
   validates_rich_text_length :bio, maximum: 500
   validates :age, numericality: { only_integer: true, greater_than_or_equal_to: 18, less_than: 100 }
-  validates :gender,      inclusion: { in: GENDERS },     allow_nil: true
+  validates :gender, inclusion: { in: GENDERS }, allow_nil: true
   validates :looking_for, inclusion: { in: LOOKING_FOR }, allow_nil: true
   validates :minimum_partner_age, :maximum_partner_age, numericality: { only_integer: true, greater_than_or_equal_to: 18, less_than: 100 }
   validates :relationship_goal, inclusion: { in: RELATIONSHIP_GOALS }, allow_blank: true

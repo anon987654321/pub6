@@ -40,10 +40,10 @@ def tonemap(image, type: :aces, exposure: 0.0, intensity: 1.0)
   exposed = linear.linear([2.0**exposure] * 3, [0, 0, 0])
   curved = case type.to_sym
             when :hable then tonemap_hable(exposed)
-            when :hbd   then tonemap_hbd(exposed)
-            when :agx   then tonemap_agx(exposed)
+            when :hbd then tonemap_hbd(exposed)
+            when :agx then tonemap_agx(exposed)
             when :aces2 then tonemap_aces2(exposed)
-            else             tonemap_aces(exposed)
+            else tonemap_aces(exposed)
             end
   blended = linear * (1 - intensity) + clamp01(curved) * intensity
   safe_cast(blended.colourspace("srgb"))

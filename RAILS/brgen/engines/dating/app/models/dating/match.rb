@@ -7,7 +7,7 @@ class Dating::Match < ApplicationRecord
   tracks_activity created: "DatingMatch", source_vertical: "dating", visibility: "private", actor: :initiator
 
   belongs_to :initiator, class_name: "User"
-  belongs_to :receiver,  class_name: "User"
+  belongs_to :receiver, class_name: "User"
   validates :initiator_id, uniqueness: { scope: :receiver_id }
   validates :status, inclusion: { in: %w[pending matched unmatched] }
   # One registration covering both transitions, not two.

@@ -6,7 +6,7 @@ class Dating::Dislike < ApplicationRecord
   belongs_to :disliker, class_name: "User"
   belongs_to :dislikee, class_name: "User"
   validates :disliker_id, uniqueness: { scope: :dislikee_id }
-  validate  :no_self_dislike
+  validate :no_self_dislike
 
   # Last pass only. Undoing a like is a different decision (it may have
   # created a match), and a rewind that walks the whole history is a log.

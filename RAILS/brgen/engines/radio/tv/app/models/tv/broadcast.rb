@@ -20,7 +20,7 @@ class Tv::Broadcast < ApplicationRecord
   # b.channel.name for every @live row. It has not fired only because no
   # broadcast is live; the crash was one row away, not absent.
   scope :publicly_visible, -> { joins(:user).where(users: { deleted_at: nil, deletion_scheduled_at: nil }) }
-  scope :live,      -> { publicly_visible.where(status: "live").in_current_city }
+  scope :live, -> { publicly_visible.where(status: "live").in_current_city }
   scope :scheduled, -> { publicly_visible.where(status: "scheduled").in_current_city }
 
   # `actor: user` is a lazy belongs_to read, and a broadcast toggled from a

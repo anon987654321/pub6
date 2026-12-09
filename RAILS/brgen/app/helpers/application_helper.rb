@@ -92,20 +92,20 @@ module ApplicationHelper
 def brgen_nav_items
   domain = Current.domain
   [
-    [ "front",       nav_label("front"),       main_app.root_path ],
+    [ "front", nav_label("front"), main_app.root_path ],
     # live (the hyperlocal anonymous layer) is off this bar per operator, 2026-08-17.
     # The surface stays — its route, controller and rate limit are untouched, and
     # _mobile_chrome and nearby still link to it.
-    [ "ai",          nav_label("ai"),          brgen_ai_url ],
-    [ "playlist",    nav_label("radio"),       "//radio.#{domain}/" ],
+    [ "ai", nav_label("ai"), brgen_ai_url ],
+    [ "playlist", nav_label("radio"), "//radio.#{domain}/" ],
     # nb keeps markedsplass, which is the name on the host itself; en reads
     # Marketplace. The 2026-08-17 note that argued for one Norwegian label in an
     # otherwise English bar is answered by the bar having no fixed language now.
     [ "marketplace", nav_label("marketplace"), "//#{marketplace_host}/" ],
-    [ "takeaway",    nav_label("takeaway"),    "//#{marketplace_host}/food/" ],
-    [ "messenger",   nav_label("messenger"),   "//messenger.#{domain}/" ],
-    [ "maps",        nav_label("maps"),        "//maps.#{domain}/" ],
-    [ "tv",          nav_label("tv"),          "//tv.#{domain}/" ],
+    [ "takeaway", nav_label("takeaway"), "//#{marketplace_host}/food/" ],
+    [ "messenger", nav_label("messenger"), "//messenger.#{domain}/" ],
+    [ "maps", nav_label("maps"), "//maps.#{domain}/" ],
+    [ "tv", nav_label("tv"), "//tv.#{domain}/" ],
   ]
 end
 

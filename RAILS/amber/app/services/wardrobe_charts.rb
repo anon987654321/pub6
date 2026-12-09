@@ -26,11 +26,11 @@ class WardrobeCharts
   # Wear-count buckets, inclusive at both ends; a nil upper bound is the
   # open-ended tail. Keys are stable so the view can name them in either locale.
   WEAR_BUCKETS = [
-    [ :never,    0,  0 ],
-    [ :"1_2",    1,  2 ],
-    [ :"3_5",    3,  5 ],
-    [ :"6_10",   6,  10 ],
-    [ :"11_20",  11, 20 ],
+    [ :never, 0, 0 ],
+    [ :"1_2", 1, 2 ],
+    [ :"3_5", 3, 5 ],
+    [ :"6_10", 6, 10 ],
+    [ :"11_20", 11, 20 ],
     [ :"21_plus", 21, nil ],
   ].freeze
 

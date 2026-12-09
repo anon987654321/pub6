@@ -147,10 +147,10 @@ def css_filter(preset_name = :portrait)
   saturate = if p[:fx].include?("teal_orange")
 1.20
 else
-p[:fx].include?("desaturate")  ? 0.65 : 1.0
+p[:fx].include?("desaturate") ? 0.65 : 1.0
 end
   parts = ["contrast(#{contrast})", "saturate(#{saturate})"]
-  parts << "sepia(0.12)"    if %i[kodak_portra kodak_vision3_50d].include?(p[:stock])
+  parts << "sepia(0.12)" if %i[kodak_portra kodak_vision3_50d].include?(p[:stock])
   parts << "grayscale(0.9)" if p[:stock] == :tri_x
   parts.join(" ")
 end

@@ -16,7 +16,7 @@ class EventRsvp < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :user_id, uniqueness: { scope: :event_id }
 
-  scope :going,     -> { where(status: "going") }
+  scope :going, -> { where(status: "going") }
   scope :interested, -> { where(status: "interested") }
 
   after_commit :refresh_event_counts

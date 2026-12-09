@@ -20,9 +20,9 @@ class TypingIndicator < ApplicationRecord
     rec.update!(expires_at: 5.seconds.from_now)
     Turbo::StreamsChannel.broadcast_update_to(
       conversation,
-      target:  "typing-indicator",
+      target: "typing-indicator",
       partial: "typing_indicators/indicator",
-      locals:  { conversation: }
+      locals: { conversation: }
     )
     rec
   end

@@ -190,7 +190,7 @@ class Marketplace::CheckoutsController < Marketplace::BaseController
   def provider_configured?(provider)
     case provider
     when "stripe" then Marketplace::Payments::StripeCheckout.configured?
-    when "vipps"  then Marketplace::Payments::VippsCheckout.configured?
+    when "vipps" then Marketplace::Payments::VippsCheckout.configured?
     when "dintero" then Marketplace::Payments::DinteroCheckout.configured?
     else false
     end

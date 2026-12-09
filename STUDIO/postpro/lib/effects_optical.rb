@@ -44,10 +44,10 @@ def light_leaks(image, intensity = 0.5, edge: nil)
   # A 0..1 ramp that is 1 at the chosen edge and 0 by `reach` across the frame.
   ramp =
     case edge
-    when :left   then Vips::Image.xyz(w, h)[0].linear(-1.0 / (w * reach), 1.0)
-    when :right  then Vips::Image.xyz(w, h)[0].linear(1.0 / (w * reach), 1.0 - (1.0 / reach))
-    when :top    then Vips::Image.xyz(w, h)[1].linear(-1.0 / (h * reach), 1.0)
-    else              Vips::Image.xyz(w, h)[1].linear(1.0 / (h * reach), 1.0 - (1.0 / reach))
+    when :left then Vips::Image.xyz(w, h)[0].linear(-1.0 / (w * reach), 1.0)
+    when :right then Vips::Image.xyz(w, h)[0].linear(1.0 / (w * reach), 1.0 - (1.0 / reach))
+    when :top then Vips::Image.xyz(w, h)[1].linear(-1.0 / (h * reach), 1.0)
+    else Vips::Image.xyz(w, h)[1].linear(1.0 / (h * reach), 1.0 - (1.0 / reach))
     end
   ramp = clamp01(ramp)
   # Squared falloff: a leak has a soft core and a long tail, not a linear wedge.
@@ -234,7 +234,7 @@ def split_toning(image, shadow_rgb = [45, 35, 60], hi_rgb = [255, 240, 210], int
   s_clr = (Vips::Image.black(image.width, image.height, bands: 3) + shadow_rgb).cast("float") / 255.0
   h_clr = (Vips::Image.black(image.width, image.height, bands: 3) + hi_rgb).cast("float") / 255.0
   s_w = luma.linear(-1, 1) * intensity * 0.55
-  h_w = luma               * intensity * 0.55
+  h_w = luma * intensity * 0.55
   result = img_f + (s_clr - img_f) * s_w + (h_clr - img_f) * h_w
   safe_cast(clamp01(result) * 255.0)
 rescue StandardError => e
@@ -249,8 +249,8 @@ def split_grade(image, shadow_rgb = [30, 40, 60], mid_rgb = [255, 255, 248], hi_
   m_clr = (Vips::Image.black(image.width, image.height, bands: 3) + mid_rgb).cast("float") / 255.0
   h_clr = (Vips::Image.black(image.width, image.height, bands: 3) + hi_rgb).cast("float") / 255.0
   s_w = (luma.linear(-1, 1) ** 2.0) * intensity * 0.5
-  m_w = (luma * luma.linear(-1, 1) * 4.0)  * intensity * 0.5
-  h_w = (luma ** 2.0)                       * intensity * 0.5
+  m_w = (luma * luma.linear(-1, 1) * 4.0) * intensity * 0.5
+  h_w = (luma ** 2.0) * intensity * 0.5
   result = img_f + (s_clr - img_f) * s_w + (m_clr - img_f) * m_w + (h_clr - img_f) * h_w
   safe_cast(clamp01(result) * 255.0)
 rescue StandardError => e

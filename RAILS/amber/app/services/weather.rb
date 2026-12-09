@@ -44,23 +44,23 @@ class Weather
     def observe(current)
       code = current["weathercode"].to_i
       {
-        temp:        current["temperature_2m"].to_f,
+        temp: current["temperature_2m"].to_f,
         code:,
-        wind:        current["windspeed_10m"].to_f,
+        wind: current["windspeed_10m"].to_f,
         description: decode_weather(code),
       }
     end
 
     def decode_weather(code)
       case code
-      when 0       then "Clear"
-      when 1..3    then "Partly cloudy"
-      when 45, 48  then "Foggy"
-      when 51..67  then "Rainy"
-      when 71..77  then "Snowy"
-      when 80..82  then "Showers"
-      when 95..99  then "Thunderstorm"
-      else              "Mixed"
+      when 0 then "Clear"
+      when 1..3 then "Partly cloudy"
+      when 45, 48 then "Foggy"
+      when 51..67 then "Rainy"
+      when 71..77 then "Snowy"
+      when 80..82 then "Showers"
+      when 95..99 then "Thunderstorm"
+      else "Mixed"
       end
     end
 

@@ -136,14 +136,14 @@ class Marketplace::Listing < ApplicationRecord
   # `live` is what every public surface should read: active AND not expired.
   # `active` stays as it was, because seller-facing pages legitimately want
   # their own expired listings back.
-  scope :active,   -> { where(status: "active") }
-  scope :live,     -> { active.where("expires_at IS NULL OR expires_at > ?", Time.current) }
+  scope :active, -> { where(status: "active") }
+  scope :live, -> { active.where("expires_at IS NULL OR expires_at > ?", Time.current) }
   scope :publicly_visible, -> { live.joins(:user).where(users: { deleted_at: nil, deletion_scheduled_at: nil }) }
-  scope :expired,  -> { active.where("expires_at IS NOT NULL AND expires_at <= ?", Time.current) }
+  scope :expired, -> { active.where("expires_at IS NOT NULL AND expires_at <= ?", Time.current) }
   scope :expiring_soon, lambda {
     live.where(renewal_notice_sent_at: nil).where("expires_at <= ?", Time.current + RENEWAL_NOTICE)
   }
-  scope :recent,   -> { order(created_at: :desc) }
+  scope :recent, -> { order(created_at: :desc) }
   # The three orders a browsing buyer asks for. Anything else in the param is
   # newest first, which is the page as it arrives.
   SORTS = %w[rank recent price_low price_high].freeze
@@ -155,7 +155,7 @@ class Marketplace::Listing < ApplicationRecord
     else recent
     end
   }
-  scope :popular,  -> { order(views_count: :desc) }
+  scope :popular, -> { order(views_count: :desc) }
   scope :from_store, ->(store) { where(store: store) }
   # No store = a person selling a chair. The storefront already stores that;
   # these scopes are the chrome the index was missing.

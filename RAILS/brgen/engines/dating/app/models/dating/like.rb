@@ -14,7 +14,7 @@ class Dating::Like < ApplicationRecord
 
   validates :liker_id, uniqueness: { scope: :likee_id }
   validates :comment, length: { maximum: 280 }
-  validate  :no_self_like
+  validate :no_self_like
   after_create :check_mutual_match
 
   # What "who liked you" reads. Excludes anyone the viewer has already answered,

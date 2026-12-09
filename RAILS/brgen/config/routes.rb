@@ -33,10 +33,10 @@ Rails.application.routes.draw do
   post "internal/dilla_publish" => "internal#dilla_publish", as: :internal_dilla_publish
   get "sso/from_master" => "sso#from_master", as: :sso_from_master
 
-  post   "users/:user_id/block" => "blocks#create",  as: :block_user
+  post "users/:user_id/block" => "blocks#create", as: :block_user
   delete "users/:user_id/block" => "blocks#destroy", as: :unblock_user
 
-  post   "communities/:community_id/join" => "community_memberships#create",  as: :join_community
+  post "communities/:community_id/join" => "community_memberships#create", as: :join_community
   delete "communities/:community_id/join" => "community_memberships#destroy", as: :leave_community
 
   # Push and email per kind of notification, from the account page.
@@ -50,8 +50,8 @@ Rails.application.routes.draw do
 
   get "tags/:name" => "hashtags#show", as: :hashtag, constraints: { name: /[A-Za-z0-9_]+/ }
 
-  get    "saved" => "bookmarks#index", as: :saved
-  post   "posts/:post_id/bookmark" => "bookmarks#create",  as: :bookmark_post
+  get "saved" => "bookmarks#index", as: :saved
+  post "posts/:post_id/bookmark" => "bookmarks#create", as: :bookmark_post
   delete "posts/:post_id/bookmark" => "bookmarks#destroy", as: :unbookmark_post
 
   instance_eval(File.read(File.expand_path("../../__shared/config/routes/legal.rb", __dir__)))
@@ -73,7 +73,7 @@ Rails.application.routes.draw do
     # Passwordless sign-in. The mailer, the token generator and the columns
     # have existed since 20260709120000; the route the link pointed at never
     # did, so nothing could send one and nothing could consume one.
-    get  "magic", to: "sessions#magic", as: :magic
+    get "magic", to: "sessions#magic", as: :magic
     post "magic", to: "sessions#request_magic", as: :request_magic
   end
   resources :passwords, param: :token, only: %i[new create edit update]
@@ -95,7 +95,7 @@ Rails.application.routes.draw do
   end
 
   # A business owner asks for the verified badge; kind is store or restaurant.
-  get  "business_verifications/:kind/:business_id/new" => "business_verifications#new", as: :new_business_verification
+  get "business_verifications/:kind/:business_id/new" => "business_verifications#new", as: :new_business_verification
   post "business_verifications/:kind/:business_id" => "business_verifications#create", as: :business_verifications
 
   # Declared before the shallow nesting below, which yields GET /posts/:id. That
@@ -124,8 +124,8 @@ Rails.application.routes.draw do
   get "nodeinfo/2.1" => "well_known#nodeinfo", as: :nodeinfo
   # The shared inbox: one POST per instance instead of one per follower.
   post "inbox" => "fediverse/inboxes#create", as: :shared_inbox
-  get  "users/:username/outbox" => "fediverse/actors#outbox",    as: :actor_outbox
-  post "users/:username/inbox" => "fediverse/inboxes#create",   as: :actor_inbox
+  get "users/:username/outbox" => "fediverse/actors#outbox", as: :actor_outbox
+  post "users/:username/inbox" => "fediverse/inboxes#create", as: :actor_inbox
   # The actor document shares its URL with the HTML profile, told apart by
   # Accept. A path constraint would not do: /users/5 is the existing profile
   # route and a username is not guaranteed to be non-numeric, so the header is

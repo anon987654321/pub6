@@ -9,9 +9,9 @@ class Vote < ApplicationRecord
   validates :value, inclusion: { in: [ -1, 1 ] }
   validates :user_id, uniqueness: { scope: [ :votable_type, :votable_id ] }
 
-  after_save    :rescore_author
+  after_save :rescore_author
   after_destroy :rescore_author
-  after_save    :apply_score_delta
+  after_save :apply_score_delta
   after_destroy :apply_score_delta
   # Post counters are broadcast directly; touching Post would invalidate its card cache.
   after_commit :broadcast_votable_counts

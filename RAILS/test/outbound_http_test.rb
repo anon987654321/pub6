@@ -430,7 +430,7 @@ class OutboundHttpTimeoutTest < Minitest::Test
   end
 
   def test_a_bounded_connection_and_a_comment_pass
-    source = "# Net::HTTP.get takes no timeout, so this does not use it\n"              "Net::HTTP.start(host, 443, open_timeout: 5, read_timeout: 10) { |h| h.get(path) }\n"
+    source = "# Net::HTTP.get takes no timeout, so this does not use it\n" "Net::HTTP.start(host, 443, open_timeout: 5, read_timeout: 10) { |h| h.get(path) }\n"
     assert_empty self.class.findings(source, "planted.rb")
   end
 end

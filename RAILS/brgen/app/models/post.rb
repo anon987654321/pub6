@@ -44,7 +44,7 @@ class Post < ApplicationRecord
   belongs_to :crossposted_from, class_name: "Post", optional: true, counter_cache: :crossposts_count
   has_many :crossposts, class_name: "Post", foreign_key: :crossposted_from_id, dependent: :nullify, inverse_of: :crossposted_from
 
-  validates :title,   presence: true, length: { maximum: 300 }
+  validates :title, presence: true, length: { maximum: 300 }
   validates :content, length: { maximum: 40_000 }
   validate :live_content_length, if: :live?
   validate :crosspost_lands_somewhere_new, if: :crosspost?
@@ -139,7 +139,7 @@ class Post < ApplicationRecord
   READING_WORDS_PER_MINUTE = 200
 
   # Content a moderator has removed never appears in any feed.
-  scope :kept,   -> { where(removed_at: nil) }
+  scope :kept, -> { where(removed_at: nil) }
   # Community#show already refuses a private community. Feeds, search, and
   # /posts/:slug did not, so a hidden link was the whole permission model.
   scope :visible_to, lambda { |user|
@@ -154,11 +154,11 @@ class Post < ApplicationRecord
       rel.where("communities.id IS NULL OR communities.privacy != ?", "private")
     end
   }
-  scope :hot,    -> { kept.order(HOT_SQL) }
+  scope :hot, -> { kept.order(HOT_SQL) }
   # What a feed card reads: author, community, the viewer's own vote and both image attachments.
   scope :for_feed, -> { includes(:user, :community, :viewer_vote).with_attached_image.with_attached_images }
-  scope :fresh,  -> { kept.order(created_at: :desc, id: :desc) }
-  scope :top,    -> { kept.order(TOP_SQL) }
+  scope :fresh, -> { kept.order(created_at: :desc, id: :desc) }
+  scope :top, -> { kept.order(TOP_SQL) }
   # The following lane is chronological ON PURPOSE: ranking what chosen people
   # said is the fenced AI-feed-ranking horizon item; recency is the honest
   # order for a lane whose whole point is "the people I picked".
@@ -190,7 +190,7 @@ class Post < ApplicationRecord
   end
 
   # Geo-stamped Live posts (Jodel layer). Not all posts are Live.
-  scope :live,   -> { where.not(latitude: nil).where.not(longitude: nil) }
+  scope :live, -> { where.not(latitude: nil).where.not(longitude: nil) }
   # Posts that name their author: neither anonymous nor geo-stamped Live, the
   # query form of #attributed?. A profile listing anything else unmasks who
   # wrote an anonymous post.

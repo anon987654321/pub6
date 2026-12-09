@@ -115,8 +115,8 @@ def auto_launch
   return run_quality_analysis if ARGV.include?("--quality")
   return run_introspect if introspect_mode?
   return run_stock_sheet if ARGV.include?("--stock-sheet")
-  return run_watch       if watch_mode?
-  return run_one_shot    if one_shot_mode?
+  return run_watch if watch_mode?
+  return run_one_shot if one_shot_mode?
   return run_recipe_subjects(positional_subjects) if argv_flag("--recipe")
   return run_random_subjects(random_subjects) if random_mode?
 

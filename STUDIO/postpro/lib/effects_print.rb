@@ -57,7 +57,7 @@ def orange_mask(image, stock = :kodak_portra, intensity = 1.0)
   return image unless C41_STOCKS.include?(stock)
   mask = case stock
          when :cinestill_800t, :kodak_vision3_500t then 0.09
-         when :kodak_vision3, :kodak_vision3_50d   then 0.08
+         when :kodak_vision3, :kodak_vision3_50d then 0.08
          else 0.07
          end * intensity
   img_f = image.cast("float") / 255.0

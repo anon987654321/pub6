@@ -11,19 +11,19 @@ class User < ApplicationRecord
   has_one :creator_profile, dependent: :destroy
   has_one :privacy_setting, dependent: :destroy
 
-  has_many :posts,           dependent: :destroy
+  has_many :posts, dependent: :destroy
 
   has_many :encounters, dependent: :delete_all
   has_many :encounters_as_partner, class_name: "Encounter", foreign_key: :partner_id,
                                      dependent: :nullify, inverse_of: :partner
-  has_many :comments,        dependent: :destroy
+  has_many :comments, dependent: :destroy
   # votes.user_id is a foreign key: without the cascade, deleting a voter is a 500.
-  has_many :votes,           dependent: :destroy
+  has_many :votes, dependent: :destroy
   # reactions.user_id is one too, since Reaction became a model (57f30ee2f).
-  has_many :reactions,       dependent: :destroy, strict_loading: false
-  has_many :items,           dependent: :destroy
-  has_many :wardrobe_items,  dependent: :destroy
-  has_many :outfits,         dependent: :destroy
+  has_many :reactions, dependent: :destroy, strict_loading: false
+  has_many :items, dependent: :destroy
+  has_many :wardrobe_items, dependent: :destroy
+  has_many :outfits, dependent: :destroy
   has_many :planned_outfits, dependent: :destroy
   has_many :style_preferences, dependent: :destroy
   has_many :packing_lists, dependent: :destroy
@@ -46,9 +46,9 @@ class User < ApplicationRecord
            inverse_of: :follower
   has_many :follows_as_followee, class_name: "Follow", foreign_key: :followee_id, dependent: :destroy,
            inverse_of: :followee
-  has_many :following,       through: :follows_as_follower, source: :followee
-  has_many :followers,       through: :follows_as_followee, source: :follower
-  has_many :sessions,        dependent: :destroy, inverse_of: :user
+  has_many :following, through: :follows_as_follower, source: :followee
+  has_many :followers, through: :follows_as_followee, source: :follower
+  has_many :sessions, dependent: :destroy, inverse_of: :user
   has_many :external_identities, dependent: :destroy
   has_many :account_merges, dependent: :destroy
   has_many :account_merges_as_guest, class_name: "AccountMerge", foreign_key: :guest_user_id,

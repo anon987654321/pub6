@@ -23,9 +23,9 @@ class PostsController < ApplicationController
   # visibly; amber's ItemsController had the identical pattern with nothing
   # behind it and served an anonymous GET /items/new 200.
   before_action :require_real_user, only: %i[edit update destroy share]
-  before_action :set_post,          only: [ :show, :edit, :update, :destroy ]
-  before_action :authorize_owner,   only: [ :edit, :update, :destroy ]
-  before_action :set_community,     only: [ :new, :create ]
+  before_action :set_post, only: [ :show, :edit, :update, :destroy ]
+  before_action :authorize_owner, only: [ :edit, :update, :destroy ]
+  before_action :set_community, only: [ :new, :create ]
   # Update too: an edit that moves a post into a community is posting there.
   before_action :enforce_community_posting_rules, only: %i[create update]
   skip_before_action :verify_authenticity_token, only: [ :share ]

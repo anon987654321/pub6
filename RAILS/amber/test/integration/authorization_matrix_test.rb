@@ -24,23 +24,23 @@ require "test_helper"
 class AuthorizationMatrixTest < ActionDispatch::IntegrationTest
   # route, verb, guest outcome, signed-in outcome
   MATRIX = [
-    [ "/items",            :get,  :redirect, :ok ],
-    [ "/items/new",        :get,  :redirect, :ok ],
-    [ "/outfits",          :get,  :redirect, :ok ],
+    [ "/items", :get, :redirect, :ok ],
+    [ "/items/new", :get, :redirect, :ok ],
+    [ "/outfits", :get, :redirect, :ok ],
     # The wardrobe list hands a signed-in user over to /items; its form still renders.
     [ "/wardrobe_items/new", :get, :redirect, :ok ],
-    [ "/wardrobe_items",   :post, :redirect, :any ],
+    [ "/wardrobe_items", :post, :redirect, :any ],
     # Writes. The checks exercise none of these, and a write is where an open
     # door actually costs something.
-    [ "/items",            :post, :redirect, :any ],
-    [ "/outfits",          :post, :redirect, :any ],
+    [ "/items", :post, :redirect, :any ],
+    [ "/outfits", :post, :redirect, :any ],
   ].freeze
 
   # Surfaces that are deliberately open to anyone. Listed rather than skipped,
   # so "public" is a decision recorded here instead of an absence of coverage.
   PUBLIC = [
-    [ "/",              :get ],
-    [ "/session/new",   :get ],
+    [ "/", :get ],
+    [ "/session/new", :get ],
     [ "/registration/new", :get ],
   ].freeze
 

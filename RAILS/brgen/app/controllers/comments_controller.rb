@@ -37,7 +37,7 @@ class CommentsController < ApplicationController
     else
       respond_to do |format|
         format.turbo_stream { render turbo_stream: failed_form_stream }
-        format.html         { redirect_back fallback_location: root_path, alert: @comment.errors.full_messages.to_sentence }
+        format.html { redirect_back fallback_location: root_path, alert: @comment.errors.full_messages.to_sentence }
       end
     end
   end
@@ -64,7 +64,7 @@ class CommentsController < ApplicationController
     @comment.discard!
     respond_to do |format|
       format.turbo_stream
-      format.html         { redirect_back fallback_location: root_path }
+      format.html { redirect_back fallback_location: root_path }
     end
   end
 

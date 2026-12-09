@@ -26,15 +26,15 @@ module Brgen
         return [] unless message
 
         case message.command
-        when "NICK"    then on_nick(message)
-        when "USER"    then on_user(message)
-        when "PING"    then [ build("PONG", [ message.params.first || @server ]) ]
-        when "JOIN"    then on_join(message)
-        when "PART"    then on_part(message)
+        when "NICK" then on_nick(message)
+        when "USER" then on_user(message)
+        when "PING" then [ build("PONG", [ message.params.first || @server ]) ]
+        when "JOIN" then on_join(message)
+        when "PART" then on_part(message)
         when "PRIVMSG" then on_privmsg(message)
-        when "NAMES"   then names(message.params.first)
-        when "QUIT"    then @channels.clear; [ build("ERROR", [ "Closing link" ]) ]
-        when "CAP"     then [] # no capabilities negotiated
+        when "NAMES" then names(message.params.first)
+        when "QUIT" then @channels.clear; [ build("ERROR", [ "Closing link" ]) ]
+        when "CAP" then [] # no capabilities negotiated
         else []
         end
       end

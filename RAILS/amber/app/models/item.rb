@@ -61,20 +61,20 @@ class Item < ApplicationRecord
   # broadcasts_refreshes omitted on 1-CPU VPS: each save enqueues Turbo::Streams::BroadcastStreamJob
   # and media/AI pipelines touch items many times per upload (queue depth >> 1000).
 
-  scope :joy,          -> { where(spark_joy: true) }
-  scope :by_category,  ->(c) { where(category: c) }
-  scope :by_mood,      ->(m) { where(mood_effect: m) }
-  scope :by_occasion,  ->(o) { where("occasion_tags LIKE ?", "%#{sanitize_sql_like(o.to_s)}%") }
+  scope :joy, -> { where(spark_joy: true) }
+  scope :by_category, ->(c) { where(category: c) }
+  scope :by_mood, ->(m) { where(mood_effect: m) }
+  scope :by_occasion, ->(o) { where("occasion_tags LIKE ?", "%#{sanitize_sql_like(o.to_s)}%") }
   scope :current_self, -> { where(life_phase: "current") }
-  scope :recent,       -> { order(created_at: :desc) }
-  scope :worn_most,    -> { order(times_worn: :desc) }
-  scope :never_worn,   -> { where("times_worn = 0 OR times_worn IS NULL") }
+  scope :recent, -> { order(created_at: :desc) }
+  scope :worn_most, -> { order(times_worn: :desc) }
+  scope :never_worn, -> { where("times_worn = 0 OR times_worn IS NULL") }
   # The SQL twin of #underused? — kept adjacent so the threshold cannot drift
   # between the two. WardrobeAnalytics used to answer this by loading every
   # row and calling the Ruby predicate.
-  scope :underused,    -> { where("COALESCE(times_worn, 0) < 3") }
+  scope :underused, -> { where("COALESCE(times_worn, 0) < 3") }
   scope :aging_unworn, -> { never_worn.where("purchase_date < ?", 6.months.ago) }
-  scope :embeddable,   -> { where.not(title: [ nil, "" ]).where.not(category: [ nil, "" ]) }
+  scope :embeddable, -> { where.not(title: [ nil, "" ]).where.not(category: [ nil, "" ]) }
   scope :active_wardrobe, -> { where.not(lifecycle_state: %w[released donated sold recycled]) }
   # What is still in rotation: active_wardrobe minus the declutter box.
   #

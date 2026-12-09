@@ -21,7 +21,7 @@ class Tv::ChannelsController < Tv::BaseController
   end
   def show = (@pagy, @videos = pagy(@channel.videos.published))
   def new = (@channel = Tv::Channel.new)
-  def edit;    end
+  def edit; end
 
   def create
     @channel = Current.user.tv_channels.build(channel_params)

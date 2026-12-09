@@ -37,8 +37,8 @@ class Event < ApplicationRecord
   validates :starts_at, presence: true
   validates :status, inclusion: { in: STATUSES }
   validates :capacity, numericality: { greater_than: 0 }, allow_nil: true
-  validate  :ends_after_it_starts
-  validate  :price_kroner_is_an_amount
+  validate :ends_after_it_starts
+  validate :price_kroner_is_an_amount
 
   before_validation :inherit_place_location
   after_update_commit :notify_attendees_of_change, if: :attendee_facing_change?
@@ -150,8 +150,8 @@ class Event < ApplicationRecord
     linked = place
     return if linked.blank?
 
-    self.latitude   ||= linked.latitude
-    self.longitude  ||= linked.longitude
+    self.latitude ||= linked.latitude
+    self.longitude ||= linked.longitude
     self.venue_name ||= linked.name
     self.neighborhood ||= linked.neighborhood
   end

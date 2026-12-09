@@ -49,15 +49,15 @@ class AuthorizationMatrixTest < ActionDispatch::IntegrationTest
   # consulted. A 400 would have passed the guest assertion for the wrong reason.
   def matrix
     [
-      [ -> { watch_port_path(@port) },        :post,   :redirect, :any, {} ],
-      [ -> { unwatch_port_path(@port) },      :delete, :redirect, :any, {} ],
-      [ -> { review_port_path(@port) },       :post,   :redirect, :any, {} ],
-      [ -> { port_comments_path(@port) },     :post,   :redirect, :any,
+      [ -> { watch_port_path(@port) }, :post, :redirect, :any, {} ],
+      [ -> { unwatch_port_path(@port) }, :delete, :redirect, :any, {} ],
+      [ -> { review_port_path(@port) }, :post, :redirect, :any, {} ],
+      [ -> { port_comments_path(@port) }, :post, :redirect, :any,
         { comment: { content: "Builds clean on 7.6" } } ],
       # Cross-reference requests require the configured operator account.
       # The dedicated mutation test covers signed-in non-operator refusal and
       # the operator's queued path without allowing this matrix to call NVD.
-      [ -> { crossref_cves_port_path(@port) }, :post,  :redirect, :guest_only, {} ],
+      [ -> { crossref_cves_port_path(@port) }, :post, :redirect, :guest_only, {} ],
     ]
   end
 
@@ -67,13 +67,13 @@ class AuthorizationMatrixTest < ActionDispatch::IntegrationTest
   # reader that notices when one stops being.
   def public_surfaces
     [
-      [ -> { root_path },                :get ],
-      [ -> { port_path(@port) },         :get ],
+      [ -> { root_path }, :get ],
+      [ -> { port_path(@port) }, :get ],
       [ -> { explore_port_path(@port) }, :get ],
-      [ -> { categories_path },          :get ],
+      [ -> { categories_path }, :get ],
       [ -> { category_path(@category) }, :get ],
-      [ -> { maintainers_path },         :get ],
-      [ -> { new_session_path },         :get ],
+      [ -> { maintainers_path }, :get ],
+      [ -> { new_session_path }, :get ],
     ]
   end
 

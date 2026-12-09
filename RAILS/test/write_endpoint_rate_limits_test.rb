@@ -25,7 +25,7 @@ class WriteEndpointRateLimitsTest < Minitest::Test
       declaration = source[/^\s*rate_limit\b[^\n]*\bonly: :#{action}\b[^\n]*/]
       assert declaration, "#{path} has no rate_limit on :#{action}"
       assert_match(/name: "\w+"/, declaration, "#{path}'s rate_limit is unnamed")
-    end  end
+    end end
 
   # Comments carried one unnamed burst limit on :create and one unnamed limit on
   # :generate_summary, so both shared a counter for a signed-out commenter, and
