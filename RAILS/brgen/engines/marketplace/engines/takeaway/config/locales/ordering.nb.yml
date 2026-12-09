@@ -1,6 +1,9 @@
 ---
 nb:
   takeaway:
+    quantity_add: "Legg til én %{name}"
+    quantity_remove: "Fjern én %{name}"
+    review_basket: "Se handlekurven"
     cancel_order: Avbestill
     cancel_order_confirm: Avbestille bestillingen? Kjøkkenet får beskjed.
     diner_cancelled_title: "Bestilling #%{id} er avbestilt"
