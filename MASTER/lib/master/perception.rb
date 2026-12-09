@@ -270,15 +270,13 @@ module Master
       argv = if @engine == "obscura"
                obscura_argv(dir, page, png, width, height)
              else
-               [@browser, "--headless", "--disable-background-networking",
-              "--disable-extensions", "--no-first-run", "--no-default-browser-check",
-              "--proxy-server=http://127.0.0.1:1", "--proxy-bypass-list=<-loopback>",
-              "--user-data-dir=#{File.join(dir, "profile-#{width}")}",
-              "--window-size=#{width},#{height}", "--force-device-scale-factor=1",
-              "--virtual-time-budget=7000", "--screenshot=#{png}",
-              "file://#{URI::DEFAULT_PARSER.escape(File.join(dir, File.basename(page)))}"]
+               chromium_argv(dir, page, png, width, height)
              end
-      _, exit_code = @runner.capture(argv, cwd: dir, timeout: 45)
+      count = 0
+      _, exit_code = @runner.capture(argv, cwd: dir, timeout: 45) do |chunk|
+        count += chunk.bytesize
+        raise ArgumentError, "browser log budget exceeded" if count > 1_000_000
+      end
       raise ArgumentError, "browser capture failed at #{width}x#{height} (exit #{exit_code})" unless exit_code.zero? && File.file?(png)
 
       raise ArgumentError, "unsafe screenshot" unless File.realpath(png) == png && File.size(png) <= 16 * 1024 * 1024
@@ -289,12 +287,23 @@ module Master
       bytes
     end
 
+    def chromium_argv(dir, page, png, width, height)
+      [@browser, "--headless", "--disable-background-networking",
+       "--disable-extensions", "--no-first-run", "--no-default-browser-check",
+       "--proxy-server=http://127.0.0.1:1", "--proxy-bypass-list=<-loopback>",
+       "--user-data-dir=#{File.join(dir, "profile-#{width}")}",
+       "--window-size=#{width},#{height}", "--force-device-scale-factor=1",
+       "--virtual-time-budget=7000", "--screenshot=#{png}",
+       "file://#{URI::DEFAULT_PARSER.escape(File.join(dir, File.basename(page)))}"]
+    end
+
     def obscura_argv(dir, page, png, width, height)
       ["env", "-i", "HOME=#{dir}", "PATH=/usr/local/bin:/usr/bin:/bin",
-       "OBSCURA_SHOT_W=#{width}", "OBSCURA_SHOT_H=#{height}",
-       "OBSCURA_ALLOW_FILE_ACCESS=1", @browser, "fetch",
+       "TMPDIR=#{dir}", "OBSCURA_SHOT_W=#{width}", "OBSCURA_SHOT_H=#{height}",
+       @browser, "fetch",
        "file://#{URI::DEFAULT_PARSER.escape(File.join(dir, File.basename(page)))}",
-       "--timeout", "20", "--wait", "5", "--screenshot", png, "--output", File.join(dir, "dom-#{width}.html"), "--quiet"]
+       "--proxy", "http://127.0.0.1:1", "--timeout", "20", "--wait", "5", "--screenshot", png,
+       "--output", File::NULL, "--quiet"]
     end
 
     def screenshot_council(bytes, page, viewport)
