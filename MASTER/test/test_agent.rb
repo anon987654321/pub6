@@ -56,7 +56,7 @@ class TestAgent < Minitest::Test
     assert_equal "REFUSED", session.run("Consult the law", scope: @dir).status
     first = provider.requests.first
     assert first[:system].start_with?(constitution.text)
-    assert_includes first[:system], constitution.law_ids.sort.join(", ")
+    assert_includes first[:system], constitution.law_ids.join(", ")
     assert_operator first[:system].bytesize, :<, constitution.system_prompt(full: true).bytesize
     assert first[:tools].any? { |tool| tool[:name] == "law" }
     assert_equal expected, provider.requests.last[:history].find { |entry| entry[:role] == :tool }[:result]

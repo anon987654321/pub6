@@ -37,7 +37,7 @@ class TestLawLookup < Minitest::Test
 
   def test_search_is_complete_literal_and_has_no_implicit_limit
     term = "typography"
-    expected = @constitution.law_ids.sort.select do |id|
+    expected = @constitution.law_ids.select do |id|
       id.downcase.include?(term) || @constitution.lookup_law(id).downcase.include?(term)
     end
     assert_equal expected, @constitution.search_laws("TYPOGRAPHY")
@@ -47,7 +47,7 @@ class TestLawLookup < Minitest::Test
 
   def test_audit_accounts_for_every_law_and_detector
     audit = @constitution.law_audit
-    assert_equal @constitution.law_ids.sort, audit.keys
+    assert_equal @constitution.law_ids, audit.keys
     assert audit.fetch("PRESERVE_FIRST").fetch(:depth)
     refute audit.fetch("MAIN_PUBLICATION_AUTHORITY").fetch(:depth)
     assert_includes audit.fetch("MAIN_PUBLICATION_AUTHORITY").fetch(:evidence), "human"
@@ -72,6 +72,32 @@ class TestLawLookup < Minitest::Test
     end
     assert_includes guide.fetch("REACH").fetch("types"), "perceptual"
     assert_includes guide.fetch("MAIN_PUBLICATION_AUTHORITY").fetch("types"), "human"
+  end
+
+  def test_review_seeds_follow_priority_without_inventing_applicability
+    seeds = @constitution.review_seeds(
+      "source.rb" => %w[NO_TRUNCATION PRESERVE_FIRST NO_TRUNCATION UNKNOWN_LAW],
+      "unknown" => %w[NO_TRUNCATION PRESERVE_FIRST]
+    )
+    assert_equal %w[PRESERVE_FIRST NO_TRUNCATION], seeds.fetch("unknown")
+    hints = seeds.fetch("source.rb")
+    assert_equal @constitution.law_ids & hints, hints
+    assert_equal "PRESERVE_FIRST", hints.first
+    assert_includes hints, "STRUNK_WHITE"
+    refute_includes hints, "UNKNOWN_LAW"
+    assert_equal hints.uniq, hints
+  end
+
+  def test_cli_law_views_inherit_constitution_order
+    output = StringIO.new
+    cli = Master::CLI.new(io: output, root: Master::ROOT, provider: nil, voice: nil)
+    assert_equal 0, cli.dispatch(["law"])
+    assert_equal @constitution.law_ids, output.string.lines.map(&:strip)
+    output.truncate(0)
+    output.rewind
+    assert_equal 0, cli.dispatch(["law", "--evidence"])
+    assert_equal @constitution.law_ids, output.string.lines.map { |line| line.split(": ", 3).fetch(1) }
+    assert_includes @constitution.indexed_prompt, "Law IDs: #{@constitution.law_ids.join(', ')}"
   end
 
   def test_cli_reads_without_model_and_rejects_unknown_id

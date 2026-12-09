@@ -228,7 +228,7 @@ module Master
     # classes a reviewer must supply. A detector is not full-law proof.
     def law_audit
       detectors = Law.all.group_by(&:principle)
-      law_ids.sort.to_h do |id|
+      law_ids.to_h do |id|
         [id, { depth: reference_entries.key?(id), detectors: Array(detectors[id]).map(&:id).sort,
                evidence: evidence_guide.fetch(id).fetch("types") }]
       end
@@ -268,7 +268,7 @@ module Master
       archive = YAML.safe_load(reference_source, permitted_classes: [Date]).fetch("statements")
       parent = archive[id].is_a?(Hash) ? archive[id]["parent"] : nil
       children = archive.filter_map { |key, entry| key if entry.is_a?(Hash) && entry["parent"] == id }
-      { parent: parent, children: children.sort }
+      { parent: parent, children: law_ids & children }
     end
 
     def lookup_law(id)
@@ -282,7 +282,7 @@ module Master
       raise ArgumentError, "law search needs a nonempty term" if term.strip.empty?
 
       needle = term.downcase
-      law_ids.sort.select { |id| id.downcase.include?(needle) || lookup_law(id).downcase.include?(needle) }
+      law_ids.select { |id| id.downcase.include?(needle) || lookup_law(id).downcase.include?(needle) }
     end
 
     def agent_contract(path, existing: "")
@@ -380,7 +380,7 @@ module Master
       known = law_ids
       detector_laws.sort.to_h do |path, ids|
         names = review_groups(path).flat_map { |group| data.fetch("principles").fetch(group).keys }
-        [path, ((ids + names.select { |id| review_hint?(path, id) }) & known).sort]
+        [path, known & (ids + names.select { |id| review_hint?(path, id) })]
       end
     end
 
@@ -434,7 +434,7 @@ module Master
         "Full statements are not embedded in this experimental projection. Use law with exact IDs " \
         "to consult complete applicable statements before deciding or changing source. " \
         "Report evidence gaps; retrieval is not proof of compliance.\n" \
-        "Law IDs: #{law_ids.sort.join(', ')}".freeze
+        "Law IDs: #{law_ids.join(', ')}".freeze
     end
 
     # A fresh Constitution instance is loaded at each agent turn. Within

@@ -200,7 +200,7 @@ module Master
 
       constitution = Constitution.load
       if args.empty?
-        @io.puts constitution.law_ids.sort
+        @io.puts constitution.law_ids
       elsif args.first == "--evidence"
         law_evidence(constitution, args.drop(1))
       elsif args == ["--audit"]
@@ -251,7 +251,7 @@ module Master
 
     def law_evidence(constitution, ids)
       guide = constitution.evidence_guide
-      ids = guide.keys.sort if ids.empty?
+      ids = guide.keys if ids.empty?
       ids.each do |id|
         row = guide.fetch(id) { raise ArgumentError, "unknown law #{id}" }
         Log.out("law", "#{id}: #{row.fetch('types').join(', ')}; #{row.fetch('criterion')}", io: @io)
