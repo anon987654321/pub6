@@ -1,5 +1,5 @@
 boot_sound:
-  # The original pub5 score. Rendering and playback are explicit in pub6.
+  # The original score. Rendering and playback are explicit.
   # Two detuned copies per note, panned apart, wowing 0.55 Hz; the index swells with the level, as brass.
   pad:
     ratio: 1

@@ -1,9 +1,8 @@
-# Pub6 completion checklist (pub5 continuity)
+# Completion checklist
 
 Operator-authorized 2026-11-26. Inventory at `7ef6c1eef238`.
 
-This is the human execution index, not a second task queue. Historical pub5
-entries remain evidence of their own revisions, not verified pub6 completion.
+This is the human execution index, not a second task queue. Historical entries remain evidence of their own revisions, not current completion.
 Where an old registry no longer exists, use the current natural owner and
 reconcile before removing the historical entry. An unchecked item
 may be partially implemented, awaiting acceptance, or intentionally deferred.
@@ -19,12 +18,18 @@ Paid operations and external rights decisions retain their existing gates.
 ## Execution order
 
 - [ ] Secure credentials and establish supported checkout/runtime.
-- [ ] Finish MASTER autonomy, provider/Git resilience and recovery.
-- [ ] Finish /fix candidate exploration, reciprocal council, synthesis and proof.
+- [ ] Finish mission continuity in the repair journal: durable phase handoffs, interruption recovery, provider admission and bounded convergence without an operator repeatedly restarting work.
+- [ ] Coordinate concurrent owners and compare-and-swap publication; reject conflicting writes, preserve foreign work and verify the integrated revision.
+- [ ] Qualify the existing sandbox and local runtime automatically; reuse verified pinned tools without production builds or silent dependency drift.
+- [ ] Bind proof to exact source, dependency closure, governing revision, environment and command; reuse only evidence whose inputs remain unchanged.
+- [ ] Extend architectural survey and counterfactual repair in Scan and Fix: compare deletion, absorption, reuse and correction; prove behavior and reject unjustified growth.
+- [ ] Measure provider input, output, cache and cost receipts per qualified outcome; remove repeated context without suppressing evidence or law coverage.
+- [ ] Finish /fix candidate exploration, reciprocal council, synthesis and proof; compare actual renderings and audio, test whether checks detect controlled regressions, and retain rejected alternatives.
+- [ ] Extend existing research and receipt owners for source-bound discoveries, negative results and self-critique; adopt only proven improvements and generalizable lessons.
 - [ ] Reconcile historical backlog and current registries.
 - [ ] Complete authorized Rails features and refinements.
 - [ ] Complete STUDIO and BIZ pipelines.
-- [ ] Simplify source, configuration and documentation with evidence; keep five visible project roots, verify inherited paths, and complete editorial and rendered review.
+- [ ] Consolidate source, configuration and documentation with evidence. Keep five project roots. Retire obsolete namespaces, adapters and dependencies only after current owners and data migrations are verified. Review editorial hierarchy and rendered artifacts. Preserve exact historical provenance in Git.
 - [ ] Run current-revision regression and acceptance suites.
 - [ ] Deploy and verify vm23 when authorized.
 - [ ] Run /fix across all five roots until measured convergence.
@@ -39,8 +44,8 @@ Paid operations and external rights decisions retain their existing gates.
 - [ ] /fix RAILS: decide whether `checks/support/brgen_vertical_surfaces.rb`
   (brgen surface data) belongs under RAILS.
 - [ ] /fix OPENBSD: `rc.d/amber_jobs` and `vps_ci.sh` still export
-  `PUB5_RAILS_ROOT=/home/dev/pub5/RAILS`; move them to pub6 paths, then drop
-  the fallback in `tools/master_design.rb`. `OPENBSD/test/test_ci_mirror_contract.rb`
+  an obsolete Rails-root environment key and path; migrate service, deployer
+  and design-tool consumers together. Inventory: revision `9054d7d`. `OPENBSD/test/test_ci_mirror_contract.rb`
   lists `MASTER/tools/rails/operator/ci_guard.rb`, absent in pub6. Establish
   which MASTER paths the VPS vendors before folding the three identical
   stylesheet globs (DesignTokens, fallback and rhythm lints; 105 files each)
@@ -176,7 +181,7 @@ traceable evidence review, not a propulsion blueprint or an operational craft.
 
 The native face, preview and Rails ingress are independently opt-in. Preserve
 the legacy production origin and service until their successors have evidence.
-The inspected pub5 reference is `beb242470c82327376a61d822cea1692443953d8`;
+The inspected source revision is `beb242470c82327376a61d822cea1692443953d8`;
 its routes are in `MASTER/web/config/routes.rb` and customer schema in
 `MASTER/web/db/schema.rb` at that revision. A source inventory is not a data
 backup, proof of the running revision, or permission to perform paid actions.
@@ -274,7 +279,7 @@ No PR or production operations.
 
 ## Convergence workstreams
 
-Historical owner: `MASTER/convergence.yml` (pub5). Reconcile against current
+Historical owner: `MASTER/convergence.yml` at the recovery baseline. Reconcile against current
 `MASTER/constitution.yml`, `MASTER/lib/master/` and their tests; do not claim
 that the retired registry exists or mark historical work complete without proof.
 
@@ -354,7 +359,7 @@ that the retired registry exists or mark historical work complete without proof.
 
 ## Capability gaps
 
-Historical owner: `MASTER/data/gaps.yml` (pub5), absent from pub6. Picked items are not automatically accepted.
+Historical owner: `MASTER/data/gaps.yml` at the recovery baseline, absent from pub6. Picked items are not automatically accepted.
 
 - [ ] `brgen_ai_feed_ranking` (picked) — AI feed ranking
 - [ ] `brgen_cold_start_feed` (open) — cold-start feed as follows union city popular
@@ -464,7 +469,7 @@ Owner: [RAILS/apps.horizon.yml](../RAILS/apps.horizon.yml).
 
 ## Operator-dependent acceptance
 
-Historical owner: `MASTER/data/operator_seams.yml` (pub5), absent from pub6.
+Historical owner: `MASTER/data/operator_seams.yml` at the recovery baseline, absent from pub6.
 These require the named external environment, evidence or decision, not silent implementation.
 
 ### MASTER
@@ -552,7 +557,7 @@ These require the named external environment, evidence or decision, not silent i
 
 ## UX acceptance
 
-Historical owner: `MASTER/data/law/ux_refinements.yml` (pub5), absent from pub6.
+Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline, absent from pub6.
 
 ### input
 
@@ -670,8 +675,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` (pub5), absent from pub6.
 - [ ] Reconcile stale contracts and source/asset ownership.
 - [x] Recheck branch divergence before any approved orphan-branch cleanup.
 - [ ] Review private media/history and rotate exposed credentials through authorized owners.
-- [ ] [Issue #5](https://github.com/anon987654321/pub5/issues/5): brokered Chromium acceptance.
-- [ ] [Issue #6](https://github.com/anon987654321/pub5/issues/6): end-to-end completion.
+- [ ] Brokered Chromium acceptance and end-to-end completion (original issue links retained in this checklist at `9054d7d`).
 
 ## Execution receipts
 

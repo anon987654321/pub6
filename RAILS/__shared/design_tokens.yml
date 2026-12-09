@@ -95,7 +95,7 @@ visual_identity:
     reference_policy: 'Pluribus is a study of collective emergence, travelling signal,
       stipple density and motion timing only. Never reproduce its wordmark, title
       artwork, exact particle paths, lettering, sequence or other protected expression.
-      The pub5 form language remains original.
+      MASTER''s form language remains original.
 
       '
   signal: "#C8F55F"
@@ -145,7 +145,7 @@ visual_identity:
     display: text-display
     body: text-base
     technical: font-mono
-    wordmark: original pub5 artwork only
+    wordmark: original MASTER artwork only
   adaptations:
     master: OpenBSD-informed monochrome console and web chrome; the original greyscale
       particle face is the expressive centerpiece, with plain text remaining the authority
@@ -885,7 +885,7 @@ face_interface:
       i: 0.1003
       v: 0.103
       "*": 0.1103
-      "Y": 0.1161
+      Y: 0.1161
       "n": 0.1222
       "y": 0.1288
       e: 0.1379

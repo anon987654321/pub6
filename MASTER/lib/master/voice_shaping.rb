@@ -4,7 +4,7 @@ require "digest"
 
 module Master
   class Voice
-    # Speech-only respelling recovered from pub5. Never changes the transcript.
+    # Speech-only respelling. Never changes the transcript.
     module Shaping
       Line = Struct.new(:text, :rate, :pitch)
 

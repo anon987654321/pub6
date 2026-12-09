@@ -8,7 +8,7 @@ require_relative "process_runner"
 
 module Master
   class Voice
-    # The historical Lysbue score and signal chain, recovered from pub5.
+    # The original Lysbue score and signal chain.
     # Render only on explicit request, off production, with no network or cache.
     module BootSound
       RATE = Dsp::RATE

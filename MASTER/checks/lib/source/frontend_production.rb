@@ -88,7 +88,7 @@ module Deploy
 
     def check_master_web!(result)
       # The Rails face owns its standalone document, asset and CSP contracts.
-      # Do not resurrect the removed pub5 primer or generated face runtime.
+      # The face needs neither a separate primer nor a generated runtime.
       script = File.join(RAILS_ROOT, "test/master_web_face_contract_test.rb")
       output, status = Master::ProcessRunner.capture([RbConfig.ruby, script], cwd: ROOT, timeout: 120)
       result.checked!

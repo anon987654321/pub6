@@ -89,7 +89,7 @@ tokens:
       reference_policy: >
         Pluribus is a study of collective emergence, travelling signal, stipple density and
         motion timing only. Never reproduce its wordmark, title artwork, exact particle paths,
-        lettering, sequence or other protected expression. The pub5 form language remains original.
+        lettering, sequence or other protected expression. MASTER's form language remains original.
     signal: "#C8F55F"
     signal_ink: "#101010"
     signal_on_light: "#50630A"
@@ -130,7 +130,7 @@ tokens:
       display: "text-display"
       body: "text-base"
       technical: "font-mono"
-      wordmark: "original pub5 artwork only"
+      wordmark: "original MASTER artwork only"
     adaptations:
       master: >-
         OpenBSD-informed monochrome console and web chrome; the original greyscale particle face

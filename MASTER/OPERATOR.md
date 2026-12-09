@@ -526,7 +526,7 @@ outside the source tree.
 
 ## Staging rehearsal
 
-The inherited OpenBSD service and deployer still expect pub5's Rails bundles,
+The installed OpenBSD service and deployer still expect the existing Rails bundles,
 assets and API contracts. The legacy deployer refuses a missing Rails runtime
 before migration. Keep the production service on its existing verified release.
 On a separate, unprivileged development host, install the committed Rails bundle in frozen mode and run `RAILS/master/bin/ci`. Verify native target compatibility separately. Never install dependencies or run tests on vm23. Then run from the repository root:
