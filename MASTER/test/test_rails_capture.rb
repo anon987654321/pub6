@@ -117,8 +117,9 @@ class TestRailsCapture < Minitest::Test
   def test_capture_refuses_wrong_origin_and_http_error_before_observation
     capture = Master::RailsCapture.allocate
     capture.instance_variable_set(:@domain, "city.no")
+    capture.instance_variable_set(:@hosts, ["city.no"])
     [["https://outside.example/", 200], ["http://city.no:9876/", 200],
-     ["http://city.no:1234/", 404]].each do |url, status|
+     ["http://unlisted.city.no:1234/", 200], ["http://city.no:1234/", 404]].each do |url, status|
       page = Object.new
       page.define_singleton_method(:command) { |*| }
       page.define_singleton_method(:go_to) { |_| }
@@ -131,6 +132,17 @@ class TestRailsCapture < Minitest::Test
       assert_raises(ArgumentError) { capture.send(:visit, browser, "http://city.no:1234/", 390, 844, true, "dark") }
       assert closed
     end
+  end
+
+  def test_capture_builds_only_for_an_app_that_owns_a_sass_pipeline
+    capture = Master::RailsCapture.allocate
+    capture.instance_variable_set(:@app_dir, @dir)
+    refute capture.send(:sass_pipeline?)
+    lock = File.join(@dir, "Gemfile.lock")
+    File.write(lock, "GEM\n  specs:\n    rails (8.0.0)\n")
+    refute capture.send(:sass_pipeline?)
+    File.write(lock, "GEM\n  specs:\n    dartsass-rails (0.5.1)\n")
+    assert capture.send(:sass_pipeline?)
   end
 
   def test_every_inventory_host_is_a_crawl_root

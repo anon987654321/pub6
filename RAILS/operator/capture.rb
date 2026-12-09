@@ -260,6 +260,9 @@ module Master
     def fresh_assets
       raise ArgumentError, "Rails capture is prohibited on vm23" if ProductionHost.detected?
 
+      # The MASTER face serves its own assets and has no Sass pipeline.
+      return unless sass_pipeline?
+
       built = Dir[File.join(@app_dir, "app", "assets", "builds", "*.css")].map { |path| File.mtime(path) }.min
       sources = Dir[File.join(@app_dir, "{app,engines}", "**", "*.{scss,sass}"),
                     File.join(@root, "RAILS", "__shared", "app", "**", "*.{scss,sass}")]
@@ -269,6 +272,11 @@ module Master
       @io.puts "capture: stylesheets changed since the last build; rebuilding"
       ok = system({ "RAILS_ENV" => "development" }, "bin/rails", "dartsass:build", chdir: @app_dir, out: log, err: log)
       raise ArgumentError, "RAILS/#{@app} stylesheet build failed; see #{log}" unless ok
+    end
+
+    def sass_pipeline?
+      lock = File.join(@app_dir, "Gemfile.lock")
+      File.file?(lock) && File.foreach(lock).any? { |line| line.match?(/^    dartsass-rails \(/) }
     end
 
     def new_browser
@@ -373,19 +381,24 @@ module Master
       page.command("Emulation.setEmulatedMedia", features: [{ name: "prefers-reduced-motion", value: "reduce" },
                                                             { name: "prefers-color-scheme", value: theme }])
       page.go_to(url)
-      final = URI(page.current_url)
-      expected = URI(url)
-      unless final.scheme == "http" && final.port == expected.port && self.class.same_site?(final.to_s, @domain) && final.userinfo.nil?
-        raise ArgumentError, "capture left its local development origin"
-      end
-      raise ArgumentError, "capture HTTP status #{page.network.status.inspect}" unless page.network.status == 200
-
+      validate_navigation!(page, url)
       settle(page)
+      validate_navigation!(page, url)
       page.evaluate("document.documentElement.setAttribute('data-theme', '#{theme}')")
       page
     rescue StandardError
       page&.close
       raise
+    end
+
+    def validate_navigation!(page, url)
+      final = URI(page.current_url)
+      expected = URI(url)
+      unless final.scheme == "http" && final.port == expected.port && @hosts.include?(final.host) &&
+             self.class.same_site?(final.to_s, @domain) && final.userinfo.nil?
+        raise ArgumentError, "capture left its local development origin"
+      end
+      raise ArgumentError, "capture HTTP status #{page.network.status.inspect}" unless page.network.status == 200
     end
 
     def settle(page)

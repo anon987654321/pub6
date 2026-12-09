@@ -228,6 +228,22 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- Historical restore and screenshot branches: the current Rails-owned capture,
+  MASTER perception, browser engines, reciprocal council and fixed
+  verification paths supersede the former 1,500–2,100-path restorations.
+  Preserve their screenshots and historical receipts in Git history, not a
+  second active capture tree. The new capture checks reject production,
+  missing isolation, wrong origin, HTTP errors and incomplete crawls;
+  preserve stale evidence on incomplete runs. At `dcb2ab3` the six affected
+  suites passed 75 tests / 539 assertions; live browser acceptance remains open.
+- The old GLM JavaScript gateway has no admitted private/local execution
+  proof and duplicates the current provider gateway and synthetic tool probe.
+  Do not add an unbounded external SDK relay or certify its mocked syntax
+  checks as live model acceptance.
+- The STUDIO parity branch's historical archive and source images remain
+  in Git history. Do not reintroduce the old subject tree or republish private
+  training data. Current consent and likeness gates apply.
+
 - STUDIO training packaging: `33ed12e`, private snapshot checked against
   the source digest; README excluded from hash and archive; symlink and
   changed-input regressions. Off-host Ruby 3.3.8: 23 training tests / 91
