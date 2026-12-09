@@ -3,7 +3,7 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: vertical_promo
+// module: vertical_promo
 /* First-party vertical awareness unit.
  *
  * The circle keeps the historic “Spin for the win!” geometry: one dot,
@@ -123,7 +123,7 @@
     animation: none;
   }
 }
-// ============================================================ /module: vertical_promo
+// /module: vertical_promo
 
 /* A Radio Brgen track between posts (home/_radio_unit): the station's name as
    a small heading over the shared embed facade, flat like the promo above. */

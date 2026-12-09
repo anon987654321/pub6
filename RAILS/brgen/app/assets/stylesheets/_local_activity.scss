@@ -3,7 +3,7 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: local_activity
+// module: local_activity
 .home_neighborhood_filter,
 .neighborhood_filter,
 .local_activity {
@@ -65,4 +65,4 @@
   grid-column: 1 / -1;
   overflow-wrap: anywhere;
 }
-// ============================================================ /module: local_activity
+// /module: local_activity

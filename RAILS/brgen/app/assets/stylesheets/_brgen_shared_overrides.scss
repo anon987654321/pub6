@@ -3,9 +3,9 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: brgen_shared_overrides
+// module: brgen_shared_overrides
 
-// ============================================================ shared modules and overrides
+// shared modules and overrides
 
 @include meta.load-css("auth_form");
 
@@ -2862,4 +2862,4 @@ html[data-theme="light"] .home_feed_view.is_active {
 
 @include endgame.brgen_precision;
 @include endgame.brgen;
-// ============================================================ /module: brgen_shared_overrides
+// /module: brgen_shared_overrides

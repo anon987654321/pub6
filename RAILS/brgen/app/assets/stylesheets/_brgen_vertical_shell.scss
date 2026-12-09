@@ -3,8 +3,8 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: brgen_vertical_shell
-// ============================================================ layout: vertical shell
+// module: brgen_vertical_shell
+// layout: vertical shell
 
 /* Vertical surfaces — x shell underneath, product chrome on top */
 body[class*="vertical_"] .feed_header {
@@ -320,4 +320,4 @@ body[class*="vertical_"] main > section {
    --store-* palette sits on body.vertical_marketplace, body.vertical_takeaway;
    what follows is what only markedsplass renders: the teaser banner, the listing
    page and the basket. */
-// ============================================================ /module: brgen_vertical_shell
+// /module: brgen_vertical_shell

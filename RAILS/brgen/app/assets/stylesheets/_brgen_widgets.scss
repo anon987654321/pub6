@@ -2,7 +2,7 @@
 @use "dialect_tokens" as x;
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
-// ============================================================ chrome: widgets
+// chrome: widgets
 
 .inherit { color: inherit; text-decoration: underline; }
 
@@ -96,4 +96,4 @@ article mark { background: var(--hover); color: var(--text-secondary); padding: 
  * see "The storefront carries exactly two shadows" below.
  */
 
-// ============================================================ pages: marketplace
+// pages: marketplace

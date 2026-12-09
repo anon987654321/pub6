@@ -3,8 +3,8 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: brgen_nearby_channels
-// ============================================================ pages: nearby and channels
+// module: brgen_nearby_channels
+// pages: nearby and channels
 
 /* Nearby alerts — clear the flush corner chat tab (~48px) + tab-bar when open. */
 .nearby_alerts {
@@ -257,4 +257,4 @@
   padding: 0 var(--space-1);
   border-radius: var(--radius-extra-small);
 }
-// ============================================================ /module: brgen_nearby_channels
+// /module: brgen_nearby_channels

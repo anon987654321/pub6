@@ -3,9 +3,9 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: brgen_vertical_surfaces
+// module: brgen_vertical_surfaces
 
-// ============================================================ pages: verticals
+// pages: verticals
 
 /* .layout caps every surface at --feed-max (600px). A storefront is a grid, not
    a timeline, so it opens up; main takes Kaufland's container from the
@@ -3063,7 +3063,7 @@ body.vertical_messenger .roster_nick {
 
 /* Shell polish — profile, discovery, post detail, thread summary. */
 // ---- /brgen_vertical_channel_log ----
-// ============================================================ /module: brgen_vertical_surfaces
+// /module: brgen_vertical_surfaces
 
 /* Restaurant owner onboarding: one readable row per weekday, with the closed
    toggle kept beside its day rather than hidden in a separate settings panel. */
