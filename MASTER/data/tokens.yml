@@ -470,7 +470,7 @@ tokens:
       chrome_muted: "var(--text-secondary)"
       chrome_focus: "var(--accent)"
       # brgen's header band (--brgen-header-bg/-ink/-muted in
-      # RAILS/brgen/app/assets/stylesheets/_section_04.scss), which master's
+      # RAILS/brgen/app/assets/stylesheets/_brgen_foundation.scss), which master's
       # titlebar carries. brgen declares them app-locally rather than in a
       # dialect, so they are restated here; face_boot.test.mjs fails if the two
       # disagree. brgen's header is the page ground with a hairline, not a

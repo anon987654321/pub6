@@ -76,7 +76,7 @@ label { display: block; font-size: var(--text-small); color: var(--text-secondar
   /* On the band's centre line with the mark and the corner controls, which
      take their top from the bar rather than from the screen edge. */
   inset-block-start: calc(var(--chrome-inset-block) + var(--safe-top) + var(--top-band-nudge));
-  /* --search-trigger-end is a token in _section_04, stepped with the corner,
+  /* --search-trigger-end is a token in _brgen_foundation, stepped with the corner,
      because the nav strip reads it too. */
   inset-inline-end: var(--search-trigger-end);
   /* The brand layer, because this is the mark's peer: fixed chrome that must
