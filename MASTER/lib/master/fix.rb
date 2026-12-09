@@ -391,18 +391,20 @@ module Master
 
     def repair_scopes(files)
       units = owner_units(files)
-      # Co-locate bounded cross-owner duplicate leads so the agent can absorb
-      # behavior and remove its former owner in the same admitted write scope.
-      # Exact equality does not authorize removal; the council reviews it.
       grouped = []
       leads = @architecture || {}
       clones = Array(leads[:method_clones]).map { |group| group.map(&:first).uniq }
-      (Array(leads[:identical_content]) + Array(leads[:dependency_cycles]) + clones).each do |group|
-        candidates = units.select { |_, paths| (paths & group).any? }
-        next if candidates.size < 2 || candidates.values.sum(&:size) > MAX_SCOPE_FILES
+      (Array(leads[:dependency_cycles]) + Array(leads[:identical_content]) + clones).each do |group|
+        available = grouped + units.values
+        candidates = available.select { |paths| (paths & group).any? }
+        next if candidates.size < 2 || candidates.sum(&:size) > MAX_SCOPE_FILES
 
-        grouped << candidates.values.flatten
-        candidates.each_key { |owner| units.delete(owner) }
+        candidates = with_callers(candidates, available, leads)
+        # A later overlapping lead can extend an earlier group rather than
+        # silently losing one of its owners. Never break the scope bound.
+        grouped -= candidates
+        units.delete_if { |_, paths| candidates.include?(paths) }
+        grouped << candidates.flatten
       end
       grouped + units.group_by { |owner, _| File.dirname(owner) }.values.flat_map do |group|
         group.each_with_object([]) do |(_, paths), batches|
@@ -410,6 +412,13 @@ module Master
           batches.last.concat(paths)
         end
       end
+    end
+
+    def with_callers(candidates, available, leads)
+      targets = candidates.flatten.to_set
+      callers = Array(leads[:local_dependencies]).filter_map { |from, to| from if targets.include?(to) }
+      expanded = candidates | available.select { |paths| (paths & callers).any? }
+      expanded.sum(&:size) <= MAX_SCOPE_FILES ? expanded : candidates
     end
 
     def ask(chunk, scan)

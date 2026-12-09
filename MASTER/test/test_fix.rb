@@ -229,6 +229,29 @@ class TestFix < Minitest::Test
     assert_includes runner.send(:architecture_context, [paths[0]]), "Matching nontrivial Ruby method shapes"
   end
 
+  def test_overlapping_structural_leads_retain_callers_and_tests
+    a, b, c, d = %w[MASTER/lib/master/a.rb MASTER/tools/b.rb MASTER/checks/c.rb MASTER/lib/master/d.rb]
+    paths = [a, "MASTER/test/test_a.rb", b, c, d]
+    runner = fix
+    runner.instance_variable_set(:@architecture, {
+      dependency_cycles: [[a, b]], identical_content: [[b, c]], local_dependencies: [[d, c]]
+    })
+    assert_equal [paths.sort], runner.send(:repair_scopes, paths).map(&:sort)
+  end
+
+  def test_oversized_structural_lead_never_drops_or_duplicates_paths
+    paths = (1..10).map { |i| "dir#{i}/a.rb" }
+    runner = fix
+    runner.instance_variable_set(:@architecture, {
+      dependency_cycles: [paths.take(5)], identical_content: [paths.drop(4)],
+      local_dependencies: paths.drop(5).map { |path| [path, paths.first] }
+    })
+    scopes = runner.send(:repair_scopes, paths)
+    assert_includes scopes.map(&:sort), paths.take(5).sort
+    assert_equal paths.sort, scopes.flatten.sort
+    assert scopes.all? { |group| group.size <= Master::Fix::MAX_SCOPE_FILES }
+  end
+
   def test_bounded_cross_owner_duplicate_groups_share_write_scope
     paths = %w[MASTER/lib/master/a.rb MASTER/test/test_a.rb MASTER/tools/b.rb MASTER/tools/c.rb]
     runner = fix
