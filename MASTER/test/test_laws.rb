@@ -35,6 +35,26 @@ class TestLaws < Minitest::Test
     assert_equal [1], lang.check("d.html.erb", %(<html class="<%= theme %>">\n)).map(&:line)
   end
 
+  def test_static_markup_skips_comments_dynamic_values_and_raw_text
+    ids = Master::Law::REGISTRY.fetch("html_duplicate_id")
+    classes = Master::Law::REGISTRY.fetch("markup_class_names")
+    source = <<~HTML
+      <!-- <p id="same" class="not-real"></p> -->
+      <script>const markup = '<p id="same" class="not-real">';</script>
+      <div data-id="same" data-class="not-real" id="same"></div>
+      <p id="item_<%= item.id %>"></p>
+      <p id="item_<%= other.id %>"></p>
+      <aside
+        id="same" class="feed-card"></aside>
+    HTML
+    assert_equal [6], ids.check("view.html.erb", source).map(&:line)
+    assert_equal [6], classes.check("view.html.erb", source).map(&:line)
+    assert_empty classes.check("vendor/view.html", source)
+    assert_empty ids.check("public/view.html", source)
+    assert_empty classes.check("view.html", '<p title=" class=not-real " class="feed_card">')
+    assert_equal 1, ids.check("view.html", '<p id=one></p><p id=one></p>').size
+  end
+
   def test_sql_string_flags_every_interpolated_query_but_not_translation_lookups
     law = Master::Law::REGISTRY.fetch("ruby_sql_string")
     bad, = law.fixtures

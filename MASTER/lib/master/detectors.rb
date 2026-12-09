@@ -146,4 +146,52 @@ module Master
   Law.define("norwegian_em_dash", principle: "DASHES", files: ["*{nb,no}.yml", "*.{nb,no}.*"]) do |text|
     Law.matching(text, /—/, "em dash in Norwegian copy; use a spaced en dash")
   end
+
+  # Inspect literal attributes only. Dynamic ERB values and raw-text elements
+  # require rendered review; a static finding is not a DOM verdict.
+  static_attributes = lambda do |text|
+    clean = text.gsub(/<!--.*?-->|<%.*?%>/m) { |tag| tag.gsub(/[^\n]/, tag.start_with?("<%") ? "~" : " ") }
+    clean = clean.gsub(/<(script|style|textarea|title)\b[^>]*>.*?<\/\1\s*>/mi) { |tag| tag.gsub(/[^\n]/, " ") }
+    line = 1
+    offset = 0
+    clean.to_enum(:scan, /<[a-z][\w:-]*(?:[^<>"']|"[^"]*"|'[^']*')*>/im).flat_map do
+      match = Regexp.last_match
+      line += clean[offset...match.begin(0)].count("\n")
+      offset = match.begin(0)
+      tag = match[0]
+      tag.scan(/\s+([^\s=\/<>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>\x60]+))/).filter_map do |name, double, single, bare|
+        value = double || single || bare
+        [line, name.downcase, value] unless value.include?("~")
+      end
+    end
+  end
+
+  authored_markup = ->(path) { !%r{(\A|/)(public|vendor)/|app/assets/builds/|\.min\.html\z}.match?(path.to_s) }
+
+  Law.define("html_duplicate_id", principle: "MARKUP", files: ["*.{html,erb}"]) do |text, path|
+    next [] unless authored_markup.call(path)
+
+    seen = {}
+    static_attributes.call(text).filter_map do |line, name, id|
+      next unless name == "id" && !id.empty? && !id.match?(/\s/)
+      next [line, "literal id #{id} repeats; verify rendered uniqueness"] if seen.key?(id)
+
+      seen[id] = line
+      nil
+    end
+  end
+
+  Law.define("markup_class_names", principle: "MARKUP", files: ["*.{html,erb}"]) do |text, path|
+    next [] unless authored_markup.call(path)
+
+    static_attributes.call(text).flat_map do |line, name, value|
+      next [] unless name == "class"
+
+      value.split.uniq.filter_map do |word|
+        next unless word.include?("-")
+
+        [line, "class #{word} uses dashes; review authored names, preserve library contracts"]
+      end
+    end
+  end
 end
