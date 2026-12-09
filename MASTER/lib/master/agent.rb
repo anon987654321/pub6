@@ -202,8 +202,7 @@ module Master
       task = args.fetch("task")
       raise Provider::Error, "council task must be nonempty text" unless task.is_a?(String) && !task.strip.empty?
 
-      partial = { task_sha256: Digest::SHA256.hexdigest(task), specialists: @council.transform_values(&:label) }
-      partial[:distinct_models] = partial[:specialists].values.uniq.size
+      partial = council_partial(task)
       return review_synthesis(task, args.fetch("synthesis"), partial) if args.key?("synthesis")
 
       # The council sees only the supplied task and governing prompt. Reuse
@@ -214,6 +213,22 @@ module Master
       end
 
       @council_basis = nil
+      run_council(task, partial)
+    rescue KeyError, JSON::ParserError, Provider::Error => e
+      record_incomplete_council(partial, e.message)
+      "error: council incomplete: #{e.message}"
+    rescue Interrupt
+      record_incomplete_council(partial, "operator interrupted")
+      raise
+    end
+
+    def council_partial(task)
+      partial = { task_sha256: Digest::SHA256.hexdigest(task), specialists: @council.transform_values(&:label) }
+      partial[:distinct_models] = partial[:specialists].values.uniq.size
+      partial
+    end
+
+    def run_council(task, partial)
       start_council_stage(partial, "proposals requested")
       proposals = council_proposals(task)
       candidates = Council.candidates(proposals)
@@ -227,12 +242,6 @@ module Master
       @council_basis = { task: task, receipt: @ledger.receipts.last.id, evidence: result, reviewed: [] }
       @council_history[task] = @council_basis
       result
-    rescue KeyError, JSON::ParserError, Provider::Error => e
-      record_incomplete_council(partial, e.message)
-      "error: council incomplete: #{e.message}"
-    rescue Interrupt
-      record_incomplete_council(partial, "operator interrupted")
-      raise
     end
 
     def start_council_stage(partial, stage, **data)
