@@ -83,6 +83,43 @@ class TakeawayVippsPaymentTest < ActionDispatch::IntegrationTest
     assert_not_kind_of Takeaway::Order, Webhooks::PaymentPaid.find_order_from_vipps_reference("brgen-order-#{@order.id}-ab12cd34")
   end
 
+  test "a payment reservation locks the ticket and rejects a second start" do
+    @order.open_group!
+    amount = @order.total_cents
+    reference = "brgen-takeaway-#{@order.id}-ab12cd34"
+
+    assert_equal amount, @order.reserve_vipps_payment!(reference:)
+    assert_equal "pending", @order.reload.payment_status
+    assert_equal reference, @order.payment_reference
+    assert_not @order.joinable?
+    assert_not @order.cancel!
+    assert_raises(Marketplace::Payments::ProviderError) do
+      @order.reserve_vipps_payment!(reference: "brgen-takeaway-#{@order.id}-deadbeef")
+    end
+    assert_equal reference, @order.reload.payment_reference
+  end
+
+  test "an unrecorded or superseded takeaway reference cannot resolve to an order" do
+    old = "brgen-takeaway-#{@order.id}-abcd1234"
+    current = "brgen-takeaway-#{@order.id}-abcd5678"
+
+    assert_nil Webhooks::PaymentPaid.find_order_from_vipps_reference(old)
+    @order.reserve_vipps_payment!(reference: old)
+    @order.fail_payment!(provider: "vipps")
+    @order.reserve_vipps_payment!(reference: current)
+
+    assert_nil Webhooks::PaymentPaid.find_order_from_vipps_reference(old)
+    assert_equal @order, Webhooks::PaymentPaid.find_order_from_vipps_reference(current)
+  end
+
+  test "expiry leaves unsettled and paid takeaway orders alone" do
+    %w[pending paid].each do |payment_status|
+      @order.update_columns(payment_status:, expires_at: 1.hour.ago)
+      Takeaway::Order.expire_stale_pending!
+      assert_equal "pending", @order.reload.status
+    end
+  end
+
   test "the kitchen cancelling a paid order returns the money through Vipps" do
     @order.update!(payment_status: "paid", payment_provider: "vipps", payment_reference: "brgen-takeaway-#{@order.id}-ff")
     keys = []
