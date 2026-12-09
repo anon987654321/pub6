@@ -380,6 +380,27 @@ module Master
       def initialize
         @mutex = Mutex.new
         @state = :running
+        @text = +""
+      end
+
+      def publish(part)
+        @mutex.synchronize do
+          return false unless @state == :running
+
+          @text << part
+          true
+        end
+      end
+
+      def progress(cursor)
+        @mutex.synchronize do
+          return unless cursor.between?(0, @text.bytesize)
+
+          delta = @text.byteslice(cursor..)
+          return unless delta.valid_encoding?
+
+          { delta: delta, cursor: @text.bytesize, state: @state.to_s }
+        end
       end
 
       def cancel
@@ -426,13 +447,22 @@ module Master
         return json(response, 400, error: "invalid browser session")
       end
 
+      speech_language = payload["speech_language"]
+      return json(response, 400, error: "invalid speech language") unless speech_language.nil? || %w[en nb].include?(speech_language)
+
       turn_id = payload["turn_id"]
       return json(response, 400, error: "invalid turn identity") unless valid_turn_id?(session, turn_id)
       return cancel_turn(session, turn_id, response) if line.strip == "/stop" && turn_id
+      if line.strip == "/progress"
+        cursor = payload["cursor"]
+        return json(response, 400, error: "invalid progress cursor") unless turn_id && cursor.is_a?(Integer) && cursor.between?(0, MAX_BODY)
+
+        return turn_progress(session, turn_id, cursor, response)
+      end
 
       return json(response, 400, error: "browser session required for off-host conversation") if offhost_requires_session?(line, session)
 
-      dispatch_turn(line.strip, response, session: session, turn_id: turn_id, browser_request: (request if browser))
+      dispatch_turn(line.strip, response, session: session, turn_id: turn_id, speech_language: speech_language, browser_request: (request if browser))
     rescue JSON::ParserError, KeyError, TypeError
       json(response, 400, error: "invalid JSON request")
     end
@@ -445,11 +475,25 @@ module Master
       @upstream && session.nil? && (!line.strip.start_with?("/") || %w[/new /quit /exit].include?(line.strip))
     end
 
-    def cancel_turn(session, turn_id, response)
-      control = @active_turn_lock.synchronize do
+    def active_control(session, turn_id)
+      @active_turn_lock.synchronize do
         entry = @active_turn
         entry.last if entry && entry.first(2) == [session, turn_id]
       end
+    end
+
+    def turn_progress(session, turn_id, cursor, response)
+      control = active_control(session, turn_id)
+      return json(response, 404, error: "no matching active turn") unless control
+
+      data = @upstream ? @upstream.progress(session: session, turn_id: turn_id, cursor: cursor) : control.progress(cursor)
+      return json(response, 409, error: "progress unavailable") unless data
+
+      json(response, 200, **data)
+    end
+
+    def cancel_turn(session, turn_id, response)
+      control = active_control(session, turn_id)
       unless control
         return json(response, 200, status: "REFUSED", reason: "no matching active turn", reply: "", output: "")
       end
@@ -464,7 +508,7 @@ module Master
            reason: accepted ? "stop requested; provider may still be computing" : "turn already finished", reply: "", output: "")
     end
 
-    def dispatch_turn(line, response, session: nil, turn_id: nil, browser_request: nil)
+    def dispatch_turn(line, response, session: nil, turn_id: nil, speech_language: nil, browser_request: nil)
       return json(response, 409, error: "another turn is active") unless @lock.try_lock
 
       begin
@@ -484,7 +528,15 @@ module Master
         if control && !control.complete && !@upstream
           result = Result.new(status: "INCONCLUSIVE", reason: "cancelled at model boundary; provider-side cancellation unverified", reply: "")
         end
-        json(response, 200, status: result.status, reason: result.reason, reply: result.reply, output: @output.string)
+        if browser_request && !%w[/quit /exit].include?(line) && browser_session(browser_request) != session
+          return json(response, 401, error: "session expired during turn")
+        end
+        payload = { status: result.status, reason: result.reason, reply: result.reply, output: @output.string }
+        if speech_language && result.reply.to_s.bytesize <= Voice::MAX_SPEECH_BYTES
+          spoken = Voice.spoken(result.reply, language: speech_language)
+          payload[:spoken] = spoken if spoken.bytesize <= Voice::MAX_SPEECH_BYTES
+        end
+        json(response, 200, **payload)
       ensure
         @active_turn_lock.synchronize { @active_turn = nil }
         @lock.unlock

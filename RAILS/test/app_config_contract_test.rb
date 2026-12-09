@@ -30,6 +30,24 @@ class AppConfigContractTest < Minitest::Test
     YAML.safe_load(ERB.new(File.read(path)).result, aliases: true) || {}
   end
 
+  def test_pagy_versions_share_pagination_defaults
+    source = File.read(File.join(ROOT, "__shared/config/initializers/pagy.rb"))
+    # Evaluate in anonymous modules so the contract needs no Rails boot or gems.
+    %i[OPTIONS DEFAULT].each do |name|
+      scope = Module.new
+      pagy = Module.new
+      options = {}
+      pagy.const_set(name, options)
+      scope.const_set(:Pagy, pagy)
+      scope.define_singleton_method(:require) { |_| false }
+      scope.module_eval(source)
+      key = name == :OPTIONS ? :limit : :items
+      assert_equal 25, options.fetch(key)
+      assert_equal :last_page, options.fetch(:overflow)
+      assert_equal 'data-turbo-prefetch="false" rel="prefetch"', options.fetch(:link_extra)
+    end
+  end
+
   def test_every_recurring_task_names_a_job_that_exists
     checked = 0
     missing = APPS.flat_map do |app|

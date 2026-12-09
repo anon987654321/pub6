@@ -75,13 +75,7 @@ module Master
         candidate = candidate.delete_suffix(".")
         return false if candidate.empty?
 
-        begin
-          IPAddr.new(candidate)
-          return true
-        rescue IPAddr::InvalidAddressError
-          # Continue with DNS-name limits.
-          false
-        end
+        return true if ip_literal?(candidate)
 
         labels = candidate.split(".", -1)
         return false if labels.length < 2
@@ -92,6 +86,14 @@ module Master
 
         labels.sum { |label| label.bytesize + 1 } + 1 <= DNS_MAX_WIRE_BYTES
       end
+
+      def self.ip_literal?(candidate)
+        IPAddr.new(candidate)
+        true
+      rescue IPAddr::InvalidAddressError
+        false
+      end
+      private_class_method :ip_literal?
 
       def self.resolve_addresses(host)
         return [] unless valid_resolver_host?(host)

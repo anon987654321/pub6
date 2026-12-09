@@ -40,9 +40,11 @@ class TestWeb < Minitest::Test
     { text: "", calls: [{ name: "write", id: "w1", args: { "path" => "bad.rb", "content" => "bad" } }] }
   end
 
-  def request(method = "POST", path = "/turn", text: "/status", session: nil, turn_id: nil, **overrides)
+  def request(method = "POST", path = "/turn", text: "/status", session: nil, turn_id: nil, cursor: nil, speech_language: nil, **overrides)
     payload = { text: text, session: session }
-    payload[:turn_id] = turn_id if turn_id
+    payload[:turn_id] = turn_id unless turn_id.nil?
+    payload[:cursor] = cursor unless cursor.nil?
+    payload[:speech_language] = speech_language unless speech_language.nil?
     body = JSON.generate(payload)
     headers = {
       "host" => "127.0.0.1:53187", "origin" => "http://127.0.0.1:53187",
@@ -73,19 +75,15 @@ class TestWeb < Minitest::Test
     assert_equal "PASS", JSON.parse(fresh.body).fetch("status")
     refute fresh.headers.key?("Set-Cookie"), "new conversation must not revoke authentication"
     assert_equal 200, request(**auth).status
-    assert_session_rejections(auth)
-    logout = request(text: "/quit", **auth)
-    assert_equal 200, logout.status
-    assert_includes logout.headers.fetch("Set-Cookie"), "Max-Age=0"
-    assert_equal 401, request(**auth).status
-  end
-
-  def assert_session_rejections(auth)
     assert_equal 401, request(**auth.merge(authorization: "Bearer wrong")).status
     assert_equal 403, request(**auth.merge(origin: "https://other.example")).status
     assert_equal 401, request(**auth.merge(cookie: "__Host-master_session")).status
     assert_equal 401, request(**auth.merge(cookie: auth[:cookie] + "; " + auth[:cookie])).status
     assert_equal 401, request(**auth, "x-master-upstream" => "1").status
+    logout = request(text: "/quit", **auth)
+    assert_equal 200, logout.status
+    assert_includes logout.headers.fetch("Set-Cookie"), "Max-Age=0"
+    assert_equal 401, request(**auth).status
   end
 
   def test_cookie_session_expires_without_extending_on_use
@@ -458,17 +456,113 @@ class TestWeb < Minitest::Test
     assert_equal [["first message"], ["second message"], ["first message", "first follow-up"], ["fresh message"]], histories
   end
 
+  def test_turn_identity_rejects_non_string_values_and_requires_session
+    [false, true, 1, [], {}, "", "x" * 32].each do |identity|
+      response = request(text: "/status", session: "a" * 32, turn_id: identity)
+      assert_equal 400, response.status, "invalid identity #{identity.inspect}"
+    end
+    assert_equal 400, request(text: "/status", turn_id: "a" * 32).status
+    assert_equal 200, request(text: "/status", session: "a" * 32, turn_id: "b" * 32).status
+  end
+
+  def test_speech_is_opt_in_and_uses_the_native_prose_shaping_without_changing_reply
+    reply = "Version v1.2.3, 12/12.\n\nstatus: INCONCLUSIVE"
+    provider = ScriptedProvider.new(*Array.new(2) { { text: reply, calls: [] } })
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
+                           env: { "XDG_STATE_HOME" => @dir })
+    plain = JSON.parse(request(text: "first").body)
+    refute plain.key?("spoken")
+    shaped = JSON.parse(request(text: "second", speech_language: "nb").body)
+    assert_equal reply, shaped.fetch("reply")
+    assert_equal Master::Voice.spoken(reply, language: "nb"), shaped.fetch("spoken")
+    assert_includes shaped.fetch("spoken"), "12 av 12"
+    assert_equal 400, request(text: "invalid", speech_language: "xx").status
+    assert_equal 2, provider.requests.size
+  end
+
+  def test_expired_browser_session_cannot_receive_completed_reply
+    entered, release = Queue.new, Queue.new
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat) do |system:, history:, tools:|
+      entered << true
+      release.pop
+      { text: "Private reply.\n\nstatus: INCONCLUSIVE", calls: [] }
+    end
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
+                           env: { "XDG_STATE_HOME" => @dir })
+    now = 0
+    @app.define_singleton_method(:session_clock) { now }
+    cookie = request("POST", "/session").headers.fetch("Set-Cookie").split(";").first
+    pending = Thread.new { request(text: "question", authorization: nil, cookie: cookie) }
+    Timeout.timeout(5) { entered.pop }
+    now = Master::Web::SESSION_TTL + 1
+    release << true
+    response = Timeout.timeout(5) { pending.value }
+    assert_equal 401, response.status
+    refute_includes response.body, "Private reply."
+  ensure
+    if pending&.alive?
+      release << true
+      pending.join(5)
+    end
+  end
+
+  def test_progress_is_session_scoped_and_uses_utf8_byte_cursors
+    entered, release = Queue.new, Queue.new
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat_stream) do |system:, history:, tools:, control:|
+      control.publish("Hei å")
+      entered << true
+      release.pop
+      control.publish(" verden")
+      { text: "Hei å verden\n\nstatus: INCONCLUSIVE", calls: [] }
+    end
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
+                           env: { "XDG_STATE_HOME" => @dir })
+    session, turn_id = "a" * 32, "c" * 32
+    pending = Thread.new { request(text: "hello", session: session, turn_id: turn_id) }
+    Timeout.timeout(5) { entered.pop }
+    assert_equal 404, request(text: "/progress", session: "b" * 32, turn_id: turn_id, cursor: 0).status
+    assert_equal 404, request(text: "/progress", session: session, turn_id: "d" * 32, cursor: 0).status
+    assert_equal 400, request(text: "/progress", session: session, turn_id: turn_id, cursor: -1).status
+    assert_equal 409, request(text: "/progress", session: session, turn_id: turn_id, cursor: 5).status
+    progress = JSON.parse(request(text: "/progress", session: session, turn_id: turn_id, cursor: 0).body)
+    assert_equal({ "delta" => "Hei å", "cursor" => 6, "state" => "running" }, progress)
+    release << true
+    assert_includes JSON.parse(Timeout.timeout(5) { pending.value }.body).fetch("reply"), "Hei å verden"
+    assert_equal 404, request(text: "/progress", session: session, turn_id: turn_id, cursor: 6).status
+  ensure
+    if pending&.alive?
+      release << true
+      pending.join(5)
+    end
+  end
+
   def test_stop_is_turn_and_session_scoped_and_rolls_back_only_cancelled_history
     entered, release = Queue.new, Queue.new
     histories = []
-    provider = scripted_blocking_provider(entered, release, histories)
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat) do |system:, history:, tools:|
+      histories << history.select { |row| row[:role] == :user }.map { |row| row[:text] }
+      if histories.size == 2
+        entered << true
+        release.pop
+      end
+      { text: "Answer.\n\nstatus: INCONCLUSIVE", calls: [] }
+    end
     @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
                            env: { "XDG_STATE_HOME" => @dir })
     session, turn_id = "a" * 32, "c" * 32
     request(text: "first", session: session)
     pending = Thread.new { request(text: "cancel this", session: session, turn_id: turn_id) }
     Timeout.timeout(5) { entered.pop }
-    assert_stop_scope(session, turn_id)
+    wrong = request(text: "/stop", session: "b" * 32, turn_id: turn_id)
+    assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
+    wrong = request(text: "/stop", session: session, turn_id: "d" * 32)
+    assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
+    stopped = request(text: "/stop", session: session, turn_id: turn_id)
+    assert_equal "PASS", JSON.parse(stopped.body).fetch("status")
+    assert_match(/provider may still be computing/, JSON.parse(stopped.body).fetch("reason"))
     release << true
     final = JSON.parse(Timeout.timeout(5) { pending.value }.body)
     assert_equal "INCONCLUSIVE", final.fetch("status")
@@ -482,29 +576,6 @@ class TestWeb < Minitest::Test
       release << true
       pending.join(5)
     end
-  end
-
-  def scripted_blocking_provider(entered, release, histories)
-    provider = ScriptedProvider.new
-    provider.define_singleton_method(:chat) do |system:, history:, tools:|
-      histories << history.select { |row| row[:role] == :user }.map { |row| row[:text] }
-      if histories.size == 2
-        entered << true
-        release.pop
-      end
-      { text: "Answer.\n\nstatus: INCONCLUSIVE", calls: [] }
-    end
-    provider
-  end
-
-  def assert_stop_scope(session, turn_id)
-    wrong = request(text: "/stop", session: "b" * 32, turn_id: turn_id)
-    assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
-    wrong = request(text: "/stop", session: session, turn_id: "d" * 32)
-    assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
-    stopped = request(text: "/stop", session: session, turn_id: turn_id)
-    assert_equal "PASS", JSON.parse(stopped.body).fetch("status")
-    assert_match(/provider may still be computing/, JSON.parse(stopped.body).fetch("reason"))
   end
 
   def test_offhost_transport_only_admits_conversation_and_logout
@@ -535,10 +606,18 @@ class TestWeb < Minitest::Test
 
   def test_public_upstream_requires_separate_private_credential_and_routes_only_text
     path = File.join(@dir, "upstream-token")
+    File.open(path, "w", 0o600) { |file| file.puts("b" * 64) }
     env = { "XDG_STATE_HOME" => @dir, "MASTER_WEB_UPSTREAM_ORIGIN" => "https://worker.example",
             "MASTER_WEB_UPSTREAM_TOKEN_FILE" => path }
     calls = []
-    build_public_upstream(path, env, calls)
+    upstream = Master::WebUpstream.new(origin: "https://worker.example", token: "b" * 64, transport: ->(body) do
+      calls << JSON.parse(body)
+      { "status" => "PASS", "reason" => "remote reply", "reply" => "Hello" }
+    end)
+    Master::WebUpstream.stub(:new, upstream) do
+      @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                             public_origin: "https://ai.brgen.no", env: env)
+    end
     headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
     assert_equal 401, request(text: "hello", **headers, authorization: "Bearer wrong").status
     assert_equal 400, request(text: "hello", **headers, session: "bad").status
@@ -553,18 +632,6 @@ class TestWeb < Minitest::Test
     assert_raises(ArgumentError) do
       Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
                       public_origin: "https://ai.brgen.no", env: env)
-    end
-  end
-
-  def build_public_upstream(path, env, calls)
-    File.open(path, "w", 0o600) { |file| file.puts("b" * 64) }
-    upstream = Master::WebUpstream.new(origin: "https://worker.example", token: "b" * 64, transport: ->(body) do
-      calls << JSON.parse(body)
-      { "status" => "PASS", "reason" => "remote reply", "reply" => "Hello" }
-    end)
-    Master::WebUpstream.stub(:new, upstream) do
-      @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
-                             public_origin: "https://ai.brgen.no", env: env)
     end
   end
 

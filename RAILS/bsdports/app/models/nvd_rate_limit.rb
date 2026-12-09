@@ -2,6 +2,8 @@
 
 class NvdRateLimit < ApplicationRecord
   NAME = "nvd"
+  UNKEYED_INTERVAL = 6.seconds
+  KEYED_INTERVAL = 0.6.seconds
 
   validates :name, presence: true, uniqueness: true
 
@@ -17,7 +19,7 @@ class NvdRateLimit < ApplicationRecord
   end
 
   def self.interval
-    ENV["NVD_API_KEY"].present? ? 0.6.seconds : 6.seconds
+    ENV["NVD_API_KEY"].present? ? KEYED_INTERVAL : UNKEYED_INTERVAL
   end
 
   # Reserve a distinct delayed-job slot with compare-and-swap. This avoids

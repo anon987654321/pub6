@@ -236,7 +236,7 @@ Live playback and WAV export share the instrument graph and chronological event 
 
 Run the event regression with Node.js (standard library only, no install):
 
-    node STUDIO/repligen/test/rg69_events_test.mjs
+    node STUDIO/dilla/test/rg69_events_test.mjs
 
 It exercises extreme tempos, all step counts, polymeter, swing, ratchets, event ordering, seeded repeatability, mute/probability, session restoration, MIDI structure and sample slicing. It does not test browser Web Audio. Open the page, play, record, export a WAV and audition the result before claiming sound-quality parity.
 

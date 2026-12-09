@@ -12,6 +12,11 @@ module Ports
     # is name and version only. Category, COMMENT, maintainer and dependencies
     # live in the ports tree and need ports.tar.gz — see PortsTarball.
     class PackageIndexParser
+      SYNTHETIC_PREFIX = "packages"
+      # Honest label. These rows genuinely have no category — inventing a
+      # plausible one would make the gap invisible on the category surface.
+      SYNTHETIC_CATEGORY = "uncategorised"
+
       # OpenBSD package names are stem-version[-flavor]. The version begins at
       # the first hyphen followed by a digit, scanning left to right: that keeps
       # p5-Net-SSLeay-1.92 (stem p5-Net-SSLeay) and 0ad-0.28.0 (stem 0ad) right.
@@ -36,8 +41,8 @@ module Ports
           full_pkgname: pkgname,
           # Namespaced so it can never collide with a real ports-tree pkgpath
           # (devel/git). PortsTarball prunes these once it knows the real one.
-          pkgpath: "#{Ports::Openbsd::PackageIndexParser::SYNTHETIC_PREFIX}/#{stem}",
-          category: Ports::Openbsd::PackageIndexParser::SYNTHETIC_CATEGORY,
+          pkgpath: "#{SYNTHETIC_PREFIX}/#{stem}",
+          category: SYNTHETIC_CATEGORY,
           comment: nil,
           maintainer: nil,
         }
@@ -54,11 +59,6 @@ module Ports
           parse_line(line) || raise(ArgumentError, "unparseable package index row")
         end
       end
-
-      SYNTHETIC_PREFIX = "packages"
-      # Honest label. These rows genuinely have no category — inventing a
-      # plausible one would make the gap invisible on the category surface.
-      SYNTHETIC_CATEGORY = "uncategorised"
     end
   end
 end

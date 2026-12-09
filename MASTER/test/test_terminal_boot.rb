@@ -35,6 +35,57 @@ class TestTerminalBoot < Minitest::Test
     end
   end
 
+  def test_mobile_widget_is_explicit_private_and_never_overwrites
+    require_relative "../lib/master/mobile"
+    home = File.join(@tmp, "home")
+    FileUtils.mkdir_p(home)
+    bin = File.join(@cwd, "bin")
+    FileUtils.mkdir_p(bin)
+    File.write(File.join(bin, "master"), "# fixture\n")
+    env = { "HOME" => home, "TERMUX_VERSION" => "fixture", "PATH" => "" }
+    run = ->(args, overrides = {}) { Master::Mobile.run(args, root: @root, env: env.merge(overrides), io: @output) }
+    shortcut = File.join(home, ".shortcuts", "MASTER")
+    assert_equal "PASS", run.call([]).status
+    refute File.exist?(shortcut)
+    assert_equal "REFUSED", run.call(["--install-widget"], "MASTER_PRODUCTION" => "1").status
+    assert_equal "PASS", run.call(["--install-widget"]).status
+    assert_equal 0o700, File.stat(shortcut).mode & 0o777
+    original = File.read(shortcut)
+    assert_includes original, "MASTER_COMPACT"
+    assert_equal "REFUSED", run.call(["--install-widget"]).status
+    assert_equal original, File.read(shortcut)
+    File.write(shortcut, "foreign launcher")
+    assert_equal "REFUSED", run.call(["--remove-widget"]).status
+    assert_equal "foreign launcher", File.read(shortcut)
+    File.unlink(shortcut)
+    other = File.join(home, "other")
+    File.write(other, original)
+    File.symlink(other, shortcut)
+    assert_equal "REFUSED", run.call(["--remove-widget"]).status
+    assert_equal original, File.read(other)
+    File.unlink(shortcut)
+    assert_equal "PASS", run.call(["--install-widget"]).status
+    assert_equal "PASS", run.call(["--remove-widget"]).status
+    refute File.exist?(shortcut)
+  end
+
+  def test_interrupt_drops_incomplete_project_agent_and_keeps_prompt_usable
+    cli = Master::CLI.new(root: @root, env: {}, io: @output, provider: ScriptedProvider.new, voice: nil)
+    interrupted = Object.new
+    interrupted.define_singleton_method(:run) { |*args, **kwargs| raise Interrupt }
+    fresh = Object.new
+    fresh.define_singleton_method(:run) { |*args, **kwargs| Master::Result.new(status: "INCONCLUSIVE", reason: "fixture", reply: "Fresh answer.") }
+    agents = [interrupted, fresh]
+    cli.define_singleton_method(:new_agent) { agents.shift }
+    assert_equal :continue, cli.send(:repl_turn, "first")
+    assert_nil cli.instance_variable_get(:@conversation)
+    assert_includes @output.string, "earlier writes and receipts retained"
+    assert_includes @output.string, "provider-side cancellation"
+    assert_equal :continue, cli.send(:repl_turn, "next")
+    assert_same fresh, cli.instance_variable_get(:@conversation)
+    assert_includes @output.string, "Fresh answer."
+  end
+
   def test_terminal_and_cli_share_command_dispatch
     cli = Master::CLI.new(root: @root, env: {}, io: @output, provider: nil, voice: nil)
     calls = []

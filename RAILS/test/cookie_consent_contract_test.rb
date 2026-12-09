@@ -24,7 +24,8 @@ class CookieConsentContractTest < Minitest::Test
     body = File.read(COOKIE)
     assert_includes body, %(COOKIE_NAME = "pub4_consent")
     assert_includes body, %(PURPOSES = [ "analytics", "advertising" ])
-    assert_includes body, "Max-Age=31536000"
+    assert_includes body, "COOKIE_MAX_AGE_SECONDS = 31_536_000"
+    assert_includes body, 'Max-Age=${COOKIE_MAX_AGE_SECONDS}'
     assert_includes body, "SameSite=Lax"
   end
 

@@ -60,10 +60,11 @@ module Master
     private
 
     def settle_turn(outcome, control, history_size)
-      return outcome unless control && !control.complete
+      return outcome unless control
 
-      @history.slice!(history_size..)
-      cancelled_turn
+      accepted = control.complete
+      @history.slice!(history_size..) if !accepted || (outcome.status == "INCONCLUSIVE" && outcome.reply.to_s.empty?)
+      accepted ? outcome : cancelled_turn
     end
 
     def cancelled_turn
@@ -136,16 +137,20 @@ module Master
       unless @indexed_prompt || @full_prompt || @read_only
         system += "\nUse the law tool to consult complete applicable statements before deciding or changing source."
       end
-      reply = provider_reply(@provider, system: system,
-                             history: @history, tools: available_tools)
+      request = { system: system, history: @history, tools: available_tools }
+      reply = if @turn_control && @provider.respond_to?(:chat_stream)
+                provider_reply(@provider, **request, control: @turn_control)
+              else
+                provider_reply(@provider, **request)
+              end
       @law_delivery_boundary = @ledger.receipts.size if @indexed_prompt
       @history << { role: :assistant, text: reply[:text], calls: reply[:calls] }
       reply
     end
 
     # Recover at the provider boundary, not around writes or the evidence journal.
-    def provider_reply(provider, **request)
-      provider.chat(**request)
+    def provider_reply(provider, control: nil, **request)
+      control ? provider.chat_stream(**request, control: control) : provider.chat(**request)
     rescue StandardError => error
       raise record_provider_failure(provider, error)
     end

@@ -4,7 +4,7 @@
 require "yaml"
 root = File.expand_path("../..", __dir__)
 apps = YAML.safe_load_file(File.join(root, "RAILS/apps.yml"))
-domains = Array(apps["owned_domains"])
+domains = apps.fetch("owned_domain_facts").keys
 live = apps.dig("apps", "brgen", "brand") || {}
 puts "cities0: #{domains.size} owned_domains"
 domains.each { |d| puts "  #{d}" }

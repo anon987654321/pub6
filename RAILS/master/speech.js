@@ -89,5 +89,5 @@ function localSpeech(environment, note, transcript, language = "en-US") {
     stopRecognition();
     synthesis?.cancel();
   }
-  return { toggle, speak, listen, stopRecognition, stop, setLanguage };
+  return { toggle, speak, listen, stopRecognition, stop, setLanguage, enabled: () => enabled };
 }
