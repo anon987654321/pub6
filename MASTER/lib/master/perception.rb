@@ -45,7 +45,7 @@ module Master
       return nil unless photos_only || env["MASTER_BROWSER_ISOLATED"] == "1"
 
       obscura = BrowserEngines.new(env: env).resolve("obscura") unless photos_only
-      engine = env.fetch("MASTER_RENDER_ENGINE", obscura ? "obscura" : "chromium")
+      engine = env.fetch("MASTER_RENDER_ENGINE", obscura || env["MASTER_OBSCURA_BIN"] ? "obscura" : "chromium")
       return nil unless %w[obscura chromium].include?(engine)
 
       browser = engine == "obscura" ? obscura : env["MASTER_CHROME_BIN"]
