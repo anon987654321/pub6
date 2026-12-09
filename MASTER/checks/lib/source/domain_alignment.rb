@@ -31,6 +31,8 @@ module Deploy
       check_route_labels(result, routes)
       Inventory.new(root: ROOT.to_s).mirror_errors.each { |error| result.fail(error) }
       relayd_keys = parse_relayd_keypairs
+      check_certificate_inventory(result)
+      check_live_certificate_routes(result, relayd_keys)
       result.checked!(registry.size)
 
       # Derived, for the same reason the port table above it is. A literal list
@@ -48,6 +50,46 @@ module Deploy
     end
 
     private
+
+    def check_certificate_inventory(result)
+      owned = YAML.safe_load_file(ROOT.join("RAILS", "apps.yml"), aliases: false).fetch("owned_domains")
+      check_certificate_ownership(result, owned, StaticDns.certificates.keys, StaticDns.zones)
+    end
+
+    def check_certificate_ownership(result, owned, configured, zones)
+      (configured - owned).each { |domain| result.fail("ACME: #{domain} absent from owned domain inventory") }
+      (owned - configured).each do |domain|
+        if zones.fetch(domain, []).include?("@")
+          result.fail("ACME: owned #{domain} has DNS source but no certificate declaration")
+        else
+          result.incomplete!("ACME: owned #{domain} has no verified zone or certificate declaration")
+        end
+      end
+      result.checked!(owned.size)
+    end
+
+    def check_live_certificate_routes(result, keypairs, certificates = StaticDns.certificates, text = RELAYD.read)
+      routes = text.scan(/^\s*pass request header "Host" value "([^"]+)" forward to <([^>]+)>\s*$/)
+      result.fail("relayd: unmatched requests must be blocked") unless text.match?(/^\s*block request\s*$/) &&
+        !text.match?(/^\s*pass\s*$/)
+      certificates.slice(*keypairs).each do |domain, names|
+        ([domain] + names).each do |host|
+          backend = case host
+                    when "ai.brgen.no" then "master"
+                    else
+                      case domain
+                      when "amberapp.art" then "amber"
+                      when "bsdports.org" then "bsdports"
+                      else "brgen"
+                      end
+                    end
+          [host, "#{host}:443"].each do |name|
+            result.fail("relayd: #{name} must route only to #{backend}") unless
+              routes.select { |value, _| value == name }.map(&:last) == [backend]
+          end
+        end
+      end
+    end
 
     def check_domains(result, registry, openbsd)
       missing_dns = registry.keys - openbsd.keys

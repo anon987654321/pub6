@@ -100,7 +100,8 @@ end
 relayd_hosts = hosts.to_h { |h| [h, true] }
 Dir["/var/nsd/zones/master/*.zone"].each do |path|
   zone = File.basename(path, ".zone")
-  next unless zone.end_with?(".no") || zone.include?(".")
+  # Unadmitted catalogue zones are preserved, not served or renewed.
+  next unless certs.key?(zone)
 
   read(path).each_line do |line|
     next unless line.match?(/\sIN\s+A\s+/)

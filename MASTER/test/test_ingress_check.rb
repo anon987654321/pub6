@@ -2,6 +2,7 @@
 
 require "minitest/autorun"
 require_relative "../checks/lib/source/ingress"
+require_relative "../checks/lib/source/domain_alignment"
 
 class IngressCheckTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
@@ -120,6 +121,36 @@ class IngressCheckTest < Minitest::Test
     assert_empty failures
     assert_operator scripts.size, :>, 100, "the scan read almost nothing, so its silence is not a finding"
     assert_includes scripts, "OPENBSD/mirror/etc/rc.d/master"
+  end
+
+  def test_certificate_inventory_distinguishes_unowned_missing_and_unverified
+    result = Deploy::CheckResult.new
+    check = Deploy::DomainAlignmentCheck.new
+    check.send(:check_certificate_ownership, result, %w[owned.example pending.example],
+               %w[unowned.example], { "owned.example" => ["@"] })
+    assert_includes result.failures, "ACME: unowned.example absent from owned domain inventory"
+    assert_includes result.failures, "ACME: owned owned.example has DNS source but no certificate declaration"
+    assert_includes result.unchecked, "ACME: owned pending.example has no verified zone or certificate declaration"
+    assert result.incomplete?
+  end
+
+  def test_live_certificate_routes_deny_fallback_and_require_each_host
+    result = Deploy::CheckResult.new
+    check = Deploy::DomainAlignmentCheck.new
+    text = <<~RELAYD
+      block request
+      pass request header "Host" value "brgen.no" forward to <brgen>
+      pass request header "Host" value "brgen.no:443" forward to <brgen>
+      pass request header "Host" value "ai.brgen.no" forward to <master>
+      pass request header "Host" value "ai.brgen.no:443" forward to <master>
+    RELAYD
+    certificates = { "brgen.no" => ["ai.brgen.no"] }
+    check.send(:check_live_certificate_routes, result, ["brgen.no"], certificates, text)
+    assert_empty result.failures
+    check.send(:check_live_certificate_routes, result, ["brgen.no"], certificates,
+               text.sub('forward to <master>', 'forward to <brgen>') + "pass\n")
+    assert_includes result.failures, "relayd: unmatched requests must be blocked"
+    assert_includes result.failures, "relayd: ai.brgen.no must route only to master"
   end
 
   def test_the_legacy_start_block_uses_the_current_runtime_health_route

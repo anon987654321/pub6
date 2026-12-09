@@ -57,9 +57,11 @@ module StaticDns
     end
   end
 
-  # Infrastructure and the restaurant demo are not Brgen verticals.
+  # Zone inventory is independent of certificate eligibility. Planned cities
+  # keep their DNS source even when ACME has no ownership or delegation proof.
+  # Infrastructure and the retired restaurant demo are not Brgen verticals.
   def city_zones(root: ROOT)
-    zones(root: root).slice(*certificates(root: root).keys).to_h do |domain, labels|
+    zones(root: root).to_h do |domain, labels|
       other = %w[@ www mail ns]
       other << "mrd" if domain == "brgen.no"
       [domain, labels - other]

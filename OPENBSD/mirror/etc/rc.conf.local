@@ -1,4 +1,4 @@
-# vm23_small: boot core only. rcctl OWNS this file and re-sorts it — one comment line survives, prose does not.
+# vm23_small: core only; amber/bsdports jobs drain on demand, IRC requires explicit admission. rcctl owns this file.
 httpd_flags=
 nsd_flags=
 pf=YES
