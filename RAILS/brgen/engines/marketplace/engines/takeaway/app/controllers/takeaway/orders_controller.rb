@@ -169,6 +169,9 @@ class Takeaway::OrdersController < Takeaway::BaseController
     return true if submitted.nil?
     return false unless submitted.is_a?(ActionController::Parameters)
 
+    choices = params.dig(:takeaway_order, :options)
+    return false unless choices.nil? || choices.is_a?(ActionController::Parameters)
+
     valid = true
     submitted.each do |item_id, raw_quantity|
       if raw_quantity.is_a?(String) && raw_quantity.empty?
@@ -190,7 +193,12 @@ class Takeaway::OrdersController < Takeaway::BaseController
         valid = false
         next
       end
-      @order.order_items.build(menu_item: item, quantity: count, unit_price_cents: item.price_cents)
+      attributes = Takeaway::OrderItem.attributes_for(item, quantity: count, option_ids: choices&.[](item_id))
+      unless attributes
+        valid = false
+        next
+      end
+      @order.order_items.build(attributes)
     end
     valid
   end
