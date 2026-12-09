@@ -34,8 +34,10 @@
   inset-inline-start: 0;
   inset-inline-end: 0;
   bottom: 0;
-  min-height: 220px;
-  max-height: 72vh;
+  min-height: min(220px, 72dvh);
+  max-height: 72dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-2) var(--space-4) calc(20px + var(--safe-bottom));
   background: var(--bg);
   border-radius: 0;
@@ -78,6 +80,8 @@
 
 .mobile_sheet_links a {
   display: block;
+  min-block-size: var(--tap-min);
+  overflow-wrap: anywhere;
   padding: var(--space-3) var(--space-3);
   border-radius: 0.75rem;
   background: var(--surface-elevated);

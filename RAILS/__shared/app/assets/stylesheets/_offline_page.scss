@@ -2,8 +2,10 @@
 
 .offline_page {
   display: grid;
+  align-content: start;
   gap: var(--space-6);
   min-height: 60vh;
+  min-height: 60dvh;
   padding: clamp(24px, 6vw, 48px);
   max-width: 42rem;
   margin-inline: auto;
@@ -20,10 +22,12 @@
   font-size: clamp(1.5rem, 4vw, 2rem);
   font-weight: var(--weight-heavy);
   letter-spacing: var(--tracking-tighter);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .offline_page_lead {
-  margin: 0;
+  margin: var(--space-2) 0 0;
   color: var(--text-secondary);
   font-size: var(--text-base);
   line-height: var(--leading-normal);
@@ -64,15 +68,25 @@
   padding: var(--space-3) var(--space-4);
   border: 0;
   border-radius: 0;
-  background: var(--surface-elevated);
+  background: transparent;
   font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.offline_page_item:has(a) {
+  padding: 0;
 }
 
 .offline_page_item a {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+  padding: var(--space-3) var(--space-4);
   color: var(--text);
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 .offline_page_item a:hover {
-  text-decoration: underline;
+  background: var(--hover);
 }

@@ -7,13 +7,15 @@
      --z-toast and, later in the DOM, sat over the banner's buttons. */
   z-index: calc(var(--z-toast) + 1);
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   max-width: 82rem;
   max-height: min(90dvh, 42rem);
   margin-inline: auto;
   padding: var(--space-4);
   overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
   border: 0;
   background: var(--surface);
   color: var(--text);
@@ -44,7 +46,7 @@
 
 .cookie_banner_copy p {
   margin: 0;
-  max-width: 48rem;
+  max-inline-size: var(--measure);
   line-height: var(--leading-normal);
 }
 
@@ -68,10 +70,10 @@
 }
 
 .cookie_banner_button {
-  flex: 1 1 9rem;
-  min-width: 9rem;
+  min-inline-size: 0;
   min-height: var(--tap-min);
-  padding: 0 var(--control-pad-inline);
+  padding: var(--space-2) var(--control-pad-inline);
+  overflow-wrap: anywhere;
   border: 0;
   border-radius: 0;
   /* The ghost button's fill: on --surface, the panel's own colour, the
@@ -80,6 +82,7 @@
   color: var(--text);
   font: inherit;
   font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
   cursor: pointer;
 }
 
@@ -96,7 +99,7 @@
 .cookie_consent_preferences {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   padding-top: var(--space-4);
   border-top: 0;
@@ -104,6 +107,10 @@
 
 .cookie_consent_preferences[hidden] {
   display: none;
+}
+
+.cookie_consent_preferences fieldset {
+  min-inline-size: 0;
 }
 
 .cookie_consent_preferences h3 {
@@ -153,8 +160,8 @@
 
 .cookie_consent_preferences_actions {
   grid-column: 1 / -1;
-  display: flex;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: var(--space-2);
 }
 
@@ -169,23 +176,14 @@
   cursor: pointer;
 }
 
-@media (min-width: 768px) {
+/* Keep the height bound in landscape too. Both columns can shrink, and
+   every consent action retains equal weight as labels wrap. */
+@media (min-width: 960px) {
   .cookie_banner {
-    grid-template-columns: minmax(0, 1fr) auto;
-    max-height: none;
-    overflow-y: visible;
-  }
-
-  .cookie_banner_actions {
-    display: flex;
-    justify-content: flex-end;
-  }
-
-  .cookie_banner_button {
-    flex: 0 1 auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
   }
 
   .cookie_consent_preferences {
-    grid-template-columns: minmax(0, 1fr) minmax(18rem, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

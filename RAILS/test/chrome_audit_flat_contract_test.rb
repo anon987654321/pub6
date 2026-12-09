@@ -52,24 +52,35 @@ class ChromeAuditFlatContractTest < Minitest::Test
     refute_includes source, "Last in the cascade: reduced motion must survive"
   end
 
-  def test_consent_banner_is_mobile_first_and_restores_wide_layout
+  def test_consent_banner_is_mobile_first_and_preserves_equal_actions
     source = read("__shared/app/assets/stylesheets/_cookie_banner.scss")
-    mobile = source.split("@media (min-width: 768px)", 2).first
-    wide = source.split("@media (min-width: 768px)", 2).last
+    mobile, wide = source.split("@media (min-width: 960px)", 2)
 
-    refute_match(/@media\s*\(\s*max-width\b/, source,
-                 "the shared consent banner must not use a max-width override")
-    assert_match(/\.cookie_banner\s*\{[^}]*grid-template-columns:\s*1fr;[^}]*max-height:\s*min\(90dvh,\s*42rem\);[^}]*overflow-y:\s*auto;/m, mobile)
-    # The actions row is a grid of equal columns now: on a phone the third
-    # choice wraps into a cell as wide as the other two instead of a full row
-    # that outweighed reject. Equal width is the mobile-first intent the old
-    # flex + justify-content: stretch pairing approximated.
+    refute_match(/@media\s*\(\s*max-width\b/, source)
+    assert_match(/\.cookie_banner\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);[^}]*max-height:\s*min\(90dvh,\s*42rem\);[^}]*overflow-y:\s*auto;/m, mobile)
     assert_match(/\.cookie_banner_actions\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*9rem\),\s*1fr\)\);/m, mobile)
-    assert_match(/\.cookie_banner_button\s*\{[^}]*flex:\s*1 1 9rem;/m, mobile)
-    assert_match(/\.cookie_consent_preferences\s*\{[^}]*grid-template-columns:\s*1fr;/m, mobile)
-    assert_match(/\.cookie_banner\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto;[^}]*max-height:\s*none;[^}]*overflow-y:\s*visible;/m, wide)
-    assert_match(/\.cookie_banner_button\s*\{[^}]*flex:\s*0 1 auto;/m, wide)
-    assert_match(/\.cookie_consent_preferences\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(18rem, 1fr\);/m, wide)
+    assert_match(/\.cookie_consent_preferences_actions\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(min\(100%,\s*9rem\),\s*1fr\)\);/m, mobile)
+    assert_match(/\.cookie_banner_button\s*\{[^}]*min-inline-size:\s*0;[^}]*min-height:\s*var\(--tap-min\);/m, mobile)
+    assert_match(/\.cookie_consent_preferences\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/m, mobile)
+    assert_match(/\.cookie_banner\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 30rem\);/m, wide)
+    assert_match(/\.cookie_consent_preferences\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/m, wide)
+    refute_match(/max-height:\s*none|overflow-y:\s*visible/, wide)
+    assert_includes mobile, "overflow-wrap: anywhere;"
+  end
+
+  def test_mobile_sheets_scroll_in_short_viewports
+    sources = [read("__shared/app/assets/stylesheets/_modal.scss"),
+               stylesheet_module("brgen", "brgen_composer")]
+    sources.each do |source|
+      assert_match(/\.mobile_sheet\s*\{[^}]*min-height: min\(220px, 72dvh\);[^}]*max-height: 72dvh;[^}]*overflow-y: auto;/m, source)
+      assert_match(/\.mobile_sheet_links a\s*\{[^}]*min-block-size: var\(--tap-min\);/m, source)
+    end
+  end
+
+  def test_offline_links_are_quiet_but_recognizable_and_reachable
+    source = read("__shared/app/assets/stylesheets/_offline_page.scss")
+    assert_match(/\.offline_page_item a\s*\{[^}]*min-block-size: var\(--tap-min\);[^}]*text-decoration: underline;/m, source)
+    assert_includes source, "overflow-wrap: anywhere;"
   end
 
   def test_dialog_sheet_consent_and_affiliate_chrome_is_flat
