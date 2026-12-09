@@ -27,9 +27,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     [ privacy_path, safety_path, rules_path ].each { |path| assert_includes body, %(href="#{path}") }
   end
 
-  # The operator's home page, 2026-09-25: two icons in the corner, the mark
-  # centred, four looks, the footer. Nothing else.
-  def test_guest_root_is_the_mark_four_looks_and_the_footer
+  # Preserve the four-look introduction; contribution is one closed disclosure.
+  def test_guest_root_is_the_mark_four_looks_community_and_footer
     get root_url
     assert_response :success
     assert_select ".amber_masthead__home .amber_logo_home", 1
@@ -46,14 +45,17 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "look-zone"
     # A garment name reaches the page whether or not a demo wardrobe is seeded.
     assert_includes response.body, "Gold hoop earrings"
-    # The landing page stays quiet when the public post index has no entries.
-    # The one action it offers is the stranger ask, so the furniture stays
-    # gone and any button present must be that ask, not dashboard chrome.
-    assert_select ".sidebar, .widgets, .amber_compose_box", 0
-    css_select(".button").each do |button|
-      assert_equal "encounter-cta", button.ancestors("section").first&.[]("class"),
-                   "a guest page button outside the stranger ask is dashboard chrome"
+    assert_select ".sidebar, .widgets", 0
+    assert_select "details.amber_compose_disclosure:not([open])", 1 do
+      assert_select "summary", text: /#{Regexp.escape(I18n.t("amber.feed.compose_prompt"))}/
+      assert_select "form[action=?]", posts_path do
+        assert_select "textarea[name='post[body]']", 1
+        assert_select "input[name='post[anonymous]'][value='true']", 1
+        assert_select ".amber_compose_footer[hidden]", 0
+        assert_select "input[type=submit]", 1
+      end
     end
+    assert_select ".encounter-cta .button", 1
     assert_not_includes response.body, 'class="master_embed_frame"'
   end
 

@@ -43,7 +43,7 @@ en:
       last_chance_outfit: "Last chance: %{title}"
     logo_aria: "Amber logo with retro lines"
     feed:
-      compose_prompt: "Share an #ootd thought…"
+      compose_prompt: "What are you wearing today?"
       post_action: "Post"
       guest_hint: "Posting anonymously, %{remaining} of %{limit} posts left in this browser"
       advanced_post: "Tag outfit or item →"

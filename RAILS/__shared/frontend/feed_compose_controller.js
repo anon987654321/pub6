@@ -84,8 +84,16 @@ export default class extends Controller {
     this.collapsed = true
   }
 
-  // --- inline shape (amber) ---
+  // Native disclosure keeps work in place even when focus leaves the form.
+  disclose(event) {
+    if (event.target !== this.element || !this.element.open) return
+    if (document.activeElement !== this.element.querySelector("summary")) return
+    const editable = this.element.querySelector(".tiptap_area")
+    if (editable) editable.focus()
+    else if (this.hasInputTarget) this.inputTarget.focus()
+  }
 
+  // Legacy inline shape, kept for existing callers.
   expand() {
     this.collapsed = false
     if (this.hasBoxTarget) this.boxTarget.classList.add(this.expandedClassValue)

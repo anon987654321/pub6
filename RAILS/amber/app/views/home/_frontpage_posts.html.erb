@@ -1,27 +1,26 @@
-<% if posts.present? %>
-  <%# The live stream is a member feature: amber’s cable posture refuses a
-      connection with nobody behind it (Shared::CableIdentity
-      allow_anonymous_connection? defaults false, unlike brgen’s public
-      front page), so a guest’s stream element could never connect – it sat
-      on the page as a dead turbo-cable-stream-source and failed every guest
-      system visit at turbo’s connect assertion. Guests read the frontpage
-      feed statically; signed-in visitors keep the live stream. %>
-  <% if authenticated? %>
-    <%= turbo_stream_from "posts" %>
-  <% end %>
-  <section class="amber_home_posts" aria-labelledby="amber-home-posts-title">
-    <div class="page_header">
-      <%= tag.h2 t("pages.community"), id: "amber-home-posts-title" %>
-      <%= link_to t("nav.feed"), posts_path %>
-    </div>
-    <ul class="feed_list post_card_list" id="amber-home-posts-list" role="list">
-      <% posts.each_with_index do |post, index| %>
-        <li><%= render "posts/post", post: post %></li>
-        <% if index == 1 && index + 1 < posts.size %>
-          <% sponsored = render("shared/affiliate_feed_unit", surface: "amber", category: "fashion", post_feed: true, position: index + 1) %>
-          <%= tag.li sponsored if sponsored.present? %>
-        <% end %>
-      <% end %>
-    </ul>
-  </section>
+<%# The live stream is a member feature: amber’s cable posture refuses a
+    connection with nobody behind it (Shared::CableIdentity
+    allow_anonymous_connection? defaults false, unlike brgen’s public
+    front page), so a guest’s stream element could never connect – it sat
+    on the page as a dead turbo-cable-stream-source and failed every guest
+    system visit at turbo’s connect assertion. Guests read the frontpage
+    feed statically; signed-in visitors keep the live stream. %>
+<% if authenticated? %>
+  <%= turbo_stream_from "posts" %>
 <% end %>
+<section class="amber_home_posts" aria-labelledby="amber-home-posts-title">
+  <div class="page_header">
+    <%= tag.h2 t("pages.community"), id: "amber-home-posts-title" %>
+    <%= link_to t("nav.feed"), posts_path %>
+  </div>
+  <%= render "shared/feed_compose" %>
+  <ul class="feed_list post_card_list" id="amber-home-posts-list" role="list">
+    <% posts.each_with_index do |post, index| %>
+      <li><%= render "posts/post", post: post %></li>
+      <% if index == 1 && index + 1 < posts.size %>
+        <% sponsored = render("shared/affiliate_feed_unit", surface: "amber", category: "fashion", post_feed: true, position: index + 1) %>
+        <%= tag.li sponsored if sponsored.present? %>
+      <% end %>
+    <% end %>
+  </ul>
+</section>

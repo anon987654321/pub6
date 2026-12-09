@@ -42,7 +42,7 @@ nb:
       last_chance_outfit: "Siste sjanse: %{title}"
     logo_aria: "Amber-logo med retrolinjer"
     feed:
-      compose_prompt: "Del en #ootd tanke…"
+      compose_prompt: "Hva har du på deg i dag?"
       post_action: "Publiser"
       guest_hint: "Du poster anonymt, %{remaining} av %{limit} innlegg igjen i denne nettleseren"
       advanced_post: "Merk antrekk eller plagg →"

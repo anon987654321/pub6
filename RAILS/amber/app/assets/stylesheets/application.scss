@@ -754,17 +754,32 @@
   // module: amber_guest_compose
   // components: guest compose
 
-  /* Anonymous frontpage compose: brgen's pattern in amber's light styling. */
-  .amber_compose_box {
-    display: flex;
-    gap: var(--space-3);
-    padding: var(--space-4) var(--space-4);
+  /* A native disclosure preserves the draft on collapse and works without JS. */
+  .amber_compose_disclosure {
     margin: 0 0 var(--space-5);
     background: var(--bg);
     color: var(--text);
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
     font-family: var(--font);
+  }
+
+  .amber_compose_trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    min-height: var(--tap-min);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .amber_compose_trigger::-webkit-details-marker { display: none; }
+  .amber_compose_trigger:focus-visible { outline: var(--focus-ring); }
+
+  .amber_compose_box {
+    margin: 0;
+    padding: var(--space-2) var(--space-4) var(--space-4);
   }
 
   .amber_compose_avatar {
@@ -811,7 +826,7 @@
     outline: none;
   }
 
-  .amber_compose_box__expanded .amber_compose_input {
+  .amber_compose_disclosure[open] .amber_compose_input {
     border-bottom: 1px solid var(--border);
     margin-bottom: var(--space-2);
   }

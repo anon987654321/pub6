@@ -3,8 +3,7 @@
 <%= turbo_stream_from "posts" %>
 <%= turbo_frame_tag "amber-posts" do %>
 <%= tag.h1 t("pages.community") %>
-<%# The compose box lives with the feed it posts to; the home page is the four
-    looks alone. A guest posts here without an account, as before. %>
+<%# Same composer as the front page; guests can contribute without an account. %>
 <%= render "shared/feed_compose" %>
 <% if @posts.any? %>
   <ul class="feed_list post_card_list" id="amber-posts-list" role="list">
