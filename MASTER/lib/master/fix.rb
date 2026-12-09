@@ -379,6 +379,7 @@ module Master
         "Single-child directories touching this owner: #{JSON.generate(directories)}\n" \
         "Literal local dependencies: #{JSON.generate(Array(observation[:local_dependencies]).select { |edge| (edge & chunk).any? })}\n" \
         "Literal dependency cycles: #{JSON.generate(Array(observation[:dependency_cycles]).select { |cycle| (cycle & chunk).any? })}\n" \
+        "Matching nontrivial Ruby method shapes (review leads, not equivalence): #{JSON.generate(Array(observation[:method_clones]).select { |group| group.any? { |path, *| chunk.include?(path) } })}\n" \
         "Late top-level requires (ordering leads, not violations): #{JSON.generate(Array(observation[:late_requires]).select { |path, *| chunk.include?(path) })}\n" \
         "Inspect dependencies and distinct responsibilities; resolve real fragmentation or name the exact blocked structural repair.\n"
     end
@@ -395,7 +396,8 @@ module Master
       # Exact equality does not authorize removal; the council reviews it.
       grouped = []
       leads = @architecture || {}
-      (Array(leads[:identical_content]) + Array(leads[:dependency_cycles])).each do |group|
+      clones = Array(leads[:method_clones]).map { |group| group.map(&:first).uniq }
+      (Array(leads[:identical_content]) + Array(leads[:dependency_cycles]) + clones).each do |group|
         candidates = units.select { |_, paths| (paths & group).any? }
         next if candidates.size < 2 || candidates.values.sum(&:size) > MAX_SCOPE_FILES
 

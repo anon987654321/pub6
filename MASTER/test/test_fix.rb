@@ -199,6 +199,36 @@ class TestFix < Minitest::Test
     refute Master::Scan.ruby_structure("a.rb", "class").fetch(:parsed)
   end
 
+  def test_method_clone_leads_retain_literals_and_ignore_coordinates
+    a = "def clean(value)\n  normalized = value.to_s.strip\n  return nil if normalized.empty?\n  normalized.downcase\nend\n"
+    b = "# Why.\n\n" + a.sub("def clean", "def normalize")
+    c = b.sub("downcase", "upcase")
+    { "a.rb" => a, "b.rb" => b, "c.rb" => c, "tiny.rb" => "def a; 1; end\ndef b; 1; end\n" }.each do |path, text|
+      File.write(File.join(@dir, path), text)
+    end
+    paths = %w[a.rb b.rb c.rb tiny.rb]
+    cache = {}
+    scan = Master::Scan.new(paths, root: @dir).run([], cache: cache)
+    before = scan.measure.fetch(:architecture)
+    assert_equal [[["a.rb", 1, "clean"], ["b.rb", 3, "normalize"]]], before.fetch(:method_clones)
+    assert_equal 1, Master::Scan.architecture_counts(before).fetch(:duplicate_excess_methods)
+    assert_equal before, Master::Scan.new(paths, root: @dir).run([], cache: cache).measure.fetch(:architecture)
+    File.write(File.join(@dir, "b.rb"), c)
+    assert_empty scan.measure.fetch(:architecture).fetch(:method_clones)
+    after = Master::Scan.new(paths, root: @dir).run([], cache: cache).measure.fetch(:architecture)
+    assert_equal [[["b.rb", 3, "normalize"], ["c.rb", 3, "normalize"]]], after.fetch(:method_clones)
+  end
+
+  def test_method_clone_leads_can_share_a_bounded_owner_scope
+    paths = %w[MASTER/lib/master/a.rb MASTER/test/test_a.rb MASTER/tools/b.rb]
+    runner = fix
+    architecture = Master::Scan.architecture(paths.zip(%w[a test b]))
+    architecture[:method_clones] = [[[paths[0], 1, "one"], [paths[2], 3, "two"]]]
+    runner.instance_variable_set(:@architecture, architecture)
+    assert_equal [paths], runner.send(:repair_scopes, paths)
+    assert_includes runner.send(:architecture_context, [paths[0]]), "Matching nontrivial Ruby method shapes"
+  end
+
   def test_bounded_cross_owner_duplicate_groups_share_write_scope
     paths = %w[MASTER/lib/master/a.rb MASTER/test/test_a.rb MASTER/tools/b.rb MASTER/tools/c.rb]
     runner = fix

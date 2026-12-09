@@ -142,7 +142,7 @@ module Master
       return unless path.end_with?(".rb") || %w[Gemfile Rakefile].include?(File.basename(path))
 
       syntax = Ripper.sexp(text)
-      return { parsed: false, requires: [], late: [] } unless syntax
+      return { parsed: false, requires: [], late: [], methods: [] } unless syntax
 
       declarations = false
       requires = []
@@ -155,7 +155,7 @@ module Master
         requires << dependency if dependency.first == "require_relative"
         late << dependency if declarations
       end
-      { parsed: true, requires: requires, late: late }
+      { parsed: true, requires: requires, late: late, methods: method_shapes(syntax) }
     end
 
     def self.literal_require(node)
@@ -182,6 +182,47 @@ module Master
       [token[1], name, token.dig(2, 0)]
     end
 
+    # Compare implementation shapes, not names or source coordinates. Keep
+    # argument names, literals, operators and control flow; no equivalence claim.
+    # Tiny accessors and idiomatic one-liners are not useful clone candidates.
+    def self.method_shapes(syntax)
+      methods = []
+      pending = [syntax]
+      until pending.empty?
+        node = pending.pop
+        next unless node.is_a?(Array)
+
+        pending.concat(node.select { |child| child.is_a?(Array) })
+        next unless %i[def defs].include?(node.first)
+
+        tokens = 0
+        shape = normalize_syntax([node.first, node[-2], node[-1]]) { tokens += 1 }
+        next if tokens < 12
+
+        name = node[-3]
+        methods << [Digest::SHA256.hexdigest(shape.inspect), name[2][0], name[1]]
+      end
+      methods.sort
+    end
+
+    def self.normalize_syntax(node, &token)
+      return node unless node.is_a?(Array)
+      if node.first.is_a?(Symbol) && node.first.to_s.start_with?("@")
+        token.call
+        return node.take(2)
+      end
+
+      node.reject { |child| child == [:void_stmt] }.map { |child| normalize_syntax(child, &token) }
+    end
+
+    def self.method_clones(structure)
+      shapes = Hash.new { |hash, key| hash[key] = [] }
+      structure.each do |path, observed|
+        Array(observed[:methods]).each { |digest, line, name| shapes[digest] << [path, line, name] }
+      end
+      shapes.values.select { |group| group.size > 1 }.map(&:sort).sort
+    end
+
     def self.dependency_structure(structure, identities)
       present = identities.select { |_, digest| digest }.to_h
       edges = structure.flat_map do |path, observed|
@@ -199,13 +240,14 @@ module Master
       late = structure.flat_map do |path, observed|
         observed.fetch(:late).map { |kind, name, line| [path, line, kind, name] }
       end.sort
-      { local_dependencies: edges, dependency_cycles: cycles, late_requires: late,
+      { local_dependencies: edges, dependency_cycles: cycles, late_requires: late, method_clones: method_clones(structure),
         unparsed_ruby: structure.reject { |_, observed| observed.fetch(:parsed) }.keys.sort }
     end
 
     def self.architecture_counts(observation)
       counts = observation.transform_values { |value| value.is_a?(Array) ? value.size : value }
-      counts.merge(duplicate_excess_paths: observation.fetch(:identical_content).sum { |group| group.size - 1 })
+      counts.merge(duplicate_excess_paths: observation.fetch(:identical_content).sum { |group| group.size - 1 },
+                   duplicate_excess_methods: Array(observation[:method_clones]).sum { |group| group.size - 1 })
     end
 
     private
