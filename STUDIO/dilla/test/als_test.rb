@@ -6,10 +6,10 @@ require "rbconfig"
 require "tmpdir"
 require "zlib"
 require "stringio"
-require_relative "minitest_helper"
-require_relative "../../dilla/lib/als"
-require_relative "../../dilla/lib/als_export"
-require_relative "../../dilla/lib/als_to_midi"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../lib/als"
+require_relative "../lib/als_export"
+require_relative "../lib/als_to_midi"
 
 class TestAbletonLiveSetRecovery < Minitest::Test
   def live_set_xml
@@ -266,7 +266,7 @@ class TestStudioAbletonCLI < Minitest::Test
   def test_unified_cli_exports_inventory_composition_and_midi
     Dir.mktmpdir do |directory|
       source = TestAbletonLiveSetRecovery.allocate.write_set(directory)
-      cli = File.expand_path("../bin/studio", __dir__)
+      cli = File.expand_path("../../repligen/bin/studio", __dir__)
       inventory_path = File.join(directory, "inventory.json")
       out, err, status = Open3.capture3(
         RbConfig.ruby, cli, "ableton", "inventory", directory, "--inventory", inventory_path
@@ -294,7 +294,7 @@ class TestStudioAbletonCLI < Minitest::Test
   end
 
   def test_unknown_ableton_operation_fails_closed
-    cli = File.expand_path("../bin/studio", __dir__)
+    cli = File.expand_path("../../repligen/bin/studio", __dir__)
     _out, err, status = Open3.capture3(RbConfig.ruby, cli, "ableton", "restore-everything")
     refute status.success?
     assert_match(/unknown Ableton operation/, err)

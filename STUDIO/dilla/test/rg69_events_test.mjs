@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 // Run the real inline event compiler, without browser or audio mocks.
-const html=readFileSync(new URL('../../dilla/rg69/rg69.html',import.meta.url),'utf8');
+const html=readFileSync(new URL('../rg69/rg69.html',import.meta.url),'utf8');
 const extract=(a,b)=>{const i=html.indexOf(a),j=html.indexOf(b,i+1);assert(i>=0&&j>i,a);return html.slice(i,j);};
 const script=html.match(/<script>\s*([\s\S]*?)<\/script>/)[1];
 new Function(script);
