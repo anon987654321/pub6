@@ -20,6 +20,18 @@ class TestLaws < Minitest::Test
     end
   end
 
+  def test_silent_rescue_recognizes_code_not_quoted_examples
+    law = Master::Law::REGISTRY.fetch("ruby_silent_rescue")
+    ["value = (compute rescue nil)\n", "items.each { |item| process(item) rescue next }\n",
+     "compute rescue nil # ignored\n", "begin\n  compute\nrescue StandardError\n  # ignored\nend\n"].each do |source|
+      refute_empty law.check("x.rb", source), source
+    end
+    ["# compute rescue nil\n", %q(puts "compute rescue nil"), "compute rescue nil || warn('error')\n",
+     "begin\n  compute\nrescue StandardError => error\n  warn(error.message)\nend\n"].each do |source|
+      assert_empty law.check("x.rb", source), source
+    end
+  end
+
   def test_unsafe_call_reads_a_backtick_as_a_command_only_where_one_can_start
     law = Master::Law::REGISTRY.fetch("ruby_unsafe_call")
     bad, = law.fixtures

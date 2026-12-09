@@ -1,17 +1,32 @@
 # frozen_string_literal: true
 
+require "ripper"
+
 # All mechanical detectors.
 module Master
   Law.define("ruby_silent_rescue", principle: "NO_SILENT_RESCUE", files: ["*.rb", "Rakefile"]) do |text|
+    next [] unless text.valid_encoding? && text.include?("rescue")
+
+    # Tokenize only candidate sources: strings, comments and regexes are not code.
+    tokens = Ripper.lex(text).reject { |_, kind, _, _| kind == :on_sp }
     lines = text.lines
-    lines.each_with_index.filter_map do |line, i|
-      if line.match?(/\srescue\s+nil\s*$/)
-        [i + 1, "rescue nil swallows every error"]
-      elsif line.match?(/^\s*rescue\b/)
-        next_line = i + 1
-        next_line += 1 while next_line < lines.size && lines[next_line].strip.empty?
+    tokens.each_with_index.filter_map do |(position, kind, word, state), i|
+      next unless kind == :on_kw && word == "rescue"
+
+      line, column = position
+      following = tokens[i + 1]
+      boundary = tokens[i + 2]
+      if state.to_i & Ripper::EXPR_LABEL != 0
+        next unless following && following[1] == :on_kw && %w[nil next].include?(following[2])
+        next unless boundary.nil? || %i[on_nl on_ignored_nl on_comment on_semicolon on_rbrace on_rparen on_rbracket].include?(boundary[1]) ||
+                    (boundary[1] == :on_kw && %w[end if unless].include?(boundary[2]))
+
+        [line, "rescue #{following[2]} swallows every error"]
+      elsif lines.fetch(line - 1).byteslice(0, column).strip.empty?
+        next_line = line
+        next_line += 1 while next_line < lines.size && lines[next_line].match?(/\A\s*(?:#.*)?\s*\z/)
         body = lines[next_line].to_s
-        [i + 1, "empty rescue block swallows the error"] if body.match?(/^\s*(end|ensure|else)\b/)
+        [line, "empty rescue block swallows the error"] if body.match?(/^\s*(end|ensure|else|rescue)\b/)
       end
     end
   end
