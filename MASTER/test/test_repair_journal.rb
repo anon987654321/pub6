@@ -238,6 +238,22 @@ class TestRepairJournal < Minitest::Test
     assert_equal "operator changed\n", File.read(@path)
   end
 
+  def test_resume_refuses_external_mode_change_even_when_bytes_match
+    dir = interrupt_before_receipt(apply: true)
+    File.chmod(0o644, @path)
+    error = assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk "unsafe mode change" } }
+    assert_includes error.message, "source mode changed"
+    assert_includes error.message, dir
+    assert_equal 0o644, File.stat(@path).mode & 0o777
+    assert_equal "x = 3\n", File.read(@path)
+    assert_equal "x = 2\n", File.binread(File.join(dir, "00000001.before"))
+    File.chmod(0o755, @path)
+    journal.run([]) do |_j, ledger|
+      assert ledger.receipts.last.write?
+      done
+    end
+  end
+
   def test_status_observes_current_phase_without_claiming_a_live_process
     base = File.join(@tmp, "state")
     assert_nil Master::RepairJournal.current(base: base)

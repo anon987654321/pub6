@@ -295,7 +295,12 @@ module Master
       unless full.start_with?("#{@root}/") && !File.symlink?(full) && File.realpath(File.dirname(full)) == File.dirname(full)
         raise Error, "interrupted source missing or unsafe: #{path}; inspect #{@dir}"
       end
-      return Digest::SHA256.file(full).hexdigest if File.file?(full) && File.realpath(full) == full
+      if File.file?(full) && File.realpath(full) == full
+        unless (File.stat(full).mode & 0o777) == entry.fetch("mode")
+          raise Error, "source mode changed since write intent: #{path}; preserved at #{@dir}"
+        end
+        return Digest::SHA256.file(full).hexdigest
+      end
       # An unapplied creation or an applied removal.
       return nil if !File.exist?(full) && (entry["before"].nil? || entry.fetch("tool") == "remove")
 
