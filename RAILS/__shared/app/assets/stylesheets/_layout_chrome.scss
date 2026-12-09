@@ -1,6 +1,6 @@
 /* Family layout chrome — MASTER face + RAILS apps.
    Dialects restyle color/type/radius; they must not invent a second z-scale,
-   skip-link, tap floor, or main landmark pattern. See shared/LAYOUT.md. */
+   skip-link, tap floor, or main landmark pattern. */
 
 /* Defaults when a surface has not loaded dialect tokens yet (error pages,
    MASTER mission-control). Dialect mixins override these on :root. */
@@ -21,7 +21,7 @@
   --tap-min: 44px;
   /* The nav link's box is line-height + padding (47.25px) against the fixed
      chrome's 44px tap boxes, same top — centres 1.6px apart, which
-     rendered_invariants reads as a band misalignment on every surface. The
+     measured as a band misalignment on every surface. The
      nudge drops the fixed chrome (brand mark, theme toggle) to the LINK's
      centre; moving text metrics would visibly reflow, this moves nothing. */
   --top-band-nudge: 1.6px;
@@ -89,7 +89,7 @@ body[data-layout="document"] {
   margin: 0;
 }
 
- .page_header h1 {
+.page_header h1 {
   margin: 0;
   max-inline-size: 100%;
   font-size: var(--text-title);
@@ -215,8 +215,7 @@ main[role="main"] {
   /* Height of brgen's permanent nav swiper, published for the same reason as
      the two above and as --tab-bar-h at the other edge: the shell anchors
      itself below the bar, and a surface that wants to clear the top chrome
-     should read the number rather than rediscover it. Measured, not guessed
-     -- see the assertion in layout_contract_test. Derived from the bar's own
+     should read the number rather than rediscover it. Derived from the bar's own
      composition (a 44px tap target plus its block padding, plus the safe area
      the bar itself adds) rather than restated as a constant: at an 18px root a
      hardcoded 3.5rem measured 63px against a 62px bar and left a 1px seam. */
@@ -237,11 +236,7 @@ main[role="main"] {
   position: fixed;
   /* Above app chrome, not merely above the drawer -- see --z-brand. */
   z-index: var(--z-brand);
-  /* +--top-band-nudge: the nav link's box is line-height + padding (47.25px)
-     against this mark's 44px tap box, same top — so their centres sat 1.6px
-     apart and rendered_invariants read the band as misaligned on every
-     surface. The nudge drops the fixed chrome to the LINK's centre, because
-     moving text metrics would visibly reflow and this moves nothing else. */
+  /* +--top-band-nudge: centres the mark on the nav link (see :root above). */
   top: calc(var(--chrome-inset-block) + var(--safe-top) + var(--top-band-nudge));
   inset-inline-start: calc(var(--chrome-inset) + var(--safe-left));
   display: inline-flex;
@@ -256,12 +251,12 @@ main[role="main"] {
   width: fit-content;
   inset-inline-end: auto;
   padding: 0.25rem 4px;
-/* --font-brand, not --font. This read the body face, so the one piece of
-   chrome that is meant to be identical on every surface rendered in a
-   different typeface per app: Inter on brgen, the system face on amber, and
-   JetBrains Mono on bsdports, whose --font is monospace by design. A
-   logotype that exists in print does not follow an app's UI-font choice. */
-font: var(--weight-heavy) clamp(0.9375rem, 2.8vw, 1.125rem) / 1 var(--font-brand);
+  /* --font-brand, not --font. This read the body face, so the one piece of
+     chrome that is meant to be identical on every surface rendered in a
+     different typeface per app: Inter on brgen, the system face on amber, and
+     JetBrains Mono on bsdports, whose --font is monospace by design. A
+     logotype that exists in print does not follow an app's UI-font choice. */
+  font: var(--weight-heavy) clamp(0.9375rem, 2.8vw, 1.125rem) / 1 var(--font-brand);
   letter-spacing: var(--tracking-tightest);
   color: var(--text);
   text-decoration: none;

@@ -1,7 +1,6 @@
 // JetBrainsMono Nerd Font — nvim stack; a local install, then the woff2 tracked in
 // shared/public/fonts, which every app serves through the engine. No third-party
-// host: the tracked file always answers, so a jsDelivr copy behind it is fetched
-// only when something else is already broken.
+// host is named.
 
 @font-face {
   font-family: "JetBrainsMono Nerd Font";

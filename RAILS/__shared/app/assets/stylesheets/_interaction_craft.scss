@@ -102,10 +102,3 @@
 @keyframes interaction-error {
   50% { transform: translateX(2px); }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .interaction_stateful[data-interaction-state="confirmed"],
-  .interaction_stateful[data-interaction-state="error"] {
-    animation: none;
-  }
-}

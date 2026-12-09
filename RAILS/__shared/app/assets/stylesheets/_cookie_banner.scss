@@ -132,6 +132,21 @@
   line-height: var(--leading-normal);
 }
 
+/* The necessary purpose's mark, in the checkbox's box. It lived in _modal,
+   which brgen does not load, so brgen's mark had no box. */
+.cookie_purpose_state {
+  display: grid;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: var(--space-1);
+  border: 0;
+  border-radius: 0;
+  color: var(--text);
+  font-size: var(--text-extra-small);
+  font-weight: var(--weight-bold);
+}
+
 .cookie_purpose strong {
   color: var(--text);
 }

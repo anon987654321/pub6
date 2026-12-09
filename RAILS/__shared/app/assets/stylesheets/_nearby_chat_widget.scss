@@ -98,17 +98,16 @@
 
 /* Touch: the corner widget becomes a bottom sheet.
  *
- * The desktop shape is 360x460 pinned to the corner, which reads as a widget
+ * The desktop shape is up to 420x600 pinned to the corner, which reads as a widget
  * you glance at. On a 390x844 phone that same box left the message log 246px —
  * 29% of the screen — for the surface you are supposed to hold a conversation
  * in, with the feed showing around it. Operator decision 2026-08-07: go
  * near-full-height on touch and keep the corner shape for pointer devices.
  *
- * (hover: none) is the primary condition — this is about the input device, the
- * same signal the reaction picker uses in _chat_reactions.scss. max-width is
- * kept as a second condition because the corner shape is 360px wide and simply
- * does not fit a viewport narrower than that, mouse or not. This is now the
- * ONLY place the panel's small-screen geometry is set.
+ * (hover: none) is the condition — this is about the input device, the same
+ * signal the reaction picker uses in _chat_reactions.scss. On a narrow screen
+ * with a mouse, the corner shape's min(420px, 100vw - 24px) width keeps it on
+ * screen. This is the ONLY place the panel's small-screen geometry is set.
  */
 @media (hover: none) {
   /* Only while open. Closed, the tab stays a corner chip — and the tab is
@@ -127,11 +126,9 @@
        browser's own chrome on a phone and the composer goes under the URL bar.
        The second term is the guard — the sheet can never exceed the viewport. */
     height: min(92dvh, calc(100dvh - 24px));
-    /* Full bleed: side borders on a sheet that spans the screen are two lines
-       against the screen edge, which is the "separation is space, not lines"
-       rule in design_rules. The top border stays — it is a real edge. */
-
-  border: 0;
+    /* Full bleed, no border: lines against the screen edge break the
+       "separation is space, not lines" rule in design_rules. */
+    border: 0;
     padding-block-end: var(--safe-bottom);
     animation-name: nearby-widget-sheet-in;
   }
@@ -141,10 +138,6 @@
 @keyframes nearby-widget-sheet-in {
   from { transform: translateY(100%); }
   to { transform: none; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nearby_chat_widget_panel { animation: none; }
 }
 
 .nearby_chat_widget_header {
