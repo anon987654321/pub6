@@ -8,7 +8,8 @@ approve the cost and any private uploads before work begins.
 
 Repligen owns STUDIO's shared CLI, provider client, execution contracts,
 checks and regression suite. Dilla, Selfie and Postpro own their products;
-Repligen supplies their common runtime and provider boundary.
+Repligen supplies their common runtime and provider boundary. Its shared test
+runner does not transfer ownership of their source.
 
 ## Entry points
 

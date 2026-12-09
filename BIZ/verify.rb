@@ -54,10 +54,29 @@ module Master
         return false
       end
 
-      financial = name.start_with?("__templates/") || verify_finance(name, source)
+      template = name.start_with?("__templates/")
+      prose = template || verify_prose(name, source)
+      financial = template || verify_finance(name, source)
       printed = verify_pdf(name, html, pdf, Digest::SHA256.hexdigest(source))
       compared = !@compare || (printed && compare_editions(name, source, pdf))
-      financial && printed && compared
+      prose && financial && printed && compared
+    end
+
+    # Check the authored HTML hierarchy, not its rendered typography. Templates
+    # may deliberately contain several examples. Script and style text is not prose.
+    def verify_prose(name, source)
+      body = source.gsub(/<!--.*?-->|<(script|style)\b[^>]*>.*?<\/\1\s*>/mi, "")
+      headings = body.scan(/<h([1-6])\b/i).flatten.map(&:to_i)
+      findings = []
+      findings << "expected one leading h1" unless headings.first == 1 && headings.count(1) == 1
+      headings.each_cons(2) do |before, after|
+        findings << "heading jumps from h#{before} to h#{after}" if after > before + 1
+      end
+      markers = cell_text(body).scan(/\b(?:TODO|FIXME|XXX)\b|【[^】]*】/).uniq
+      findings << "unresolved editorial markers: #{markers.join(', ')}" unless markers.empty?
+      findings << "final newline missing" unless source.end_with?("\n")
+      findings.each { |finding| report("FAIL: #{name}: #{finding}") }
+      findings.empty?
     end
 
     # Read the existing authored tables, not a second ledger of invented amounts.

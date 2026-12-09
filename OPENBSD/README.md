@@ -5,7 +5,8 @@ for the Rails apps and MASTER. Applications and the deploy operator live
 elsewhere. Each path under `mirror/` maps to the same path on the host.
 
 Install only through a verified, serialized release with rollback. Do not
-copy the mirror blindly over the host.
+copy the mirror blindly over the host. Tracked cron entries and host files
+do not prove that their installed copies agree.
 Never overwrite host-only state: signed DNS zones, `/etc/*.env`, private
 keys, or a live root crontab without merging.
 

@@ -24,7 +24,7 @@ class TestBizVerify < Minitest::Test
   end
 
   def pair(name = "plan")
-    File.write(File.join(@root, "#{name}.html"), "<html><body>Plan</body></html>")
+    File.write(File.join(@root, "#{name}.html"), "<html><body><h1>Plan</h1></body></html>\n")
     File.write(File.join(@root, "#{name}.pdf"), "fixture")
   end
 
@@ -48,13 +48,29 @@ class TestBizVerify < Minitest::Test
       skip "edition comparison requires Nokogiri"
     end
     pair
-    File.write(File.join(@root, "plan.html"), "<html><body><p>Plan 250 250</p><script>ignored</script></body></html>")
+    File.write(File.join(@root, "plan.html"), "<html><body><h1>Plan</h1><p>250 250</p><script>ignored</script></body></html>\n")
     @runner.define_singleton_method(:capture) do |argv, **|
       argv.include?("pdftotext") ? ["Plan 250", 0] : ["Pages: 1\nEncrypted: no\n", 0]
     end
     assert Master::BizVerify.new(root: @root, io: @io, runner: @runner, compare: true).run
     assert_includes @io.string, "lexical overlap: 2/3 HTML words; 2/2 PDF words"
     assert_includes @io.string, "order, numbers and visual parity unverified"
+  end
+
+  def test_prose_hierarchy_and_markers_are_checked_without_skipping_pdf
+    pair
+    path = File.join(@root, "plan.html")
+    File.write(path, "<html><body><h1>Plan</h1><h3>Costs</h3><p>TODO</p></body></html>\n")
+    refute verify
+    assert_includes @io.string, "heading jumps from h1 to h3"
+    assert_includes @io.string, "unresolved editorial markers: TODO"
+    assert_equal 1, @calls.size
+    File.write(path, "<html><body><h1>Plan</h1><h2>Costs</h2><!-- TODO --><script>FIXME</script></body></html>\n")
+    assert verify
+    File.write(path, "<html><body><h1>Plan</h1><h1>Again</h1></body></html>")
+    refute verify
+    assert_includes @io.string, "expected one leading h1"
+    assert_includes @io.string, "final newline missing"
   end
 
   def test_empty_and_orphaned_documents_fail
@@ -96,7 +112,7 @@ class TestBizVerify < Minitest::Test
 
   def finance_source
     <<~HTML
-      <html><body>
+      <html><body><h1>Plan</h1>
       <table><thead><tr><th>Kilde</th><th>Beløp</th></tr></thead>
       <tr><td>Innovasjon Norge</td><td>250 000</td></tr>
       <tr><td>Private funds</td><td>250 000</td></tr>

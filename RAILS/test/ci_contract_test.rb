@@ -84,6 +84,17 @@ class CiContractTest < Minitest::Test
     end
   end
 
+  test "mirror vendors the Rails-owned surface inventory and refuses production CI" do
+    mirror = File.join(ROOT, "..", "OPENBSD", "mirror", "usr", "local", "libexec")
+    sync = read(File.join(mirror, "ci-sync.ksh"))
+    assert_includes sync, "archive HEAD RAILS"
+    refute_includes sync, "MASTER/checks/support/brgen_vertical_surfaces.rb"
+    assert File.file?(File.join(ROOT, "operator", "brgen_vertical_surfaces.rb"))
+    runner = read(File.join(mirror, "ci-run.ksh"))
+    assert_match(/^exit 69$/, runner)
+    refute_match(/\b(?:rake|bundle|rails test)\b/, runner)
+  end
+
   test "all Rails apps remain on the audited framework source" do
     ref = "c9e85dbe297e248dd2f217d04f84a94881ac046a"
 
