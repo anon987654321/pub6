@@ -8,12 +8,16 @@ module Master
     next [] unless text.valid_encoding? && text.include?("rescue")
 
     # Tokenize only candidate sources: strings, comments and regexes are not code.
-    tokens = Ripper.lex(text).reject { |_, kind, _, _| kind == :on_sp }
-    lines = text.lines
+    begin
+      tokens = Ripper.lex(text).reject { |_, kind, _, _| kind == :on_sp }
+    rescue ArgumentError => error
+      next [[1, "cannot establish rescue safety: #{error.message}"]]
+    end
+    separators = %i[on_nl on_semicolon on_comment]
     tokens.each_with_index.filter_map do |(position, kind, word, state), i|
       next unless kind == :on_kw && word == "rescue"
 
-      line, column = position
+      line = position.first
       following = tokens[i + 1]
       boundary = tokens[i + 2]
       if state.to_i & Ripper::EXPR_LABEL != 0
@@ -22,11 +26,16 @@ module Master
                     (boundary[1] == :on_kw && %w[end if unless].include?(boundary[2]))
 
         [line, "rescue #{following[2]} swallows every error"]
-      elsif lines.fetch(line - 1).byteslice(0, column).strip.empty?
-        next_line = line
-        next_line += 1 while next_line < lines.size && lines[next_line].match?(/\A\s*(?:#.*)?\s*\z/)
-        body = lines[next_line].to_s
-        [line, "empty rescue block swallows the error"] if body.match?(/^\s*(end|ensure|else|rescue)\b/)
+      else
+        # A clause header ends at its separator. An ignored newline may
+        # continue the exception expression rather than begin the body.
+        body = i + 1
+        body += 1 while body < tokens.size && !separators.include?(tokens[body][1])
+        body += 1 while body < tokens.size && (separators + [:on_ignored_nl]).include?(tokens[body][1])
+        terminator = tokens[body]
+        if terminator && terminator[1] == :on_kw && %w[end ensure else rescue].include?(terminator[2])
+          [line, "empty rescue block swallows the error"]
+        end
       end
     end
   end

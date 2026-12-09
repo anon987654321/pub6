@@ -23,10 +23,11 @@ class TestLaws < Minitest::Test
   def test_silent_rescue_recognizes_code_not_quoted_examples
     law = Master::Law::REGISTRY.fetch("ruby_silent_rescue")
     ["value = (compute rescue nil)\n", "items.each { |item| process(item) rescue next }\n",
-     "compute rescue nil # ignored\n", "begin\n  compute\nrescue StandardError\n  # ignored\nend\n"].each do |source|
+     "compute rescue nil # ignored\n", "begin; compute; rescue; end", "begin\n  compute\nrescue StandardError\n  # ignored\nend\n"].each do |source|
       refute_empty law.check("x.rb", source), source
     end
     ["# compute rescue nil\n", %q(puts "compute rescue nil"), "compute rescue nil || warn('error')\n",
+     "begin; compute; rescue StandardError; warn(\"error\"); end",
      "begin\n  compute\nrescue StandardError => error\n  warn(error.message)\nend\n"].each do |source|
       assert_empty law.check("x.rb", source), source
     end
