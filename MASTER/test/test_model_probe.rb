@@ -226,23 +226,15 @@ class TestModelProbe < Minitest::Test
     probe.define_singleton_method(:select_lead) do |names, &admit|
       second if names == ["second:latest"] && admit.call(second)
     end
-    env = { "MASTER_LOCAL_MODELS" => "first,second" }
-    Master::ModelProbe.stub(:new, probe) do
-      Master::Provider.stub(:installed_local_models, %w[first:latest second:latest]) do
-        cli = Master::CLI.new(env: env, provider: first, voice: nil, io: @io, state_dir: @state)
-        # LocalRuntime fills MASTER_MODEL after the original operator config.
-        cli.instance_variable_set(:@env, env.merge("MASTER_MODEL" => first.label))
-        ledger = Master::Ledger.new
-        assert_same second, cli.send(:admit_repair_lead, first, ledger)
-        assert_equal [false, true], ledger.receipts.map(&:ok)
-        assert_equal [first.label, second.label], ledger.receipts.map(&:target)
+    Master::Provider.stub(:installed_local_models, %w[first:latest second:latest]) do
+      ledger = Master::Ledger.new
+      assert_same second, probe.admit_repair_lead(first, ledger, explicit: false)
+      assert_equal [false, true], ledger.receipts.map(&:ok)
+      assert_equal [first.label, second.label], ledger.receipts.map(&:target)
 
-        pinned = Master::CLI.new(env: env.merge("MASTER_MODEL" => first.label),
-          provider: first, voice: nil, io: @io, state_dir: @state)
-        ledger = Master::Ledger.new
-        assert_nil pinned.send(:admit_repair_lead, first, ledger)
-        assert_equal [first.label], ledger.receipts.map(&:target)
-      end
+      ledger = Master::Ledger.new
+      assert_nil probe.admit_repair_lead(first, ledger, explicit: true)
+      assert_equal [first.label], ledger.receipts.map(&:target)
     end
   end
 
@@ -274,12 +266,14 @@ class TestModelProbe < Minitest::Test
 
   def repair_model(cli)
     chosen = nil
-    cli.define_singleton_method(:repair_with_model) do |model, journal, _ledger|
+    run = lambda do |model, journal, _ledger, **_|
       chosen = model
       journal.checkpoint("repair")
       Master::Result.new(status: "INCONCLUSIVE", reason: "fixture repair", reply: "")
     end
-    assert_equal "fixture repair", cli.fix(["MASTER"]).reason
+    Master::Fix.stub(:run_mission, run) do
+      assert_equal "fixture repair", cli.fix(["MASTER"]).reason
+    end
     chosen
   end
 

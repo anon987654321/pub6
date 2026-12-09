@@ -6,6 +6,7 @@ require "set"
 require_relative "production_host"
 require_relative "verification"
 require_relative "perception"
+require_relative "repair_journal"
 
 module Master
   # /fix: exhaustive constitutional adherence until plateau.
@@ -125,6 +126,92 @@ module Master
       Reverification and normal repair follow any cosmetic write; an unchanged final
       review may close only with the existing verification, perception and council gates.
     TEXT
+
+    # Trusted interfaces enter the same repair kernel. The mission owns the
+    # lease, provider admission and evidence; no terminal instance is needed.
+    def self.execute(paths, root:, state_dir:, env: ENV, provider: nil, explicit_lead: !env["MASTER_MODEL"].to_s.strip.empty?,
+                     io: $stdout, confirm: ->(_) { false }, resume_only: false)
+      return Verdict.result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?(env: env)
+      return Verdict.result("REFUSED", "resume takes no paths") if resume_only && !paths.empty?
+
+      RepairJournal.new(root: root, base: state_dir).run(paths, resume_only:) do |journal, ledger|
+        journal.checkpoint("model preflight")
+        execute = lambda do |configured, default|
+          model = select_lead(default, env: configured, io: io)
+          run_mission(model, journal, ledger, root: root, env: configured, io: io,
+                      explicit_lead: explicit_lead, confirm: confirm)
+        end
+        if Provider.local_models?(env)
+          require_relative "local_runtime"
+          LocalRuntime.new(env: env, io: io).prepare(auto: true, propagate_consumer_errors: true) do |configured, _|
+            execute.call(configured, Provider.from_env(configured, local_only: true))
+          end
+        else
+          execute.call(env, provider)
+        end
+      end
+    rescue Interrupt
+      Verdict.result("INCONCLUSIVE", "repair interrupted; checkpoint and preimages retained")
+    rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => error
+      Verdict.result("INCONCLUSIVE", error.message)
+    end
+
+    def self.select_lead(default, env:, io:)
+      preferences = env["MASTER_LOCAL_MODELS"].to_s.strip
+      return default if preferences.empty? || !env["MASTER_MODEL"].to_s.strip.empty?
+
+      require_relative "model_probe"
+      ModelProbe.new(env: env, io: io).select_lead(preferences.split(","))
+    end
+
+    def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:)
+      if model.is_a?(Provider) && !model.repository_access?(env)
+        Log.out("fix", "unverified model refused; repair requires local inference or an authorized attended relay")
+        model = nil
+      end
+      tools = Tools.new(root: root, ledger: ledger, confirm: confirm, journal: journal)
+      unless model
+        if journal.scope
+          reason = "local repair model unavailable; admitted repair retained"
+          journal.pause(reason)
+          return Verdict.result("INCONCLUSIVE", reason)
+        end
+        return new(root: root, tools: tools, ledger: ledger, journal: journal).run(journal.args)
+      end
+
+      if model.is_a?(Provider)
+        require_relative "model_probe"
+        model = ModelProbe.new(env: env, io: io).admit_repair_lead(model, ledger, explicit: explicit_lead)
+        unless model
+          reason = "provider failed synthetic repair admission; no repository repair attempted"
+          journal.pause(reason)
+          return Verdict.result("INCONCLUSIVE", reason)
+        end
+      end
+
+      journal.checkpoint("repair setup")
+      council = Provider.council_from_env(env)
+      perception = Perception.from_env(root: root, ledger: ledger, env: env, council: council)
+      context = env.fetch("MASTER_REPAIR_CONTEXT", "full")
+      raise ArgumentError, "MASTER_REPAIR_CONTEXT must be full or indexed" unless %w[full indexed].include?(context)
+
+      indexed = context == "indexed"
+      constitution = Constitution.load
+      Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
+      agent = -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
+                             max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed) }
+      capture = lambda do |app|
+        require_relative "../../../RAILS/operator/capture"
+        RailsCapture.new(root: root, app: app, ledger: ledger, io: io).run
+      end
+      outcome = new(root: root, tools: tools, ledger: ledger, agent: agent, perception: perception,
+                    council: council, journal: journal, capture: capture, constitution: constitution,
+                    max_passes: Integer(env.fetch("MASTER_FIX_MAX_PASSES", DEFAULT_MAX_PASSES))).run(journal.args)
+      return outcome unless indexed && outcome.status == "PASS"
+
+      Verdict.result("INCONCLUSIVE", "indexed rehearsal: #{outcome.reason}; exhaustive law coverage unproved", outcome.reply)
+    end
+    private_class_method :select_lead, :run_mission
 
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require_relative "../lib/master/local_runtime"
 
 class TestFix < Minitest::Test
   include TestHelpers
@@ -831,6 +832,14 @@ class TestFix < Minitest::Test
     assert_behavior_repaired
   end
 
+  def test_repair_kernel_runs_without_terminal_instance
+    Dir.mktmpdir do |state|
+      outcome = Master::Fix.execute(["a.rb"], root: @dir, state_dir: state, env: {}, io: StringIO.new)
+      assert_equal "INCONCLUSIVE", outcome.status
+      assert_equal "finished", Master::RepairJournal.current(base: state).fetch("phase")
+    end
+  end
+
   def test_offline_cli_repair_uses_durable_mission_without_writes
     Dir.mktmpdir do |state|
       before = File.binread(File.join(@dir, "a.rb"))
@@ -857,7 +866,9 @@ class TestFix < Minitest::Test
         assert_raises(Master::RepairJournal::Error) { competing.run(["a.rb"]) { flunk "parallel repair" } }
         Master::Result.new(status: "INCONCLUSIVE", reason: "fixture unavailable", reply: "")
       end
-      cli.stub(:with_local_models, prepare) do
+      runtime = Object.new
+      runtime.define_singleton_method(:prepare, &prepare)
+      Master::LocalRuntime.stub(:new, runtime) do
         assert_equal "INCONCLUSIVE", cli.fix(["a.rb"]).status
       end
       assert_preflight_failed(Master::RepairJournal.current(base: state))
@@ -879,7 +890,7 @@ class TestFix < Minitest::Test
   def test_model_selection_interrupt_is_recorded_before_the_baseline
     Dir.mktmpdir do |state|
       cli = Master::CLI.new(root: @dir, provider: ScriptedProvider.new, env: {}, voice: nil, state_dir: state)
-      cli.stub(:repair_lead, ->(*) { raise Interrupt }) do
+      Master::Fix.stub(:select_lead, ->(*) { raise Interrupt }) do
         assert_equal "INCONCLUSIVE", cli.fix(["a.rb"]).status
       end
       checkpoint = Master::RepairJournal.current(base: state)

@@ -177,65 +177,8 @@ module Master
     end
 
     def fix(paths, resume_only: false)
-      return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
-
-      return Result.new(status: "REFUSED", reason: "resume takes no paths", reply: "") if resume_only && !paths.empty?
-      RepairJournal.new(root: @root, base: state_dir).run(paths, resume_only:) do |journal, ledger|
-        journal.checkpoint("model preflight")
-        if local_models?
-          with_local_models(auto: true, propagate_consumer_errors: true) do
-            repair_with_model(repair_lead(Provider.from_env(@env, local_only: true)), journal, ledger)
-          end
-        else
-          repair_with_model(repair_lead(@provider), journal, ledger)
-        end
-      end
-    rescue Interrupt
-      Result.new(status: "INCONCLUSIVE", reason: "repair interrupted; checkpoint and preimages retained", reply: "")
-    rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => e
-      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
-    end
-
-    def repair_lead(default)
-      preferences = @env["MASTER_LOCAL_MODELS"].to_s.strip
-      return default if preferences.empty? || !@env["MASTER_MODEL"].to_s.strip.empty?
-
-      require_relative "model_probe"
-      ModelProbe.new(env: @env, io: @io).select_lead(preferences.split(","))
-    end
-
-    def repair_with_model(model, journal, ledger)
-      if model.is_a?(Provider) && !model.repository_access?(@env)
-        Log.out("fix", "unverified model refused; repair requires local inference or an authorized attended relay")
-        model = nil
-      end
-      unless model
-        if journal.scope
-          reason = "local repair model unavailable; admitted repair retained"
-          journal.pause(reason)
-          return Result.new(status: "INCONCLUSIVE", reason: reason, reply: "")
-        end
-
-        tools = Tools.new(root: @root, ledger: ledger, confirm: method(:confirm), journal: journal)
-        return Fix.new(root: @root, tools: tools, ledger: ledger).run(journal.args)
-      end
-
-      if model.is_a?(Provider)
-        require_relative "model_probe"
-        model = admit_repair_lead(model, ledger)
-        unless model
-          reason = "provider failed synthetic repair admission; no repository repair attempted"
-          journal.pause(reason)
-          return Result.new(status: "INCONCLUSIVE", reason: reason, reply: "")
-        end
-      end
-
-      journal.checkpoint("repair setup")
-      repair_with_journal(journal.args, model, journal, ledger)
-    end
-
-    def admit_repair_lead(model, ledger)
-      ModelProbe.new(env: @env, io: @io).admit_repair_lead(model, ledger, explicit: @explicit_lead)
+      Fix.execute(paths, root: @root, state_dir: state_dir, env: @env, provider: @provider,
+                  explicit_lead: @explicit_lead, io: @io, confirm: method(:confirm), resume_only:)
     end
 
     def prepare_models(args)
@@ -272,30 +215,6 @@ module Master
       end
     ensure
       @env = previous
-    end
-
-    def repair_with_journal(paths, model, journal, ledger)
-      tools = Tools.new(root: @root, ledger: ledger, confirm: method(:confirm), journal: journal)
-      council = Provider.council_from_env(@env)
-      perception = Perception.from_env(root: @root, ledger: ledger, env: @env, council: council)
-      context = @env.fetch("MASTER_REPAIR_CONTEXT", "full")
-      raise ArgumentError, "MASTER_REPAIR_CONTEXT must be full or indexed" unless %w[full indexed].include?(context)
-
-      indexed = context == "indexed"
-      constitution = Constitution.load
-      Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
-      agent = -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
-                             max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed) }
-      capture = lambda do |app|
-        require_relative "../../../RAILS/operator/capture"
-        RailsCapture.new(root: @root, app:, ledger:, io: @io).run
-      end
-      outcome = Fix.new(root: @root, tools: tools, ledger: ledger, agent: agent, perception: perception,
-                        council: council, journal: journal, capture:, constitution: constitution,
-                        max_passes: Integer(@env.fetch("MASTER_FIX_MAX_PASSES", Fix::DEFAULT_MAX_PASSES))).run(paths)
-      return outcome unless indexed && outcome.status == "PASS"
-
-      Result.new(status: "INCONCLUSIVE", reason: "indexed rehearsal: #{outcome.reason}; exhaustive law coverage unproved", reply: outcome.reply)
     end
 
     def status(repair: true, model_label: nil)
