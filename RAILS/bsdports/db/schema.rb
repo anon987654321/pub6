@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_11_22_090000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_09_030000) do
   create_table "categories", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "description"
@@ -66,6 +66,15 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_22_090000) do
     t.string "name", null: false
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_maintainers_on_name", unique: true
+  end
+
+  create_table "nvd_rate_limits", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "last_request_at"
+    t.string "name", null: false
+    t.datetime "next_allowed_at"
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_nvd_rate_limits_on_name", unique: true
   end
 
   create_table "outbound_clicks", force: :cascade do |t|
@@ -128,9 +137,9 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_22_090000) do
     t.index ["category_id"], name: "index_ports_on_category_id"
     t.index ["maintainer_id"], name: "index_ports_on_maintainer_id"
     t.index ["name"], name: "index_ports_on_name"
+    t.index ["platform_id", "available"], name: "index_ports_on_platform_id_and_available"
     t.index ["platform_id", "pkgpath"], name: "index_ports_on_platform_id_and_pkgpath", unique: true
     t.index ["platform_id"], name: "index_ports_on_platform_id"
-    t.index ["platform_id", "available"], name: "index_ports_on_platform_id_and_available"
   end
 
   create_table "security_advisories", force: :cascade do |t|
@@ -156,15 +165,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_22_090000) do
     t.index ["port_id"], name: "index_security_advisory_ports_on_port_id"
     t.index ["security_advisory_id", "port_id"], name: "index_security_advisory_ports_on_advisory_and_port", unique: true
     t.index ["security_advisory_id"], name: "index_security_advisory_ports_on_security_advisory_id"
-  end
-
-  create_table "nvd_rate_limits", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.datetime "last_request_at"
-    t.string "name", null: false
-    t.datetime "next_allowed_at"
-    t.datetime "updated_at", null: false
-    t.index ["name"], name: "index_nvd_rate_limits_on_name", unique: true
   end
 
   create_table "sessions", force: :cascade do |t|
@@ -193,6 +193,18 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_22_090000) do
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
     t.index ["magic_link_token"], name: "index_users_on_magic_link_token", unique: true
     t.index ["remember_token"], name: "index_users_on_remember_token", unique: true
+  end
+
+  create_table "visit_counts", force: :cascade do |t|
+    t.string "app", null: false
+    t.string "host", null: false
+    t.string "route", null: false
+    t.date "day", null: false
+    t.bigint "count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["app", "host", "route", "day"], name: "index_visit_counts_on_key", unique: true
+    t.index ["day", "host"], name: "index_visit_counts_on_day_and_host"
   end
 
   create_table "watches", force: :cascade do |t|
