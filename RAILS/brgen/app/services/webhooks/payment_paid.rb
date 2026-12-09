@@ -50,7 +50,7 @@ module Webhooks
       kind, id = reference.to_s.match(/\Abrgen-(order|checkout|takeaway)-(\d+)-/)&.captures
       case kind
       when "checkout" then find_checkout_by_id(id)
-      when "takeaway" then find_takeaway_order_by_id(id)
+      when "takeaway" then nil # A takeaway attempt must match its reserved reference.
       when "order" then find_order_by_id(id)
       end
     end
