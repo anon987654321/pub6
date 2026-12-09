@@ -70,7 +70,15 @@ module FaceProbe
       verify_asset(response, expected.fetch(path), path)
       verify_inline_policy(response)
     end
-    %w[particles.js speech.js].each do |name|
+    offline = session.get("/offline", "Host" => host)
+    verify_asset(offline, source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="offline"'), "/offline")
+    verify_inline_policy(offline)
+    raise "offline face can connect" unless offline["content-security-policy"].include?("connect-src 'none';")
+    raise "offline face allows devices" unless offline["permissions-policy"].include?("camera=(), microphone=()")
+    worker = session.get("/worker.js", "Host" => host)
+    expect(worker, 200, "offline worker")
+    raise "worker differs from staged source" unless worker.body.sub(/master-static-[a-f0-9]{64}/, "master-static-__MASTER_ASSET_VERSION__") == File.read(File.join(WEB, "worker.js"))
+    %w[particles.js speech.js manifest.webmanifest icon.svg].each do |name|
       verify_asset(session.get("/#{name}", "Host" => host), File.binread(File.join(WEB, name)), "/#{name}")
     end
     font_path = "/fonts/#{Master::Web::FONT_NAME}"

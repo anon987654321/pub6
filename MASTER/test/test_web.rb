@@ -110,6 +110,24 @@ class TestWeb < Minitest::Test
     assert_includes response.headers.fetch("Content-Security-Policy"), "'sha256-"
   end
 
+  def test_installable_face_caches_only_public_static_assets
+    offline = request("GET", "/offline", authorization: nil)
+    assert_equal 200, offline.status
+    assert_includes offline.body, 'name="master-runtime" content="offline"'
+    assert_includes offline.headers.fetch("Content-Security-Policy"), "connect-src 'none'"
+    assert_includes offline.headers.fetch("Content-Security-Policy"), "worker-src 'none'"
+    assert_includes offline.headers.fetch("Permissions-Policy"), "microphone=()"
+    manifest = request("GET", "/manifest.webmanifest", authorization: nil)
+    assert_equal "standalone", JSON.parse(manifest.body).fetch("display")
+    assert_equal "image/svg+xml", request("GET", "/icon.svg", authorization: nil).headers.fetch("Content-Type")
+    worker = request("GET", "/worker.js", authorization: nil)
+    assert_match(/master-static-[a-f0-9]{64}/, worker.body)
+    assert_includes worker.body, 'request.method !== "GET"'
+    assert_includes worker.body, 'credentials: "omit"'
+    refute_includes worker.body, @token
+    refute_includes offline.body, @token
+  end
+
   def test_shared_terminal_font_is_served_locally
     response = request("GET", "/fonts/#{Master::Web::FONT_NAME}")
     assert_equal 200, response.status

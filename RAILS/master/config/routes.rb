@@ -3,6 +3,10 @@
 Rails.application.routes.draw do
   root "face#serve"
   get "preview", to: "face#serve"
+  get "offline", to: "face#serve"
+  get "manifest.webmanifest", to: "face#serve", format: false
+  get "icon.svg", to: "face#serve", format: false
+  get "worker.js", to: "face#serve", format: false
   get "particles.js", to: "face#serve", format: false
   get "speech.js", to: "face#serve", format: false
   get "fonts/JetBrainsMonoNerdFont-Regular.woff2", to: "face#serve", format: false
