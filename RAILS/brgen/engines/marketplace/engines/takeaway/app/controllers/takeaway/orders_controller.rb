@@ -183,7 +183,9 @@ class Takeaway::OrdersController < Takeaway::BaseController
       count = quantity.to_i
       next if count.zero?
 
-      item = @restaurant.menu_items.available.find_by(id: item_id)
+      item = if item_id.to_s.match?(/\A[1-9][0-9]{0,18}\z/)
+        @restaurant.menu_items.available.find_by(id: item_id)
+      end
       unless item
         valid = false
         next
