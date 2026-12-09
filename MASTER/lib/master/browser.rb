@@ -25,14 +25,16 @@ module Master
 
       pages = []
       uri, selector, next_selector, limit, engine = options(args)
-      replay = BrowserReplay.new(env: @env, request: @request, runner: @runner) if engine == "lightpanda"
+      replay = BrowserReplay.new(env: @env, request: @request, runner: @runner) unless engine == "static"
       require "nokogiri"
       origin = uri.origin
       seen = {}
       while uri && pages.size < limit
+        started = clock
         final, response = retrieve(uri, origin, seen)
-        rendered = replay&.render(final, response)
-        page, following = extract(final, response, selector, next_selector, rendered: rendered)
+        fetch_ms = elapsed(started)
+        page, following = observe(final, response, selector, next_selector, engine, replay)
+        page[:fetch_ms] = fetch_ms
         record_page(final, page, pages)
         uri = following && destination(final, following, origin)
       end
@@ -91,7 +93,7 @@ module Master
       raise Denied, "pagination requires an explicit --next anchor selector" if limit > 1 && !following
       raise Denied, "CSS selector exceeds 256 bytes" if [selector, following].compact.any? { |value| value.bytesize > 256 }
 
-      raise Denied, "browser engine must be static or lightpanda" unless %w[static lightpanda].include?(engine)
+      raise Denied, "browser engine must be static, lightpanda or compare" unless %w[static lightpanda compare].include?(engine)
 
       [uri, selector, following, limit, engine]
     end
@@ -138,6 +140,34 @@ module Master
         return [uri, response]
       end
       raise Denied, "redirect limit reached"
+    end
+
+    def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    def elapsed(started) = ((clock - started) * 1000).round(2)
+
+    def observe(uri, response, selector, next_selector, engine, replay)
+      started = clock
+      if engine == "lightpanda"
+        page, following = extract(uri, response, selector, next_selector, rendered: replay.render(uri, response))
+        page[:observe_ms] = elapsed(started)
+        return [page, following]
+      end
+
+      page, following = extract(uri, response, selector, next_selector)
+      page[:observe_ms] = elapsed(started)
+      page[:engine] = "static"
+      if engine == "compare"
+        started = clock
+        begin
+          dynamic, = extract(uri, response, selector, nil, rendered: replay.render(uri, response))
+          page[:comparison] = dynamic.merge(observe_ms: elapsed(started),
+            matches_equal: page[:matches] == dynamic[:matches])
+          raise IOError, "combined evidence exceeds byte budget" if JSON.generate(page).bytesize > MAX_BYTES
+        rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Denied => e
+          page[:comparison] = { status: "INCONCLUSIVE", reason: e.class.name, observe_ms: elapsed(started) }
+        end
+      end
+      [page, following]
     end
 
     def extract(uri, response, selector, next_selector, rendered: nil)
