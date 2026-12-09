@@ -744,23 +744,47 @@ module Master
       return result("INCONCLUSIVE", "preserved foreign source changes: #{@foreign_paths.to_a.sort.join(', ')}") if @foreign_paths.any?
 
       @journal&.checkpoint("verification")
+      head = git("rev-parse", "HEAD")&.strip
+      return result("INCONCLUSIVE", "verification HEAD unavailable or changed") if !head || (@journal && head != @journal.state.fetch("head"))
+
       diff = git("diff", "--name-only", "-z", "HEAD", "--", *files)
       return result("INCONCLUSIVE", "complete scoped Git diff unavailable") unless diff
 
       changed = diff.split("\0")
+      first = @ledger.receipts.size
       verified = verify(files)
       @test_feedback = nil if verified
       remaining = Scan.new(files, root: @root, removed: @ledger.removed_paths).run
-      return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless remaining.measure == before
+      after = remaining.measure
+      stable = after == before && git("rev-parse", "HEAD")&.strip == head
+      record_verification_scope(head, before, after, first, verified && stable)
+      return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless stable
       log_changes(changed, remaining, files)
       closing = verdict(changed, verified, remaining, outcomes, stop_reason, before.fetch(:architecture))
-      return result("INCONCLUSIVE", "scope changed during final review; rerun on stable inputs") unless remaining.measure == before
+      unless remaining.measure == before && git("rev-parse", "HEAD")&.strip == head
+        return result("INCONCLUSIVE", "scope changed during final review; rerun on stable inputs")
+      end
       require_current_constitution
       if closing.status == "PASS"
         gap = candidate_application_gap
         return result("INCONCLUSIVE", gap) if gap
       end
       closing
+    end
+
+    # Record scoped provenance, not a dependency closure or cache admission.
+    # The command receipts retain complete output and exit status.
+    def record_verification_scope(head, before, after, first, ok)
+      identities = before.fetch(:identities).sort_by(&:first)
+      observed = after.fetch(:identities).sort_by(&:first)
+      commands = @ledger.since(first).receipts.select(&:run?).map(&:id)
+      @ledger.record(tool: "verification_scope", target: head, ok: ok,
+                     before: Digest::SHA256.hexdigest(JSON.generate(identities)),
+                     after: Digest::SHA256.hexdigest(JSON.generate(observed)),
+                     output: JSON.generate(identities: identities, commands: commands,
+                                           constitution: @constitution.snapshot_digest,
+                                           ruby: RUBY_DESCRIPTION, dependency_closure: "unverified",
+                                           reusable: false))
     end
 
     def log_changes(changed, remaining, files)

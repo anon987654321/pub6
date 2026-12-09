@@ -632,6 +632,27 @@ class TestFix < Minitest::Test
     assert_match(/three separately configured/, result.reason)
   end
 
+  def test_closing_verification_records_scoped_provenance_without_admitting_reuse
+    File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'ok' }\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(act(call("read", { "path" => "b.rb" })), say("Reviewed.\n\nstatus: PASS"))
+    fix(provider).run(["b.rb"])
+    receipt = @ledger.receipts.find { |r| r.tool == "verification_scope" }
+    assert receipt
+    assert receipt.ok
+    data = JSON.parse(receipt.output)
+    identities = [["b.rb", Digest::SHA256.file(File.join(@dir, "b.rb")).hexdigest]]
+    assert_equal identities, data.fetch("identities")
+    assert_equal Digest::SHA256.hexdigest(JSON.generate(identities)), receipt.before
+    assert_equal receipt.before, receipt.after
+    assert_equal Master::Constitution.load.snapshot_digest, data.fetch("constitution")
+    assert_equal RUBY_DESCRIPTION, data.fetch("ruby")
+    assert_equal @ledger.receipts.select(&:run?).map(&:id), data.fetch("commands")
+    assert_equal "unverified", data.fetch("dependency_closure")
+    refute data.fetch("reusable")
+    refute receipt.observation?
+  end
+
   def test_source_changed_during_final_review_cannot_pass
     File.write(File.join(@dir, "Rakefile"), "task(:test) { puts 'ok' }\n")
     commit_all(@dir)
