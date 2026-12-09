@@ -6,6 +6,7 @@ require "securerandom"
 require "stringio"
 require "uri"
 require_relative "web_ingress"
+require_relative "web_upstream"
 
 module Master
   # One read-only operator surface. The public adapter requires HTTPS origin
@@ -62,6 +63,18 @@ module Master
                 Provider.from_env(env, local_only: true)
               end
       model = nil if model.is_a?(Provider) && !model.local_repair?(env)
+      upstream_origin = env["MASTER_WEB_UPSTREAM_ORIGIN"]
+      upstream_file = env["MASTER_WEB_UPSTREAM_TOKEN_FILE"]
+      if upstream_origin || upstream_file
+        unless @public && upstream_origin && upstream_file && upstream_origin != @origin && !model
+          raise ArgumentError, "upstream requires a distinct HTTPS origin, private token file and no local model"
+        end
+
+        upstream_token = self.class.public_token(upstream_file)
+        raise ArgumentError, "upstream token must differ from operator token" if upstream_token == token
+
+        @upstream = WebUpstream.new(origin: upstream_origin, token: upstream_token)
+      end
       @ingress = WebIngress.new(env: env, operator_token: token, model: model, lock: @lock)
       @cli = CLI.new(io: @output, root: root, env: env, provider: model, voice: nil, state_dir: state_dir)
       source = File.read(FACE, encoding: "UTF-8")
@@ -259,18 +272,28 @@ module Master
 
       line = payload.fetch("text")
       return json(response, 400, error: "nonempty text required") unless line.is_a?(String) && !line.strip.empty?
-      dispatch_turn(line.strip, response)
+      session = payload["session"]
+      unless session.nil? || (session.is_a?(String) && session.match?(/\A[0-9a-f]{32}\z/))
+        return json(response, 400, error: "invalid browser session")
+      end
+
+      dispatch_turn(line.strip, response, session: session)
     rescue JSON::ParserError, KeyError, TypeError
       json(response, 400, error: "invalid JSON request")
     end
 
-    def dispatch_turn(line, response)
+    def dispatch_turn(line, response, session: nil)
       return json(response, 409, error: "another turn is active") unless @lock.try_lock
 
       begin
         @output.truncate(0)
         @output.rewind
-        result = @cli.browser_turn(line, allow_check: !@public)
+        result = if @upstream && (!line.start_with?("/") || %w[/quit /exit].include?(line))
+                   @upstream.turn(line, session: session)
+                 else
+                   @cli.browser_turn(line, allow_check: !@public, session: session)
+                 end
+        @output.puts("model0: off-host conversation configured") if @upstream && line == "/status"
         json(response, 200, status: result.status, reason: result.reason, reply: result.reply, output: @output.string)
       ensure
         @lock.unlock
