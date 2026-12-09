@@ -34,10 +34,14 @@ module Master
       - Apply every applicable core law. Surface laws only if this artifact is that surface.
       - Use the craft_sources mappings to review Ruby/Rails, prose, typography and design as applicable.
         Distinguish evidence of a violation from a stylistic preference; verify the affected behavior.
-      - REORDER coherent sections by purpose, authority, dependencies, reading flow or chronology.
-        Public contracts precede private mechanisms when safe. Preserve evaluation, dispatch,
-        configuration precedence, CSS cascade, migration and data order; never sort lines blindly.
-        Treat consequential reordering as semantic repair with the relevant verification.
+      - Review editorial hierarchy, DRY and KISS in every artifact, even without detector findings.
+        Put authority, importance and established principles before derivative detail; respect
+        dependencies and chronology. Recompose sections, never blindly sort lines.
+        Preserve evaluation, dispatch, precedence, cascade, migration and data order.
+      - Apply STRUNK_WHITE to authored prose, comments and explanatory text. Read for natural
+        speech, remove needless words and repeated decisions, retain meaning and evidence.
+        Use the relevant native medium for non-text artifacts; never rewrite binary bytes as prose.
+        Treat consequential changes as semantic repair; require listening evidence for audio claims.
       - Select transformations from principles.transformations in the constitution;
         prefer subtraction, absorption and recomposition to adding machinery.
       - SEAMLESS_INTEGRATION: inspect the natural owner, callers, tests and adjacent idioms.

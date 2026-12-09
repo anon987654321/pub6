@@ -23,7 +23,7 @@ module Master
         deploy master --stage DIRECTORY   stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA   verify staged bytes against an exact Git commit
         lint     scan explicitly named files, including external build outputs
-        prompt   print constitution (add --full for law corpus)
+        prompt   print constitution (--full includes law corpus; --spoken [SECTION] for reading)
         law      list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --evidence [ID ...], --diff REF
         status   show constitution, model, voice and detector state
         voice render PATH [cli|web]   render the original Lysbue WAV off-host
@@ -98,7 +98,7 @@ module Master
       command, *paths = argv
       case command
       when nil then repl
-      when "prompt" then show(Constitution.load.system_prompt(full: paths.include?("--full")))
+      when "prompt" then show_prompt(paths)
       when "law" then law(paths)
       when "status" then status
       when "agent-contracts" then agent_contracts(paths)
@@ -553,6 +553,20 @@ module Master
     end
 
     def plain_terminal(value) = value.to_s.scrub.gsub(/[[:cntrl:]]/, "?")
+
+    def show_prompt(args)
+      constitution = Constitution.load
+      return show(constitution.system_prompt(full: args.include?("--full"))) unless args.include?("--spoken")
+      if args.first == "--spoken" && args.size <= 2 && !args[1].to_s.start_with?("-")
+        return show(constitution.spoken_text(args[1]))
+      end
+
+      @io.puts "usage: master prompt [--full | --spoken [SECTION]]"
+      2
+    rescue KeyError
+      @io.puts "prompt: unknown constitution section #{args[1]}"
+      2
+    end
 
     def show(text)
       @io.print(text)

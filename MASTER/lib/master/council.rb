@@ -190,6 +190,8 @@ module Master
                "Identify correctness, regression, security, complexity and preservation issues in your domain. " \
                "Apply STRUCTURAL_ELEGANCE: challenge every added boundary, compare subtraction and reuse, " \
                "reject unjustified growth, and require preserved behavior rather than smaller counts. " \
+               "Review importance, dependencies and chronology; apply STRUNK_WHITE to authored prose. " \
+               "Challenge repeated decisions and needless words without removing evidence or meaning. " \
                "Return a JSON object with decision KEEP, REJECT or INCONCLUSIVE and a concrete reason. " \
                "Do not claim tests or rendering you did not observe.\n\n#{patch}"
       reply = model.chat(system: Constitution.load.system_prompt(full: true),

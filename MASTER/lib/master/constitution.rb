@@ -78,6 +78,51 @@ module Master
       @prompts = {}
     end
 
+    # A reading view of the canonical spine, not a second law or system prompt.
+    def spoken_text(section = nil)
+      body = data.reject { |key, _| %w[schema version].include?(key) }
+      if section
+        keys = section.split(".", -1)
+        value = keys.reduce(body) { |mapping, key| mapping.is_a?(Hash) ? mapping.fetch(key) : raise(KeyError, section) }
+        body = { keys.last => value }
+      end
+      "MASTER constitution.\n\n#{spoken_value(body)}\n"
+    end
+
+    def spoken_value(value)
+      case value
+      when Hash
+        value.filter_map do |name, child|
+          next if name == "url"
+
+          "#{spoken_label(name)}.\n#{spoken_value(child)}"
+        end.join("\n\n")
+      when Array
+        value.map { |child| spoken_value(child) }.join("\n")
+      else
+        phrase = value.to_s.strip.gsub(%r{https?://\S+}, "the linked reference")
+                      .gsub(%r{/fix\b}, "fix")
+                      .gsub(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/) { |id| spoken_label(id) }
+        phrase = spoken_label(phrase) if LAW_ID.match?(phrase)
+        phrase.match?(/[.!?]\z/) ? phrase : "#{phrase}."
+      end
+    end
+
+    def spoken_label(name)
+      case name
+      when "KISS" then "Keep it simple"
+      when "DRY" then "Do not repeat yourself"
+      when "YAGNI" then "You aren't going to need it"
+      when "POLA" then "Principle of least astonishment"
+      when "SOLID" then "Solid"
+      when "STRUNK_WHITE" then "Strunk and White"
+      when "OPENBSD" then "Open B S D"
+      else name.tr("_", " ").downcase.capitalize
+      end
+    end
+
+    private :spoken_value, :spoken_label
+
     def version = data.fetch("version")
     def digest = @digest ||= Digest::SHA256.hexdigest(text)[0, 12].freeze
     def source_blob = @source_blob ||= Digest::SHA1.hexdigest("blob #{text.bytesize}\0#{text}").freeze
@@ -332,7 +377,8 @@ module Master
       groups += %w[code robustness] if %w[.rb .gemspec .erb .js .ts .sh .zsh .ksh].include?(extension) ||
                                       %w[Rakefile Gemfile].include?(basename)
       groups << "robustness" if path.start_with?("OPENBSD/")
-      groups << "prose" if %w[.md .txt .rst .adoc].include?(extension)
+      groups << "prose" if groups.include?("code") ||
+                           %w[.md .txt .rst .adoc .yml .yaml .json .toml .ini .conf].include?(extension)
       groups += %w[prose typography design usability accessibility] if %w[.html .erb .css .scss .svg .js .ts].include?(extension)
       groups.uniq
     end

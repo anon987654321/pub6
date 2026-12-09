@@ -66,7 +66,7 @@ SEAMLESS_INTEGRATION:
   criterion: "Read whole change and callers; compare ownership, complexity, alternatives and affected behavior or surface."
 STRUCTURAL_ELEGANCE:
   types: [mechanical, semantic]
-  criterion: "Compare scoped path topology and exact-content groups; inspect distinct owners, caller/dependency edges, native conventions and subtractive alternatives. Prove preserved capabilities and justify structural growth; never infer redundancy from counts alone."
+  criterion: "Compare scoped topology, duplication, owners, dependencies and subtractive alternatives. Review editorial hierarchy even without findings; preserve order-sensitive contracts, prove capabilities and justify growth."
 SCOPE_IS_CONTRACT:
   types: [mechanical, semantic]
   criterion: "Compare admitted paths, writes and commands; review any explicit expansion and reversibility."
@@ -204,10 +204,10 @@ PROSE_USAGE:
   criterion: "Read complete copy for grammar, word choice and concrete meaning in the intended language."
 PROSE_COMPOSITION:
   types: [semantic]
-  criterion: "Read paragraphs and argument in sequence; inspect topic, emphasis and coherence."
+  criterion: "Read paragraphs in sequence for priority, emphasis and coherence; preserve meaning and verify the rendered or spoken projection as applicable."
 STRUNK_WHITE:
   types: [semantic]
-  criterion: "Compare edits for brevity, active voice, precision, evidence for each claim and outcome-first order; preserve meaning."
+  criterion: "Read authored prose and comments in context for natural speech, brevity, active voice, precision and outcome-first order. Preserve meaning and evidence; listen before claiming audible quality."
 ENGLISH_FIRST:
   types: [semantic]
   criterion: "Inspect authored operator communication and retain quoted or localized language."

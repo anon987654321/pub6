@@ -26,6 +26,41 @@ class TestConstitution < Minitest::Test
     end
   end
 
+  def test_editorial_review_and_spoken_view
+    constitution = Master::Constitution.load
+    assert_equal "STRUNK_WHITE", @c.dig("principles", "prose").keys.first
+    assert_equal "BRINGHURST", @c.dig("principles", "typography").keys.first
+    assert_operator @c.dig("principles", "code").keys.index("SOLID"), :<,
+                    @c.dig("principles", "code").keys.index("RUBY_IDIOMS")
+    %w[settings.yml source.rb README.md].each do |path|
+      assert_includes constitution.review_seeds(path => []).fetch(path), "STRUNK_WHITE"
+    end
+    assert_includes Master::Fix::EXHAUSTIVE, "even without detector findings"
+    assert_includes Master::Fix::EXHAUSTIVE, "natural"
+    spoken = constitution.spoken_text
+    assert_includes spoken, "Preserve behaviour, data, contracts and operator intent."
+    assert_includes spoken, "Strunk and White."
+    assert_includes spoken, "Give each unit one reason to change."
+    assert_includes spoken, "Never run repairs, repository scans, tests, dependency installation, compilation, AI inference or creative processing on vm23."
+    refute_match(%r{https?://}, spoken)
+    refute_match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/, spoken)
+    refute_includes spoken, "require_evidence:"
+    refute_includes spoken, "LAW CORPUS (governing)"
+    output = StringIO.new
+    cli = Master::CLI.new(io: output, provider: nil, voice: nil)
+    assert_equal 0, cli.dispatch(["prompt", "--spoken"])
+    assert_equal spoken, output.string
+    assert_equal 2, cli.dispatch(["prompt", "--spoken", "--full"])
+    output.truncate(0)
+    output.rewind
+    assert_equal 0, cli.dispatch(["prompt", "--spoken", "principles.prose"])
+    assert_equal constitution.spoken_text("principles.prose"), output.string
+    assert_includes output.string, "Strunk and White."
+    refute_includes output.string, "Production resource stewardship."
+    assert_operator output.string.bytesize, :<, Master::Voice::MAX_SPEECH_BYTES
+    assert_equal 2, cli.dispatch(["prompt", "--spoken", "nonexistent"])
+  end
+
   def test_particle_identity_is_governing_and_requires_rendered_evidence
     constitution = Master::Constitution.load
     id = "PARTICLE_IDENTITY"
