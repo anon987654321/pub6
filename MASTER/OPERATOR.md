@@ -203,10 +203,15 @@ incomplete visual or listening evidence stay visible.
 
 ## Perceptual review
 
-On an isolated development host, set MASTER_BROWSER_ISOLATED=1,
-MASTER_CHROME_BIN to an absolute Chromium executable, and
-MASTER_VISION_MODEL to an installed local vision model. Proxy flags alone
-do not isolate a network. Keep Chromium's sandbox enabled.
+On an isolated disposable development host, set `MASTER_BROWSER_ISOLATED=1`
+and `MASTER_VISION_MODEL` to an installed local vision model. Prefer Obscura
+for lightweight observations: set `MASTER_OBSCURA_BIN` to its absolute
+executable. `MASTER_RENDER_ENGINE=chromium` and `MASTER_CHROME_BIN` select
+the established renderer. Obscura is selected automatically when its binary
+is configured; there is no silent fallback. Obscura captures are observations,
+not full-browser acceptance or authority to apply a design candidate.
+Proxy flags and the isolation setting do not create an OS sandbox. Deny
+browser egress and access to private files/services; keep Chromium's sandbox enabled.
 
 MASTER renders fresh desktop and mobile PNGs and feeds observations into
 repair. Three distinct local vision council models must review each image
@@ -566,9 +571,8 @@ and preview controls, then stops the service. Do not run it on vm23. An engine
 without working WebGL cannot pass the context-loss gate. Browser interaction
 proof is not independent aesthetic review or production TLS acceptance.
 
-Research uses the existing static HTTPS browser first. Experimental engines
-(Obscura, Servo, Lightpanda, Moli, Ladybird and Kitesurf) are evaluation
-candidates, not installed dependencies. A JavaScript-only engine cannot prove
+Research uses the existing static HTTPS browser first. Obscura and Lightpanda are optional native adapters; Servo, Moli, Ladybird
+and Kitesurf remain evaluation candidates. A JavaScript-only engine cannot prove
 rendering. A software screenshot cannot prove WebGL or device permissions.
 Never relax the network isolation boundary for a browser.
 
@@ -624,3 +628,20 @@ redirects and oversized responses fail closed. A page limit reports the
 next URL instead of claiming the entire site was read. Use the existing
 local `probe` and `capture` commands for rendered Rails interfaces.
 No model-driven browsing or authenticated interaction is admitted here.
+
+For JavaScript-generated public text, configure `MASTER_LIGHTPANDA_BIN` as an
+absolute executable and run on a disposable host with `MASTER_BROWSER_ISOLATED=1`:
+
+    MASTER/bin/master browse https://example.org/ --engine lightpanda --select main
+
+Ruby retrieves the document and bounded same-origin GET resources through the
+same pinned-address guard. Lightpanda receives a temporary loopback replay,
+with no credentials or inherited environment; its proxy is restricted to that
+replay. Cross-origin requests, writes, resource redirects and navigation to
+other documents are refused. The replay records binary/version, source and
+rendered hashes, resource counts and byte totals. The origin changes; sites
+requiring live origin state, cross-origin resources or login may not work.
+Results are INCONCLUSIVE for live-site behaviour. Do not run untrusted scripts
+on a machine with private files, credentials or accessible internal services.
+Install the native binaries separately from their official tagged releases;
+no Docker, runtime downloading, or installation on vm23.
