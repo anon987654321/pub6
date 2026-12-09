@@ -292,6 +292,11 @@ class TestTools < Minitest::Test
     assert_match(/error:/, @tools.call("search", "pattern" => "("))
   end
 
+  def test_search_passes_over_empty_files
+    File.write(File.join(@dir, "lib", "empty.rb"), "")
+    assert_equal "a.rb:1: puts 1", @tools.call("search", "pattern" => "puts")
+  end
+
   def test_list_renders_a_tree_with_dirs_first
     out = @tools.call("list", "path" => ".", "depth" => "3")
     assert_match(%r{\A\./}, out)
