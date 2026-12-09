@@ -112,6 +112,7 @@ function particleRenderer(canvas) {
     const signal = state.signal || 0;
     const mask = state.mask || 0;
     const c = Math.cos(state.turn), s = Math.sin(state.turn);
+    const cp = Math.cos(state.pitch || 0), sp = Math.sin(state.pitch || 0);
     for (const p of points) {
       const drift = (1 - state.settle) * (.3 + p.seed * .75);
       let x = ((p.x * (1 - mask) + p.mask.x * mask) * (1 - signal) + p.sx * signal) * state.breath + drift * Math.cos(p.phase + state.t * .2);
@@ -122,7 +123,9 @@ function particleRenderer(canvas) {
       x += .5 * wave;
       y += .8 * wave;
       z += .3 * wave;
-      const depth = z * c - x * s;
+      const yawDepth = z * c - x * s;
+      const depth = yawDepth * cp - y * sp;
+      y = y * cp + yawDepth * sp;
       const perspective = 1 / (1 - depth * .25);
       const light = Math.max(.025, Math.min(.95, (.12 + .79 * (depth + .65) / 1.3) * ((p.shade * (1 - mask) + p.mask.shade * mask) * (1 - signal) + signal)));
       // Stable, hard-edged stipple marks on the physical pixel grid.
@@ -158,6 +161,7 @@ function webgl(canvas, points) {
     uniform float signal;
     uniform vec2 resolution;
     uniform vec4 motion;
+    uniform float pitch;
     uniform vec3 scale;
     varying float light;
     void main() {
@@ -172,7 +176,9 @@ function webgl(canvas, points) {
       y += 0.8 * wave;
       z += 0.3 * wave;
       float c = cos(turn), s = sin(turn);
-      float depth = z * c - x * s;
+      float yawDepth = z * c - x * s;
+      float depth = yawDepth * cos(pitch) - y * sin(pitch);
+      y = y * cos(pitch) + yawDepth * sin(pitch);
       float perspective = 1.0 / (1.0 - depth * 0.25);
       vec2 p = vec2(x * c + z * s, y) * perspective * scale.x;
       float dotSize = max(1.0, floor(scale.y * (0.65 + detail.x) * (1.0 + 0.4 * mask * (1.0 - signal)) + 0.5));
@@ -207,7 +213,7 @@ function webgl(canvas, points) {
       gl.enableVertexAttribArray(location);
       gl.vertexAttribPointer(location, size, gl.FLOAT, false, 52, offset);
     }
-    const uniforms = Object.fromEntries(["resolution", "motion", "scale", "signal", "mask"].map(name => [name, gl.getUniformLocation(program, name)]));
+    const uniforms = Object.fromEntries(["resolution", "motion", "scale", "signal", "mask", "pitch"].map(name => [name, gl.getUniformLocation(program, name)]));
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.clearColor(8 / 255, 8 / 255, 8 / 255, 1);
@@ -217,6 +223,7 @@ function webgl(canvas, points) {
       gl.uniform2f(uniforms.resolution, width, height);
       gl.uniform4f(uniforms.motion, state.t, state.settle, state.turn, state.breath);
       gl.uniform3f(uniforms.scale, scale, pixel, state.ripple);
+      gl.uniform1f(uniforms.pitch, state.pitch || 0);
       gl.uniform1f(uniforms.signal, state.signal || 0);
       gl.uniform1f(uniforms.mask, state.mask || 0);
       gl.drawArrays(gl.POINTS, 0, points.length);
