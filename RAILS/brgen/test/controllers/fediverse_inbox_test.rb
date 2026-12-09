@@ -119,6 +119,46 @@ class FediverseInboxTest < ActionDispatch::IntegrationTest
     assert FediActivity.exists?(uri: activity["id"])
   end
 
+  test "the activity claim precedes handler effects and blocks reentrant duplicates" do
+    activity = follow_activity
+    processor = Fediverse::InboxProcessor.new(activity, @actor)
+    actor = @actor
+    duplicates = []
+    processor.define_singleton_method(:handle_follow) do
+      duplicates << Fediverse::InboxProcessor.new(activity, actor).call
+      :accepted
+    end
+
+    assert_equal :accepted, processor.call
+    assert_equal [:duplicate], duplicates
+    assert_equal 1, FediActivity.where(uri: activity["id"]).count
+  end
+
+  test "a failing handler rolls back its primary database effects and claim" do
+    activity = follow_activity
+    actor = @actor
+    user = @user
+    processor = Fediverse::InboxProcessor.new(activity, actor)
+    processor.define_singleton_method(:handle_follow) do
+      FediFollow.create!(fedi_actor: actor, user: user, direction: "inbound", state: "accepted")
+      raise "failed after database write"
+    end
+
+    assert_no_difference -> { FediFollow.count } do
+      assert_raises(RuntimeError) { processor.call }
+    end
+    assert_not FediActivity.exists?(uri: activity["id"])
+  end
+
+  test "Delete with a bare URI cannot remove its own duplicate claim" do
+    uri = "#{@actor_uri}/activities/#{SecureRandom.uuid}"
+    activity = { "id" => uri, "type" => "Delete", "actor" => @actor_uri, "object" => uri }
+    processor = Fediverse::InboxProcessor.new(activity, @actor)
+    assert_equal :deleted, processor.call
+    assert_equal :duplicate, processor.call
+    assert FediActivity.exists?(uri: uri)
+  end
+
   test "the same activity delivered twice is processed once" do
     activity = follow_activity
 
