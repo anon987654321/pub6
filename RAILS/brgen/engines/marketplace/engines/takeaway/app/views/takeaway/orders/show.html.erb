@@ -42,6 +42,9 @@
     <article aria-label="<%= t("takeaway.order_item") %>">
       <%= tag.strong(order_item.historical_name? ? order_item.receipt_name : t("takeaway.legacy_receipt_name", name: order_item.receipt_name)) %> × <%= order_item.quantity %>
       <span class="item_subtotal"><%= order_item.subtotal_display %></span>
+      <% if order_item.selected_options.any? %>
+        <p class="deal_meta"><%= order_item.selected_options.map { |option| option.fetch("name") }.to_sentence %></p>
+      <% end %>
     </article>
   <% end %>
 </section>
