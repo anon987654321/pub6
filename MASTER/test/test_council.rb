@@ -153,9 +153,16 @@ class TestCouncil < Minitest::Test
       assert_equal receipt.before, vote.dig("evidence", "sha256")
       assert_equal "observed_input", vote.fetch("evidence_class_status")
     end
-    specialists.each_value do |reviewer|
-      assert_includes reviewer.requests.first[:history].first[:text], "+x = 2"
-      assert_empty reviewer.requests.first[:tools]
+    constitution = Master::Constitution.load
+    specialists.each do |role, reviewer|
+      request = reviewer.requests.first
+      assert_includes request[:history].first[:text], "+x = 2"
+      assert_empty request[:tools]
+      assert_equal constitution.reviewer_prompt(role), request[:system]
+      assert request[:system].start_with?(constitution.text)
+      assert_includes request[:system], constitution.laws_text
+      assert_includes request[:system], "Return only the requested JSON."
+      refute_includes request[:system], Master::Constitution::RUNTIME_NOTE
     end
   end
 

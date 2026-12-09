@@ -439,15 +439,19 @@ module Master
 
     # A fresh Constitution instance is loaded at each agent turn. Within
     # that snapshot the complete governing prompt is byte-identical.
-    def system_prompt(full: false)
-      return @prompts.fetch(full) if @prompts.key?(full)
+    def system_prompt(full: false, runtime: true)
+      key = [full, runtime]
+      return @prompts.fetch(key) if @prompts.key?(key)
 
-      body = if full
-               "#{text}\n---\n#{laws_text}"
-             else
-               text
-             end
-      @prompts[full] = "#{body}\n---\nConstitution revision: #{version} sha #{digest}. Apply it to every turn and delegate.\n#{RUNTIME_NOTE}".freeze
+      body = full ? "#{text}\n---\n#{laws_text}" : text
+      revision = "#{body}\n---\nConstitution revision: #{version} sha #{digest}. Apply it to every turn and delegate.\n"
+      @prompts[key] = (runtime ? revision + RUNTIME_NOTE : revision).freeze
+    end
+
+    # Specialists receive the same laws, but have no tools or terminal verdict.
+    def reviewer_prompt(role)
+      "#{system_prompt(full: true, runtime: false)}You are the #{role}. Work independently, read-only. " \
+        "Use supplied evidence; never claim tests or renderings you did not observe. Return only the requested JSON."
     end
   end
 end

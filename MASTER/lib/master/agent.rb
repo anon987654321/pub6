@@ -144,8 +144,8 @@ module Master
 
     def review_prompt(evidence)
       changes = evidence.writes.map { |r| "#{r.target}: #{r.output}" }.join("\n")
-      "#{@constitution.integration_review}\nObserved writes (size signals only):\n#{changes}\n" \
-        "Review the final work against the original task and surrounding code. Fix remaining issues; " \
+      "Observed writes (size signals only):\n#{changes}\n" \
+        "Apply SEAMLESS_INTEGRATION to the final work, original task and surrounding code. Fix remaining issues; " \
         "otherwise include one concrete integration: line naming the owner, subtraction or justified growth, " \
         "and give the final status. This is your contextual review, not independent proof."
     end
@@ -269,9 +269,8 @@ module Master
     # recording failures or exposing peer observations to the next round.
     def council_round
       members = SPECIALISTS.to_h { |role| [role, @council.fetch(role)] }
-      system = @constitution.system_prompt(full: true)
       requests = members.to_h do |role, _|
-        [role, { system: "#{system}\nYou are the #{role}. Work independently, read-only. Never claim to have run tests or viewed renderings.",
+        [role, { system: @constitution.reviewer_prompt(role),
                  history: [{ role: :user, text: yield(role) }], tools: [] }]
       end
       parallel = Council.parallel?(members)

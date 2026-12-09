@@ -128,7 +128,10 @@ module Master
 
       patch = current_patch(root, writes, paths: paths)
       digest = Digest::SHA256.hexdigest(patch)
-      votes = observe(specialists, parallel: parallel?(specialists)) { |role, model| [role, observed_patch_vote(role, model, patch)] }
+      constitution = Constitution.load
+      votes = observe(specialists, parallel: parallel?(specialists)) do |role, model|
+        [role, observed_patch_vote(role, model, patch, constitution)]
+      end
       raise Provider::Error, "patch changed during council review" unless current_patch(root, writes, paths: paths) == patch
 
       accepted = votes.values.all? { |vote| vote.fetch("decision") == "KEEP" }
@@ -179,22 +182,19 @@ module Master
     end
 
     # One unavailable reviewer must not erase the others' independent findings.
-    def observed_patch_vote(role, model, patch)
-      patch_vote(role, model, patch)
+    def observed_patch_vote(role, model, patch, constitution)
+      patch_vote(role, model, patch, constitution)
     rescue Provider::Error => e
       qualify_vote({ "decision" => "INCONCLUSIVE", "reason" => e.message }).merge("observed" => false)
     end
 
-    def patch_vote(role, model, patch)
-      prompt = "You are the #{role}. Review the full final Git diff against HEAD, which may include existing operator edits. " \
+    def patch_vote(role, model, patch, constitution)
+      prompt = "Review the full final Git diff against HEAD, including possible existing operator edits. " \
                "Identify correctness, regression, security, complexity and preservation issues in your domain. " \
-               "Apply STRUCTURAL_ELEGANCE: challenge every added boundary, compare subtraction and reuse, " \
-               "reject unjustified growth, and require preserved behavior rather than smaller counts. " \
-               "Review importance, dependencies and chronology; apply STRUNK_WHITE to authored prose. " \
-               "Challenge repeated decisions and needless words without removing evidence or meaning. " \
-               "Return a JSON object with decision KEEP, REJECT or INCONCLUSIVE and a concrete reason. " \
-               "Do not claim tests or rendering you did not observe.\n\n#{patch}"
-      reply = model.chat(system: Constitution.load.system_prompt(full: true),
+               "Apply STRUCTURAL_ELEGANCE and STRUNK_WHITE: challenge added boundaries and repeated decisions; " \
+               "compare subtraction and reuse, preserve meaning and behavior, justify growth, review editorial order. " \
+               "Return a JSON object with decision KEEP, REJECT or INCONCLUSIVE and a concrete reason.\n\n#{patch}"
+      reply = model.chat(system: constitution.reviewer_prompt(role),
                          history: [{ role: :user, text: prompt }], tools: [])
       vote = parse_json(reply.fetch(:text))
       raise Provider::Error, "invalid patch vote from #{role}" unless valid_vote?(vote) && reply.fetch(:calls).empty?

@@ -388,6 +388,8 @@ class TestAgent < Minitest::Test
     provider.requests[1, 9].each do |request|
       assert_includes request[:system], "TRANSITIVE_ADHERENCE"
       assert_includes request[:system], "LAW CORPUS (governing)"
+      assert_includes request[:system], "Return only the requested JSON."
+      refute_includes request[:system], Master::Constitution::RUNTIME_NOTE
     end
   end
 
