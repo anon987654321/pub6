@@ -33,7 +33,8 @@ module FaceProbe
       verify_pages(session, host, access, env)
       expect(turn(session, host, origin, nil, "/status"), 401, "missing credential")
       expect(turn(session, host, "https://invalid.example", access, "/status"), 403, "foreign origin")
-      %w[/status /help].each { |command| check_turn(session, host, origin, access, command, "PASS") }
+      %w[/status /help /prompt /law].each { |command| check_turn(session, host, origin, access, command, "PASS") }
+      verify_browser_session(session, host, origin, access)
       ["/fix MASTER", "/check MASTER"].each { |command| check_turn(session, host, origin, access, command, "REFUSED") }
     end
     puts "web0: staging transport and access boundaries PASS"
@@ -192,6 +193,26 @@ module FaceProbe
       hash = "'sha256-#{Digest::SHA256.base64digest(source)}'"
       raise "missing inline #{tag} integrity" unless policy.include?(hash)
     end
+  end
+
+  def verify_browser_session(session, host, origin, access)
+    headers = { "Host" => host, "Origin" => origin, "Authorization" => "Bearer #{access}" }
+    login = session.post("/session", "", headers)
+    expect(login, 200, "browser login")
+    cookie = login.fetch("set-cookie")
+    %w[HttpOnly Secure SameSite=Strict Path=/ Max-Age=43200].each do |flag|
+      raise "missing browser cookie flag #{flag}" unless cookie.include?(flag)
+    end
+    raise "browser cookie contains operator credential" if cookie.include?(access)
+
+    headers.delete("Authorization")
+    headers["Cookie"] = cookie.split(";").first
+    headers["Content-Type"] = "application/json"
+    expect(session.post("/turn", JSON.generate(text: "/status"), headers), 200, "cookie restore")
+    logout = session.post("/turn", JSON.generate(text: "/quit"), headers)
+    expect(logout, 200, "browser logout")
+    raise "logout did not expire browser cookie" unless logout.fetch("set-cookie").include?("Max-Age=0")
+    expect(session.post("/turn", JSON.generate(text: "/status"), headers), 401, "revoked browser cookie")
   end
 
   def turn(session, host, origin, access, command)
