@@ -447,6 +447,9 @@ module Master
         return json(response, 400, error: "invalid browser session")
       end
 
+      speech_language = payload["speech_language"]
+      return json(response, 400, error: "invalid speech language") unless speech_language.nil? || %w[en nb].include?(speech_language)
+
       turn_id = payload["turn_id"]
       return json(response, 400, error: "invalid turn identity") unless valid_turn_id?(session, turn_id)
       return cancel_turn(session, turn_id, response) if line.strip == "/stop" && turn_id
@@ -459,7 +462,7 @@ module Master
 
       return json(response, 400, error: "browser session required for off-host conversation") if offhost_requires_session?(line, session)
 
-      dispatch_turn(line.strip, response, session: session, turn_id: turn_id, browser_request: (request if browser))
+      dispatch_turn(line.strip, response, session: session, turn_id: turn_id, speech_language: speech_language, browser_request: (request if browser))
     rescue JSON::ParserError, KeyError, TypeError
       json(response, 400, error: "invalid JSON request")
     end
@@ -505,7 +508,7 @@ module Master
            reason: accepted ? "stop requested; provider may still be computing" : "turn already finished", reply: "", output: "")
     end
 
-    def dispatch_turn(line, response, session: nil, turn_id: nil, browser_request: nil)
+    def dispatch_turn(line, response, session: nil, turn_id: nil, speech_language: nil, browser_request: nil)
       return json(response, 409, error: "another turn is active") unless @lock.try_lock
 
       begin
@@ -528,7 +531,12 @@ module Master
         if browser_request && !%w[/quit /exit].include?(line) && browser_session(browser_request) != session
           return json(response, 401, error: "session expired during turn")
         end
-        json(response, 200, status: result.status, reason: result.reason, reply: result.reply, output: @output.string)
+        payload = { status: result.status, reason: result.reason, reply: result.reply, output: @output.string }
+        if speech_language && result.reply.to_s.bytesize <= Voice::MAX_SPEECH_BYTES
+          spoken = Voice.spoken(result.reply, language: speech_language)
+          payload[:spoken] = spoken if spoken.bytesize <= Voice::MAX_SPEECH_BYTES
+        end
+        json(response, 200, **payload)
       ensure
         @active_turn_lock.synchronize { @active_turn = nil }
         @lock.unlock

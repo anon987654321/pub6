@@ -508,10 +508,11 @@ function lockTerminal(message, clear = false) {
   updateHistoryControls();
   note(message);
 }
-async function requestTurn(line, turnId = null, cursor = null) {
+async function requestTurn(line, turnId = null, cursor = null, speechLanguage = null) {
   const body = { text: line };
   if (turnId) body.turn_id = turnId;
   if (cursor !== null) body.cursor = cursor;
+  if (speechLanguage !== null) body.speech_language = speechLanguage;
   const response = await fetch("/turn", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body), cache: "no-store", credentials: "same-origin"
@@ -622,7 +623,8 @@ terminal.addEventListener("submit", async event => {
   note("Processing: " + (line.startsWith("/") ? line.split(/\s/, 1)[0] : "conversation"));
   if (activeTurn) followLive(activeTurn);
   try {
-    const { response, result } = await requestTurn(line, activeTurn);
+    const speechLanguage = speech.enabled() ? (preferences.language === "nb-NO" ? "nb" : "en") : null;
+    const { response, result } = await requestTurn(line, activeTurn, null, speechLanguage);
     if (generation !== authGeneration) return;
     finishLive();
     if (response.status === 401) {
@@ -647,10 +649,18 @@ terminal.addEventListener("submit", async event => {
     updateHistoryControls();
     append("master> " + line);
     if (result.output) append(result.output.trimEnd());
-    if (result.reply) { append(result.reply); speech.speak(result.reply); }
+    if (result.reply) {
+      append(result.reply);
+      if (speechLanguage && speech.enabled() && speechLanguage === (preferences.language === "nb-NO" ? "nb" : "en")) {
+        if (typeof result.spoken === "string") speech.speak(result.spoken);
+        else note("Speech unavailable for this reply; transcript preserved.");
+      }
+    }
     append(result.status + " " + result.reason);
     if (result.reason !== "cancelled at model boundary; provider-side cancellation unverified") command.value = "";
-    note(result.reason === "cancelled at model boundary; provider-side cancellation unverified" ? result.reason : "terminal ready; read-only");
+    const missingSpeech = result.reply && speechLanguage && speech.enabled() && typeof result.spoken !== "string";
+    note(result.reason === "cancelled at model boundary; provider-side cancellation unverified" ? result.reason :
+      missingSpeech ? "Speech unavailable for this reply; transcript preserved." : "terminal ready; read-only");
   } catch (error) { if (generation === authGeneration) note("Request failed: " + error.message); }
   finally {
     if (generation === authGeneration) {

@@ -18,10 +18,12 @@ test("remote speech voices are refused and local voices retain the full text", (
   };
   const speech = make(env, msg => notes.push(msg), () => {});
   assert.equal(speech.toggle(), false);
+  assert.equal(speech.enabled(), false);
   speech.speak("Not sent");
   assert.equal(spoken.length, 0);
   voices.push({ lang: "en-US", localService: true });
   assert.equal(speech.toggle(), true);
+  assert.equal(speech.enabled(), true);
   const text = Array.from({ length: 90 }, (_, i) => "word" + i).join(" ");
   speech.speak(text);
   assert.equal(spoken.map(u => u.text).join(""), text);

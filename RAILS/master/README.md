@@ -21,3 +21,5 @@ Settings retain only the motion preference and English or Norwegian speech langu
 Install from a supporting HTTPS browser. The offline worker caches only the public face and assets, never connected pages or turns. Offline mode disables the terminal and media; reconnect to converse.
 
 Production cutover remains blocked pending migration and rollback proof. See the [operator guide](../../MASTER/OPERATOR.md).
+
+Opt-in browser speech uses the same Ruby prose shaping as native MASTER, including technical pronunciation in English and Norwegian. Audio is synthesized locally by the installed browser voice; timbre and the historical desktop DSP are not identical. No speech audio or browser voice choice is sent to the server.

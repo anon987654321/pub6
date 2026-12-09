@@ -220,8 +220,9 @@ module Master
       end
     end
 
-    # Prose a listener can follow: no code, links, markup, or status line.
-    def spoken(text)
+    # The browser and native speech engines share one prose transformation.
+    # Shaping alone does not synthesize, play or transmit any audio.
+    def self.spoken(text, language: "en")
       prose = text.to_s
                  .gsub(/```.*?```/m, " ")
                  .gsub(/`[^`]*`/, " ")
@@ -232,7 +233,9 @@ module Master
                  .gsub(/\s+/, " ")
                  .gsub(/\s+([,.;:!?])/, "\\1")
                  .strip
-      Shaping.technical_prose(Shaping.concise(prose, @language), @language)
+      Shaping.technical_prose(Shaping.concise(prose, language), language)
     end
+
+    def spoken(text) = self.class.spoken(text, language: @language)
   end
 end

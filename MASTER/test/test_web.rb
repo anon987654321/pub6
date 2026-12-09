@@ -40,10 +40,11 @@ class TestWeb < Minitest::Test
     { text: "", calls: [{ name: "write", id: "w1", args: { "path" => "bad.rb", "content" => "bad" } }] }
   end
 
-  def request(method = "POST", path = "/turn", text: "/status", session: nil, turn_id: nil, cursor: nil, **overrides)
+  def request(method = "POST", path = "/turn", text: "/status", session: nil, turn_id: nil, cursor: nil, speech_language: nil, **overrides)
     payload = { text: text, session: session }
     payload[:turn_id] = turn_id unless turn_id.nil?
     payload[:cursor] = cursor unless cursor.nil?
+    payload[:speech_language] = speech_language unless speech_language.nil?
     body = JSON.generate(payload)
     headers = {
       "host" => "127.0.0.1:53187", "origin" => "http://127.0.0.1:53187",
@@ -462,6 +463,21 @@ class TestWeb < Minitest::Test
     end
     assert_equal 400, request(text: "/status", turn_id: "a" * 32).status
     assert_equal 200, request(text: "/status", session: "a" * 32, turn_id: "b" * 32).status
+  end
+
+  def test_speech_is_opt_in_and_uses_the_native_prose_shaping_without_changing_reply
+    reply = "Version v1.2.3, 12/12.\n\nstatus: INCONCLUSIVE"
+    provider = ScriptedProvider.new(*Array.new(2) { { text: reply, calls: [] } })
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
+                           env: { "XDG_STATE_HOME" => @dir })
+    plain = JSON.parse(request(text: "first").body)
+    refute plain.key?("spoken")
+    shaped = JSON.parse(request(text: "second", speech_language: "nb").body)
+    assert_equal reply, shaped.fetch("reply")
+    assert_equal Master::Voice.spoken(reply, language: "nb"), shaped.fetch("spoken")
+    assert_includes shaped.fetch("spoken"), "12 av 12"
+    assert_equal 400, request(text: "invalid", speech_language: "xx").status
+    assert_equal 2, provider.requests.size
   end
 
   def test_expired_browser_session_cannot_receive_completed_reply
