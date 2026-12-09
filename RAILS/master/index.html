@@ -261,7 +261,7 @@ motion.addEventListener("click", () => {
 preference.addEventListener("change", event => setMotion(event.matches || preferences.motionPaused));
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) { clearMaskTimer(); maskStarted = null; mask = 0; resetTilt(); cancelAnimationFrame(frame); frame = 0; finishLive(); releaseMedia(); }
-  else { lastDraw = performance.now(); start(); }
+  else { lastDraw = performance.now(); start(); if (activeTurn && ready) followLive(activeTurn); }
 });
 
 function stopMic() {
@@ -401,7 +401,7 @@ focusOutput.addEventListener("click", () => {
 });
 const connected = runtime === "connected";
 let ready = false, authGeneration = 0, activeTurn = null;
-let liveTimer = null, liveText = null;
+let liveTimer = null, liveText = null, liveEpoch = 0;
 const stopTurn = document.getElementById("stop-turn");
 function newTurnId() {
   if (!window.crypto?.getRandomValues) return null;
@@ -521,18 +521,22 @@ async function requestTurn(line, turnId = null, cursor = null) {
 // The final turn response remains authoritative. Provisional text is never
 // added to conversation history or spoken, and is removed before final output.
 function finishLive() {
+  liveEpoch++;
   clearTimeout(liveTimer); liveTimer = null;
   if (liveText) { liveText.remove(); liveText = null; }
   if (!transcript.textContent) transcript.hidden = true;
   updateComposition();
 }
 function followLive(turn) {
+  finishLive();
+  const epoch = liveEpoch;
   let cursor = 0;
   async function poll() {
-    if (activeTurn !== turn || document.hidden) return;
+    if (activeTurn !== turn || document.hidden || epoch !== liveEpoch) return;
     try {
       const { response, result } = await requestTurn("/progress", turn, cursor);
-      if (activeTurn !== turn || document.hidden) return;
+      if (activeTurn !== turn || document.hidden || epoch !== liveEpoch) return;
+      if (response.status === 401) { lockTerminal("Session expired. Reconnect."); return; }
       if (response.ok && typeof result.delta === "string" && Number.isInteger(result.cursor) && result.cursor >= cursor) {
         if (result.delta) {
           if (!liveText) {
@@ -548,9 +552,9 @@ function followLive(turn) {
         }
         cursor = result.cursor;
       }
-      if (response.status === 401 || result.state === "cancelled" || result.state === "finished") return;
+      if (result.state === "cancelled" || result.state === "finished") return;
     } catch { /* Final turn response reports transport failure. */ }
-    if (activeTurn === turn && !document.hidden) liveTimer = setTimeout(poll, 1000);
+    if (activeTurn === turn && !document.hidden && epoch === liveEpoch) liveTimer = setTimeout(poll, 1000);
   }
   liveTimer = setTimeout(poll, 1000);
 }
@@ -625,6 +629,7 @@ terminal.addEventListener("submit", async event => {
       lockTerminal("Access token rejected.");
       return;
     }
+    if (!ready) return;
     if (!response.ok) { note(result.error || "Request failed"); return; }
     if (line === "/quit" || line === "/exit") {
       clearOutput();

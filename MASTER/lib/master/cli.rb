@@ -44,6 +44,7 @@ module Master
         probe URL SELECTOR ... [--width N] [--theme dark|light] measure elements and the rules that style them, locally
         grep REGEX [PATH ...] search tracked text files in Ruby, bounded and counted
         affected test commands the working change most likely touches; not proof
+        mobile [--install-widget | --remove-widget] inspect or configure the Android foreground shortcut
         web start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       Bare interactive startup uses free routes (oxllm, freellmpool, OpenRouter free); MASTER_AUTO_INSTALL_MODELS=1 allows local models
@@ -96,7 +97,7 @@ module Master
       "lint" => :lint, "voice" => :render_voice, "models" => :prepare_models,
       "capture" => :capture, "council-tally" => :council_tally, "probe" => :probe,
       "grep" => :repo_grep, "affected" => :affected,
-      "research" => :research, "browse" => :browse, "browsers" => :browsers
+      "research" => :research, "browse" => :browse, "browsers" => :browsers, "mobile" => :mobile
     }.freeze
 
     DIRECT_COMMANDS = {
@@ -140,6 +141,11 @@ module Master
     end
 
     def resume(paths) = fix(paths, resume_only: true)
+
+    def mobile(args)
+      require_relative "mobile"
+      Mobile.run(args, root: @root, env: @env, io: @io)
+    end
 
     def research(paths)
       require_relative "research"

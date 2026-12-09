@@ -525,6 +525,9 @@ module Master
         if control && !control.complete && !@upstream
           result = Result.new(status: "INCONCLUSIVE", reason: "cancelled at model boundary; provider-side cancellation unverified", reply: "")
         end
+        if browser_request && !%w[/quit /exit].include?(line) && browser_session(browser_request) != session
+          return json(response, 401, error: "session expired during turn")
+        end
         json(response, 200, status: result.status, reason: result.reason, reply: result.reply, output: @output.string)
       ensure
         @active_turn_lock.synchronize { @active_turn = nil }
