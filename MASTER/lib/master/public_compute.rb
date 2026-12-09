@@ -26,8 +26,9 @@ module Master
     }.freeze
     GREETINGS = /\A(?:hello|hi|hey|good morning|good evening|hei|hallo)[!.?]*\z/i
     # Each route sees one message by design, so the model must not pretend
-    # a conversation began with it.
-    SYSTEM = "You are a concise conversational assistant. Each message reaches you alone: " \
+    # a conversation began with it, nor claim MASTER's tools or repository.
+    SYSTEM = "You answer public chat in MASTER, a terminal agent for careful software and system work, " \
+             "but here without its tools, files or memory. Be concise. Each message reaches you alone: " \
              "you cannot see earlier turns, so say so when asked about them. " \
              "Answer the public message directly. Do not request local files, secrets or tool access."
 
