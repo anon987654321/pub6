@@ -388,11 +388,7 @@ terminal.addEventListener("submit", async event => {
   if (!connected || turnBusy || !command.value.trim()) return;
   const line = command.value.trim();
   if (line === "/tts") { toggleSpeech(); command.value = ""; return; }
-  if (line === "/quit" || line === "/exit") {
-    transcript.textContent = ""; transcript.hidden = true;
-    history.length = 0; historyIndex = 0; draft = ""; command.value = "";
-    lockTerminal("Disconnected."); tokenInput.focus(); return;
-  }
+  if (line === "/listen") { mic.click(); command.value = ""; return; }
   if (!token) { tokenInput.focus(); return; }
   const access = token;
   turnBusy = true;
@@ -407,6 +403,12 @@ terminal.addEventListener("submit", async event => {
       return;
     }
     if (!response.ok) { note(result.error || "Request failed"); return; }
+    if ((line === "/quit" || line === "/exit") && result.status === "PASS") {
+      transcript.textContent = ""; transcript.hidden = true;
+      history.length = 0; historyIndex = 0; draft = ""; command.value = "";
+      speech.stop(); stopMic();
+      lockTerminal("Disconnected."); return;
+    }
     if (history.at(-1) !== line) history.push(line);
     if (history.length > 100) history.shift();
     historyIndex = history.length; draft = "";
@@ -420,6 +422,7 @@ terminal.addEventListener("submit", async event => {
   finally { turnBusy = false; start(); command.disabled = send.disabled = !token; (unlock.hidden ? command : tokenInput).focus(); }
 });
 addEventListener("pagehide", () => { clearMaskTimer(); maskStarted = null; speech.stop(); lockTerminal("Disconnected."); if (!connected) unlock.hidden = true; stopMic(); stopCamera(); tiltEnabled = false; window.removeEventListener("deviceorientation", orient); tilt.setAttribute("aria-pressed", "false"); resetTilt(); cancelAnimationFrame(frame); frame = 0; });
+addEventListener("pageshow", () => { if (paused) draw(performance.now(), true); else start(); });
 renderer.resize();
 if (paused) setMotion(true);
 else start();
