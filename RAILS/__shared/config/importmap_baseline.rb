@@ -50,6 +50,8 @@ pin "pub5/brgen_shell", to: "brgen_shell_controller.js"
 pin "pub5/nav_autohide", to: "nav_autohide_controller.js"
 pin "pub5/action", to: "action_controller.js"
 pin "pub5/bottom_sheet", to: "bottom_sheet_controller.js"
+# Only bottom_sheet imports it, so gesture-less pages pay nothing for it.
+pin "pub5/spring_physics", to: "spring_physics.js"
 # Vendored rather than pinned to cdn.jsdelivr.net, which script-src does not
 # allow: the 1% sample would fail once CSP is enforced. Lazy, as before.
 pin "web-vitals", to: "web-vitals.js", preload: false

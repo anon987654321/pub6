@@ -108,13 +108,26 @@ test("live search waits for IME input and cancels stale debounced submissions", 
 })
 
 test("bottom sheets ignore interactive controls and cancelled drags restore state", async () => {
-  const source = await readSource("__shared/frontend/bottom_sheet_controller.js")
+  // The controller's haptics and spring-physics imports are engine pins the
+  // browser resolves through the importmap; node never sees them. The first
+  // import line becomes the Controller stand-in the class extends, the rest
+  // go, the real spring_physics.js rides along so the release decision is the
+  // shipped one, the sheet stub stands in for the WAAPI surface the release
+  // settle animates on, and Haptics is a silent stand-in.
+  const [source, physics] = await Promise.all([
+    readSource("__shared/frontend/bottom_sheet_controller.js"),
+    readSource("__shared/frontend/spring_physics.js"),
+  ])
+  const module = source
+    .replace(/^import .*$/m, "class Controller {}")
+    .replace(/^import .*$/gm, "")
   const { default: BottomSheet } = await import("data:text/javascript," +
-    encodeURIComponent(source.replace(/^import .*$/m, "class Controller {}")))
+    encodeURIComponent(`${module}\n${physics}\nconst Haptics = { pulse() {} }\n`))
   const controller = new BottomSheet()
   const input = { closest: () => ({}) }
   const surface = { closest: () => null }
-  const sheet = { dataset: {}, style: {}, contains: () => true }
+  const sheet = { dataset: {}, style: {}, contains: () => true,
+                  animate: () => ({ cancel() {}, onfinish: null }) }
   let focused = 0
   Object.assign(controller, {
     levelValue: 1, sheetTarget: sheet,
