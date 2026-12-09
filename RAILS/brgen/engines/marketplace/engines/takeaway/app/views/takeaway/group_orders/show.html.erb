@@ -13,7 +13,7 @@
   <% @order.order_items.each do |line| %>
     <li role="listitem">
       <span class="group_line_who"><%= line.user&.display_name || t("takeaway.group_host") %></span>
-      <span class="group_line_what"><%= line.quantity %>× <%= line.menu_item.name %></span>
+      <span class="group_line_what"><%= line.quantity %>× <%= line.receipt_name %></span>
       <span class="group_line_sum"><%= line.subtotal_display %></span>
       <% if line.user_id == Current.user&.id %>
         <%# destructive: no-confirm-ok — reversible — the item goes back in the group order from the menu %>
