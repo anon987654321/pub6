@@ -40,8 +40,8 @@ class TestWeb < Minitest::Test
     { text: "", calls: [{ name: "write", id: "w1", args: { "path" => "bad.rb", "content" => "bad" } }] }
   end
 
-  def request(method = "POST", path = "/turn", text: "/status", **overrides)
-    body = JSON.generate(text: text)
+  def request(method = "POST", path = "/turn", text: "/status", session: nil, **overrides)
+    body = JSON.generate(text: text, session: session)
     headers = {
       "host" => "127.0.0.1:53187", "origin" => "http://127.0.0.1:53187",
       "authorization" => "Bearer #{@token}", "content-type" => "application/json",
@@ -81,7 +81,7 @@ class TestWeb < Minitest::Test
     page = request("GET", "/").body
     assert_includes page, "((turnBusy ? 1 : 0) - signal)"
     assert_includes page, "signal = still ? 0 :"
-    assert_includes page, "!turnBusy && !analyser && signal < .001"
+    assert_includes page, "now - lastDraw >= 32"
     assert_includes request("GET", "/").body, 'src="particles.js"'
     assert_includes request("GET", "/").body, 'src="speech.js"'
     assert_includes request("GET", "/speech.js").body, "processLocally: true"
@@ -342,6 +342,58 @@ class TestWeb < Minitest::Test
     assert_raises(ArgumentError) do
       Master::Web.new(port: 53187, token: @token, root: @dir, provider: @provider,
                       env: {"XDG_STATE_HOME" => @dir, "MASTER_WEB_INGRESS" => "1", "MASTER_INGRESS_TOKEN" => @token})
+    end
+  end
+
+  def test_offhost_transport_only_admits_conversation_and_logout
+    requests = []
+    transport = ->(body) do
+      requests << JSON.parse(body)
+      { "status" => "PASS", "reason" => "reply received", "reply" => "Hello", "output" => "private diagnostics" }
+    end
+    upstream = Master::WebUpstream.new(origin: "https://worker.example", token: "private", transport: transport)
+    session = "a" * 32
+    assert_equal "REFUSED", upstream.turn("/fix MASTER", session: session).status
+    assert_empty requests
+    assert_equal "Hello", upstream.turn("hello", session: session).reply
+    assert_equal "PASS", upstream.turn("/quit", session: session).status
+    assert_equal [{ "text" => "hello", "session" => session }, { "text" => "/quit", "session" => session }], requests
+    assert_raises(ArgumentError) { Master::WebUpstream.new(origin: "http://worker.example", token: "private") }
+  end
+
+  def test_offhost_transport_fails_closed
+    [->(_) { raise Timeout::Error }, ->(_) { nil }, ->(_) { { "status" => "PASS" } }].each do |transport|
+      upstream = Master::WebUpstream.new(origin: "https://worker.example", token: "private", transport: transport)
+      assert_equal "INCONCLUSIVE", upstream.turn("hello", session: nil).status
+    end
+  end
+
+  def test_public_upstream_requires_separate_private_credential_and_routes_only_text
+    path = File.join(@dir, "upstream-token")
+    File.write(path, "#{'b' * 64}\n", mode: "w", perm: 0o600)
+    env = { "XDG_STATE_HOME" => @dir, "MASTER_WEB_UPSTREAM_ORIGIN" => "https://worker.example",
+            "MASTER_WEB_UPSTREAM_TOKEN_FILE" => path }
+    calls = []
+    upstream = Master::WebUpstream.new(origin: "https://worker.example", token: "b" * 64, transport: ->(body) do
+      calls << JSON.parse(body)
+      { "status" => "PASS", "reason" => "remote reply", "reply" => "Hello" }
+    end)
+    Master::WebUpstream.stub(:new, upstream) do
+      @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                             public_origin: "https://ai.brgen.no", env: env)
+    end
+    headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
+    assert_equal 401, request(text: "hello", **headers, authorization: "Bearer wrong").status
+    assert_equal 400, request(text: "hello", **headers, session: "bad").status
+    assert_equal "REFUSED", JSON.parse(request(text: "/fix MASTER", **headers).body).fetch("status")
+    assert_includes JSON.parse(request(**headers).body).fetch("output"), "availability unverified"
+    assert_empty calls
+    assert_equal "Hello", JSON.parse(request(text: "hello", session: "c" * 32, **headers).body).fetch("reply")
+    assert_equal [{ "text" => "hello", "session" => "c" * 32 }], calls
+    File.write(path, "#{@token}\n")
+    assert_raises(ArgumentError) do
+      Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                      public_origin: "https://ai.brgen.no", env: env)
     end
   end
 
