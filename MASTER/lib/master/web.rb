@@ -350,7 +350,7 @@ module Master
         return json(response, 400, error: "invalid browser session")
       end
 
-      if @upstream && session.nil? && (!line.strip.start_with?("/") || %w[/quit /exit].include?(line.strip))
+      if @upstream && session.nil? && (!line.strip.start_with?("/") || %w[/new /quit /exit].include?(line.strip))
         return json(response, 400, error: "browser session required for off-host conversation")
       end
 
@@ -372,7 +372,7 @@ module Master
         end
         @output.truncate(0)
         @output.rewind
-        result = if @upstream && (!line.start_with?("/") || %w[/quit /exit].include?(line))
+        result = if @upstream && (!line.start_with?("/") || %w[/new /quit /exit].include?(line))
                    @upstream.turn(line, session: session)
                  else
                    @cli.browser_turn(line, allow_check: !@public, session: session, upstream: !@upstream.nil?)
