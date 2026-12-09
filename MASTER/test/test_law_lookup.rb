@@ -56,6 +56,18 @@ class TestLawLookup < Minitest::Test
     assert_equal Master::Law.all.map(&:id).sort, audit.values.flat_map { |row| row.fetch(:detectors) }.sort
   end
 
+  def test_related_laws_reuse_the_validated_reference_index
+    constitution = Master::Constitution.load
+    expected = constitution.related_laws("BRINGHURST")
+    YAML.stub(:safe_load, ->(*) { flunk "reparsed an indexed corpus" }) do
+      assert_equal expected, constitution.related_laws("BRINGHURST")
+      assert_equal "BRINGHURST", constitution.related_laws("NO_FAUX_TYPE").fetch(:parent)
+    end
+    fresh = Master::Constitution.load
+    fresh.instance_variable_set(:@reference_source, "statements:\n  RETIRED_LAW:\n    statement: gone\n")
+    assert_raises(ArgumentError) { fresh.related_laws("BRINGHURST") }
+  end
+
   def test_related_laws_follow_explicit_parent_links
     assert_includes @constitution.related_laws("BRINGHURST").fetch(:children), "NO_FAUX_TYPE"
     assert_equal "BRINGHURST", @constitution.related_laws("NO_FAUX_TYPE").fetch(:parent)

@@ -81,11 +81,12 @@ module Master
       @document = Psych.parse(@text)
       validate_mapping_keys(@document)
       @law_locations = build_law_locations.freeze
-      duplicates = @law_locations.keys.group_by { |location| location.split(".").last }
-                                 .select { |_, locations| locations.size > 1 }
+      groups = @law_locations.keys.group_by { |location| location.split(".").last }
+      duplicates = groups.select { |_, locations| locations.size > 1 }
       unless duplicates.empty?
         raise ArgumentError, "duplicate law IDs: #{duplicates.keys.join(", ")}"
       end
+      @law_paths = groups.transform_values(&:first).freeze
       @excerpts = {}
       @prompts = {}
     end
@@ -142,7 +143,7 @@ module Master
     def source_blob = @source_blob ||= Digest::SHA1.hexdigest("blob #{text.bytesize}\0#{text}").freeze
 
     # All public law ids: absolutes, method, and principle index (UPPER_SNAKE).
-    def law_ids = law_locations.keys.map { |location| location.split(".").last }
+    def law_ids = @law_paths.keys
 
     def principle_names = law_ids
 
@@ -213,6 +214,7 @@ module Master
       retired = entries.keys - law_ids
       raise ArgumentError, "law corpus names retired laws: #{retired.join(', ')}" unless retired.empty?
 
+      @reference_parents = statements.transform_values { |entry| entry["parent"] if entry.is_a?(Hash) }.freeze
       @reference_entries = entries.freeze
     rescue Psych::Exception, KeyError => e
       raise ArgumentError, "invalid law corpus: #{e.message}"
@@ -265,10 +267,9 @@ module Master
     def related_laws(id)
       raise ArgumentError, "unknown law #{id}" unless law_ids.include?(id)
 
-      archive = YAML.safe_load(reference_source, permitted_classes: [Date]).fetch("statements")
-      parent = archive[id].is_a?(Hash) ? archive[id]["parent"] : nil
-      children = archive.filter_map { |key, entry| key if entry.is_a?(Hash) && entry["parent"] == id }
-      { parent: parent, children: law_ids & children }
+      reference_entries
+      children = @reference_parents.filter_map { |key, parent| key if parent == id }
+      { parent: @reference_parents[id], children: law_ids & children }
     end
 
     def lookup_law(id)
@@ -327,7 +328,7 @@ module Master
     def law_excerpt(id)
       return @excerpts.fetch(id) if @excerpts.key?(id)
 
-      location = law_locations.keys.find { |path| path.end_with?(".#{id}") }
+      location = @law_paths[id]
       raise KeyError, "missing entry law #{id}" unless location
 
       keys = location.split(".")
