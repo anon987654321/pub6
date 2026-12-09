@@ -190,6 +190,16 @@ Discover public metadata before consequential exploration:
     MASTER/bin/master research huggingface "gguf"
     MASTER/bin/master research codepen
 
+For speculative propulsion, inspect the local, versioned claim inventory:
+
+    MASTER/bin/master research claims BIZ/propulsion_claims.json
+
+The cumulative L0–L4 requirements cover derivation, experimental records,
+artifact exclusion, independent replication and engineering scaling. The
+reported level is declared evidence coverage, not verified physics. Missing
+levels cannot be skipped; each entry needs a source, reviewer and finding.
+The command sends no data outside the machine and records the register hash.
+
 Only operator-supplied public keywords leave the machine. GitHub ranks
 recently active repositories by stars, arXiv lists recent submissions,
 Hugging Face ranks by downloads, CodePen uses its published popular feed.

@@ -34,6 +34,7 @@ module Master
         sandbox [--images] [--json]   inspect the development toolchain; no installation
         models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ...   local model readiness
         research SOURCE PUBLIC WORDS   discover public metadata; codepen takes no query
+        research claims FILE   inspect a local cumulative evidence register
         browsers plan|prepare|verify [lightpanda] [obscura]   native browser readiness
         browse URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N]   observe public pages
         photo-review PNG PNG ...   compare explicitly selected local photographs

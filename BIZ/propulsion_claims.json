@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "claims": [
+    {
+      "claim_id": "metric-engineering",
+      "source": "BIZ/self_constructing_space_ship.html",
+      "claim": "Metric engineering proposals reduce stated energy requirements.",
+      "adversarial_finding": "Physical assumptions, negative energy density and energy requirements are unresolved; the plan does not supply an independent derivation.",
+      "next_test": "Identify exact primary derivation and obtain independent mathematical review.",
+      "evidence": {}
+    },
+    {
+      "claim_id": "vacuum-casimir",
+      "source": "BIZ/self_constructing_space_ship.html",
+      "claim": "Asymmetric vacuum or Casimir proposals may report anomalous force.",
+      "adversarial_finding": "No independently assessed null test or artifact budget is supplied.",
+      "next_test": "Locate primary experimental records, calibration and null tests before assessing effect.",
+      "evidence": {}
+    },
+    {
+      "claim_id": "mach-emdrive",
+      "source": "BIZ/self_constructing_space_ship.html",
+      "claim": "Mach-effect and EmDrive reports claim anomalous thrust.",
+      "adversarial_finding": "The plan describes independent artifact concerns; no independently verified evidence record is supplied.",
+      "next_test": "Review independent replication and thermal, vibration and electromagnetic controls.",
+      "evidence": {}
+    }
+  ]
+}

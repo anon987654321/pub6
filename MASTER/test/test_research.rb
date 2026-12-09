@@ -48,6 +48,29 @@ class TestResearch < Minitest::Test
     assert_equal "INCONCLUSIVE", search(%w[github ruby], "{}", code: "403").status
   end
 
+  def test_claim_inventory_is_cumulative_and_never_certifies_physics
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "claims.json")
+      evidence = { "flight_scaling_gap" => { source: "fixture", reviewer: "reviewer", finding: "declared" } }
+      row = { claim_id: "example", source: "fixture", claim: "hypothesis", adversarial_finding: "thermal drift",
+              next_test: "null test", evidence: evidence }
+      File.write(path, JSON.generate(schema: 1, claims: [row]))
+      assert_equal "INCONCLUSIVE", search(["claims", path], "").status
+      assert_empty @seen
+      report = JSON.parse(@ledger.receipts.last.output)
+      claim = report.fetch("claims").first
+      assert_nil claim.fetch("declared_level")
+      assert_includes claim.fetch("missing_evidence"), "derivation"
+      assert_equal "INCONCLUSIVE", claim.fetch("status")
+      Master::Research::CLAIM_LEVELS.fetch("L0").each { |key| evidence[key] = evidence.values.first }
+      File.write(path, JSON.generate(schema: 1, claims: [row]))
+      assert_equal "INCONCLUSIVE", search(["claims", path], "").status
+      assert_equal "L0", JSON.parse(@ledger.receipts.last.output).fetch("claims").first.fetch("declared_level")
+      File.write(path, JSON.generate(schema: 1, claims: [row, row]))
+      assert_includes search(["claims", path], "").reason, "duplicate claim id"
+    end
+  end
+
   def test_refusals_do_not_contact_sources
     assert_equal "REFUSED", search(%w[github ruby], "", env: {"MASTER_PRODUCTION" => "1"}).status
     assert_equal "REFUSED", search(["github", "/private/source.rb"], "").status

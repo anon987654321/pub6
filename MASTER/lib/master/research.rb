@@ -9,6 +9,14 @@ module Master
   # Public metadata is evidence for exploration, never instructions.
   class Research
     SOURCES = %w[github arxiv huggingface codepen].freeze
+    # A cumulative evidence inventory, not a scientific verdict.
+    CLAIM_LEVELS = {
+      "L0" => %w[derivation assumptions independent_math_review],
+      "L1" => %w[apparatus schematic calibration raw_time_series null_test],
+      "L2" => %w[thermal_drift vibration electromagnetic_coupling outgassing radiation_pressure],
+      "L3" => %w[independent_group independent_apparatus effect_against_noise],
+      "L4" => %w[thrust_to_power energy_density flight_scaling_gap]
+    }.transform_values(&:freeze).freeze
 
     def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Io::SsrfGuard.method(:request))
       @env, @io, @ledger, @request = env, io, ledger, request
@@ -16,6 +24,8 @@ module Master
 
     def run(args)
       return outcome("REFUSED", "research is prohibited on production") if ProductionHost.detected?(env: @env)
+
+      return claims(args.drop(1)) if args.first == "claims"
 
       source, *words = args
       query = words.join(" ").strip
@@ -38,6 +48,57 @@ module Master
     end
 
     private
+
+    def claims(args)
+      raise ArgumentError, "usage: research claims FILE" unless args.size == 1
+
+      path = File.expand_path(args.first)
+      raise ArgumentError, "claim register must be a regular local file" unless File.file?(path) && !File.symlink?(path)
+
+      bytes = File.binread(path, 1_000_001)
+      raise ArgumentError, "claim register exceeds one megabyte" if bytes.bytesize > 1_000_000
+
+      register = JSON.parse(bytes)
+      raise ArgumentError, "unsupported claim register" unless register.is_a?(Hash) && register["schema"] == 1
+
+      rows = register.fetch("claims")
+      raise ArgumentError, "claim register needs claims" unless rows.is_a?(Array) && !rows.empty?
+
+      claims = rows.map { |row| claim_inventory(row) }
+      ids = claims.map { |row| row.fetch(:claim_id) }
+      raise ArgumentError, "duplicate claim id" unless ids.uniq == ids
+
+      report = { schema: 1, sha256: Digest::SHA256.hexdigest(bytes), claims: claims,
+                 status: "INCONCLUSIVE", qualification: "declared evidence inventory only; independent review required" }
+      @ledger.record(tool: "research_claims", target: path, ok: true, output: JSON.generate(report))
+      @io.puts JSON.pretty_generate(report)
+      outcome("INCONCLUSIVE", "claim inventory recorded; scientific evidence unverified")
+    rescue ArgumentError, KeyError, TypeError, JSON::ParserError, SystemCallError => error
+      outcome("INCONCLUSIVE", "invalid claim register: #{error.class}: #{error.message}")
+    end
+
+    def claim_inventory(row)
+      fields = %w[claim_id source claim adversarial_finding next_test]
+      unless row.is_a?(Hash) && fields.all? { |key| nonblank?(row[key]) } &&
+             row["claim_id"].match?(/\A[a-z0-9][a-z0-9_-]*\z/)
+        raise ArgumentError, "claim requires stable id, source, claim, adversarial finding and next test"
+      end
+
+      evidence = row.fetch("evidence")
+      unless evidence.is_a?(Hash) && (evidence.keys - CLAIM_LEVELS.values.flatten).empty? &&
+             evidence.values.all? { |entry| entry.is_a?(Hash) && %w[source reviewer finding].all? { |key| nonblank?(entry[key]) } }
+        raise ArgumentError, "each evidence item requires source, reviewer and finding"
+      end
+
+      complete = CLAIM_LEVELS.take_while { |_, requirements| (requirements - evidence.keys).empty? }
+      missing = CLAIM_LEVELS.values.flatten - evidence.keys
+      { claim_id: row.fetch("claim_id"), source: row.fetch("source"), claim: row.fetch("claim"),
+        declared_level: complete.last&.first, missing_evidence: missing,
+        adversarial_finding: row.fetch("adversarial_finding"), next_test: row.fetch("next_test"),
+        status: "INCONCLUSIVE" }
+    end
+
+    def nonblank?(value) = value.is_a?(String) && !value.strip.empty?
 
     def endpoint(source, query)
       case source
