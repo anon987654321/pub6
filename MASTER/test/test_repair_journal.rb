@@ -248,7 +248,7 @@ class TestRepairJournal < Minitest::Test
     error = assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk } }
     assert_includes error.message, "unsafe journal file"
     File.unlink(path)
-    File.binwrite(path, "corrupted")
+      File.open(path, File::WRONLY | File::CREAT | File::EXCL, 0o600) { |file| file.write("corrupted") }
     error = assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk } }
     assert_includes error.message, "preimage digest mismatch"
     assert_equal "corrupted", File.binread(path)
