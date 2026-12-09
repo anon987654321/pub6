@@ -77,8 +77,6 @@
   text-decoration: none;
 }
 
-// Pixel-art framing for avatars/thumbnails — hard edges, no smoothing.
-
 /* Unread state on a notification row: weight plus a leading accent dot —
    two signals, so the state survives grayscale and colour-blindness alike
    (visual_contract undefined_class: read/unread had no rule anywhere). */

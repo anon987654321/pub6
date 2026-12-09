@@ -104,7 +104,7 @@ html .turbo-progress-bar {
 // nav (mirrors mobile at desktop widths too, since sidebar/widgets are no
 // longer static columns). Sidebar and widgets are off-canvas overlay panels,
 // swiped in from their edge or opened via their grip button
-// (pub4/edge_swiper) -- never permanently occupying feed width. amber +
+// (edge_swiper_controller) -- never permanently occupying feed width. amber +
 // brgen emit this markup; bsdports uses its own layout and is unaffected.
 .layout {
   display: flex;
@@ -340,13 +340,10 @@ main[role="main"] {
   flex-shrink: 0;
 }
 @if $drawer-chrome {
-/* var(--bg), not #fff. --accent is the inverse of --bg in this grayscale
-   system: BRGEN_OLD dark puts it at #f2f2f2 and light at #1a1a1a, and the
-   vertical map paints it orange/red per surface. White text assumed a
-   mid-dark accent that only some verticals have — on brgen home, /live and
-   /session/new the accent IS #f2f2f2, so the primary "Post" button rendered
-   white on near-white at 1.12:1 and was simply invisible. Every other rule
-   painting on --accent already pairs it with --bg. */
+/* --accent-ink, not #fff. The accent is near-white in the dark scheme, so
+   white text on it once rendered the primary "Post" button at 1.12:1 and
+   made it invisible. --accent-ink is the ink every palette and vertical
+   pairs with its own accent. */
 .compose_button {
   display: flex;
   align-items: center;
@@ -377,11 +374,11 @@ main[role="main"] {
   flex-shrink: 0;
 }
 }
-/* Height published as a variable so anything else pinned to the bottom edge can
-   clear it instead of guessing. The nearby chat tab was flush to the corner and
-   landed on top of this bar's last item — the hamburger — on every surface that
-   has one. */
-:root { --tab-bar-h: 54px; }
+/* The tab bar's height is published as --tab-bar-h (app-root-tokens in
+   _dialect_tokens.scss, from --bar-height) so anything else pinned to the
+   bottom edge can clear it instead of guessing. The nearby chat tab was flush
+   to the corner and landed on this bar's last item. A 54px copy declared here
+   compiled before that token and never applied. */
 
 /* Hotkey chrome — flat toast (no shadow/blur) */
 .hotkey_help,

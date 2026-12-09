@@ -1,6 +1,6 @@
 // Classes the engine's own markup asked for and no stylesheet defined.
 //
-// Operator::CssCoverageLint measured 96 of these across the family on 2026-08-11 — the
+// A CSS coverage lint measured 96 of these across the family on 2026-08-11 — the
 // direction of CSS drift nothing had ever measured, while the register tracked only
 // the reverse (selectors with no markup). Each was a hook the author expected to do
 // something, on a live surface: shared/_pager renders from 19 call sites.
@@ -8,7 +8,7 @@
 // Rules here are deliberately minimal and token-only. No hex, no !important, no new
 // visual language: layout, spacing and type hierarchy from the tokens the app already
 // defines at :root, so a dialect switch carries these with it. Anything that wanted a
-// design decision rather than a default is left alone and stays in the lint's count.
+// design decision rather than a default is left alone.
 //
 // Fold these into the component stylesheets they belong to whenever those files are
 // next touched; this file exists so the gap was closed in one reviewable place.

@@ -10,15 +10,6 @@
   border-radius: var(--radius-small);
 }
 
-.store_promo_art__campaign {
-  grid-template-columns: 1fr;
-}
-
-.store_promo_art__tile,
-.store_promo_art__portrait {
-  grid-template-columns: 1fr;
-}
-
 .store_promo_art_copy {
   z-index: 1;
   display: flex;
@@ -126,19 +117,11 @@
   min-height: 460px;
 }
 
+/* Tile and portrait keep the matte and the bottom-set copy at every width;
+   from 768px their media fills the card behind it. */
 .store_promo_art__tile .store_promo_art_copy,
 .store_promo_art__portrait .store_promo_art_copy {
   justify-content: flex-end;
-}
-
-.store_promo_art__tile .store_promo_art_media,
-.store_promo_art__portrait .store_promo_art_media {
-  position: static;
-  inset: 0;
-}
-
-.store_promo_art__tile .store_promo_art_copy,
-.store_promo_art__portrait .store_promo_art_copy {
   background: var(--promo-matte);
 }
 

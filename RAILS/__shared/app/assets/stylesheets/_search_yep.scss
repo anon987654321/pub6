@@ -1,8 +1,7 @@
 /* vYroQxg — shared Yep-style search surface for every RAILS app. */
 /* scan: intentional-colors — exact reference palette and focus treatment.
    The pen's greys now read through the shared tokens (--search-bg field,
-   --border divider): same surface, one vocabulary (css_constitution
-   magic_hex / ScaleRatchet off_token_color). */
+   --border divider): same surface, one vocabulary. */
 
 .search {
   width: 480px;
@@ -46,7 +45,7 @@
 }
 
 /* The pen lifts the focused field with a shadow; the interface is flat
-   (__shared/README.md, design_contract_test), so grey turning white is the cue,
+   (pixel_perfection in MASTER/data/tokens.yml), so grey turning white is the cue,
    which is the larger half of the pen's own. */
 .search.focus,
 .search:focus-within,
@@ -150,8 +149,4 @@
   background: transparent;
   font: inherit;
   color: inherit;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .search { transition: none; }
 }
