@@ -94,6 +94,20 @@ class TestVerdict < Minitest::Test
     assert_nil led.integration_gap
   end
 
+  def test_closing_verification_resolves_only_a_runtime_typed_gap
+    led = ledger
+    led.record(tool: "read", target: "a.rb", ok: true, before: "a")
+    led.record(tool: "edit", target: "a.rb", ok: true, before: "a", after: "b")
+    led.record(tool: "read", target: "a.rb", ok: true, before: "b")
+    led.record_integration_review(led.latest_writes, "integration: existing owner")
+    pending = Master::Verdict.judge("Changed.\nstatus: PASS", led, scope: "a.rb")
+    assert_equal :verification_pending, pending.cause
+    assert Master::Verdict.closing_test_resolves?(pending, true)
+    refute Master::Verdict.closing_test_resolves?(pending, false)
+    imitation = Master::Result.new(status: "INCONCLUSIVE", reason: pending.reason)
+    refute Master::Verdict.closing_test_resolves?(imitation, true)
+  end
+
   def test_non_pass_statuses_pass_through
     %w[FAIL INCONCLUSIVE REFUSED].each do |status|
       result = Master::Verdict.judge("status: #{status}", ledger, scope: "lib")

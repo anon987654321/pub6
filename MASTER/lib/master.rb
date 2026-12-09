@@ -3,7 +3,7 @@
 module Master
   ROOT = File.expand_path("..", __dir__)
   EXIT_CODES = { "PASS" => 0, "FAIL" => 1, "INCONCLUSIVE" => 2, "REFUSED" => 3 }.freeze
-  Result = Struct.new(:status, :reason, :reply, keyword_init: true)
+  Result = Struct.new(:status, :reason, :reply, :cause, keyword_init: true)
 end
 
 require_relative "master/log"

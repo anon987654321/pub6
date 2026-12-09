@@ -241,7 +241,7 @@ module Master
 
       receipt = @ledger.since(first).receipts.last
       return closing unless Council.rejected_patch?(receipt) && closing.status == "INCONCLUSIVE" &&
-                            closing.reason.start_with?("council patch not accepted:")
+                            closing.cause == :council_review
 
       @council_feedback = { state: measured, reason: closing.reason, votes: receipt.output }
       @log.out("fix", "council rejected final diff; revising within remaining pass budget")
@@ -250,7 +250,7 @@ module Master
 
     # Only observed failed checks invite another repair, never absent tools or evidence.
     def revise_tests?(closing, measured, first)
-      return false unless closing.status == "INCONCLUSIVE" && closing.reason.end_with?("; no passing test run")
+      return false unless closing.status == "INCONCLUSIVE" && closing.cause == :verification_failed
 
       failures = @ledger.since(first).receipts.select do |receipt|
         receipt.run? && receipt.verification && !receipt.ok && receipt.exit == 1 && !receipt.output.to_s.empty?
@@ -267,7 +267,7 @@ module Master
     end
 
     def revise_surface?(closing, measured)
-      return false unless closing.reason.start_with?("rendered or listening evidence unavailable") && @visual_rejections&.any?
+      return false unless closing.cause == :perception_pending && @visual_rejections&.any?
 
       @visual_feedback = measured
       @log.out("fix", "visible defects in #{@visual_rejections.join(', ')}; revising within remaining pass budget")
@@ -582,7 +582,7 @@ module Master
       return result(worst, "the model reported #{worst}") if worst
       return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
       return result("INCONCLUSIVE", stop_reason) if stop_reason
-      return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run") unless verified
+      return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run", cause: :verification_failed) unless verified
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
       return result("INCONCLUSIVE", "unadmitted paths: #{@unadmitted.join(', ')}") if @unadmitted.any?
       evidence = @ledger.since(@first_receipt)
@@ -594,7 +594,7 @@ module Master
       return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}") if gap
 
       surfaces = unresolved_surfaces(remaining.files)
-      return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}") if surfaces.any?
+      return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}", cause: :perception_pending) if surfaces.any?
 
       open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !Verdict.closing_test_resolves?(o, verified) }
       return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
@@ -604,7 +604,7 @@ module Master
                                          paths: changed, specialists: @council, ledger: @ledger,
                                          required: evidence.removed_paths.any? || architecture_growth?(architecture) ||
                                                    evidence.receipts.any? { |r| r.tool == "council" })
-      return result("INCONCLUSIVE", council_gap) if council_gap
+      return result("INCONCLUSIVE", council_gap, cause: :council_review) if council_gap
 
       result("PASS", acceptance_summary(changed))
     end
@@ -667,6 +667,6 @@ module Master
       status.success? ? out : nil
     end
 
-    def result(status, reason) = Result.new(status: status, reason: reason, reply: "")
+    def result(status, reason, cause: nil) = Verdict.result(status, reason, "", cause: cause)
   end
 end

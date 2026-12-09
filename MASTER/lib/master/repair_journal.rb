@@ -95,7 +95,7 @@ module Master
     def pass_budget(limit)
       return [@state.fetch("passes_started"), @state.fetch("pass_limit")] if @state.key?("pass_limit")
 
-      # Older checkpoints recorded completed passes, not started attempts.
+      # Older checkpoints recorded the latest pass, not a durable budget.
       started = @state.fetch("pass", 0)
       limit = [limit, started].max
       checkpoint("baseline", pass_limit: limit, passes_started: started)

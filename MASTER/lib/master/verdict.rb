@@ -24,7 +24,7 @@ module Master
 
       check = ledger.verification
       if ledger.writes.any? && check.nil?
-        return result("INCONCLUSIVE", "changed #{ledger.written_paths.join(', ')}; #{UNVERIFIED}", reply)
+        return result("INCONCLUSIVE", "changed #{ledger.written_paths.join(', ')}; #{UNVERIFIED}", reply, cause: :verification_pending)
       end
 
       observed = ledger.receipts.select(&:observation?)
@@ -53,8 +53,7 @@ module Master
     end
 
     def closing_test_resolves?(outcome, verified)
-      verified && outcome.reason.start_with?("changed ") &&
-        outcome.reason.end_with?("; #{UNVERIFIED}")
+      verified && outcome.status == "INCONCLUSIVE" && outcome.cause == :verification_pending
     end
 
     def assess_claim(reply, ledger, check, observed)
@@ -78,6 +77,6 @@ module Master
       body.split(/\n\s*\n/).map(&:strip).reject(&:empty?).last.to_s
     end
 
-    def result(status, reason, reply) = Result.new(status: status, reason: reason, reply: reply)
+    def result(status, reason, reply, cause: nil) = Result.new(status: status, reason: reason, reply: reply, cause: cause)
   end
 end

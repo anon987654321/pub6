@@ -698,12 +698,15 @@ class TestFix < Minitest::Test
 
   def test_closing_feedback_indexes_only_runtime_verification
     repair = fix
-    closing = Master::Result.new(status: "INCONCLUSIVE", reason: "0 files changed; no passing test run", reply: "")
+    closing = Master::Result.new(status: "INCONCLUSIVE", reason: "0 files changed; no passing test run",
+                                 reply: "", cause: :verification_failed)
     @ledger.record(tool: "run", target: "model command", ok: false, exit: 1, output: "unverified failure")
     refute repair.send(:revise_tests?, closing, {}, 0)
 
     failure = @ledger.record(tool: "run", target: ".: rake test", ok: false, exit: 1,
                              verification: "test_suite", output: "verified failure")
+    imitation = Master::Result.new(status: "INCONCLUSIVE", reason: closing.reason, reply: "")
+    refute repair.send(:revise_tests?, imitation, {}, 0)
     assert repair.send(:revise_tests?, closing, {}, 0)
     context = repair.send(:test_feedback_context)
     assert_includes context, failure.id
