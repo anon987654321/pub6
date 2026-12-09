@@ -44,15 +44,15 @@ class EngineLayoutContractTest < Minitest::Test
     actual = EngineRoots.app_stylesheet_paths(RAILS_ROOT)
     assert_equal expected, actual
     assert_equal actual, EngineRoots.app_stylesheet_paths(RAILS_ROOT, css: true).grep(/\.scss\z/)
-    assert actual.any? { |path| path.include?("/engines/marketplace/engines/takeaway/") }
+    refute_empty actual
     Dir.mktmpdir do |root|
-      %w[brgen/app/assets/stylesheets/a.scss brgen/engines/radio/tv/app/assets/stylesheets/b.css brgen/app/assets/stylesheets/vendor/c.scss].each do |path|
+      %w[brgen/app/assets/stylesheets/a.scss brgen/engines/radio/tv/app/assets/stylesheets/b.css brgen/engines/marketplace/engines/takeaway/app/assets/stylesheets/takeaway.scss brgen/app/assets/stylesheets/vendor/c.scss].each do |path|
         full = File.join(root, path)
         FileUtils.mkdir_p(File.dirname(full))
         File.write(full, "")
       end
-      assert_equal %w[a.scss], EngineRoots.app_stylesheet_paths(root).map { |path| File.basename(path) }
-      assert_equal %w[a.scss b.css], EngineRoots.app_stylesheet_paths(root, css: true).map { |path| File.basename(path) }
+      assert_equal %w[a.scss takeaway.scss], EngineRoots.app_stylesheet_paths(root).map { |path| File.basename(path) }
+      assert_equal %w[a.scss takeaway.scss b.css], EngineRoots.app_stylesheet_paths(root, css: true).map { |path| File.basename(path) }
     end
   end
 
