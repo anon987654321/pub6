@@ -115,7 +115,7 @@ thin wrappers, because routing and the autoloader resolve them by bare name.
 
 On the JavaScript side, `frontend/hotwire.js` and `frontend/stimulus_boot.js` are
 the entry points. The Stimulus components are vendored, never fetched from a CDN,
-and the stimulus components check holds that line. Plain HTML must work without
+and the Stimulus runtime contract holds that line. Plain HTML must work without
 scripts, so every live search ships server-rendered content and its loading, empty
 and error states. Toggles answer with a redirect, and Turbo's morphing refresh makes
 that cheap.
@@ -164,14 +164,14 @@ for it. The public/private target contract is tested in
 ## Checking it
 
 ```zsh
-ruby RAILS/test/layout_contract_test.rb
-ruby RAILS/test/layout_contract_surfaces_test.rb
-ruby RAILS/test/design_contract_test.rb
-ruby RAILS/test/design_contract_components_test.rb
+ruby MASTER/tools/design_tokens.rb --check
 ruby MASTER/tools/rails/build_all_css.rb --check
-ruby MASTER/tools/rails/build_face_css.rb --check
-ruby MASTER/checks/runner.rb stimulus_components
-ruby MASTER/checks/runner.rb frontend_auditor
+ruby RAILS/test/engine_layout_contract_test.rb
+ruby RAILS/test/shared_chrome_source_contract_test.rb
+ruby RAILS/test/chrome_audit_flat_contract_test.rb
+ruby RAILS/test/surface_chrome_endgame_contract_test.rb
+ruby RAILS/__shared/test/services/frontend_auditor_test.rb
+node --test RAILS/test/stimulus_components_runtime_contract.test.mjs
 ```
 
 ## Fonts
@@ -244,7 +244,7 @@ Use the browser's native overlay primitives where they fit. Keep `--tap-min` int
 (shared_chrome.tap_min in MASTER/data/tokens.yml), visible focus, one reading measure, no
 duplicated nav, staged live arrivals, and explicit sponsored labeling. Avoid copying colors,
 gradients, radius values or visual chrome merely because another service uses them; those values
-remain owned by the pub4 design system and its operator.
+remain owned by this family's design system and its operator.
 
 ## Primary sources
 
