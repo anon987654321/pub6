@@ -49,7 +49,7 @@ class Takeaway::OrdersController < Takeaway::BaseController
       @order.save ? @order.calculate_totals! && true : false
     end
     if saved
-
+      flash[:takeaway_basket_placed] = @order.id
       redirect_to order_path(@order), notice: t("flash.takeaway.order_placed")
     else
       @menu_items = @restaurant.menu_items.available
