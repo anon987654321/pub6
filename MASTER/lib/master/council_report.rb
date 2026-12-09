@@ -12,7 +12,7 @@ module Master
       "proposals" => %w[proposals candidates],
       "critiques" => %w[critiques votes ballots views observations],
       "synthesis" => %w[basis synthesis parents qualified shortlist selected],
-      "evidence" => %w[model models specialists distinct_models editor engine source_sha256 screenshots status reason acceptance evidence]
+      "evidence" => %w[task_sha256 model models specialists distinct_models editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views]
     }.freeze
 
     def initialize(base:, root:, session:, env:, io:)
@@ -25,7 +25,7 @@ module Master
       args = args.dup
       source = args.index("--session")
       mission = args.index("--mission")
-      return usage if source && mission
+      return usage if (source && mission) || args.count("--session") > 1 || args.count("--mission") > 1
       if source
         args.delete_at(source)
         records = @session.receipts
@@ -75,7 +75,7 @@ module Master
         current = RepairJournal.current_record(base: @base)
         raise ArgumentError, "no current repair mission; use --session for this process" unless current
 
-        id, state = current
+        id = current.first
       end
       directory = File.join(File.realpath(@base), "repair", id)
       raise ArgumentError, "unsafe mission path" unless File.realpath(directory) == directory
@@ -84,7 +84,7 @@ module Master
         stat = File.lstat(path)
         raise ArgumentError, "mission directory must be private" unless stat.directory? && stat.uid == Process.euid && (stat.mode & 0o077).zero?
       end
-      state ||= private_state(directory)
+      state = private_state(directory)
       raise ArgumentError, "mission belongs to another checkout" unless state.fetch("root") == File.realpath(@root)
 
       identity = { source: "repair mission", mission: id, head: state.fetch("head"), phase: state.fetch("phase"),

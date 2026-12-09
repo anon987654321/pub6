@@ -59,6 +59,17 @@ class TestCouncilReport < Minitest::Test
     assert_equal false, result.fetch("reviews").first.fetch("recorded_ok")
   end
 
+  def test_incomplete_exchange_is_not_reported_as_completed_review
+    @session.record(tool: "council", target: "lead", ok: false,
+      output: JSON.generate(status: "INCONCLUSIVE", proposals: { design: ["Preserve original"] }, reason: "ballot unavailable"))
+    _, result = run_report("last", "--session")
+    row = result.fetch("reviews").first
+    assert_equal false, row.fetch("recorded_ok")
+    assert_equal "INCONCLUSIVE", row.dig("judgment", "status")
+    assert_equal ["Preserve original"], row.dig("judgment", "proposals", "design")
+    refute row.fetch("judgment").key?("qualified")
+  end
+
   def test_private_journal_reader_cannot_append
     Dir.mktmpdir do |dir|
       writer = Master::Ledger.new(dir: dir)
