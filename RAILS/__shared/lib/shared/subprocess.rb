@@ -45,49 +45,63 @@ module Shared
         completed = false
         begin
           stdin.close
-          readers = streams.map do |io|
-            Thread.new { io.read }.tap { |thread| thread.report_on_exception = false }
-          end
-
+          readers = start_readers(streams)
           unless wait_for(waiter, deadline)
             raise TimeoutError, "process timed out after #{seconds.round(3)}s: #{command_label(command)}"
           end
 
-          readers.each_with_index do |reader, index|
-            remaining = deadline - monotonic
-            stream = opener == :popen2e ? "output" : (index.zero? ? "stdout" : "stderr")
-            unless remaining.positive? && reader.join(remaining)
-              raise TimeoutError, "process timed out waiting for #{stream}: #{command_label(command)}"
-            end
-          end
-
+          join_readers(readers, deadline, opener, command)
           completed = true
-          if opener == :popen2e
-            [readers.first.value, waiter.value]
-          else
-            [readers[0].value, readers[1].value, waiter.value]
-          end
+          [*readers.map(&:value), waiter.value]
         ensure
-          unless completed
-            terminate_group(waiter.pid)
-            readers.each do |reader|
-              reader.kill if reader.alive?
-              begin
-                reader.join
-              rescue IOError, SystemCallError
-                nil
-              end
-            end
-          end
-          [stdin, *streams].each do |io|
-            io.close unless io.closed?
-          rescue IOError, SystemCallError
-            nil
-          end
+          abandon(waiter, readers) unless completed
+          close_streams([stdin, *streams])
         end
       end
     end
     private_class_method :capture_with
+
+    # One thread per stream, so a full stderr pipe cannot stall stdout.
+    def start_readers(streams)
+      streams.map { |io| Thread.new { io.read }.tap { |thread| thread.report_on_exception = false } }
+    end
+    private_class_method :start_readers
+
+    # The process has exited; its streams get what is left of the deadline. A
+    # descendant still holding a pipe open is a timeout like any other.
+    def join_readers(readers, deadline, opener, command)
+      readers.each_with_index do |reader, index|
+        remaining = deadline - monotonic
+        next if remaining.positive? && reader.join(remaining)
+
+        stream = opener == :popen2e ? "output" : %w[stdout stderr][index]
+        raise TimeoutError, "process timed out waiting for #{stream}: #{command_label(command)}"
+      end
+    end
+    private_class_method :join_readers
+
+    # Called on any early exit: kill the whole group, then stop the readers.
+    def abandon(waiter, readers)
+      terminate_group(waiter.pid)
+      readers.each do |reader|
+        reader.kill if reader.alive?
+        begin
+          reader.join
+        rescue IOError, SystemCallError
+          nil
+        end
+      end
+    end
+    private_class_method :abandon
+
+    def close_streams(ios)
+      ios.each do |io|
+        io.close unless io.closed?
+      rescue IOError, SystemCallError
+        nil
+      end
+    end
+    private_class_method :close_streams
 
     def wait_for(waiter, deadline)
       remaining = deadline - monotonic
