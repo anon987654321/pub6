@@ -29,17 +29,19 @@ module Master
 
         Dir.mktmpdir("master-speech-") do |dir|
           mixed = File.join(dir, "house.wav")
-          input = if File.basename(engine) == "edge-tts"
-                    ["-f", "concat", "-safe", "0", "-i", edge_lines(runner, engine, language, words, dir)]
-                  else
-                    raw = File.join(dir, "native.wav")
-                    run!(runner, speech_argv(engine, language, words, raw, dir, env), dir)
-                    ["-i", raw]
-                  end
+          input = synthesis_input(runner, engine, language, words, dir, env)
           run!(runner, [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", *input,
                         "-af", HOUSE_CHAIN, "-ar", "24000", "-c:a", "pcm_s16le", mixed], dir)
           publish_wav!(path, mixed)
         end
+      end
+
+      def synthesis_input(runner, engine, language, words, dir, env)
+        return ["-f", "concat", "-safe", "0", "-i", edge_lines(runner, engine, language, words, dir)] if File.basename(engine) == "edge-tts"
+
+        raw = File.join(dir, "native.wav")
+        run!(runner, speech_argv(engine, language, words, raw, dir, env), dir)
+        ["-i", raw]
       end
 
       # Renders, plays and discards a live reply.
@@ -59,12 +61,26 @@ module Master
       def edge_lines(runner, engine, language, words, dir)
         lines = Shaping.performance(words, language).each_with_index.to_a
         parts = lines.each_slice(EDGE_PARALLEL).flat_map do |slice|
-          slice.map do |line, index|
+          workers = slice.map do |line, index|
             part = File.join(dir, format("line-%03d.mp3", index))
             argv = [engine, "--voice", EDGE_VOICES.fetch(language), format("--rate=%+d%%", line.rate),
                     format("--pitch=%+dHz", line.pitch), "--text=#{line.text}", "--write-media", part]
-            [part, Thread.new { run!(runner, argv, dir) }]
-          end.map { |part, thread| thread.join && part }
+            [part, Thread.new do
+              Thread.current.report_on_exception = false
+              begin
+                run!(runner, argv, dir)
+                nil
+              rescue StandardError => error
+                error
+              end
+            end]
+          end
+          # Join the entire batch before reporting a failure or removing its
+          # temporary directory. A failed line cannot leave sibling writers.
+          errors = workers.map { |_, worker| worker.value }.compact
+          raise errors.first unless errors.empty?
+
+          workers.map(&:first)
         end
         list = File.join(dir, "lines.txt")
         File.write(list, parts.map { |part| "file '#{part}'\n" }.join)

@@ -228,6 +228,39 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- Historical restore and screenshot branches: the current Rails-owned capture,
+  MASTER perception, browser engines, reciprocal council and fixed
+  verification paths supersede the former 1,500–2,100-path restorations.
+  Preserve their screenshots and historical receipts in Git history, not a
+  second active capture tree. The new capture checks reject production,
+  missing isolation, wrong origin, HTTP errors and incomplete crawls;
+  preserve stale evidence on incomplete runs. At `dcb2ab3` the six affected
+  suites passed 75 tests / 539 assertions; live browser acceptance remains open.
+- The old GLM JavaScript gateway has no admitted private/local execution
+  proof and duplicates the current provider gateway and synthetic tool probe.
+  Do not add an unbounded external SDK relay or certify its mocked syntax
+  checks as live model acceptance.
+- The STUDIO parity branch's historical archive and source images remain
+  in Git history. Do not reintroduce the old subject tree or republish private
+  training data. Current consent and likeness gates apply.
+
+- STUDIO training packaging: `33ed12e`, private snapshot checked against
+  the source digest; README excluded from hash and archive; symlink and
+  changed-input regressions. Off-host Ruby 3.3.8: 23 training tests / 91
+  assertions, 6 audio tests / 19 assertions, 15 profile tests / 86
+  assertions after restoring owner-only checkout modes; no failures,
+  errors or skips. No provider calls or media uploads. Existing audio and
+  photographic craft implementations supersede the historical branch.
+  Its replacement finals, source removals, demo and unapproved subject
+  plans remain in history, not promoted; consent and editorial acceptance
+  are still required.
+- Three historical BIZ draft workflow branches preserve their evidence
+  stubs, dated funding research and release checklist in Git history.
+  Do not restore retired draft/build paths or treat old research as a
+  current eligibility decision. The current verifier owns structural,
+  arithmetic and editorial checks; claim-level evidence, legal and
+  visual approval remain separate, as recorded under #34.
+
 - Reconciled the December proposal branches into the existing #31–34/#40
   execution index, preserving their source in Git history rather than adding
   competing proposal files. The individual acceptance items remain open.

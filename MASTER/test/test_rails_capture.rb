@@ -86,14 +86,63 @@ class TestRailsCapture < Minitest::Test
     [[false, true], [true, false]].each do |complete, survives|
       File.write(old, "png")
       capture = Master::RailsCapture.new(root: @dir, app: "RAILS/city", ledger: @ledger, server: Struct.new(:port).new(1), browser: Object.new)
-      capture.define_singleton_method(:crawl) { |*| @complete = complete; [] }
+      capture.define_singleton_method(:crawl) { |*| @complete = complete; [{ tracked: nil }] }
+      capture.define_singleton_method(:dedupe) { |*| nil }
       capture.define_singleton_method(:layer) { |*| [] }
       capture.define_singleton_method(:write_manifest) { |*| File.join(@out, "m.json").tap { File.write(_1, "{}") } }
       outcome = capture.run
       assert_equal ["RAILS/test/screenshots/screenshot_city_city_no_old.png"], outcome[:stale]
       assert_equal survives, File.exist?(old), "complete=#{complete}"
+      assert_equal complete ? "PASS" : "INCONCLUSIVE", outcome.fetch(:status)
+      assert_equal complete, @ledger.receipts.last.ok
     end
     assert File.exist?(foreign), "a name outside the capture scheme is never deleted"
+  end
+
+  def test_real_capture_requires_isolation_and_never_runs_on_production
+    capture = Master::RailsCapture.allocate
+    capture.instance_variable_set(:@out, File.join(@dir, "capture"))
+    Master::ProductionHost.stub(:detected?, true) do
+      assert_match(/prohibited/, assert_raises(ArgumentError) { capture.run }.message)
+    end
+    Master::ProductionHost.stub(:detected?, false) do
+      previous = ENV.delete("MASTER_BROWSER_ISOLATED")
+      assert_match(/network-isolated/, assert_raises(ArgumentError) { capture.run }.message)
+    ensure
+      ENV["MASTER_BROWSER_ISOLATED"] = previous
+    end
+    refute File.exist?(capture.out)
+  end
+
+  def test_capture_refuses_wrong_origin_and_http_error_before_observation
+    capture = Master::RailsCapture.allocate
+    capture.instance_variable_set(:@domain, "city.no")
+    capture.instance_variable_set(:@hosts, ["city.no"])
+    [["https://outside.example/", 200], ["http://city.no:9876/", 200],
+     ["http://unlisted.city.no:1234/", 200], ["http://city.no:1234/", 404]].each do |url, status|
+      page = Object.new
+      page.define_singleton_method(:command) { |*| }
+      page.define_singleton_method(:go_to) { |_| }
+      page.define_singleton_method(:current_url) { url }
+      page.define_singleton_method(:network) { Struct.new(:status).new(status) }
+      closed = false
+      page.define_singleton_method(:close) { closed = true }
+      browser = Object.new
+      browser.define_singleton_method(:create_page) { page }
+      assert_raises(ArgumentError) { capture.send(:visit, browser, "http://city.no:1234/", 390, 844, true, "dark") }
+      assert closed
+    end
+  end
+
+  def test_capture_builds_only_for_an_app_that_owns_a_sass_pipeline
+    capture = Master::RailsCapture.allocate
+    capture.instance_variable_set(:@app_dir, @dir)
+    refute capture.send(:sass_pipeline?)
+    lock = File.join(@dir, "Gemfile.lock")
+    File.write(lock, "GEM\n  specs:\n    rails (8.0.0)\n")
+    refute capture.send(:sass_pipeline?)
+    File.write(lock, "GEM\n  specs:\n    dartsass-rails (0.5.1)\n")
+    assert capture.send(:sass_pipeline?)
   end
 
   def test_every_inventory_host_is_a_crawl_root
@@ -189,7 +238,8 @@ class TestRailsCapture < Minitest::Test
     refute Master::RailsCapture.stale_assets?(Time.now - 120, []), "no sources"
     assert Master::RailsCapture.stale_assets?(Time.now - 120, [source])
     refute Master::RailsCapture.stale_assets?(Time.now, [source])
-    refute Master::RailsCapture.stale_assets?(nil, [source]), "an app without builds has nothing to rebuild"
+    assert Master::RailsCapture.stale_assets?(nil, [source]), "missing compiled assets must be built"
+    refute Master::RailsCapture.stale_assets?(nil, [])
   end
 
   def test_operator_decisions_recorded_in_source_reach_the_brief

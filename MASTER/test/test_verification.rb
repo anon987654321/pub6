@@ -47,6 +47,39 @@ class TestVerification < Minitest::Test
     end
   end
 
+  def test_product_suite_cannot_certify_unowned_paths
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "MASTER"))
+      File.write(File.join(dir, "MASTER/Rakefile"), "")
+      calls = []
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) { |argv, directory:| calls << [directory, argv]; true }
+      log = quiet_log
+      verifier = Master::Verification.new(root: dir, tools: tools, log: log)
+      refute verifier.run(%w[MASTER/a.rb orphan/a.rb])
+      assert_equal [["MASTER", %w[rake test]]], calls
+      assert_includes log.lines, "fix0: verify orphan/a.rb: no applicable test owner"
+
+      FileUtils.mkdir_p(File.join(dir, "other"))
+      File.write(File.join(dir, "other/Rakefile"), "")
+      calls.clear
+      assert verifier.run(%w[MASTER/a.rb other/a.rb])
+      assert_equal [["MASTER", %w[rake test]], ["other", %w[rake test]]], calls
+    end
+  end
+
+  def test_native_suite_cannot_certify_unowned_paths
+    Dir.mktmpdir do |dir|
+      zone = "OPENBSD/mirror/var/nsd/zones/master/example.org.zone"
+      write_native_config_fixtures(dir, { zone: zone })
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) { |_, directory:| true }
+      verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
+      assert verifier.run([zone])
+      refute verifier.run([zone, "orphan/a.rb"])
+    end
+  end
+
   def test_standalone_projects_verify_nearest_owner_not_root
     Dir.mktmpdir do |dir|
       markers = %w[Rakefile alpha/Rakefile beta/bin/rails beta/Rakefile]

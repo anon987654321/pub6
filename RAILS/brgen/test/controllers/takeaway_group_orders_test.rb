@@ -135,9 +135,33 @@ class TakeawayGroupOrdersTest < ActionDispatch::IntegrationTest
     patch takeaway.group_order_path(@order.group_token), params: { menu_item_id: @salad.id, quantity: 1 }
 
     shares = Takeaway::Order.includes(order_items: :user).find(@order.id).shares
-    assert_equal 18_000, shares[@host.id] || shares[nil]
+    assert_equal 18_000, shares.fetch(@host.id)
+    refute shares.key?(nil)
     assert_equal 12_000, shares[@colleague.id]
   end
+  test "invalid group quantities never change the ticket" do
+    @order.open_group!
+    sign_in_as(@colleague)
+    total = @order.reload.total_cents
+    [0, -1, "1.5", "bad", Takeaway::OrderItem::MAX_QUANTITY + 1, 999_999_999].each do |quantity|
+      assert_no_difference -> { @order.order_items.count } do
+        patch takeaway.group_order_path(@order.group_token), params: { menu_item_id: @salad.id, quantity: quantity }
+      end
+      assert_redirected_to takeaway.group_order_path(@order.group_token)
+      assert_equal total, @order.reload.total_cents
+    end
+  end
+
+  test "the host cannot remove the final line" do
+    @order.open_group!
+    sign_in_as(@host)
+    line = @order.order_items.first
+    assert_no_difference -> { @order.order_items.count } do
+      delete takeaway.group_order_path(@order.group_token, line_id: line.id)
+    end
+    assert_redirected_to takeaway.group_order_path(@order.group_token)
+  end
+
   test "a group order cannot add a menu item that is unavailable" do
     unavailable = Takeaway::MenuItem.create!(
       restaurant: @restaurant, name: "Sold out", price_cents: 9_900, available: false

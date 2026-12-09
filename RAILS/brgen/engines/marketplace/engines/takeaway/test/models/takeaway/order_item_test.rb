@@ -30,6 +30,18 @@ class Takeaway::OrderItemTest < ActiveSupport::TestCase
     end
   end
 
+  test "new lines default to the host and enforce the shared quantity ceiling" do
+    ActsAsTenant.with_tenant(@city) do
+      maximum = Takeaway::OrderItem::MAX_QUANTITY
+      line = build_line(quantity: maximum)
+      assert line.valid?, line.errors.full_messages.to_sentence
+      assert_equal @buyer.id, line.user_id
+      assert_equal @dish.price_cents * maximum, line.subtotal_cents
+      assert_not build_line(quantity: maximum + 1).valid?
+      assert_not build_line(quantity: 1.5).valid?
+    end
+  end
+
   test "a dish that is sold out, or from a closed restaurant, cannot be ordered" do
     ActsAsTenant.with_tenant(@city) do
       @dish.update!(available: false)

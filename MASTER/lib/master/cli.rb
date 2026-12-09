@@ -119,7 +119,7 @@ module Master
       handler = FINISHED_COMMANDS[command]
       return finish(send(handler, paths)) if handler
 
-      Log.out("master", "unknown command #{command}; see master help")
+      Log.out("master", "unknown command #{command}; see master help", io: @io)
       1
     end
 
@@ -146,7 +146,8 @@ module Master
       staged = deploy_master(args)
       return staged if staged
       if [["--release"], %w[--release --migrate]].include?(args.drop(1))
-        sha = Deploy::RailsRelease.new(root: @root, app: args.first, io: @io, ledger: @ledger, migrate: args.include?("--migrate")).run
+        release = args.first == "master" ? Deploy::MasterWebRelease : Deploy::RailsRelease
+        sha = release.new(root: @root, app: args.first, io: @io, ledger: @ledger, migrate: args.include?("--migrate")).run
         return Result.new(status: "PASS", reason: "#{args.first} released at #{sha}; health verified after restart", reply: "")
       end
       unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")
@@ -155,7 +156,7 @@ module Master
 
       require_relative "release_plan"
       Deploy::ReleasePlan.new(root: @root, io: @io).run(args.first)
-      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; release Rails apps one at a time with deploy APP --release", reply: "")
+      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; release each app alone with deploy APP --release", reply: "")
     rescue ArgumentError, KeyError, SystemCallError, Psych::Exception => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     rescue Deploy::RailsRelease::Failure => e

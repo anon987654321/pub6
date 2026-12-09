@@ -170,6 +170,8 @@ class Takeaway::OrderTest < ActiveSupport::TestCase
       assert_equal "Ekstra", copy.special_instructions
       assert_equal 1, copy.order_items.size
       built = copy.order_items.first
+      assert built.valid?, built.errors.full_messages.to_sentence
+      assert_equal @buyer.id, built.user_id
       assert_equal soup.id, built.menu_item_id
       assert_equal 2, built.quantity
       assert_equal 11_000, built.unit_price_cents

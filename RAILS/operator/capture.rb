@@ -199,6 +199,11 @@ module Master
     attr_reader :out
 
     def run
+      raise ArgumentError, "Rails capture is prohibited on vm23" if ProductionHost.detected?
+      unless @browser || ENV["MASTER_BROWSER_ISOLATED"] == "1"
+        raise ArgumentError, "Rails capture requires a network-isolated development host"
+      end
+
       FileUtils.mkdir_p(@out)
       FileUtils.mkdir_p(File.join(@root, SCREENSHOTS))
       fresh_assets unless @server
@@ -217,11 +222,12 @@ module Master
       ours = @hosts.map { |host| self.class.slug(@app, "http://#{host}/") }
       stale = Dir[File.join(@root, SCREENSHOTS, "screenshot_#{@app}_*.png")].map { |f| f.delete_prefix("#{@root}/") }
                 .select { |f| ours.any? { |slug| File.basename(f, ".png").start_with?("screenshot_#{slug}") } } - tracked
-      stale.each { |file| File.delete(File.join(@root, file)) } if @complete
-      @ledger.record(tool: "perceptual_capture", target: "RAILS/#{@app}", ok: pages.any?,
+      complete = @complete && pages.any?
+      stale.each { |file| File.delete(File.join(@root, file)) } if complete
+      @ledger.record(tool: "perceptual_capture", target: "RAILS/#{@app}", ok: complete,
                      after: Digest::SHA256.file(manifest).hexdigest,
-                     output: "#{pages.size} route shapes, #{VIEWS.size} views each, evidence #{@out.delete_prefix("#{@root}/")}")
-      { status: pages.any? ? "PASS" : "INCONCLUSIVE", pages: pages.size, evidence: @out, tracked: tracked, stale: stale, removed: @complete }
+                     output: "#{complete ? 'complete' : 'incomplete'} crawl, #{pages.size} route shapes, #{VIEWS.size} views each, evidence #{@out.delete_prefix("#{@root}/")}")
+      { status: complete ? "PASS" : "INCONCLUSIVE", pages: pages.size, evidence: @out, tracked: tracked, stale: stale, removed: complete }
     ensure
       browser&.quit unless @browser
       stop_server
@@ -230,7 +236,7 @@ module Master
     # Compiled stylesheets older than any source would photograph the page as it
     # was before the change under review, so they are rebuilt first.
     def self.stale_assets?(built, sources)
-      !built.nil? && sources.any? { |path| File.mtime(path) > built }
+      sources.any? { |path| built.nil? || File.mtime(path) > built }
     end
 
     # Source comments that record an operator's decision: "(operator, 2026-09-25: ...)".
@@ -254,6 +260,9 @@ module Master
     def fresh_assets
       raise ArgumentError, "Rails capture is prohibited on vm23" if ProductionHost.detected?
 
+      # The MASTER face serves its own assets and has no Sass pipeline.
+      return unless sass_pipeline?
+
       built = Dir[File.join(@app_dir, "app", "assets", "builds", "*.css")].map { |path| File.mtime(path) }.min
       sources = Dir[File.join(@app_dir, "{app,engines}", "**", "*.{scss,sass}"),
                     File.join(@root, "RAILS", "__shared", "app", "**", "*.{scss,sass}")]
@@ -263,6 +272,11 @@ module Master
       @io.puts "capture: stylesheets changed since the last build; rebuilding"
       ok = system({ "RAILS_ENV" => "development" }, "bin/rails", "dartsass:build", chdir: @app_dir, out: log, err: log)
       raise ArgumentError, "RAILS/#{@app} stylesheet build failed; see #{log}" unless ok
+    end
+
+    def sass_pipeline?
+      lock = File.join(@app_dir, "Gemfile.lock")
+      File.file?(lock) && File.foreach(lock).any? { |line| line.match?(/^    dartsass-rails \(/) }
     end
 
     def new_browser
@@ -288,7 +302,7 @@ module Master
     end
 
     def up?(port)
-      Net::HTTP.start("127.0.0.1", port, open_timeout: 1, read_timeout: 5) { |http| http.get("/up").code.to_i < 500 }
+      Net::HTTP.start("127.0.0.1", port, open_timeout: 1, read_timeout: 5) { |http| http.get("/up").code.to_i == 200 }
     rescue SystemCallError, Net::OpenTimeout, Net::ReadTimeout, EOFError
       false
     end
@@ -367,9 +381,24 @@ module Master
       page.command("Emulation.setEmulatedMedia", features: [{ name: "prefers-reduced-motion", value: "reduce" },
                                                             { name: "prefers-color-scheme", value: theme }])
       page.go_to(url)
+      validate_navigation!(page, url)
       settle(page)
+      validate_navigation!(page, url)
       page.evaluate("document.documentElement.setAttribute('data-theme', '#{theme}')")
       page
+    rescue StandardError
+      page&.close
+      raise
+    end
+
+    def validate_navigation!(page, url)
+      final = URI(page.current_url)
+      expected = URI(url)
+      unless final.scheme == "http" && final.port == expected.port && @hosts.include?(final.host) &&
+             self.class.same_site?(final.to_s, @domain) && final.userinfo.nil?
+        raise ArgumentError, "capture left its local development origin"
+      end
+      raise ArgumentError, "capture HTTP status #{page.network.status.inspect}" unless page.network.status == 200
     end
 
     def settle(page)
@@ -387,11 +416,14 @@ module Master
       tracked = File.join(SCREENSHOTS, "screenshot_#{slug}.png")
       first.screenshot(path: File.join(@root, tracked))
       first.close
+      first = nil
       views = VIEWS.to_h { |view, spec| [view, capture_view(browser, final_url, slug, view, *spec)] }
       { url: final_url, final_url:, status:, slug:, tracked:, links:, views: }
     rescue StandardError => e
       @io.puts "capture: #{url} failed #{e.class}: #{e.message}"
       nil
+    ensure
+      first&.close
     end
 
     def capture_view(browser, url, slug, view, width, height, mobile, theme)
@@ -417,8 +449,9 @@ module Master
         sleep 0.3
         shots << File.join(@out, "#{slug}-#{view}-#{index + 1}.png").tap { |file| page.screenshot(path: file) }
       end
-      page.close
       { consent_rejected: consent, modal: (modal if File.exist?(modal)), screens: slices, captured: shots.size, ledger:, shots: }
+    ensure
+      page&.close
     end
 
     # Near-identical published screenshots (an empty state reached by several
@@ -465,7 +498,7 @@ module Master
     def write_manifest(pages, onions)
       File.join(@out, "manifest.json").tap do |file|
         File.write(file, JSON.pretty_generate(app: @app, domain: @domain, captured_at: Time.now.utc.iso8601,
-                                              views: VIEWS, pages:, onions:))
+                                              complete: @complete && pages.any?, views: VIEWS, pages:, onions:))
         @decisions = self.class.decisions(@root, @app)
         File.write(File.join(@out, "decisions.md"),
                    "# Operator decisions recorded in RAILS/#{@app} and __shared\n\n#{@decisions.map { |d| "- #{d}\n" }.join}")

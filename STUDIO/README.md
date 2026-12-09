@@ -15,4 +15,5 @@ ruby STUDIO/repligen/bin/studio
 Final named stills and promo cuts are `SELFIE_*` and `PROMO_*`; raw and graded
 intermediates remain local. `selfie.rb` runs the configured editorial review gate
 and writes a receipt; `rake -f STUDIO/repligen/Rakefile review` reruns it over
-delivered assets.
+delivered assets. Gallery interaction and accessibility checks live in
+`repligen/test/selfies_gallery_test.rb`; rendering alone is not acceptance.

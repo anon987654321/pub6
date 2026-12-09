@@ -44,20 +44,15 @@ module Master
 
       roots = files.map { |path| path.split("/").first }.uniq
       entries, ui_apps, unowned = verification_plan(files, roots)
-      if entries.empty?
-        native = verify_openbsd(files)
-        if native.empty?
-          @log.out("fix", "no applicable test command found")
-          return false
-        end
-        return native.all?
-      end
-
       # Evaluate every independent suite even when an earlier one fails.
       results = entries.uniq.map { |entry| verify(*entry) }
       ui_apps.each { |directory, _, _| results << verify_system(directory) }
       native = verify_openbsd(files)
       results.concat(native)
+      if results.empty?
+        @log.out("fix", "no applicable test command found")
+        return false
+      end
       # Another product suite cannot certify an unverified host-image scope.
       results << false if roots.include?("OPENBSD") && native.empty?
       results << false unless unowned.empty?
@@ -79,11 +74,13 @@ module Master
                     .select { |directory, _, _| files.any? { |path| system_scope?(path, directory) } }
       entries += ui_apps.map { |directory, _, marker| [directory, RAILS_ASSET_BUILD, marker] }
       entries += apps
-      unowned = []
-      if entries.empty? && !roots.include?("OPENBSD")
-        entries, unowned = local_entries(files)
-        unowned.each { |path| @log.out("fix", "verify #{path}: no applicable test owner") }
+      local_files = files.reject do |path|
+        owner = path.split("/").first
+        PRODUCT.key?(owner) || owner == "OPENBSD"
       end
+      local, unowned = local_entries(local_files)
+      entries += local
+      unowned.each { |path| @log.out("fix", "verify #{path}: no applicable test owner") }
       [entries, ui_apps, unowned]
     end
 

@@ -1,10 +1,8 @@
 # frozen_string_literal: true
 
 # The two guards items and outfits both need. Each fetches its record with an
-# unscoped find, so each has to answer the same pair of questions: may this
-# viewer change the record, and may they see it at all. The two controllers
-# carried identical answers, down to the flash key; only the record and the
-# index they bounce to differed, so those are the arguments.
+# unscoped find, so each answers the same pair of questions: may this viewer
+# change the record, and may they see it at all.
 #
 # WardrobeItemsController deliberately keeps its own ownership guard: it fetches
 # without preloading the owner, and its comment records why the comparison there

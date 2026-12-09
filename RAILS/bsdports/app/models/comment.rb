@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 class Comment < ApplicationRecord
-  # Engine-ize Shared
   include Shared::Reactable
   include Shared::Notifiable
   include Shared::CommentThreading

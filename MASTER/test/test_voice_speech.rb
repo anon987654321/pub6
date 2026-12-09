@@ -47,6 +47,33 @@ class TestVoiceSpeech < Minitest::Test
     end
   end
 
+  def test_failed_edge_line_waits_for_other_workers_before_cleanup
+    Dir.mktmpdir do |dir|
+      %w[edge-tts ffmpeg].each { |name| File.write(File.join(dir, name), ""); File.chmod(0o700, File.join(dir, name)) }
+      runner = Object.new
+      completed = Queue.new
+      workdirs = Queue.new
+      runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+        workdirs << cwd
+        if argv.any? { |arg| arg.start_with?("--text=It works!") }
+          ["", 1]
+        else
+          sleep 0.02
+          File.binwrite(argv.last, "synthetic")
+          completed << argv.last
+          ["", 0]
+        end
+      end
+      target = File.join(dir, "speech.wav")
+      assert_raises(IOError) do
+        Speech.render_file(target, text: "It works! Is it lively?", env: { "PATH" => dir }, runner:)
+      end
+      assert_operator completed.size, :>=, 1
+      refute File.exist?(target)
+      refute File.exist?(workdirs.pop)
+    end
+  end
+
   def test_engine_choice_keeps_speech_local_when_asked
     Dir.mktmpdir do |dir|
       %w[edge-tts say ffmpeg].each { |name| File.write(File.join(dir, name), ""); File.chmod(0o700, File.join(dir, name)) }

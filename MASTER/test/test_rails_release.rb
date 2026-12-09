@@ -210,6 +210,58 @@ class TestRailsRelease < Minitest::Test
     refute fake.scripts.any? { |s| s.include?("db:migrate:primary") || s.include?("mv app app.prev") }
   end
 
+  FACE = %(<meta name="master-runtime" content="preview"><title>face</title>)
+
+  # The MASTER face through the same host steps; health reads the live page.
+  def master_release(fake, pages: nil, migrate: false)
+    out = StringIO.new
+    clock = Time.utc(2026, 12, 9, 22)
+    subject = Deploy::MasterWebRelease.new(root: @root, app: "master", io: out, runner: fake, sleeper: ->(_) { clock += 30 },
+                                           clock: -> { clock }, migrate:)
+    staged = File.join(@root, "work", "staged")
+    FileUtils.mkdir_p(File.join(staged, "RAILS", "master"))
+    File.write(File.join(staged, "RAILS", "master", "index.html"), FACE)
+    subject.define_singleton_method(:pinned_revision) { "b" * 40 }
+    subject.define_singleton_method(:build) { @staged = staged }
+    subject.define_singleton_method(:boot_check) { nil }
+    live = pages || [FACE.sub("preview", "connected")]
+    subject.define_singleton_method(:public_get) { |path| path == "/up" ? [200, "ok"] : [200, live.size > 1 ? live.shift : live.first] }
+    [subject.run, out.string]
+  rescue Deploy::RailsRelease::Failure => e
+    [e, out.string]
+  end
+
+  def master_host(overrides = {}) = host({ /rcctl ls on/ => ["master\nsshd\n", true] }.merge(overrides))
+
+  def test_the_master_face_swaps_its_release_tree_and_proves_the_live_page
+    fake = master_host
+    sha, out = master_release(fake)
+    assert_equal "b" * 40, sha
+    assert fake.scripts.any? { |s| s.include?("cd /home/dev/master && rm -rf release.new") }
+    assert_includes fake.scripts, "doas sh -ec 'cd /home/dev/master && rm -rf release.prev && mv release release.prev && mv release.new release'"
+    check = fake.scripts.find { |s| s.include?("command -v falcon") }
+    assert_includes check, "cd /home/dev/master/release.new/RAILS/master"
+    assert_includes check, "BUNDLE_GEMFILE=/home/dev/master/release.new/RAILS/master/Gemfile BUNDLE_PATH=/home/brgen/.bundle/gems"
+    assert_equal ["doas rcctl restart master"], fake.scripts.grep(/rcctl restart/)
+    assert_includes out, "health0: ai.city.no answers /up and serves this revision's face"
+    refute fake.scripts.any? { |s| s.include?("/home/dev/pub6") }, "the face carries its own MASTER source"
+  end
+
+  def test_a_master_face_still_serving_the_old_page_is_rolled_back
+    fake = master_host
+    error, out = master_release(fake, pages: ["<html>old face</html>"])
+    assert_includes error.message, "previous release restored"
+    assert_includes fake.scripts, "doas sh -ec 'cd /home/dev/master && rm -rf release.failed && mv release release.failed && mv release.prev release'"
+    assert_includes out, "rollback0: master restarted"
+  end
+
+  def test_the_master_face_refuses_migrate_before_touching_the_host
+    fake = master_host
+    error, = master_release(fake, migrate: true)
+    assert_includes error.message, "no database"
+    assert_empty fake.calls
+  end
+
   def test_a_disabled_service_is_not_started
     fake = host(/rcctl ls on/ => ["sshd\n", true])
     error, = release(fake)

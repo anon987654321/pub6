@@ -25,11 +25,16 @@ class Takeaway::GroupOrdersController < Takeaway::BaseController
   def update
     order = joinable_order or return
 
+    raw = params[:quantity].to_s
+    quantity = raw.to_i
+    unless raw.match?(/\A[0-9]{1,9}\z/) && quantity.between?(1, Takeaway::OrderItem::MAX_QUANTITY)
+      return redirect_to(group_order_path(order.group_token), alert: t("takeaway.basket_changed"))
+    end
+
     changed = order.with_lock do
       next false unless order.joinable?
 
       item = order.strict_safe(:restaurant).menu_items.available.find(params.require(:menu_item_id))
-      quantity = params[:quantity].to_i.clamp(1, 20)
       order.order_items.create!(menu_item: item, quantity: quantity,
                                 unit_price_cents: item.price_cents, user: Current.user)
       recalculate(order)
@@ -48,10 +53,14 @@ class Takeaway::GroupOrdersController < Takeaway::BaseController
       next false unless order.joinable?
 
       line = order.order_items.find_by!(id: params.require(:line_id), user_id: Current.user.id)
+      next :empty if order.order_items.count == 1
+
       line.destroy!
       recalculate(order)
     end
     return redirect_to(root_path, alert: t("flash.takeaway.group_closed")) unless changed
+
+    return redirect_to(group_order_path(order.group_token), alert: t("takeaway.basket_changed")) if changed == :empty
 
     redirect_to group_order_path(order.group_token), notice: t("flash.takeaway.group_line_removed")
   end

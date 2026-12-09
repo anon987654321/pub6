@@ -8,7 +8,9 @@ class Takeaway::OrderItem < ApplicationRecord
   # than saying nothing.
   belongs_to :user, optional: true
 
-  before_validation :snapshot_item_name, on: :create
+  MAX_QUANTITY = 20
+
+  before_validation :snapshot_item_name, :attribute_host, on: :create
   serialize :selected_options, coder: JSON, type: Array
   attr_readonly :item_name, :selected_options
 
@@ -22,7 +24,7 @@ class Takeaway::OrderItem < ApplicationRecord
       selected_options: options }
   end
 
-  validates :quantity, numericality: { greater_than: 0 }
+  validates :quantity, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_QUANTITY }
   validates :item_name, presence: true, on: :create
   validate :menu_item_must_be_available, on: :create
 
@@ -35,6 +37,10 @@ class Takeaway::OrderItem < ApplicationRecord
   def subtotal_display = Shared::MoneyDisplay.format(subtotal_cents)
 
   private
+
+  def attribute_host
+    self.user_id ||= strict_safe(:order)&.user_id
+  end
 
   def snapshot_item_name
     self.item_name = menu_item&.name
