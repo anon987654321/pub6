@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="master-runtime" content="preview">
 <title>ai.brgen.no</title>
@@ -10,7 +10,7 @@
   * { box-sizing: border-box; }
   @font-face { font-family: "JetBrainsMono Nerd Font"; src: url("/fonts/JetBrainsMonoNerdFont-Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
   :root { color-scheme: dark; font: 14px/1.5 "JetBrainsMono Nerd Font", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; font-synthesis: none; background: #080808; color: #dedede; }
-  body { margin: 0; height: 100svh; min-height: 360px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: clamp(12px, 3vh, 32px) clamp(16px, 3.2vw, 56px) max(20px, env(safe-area-inset-bottom)); }
+  body { margin: 0; height: 100svh; height: var(--visible-height, 100dvh); min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: max(clamp(12px, 3vh, 32px), env(safe-area-inset-top)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(clamp(16px, 3.2vw, 56px), env(safe-area-inset-left)); }
   header { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   h1 { margin: 0; font: 700 clamp(.9375rem, 2.8vw, 1.125rem)/1 "Helvetica Neue", Helvetica, Arial, sans-serif; letter-spacing: -.03em; color: #dedede; text-rendering: optimizeLegibility; }
   nav { display: flex; align-items: center; gap: clamp(0px, 1vw, 12px); }
@@ -19,10 +19,13 @@
   footer { display: grid; gap: 4px; width: min(100%, 72ch); font-size: clamp(14px, 1.25vw, 19px); }
   #terminal { display: grid; gap: 4px; min-width: 0; }
   .prompt { display: flex; align-items: center; gap: 8px; color: #dedede; white-space: nowrap; }
-  input { min-width: 0; min-height: 44px; width: 100%; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; }
-  input::placeholder { color: #dedede; opacity: 1; }
+  input, textarea { min-width: 0; min-height: 44px; width: 100%; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; }
+  textarea { resize: none; field-sizing: content; max-height: 24dvh; padding: 10px 0; overflow-y: auto; }
+  .prompt { align-items: end; }
+  .prompt label { align-self: start; padding-top: 10px; }
+  input::placeholder, textarea::placeholder { color: #dedede; opacity: 1; }
   #command:placeholder-shown + #send { visibility: hidden; }
-  input:focus-visible, button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
   #transcript { margin: 0; max-height: 28svh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
   #token { border-bottom: 1px solid #777; }
   #unlock { display: flex; gap: 8px; align-items: center; }
@@ -40,7 +43,11 @@
   #battery { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 10px; }
   video { position: fixed; top: 80px; right: 16px; width: min(32vw, 144px); aspect-ratio: 4/3; object-fit: cover; }
   [hidden] { display: none !important; }
-  @media (max-width: 480px) { nav { gap: 0; } svg { width: 19px; height: 19px; } }
+  @media (max-width: 480px), (pointer: coarse) { nav { gap: 0; } svg { width: 19px; height: 19px; } input, textarea { font-size: max(16px, 1em); } }
+  body.composing { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+  body.composing main { max-height: 20dvh; }
+  body.composing #transcript { max-height: 32dvh; max-height: min(32dvh, calc(var(--visible-height, 100dvh) * .36)); }
+  body.composing .panel { max-height: 50dvh; }
 </style>
 </head>
 <body>
@@ -70,7 +77,7 @@
   <p id="status" role="status" tabindex="-1">master0: preview; terminal not connected</p>
   <form id="terminal" autocomplete="off">
     <div id="unlock" hidden><input id="token" type="password" aria-label="Access token" placeholder="Access token" autocomplete="off"><button id="connect" type="button">Connect</button></div>
-    <div class="prompt"><label for="command">master&gt;</label><input id="command" aria-label="MASTER command" placeholder="▉" autocomplete="off" spellcheck="false" disabled><button id="send" type="submit" aria-label="Run command" disabled>↵</button></div>
+    <div class="prompt"><label for="command">master&gt;</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="▉" autocomplete="off" spellcheck="false" enterkeyhint="send" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>↵</button></div>
   </form>
   <a id="open-master" href="/" target="_blank" rel="noopener noreferrer" hidden>Open MASTER</a>
 </footer>
@@ -145,12 +152,13 @@ document.documentElement.addEventListener("pointerleave", centerGaze);
 window.addEventListener("blur", centerGaze);
 let mask = 0, maskStarted = null, maskTimer = 0;
 const maskInterval = 90000;
-let microphoneBusy = false, cameraBusy = false, turnBusy = false;
+let microphoneBusy = false, cameraBusy = false, turnBusy = false, mediaGeneration = 0;
 function note(message) { status.textContent = "master0: " + message; }
 function clearMaskTimer() { clearTimeout(maskTimer); maskTimer = 0; }
+function activity() { clearMaskTimer(); maskStarted = null; start(); }
 function canMorph() {
   return !paused && !embedded && !document.hidden && !turnBusy && !analyser &&
-    !command.value.trim() && !window.speechSynthesis?.speaking && !window.speechSynthesis?.pending;
+    document.activeElement !== command && !command.value.trim() && !window.speechSynthesis?.speaking && !window.speechSynthesis?.pending;
 }
 function scheduleMask() {
   if (maskTimer || paused || embedded || document.hidden) return;
@@ -217,7 +225,7 @@ function start() {
 motion.addEventListener("click", () => setMotion(!paused));
 preference.addEventListener("change", event => setMotion(event.matches));
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { clearMaskTimer(); maskStarted = null; mask = 0; resetTilt(); cancelAnimationFrame(frame); frame = 0; }
+  if (document.hidden) { clearMaskTimer(); maskStarted = null; mask = 0; resetTilt(); cancelAnimationFrame(frame); frame = 0; releaseMedia(); }
   else { lastDraw = performance.now(); start(); }
 });
 
@@ -238,14 +246,20 @@ function stopCamera() {
   video.hidden = true;
   cam.setAttribute("aria-pressed", "false");
 }
+function releaseMedia() { mediaGeneration++; stopMic(); stopCamera(); speech.stop(); }
 mic.addEventListener("click", async () => {
   if (embedded || microphoneBusy) return;
   if (micStream) { stopMic(); note("Microphone off."); return; }
   microphoneBusy = true;
+  const generation = mediaGeneration;
   try {
-    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (generation !== mediaGeneration || document.hidden) { stream.getTracks().forEach(track => track.stop()); return; }
+    micStream = stream;
+    activity();
     audio = new AudioContext();
     await audio.resume();
+    if (generation !== mediaGeneration || document.hidden || !audio) return;
     analyser = audio.createAnalyser();
     analyser.fftSize = 256;
     audio.createMediaStreamSource(micStream).connect(analyser);
@@ -261,11 +275,15 @@ cam.addEventListener("click", async () => {
   if (embedded || cameraBusy) return;
   if (cameraStream) { stopCamera(); note("Camera off."); return; }
   cameraBusy = true;
+  const generation = mediaGeneration;
   try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({ video: true });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    if (generation !== mediaGeneration || document.hidden) { stream.getTracks().forEach(track => track.stop()); return; }
+    cameraStream = stream;
     video.srcObject = cameraStream;
     video.hidden = false;
     await video.play();
+    if (generation !== mediaGeneration || document.hidden) return;
     cam.setAttribute("aria-pressed", "true");
     note("Camera preview is local. No recording or upload.");
   } catch (error) { stopCamera(); note("Camera unavailable: " + error.message); }
@@ -283,7 +301,23 @@ if (!embedded && navigator.getBattery) navigator.getBattery().then(battery => {
 }).catch(() => note("Battery status unavailable."));
 const terminal = document.getElementById("terminal");
 const command = document.getElementById("command");
-command.addEventListener("input", start);
+command.addEventListener("input", activity);
+command.addEventListener("focus", activity);
+command.addEventListener("blur", activity);
+function fitViewport() {
+  const viewport = window.visualViewport;
+  const unzoomed = !viewport || Math.abs(viewport.scale - 1) < .02;
+  const height = unzoomed && viewport ? Math.round(viewport.height) : null;
+  if (height) document.documentElement.style.setProperty("--visible-height", height + "px");
+  else document.documentElement.style.removeProperty("--visible-height");
+  const keyboard = height && innerHeight - height > 120;
+  document.body.classList.toggle("composing", Boolean(keyboard || (matchMedia("(pointer: coarse)").matches && document.activeElement === command)));
+}
+window.visualViewport?.addEventListener("resize", fitViewport);
+window.addEventListener("resize", fitViewport);
+command.addEventListener("focus", fitViewport);
+command.addEventListener("blur", fitViewport);
+fitViewport();
 const send = document.getElementById("send");
 const tokenInput = document.getElementById("token");
 const unlock = document.getElementById("unlock");
@@ -291,7 +325,9 @@ const connect = document.getElementById("connect");
 const history = [];
 let historyIndex = 0, draft = "";
 command.addEventListener("keydown", event => {
-  if (!["ArrowUp", "ArrowDown"].includes(event.key) || !history.length) return;
+  if (event.isComposing) return;
+  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); terminal.requestSubmit(); return; }
+  if (!["ArrowUp", "ArrowDown"].includes(event.key) || !history.length || (command.value.includes("\n") && !event.altKey)) return;
   event.preventDefault();
   if (historyIndex === history.length) draft = command.value;
   historyIndex = Math.max(0, Math.min(history.length, historyIndex + (event.key === "ArrowUp" ? -1 : 1)));
@@ -333,9 +369,10 @@ const tts = document.getElementById("tts");
 function toggleSpeech() { tts.setAttribute("aria-pressed", String(speech.toggle())); }
 tts.addEventListener("click", toggleSpeech);
 function append(text) {
+  const following = transcript.hidden || transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 32;
   transcript.hidden = false;
   transcript.append(document.createTextNode(text + "\n"));
-  transcript.scrollTop = transcript.scrollHeight;
+  if (following) transcript.scrollTop = transcript.scrollHeight;
 }
 if (embedded) {
   terminal.hidden = true;
@@ -347,11 +384,15 @@ if (embedded) {
   document.getElementById("open-master").hidden = false;
   note("Face preview. Open MASTER to use the terminal.");
 }
-function lockTerminal(message) {
+function lockTerminal(message, clear = false) {
   ready = false;
   tokenInput.value = "";
-  transcript.textContent = ""; transcript.hidden = true;
-  history.length = 0; historyIndex = 0; draft = ""; command.value = "";
+  transcript.hidden = true;
+  if (clear) {
+    transcript.textContent = "";
+    history.length = 0; historyIndex = 0; draft = ""; command.value = "";
+  }
+  releaseMedia();
   unlock.hidden = false;
   command.disabled = send.disabled = true;
   note(message);
@@ -392,6 +433,7 @@ async function authenticate(restore = false) {
     tokenInput.value = "";
     unlock.hidden = true;
     command.disabled = send.disabled = false;
+    transcript.hidden = !transcript.textContent;
     if (result.output) append(result.output.trimEnd());
     note("terminal ready; read-only");
     if (!restore) command.focus();
@@ -411,8 +453,8 @@ terminal.addEventListener("submit", async event => {
   if (!ready) { tokenInput.focus(); return; }
   const generation = authGeneration;
   turnBusy = true;
-  start();
-  command.disabled = true;
+  activity();
+  command.readOnly = true;
   send.disabled = true;
   note("Processing");
   try {
@@ -426,8 +468,7 @@ terminal.addEventListener("submit", async event => {
     if (line === "/quit" || line === "/exit") {
       transcript.textContent = ""; transcript.hidden = true;
       history.length = 0; historyIndex = 0; draft = ""; command.value = "";
-      speech.stop(); stopMic();
-      lockTerminal(result.status === "PASS" ? "Disconnected." : "Disconnected locally; remote logout unverified."); return;
+      lockTerminal(result.status === "PASS" ? "Disconnected." : "Disconnected locally; remote logout unverified.", true); return;
     }
     if (history.at(-1) !== line) history.push(line);
     if (history.length > 100) history.shift();
@@ -439,9 +480,9 @@ terminal.addEventListener("submit", async event => {
     command.value = "";
     note("terminal ready; read-only");
   } catch (error) { if (generation === authGeneration) note("Request failed: " + error.message); }
-  finally { if (generation === authGeneration) { turnBusy = false; start(); command.disabled = send.disabled = !ready; (unlock.hidden ? command : tokenInput).focus(); } }
+  finally { if (generation === authGeneration) { turnBusy = false; activity(); command.readOnly = false; command.disabled = send.disabled = !ready; } }
 });
-addEventListener("pagehide", () => { clearMaskTimer(); maskStarted = null; speech.stop(); ++authGeneration; turnBusy = false; lockTerminal("Disconnected."); unlock.hidden = true; stopMic(); stopCamera(); tiltEnabled = false; window.removeEventListener("deviceorientation", orient); tilt.setAttribute("aria-pressed", "false"); resetTilt(); cancelAnimationFrame(frame); frame = 0; });
+addEventListener("pagehide", event => { clearMaskTimer(); maskStarted = null; ++authGeneration; turnBusy = false; command.readOnly = false; lockTerminal("Disconnected.", !event.persisted); unlock.hidden = true; tiltEnabled = false; window.removeEventListener("deviceorientation", orient); tilt.setAttribute("aria-pressed", "false"); resetTilt(); cancelAnimationFrame(frame); frame = 0; });
 addEventListener("pageshow", event => {
   if (paused) draw(performance.now(), true); else start();
   if (connected && event.persisted) authenticate(true);
