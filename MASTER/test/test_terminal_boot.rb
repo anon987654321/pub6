@@ -75,13 +75,13 @@ class TestTerminalBoot < Minitest::Test
       Master::LocalRuntime.stub(:new, runtime) { assert_equal 0, launch(env: LOCAL) }
     end
     assert_equal 1, model.requests.size
-    assert_includes @output.string, "master0 at mainbus0: MASTER"
-    assert_includes @output.string, "ruby0 at mainbus0:"
+    assert_match(/\AMASTER \d+\.\d+\.\d+ #\h+: /, @output.string)
+    assert_includes @output.string, "ruby0 at master0:"
     assert_includes @output.string, "model0 at master0: scripted:test"
-    assert_includes @output.string, "root on master0"
-    assert_includes @output.string, "pub6/MASTER git:(main) [test] $ "
+    assert_includes @output.string, "root on pub6 ("
+    assert_includes @output.string, "pub6/MASTER main [test] $ "
     assert_includes @output.string, "Hello."
-    assert_operator @output.string.index("root on master0"), :<, @output.string.index("pub6/MASTER git:")
+    assert_operator @output.string.index("root on pub6"), :<, @output.string.index("pub6/MASTER main")
   end
 
   def test_opted_in_public_gateway_defers_local_setup_until_private_message
@@ -113,7 +113,7 @@ class TestTerminalBoot < Minitest::Test
         assert_equal 0, launch
       end
     end
-    assert_includes @output.string, "pub6/MASTER git:(main*) [test] $ "
+    assert_includes @output.string, "pub6/MASTER main* [test] $ "
     assert_equal 1, model.requests.size
   end
 

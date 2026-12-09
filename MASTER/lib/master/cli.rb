@@ -308,9 +308,11 @@ module Master
       return unless state
 
       phase = state.fetch("phase")
-      detail = phase == "finished" ? state.fetch("status") : "last checkpoint #{phase}; not proof of a live process"
+      head = state["head"].to_s[0, 7]
+      detail = phase == "finished" ? "last repair #{state.fetch("status")}" : "last checkpoint #{phase}; not proof of a live process"
       detail += " after #{state.fetch('interrupted_phase')}" if phase == "interrupted"
-      Log.out("fix", detail, io: @io)
+      detail += " at #{head}" unless head.empty?
+      @io.puts "fix0 at master0: #{plain_terminal(detail)}"
     rescue RepairJournal::Error, KeyError => e
       Log.out("fix", "INCONCLUSIVE #{e.message}", io: @io)
     end
@@ -356,9 +358,7 @@ module Master
         if public_compute.available?
           @deferred_local = local_models?
           Log.out("model", "free routes discovered; messages go out as public text", io: @io)
-        elsif !local_models?
-          Log.out("model", NO_ROUTE, io: @io)
-        else
+        elsif local_models?
           outcome = prepare_terminal_lead { repl_loop }
           return outcome if outcome.is_a?(Integer)
 
@@ -495,22 +495,33 @@ module Master
     end
 
     def boot_identity
-      @io.puts "master0 at mainbus0: MASTER"
-      @io.puts "host0 at mainbus0: #{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}:#{plain_terminal(@root)}"
-      @io.puts "ruby0 at mainbus0: #{RUBY_DESCRIPTION}"
+      # A kernel banner, as OpenBSD dmesg opens: version, build, date, then where it runs.
+      build = git_terminal("log", "-1", "--format=%h %ct")&.split
+      stamp = build ? " ##{plain_terminal(build[0])}: #{Time.at(Integer(build[1])).strftime('%a %b %e %H:%M:%S %Z %Y')}" : ""
+      @io.puts "MASTER #{File.read(File.join(ROOT, "VERSION")).strip}#{stamp}"
+      @io.puts "    #{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}:#{plain_terminal(@root)}"
+      @io.puts "ruby0 at master0: #{RUBY_DESCRIPTION}"
     end
 
     def boot_ready
       c = Constitution.load
       @io.puts "soul0 at master0: constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles"
-      model = @provider ? @provider.label : (@public_compute&.available? ? "public routes discovered; local lead deferred" : NO_MODEL)
-      @io.puts "model0 at master0: #{plain_terminal(model)}"
-      @io.puts "voice0 at master0: #{@voice ? @voice.engine : 'off'}"
       @io.puts "law0 at master0: #{Law.all.size} detectors"
+      @io.puts "model0 at master0: #{plain_terminal(model_line)}"
+      @io.puts "voice0 at master0: #{@voice ? @voice.engine : 'off'}"
       repair_status
       revision = git_terminal("rev-parse", "--short", "HEAD")&.strip
       elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - @boot_started) * 1000).round
-      @io.puts "root on master0#{revision ? " (#{plain_terminal(revision)})" : ""} boot #{elapsed}ms"
+      @io.puts "root on #{plain_terminal(File.basename(@root))}#{revision ? " (#{plain_terminal(revision)})" : ""} boot #{elapsed}ms"
+    end
+
+    def model_line
+      return @provider.label if @provider
+
+      routes = @public_compute&.routes.to_a.map(&:label)
+      return "#{routes.join(', ')} (public text)" if routes.any?
+
+      @provider_from_env ? "no free route" : NO_MODEL
     end
 
     def shell_prompt
@@ -526,7 +537,7 @@ module Master
       branch = "detached" if branch == "HEAD (no branch)"
       branch = "#{branch}*" if branch && git.lines.drop(1).any?
       lane = @provider ? @provider.label.split(":", 2).last : (@public_compute&.label || (@public_compute&.available? ? "public" : "offline"))
-      [plain_terminal(path), ("git:(#{plain_terminal(branch)})" if branch), "[#{plain_terminal(lane)}]", "$ "].compact.join(" ")
+      [plain_terminal(path), (plain_terminal(branch) if branch), "[#{plain_terminal(lane)}]", "$ "].compact.join(" ")
     end
 
     def git_terminal(*args)

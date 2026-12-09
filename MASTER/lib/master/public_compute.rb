@@ -24,7 +24,7 @@ module Master
     GREETINGS = /\A(?:hello|hi|hey|good morning|good evening|hei|hallo)[!.?]*\z/i
     SYSTEM = "You are a concise conversational assistant. Answer the public message directly. Do not request local files, secrets or tool access."
 
-    attr_reader :label
+    attr_reader :label, :routes
 
     def initialize(env: ENV, io: $stdout, runner: ProcessRunner, inventory: nil)
       @env, @io, @runner = env, io, runner
