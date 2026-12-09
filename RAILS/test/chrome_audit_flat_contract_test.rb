@@ -83,6 +83,18 @@ class ChromeAuditFlatContractTest < Minitest::Test
     assert_includes source, "overflow-wrap: anywhere;"
   end
 
+  def test_long_identifiers_and_missing_photographs_do_not_distort_product_grids
+    typography = read("__shared/app/assets/stylesheets/_typography.scss")
+    ports = read("bsdports/app/assets/stylesheets/application.scss")
+    wardrobe = read("amber/app/assets/stylesheets/application.scss")
+    assert_match(/\.port_row\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\);[^}]*overflow-wrap: anywhere;/m, ports)
+    assert_match(/\.port_row > p code\s*\{[^}]*overflow-wrap: anywhere;[^}]*font-variant-numeric: tabular-nums;/m, ports)
+    assert_match(/\.item_photo__placeholder\s*\{[^}]*background: var\(--surface-elevated\);[^}]*border: 0;/m, wardrobe)
+    assert_match(/\.outfit_composition\s*\{[^}]*repeat\(2, minmax\(0, 1fr\)\)/m, wardrobe)
+    assert_match(/\.outfit_composition img\s*\{[^}]*object-fit: contain;/m, wardrobe)
+    assert_includes typography, "overflow-wrap: anywhere;"
+  end
+
   def test_dialog_sheet_consent_and_affiliate_chrome_is_flat
     modal = read("__shared/app/assets/stylesheets/_modal.scss")
     cookie = read("__shared/app/assets/stylesheets/_cookie_banner.scss")

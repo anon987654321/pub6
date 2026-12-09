@@ -338,6 +338,8 @@
   // the measure it lacked.
   .port_row {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
     align-items: start;
     gap: var(--space-3);
     padding: var(--space-3) 0;
@@ -352,13 +354,24 @@
     border-block-start: 1px solid var(--border);
   }
 
-  .port_row > p { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); margin: 0; }
+  .port_row > p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-1) var(--space-3);
+    margin: 0;
+    min-inline-size: 0;
+  }
+
+  .port_row > p > * { min-inline-size: 0; max-inline-size: 100%; }
   .port_row > p code, .install_panel input, article dd code { font-family: var(--font-mono); }
   // The version and pkgpath are identifiers beside the name, not a second name:
   // they read in the secondary ink (7.99:1 on this white) while the name keeps
   // the bold primary ink, which is what separates them now that every row text
   // sits on the dialect's 12px floor.
   .port_row > p code {
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
     color: var(--text-secondary);
   }
   // The category link and the one-line comment carried the browser's `small`

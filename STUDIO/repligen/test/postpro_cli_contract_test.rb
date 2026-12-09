@@ -34,9 +34,12 @@ class TestPostproCliContract < Minitest::Test
   def test_help_does_not_claim_unavailable_features_work
     usage = source("postpro/postpro.rb")
 
-    assert_includes usage, "--style-contract NAME            unavailable:"
-    assert_includes usage, "--map                             unavailable:"
+    assert_includes usage, "--style-contract NAME: unavailable:"
+    assert_includes usage, "--map: unavailable:"
     refute_includes usage, "validate and record an image style contract"
+    help = usage[/POSTPRO_USAGE = <<~TXT\n(.*?)\nTXT/m, 1]
+    refute_match(/[^\s] {3,}[^\s]/, help, "help must not align text in padded columns")
+    %w[grade review catalogue unavailable].each { |section| assert_includes help, "#{section}:" }
   end
 
   def test_random_renders_never_retire_previous_takes

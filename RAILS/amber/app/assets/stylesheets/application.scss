@@ -695,22 +695,15 @@
   }
 
   .item_photo__placeholder {
-    background:
-      repeating-linear-gradient(
-        -45deg,
-        transparent,
-        transparent 6px,
-        color-mix(in srgb, var(--border) 55%, transparent) 6px,
-        color-mix(in srgb, var(--border) 55%, transparent) 7px
-      ),
-      var(--surface-elevated);
+    background: var(--surface-elevated);
     color: var(--text-secondary);
     display: grid;
     place-items: center;
     font-size: var(--text-extra-small);
     min-height: 8rem;
     aspect-ratio: 3 / 4;
-    border: var(--elev-1);
+    border: 0;
+    overflow-wrap: anywhere;
   }
 
   /* Empty / skeleton floor for wardrobe */
@@ -1021,10 +1014,10 @@
     margin-block-end: var(--space-3);
   }
   .wardrobe_more_tools .wardrobe_action_group__secondary { background: var(--hover-subtle); }
-  .outfit_composition { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; aspect-ratio: 4 / 5; overflow: hidden; background: var(--luxury-border); border-radius: var(--radius-small); }
+  .outfit_composition { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1); aspect-ratio: 4 / 5; overflow: hidden; background: var(--luxury-border); border-radius: var(--radius-small); }
   /* contain, not cover: a garment cropped to fill a square is a different garment.
      The surface behind it keeps a narrow piece from floating on the grey gap. */
-  .outfit_composition img { width: 100%; height: 100%; min-height: 0; object-fit: contain; background: var(--surface); }
+  .outfit_composition img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; background: var(--surface); }
   .outfit_composition span { display: grid; place-items: center; background: var(--surface-elevated); color: var(--text-secondary); font-weight: var(--weight-bold); }
   .danger_zone { margin-top: var(--space-8); padding-top: var(--space-6); border-top: 0; }
   .danger_zone summary { cursor: pointer; min-height: var(--tap-min); display: flex; align-items: center; }
@@ -1053,7 +1046,7 @@
 
   .item_card .item_title {
     font-weight: var(--weight-bold);
-    line-height: 1.4;
+    line-height: var(--leading-snug);
     overflow-wrap: anywhere;
     /* The title is the card's way to the garment: its box reaches --tap-min,
        and an equal negative margin hands the padding back to the card's gap. */

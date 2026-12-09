@@ -64,39 +64,49 @@ BOOTSTRAP = PostproBootstrap.run
 # The original per-frame subprocess experiment was removed after an hour per
 # minute of 1080p and timed-out tests; see ARCHAEOLOGY.md for the evidence.
 POSTPRO_USAGE = <<~TXT
-  usage: postpro.rb [flags]           with no flags, asks what to grade
-  usage: postpro.rb IMAGE... | DIR... ten light analog takes per image and a contact
-                                      sheet, all written beside the image
-    --video FILE --output FILE.mp4 [--preset NAME] [--grain-hold]
-                                    grade a constant-rate video in one Ruby process
+  usage: postpro.rb [flags]
+  usage: postpro.rb IMAGE... | DIR...
 
-    --latest [DIR]                    add the newest photo in DIR (default: downloads)
-    --recipe FILE IMAGE... | --latest  grade each image once through a JSON recipe
-    --input FILE --output FILE --preset NAME   grade one image
-    --reference FILE                  add a quality report against a reference
-    --compare                         side-by-side after a one-shot grade
-    --random [--count N] [--rough]    five to ten analog variations per image
-    --heavy                           start each take from a named look (noir, neon
-                                      night...); lane deal subtle->bleeding edge, at most
-                                      ten steps a take; also POSTPRO_HEAVY=1
-    --watch [DIR] [--preset NAME]     grade every new photo that lands in DIR
-    --auto                            grade the default globs without prompting
-    --from-replicate                   grade what replicate just wrote
-    --rescue FILE [--output FILE]     diagnose a photograph, then apply the fix
-    --measure FILE [--against AFTER]  read texture numbers and palette, or how a grade moved them
-    --quality FILE                   report sampled exposure, clipping, tone and colour diagnostics
-    --stabilize                      opt in to bounded source balancing before the style grade
-    --style-contract NAME            unavailable: style registry not ported
-    --stock-sheet FILE [--preset NAME] [--output FILE]  one frame through every stock, tiled
-    --gallery [DIR]                   an index.html contact page of every render in DIR
-    --map                             unavailable: source map not ported
-    --set DIR                         which frames repeat, and how far each sits from the set's exposure
-    --vocab-check                     are the tables consistent?
-    --capabilities                    what this build can do
+  No flags: choose what to grade.
+  Images: ten light analog takes and a contact sheet beside each source.
+
+  grade:
+    --video FILE --output FILE.mp4 [--preset NAME] [--grain-hold]
+      Grade constant-rate video in one Ruby process.
+    --input FILE --output FILE --preset NAME: grade one image.
+    --latest [DIR]: add the newest photo (default: Downloads).
+    --recipe FILE IMAGE... | --latest: grade each image once from a JSON recipe.
+    --random [--count N] [--rough]: five to ten analog variations per image.
+    --heavy: anchor each take to a named look, from subtle to bleeding edge.
+      At most ten steps per take. Also POSTPRO_HEAVY=1.
+    --watch [DIR] [--preset NAME]: grade new photos as they arrive.
+    --auto: grade default globs without prompting.
+    --from-replicate: grade Replicate's latest output.
+    --stabilize: balance the source within bounds before grading.
+
+  review:
+    --reference FILE: add a quality report against a reference.
+    --compare: compare the source and one-shot grade side by side.
+    --rescue FILE [--output FILE]: diagnose and repair a photograph.
+    --measure FILE [--against AFTER]: measure texture, palette and grade changes.
+    --quality FILE: sample exposure, clipping, tone and colour.
+    --set DIR: compare repeated frames and exposure across the set.
+    --stock-sheet FILE [--preset NAME] [--output FILE]: tile every film stock.
+    --gallery [DIR]: create an index.html contact page of the renders.
+
+  catalogue:
+    --vocab-check: check table consistency.
+    --capabilities: show supported operations.
     --list-presets | --list-stocks | --list-lenses
     --describe-preset NAME | --css-filter NAME | --fit-grain SCAN
     --export-lut NAME [--output FILE] [--size N]
-    CONFIG is the built-in tables unless POSTPRO_CONFIG or master.json beside this file names more.
+
+  unavailable:
+    --style-contract NAME: unavailable: style registry not ported.
+    --map: unavailable: source map not ported.
+
+  Configuration: built-in tables unless POSTPRO_CONFIG or master.json beside
+  this file supplies more.
 TXT
 if (ARGV & %w[-h --help]).any?
   puts POSTPRO_USAGE
