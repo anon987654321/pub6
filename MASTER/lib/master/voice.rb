@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
 require "tmpdir"
+require "json"
 require_relative "process_runner"
 require_relative "production_host"
 require_relative "voice_shaping"
 
 module Master
-  # Speech for the CLI. On by default in an interactive terminal. Speaks prose
+  # Speech for the CLI. On by default on desktop terminals. Speaks prose
   # only and never blocks: a new utterance stops the previous one.
   # MASTER_TTS=0 silences it; MASTER_TTS=1 forces it on; MASTER_TTS_ENGINE picks one.
   class Voice
@@ -28,7 +29,11 @@ module Master
       return nil if ProductionHost.detected?(env: env)
       return nil if env["MASTER_TTS"] == "0" || (!tty && env["MASTER_TTS"] != "1")
 
-      name = env["MASTER_TTS_ENGINE"] || ENGINES.keys.find { |engine| usable?(engine, env) }
+      mobile = termux?(env)
+      return nil if mobile && env["MASTER_TTS"] != "1"
+
+      engines = mobile ? ENGINES.keys.reject { |engine| engine == "edge-tts" } : ENGINES.keys
+      name = env["MASTER_TTS_ENGINE"] || engines.find { |engine| usable?(engine, env) }
       if name && ENGINES.key?(name) && usable?(name, env)
         return new(name, language: env.fetch("MASTER_TTS_LANG", "en"), native_voice: env["MASTER_SAY_VOICE"])
       end
@@ -62,16 +67,27 @@ module Master
     end
 
     def self.transcription_tools(env, io)
-      recorder = "rec" if on_path?("rec", env)
+      recorder = recording_backend(env)
       binary = %w[whisper-cli whisper-cpp].find { |name| on_path?(name, env) }
       model = whisper_model(env)
       return [recorder, binary, model] if recorder && binary && model && File.file?(model) && File.readable?(model)
 
-      Log.out("voice", "INCONCLUSIVE: local SoX rec, whisper.cpp and model required", io: io)
+      Log.out("voice", "INCONCLUSIVE: local recorder (SoX or Termux:API with ffmpeg), whisper.cpp and model required", io: io)
       nil
     end
 
+    def self.termux?(env)
+      !env["TERMUX_VERSION"].to_s.empty? || env["PREFIX"].to_s.start_with?("/data/data/com.termux/")
+    end
+
+    def self.recording_backend(env)
+      return "termux-microphone-record" if termux?(env) && %w[termux-microphone-record ffmpeg].all? { |tool| on_path?(tool, env) }
+      "rec" if on_path?("rec", env)
+    end
+
     def self.record_speech(dir, recorder, io, runner)
+      return record_termux(dir, io, runner) if recorder == "termux-microphone-record"
+
       audio = File.join(dir, "speech.wav")
       Log.out("voice", "listening for eight seconds; local microphone only", io: io)
       _, code = runner.capture([recorder, "-q", "-r", "16000", "-c", "1", "-b", "16", audio,
@@ -79,6 +95,41 @@ module Master
       return audio if code.zero? && File.file?(audio)
 
       Log.out("voice", "INCONCLUSIVE: local recording failed", io: io)
+      nil
+    end
+
+    # Android records AAC with a finite native limit. Convert locally for Whisper.
+    # On interruption stop only a recording that belongs to this invocation.
+    def self.record_termux(dir, io, runner, wait: -> { sleep 8.5 })
+      source = File.join(dir, "speech.m4a")
+      audio = File.join(dir, "speech.wav")
+      Log.out("voice", "listening for eight seconds; local Android microphone only", io: io)
+      output, code = runner.capture(["termux-microphone-record", "-f", source, "-l", "8", "-e", "aac", "-r", "16000", "-c", "1"], cwd: dir, timeout: 10)
+      return unless code.zero? && output.include?("Recording started: #{source}")
+
+      started = true
+      wait.call
+      stop_termux_recording(dir, source, runner)
+      started = false
+      return unless File.file?(source) && File.size?(source)
+
+      _, code = runner.capture(["ffmpeg", "-nostdin", "-v", "error", "-i", source, "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", audio], cwd: dir, timeout: 15)
+      return audio if code.zero? && File.size?(audio)
+
+      Log.out("voice", "INCONCLUSIVE: Android recording conversion failed", io: io)
+      nil
+    ensure
+      stop_termux_recording(dir, source, runner) if started
+    end
+
+    def self.stop_termux_recording(dir, source, runner)
+      output, code = runner.capture(["termux-microphone-record", "-i"], cwd: dir, timeout: 5)
+      info = JSON.parse(output) if code.zero?
+      if info.is_a?(Hash) && info["isRecording"] && info["outputFile"] == source
+        runner.capture(["termux-microphone-record", "-q"], cwd: dir, timeout: 5)
+      end
+    rescue JSON::ParserError, SystemCallError, IOError
+      # The native eight-second limit remains in force.
       nil
     end
 
@@ -105,7 +156,7 @@ module Master
     def self.microphone(env)
       binary = %w[whisper-cli whisper-cpp].find { |name| on_path?(name, env) }
       model = whisper_model(env)
-      "#{binary} #{File.basename(model, '.bin').delete_prefix('ggml-')}, /listen" if on_path?("rec", env) && binary && model && File.file?(model)
+      "#{binary} #{File.basename(model, '.bin').delete_prefix('ggml-')}, /listen" if recording_backend(env) && binary && model && File.file?(model)
     end
 
     # An English-only model is told so; a multilingual one hears Norwegian too.
@@ -160,6 +211,7 @@ module Master
       case @engine
       when "espeak-ng", "espeak" then [@engine, "-v", @language, "--", words]
       when "edge-tts" then [RbConfig.ruby, MASTER, "voice", "say", @language, "--", words]
+      when "termux-tts-speak" then [@engine, "-l", @language, "--", words]
       when "say"
         @native_voice.to_s.empty? ? ["say", words] : ["say", "-v", @native_voice, "--", words]
       else ENGINES.fetch(@engine).call(words)
