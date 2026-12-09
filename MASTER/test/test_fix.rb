@@ -659,11 +659,25 @@ class TestFix < Minitest::Test
     assert_empty Master::Scan.new(["a.rb"], root: @dir).run.findings
   end
 
-  def test_pub6_scope_finishes_with_a_separate_cosmetic_review
+  def cosmetic_fixture
     FileUtils.mkdir_p(File.join(@dir, "MASTER"))
-    File.write(File.join(@dir, "MASTER/a.rb"), "x = 1\n")
-    File.write(File.join(@dir, "MASTER/Rakefile"), "task(:test) {}\n")
+    File.write(File.join(@dir, "MASTER/a.rb"), "X = 1\n")
+    File.write(File.join(@dir, "MASTER/Rakefile"), 'task(:test) { ruby "test_behavior.rb" }' + "\n")
+    File.write(File.join(@dir, "MASTER/test_behavior.rb"), <<~RUBY)
+      require "minitest/autorun"
+      require_relative "a"
+
+      class TestCosmetic < Minitest::Test
+        def test_value
+          assert_equal 1, X
+        end
+      end
+    RUBY
     commit_all(@dir)
+  end
+
+  def test_pub6_scope_finishes_with_a_separate_cosmetic_review
+    cosmetic_fixture
     provider = ScriptedProvider.new(
       act(call("read", { "path" => "MASTER/a.rb" })),
       say("Reviewed.\n\nstatus: PASS"),
@@ -680,11 +694,29 @@ class TestFix < Minitest::Test
     assert_empty @ledger.writes
   end
 
+  def test_cosmetic_write_returns_to_repair_and_verification
+    cosmetic_fixture
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "MASTER/a.rb" })),
+      say("Reviewed.\n\nstatus: PASS"),
+      act(call("read", { "path" => "MASTER/a.rb" })),
+      act(call("edit", { "path" => "MASTER/a.rb", "old" => "X = 1", "new" => "X = 1 # Value under test" })),
+      act(call("read", { "path" => "MASTER/a.rb" })),
+      say("integration: a.rb owns the value; no new layer.\n\nstatus: PASS"),
+      act(call("read", { "path" => "MASTER/a.rb" })),
+      say("integration: a.rb retains its value and behavior.\n\nstatus: PASS"),
+      act(call("read", { "path" => "MASTER/a.rb" })),
+      say("No further cosmetic change.\n\nstatus: PASS")
+    )
+    result = fix(provider).run(["MASTER/a.rb"])
+    assert_equal "PASS", result.status, result.reason
+    assert_equal 2, @log.lines.count { |line| line.include?("final cosmetic review after verified convergence") }
+    assert_equal 3, @ledger.receipts.count { |receipt| receipt.run? && receipt.verification && receipt.ok }
+    assert_equal "X = 1 # Value under test\n", File.read(File.join(@dir, "MASTER/a.rb"))
+  end
+
   def test_pub6_scope_cannot_pass_if_cosmetic_review_exceeds_pass_budget
-    FileUtils.mkdir_p(File.join(@dir, "MASTER"))
-    File.write(File.join(@dir, "MASTER/a.rb"), "x = 1\n")
-    File.write(File.join(@dir, "MASTER/Rakefile"), "task(:test) {}\n")
-    commit_all(@dir)
+    cosmetic_fixture
     provider = ScriptedProvider.new(
       act(call("read", { "path" => "MASTER/a.rb" })),
       say("Reviewed.\n\nstatus: PASS")

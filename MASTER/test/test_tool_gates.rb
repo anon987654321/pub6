@@ -92,6 +92,19 @@ class TestToolGates < Minitest::Test
     end
   end
 
+  def test_cosmetic_scope_cannot_create_or_remove_files
+    @tools.with_write_scope(%w[ok.txt absent.txt], cosmetic: true) do
+      assert_match(/creation belongs to ordinary repair/, @tools.call("write", "path" => "absent.txt", "content" => "no\n"))
+      assert_match(/removal belongs to ordinary repair/, @tools.call("remove", "path" => "ok.txt", "reason" => "fixture"))
+      assert_match(/edited ok.txt/, @tools.call("edit", "path" => "ok.txt", "old" => "hello", "new" => "Hello"))
+    end
+    refute File.exist?(File.join(@dir, "absent.txt"))
+    assert_equal "Hello\n", File.read(File.join(@dir, "ok.txt"))
+    @tools.with_write_scope(["absent.txt"]) do
+      assert_match(/wrote absent.txt/, @tools.call("write", "path" => "absent.txt", "content" => "yes\n"))
+    end
+  end
+
   def test_repair_scope_blocks_write_outside_admitted_files
     @tools.with_write_scope(["ok.txt"]) do
       out = @tools.call("write", { "path" => "other.txt", "content" => "no\n" })

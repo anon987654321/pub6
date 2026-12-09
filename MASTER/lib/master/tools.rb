@@ -100,18 +100,21 @@ module Master
     end
 
     # Repair writes are restricted to the admitted files, not model promises.
-    def with_write_scope(paths, diagnostic_receipts: [], expected_digests: nil)
+    def with_write_scope(paths, diagnostic_receipts: [], expected_digests: nil, cosmetic: false)
       previous = @write_scope
       previous_diagnostics = @diagnostic_receipts
       previous_digests = @expected_digests
+      previous_cosmetic = @cosmetic_only
       @write_scope = paths.map { |path| resolve(path) }.freeze
       @diagnostic_receipts = diagnostic_receipts.dup.freeze
       @expected_digests = expected_digests
+      @cosmetic_only = cosmetic
       yield
     ensure
       @write_scope = previous
       @diagnostic_receipts = previous_diagnostics
       @expected_digests = previous_digests
+      @cosmetic_only = previous_cosmetic
     end
 
     def tool_verification_receipt(args)
@@ -167,6 +170,8 @@ module Master
     end
 
     def tool_remove(args)
+      raise Denied, "removal belongs to ordinary repair, not cosmetic review" if @cosmetic_only
+
       path, target, reason, stat, original = removal_source(args)
       before = sha(original)
       require_read_preimage(target, before)
@@ -484,6 +489,9 @@ module Master
     def writable(path)
       full = resolve(path)
       target = canonical(full)
+      if @cosmetic_only && !File.file?(full)
+        raise Denied, "creation belongs to ordinary repair, not cosmetic review"
+      end
       if @write_scope && (!@write_scope.include?(full) || full != target)
         raise Denied, "outside admitted repair scope: #{relative(full)}"
       end

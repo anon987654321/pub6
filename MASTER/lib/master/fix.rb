@@ -350,7 +350,8 @@ module Master
         return [result("INCONCLUSIVE", reason)] + (eligible.empty? ? [] : repair_chunk(eligible.flatten, current))
       end
 
-      outcome = @tools.with_write_scope(chunk, diagnostic_receipts: diagnostics, expected_digests: @expected_digests) { ask(chunk, current) }
+      outcome = @tools.with_write_scope(chunk, diagnostic_receipts: diagnostics, expected_digests: @expected_digests,
+                                        cosmetic: @cosmetic_pass) { ask(chunk, current) }
       events = @ledger.since(first).receipts
       handled = repair_interruption(chunk, current, events)
       return handled if handled
