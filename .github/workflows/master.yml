@@ -1,0 +1,58 @@
+# Native CI. MASTER's core checks are dependency-free and run on any host.
+# The full Rails suites stay in their canonical entrypoints
+# (MASTER/tools/rails/ci.rb, RAILS/<app>/bin/ci) on a provisioned host;
+# this lane lints only the Ruby sources a pull request touches.
+name: constitutional
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: constitutional-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  master-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4" # matches RAILS/.rubocop.yml TargetRubyVersion
+      - name: agent contracts (generated entry files match the constitution)
+        run: ruby MASTER/bin/master agent-contracts --check
+      - name: dogfood (MASTER's detectors on the constitutional core)
+        run: cd MASTER && rake dogfood
+      - name: test suite (stdlib-only; browser tests skip without engines)
+        run: cd MASTER && rake test
+      - name: boot smoke (the real /fix container on a disposable repository)
+        run: ruby MASTER/tools/boot_smoke.rb
+
+  rails-lint:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4"
+      # Gemfiles leave omakase unpinned and lockfiles pin it per checkout;
+      # CI has no lockfile, so the pin lives here where it can be read.
+      - name: install the omakase toolchain
+        run: gem install rubocop-rails-omakase -v 1.1.0 --no-document
+      - name: parse changed Ruby sources
+        run: |
+          files=$(git diff --diff-filter=ACMRT --name-only "origin/${{ github.base_ref }}"...HEAD -- 'RAILS/**/*.rb')
+          if [ -z "$files" ]; then echo "no changed Ruby sources"; exit 0; fi
+          echo "$files" | xargs -n 1 ruby -c > /dev/null
+      - name: rubocop (omakase style) on changed files
+        run: |
+          files=$(git diff --diff-filter=ACMRT --name-only "origin/${{ github.base_ref }}"...HEAD -- 'RAILS/**/*.rb')
+          if [ -z "$files" ]; then echo "no changed Ruby sources"; exit 0; fi
+          echo "$files" | xargs rubocop --force-exclusion --config RAILS/.rubocop.yml
