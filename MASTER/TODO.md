@@ -37,6 +37,17 @@ Paid operations and external rights decisions retain their existing gates.
 - [ ] Run current-revision regression and acceptance suites.
 - [ ] Deploy and verify vm23 when authorized.
 - [ ] Run /fix across all five roots until measured convergence.
+- [ ] Complete the December 9 cosmetic review (300 operator-approved opportunities).
+  Review root/tree hygiene and duplicates (001–030), language-aware source formatting
+  (031–060), constitutional hierarchy and speech (061–090), CLI and voice (091–120),
+  documentation (121–150), Rails visual foundations and components (151–210),
+  Brgen, Amber, BSDPorts and MASTER face (211–240), OpenBSD (241–260),
+  STUDIO (261–280) and BIZ print/editorial work (281–300). The finishing phase
+  does not establish completion: inspect each lead, preserve behavior and evidence,
+  and record exact changes or a justified non-change at the natural owner.
+  Start with verified duplicate groups, screenshots, obsolete naming and root metadata;
+  keep native agent discovery and historical evidence. Use actual captures for visual work,
+  native off-host parsers for OpenBSD, and document/claim reconciliation for BIZ.
 
 ## /fix MASTER open decisions
 

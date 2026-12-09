@@ -659,6 +659,44 @@ class TestFix < Minitest::Test
     assert_empty Master::Scan.new(["a.rb"], root: @dir).run.findings
   end
 
+  def test_pub6_scope_finishes_with_a_separate_cosmetic_review
+    FileUtils.mkdir_p(File.join(@dir, "MASTER"))
+    File.write(File.join(@dir, "MASTER/a.rb"), "x = 1\n")
+    File.write(File.join(@dir, "MASTER/Rakefile"), "task(:test) {}\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "MASTER/a.rb" })),
+      say("Reviewed.\n\nstatus: PASS"),
+      act(call("read", { "path" => "MASTER/a.rb" })),
+      say("No cosmetic change needed.\n\nstatus: PASS")
+    )
+    result = fix(provider).run(["MASTER/a.rb"])
+    assert_equal "PASS", result.status, result.reason
+    assert_equal 4, provider.requests.size
+    refute_includes provider.requests.first.fetch(:history).first.fetch(:text), "Final cosmetic review,"
+    assert_includes provider.requests[2].fetch(:history).first.fetch(:text), "Final cosmetic review,"
+    assert @log.lines.any? { |line| line.include?("final cosmetic review after verified convergence") }
+    assert_equal 2, @ledger.receipts.count { |receipt| receipt.run? && receipt.verification && receipt.ok }
+    assert_empty @ledger.writes
+  end
+
+  def test_pub6_scope_cannot_pass_if_cosmetic_review_exceeds_pass_budget
+    FileUtils.mkdir_p(File.join(@dir, "MASTER"))
+    File.write(File.join(@dir, "MASTER/a.rb"), "x = 1\n")
+    File.write(File.join(@dir, "MASTER/Rakefile"), "task(:test) {}\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "MASTER/a.rb" })),
+      say("Reviewed.\n\nstatus: PASS")
+    )
+    repair = fix(provider)
+    repair.instance_variable_set(:@max_passes, 1)
+    result = repair.run(["MASTER/a.rb"])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "before final cosmetic review"
+    assert_equal 2, provider.requests.size
+  end
+
   def test_semantic_repair_requires_a_real_behavioral_test
     behavioral_defect
     provider = ScriptedProvider.new(

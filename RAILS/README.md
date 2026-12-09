@@ -20,9 +20,9 @@ Hjerterom, MyToonz and Mr Damascy were deleted 2026-12-08 at the operator's
 request; apps.yml records where to recover them.
 
 Ideas in apps.horizon.yml are not active work. See [backlog](../MASTER/TODO.md)
-for outstanding acceptance. Pub5 operator registry references are historical.
-CLAUDE.md governs this tree; each app owns its AGENTS.md. Preserve product
-voice and follow [MASTER's editorial rules](../MASTER/AGENTS.md).
+for outstanding acceptance. Historical operator references are not active commands.
+Read this tree's CLAUDE.md and each app's AGENTS.md; preserve product voice
+and follow [MASTER's editorial rules](../MASTER/AGENTS.md).
 
 ## Shared-engine impact review
 

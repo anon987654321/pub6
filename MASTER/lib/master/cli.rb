@@ -12,38 +12,38 @@ module Master
 
     HELP = <<~HELP
       usage: master [command] [paths]
-        (none)   interactive session; prefix commands with /; /tts, /listen, /quit
-        /ask TEXT   public conversation through discovered external compute; no project context
-        /auth [claude|chatgpt|grok|glm]   subscription status or provider-owned login
-        fix      exhaustive repair of every file in scope until plateau
-        resume   resume the unfinished repair on this checkout and revision
-        check    run the detectors only; no model, no changes
-        deploy TARGET [--plan]   inspect local release admission
-        deploy APP --release [--migrate]   build, boot and verify off-host, then release one Rails app to vm23 under its lock; --migrate backs up and applies pending migrations first
-        deploy master --stage DIRECTORY   stage native MASTER source off-host; no deployment
-        deploy master --verify-stage DIRECTORY SHA   verify staged bytes against an exact Git commit
-        lint     scan explicitly named files, including external build outputs
-        prompt   print constitution (--full includes law corpus; --spoken [SECTION] for reading)
-        law      list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --sources, --evidence [ID ...], --diff REF
-        status   show constitution, model, voice and detector state
-        voice render PATH [cli|web]   render the original Lysbue WAV off-host
-        voice speech PATH [en|nb]   render spoken stdin through the historical house DSP
-        voice say [en|nb] -- TEXT   render and play TEXT as the live terminal voice does
-        /chime   play the original Lysbue sound locally
-        agent-contracts --check | --write   verify or regenerate native agent instructions
-        sandbox [--images] [--json]   inspect the development toolchain; no installation
-        models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ... | adherence [MODEL]   local model readiness
-        research SOURCE PUBLIC WORDS   discover public metadata; codepen takes no query
-        research claims FILE   inspect a local cumulative evidence register
-        browsers plan|prepare|verify [lightpanda] [obscura]   native browser readiness
-        browse URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N]   observe public pages
-        photo-review PNG PNG ...   compare explicitly selected local photographs
-        capture RAILS/APP [--limit N]   crawl and photograph an app for the screen council; no model
-        council-tally BALLOTS.json   qualify candidates: a measured cause, two KEEP and no REJECT
-        probe URL SELECTOR ... [--width N] [--theme dark|light]   measure elements and the rules that style them, locally
-        grep REGEX [PATH ...]   search tracked text files in Ruby, bounded and counted
-        affected   test commands the working change most likely touches; not proof
-        web      start the authenticated local browser face
+        (none) interactive session; prefix commands with /; /tts, /listen, /quit
+        /ask TEXT public conversation through discovered external compute; no project context
+        /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
+        fix exhaustive repair of every file in scope until plateau
+        resume resume the unfinished repair on this checkout and revision
+        check run the detectors only; no model, no changes
+        deploy TARGET [--plan] inspect local release admission
+        deploy APP --release [--migrate] build, boot and verify off-host, then release one Rails app to vm23 under its lock; --migrate backs up and applies pending migrations first
+        deploy master --stage DIRECTORY stage native MASTER source off-host; no deployment
+        deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
+        lint scan explicitly named files, including external build outputs
+        prompt print constitution (--full includes law corpus; --spoken [SECTION] for reading)
+        law list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --sources, --evidence [ID ...], --diff REF
+        status show constitution, model, voice and detector state
+        voice render PATH [cli|web] render the original Lysbue WAV off-host
+        voice speech PATH [en|nb] render spoken stdin through the historical house DSP
+        voice say [en|nb] -- TEXT render and play TEXT as the live terminal voice does
+        /chime play the original Lysbue sound locally
+        agent-contracts --check | --write verify or regenerate native agent instructions
+        sandbox [--images] [--json] inspect the development toolchain; no installation
+        models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ... | adherence [MODEL] local model readiness
+        research SOURCE PUBLIC WORDS discover public metadata; codepen takes no query
+        research claims FILE inspect a local cumulative evidence register
+        browsers plan|prepare|verify [lightpanda] [obscura] native browser readiness
+        browse URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N] observe public pages
+        photo-review PNG PNG ... compare explicitly selected local photographs
+        capture RAILS/APP [--limit N] crawl and photograph an app for the screen council; no model
+        council-tally BALLOTS.json qualify candidates: a measured cause, two KEEP and no REJECT
+        probe URL SELECTOR ... [--width N] [--theme dark|light] measure elements and the rules that style them, locally
+        grep REGEX [PATH ...] search tracked text files in Ruby, bounded and counted
+        affected test commands the working change most likely touches; not proof
+        web start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       Bare interactive startup uses free routes (oxllm, freellmpool, OpenRouter free); MASTER_AUTO_INSTALL_MODELS=1 allows local models
       A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this

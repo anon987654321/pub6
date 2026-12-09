@@ -4,7 +4,8 @@ Intelligence with discipline. MASTER helps people understand, repair and create
 software and other work without accumulating needless complexity.
 
 Ask a question, check a project or request a repair. Checks work offline;
-repair requires a suitable local model or an attended relay.
+repair requires a suitable local model or an attended relay. After verified
+convergence, pub6 repair finishes with a scoped cosmetic review.
 
 ## Start
 
@@ -30,7 +31,8 @@ separate. No hosted CI or automatic dependency installation is required.
 Bare interactive startup answers through free routes (oxllm, freellmpool,
 OpenRouter free) as public text, starting the keyless freellmpool through `uvx`
 when none answers. No API key is needed. Local models run only
-with `MASTER_AUTO_INSTALL_MODELS=1`. Web mode requires WEBrick. See the [operator guide](OPERATOR.md) for setup,
-model configuration, recovery, council, visual review and web deployment.
+with `MASTER_AUTO_INSTALL_MODELS=1`. Web mode requires WEBrick.
+See the [operator guide](OPERATOR.md) for setup, models, recovery, council,
+visual review and web deployment.
 
 [Constitution](constitution.yml) · [Core map](CORE.md) · [Backlog](TODO.md)

@@ -85,6 +85,32 @@ module Master
         Read final contents and run final checks. Never claim unobserved independent or perceptual proof.
     TEXT
 
+    COSMETIC = <<~TEXT.freeze
+      Final cosmetic review, after the normal repair has converged and its checks passed.
+      Keep the verified behavior, data, contracts, accessibility and product identity.
+      Inspect the whole admitted artifact; do not invent defects or change files for activity.
+      - Tree: identify redundant copies, stale names, orphaned assets, misplaced evidence,
+        needless directories and modes. Preserve native discovery, generated projections,
+        historical evidence and callers. Do not delete or rename in this finishing pass;
+        record a concrete lead for ordinary structural repair instead.
+      - Source: remove insignificant whitespace, ornamental banners and manual alignment;
+        normalize idiomatic syntax and formatting only with language-aware proof.
+        Preserve literal bytes, evaluation order, migrations and signed/generated files.
+      - Prose: order independent material by importance; shorten comments, help, logs
+        and documentation without losing reasons, commands, caveats or references.
+        Follow STRUNK_WHITE and DMESG_TRANSCRIPT. Do not edit protected law or projections.
+      - Surfaces: compare typography, rhythm, spacing, hierarchy, neutral colors, controls,
+        borders, images and motion. Prefer the smallest effective difference. Preserve
+        contrast, focus, keyboard/touch interaction, reduced motion and product dialects.
+      - OPENBSD: preserve directives, order, service dependencies, record values and modes;
+        validate off-host. STUDIO: preserve artistic intent, measured data and source media.
+        BIZ: preserve claims, calculations, citations and document semantics.
+      - Use existing evidence and tools. Read final bytes, name the preservation proof
+        and report unresolved leads. No new abstractions, features, files or dependencies.
+      Reverification and normal repair follow any cosmetic write; an unchanged final
+      review may close only with the existing verification, perception and council gates.
+    TEXT
+
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
@@ -108,6 +134,7 @@ module Master
 
       @detector_cache = {}
       @context_splits = {}
+      @cosmetic_pending = false
       files, source = scope_for_run(args)
       return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless files
       return result("REFUSED", "nothing restorable in scope") if files.empty?
@@ -239,6 +266,13 @@ module Master
       closing = report(files, outcomes, nil, measured)
       return nil if revise_tests?(closing, measured, first) || revise_surface?(closing, measured)
 
+      if closing.status == "PASS" && !@cosmetic_pass && cosmetic_scope?(files)
+        return result("INCONCLUSIVE", "pass budget exhausted before final cosmetic review") if pass + 1 >= @max_passes
+
+        @cosmetic_pending = true
+        return nil
+      end
+
       receipt = @ledger.since(first).receipts.last
       return closing unless Council.rejected_patch?(receipt) && closing.status == "INCONCLUSIVE" &&
                             closing.cause == :council_review
@@ -274,8 +308,18 @@ module Master
       true
     end
 
+    def cosmetic_scope?(files)
+      File.file?(File.join(@root, "MASTER/constitution.yml")) ||
+        files.any? { |path| path.match?(%r{\A(?:MASTER|RAILS|OPENBSD|STUDIO|BIZ)/}) }
+    end
+
+    def repair_phase = @cosmetic_pass ? "cosmetic review" : "repair"
+
     def repair_pass(files, current, pass)
-      @journal&.checkpoint("repair", pass: pass + 1)
+      @cosmetic_pass = @cosmetic_pending
+      @cosmetic_pending = false
+      @journal&.checkpoint(repair_phase, pass: pass + 1)
+      @log.out("fix", "final cosmetic review after verified convergence") if @cosmetic_pass
       @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
       chunks = repair_scopes(files - current.skipped.keys)
       pending = @journal&.state&.fetch("pending_chunk", nil)
@@ -292,7 +336,7 @@ module Master
       split = @context_splits[chunk]
       return split.flat_map { |part| repair_chunk(part, current) } if split
 
-      @journal&.checkpoint("repair", pending_chunk: chunk)
+      @journal&.checkpoint(repair_phase, pending_chunk: chunk)
       first = @ledger.receipts.size
       diagnostics = @test_feedback ? @test_feedback.fetch(:ids) : []
       # Earlier owners may have changed inputs since the pass baseline.
@@ -302,7 +346,7 @@ module Master
       if held.any?
         reason = "preserved conflicting owner files: #{held.flatten.join(', ')}"
         @log.out("fix", reason)
-        @journal&.checkpoint("repair", pending_chunk: nil)
+        @journal&.checkpoint(repair_phase, pending_chunk: nil)
         return [result("INCONCLUSIVE", reason)] + (eligible.empty? ? [] : repair_chunk(eligible.flatten, current))
       end
 
@@ -311,7 +355,7 @@ module Master
       handled = repair_interruption(chunk, current, events)
       return handled if handled
 
-      @journal&.checkpoint("repair", pending_chunk: nil)
+      @journal&.checkpoint(repair_phase, pending_chunk: nil)
       [outcome]
     end
 
@@ -432,6 +476,7 @@ module Master
       task = "/fix\n#{EXHAUSTIVE}\nCurrent law evidence guide (requirements, not proof):\n#{Constitution.load.evidence_prompt}\n" \
              "scope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
              "Detector findings (seeds only):\n#{findings.empty? ? 'none' : findings.join("\n")}\n"
+      task += "\n#{COSMETIC}\n" if @cosmetic_pass
       task += architecture_context(chunk)
       pending = @ledger.since(@first_receipt).unreviewed_changes.select { |write| chunk.include?(write.target) }
       unless pending.empty?

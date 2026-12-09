@@ -392,6 +392,11 @@ Set `MASTER_FIX_MAX_PASSES` to an explicit positive integer to adjust the repair
 safety budget. Repeated source identities and unchanged plateaus still stop the
 run; hitting the configured ceiling remains INCONCLUSIVE.
 
+After the ordinary repair reaches verified convergence, pub6 scopes enter a
+separate cosmetic review within the same pass budget. It uses the same scoped
+writes and evidence gates. A changed finish returns to ordinary repair and
+verification; an unchanged, verified finish may close. No extra command.
+
 ## Web face and ingress
 
 [Face preview](../RAILS/master/index.html) works standalone with its adjacent `particles.js`.
