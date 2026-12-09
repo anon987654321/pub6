@@ -66,7 +66,7 @@ module Master
         Give evidence to the three-role screen council (council.md). Measure each candidate's cause
         with `master probe URL SELECTOR`; hold reversals of decisions.md for the operator.
         Apply only candidates qualified by `master council-tally`. Recapture, compare and commit
-        refreshed RAILS/screenshot_*.png.
+        refreshed RAILS/test/screenshots/screenshot_*.png.
       - Preserve product identity and operator decisions. Share stable behavior, not visual skins.
         Compare behavior, accessibility, performance and complexity before and after.
         Distinguish measurement, inference and proposal; registered red tests remain red.

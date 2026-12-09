@@ -59,16 +59,17 @@ class TestRailsCapture < Minitest::Test
     FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
     File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")
     File.write(File.join(@dir, "RAILS", "apps.yml"), "apps:\n  city:\n    domain: city.no\n")
+    FileUtils.mkdir_p(File.join(@dir, "RAILS", "test", "screenshots"))
     grey = Vips::Image.black(390, 844).add(200).cast(:uchar)
     { "a" => grey, "b" => grey.add(0.2).cast(:uchar), "c" => grey.draw_rect(20, 0, 0, 390, 400, fill: true) }.each do |name, image|
-      image.write_to_file(File.join(@dir, "RAILS", "screenshot_city_#{name}.png"))
+      image.write_to_file(File.join(@dir, "RAILS", "test", "screenshots", "screenshot_city_#{name}.png"))
     end
-    pages = %w[a b c].map { { tracked: "RAILS/screenshot_city_#{_1}.png" } }
+    pages = %w[a b c].map { { tracked: "RAILS/test/screenshots/screenshot_city_#{_1}.png" } }
     Master::RailsCapture.new(root: @dir, app: "RAILS/city", ledger: @ledger).send(:dedupe, pages)
 
-    assert_equal ["RAILS/screenshot_city_a.png", nil, "RAILS/screenshot_city_c.png"], pages.map { _1[:tracked] }
-    assert_equal "RAILS/screenshot_city_a.png", pages[1][:duplicate_of]
-    refute File.exist?(File.join(@dir, "RAILS", "screenshot_city_b.png"))
+    assert_equal ["RAILS/test/screenshots/screenshot_city_a.png", nil, "RAILS/test/screenshots/screenshot_city_c.png"], pages.map { _1[:tracked] }
+    assert_equal "RAILS/test/screenshots/screenshot_city_a.png", pages[1][:duplicate_of]
+    refute File.exist?(File.join(@dir, "RAILS", "test", "screenshots", "screenshot_city_b.png"))
   end
 
   # A crawl cut short by its page limit cannot tell an obsolete screenshot
@@ -77,8 +78,9 @@ class TestRailsCapture < Minitest::Test
     FileUtils.mkdir_p(File.join(@dir, "RAILS", "city", "bin"))
     File.write(File.join(@dir, "RAILS", "city", "bin", "rails"), "")
     File.write(File.join(@dir, "RAILS", "apps.yml"), "apps:\n  city:\n    domain: city.no\n")
-    old = File.join(@dir, "RAILS", "screenshot_city_city_no_old.png")
-    foreign = File.join(@dir, "RAILS", "screenshot_city_signed_in_page.png")
+    FileUtils.mkdir_p(File.join(@dir, "RAILS", "test", "screenshots"))
+    old = File.join(@dir, "RAILS", "test", "screenshots", "screenshot_city_city_no_old.png")
+    foreign = File.join(@dir, "RAILS", "test", "screenshots", "screenshot_city_signed_in_page.png")
     File.write(foreign, "png")
     [[false, true], [true, false]].each do |complete, survives|
       File.write(old, "png")
@@ -87,7 +89,7 @@ class TestRailsCapture < Minitest::Test
       capture.define_singleton_method(:layer) { |*| [] }
       capture.define_singleton_method(:write_manifest) { |*| File.join(@out, "m.json").tap { File.write(_1, "{}") } }
       outcome = capture.run
-      assert_equal ["RAILS/screenshot_city_city_no_old.png"], outcome[:stale]
+      assert_equal ["RAILS/test/screenshots/screenshot_city_city_no_old.png"], outcome[:stale]
       assert_equal survives, File.exist?(old), "complete=#{complete}"
     end
     assert File.exist?(foreign), "a name outside the capture scheme is never deleted"

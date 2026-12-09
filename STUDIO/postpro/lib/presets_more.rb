@@ -68,10 +68,10 @@ PRESETS = PRESETS_FIRST_HALF.merge({
   camcorder_glitch: { fx: %w[optical_blur spectral_temp vhs_chroma_delay minidv_block_dropout vhs_tracking_noise crt_scanlines],
                       stock: :kodak_portra, temp: 6500, intensity: 0.85 },
 
-  # ==========================================================================
+
   # 2026-07-30. One preset per new stock and per new lens, so nothing added
   # above is reachable only by hand-editing a recipe.
-  # ==========================================================================
+
 
   # HP5 in daylight, developed normally, printed straight. The plainest thing
   # this file can do, and there was no preset for it: every black-and-white

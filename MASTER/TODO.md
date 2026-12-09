@@ -53,6 +53,11 @@ Paid operations and external rights decisions retain their existing gates.
   also have distinct discovery paths. Preserve these copies. `pub5-alert` still
   has cron, watchdog, network and CPU-monitor callers and persistent state;
   retire that name only with a compatibility migration and off-host checks.
+  Moved all 247 loose Rails PNGs to `RAILS/test/screenshots/` with unchanged
+  blob identities; updated the capture writer and its tests. Retired `RAILS/.pub5`
+  after checking the complete tracked tree for callers and confirming that its
+  sole adapter, `MASTER/contracts/rails.rb`, no longer exists. Historical bytes
+  remain in Git. Runtime capture verification remains outstanding.
 
 ## /fix MASTER open decisions
 

@@ -14,6 +14,7 @@ module Master
   # Boots one app's development server, crawls its public GET links from the
   # domain root and photographs every route shape as a visitor meets it.
   class RailsCapture
+    SCREENSHOTS = "RAILS/test/screenshots".freeze
     VIEWS = {
       "mobile-dark" => [390, 844, true, "dark"], "mobile-light" => [390, 844, true, "light"],
       "desktop-dark" => [1280, 800, false, "dark"], "desktop-light" => [1280, 800, false, "light"]
@@ -199,6 +200,7 @@ module Master
 
     def run
       FileUtils.mkdir_p(@out)
+      FileUtils.mkdir_p(File.join(@root, SCREENSHOTS))
       fresh_assets unless @server
       port = @server ? @server.port : start_server
       browser = @browser || new_browser
@@ -213,7 +215,7 @@ module Master
       # only for names this capture makes (app, then host): a screenshot under
       # another scheme shows a page the anonymous crawl may never reach.
       ours = @hosts.map { |host| self.class.slug(@app, "http://#{host}/") }
-      stale = Dir[File.join(@root, "RAILS", "screenshot_#{@app}_*.png")].map { |f| f.delete_prefix("#{@root}/") }
+      stale = Dir[File.join(@root, SCREENSHOTS, "screenshot_#{@app}_*.png")].map { |f| f.delete_prefix("#{@root}/") }
                 .select { |f| ours.any? { |slug| File.basename(f, ".png").start_with?("screenshot_#{slug}") } } - tracked
       stale.each { |file| File.delete(File.join(@root, file)) } if @complete
       @ledger.record(tool: "perceptual_capture", target: "RAILS/#{@app}", ok: pages.any?,
@@ -382,7 +384,7 @@ module Master
       final_url = first.current_url
       links = Array(first.evaluate(LINKS_JS))
       slug = self.class.slug(@app, final_url)
-      tracked = File.join("RAILS", "screenshot_#{slug}.png")
+      tracked = File.join(SCREENSHOTS, "screenshot_#{slug}.png")
       first.screenshot(path: File.join(@root, tracked))
       first.close
       views = VIEWS.to_h { |view, spec| [view, capture_view(browser, final_url, slug, view, *spec)] }

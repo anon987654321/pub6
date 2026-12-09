@@ -203,8 +203,9 @@ The first command checks source. The second attempts repairs with a local
 model, then invokes applicable tests. The third runs the Rails contract
 suite. Missing inherited tools or dependencies must be reported, not
 treated as passing checks. A shared-engine change needs all affected
-consumers; a rendered change needs browser evidence. Do not run these
-commands on vm23.
+consumers; a rendered change needs browser evidence. The curated screenshots
+live in `test/screenshots/`; raw captures stay in temporary storage.
+Do not run these commands on vm23.
 
 ## Public-page metadata contract
 

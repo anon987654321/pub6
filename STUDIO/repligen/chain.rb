@@ -101,7 +101,7 @@ module Studio
         end
       end
 
-      # ------------------------------------------------------------------
+
       # Typed graph execution
       #
       # `run` above assumes every step is image-in, image-out. A spectacle
@@ -110,7 +110,7 @@ module Studio
       # may reference an earlier step as "$id" (or "$source"). Local steps run
       # through ffmpeg, so the destructive half of a chain is free and
       # deterministic.
-      # ------------------------------------------------------------------
+
 
       GRAPH_MEDIA = {
         "image" => %w[.jpg .jpeg .png .webp].freeze,

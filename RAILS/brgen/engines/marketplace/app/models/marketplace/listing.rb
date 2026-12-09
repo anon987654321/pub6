@@ -219,7 +219,7 @@ class Marketplace::Listing < ApplicationRecord
 
   def available_quantity = one_of_a_kind? ? (sold? ? 0 : 1) : stock.to_i
 
-  # --- Persuasion truth: the grey patterns must stay grey ---
+  # Persuasion truth: the grey patterns must stay grey
   # A scarcity badge is grey only while the count is the real one. nil stock is
   # one of a kind (never scarce, however the card feels about it), a varied
   # listing sells by its variants so the listing-level number would lie, a

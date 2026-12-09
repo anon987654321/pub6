@@ -48,7 +48,7 @@ module Dilla
 
   module_function
 
-  # ------------------------------------------------------------------ loading
+  # loading
 
   # Write beside the destination and rename only after the complete contents
   # have reached disk. A render may replace its previous take, but readers never
@@ -123,7 +123,7 @@ module Dilla
     list.find { |p| p["id"] == ref } or abort "dilla: no progression named #{ref.inspect}"
   end
 
-  # ------------------------------------------------------------------ CLI
+  # CLI
 
   class Options
     attr_accessor :mode, :source, :out, :progression, :drums, :profile, :groove, :bpm,
@@ -511,7 +511,7 @@ end
 module Dilla
   module_function
 
-  # ------------------------------------------------------------- random source
+  # random source
 
   # One seeded stream for the whole render: a render is reproducible from its
   # seed, and the seed is recorded in the provenance sidecar.
@@ -543,7 +543,7 @@ module Dilla
     end
   end
 
-  # ------------------------------------------------------------- chord parsing
+  # chord parsing
 
   NOTE_RE = /\A([A-G])([#b]?)(.*)\z/.freeze
 
@@ -634,7 +634,7 @@ module Dilla
     end
   end
 
-  # ------------------------------------------------------------- voicing
+  # voicing
 
   # Turns chord pitch classes into playable MIDI voicings. The bass owns
   # the root; the keys own the colour — the Rhodes practice behind the
@@ -829,7 +829,7 @@ module Dilla
 end
 
 module Dilla
-  # ------------------------------------------------------------- sequencing
+  # sequencing
 
   # One musical event. time is seconds from render start (already includes all
   # groove math); the renderer turns lanes into samples.
@@ -1370,7 +1370,7 @@ module Dilla
 end
 
 module Dilla
-  # ------------------------------------------------------------- audio core
+  # audio core
 
   # 65536-entry sine table with linear interpolation: notes render through
   # table lookup, which keeps a full stereo mixdown inside Ruby's comfort.
@@ -1454,7 +1454,7 @@ module Dilla
     out
   end
 
-  # ------------------------------------------------------------- instruments
+  # instruments
 
   class Instruments
     def initialize(kit, voice, theory)
@@ -1643,7 +1643,7 @@ module Dilla
 end
 
 module Dilla
-  # ------------------------------------------------------------- drums
+  # drums
 
   class DrumKit
     def initialize(kit, rng: Random.new)
@@ -1873,7 +1873,7 @@ module Dilla
       out
     end
 
-    # ---- per-hit shaping helpers
+    # per-hit shaping helpers
 
     def tone_shape!(buffer, tone, ceiling)
       lp = 1400.0 + (ceiling - 1400.0) * tone
@@ -1931,7 +1931,7 @@ module Dilla
     end
   end
 
-  # ------------------------------------------------------------- sample flip
+  # sample flip
 
   # Operator-supplied loop chopping: decode ≤24 s through local ffmpeg,
   # estimate each slice's pitch classes, pick chord-aware chops, and mix them
@@ -2028,7 +2028,7 @@ require "open3"
 require "tempfile"
 
 module Dilla
-  # ------------------------------------------------------------- mix & render
+  # mix & render
 
   class Mixer
     attr_reader :duration_s
@@ -2236,7 +2236,7 @@ module Dilla
 end
 
 module Dilla
-  # ------------------------------------------------------------- master chain
+  # master chain
 
   module Master
     module_function
@@ -2486,7 +2486,7 @@ module Dilla
     end
   end
 
-  # ------------------------------------------------------------- sonitex
+  # sonitex
 
   module Sonitex
     module_function
@@ -2756,7 +2756,7 @@ module Dilla
     end
   end
 
-  # ------------------------------------------------------------- WAV IO
+  # WAV IO
 
   module Wav
     module_function
@@ -2788,7 +2788,7 @@ end
 module Dilla
   module_function
 
-  # ------------------------------------------------------------- orchestration
+  # orchestration
 
   DEFAULT_DRUMS_FOR_STYLE = {
     "j_dilla" => "dilla_shadow_full",
@@ -2882,7 +2882,7 @@ module Dilla
       events = CompositionForm.new(plan[:form], bars: bar_count).apply(events, bar_seconds: groove.bar_s, seed: rng.seed)
     end
 
-    # --- drums & sub
+    # drums & sub
     drum_buf = Hash.new { |_h, k| raise KeyError, "no drum #{k}" }
     events.fetch(:drum).each do |ev|
       samples = case ev.lane
@@ -2905,7 +2905,7 @@ module Dilla
       mixer.bus(:sub).add_mono!((ev.time * SAMPLE_RATE).round, samples, 0.9, 0.9)
     end
 
-    # --- chords, bass, melody and chord-aware electronic accents
+    # chords, bass, melody and chord-aware electronic accents
     render_note = lambda do |ev, midi, lane|
       meta = ev.meta.is_a?(Hash) ? ev.meta : {}
       voice_name = meta["voice"] || plan[:voice]
@@ -2948,10 +2948,10 @@ module Dilla
       mixer.bus(:foley).add_mono!(start, samples, 0.46 - [pan, 0.0].max * 0.12, 0.46 + [pan, 0.0].min * 0.12)
     end
 
-    # --- sample flip (operator-supplied, rights-cleared audio only)
+    # sample flip (operator-supplied, rights-cleared audio only)
     sample_report = apply_sample_flip!(mixer, opts, groove, plan, rng:)
 
-    # --- balances & glue
+    # balances & glue
     mixer.gain!(:drums, opts.drum_balance.to_f) if opts.drum_balance
     mixer.gain!(:chords, opts.chord_balance.to_f) if opts.chord_balance
     curve = mixer.sidechain_curve!(events.fetch(:drum), rig.dig("sidechain", "amount"), rig.dig("sidechain", "release_ms") || 120)
@@ -2992,7 +2992,7 @@ module Dilla
       "foley" => mixer.rms(:foley), "sample" => mixer.rms(:sample)
     }
 
-    # --- write outputs + sidecars
+    # write outputs + sidecars
     dir = File.dirname(out_base)
     FileUtils.mkdir_p(dir)
     wav_path = "#{out_base}.wav"
@@ -3185,7 +3185,7 @@ module Dilla
       picked: chop_plan.map { |c| c[:index] } }
   end
 
-  # ------------------------------------------------------------- sidecars
+  # sidecars
 
   # Inspect a delivery without pretending software can listen to it. Structural
   # checks are machine-verifiable; the overall state remains INCONCLUSIVE until
@@ -3861,7 +3861,7 @@ module Dilla
 
   URL_RE = %r{https?://}i.freeze
 
-  # ------------------------------------------------------------- reference
+  # reference
 
   # Learns from a rights-cleared recording. Source acquisition is optional;
   # the spectral measurement itself is Ruby + standard library and mix-only.
@@ -4021,7 +4021,7 @@ module Dilla
     }
   end
 
-  # ------------------------------------------------------------- industrial techno
+  # industrial techno
 
   def render_industrial_techno(opts)
     opts.bpm = (opts.bpm || 132).to_f.clamp(60.0, 240.0)
@@ -4081,7 +4081,7 @@ module Dilla
   end
 end
 
-# ---------------------------------------------------------------- entry point
+# entry point
 
 if $PROGRAM_NAME == __FILE__
   status = Dilla.run(ARGV)

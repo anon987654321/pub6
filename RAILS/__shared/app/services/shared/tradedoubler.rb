@@ -124,7 +124,7 @@ module Shared
         []
       end
 
-      # --- Write path: product import ------------------------------------------
+      # Write path: product import
 
       def import!(category: nil, pages: MAX_PAGES)
         return 0 unless configured?
@@ -189,7 +189,7 @@ module Shared
         nil
       end
 
-      # --- HTTP + parse --------------------------------------------------------
+      # HTTP and parsing
 
       def fetch_page(fid:, category: nil, page: 1, page_size: PAGE_SIZE)
         matrix = {
