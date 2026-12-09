@@ -12,5 +12,5 @@ Gem::Specification.new do |spec|
   spec.add_dependency "rails", ">= 8.0"
   # The vertical depends on the fleet-shared engine for User, auth, tenancy,
   # design system and the social concerns it mixes into its models.
-  spec.add_dependency "pub5-shared"
+  spec.add_dependency "rails-shared"
 end

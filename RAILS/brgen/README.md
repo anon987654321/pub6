@@ -544,7 +544,7 @@ indicators and automatic facial verification are not current implementation fact
 remain two-sided and respectful: location is a discovery filter, not a public exact-location
 disclosure, and a verification badge means a human-reviewed request was approved.
 
-The engine depends on `pub5-shared` for `User`, authentication, tenancy and the design system,
+The engine depends on `rails-shared` for `User`, authentication, tenancy and the design system,
 and its boot shape comes from `Shared::VerticalEngine`. Its strings live in the engine's own
 Norwegian and English locale files, and Norwegian is the default.
 
@@ -868,7 +868,7 @@ engine.
 controllers on the asset path. The actual routes are host-drawn under the Messenger subdomain
 constraint. Use the host's route helpers and preserve the existing city/tenant scope.
 
-The engine depends on `pub5-shared` for identity, authentication, tenancy, media processing and
+The engine depends on `rails-shared` for identity, authentication, tenancy, media processing and
 shared UI. Read the host's agent notes before changing routes, models or shared concerns.
 
 ## Development
@@ -951,7 +951,7 @@ set adds a like and a `listening_party` with its party messages, and `hosted_tra
 `listens` round out upload and playback. From the host, reach the helpers as
 `playlist.playlist_url(…, subdomain: "radio")`.
 
-The engine depends on `pub5-shared` for `User`, authentication, tenancy and the shared UI. On
+The engine depends on `rails-shared` for `User`, authentication, tenancy and the shared UI. On
 screen it uses an immersive stage with a transport bar, and it publishes the bar's height so
 floating widgets clear it. Its stylesheet rules live in brgen's single `application.scss`,
 scoped under `body.vertical_playlist`.
@@ -1056,6 +1056,6 @@ A new city starts with no television, so the engine ships a content pipeline. Th
 `TV_TEST_CARDS=1` it draws honest test cards with ffmpeg instead. The task `tv:ingest` reads a
 manifest into a channel with published videos. It matches channels by slug, so it can run again.
 
-The engine depends on `pub5-shared` for `User`, authentication, tenancy and the design system.
+The engine depends on `rails-shared` for `User`, authentication, tenancy and the design system.
 Its models include the shared concerns for media processing, notifications, reactions and
 slugs.

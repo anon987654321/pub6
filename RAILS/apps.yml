@@ -7,7 +7,7 @@
 # namespace segment of deploy_root. App additions/removals need no router edits.
 # Verify claims: cd MASTER && bundle exec ruby bin/check --scan-only --tree=RAILS
 # Human summary: RAILS/README.md and per-app README.md
-# Shared layer: RAILS/__shared (pub5-shared gem)
+# Shared layer: RAILS/__shared (rails-shared gem)
 #
 # Stack default: Rails 8.2.0.alpha, any installed Ruby, SQLite, Falcon, Solid Queue/Cache, relayd TLS
 #
@@ -518,7 +518,7 @@ archived_subsystems:
 
   aight_production_ai:
     recovery_source: MASTER/lib/io/
-    notes: Absorbed — semantic cache + scrape in MASTER io; shared Scrape service in pub5-shared.
+    notes: Absorbed — semantic cache + scrape in MASTER io; shared Scrape service in rails-shared.
 
   ai3_assistants:
     recovery_source: MASTER/

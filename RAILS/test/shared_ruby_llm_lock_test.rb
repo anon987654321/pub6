@@ -5,7 +5,7 @@ require "rubygems"
 
 class SharedRubyLlmLockTest < Minitest::Test
   REPO_ROOT = File.expand_path("../..", __dir__)
-  SHARED_SPEC = "RAILS/__shared/pub5-shared.gemspec"
+  SHARED_SPEC = "RAILS/__shared/rails-shared.gemspec"
   LOCKS = {
     "RAILS/amber" => ["RAILS/amber/Gemfile.lock", SHARED_SPEC],
     "RAILS/brgen" => ["RAILS/brgen/Gemfile.lock", SHARED_SPEC],

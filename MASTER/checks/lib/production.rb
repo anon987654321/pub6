@@ -90,7 +90,7 @@ module Deploy
         text += active_source(baseline) if baseline
       end
       check_tls(result, name, text)
-      check_queue(result, name, text) if active_source(gemfile).include?('gem "pub5-shared"')
+      check_queue(result, name, text) if active_source(gemfile).include?('gem "rails-shared"')
     end
 
     def check_tls(result, name, text)

@@ -122,10 +122,10 @@ module Deploy
     end
 
     # The shared stylesheets and the Workbox worker reach only the apps whose
-    # Gemfile mounts pub5-shared; an app that mounts none owns its CSS and worker.
+    # Gemfile mounts rails-shared; an app that mounts none owns its CSS and worker.
     def mounts_shared_engine?(app_dir)
       gemfile = File.join(app_dir, "Gemfile")
-      File.file?(gemfile) && File.read(gemfile).include?('gem "pub5-shared"')
+      File.file?(gemfile) && File.read(gemfile).include?('gem "rails-shared"')
     end
 
     # mtime and dirtiness miss a committed build that no longer matches its

@@ -47,7 +47,7 @@ that counts Brgen's code must recurse through the entire `brgen/engines/`
 subtree. Read `brgen/AGENTS.md` before touching a vertical, and
 `brgen/README.md` before adding one.
 
-The shared engine is the `pub5-shared` gem and lives in `__shared`. Each app
+The shared engine is the `rails-shared` gem and lives in `__shared`. Each app
 loads it by local path. On the box, the copy-tree deploy puts each app at
 `/home/<app>/app` and gives it its own copy of the engine at `/home/<app>/__shared`,
 a sibling and never a subdirectory. Syncing to the wrong one makes the asset

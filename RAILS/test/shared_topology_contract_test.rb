@@ -48,7 +48,9 @@ class SharedTopologyContractTest < Minitest::Test
 
   def test_the_canonical_shared_tree_exists
     assert File.directory?(File.join(ROOT, "__shared"))
-    assert File.file?(File.join(ROOT, "__shared", "pub5-shared.gemspec"))
+    spec = Gem::Specification.load(File.join(ROOT, "__shared", "rails-shared.gemspec"))
+    assert_equal "rails-shared", spec.name
+    assert File.file?(File.join(ROOT, "__shared", "lib", "rails-shared.rb"))
     refute File.exist?(File.join(ROOT, "__shared", "pub4-shared.gemspec"))
     assert File.file?(File.join(ROOT, "__shared", "config", "ci.rb"))
   end
@@ -58,16 +60,16 @@ class SharedTopologyContractTest < Minitest::Test
       gemfile = File.read(File.join(ROOT, app, "Gemfile"))
       lockfile = File.read(File.join(ROOT, app, "Gemfile.lock"))
 
-      assert_includes gemfile, 'gem "pub5-shared", path: "../__shared"'
+      assert_includes gemfile, 'gem "rails-shared", path: "../__shared"'
       refute_includes gemfile, "pub4-shared"
       refute_includes lockfile, "remote: ../shared"
       assert_includes lockfile, "remote: ../__shared"
-      assert_includes lockfile, "pub5-shared!"
+      assert_includes lockfile, "rails-shared!"
       refute_includes lockfile, "pub4-shared"
     end
   end
 
-  def test_active_shared_engine_references_use_the_pub5_identity
+  def test_active_shared_engine_and_package_use_current_names
     apps = File.read(File.join(ROOT, "apps.yml"), encoding: "UTF-8")
     setup = File.read(File.join(ROOT, "__shared", "app", "controllers", "concerns", "shared", "application_setup.rb"), encoding: "UTF-8")
     search = File.read(File.join(ROOT, "__shared", "app", "views", "shared", "_live_search_form.html.erb"), encoding: "UTF-8")
@@ -76,11 +78,11 @@ class SharedTopologyContractTest < Minitest::Test
     package_lock = File.read(File.join(ROOT, "package-lock.json"), encoding: "UTF-8")
 
     [apps, setup, search, locale].each do |source|
-      assert_includes source, "pub5-shared"
+      assert_includes source, "rails-shared"
       refute_includes source, "pub4-shared"
     end
     [package, package_lock].each do |source|
-      assert_includes source, "pub5-rails-pwa"
+      assert_includes source, "rails-pwa"
       refute_includes source, "pub4-rails-pwa"
     end
   end

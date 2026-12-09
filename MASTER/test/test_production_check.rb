@@ -19,7 +19,7 @@ class ProductionCheckTest < Minitest::Test
       end
       write("RAILS/#{name}/bin/ci", "", mode: 0o755)
     end
-    write("RAILS/brgen/Gemfile", %(gem "pub5-shared"\n))
+    write("RAILS/brgen/Gemfile", %(gem "rails-shared"\n))
     write("RAILS/brgen/config/environments/production.rb", <<~SOURCE)
       config.assume_ssl = true
       config.force_ssl = false
