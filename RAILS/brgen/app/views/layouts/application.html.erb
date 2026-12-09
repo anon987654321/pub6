@@ -4,8 +4,8 @@
     ApplicationHelper::DEFAULT_SURFACE_THEME, with the reason; _theme_bootstrap
     overwrites it from localStorage when the reader has chosen. %>
 <%# --brand-mark-glyphs is how the gutter learns the wordmark's length. The
-    mark is a city name, so it is not one width: brgen is 5 glyphs and
-    lsangeles 9, and --brand-mark-inline is the gutter every other piece of top
+    mark is a city domain, so it is not one width: brgen.no is 8 glyphs and
+    lsangeles.com 13, and --brand-mark-inline is the gutter every other piece of top
     chrome clears; a link under the mark stops being clickable. A count rather
     than a width, because the width is the clamp's business, and it goes on
     <html> because --brand-mark-inline is declared on :root and a custom
@@ -38,6 +38,7 @@
   <link rel="canonical" href="<%= seo_canonical_url %>">
   <%= render "shared/social_card_meta", site_name: city_name, page_title: page_title,
                                         page_description: page_description %>
+  <%= tag.link rel: "icon", href: tenant_icon_path, type: "image/svg+xml", sizes: "any" %>
   <%= tag.link rel: "manifest", href: main_app.pwa_manifest_path(format: :json) %>
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
@@ -94,7 +95,7 @@
   <%# One shared mark across brgen, amber and bsdports (shared/_brand_mark).
       class_name keeps .brgen_logo_mark so every rule already written against it
       -- including _vertical_shell's playlist case -- still applies. %>
-  <%# brand_mark_fragments gives the city name without its TLD. %>
+  <%# The city apex, including its TLD, is the wordmark. %>
   <%= render "shared/brand_mark", **brand_mark_fragments, href: brand_mark_href,
              class_name: "brand_mark brgen_logo_mark", particle: true %>
   <%# Search lives here now, beside the mark, on every surface. Both rails

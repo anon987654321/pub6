@@ -17,7 +17,10 @@ class BrandMarkNameTest < ActionDispatch::IntegrationTest
       assert_nil mark["aria-label"], "#{host}: an aria-label would replace the wordmark in the name"
       # The particle overlay repeats the label under aria-hidden; the name skips it.
       named = mark.css(".brand_text").first.xpath(".//text()[not(ancestor::*[@aria-hidden=\"true\"])]").text
-      assert_equal host.split(".").first, named.strip
+      assert_equal host, named.strip
+      icon = css_select('link[rel="icon"][type="image/svg+xml"]').first
+      assert_equal "/tenant-icons/#{host.first}.svg", icon["href"]
+      assert Rails.root.join("public", icon["href"].delete_prefix("/")).file?
     end
   end
 end

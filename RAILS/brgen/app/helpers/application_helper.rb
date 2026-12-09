@@ -172,19 +172,16 @@ DEFAULT_SURFACE_THEME = "dark"
 
 def surface_theme = DEFAULT_SURFACE_THEME
 
-  # The wordmark names the city the request resolved to, and only the city.
-  # Current.domain comes from the registry, so this never parses the host a
-  # second time; the nav swiper, not the mark, says which vertical is active.
-  #
-  # The mark is the city name without its TLD: brgen, oshlo, lsangeles
-  # (operator, 2026-09-25). A TLD in a wordmark reads as an address, and the
-  # address already lives where it means something: the title, the canonical
-  # link and the social card all take Current.domain whole.
-  #
-  # One length per city rather than one per host, so the gutter arithmetic
-  # stays retired; the layout counts the label for --brand-mark-glyphs.
+  # The registry's city apex is the wordmark, including its TLD. The nav
+  # identifies the active vertical; the mark always links to the city.
   def brand_mark_fragments
-    { label: (Current.domain.presence || "brgen.no").split(".").first }
+    { label: Current.domain.presence || "brgen.no" }
+  end
+
+  # Origin-specific app identity without parsing an untrusted request host.
+  def tenant_icon_path
+    initial = brand_mark_fragments.fetch(:label).first
+    "/tenant-icons/#{initial}.svg"
   end
 
   # Where the mark goes when you click it.
@@ -196,9 +193,7 @@ def surface_theme = DEFAULT_SURFACE_THEME
   # primary nav at all (operator, 2026-08-25), so the wordmark is the only
   # chrome on the page and it did not lead anywhere.
   #
-  # The city apex is the honest target. It is the word the mark emphasises —
-  # "brgen" keeps the weight, the subdomain and TLD recede around it — so
-  # sending the click to the city is what the mark already looks like it does.
+  # The city apex is the honest target: it is the address the mark shows.
   def brand_mark_href
     return main_app.root_path unless vertical_surface?
 

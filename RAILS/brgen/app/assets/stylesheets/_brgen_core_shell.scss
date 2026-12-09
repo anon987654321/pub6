@@ -5,7 +5,7 @@
 
 // module: brgen_core_shell
 
-$brgen-logo-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+$brgen-logo-font: "Helvetica Neue Pro", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
 
 // base
 
@@ -519,7 +519,8 @@ a.brgen_logo_mark,
   min-width: var(--tap-min);
   padding: 0.25rem 4px;
   font: 700 clamp(0.9375rem, 2.8vw, 1.125rem) / 1 #{$brgen-logo-font};
-  letter-spacing: var(--tracking-tightest);
+  letter-spacing: -0.025em;
+  white-space: nowrap;
   color: var(--text);
   text-decoration: none;
   text-rendering: optimizeLegibility;

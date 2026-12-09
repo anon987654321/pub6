@@ -313,11 +313,11 @@ label.compose_action:hover { color: var(--text); }
    3px to the box and pushes the eight links off the centre they share with the
    wordmark, which is what rendered_invariants measures; a shadow is what
    PIXEL_PERFECTION forbids. A gradient sized to the rule's width and pinned to
-   the bottom paints inside the box the link already has, inset by its padding
-   so the rule is as wide as the word. */
+   slightly above the bottom paints inside the existing box, closer to the
+   baseline without changing its size. The rule is as wide as the word. */
 .nav_link.active {
   color: var(--text);
-  background: linear-gradient(var(--nav-rule), var(--nav-rule)) center bottom
+  background: linear-gradient(var(--nav-rule), var(--nav-rule)) center bottom 4px
               / calc(100% - var(--space-3) * 2) var(--nav-rule-w) no-repeat;
 }
 

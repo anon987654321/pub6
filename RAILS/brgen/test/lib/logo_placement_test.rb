@@ -80,7 +80,8 @@ class LogoPlacementTest < ActiveSupport::TestCase
     refute_includes bsdports_layout, "particle: true"
     assert_includes partial, "local_assigns.fetch(:particle, false) == true"
     assert_includes partial, 'class="brand_text__particles" aria-hidden="true"'
-    assert_includes core, '$brgen-logo-font: "Helvetica Neue", Helvetica, Arial, sans-serif;'
+    assert_includes core, '$brgen-logo-font: "Helvetica Neue Pro", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;'
+    assert_includes core, "letter-spacing: -0.025em"
     assert_includes core, 'font: 700 clamp(0.9375rem, 2.8vw, 1.125rem) / 1 #{$brgen-logo-font};'
     assert_includes core, "letter-spacing: var(--tracking-tightest)"
     assert_includes core, "@keyframes brgen-tenant-wordmark-resolve"
@@ -90,6 +91,14 @@ class LogoPlacementTest < ActiveSupport::TestCase
     assert_includes overrides, "font-weight: var(--weight-heavy);"
     assert_includes overrides, "letter-spacing: var(--tracking-tightest)"
   end
+  def test_main_nav_rule_is_thicker_and_closer_without_resizing_links
+    foundation = Rails.root.join("app/assets/stylesheets/_brgen_foundation.scss").read
+    nav = Rails.root.join("app/assets/stylesheets/_brgen_navigation.scss").read
+    assert_includes foundation, "--nav-rule-w: 4px"
+    assert_includes nav, "center bottom 4px"
+    assert_includes nav, "background-size: var(--nav-rule-w) 1em"
+  end
+
   def test_marketplace_keeps_its_original_face_and_cart_with_a_bounded_burst
     logo = Rails.root.join("engines", "marketplace", "app", "views", "marketplace", "_animated_logo.html.erb").read
     controller = Rails.root.join("engines", "marketplace", "app", "javascript", "controllers", "marketplace_logo_controller.js").read
