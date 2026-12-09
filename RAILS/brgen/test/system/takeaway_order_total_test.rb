@@ -52,6 +52,30 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
     end
   end
 
+  test "the draft survives navigation and clears when an order is placed" do
+    sign_in_on_city(@diner)
+    menu = "/restaurants/#{@restaurant.to_param}"
+    checkout = "#{menu}/orders/new"
+    field = "takeaway_order_items_#{@soup.id}"
+
+    visit_city("takeaway", menu)
+    fill_in field, with: "2"
+    visit_city("takeaway", checkout)
+    assert_field field, with: "2"
+    visit_city("takeaway", menu)
+    assert_field field, with: "2"
+
+    fill_in "takeaway_order_delivery_address", with: "Torget 8"
+    click_button I18n.t("takeaway.place_order")
+    assert wait_until { page.has_css?("[data-takeaway-total-clear-basket-value='true']", visible: :all) }
+    assert wait_until {
+      page.evaluate_script("sessionStorage.getItem(#{("brgen:takeaway:basket:#{@diner.id}:#{@restaurant.id}").to_json})").nil?
+    }
+
+    visit_city("takeaway", menu)
+    assert_field field, with: "0"
+  end
+
   test "the subtotal and the distance to the minimum follow the quantities" do
     sign_in_on_city(@diner)
     visit_city("takeaway", "/restaurants/#{@restaurant.to_param}/orders/new")
