@@ -104,11 +104,32 @@ module Master
     end
 
     def unresolved(files, reviews)
-      self.class.targets(files).reject do |path|
-        page = FACE_FILES.include?(path) ? FACE_FILES.first : path
-        page.match?(/\.html?\z/i) && reviews[page]&.fetch(:status) == "PASS"
+      targets = self.class.targets(files)
+      face = reviews[FACE_FILES.first]
+      covered = (targets & FACE_FILES).any? && face_review_current?(face)
+      targets.reject do |path|
+        if FACE_FILES.include?(path)
+          direct = reviews[path]
+          if path == FACE_FILES.first && direct&.key?(:source_sha256)
+            covered
+          elsif direct
+            direct[:status] == "PASS"
+          else
+            covered
+          end
+        else
+          path.match?(/\.html?\z/i) && reviews[path]&.fetch(:status) == "PASS"
+        end
       end
     end
+
+    def face_review_current?(review)
+      review && review[:status] == "PASS" &&
+        review[:source_sha256] == fingerprint(inputs(FACE_FILES.first))
+    rescue ArgumentError, SystemCallError
+      false
+    end
+    private :face_review_current?
 
     private
 
@@ -247,7 +268,7 @@ module Master
     rescue ArgumentError, SystemCallError, Provider::Error => e
       @ledger.record(tool: "perceptual_review", target: page, ok: false, output: e.message)
       @log.out("view", "#{page}: #{e.message}")
-      { status: "INCONCLUSIVE", reason: e.message }
+      { status: "INCONCLUSIVE", reason: e.message, views: [] }
     end
 
     def capture_views(page, files)
@@ -291,7 +312,8 @@ module Master
       end
       raise ArgumentError, "browser capture failed at #{width}x#{height} (exit #{exit_code})" unless exit_code.zero? && File.file?(png)
 
-      raise ArgumentError, "unsafe screenshot" unless File.realpath(png) == png && File.size(png) <= 16 * 1024 * 1024
+      raise ArgumentError, "unsafe screenshot" unless !File.symlink?(png) && File.realpath(png) == File.join(File.realpath(dir), File.basename(png)) &&
+        File.size(png) <= 16 * 1024 * 1024
 
       bytes = File.binread(png)
       raise ArgumentError, "invalid screenshot dimensions" unless photograph_dimensions(bytes) == [width, height]

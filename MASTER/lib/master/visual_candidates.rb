@@ -37,7 +37,8 @@ module Master
       record_candidate_selection(page, owned, variants, evidence)
     rescue ArgumentError, SystemCallError, Provider::Error, JSON::ParserError, KeyError, TypeError => e
       @ledger.record(tool: "visual_candidates", target: page, ok: false, output: e.message)
-      { status: "INCONCLUSIVE", reason: e.message }
+      { status: "INCONCLUSIVE", reason: e.message, receipt: nil, screenshots: {}, shortlist: [],
+        candidates: {}, source_sha256: nil, selected: nil }
     end
 
     # Only the exact reviewed replacement bytes may be applied. The normal

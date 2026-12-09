@@ -1,9 +1,5 @@
-# SQLite. Versions 3.8.0 and up are supported.
-#   gem install sqlite3
-#
-#   Ensure the SQLite 3 gem is defined in your Gemfile
-#   gem "sqlite3"
-#
+# SQLite with WAL; four local database files per environment.
+# Pool: FALCON_WORKERS, then RAILS_MAX_THREADS, then 5. Busy timeout: 5s.
 default: &default
   adapter: sqlite3
   journal_mode: WAL
@@ -37,7 +33,7 @@ development:
 # re-generated from your development database when you run "rake".
 # Do not set this db to the same as development or production.
 # TEST_DB_ID gives a test run its own database file. Same switch brgen carries
-# (b7069c736); bsdports has one test database rather than four.
+# (b7069c736); the suffix applies to all four test databases.
 #
 # Rails suffixes per parallel *worker*, not per *session*, and this repo is
 # worked by several agents in one checkout — two `rails test` runs open the same

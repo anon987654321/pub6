@@ -115,7 +115,9 @@ class TestWeb < Minitest::Test
     assert_equal 200, response.status
     assert_equal "font/woff2", response.headers.fetch("Content-Type")
     assert_equal File.binread(Master::Web::FONT), response.body.b
-    assert_equal "*", response.headers.fetch("Access-Control-Allow-Origin")
+    assert_equal "http://127.0.0.1:53187", response.headers.fetch("Access-Control-Allow-Origin")
+    assert_equal "Origin", response.headers.fetch("Vary")
+    refute request("GET", "/fonts/#{Master::Web::FONT_NAME}", origin: "https://untrusted.invalid").headers.key?("Access-Control-Allow-Origin")
     assert_includes request("GET", "/").headers.fetch("Content-Security-Policy"), "font-src 'self'"
   end
 
@@ -227,6 +229,27 @@ class TestWeb < Minitest::Test
     assert_equal 403, app.call(env.merge("HTTP_HOST" => "127.0.0.1:53187")).first
     assert_equal 200, app.call(env.merge("REQUEST_METHOD" => "GET", "PATH_INFO" => "/up",
                                          "HTTP_HOST" => "127.0.0.1:53187")).first
+  end
+
+  def test_head_is_header_only_in_shared_dispatch
+    get = request("GET", "/up")
+    head = request("HEAD", "/up")
+    assert_equal get.status, head.status
+    assert_equal get.body.bytesize.to_s, head.headers.fetch("Content-Length")
+    assert_equal "", head.body
+    assert_equal "", request("HEAD", "/turn").body
+    assert_equal 404, request("HEAD", "/turn").status
+    assert_empty @provider.requests
+  end
+
+  def test_public_preview_font_allows_only_its_opaque_origin
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                           public_origin: "https://ai.brgen.no",
+                           env: { "MASTER_WEB_EMBED_ORIGINS" => "https://brgen.no" })
+    path = "/fonts/#{Master::Web::FONT_NAME}"
+    assert_equal "null", request("GET", path, host: "ai.brgen.no", origin: "null").headers.fetch("Access-Control-Allow-Origin")
+    refute request("GET", path, host: "ai.brgen.no", origin: "https://untrusted.invalid").headers.key?("Access-Control-Allow-Origin")
+    refute request("GET", "/up", host: "ai.brgen.no", origin: "null").headers.key?("Access-Control-Allow-Origin")
   end
 
   def test_public_health_answers_relayd_head_probe

@@ -15,6 +15,7 @@ module Master
     MAX_BODY = 1_048_576
     SESSION_TTL = 12 * 3600
     SESSION_LIMIT = 8
+    PERMISSIONS = %w[camera microphone on-device-speech-recognition accelerometer gyroscope magnetometer].freeze
     FACE_ROOT = File.join(File.dirname(ROOT), "RAILS", "master")
     FACE = File.join(FACE_ROOT, "index.html")
     PARTICLES = File.join(FACE_ROOT, "particles.js")
@@ -45,9 +46,6 @@ module Master
       server.start
       0
     end
-
-    # HEAD is GET without a body; relayd's health check sends it.
-    def self.routed_method(request) = request.request_method == "HEAD" ? "GET" : request.request_method
 
     def initialize(port:, token:, env: ENV, root: nil, provider: :env, public_origin: nil, state_dir: nil)
       @public = !public_origin.nil?
@@ -175,23 +173,29 @@ module Master
 
     def serve(request, response)
       headers(response)
-      return json(response, 403, error: "invalid host") unless allowed_host?(request)
-
-      route(request, response)
+      if allowed_host?(request)
+        route(request, response)
+      else
+        json(response, 403, error: "invalid host")
+      end
+      if request.request_method == "HEAD"
+        response["Content-Length"] = response.body.to_s.bytesize.to_s
+        response.body = ""
+      end
     end
 
     private
 
     def route(request, response)
-      case [Web.routed_method(request), request.path]
-      when ["GET", "/"] then serve_page(response)
-      when ["GET", "/preview"] then serve_preview(response)
-      when ["GET", "/particles.js"], ["GET", "/speech.js"] then serve_script(request, response)
-      when ["GET", "/fonts/#{FONT_NAME}"] then serve_font(response)
-      when ["GET", "/up"] then serve_health(response)
+      case [request.request_method, request.path]
+      when ["GET", "/"], ["HEAD", "/"] then serve_page(response)
+      when ["GET", "/preview"], ["HEAD", "/preview"] then serve_preview(response)
+      when ["GET", "/particles.js"], ["HEAD", "/particles.js"], ["GET", "/speech.js"], ["HEAD", "/speech.js"] then serve_script(request, response)
+      when ["GET", "/fonts/#{FONT_NAME}"], ["HEAD", "/fonts/#{FONT_NAME}"] then serve_font(request, response)
+      when ["GET", "/up"], ["HEAD", "/up"] then serve_health(response)
       when ["POST", "/session"] then connect_session(request, response)
       when ["POST", "/turn"] then turn(request, response)
-      when ["GET", "/ingress/health"], ["POST", "/ingress/webhook/rails_master"] then serve_ingress(request, response)
+      when ["GET", "/ingress/health"], ["HEAD", "/ingress/health"], ["POST", "/ingress/webhook/rails_master"] then serve_ingress(request, response)
       else json(response, 404, error: "not found")
       end
     end
@@ -206,10 +210,14 @@ module Master
       response.body = @scripts.fetch(request.path)
     end
 
-    def serve_font(response)
+    def serve_font(request, response)
       response["Content-Type"] = "font/woff2"
-      # The sandboxed public preview has an opaque origin. Only this public asset permits CORS.
-      response["Access-Control-Allow-Origin"] = "*"
+      # The sandboxed preview has an opaque origin; expose only this public asset.
+      origin = request["origin"]
+      response["Vary"] = "Origin"
+      if origin == @origin || (origin == "null" && @public && !@embed_origins.empty?)
+        response["Access-Control-Allow-Origin"] = origin
+      end
       response["Cache-Control"] = "public, max-age=3600"
       response.body = @font
     end
@@ -226,7 +234,7 @@ module Master
     def serve_preview(response)
       response["Content-Type"] = "text/html; charset=utf-8"
       response["Content-Security-Policy"] = preview_policy
-      response["Permissions-Policy"] = "camera=(), microphone=(), on-device-speech-recognition=(), accelerometer=(), gyroscope=(), magnetometer=()"
+      response["Permissions-Policy"] = permissions_policy(preview: true)
       response.body = @preview
     end
 
@@ -236,7 +244,7 @@ module Master
       return false unless @public
 
       host == "#{@host}:443" ||
-        (Web.routed_method(request) == "GET" && request.path == "/up" && [nil, "", @local_host, "127.0.0.1"].include?(host)) ||
+        (%w[GET HEAD].include?(request.request_method) && request.path == "/up" && [nil, "", @local_host, "127.0.0.1"].include?(host)) ||
         (host == @local_host && WebIngress.route?(request))
     end
 
@@ -245,7 +253,11 @@ module Master
       response["X-Content-Type-Options"] = "nosniff"
       response["Referrer-Policy"] = "no-referrer"
       response["Content-Security-Policy"] = @policy
-      response["Permissions-Policy"] = "camera=(self), microphone=(self), on-device-speech-recognition=(self), accelerometer=(self), gyroscope=(self), magnetometer=()"
+      response["Permissions-Policy"] = permissions_policy
+    end
+
+    def permissions_policy(preview: false)
+      PERMISSIONS.map { |feature| "#{feature}=(#{'self' unless preview || feature == 'magnetometer'})" }.join(", ")
     end
 
     def content_policy

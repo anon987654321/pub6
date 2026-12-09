@@ -119,6 +119,20 @@ class TestPerception < Minitest::Test
     refute_empty @ledger.receipts.last.before
   end
 
+  def test_face_resolution_requires_current_group_evidence_or_individual_pass
+    files = Master::Perception::FACE_FILES
+    view = perception
+    review = view.review_pages(files)
+    assert_empty view.unresolved(files, review)
+    assert_equal [files.last], view.unresolved(files, review.merge(files.last => { status: "FAIL" }))
+    assert_equal files.drop(1), view.unresolved(files, { files.first => { status: "PASS" } })
+    assert_equal [files.last], view.unresolved(files, {
+      files.first => { status: "PASS" }, files[1] => { status: "PASS" }
+    })
+    File.write(File.join(@dir, files.last), "changed after review")
+    assert_equal files, view.unresolved(files, review)
+  end
+
   def rails_fixture
     scope = "RAILS/brgen/app/views/home/index.html.erb"
     [scope, "RAILS/brgen/test/system/public_navigation_test.rb"].each do |path|
