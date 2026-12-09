@@ -1,6 +1,7 @@
 ---
 en:
   takeaway:
+    reorder_customized: "Choose your dish options again before placing a new order."
     legacy_receipt_name: "%{name} (current menu name)"
     menu_item_archived: "Dish removed from the menu. Past orders are preserved."
     basket_changed: "Your basket has changed. Check the available dishes and quantities, then try again."
