@@ -7,7 +7,7 @@ class Takeaway::KitchensController < Takeaway::BaseController
 
   def show
     @statuses = Takeaway::Order::STATUSES - Takeaway::Order::TERMINAL_STATUSES
-    # Bound each lane independently so old orders cannot hide a new ticket.
+    # Oldest first; bound each lane and disclose overflow in the view.
     @lanes = @statuses.to_h do |status|
       orders = @restaurant.orders.where(status: status).order(:created_at, :id)
                           .includes(order_items: :menu_item).limit(51).to_a
