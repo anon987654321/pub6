@@ -50,6 +50,20 @@ class TestCouncilReport < Minitest::Test
     assert_equal "Recovery missing", critique.fetch("reviews").last.dig("judgment", "votes", "safety", "reason")
   end
 
+  def test_dialogue_keeps_real_speakers_and_round_order
+    @session.record(tool: "council", target: "lead", ok: true,
+      output: JSON.generate(specialists: { design: "local:a", safety: "local:b" },
+        candidates: { c1: { role: "design", proposal: "Keep one control" } },
+        critiques: [{ safety: { c1: "Recovery is missing" } }, { safety: { c1: { decision: "REJECT", reason: "Recovery is missing" } } }], qualified: []))
+    code, result = run_report("last", "dialogue", "--session")
+    assert_equal 0, code
+    events = result.fetch("reviews").first.dig("judgment", "events")
+    assert_equal ["proposal", "peer critique", "ballot"], events.map { |event| event.fetch("stage") }
+    assert_equal %w[local:a local:b local:b], events.map { |event| event.fetch("model") }
+    assert_equal "Keep one control", events.first.fetch("content")
+    assert_equal "REJECT", events.last.dig("content", "decision")
+  end
+
   def test_visual_record_excludes_source_replacements
     @session.record(tool: "visual_candidates", target: "face", ok: false,
       output: JSON.generate(selected_edits: { "face" => "source" }, selected: { selected: "c1" }))
@@ -68,6 +82,27 @@ class TestCouncilReport < Minitest::Test
     assert_equal "INCONCLUSIVE", row.dig("judgment", "status")
     assert_equal ["Preserve original"], row.dig("judgment", "proposals", "design")
     refute row.fetch("judgment").key?("qualified")
+  end
+
+  def test_explicit_mission_is_read_only_and_rejects_symlink
+    base = File.join(@root, "absent")
+    id = "a" * 32
+    dir = File.join(base, "repair", id)
+    FileUtils.mkdir_p(dir, mode: 0o700)
+    File.chmod(0o700, File.dirname(dir))
+    state = { root: File.realpath(@root), head: "fixture", args: ["MASTER"], phase: "finished", updated: Time.now.utc.iso8601, status: "FAIL" }
+    File.open(File.join(dir, "mission.json"), File::WRONLY | File::CREAT | File::EXCL, 0o600) { |f| f.write(JSON.generate(state)) }
+    ledger = Master::Ledger.new(dir: dir)
+    ledger.record(tool: "council_patch", target: "face", ok: false, output: JSON.generate(votes: { design: { decision: "REJECT", reason: "Clipping" } }))
+    path = File.join(dir, "receipts.jsonl")
+    original = File.binread(path)
+    code, result = run_report("last", "dialogue", "--mission", id)
+    assert_equal 0, code
+    assert_equal "FAIL", result.fetch("mission_status")
+    assert_equal "REJECT", result.fetch("reviews").first.dig("judgment", "events", 0, "content", "decision")
+    assert_equal original, File.binread(path)
+    File.symlink(dir, File.join(base, "repair", "b" * 32))
+    assert_equal 2, run_report("last", "--mission", "b" * 32).first
   end
 
   def test_private_journal_reader_cannot_append

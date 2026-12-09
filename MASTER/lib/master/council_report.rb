@@ -38,7 +38,7 @@ module Master
       end
       selector, section, extra = args
       return usage if extra || (selector && selector != "last" && !selector.match?(/\Ar[1-9][0-9]*\z/)) ||
-        (section && !SECTIONS.key?(section))
+        (section && section != "dialogue" && !SECTIONS.key?(section))
 
       reviews = records.select { |receipt| TOOLS.include?(receipt.tool) }
       return emit("INCONCLUSIVE", "no recorded council or perceptual review", **identity) if reviews.empty?
@@ -117,9 +117,64 @@ module Master
       # Candidate source replacements are implementation bytes, not deliberation.
       # The original private receipt retains those bytes and the source digests.
       data.delete("selected_edits")
-      data = data.slice(*SECTIONS.fetch(section)) if section
+      data = if section == "dialogue"
+               dialogue(data)
+             elsif section
+               data.slice(*SECTIONS.fetch(section))
+             else
+               data
+             end
       metadata(receipt).merge(before: receipt.before, after: receipt.after, judgment: data,
                               missing_section: section && data.empty? ? section : nil)
+    end
+
+    # Ordered recorded utterances, never reconstructed speeches or a claim
+    # about the private reasoning behind a model response.
+    def dialogue(data)
+      events = []
+      models = data["specialists"] || data["models"] || {}
+      add = lambda do |stage, role, subject, content|
+        events << { stage: stage, specialist: role, model: models[role], subject: subject, content: content }
+      end
+      data.fetch("candidates", {}).each do |id, candidate|
+        next unless candidate.is_a?(Hash) && candidate["proposal"].is_a?(String)
+
+        add.call("proposal", candidate["role"], id, candidate["proposal"])
+      end
+      Array(data["critiques"]).each_with_index do |round, index|
+        round.each do |role, entries|
+          entries.each { |id, content| add.call(index.zero? ? "peer critique" : "ballot", role, id, content) }
+        end
+      end
+      if data["synthesis"].is_a?(Hash)
+        add.call("synthesis submitted", nil, data["basis"], data["synthesis"])
+      end
+      data.fetch("votes", {}).each { |role, vote| add.call("ballot", role, data["basis"] || "final patch", vote) }
+      data.fetch("ballots", {}).each do |id, rounds|
+        %w[first final].each do |round|
+          rounds.fetch(round, {}).each { |role, vote| add.call("visual #{round}", role, id, vote) }
+        end
+      end
+      Array(data["views"]).each do |view|
+        next unless view.is_a?(Hash)
+
+        subject = view["viewport"]
+        add.call("visual observation", nil, subject, view.except("council"))
+        council = view["council"]
+        next unless council.is_a?(Hash)
+
+        %w[first final].each do |round|
+          council.fetch(round, {}).each do |role, observation|
+            events << { stage: "visual #{round}", specialist: role, model: council.fetch("models", {})[role],
+                        subject: subject, content: observation }
+          end
+        end
+      end
+      add.call("selection", nil, nil, data["selected"]) if data["selected"]
+      return {} if events.empty?
+
+      { "events" => events, "qualified" => data["qualified"] || data["shortlist"], "status" => data["status"],
+        "acceptance" => data["acceptance"], "reason" => data["reason"] }
     end
 
     def emit(status, reason, **data)
@@ -129,7 +184,7 @@ module Master
     end
 
     def usage
-      emit("REFUSED", "usage: master council [last|rN] [proposals|critiques|synthesis|evidence] [--session|--mission ID]")
+      emit("REFUSED", "usage: master council [last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID]")
     end
   end
 end

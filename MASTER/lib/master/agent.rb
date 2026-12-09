@@ -200,6 +200,8 @@ module Master
     # configured endpoints, not proof of independent weights or rendered evidence.
     def deliberate(args)
       task = args.fetch("task")
+      raise Provider::Error, "council task must be nonempty text" unless task.is_a?(String) && !task.strip.empty?
+
       partial = { task_sha256: Digest::SHA256.hexdigest(task), specialists: @council.transform_values(&:label) }
       partial[:distinct_models] = partial[:specialists].values.uniq.size
       return review_synthesis(task, args.fetch("synthesis"), partial) if args.key?("synthesis")
