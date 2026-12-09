@@ -211,6 +211,10 @@ module Brgen
       LIVE_DOMAINS.include?(domain.to_s)
     end
 
+    # Verticals use <subapp>.<city-apex>. Marketplace localizes its host;
+    # food is a marketplace path, while takeaway remains a legacy host.
+    # ai.brgen.no serves MASTER, not a city vertical.
+
     # Resolve the existing host vocabulary for a vertical. nil means the
     # surface is not city-scoped (for example MASTER AI).
     def self.city_subdomain_for(subapp, entry)

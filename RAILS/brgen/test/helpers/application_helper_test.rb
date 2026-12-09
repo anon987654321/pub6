@@ -147,7 +147,7 @@ class ApplicationHelperTest < ActionView::TestCase
       File.read(File.join(Shared::Contracts.root, "RAILS", "apps.yml")),
       aliases: false
     )
-    owned_city_domains = apps.fetch("owned_domains").select do |domain|
+    owned_city_domains = apps.fetch("owned_domain_facts").keys.select do |domain|
       Brgen::DomainRegistry::ENTRIES_BY_DOMAIN.key?(domain)
     end
 

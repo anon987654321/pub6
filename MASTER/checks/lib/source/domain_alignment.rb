@@ -52,7 +52,7 @@ module Deploy
     private
 
     def check_certificate_inventory(result)
-      owned = YAML.safe_load_file(ROOT.join("RAILS", "apps.yml"), aliases: false).fetch("owned_domains")
+      owned = YAML.safe_load_file(ROOT.join("RAILS", "apps.yml"), aliases: false).fetch("owned_domain_facts").keys
       check_certificate_ownership(result, owned, StaticDns.certificates.keys, StaticDns.zones)
     end
 

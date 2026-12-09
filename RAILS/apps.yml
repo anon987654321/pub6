@@ -43,26 +43,6 @@ owned_domain_facts:
   wshingtondc.com: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
   wshingtondc.us: { expires: '2027-08-20', renew: true, registrar: Domeneshop }
 
-owned_domains:
-  - amberapp.art
-  - amberapp.no
-  - amberapp.online
-  - brgen.no
-  - bsdports.net
-  - bsdports.org
-  - cardff.uk
-  - denvr.us
-  - edinbrgh.uk
-  - foball.no
-  - frankfrt.de
-  - lndon.uk
-  - lsangeles.com
-  - lsangeles.store
-  - oshlo.no
-  - stvanger.no
-  - trndheim.no
-  - wshingtondc.com
-  - wshingtondc.us
 apps:
 
   brgen:
