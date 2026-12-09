@@ -72,7 +72,9 @@ module Master
       headings.each_cons(2) do |before, after|
         findings << "heading jumps from h#{before} to h#{after}" if after > before + 1
       end
-      markers = cell_text(body.gsub(/<[^>]*>/, " ")).scan(/\b(?:TODO|FIXME|XXX)\b|【[^】]*】/).uniq
+      # Separate block content without breaking words split by inline emphasis.
+      prose = body.gsub(%r{</?(?:address|article|aside|blockquote|br|caption|dd|div|dl|dt|fieldset|figcaption|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)\b[^>]*>}i, " ")
+      markers = cell_text(prose).scan(/\b(?:TODO|FIXME|XXX)\b|【[^】]*】/).uniq
       findings << "unresolved editorial markers: #{markers.join(', ')}" unless markers.empty?
       findings << "final newline missing" unless source.end_with?("\n")
       findings.each { |finding| report("FAIL: #{name}: #{finding}") }

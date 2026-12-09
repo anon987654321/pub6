@@ -73,6 +73,20 @@ class TestBizVerify < Minitest::Test
     assert_includes @io.string, "final newline missing"
   end
 
+  def test_editorial_markers_respect_block_and_inline_boundaries
+    pair
+    path = File.join(@root, "plan.html")
+    File.write(path, "<html><body><h1>Plan</h1><p>TO<strong>DO</strong> and FIX<em>ME</em></p></body></html>\n")
+    refute verify
+    assert_includes @io.string, "unresolved editorial markers: TODO, FIXME"
+
+    File.write(path, "<html><body><h1>Plan</h1><p>TO</p><p>DO</p><p>TO<em>DO</em>ing</p></body></html>\n")
+    assert verify
+
+    File.write(path, "<html><body><h1>Plan</h1><p>TODO<br>next</p></body></html>\n")
+    refute verify
+  end
+
   def test_empty_and_orphaned_documents_fail
     refute verify
     File.write(File.join(@root, "orphan.html"), "<html></html>")
