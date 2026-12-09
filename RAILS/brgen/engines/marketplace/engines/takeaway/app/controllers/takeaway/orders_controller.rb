@@ -85,6 +85,10 @@ class Takeaway::OrdersController < Takeaway::BaseController
       return
     end
 
+    if source.order_items.any? { |line| line.selected_options.any? }
+      return redirect_to(restaurant_path(restaurant), alert: t("takeaway.reorder_customized"))
+    end
+
     @order = source.build_reorder
     if @order.order_items.empty?
       redirect_to restaurant_path(restaurant), alert: t("flash.takeaway.reorder_empty")
