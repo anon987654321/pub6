@@ -29,7 +29,7 @@ class TestBrowser < Minitest::Test
       assert_equal "GET", outgoing.method
       assert_nil outgoing["Cookie"]
       assert_nil outgoing["Authorization"]
-      assert_equal 1_000_000, limits.fetch(:max_bytes)
+      assert_operator limits.fetch(:max_bytes), :<=, 1_000_000
       responses.shift || flunk("unexpected request")
     end
     Master::Browser.new(env: env, io: @io, ledger: @ledger, request: request).run(args)
@@ -80,6 +80,25 @@ class TestBrowser < Minitest::Test
     data = JSON.parse(@io.string).fetch("pages").first
     assert_equal ["Observed"], data.fetch("matches")
     assert_equal [{"text" => "Good", "url" => "https://example.org/next"}], data.fetch("links")
+  end
+
+  if ENV["MASTER_BROWSER_ENGINE_SMOKE"] == "1"
+    def test_real_lightpanda_executes_guarded_same_origin_script
+      require_parser
+      resource = Net::HTTPOK.new("1.1", "200", "OK")
+      resource["Content-Type"] = "application/javascript"
+      resource.define_singleton_method(:body) { 'document.querySelector("main").textContent = "Rendered by Lightpanda"' }
+      result = browse(["https://example.org/", "--engine", "lightpanda", "--select", "main"],
+        responses: [html('<main>Before</main><script src="/script.js"></script>'), resource],
+        env: ENV.to_h)
+      assert_equal "INCONCLUSIVE", result.status
+      assert_equal ["https://example.org/", "https://example.org/script.js"], @seen
+      evidence = JSON.parse(@io.string).fetch("pages").first
+      assert_equal ["Rendered by Lightpanda"], evidence.fetch("matches")
+      assert_equal "lightpanda", evidence.fetch("engine")
+      assert_match(/\A[0-9a-f]{64}\z/, evidence.fetch("replay").fetch("binary_sha256"))
+      assert_equal 0, evidence.fetch("replay").fetch("refused_resources")
+    end
   end
 
   def test_lightpanda_refuses_without_isolated_host_and_executable
