@@ -16,9 +16,6 @@ rails_sync_app_tree() {
   esac
   case "$mode" in
     app|shared) ;;
-    verticals)
-      [[ $app_name == brgen ]] || { log_err "rails_sync_app_tree: verticals are brgen-only"; return 2; }
-      ;;
     *) log_err "rails_sync_app_tree: refused mode: $mode"; return 2 ;;
   esac
   [[ -x /usr/local/libexec/rails-sync.ksh && ! -L /usr/local/libexec/rails-sync.ksh ]] || {

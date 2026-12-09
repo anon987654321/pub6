@@ -17,7 +17,6 @@ case "$app" in
 esac
 case "$mode" in
   app|shared) ;;
-  verticals) [ "$app" = brgen ] || { echo "rails-sync: verticals are brgen-only" >&2; exit 64; } ;;
   *) echo "rails-sync: refused unknown mode: $mode" >&2; exit 64 ;;
 esac
 [ "$(id -un)" = "$app" ] || { echo "rails-sync: must run as the selected app user" >&2; exit 77; }
@@ -256,9 +255,4 @@ case "$mode" in
     sync_tree_stage "$rails_root/__shared" "$app_home/__shared" no
     sync_inventory
     ;;
-  verticals)
-    # Compatibility mode for old deploy callers. The engines are already
-    # inside RAILS/brgen and travel with the ordinary app tree sync.
-    : ;;
-
 esac

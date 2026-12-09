@@ -32,6 +32,25 @@ class DeploySmokeContractTest < Minitest::Test
     assert_includes shared, "assets:precompile"
   end
 
+  def test_deploy_has_no_on_host_scan_or_separate_engine_sync
+    deploy = read(File.join(ROOT, "_deploy.sh"))
+    runtime = read(File.join(ROOT, "_runtime_check.sh"))
+    sync = read(File.join(ROOT, "_sync.sh"))
+    broker = read(File.join(OPENBSD_ROOT, "mirror/usr/local/libexec/rails-sync.ksh"))
+    policy = read(File.join(OPENBSD_ROOT, "mirror/etc/doas.conf"))
+
+    assert_includes deploy, 'rails_sync_app_tree "$app_name" app'
+    assert_includes deploy, 'rails_sync_app_tree "$app_name" shared'
+    assert_includes deploy, "VPS_DEPLOY_CI_SHA"
+    assert_includes runtime, "VPS_DEPLOY_CI_SHA"
+    refute_includes runtime, "master_scan_dep"
+    refute_includes runtime, "bin/check --scan-only"
+    refute_includes policy, "SKIP_MASTER_SCAN"
+    refute_match(/rails_sync_app_tree.*verticals/, deploy)
+    refute_match(/^\s*verticals\)/, sync)
+    refute_match(/^\s*verticals\)/, broker)
+  end
+
   def test_sqlite_file_relocation_and_migrations_follow_a_verified_service_stop
     deploy = read(File.join(ROOT, "_deploy.sh"))
     stop_check = deploy.index('if pub4_rcctl check "$app_name"')

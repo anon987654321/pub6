@@ -91,12 +91,6 @@ deploy_tracked_app() {
 
   rails_sync_app_tree "$app_name" app
   rails_sync_app_tree "$app_name" shared
-  if [[ $app_name == brgen ]]; then
-    # Compatibility no-op under the pub5 layout: the vertical engines ride
-    # inside the app tree (brgen/engines/), so there are no brgen_* siblings
-    # to sync. Kept so older operator runbooks stay truthful.
-    rails_sync_app_tree "$app_name" verticals
-  fi
   overlay_shared_initializers "$APP_DIR"
   overlay_shared_public "$APP_DIR"
   # The app-user sync preserves log, storage and compiled public/assets in the
