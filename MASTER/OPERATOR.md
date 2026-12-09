@@ -547,19 +547,30 @@ Proxy checks, native OpenBSD startup and rollback proof remain required.
 ## Browser acceptance
 
 On an isolated, unprivileged development host with Ruby, WEBrick, Node and
-Playwright Chromium available, run from the repository root:
+Playwright WebKit available, run from the repository root:
 
 ```zsh
 node --test MASTER/test/face_browser_test.cjs
+MASTER_FACE_ENGINE=firefox node --test MASTER/test/face_browser_test.cjs
+MASTER_FACE_ENGINE=chromium node --test MASTER/test/face_browser_test.cjs
 ```
 
-Playwright is an optional test dependency, not a MASTER runtime dependency.
+Install only the desired Playwright browser on the development host. WebKit is
+the default; Firefox and Chromium remain explicit alternatives. No silent
+engine substitution. Playwright is optional, not a runtime dependency.
 An external installation can be selected through `NODE_PATH`. The test starts
-a loopback service on port 53188 with a temporary credential and state,
-checks three viewports, reduced motion, real terminal requests, idle rest,
-context loss and preview controls, then stops the service. Do not run it on
-vm23. This is browser interaction proof, not independent aesthetic review
-or production TLS acceptance.
+a loopback service on port 53188 with temporary credentials and state, records
+the engine/version, checks three viewports, reduced motion, terminal requests,
+breathing, pointer tracking, simulated tilt, cookie restoration, context loss
+and preview controls, then stops the service. Do not run it on vm23. An engine
+without working WebGL cannot pass the context-loss gate. Browser interaction
+proof is not independent aesthetic review or production TLS acceptance.
+
+Research uses the existing static HTTPS browser first. Experimental engines
+(Obscura, Servo, Lightpanda, Moli, Ladybird and Kitesurf) are evaluation
+candidates, not installed dependencies. A JavaScript-only engine cannot prove
+rendering. A software screenshot cannot prove WebGL or device permissions.
+Never relax the network isolation boundary for a browser.
 
 ## Law lookup
 
