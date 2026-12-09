@@ -74,6 +74,10 @@
     <%= button_to t("actions.reorder"), again_order_path(@order), method: :post, class: "button" %>
   <% end %>
   <%= link_to t("actions.all_orders"), orders_path, class: "button button_ghost" %>
+  <% if authenticated? && @order.restaurant.owner?(Current.user) %>
+    <%= link_to t("takeaway.kitchen_board"), restaurant_kitchen_path(@order.restaurant), class: "button button_ghost" %>
+    <%= link_to t("takeaway.print_ticket"), ticket_restaurant_kitchen_path(@order.restaurant, order_id: @order.id), class: "button" %>
+  <% end %>
   <%# The diner may call the order off until the kitchen confirms it. %>
   <% if @order.cancellable_by_diner?(Current.user) && !@order.restaurant.owner?(Current.user) %>
     <%= button_to t("takeaway.cancel_order"), order_path(@order), method: :patch, params: { status: "cancelled" },
