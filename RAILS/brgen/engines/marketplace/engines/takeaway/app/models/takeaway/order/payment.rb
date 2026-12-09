@@ -39,6 +39,17 @@ class Takeaway::Order
 
     def paid? = payment_status == "paid"
 
+    # Reserve the reference and amount before sending a provider request. An
+    # uncertain response leaves the ticket locked until provider reconciliation.
+    def reserve_vipps_payment!(reference:)
+      with_lock do
+        raise Marketplace::Payments::ProviderError, "order is not startable" unless startable?
+
+        mark_payment_pending!(provider: "vipps", reference:)
+        total_cents
+      end
+    end
+
     def mark_payment_pending!(provider:, reference:)
       raise "order is not payable" unless payable?
 
