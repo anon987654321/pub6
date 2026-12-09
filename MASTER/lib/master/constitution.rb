@@ -11,6 +11,11 @@ module Master
     PATH = File.join(ROOT, "constitution.yml")
     LAWS_PATH = File.join(ROOT, "laws.yml")
     LAW_ID = /\A[A-Z][A-Z0-9_]*\z/
+    # Foreign UPPER_SNAKE namespaces the governing text legitimately names:
+    # the id convention itself, and the OpenSSL runtime variable LIBRESSL_FIRST
+    # cites. Every other law-id-shaped token must be a current law id, a status
+    # value, or a transformation operation. Extend only with the same evidence.
+    FOREIGN_ID_NAMESPACES = %w[UPPER_SNAKE OPENSSL_LIBRARY_VERSION].freeze
     SPOKEN_NAMES = {
       "KISS" => "Keep it simple",
       "DRY" => "Do not repeat yourself",
@@ -86,6 +91,7 @@ module Master
       unless duplicates.empty?
         raise ArgumentError, "duplicate law IDs: #{duplicates.keys.join(", ")}"
       end
+      validate_references
       @excerpts = {}
       @prompts = {}
     end
@@ -175,7 +181,43 @@ module Master
       node.children&.each { |child| validate_mapping_keys(child) }
     end
 
-    private :validate_mapping_keys, :build_law_locations
+    # The constitution binds itself. Law ids are UPPER_SNAKE, so every
+    # UPPER_SNAKE-shaped token in the constitution and the corpus must resolve
+    # to a current law id, a status value, a transformation operation, or a
+    # documented foreign namespace. A law rename that misses one mention fails
+    # at load, where a detector or grep would have had to find it later.
+    def validate_references
+      citations(data.fetch("craft_sources", {}).fetch("references", {}).values.flat_map { |entry| entry.fetch("laws", []) })
+      citations(data.fetch("applicability", {}).fetch("cargo", []))
+      YAML.safe_load(reference_source, permitted_classes: [Date]).fetch("statements").each do |id, entry|
+        parent = entry.is_a?(Hash) ? entry["parent"] : nil
+        next unless parent
+
+        raise ArgumentError, "law corpus parent for #{id} is not a current law: #{parent}" unless law_ids.include?(parent)
+      end
+      allowed = law_ids | data.fetch("status", {}).fetch("values", []) |
+                data.fetch("principles", {}).fetch("transformations", {}).fetch("order", []) |
+                FOREIGN_ID_NAMESPACES
+      pattern = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/
+      stray = { "constitution.yml" => text, "laws.yml" => reference_source }.flat_map do |label, source|
+        source.lines.each_with_index.filter_map do |line, index|
+          next if line.lstrip.start_with?("#")
+
+          token = line.scan(pattern).find { |id| !allowed.include?(id) }
+          "#{label}:#{index + 1} #{token}" if token
+        end
+      end
+      return if stray.empty?
+
+      raise ArgumentError, "unresolved UPPER_SNAKE references: #{stray.join('; ')}"
+    end
+
+    def citations(ids)
+      unknown = ids.reject { |id| law_ids.include?(id) }
+      raise ArgumentError, "unknown law referenced: #{unknown.join(', ')}" unless unknown.empty?
+    end
+
+    private :validate_mapping_keys, :build_law_locations, :validate_references, :citations
 
     def changes_from(base)
       before = base.law_locations
