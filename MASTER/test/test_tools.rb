@@ -95,7 +95,7 @@ class TestTools < Minitest::Test
       refute_includes @tools.call("list", "pattern" => "out/*"), "secret-name"
       tree = @tools.call("list", {})
       refute_includes tree, "secret-name"
-      assert_includes tree, "out/ (outside root)"
+      assert_includes tree, "out (outside root)"
     end
   end
 
@@ -297,15 +297,27 @@ class TestTools < Minitest::Test
     assert_equal "a.rb:1: puts 1", @tools.call("search", "pattern" => "puts")
   end
 
-  def test_list_renders_a_tree_with_dirs_first
+  def test_list_reports_plain_sorted_paths
     out = @tools.call("list", "path" => ".", "depth" => "3")
-    assert_match(%r{\A\./}, out)
-    assert_includes out, "├── lib/"
-    assert_includes out, "│   └── master/"
-    assert_includes out, "x.rb"
-    assert_includes out, "a.rb"
-    # directories appear before files at the root (lib before a.rb alphabetically among dirs-first)
-    assert_operator out.index("lib/"), :<, out.index("a.rb")
+    assert_includes out.lines.map(&:chomp), "lib/master/"
+    assert_includes out.lines.map(&:chomp), "lib/master/x.rb"
+    assert_includes out.lines.map(&:chomp), "a.rb"
+    assert_equal out.lines.sort, out.lines
+    refute_includes out, "├──"
+    assert_equal out, @ledger.receipts.last.output
+  end
+
+  def test_list_pages_without_loss_and_rejects_stale_cursors
+    205.times { |index| File.write(File.join(@dir, format("page-%03d.txt", index)), "") }
+    first = @tools.call("list", "pattern" => "page-*.txt")
+    cursor = first.lines.last[/next cursor (\[.*\]); repeat/, 1]
+    refute_nil cursor
+    second = @tools.call("list", "pattern" => "page-*.txt", "after" => cursor)
+    paths = first.lines[0...-1].map(&:chomp) + second.lines.map(&:chomp)
+    assert_equal 205.times.map { |index| format("page-%03d.txt", index) }, paths
+    File.write(File.join(@dir, "page-999.txt"), "")
+    assert_match(/stale list cursor/, @tools.call("list", "pattern" => "page-*.txt", "after" => cursor))
+    refute @ledger.receipts.last.ok
   end
 
   def test_list_pattern_stays_flat

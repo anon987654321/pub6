@@ -3,7 +3,6 @@
 require_relative "process_runner"
 require_relative "production_host"
 require_relative "../io/ssrf_guard"
-require_relative "directory_listing"
 require "digest"
 require "json"
 require "fileutils"
@@ -13,9 +12,11 @@ require "tempfile"
 module Master
   # The only way the model touches the world. Every call leaves a receipt.
   class Tools
-    include DirectoryListing
     Denied = Class.new(StandardError)
 
+    MAX_LIST_ENTRIES = 200
+    DEFAULT_LIST_DEPTH = 4
+    MAX_LIST_DEPTH = 8
     MAX_SEARCH_HITS = 200
     MAX_TEXT_BYTES = 1_000_000
 
@@ -66,12 +67,11 @@ module Master
       spec("edit", "Replace one exact, unique passage in a file.", %i[path old new],
            path: "path relative to the project root", old: "exact existing text, unique in the file",
            new: "replacement text"),
-      spec("list",
-           "List a directory as a bounded tree (dirs first). Optional glob flattens matches.",
-           [],
+      spec("list", "List plain paths; follow the cursor for further pages.", [],
            path: "directory, default the root",
-           pattern: "optional glob; when set, list matching paths flat",
-           depth: "max directory depth for the tree (default 4, max 8)"),
+           pattern: "optional relative glob",
+           depth: "directory depth without a glob (default 4, max 8)",
+           after: "exact next cursor from the preceding page; repeat the path, pattern and depth"),
       spec("search", "Search file contents with a Ruby regular expression.", [:pattern],
            pattern: "regular expression", path: "directory or file, default the root",
            after: "exact next cursor returned by the preceding search page; repeat the pattern and path"),
@@ -245,6 +245,36 @@ module Master
       File.open(File.dirname(path), File::RDONLY, &:fsync)
     end
 
+    def tool_list(args)
+      base = resolve(args.fetch("path", "."))
+      raise Denied, "Git internals are not listed" if git_internal?(base)
+      pattern = args["pattern"].to_s
+      depth = args.fetch("depth", DEFAULT_LIST_DEPTH.to_s).to_i.clamp(1, MAX_LIST_DEPTH)
+      if pattern.empty? || pattern == "**/*"
+        entries = directory_paths(base, depth)
+      else
+        raise Denied, "glob must be relative to the listed directory" if pattern.start_with?("/") || pattern.split("/").include?("..")
+
+        entries = Dir.glob(pattern, base: base).filter_map do |name|
+          path = File.expand_path(name, base)
+          next unless within_root?(path) && !git_internal?(path)
+
+          relative(path) + (File.directory?(path) ? "/" : "")
+        end
+      end
+      entries = entries.uniq.sort
+      identity = sha(JSON.generate([relative(base), pattern, depth, entries]))
+      offset = list_offset(args["after"], identity, entries.size)
+      page = entries.drop(offset).first(MAX_LIST_ENTRIES)
+      result = page.empty? ? "no matches" : page.join("\n")
+      next_offset = offset + page.size
+      if next_offset < entries.size
+        result += "\nlist0: next cursor #{JSON.generate([identity, next_offset])}; repeat list with after set to this JSON value as a string"
+      end
+      receipt("list", base, before: identity, output: result)
+      result
+    end
+
     def tool_search(args)
       regex = Regexp.new(args.fetch("pattern"))
       base = resolve(args.fetch("path", "."))
@@ -274,6 +304,38 @@ module Master
       return result unless more
 
       result + "\nsearch0: next cursor #{JSON.generate(page.last.first(2))}; repeat search with after set to this JSON value as a string"
+    end
+
+    # Descend real directories only. A symlink is an entry, never a traversal.
+    def directory_paths(base, depth)
+      Dir.children(base).sort.flat_map do |name|
+        next [] if name.start_with?(".") && name != ".gitignore"
+
+        path = File.join(base, name)
+        label = relative(path)
+        next ["#{label} (outside root)"] unless within_root?(path)
+        next [] if git_internal?(path)
+        next [label] unless File.directory?(path)
+
+        [label + "/", *(depth > 1 && !File.symlink?(path) ? directory_paths(path, depth - 1) : [])]
+      end
+    end
+
+    def git_internal?(path)
+      [relative(path), relative(canonical(path))].any? { |name| name == ".git" || name.start_with?(".git/") || name.include?("/.git/") || name.end_with?("/.git") }
+    end
+
+    def list_offset(value, identity, count)
+      return 0 if value.nil? || value.empty?
+
+      cursor = JSON.parse(value)
+      unless cursor.is_a?(Array) && cursor.size == 2 && cursor.first == identity &&
+             cursor.last.is_a?(Integer) && cursor.last.positive? && cursor.last < count
+        raise Denied, "invalid or stale list cursor; restart the listing"
+      end
+      cursor.last
+    rescue JSON::ParserError
+      raise Denied, "invalid list cursor"
     end
 
     def search_cursor(value)
