@@ -13,6 +13,8 @@ module Master
   # and a private token file; the reverse proxy supplies TLS.
   class Web
     MAX_BODY = 1_048_576
+    SESSION_TTL = 12 * 3600
+    SESSION_LIMIT = 8
     FACE_ROOT = File.join(File.dirname(ROOT), "RAILS", "master")
     FACE = File.join(FACE_ROOT, "index.html")
     PARTICLES = File.join(FACE_ROOT, "particles.js")
@@ -54,6 +56,9 @@ module Master
       @host = public_origin ? self.class.public_host(public_origin) : @local_host
       @token = "Bearer #{token}"
       @lock = Mutex.new
+      @session_lock = Mutex.new
+      @sessions = {}
+      @cookie_name = @public ? "__Host-master_session" : "master_session"
       @output = StringIO.new
       model = if ProductionHost.detected?(env: env)
                 nil
@@ -153,7 +158,7 @@ module Master
     end
 
     def call(env)
-      fields = %w[host origin authorization transfer-encoding x-master-upstream].to_h do |name|
+      fields = %w[host origin authorization transfer-encoding x-master-upstream cookie].to_h do |name|
         [name, env["HTTP_#{name.upcase.tr('-', '_')}"]]
       end
       fields["content-type"] = env["CONTENT_TYPE"]
@@ -180,6 +185,7 @@ module Master
       when ["GET", "/particles.js"], ["GET", "/speech.js"] then serve_script(request, response)
       when ["GET", "/fonts/#{FONT_NAME}"] then serve_font(response)
       when ["GET", "/up"] then serve_health(response)
+      when ["POST", "/session"] then connect_session(request, response)
       when ["POST", "/turn"] then turn(request, response)
       when ["GET", "/ingress/health"], ["POST", "/ingress/webhook/rails_master"] then serve_ingress(request, response)
       else json(response, 404, error: "not found")
@@ -257,9 +263,59 @@ module Master
              .sub("form-action 'self'", "form-action 'none'")
     end
 
-    def turn(request, response)
+    # The operator token is exchanged once, never stored by browser JavaScript.
+    # Sessions are opaque, revocable and deliberately lost on process restart.
+    def connect_session(request, response)
       return json(response, 403, error: "invalid origin") unless request["origin"] == @origin
       return json(response, 401, error: "access token required") unless authorized?(request["authorization"])
+      return json(response, 403, error: "browser session required") if request["x-master-upstream"]
+
+      secret = SecureRandom.hex(32)
+      @session_lock.synchronize do
+        prune_sessions
+        @sessions.delete(cookie_key(request))
+        return json(response, 429, error: "session limit reached") if @sessions.size >= SESSION_LIMIT
+
+        @sessions[Digest::SHA256.hexdigest(secret)] = { id: SecureRandom.hex(16), expires: session_clock + SESSION_TTL }
+      end
+      set_session_cookie(response, secret, SESSION_TTL)
+      json(response, 200, status: "connected")
+    end
+
+    def session_clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    def prune_sessions
+      now = session_clock
+      @sessions.delete_if { |_, entry| entry.fetch(:expires) <= now }
+    end
+
+    def cookie_key(request)
+      values = request["cookie"].to_s.split(";").map(&:strip).filter_map do |part|
+        name, value = part.split("=", 2)
+        value if name == @cookie_name
+      end
+      return unless values.size == 1 && values.first.match?(/\A[0-9a-f]{64}\z/)
+
+      Digest::SHA256.hexdigest(values.first)
+    end
+
+    def browser_session(request)
+      @session_lock.synchronize do
+        prune_sessions
+        @sessions[cookie_key(request)]&.fetch(:id)
+      end
+    end
+
+    def set_session_cookie(response, value, age)
+      secure = @public ? "; Secure" : ""
+      response["Set-Cookie"] = "#{@cookie_name}=#{value}; Path=/; Max-Age=#{age}; HttpOnly; SameSite=Strict#{secure}"
+    end
+
+    def turn(request, response)
+      return json(response, 403, error: "invalid origin") unless request["origin"] == @origin
+      bearer = authorized?(request["authorization"])
+      browser = browser_session(request) unless request["authorization"] || request["x-master-upstream"]
+      return json(response, 401, error: "access token required") unless bearer || browser
       return json(response, 403, error: "upstream chaining refused") if @upstream && request["x-master-upstream"]
       return json(response, 415, error: "JSON required") unless request["content-type"] == "application/json"
 
@@ -273,7 +329,7 @@ module Master
 
       line = payload.fetch("text")
       return json(response, 400, error: "nonempty text required") unless line.is_a?(String) && !line.strip.empty?
-      session = payload["session"]
+      session = browser || payload["session"]
       unless session.nil? || (session.is_a?(String) && session.match?(/\A[0-9a-f]{32}\z/))
         return json(response, 400, error: "invalid browser session")
       end
@@ -282,15 +338,19 @@ module Master
         return json(response, 400, error: "browser session required for off-host conversation")
       end
 
-      dispatch_turn(line.strip, response, session: session)
+      dispatch_turn(line.strip, response, session: session, logout: (cookie_key(request) if browser && %w[/quit /exit].include?(line.strip)))
     rescue JSON::ParserError, KeyError, TypeError
       json(response, 400, error: "invalid JSON request")
     end
 
-    def dispatch_turn(line, response, session: nil)
+    def dispatch_turn(line, response, session: nil, logout: nil)
       return json(response, 409, error: "another turn is active") unless @lock.try_lock
 
       begin
+        if logout
+          @session_lock.synchronize { @sessions.delete(logout) }
+          set_session_cookie(response, "", 0)
+        end
         @output.truncate(0)
         @output.rewind
         result = if @upstream && (!line.start_with?("/") || %w[/quit /exit].include?(line))
