@@ -1,6 +1,18 @@
 ---
 en:
   takeaway:
+    customize: "Customize"
+    options_hint: "Choose up to one sauce. Choices apply to every portion of this dish."
+    options_allergens: "Ask the kitchen about allergens in extras."
+    manage_options: "Manage options"
+    option_name: "Option name"
+    option_price: "Price in øre (0 for free)"
+    option_add: "Add option"
+    options_saved: "Options saved."
+    option_sauce: "Sauce"
+    option_topping: "Topping"
+    option_extra: "Extra"
+    options_changed: "Some saved choices are no longer available. Review your basket."
     reorder_customized: "Choose your dish options again before placing a new order."
     legacy_receipt_name: "%{name} (current menu name)"
     menu_item_archived: "Dish removed from the menu. Past orders are preserved."
