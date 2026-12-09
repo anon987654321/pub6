@@ -157,8 +157,9 @@ Paid operations and external rights decisions retain their existing gates.
   only; /fix still requires the product suite for final PASS.
 - [ ] Operator decision (PINNED_FETCH): local models are pulled by tag, not
   digest; `brew install ollama` is not version-pinned.
-- [ ] /fix RAILS: decide whether `checks/support/brgen_vertical_surfaces.rb`
-  (brgen surface data) belongs under RAILS.
+- [x] /fix RAILS: move Brgen surface inventory and engine traversal to
+  `RAILS/operator/brgen_vertical_surfaces.rb`; update MASTER consumers,
+  the Rails test loader and mirror archive. The inventory stays one owner.
 - [ ] /fix OPENBSD: `rc.d/amber_jobs` and `vps_ci.sh` still export
   an obsolete Rails-root environment key and path; migrate service, deployer
   and design-tool consumers together. Inventory: revision `9054d7d`. `OPENBSD/test/test_ci_mirror_contract.rb`

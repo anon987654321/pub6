@@ -83,8 +83,8 @@ rm -f "$mirror/MASTER/data/tokens.yml" "$mirror/MASTER/data/laws.yml"
 git -c safe.directory="$repo" -C "$repo" archive HEAD MASTER/data/tokens.yml | tar xf - -C "$mirror"
 rm -rf "$mirror/MASTER/lib/operator"
 git -c safe.directory="$repo" -C "$repo" archive HEAD MASTER/lib/operator | tar xf - -C "$mirror"
-for rel in MASTER/checks/support/brgen_vertical_surfaces.rb \
-           MASTER/lib/master/log.rb MASTER/lib/master/process_runner.rb \
+# The Brgen surface inventory is already included by the RAILS archive.
+for rel in MASTER/lib/master/log.rb MASTER/lib/master/process_runner.rb \
            MASTER/lib/master/production_host.rb; do
   git -c safe.directory="$repo" -C "$repo" archive HEAD "$rel" | tar xf - -C "$mirror"
 done

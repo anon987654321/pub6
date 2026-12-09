@@ -2,6 +2,7 @@
 
 require "minitest/autorun"
 require "yaml"
+require_relative "engine_roots"
 
 # The engine layout has one traversal answer, EngineRoots, because the depth
 # has already bitten twice: a single-level glob went blind to the five engines
@@ -13,12 +14,6 @@ require "yaml"
 class EngineLayoutContractTest < Minitest::Test
   REPOSITORY_ROOT = File.expand_path("../..", __dir__)
   RAILS_ROOT = File.join(REPOSITORY_ROOT, "RAILS")
-  SURFACES = File.join("MASTER", "checks", "support", "brgen_vertical_surfaces.rb")
-
-  def setup
-    roots = [ENV["PUB5_ROOT"].to_s.strip, REPOSITORY_ROOT, "/home/dev/pub5"].reject(&:empty?)
-    require File.join(roots.find { |root| File.file?(File.join(root, SURFACES)) } || roots.first, SURFACES)
-  end
 
   def test_every_registered_engine_root_exists
     EngineRoots::PATHS.each do |name, path|

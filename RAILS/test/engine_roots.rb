@@ -1,9 +1,10 @@
 # frozen_string_literal: true
 
-# The checks and these tests share one statement of where brgen's engines live.
-# On vm23 this file sits at /home/brgen/test, where the repo-relative path lands on /home/MASTER and the
-# whole brgen suite died loading it on 2026-10-22; so the checkout comes from PUB5_ROOT (exported by
-# ci-run.ksh), then the repo, then the box's own checkout, the order Shared::Contracts uses.
-surfaces = File.join("MASTER", "checks", "support", "brgen_vertical_surfaces.rb")
-roots = [ENV["PUB5_ROOT"].to_s.strip, File.expand_path("../..", __dir__), "/home/dev/pub5"].reject(&:empty?)
-require File.join(roots.find { |root| File.file?(File.join(root, surfaces)) } || roots.first, surfaces)
+# In a checkout (or complete mirror), use its own Rails inventory. A deployed
+# brgen test copy instead resolves the checkout through Shared::Contracts.
+inventory = File.expand_path("../operator/brgen_vertical_surfaces.rb", __dir__)
+unless File.file?(inventory)
+  require_relative "../__shared/lib/shared/contracts"
+  inventory = File.join(Shared::Contracts.root, "RAILS/operator/brgen_vertical_surfaces.rb")
+end
+require inventory

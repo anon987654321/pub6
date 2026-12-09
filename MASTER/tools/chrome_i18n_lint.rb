@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../lib/operator/baseline_ratchet"
-require_relative "../checks/support/brgen_vertical_surfaces"
+require_relative "../../RAILS/operator/brgen_vertical_surfaces"
 require_relative "../lib/master/log"
 
 module Operator

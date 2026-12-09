@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../support/check_result"
-require_relative "../../support/brgen_vertical_surfaces"
+require_relative "../../../../RAILS/operator/brgen_vertical_surfaces"
 require "set"
 require_relative "../../../lib/master/deploy_inventory"
 require_relative "../../../lib/master/production_host"
