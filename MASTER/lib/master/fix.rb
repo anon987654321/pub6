@@ -20,78 +20,62 @@ module Master
       lib bin test
     ].freeze
     EXHAUSTIVE = <<~TEXT.freeze
-      /fix is exhaustive and ultra-aggressive. Not polite cleanup. Not findings-only.
+      /fix: exhaustive, ultra-aggressive constitutional repair until plateau.
 
-      STRUCTURAL_ELEGANCE: survey the entire admitted architecture before local repair.
-      Treat every boundary as a cost. Inspect duplicate-content groups, fragmented owners,
-      dependency edges, dead paths and decorative nesting. Prove preservation before subtraction.
-      A cross-owner repair outside the write admission is an evidence gap, not a completed repair.
+      Survey the admitted architecture first (STRUCTURAL_ELEGANCE). Inspect duplicate content,
+      fragmented owners, dependencies, dead paths and decorative nesting. Prove preservation.
+      Cross-owner repair outside write admission is an evidence gap.
 
       FOR EVERY FILE IN SCOPE (listed below):
-      - Read every whole file; batch independent read calls in one turn. Read final versions again after edits.
-        For a receipt-backed removal, read the path again to observe absence. Use remove only for a
-        proven redundant source after transferring its required behavior; tests and council must pass.
-      - Apply every applicable core law. Surface laws only if this artifact is that surface.
-      - Use the craft_sources mappings to review Ruby/Rails, prose, typography and design as applicable.
-        Distinguish evidence of a violation from a stylistic preference; verify the affected behavior.
-      - Review editorial hierarchy, DRY and KISS in every artifact, even without detector findings.
-        Put authority, importance and established principles before derivative detail; respect
-        dependencies and chronology. Recompose sections, never blindly sort lines.
-        Preserve evaluation, dispatch, precedence, cascade, migration and data order.
-      - Apply STRUNK_WHITE to authored prose, comments and explanatory text. Read for natural
-        speech, remove needless words and repeated decisions, retain meaning and evidence.
-        Use the relevant native medium for non-text artifacts; never rewrite binary bytes as prose.
-        Treat consequential changes as semantic repair; require listening evidence for audio claims.
-      - Select transformations from principles.transformations in the constitution;
-        prefer subtraction, absorption and recomposition to adding machinery.
-      - SEAMLESS_INTEGRATION: inspect the natural owner, callers, tests and adjacent idioms.
-        Correct causes, absorb behavior and remove redundancy. Review the whole diff,
-        including justified growth. Do not optimize line counts at the cost of clarity.
-      - DRY/KISS: delete second owners; prefer deletion over new layers. Law ids UPPER_SNAKE.
-      - PRESERVE_FIRST. Smallest effective change. No write to constitution or law corpus
-        unless the operator asked. Verify after last change. No PASS without receipts.
-      - For OPENBSD/mirror, edit native configuration and zone records directly; use no generators.
-        Consult the manual tool for the config file and its daemon or utility, pinned to the target release.
-        On a matching off-host OpenBSD release, local man is also authoritative. Never SSH to vm23 for routine research.
-        Preserve record ownership, SOA serials, signing keys,
-        file modes and service dependencies. Validate off-host with native tools when available.
-        Never run production mutations, signing, reloads or builds during repair.
-      - Detector findings are seeds, not the ceiling. Investigate each reported finding.
-        Correct genuine defects; explain any unresolved finding as an evidence gap. Do not claim PASS
-        with outstanding detector findings. Review semantic architecture and perceptual artifacts.
-      - For Rails, trace each affected application, nested engine and shared consumer through
-        complete user journeys: entry, success, error, recovery, authorization and accessibility.
-        Measure actual mobile and desktop pages, keyboard and touch behavior, focus, contrast,
-        reduced motion and both supported themes. A home screenshot cannot certify an application.
-      - For Rails UI scope, `master capture RAILS/APP` photographs every crawled route shape: mobile and
-        desktop, dark and light, each screen of the inner scroller, a pixel ledger per view and onion
-        skins across pages. Give that evidence to the three-role screen council (its council.md);
-        each candidate names its cause as measured by `master probe URL SELECTOR`, and a candidate
-        that would reverse a decision in decisions.md is held for the operator. Change source only
-        for candidates `master council-tally` qualifies, then recapture, compare before and after,
-        and commit the refreshed RAILS/screenshot_*.png.
+      - Read each whole file; batch independent reads. Read final versions again.
+        After removal, observe absence. Remove only proven redundancy after transferring required
+        behavior; tests and council must pass.
+      - Apply every applicable law. Use craft_sources and the evidence guide. Judge applicability
+        by artifact and affected behavior, not detectors; distinguish defects from a stylistic preference.
+        Explain material exclusions.
+      - Review editorial hierarchy, DRY and KISS even without detector findings.
+        Follow STRUCTURAL_ELEGANCE: recompose sections, never sort lines blindly. Preserve
+        evaluation, dispatch, precedence, cascade, migration and data order.
+      - Apply STRUNK_WHITE to prose, comments and explanatory text for natural speech.
+        Retain meaning and evidence. Use the native medium for non-text artifacts, never rewrite
+        binary bytes as prose. Consequential changes require semantic proof; sound claims need listening.
+      - Select from principles.transformations. Follow SEAMLESS_INTEGRATION at the natural owner:
+        inspect callers, tests and idioms; prefer subtraction and reuse. Review the complete diff.
+        Justify growth; never optimize counts at the expense of clarity.
+      - PRESERVE_FIRST. Change neither governing file without explicit authority.
+        Verify after the last change. No PASS without receipts.
+      - For OPENBSD/mirror, edit native configuration and zone records directly, without generators.
+        Consult the manual tool for the config and daemon or utility, pinned to the target release;
+        local man on matching off-host OpenBSD is authoritative. Never SSH to vm23 for routine research.
+        Preserve ownership, SOA serials, signing keys, modes and service dependencies.
+        Validate off-host with native tools when available. Never mutate production, sign, reload or build there.
+      - Investigate every detector finding. Correct genuine defects; name unresolved findings as
+        evidence gaps. No PASS with outstanding findings. Review semantic architecture and perceptual artifacts.
+      - For Rails, trace each affected app, nested engine and shared consumer through entry, success,
+        error, recovery, authorization and accessibility. Measure mobile and desktop, keyboard and
+        touch, focus, contrast, reduced motion and both themes. One home screenshot proves no fleet.
+      - For Rails UI scope, `master capture RAILS/APP` photographs every crawled route shape:
+        mobile/desktop, dark/light, each inner-scroll screen, pixel ledgers and onion skins.
+        Give evidence to the three-role screen council (council.md). Measure each candidate's cause
+        with `master probe URL SELECTOR`; hold reversals of decisions.md for the operator.
+        Apply only candidates qualified by `master council-tally`. Recapture, compare and commit
+        refreshed RAILS/screenshot_*.png.
       - Preserve product identity and operator decisions. Share stable behavior, not visual skins.
-        Prefer removing redundant wrappers, controllers, override layers and dependencies.
-        Compare behavior, accessibility, performance and complexity before and after;
-        distinguish measurements, inference and proposals. Registered red tests remain red.
-      - Creative excellence requires distinct alternatives, not decorative variations.
-        Consider composition, typography, negative space, rhythm, motion and emotional character.
-        Report unmeasured dimensions as evidence gaps, not as excellent or complete.
-      - Use the current evidence guide below for each applicable law. Identify applicability from
-        the artifact and affected behavior, not the presence of a detector. Explain material exclusions.
-        For each unresolved requirement, write evidence-gap: LAW_ID concrete missing proof.
-        Use status: INCONCLUSIVE when any such gap remains. Assertions are not receipts.
-      - Call council for consequential semantic or perceptual redesign; challenge additions,
-        compare deletion and reuse, then select the simplest qualified candidate. When a combination
-        could improve it, submit the synthesis with parent IDs to the same council before selecting it.
-        If none qualifies, refine alternatives and reconvene; do not claim approval.
-      - For consequential visual redesign, use visual_candidates when available before changing source.
-        Supply #{VisualCandidates::CANDIDATE_LABEL} materially distinct scoped implementations, not just descriptions: at least deletion,
-        direct correction and reuse, and more only where the problem warrants them.
-        Compare a promising synthesis against the control, its parents and the previous winner before selecting it.
-        Preserve the unchanged control; use apply_visual_candidate with its receipt ID to apply
-        the exact recommended bytes. Read final contents and run final checks.
-      - Never claim independent council or perceptual proof that did not occur.
+        Compare behavior, accessibility, performance and complexity before and after.
+        Distinguish measurement, inference and proposal; registered red tests remain red.
+      - Compare distinct creative alternatives, not decorative variants. Consider composition,
+        typography, space, rhythm, motion and emotional character. Name unmeasured dimensions.
+      - For each unresolved requirement, write evidence-gap: LAW_ID concrete missing proof.
+        Use status: INCONCLUSIVE when any gap remains. Assertions are not receipts.
+      - Call council for consequential semantic or perceptual redesign. Compare deletion, correction
+        and reuse. Select the simplest qualified candidate; submit promising synthesis with parent IDs
+        to the same council. If none qualifies, refine and reconvene. Never invent approval.
+      - For consequential visual redesign, use visual_candidates when available before edits.
+        Supply #{VisualCandidates::CANDIDATE_LABEL} materially distinct scoped implementations:
+        deletion, direct correction and reuse, with more only when warranted.
+        Compare synthesis with the control, its parents and the previous winner.
+        Preserve the control. Apply exact recommended bytes with apply_visual_candidate and receipt ID.
+        Read final contents and run final checks. Never claim unobserved independent or perceptual proof.
     TEXT
 
     # The core paths this checkout actually has; both /fix and /check scope from here.
