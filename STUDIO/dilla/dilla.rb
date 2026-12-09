@@ -43,7 +43,7 @@ module Dilla
   ENGINE_ROOT = File.expand_path(__dir__)
   DATA_DIR = File.join(ENGINE_ROOT, "data")
   SCRIPT_PATH = File.expand_path(__FILE__)
-  VERSION = "4.3.0"
+  VERSION = "4.4.0"
   SAMPLE_RATE = 44_100
 
   module_function
@@ -812,6 +812,9 @@ module Dilla
           s += (gap - MAX_LEAD) * 12.0 if gap > MAX_LEAD
         end
       end
+      # A minor second inside one close voicing reads as a mistake, not a
+      # tension: the 9th belongs an octave above the 3rd, not beside it.
+      stack.each_cons(2) { |low, high| s += 60.0 if high - low == 1 }
       spread = stack.last - stack.first
       s += (spread - 22) * 0.4 if spread > 22
       s += (12 - spread) * 0.3 if spread < 12
@@ -1073,8 +1076,8 @@ module Dilla
       groove_lane = lane == "ghost" ? "ghost" : (lane == "hats" || lane == "open_hat" ? "hat" : lane)
       jitter = @groove.spread(groove_lane)
       @timing_offsets ||= {}
-      offset = @timing_offsets.fetch([groove_lane, step]) do
-        @timing_offsets[[groove_lane, step]] = @rng.jitter_ms(jitter) / 1000.0
+      offset = @timing_offsets.fetch([bar, groove_lane, step]) do
+        @timing_offsets[[bar, groove_lane, step]] = @rng.jitter_ms(jitter) / 1000.0
       end
       nudge_ms = groove_lane == "soulclap" ? @groove.clap_early_ms : @groove.nudge(groove_lane)
       t = step_time(bar, step, groove_lane) + (nudge_ms / 1000.0) +
@@ -1217,6 +1220,7 @@ module Dilla
       when "walk"
         beats = (slot[:bars] * 4).ceil
         next_chord = parsed.fetch((slot[:index] + 1) % parsed.length) { chord }
+        tones = walk_tones(chord)
         beats.times do |b|
           t = start_bar * @groove.bar_s + b * @groove.beat_s
           midi = if b.zero?
@@ -1224,13 +1228,16 @@ module Dilla
                  elsif b == beats - 1
                    approach(next_chord[:bass] || next_chord[:root])
                  else
-                   [root_midi, root_midi + 7, root_midi + 5].fetch(@rng.rand(3))
+                   tones.fetch((b - 1) % tones.length)
                  end
           events << Event.new(t, @groove.beat_s * 0.9, :bass, midi, 0.8, nil)
         end
       when "pedal"
-        events << Event.new(start_bar * @groove.bar_s, span_s, :bass, 28, 0.75, nil)
-        events << Event.new(start_bar * @groove.bar_s, span_s, :bass, 40, 0.4, nil)
+        pedal_pc = chord[:bass] || @progress["pedal"] || chord[:root]
+        pedal_pc = Dilla.theory.fetch("keys").fetch(pedal_pc) if pedal_pc.is_a?(String)
+        low = pedal_note_for_pc(pedal_pc)
+        events << Event.new(start_bar * @groove.bar_s, span_s, :bass, low, 0.75, nil)
+        events << Event.new(start_bar * @groove.bar_s, span_s, :bass, low + 12, 0.4, nil)
       when "thumb"
         steps = { 0 => 0.9, 6 => 0.75, 10 => 0.85, 13 => 0.6 }
         bars = slot[:bars].ceil
@@ -1252,6 +1259,24 @@ module Dilla
     # could lead into a semitone unrelated to the target chord.
     def bass_note_for_pc(pitch_class)
       33 + ((Integer(pitch_class) % 12 - 9) % 12)
+    end
+
+    # A walking line moves through the chord's own tones, not a blind
+    # root+5/root+7 arithmetic that can leave the key. Slash-bass chords keep
+    # their pedal on the first beat; the chord tones follow the chord root, not
+    # the pedal.
+    def walk_tones(chord)
+      chord_root = bass_note_for_pc(chord[:root])
+      allowed = [2, 3, 4, 5, 7, 9, 10, 11]
+      intervals = chord[:intervals].map { |iv| iv % 12 }.select { |iv| allowed.include?(iv) }.uniq
+      intervals = [3, 7] if intervals.length < 2
+      intervals.map { |iv| chord_root + iv }.select { |midi| midi.between?(33, 55) }
+    end
+
+    # A pedal sits in the E1..D#2 octave whatever its pitch class. The old
+    # branch hardcoded E (28/40), which put every other pedal on the wrong note.
+    def pedal_note_for_pc(pitch_class)
+      28 + ((Integer(pitch_class) % 12 - 4) % 12)
     end
 
     def approach(root_pc)
@@ -1317,23 +1342,45 @@ module Dilla
       scale_tones = scale.map { |degree| (root_pc + degree) % 12 }.uniq
       pitch_classes = (strong || @rng.chance(0.35)) ? chord_tones : scale_tones
       candidates = (72..83).select { |midi| pitch_classes.include?(midi % 12) }
+      return @rng.pick(candidates) if candidates.empty?
+      return arc_melody_note(candidates, previous) if @opts[:form] == "arc"
+      return @rng.pick(candidates) unless previous
 
-      if @opts[:form] == "arc"
-        @motif_anchor ||= @rng.pick(candidates)
-        @motif_position ||= 0
-        pitch = CompositionForm.motif_note(candidates, anchor: @motif_anchor,
+      # A sung line moves mostly by step and turns every few notes. Uniform
+      # random leaps inside the octave made the old melodies sound like
+      # scattered notes rather than a phrase.
+      @melody_position = (@melody_position || 0) + 1
+      @melody_direction ||= @rng.chance(0.5) ? 1 : -1
+      @melody_direction *= -1 if (@melody_position % 4).zero?
+      ordered = @melody_direction.positive? ? candidates.sort : candidates.sort.reverse
+      if (@melody_position % 4).zero?
+        phrase_tones = ordered.select { |midi| chord_tones.include?(midi % 12) }
+        return @rng.pick(phrase_tones) unless phrase_tones.empty?
+      end
+
+      step_candidates = candidates.select { |midi| (midi - previous).abs.between?(1, 2) }
+      forward = if @melody_direction.positive?
+                  step_candidates.select { |midi| midi > previous }
+                else
+                  step_candidates.select { |midi| midi < previous }
+                end
+      chosen_steps = forward.empty? ? step_candidates : forward
+      return @rng.pick(chosen_steps) if chosen_steps.any? && @rng.chance(strong ? 0.55 : 0.78)
+
+      nearby = ordered.select { |midi| midi != previous && (midi - previous).abs <= 5 }
+      return @rng.pick(nearby) unless nearby.empty?
+
+      remaining = candidates.reject { |midi| midi == previous }
+      remaining.empty? ? previous : @rng.pick(remaining)
+    end
+
+    def arc_melody_note(candidates, previous)
+      @motif_anchor ||= @rng.pick(candidates)
+      @motif_position ||= 0
+      pitch = CompositionForm.motif_note(candidates, anchor: @motif_anchor,
                                          index: @motif_position, previous: previous, bass_motion: @bass_motion || 0)
-        @motif_position += 1
-        return pitch
-      end
-
-      # Move by step when the scale offers a nearby choice; never invent a
-      # passing note outside the chord or scale just to smooth the line.
-      if previous && @rng.chance(strong ? 0.10 : 0.35)
-        nearby = candidates.select { |midi| midi != previous && (midi - previous).abs <= 2 }
-        return @rng.pick(nearby) unless nearby.empty?
-      end
-      @rng.pick(candidates)
+      @motif_position += 1
+      pitch
     end
 
     # Scale-locked upper-register FM droplets and broken arpeggio fragments.
@@ -2047,7 +2094,7 @@ module Dilla
       # Boom-bap puts the drums in front and lets the bass lock to the kick. A
       # sustained bass louder than the kit is the tell of a synthetic mix: it
       # fills the RMS floor and leaves nothing for the transients to sit on.
-      @gain = { drums: 1.55, sub: 0.85, bass: 0.62, chords: 0.45, melody: 0.36,
+      @gain = { drums: 1.55, sub: 0.85, bass: 0.50, chords: 0.45, melody: 0.36,
                 foley: 0.30, sample: 0.5, vinyl: 0.0 }
     end
 

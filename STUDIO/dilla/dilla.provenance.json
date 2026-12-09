@@ -1,0 +1,107 @@
+{
+  "engine": "dilla",
+  "version": "4.4.0",
+  "created_at": "2026-12-09T21:02:35Z",
+  "ruby": "3.3.14",
+  "ruby_engine": "ruby",
+  "ruby_platform": "x86_64-linux-gnu",
+  "execution": {
+    "mode": "render",
+    "style": "j_dilla",
+    "renderer_path": "/workspace/project/pub6/STUDIO/dilla/dilla.rb",
+    "renderer_sha256": "53518644e16b25f047b132ccdf52156b69f17dc8eb7ef468548e818e9ed0c875",
+    "music_theory_path": "/workspace/project/pub6/STUDIO/dilla/data/music_theory.json",
+    "music_theory_sha256": "2eb81ba7392f216db986df7491394482cc676dee302a6e7a75073b9f9b1fe8e9",
+    "engine_sources": {
+      "dilla.rb": {
+        "path": "/workspace/project/pub6/STUDIO/dilla/dilla.rb",
+        "sha256": "53518644e16b25f047b132ccdf52156b69f17dc8eb7ef468548e818e9ed0c875"
+      },
+      "analog_core.rb": {
+        "path": "/workspace/project/pub6/STUDIO/dilla/analog_core.rb",
+        "sha256": "e7f25f0eff2667d4d40e34904f8cf37d6c669821e52849ffa66a0d6c6387ef61"
+      },
+      "data/curated_references.json": {
+        "path": "/workspace/project/pub6/STUDIO/dilla/data/curated_references.json",
+        "sha256": "4faea30864b70ec14f8c668e81241d1515b59522382f7557ca2b0a5b93b2ed65"
+      },
+      "data/dilla.json": {
+        "path": "/workspace/project/pub6/STUDIO/dilla/data/dilla.json",
+        "sha256": "da0f47dd85f3bef5d4dd9fbedb3553f21e14fee40031ae45f469ebb12758e808"
+      },
+      "data/music_theory.json": {
+        "path": "/workspace/project/pub6/STUDIO/dilla/data/music_theory.json",
+        "sha256": "2eb81ba7392f216db986df7491394482cc676dee302a6e7a75073b9f9b1fe8e9"
+      },
+      "data/recovered_music.json": {
+        "path": "/workspace/project/pub6/STUDIO/dilla/data/recovered_music.json",
+        "sha256": "7e0213dc314cd74c7a54f616d26300c086e4a95c7687cd56ab1206efb10eef3e"
+      },
+      "data/showcase.json": {
+        "path": "/workspace/project/pub6/STUDIO/dilla/data/showcase.json",
+        "sha256": "07090e1e007f759d08fe720b796e04b40b8d9e5251815372435130d94715c51f"
+      }
+    }
+  },
+  "seed": 20261124,
+  "performer": "dusty_44",
+  "source": {
+    "progression_id": "players",
+    "progression_tier": "recovered",
+    "sample_rights_status": "not_used",
+    "sample": {
+      "status": "not_used"
+    }
+  },
+  "human_acceptance": {
+    "listening": "not_reviewed",
+    "reviewer": null,
+    "reviewed_at": null
+  },
+  "flags": {
+    "out": "dilla.wav",
+    "progression": null,
+    "drums": null,
+    "midi": false,
+    "midi_out": null,
+    "mp3": false,
+    "video": false,
+    "foley": false,
+    "profile": null,
+    "groove": null,
+    "bpm": null,
+    "bars": "24",
+    "form": null,
+    "kit": null,
+    "voice": null,
+    "rig": null,
+    "sonitex": null,
+    "sonitex_instances": 1,
+    "vcs": null,
+    "drum_balance": null,
+    "chord_balance": null,
+    "sample_loop": null,
+    "sample_vol": null,
+    "sample_weight": null,
+    "sample_slices": null
+  },
+  "render": {
+    "wav": "/workspace/project/pub6/STUDIO/dilla/dilla.wav",
+    "duration_s": 64.54,
+    "lufs": -9.5,
+    "bytes": 11384104,
+    "sha256": "9d2bcdb0dc458f6a42ba01e4119cbfa69bc905e704bbd30521d8a86c49d77de1"
+  },
+  "files": {
+    "quality": {
+      "path": "/workspace/project/pub6/STUDIO/dilla/dilla.quality.json",
+      "bytes": 448,
+      "sha256": "e3c15fd0438d0004e510dabb3a28011734905e955b3d2d4a83bb9b61ffd5c17c"
+    },
+    "session": {
+      "path": "/workspace/project/pub6/STUDIO/dilla/dilla.session.json",
+      "bytes": 7646,
+      "sha256": "7d29378768b8f8a7c1ebe4897d3a0b4a3a87ad2282945f35feaa59159be20bec"
+    }
+  }
+}

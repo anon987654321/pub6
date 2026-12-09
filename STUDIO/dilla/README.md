@@ -452,6 +452,12 @@ operator-curated Dilla canon. It follows `data/recovered_music.json`'s
 `evidence_policy`: measurements are evidence of their class, never authority
 over declared harmony; limits stay attached to the numbers.
 
+The 2026-11-24 verdict describes engine 4.3.0; the 2026-11-22 verdict is
+older still. Engine 4.4.0 changes melody motion, walking-bass note choice,
+chord-voicing consonance and per-bar timing scatter, so those verdicts remain
+valid history but do not describe the current engine. Re-render and re-measure
+4.4.0, then audition it, before making a canon or quality claim about it.
+
 ## Files
 
 - `measured_canon.json` — the full measured record: 13 rows measured from the
