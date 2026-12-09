@@ -18,7 +18,6 @@ module SchemaHelper
     json_ld_script(build_schema(resource, type))
   end
 
-  # ItemList for category / search result pages (marketplace index, etc.)
   def offer_schema(deal)
     listing = deal.try(:listing)
 
@@ -35,6 +34,7 @@ module SchemaHelper
     }.compact
   end
 
+  # ItemList for category / search result pages (marketplace index, etc.)
   def item_list_schema(items, title: nil, item_type: "Product")
     # Load once: `size` on an unloaded relation is a COUNT round-trip, and the
     # `.any?` most call sites guard with is a third.
@@ -246,24 +246,6 @@ module SchemaHelper
     location_name = event.try(:location_name)
     return if starts_at.blank? || location_name.blank?
 
-    location = {
-      "@type" => "Place",
-      "name" => location_name,
-      "address" => event.try(:address),
-    }
-    latitude = event.try(:latitude)
-    longitude = event.try(:longitude)
-
-    if latitude.present? && longitude.present?
-      location["geo"] = {
-        "@type" => "GeoCoordinates",
-        "latitude" => latitude,
-        "longitude" => longitude,
-      }
-    end
-
-    offer = event_offer(event)
-
     {
       "@context" => "https://schema.org",
       "@type" => "Event",
@@ -277,9 +259,11 @@ module SchemaHelper
       "eventAttendanceMode" => "https://schema.org/OfflineEventAttendanceMode",
       "maximumAttendeeCapacity" => event.try(:capacity),
       "remainingAttendeeCapacity" => event.try(:places_left),
-      "location" => location.compact,
+      "location" => {
+        "@type" => "Place", "name" => location_name, "address" => event.try(:address), "geo" => geo_snippet(event),
+      }.compact,
       "image" => seo_image_url(event.try(:cover)),
-      "offers" => offer,
+      "offers" => event_offer(event),
       "organizer" => person_snippet(event.try(:user)),
       "url" => schema_url_for(event),
     }.compact
