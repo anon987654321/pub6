@@ -370,31 +370,40 @@ module Studio
           real
         end
 
-        def dataset_digest(directory)
-          digest = Digest::SHA256.new
-          entries = Dir.children(directory).sort
+        # Documentation is neither a training input nor part of its identity.
+        def dataset_entries(directory)
+          entries = Dir.children(directory).sort - ["README.md"]
           raise Error, "dataset is empty" if entries.empty?
 
-          entries.each do |name|
-            path = File.join(directory, name)
-            stat = File.lstat(path)
-            unless stat.file? && !stat.symlink? && stat.uid == Process.uid && stat.nlink == 1 && (stat.mode & 0o077).zero?
+          entries
+        end
+
+        def open_dataset_entry(directory, name)
+          extension = File.extname(name).downcase
+          unless Validator::IMAGE_EXTENSIONS.include?(extension) || extension == ".txt"
+            raise Error, "unexpected dataset file type: #{name}"
+          end
+
+          File.open(File.join(directory, name), File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+            stat = file.stat
+            unless stat.file? && stat.uid == Process.uid && stat.nlink == 1 && (stat.mode & 0o077).zero?
               raise Error, "dataset entry must be a singly-linked owner-only regular file: #{name}"
             end
 
-            extension = File.extname(name).downcase
-            unless Validator::IMAGE_EXTENSIONS.include?(extension) || extension == ".txt"
-              raise Error, "unexpected dataset file type: #{name}"
-            end
+            yield file
+          end
+        rescue SystemCallError => error
+          raise Error, "could not open dataset entry #{name}: #{error.class}"
+        end
 
-            digest.update(name)
-            digest.update("\0")
-            digest.update(stat.size.to_s)
-            digest.update("\0")
-            File.open(path, "rb") do |file|
-              # A while-modifier body references `chunk` before its
-              # condition declares the local, which raises NameError; keep
-              # the read loop explicit.
+        def dataset_digest(directory)
+          digest = Digest::SHA256.new
+          dataset_entries(directory).each do |name|
+            open_dataset_entry(directory, name) do |file|
+              digest.update(name)
+              digest.update("\0")
+              digest.update(file.stat.size.to_s)
+              digest.update("\0")
               while (chunk = file.read(1024 * 1024))
                 digest.update(chunk)
               end
@@ -408,13 +417,23 @@ module Studio
           secure_directory!(cache)
           stamp = Time.now.utc.strftime("%Y%m%dT%H%M%S%6N")
           target = File.join(cache, "#{subject}_training_#{digest[0, 12]}_#{stamp}.zip")
-          entries = Dir.children(dataset).sort.map { |name| "./#{name}" }
-          raise Error, "training dataset is empty" if entries.empty?
 
           Dir.mktmpdir(".#{subject}-training-", cache) do |staging|
+            snapshot = File.join(staging, "dataset")
+            Dir.mkdir(snapshot, 0o700)
+            entries = dataset_entries(dataset)
+            entries.each do |name|
+              open_dataset_entry(dataset, name) do |source|
+                File.open(File.join(snapshot, name), File::WRONLY | File::CREAT | File::EXCL, 0o600) do |destination|
+                  IO.copy_stream(source, destination)
+                end
+              end
+            end
+            raise Error, "dataset changed during packaging" unless dataset_digest(snapshot) == digest && dataset_digest(dataset) == digest
+
             staged = File.join(staging, "training.zip")
             stdout, stderr, status = Open3.capture3(
-              @zip_executable, "-q", "-X", staged, *entries, chdir: dataset
+              @zip_executable, "-q", "-X", staged, *entries.map { |name| "./#{name}" }, chdir: snapshot
             )
             unless status.success? && File.file?(staged) && File.size(staged).positive?
               raise Error, "training ZIP creation failed: #{[stdout, stderr].join(" ").strip}"
@@ -423,7 +442,6 @@ module Studio
             File.chmod(0o600, staged)
             File.rename(staged, target)
           end
-          File.chmod(0o600, target)
           target
         rescue Errno::ENOENT
           raise Error, "zip executable not found; install the system zip utility"

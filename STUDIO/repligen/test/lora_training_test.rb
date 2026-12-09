@@ -106,6 +106,32 @@ class TestStudioLoraTrainingRunner < Minitest::Test
     File.chmod(0o600, path)
   end
 
+  def test_training_archive_excludes_documentation_and_refuses_changed_or_unsafe_inputs
+    Dir.mktmpdir("studio-training-archive-") do |root|
+      dataset = File.join(root, "johann", "dataset")
+      FileUtils.mkdir_p(dataset, mode: 0o700)
+      runner = Studio::Lora::Training::Runner.new(client: Object.new, validator: Object.new, root:)
+      write_private(File.join(dataset, "portrait.jpg"), "synthetic image")
+      write_private(File.join(dataset, "portrait.txt"), "synthetic caption")
+      digest = runner.send(:dataset_digest, dataset)
+      File.write(File.join(dataset, "README.md"), "local instructions")
+      assert_equal digest, runner.send(:dataset_digest, dataset)
+      archive = runner.send(:build_training_zip, "johann", dataset, digest)
+      entries, error, status = Open3.capture3("unzip", "-Z1", archive)
+      assert status.success?, error
+      assert_equal %w[portrait.jpg portrait.txt], entries.lines.map { |line| line.strip.delete_prefix("./") }.sort
+      assert_equal 0o600, File.stat(archive).mode & 0o777
+      write_private(File.join(dataset, "portrait.txt"), "changed caption")
+      error = assert_raises(Studio::Lora::Training::Error) { runner.send(:build_training_zip, "johann", dataset, digest) }
+      assert_match(/dataset changed/, error.message)
+      File.symlink("portrait.jpg", File.join(dataset, "linked.jpg"))
+      assert_raises(Studio::Lora::Training::Error) { runner.send(:dataset_digest, dataset) }
+      File.unlink(File.join(dataset, "linked.jpg"))
+      write_private(File.join(dataset, "other.md"), "not a training input")
+      assert_raises(Studio::Lora::Training::Error) { runner.send(:dataset_digest, dataset) }
+    end
+  end
+
   def test_candidate_manifest_is_private_and_explicitly_unapproved
     Dir.mktmpdir("studio-lora-manifest-") do |root|
       subject_directory = File.join(root, "johann")
