@@ -2413,6 +2413,34 @@ module Dilla
       end
     end
 
+    # A restrained high shelf preserves lo-fi character without muffling
+    # the whole mix. Apply after wear and before DC removal and headroom.
+    def air!(mix, db = 2.2, frequency: 2_500.0)
+      return if db.to_f.zero?
+
+      gain = 10.0**(db.to_f / 20.0) - 1.0
+      coef = Math.exp(-2.0 * Math::PI * frequency.to_f / SAMPLE_RATE)
+      [mix.l, mix.r].each do |channel|
+        state = 0.0
+        channel.each_index do |i|
+          state += (channel[i] - state) * (1.0 - coef)
+          channel[i] += (channel[i] - state) * gain
+        end
+      end
+    end
+
+    # Preserve the mono sum; change only the stereo difference.
+    def width!(mix, amount = 1.08)
+      return if amount == 1.0
+
+      mix.l.each_index do |i|
+        mid = (mix.l[i] + mix.r[i]) * 0.5
+        side = (mix.l[i] - mix.r[i]) * 0.5 * amount
+        mix.l[i] = mid + side
+        mix.r[i] = mid - side
+      end
+    end
+
     # K-weighted loudness estimate: high shelf +4 dB at 1.5 kHz, 38 Hz
     # high-pass, then gated mean square. Close enough to steer by.
     def lufs_estimate(mix)
@@ -2948,6 +2976,8 @@ module Dilla
     Master.warmth!(mix, 0.16)
     Master.saturate!(mix, 1.04, knee: 0.70)
     Sonitex.apply!(mix, plan[:sonitex], plan[:sonitex_instances], rng)
+    Master.width!(mix)
+    Master.air!(mix)
     # Saturate and Sonitex are nonlinear stages: on asymmetric material they
     # bend the waveform back toward DC, so block again after the last
     # nonlinear stage and before normalize pins the headroom.

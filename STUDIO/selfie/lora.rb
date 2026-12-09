@@ -375,13 +375,17 @@ module Studio
                     "clear separation between subject and background, foreground and background " \
                     "kept in distinct readable planes, negative space supporting the subject's gaze, " \
                     "every visible object serving the frame"
-      PHOTOGRAPHIC_CRAFT = [GEOMETRY, LIGHT, SKIN, FOCUS, COMPOSITION, "no text in the frame"].join(", ")
+      # Reveal the person rather than embellish a type. Preserve the place,
+      # natural age and asymmetry, and an observed rather than held expression.
+      OBSERVATION = "observed expression and unposed gesture, natural age and asymmetry, " \
+                    "visual counterpoint between person and place"
+      PHOTOGRAPHIC_CRAFT = [GEOMETRY, LIGHT, SKIN, FOCUS, COMPOSITION, OBSERVATION, "no text in the frame"].join(", ")
 
       def self.photographic(words, skin: SKIN)
         # Phone perspective is an intentional alternative, not a contradiction
         # appended to portrait-distance geometry.
-        craft = [GEOMETRY, LIGHT, skin, FOCUS, COMPOSITION, "no text in the frame"].join(", ")
-        tail = words.to_s.include?("24mm-equivalent phone lens") ? [LIGHT, skin, FOCUS, COMPOSITION] : [craft]
+        craft = [GEOMETRY, LIGHT, skin, FOCUS, COMPOSITION, OBSERVATION, "no text in the frame"].join(", ")
+        tail = words.to_s.include?("24mm-equivalent phone lens") ? [LIGHT, skin, FOCUS, COMPOSITION, OBSERVATION] : [craft]
         [words, *tail].compact.join(", ")
       end
 

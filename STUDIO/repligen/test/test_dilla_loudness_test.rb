@@ -102,4 +102,26 @@ class TestDillaLoudness < Minitest::Test
     assert_operator blocked_mean.abs, :<, shaped_mean.abs / 100,
                     "the block must remove the saturation-introduced offset by two orders"
   end
+  def test_mid_side_width_preserves_mid_and_increases_side
+    mix = Dilla::Stereo.new(2)
+    mix.l.replace([0.6, 0.2])
+    mix.r.replace([0.2, 0.0])
+    Dilla::Master.width!(mix, 1.5)
+    assert_in_delta 0.4, (mix.l[0] + mix.r[0]) * 0.5, 1e-9
+    assert_in_delta 0.1, (mix.l[1] + mix.r[1]) * 0.5, 1e-9
+    assert_in_delta 0.30, (mix.l[0] - mix.r[0]) * 0.5, 1e-9
+    assert_in_delta 0.15, (mix.l[1] - mix.r[1]) * 0.5, 1e-9
+  end
+
+  def test_air_preserves_silence_and_finite_output
+    mix = Dilla::Stereo.new(128)
+    Dilla::Master.air!(mix)
+    assert mix.l.all?(&:zero?)
+    assert mix.r.all?(&:zero?)
+    mix.l.replace(Array.new(128) { |i| i.even? ? 0.25 : -0.25 })
+    original = mix.l.dup
+    Dilla::Master.air!(mix)
+    assert mix.l.all?(&:finite?)
+    assert_operator mix.l.sum { |sample| sample.abs }, :>, original.sum { |sample| sample.abs }
+  end
 end
