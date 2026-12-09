@@ -384,7 +384,7 @@ async function authenticate(restore = false) {
     if (generation !== authGeneration) return;
     if (!response.ok) {
       if (restore && response.status === 401) lockTerminal("Connect to MASTER with your access token.");
-      else if (response.status === 409) { note("Another turn is active; reconnect when it finishes."); unlock.hidden = false; }
+      else if (response.status === 409) { note("Another turn is active; press Connect to retry."); unlock.hidden = false; }
       else lockTerminal(result.error || "Connection failed.");
       return;
     }
@@ -400,7 +400,7 @@ async function authenticate(restore = false) {
     if (generation === authGeneration) { turnBusy = false; connect.disabled = false; tokenInput.disabled = false; }
   }
 }
-connect.addEventListener("click", () => authenticate());
+connect.addEventListener("click", () => authenticate(!tokenInput.value.trim()));
 tokenInput.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); authenticate(); } });
 terminal.addEventListener("submit", async event => {
   event.preventDefault();
