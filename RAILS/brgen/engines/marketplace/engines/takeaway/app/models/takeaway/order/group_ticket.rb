@@ -7,8 +7,14 @@ class Takeaway::Order
   module GroupTicket
     extend ActiveSupport::Concern
 
+    def group_editable? = status == "pending" && payment_status.in?(%w[unpaid failed])
+
     def open_group!
-      update!(group_open: true, group_token: group_token.presence || SecureRandom.urlsafe_base64(12))
+      with_lock do
+        next false unless group_editable?
+
+        update!(group_open: true, group_token: group_token.presence || SecureRandom.urlsafe_base64(12))
+      end
     end
 
     def group? = group_token.present?
@@ -17,7 +23,7 @@ class Takeaway::Order
     # Anyone with the link may add to an open ticket that has not left yet. Once
     # it is confirmed the kitchen is cooking it, and a late line is a different
     # order rather than a surprise on this one.
-    def joinable? = group? && group_open? && status == "pending"
+    def joinable? = group? && group_open? && group_editable?
 
     # What each person owes, so the ticket can be split without anybody doing
     # arithmetic in a chat. Delivery and tip stay the host's — splitting a fee
