@@ -52,6 +52,9 @@
   @media (max-width: 480px), (pointer: coarse) { nav { gap: 0; } svg { width: 19px; height: 19px; } input, textarea { font-size: max(16px, 1em); } }
   body.composing { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: max(4px, env(safe-area-inset-bottom)); }
   body.composing main { width: 100%; max-height: 20dvh; align-self: center; }
+  body.conversing #transcript { max-height: min(55dvh, calc(var(--visible-height, 100dvh) * .55)); }
+  body.focus-output #transcript { max-height: min(68dvh, calc(var(--visible-height, 100dvh) * .68)); }
+  body.focus-output main { max-height: 15dvh; align-self: center; }
   body.composing #transcript { max-height: 32dvh; max-height: min(32dvh, calc(var(--visible-height, 100dvh) * .36)); }
   body.composing .panel { max-height: 50dvh; }
 </style>
@@ -70,6 +73,7 @@
     <button id="tilt" type="button" aria-label="Device motion" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2" transform="rotate(20 12 12)"/><path d="M2 9a10 10 0 0 1 5-6m15 12a10 10 0 0 1-5 6"/></svg><span>Device motion</span></button>
     <button id="mic" type="button" aria-label="Microphone" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6"/></svg><span>Microphone</span></button>
     <button id="cam" type="button" aria-label="Camera" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg><span>Camera</span></button>
+    <button id="focus-output" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h16M4 20h10"/></svg><span>Focus output</span></button>
     <button id="previous" type="button" hidden aria-label="Previous command"><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6"/></svg><span>Previous command</span></button>
     <button id="next" type="button" hidden aria-label="Next command"><svg viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></svg><span>Next command</span></button>
     <button id="tts" type="button" aria-label="Local speech" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg><span>Local speech</span></button>
@@ -86,7 +90,7 @@
   <p id="status" role="status" tabindex="-1">master0: preview; terminal not connected</p>
   <form id="terminal" autocomplete="off">
     <div id="unlock" hidden><input id="token" type="password" aria-label="Access token" placeholder="Access token" autocomplete="off"><button id="connect" type="button">Connect</button></div>
-    <div class="prompt"><label for="command">master&gt;</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="▉" autocomplete="off" spellcheck="false" enterkeyhint="send" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>↵</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg></button></div>
+    <div class="prompt"><label for="command">master&gt;</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="▉" autocomplete="off" spellcheck="false" enterkeyhint="enter" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>↵</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg></button></div>
   </form>
   <a id="open-master" href="/" target="_blank" rel="noopener noreferrer" hidden>Open MASTER</a>
 </footer>
@@ -373,17 +377,33 @@ function updateHistoryControls() {
 }
 command.addEventListener("keydown", event => {
   if (event.isComposing) return;
-  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); terminal.requestSubmit(); return; }
+  if (event.key === "Enter" && !event.shiftKey && !matchMedia("(pointer: coarse)").matches) { event.preventDefault(); terminal.requestSubmit(); return; }
   if (!["ArrowUp", "ArrowDown"].includes(event.key) || !history.length || (command.value.includes("\n") && !event.altKey)) return;
   event.preventDefault();
   recall(event.key === "ArrowUp" ? -1 : 1);
 });
 const transcript = document.getElementById("transcript");
+const focusOutput = document.getElementById("focus-output");
+let conversing = false, outputFocused = false;
+function updateComposition() {
+  const hasOutput = !transcript.hidden && !!transcript.textContent;
+  if (!hasOutput) outputFocused = false;
+  document.body.classList.toggle("conversing", hasOutput && conversing);
+  document.body.classList.toggle("focus-output", hasOutput && outputFocused);
+  focusOutput.hidden = !hasOutput;
+  focusOutput.setAttribute("aria-pressed", String(outputFocused));
+}
+focusOutput.addEventListener("click", () => {
+  outputFocused = !outputFocused;
+  updateComposition(); closePanels();
+  (outputFocused ? transcript : command).focus();
+});
 const connected = runtime === "connected";
 let ready = false, authGeneration = 0, activeTurn = null;
 const stopTurn = document.getElementById("stop-turn");
 function newTurnId() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, "0")).join("");
+  if (!window.crypto?.getRandomValues) return null;
+  return Array.from(window.crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, "0")).join("");
 }
 stopTurn.addEventListener("click", async () => {
   const turn = activeTurn;
@@ -432,6 +452,7 @@ document.addEventListener("keydown", event => {
   if (event.key !== "Escape") return;
   const open = panels.find(({ panel }) => !panel.hidden);
   if (open) { closePanels(); open.control.focus(); }
+  else if (outputFocused) { outputFocused = false; updateComposition(); command.focus(); }
 });
 const focusTerminal = document.getElementById("focus-terminal");
 focusTerminal.addEventListener("click", () => {
@@ -441,11 +462,18 @@ focusTerminal.addEventListener("click", () => {
 const tts = document.getElementById("tts");
 function toggleSpeech() { tts.setAttribute("aria-pressed", String(speech.toggle())); }
 tts.addEventListener("click", toggleSpeech);
-function append(text) {
+function append(text, conversation = true) {
   const following = transcript.hidden || transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 32;
   transcript.hidden = false;
   transcript.append(document.createTextNode(text + "\n"));
+  if (conversation) conversing = true;
+  updateComposition();
   if (following) transcript.scrollTop = transcript.scrollHeight;
+}
+function clearOutput() {
+  transcript.textContent = ""; transcript.hidden = true;
+  conversing = false; outputFocused = false;
+  updateComposition();
 }
 if (embedded) {
   terminal.hidden = true;
@@ -467,9 +495,10 @@ function lockTerminal(message, clear = false) {
   tokenInput.value = "";
   transcript.hidden = true;
   if (clear) {
-    transcript.textContent = "";
+    clearOutput();
     history.length = 0; historyIndex = 0; draft = ""; command.value = "";
   }
+  updateComposition();
   releaseMedia();
   unlock.hidden = false;
   command.disabled = send.disabled = true;
@@ -516,7 +545,8 @@ async function authenticate(restore = false) {
     unlock.hidden = true;
     command.disabled = send.disabled = false;
     transcript.hidden = !transcript.textContent;
-    if (result.output) append(result.output.trimEnd());
+    if (result.output) append(result.output.trimEnd(), false);
+    else updateComposition();
     note("terminal ready; read-only");
     if (!restore) command.focus();
   } catch (error) { if (generation === authGeneration) lockTerminal("Connection failed: " + error.message); }
@@ -532,7 +562,7 @@ terminal.addEventListener("submit", async event => {
   const line = command.value.trim();
   if (line === "/tts") { toggleSpeech(); command.value = ""; return; }
   if (line === "/stop") { speech.stop(); stopMic(); command.value = ""; note("Local speech stopped."); return; }
-  if (line === "/clear") { transcript.textContent = ""; transcript.hidden = true; command.value = ""; return; }
+  if (line === "/clear") { clearOutput(); command.value = ""; return; }
   if (line === "/listen") { mic.click(); command.value = ""; return; }
   if (!ready) { tokenInput.focus(); return; }
   stopMic();
@@ -555,12 +585,12 @@ terminal.addEventListener("submit", async event => {
     }
     if (!response.ok) { note(result.error || "Request failed"); return; }
     if (line === "/quit" || line === "/exit") {
-      transcript.textContent = ""; transcript.hidden = true;
+      clearOutput();
       history.length = 0; historyIndex = 0; draft = ""; command.value = "";
       lockTerminal(result.status === "PASS" ? "Disconnected." : "Disconnected locally; remote logout unverified.", true); return;
     }
     if (line === "/new" && result.status === "PASS") {
-      transcript.textContent = ""; transcript.hidden = true;
+      clearOutput();
       history.length = 0; historyIndex = 0; draft = ""; command.value = "";
       updateHistoryControls(); releaseMedia(); note("New conversation."); return;
     }
