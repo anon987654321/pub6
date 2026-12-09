@@ -323,7 +323,7 @@ module Master
 
     # Browser requests share the same agent and detectors, but cannot mutate
     # the checkout or invoke a shell. A browser session owns its own history.
-    def browser_turn(line, allow_check: true)
+    def browser_turn(line, allow_check: true, session: nil)
       case line
       when "/status"
         status(repair: allow_check)
@@ -337,7 +337,7 @@ module Master
         code = law(line.split.drop(1))
         Result.new(status: code.zero? ? "PASS" : "INCONCLUSIVE", reason: "law lookup", reply: "")
       when "/quit", "/exit"
-        @browser_conversation = nil
+        @browser_conversations&.delete(session)
         Result.new(status: "PASS", reason: "conversation ended", reply: "")
       when "/help"
         commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /quit"
@@ -349,8 +349,16 @@ module Master
       else
         return Result.new(status: "INCONCLUSIVE", reason: NO_MODEL, reply: "") unless @provider
 
-        @browser_conversation ||= new_agent(read_only: true)
-        @browser_conversation.run(line, scope: "read-only browser conversation")
+        @browser_conversations ||= {}
+        now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        @browser_conversations.delete_if { |_, entry| now - entry.fetch(:last) > 3600 }
+        if !@browser_conversations.key?(session) && @browser_conversations.size >= 8
+          return Result.new(status: "REFUSED", reason: "browser conversation limit reached; close an existing session", reply: "")
+        end
+
+        entry = (@browser_conversations[session] ||= { agent: new_agent(read_only: true), last: now })
+        entry[:last] = now
+        entry.fetch(:agent).run(line, scope: "read-only browser conversation")
       end
     end
 
