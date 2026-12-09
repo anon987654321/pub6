@@ -82,9 +82,10 @@ class TestStudioLoraCli < Minitest::Test
       captured_root = root
       %w[johann ragnhild]
     }) do
-      assert_equal %w[johann ragnhild], CLI.subjects
+      expected = (Studio::Lora::Validator::BATCH_SUBJECTS | %w[johann ragnhild]).sort
+      assert_equal expected, CLI.subjects
     end
-    assert_equal Studio::Lora::Validator::ROOT, captured_root
+    assert_equal Studio::Lora::Validator::SUBJECTS, captured_root
   end
 
   def test_api_registry_exposes_readiness_and_existing_review

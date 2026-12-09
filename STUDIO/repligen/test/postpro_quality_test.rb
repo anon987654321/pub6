@@ -52,7 +52,10 @@ class TestPostproQualityAnalyzer < Minitest::Test
   end
 
   def test_local_print_changes_center_but_preserves_outside_pixels
-    image = Vips::Image.new_from_memory(([96, 96, 96] * 81).pack("C*"), 9, 9, 3, :uchar)
+    # ruby-vips does not retain the memory buffer, so keep it alive until the
+    # lazy dodge/burn pipelines have been evaluated.
+    bytes = ([96, 96, 96] * 81).pack("C*")
+    image = Vips::Image.new_from_memory(bytes, 9, 9, 3, :uchar)
                        .copy(interpretation: :srgb)
     region = { "x" => 0.5, "y" => 0.5, "radius_x" => 0.3, "radius_y" => 0.3, "stops" => 1 }
     dodged = local_dodge_burn(image, region)

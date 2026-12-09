@@ -6,6 +6,14 @@ ledgers and `out/` stay local; do not add them to Git by reflex. The subject
 must grant the action at hand, and the source rights must cover it, before a
 render or upload.
 
+Git does not preserve directory modes. After a fresh checkout, restore the
+private tree's owner-only permissions once:
+
+    rake -f STUDIO/repligen/Rakefile secure
+
+`rake check` refuses to proceed until every subject directory and descriptor
+is owner-only.
+
 - `johann` — trained subject LoRA, likeness reviewed.
 - `ragnhild` — trained subject LoRA, likeness reviewed.
 - `wenche` — reference-photograph route; no trained LoRA. The four curated

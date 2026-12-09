@@ -5,9 +5,36 @@
 require "rbconfig"
 require "open3"
 require "json"
+require "find"
 
 STUDIO_ROOT = File.expand_path("..", __dir__)
 RUBY = RbConfig.ruby
+
+desc "Restore owner-only permissions on private LoRA subject trees"
+task :secure do
+  root = File.join(STUDIO_ROOT, "selfie", "lora")
+  raise "LoRA subject root is missing: #{root}" unless File.directory?(root) && !File.symlink?(root)
+
+  subjects = Dir.children(root).filter_map do |name|
+    path = File.join(root, name)
+    next unless File.directory?(path) && !File.symlink?(path)
+    next unless %w[subject.env train.yaml].any? { |marker| File.file?(File.join(path, marker)) }
+
+    path
+  end
+  raise "no LoRA subject directories found under #{root}" if subjects.empty?
+
+  subjects.each do |subject|
+    Find.find(subject) do |path|
+      next if File.symlink?(path)
+
+      stat = File.stat(path)
+      mode = stat.directory? ? 0o700 : ((stat.mode & 0o100).zero? ? 0o600 : 0o700)
+      File.chmod(mode, path) unless (stat.mode & 0o777) == mode
+    end
+  end
+  puts "secure0: #{subjects.length} private subject tree(s) set owner-only"
+end
 
 desc "Load every STUDIO entrypoint and prove the contracts answer"
 task :check do
@@ -25,7 +52,9 @@ task :check do
   end
   lora_report = Studio::Lora::Validator.new.validate_all
   invalid_lora = lora_report.fetch("subjects").select { |subject| subject.fetch("state") != "PASS" }
-  raise "LoRA subject validation failed: #{invalid_lora.map { |subject| subject.fetch("subject") }.join(", ")}" if invalid_lora.any?
+  if invalid_lora.any?
+    raise "LoRA subject validation failed: #{invalid_lora.map { |subject| subject.fetch("subject") }.join(", ")}. Run `rake secure` to restore owner-only permissions after checkout."
+  end
   puts "lora0: #{lora_report.fetch("subject_count")} subject profile(s) structurally valid; " \
        "#{lora_report.fetch("subjects").count { |subject| !subject.fetch("training_ready") }} require local preparation"
   puts "quality0: #{quality_report.fetch("profiles").length} inference profile(s) within the photographic guide; all unbenchmarked"

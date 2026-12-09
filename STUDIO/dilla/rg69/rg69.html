@@ -1765,7 +1765,7 @@ if(fxDlyFlt)fxDlyFlt.frequency.value=Math.min(6500,profile.rig.delay.lowpass);
 if(fxFlt)fxFlt.frequency.value=PARAMS.FILTER_MIN_HZ+aud_.filter/100*PARAMS.FILTER_MAX_HZ;
 if(tapeSat)smooth(tapeSat.wet,liveGraph?.analog?0:aud_.tape/100*.65);
 if(liveGraph?.drumDrive)smooth(liveGraph.drumDrive.wet,aud_.drive/100*.75);
-if(compPar){compPar.ratio.value=1+aud_.comp/100*2;compPar.release.value=Math.min(.5,60/aud_.bpm*.5);}
+if(compPar){compPar.ratio.value=1+aud_.comp/100*(PARAMS.COMP_RATIO_MAX-1);compPar.release.value=Math.min(.5,60/aud_.bpm*.5);}
 liveGraph?.programmeGlue?.update(aud_);
 liveGraph?.masterColor?.update(aud_);
 if(widener)widener.width.value=aud_.width/100;
@@ -1868,7 +1868,7 @@ if(v==='k'){
 const kfreq=pitch.kick*pitchShift*2**(drift/1200);
 
 synths.kick.triggerAttackRelease(kfreq,hitGate(eighth),rt,vl);
-synths.kickSub.triggerAttackRelease(40*pitchShift,hitGate(Math.min(eighth,.16)),rt,vl*.55);
+synths.kickSub.triggerAttackRelease(pitch.kickSub*pitchShift,hitGate(Math.min(eighth,.16)),rt,vl*.55);
 synths.kickClk.triggerAttackRelease(hitGate(thirtySecond),rt,vl*0.3);
 synths.kickBody.triggerAttackRelease(pitch.kickBody*pitchShift,hitGate(thirtySecond),rt,vl*.2);
 }
