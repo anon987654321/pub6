@@ -30,6 +30,28 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
 
   def folded(text) = text.gsub(/[[:space:]]/, " ")
 
+  test "quick-add and removal update the same basket on menu and checkout" do
+    sign_in_on_city(@diner)
+    ["/restaurants/#{@restaurant.to_param}", "/restaurants/#{@restaurant.to_param}/orders/new"].each do |path|
+      visit_city("takeaway", path)
+      field = "takeaway_order_items_#{@soup.id}"
+      subtotal = ->(cents) { folded(I18n.t("takeaway.subtotal", amount: Shared::MoneyDisplay.format(cents))) }
+      within(".takeaway_quantity") do
+        find("button[data-step='up']").click
+        assert_field field, with: "1"
+        find("button[data-step='up']").click
+        assert_field field, with: "2"
+      end
+      assert wait_until { folded(find(".order-running-total").text).include?(subtotal.call(37_800)) }
+
+      within(".takeaway_quantity") do
+        3.times { find("button[data-step='down']").click }
+        assert_field field, with: "0"
+      end
+      assert wait_until { folded(find(".order-running-total").text).include?(subtotal.call(0)) }
+    end
+  end
+
   test "the subtotal and the distance to the minimum follow the quantities" do
     sign_in_on_city(@diner)
     visit_city("takeaway", "/restaurants/#{@restaurant.to_param}/orders/new")
