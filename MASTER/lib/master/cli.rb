@@ -425,7 +425,7 @@ module Master
       :continue
     rescue Interrupt
       @voice&.stop
-      Log.out("master", "interrupted", io: @io)
+      Log.out("master", "interrupted; provider-side cancellation and repository state unverified", io: @io)
       :continue
     end
 
@@ -473,6 +473,12 @@ module Master
       @io.puts(outcome.reply)
       @voice&.speak(outcome.reply)
       finish(outcome)
+    rescue Interrupt
+      # A project agent can already have performed writes. Do not reuse an
+      # incomplete tool exchange or imply that repository changes were undone.
+      @conversation = nil
+      Log.out("model", "conversation reset after interrupt; earlier writes and receipts retained", io: @io)
+      raise
     end
 
     def public_compute

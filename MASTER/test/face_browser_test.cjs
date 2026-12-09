@@ -76,7 +76,7 @@ async function checkLayouts(browser) {
       await page.locator("#connect").click();
       await page.waitForFunction(() => ready);
       const state = await page.evaluate(() => ({
-        mode: renderer.mode(), frame, signal, mask, maskTimer,
+        mode: renderer.mode(), frame, frameTimer, signal, mask, maskTimer,
         canvases: document.querySelectorAll("canvas").length,
         overflow: document.documentElement.scrollWidth > innerWidth,
         heightOverflow: document.documentElement.scrollHeight > innerHeight,
@@ -88,6 +88,7 @@ async function checkLayouts(browser) {
       assert.equal(state.heightOverflow, false);
       assert.equal(state.separated, true);
       assert.equal(state.frame, 0);
+      assert.equal(state.frameTimer, 0);
       assert.equal(state.signal, 0);
       assert.equal(state.mask, 0);
       assert.equal(state.maskTimer, 0);
@@ -142,7 +143,7 @@ async function checkRequest(page) {
   await page.waitForFunction(() => !turnBusy && document.querySelector("#transcript").textContent.includes("PASS"));
   assert.equal(await page.locator("#token").isVisible(), false);
   assert.equal(await page.locator("#token").inputValue(), "");
-  await page.waitForFunction(() => frame !== 0 && signal < .001);
+  await page.waitForFunction(() => (frame !== 0 || frameTimer !== 0) && signal < .001);
   assert.equal(await page.evaluate(() => document.querySelector("canvas").getBoundingClientRect().bottom <=
     document.querySelector("footer").getBoundingClientRect().top + 1), true);
   assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true);
@@ -200,7 +201,7 @@ async function checkInteraction(browser) {
   try {
     await page.goto(origin);
     await page.locator("#connect").waitFor({ state: "visible" });
-    await page.waitForFunction(() => performance.now() - origin >= 5300 && frame !== 0);
+    await page.waitForFunction(() => performance.now() - origin >= 5300 && (frame !== 0 || frameTimer !== 0));
     assert.ok(await page.evaluate(() => signal < .001));
     const first = await page.evaluate(() => lastDraw);
     await page.waitForFunction(previous => lastDraw > previous, first);
@@ -280,6 +281,7 @@ async function checkInteraction(browser) {
     assert.equal(await page.locator("#info-panel").isVisible(), false);
     await page.getByRole("button", { name: "Pause motion" }).click();
     assert.equal(await page.evaluate(() => frame), 0);
+    assert.equal(await page.evaluate(() => frameTimer), 0);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await checkFallback(page);
     await page.locator("#command").fill("/quit");

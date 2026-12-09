@@ -28,6 +28,8 @@ For committed Rails changes, run `BASE=origin/main rake rails_lint` from
 `MASTER` with the Rails RuboCop toolchain installed. Full app tests remain
 separate. No hosted CI or automatic dependency installation is required.
 
+Ctrl-C interrupts the current native turn; a project conversation with an incomplete tool exchange is reset, not replayed. Earlier writes and receipts remain. Provider-side cancellation is not assumed.
+
 Bare interactive startup answers through free routes (oxllm, freellmpool,
 OpenRouter free) as public text, starting the keyless freellmpool through `uvx`
 when none answers. No API key is needed. Local models run only
