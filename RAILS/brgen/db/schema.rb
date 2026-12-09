@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_11_26_090000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_09_180000) do
   create_table "account_merges", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "guest_user_id", null: false
@@ -1824,6 +1824,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_11_26_090000) do
 
   create_table "takeaway_order_items", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.string "item_name"
     t.integer "menu_item_id", null: false
     t.integer "order_id", null: false
     t.integer "quantity", default: 1, null: false
