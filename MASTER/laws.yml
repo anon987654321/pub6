@@ -72,9 +72,7 @@ statements:
       surplus. Judge total complexity across owners and callers, not local
       line counts. A shallow wrapper, decorative container or configuration
       section must earn its boundary; flatten it when no capability or
-      contract is lost. Treat numerical complexity, duplication and size as
-      diagnostic signals, not proof that a shorter implementation is better.
-      Compare the whole dependency and reader burden before and after.
+      contract is lost.
     lineage: "Kelly Johnson, Lockheed Skunk Works"
   MINIMUM_EXPRESSION:
     parent: KISS
@@ -237,7 +235,7 @@ statements:
       and decorative hierarchy.
   CHROME_COPY_CALM:
     parent: STRUNK_WHITE
-    statement: Interface copy states facts without exclamation marks.
+    statement: Interface copy states facts without exclamation marks or hype.
   ACTION_LABEL_BRIEF:
     parent: STRUNK_WHITE
     statement: >-
@@ -257,8 +255,8 @@ statements:
   TYPEFACE_PER_ROLE:
     parent: BRINGHURST
     statement: >-
-      One sans family sets UI and text; monospace is only for chat, terminal
-      and code; BIZ may use serifs.
+      One sans family sets interface and text. Monospace serves only code,
+      terminal and chat. BIZ may use serifs; a serif pair contrasts clearly.
   NO_FAUX_TYPE:
     parent: BRINGHURST
     statement: >-

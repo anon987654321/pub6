@@ -6,7 +6,7 @@ source wins. This is a bounded view, not a system prompt. Consult the
 full text and `ruby MASTER/bin/master law <ID>` before deciding or
 changing anything.
 
-Source: constitution v1.6.0; Git blob d69c9f6cf5fff25a4f01f26e6a70e64908e3029c; governing SHA-256 023ed8f3023153a2e22bd95b6a10c8ffac417a523a09035e2bbfba230e7bc4e0.
+Source: constitution v1.6.1; Git blob 90e18c30b94049fcdd61680732d82000d557fd58; governing SHA-256 9675417ab790ed6f8223344e0f1445c7ae4ac0b1b578b2bbeedde2fd318479d0.
 
 - PRESERVE_FIRST: Preserve behaviour, data, contracts and operator intent.
 - PRODUCTION_RESOURCE_STEWARDSHIP: Production hosts serve users, not development workflows.
@@ -22,7 +22,7 @@ Source: constitution v1.6.0; Git blob d69c9f6cf5fff25a4f01f26e6a70e64908e3029c; 
 - SHARED_MAIN: Other agents publish to main.
 - ZERO_PROMPT_ADOPTION: Apply the constitution without a special invocation.
 - TRANSITIVE_ADHERENCE: Give delegates and specialist reviewers the current constitution, scope, privacy and publication restrictions.
-- CONSTITUTIONAL_CONTINUITY: Reload the governing context on entry and after resets or compaction.
+- CONSTITUTIONAL_CONTINUITY: Reload the governing context after resets or compaction.
 - CONSTITUTIONAL_PROOF: Check actual tools, changes, evidence and publication authority.
 - ONE_OWNER: Give every fact, rule and path one authoritative owner.
 - MINIMUM_EXPRESSION: State what breaks without each material addition.
@@ -90,7 +90,7 @@ Source: constitution v1.6.0; Git blob d69c9f6cf5fff25a4f01f26e6a70e64908e3029c; 
 - MEASURE: Aim for 45 to 75 characters per line in running text and a column taller than it is wide.
 - RHYTHM: Vertical space steps in whole multiples of the base leading; spacing grows with type and tightens as it grows.
 - SCALE: Start with one modular scale and up to four sizes and two weights per screen.
-- TYPEFACE_PER_ROLE: One family for interface and text, monospace only for code and terminal; serif pairs must contrast clearly.
+- TYPEFACE_PER_ROLE: One sans family for interface and text; monospace only for code, terminal and chat.
 - NO_FAUX_TYPE: Never synthesise bold, italic or small caps; use the real cut.
 - CAPS: All-caps runs are short and tracked; lowercase is never letterspaced.
 - EMPHASIS_ONE_DEVICE: One device at a time.
