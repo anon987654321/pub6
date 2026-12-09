@@ -109,7 +109,9 @@ class TestRailsRelease < Minitest::Test
     idle = { load: { one: 0.3, five: 0.4, fifteen: 0.5 }, swap: 100 }
     assert Deploy::RailsRelease.quiet?(idle, idle)
     refute Deploy::RailsRelease.quiet?(idle, idle.merge(swap: 101)), "growing swap is pressure"
-    refute Deploy::RailsRelease.quiet?(idle, idle.merge(load: { one: 0.3, five: 0.4, fifteen: 0.75 })), "the 15-minute average must have settled"
+    refute Deploy::RailsRelease.quiet?(idle, idle.merge(load: { one: 0.3, five: 0.4, fifteen: 1.05 })), "sustained 15-minute pressure refuses"
+    refute Deploy::RailsRelease.quiet?(idle, idle.merge(load: { one: 0.3, five: 1.05, fifteen: 0.5 })), "sustained 5-minute pressure refuses"
+    assert Deploy::RailsRelease.quiet?(idle, idle.merge(load: { one: 0.6, five: 0.9, fifteen: 0.95 })), "a settling single vCPU is admitted"
     refute Deploy::RailsRelease.quiet?(idle, idle.merge(load: { one: 1.2, five: 0.4, fifteen: 0.5 }))
   end
 

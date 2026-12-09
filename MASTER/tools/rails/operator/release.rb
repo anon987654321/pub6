@@ -34,8 +34,8 @@ module Deploy
     LOCK = "/var/run/pub5-openbsd-apply.lock"
     # The apps load MASTER contracts at boot from here (Shared::Contracts).
     BOX_MASTER = "/home/dev/pub6"
-    # One vCPU: admit only when the 5- and 15-minute averages show it idle.
-    ADMIT = { one: 1.0, five: 0.7, fifteen: 0.7 }.freeze
+    # One vCPU: admit only while no average shows a waiting process.
+    ADMIT = { one: 1.0, five: 1.0, fifteen: 1.0 }.freeze
     ADMISSION_WAIT = 900
     SAMPLE_GAP = 30
     BANDWIDTH_KBIT = 8_000
