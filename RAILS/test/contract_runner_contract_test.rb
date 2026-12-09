@@ -39,6 +39,33 @@ class ContractRunnerContractTest < Minitest::Test
     Operator::ContractSuite.new.send(:build, "synthetic_test.rb", output, status)
   end
 
+  def test_worker_fragments_require_exact_coverage_and_matching_exit
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "worker.json")
+      expected = %w[test/a_test.rb test/b_test.rb]
+      rows = expected.map { |file| { file: file, status: "pass", runs: 2, assertions: 3, failures: 0 } }
+      status = Struct.new(:exitstatus)
+      read = ->(exit_status) { Operator::ContractSuite.worker_outcomes(path, expected: expected, status: exit_status) }
+
+      assert_equal [:worker_error, :worker_error], read.call(nil).map(&:status)
+      File.write(path, '{"outcomes": [')
+      assert_equal [:worker_error, :worker_error], read.call(status.new(0)).map(&:status)
+      [[], [rows.first], [rows.first, rows.first], [rows.first, rows.last.merge(file: "test/c_test.rb")],
+       [rows.first, rows.last.merge(status: "pass", assertions: 0)],
+       [rows.first, rows.last.merge(status: "unknown")]].each do |bad|
+        File.write(path, JSON.generate(outcomes: bad))
+        assert_equal expected, read.call(status.new(0)).map(&:file)
+        assert_equal [:worker_error, :worker_error], read.call(status.new(0)).map(&:status)
+      end
+      File.write(path, JSON.generate(outcomes: rows))
+      assert_equal [:pass, :pass], read.call(status.new(0)).map(&:status)
+      assert_equal [:worker_error, :worker_error], read.call(status.new(1)).map(&:status)
+      File.write(path, JSON.generate(outcomes: [rows.first, rows.last.merge(status: "fail", failures: 1)]))
+      assert_equal [:pass, :fail], read.call(status.new(1)).map(&:status)
+      assert_equal [:worker_error, :worker_error], read.call(status.new(0)).map(&:status)
+    end
+  end
+
   def test_a_valid_nonzero_minitest_run_can_pass
     outcome = build_outcome("2 runs, 3 assertions, 0 failures, 0 errors, 0 skips\n")
 

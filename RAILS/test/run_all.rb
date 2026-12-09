@@ -132,6 +132,32 @@ module Operator
       outcome
     end
 
+    # A fragment is evidence only for the exact slice the parent assigned.
+    def self.worker_outcomes(path, expected:, status:)
+      rows = JSON.parse(File.read(path)).fetch("outcomes")
+      unless rows.is_a?(Array) && rows.all? do |row|
+        row.is_a?(Hash) && row["file"].is_a?(String) &&
+          %w[pass fail timeout flake].include?(row["status"]) &&
+          %w[runs assertions failures].all? { |key| row[key].is_a?(Integer) && row[key] >= 0 } &&
+          (row["status"] != "pass" || (row["runs"].positive? && row["assertions"].positive? && row["failures"].zero?))
+      end
+        raise ArgumentError, "invalid worker outcomes"
+      end
+      unless rows.map { |row| row.fetch("file") }.sort == expected.sort
+        raise ArgumentError, "worker file set mismatch"
+      end
+
+      red = rows.count { |row| row.fetch("status") != "pass" }
+      unless status && status.exitstatus == red.clamp(0, 255)
+        raise ArgumentError, "worker exit status mismatch"
+      end
+
+      rows.map { |row| Outcome.new(row.fetch("file"), row.fetch("status").to_sym, row.fetch("runs"),
+                                   row.fetch("assertions"), row.fetch("failures"), "") }
+    rescue JSON::ParserError, SystemCallError, KeyError, TypeError, NoMethodError, ArgumentError => error
+      expected.map { |file| Outcome.new(file, :worker_error, 0, 0, 0, "worker report rejected: #{error.class}: #{error.message}") }
+    end
+
     private
 
     def rel(path) = path.sub("#{RAILS_ROOT}/", "")
@@ -283,7 +309,11 @@ if __FILE__ == $PROGRAM_NAME
     File.write(path, JSON.pretty_generate(
                        run_at: Time.now.utc.iso8601,
                        environment: Operator::RedLedger.environment,
-                       outcomes: outcomes.map { |o| { file: o.file, status: o.status.to_s, runs: o.runs, assertions: o.assertions, failures: o.failures } },
+                       outcomes: outcomes.map do |o|
+                         row = { file: o.file, status: o.status.to_s, runs: o.runs, assertions: o.assertions, failures: o.failures }
+                         row[:output] = o.output if o.status == :worker_error
+                         row
+                       end,
                        ledger_violations: violations
                      ))
   end
@@ -317,41 +347,40 @@ if __FILE__ == $PROGRAM_NAME
       # that exceeds it reports as failed rather than hanging the run.
       repo_root = File.expand_path("..", Operator::ContractSuite::RAILS_ROOT)
       list = Operator::ContractSuite.new(filter:).files
+      if list.empty?
+        warn "contracts: no test files"
+        write_json.call(json_path, [], ["no test files"])
+        exit 1
+      end
+      jobs = [jobs, list.size].min
       slice_size = (list.size.to_f / jobs).ceil
-      fragments = Array.new(jobs) { |index| File.join(Dir.tmpdir, "contracts-#{Process.pid}-#{index}.json") }
-      workers = jobs.times.map do |index|
-        # Absolute: the worker runs from repo_root, where a relative path
-        # given by the caller does not resolve.
-        child = [RbConfig.ruby, File.expand_path(__FILE__)]
-        child << filter if filter
-        child += ["--json", fragments[index], "--slice", index.to_s, jobs.to_s]
-        begin
-          out, status = Shared::Subprocess.capture2e(*child, timeout: (slice_size + 1) * Operator::ContractSuite::TIMEOUT, chdir: repo_root)
-          $stdout.write(out)
-          status
-        rescue Shared::Subprocess::TimeoutError => error
-          warn "contracts: worker #{index} exceeded its backstop and was killed: #{error.message}"
-          nil
+      outcomes = Dir.mktmpdir("contracts-") do |directory|
+        jobs.times.flat_map do |index|
+          fragment = File.join(directory, "#{index}.json")
+          expected = list.each_with_index.filter_map do |path, offset|
+            path.delete_prefix("#{Operator::ContractSuite::RAILS_ROOT}/") if offset % jobs == index
+          end
+          child = [RbConfig.ruby, File.expand_path(__FILE__)]
+          child << filter if filter
+          child += ["--json", fragment, "--slice", index.to_s, jobs.to_s]
+          status = begin
+            out, observed = Shared::Subprocess.capture2e(*child, timeout: (slice_size + 1) * Operator::ContractSuite::TIMEOUT, chdir: repo_root)
+            $stdout.write(out)
+            observed
+          rescue Shared::Subprocess::TimeoutError, SystemCallError => error
+            warn "contracts: worker #{index} failed: #{error.message}"
+            nil
+          end
+          Operator::ContractSuite.worker_outcomes(fragment, expected: expected, status: status)
         end
       end
-      statuses = workers.map { |w| w && w.success? }
-      outcomes = fragments.filter_map { |path| File.file?(path) && JSON.parse(File.read(path))["outcomes"] }
-                          .flatten
-                          # JSON round-trips the status as a String; the runner's
-                          # marks and the ledger both compare Symbols.
-                          .map { |o| Operator::ContractSuite::Outcome.new(o["file"], o["status"].to_sym, o["runs"], o["assertions"], o["failures"], "") }
-      fragments.each { |path| File.delete(path) if File.file?(path) }
+      outcomes.select { |o| o.status == :worker_error }.each { |o| warn "contracts: #{o.file}: #{o.output}" }
       violations = Operator::RedLedger.violations(outcomes)
       violations.each { |line| warn "contracts: #{line}" }
       write_json.call(json_path, outcomes, violations)
       red = outcomes.count { |o| o.status != :pass }
-      clean = statuses.count { |ok| ok == true }
-      # A worker that died before writing its fragment reports nothing, and
-      # nothing must not read as green.
-      missing = list.size - outcomes.size
-      warn "contracts: #{missing} of #{list.size} file(s) produced no outcome" if missing.positive?
-      puts("contracts: #{outcomes.size} file(s) across #{jobs} workers, #{red} red, #{violations.size} ledger violation(s), #{clean}/#{jobs} workers clean")
-      (red + violations.size + missing.abs).clamp(0, 255)
+      puts("contracts: #{outcomes.size} file(s) across #{jobs} workers, #{red} red, #{violations.size} ledger violation(s)")
+      (red + violations.size).clamp(0, 255)
     else
       suite = Operator::ContractSuite.new(filter:, slice:)
       code = suite.run
