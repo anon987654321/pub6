@@ -90,6 +90,7 @@ module Master
         raise ArgumentError, "duplicate law IDs: #{duplicates.keys.join(", ")}"
       end
       @law_paths = groups.transform_values(&:first).freeze
+      validate_clashes
       @excerpts = {}
       @prompts = {}
     end
@@ -179,7 +180,31 @@ module Master
       node.children&.each { |child| validate_mapping_keys(child) }
     end
 
-    private :validate_mapping_keys, :build_law_locations
+    def validate_clashes
+      return unless data.key?("clashes")
+
+      section = data.fetch("clashes")
+      unless section.is_a?(Hash) && section["rule"].is_a?(String) && !section["rule"].strip.empty? &&
+             section["rulings"].is_a?(Hash) && !section["rulings"].empty?
+        raise ArgumentError, "invalid clash section"
+      end
+
+      section.fetch("rulings").each do |name, ruling|
+        unless name.is_a?(String) && name.match?(/\A[a-z][a-z0-9_]*\z/) && ruling.is_a?(Hash)
+          raise ArgumentError, "invalid clash ruling: #{name}"
+        end
+
+        ids = ruling["between"]
+        unless ids.is_a?(Array) && ids.size >= 2 && ids.uniq == ids && (ids - law_ids).empty?
+          raise ArgumentError, "clash ruling #{name} needs distinct current laws"
+        end
+        unless ruling["ruling"].is_a?(String) && !ruling["ruling"].strip.empty?
+          raise ArgumentError, "clash ruling #{name} needs a ruling"
+        end
+      end
+    end
+
+    private :validate_mapping_keys, :build_law_locations, :validate_clashes
 
     def changes_from(base)
       before = base.law_locations

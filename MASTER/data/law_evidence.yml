@@ -66,7 +66,7 @@ SEAMLESS_INTEGRATION:
   criterion: "Read whole change and callers; compare ownership, complexity, alternatives and affected behavior or surface."
 MINIMUM_EXPRESSION:
   types: [semantic, mechanical]
-  criterion: "For material additions, identify the failure without each element; compare subtraction, reuse and direct correction. Verify preserved behavior and record missing checks."
+  criterion: "Identify the failure without each addition. Compare deletion, collapse, inversion, reuse and rule-level alternatives. Inspect boundaries, feedback and cross-domain assumptions; verify preserved behavior and record missing checks."
 STRUCTURAL_ELEGANCE:
   types: [mechanical, semantic]
   criterion: "Compare scoped topology, duplication, owners, dependencies and subtractive alternatives. Review editorial hierarchy even without findings; preserve order-sensitive contracts, prove capabilities and justify growth."

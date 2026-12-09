@@ -95,6 +95,14 @@ statements:
       Retain the smallest form that works; removal of working behavior requires
       the preservation proof. Identify skipped checks and unresolved tradeoffs
       in the existing review receipt; do not infer success from a shorter diff.
+      Challenge the design: remove, collapse, invert, redraw its boundary,
+      shorten harmful feedback delays, match control to the actual variety of
+      the task and test long-term comprehensibility. Compare paradigm, goals,
+      rules, information, feedback, stocks and flows before tuning parameters.
+      Borrow patterns across domains by isolating structure, checking
+      assumptions and testing the transferred behavior. Reject gratuitous
+      analogies and needless control. Document consequential uncertainty;
+      useful explanations, accessible controls and evidence remain necessary.
     lineage: "Dieter Rams; thematic synthesis"
   YAGNI:
     statement: >-

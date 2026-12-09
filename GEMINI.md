@@ -8,7 +8,7 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.4.8; Git blob ab0ece246b12a27848681a7ce86f6ecb5a08ef30; governing SHA-256 68a51ba3e94319c1b507e675d2fbed1fc95055e4b2551d3aa35cb0fae38cfe50.
+Source: constitution v1.5.0; Git blob 406a37e7df3262045060970c93a682a8a5534544; governing SHA-256 a5a1ca021c6c70c51959d7adad3207d73e4d1cfac59c0ed4c404e3fb6be85e6a.
 
 Read MASTER/CORE.md from the repository root. Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, TRUTHFUL_STATUS, NO_TRUNCATION, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
@@ -106,6 +106,12 @@ MINIMUM_EXPRESSION: >-
   and operator intent under PRESERVE_FIRST. Verify both before and after.
   Assess necessity in context; no phrase, count or mandatory report alone
   proves waste or permits deletion. Record the evidence in existing receipts.
+  Compare deletion, collapse and inversion before adding mechanisms. Seek durable
+  clarity, make invalid states unrepresentable and make safe actions easy.
+  Examine goals, rules, boundaries, information flows, feedback and delays before
+  tuning parameters. Transfer a useful structure from another domain only when
+  its assumptions and preserved behavior hold. Challenge consequential work
+  independently; judge concrete tradeoffs, not a numerical taste score.
 
 STRUCTURAL_ELEGANCE: >-
   Make the repository lucid, restrained and compact. Every file, directory, namespace,
