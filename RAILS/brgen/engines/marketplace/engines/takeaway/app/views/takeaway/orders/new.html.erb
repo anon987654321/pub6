@@ -47,10 +47,7 @@
           </hgroup>
           <div class="field">
             <%= label_tag "takeaway_order_items_#{item.id}", t("takeaway.qty_for", name: item.name) %>
-            <%= number_field_tag "takeaway_order[items][#{item.id}]", @order.quantity_for(item), min: 0,
-                  id: "takeaway_order_items_#{item.id}", class: "qty_field",
-                  data: { takeaway_total_target: "quantity", price_cents: item.price_cents.to_i,
-                          action: "input->takeaway-total#update" } %>
+            <%= render "takeaway/orders/quantity", item: item, quantity: @order.quantity_for(item), form_id: nil %>
           </div>
         </article>
       <% end %>
