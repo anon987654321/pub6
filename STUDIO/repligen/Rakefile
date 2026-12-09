@@ -134,7 +134,7 @@ task :test do
   require_relative "subprocess"
   require_relative "test_runner"
 
-  tests = Dir[File.join(__dir__, "test", "*_test.rb")].sort
+  tests = Dir[File.join(STUDIO_ROOT, "{repligen,dilla,postpro,selfie}", "test", "*_test.rb")].sort
   abort "no studio tests found" if tests.empty?
 
   timeout_s = Integer(ENV.fetch("STUDIO_TEST_TIMEOUT_S", "300"))
@@ -185,7 +185,7 @@ namespace :test do
     require_relative "subprocess"
     require_relative "test_runner"
 
-    path = File.join(__dir__, "test", "postpro_motion_test.rb")
+    path = File.join(STUDIO_ROOT, "postpro", "test", "postpro_motion_test.rb")
     abort "Postpro motion tests are missing: #{path}" unless File.file?(path)
 
     timeout_s = Integer(ENV.fetch("STUDIO_TEST_TIMEOUT_S", "300"))

@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require_relative "../../postpro/motion"
 
 class TestPostproMotionFrameContext < Minitest::Test

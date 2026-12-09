@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 require "fileutils"
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "open3"
 require "tmpdir"
-require_relative "../output_paths"
-require_relative "../subprocess"
+require_relative "../../repligen/output_paths"
+require_relative "../../repligen/subprocess"
 require "digest"
 require_relative "../../dilla/dilla"
 

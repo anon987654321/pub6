@@ -4,7 +4,7 @@ require "fileutils"
 require "json"
 require "tmpdir"
 require "yaml"
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require_relative "../../selfie/selfies_gallery"
 
 # The gallery's manifest is the one generated file the page reads. These tests
