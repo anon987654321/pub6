@@ -80,3 +80,33 @@ test("Esc on a written composer is held when the writer declines", () => {
   controller.cancel({ preventDefault: () => { held = true } })
   assert.equal(held, true)
 })
+
+test("native modal intercepts the ordinary form only when supported", () => {
+  const controller = new FeedCompose()
+  let prevented = 0, opened = 0, focused = 0
+  controller.hasDialogTarget = true
+  controller.dialogTarget = { open: false }
+  controller.hasInputTarget = true
+  controller.inputTarget = { focus: () => focused++ }
+  controller.element = { querySelector: () => null }
+  const event = { preventDefault: () => prevented++ }
+  controller.open(event)
+  assert.equal(prevented, 0)
+  controller.dialogTarget.showModal = () => { opened++; controller.dialogTarget.open = true }
+  controller.open(event)
+  assert.deepEqual([opened, prevented, focused], [1, 1, 1])
+})
+
+test("inline disclosure focuses its editor only when opened from the summary", () => {
+  const controller = new FeedCompose()
+  const summary = {}, editor = { focus: () => focused++ }
+  let focused = 0
+  controller.element = { open: true, querySelector: (selector) => selector === "summary" ? summary : editor }
+  globalThis.document = { activeElement: summary }
+  controller.disclose({ target: controller.element })
+  assert.equal(focused, 1)
+  controller.element.open = false
+  controller.disclose({ target: controller.element })
+  assert.equal(focused, 1)
+  delete globalThis.document
+})

@@ -11,7 +11,8 @@
      data-feed-compose-discard-value="<%= t("feed.compose_discard") %>"
      data-feed-compose-remove-media-value="<%= t("compose.media.remove") %>"
      data-feed-compose-media-alt-value="<%= t("compose.media.photo_alt") %>">
-  <button type="button" class="compose_trigger" data-action="click->feed-compose#open">
+  <form action="<%= main_app.new_post_path %>" method="get">
+  <button type="submit" class="compose_trigger" data-action="click->feed-compose#open" aria-haspopup="dialog">
     <%# A saved guest has an id, so it has its identicon like everyone else; a
         first visit's guest is not saved yet and keeps the plain mark. Its
         prompt says what it is about to do, in the 2014 brgen's words. %>
@@ -20,18 +21,20 @@
     <% else %>
       <span class="compose_avatar" aria-hidden="true">G</span>
     <% end %>
-    <span class="compose_trigger_prompt"><%= t(guest? ? "feed.compose_prompt_guest" : "feed.compose_prompt") %></span>
+    <span class="compose_trigger_prompt"><%= t("feed.compose_local_prompt", city: city_name) %></span>
   </button>
+  </form>
 
-  <dialog class="composer" data-feed-compose-target="dialog"
+  <dialog class="composer" aria-labelledby="feed-composer-title" data-feed-compose-target="dialog"
           data-action="click->feed-compose#backdropClose cancel->feed-compose#cancel close->feed-compose#closed">
+    <% draft_key = "brgen-feed-compose-#{Current.user.id}" if Current.user&.persisted? %>
     <%= form_with model: Post.new, url: main_app.posts_path, class: "composer_form",
-          data: { controller: "form-submit draft-store", draft_store_key_value: "brgen-feed-compose",
+          data: { controller: (draft_key ? "form-submit draft-store" : "form-submit"), draft_store_key_value: draft_key,
                   feed_compose_target: "box", pwa_offline: true, pwa_queued_text: t("pwa.queued"),
                   action: "submit->form-submit#lock",
                   form_submit_blank: t("feed.compose_blank") } do |f| %>
       <header class="composer_header">
-        <h2 class="composer_title"><%= t("feed.compose_title", city: city_name) %></h2>
+        <h2 class="composer_title" id="feed-composer-title"><%= t("feed.compose_title", city: city_name) %></h2>
         <button type="button" class="composer_close" data-action="click->feed-compose#close"
                 aria-label="<%= t("common.close") %>">
           <%= icon :close, size: 20 %>

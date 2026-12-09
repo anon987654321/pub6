@@ -1,10 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Two shapes share this controller.
-//
-// brgen opens the composer as a <dialog>: the resting row is a thin trigger and
-// the writing surface floats over the feed, so the feed does not reflow when you
-// start writing. amber still expands in place, so expand/collapse stay.
+// Brgen uses a native modal; Amber uses a native inline disclosure. Both
+// retain a working form without the rich-text editor.
 export default class extends Controller {
   static targets = ["input", "title", "footer", "box", "dialog", "media"]
   static values = {
@@ -37,10 +34,12 @@ export default class extends Controller {
 
   // --- dialog shape (brgen) ---
 
-  open() {
+  open(event) {
     if (!this.hasDialogTarget) return this.expand()
-
-    this.dialogTarget.showModal()
+    if (typeof this.dialogTarget.showModal !== "function") return
+    if (event?.metaKey || event?.ctrlKey || event?.shiftKey || event?.altKey) return
+    if (!this.dialogTarget.open) this.dialogTarget.showModal()
+    event?.preventDefault()
     // Focus the editor, not the first focusable thing in the dialog, which is
     // the close button -- opening a composer and landing on "close" is the one
     // control you did not ask for.

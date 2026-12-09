@@ -55,6 +55,7 @@ nb:
     on_source: "på"
   feed:
     compose_prompt_guest: "Legg ut anonymt …"
+    compose_local_prompt: "Hva skjer i %{city} akkurat nå?"
     post_nearby: "Del anonymt i nærheten (~1 km), maks %{count} tegn"
     post_nearby_hint: "Navnet ditt vises ikke. Innlegget viser bare området rundt deg, omtrent én kilometer, og rommer %{count} tegn."
     compose_prompt: Hva skjer i dag?

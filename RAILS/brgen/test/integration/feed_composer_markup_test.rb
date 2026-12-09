@@ -16,8 +16,20 @@ class FeedComposerMarkupTest < ActionDispatch::IntegrationTest
   test "the draft is kept by the shared draft store" do
     form = @launcher.at_css("dialog form.composer_form")
 
-    assert_includes form["data-controller"].split, "draft-store"
-    assert_equal "brgen-feed-compose", form["data-draft-store-key-value"]
+    # A first-visit guest may not have a persisted identity. Never restore an
+    # unscoped draft from a previous account in the same browser.
+    if form["data-controller"].split.include?("draft-store")
+      assert_match(/\Abrgen-feed-compose-\d+\z/, form["data-draft-store-key-value"])
+    else
+      assert_nil form["data-draft-store-key-value"]
+    end
+  end
+
+  test "the launcher navigates to the full form without JavaScript" do
+    assert_equal new_post_path, @launcher.at_css("form[method=get]")["action"]
+    assert_equal "submit", @launcher.at_css("button.compose_trigger")["type"]
+    assert_equal "feed-composer-title", @launcher.at_css("dialog")["aria-labelledby"]
+    assert_equal I18n.t("feed.compose_local_prompt", city: "Bergen"), @launcher.at_css(".compose_trigger_prompt").text.strip
   end
 
   test "the composer counts what is written beside the Live cap" do
