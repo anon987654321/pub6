@@ -40,6 +40,19 @@ module Master
       unavailable("off-host conversation unavailable; retry manually")
     end
 
+    # Read only the active turn identified by the same session and nonce.
+    def progress(session:, turn_id:, cursor:)
+      body = JSON.generate(text: "/progress", session: session, turn_id: turn_id, cursor: cursor)
+      data = Timeout.timeout(3) { @transport.call(body) }
+      return unless data.is_a?(Hash) && data["delta"].is_a?(String) &&
+        data["cursor"].is_a?(Integer) && data["cursor"] == cursor + data["delta"].bytesize &&
+        data["cursor"].between?(cursor, LIMIT) && %w[running cancelled finished].include?(data["state"])
+
+      { delta: data["delta"], cursor: data["cursor"], state: data["state"] }
+    rescue Timeout::Error, SystemCallError, IOError, SocketError, OpenSSL::SSL::SSLError, JSON::ParserError
+      nil
+    end
+
     private
 
     def post(body)

@@ -250,6 +250,7 @@ module Master
       @base = base
       @format = format
       @http = http || method(:post)
+      @native_http = http.nil?
       @gateway_reserve = gateway_reserve
       @timeout = self.class.model_timeout({ "MASTER_MODEL_TIMEOUT" => timeout })
       @external_review = external_review
@@ -289,6 +290,26 @@ module Master
       raise Error, "#{label} transport unavailable (#{e.class})"
     rescue JSON::ParserError, KeyError, TypeError, NoMethodError => e
       raise Error, "#{label} invalid response (#{e.class})"
+    end
+
+    # Stream only tool-free, read-only requests to the existing local endpoint.
+    # Other transports retain their normal complete-response contract.
+    def chat_stream(system:, history:, tools:, control:)
+      return chat(system: system, history: history, tools: tools) unless @native_http &&
+        @format == :openai && %w[ollama gateway].include?(name) && self.class.loopback?(@base) && tools.empty?
+
+      Timeout.timeout(@timeout) do
+        raise Error, "#{label}: model not installed locally" if name == "ollama" && !installed_ollama?
+
+        body = openai_body(system, history, tools)
+        preflight_context(body) if @gateway_reserve
+        body[:stream] = true
+        stream_reply(body, control)
+      end
+    rescue Timeout::Error
+      raise Error, "#{label}: stream deadline reached; provider-side cancellation unverified"
+    rescue SystemCallError, IOError, OpenSSL::SSL::SSLError, SocketError, JSON::ParserError, KeyError, TypeError, NoMethodError => e
+      raise Error, "#{label}: incomplete stream (#{e.class})"
     end
 
     def exchange(system:, history:, tools:)
@@ -468,6 +489,68 @@ module Master
 
     def openai_headers
       @key ? { "Authorization" => "Bearer #{@key}" } : {}
+    end
+
+    # SSE frames are byte-buffered across arbitrary HTTP chunk boundaries.
+    # Never treat a partial reply, reasoning field or tool call as a verdict.
+    def stream_reply(body, control)
+      uri = URI("#{@base}#{OPENAI_PATH}")
+      request = Net::HTTP::Post.new(uri)
+      openai_headers.each { |key, value| request[key] = value }
+      request["Content-Type"] = "application/json"
+      request["Accept"] = "text/event-stream"
+      request["Accept-Encoding"] = "identity"
+      request.body = JSON.generate(body)
+      text = +""
+      buffer = +"".b
+      done = false
+      finished = false
+      Net::HTTP.start(uri.host, uri.port, nil, use_ssl: uri.scheme == "https", open_timeout: 15, read_timeout: @timeout) do |http|
+        http.max_retries = 0
+        http.request(request) do |response|
+          unless response.is_a?(Net::HTTPSuccess) && response["content-type"].to_s.split(";").first == "text/event-stream"
+            raise Error, "#{label}: streaming unavailable (HTTP #{response.code}); no automatic retry"
+          end
+          response.read_body do |chunk|
+            raise Error, "#{label}: stream cancelled; provider-side cancellation unverified" if control.cancelled?
+
+            buffer << chunk.b
+            while (boundary = buffer.match(/\r?\n\r?\n/))
+              frame = buffer.slice!(0, boundary.end(0))
+              data = frame.lines.filter_map { |line| line.delete_prefix("data:").sub(/\A /, "").chomp if line.start_with?("data:") }.join("\n")
+              next if data.empty?
+              raise Error, "#{label}: data after stream completion" if done
+              if data == "[DONE]"
+                done = true
+                next
+              end
+              event = JSON.parse(data.force_encoding(Encoding::UTF_8))
+              raise Error, "#{label}: provider stream error" if event["error"]
+              log_usage(event["usage"])
+              Array(event["choices"]).each do |choice|
+                delta = choice.fetch("delta", {})
+                if choice.fetch("index", 0) != 0 || delta["tool_calls"] || delta["function_call"]
+                  raise Error, "#{label}: unexpected tool call or alternative in read-only stream"
+                end
+                reason = choice["finish_reason"]
+                raise Error, "#{label}: incomplete stream (#{reason})" if reason && reason != "stop"
+                part = delta["content"]
+                if part && !part.empty?
+                  raise Error, "#{label}: invalid text delta" unless part.is_a?(String) && !finished
+                  text << part
+                  raise Error, "#{label}: reply exceeds stream limit; no final verdict" if text.bytesize > 1_048_576
+                  control.publish(part)
+                end
+                finished = true if reason == "stop"
+              end
+            end
+            raise Error, "#{label}: SSE frame exceeds limit" if buffer.bytesize > 1_048_576
+          end
+        end
+      end
+      raise Error, "#{label}: incomplete stream; no final verdict" unless done && finished && buffer.strip.empty?
+
+      { text: text, calls: [] }
     end
 
     def post(url, body, headers)

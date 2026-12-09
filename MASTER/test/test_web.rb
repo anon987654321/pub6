@@ -40,9 +40,10 @@ class TestWeb < Minitest::Test
     { text: "", calls: [{ name: "write", id: "w1", args: { "path" => "bad.rb", "content" => "bad" } }] }
   end
 
-  def request(method = "POST", path = "/turn", text: "/status", session: nil, turn_id: nil, **overrides)
+  def request(method = "POST", path = "/turn", text: "/status", session: nil, turn_id: nil, cursor: nil, **overrides)
     payload = { text: text, session: session }
     payload[:turn_id] = turn_id if turn_id
+    payload[:cursor] = cursor unless cursor.nil?
     body = JSON.generate(payload)
     headers = {
       "host" => "127.0.0.1:53187", "origin" => "http://127.0.0.1:53187",
@@ -452,6 +453,37 @@ class TestWeb < Minitest::Test
     request(text: "fresh message", session: first)
     histories = provider.requests.map { |entry| entry.fetch(:history).select { |row| row[:role] == :user }.map { |row| row[:text] } }
     assert_equal [["first message"], ["second message"], ["first message", "first follow-up"], ["fresh message"]], histories
+  end
+
+  def test_progress_is_session_scoped_and_uses_utf8_byte_cursors
+    entered, release = Queue.new, Queue.new
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat_stream) do |system:, history:, tools:, control:|
+      control.publish("Hei å")
+      entered << true
+      release.pop
+      control.publish(" verden")
+      { text: "Hei å verden\n\nstatus: INCONCLUSIVE", calls: [] }
+    end
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
+                           env: { "XDG_STATE_HOME" => @dir })
+    session, turn_id = "a" * 32, "c" * 32
+    pending = Thread.new { request(text: "hello", session: session, turn_id: turn_id) }
+    Timeout.timeout(5) { entered.pop }
+    assert_equal 404, request(text: "/progress", session: "b" * 32, turn_id: turn_id, cursor: 0).status
+    assert_equal 404, request(text: "/progress", session: session, turn_id: "d" * 32, cursor: 0).status
+    assert_equal 400, request(text: "/progress", session: session, turn_id: turn_id, cursor: -1).status
+    assert_equal 409, request(text: "/progress", session: session, turn_id: turn_id, cursor: 5).status
+    progress = JSON.parse(request(text: "/progress", session: session, turn_id: turn_id, cursor: 0).body)
+    assert_equal({ "delta" => "Hei å", "cursor" => 6, "state" => "running" }, progress)
+    release << true
+    assert_includes JSON.parse(Timeout.timeout(5) { pending.value }.body).fetch("reply"), "Hei å verden"
+    assert_equal 404, request(text: "/progress", session: session, turn_id: turn_id, cursor: 6).status
+  ensure
+    if pending&.alive?
+      release << true
+      pending.join(5)
+    end
   end
 
   def test_stop_is_turn_and_session_scoped_and_rolls_back_only_cancelled_history

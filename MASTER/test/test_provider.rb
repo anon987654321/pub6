@@ -13,6 +13,11 @@ class TestProvider < Minitest::Test
     Master::Provider.new(name: "p", model: "m", key: "k", base: "https://example.invalid/v1", format: format, http: http)
   end
 
+  def test_injected_and_nonlocal_transports_keep_complete_reply_contract
+    http = ->(*) { { "choices" => [{ "message" => { "content" => "ok" } }] } }
+    assert_equal({ text: "ok", calls: [] }, provider(:openai, http).chat_stream(system: "S", history: [], tools: [], control: Object.new))
+  end
+
   def test_anthropic_wire_format_round_trip
     sent = nil
     http = lambda do |url, body, headers|

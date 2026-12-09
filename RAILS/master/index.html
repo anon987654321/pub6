@@ -259,7 +259,7 @@ motion.addEventListener("click", () => {
 });
 preference.addEventListener("change", event => setMotion(event.matches || preferences.motionPaused));
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { clearMaskTimer(); maskStarted = null; mask = 0; resetTilt(); cancelAnimationFrame(frame); frame = 0; releaseMedia(); }
+  if (document.hidden) { clearMaskTimer(); maskStarted = null; mask = 0; resetTilt(); cancelAnimationFrame(frame); frame = 0; finishLive(); releaseMedia(); }
   else { lastDraw = performance.now(); start(); }
 });
 
@@ -400,6 +400,7 @@ focusOutput.addEventListener("click", () => {
 });
 const connected = runtime === "connected";
 let ready = false, authGeneration = 0, activeTurn = null;
+let liveTimer = null, liveText = null;
 const stopTurn = document.getElementById("stop-turn");
 function newTurnId() {
   if (!window.crypto?.getRandomValues) return null;
@@ -499,20 +500,58 @@ function lockTerminal(message, clear = false) {
     history.length = 0; historyIndex = 0; draft = ""; command.value = "";
   }
   updateComposition();
+  finishLive();
   releaseMedia();
   unlock.hidden = false;
   command.disabled = send.disabled = true;
   updateHistoryControls();
   note(message);
 }
-async function requestTurn(line, turnId = null) {
+async function requestTurn(line, turnId = null, cursor = null) {
   const body = { text: line };
   if (turnId) body.turn_id = turnId;
+  if (cursor !== null) body.cursor = cursor;
   const response = await fetch("/turn", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body), cache: "no-store", credentials: "same-origin"
   });
   return { response, result: await response.json() };
+}
+// The final turn response remains authoritative. Provisional text is never
+// added to conversation history or spoken, and is removed before final output.
+function finishLive() {
+  clearTimeout(liveTimer); liveTimer = null;
+  if (liveText) { liveText.remove(); liveText = null; }
+  if (!transcript.textContent) transcript.hidden = true;
+  updateComposition();
+}
+function followLive(turn) {
+  let cursor = 0;
+  async function poll() {
+    if (activeTurn !== turn || document.hidden) return;
+    try {
+      const { response, result } = await requestTurn("/progress", turn, cursor);
+      if (activeTurn !== turn || document.hidden) return;
+      if (response.ok && typeof result.delta === "string" && Number.isInteger(result.cursor) && result.cursor >= cursor) {
+        if (result.delta) {
+          if (!liveText) {
+            liveText = document.createElement("span");
+            liveText.setAttribute("aria-hidden", "true");
+            liveText.textContent = "Generating (provisional)\n";
+            transcript.append(liveText);
+          }
+          const following = transcript.hidden || transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 32;
+          liveText.append(document.createTextNode(result.delta));
+          transcript.hidden = false; conversing = true; updateComposition();
+          if (following) transcript.scrollTop = transcript.scrollHeight;
+        }
+        cursor = result.cursor;
+      }
+      if (response.status === 401 || result.state === "cancelled" || result.state === "finished") return;
+    } catch { /* Final turn response reports transport failure. */ }
+    if (activeTurn === turn && !document.hidden) liveTimer = setTimeout(poll, 1000);
+  }
+  liveTimer = setTimeout(poll, 1000);
 }
 async function authenticate(restore = false) {
   const access = tokenInput.value.trim();
@@ -576,9 +615,11 @@ terminal.addEventListener("submit", async event => {
   stopTurn.hidden = !activeTurn;
   stopTurn.disabled = false;
   note("Processing: " + (line.startsWith("/") ? line.split(/\s/, 1)[0] : "conversation"));
+  if (activeTurn) followLive(activeTurn);
   try {
     const { response, result } = await requestTurn(line, activeTurn);
     if (generation !== authGeneration) return;
+    finishLive();
     if (response.status === 401) {
       lockTerminal("Access token rejected.");
       return;
@@ -607,7 +648,7 @@ terminal.addEventListener("submit", async event => {
   } catch (error) { if (generation === authGeneration) note("Request failed: " + error.message); }
   finally {
     if (generation === authGeneration) {
-      activeTurn = null; stopTurn.hidden = true; send.hidden = false;
+      activeTurn = null; finishLive(); stopTurn.hidden = true; send.hidden = false;
       turnBusy = false; activity(); command.readOnly = false; command.disabled = send.disabled = !ready;
     }
   }

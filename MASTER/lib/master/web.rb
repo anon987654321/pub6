@@ -380,6 +380,27 @@ module Master
       def initialize
         @mutex = Mutex.new
         @state = :running
+        @text = +""
+      end
+
+      def publish(part)
+        @mutex.synchronize do
+          return false unless @state == :running
+
+          @text << part
+          true
+        end
+      end
+
+      def progress(cursor)
+        @mutex.synchronize do
+          return unless cursor.between?(0, @text.bytesize)
+
+          delta = @text.byteslice(cursor..)
+          return unless delta.valid_encoding?
+
+          { delta: delta, cursor: @text.bytesize, state: @state.to_s }
+        end
       end
 
       def cancel
@@ -431,6 +452,12 @@ module Master
         return json(response, 400, error: "invalid turn identity")
       end
       return cancel_turn(session, turn_id, response) if line.strip == "/stop" && turn_id
+      if line.strip == "/progress"
+        cursor = payload["cursor"]
+        return json(response, 400, error: "invalid progress cursor") unless turn_id && cursor.is_a?(Integer) && cursor.between?(0, MAX_BODY)
+
+        return turn_progress(session, turn_id, cursor, response)
+      end
 
       if @upstream && session.nil? && (!line.strip.start_with?("/") || %w[/new /quit /exit].include?(line.strip))
         return json(response, 400, error: "browser session required for off-host conversation")
@@ -441,11 +468,25 @@ module Master
       json(response, 400, error: "invalid JSON request")
     end
 
-    def cancel_turn(session, turn_id, response)
-      control = @active_turn_lock.synchronize do
+    def active_control(session, turn_id)
+      @active_turn_lock.synchronize do
         entry = @active_turn
         entry.last if entry && entry.first(2) == [session, turn_id]
       end
+    end
+
+    def turn_progress(session, turn_id, cursor, response)
+      control = active_control(session, turn_id)
+      return json(response, 404, error: "no matching active turn") unless control
+
+      data = @upstream ? @upstream.progress(session: session, turn_id: turn_id, cursor: cursor) : control.progress(cursor)
+      return json(response, 409, error: "progress unavailable") unless data
+
+      json(response, 200, **data)
+    end
+
+    def cancel_turn(session, turn_id, response)
+      control = active_control(session, turn_id)
       unless control
         return json(response, 200, status: "REFUSED", reason: "no matching active turn", reply: "", output: "")
       end
