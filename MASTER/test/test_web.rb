@@ -345,6 +345,20 @@ class TestWeb < Minitest::Test
     end
   end
 
+  def test_browser_conversations_are_isolated_and_logout_resets_only_one
+    provider = ScriptedProvider.new(*Array.new(4) { { text: "Hello.\n\nstatus: INCONCLUSIVE", calls: [] } })
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
+                           env: { "XDG_STATE_HOME" => @dir })
+    first, second = "a" * 32, "b" * 32
+    request(text: "first message", session: first)
+    request(text: "second message", session: second)
+    request(text: "first follow-up", session: first)
+    request(text: "/quit", session: first)
+    request(text: "fresh message", session: first)
+    histories = provider.requests.map { |entry| entry.fetch(:history).select { |row| row[:role] == :user }.map { |row| row[:text] } }
+    assert_equal [["first message"], ["second message"], ["first message", "first follow-up"], ["fresh message"]], histories
+  end
+
   def test_offhost_transport_only_admits_conversation_and_logout
     requests = []
     transport = ->(body) do
@@ -370,7 +384,7 @@ class TestWeb < Minitest::Test
 
   def test_public_upstream_requires_separate_private_credential_and_routes_only_text
     path = File.join(@dir, "upstream-token")
-    File.write(path, "#{'b' * 64}\n", mode: "w", perm: 0o600)
+    File.open(path, "w", 0o600) { |file| file.puts("b" * 64) }
     env = { "XDG_STATE_HOME" => @dir, "MASTER_WEB_UPSTREAM_ORIGIN" => "https://worker.example",
             "MASTER_WEB_UPSTREAM_TOKEN_FILE" => path }
     calls = []
@@ -385,6 +399,8 @@ class TestWeb < Minitest::Test
     headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
     assert_equal 401, request(text: "hello", **headers, authorization: "Bearer wrong").status
     assert_equal 400, request(text: "hello", **headers, session: "bad").status
+    assert_equal 400, request(text: "hello", **headers).status
+    assert_equal 403, request(text: "hello", session: "c" * 32, **headers, "x-master-upstream" => "1").status
     assert_equal "REFUSED", JSON.parse(request(text: "/fix MASTER", **headers).body).fetch("status")
     assert_includes JSON.parse(request(**headers).body).fetch("output"), "availability unverified"
     assert_empty calls
