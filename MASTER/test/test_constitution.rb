@@ -61,6 +61,37 @@ class TestConstitution < Minitest::Test
     assert_equal 2, cli.dispatch(["prompt", "--spoken", "nonexistent"])
   end
 
+  def test_spoken_projection_preserves_qualifications_and_reference_boundaries
+    source = <<~YAML
+      absolute:
+        SAMPLE:
+          statement: >-
+            Prefer DRY and KISS. Preserve not just the outcome, but the evidence.
+            Verify OpenSSL::OPENSSL_LIBRARY_VERSION. See https://example.org/guide.
+            Follow the next rule.
+          test: Check the complete source.
+      craft_sources:
+        references:
+          example:
+            work: Example reference
+            url: https://example.org/guide
+    YAML
+    constitution = Master::Constitution.new(source)
+    spoken = constitution.spoken_text
+    assert_includes spoken, "Do not repeat yourself and Keep it simple."
+    assert_includes spoken, "Preserve not just the outcome, but the evidence."
+    assert_includes spoken, "OpenSSL::OPENSSL underscore LIBRARY underscore VERSION."
+    assert_includes spoken, "See the linked reference. Follow the next rule."
+    assert_includes spoken, "Test.\nCheck the complete source."
+    refute_includes spoken, "Statement.\n"
+    refute_match(%r{https?://}, spoken)
+    assert_equal source, constitution.text
+    assert_includes constitution.spoken_text("absolute.SAMPLE"), "Check the complete source."
+    assert_raises(KeyError) { constitution.spoken_text("") }
+    assert_raises(KeyError) { constitution.spoken_text("absolute.") }
+    assert_raises(KeyError) { constitution.spoken_text("craft_sources.references.example.url") }
+  end
+
   def test_particle_identity_is_governing_and_requires_rendered_evidence
     constitution = Master::Constitution.load
     id = "PARTICLE_IDENTITY"

@@ -305,16 +305,18 @@ Read the constitution aloud from its canonical source. On macOS:
 ruby MASTER/bin/master prompt --spoken | say
 ~~~
 
-Render a chapter with MASTER's bounded local speech pipeline:
+Save a chapter with the native macOS voice, without conversational rewriting:
 
 ~~~zsh
 ruby MASTER/bin/master prompt --spoken principles.prose |
-  ruby MASTER/bin/master voice speech /tmp/constitution-prose.wav en
+  say -o /tmp/constitution-prose.aiff
 ~~~
 
 Choose a section by its YAML path. The spoken view retains the spine's rules
 and qualifications but omits raw reference URLs and YAML syntax. It does not
 include the separate law corpus. Use plain prompt or prompt --full for raw text.
+Keep constitutional narration local; do not pass it through conversational
+speech shaping or Edge TTS.
 
 The historical Lysbue score and Ruby DSP are retained in `data/voice_sound.yml`
 and `lib/master/voice_sound.rb`. The terminal remains silent at startup.

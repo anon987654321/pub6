@@ -11,6 +11,18 @@ module Master
     PATH = File.join(ROOT, "constitution.yml")
     LAWS_PATH = File.join(ROOT, "laws.yml")
     LAW_ID = /\A[A-Z][A-Z0-9_]*\z/
+    SPOKEN_NAMES = {
+      "KISS" => "Keep it simple",
+      "DRY" => "Do not repeat yourself",
+      "YAGNI" => "You aren't going to need it",
+      "POLA" => "Principle of least astonishment",
+      "SOLID" => "Solid",
+      "CQS" => "Command query separation",
+      "STRUNK_WHITE" => "Strunk and White",
+      "OPENBSD" => "Open B S D",
+      "WCAG" => "Web Content Accessibility Guidelines",
+      "CSS" => "C S S"
+    }.freeze
 
     ENTRY_PATHS = %w[
       AGENTS.md MASTER/AGENTS.md CLAUDE.md QWEN.md GEMINI.md GLM.md
@@ -83,6 +95,8 @@ module Master
       body = data.reject { |key, _| %w[schema version].include?(key) }
       if section
         keys = section.split(".", -1)
+        raise KeyError, section if keys.empty? || keys.any?(&:empty?) || keys.last == "url"
+
         value = keys.reduce(body) { |mapping, key| mapping.is_a?(Hash) ? mapping.fetch(key) : raise(KeyError, section) }
         body = { keys.last => value }
       end
@@ -95,33 +109,33 @@ module Master
         value.filter_map do |name, child|
           next if name == "url"
 
-          "#{spoken_label(name)}.\n#{spoken_value(child)}"
+          prose = spoken_value(child)
+          name == "statement" ? prose : "#{spoken_label(name)}.\n#{prose}"
         end.join("\n\n")
       when Array
         value.map { |child| spoken_value(child) }.join("\n")
       else
-        phrase = value.to_s.strip.gsub(%r{https?://\S+}, "the linked reference")
-                      .gsub(%r{/fix\b}, "fix")
-                      .gsub(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/) { |id| spoken_label(id) }
-        phrase = spoken_label(phrase) if LAW_ID.match?(phrase)
+        phrase = value.to_s.strip.gsub(%r{https?://\S+}) do |url|
+          "the linked reference#{url[/[.,;:!?]+\z/]}"
+        end
+        phrase = phrase.gsub(%r{/fix\b}, "fix")
+                       .gsub(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*\b/) { |word| spoken_word(word) }
         phrase.match?(/[.!?]\z/) ? phrase : "#{phrase}."
       end
     end
 
     def spoken_label(name)
-      case name
-      when "KISS" then "Keep it simple"
-      when "DRY" then "Do not repeat yourself"
-      when "YAGNI" then "You aren't going to need it"
-      when "POLA" then "Principle of least astonishment"
-      when "SOLID" then "Solid"
-      when "STRUNK_WHITE" then "Strunk and White"
-      when "OPENBSD" then "Open B S D"
-      else name.tr("_", " ").downcase.capitalize
-      end
+      SPOKEN_NAMES.fetch(name) { name.tr("_", " ").downcase.capitalize }
     end
 
-    private :spoken_value, :spoken_label
+    def spoken_word(word)
+      return SPOKEN_NAMES.fetch(word) if SPOKEN_NAMES.key?(word)
+      return spoken_label(word) if word.include?("_") && law_ids.include?(word)
+
+      word.gsub("_", " underscore ")
+    end
+
+    private :spoken_value, :spoken_label, :spoken_word
 
     def version = data.fetch("version")
     def digest = @digest ||= Digest::SHA256.hexdigest(text)[0, 12].freeze
