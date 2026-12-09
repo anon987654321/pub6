@@ -189,6 +189,10 @@ class Takeaway::OrdersController < Takeaway::BaseController
       end
       count = quantity.to_i
       next if count.zero?
+      if count > Takeaway::OrderItem::MAX_QUANTITY
+        valid = false
+        next
+      end
 
       item = if item_id.to_s.match?(/\A[1-9][0-9]{0,18}\z/)
         @restaurant.menu_items.available.find_by(id: item_id)

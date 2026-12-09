@@ -3,7 +3,7 @@
   <%= tag.button "−", type: "button", hidden: true, class: "button",
         aria: { label: t("takeaway.quantity_remove", name: item.name) },
         data: { takeaway_total_target: "stepButton", action: "takeaway-total#step", step: "down" } %>
-  <%= number_field_tag "takeaway_order[items][#{item.id}]", quantity, min: 0,
+  <%= number_field_tag "takeaway_order[items][#{item.id}]", quantity, min: 0, max: Takeaway::OrderItem::MAX_QUANTITY,
         id: "takeaway_order_items_#{item.id}", class: "qty_field", form: form_id,
         aria: { label: t("takeaway.qty_for", name: item.name) },
         data: { takeaway_total_target: "quantity", price_cents: item.price_cents.to_i,

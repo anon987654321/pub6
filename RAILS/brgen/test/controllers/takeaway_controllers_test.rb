@@ -364,6 +364,7 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
     order = Takeaway::Order.order(:id).last
     guest = User.find(order.user_id)
     assert guest.guest?, "the order should belong to the guest the request minted"
+    assert_equal guest.id, Takeaway::OrderItem.find_by!(order_id: order.id).user_id
     PushSubscription.create!(user: guest, endpoint: "https://push.example/guest", p256dh: "p", auth: "a")
 
     reset!
