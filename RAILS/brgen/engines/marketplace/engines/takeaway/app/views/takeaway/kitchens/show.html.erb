@@ -1,0 +1,40 @@
+<% content_for :title, t("takeaway.kitchen_board") %>
+<div class="page_header">
+  <hgroup>
+    <p><%= link_to @restaurant.name, restaurant_path(@restaurant) %></p>
+    <%= tag.h1 t("takeaway.kitchen_board") %>
+  </hgroup>
+  <%= link_to t("actions.reload"), restaurant_kitchen_path(@restaurant), class: "button" %>
+</div>
+
+<p class="hint"><%= t("takeaway.kitchen_refresh_note") %></p>
+<div class="takeaway_kitchen_board">
+  <% @lanes.each do |status, orders| %>
+    <section class="store_panel" aria-label="<%= t("takeaway.statuses.#{status}") %>">
+      <%= tag.h2 t("takeaway.statuses.#{status}"), class: "store_heading" %>
+      <% if orders.empty? %>
+        <%= tag.p t("takeaway.kitchen_empty"), class: "hint" %>
+      <% end %>
+      <% orders.first(50).each do |order| %>
+        <article class="takeaway_kitchen_card">
+          <h3><%= link_to t("takeaway.order_title", id: order.id), order_path(order) %></h3>
+          <p><%= tag.time l(order.created_at, format: :short), datetime: order.created_at.iso8601 %> · <%= t("takeaway.payment_statuses.#{order.payment_status}") %></p>
+          <% if order.scheduled_for.present? %>
+            <p><%= t("takeaway.scheduled_for_label") %>: <%= l(order.scheduled_for, format: :short) %></p>
+          <% end %>
+          <%= render "takeaway/kitchens/lines", order: order %>
+          <%= tag.p order.special_instructions if order.special_instructions.present? %>
+          <p><%= link_to t("takeaway.print_ticket"), ticket_restaurant_kitchen_path(@restaurant, order_id: order.id) %></p>
+          <% if order.next_status && order.may_transition_to?(order.next_status) %>
+            <%= button_to t("takeaway.statuses.#{order.next_status}"),
+                  advance_restaurant_kitchen_path(@restaurant), method: :patch,
+                  params: { order_id: order.id, status: order.next_status }, class: "button button_primary" %>
+          <% end %>
+        </article>
+      <% end %>
+      <% if orders.size > 50 %>
+        <p><%= t("takeaway.kitchen_more") %> <%= link_to t("actions.all_orders"), orders_path %></p>
+      <% end %>
+    </section>
+  <% end %>
+</div>
