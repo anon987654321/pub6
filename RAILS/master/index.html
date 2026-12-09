@@ -300,7 +300,7 @@ command.addEventListener("keydown", event => {
 });
 const transcript = document.getElementById("transcript");
 const connected = runtime === "connected";
-let token = "";
+let token = "", session = null;
 const speech = localSpeech(window, note, text => {
   command.value += (command.value ? " " : "") + text.trim();
 });
@@ -349,6 +349,7 @@ if (embedded) {
 }
 function lockTerminal(message) {
   token = "";
+  session = null;
   tokenInput.value = "";
   unlock.hidden = false;
   command.disabled = send.disabled = true;
@@ -357,7 +358,7 @@ function lockTerminal(message) {
 async function requestTurn(line, access) {
   const response = await fetch("/turn", {
     method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + access },
-    body: JSON.stringify({ text: line }), cache: "no-store", credentials: "omit"
+    body: JSON.stringify({ text: line, session }), cache: "no-store", credentials: "omit"
   });
   return { response, result: await response.json() };
 }
@@ -368,6 +369,7 @@ async function authenticate() {
   connect.disabled = true;
   tokenInput.disabled = true;
   try {
+    session = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
     const { response, result } = await requestTurn("/status", access);
     if (!response.ok) { lockTerminal(response.status === 401 ? "Access token rejected." : result.error || "Connection failed."); return; }
     token = access;
@@ -403,11 +405,11 @@ terminal.addEventListener("submit", async event => {
       return;
     }
     if (!response.ok) { note(result.error || "Request failed"); return; }
-    if ((line === "/quit" || line === "/exit") && result.status === "PASS") {
+    if (line === "/quit" || line === "/exit") {
       transcript.textContent = ""; transcript.hidden = true;
       history.length = 0; historyIndex = 0; draft = ""; command.value = "";
       speech.stop(); stopMic();
-      lockTerminal("Disconnected."); return;
+      lockTerminal(result.status === "PASS" ? "Disconnected." : "Disconnected locally; remote logout unverified."); return;
     }
     if (history.at(-1) !== line) history.push(line);
     if (history.length > 100) history.shift();
