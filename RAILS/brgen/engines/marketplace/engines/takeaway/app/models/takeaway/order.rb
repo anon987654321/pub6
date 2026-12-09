@@ -66,7 +66,14 @@ class Takeaway::Order < ApplicationRecord
   # their backs. A transition that no longer applies (the kitchen confirmed
   # between the scope and the read) simply returns false and is left alone.
   def self.expire_stale_pending!
-    stale_pending.find_each(&:cancel!)
+    stale_pending.find_each do |order|
+      order.with_lock do
+        next unless order.status == "pending" && order.payment_status.in?(%w[unpaid failed])
+        next unless order.expires_at && order.expires_at <= Time.current
+
+        order.cancel!
+      end
+    end
   end
 
   def calculate_totals!
