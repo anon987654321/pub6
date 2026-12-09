@@ -109,6 +109,10 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- Five additional branch tips reconciled: agent error status, council
+  fenced JSON, verdict-test alignment, nearest verification owner and the
+  empty BIZ run branch. Existing production and receipt guards prevail.
+  Full MASTER suite and remaining BIZ publication gates are not certified.
 - BIZ exact published verifier/test blobs ad7dc58 / 34972ff: Ruby 3.3.8,
   9 tests, 45 assertions, zero failures/errors/skips. PDF process injected;
   actual document and print acceptance unverified.
