@@ -34,6 +34,7 @@ module Master
         sandbox [--images] [--json]   inspect the development toolchain; no installation
         models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ...   local model readiness
         research SOURCE PUBLIC WORDS   discover public metadata; codepen takes no query
+        browsers plan|prepare|verify [lightpanda] [obscura]   native browser readiness
         browse URL [--engine static|lightpanda] [--select CSS] [--next CSS --pages N]   observe public pages
         photo-review PNG PNG ...   compare explicitly selected local photographs
         capture RAILS/APP [--limit N]   crawl and photograph an app for the screen council; no model
@@ -64,7 +65,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint check prompt law models research browse photo-review capture council-tally probe grep affected deploy voice help -h --help].include?(argv.first)
+      if %w[agent-contracts sandbox lint check prompt law models browsers research browse photo-review capture council-tally probe grep affected deploy voice help -h --help].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -105,6 +106,7 @@ module Master
       when "sandbox" then sandbox(paths)
       when "research" then finish(research(paths))
       when "browse" then finish(browse(paths))
+      when "browsers" then finish(browsers(paths))
       when "photo-review" then photo_review(paths)
       when "help", "-h", "--help" then show(HELP)
       else dispatch_finished(command, paths)
@@ -124,6 +126,11 @@ module Master
     def research(paths)
       require_relative "research"
       Research.new(env: @env, io: @io, ledger: @ledger).run(paths)
+    end
+
+    def browsers(paths)
+      require_relative "browser_engines"
+      BrowserEngines.new(env: @env, io: @io).run(paths)
     end
 
     def browse(paths)
@@ -466,6 +473,7 @@ module Master
       when %r{\A/resume\b} then finish(fix(line.split.drop(1), resume_only: true))
       when %r{\A/fix\b} then finish(fix(line.split.drop(1)))
       when %r{\A/check\b} then finish(check(line.split.drop(1)))
+      when %r{\A/browsers\b} then finish(browsers(line.split.drop(1)))
       when %r{\A/deploy\b} then finish(deploy(line.split.drop(1)))
       when %r{\A/law(?:\s|\z)} then law(line.split.drop(1))
       when %r{\A/ask\s+\S} then public_reply(line.sub(%r{\A/ask\s+}, ""))
