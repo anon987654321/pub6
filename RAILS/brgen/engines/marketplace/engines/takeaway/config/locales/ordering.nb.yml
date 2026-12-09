@@ -1,6 +1,18 @@
 ---
 nb:
   takeaway:
+    customize: "Tilpass"
+    options_hint: "Velg høyst én saus. Valgene gjelder alle porsjoner av retten."
+    options_allergens: "Spør kjøkkenet om allergener i tilbehøret."
+    manage_options: "Administrer tilbehør"
+    option_name: "Navn på tilbehør"
+    option_price: "Pris i øre (0 for gratis)"
+    option_add: "Legg til tilbehør"
+    options_saved: "Tilbehør lagret."
+    option_sauce: "Saus"
+    option_topping: "Topping"
+    option_extra: "Tilbehør"
+    options_changed: "Noen lagrede valg er ikke lenger tilgjengelige. Sjekk handlekurven."
     reorder_customized: "Velg tilbehøret på nytt før du legger inn en ny bestilling."
     legacy_receipt_name: "%{name} (nåværende menynavn)"
     menu_item_archived: "Retten er fjernet fra menyen. Tidligere bestillinger er bevart."
