@@ -1,9 +1,8 @@
-# amber
+# Amber
 
-**A wardrobe that knows what is in it, what you actually wear, and what it
-is only guessing at.** Amber is Ragnhild's wardrobe app. It holds garments and outfits,
-runs the KonMari declutter loop, tracks how taste changes over time, and
-explains the basis of its recommendations.
+A wardrobe that knows what you own, what you wear and what it is only guessing
+at. Amber holds Ragnhild's garments and outfits, helps her declutter with
+KonMari, follows her changing taste and explains its recommendations.
 
 Amber runs Rails 8.2.0.alpha on SQLite behind Falcon, with Hotwire, Active
 Storage, Solid Queue and relayd. It listens on port 61352.

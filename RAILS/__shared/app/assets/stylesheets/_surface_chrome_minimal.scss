@@ -1,9 +1,6 @@
-// The minimalism contract the endgame mixins finish with, kept beside them
-// in _surface_chrome_endgame.scss, which includes it at the end of each app.
-
-// Shared minimalism contract: whitespace groups content; headings use
-// one dominant page title and a consistent, normal-case supporting style.
-// Form controls and focus indicators keep their functional boundaries.
+// Shared minimalism, included last by _surface_chrome_endgame.scss.
+// Group content with space. Use one dominant page title and consistent
+// normal-case headings. Preserve control boundaries and visible focus.
 @mixin ultra_minimal {
   main#main-content h1,
   main#main-content .page_title,

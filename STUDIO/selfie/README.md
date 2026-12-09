@@ -7,9 +7,11 @@ camera distance, light and expression through the final grade. Consent,
 likeness and source rights come before a render or upload. The research
 below explains why a convincing photograph begins before post-processing.
 
-This project owns subject-aware training, inference, evaluation and photography workflows. Each subject's datasets, consent evidence, model versions and likeness reviews remain separately scoped. Private media and credentials do not belong in the public repository unless the operator records explicit publication approval; the 2026-11-24 approval in Privacy covers only the files named there.
-
-
+Selfie owns subject-aware training, inference, evaluation and photography.
+Keep each subject's datasets, consent evidence, model versions and likeness
+reviews separate. Private media and credentials stay out of the public
+repository unless the operator records explicit publication approval. The
+2026-11-24 approval in Privacy covers only the named files.
 
 ## Editorial review gate
 

@@ -7,9 +7,12 @@ one still, choose a look, and compare the result with the original.
 A grade can shape a good picture; it cannot repair every mistake made
 before the shutter.
 
-Historical source and behavioral decisions from `pub`, `pub2`, `pub3` and the Git history of `pub4` are indexed in [Postpro archaeological recovery record](#postpro-archaeological-recovery-record). It distinguishes restored effects from intentionally retired mechanisms.
+The [recovery record](#postpro-archaeological-recovery-record) indexes earlier
+source and decisions, distinguishing restored effects from retired mechanisms.
 
-Startup diagnostics, dependency probing and the explicit opt-in dependency-installation path live in `bootstrap.rb`; optional per-effect texture/contrast diagnostics live in `explain.rb`. Loading the entrypoint is observational; `rake postpro:bootstrap` is the intentional installation command.
+`bootstrap.rb` handles startup checks and opt-in dependency installation.
+`explain.rb` offers per-effect texture and contrast diagnostics. Loading the
+entrypoint only observes; `rake postpro:bootstrap` installs dependencies.
 
 **Film is a physical process, and postpro models the process rather than imitating the
 result.** A filter is a lookup table with an opinion. This is an emulsion: crystals with a

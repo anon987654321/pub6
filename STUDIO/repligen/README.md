@@ -6,7 +6,9 @@ of models, and assemble selected pictures and clips into a piece.
 Some steps send material to a paid external service; the operator must
 approve the cost and any private uploads before work begins.
 
-This project owns STUDIO's shared CLI, provider client, execution contracts, checks and regression suite. Dilla, Selfie and Postpro remain sibling project owners; this directory provides their common runtime and provider boundary.
+Repligen owns STUDIO's shared CLI, provider client, execution contracts,
+checks and regression suite. Dilla, Selfie and Postpro own their products;
+Repligen supplies their common runtime and provider boundary.
 
 ## Entry points
 
