@@ -1,158 +1,53 @@
-.Dd November 21, 2026
+.Dd December 9, 2026
 .Dt VPS-DEPLOY 8
 .Os
 .Sh NAME
 .Nm vps-deploy
-.Nd deploy approved pub5 services to the production VPS
-.Sh SYNOPSIS
-.Nm
-.Cm all | master | brgen | amber | bsdports
-.Nm
-.Cm recover --plan
-.Nm
-.Cm recover --apply
-.Ar run-id
+.Nd production release policy and operator entry point
 .Sh DESCRIPTION
+The current repository prepares and releases applications through MASTER
+on a separate development machine.
+The former host-side
 .Nm
-is the serialized production deploy entry point at
-.Pa OPENBSD/bin/vps-deploy .
-Run it as
-.Cm root
-or as
-.Cm dev
-with passwordless
-.Xr doas 1 .
-When started as
-.Cm dev ,
-the script re-executes as root through
-.Xr doas 1 .
-Git fetch and checkout always run as
-.Cm dev
-so the production tree and GitHub credentials stay correctly owned.
-Service lifecycle operations use
-.Xr rcctl 8 .
-Rails synchronization and tasks run through fixed helpers after dropping to the
-owning application account.
+script is not shipped by this repository.
+Its presence on a deployed host does not authorize its use with the
+current source tree.
 .Pp
-The command validates its target, checks bounded timing and capacity settings,
-obtains the deploy lock, and runs the configured preflight, synchronization, CI,
-restart, health and deploy-stamp steps.
-The exact order and restore behavior are
-implemented in the script and the production runbook.
-.Pp
-Every top-level run has an atomic record under
-.Pa /var/db/pub5/deploy_runs .
-Records are owned by root:wheel, mode 0640, in a root:wheel 0750 directory.
-They retain the pinned and previous revisions, original running-service
-snapshot, ports, restore order, owner process identity and latest stage.
-The directory is readable to the operator group so status and recovery tools
-need no privileged command-dispatch service.
-.Pp
-Accepted targets are
-.Cm all ,
-.Cm master ,
-.Cm brgen ,
-.Cm amber ,
-and
-.Cm bsdports .
-Unknown targets are refused before deployment.
-.Sh ENVIRONMENT
-.Bl -tag -width "VPS_DEPLOY_PREFLIGHT_SHA"
-.It Ev VPS_DEPLOY_SHA
-Commit to deploy.
-The default is fetched from
-.Cm origin/main .
-.It Ev VPS_DEPLOY_LOG_REF
-A
-.Cm local://deploys/<filename>.log
-reference recorded in the recovery receipt.
-It is not opened on vm23; the
-workstation collector owns the transcript file.
-.It Ev VPS_DEPLOY_PREFLIGHT_SHA
-Commit whose boot was already proved by the operator's machine.
-.It Ev VPS_DEPLOY_CI_SHA
-Commit whose
-.Pa bin/ci
-passed on the workstation.
-The host requires an exact SHA match and checks the
-preinstalled production bundle in frozen, read-only mode.
-It does not install
-gems or run the test suite.
-.It Ev VPS_DEPLOY_SKIP_PREFLIGHT
-Break-glass preflight bypass.
-Setting this to
-.Cm 1
-also requires
-.Ev I_UNDERSTAND_FAST_DEPLOY=1 .
-.It Ev SKIP_CI
-Setting this to
-.Cm 1
-is refused for Rails deployments.
-A matching workstation CI attestation is
-required; vm23 never runs the Rails test suite.
-.It Ev VPS_DEPLOY_DRIFT
-Setting this to
-.Cm fail
-refuses deployment when machine configuration differs from the repository.
-.It Ev PUB4_DEPLOY_BROWSER_CHECKS
-Setting this to
-.Cm 1
-adds browser checks after restart.
-.El
-.Ss Interrupted deployment recovery
-.Cm recover --plan
-lists records whose service restoration is pending.
-It is serialized by the
-deploy lock, does not fetch or check out code, and does not start, stop or
-restart services.
-A record is reported as live when its owner PID and process
-fingerprint still match.
-It is ambiguous when a visible PID cannot be
-identified, another deployer process may still be active, or the process-table
-scan fails.
-A record is available only when its owner is gone or its PID was
-reused, the service snapshot is complete, and no other deployer process is
-visible.
-.Pp
-.Cm recover --apply
-.Ar run-id
-requires the exact ID shown by the plan.
-It refuses a live or ambiguous owner,
-restores only services captured as running before that deploy, in the recorded
-order, and verifies each service with
-.Xr rcctl 8
-plus each recorded app's loopback
-.Pa /up
-endpoint.
-Success marks the record recovered.
-Failed verification leaves it
-pending for diagnosis and a later explicit retry.
-.Pp
-Recovery restores service availability only.
-It does not roll back the Git
-checkout, database migrations or application data.
-It is never run automatically
-at boot.
-.Sh SECURITY
-Do not bypass preflight during ordinary deployments.
-A successful
-synchronization or TLS response alone does not establish that every application
-is healthy.
-Inspect actual health and deployment records.
-.Pp
-Before live work, read
-.Pa OPENBSD/RUNBOOK.md
-and the owning tree README.
-.Sh EXAMPLES
+From a clean checkout of the repository, inspect admission with:
 .Bd -literal -offset indent
-zsh OPENBSD/bin/vps-deploy --help
-zsh OPENBSD/bin/vps-deploy master
-zsh OPENBSD/bin/vps-deploy all
-zsh OPENBSD/bin/vps-deploy recover --plan
-zsh OPENBSD/bin/vps-deploy recover --apply 20261117T010000Z-all-12345
+ruby MASTER/bin/master deploy all --plan
 .Ed
+.Pp
+Release one supported Rails application at a time using the operator
+described in
+.Pa MASTER/OPERATOR.md .
+The release must match freshly fetched
+.Cm origin/main .
+Build assets, verify the locked bundle and rehearse the application off-host.
+.Pp
+On the production host, the operator verifies host identity and platform,
+takes the shared release lock, checks capacity and the installed bundle,
+transfers the prepared release, restarts the service and checks health.
+A failed activation restores the previous application release.
+A code rollback is not a database rollback.
+.Pp
+MASTER native staging is not a live release.
+The host filesystem mirror is not an installer.
+Neither may be activated merely because source verification passed.
+.Sh RECOVERY
+Existing host-side deployment records may belong to an earlier release.
+Preserve them and consult the documentation for the exact installed
+deployer revision before using its recovery commands.
+Do not assume an older record describes the current service topology.
+Inspect the running services, release identity and database backup before
+attempting restoration.
+.Sh SECURITY
+Never run repository repair, dependency installation, builds, tests or
+asset compilation on the production host.
+Never replace private configuration, keys, signed DNS records or the
+live crontab blindly.
+Do not bypass release admission or start a second concurrent release.
 .Sh SEE ALSO
 .Xr doas 1 ,
-.Xr operator 1 ,
 .Xr rcctl 8 ,
 .Xr relayd 8

@@ -494,11 +494,13 @@ require 200 from `/up`, `/` and the stylesheet. On vm23 only after the host
 answers the hostname and platform in `MASTER/data/operator.yml` under strict
 host-key checking: take the shared apply lock, wait (up to 15 minutes) until
 the 1-, 5- and 15-minute loads are under 1.0, 0.7 and 0.7 and swap is not
-growing, refuse a release that needs an uninstalled gem, a migration or a
-service that is not enabled, send it at 1 MB/s, keep host state by hard link,
+growing, refuse a release that needs an uninstalled gem, an unapproved migration
+or a service that is not enabled, send it at 1 MB/s, keep host state by hard link,
 swap, restart serially and roll back if the live site does not answer. The
-previous release stays as `app.prev`. MASTER web and the OPENBSD mirror have
-no release path yet.
+previous release stays as `app.prev`. Pending migrations require explicit
+`--migrate` and a database backup before applying them. Restoring the previous
+application release does not reverse database migrations. MASTER web and the
+OPENBSD mirror have no release path yet.
 
 ## Off-host integrity
 

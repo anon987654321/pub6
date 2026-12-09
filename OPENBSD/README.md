@@ -30,6 +30,7 @@ Prepare and verify releases **off-host**:
 ruby MASTER/bin/master deploy all --plan
 ```
 
-The plan is read-only; live release admission remains blocked until the
-release workflow is restored. Never run MASTER repairs, repository scans,
-tests, dependency installation or builds on vm23.
+The plan is read-only. The operator supports individual Rails releases;
+MASTER native staging and the host mirror do not yet have a live release path.
+See [the operator guide](../MASTER/OPERATOR.md) for admission and rollback.
+Never run repairs, repository scans, tests, dependency installation or builds on vm23.
