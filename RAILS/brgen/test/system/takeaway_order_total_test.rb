@@ -15,13 +15,13 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
       email_address: "tt_diner_#{SecureRandom.hex(2)}@brgen.no", password: "password123",
       username: "tt_diner_#{SecureRandom.hex(2)}", guest: false, city: @city
     )
-    owner = User.strict_loading(false).create!(
+    @owner = User.strict_loading(false).create!(
       email_address: "tt_owner_#{SecureRandom.hex(2)}@brgen.no", password: "password123",
       username: "tt_owner_#{SecureRandom.hex(2)}", guest: false, city: @city
     )
     ActsAsTenant.with_tenant(@city) do
       @restaurant = Takeaway::Restaurant.create!(
-        user: owner, name: "Suppekjøkkenet #{SecureRandom.hex(2)}", address: "Torget 2",
+        user: @owner, name: "Suppekjøkkenet #{SecureRandom.hex(2)}", address: "Torget 2",
         cuisine_type: "Norwegian", city: @city, active: true, min_order_cents: 25_000
       )
       @soup = Takeaway::MenuItem.create!(restaurant: @restaurant, name: "Fiskesuppe", price_cents: 18_900, available: true)
@@ -114,5 +114,48 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
     fill_in "takeaway_order_items_#{@soup.id}", with: "2"
     assert wait_until { line.call.include?(I18n.t("takeaway.minimum_reached")) }, "the minimum was not reached at two: #{line.call}"
     assert_includes line.call, subtotal.call(37_800)
+  end
+
+  def with_mobile_viewport
+    page.driver.browser.manage.window.resize_to(390, 844)
+    yield
+  ensure
+    page.driver.browser.manage.window.resize_to(1400, 1000)
+  end
+
+  test "mobile menu keeps category jumps and live basket totals" do
+    ActsAsTenant.with_tenant(@city) do
+      starters = Takeaway::MenuCategory.create!(restaurant: @restaurant, name: "Forretter")
+      @soup.update!(menu_category: starters)
+      sides = Takeaway::MenuCategory.create!(restaurant: @restaurant, name: "Tilbehør")
+      Takeaway::MenuItem.create!(restaurant: @restaurant, name: "Brød", price_cents: 4_900,
+                                 available: true, menu_category: sides, allergens: [])
+    end
+    sign_in_on_city(@diner)
+    with_mobile_viewport do
+      visit_city("takeaway", "/restaurants/#{@restaurant.to_param}")
+      answer_first_visit
+      assert_selector ".takeaway-menu-jumps", visible: :all
+      assert_selector ".takeaway-menu-jumps .deal_cat", count: 2
+      assert_selector ".takeaway_basket_bar", visible: :all
+      quantity = find("#takeaway_order_items_#{@soup.id}").ancestor(".takeaway_quantity")
+      within(quantity) { find("button[data-step='up']").click }
+      expected = folded(I18n.t("takeaway.subtotal", amount: Shared::MoneyDisplay.format(18_900)))
+      assert wait_until { folded(find(".order-running-total").text).include?(expected) }
+    end
+  end
+
+  test "mobile owner sees allergen fields independently of the basket form" do
+    sign_in_on_city(@owner)
+    with_mobile_viewport do
+      visit_city("takeaway", "/restaurants/#{@restaurant.to_param}")
+      answer_first_visit
+      find(".menu_item_allergens_edit summary").click
+      assert_selector ".menu_item_allergens_edit form", visible: :all
+      assert_selector ".menu-item-allergen-fields"
+      assert_no_selector "#takeaway-menu-order .menu-item-allergen-fields"
+      check "allergens_stated_#{@soup.id}"
+      assert_checked_field "allergens_stated_#{@soup.id}"
+    end
   end
 end
