@@ -317,6 +317,26 @@ body.vertical_marketplace :is(.also_nearby h2, .section_heading__md) {
   display: none;
 }
 
+.takeaway_basket_bar {
+  position: sticky;
+  inset-block-end: calc(72px + var(--safe-bottom));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: var(--surface-elevated);
+}
+
+.takeaway_basket_bar .order-running-total p {
+  margin: 0;
+}
+
 @media (min-width: 768px) {
   .store_pdp {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
