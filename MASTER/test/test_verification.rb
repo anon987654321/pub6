@@ -96,6 +96,30 @@ class TestVerification < Minitest::Test
     end
   end
 
+  def test_dns_success_does_not_certify_unrelated_openbsd_files
+    Dir.mktmpdir do |dir|
+      zone = "OPENBSD/mirror/var/nsd/zones/master/example.org.zone"
+      write_native_config_fixtures(dir, { zone: zone })
+      calls = []
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) do |argv, directory:|
+        calls << [directory, argv]
+        true
+      end
+      verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
+      verifier.stub(:openbsd?, true) do
+        refute verifier.run([zone, "OPENBSD/mirror/etc/rc.d/brgen"])
+        assert calls.any? { |_, argv| argv.first == "nsd-checkzone" }
+        calls.clear
+        refute verifier.run([zone, "OPENBSD/README.md"])
+        assert calls.any? { |_, argv| argv.first == "nsd-checkzone" }
+        calls.clear
+        refute verifier.run(["OPENBSD/mirror/etc/rc.d/brgen"])
+        assert_equal [[".", %w[ruby MASTER/tools/openbsd_dns.rb --check]]], calls
+      end
+    end
+  end
+
   def test_native_config_checks_are_runtime_owned_and_all_must_pass
     Dir.mktmpdir do |dir|
       paths = native_config_paths

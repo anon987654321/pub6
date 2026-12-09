@@ -109,6 +109,11 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- OPENBSD verification now fails closed for paths with no native parser
+  rather than certifying arbitrary scripts or prose with a DNS check.
+  Native config checks still run independently. Zone comment cleanup leaves
+  every record and serial unchanged. Off-host native parsing remains
+  required; no host changes were performed.
 - STUDIO catalogue freshness, promotion-window and video rate-source
   branches already have current owners in repligen/models.rb and doctor.rb.
   Spend reporter now scans the canonical subject root and flat checkout

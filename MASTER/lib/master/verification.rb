@@ -87,9 +87,14 @@ module Master
     # or start daemons. A missing parser is a verification gap, not success.
     def verify_openbsd(files)
       mirror = files.select { |path| path.start_with?(MIRROR) }
-      return [] if mirror.empty? && !files.include?("MASTER/tools/openbsd_dns.rb")
+      unverified = files.select { |path| path.start_with?("OPENBSD/") && !path.start_with?(MIRROR) }
+      results = unverified.map do |path|
+        @log.out("fix", "verify #{path}: no product-specific verification command")
+        false
+      end
+      return results if mirror.empty? && !files.include?("MASTER/tools/openbsd_dns.rb")
 
-      results = [verify(".", %w[ruby MASTER/tools/openbsd_dns.rb --check], "MASTER/tools/openbsd_dns.rb")]
+      results << verify(".", %w[ruby MASTER/tools/openbsd_dns.rb --check], "MASTER/tools/openbsd_dns.rb")
       mirror.each do |path|
         relative = path.delete_prefix(MIRROR)
         argv = NATIVE_CHECKS[relative]&.then { |prefix| prefix + [path] }
@@ -100,7 +105,11 @@ module Master
           results.concat(verify_acme(path))
           next
         end
-        next unless argv
+        unless argv
+          @log.out("fix", "verify #{path}: no native configuration parser admitted; DNS checks do not verify this file")
+          results << false
+          next
+        end
 
         if argv.first.start_with?("nsd-check") || openbsd?
           results << verify(".", argv, path)
