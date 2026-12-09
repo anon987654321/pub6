@@ -52,6 +52,55 @@ class TestWeb < Minitest::Test
     response
   end
 
+  def test_cookie_session_restores_terminal_and_is_revoked_on_logout
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                           public_origin: "https://ai.brgen.no", env: { "XDG_STATE_HOME" => @dir })
+    headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
+    assert_equal 401, request("POST", "/session", **headers, authorization: nil).status
+    assert_equal 403, request("POST", "/session", host: "ai.brgen.no", origin: "https://other.example").status
+    response = request("POST", "/session", **headers)
+    assert_equal 200, response.status
+    cookie = response.headers.fetch("Set-Cookie")
+    assert_match(/\A__Host-master_session=[0-9a-f]{64};/, cookie)
+    %w[HttpOnly Secure SameSite=Strict Path=/ Max-Age=43200].each { |flag| assert_includes cookie, flag }
+    refute_includes cookie, @token
+    refute_includes response.body, @token
+    auth = headers.merge(authorization: nil, cookie: cookie.split(";").first)
+    assert_equal 200, request(**auth).status
+    assert_equal 200, request(**auth).status
+    assert_equal 401, request(**auth.merge(authorization: "Bearer wrong")).status
+    assert_equal 403, request(**auth.merge(origin: "https://other.example")).status
+    assert_equal 401, request(**auth.merge(cookie: "__Host-master_session")).status
+    assert_equal 401, request(**auth.merge(cookie: auth[:cookie] + "; " + auth[:cookie])).status
+    assert_equal 401, request(**auth, "x-master-upstream" => "1").status
+    logout = request(text: "/quit", **auth)
+    assert_equal 200, logout.status
+    assert_includes logout.headers.fetch("Set-Cookie"), "Max-Age=0"
+    assert_equal 401, request(**auth).status
+  end
+
+  def test_cookie_session_expires_without_extending_on_use
+    @app.stub(:session_clock, 10) do
+      response = request("POST", "/session")
+      @cookie = response.headers.fetch("Set-Cookie").split(";").first
+    end
+    @app.stub(:session_clock, 10 + Master::Web::SESSION_TTL - 1) do
+      assert_equal 200, request(authorization: nil, cookie: @cookie).status
+    end
+    @app.stub(:session_clock, 10 + Master::Web::SESSION_TTL) do
+      assert_equal 401, request(authorization: nil, cookie: @cookie).status
+    end
+  end
+
+  def test_production_never_discovers_models_even_when_requested
+    env = { "XDG_STATE_HOME" => @dir, "MASTER_PRODUCTION" => "1", "MASTER_WEB_AUTO_MODEL" => "1" }
+    Master::Provider.stub(:from_env, ->(*) { flunk "production model discovery" }) do
+      @app = Master::Web.new(port: 53187, token: @token, root: @dir,
+                             public_origin: "https://ai.brgen.no", env: env)
+    end
+    assert_equal "INCONCLUSIVE", JSON.parse(request(text: "hello", host: "ai.brgen.no", origin: "https://ai.brgen.no").body).fetch("status")
+  end
+
   def test_face_has_no_token_and_uses_hashed_content_policy
     response = request("GET", "/")
     assert_equal 200, response.status
