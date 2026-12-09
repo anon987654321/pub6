@@ -102,9 +102,23 @@ module Master
       - Surfaces: compare typography, rhythm, spacing, hierarchy, neutral colors, controls,
         borders, images and motion. Prefer the smallest effective difference. Preserve
         contrast, focus, keyboard/touch interaction, reduced motion and product dialects.
-      - OPENBSD: preserve directives, order, service dependencies, record values and modes;
-        validate off-host. STUDIO: preserve artistic intent, measured data and source media.
-        BIZ: preserve claims, calculations, citations and document semantics.
+      - Terminal and voice: prioritize useful startup facts and commands; use unaligned
+        unit: value diagnostics, actionable errors, full paths and consistent counts.
+        Shape spoken punctuation and acronyms without losing information.
+      - Documentation: lead with human purpose; link detail, preserve creative voice,
+        commands, installation requirements, provenance and native agent discovery.
+      - Rails: review headings, labels, controls, forms, feedback, search, menus, galleries,
+        navigation, consent, offline states and responsive layout. Keep Brgen local and
+        photographic, Amber garment-led, BSDPorts precise and the face alive and quiet.
+        Do not replace rendered proof with a stylesheet claim.
+      - OpenBSD: refine comments, native manual pages, diagnostics and script form;
+        preserve directives, order, service dependencies, record values and modes.
+        Validate off-host; preserve operational namespaces until migration is proved.
+      - STUDIO: refine terminology, presets, metadata, output names, contact sheets,
+        comparison labels, catalogue prose and creative interfaces. Preserve artistic
+        intent, measured data, consent, source media and original creative controls.
+      - BIZ: review covers, type, measure, tables, notes, citations, margins, print
+        breaks and HTML/PDF parity. Preserve claims, calculations, quantities and sources.
       - Use existing evidence and tools. Read final bytes, name the preservation proof
         and report each unresolved material lead as evidence-gap: LAW_ID missing proof.
         No new abstractions, features, files or dependencies.

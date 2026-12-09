@@ -715,6 +715,20 @@ class TestFix < Minitest::Test
     assert_equal "X = 1 # Value under test\n", File.read(File.join(@dir, "MASTER/a.rb"))
   end
 
+  def test_cosmetic_evidence_gap_prevents_pass
+    cosmetic_fixture
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "MASTER/a.rb" })),
+      say("Reviewed.\n\nstatus: PASS"),
+      act(call("read", { "path" => "MASTER/a.rb" })),
+      say("evidence-gap: BRINGHURST rendered proof missing\n\nstatus: PASS")
+    )
+    result = fix(provider).run(["MASTER/a.rb"])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "evidence gaps"
+    assert_empty @ledger.writes
+  end
+
   def test_pub6_scope_cannot_pass_if_cosmetic_review_exceeds_pass_budget
     cosmetic_fixture
     provider = ScriptedProvider.new(
