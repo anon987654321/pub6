@@ -40,9 +40,14 @@ module Master
     end
 
     def self.from_env(root:, ledger:, env:, log: Log, council: nil, photos_only: false)
+      return nil if ProductionHost.detected?(env: env)
       return nil unless photos_only || env["MASTER_BROWSER_ISOLATED"] == "1"
 
-      browser, spec = env.values_at("MASTER_CHROME_BIN", "MASTER_VISION_MODEL")
+      engine = env.fetch("MASTER_RENDER_ENGINE", env["MASTER_OBSCURA_BIN"] ? "obscura" : "chromium")
+      return nil unless %w[obscura chromium].include?(engine)
+
+      browser = env[engine == "obscura" ? "MASTER_OBSCURA_BIN" : "MASTER_CHROME_BIN"]
+      spec = env["MASTER_VISION_MODEL"]
       return nil if spec.to_s.empty?
       unless photos_only
         return nil if browser.to_s.empty? || !browser.start_with?("/") || !File.file?(browser) || !File.executable?(browser)
@@ -55,16 +60,17 @@ module Master
       reviewers = council&.values
       reviewers = nil unless reviewers&.size == 3 && reviewers.map(&:label).uniq.size == 3 &&
                              (external || reviewers.all? { |reviewer| reviewer.local_repair?(env) })
-      new(root: root, ledger: ledger, browser: browser, model: model, log: log, reviewers: reviewers)
+      new(root: root, ledger: ledger, browser: browser, model: model, log: log, reviewers: reviewers, engine: engine)
     rescue Provider::Error => e
       log.out("view", e.message)
       nil
     end
 
-    def initialize(root:, ledger:, browser:, model:, log: Log, runner: ProcessRunner, reviewers: nil)
+    def initialize(root:, ledger:, browser:, model:, log: Log, runner: ProcessRunner, reviewers: nil, engine: "chromium")
       @root = File.realpath(root)
       @ledger = ledger
       @browser = browser
+      @engine = engine
       @model = model
       @log = log
       @runner = runner
@@ -205,13 +211,13 @@ module Master
     end
 
     def review_key(path, digest)
-      [path, digest, Constitution.load.snapshot_digest, @model.label, @reviewers&.map(&:label)]
+      [path, digest, @engine, Constitution.load.snapshot_digest, @model.label, @reviewers&.map(&:label)]
     end
 
     def review(page)
       files = inputs(page)
       before = fingerprint(files)
-      complete = page == FACE_FILES.first || self_contained?(files.fetch(page))
+      complete = @engine == "chromium" && (page == FACE_FILES.first || self_contained?(files.fetch(page)))
       key = review_key(page, before)
       cached = @page_reviews[key]
       return cached if complete && cached
@@ -220,8 +226,8 @@ module Master
       raise ArgumentError, "render inputs changed during review" unless fingerprint(inputs(page)) == before
 
       status = complete ? visual_status(reviews) : "INCONCLUSIVE"
-      evidence = { status: status, model: @model.label, source_sha256: before, views: reviews }
-      evidence[:reason] = "render dependencies not established" unless complete
+      evidence = { status: status, engine: @engine, model: @model.label, source_sha256: before, views: reviews }
+      evidence[:reason] = @engine == "obscura" ? "experimental renderer: independent browser acceptance required" : "render dependencies not established" unless complete
       @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
                      before: before, output: JSON.generate(evidence))
       @log.out("view", "#{page}: #{status} (#{@model.label})")
@@ -258,21 +264,37 @@ module Master
     end
 
     def capture_image(dir, page, width, height)
+      raise ArgumentError, "production browser capture refused" if ProductionHost.detected?
+
       png = File.join(dir, "view-#{width}.png")
-      argv = [@browser, "--headless", "--disable-background-networking",
+      argv = if @engine == "obscura"
+               obscura_argv(dir, page, png, width, height)
+             else
+               [@browser, "--headless", "--disable-background-networking",
               "--disable-extensions", "--no-first-run", "--no-default-browser-check",
               "--proxy-server=http://127.0.0.1:1", "--proxy-bypass-list=<-loopback>",
               "--user-data-dir=#{File.join(dir, "profile-#{width}")}",
               "--window-size=#{width},#{height}", "--force-device-scale-factor=1",
               "--virtual-time-budget=7000", "--screenshot=#{png}",
               "file://#{URI::DEFAULT_PARSER.escape(File.join(dir, File.basename(page)))}"]
+             end
       _, exit_code = @runner.capture(argv, cwd: dir, timeout: 45)
       raise ArgumentError, "browser capture failed at #{width}x#{height} (exit #{exit_code})" unless exit_code.zero? && File.file?(png)
+
+      raise ArgumentError, "unsafe screenshot" unless File.realpath(png) == png && File.size(png) <= 16 * 1024 * 1024
 
       bytes = File.binread(png)
       raise ArgumentError, "invalid screenshot dimensions" unless photograph_dimensions(bytes) == [width, height]
 
       bytes
+    end
+
+    def obscura_argv(dir, page, png, width, height)
+      ["env", "-i", "HOME=#{dir}", "PATH=/usr/local/bin:/usr/bin:/bin",
+       "OBSCURA_SHOT_W=#{width}", "OBSCURA_SHOT_H=#{height}",
+       "OBSCURA_ALLOW_FILE_ACCESS=1", @browser, "fetch",
+       "file://#{URI::DEFAULT_PARSER.escape(File.join(dir, File.basename(page)))}",
+       "--timeout", "20", "--wait", "5", "--screenshot", png, "--output", File.join(dir, "dom-#{width}.html"), "--quiet"]
     end
 
     def screenshot_council(bytes, page, viewport)
