@@ -150,9 +150,11 @@ module Master
     end
 
     def daemon_ready?
-      response = Net::HTTP.start("127.0.0.1", 11434, nil, open_timeout: 0.5, read_timeout: 1) { |http| http.get("/api/version") }
+      response = Timeout.timeout(2) do
+        Net::HTTP.start("127.0.0.1", 11434, nil, open_timeout: 0.5, read_timeout: 1) { |http| http.get("/api/version") }
+      end
       response.is_a?(Net::HTTPSuccess) && JSON.parse(response.body).fetch("version").is_a?(String)
-    rescue SystemCallError, IOError, Net::OpenTimeout, Net::ReadTimeout, JSON::ParserError, KeyError, TypeError
+    rescue SystemCallError, IOError, Timeout::Error, JSON::ParserError, KeyError, TypeError
       false
     end
 

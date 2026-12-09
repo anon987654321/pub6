@@ -70,6 +70,26 @@ class TestLocalModels < Minitest::Test
     assert_equal ["second:3b"], @pulls
   end
 
+  def test_missing_weight_pull_has_total_elapsed_deadline
+    result = prepare(@env.merge("MASTER_MODEL_PULL_TIMEOUT" => "0.05"), pull: ->(name) {
+      @pulls << name
+      loop { sleep 0.01 }
+    })
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "pull timed out"
+    assert_includes result.reason, "daemon-side cancellation unverified"
+    assert_equal ["second:3b"], @pulls
+  end
+
+  def test_invalid_pull_timeout_refuses_download
+    %w[0 -1 NaN Infinity invalid].each do |seconds|
+      result = prepare(@env.merge("MASTER_MODEL_PULL_TIMEOUT" => seconds))
+      assert_equal "INCONCLUSIVE", result.status
+      assert_includes result.reason, "MASTER_MODEL_PULL_TIMEOUT must be positive and finite"
+    end
+    assert_empty @pulls
+  end
+
   def test_missing_configuration_never_downloads_a_default
     assert_equal "REFUSED", prepare({}).status
     assert_empty @pulls

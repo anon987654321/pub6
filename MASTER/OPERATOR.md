@@ -101,7 +101,10 @@ Prepare honors explicit model names; --auto supplies defaults and installs
 Ollama through existing Homebrew if needed. Without Homebrew, install
 Ollama yourself. Without --auto, configure names and install the runtime
 first. MASTER pulls missing local library weights, never cloud models or
-external registry names. Ordinary startup and chat install nothing.
+external registry names. Each missing model has a total download deadline
+(`MASTER_MODEL_PULL_TIMEOUT`, seconds, default 3600), including trickling
+responses. A timeout leaves installed weights intact; daemon-side cancellation
+is unverified. Ordinary startup and chat install nothing.
 
 The temporary loopback daemon disables cloud and allows one request and
 one loaded model at a time. MASTER stops it after preparation or repair.

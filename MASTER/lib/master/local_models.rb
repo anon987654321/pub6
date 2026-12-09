@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "timeout"
+
 module Master
   # Preparation is admitted by the CLI or explicit model setup. Conversation
   # never pulls weights. Only library names go to the local daemon; no prompts.
@@ -25,7 +27,7 @@ module Master
         next if installed.include?(name)
 
         Log.out("model", "pulling #{name}", io: @io)
-        @pull.call(name)
+        bounded_pull(name)
         installed = Provider.installed_local_models(@inventory.call)
         raise Provider::Error, "#{name}: download did not establish local installation" unless installed.include?(name)
       end
@@ -62,6 +64,18 @@ module Master
       end
 
       Provider.canonical_ollama_name(name)
+    end
+
+    # Socket inactivity limits do not bound a continuously trickling download.
+    def bounded_pull(name)
+      seconds = Float(@env.fetch("MASTER_MODEL_PULL_TIMEOUT", "3600"), exception: false)
+      unless seconds && seconds.finite? && seconds.positive?
+        raise ArgumentError, "MASTER_MODEL_PULL_TIMEOUT must be positive and finite"
+      end
+
+      Timeout.timeout(seconds) { @pull.call(name) }
+    rescue Timeout::Error
+      raise Provider::Error, "#{name}: pull timed out after #{seconds}s; daemon-side cancellation unverified"
     end
 
     def pull_model(name)
