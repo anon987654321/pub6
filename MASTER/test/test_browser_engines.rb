@@ -70,6 +70,29 @@ class TestBrowserEngines < Minitest::Test
     refute File.exist?(File.join(@dir, "escape"))
   end
 
+  def test_prepare_reuses_valid_managed_install_without_download
+    skip "unprivileged installer" if Process.euid.zero?
+    service = engines
+    spec = service.send(:asset, "obscura")
+    root = File.join(@dir, "master/browsers")
+    target = service.send(:destination, "obscura", spec)
+    FileUtils.mkdir_p(target, mode: 0o700)
+    files = %w[obscura obscura-worker].to_h do |name|
+      path = File.join(target, name)
+      File.write(path, "fixture #{name}")
+      File.chmod(0o700, path)
+      [name, Digest::SHA256.file(path).hexdigest]
+    end
+    receipt = File.join(target, "receipt.json")
+    File.write(receipt, JSON.generate(archive_sha256: spec[:sha], files: files))
+    File.chmod(0o600, receipt)
+    assert_equal File.join(target, "obscura"), service.resolve("obscura")
+    assert_equal "PASS", service.run(%w[prepare obscura]).status
+    File.write(File.join(target, "obscura-worker"), "changed")
+    assert_nil service.resolve("obscura")
+    assert_equal "INCONCLUSIVE", service.run(%w[prepare obscura]).status
+  end
+
   def test_wrong_digest_refuses_before_unpack_or_execution
     @runner.define_singleton_method(:capture) do |argv, **|
       File.write(argv.fetch(argv.index("--output") + 1), "wrong")
