@@ -68,6 +68,7 @@ module Master
       end
 
       review = ledger.writes.any? ? "; model contextual review recorded, not independent proof" : ""
+      review += "; syntax only, behavior unverified" if check&.verification == "syntax"
       result("PASS", "supported by #{evidence_id} (#{ledger.receipts.size} receipts)#{review}", reply)
     end
 

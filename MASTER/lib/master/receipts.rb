@@ -185,15 +185,24 @@ module Master
       end
     end
 
-    # A test or check that passed after the last change, or nil.
+    # Trust the runtime's evidence class, never the spelling of a command.
+    # A syntax check qualifies only for the single changed file and exact bytes.
+    # Full repair still requires the product owner's closing verification.
     def verification
+      changes = latest_writes
       last_write = receipts.rindex(&:write?) || -1
-      receipts[(last_write + 1)..].reverse.find { |r| r.passed_run? && verification_command?(r.target) }
-    end
+      candidate = receipts[(last_write + 1)..].reverse.find do |receipt|
+        next false unless receipt.run?
 
-    # A successful listing or arbitrary exit-zero command is not a test.
-    def verification_command?(command)
-      command.to_s.match?(%r{\A(?:[^\n]+: )?(?:ruby -c |(?:bundle exec )?rake test(?:\s|\z)|bin/rails test(?:\s|\z)|(?:bundle exec )?rspec(?:\s|\z))})
+        case receipt.verification
+        when "test_suite", "check" then true
+        when "syntax"
+          changes.one? && receipt.subject == changes.first.target &&
+            !receipt.before.nil? && receipt.before == receipt.after && receipt.after == changes.first.after
+        else false
+        end
+      end
+      candidate if candidate&.passed_run?
     end
   end
 end

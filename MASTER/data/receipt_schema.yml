@@ -5,9 +5,9 @@ status_values: [PASS, FAIL, INCONCLUSIVE, REFUSED]
 
 receipt:
   required: [id, tool, target, ok, at]
-  optional: [exit, output, before, after, intent, verification]
+  optional: [exit, output, before, after, intent, verification, subject]
   # Preserve the existing JSONL field order.
-  fields: [id, tool, target, ok, exit, output, before, after, at, intent, verification]
+  fields: [id, tool, target, ok, exit, output, before, after, at, intent, verification, subject]
 
 # mission.json is a current checkpoint, not a completed phase receipt.
 mission:

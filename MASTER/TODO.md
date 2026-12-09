@@ -15,6 +15,17 @@ Live vm23 deployment remains deferred until explicitly authorized. Horizon
 items require the recorded pick/workstream and normal Law-gated admission.
 Paid operations and external rights decisions retain their existing gates.
 
+## Architecture migration
+
+- [ ] Consolidate admission, execution and judgment in one kernel using the existing runtime. Preserve the terminal, browser and voice contracts.
+- [ ] Extend the repair journal to other mission types; derive state from evidence. Preserve interruption recovery and foreign work.
+- [ ] Return product-specific mechanisms to their natural owners; preserve shared contracts and native production safeguards.
+- [ ] Unite provider selection across conversation, repair and council without weakening disclosure policy.
+- [ ] Consolidate normative authority and generate law indexes, agent contracts and spoken views from it. Preserve every law and stable ID.
+- [ ] Evaluate deletion, absorption, derivation and inversion before additions; compare complexity and behavior, not file counts alone.
+- [ ] Run independent mechanical, semantic and perceptual observations against one baseline; serialize effects and reverify the integrated result.
+- [ ] Retire redundant documentation after reconciling unfinished work and preserving provenance.
+
 ## Execution order
 
 - [ ] Secure credentials and establish supported checkout/runtime.

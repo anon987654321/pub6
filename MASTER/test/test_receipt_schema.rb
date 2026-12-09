@@ -31,6 +31,32 @@ class TestReceiptSchema < Minitest::Test
     refute receipt.ok
   end
 
+  def test_verification_uses_runtime_evidence_not_command_names
+    ledger = Master::Ledger.new
+    ledger.record(tool: "edit", target: "a.rb", ok: true, before: "old", after: "new")
+    ledger.record(tool: "run", target: "rake test", ok: true, exit: 0)
+    assert_nil ledger.verification
+    ledger.record(tool: "run", target: "owner checks", ok: true, exit: 0, verification: "check")
+    assert_equal "r3", ledger.verification.id
+    ledger.record(tool: "run", target: "owner checks", ok: false, exit: 1, verification: "check")
+    assert_nil ledger.verification
+  end
+
+  def test_syntax_evidence_requires_one_matching_stable_changed_file
+    ledger = Master::Ledger.new
+    ledger.record(tool: "edit", target: "a.rb", ok: true, before: "old", after: "new")
+    record = { tool: "run", target: "ruby -c a.rb", ok: true, exit: 0, verification: "syntax",
+               subject: "a.rb", before: "new", after: "new" }
+    ledger.record(**record.merge(subject: "b.rb"))
+    ledger.record(**record.merge(before: "old"))
+    assert_nil ledger.verification
+    ledger.record(**record)
+    assert_equal "r4", ledger.verification.id
+    ledger.record(tool: "edit", target: "b.rb", ok: true, before: "old", after: "new")
+    ledger.record(**record)
+    assert_nil ledger.verification
+  end
+
   def test_invalid_checkpoint_and_intent_are_refused
     state = { "root" => "/fixture", "head" => "a", "args" => [], "phase" => "verification", "updated" => "now" }
     assert_equal state, Master::ReceiptSchema.mission!(state)

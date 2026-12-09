@@ -269,6 +269,11 @@ class TestAgent < Minitest::Test
     assert_equal "PASS", result.status, result.reason
     assert_empty @ledger.unreviewed_changes
     assert_includes result.reason, "not independent proof"
+    assert_includes result.reason, "syntax only, behavior unverified"
+    receipt = @ledger.verification
+    assert_equal "syntax", receipt.verification
+    assert_equal "a.rb", receipt.subject
+    assert_equal Digest::SHA256.file(File.join(@dir, "a.rb")).hexdigest, receipt.after
   end
 
   def test_batched_observations_preserve_all_receipts

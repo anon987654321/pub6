@@ -359,9 +359,33 @@ module Master
       argv = repair_command(cmd) if @write_scope
       raise Denied, "operator did not approve: #{cmd}" unless argv || auto?(cmd) || @confirm.call(cmd)
 
+      syntax = syntax_command(cmd)
+      return run_syntax(cmd, syntax) if syntax
+
       output, status = capture(argv || ["zsh", "-c", cmd])
       @ledger.record(tool: "run", target: cmd, ok: status.zero?, exit: status, output: output)
       "exit #{status}\n#{output}"
+    end
+
+    def run_syntax(command, argv)
+      path = argv.last
+      before = sha(File.binread(path)) if File.file?(path)
+      output, status = capture(argv)
+      after = sha(File.binread(path)) if File.file?(path)
+      @ledger.record(tool: "run", target: command, ok: status.zero?, exit: status, output: output,
+                     verification: "syntax", subject: relative(path), before: before, after: after)
+      "exit #{status}\n#{output}"
+    end
+
+    # Accept exactly one contained file, not an arbitrary Ruby invocation.
+    def syntax_command(command)
+      argv = Shellwords.split(command)
+      return unless argv.size == 3 && argv.first == "ruby" && %w[-c -wc].include?(argv[1])
+      return if argv.last.start_with?("-")
+
+      [argv[0], argv[1], canonical(resolve(argv.last))]
+    rescue ArgumentError, Denied, SystemCallError
+      nil
     end
 
     def enforce_automation_command(cmd)
@@ -377,6 +401,7 @@ module Master
 
     def auto?(cmd)
       return false unless AUTO.match?(cmd) && !SHELL_META.match?(cmd)
+      return !syntax_command(cmd).nil? if cmd.lstrip.start_with?("ruby")
 
       Shellwords.split(cmd).drop(1).all? { |arg| !AUTO_UNSAFE_OPTION.match?(arg) && inside_root?(arg) }
     rescue ArgumentError
@@ -395,14 +420,10 @@ module Master
     # Only a syntax check can run from an untrusted repair turn. Arbitrary shell
     # commands would bypass the file boundary. Closing tests run separately.
     def repair_command(cmd)
-      argv = Shellwords.split(cmd)
-      if argv.size == 3 && argv.first(2) == ["ruby", "-c"] && !argv.last.start_with?("-")
-        full = canonical(resolve(argv.last))
-        return ["ruby", "-c", full] if @write_scope.include?(full)
-      end
+      argv = syntax_command(cmd)
+      return argv if argv && argv[1] == "-c" && @write_scope.include?(argv.last)
+
       raise Denied, "repair shell restricted to ruby -c on an admitted file; use read/edit/write"
-    rescue ArgumentError
-      raise Denied, "invalid repair command"
     end
 
     def relative(path) = path.delete_prefix(@root).delete_prefix("/")
