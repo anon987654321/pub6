@@ -1,18 +1,14 @@
-/* Keyboard focus indicator — one owner for the whole design system.
+/* Keyboard focus indicator for the whole design system.
  *
- * Before this file there was no active global :focus-visible rule in any app.
- * _components.scss has one, but no application.scss imports it, so every visible
- * focus ring in brgen/amber/bsdports was Chrome's *default* ring — and the only
- * stops that lost it were the ones whose CSS explicitly said `outline: none`.
- * keyboard_flow reported 3/25 stops on brgen/core and brgen/marketplace and
- * 2/25 on amber/wardrobe rendering no ring at all.
+ * A flat-UI autofix once stripped the box-shadow that had been a component's
+ * focus indicator and left the `outline: none` beside it, so the ring silently
+ * vanished on several stops. The ring belongs here rather than in each
+ * component: an autofix that removes one property must not be able to delete
+ * the focus indicator, and a component author should not have to re-add it.
  *
- * Several of those suppressors are annotated `autofix: removed box-shadow (flat
- * UI)`: a flat-UI pass stripped the box-shadow that had been the indicator and
- * left the `outline: none` beside it untouched, so the ring silently vanished.
- * That is why this belongs in the design system rather than in each component —
- * an autofix that removes one property must not be able to delete the focus
- * indicator, and a component author should not have to remember to re-add it.
+ * _base.scss also declares a global :focus-visible (2px solid var(--accent)).
+ * Every app compiles it earlier at the same specificity and defines
+ * --focus-ring to that same value, so this rule wins and the two agree.
  *
  * outline (not box-shadow) is deliberate: design_tokens' focus_ring is
  * '2px solid' and the flat_ui rule forbids shadows, so outline is the only

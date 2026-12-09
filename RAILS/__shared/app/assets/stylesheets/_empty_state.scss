@@ -158,7 +158,3 @@ body[data-theme="wscons"] .empty_state,
   0% { background-position: 100% 0; }
   100% { background-position: -100% 0; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
-}

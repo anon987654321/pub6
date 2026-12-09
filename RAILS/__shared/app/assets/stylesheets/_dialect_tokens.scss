@@ -70,8 +70,9 @@ $vertical-accent-ink: #110f19;
   --hover: rgb(from var(--text) r g b / var(--opacity-subtle));
   --hover-subtle: rgb(from var(--text) r g b / var(--opacity-whisper));
   --accent: #{$accent};
-  // Ink for anything painting ON --accent. --bg is right for the shared indigo
-  // (5.15:1 dark, 5.81:1 light) and wrong for every brgen vertical accent, which
+  // Ink for anything painting ON --accent. --bg is right for the family accent
+  // (#000 on #efefef 18.26:1 dark, #fff on #000 21:1 light) and wrong for every
+  // brgen vertical accent, which
   // were tuned to be legible AS ink on a light surface and so are too light to
   // carry light ink themselves. _vertical_shell.scss overrides this per vertical.
   --accent-ink: #{$bg};
@@ -103,13 +104,13 @@ $vertical-accent-ink: #110f19;
   --radius-small: 8px;
   --radius-medium: 12px;
   --radius-pill: 9999px;
-/* One card radius for the family, from design_tokens system.radius_card.
-   This role rendered at four values across the tree: 16 here, 14 in luxury,
-   8 in the brgen_old port and 0 in bsdports. The last two are declared
-   identities and keep their step; luxury had no reason and its 14 was not
-   on scale.radius_px at all. */
---radius-card: 16px;
---radius-large: 16px;
+  /* One card radius for the family, from design_tokens system.radius_card.
+     This role rendered at four values across the tree: 16 here, 14 in luxury,
+     8 in the brgen_old port and 0 in bsdports. The last two are declared
+     identities and keep their step; luxury had no reason and its 14 was not
+     on scale.radius_px at all. */
+  --radius-card: 16px;
+  --radius-large: 16px;
   --sidebar-width: 275px;
   // --feed-max is app-root-tokens', not this mixin's, and it was in both — so
   // every :root that includes a palette and an app root emitted it twice. The
@@ -173,8 +174,8 @@ $vertical-accent-ink: #110f19;
   // The 2014 desktop.css port: true neutral greyscale, zero accent hue. It was
   // already the closest of the six to one scheme, and the scheme took its side —
   // #000 ground, a #111 bar, #efefef ink. Its own note argued #cfcfcf secondary
-  // against an APCA 75 floor over four dark grounds; #999 on #111 is 6.63:1 WCAG
-  // and the shared value, so that argument is settled here rather than per app.
+  // against an APCA 75 floor over four dark grounds; the shared #a3a3a3 on #111
+  // is 7.49:1 WCAG, so that argument is settled here rather than per app.
   @include dark-tokens;
   // Operator, 2026-10-28: brgen mirrors X.com — the dark accent is X's one
   // blue, with the family's black ink on it (7.02:1; X's white would be

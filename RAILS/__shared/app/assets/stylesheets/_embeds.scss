@@ -76,8 +76,9 @@
   }
 }
 
-/* The face animates continuously; honour the same guard the rest of the shell
-   uses so it does not autoplay motion for users who opted out. */
+/* The face animates continuously. Under a reduced-motion preference its frame
+   shrinks, so less of the screen moves; stopping the motion is the face's own
+   job inside the frame. */
 @media (prefers-reduced-motion: reduce) {
   .ai_embed_frame {
     max-block-size: min(50vh, 420px);
@@ -89,8 +90,7 @@
    elevated surface with no shadow, and the play arrow is the
    only mark over the image. The stage keeps one 16:9 box before and after the
    tap, so swapping the facade for the player moves nothing around it. Written
-   lean, because every byte lands in both apps' weight ceilings in
-   css_budget.yml. */
+   lean, because every byte ships in both apps' bundles. */
 
 /* The figure, and the plain-link paragraph that stands in for it. */
 .link_embed {

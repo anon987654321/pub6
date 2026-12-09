@@ -25,8 +25,8 @@ turbo-frame:target > .comment {
   from { background-color: var(--hover); }
 }
 @media (prefers-reduced-motion: reduce) {
+  // _animations stops the fade; the target keeps the highlight instead.
   turbo-frame:target > .comment {
-    animation: none;
     background-color: var(--hover);
   }
 }
