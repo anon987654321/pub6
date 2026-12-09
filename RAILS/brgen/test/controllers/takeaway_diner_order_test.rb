@@ -70,6 +70,27 @@ class TakeawayDinerOrderTest < ActionDispatch::IntegrationTest
     assert_equal 0, Takeaway::Order.order(:id).last.tip_cents
   end
 
+  test "a changed basket cannot silently become a smaller order" do
+    sign_in_as(@diner)
+    unavailable = @restaurant.menu_items.create!(name: "Brød", price_cents: 3_000, available: false)
+    another = Takeaway::Restaurant.create!(
+      user: @owner, name: "Another kitchen", address: "Torget 4",
+      cuisine_type: "Norwegian", city: @city, active: true, min_order_cents: 0
+    )
+    foreign = another.menu_items.create!(name: "Brød", price_cents: 3_000, available: true)
+
+    [{ unavailable.id => "1" }, { foreign.id => "1" }, { @soup.id => "1.5" },
+      { @soup.id => "-1" }, { @soup.id => { bad: "1" } }].each do |invalid|
+      assert_no_difference -> { Takeaway::Order.count } do
+        post takeaway.restaurant_orders_path(@restaurant), params: { takeaway_order: {
+          delivery_address: "Strandkaien 1", items: { @soup.id => "2" }.merge(invalid)
+        } }
+      end
+      assert_response :unprocessable_entity
+      assert_includes response.body, I18n.t("takeaway.basket_changed")
+    end
+  end
+
   test "the diner cancels a pending order and the kitchen is told" do
     order = place_takeaway_order!(restaurant: @restaurant, user: @diner, item: @soup)
     sign_in_as(@diner)
