@@ -106,8 +106,8 @@ module Shared
         return stored if stored.any?
         return [] unless vouchers_configured?
 
-        Rails.cache.fetch(cache_key("vouchers", limit, site_specific, program_id),
-expires_in: cache_ttl_for(:search_results)) do
+        key = cache_key("vouchers", limit, site_specific, program_id)
+        Rails.cache.fetch(key, expires_in: cache_ttl_for(:search_results)) do
           fetch_vouchers(limit:, site_specific:, program_id:)
         end
       end
@@ -132,22 +132,16 @@ expires_in: cache_ttl_for(:search_results)) do
         ids = resolve_feed_ids
         return 0 if ids.empty?
 
-        written = 0
-        ids.each do |fid|
-          written += if import_mode == "unlimited"
-                       import_unlimited!(fid, category:)
-          else
-                       import_search!(fid, category:, pages:)
-          end
+        ids.sum do |fid|
+          import_mode == "unlimited" ? import_unlimited!(fid, category:) : import_search!(fid, category:, pages:)
         end
-        written
       end
 
       def import_vouchers!(limit: 1_000)
         return 0 unless vouchers_configured?
         return 0 unless defined?(AffiliateVoucher) && AffiliateVoucher.table_exists?
 
-        rows = fetch_vouchers(limit:, site_specific: false, program_id: nil, persist: false)
+        rows = fetch_vouchers(limit:, site_specific: false, program_id: nil)
         rows.count do |row|
           AffiliateVoucher.upsert_from_api!(row)
           true
@@ -228,7 +222,7 @@ expires_in: cache_ttl_for(:search_results)) do
         rows.first(limit).map { |row| row_to_deal(row) }
       end
 
-      def fetch_vouchers(limit: 20, site_specific: false, program_id: nil, persist: true)
+      def fetch_vouchers(limit: 20, site_specific: false, program_id: nil)
         matrix = { pageSize: limit, page: 1, dateOutputFormat: "iso8601" }
         matrix[:siteSpecific] = true if site_specific
         matrix[:programId] = program_id if program_id.present?
@@ -265,14 +259,13 @@ expires_in: cache_ttl_for(:search_results)) do
       # Net::HTTP.get_response takes no timeout, and its defaults are a minute
       # each way; a feed read inside a page render must give up well before that.
       def get_json(uri)
-        res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
-                                                  open_timeout: 5, read_timeout: 10) do |http|
+        res = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 5, read_timeout: 10) do |http|
           http.request(Net::HTTP::Get.new(uri))
         end
         return nil unless res.is_a?(Net::HTTPSuccess)
 
         JSON.parse(res.body)
-      rescue JSON::ParserError, StandardError => e
+      rescue StandardError => e
         Ground::Swallow.log(e, context: "Tradedoubler.get_json") if defined?(Ground::Swallow)
         nil
       end
@@ -312,9 +305,7 @@ expires_in: cache_ttl_for(:search_results)) do
       def import_unlimited!(fid, category:)
         updated = feed_last_updated(fid)
         cache_key_lu = "td_unlimited_lu_#{fid}"
-        if updated.present? && Rails.cache.read(cache_key_lu) == updated
-          return 0
-        end
+        return 0 if updated.present? && Rails.cache.read(cache_key_lu) == updated
 
         rows = fetch_unlimited(fid:)
         written = upsert_rows(rows, category:)

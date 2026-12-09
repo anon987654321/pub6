@@ -7,7 +7,7 @@ require "securerandom"
 
 module Shared
   # HMAC-signed cross-app SSO payload between MASTER web and RAILS apps.
-  # Secret: MASTER_SSO_SECRET (preferred) or MASTER_INTERNAL_TOKEN.
+  # Secret: MASTER_SSO_SECRET, else MASTER_INTERNAL_TOKEN, else MASTER_BRIDGE_TOKEN.
   #
   # Single-use: every token carries a `jti` and `verify` claims it in the app's
   # cache before returning a payload. Without that, the 120-second TTL was the only

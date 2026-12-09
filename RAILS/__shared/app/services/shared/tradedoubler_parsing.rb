@@ -25,35 +25,37 @@ module Shared
   module TradedoublerParsing
     # Official + legacy product shapes (nested offers, flat fields, XML-ish).
     def parse(body)
-      Array(extract_products(body)).filter_map do |product|
-        next unless product.is_a?(Hash)
+      Array(extract_products(body)).filter_map { |product| product_row(product) if product.is_a?(Hash) }
+    end
 
-        offer = primary_offer(product)
-        fields = product["fields"]
-        fields = fields.is_a?(Hash) ? fields : {}
-        dig = lambda do |*keys|
-          keys.filter_map do |k|
-            product[k] || fields[k] || (offer.is_a?(Hash) ? offer[k] : nil)
-          end.first
-        end
+    # One product as the row import and the deal cards read.
+    def product_row(product)
+      offer = primary_offer(product)
+      dig = field_reader(product, offer)
+      price_raw, currency = price_and_currency(offer, dig)
+      {
+        external_id: dig.call("productId", "id", "productID", "sourceProductId", "asin").to_s.presence,
+        title: dig.call("name", "productName", "title").to_s.presence,
+        description: dig.call("description", "productDescription", "shortDescription").to_s.truncate(500),
+        merchant: product.dig("program", "name").presence ||
+                  dig.call("programName", "merchantName", "advertiser").to_s.presence,
+        program_id: (product.dig("program", "id") || dig.call("programId")).to_s.presence,
+        price_cents: to_cents(price_raw),
+        currency: currency.to_s.presence,
+        image_url: image_url(product, dig).to_s.presence,
+        click_url: dig.call("productUrl", "clickUrl", "trackingUrl").to_s.presence,
+        category: category_name(product) || dig.call("categoryName", "category").to_s.presence,
+        in_stock: in_stock?(dig),
+        feed_id: dig.call("feedId"),
+      }
+    end
 
-        price_raw, currency = price_and_currency(offer, dig)
-
-        {
-          external_id: dig.call("productId", "id", "productID", "sourceProductId", "asin").to_s.presence,
-          title: dig.call("name", "productName", "title").to_s.presence,
-          description: dig.call("description", "productDescription", "shortDescription").to_s.truncate(500),
-          merchant: product.dig("program", "name").presence ||
-                    dig.call("programName", "merchantName", "advertiser").to_s.presence,
-          program_id: (product.dig("program", "id") || dig.call("programId")).to_s.presence,
-          price_cents: to_cents(price_raw),
-          currency: currency.to_s.presence,
-          image_url: image_url(product, dig).to_s.presence,
-          click_url: dig.call("productUrl", "clickUrl", "trackingUrl").to_s.presence,
-          category: category_name(product) || dig.call("categoryName", "category").to_s.presence,
-          in_stock: in_stock?(dig),
-          feed_id: dig.call("feedId"),
-        }
+    # The first of +keys+ present on the product, then its flat fields, then its
+    # primary offer: the three places the feed shapes keep the same value.
+    def field_reader(product, offer)
+      fields = product["fields"].is_a?(Hash) ? product["fields"] : {}
+      lambda do |*keys|
+        keys.filter_map { |key| product[key] || fields[key] || (offer.is_a?(Hash) ? offer[key] : nil) }.first
       end
     end
 
