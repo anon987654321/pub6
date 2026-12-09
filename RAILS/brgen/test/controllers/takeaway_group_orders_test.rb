@@ -92,6 +92,34 @@ class TakeawayGroupOrdersTest < ActionDispatch::IntegrationTest
     assert_redirected_to takeaway.root_path
   end
 
+  test "payment locks additions and removals even while the kitchen has not confirmed" do
+    @order.open_group!
+    sign_in_as(@colleague)
+    patch takeaway.group_order_path(@order.group_token), params: { menu_item_id: @salad.id, quantity: 1 }
+    line = @order.order_items.find_by!(user_id: @colleague.id)
+    total = @order.reload.total_cents
+
+    %w[pending paid refunded].each do |payment_status|
+      @order.update_columns(payment_status:)
+      assert_no_difference -> { @order.order_items.count } do
+        patch takeaway.group_order_path(@order.group_token), params: { menu_item_id: @salad.id, quantity: 1 }
+        assert_redirected_to takeaway.root_path
+        delete takeaway.group_order_path(@order.group_token, line_id: line.id)
+        assert_redirected_to takeaway.root_path
+      end
+      assert_equal total, @order.reload.total_cents
+    end
+  end
+
+  test "a pending payment prevents opening a shared ticket" do
+    @order.update_columns(payment_status: "pending")
+    sign_in_as(@host)
+
+    post takeaway.order_group_path(@order)
+    assert_redirected_to takeaway.order_path(@order)
+    assert_not @order.reload.group?
+  end
+
   test "only the host opens the ticket" do
     sign_in_as(@colleague)
 
