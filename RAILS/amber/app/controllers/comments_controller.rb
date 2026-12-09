@@ -36,8 +36,7 @@ class CommentsController < ApplicationController
     end
 
     @comment.record_activity!("AmberCommentRemoved", source_vertical: "amber")
-    # The id is captured before the row goes: dom_id on a destroyed record
-    # still works, but reading it first is what makes that obvious.
+    # Read the DOM id before deleting the row; the browser removes that element.
     removed = ActionView::RecordIdentifier.dom_id(@comment)
     @comment.destroy!
     respond_to do |format|

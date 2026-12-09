@@ -12,14 +12,18 @@ rescue LoadError
   nil
 end
 
+# Pagy renamed DEFAULT/items to OPTIONS/limit. Share the settings, not the key.
 if Pagy.const_defined?(:OPTIONS)
-  Pagy::OPTIONS[:limit] = 25
-  # Same overflow shape the legacy branch declares: a stale page link asks
-  # for the last page instead of raising Pagy::RangeError.
-  Pagy::OPTIONS[:overflow] = :last_page
-  Pagy::OPTIONS[:link_extra] = 'data-turbo-prefetch="false" rel="prefetch"'
-elsif Pagy::DEFAULT.respond_to?(:[]=)
-  Pagy::DEFAULT[:items] = 25
-  Pagy::DEFAULT[:overflow] = :last_page
-  Pagy::DEFAULT[:link_extra] = 'data-turbo-prefetch="false" rel="prefetch"'
+  options = Pagy::OPTIONS
+  limit_key = :limit
+elsif Pagy.const_defined?(:DEFAULT) && Pagy::DEFAULT.respond_to?(:[]=)
+  options = Pagy::DEFAULT
+  limit_key = :items
+end
+
+if options
+  options[limit_key] = 25
+  # A stale page link asks for the last page instead of raising Pagy::RangeError.
+  options[:overflow] = :last_page
+  options[:link_extra] = 'data-turbo-prefetch="false" rel="prefetch"'
 end

@@ -2,6 +2,8 @@ export const COOKIE_NAME = "pub4_consent"
 export const COOKIE_VERSION = "v1"
 export const PURPOSES = [ "analytics", "advertising" ]
 
+const COOKIE_MAX_AGE_SECONDS = 31_536_000
+
 export function readConsent() {
   const raw = document.cookie
     .split(";")
@@ -59,7 +61,7 @@ export function saveConsent(purposes) {
 
   document.cookie =
     COOKIE_NAME + "=" + encodeURIComponent(payload) +
-    `; Max-Age=31536000; Path=/${scope}; SameSite=Lax${secure}`
+    `; Max-Age=${COOKIE_MAX_AGE_SECONDS}; Path=/${scope}; SameSite=Lax${secure}`
 
   const detail = { version: COOKIE_VERSION, recordedAt, purposes: selected }
   window.dispatchEvent(new CustomEvent("pub4:cookie-consent-resolved", { detail }))
