@@ -1,6 +1,13 @@
 <%# The menu is the tile grid: a dish is a product, so it wears the product
     tile, price first. Only dishes on offer reach this list. %>
-<section id="menu" aria-labelledby="menu-heading">
+<% total_data = if Current.user.present? && @menu_items.any?
+     { controller: "takeaway-total",
+       takeaway_total_minimum_cents_value: @restaurant.min_order_cents.to_i,
+       takeaway_total_subtotal_template_value: t("takeaway.subtotal", amount: "%{amount}"),
+       takeaway_total_shortfall_template_value: t("takeaway.minimum_shortfall", amount: "%{amount}"),
+       takeaway_total_reached_text_value: t("takeaway.minimum_reached") }
+   end %>
+<%= tag.section id: "menu", aria: { labelledby: "menu-heading" }, data: total_data do %>
   <%= tag.h2 t("takeaway.menu"), id: "menu-heading", class: "store_heading" %>
   <%# The kitchen is told which dishes still lack allergen information; the
       diner sees "not stated" on those dishes rather than nothing. %>
@@ -16,68 +23,74 @@
   <% else %>
     <% menu_sections = @menu_items.group_by { |item| item.menu_category&.name.presence || t("takeaway.other_items") } %>
     <% if menu_sections.size > 1 %>
-      <nav class="store_pills takeaway-menu-jumps" tabindex="0" aria-label="<%= t("takeaway.menu") %>">
+      <nav class="store_pills takeaway-menu-jumps" tabindex="0" aria-label="<%= t("takeaway.menu") %>" data-controller="takeaway-categories">
         <% menu_sections.each_key.with_index do |section_name, index| %>
-          <%= link_to section_name, "#menu-category-#{index}", class: "deal_cat" %>
+          <%= link_to section_name, "#menu-category-#{index}", class: "deal_cat", data: { takeaway_categories_target: "chip" } %>
         <% end %>
       </nav>
     <% end %>
-    <%= form_with scope: :takeaway_order, url: restaurant_orders_path(@restaurant), data: { controller: "form-submit", action: "submit->form-submit#lock" } do |f| %>
-      <% menu_sections.each_with_index do |(section_name, items), index| %>
-        <% section_id = "menu-category-#{index}" %>
-        <section class="takeaway_menu_section" aria-labelledby="<%= section_id %>">
-          <%= tag.h3 section_name, id: section_id, class: "store_heading menu-category-heading" %>
-          <div class="deal_grid" role="list">
-            <% items.each do |item| %>
-              <article class="deal_card" role="listitem">
-                <div class="deal_card_img">
-                  <% if item.photo.attached? %>
-                    <%= responsive_image_tag item.photo, alt: "", widths: [ 360, 720 ], sizes: "(max-width: 768px) 50vw, 260px" %>
-                  <% else %>
-                    <div class="deal_card_placeholder" aria-hidden="true"><%= item.name.to_s.first&.upcase %></div>
-                  <% end %>
-                </div>
-                <div class="deal_card_body">
-                  <div class="deal_price"><%= item.price_display %></div>
-                  <%= tag.h4 item.name, class: "deal_card_title" %>
-                  <%= tag.p item.description, class: "deal_meta deal_meta__clamp" if item.description.present? %>
-                  <%= tag.span t("takeaway.vegetarian"), class: "store_badge" if item.vegetarian? %>
-                  <%= tag.span t("takeaway.vegan"), class: "store_badge" if item.vegan? %>
-                  <%= render "takeaway/menu_items/allergens", item: item %>
-                  <% if authenticated? && @restaurant.owner?(Current.user) %>
-                    <details class="menu_item_allergens_edit">
-                      <summary><%= t("takeaway.allergens_edit") %></summary>
-                      <%= form_with scope: :takeaway_menu_item, method: :patch,
-                                    url: restaurant_menu_item_path(@restaurant, item) do |af| %>
-                        <%= render "takeaway/menu_items/allergen_fields", f: af, item: item %>
-                        <%= af.submit t("takeaway.allergens_save"), class: "button" %>
-                      <% end %>
-                    </details>
-                  <% end %>
-                  <% if Current.user.present? %>
-                    <%= number_field_tag "takeaway_order[items][#{item.id}]", 0, min: 0, class: "qty_field", aria: { label: t("takeaway.qty_for", name: item.name) } %>
-                  <% end %>
-                </div>
-              </article>
-            <% end %>
-          </div>
-        </section>
-      <% end %>
+    <%# The quantities belong to checkout below; allergen forms remain independent. %>
+    <% menu_sections.each_with_index do |(section_name, items), index| %>
+      <% section_id = "menu-category-#{index}" %>
+      <section class="takeaway_menu_section" aria-labelledby="<%= section_id %>">
+        <%= tag.h3 section_name, id: section_id, class: "store_heading menu-category-heading" %>
+        <div class="deal_grid" role="list">
+          <% items.each do |item| %>
+            <article class="deal_card" role="listitem">
+              <div class="deal_card_img">
+                <% if item.photo.attached? %>
+                  <%= responsive_image_tag item.photo, alt: "", widths: [ 360, 720 ], sizes: "(max-width: 768px) 50vw, 260px" %>
+                <% else %>
+                  <div class="deal_card_placeholder" aria-hidden="true"><%= item.name.to_s.first&.upcase %></div>
+                <% end %>
+              </div>
+              <div class="deal_card_body">
+                <div class="deal_price"><%= item.price_display %></div>
+                <%= tag.h4 item.name, class: "deal_card_title" %>
+                <%= tag.p item.description, class: "deal_meta deal_meta__clamp" if item.description.present? %>
+                <%= tag.span t("takeaway.vegetarian"), class: "store_badge" if item.vegetarian? %>
+                <%= tag.span t("takeaway.vegan"), class: "store_badge" if item.vegan? %>
+                <%= render "takeaway/menu_items/allergens", item: item %>
+                <% if authenticated? && @restaurant.owner?(Current.user) %>
+                  <details class="menu_item_allergens_edit">
+                    <summary><%= t("takeaway.allergens_edit") %></summary>
+                    <%= form_with scope: :takeaway_menu_item, method: :patch,
+                                  url: restaurant_menu_item_path(@restaurant, item) do |af| %>
+                      <%= render "takeaway/menu_items/allergen_fields", f: af, item: item %>
+                      <%= af.submit t("takeaway.allergens_save"), class: "button" %>
+                    <% end %>
+                  </details>
+                <% end %>
+                <% if Current.user.present? %>
+                  <%= number_field_tag "takeaway_order[items][#{item.id}]", 0, min: 0, class: "qty_field", form: "takeaway-menu-order",
+                        aria: { label: t("takeaway.qty_for", name: item.name) },
+                        data: { takeaway_total_target: "quantity", price_cents: item.price_cents.to_i,
+                                action: "input->takeaway-total#update" } %>
+                <% end %>
+              </div>
+            </article>
+          <% end %>
+        </div>
+      </section>
+    <% end %>
 
-      <% if Current.user.present? %>
+    <% if Current.user.present? %>
+      <%= form_with scope: :takeaway_order, url: restaurant_orders_path(@restaurant),
+                    id: "takeaway-menu-order", data: { controller: "form-submit", action: "submit->form-submit#lock" } do |f| %>
         <div class="store_panel store_order">
-          <div class="field">
-            <%= f.label :delivery_address, t("takeaway.delivery_address") %>
-            <%= f.text_field :delivery_address, required: true, autocomplete: "street-address" %>
+          <%= render "takeaway/orders/running_total", chosen: 0 %>
+        <div class="field">
+          <%= f.label :delivery_address, t("takeaway.delivery_address") %>
+          <%= f.text_field :delivery_address, required: true, autocomplete: "street-address" %>
+        </div>
+        <div class="field">
+          <%= f.label :special_instructions, t("takeaway.special_instructions") %>
+          <div data-controller="character-counter" data-character-counter-countdown-value="true">
+            <%= f.text_area :special_instructions, maxlength: 500, data: { character_counter_target: "input" } %>
+            <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
           </div>
-          <div class="field">
-            <%= f.label :special_instructions, t("takeaway.special_instructions") %>
-            <div data-controller="character-counter" data-character-counter-countdown-value="true">
-              <%= f.text_area :special_instructions, maxlength: 500, data: { character_counter_target: "input" } %>
-              <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
-            </div>
-          </div>
-          <%= f.submit t("takeaway.place_order"), class: "button button_primary" %>
+        </div>
+        <%= f.submit t("takeaway.place_order"), class: "button button_primary" %>
         </div>
       <% end %>
     <% end %>
@@ -86,4 +99,4 @@
       <p><%= link_to t("actions.reload"), restaurant_path(@restaurant), class: "button button_primary" %></p>
     <% end %>
   <% end %>
-</section>
+<% end %>
