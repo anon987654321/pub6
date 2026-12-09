@@ -546,8 +546,11 @@ end
   def test_council_configuration_requires_distinct_local_models
     assert_nil Master::Provider.council_from_env({})
     env = { "MASTER_COUNCIL_MODELS" => "ollama:first,ollama:second,ollama:third" }
-    assert_equal %w[ollama:first ollama:second ollama:third],
-                 Master::Provider.council_from_env(env).values.map(&:label)
+    inventory = %w[first second third].map { |name| { "name" => "#{name}:latest" } }
+    Master::Provider.stub(:ollama_models, inventory) do
+      assert_equal %w[ollama:first ollama:second ollama:third],
+                   Master::Provider.council_from_env(env).values.map(&:label)
+    end
     %w[ollama:first,ollama:first,ollama:third ollama:first,ollama:first:latest,ollama:third ollama:first:cloud,ollama:second,ollama:third openai:gpt,ollama:second,ollama:third].each do |specs|
       assert_raises(Master::Provider::Error) do
         Master::Provider.council_from_env("MASTER_COUNCIL_MODELS" => specs)

@@ -44,8 +44,7 @@ module Master
     def requested_models(installed)
       lead = @env["MASTER_MODEL"].to_s.strip
       specs = [lead, @env["MASTER_VISION_MODEL"].to_s.strip].reject(&:empty?)
-      council = Provider.council_from_env(@env)
-      specs.concat(council.values.map(&:label)) if council
+      specs.concat(Provider.council_specs(@env) || [])
       names = specs.map { |spec| library_name(spec) }
       preferences = @env["MASTER_LOCAL_MODELS"].to_s.split(",").map(&:strip).reject(&:empty?)
       if lead.empty? && !preferences.empty?

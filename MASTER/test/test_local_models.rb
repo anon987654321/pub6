@@ -28,6 +28,15 @@ class TestLocalModels < Minitest::Test
     assert_includes @io.string, "pulling second:3b"
   end
 
+  def test_configuration_does_not_require_live_council_admission
+    Master::Provider.stub(:ollama_models, -> { flunk "preparation must use its own inventory" }) do
+      models = Master::LocalModels.new(env: @env, io: @io, inventory: -> { @rows })
+      assert_equal %w[first:2b second:3b third:4b], models.configured_names
+      assert_equal "PASS", prepare.status
+      assert_equal %w[second:3b third:4b], @pulls
+    end
+  end
+
   def test_preference_uses_installed_choice_and_pulls_only_first_missing_choice
     env = { "MASTER_LOCAL_MODELS" => "missing:2b,first:2b" }
     assert_equal "PASS", prepare(env).status

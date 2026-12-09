@@ -139,9 +139,8 @@ module Master
       raise Error, "gateway reply token reservation must be a positive integer"
     end
 
-    # Explicit specialist configuration only. A local service must actually
-    # run the models locally; an endpoint label cannot attest to that.
-    def self.council_from_env(env = ENV)
+    # Configuration validation must work before any model is installed.
+    def self.council_specs(env)
       configured = env["MASTER_COUNCIL_MODELS"]
       return nil if configured.to_s.strip.empty?
 
@@ -157,6 +156,16 @@ module Master
         raise Error, "MASTER_COUNCIL_MODELS requires three distinct ollama:model specifications" unless distinct && valid && unique_names
       end
 
+      specs
+    end
+
+    # Admission is separate from preparation. An endpoint label does not
+    # attest that an installed model runs locally.
+    def self.council_from_env(env = ENV)
+      specs = council_specs(env)
+      return unless specs
+
+      external = env["MASTER_ALLOW_EXTERNAL_REVIEW"] == "1"
       Agent::SPECIALISTS.zip(specs).to_h.transform_values do |spec|
         member = from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: !external, external_review: external)
         unless member && (external || member.local_repair?(env))
