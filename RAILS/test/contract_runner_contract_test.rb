@@ -39,6 +39,40 @@ class ContractRunnerContractTest < Minitest::Test
     Operator::ContractSuite.new.send(:build, "synthetic_test.rb", output, status)
   end
 
+  def test_failed_report_cannot_hide_missing_or_invalid_contracts
+    Dir.mktmpdir do |dir|
+      dir = File.realpath(dir)
+      file = File.join(dir, "a_test.rb")
+      File.write(file, "")
+      report = File.join(dir, "report.json")
+      row = { file: "a_test.rb", status: "fail", runs: 1, assertions: 1, failures: 1 }
+      read = -> { Operator::ContractSuite.failed_paths(report, discovered: [file], root: dir) }
+      write = ->(rows, violations = []) { File.write(report, JSON.generate(outcomes: rows, ledger_violations: violations)) }
+      assert_raises(ArgumentError, &read)
+      File.write(report, "{")
+      assert_raises(ArgumentError, &read)
+      write.call([])
+      assert_raises(ArgumentError, &read)
+      write.call([row, row])
+      assert_raises(ArgumentError, &read)
+      write.call([row.merge(file: "../a_test.rb")])
+      assert_raises(ArgumentError, &read)
+      write.call([row.merge(status: "unknown")])
+      assert_raises(ArgumentError, &read)
+      write.call([row])
+      assert_equal [file], read.call
+      write.call([row.merge(status: "worker_error")])
+      assert_equal [file], read.call
+      write.call([row.merge(status: "pass", failures: 0)])
+      assert_empty read.call
+      write.call([row.merge(status: "pass", failures: 0)], ["STALE LEDGER ENTRY a_test.rb"])
+      assert_raises(ArgumentError, &read)
+      write.call([row])
+      File.unlink(file)
+      assert_raises(ArgumentError, &read)
+    end
+  end
+
   def test_worker_fragments_require_exact_coverage_and_matching_exit
     Dir.mktmpdir do |dir|
       path = File.join(dir, "worker.json")

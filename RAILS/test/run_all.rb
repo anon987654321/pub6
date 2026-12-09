@@ -132,6 +132,42 @@ module Operator
       outcome
     end
 
+    # Previous reports select known contract files; they never authorize execution.
+    def self.failed_paths(path, discovered:, root:)
+      report = JSON.parse(File.read(path))
+      rows = report.fetch("outcomes")
+      violations = report.fetch("ledger_violations")
+      unless rows.is_a?(Array) && !rows.empty? && violations.is_a?(Array) && violations.all? { |line| line.is_a?(String) } && rows.all? do |row|
+        row.is_a?(Hash) && row["file"].is_a?(String) &&
+          %w[pass fail timeout flake worker_error].include?(row["status"]) &&
+          %w[runs assertions failures].all? { |key| row[key].is_a?(Integer) && row[key] >= 0 } &&
+          (row["status"] != "pass" || (row["runs"].positive? && row["assertions"].positive? && row["failures"].zero?))
+      end
+        raise ArgumentError, "invalid previous contract report"
+      end
+      names = rows.map { |row| row.fetch("file") }
+      raise ArgumentError, "duplicate previous outcomes" unless names.uniq == names
+
+      allowed = discovered.to_h do |file|
+        [file.delete_prefix("#{root}/"), file]
+      end
+      paths = rows.reject { |row| row.fetch("status") == "pass" }.map do |row|
+        name = row.fetch("file")
+        file = allowed[name]
+        unless file && File.file?(file) && File.realpath(file) == file && file.start_with?("#{root}/")
+          raise ArgumentError, "failed contract missing or outside discovery: #{name.inspect}"
+        end
+        file
+      end
+      if violations.any? { |line| !line.start_with?("UNREGISTERED RED ", "UNREGISTERED HERE ") } || (paths.empty? && !violations.empty?)
+        raise ArgumentError, "previous ledger violations require a full contract run"
+      end
+
+      paths
+    rescue JSON::ParserError, SystemCallError, KeyError, TypeError, NoMethodError => error
+      raise ArgumentError, "unreadable previous contract report: #{error.class}"
+    end
+
     # A fragment is evidence only for the exact slice the parent assigned.
     def self.worker_outcomes(path, expected:, status:)
       rows = JSON.parse(File.read(path)).fetch("outcomes")
@@ -323,12 +359,16 @@ if __FILE__ == $PROGRAM_NAME
       # Rerun only what a previous JSON marked red. The JSON carries repo-relative
       # paths exactly as the ledger and the summary print them, so the selection
       # is by exact path, not by substring hoping.
-      previous = JSON.parse(File.read(failed_from))
-      red_paths = Array(previous["outcomes"]).select { |o| o["status"] != "pass" }
-                                             .map { |o| File.join(Operator::ContractSuite::RAILS_ROOT, o["file"]) }
-                                             .select { |path| File.file?(path) }
+      red_paths = begin
+        Operator::ContractSuite.failed_paths(failed_from, discovered: Operator::ContractSuite.new.files,
+                                             root: Operator::ContractSuite::RAILS_ROOT)
+      rescue ArgumentError => error
+        warn "contracts: #{error.message}"
+        write_json.call(json_path, [], [error.message])
+        exit 1
+      end
       if red_paths.empty?
-        warn "contracts: nothing red in #{failed_from}"
+        warn "contracts: no failed files selected; no new verification performed"
         exit 0
       end
       warn "contracts: rerunning #{red_paths.size} red file(s) from #{failed_from}"
