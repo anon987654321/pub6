@@ -1,0 +1,25 @@
+<details class="menu_item_options_edit">
+  <summary><%= t("takeaway.manage_options") %></summary>
+  <% item.item_options.select(&:available?).sort_by(&:id).each do |option| %>
+    <div class="field">
+      <%= tag.span "#{t("takeaway.option_#{option.kind}")}: #{option.name} · #{Shared::MoneyDisplay.format(option.price_cents)}" %>
+      <%= button_to t("actions.remove"), restaurant_menu_item_item_option_path(@restaurant, item, option),
+            method: :delete, class: "button button_ghost" %>
+    </div>
+  <% end %>
+  <%= form_with scope: :item_option, url: restaurant_menu_item_item_options_path(@restaurant, item) do |f| %>
+    <div class="field">
+      <%= f.label :kind, t("takeaway.customize"), for: "option_kind_#{item.id}" %>
+      <%= f.select :kind, Takeaway::ItemOption::KINDS.map { |kind| [t("takeaway.option_#{kind}"), kind] }, {}, id: "option_kind_#{item.id}" %>
+    </div>
+    <div class="field">
+      <%= f.label :name, t("takeaway.option_name"), for: "option_name_#{item.id}" %>
+      <%= f.text_field :name, id: "option_name_#{item.id}", required: true, maxlength: 100 %>
+    </div>
+    <div class="field">
+      <%= f.label :price_cents, t("takeaway.option_price"), for: "option_price_#{item.id}" %>
+      <%= f.number_field :price_cents, id: "option_price_#{item.id}", value: 0, min: 0, step: 1, required: true %>
+    </div>
+    <%= f.submit t("takeaway.option_add"), class: "button" %>
+  <% end %>
+</details>
