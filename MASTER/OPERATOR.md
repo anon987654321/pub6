@@ -365,11 +365,14 @@ run; hitting the configured ceiling remains INCONCLUSIVE.
 
 [Face preview](../RAILS/master/index.html) works standalone with its adjacent `particles.js`.
 A persistent 3D point field uses WebGL when available and Canvas2D otherwise,
-including after GPU context loss. Reduced motion and hidden-tab handling remain. To connect the terminal, install
+including after GPU context loss. The face breathes, follows the pointer and
+supports opt-in device tilt. Reduced motion stops animation; hidden tabs sleep.
+To connect the terminal, install
 `webrick` with `gem install webrick`, then run `ruby bin/master web`. Open the
 loopback URL printed by MASTER and enter its one-session access token. Browser
-commands: `/status`, `/check MASTER`, `/help`, and ordinary conversation through
-a configured loopback model. The gateway must be operator-controlled; loopback
+commands: `/status`, `/check MASTER` (loopback only), `/prompt [--full]`,
+`/law [ID ...]`, `/help`, `/listen`, `/tts`, `/quit`, and ordinary conversation
+through a configured loopback model. The gateway must be operator-controlled; loopback
 alone does not prove that it will not forward prompts. No model tools or repairs
 are exposed. The microphone and camera stay local. On supported browsers, microphone activation also
 starts on-device dictation when the English language pack is already installed.
@@ -381,8 +384,26 @@ It requires `MASTER_WEB_ORIGIN=https://ai.brgen.no` and a service-user-owned
 0600 `MASTER_WEB_TOKEN_FILE` containing 64 random hex digits. Set
 `MASTER_WEB_PORT` to the bound loopback port. No token is printed by the Rack
 adapter. Public mode refuses scans and repairs and does not discover models.
-A model is enabled only by an explicit loopback model configuration; keep
-heavy inference off vm23.
+A model is enabled only off production with an explicit, admitted loopback
+model configuration. Keep inference off vm23.
+
+For web conversation on vm23, configure a dedicated, operator-controlled
+MASTER web instance on an off-host machine with HTTPS and an admitted local
+model. Do not configure an upstream on that worker. In the production service's
+private environment, set `MASTER_WEB_UPSTREAM_ORIGIN` to the worker's canonical
+HTTPS origin and `MASTER_WEB_UPSTREAM_TOKEN_FILE` to a service-user-owned 0600
+file containing the worker's 64-digit hex access token. It must differ from the
+browser access token. Do not commit credentials or send repository content.
+Only conversational text, an ephemeral session identifier and logout are
+forwarded. TLS is verified; no redirects, retries, tools or automatic external
+fallback. The 45-second deadline does not prove remote cancellation. Status
+reports configuration, not reachability. Eight browser histories per runtime
+are admitted; idle histories expire after one hour on the next conversation.
+A reload starts a fresh browser session. Logout clears its history if the
+worker acknowledges it. Keep both services single-process until shared session
+state is implemented. Unset both upstream settings and restart to disable the
+bridge. Rehearse authentication, conversation isolation, timeout and rollback
+off-host before enabling it on vm23.
 
 Rails embeds the same renderer at `/preview`, not the authenticated terminal.
 Set `MASTER_WEB_EMBED_ORIGINS` to a comma-separated list of explicitly approved
