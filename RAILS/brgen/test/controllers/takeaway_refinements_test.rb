@@ -97,6 +97,44 @@ class TakeawayRefinementsTest < ActionDispatch::IntegrationTest
     assert_select "input#takeaway_order_items_#{@soup.id}[value=?]", "2"
   end
 
+  test "the restaurant menu offers the same checkout fields as the order page" do
+    sign_in_as(@diner)
+
+    [takeaway.restaurant_path(@restaurant), takeaway.new_restaurant_order_path(@restaurant)].each do |path|
+      get path
+      assert_response :success
+      assert_select "form[action=?]", takeaway.restaurant_orders_path(@restaurant) do
+        assert_select "input[name='takeaway_order[delivery_address]'][required]", count: 1
+        assert_select "textarea[name='takeaway_order[special_instructions]']", count: 1
+        assert_select "input[name='takeaway_order[tip_kroner]']", count: 1
+        assert_select "input[type='datetime-local'][name='takeaway_order[scheduled_for]']", count: 1
+      end
+      assert_select ".order-running-total", count: 1
+    end
+
+    get takeaway.restaurant_path(@restaurant)
+    assert_select ".takeaway_basket_bar a[href='#takeaway-menu-order']", count: 1
+  end
+
+  test "the menu checkout can schedule a tipped order without a second cart" do
+    later = shut_now_open_later + 11.hours
+    sign_in_as(@diner)
+
+    assert_difference -> { Takeaway::Order.count }, 1 do
+      post takeaway.restaurant_orders_path(@restaurant), params: {
+        takeaway_order: {
+          delivery_address: "Torget 8", scheduled_for: later.iso8601,
+          tip_kroner: "20", items: { @soup.id.to_s => "2" }
+        }
+      }
+    end
+    order = Takeaway::Order.find_by!(restaurant: @restaurant, user: @diner)
+    assert_redirected_to takeaway.order_path(order)
+    assert_equal later, order.scheduled_for
+    assert_equal 2_000, order.tip_cents
+    assert_equal 37_800 + order.delivery_fee_cents.to_i + 2_000, order.total_cents
+  end
+
   test "the bill lists the tip that is in its total" do
     order = order_for(@diner, tip_cents: 2_000)
     sign_in_as(@diner)
