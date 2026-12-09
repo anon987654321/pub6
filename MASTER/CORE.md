@@ -15,7 +15,6 @@ data/tokens.yml owns shared design values, not product palettes.
 data/law_evidence.yml guides evidence. tools/design_tokens.rb projects design
 values; tools/rails/build_all_css.rb builds and checks stylesheets off-host.
 
-[Operator guide](OPERATOR.md), [backlog](TODO.md), [proposals](PROPOSALS/)
-(unadmitted). VERSION records the repository version.
+[Operator guide](OPERATOR.md) and [backlog](TODO.md). VERSION records the repository version.
 
 Root .github/, .cursor/ and .githooks/ serve native integration.

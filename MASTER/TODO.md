@@ -56,7 +56,18 @@ before closing the corresponding PR. Numbers refer to sections of the PR.
 
 #30 MASTER
 
-1: receipt shapes now consumed by JSONL, checkpoint and intent owners (`fa71e11`, `dc81988`); 2: council ballots distinguish model declarations from runtime-observed diff and image inputs. Focused Ruby 3.3.8 harness: 6 runs, 36 assertions, zero failures/errors/skips, exact receipt/council/schema Git blobs. Full journal and perceptual integration suites, actual independent model execution and additional evidence-class producers remain unverified; 3: add read-only law-ID diff through the constitution owner; 4: existing source-blob/agent parity tests cover intent, verify; 5: capability-specific test outcomes, no duplicate file manifest or silently skipped tests; 6: distinguish quotes, paraphrases and thematic synthesis in existing law source records; 7: verify existing sandbox report and expose machine-readable deviations if absent.
+The eight items have source-level owners. 1: receipt schema in data/ and
+runtime consumers; 2: council evidence classes and runtime-bound input hashes;
+3: `master law --diff REF`; 4: `rake verify` includes generated-contract parity;
+5: strict core verification rejects missing or skipped tests, with verbose
+skip reasons in the existing runner (4e6ab75); 6: thematic citation provenance
+and `master law --sources` (9054d7d, 4e6ab75); 7: `master sandbox --json`;
+8: `master research claims BIZ/propulsion_claims.json` records cumulative
+declared evidence coverage, never scientific proof (9231073).
+Retire MASTER/PROPOSALS/2026-12-proposals.md; preserve the exact proposal in
+Git history (blob 8c3ad3b61ff8a254db54d9b0b80fe7001ccea504).
+Complete integrated tests, independent council and scientific review remain
+outstanding where applicable.
 
 #31 RAILS
 
@@ -89,6 +100,15 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- Uploaded Qwen patch: literal ID and class-name detectors and regression
+  fixtures (5d520f4); rendered uniqueness and third-party class contracts
+  still require review. Uploaded DeepSeek patch: MINIMUM_EXPRESSION,
+  contextual anti-pattern guidance, generated entry parity and evidence guide
+  (9054d7d); live local adversarial probe and ordinary review prompt (3fb987c).
+  Reject blanket keyword refusals, arbitrary shell harnesses, separate policy
+  files and a second hosted CI or subtraction-report schema. Existing
+  constitutional sources, integration receipts and verification lane own these
+  requirements. Full current-revision tests and live probe remain unverified.
 - #62–63: manually integrated reference audit and bounded generated law digest
   in a68ca06. Run the complete core suite and generated-contract parity check
   on the current revision; publication is not verification.
