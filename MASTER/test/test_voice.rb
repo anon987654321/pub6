@@ -85,8 +85,10 @@ class TestVoice < Minitest::Test
   def test_technical_speech_preserves_written_transcript_and_uses_selected_language
     text = "Version v4.0.5, 2 GB and 3/4 tests."
     original = text.dup
-    assert_equal "Version version 4 point 0 point 5, 2 gigabytes and 3 of 4 tests.", Master::Voice.new("say").spoken(text)
+    assert_equal "Version 4 point 0 point 5, 2 gigabytes and 3 of 4 tests.", Master::Voice.new("say").spoken(text)
     assert_equal original, text
+    assert_equal "1 mebibyte, 2 gibibytes.", Master::Voice.new("say").spoken("1 MiB, 2 GiB.")
+    assert_equal "version 4 point 0 point 5", Master::Voice.new("say").spoken("v4.0.5")
     assert_equal "2 gigabyte og 3 av 4.", Master::Voice.new("say", language: "nb").spoken("2 GB og 3/4.")
   end
 

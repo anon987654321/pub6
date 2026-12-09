@@ -9,18 +9,18 @@ module Master
       Line = Struct.new(:text, :rate, :pitch)
 
       # Strunk and White for the ear: drop flattery, filler and wordy phrasing.
-      # Meaning-bearing words (could, might, will) stay; only padding goes.
+      # Preserve limits, negation, modality and intensity (only, just, very).
       CONCISE = {
         "en" => [
           [/\A(?:certainly|of course|absolutely|great question|sure thing|good question)[!,.]\s*/i, ""],
           [/\b(?:in summary|notably|importantly|it is worth noting that|it's worth noting that|needless to say),?\s*/i, ""],
-          [/\b(?:basically|actually|really|literally|simply|just|very|quite)\s+/i, ""],
+          [/\b(?:basically|really)\s+/i, ""],
           [/\bin order to\b/i, "to"], [/\bdue to the fact that\b/i, "because"],
           [/\bat this point in time\b/i, "now"], [/\ba number of\b/i, "several"],
           [/,?\s*(?:as a result|for this reason|accordingly|in effect)\./i, "."],
         ],
         "nb" => [
-          [/\b(?:egentlig|faktisk|liksom|bare|veldig)\s+/i, ""],
+          [/\b(?:liksom)\s+/i, ""],
           [/\bfor å kunne\b/i, "for å"],
         ],
       }.freeze
@@ -105,15 +105,19 @@ module Master
         "en" => { "ms" => %w[millisecond milliseconds], "s" => %w[second seconds],
                   "KB" => %w[kilobyte kilobytes], "MB" => %w[megabyte megabytes],
                   "GB" => %w[gigabyte gigabytes], "TB" => %w[terabyte terabytes],
+                  "KiB" => %w[kibibyte kibibytes], "MiB" => %w[mebibyte mebibytes],
+                  "GiB" => %w[gibibyte gibibytes], "TiB" => %w[tebibyte tebibytes],
                   "Hz" => %w[hertz hertz], "kHz" => %w[kilohertz kilohertz],
                   "dB" => %w[decibel decibels], "px" => %w[pixel pixels], "%" => %w[percent percent] },
         "nb" => { "ms" => %w[millisekund millisekunder], "s" => %w[sekund sekunder],
                   "KB" => %w[kilobyte kilobyte], "MB" => %w[megabyte megabyte],
                   "GB" => %w[gigabyte gigabyte], "TB" => %w[terabyte terabyte],
+                  "KiB" => %w[kibibyte kibibyte], "MiB" => %w[mebibyte mebibyte],
+                  "GiB" => %w[gibibyte gibibyte], "TiB" => %w[tebibyte tebibyte],
                   "Hz" => %w[hertz hertz], "kHz" => %w[kilohertz kilohertz],
                   "dB" => %w[desibel desibel], "px" => %w[piksel piksler], "%" => %w[prosent prosent] },
       }.freeze
-      UNIT_RE = /(?<![\w.])(\d+(?:[.,]\d+)?)\s?(ms|kHz|Hz|KB|MB|GB|TB|dB|px|s|%)(?![A-Za-z])/
+      UNIT_RE = /(?<![\w.])(\d+(?:[.,]\d+)?)\s?(ms|kHz|Hz|KiB|MiB|GiB|TiB|KB|MB|GB|TB|dB|px|s|%)(?![A-Za-z])/
 
       ABBREVIATIONS = {
         "en" => { /\be\.g\./i => "for example", /\bi\.e\./i => "that is", /\bvs\./i => "versus",
@@ -135,7 +139,9 @@ module Master
           next match if number.match?(DATE_DOTTED)
 
           spoken = number.split(".").join(" #{words[:point]} ")
-          Regexp.last_match(1) ? "#{words[:version]} #{spoken}" : spoken
+          prefix = Regexp.last_match(1)
+          named = Regexp.last_match.pre_match.match?(/\b#{Regexp.escape(words[:version])}\s+\z/i)
+          prefix && !named ? "#{words[:version]} #{spoken}" : spoken
         end
       end
 

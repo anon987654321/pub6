@@ -199,10 +199,10 @@ def local_dodge_burn(image, region)
   x, y = Vips::Image.xyz(source.width, source.height).cast(:float).bandsplit
   dx = (x / [source.width - 1, 1].max - cx) / rx
   dy = (y / [source.height - 1, 1].max - cy) / ry
-  inside = 1 - (dx * dx + dy * dy)
+  inside = (dx * dx + dy * dy) * -1 + 1
   edge = (inside > 0).ifthenelse(inside, 0)
-  weight = edge * edge * (3 - 2 * edge)
-  gain = 1 + weight * ((2.0**stops) - 1)
+  weight = edge * edge * (edge * -2 + 3)
+  gain = weight * ((2.0**stops) - 1) + 1
   linear = source.colourspace("scrgb") * gain.bandjoin([gain, gain])
   graded = clamp01(linear).colourspace("srgb").cast(source.format)
   (weight > 0).ifthenelse(graded, source)

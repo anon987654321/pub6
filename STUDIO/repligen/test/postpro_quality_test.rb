@@ -10,6 +10,9 @@ require_relative "minitest_helper"
 require_relative "../../postpro/lib/quality_analyzer"
 require_relative "../../postpro/lib/spectral"
 require_relative "../../postpro/lib/effects_finish"
+require_relative "../../postpro/lib/hd"
+require_relative "../../postpro/lib/tonemap"
+require_relative "../../postpro/lib/contact_sheet"
 
 class TestPostproQualityAnalyzer < Minitest::Test
 
@@ -24,6 +27,28 @@ class TestPostproQualityAnalyzer < Minitest::Test
       [red, green, blue].pack("C*"), 1, 1, 3, :uchar
     ).copy(interpretation: :srgb)
     Postpro::QualityAnalyzer.report_image(image)
+  end
+
+  def test_contact_sheet_preserves_landscape_and_portrait_frames
+    Dir.mktmpdir do |dir|
+      paths = [[320, 200], [200, 320]].map.with_index do |(width, height), index|
+        path = File.join(dir, "#{index}.png")
+        Vips::Image.black(width, height).new_from_image([90, 120, 150]).write_to_file(path)
+        path
+      end
+      takes = paths.map.with_index { |path, i| { path: path, take: i + 1, look: "soft & quiet" } }
+      cells = takes.map { |entry| contact_cell(entry) }
+      assert_equal [480, 480], cells.map(&:width)
+      assert_equal cells.first.height, cells.last.height
+      assert_operator cells.first.height, :>, 720
+      assert_equal [90, 120, 150], cells.first.getpoint(240, 360)
+      assert_equal [90, 120, 150], cells.last.getpoint(240, 360)
+      assert_equal 968, contact_sheet_image(takes).width
+      long = contact_label("03: " + "unusually long caption " * 15, 480)
+      assert_equal 480, long.width
+      assert_operator long.height, :>, 25
+      assert_operator long.max, :>, 17
+    end
   end
 
   def test_local_print_changes_center_but_preserves_outside_pixels

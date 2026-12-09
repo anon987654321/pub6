@@ -76,6 +76,8 @@ class TestVoiceSpeech < Minitest::Test
     assert_equal "It could break, so we rebuilt it to be safe.",
                  shaping.concise("Certainly! It could really break, so we basically rebuilt it in order to be safe.", "en")
     assert_equal "We stopped because it might fail.", shaping.concise("We stopped due to the fact that it might fail.", "en")
+    assert_equal "Just one very small file.", shaping.concise("Just one very small file.", "en")
+    assert_equal "Bare én fil, faktisk.", shaping.concise("Bare én fil, faktisk.", "nb")
   end
 
   def test_production_refuses_before_dependency_discovery

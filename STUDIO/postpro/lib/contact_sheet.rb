@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "cgi"
+
 # The contact sheet is on by default: a family of ten is judged side by side,
 # not by opening ten files. POSTPRO_CONTACT=0 leaves it out.
 def contact_sheet? = ENV.fetch("POSTPRO_CONTACT", "1") != "0"
@@ -28,10 +30,12 @@ end
 CONTACT_TILE = [480, 720].freeze
 CONTACT_ACROSS = 5
 CONTACT_BACKGROUND = [17, 17, 17].freeze
+CONTACT_GAP = 8
+CONTACT_PADDING = 12
 
 # One picture of the whole family: every take tiled in draw order with its
 # number and look beneath it, written beside the source like every render and
-# carrying a sidecar, so the next run of that source retires it with the rest.
+# carrying a sidecar. Previous sheets and takes remain intact.
 def write_contact_sheet(file)
   takes = family_takes(file)
   return if takes.size < 2
@@ -59,15 +63,18 @@ end
 
 def contact_sheet_image(takes)
   cells = takes.map { |entry| contact_cell(entry) }
-  Vips::Image.arrayjoin(cells, across: [CONTACT_ACROSS, cells.size].min, shim: 6,
+  Vips::Image.arrayjoin(cells, across: [CONTACT_ACROSS, cells.size].min, shim: CONTACT_GAP,
                                background: CONTACT_BACKGROUND, valign: :low)
 end
 
 # A take's tile with its caption strip beneath it.
 def contact_cell(entry)
-  tile = rgb_bands(Vips::Image.thumbnail(entry[:path], CONTACT_TILE.first, height: CONTACT_TILE.last))
-  caption = format("%02d  %s", entry[:take], entry[:look].tr("_", " "))
-  tile.join(contact_label(caption, tile.width), :vertical, expand: true, background: CONTACT_BACKGROUND)
+  width, height = CONTACT_TILE
+  image = rgb_bands(Vips::Image.thumbnail(entry[:path], width, height: height))
+  tile = image.embed((width - image.width) / 2, (height - image.height) / 2, width, height,
+                     extend: :background, background: CONTACT_BACKGROUND)
+  caption = format("%02d: %s", entry[:take], entry[:look].tr("_", " "))
+  tile.join(contact_label(caption, width), :vertical, expand: true, background: CONTACT_BACKGROUND)
 end
 
 def write_contact_sidecar(file, output:, takes:)
@@ -86,8 +93,9 @@ end
 # A caption strip as wide as its tile. libvips draws text through Pango; a build
 # without it still gets a sheet, captionless, rather than no sheet.
 def contact_label(caption, width)
-  text = Vips::Image.text(caption, dpi: 96, font: "sans 14")
-  mask = text.embed(10, 8, width, text.height + 16)
+  text = Vips::Image.text(CGI.escapeHTML(caption), dpi: 96, font: "sans 14",
+                          width: width - 2 * CONTACT_PADDING, wrap: :word_char)
+  mask = text.embed(CONTACT_PADDING, CONTACT_PADDING, width, text.height + 2 * CONTACT_PADDING)
   mask.ifthenelse([230, 230, 230], CONTACT_BACKGROUND, blend: true)
 rescue Vips::Error
   (Vips::Image.black(width, 1) + CONTACT_BACKGROUND).cast(:uchar)
