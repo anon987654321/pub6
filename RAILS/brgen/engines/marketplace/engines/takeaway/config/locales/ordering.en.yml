@@ -1,6 +1,7 @@
 ---
 en:
   takeaway:
+    basket_changed: "Your basket has changed. Check the available dishes and quantities, then try again."
     quantity_add: "Add one %{name}"
     quantity_remove: "Remove one %{name}"
     review_basket: "Review basket"
