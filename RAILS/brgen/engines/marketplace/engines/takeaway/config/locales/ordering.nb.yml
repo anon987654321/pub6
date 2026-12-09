@@ -1,6 +1,7 @@
 ---
 nb:
   takeaway:
+    basket_changed: "Handlekurven har endret seg. Sjekk tilgjengelige retter og antall, og prøv igjen."
     quantity_add: "Legg til én %{name}"
     quantity_remove: "Fjern én %{name}"
     review_basket: "Se handlekurven"
