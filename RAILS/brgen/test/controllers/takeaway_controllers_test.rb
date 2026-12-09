@@ -113,6 +113,32 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "only the kitchen owner manages dish options" do
+    sign_in_as(@diner)
+    assert_no_difference -> { Takeaway::ItemOption.count } do
+      post takeaway.restaurant_menu_item_item_options_path(@restaurant, @soup),
+           params: { item_option: { name: "Aioli", kind: "sauce", price_cents: 1500 } }
+    end
+    assert_response :not_found
+
+    sign_in_as(@owner)
+    assert_difference -> { Takeaway::ItemOption.count }, 1 do
+      post takeaway.restaurant_menu_item_item_options_path(@restaurant, @soup),
+           params: { item_option: { name: "Aioli", kind: "sauce", price_cents: 1500 } }
+    end
+    option = @soup.item_options.find_by!(name: "Aioli")
+    sign_in_as(@diner)
+    get takeaway.restaurant_path(@restaurant)
+    assert_select "input[name=?][form=?]", "takeaway_order[options][#{@soup.id}][]", "takeaway-menu-order"
+    delete takeaway.restaurant_menu_item_item_option_path(@restaurant, @soup, option)
+    assert_response :not_found
+    assert option.reload.available?
+
+    sign_in_as(@owner)
+    delete takeaway.restaurant_menu_item_item_option_path(@restaurant, @soup, option)
+    assert_not option.reload.available?
+  end
+
   test "removing a dish with order history preserves the original receipt" do
     order = place_takeaway_order!(restaurant: @restaurant, user: @diner, item: @soup)
     line = order.order_items.first
