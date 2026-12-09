@@ -224,12 +224,19 @@ module Master
     end
 
     def self.dependency_structure(structure, identities)
-      present = identities.select { |_, digest| digest }.to_h
+      inventory = identities.to_h
+      missing = []
       edges = structure.flat_map do |path, observed|
         observed.fetch(:requires).filter_map do |_, name, _|
           relative = Pathname.new(File.join(File.dirname(path), name)).cleanpath.to_s
-          target = [relative, "#{relative}.rb"].find { |candidate| present.key?(candidate) }
-          [path, target] if target
+          targets = [relative, "#{relative}.rb"]
+          target = targets.find { |candidate| inventory[candidate] }
+          if target
+            [path, target]
+          else
+            targets.each { |candidate| missing << [path, candidate] if inventory.key?(candidate) }
+            nil
+          end
         end
       end.uniq.sort
       graph = structure.keys.to_h { |path| [path, []] }
@@ -241,6 +248,7 @@ module Master
         observed.fetch(:late).map { |kind, name, line| [path, line, kind, name] }
       end.sort
       { local_dependencies: edges, dependency_cycles: cycles, late_requires: late, method_clones: method_clones(structure),
+        missing_local_dependencies: missing.uniq.sort,
         unparsed_ruby: structure.reject { |_, observed| observed.fetch(:parsed) }.keys.sort }
     end
 

@@ -378,6 +378,7 @@ module Master
         "Identical-content groups touching this owner: #{JSON.generate(relevant)}\n" \
         "Single-child directories touching this owner: #{JSON.generate(directories)}\n" \
         "Literal local dependencies: #{JSON.generate(Array(observation[:local_dependencies]).select { |edge| (edge & chunk).any? })}\n" \
+        "Literal references to missing admitted paths: #{JSON.generate(Array(observation[:missing_local_dependencies]).select { |edge| (edge & chunk).any? })}\n" \
         "Literal dependency cycles: #{JSON.generate(Array(observation[:dependency_cycles]).select { |cycle| (cycle & chunk).any? })}\n" \
         "Matching nontrivial Ruby method shapes (review leads, not equivalence): #{JSON.generate(Array(observation[:method_clones]).select { |group| group.any? { |path, *| chunk.include?(path) } })}\n" \
         "Late top-level requires (ordering leads, not violations): #{JSON.generate(Array(observation[:late_requires]).select { |path, *| chunk.include?(path) })}\n" \
@@ -581,6 +582,10 @@ module Master
       return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
       return result("INCONCLUSIVE", "unadmitted paths: #{@unadmitted.join(', ')}") if @unadmitted.any?
       evidence = @ledger.since(@first_receipt)
+      dangling = Array(architecture[:missing_local_dependencies]).select { |_, target| evidence.removed_paths.include?(target) }
+      if dangling.any?
+        return result("INCONCLUSIVE", "removed source still has literal callers: #{dangling.map { |from, to| "#{from} -> #{to}" }.join(', ')}")
+      end
       gap = evidence.integration_gap
       return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}") if gap
 

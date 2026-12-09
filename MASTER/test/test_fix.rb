@@ -199,6 +199,27 @@ class TestFix < Minitest::Test
     refute Master::Scan.ruby_structure("a.rb", "class").fetch(:parsed)
   end
 
+  def test_removed_source_with_a_literal_caller_cannot_pass
+    File.write(File.join(@dir, "b.rb"), "require_relative 'a'\nrequire_relative 'outside_scope'\n")
+    digest = Digest::SHA256.file(File.join(@dir, "a.rb")).hexdigest
+    File.unlink(File.join(@dir, "a.rb"))
+    @ledger.record(tool: "remove", target: "a.rb", before: digest, ok: true)
+    paths = %w[a.rb b.rb]
+    remaining = Master::Scan.new(paths, root: @dir, removed: ["a.rb"]).run([])
+    architecture = remaining.measure.fetch(:architecture)
+    assert_empty remaining.skipped
+    assert_equal [%w[b.rb a.rb]], architecture.fetch(:missing_local_dependencies)
+    runner = fix
+    runner.instance_variable_set(:@first_receipt, 0)
+    runner.instance_variable_set(:@unadmitted, [])
+    outcome = runner.send(:verdict, ["a.rb"], true, remaining, [], nil, architecture)
+    assert_equal "INCONCLUSIVE", outcome.status
+    assert_includes outcome.reason, "b.rb -> a.rb"
+    File.write(File.join(@dir, "b.rb"), "x = 1\n")
+    after = Master::Scan.new(paths, root: @dir, removed: ["a.rb"]).run([])
+    assert_empty after.measure.fetch(:architecture).fetch(:missing_local_dependencies)
+  end
+
   def test_method_clone_leads_retain_literals_and_ignore_coordinates
     a = "def clean(value)\n  normalized = value.to_s.strip\n  return nil if normalized.empty?\n  normalized.downcase\nend\n"
     b = "# Why.\n\n" + a.sub("def clean", "def normalize")
