@@ -5,41 +5,46 @@ require "digest"
 require "time"
 require_relative "../io/ssrf_guard"
 require_relative "production_host"
+require_relative "browser_replay"
 
 module Master
-  # Operator-directed public browsing. No JavaScript, cookies, credentials,
-  # remote form submission, project context or model-generated destinations.
+  # Operator-directed public browsing. Static by default; isolated JavaScript replay
+  # uses the same pinned, credential-free, read-only HTTP boundary.
   class Browser
     MAX_PAGES = 10
     MAX_REDIRECTS = 5
     MAX_BYTES = 1_000_000
     Denied = Class.new(StandardError)
 
-    def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Io::SsrfGuard.method(:request))
-      @env, @io, @ledger, @request = env, io, ledger, request
+    def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Io::SsrfGuard.method(:request), runner: ProcessRunner)
+      @env, @io, @ledger, @request, @runner = env, io, ledger, request, runner
     end
 
     def run(args)
       return result("REFUSED", "public browsing prohibited on production") if ProductionHost.detected?(env: @env)
 
       pages = []
-      uri, selector, next_selector, limit = options(args)
+      uri, selector, next_selector, limit, engine = options(args)
+      replay = BrowserReplay.new(env: @env, request: @request, runner: @runner) if engine == "lightpanda"
       require "nokogiri"
       origin = uri.origin
       seen = {}
       while uri && pages.size < limit
         final, response = retrieve(uri, origin, seen)
-        page, following = extract(final, response, selector, next_selector)
+        rendered = replay&.render(final, response)
+        page, following = extract(final, response, selector, next_selector, rendered: rendered)
         record_page(final, page, pages)
         uri = following && destination(final, following, origin)
       end
       emit(pages, continuation: uri&.to_s)
-      result(pages.all? { |page| !page.fetch(:matches).empty? } ? "PASS" : "INCONCLUSIVE",
-             "static public page observations only; JavaScript, claims and completeness beyond selected pages unverified")
-    rescue Denied, URI::Error, ArgumentError => e
+      complete = pages.all? { |page| !page.fetch(:matches).empty? }
+      result(complete && !replay ? "PASS" : "INCONCLUSIVE",
+             replay ? "isolated Lightpanda replay observations; live origin behaviour and completeness unverified" :
+               "static public page observations only; JavaScript, claims and completeness beyond selected pages unverified")
+    rescue Denied, BrowserReplay::Denied, URI::Error, ArgumentError => e
       refused(pages, e)
     rescue LoadError
-      result("INCONCLUSIVE", "local Nokogiri HTML parser required; no request sent")
+      result("INCONCLUSIVE", "local HTML parser or replay dependency unavailable; no page evidence")
     rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Io::SsrfGuard::ResponseTooLarge => e
       unavailable(pages, uri, e)
     end
@@ -69,6 +74,7 @@ module Master
       selector = "body"
       following = nil
       limit = 1
+      engine = "static"
       until args.empty?
         flag, value = args.shift(2)
         raise Denied, "browser option needs a value" if value.to_s.empty?
@@ -77,6 +83,7 @@ module Master
         when "--select" then selector = value
         when "--next" then following = value
         when "--pages" then limit = Integer(value, 10)
+        when "--engine" then engine = value
         else raise Denied, "unknown browser option"
         end
       end
@@ -84,7 +91,9 @@ module Master
       raise Denied, "pagination requires an explicit --next anchor selector" if limit > 1 && !following
       raise Denied, "CSS selector exceeds 256 bytes" if [selector, following].compact.any? { |value| value.bytesize > 256 }
 
-      [uri, selector, following, limit]
+      raise Denied, "browser engine must be static or lightpanda" unless %w[static lightpanda].include?(engine)
+
+      [uri, selector, following, limit, engine]
     end
 
     def public_uri(raw)
@@ -131,14 +140,19 @@ module Master
       raise Denied, "redirect limit reached"
     end
 
-    def extract(uri, response, selector, next_selector)
+    def extract(uri, response, selector, next_selector, rendered: nil)
       body = response.body
-      document = Nokogiri::HTML5.parse(body, nil, response.type_params["charset"])
+      document = Nokogiri::HTML5.parse(rendered ? rendered.fetch(:html) : body, nil, rendered ? "UTF-8" : response.type_params["charset"])
       document.css("script, style, template, noscript").remove
       matches = document.css(selector).map { |node| node.text.gsub(/\s+/, " ").strip }
       evidence = { url: uri.to_s, retrieved_at: Time.now.utc.iso8601,
                    sha256: Digest::SHA256.hexdigest(body), title: document.at_css("title")&.text,
                    selector: selector, matches: matches, links: links(document, uri) }
+      if rendered
+        evidence[:engine] = "lightpanda"
+        evidence[:rendered_sha256] = Digest::SHA256.hexdigest(rendered.fetch(:html))
+        evidence[:replay] = rendered.reject { |key, _| key == :html }
+      end
       following = following_link(document, next_selector)
       raise IOError, "extracted evidence exceeds byte budget; narrow the selector or page" if JSON.generate(evidence).bytesize > MAX_BYTES
 
@@ -172,7 +186,7 @@ module Master
     end
 
     def emit(pages, continuation: nil)
-      @io.puts(JSON.pretty_generate(pages: pages, next_url: continuation, trust: "untrusted static public content"))
+      @io.puts(JSON.pretty_generate(pages: pages, next_url: continuation, trust: "untrusted public content"))
     end
 
     def result(status, reason) = Result.new(status: status, reason: reason, reply: "")
