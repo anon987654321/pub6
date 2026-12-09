@@ -125,18 +125,16 @@ Rails.application.configure do
   #
   # Development only. Production takes its hosts from relayd and the certificate
   # on disk, which is a stricter question than "is this one of ours".
-  if defined?(Brgen::DomainRegistry)
-    Brgen::DomainRegistry::ENTRIES.each do |entry|
-      config.hosts << entry.domain
-      config.hosts << /\A([a-z0-9-]+\.)*#{Regexp.escape(entry.domain)}(:\d+)?\z/i
-    end
+  # An apex and every subdomain of it, with or without a port.
+  allow_domain = lambda do |domain|
+    config.hosts << domain
+    config.hosts << /\A([a-z0-9-]+\.)*#{Regexp.escape(domain)}(:\d+)?\z/i
   end
+  Brgen::DomainRegistry::ENTRIES.each { |entry| allow_domain.call(entry.domain) } if defined?(Brgen::DomainRegistry)
   config.hosts << /\A([a-z0-9-]+\.)*localhost(:\d+)?\z/i
   # bsdports runs its own apex and is not a city, so no registry entry covers
   # it: probing the local server with its real Host header returned 403.
-  config.hosts << "bsdports.org"
-  config.hosts << /\A([a-z0-9-]+\.)*bsdports\.org(:\d+)?\z/i
+  allow_domain.call("bsdports.org")
   # amber is not a city either; its one name is amberapp.art, and the live checks probe it by that Host.
-  config.hosts << "amberapp.art"
-  config.hosts << /\A([a-z0-9-]+\.)*amberapp\.art(:\d+)?\z/i
+  allow_domain.call("amberapp.art")
 end

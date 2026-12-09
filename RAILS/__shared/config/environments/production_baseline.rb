@@ -14,29 +14,10 @@ def apply_production_baseline(config, hosts:, mailer_host: nil, vapid_note: nil,
   config.eager_load = true
   config.consider_all_requests_local = false
   config.action_controller.perform_caching = true
-  config.public_file_server.enabled = true
-  # Not a year on everything under public/. Propshaft serves the fingerprinted
-  # assets and sets its own immutable caching on them; this header reached the
-  # rest of the tree too — robots.txt, manifest.json, the service worker — and
-  # those are the files whose whole job is to change. A stale service worker is
-  # a client pinned to an old build for as long as the cache holds.
-  config.public_file_server.headers = { "cache-control" => "public, max-age=#{1.hour.to_i}" }
-  config.active_storage.service = :local
 
-  # Optional global CDN for Propshaft assets (e.g. https://cdn.example.com).
-  # Unset = serve from origin via public_file_server (OpenBSD/relayd). Never
-  # force_ssl here — TLS terminates at relayd (see production checks).
-  cdn_asset_host = ENV["CDN_ASSET_HOST"].to_s.strip
-  config.asset_host = cdn_asset_host if cdn_asset_host.present?
-
-  config.assume_ssl = true
-  config.force_ssl = false
-
+  apply_serving_baseline(config)
   apply_observability_baseline(config)
-
-  if vapid_note
-    warn vapid_note if defined?(Rails) && Rails.env.production?
-  end
+  warn vapid_note if vapid_note && defined?(Rails) && Rails.env.production?
 
   config.active_support.report_deprecations = false
   # Compressed, because on vm23 the scarce resource is memory and the spare one
@@ -67,6 +48,27 @@ def apply_production_baseline(config, hosts:, mailer_host: nil, vapid_note: nil,
   }
 end
 
+# Static files, assets and TLS. relayd terminates TLS in front of every app.
+def apply_serving_baseline(config)
+  config.public_file_server.enabled = true
+  # Not a year on everything under public/. Propshaft serves the fingerprinted
+  # assets and sets its own immutable caching on them; this header reached the
+  # rest of the tree too — robots.txt, manifest.json, the service worker — and
+  # those are the files whose whole job is to change. A stale service worker is
+  # a client pinned to an old build for as long as the cache holds.
+  config.public_file_server.headers = { "cache-control" => "public, max-age=#{1.hour.to_i}" }
+  config.active_storage.service = :local
+
+  # Optional global CDN for Propshaft assets (e.g. https://cdn.example.com).
+  # Unset = serve from origin via public_file_server (OpenBSD/relayd). Never
+  # force_ssl here — TLS terminates at relayd (see production checks).
+  cdn_asset_host = ENV["CDN_ASSET_HOST"].to_s.strip
+  config.asset_host = cdn_asset_host if cdn_asset_host.present?
+
+  config.assume_ssl = true
+  config.force_ssl = false
+end
+
 # Logging and timing: what an operator on vm23 reads when a page is slow.
 def apply_observability_baseline(config)
   config.log_tags = [ :request_id ]
@@ -81,9 +83,7 @@ def apply_observability_baseline(config)
   config.server_timing = true
 end
 
-# Extracted from apply_production_baseline rather than inlined: the method-length
-# ratchet asks for a split before a bigger number, and mail delivery plus URL
-# generation is one subject.
+# Mail delivery and URL generation: one host serves both.
 def apply_mail_and_url_baseline(config, mailer_host)
   # One value, two consumers. action_mailer.default_url_options only reaches
   # ActionMailer; anything generating a URL through Rails.application.routes —
