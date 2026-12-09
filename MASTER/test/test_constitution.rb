@@ -11,6 +11,12 @@ class TestConstitution < Minitest::Test
     @text = File.read(@path, encoding: "UTF-8")
   end
 
+  def test_evidence_review_order_follows_governing_law_order
+    constitution = Master::Constitution.load
+    assert_equal constitution.law_ids, constitution.evidence_guide.keys
+    assert_equal constitution.data.fetch("identity").fetch("golden_law"), constitution.data.fetch("absolute").keys.first
+  end
+
   def test_structural_elegance_is_governing_and_propagated
     constitution = Master::Constitution.load
     assert_includes constitution.law_ids, "STRUCTURAL_ELEGANCE"

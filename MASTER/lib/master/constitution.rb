@@ -191,7 +191,8 @@ module Master
           raise ArgumentError, "invalid evidence guide for #{id}"
         end
       end
-      @evidence_guide = rows
+      # The constitution, not the storage order of its evidence map, orders review.
+      @evidence_guide = law_ids.to_h { |id| [id, rows.fetch(id)] }
     rescue Psych::Exception => e
       raise ArgumentError, "invalid law evidence guide: #{e.message}"
     end

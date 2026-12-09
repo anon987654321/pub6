@@ -173,6 +173,32 @@ class TestFix < Minitest::Test
     assert_equal measured, Master::Scan.architecture(identities.reverse)
   end
 
+  def test_literal_dependency_cycles_and_late_requires_are_architecture_leads
+    File.write(File.join(@dir, "a.rb"), "require_relative 'b'\nclass A; end\nrequire 'json'\n")
+    File.write(File.join(@dir, "b.rb"), "require_relative('a')\nrequire_relative name\n")
+    scan = Master::Scan.new(%w[a.rb b.rb], root: @dir).run([])
+    architecture = scan.measure.fetch(:architecture)
+    assert_equal [%w[a.rb b.rb], %w[b.rb a.rb]], architecture.fetch(:local_dependencies)
+    assert_equal [%w[a.rb b.rb]], architecture.fetch(:dependency_cycles)
+    assert_equal [["a.rb", 3, "require", "json"]], architecture.fetch(:late_requires)
+    assert_empty scan.findings
+    File.write(File.join(@dir, "b.rb"), "x = 1\n")
+    after = Master::Scan.new(%w[a.rb b.rb], root: @dir).run([]).measure.fetch(:architecture)
+    assert_empty after.fetch(:dependency_cycles)
+  end
+
+  def test_literal_dependency_graph_ignores_dynamic_and_nested_loads
+    source = <<~RUBY
+      require_relative name
+      if enabled
+        require_relative "conditional"
+      end
+      require_relative "literal"
+    RUBY
+    assert_equal [["require_relative", "literal", 5]], Master::Scan.ruby_structure("a.rb", source).fetch(:requires)
+    refute Master::Scan.ruby_structure("a.rb", "class").fetch(:parsed)
+  end
+
   def test_bounded_cross_owner_duplicate_groups_share_write_scope
     paths = %w[MASTER/lib/master/a.rb MASTER/test/test_a.rb MASTER/tools/b.rb MASTER/tools/c.rb]
     runner = fix

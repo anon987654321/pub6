@@ -377,12 +377,15 @@ module Master
       "\nAdmitted architecture (signals, not deletion authority): #{JSON.generate(Scan.architecture_counts(observation))}\n" \
         "Identical-content groups touching this owner: #{JSON.generate(relevant)}\n" \
         "Single-child directories touching this owner: #{JSON.generate(directories)}\n" \
+        "Literal local dependencies: #{JSON.generate(Array(observation[:local_dependencies]).select { |edge| (edge & chunk).any? })}\n" \
+        "Literal dependency cycles: #{JSON.generate(Array(observation[:dependency_cycles]).select { |cycle| (cycle & chunk).any? })}\n" \
+        "Late top-level requires (ordering leads, not violations): #{JSON.generate(Array(observation[:late_requires]).select { |path, *| chunk.include?(path) })}\n" \
         "Inspect dependencies and distinct responsibilities; resolve real fragmentation or name the exact blocked structural repair.\n"
     end
 
     def architecture_growth?(observation)
       baseline = Scan.architecture_counts(@architecture_baseline)
-      Scan.architecture_counts(observation).any? { |key, count| count > baseline.fetch(key) }
+      Scan.architecture_counts(observation).any? { |key, count| count > baseline.fetch(key, count) }
     end
 
     def repair_scopes(files)
@@ -391,7 +394,8 @@ module Master
       # behavior and remove its former owner in the same admitted write scope.
       # Exact equality does not authorize removal; the council reviews it.
       grouped = []
-      Array(@architecture && @architecture[:identical_content]).each do |group|
+      leads = @architecture || {}
+      (Array(leads[:identical_content]) + Array(leads[:dependency_cycles])).each do |group|
         candidates = units.select { |_, paths| (paths & group).any? }
         next if candidates.size < 2 || candidates.values.sum(&:size) > MAX_SCOPE_FILES
 

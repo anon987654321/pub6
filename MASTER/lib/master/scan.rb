@@ -2,6 +2,9 @@
 
 require "open3"
 require "digest"
+require "ripper"
+require "pathname"
+require "tsort"
 
 module Master
   # Runs every applicable detector over a set of files. Nothing leaves the
@@ -50,6 +53,7 @@ module Master
       @findings = []
       @skipped = {}
       @detector_laws = {}
+      @structure = {}
     end
 
     # Only path-and-content detectors may use a mission-local cache.
@@ -67,16 +71,17 @@ module Master
           next
         end
 
-        identity = [@root, Digest::SHA256.hexdigest(text), laws] if cache
+        identity = [@root, Digest::SHA256.hexdigest(text), laws]
         observation = cache&.fetch(path, nil)
         unless observation && observation.first == identity
           applicable = laws.select { |law| law.applies?(path, text) }
           observation = [identity, applicable.map(&:principle).uniq.sort,
-                         applicable.flat_map { |law| law.check(path, text) }]
+                         applicable.flat_map { |law| law.check(path, text) }, self.class.ruby_structure(path, text)]
           cache[path] = observation if cache
         end
         @detector_laws[path] = observation[1].dup
         @findings.concat(observation[2].map(&:dup))
+        @structure[path] = [identity[1], observation[3]]
       end
       self
     end
@@ -99,7 +104,13 @@ module Master
           [path, nil]
         end
       end
-      { findings: findings.map(&:to_s).sort, identities: identities, bytes: bytes, architecture: self.class.architecture(identities) }
+      # Do not attach a stale syntax observation to changed bytes.
+      structure = identities.to_h.filter_map do |path, digest|
+        observed = @structure[path]
+        [path, observed.last] if observed && observed.first == digest && observed.last
+      end.to_h
+      { findings: findings.map(&:to_s).sort, identities: identities, bytes: bytes,
+        architecture: self.class.architecture(identities).merge(self.class.dependency_structure(structure, identities)) }
     end
 
     # One inventory, derived from observed identities. Exact equality is a
@@ -123,6 +134,73 @@ module Master
         single_child_directories: directories.select { |path| children.fetch(path).uniq.one? },
         identical_content: duplicates
       }
+    end
+
+    # Only literal, unconditional top-level requires are observed here.
+    # Dynamic Rails autoloading and conditional loads need semantic review.
+    def self.ruby_structure(path, text)
+      return unless path.end_with?(".rb") || %w[Gemfile Rakefile].include?(File.basename(path))
+
+      syntax = Ripper.sexp(text)
+      return { parsed: false, requires: [], late: [] } unless syntax
+
+      declarations = false
+      requires = []
+      late = []
+      syntax.fetch(1).each do |node|
+        declarations ||= %i[class module def defs].include?(node.first)
+        dependency = literal_require(node)
+        next unless dependency
+
+        requires << dependency if dependency.first == "require_relative"
+        late << dependency if declarations
+      end
+      { parsed: true, requires: requires, late: late }
+    end
+
+    def self.literal_require(node)
+      case node.first
+      when :command
+        token, args = node[1], node[2]
+      when :method_add_arg
+        return unless node.dig(1, 0) == :fcall && node.dig(2, 0) == :arg_paren
+
+        token, args = node.dig(1, 1), node.dig(2, 1)
+      else
+        return
+      end
+      return unless token&.first == :@ident && %w[require require_relative].include?(token[1])
+      return unless args&.first == :args_add_block && args[1].is_a?(Array) && args[1].one? && args[2] == false
+
+      literal = args[1].first
+      return unless literal.first == :string_literal && literal.dig(1, 0) == :string_content &&
+                    literal[1].size == 2 && literal.dig(1, 1, 0) == :@tstring_content
+
+      name = literal.dig(1, 1, 1)
+      return if name.empty? || name.include?("\\") || name.start_with?("/")
+
+      [token[1], name, token.dig(2, 0)]
+    end
+
+    def self.dependency_structure(structure, identities)
+      present = identities.select { |_, digest| digest }.to_h
+      edges = structure.flat_map do |path, observed|
+        observed.fetch(:requires).filter_map do |_, name, _|
+          relative = Pathname.new(File.join(File.dirname(path), name)).cleanpath.to_s
+          target = [relative, "#{relative}.rb"].find { |candidate| present.key?(candidate) }
+          [path, target] if target
+        end
+      end.uniq.sort
+      graph = structure.keys.to_h { |path| [path, []] }
+      edges.each { |from, to| (graph[from] ||= []) << to; graph[to] ||= [] }
+      cycles = TSort.strongly_connected_components(graph.method(:each_key), ->(node, &block) { graph.fetch(node).each(&block) })
+                    .select { |group| group.size > 1 || graph.fetch(group.first).include?(group.first) }
+                    .map(&:sort).sort
+      late = structure.flat_map do |path, observed|
+        observed.fetch(:late).map { |kind, name, line| [path, line, kind, name] }
+      end.sort
+      { local_dependencies: edges, dependency_cycles: cycles, late_requires: late,
+        unparsed_ruby: structure.reject { |_, observed| observed.fetch(:parsed) }.keys.sort }
     end
 
     def self.architecture_counts(observation)
