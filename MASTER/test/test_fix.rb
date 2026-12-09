@@ -867,7 +867,7 @@ class TestFix < Minitest::Test
         Master::Result.new(status: "INCONCLUSIVE", reason: "fixture unavailable", reply: "")
       end
       runtime = Object.new
-      runtime.define_singleton_method(:prepare, &prepare)
+      runtime.define_singleton_method(:prepare) { |**options| prepare.call(**options) }
       Master::LocalRuntime.stub(:new, runtime) do
         assert_equal "INCONCLUSIVE", cli.fix(["a.rb"]).status
       end
