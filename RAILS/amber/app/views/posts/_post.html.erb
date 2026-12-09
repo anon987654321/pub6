@@ -1,3 +1,5 @@
+<%# Public feeds and private feeds share this partial. Never render a locked body. %>
+<% if post.accessible_by?(Current.user) %>
 <%# The viewer's like, vote and delete are drawn fresh; only what every viewer
     sees is cached: the rendered body and the link embed. Keyed on the viewer,
     the whole card was a private copy per person per post. %>
@@ -57,3 +59,4 @@
       media: media,
       actions: post_actions,
       frame: false %>
+<% end %>

@@ -1,8 +1,10 @@
 <%# posts#show is public. The shared Article schema builds its URL from
     url_for(@post), which is already the public path, so it needs no override. %>
-<% content_for :title, strip_tags(@post.body.to_s).squish.truncate(80, separator: " ") %>
-<% content_for :description, strip_tags(@post.body.to_s).squish.truncate(160, separator: " ") %>
-<% content_for :json_ld, json_ld_for(@post, type: :article) %>
+<% unless @post.ppv? %>
+  <% content_for :title, strip_tags(@post.body.to_s).squish.truncate(80, separator: " ") %>
+  <% content_for :description, strip_tags(@post.body.to_s).squish.truncate(160, separator: " ") %>
+  <% content_for :json_ld, json_ld_for(@post, type: :article) %>
+<% end %>
 <%= turbo_stream_from @post %>
 <article id="<%= dom_id(@post) %>" class="post_reading_card post_show_reading">
   <div class="post_reading_layout">

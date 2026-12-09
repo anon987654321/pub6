@@ -8,6 +8,19 @@ require "test_helper"
 # show page uses. A short untitled body is the card's title instead, as plain
 # text, and is not shown twice (shared/_post_card).
 class PostCardBodyTest < ActionDispatch::IntegrationTest
+  def test_paid_content_is_not_disclosed_on_public_pages
+    owner = User.strict_loading(false).create!(email_address: "paid-post@example.test", password: "password")
+    locked = owner.posts.create!(body: "Private paid outfit secret", price_minor: 100)
+    [root_url, posts_url].each do |path|
+      get path
+      assert_response :success
+      refute_includes response.body, locked.body
+    end
+    get post_url(locked)
+    assert_response :not_found
+    refute_includes response.body, locked.body
+  end
+
   def test_a_short_untitled_body_is_the_title_as_plain_text
     post posts_url, params: { post: { body: "<p>Regnjakke-uke i <strong>Bergen</strong><script>alert(1)</script></p>",
                                       anonymous: true } }

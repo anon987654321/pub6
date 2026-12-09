@@ -13,7 +13,7 @@ module Shared
     extend ActiveSupport::Concern
 
     def index
-      xml = Rails.cache.fetch("sitemap/xml/#{request.host}", expires_in: sitemap_ttl) do
+      xml = Rails.cache.fetch("sitemap/xml/v2/#{request.host}", expires_in: sitemap_ttl) do
         Shared::SitemapBuilder.render(sitemap_entries)
       end
       render xml:

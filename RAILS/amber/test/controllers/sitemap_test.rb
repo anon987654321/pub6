@@ -14,6 +14,7 @@ class SitemapTest < ActionDispatch::IntegrationTest
     hidden = member("hidden-#{SecureRandom.hex(4)}@example.test")
     @hidden_profile = hidden.create_creator_profile!(handle: "hid#{SecureRandom.hex(3)}", display_name: "Hidden")
     @post = Post.create!(user: owner, body: "Ny jakke")
+    @locked = Post.create!(user: owner, body: "Private paid content", price_minor: 100)
   end
 
   # The demo account may already be seeded in the test database.
@@ -35,6 +36,7 @@ class SitemapTest < ActionDispatch::IntegrationTest
     assert_includes listed, demo_wardrobe_item_url(@garment)
     assert_includes listed, posts_url
     assert_includes listed, post_url(@post)
+    assert_not_includes listed, post_url(@locked)
   end
 
   test "the sitemap lists public creator profiles and no hidden ones" do

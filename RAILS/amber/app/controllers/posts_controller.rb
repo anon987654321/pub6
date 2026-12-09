@@ -15,6 +15,12 @@ class PostsController < ApplicationController
   end
 
   def show
+    return head :not_found unless @post.accessible_by?(Current.user)
+
+    if @post.ppv?
+      response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+      response.headers["Cache-Control"] = "private, no-store"
+    end
     @comments = @post.root_comments
     @comment = Comment.new
     # A Turbo prefetch on hover or a crawler is not a reader; bsdports skips
@@ -54,6 +60,8 @@ class PostsController < ApplicationController
   end
 
   def like
+    return head :not_found unless @post.accessible_by?(Current.user)
+
     liked = @post.like!(Current.user)
     @post.broadcast_live_counts if liked
     @post.record_activity!("AmberPostLiked", source_vertical: "amber")

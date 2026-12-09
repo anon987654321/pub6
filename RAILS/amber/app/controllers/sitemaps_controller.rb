@@ -33,7 +33,7 @@ class SitemapsController < ApplicationController
   end
 
   def post_entries
-    Post.order(updated_at: :desc).limit(2_000).map do |post|
+    Post.publicly_readable.order(updated_at: :desc).limit(2_000).map do |post|
       entry(post_url(post), lastmod: post.updated_at, changefreq: "monthly", priority: "0.5")
     end
   end

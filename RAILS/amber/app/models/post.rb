@@ -31,7 +31,8 @@ class Post < ApplicationRecord
                    .select("COUNT(*)")
     select("posts.*, (#{count.to_sql}) AS feed_comment_count")
   }
-  scope :public_feed, -> { recent.with_feed_comment_count }
+  scope :publicly_readable, -> { where(price_minor: nil).or(where(price_minor: ..0)) }
+  scope :public_feed, -> { publicly_readable.recent.with_feed_comment_count }
 
   # Shared::Commentable remains the fallback for individual records;
   # feed relations carry a correlated count projection to avoid N+1 reads.
