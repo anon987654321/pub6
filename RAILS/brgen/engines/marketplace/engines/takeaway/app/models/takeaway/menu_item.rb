@@ -6,6 +6,7 @@ class Takeaway::MenuItem < ApplicationRecord
 
   belongs_to :restaurant, class_name: "Takeaway::Restaurant"
   belongs_to :menu_category, class_name: "Takeaway::MenuCategory", optional: true
+  has_many :item_options, class_name: "Takeaway::ItemOption", dependent: :destroy
   has_one_attached :photo
   process_media_variants :photo, variants: {
     thumb: { resize_to_limit: [ 320, 320 ], format: :webp },
@@ -31,6 +32,22 @@ class Takeaway::MenuItem < ApplicationRecord
   scope :available, -> { where(available: true) }
 
   def price_display = Shared::MoneyDisplay.format(price_cents)
+
+  # Choices are optional. One sauce, distinct toppings and extras; every
+  # selected id must belong to this dish and still be offered by the kitchen.
+  # nil means invalid, [] means no extras. Never accept a price from the diner.
+  def option_snapshot(ids)
+    return [] if ids.nil? || ids == []
+    return unless ids.is_a?(Array) && ids.size <= 20
+
+    keys = ids.map(&:to_s)
+    return unless keys.all? { |key| key.match?(/\A[1-9][0-9]{0,18}\z/) } && keys.uniq.size == keys.size
+
+    options = Takeaway::ItemOption.available.where(menu_item_id: id, id: keys).order(:id).to_a
+    return unless options.size == keys.size && options.count { |option| option.kind == "sauce" } <= 1
+
+    options.map(&:snapshot)
+  end
   # tracks_activity actor — runs in an after_commit on a menu item loaded by id,
   # where `restaurant&.user` was a lazy read. See Shared::StrictSafeAssociations.
   def restaurant_owner = strict_safe(:restaurant)&.owner
