@@ -3,8 +3,8 @@
 require "tmpdir"
 require "digest"
 require "json"
-require_relative "minitest_helper"
-require_relative "../../dilla/dilla"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../dilla"
 
 class TestDillaRenderAudit < Minitest::Test
   def write_fixture(directory)

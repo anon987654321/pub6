@@ -4,8 +4,8 @@
 # estimate and steers hot renders back toward the genre's reference. Both
 # halves of that claim get counted arithmetic here, because a master that
 # quietly bricks everything into the red is no master.
-require_relative "minitest_helper"
-require_relative "../../dilla/dilla"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../dilla"
 
 class TestDillaLoudness < Minitest::Test
   def mix_of(sine_hz, amplitude, seconds)

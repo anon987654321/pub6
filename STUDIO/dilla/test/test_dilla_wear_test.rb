@@ -4,8 +4,8 @@
 # part of dilla whose arithmetic is invisible until you feed it a rig, so the
 # proof here feeds it directly and counts what changed. Every method a
 # capability promotion cites under Studio::AnalogCapabilities must live here.
-require_relative "minitest_helper"
-require_relative "../../dilla/dilla"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../dilla"
 
 class TestDillaWear < Minitest::Test
   def stereo(samples)

@@ -4,8 +4,8 @@
 # a quantizer's defects are inaudible until the grid is counted, so the
 # proof counts the grid. Every method a capability promotion cites under
 # Studio::AnalogCapabilities must live in a test like this one.
-require_relative "minitest_helper"
-require_relative "../../dilla/dilla"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../dilla"
 
 class TestDillaCrush < Minitest::Test
   def quantize(samples, bits)

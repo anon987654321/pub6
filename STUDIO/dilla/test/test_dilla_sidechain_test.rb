@@ -3,8 +3,8 @@
 # The sidechain battery: the Dilla duck is deliberately not a perfect DJ
 # sidechain — it breathes from real kick events on a 10 ms staircase, with a
 # capped linear release. The proof counts the staircase and the cap.
-require_relative "minitest_helper"
-require_relative "../../dilla/dilla"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../dilla"
 
 class TestDillaSidechain < Minitest::Test
   # The sidechain curve is indexed in milliseconds, so the proofs ride a mix

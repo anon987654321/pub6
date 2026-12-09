@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
-require_relative "../../postpro/constitution"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../constitution"
 
 class TestPostproCliContract < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)

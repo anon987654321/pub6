@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
-require_relative "../../postpro/lib/recipe"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../lib/recipe"
 
 class TestPostproRecipeCompat < Minitest::Test
   LEGACY_SAMPLE = {
@@ -18,7 +18,7 @@ class TestPostproRecipeCompat < Minitest::Test
   end
 end
 
-require_relative "../../postpro/constitution"
+require_relative "../constitution"
 
 class TestPostproConstitution < Minitest::Test
   def test_current_constitution_allows_an_unchanged_control_or_single_effect
@@ -37,10 +37,10 @@ class TestPostproConstitution < Minitest::Test
   end
 end
 
-require_relative "../../postpro/lib/pipeline"
-require_relative "../../postpro/lib/presets"
-require_relative "../../postpro/lib/presets_more"
-require_relative "../../postpro/lib/effects_finish"
+require_relative "../lib/pipeline"
+require_relative "../lib/presets"
+require_relative "../lib/presets_more"
+require_relative "../lib/effects_finish"
 
 class TestEditorialDevelopment < Minitest::Test
   def test_empty_recipe_returns_the_same_decoded_image_without_grading

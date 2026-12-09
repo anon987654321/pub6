@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 
 begin
-  require_relative "../../postpro/verify"
+  require_relative "../verify"
 rescue LoadError => error
   warn "skipping postpro verify tests: #{error.message}"
   return

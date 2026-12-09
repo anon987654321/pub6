@@ -6,13 +6,13 @@ begin
 rescue LoadError
   POSTPRO_VIPS_OK = false
 end
-require_relative "minitest_helper"
-require_relative "../../postpro/lib/quality_analyzer"
-require_relative "../../postpro/lib/spectral"
-require_relative "../../postpro/lib/effects_finish"
-require_relative "../../postpro/lib/hd"
-require_relative "../../postpro/lib/tonemap"
-require_relative "../../postpro/lib/contact_sheet"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../lib/quality_analyzer"
+require_relative "../lib/spectral"
+require_relative "../lib/effects_finish"
+require_relative "../lib/hd"
+require_relative "../lib/tonemap"
+require_relative "../lib/contact_sheet"
 
 class TestPostproQualityAnalyzer < Minitest::Test
 

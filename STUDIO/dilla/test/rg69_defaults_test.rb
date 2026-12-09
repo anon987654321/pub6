@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "json"
 
 # RG-69 is one HTML file with inline JavaScript and CSS, and a person meets it

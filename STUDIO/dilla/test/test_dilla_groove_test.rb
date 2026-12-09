@@ -3,8 +3,8 @@
 # The pocket battery: the performance engine's micro-timing is the reason a
 # Dilla render leans — kicks late, snares early, hats under, and MPC swing
 # sliding the off-16th toward the triplet. These are counted, not felt.
-require_relative "minitest_helper"
-require_relative "../../dilla/dilla"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../dilla"
 
 class TestDillaGroove < Minitest::Test
   def groove(swing: 54.0, profile: {}, performer: {})

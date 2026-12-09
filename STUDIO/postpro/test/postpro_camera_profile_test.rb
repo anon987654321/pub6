@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require "json"
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 
 Object.const_set(:CAMERA_PROFILES, {
   "canon" => {
@@ -13,7 +13,7 @@ Object.const_set(:CAMERA_PROFILES, {
   }
 }) unless Object.const_defined?(:CAMERA_PROFILES)
 
-require_relative "../../postpro/lib/hd"
+require_relative "../lib/hd"
 
 class TestPostproCameraProfiles < Minitest::Test
   class ExifImage

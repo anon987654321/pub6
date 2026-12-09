@@ -8,8 +8,8 @@ end
 # The gem can load without binding the system library until Vips::Image is
 # touched, so the verdict is the constant, not the require's success.
 POSTPRO_VIPS_OK = defined?(Vips::Image) ? true : false
-require_relative "minitest_helper"
-require_relative "../../postpro/legacy_effects"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../legacy_effects"
 
 class PostproLegacyEffectHarness
   include Postpro::LegacyEffects

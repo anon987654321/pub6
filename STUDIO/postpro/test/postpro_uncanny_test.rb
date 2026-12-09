@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 begin
-  require_relative "../../postpro/uncanny"
+  require_relative "../uncanny"
   POSTPRO_VIPS_OK = true
 rescue LoadError
   POSTPRO_VIPS_OK = false

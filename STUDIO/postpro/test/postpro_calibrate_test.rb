@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "tmpdir"
 
 begin
-  require_relative "../../postpro/calibrate"
+  require_relative "../calibrate"
 rescue LoadError => error
   # calibrate.rb pulls in vips through uncanny.rb; a machine without the gem
   # still runs the rest of the suite.
