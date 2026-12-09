@@ -591,6 +591,81 @@ class TestDillaHistoricalMaterial < Minitest::Test
     assert_equal 41, events.last.midi, "F2 leads by a semitone into the next F#2 slash bass"
   end
 
+  def test_voicer_avoids_minor_second_clusters
+    voicer = Dilla::Voicer.new(Dilla.theory)
+    %w[Ebm9 Abm7 Fm9 Bbm7 Dm9 G13].each do |symbol|
+      chord = Dilla::ChordParser.parse(symbol, Dilla.theory)
+      voicing = voicer.voice([chord], Dilla::Rng.new(1)).first
+      voicing.each_cons(2) do |low, high|
+        refute_equal 1, high - low, "#{symbol} voiced a minor second: #{voicing.inspect}"
+      end
+    end
+  end
+
+  def test_walking_bass_uses_chord_tones_instead_of_blind_fifths
+    progress = { "id" => "walk_tones", "chords" => ["Ebm9", "Abm7"], "feel" => { "bass" => "walk" } }
+    seq = sequencer(progress)
+    parsed = progress.fetch("chords").map { |symbol| Dilla::ChordParser.parse(symbol, Dilla.theory) }
+    slot = { index: 0, start_bar: 0, bars: 1 }
+
+    events = seq.send(:bass_events, parsed.first, slot, parsed, [slot])
+    chord_pcs = parsed.first[:intervals].map { |iv| (parsed.first[:root] + iv) % 12 }
+    assert_equal parsed.first[:root] % 12, events[0].midi % 12
+    events[1...-1].each { |event| assert_includes chord_pcs, event.midi % 12 }
+    assert_equal 43, events.last.midi, "G2 leads by a semitone into Abm7"
+  end
+
+  def test_walking_bass_preserves_altered_chord_tones
+    seq = sequencer({})
+    [{ root: 0, intervals: [0, 3, 6] }, { root: 8, intervals: [0, 4, 8] },
+     { root: 3, intervals: [0, 7] }, { root: 1, intervals: [0] }].each do |chord|
+      expected = chord.fetch(:intervals).map { |iv| (chord.fetch(:root) + iv) % 12 }
+      tones = seq.send(:walk_tones, chord)
+      refute_empty tones
+      assert_empty tones.map { |midi| midi % 12 } - expected
+    end
+  end
+
+  def test_pedal_bass_follows_the_progression_pedal
+    progress = { "id" => "pedal_a", "chords" => ["Dm7"], "pedal" => "A", "feel" => { "bass" => "pedal" } }
+    seq = sequencer(progress)
+    chord = Dilla::ChordParser.parse("Dm7", Dilla.theory)
+    slot = { index: 0, start_bar: 0, bars: 1 }
+
+    events = seq.send(:bass_events, chord, slot, [chord], [slot])
+    assert_equal [33, 45], events.map(&:midi), "A1/A2 pedal, not the retired hardcoded E"
+
+    get_dis = Dilla.progression_by_ref("get_dis_money")
+    e_chord = Dilla::ChordParser.parse(get_dis.fetch("chords").first, Dilla.theory)
+    e_events = sequencer(get_dis).send(:bass_events, e_chord, slot, [e_chord], [slot])
+    assert_equal [28, 40], e_events.map(&:midi), "the documented E pedal keeps its octaves"
+  end
+
+  def test_melody_moves_mostly_by_step
+    progress = Dilla.progressions.find { |row| row["source"] == "artist_verified" && !row["melody_midi"] }
+    seq = sequencer(progress)
+    chord = Dilla::ChordParser.parse("Bbmaj7", Dilla.theory)
+    scale = Dilla.scale_for(chord, Dilla.theory)
+    previous = seq.send(:pick_melody_note, chord, scale, chord[:root], false, "sweet_soul")
+    intervals = 30.times.map do
+      note = seq.send(:pick_melody_note, chord, scale, chord[:root], false, "sweet_soul", previous)
+      gap = (note - previous).abs
+      previous = note
+      gap
+    end
+    assert_operator intervals.count { |gap| gap.between?(1, 2) }, :>=, 18,
+                    "a phrase should step, not scatter: #{intervals.inspect}"
+  end
+
+  def test_drum_timing_jitter_varies_between_bars_but_is_seeded
+    seq = sequencer({})
+    first = seq.send(:drum_hit, 0, 0, "kick", 1.0).time
+    second = seq.send(:drum_hit, 1, 0, "kick", 1.0).time
+    repeat = seq.send(:drum_hit, 0, 0, "kick", 1.0).time
+    refute_equal first, second, "each bar keeps its own scatter"
+    assert_equal first, repeat, "the same seed and bar reproduce the same offset"
+  end
+
   def test_time_keeps_the_historical_measured_chop_contour
     progress = Dilla.progression_by_ref("time_donut")
     seq = sequencer(progress)
