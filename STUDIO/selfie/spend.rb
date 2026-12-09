@@ -23,14 +23,15 @@ require "json"
 require "optparse"
 require "time"
 require "yaml"
+require_relative "validate"
 
 module Studio
   module Lora
     module Spend
-      ROOT = File.expand_path(__dir__).freeze
-      STANDARDS_PATH = File.join(ROOT, "training_standards.yml").freeze
+      ROOT = Validator::SUBJECTS
+      STANDARDS_PATH = Validator::STANDARDS_PATH
       STANDARDS = YAML.safe_load_file(STANDARDS_PATH, permitted_classes: [], permitted_symbols: [], aliases: false).freeze
-      SUBJECT_NAME = /\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/.freeze
+      SUBJECT_NAME = Validator::SUBJECT_NAME
       FILM_RECEIPT_GLOB = "*.mp4.json"
       WARNING_RATIO = BigDecimal("0.8")
 
@@ -45,40 +46,46 @@ module Studio
 
       # Every cost row found for a subject: training ledger records and film
       # receipts. Rows carry month (YYYY-MM) so any window can aggregate them.
-      def rows_for(subject_directory)
+      def rows_for(subject_directory, receipt_root: File.dirname(subject_directory))
         rows = []
+        return rows if File.symlink?(subject_directory)
         ledger = File.join(subject_directory, ".cache", "training-spend.jsonl")
-        if File.file?(ledger) && !File.symlink?(ledger)
+        if File.file?(ledger) && File.realpath(ledger) == File.expand_path(ledger)
           File.readlines(ledger, chomp: true).each do |line|
             next if line.empty?
 
             record = JSON.parse(line)
+            raise ArgumentError, "invalid training receipt" unless record.is_a?(Hash)
+
             cost = record.dig("spend", "calculated_cost_usd_not_invoice")
+            cost = BigDecimal(cost.to_s) unless cost.nil?
+            cost = nil if cost && (!cost.finite? || cost.negative?)
             rows << {
               "kind" => "training",
               "month" => month_of(record["recorded_at"]),
-              "cost_usd" => cost.nil? ? nil : BigDecimal(cost.to_s),
+              "cost_usd" => cost,
             }
-          rescue JSON::ParserError, ArgumentError
-            nil
+          rescue JSON::ParserError, ArgumentError, TypeError
+            rows << { "kind" => "training", "month" => "unknown", "cost_usd" => nil }
           end
         end
 
-        rows.concat(film_rows(subject_directory))
+        rows.concat(film_rows(subject_directory, receipt_root:))
       end
 
       # Historical renders sit beside the subject directories. Local motion
       # sidecars are not paid predictions; a copied prediction counts once.
-      def film_rows(subject_directory)
+      def film_rows(subject_directory, receipt_root:)
         subject = File.basename(subject_directory)
         return [] unless SUBJECT_NAME.match?(subject)
 
         cache = File.join(subject_directory, ".cache")
         paths = Dir[File.join(File.dirname(subject_directory), "#{subject}_#{FILM_RECEIPT_GLOB}")]
+        paths.concat(Dir[File.join(receipt_root, "#{subject}_#{FILM_RECEIPT_GLOB}")])
         paths.concat(Dir[File.join(cache, "**", FILM_RECEIPT_GLOB)]) unless File.symlink?(cache)
         rows = {}
         paths.sort.uniq.each do |receipt|
-          next unless File.file?(receipt) && !File.symlink?(receipt)
+          next unless File.file?(receipt) && File.realpath(receipt) == File.expand_path(receipt)
 
           data = JSON.parse(File.read(receipt, encoding: "UTF-8"))
           raise ArgumentError, "not a receipt object" unless data.is_a?(Hash)
@@ -140,12 +147,14 @@ module Studio
         }
       end
 
-      def report(month: Time.now.utc.strftime("%Y-%m"))
-        subjects = Dir.children(ROOT).sort.select do |entry|
-          SUBJECT_NAME.match?(entry) && File.directory?(File.join(ROOT, entry)) && !File.symlink?(File.join(ROOT, entry))
-        end
+      def report(month: Time.now.utc.strftime("%Y-%m"), root: ROOT, receipt_root: File.dirname(root))
+        raise ArgumentError, "subject root must be a real directory" unless File.directory?(root) && !File.symlink?(root)
+        raise ArgumentError, "invalid month" unless month.match?(/\A\d{4}-(?:0[1-9]|1[0-2])\z/)
+
+        subjects = (Validator::BATCH_SUBJECTS | Validator.subject_names(root:)).sort
         summaries = subjects.to_h do |name|
-          [name, summarize(rows_for(File.join(ROOT, name)), month:, envelope:)]
+          rows = rows_for(File.join(root, name), receipt_root:)
+          [name, summarize(rows, month:, envelope:)]
         end
         {
           "schema" => "studio.lora.spend.v1",
@@ -184,6 +193,9 @@ module Studio
           end
         end
         result.fetch("state") == "EXCEEDED" ? 1 : 0
+      rescue ArgumentError, SystemCallError => error
+        warn "spend0: #{error.message}"
+        2
       end
     end
   end

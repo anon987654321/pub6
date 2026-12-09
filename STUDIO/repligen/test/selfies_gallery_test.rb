@@ -122,6 +122,11 @@ class TestSelfiesGallery < Minitest::Test
     assert File.file?(kept), "the separately approved subject's render remains"
   end
 
+  def test_empty_caption_is_rejected
+    gallery = Studio::Visual::SelfiesGallery.new(root: @lora, out: @out)
+    assert_raises(ArgumentError) { gallery.send(:caption, " ", "selfie_01.jpg") }
+  end
+
   def test_a_still_becomes_an_item_named_for_its_subject
     touch("postpro_ragnhild_selfie_01_v1.jpg")
     manifest = build

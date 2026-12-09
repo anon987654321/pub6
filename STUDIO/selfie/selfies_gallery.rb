@@ -162,6 +162,8 @@ module Studio
       end
 
       def caption(subject, path)
+        raise ArgumentError, "gallery caption subject must be present" if subject.to_s.strip.empty?
+
         index = File.basename(path)[/_selfie_(\d+)/, 1]
         index ? "#{subject} selfie #{index}" : "#{subject} still"
       end
@@ -176,7 +178,7 @@ module Studio
         return nil if @soundtrack.nil? || @soundtrack.empty?
 
         candidate = File.expand_path(@soundtrack, ROOT)
-        File.file?(candidate) ? relative(candidate) : @soundtrack
+        File.file?(candidate) && File.realpath(candidate) == candidate ? relative(candidate) : nil
       end
 
       def write(manifest)

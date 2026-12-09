@@ -57,6 +57,33 @@ class TestStudioLoraSpend < Minitest::Test
     assert_equal "0.0", summary.fetch("total_usd")
   end
 
+  def test_report_uses_canonical_subject_root_and_checkout_receipts
+    Dir.mktmpdir do |dir|
+      root = File.join(dir, "lora")
+      subject = File.join(root, "sample")
+      cache = File.join(subject, ".cache")
+      FileUtils.mkdir_p(cache)
+      File.write(File.join(subject, "train.yaml"), "schema: 1")
+      File.write(File.join(cache, "training-spend.jsonl"), [
+        JSON.generate(recorded_at: "2026-11-25T00:00:00Z", spend: { calculated_cost_usd_not_invoice: "2.50" }),
+        JSON.generate(recorded_at: "2026-11-25T00:00:00Z", spend: { calculated_cost_usd_not_invoice: "-2" }),
+        "{"
+      ].join("\n"))
+      File.write(File.join(dir, "sample_film.mp4.json"), JSON.generate(
+        schema: "studio.film_render.v1", subject: "sample", created_at: "2026-11-25T00:00:00Z",
+        provider_prediction: { prediction_id: "one", actual_cost_usd: "1.25" }
+      ))
+      report = Spend.report(month: "2026-11", root:)
+      row = report.fetch("subjects").fetch("sample")
+      assert_equal "3.75", row.fetch("total_usd")
+      assert_equal 2, row.fetch("priced_receipts")
+      assert_equal 1, row.fetch("unpriced_receipts")
+      assert_equal 1, row.fetch("undated_receipts")
+      assert_includes report.fetch("subjects").keys, "jorgen"
+      assert_raises(ArgumentError) { Spend.report(month: "2026-13", root:) }
+    end
+  end
+
   def test_provider_receipts_include_flat_history_without_counting_local_motion
     Dir.mktmpdir do |root|
       subject = File.join(root, "sample")

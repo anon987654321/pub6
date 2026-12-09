@@ -138,6 +138,10 @@ module Studio
         detail = "#{profile_report.fetch('subject_count')} profile(s) inspected; " \
                  "#{invalid} structural failure(s); #{not_training_ready} not approved for training"
         add(checks, "lora_profiles", state, detail)
+        discovered = profile_report.fetch("subjects").map { |subject| subject.fetch("subject") }
+        missing = Lora::Validator::BATCH_SUBJECTS - discovered
+        add(checks, "lora_batch", missing.empty? ? "PASS" : "INCONCLUSIVE",
+            "#{missing.size} declared subject profile(s) missing; training is separately gated")
       rescue StandardError => error
         add(checks, "lora_profiles", "FAIL", "#{error.class}: #{error.message}")
       end
@@ -172,7 +176,7 @@ module Studio
       else
         puts "STUDIO doctor — #{report.fetch('ready') ? 'READY' : 'BLOCKED'}"
         report.fetch("checks").each do |check|
-          puts format("%-17s %-15s %s", check.fetch("state"), check.fetch("id"), check.fetch("detail"))
+          puts "#{check.fetch('id')}: #{check.fetch('state')}: #{check.fetch('detail')}"
         end
         puts "provider_calls: 0 (read-only)"
       end
