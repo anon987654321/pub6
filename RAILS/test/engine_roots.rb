@@ -5,6 +5,6 @@
 inventory = File.expand_path("../operator/brgen_vertical_surfaces.rb", __dir__)
 unless File.file?(inventory)
   require_relative "../__shared/lib/shared/contracts"
-  inventory = File.join(Shared::Contracts.root, "RAILS/operator/brgen_vertical_surfaces.rb")
+  inventory = File.join(Shared::Contracts.root, "MASTER/tools/rails/operator/brgen_vertical_surfaces.rb")
 end
 require inventory

@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "master_design"
-require_relative "../../RAILS/operator/brgen_vertical_surfaces"
+require_relative "rails/operator/brgen_vertical_surfaces"
 
 require "set"
 require_relative "../lib/master/log"

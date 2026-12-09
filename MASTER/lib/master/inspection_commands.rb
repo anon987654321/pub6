@@ -67,7 +67,7 @@ module Master
       app = args.first
       return Result.new(status: "REFUSED", reason: "capture requires an app, such as RAILS/brgen", reply: "") unless app
 
-      require_relative "../../../RAILS/operator/capture"
+      require_relative "../../tools/rails/operator/capture"
       options = args.include?("--limit") ? { limit: Integer(args[args.index("--limit") + 1]) } : {}
       outcome = RailsCapture.new(root: @root, app:, ledger: @ledger, io: @io, **options).run
       verb = outcome[:removed] ? "removed obsolete" : "not reached, kept"

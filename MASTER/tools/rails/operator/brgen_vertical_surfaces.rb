@@ -8,7 +8,7 @@ module Deploy
 
     # Read the subdomain from the registry source so a renamed host cannot
     # drift; source text, because a check must not boot the Rails app.
-    REGISTRY = File.expand_path("../brgen/lib/brgen/domain_registry.rb", __dir__)
+    REGISTRY = File.expand_path("../../../../RAILS/brgen/lib/brgen/domain_registry.rb", __dir__)
 
     def self.registry_subdomain(constant)
       @registry_text ||= File.read(REGISTRY, encoding: "UTF-8")

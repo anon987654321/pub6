@@ -229,7 +229,7 @@ module Master
 
     def self.mission_capture(root, ledger, io)
       lambda do |app|
-        require_relative "../../../RAILS/operator/capture"
+        require_relative "../../tools/rails/operator/capture"
         RailsCapture.new(root: root, app: app, ledger: ledger, io: io).run
       end
     end
