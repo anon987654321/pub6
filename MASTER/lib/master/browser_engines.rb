@@ -131,7 +131,8 @@ module Master
 
       File.open(File.join(@root, ".install.lock"), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lock|
         raise IOError, "browser installation already active" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
-        return installed if (installed = resolve(name))
+        installed = resolve(name)
+        return installed if installed
 
         target = destination(name, spec)
         raise IOError, "invalid existing installation; inspect and remove #{target} explicitly" if File.exist?(target) || File.symlink?(target)
