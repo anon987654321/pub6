@@ -64,8 +64,12 @@ module Master
                 nil
               elsif provider != :env
                 provider
-              elsif !@public || env["MASTER_MODEL"]
-                Provider.from_env(env, local_only: true)
+              elsif !@public || env["MASTER_MODEL"] || env["MASTER_WEB_AUTO_MODEL"] == "1"
+                model_env = env.to_h
+                if env["MASTER_WEB_AUTO_MODEL"] == "1" && env["MASTER_MODEL"].to_s.strip.empty?
+                  model_env = model_env.merge("MASTER_AUTO_INSTALL_MODELS" => "1")
+                end
+                Provider.from_env(model_env, local_only: true)
               end
       model = nil if model.is_a?(Provider) && !model.local_repair?(env)
       upstream_origin = env["MASTER_WEB_UPSTREAM_ORIGIN"]
@@ -294,7 +298,7 @@ module Master
         name, value = part.split("=", 2)
         value if name == @cookie_name
       end
-      return unless values.size == 1 && values.first.match?(/\A[0-9a-f]{64}\z/)
+      return unless values.size == 1 && values.first&.match?(/\A[0-9a-f]{64}\z/)
 
       Digest::SHA256.hexdigest(values.first)
     end
@@ -338,17 +342,20 @@ module Master
         return json(response, 400, error: "browser session required for off-host conversation")
       end
 
-      dispatch_turn(line.strip, response, session: session, logout: (cookie_key(request) if browser && %w[/quit /exit].include?(line.strip)))
+      dispatch_turn(line.strip, response, session: session, browser_request: (request if browser))
     rescue JSON::ParserError, KeyError, TypeError
       json(response, 400, error: "invalid JSON request")
     end
 
-    def dispatch_turn(line, response, session: nil, logout: nil)
+    def dispatch_turn(line, response, session: nil, browser_request: nil)
       return json(response, 409, error: "another turn is active") unless @lock.try_lock
 
       begin
-        if logout
-          @session_lock.synchronize { @sessions.delete(logout) }
+        if browser_request && browser_session(browser_request) != session
+          return json(response, 401, error: "session expired")
+        end
+        if browser_request && %w[/quit /exit].include?(line)
+          @session_lock.synchronize { @sessions.delete(cookie_key(browser_request)) }
           set_session_cookie(response, "", 0)
         end
         @output.truncate(0)
