@@ -131,6 +131,18 @@ class TestWeb < Minitest::Test
     assert_includes payload.fetch("output"), "constitution"
   end
 
+  def test_browser_shares_safe_cli_commands_without_model_or_git
+    ["/prompt", "/law", "/law PRODUCTION_RESOURCE_STEWARDSHIP", "/help", "/quit"].each do |command|
+      response = request(text: command)
+      assert_equal 200, response.status
+      assert_equal "PASS", JSON.parse(response.body).fetch("status"), command
+    end
+    ["/law --diff HEAD", "/law --audit", "/auth", "/fix MASTER"].each do |command|
+      assert_equal "REFUSED", JSON.parse(request(text: command).body).fetch("status"), command
+    end
+    assert_empty @provider.requests
+  end
+
   def test_browser_refuses_repairs_and_unsolicited_model_tools
     response = request(text: "/fix MASTER")
     assert_equal "REFUSED", JSON.parse(response.body).fetch("status")
