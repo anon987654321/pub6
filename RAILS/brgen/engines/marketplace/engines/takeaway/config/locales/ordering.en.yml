@@ -1,6 +1,8 @@
 ---
 en:
   takeaway:
+    legacy_receipt_name: "%{name} (current menu name)"
+    menu_item_archived: "Dish removed from the menu. Past orders are preserved."
     basket_changed: "Your basket has changed. Check the available dishes and quantities, then try again."
     quantity_add: "Add one %{name}"
     quantity_remove: "Remove one %{name}"
