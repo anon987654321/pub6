@@ -218,6 +218,40 @@ class TestRepairJournal < Minitest::Test
     assert_equal "unsafe repair checkpoint path", error.message
   end
 
+  def test_resume_and_status_reject_unsafe_current_pointer
+    base = File.join(@tmp, "state")
+    journal.run(["a.rb"]) { done }
+    pointer = File.join(base, "repair", "current")
+    id = File.read(pointer)
+    File.rename(pointer, "#{pointer}.saved")
+    File.symlink("#{pointer}.saved", pointer)
+    [-> { Master::RepairJournal.current(base: base) }, -> { journal.run([]) { flunk "unsafe new mission" } }].each do |read|
+      error = assert_raises(Master::RepairJournal::Error, &read)
+      assert_equal "unsafe repair checkpoint pointer", error.message
+    end
+    assert_equal id, File.read("#{pointer}.saved")
+    assert File.symlink?(pointer)
+
+    File.unlink(pointer)
+    File.symlink("#{pointer}.missing", pointer)
+    assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk "dangling pointer" } }
+    assert File.symlink?(pointer)
+  end
+
+  def test_resume_refuses_redirected_mission_state
+    base = File.join(@tmp, "state")
+    session = journal
+    assert_raises(Interrupt) { session.run(["a.rb"]) { raise Interrupt } }
+    state = File.join(session.dir, "mission.json")
+    File.rename(state, "#{state}.saved")
+    File.symlink("#{state}.saved", state)
+    before = File.binread("#{state}.saved")
+    assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk "unsafe resume" } }
+    assert_equal before, File.binread("#{state}.saved")
+    assert File.symlink?(state)
+    assert_equal "x = 2\n", File.read(@path)
+  end
+
   def test_exception_terminalizes_the_current_phase_and_releases_the_lease
     base = File.join(@tmp, "state")
     assert_raises(IOError) do

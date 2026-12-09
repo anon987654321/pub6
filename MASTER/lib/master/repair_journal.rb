@@ -40,9 +40,16 @@ module Master
 
     # Read the last durable state without taking the repair lease or changing it.
     def self.current(base:)
+      current_record(base:)&.last
+    end
+
+    # Status and resume must agree on the identity and safety of a checkpoint.
+    def self.current_record(base:)
       directory = File.join(base, "repair")
       pointer = File.join(directory, "current")
-      return unless File.exist?(pointer)
+      return unless File.exist?(pointer) || File.symlink?(pointer)
+
+      raise Error, "unsafe repair checkpoint pointer" unless File.lstat(pointer).file?
 
       id = File.open(pointer, File::RDONLY | File::NOFOLLOW, &:read).strip
       raise Error, "invalid repair checkpoint pointer" unless id.match?(/\A[0-9a-f]{32}\z/)
@@ -50,12 +57,14 @@ module Master
       path = File.join(directory, id, "mission.json")
       # Ancestors of base may be links (macOS /var); nothing below it may be.
       trusted = File.join(File.realpath(base), "repair", id, "mission.json")
-      raise Error, "unsafe repair checkpoint path" unless File.realpath(path) == trusted
+      unless File.realpath(path) == trusted && File.lstat(path).file?
+        raise Error, "unsafe repair checkpoint path"
+      end
 
       state = JSON.parse(File.open(path, File::RDONLY | File::NOFOLLOW, &:read))
       raise Error, "invalid repair checkpoint" unless state.is_a?(Hash)
 
-      ReceiptSchema.mission!(state)
+      [id, ReceiptSchema.mission!(state)]
     rescue JSON::ParserError, SystemCallError, ArgumentError => e
       raise Error, "unreadable repair checkpoint: #{e.class}"
     end
@@ -140,14 +149,12 @@ module Master
 
     def open_mission(args, resume_only:)
       pointer = File.join(@base, "current")
-      previous = File.read(pointer).strip if File.file?(pointer)
-      if previous && previous.match?(/\A[0-9a-f]{32}\z/)
-        @dir = File.join(@base, previous)
+      previous = self.class.current_record(base: File.dirname(@base))
+      if previous
+        id, @state = previous
+        @dir = File.join(@base, id)
         private_directory(@dir)
-        @state = ReceiptSchema.mission!(JSON.parse(File.read(File.join(@dir, "mission.json"))))
         return resume(args) unless @state.fetch("phase") == "finished"
-      elsif previous
-        raise Error, "invalid repair checkpoint pointer"
       end
 
       raise Error, "no unfinished repair to resume" if resume_only
