@@ -56,6 +56,38 @@ class TestRepairJournal < Minitest::Test
     assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
   end
 
+  def test_pass_budget_survives_interruption_and_changed_configuration
+    journal.run(["a.rb"]) do |j, _|
+      assert_equal [0, 2], j.pass_budget(2)
+      j.start_pass(1)
+      j.pause("provider unavailable")
+      done
+    end
+    journal.run([], resume_only: true) do |j, _|
+      assert_equal [1, 2], j.pass_budget(100)
+      j.start_pass(2)
+      assert_raises(Master::RepairJournal::Error) { j.start_pass(3) }
+      done
+    end
+  end
+
+  def test_resume_keeps_original_preconditions_for_untouched_files
+    original = Digest::SHA256.file(@path).hexdigest
+    journal.run(["a.rb"]) do |j, ledger|
+      j.admit(["a.rb"], [])
+      assert_equal({ "a.rb" => original }, j.expected_identities([["a.rb", original]], ledger))
+      j.pause("provider unavailable")
+      done
+    end
+    File.write(@path, "foreign work\n")
+    foreign = Digest::SHA256.file(@path).hexdigest
+    journal.run([], resume_only: true) do |j, ledger|
+      assert_equal({ "a.rb" => original }, j.expected_identities([["a.rb", foreign]], ledger))
+      done
+    end
+    assert_equal "foreign work\n", File.read(@path)
+  end
+
   def test_provider_pause_retains_mission_and_pending_owner
     first = journal
     first.run(["a.rb"]) do |j, _ledger|

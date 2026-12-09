@@ -33,6 +33,19 @@ module Master
              (record["status"].nil? || STATUSES.include?(record["status"]))
         raise ArgumentError, "invalid repair checkpoint phase or status"
       end
+      if record.key?("identities")
+        identities = record.fetch("identities")
+        unless identities.is_a?(Hash) && identities.all? { |path, digest| path.is_a?(String) && (digest.nil? || digest.is_a?(String) && digest.match?(/\A[0-9a-f]{64}\z/)) }
+          raise ArgumentError, "invalid repair source identities"
+        end
+      end
+      if record.key?("pass_limit") || record.key?("passes_started")
+        limit = record["pass_limit"]
+        started = record["passes_started"]
+        unless limit.is_a?(Integer) && limit.positive? && started.is_a?(Integer) && started.between?(0, limit)
+          raise ArgumentError, "invalid repair pass budget"
+        end
+      end
       history = record["phase_history"]
       if history
         unless history.is_a?(Array) && !history.empty?

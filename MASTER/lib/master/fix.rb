@@ -189,10 +189,14 @@ module Master
       outcomes = []
       current = baseline
       previous = current.measure
-      @expected_digests = previous.fetch(:identities).to_h
+      identities = previous.fetch(:identities)
+      @expected_digests = @journal ? @journal.expected_identities(identities, @ledger) : identities.to_h
       @foreign_paths = @ledger.since(@first_receipt).receipts.select { |r| r.tool == "foreign_change" }.map(&:target).to_set
-      seen = { previous => 0 }
-      @max_passes.times do |pass|
+      observe_foreign(identities)
+      started, @max_passes = @journal ? @journal.pass_budget(@max_passes) : [0, @max_passes]
+      seen = { previous => started }
+      (started...@max_passes).each do |pass|
+        @journal&.start_pass(pass + 1)
         @architecture = previous.fetch(:architecture)
         outcomes = repair_pass(files, current, pass)
         @journal&.checkpoint("rescan", pass: pass + 1)

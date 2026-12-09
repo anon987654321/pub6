@@ -79,6 +79,36 @@ module Master
       checkpoint("admitted", files: files, omitted: omitted)
     end
 
+    # The first observed identities are the write preconditions for the mission.
+    # Reconciled writes advance only their own paths, never unrelated files.
+    def expected_identities(observed, ledger)
+      unless @state.key?("identities")
+        checkpoint("baseline", identities: observed.to_h)
+      end
+      expected = @state.fetch("identities").dup
+      ledger.latest_writes.each do |write|
+        expected[write.target] = write.after if expected.key?(write.target)
+      end
+      expected
+    end
+
+    def pass_budget(limit)
+      return [@state.fetch("passes_started"), @state.fetch("pass_limit")] if @state.key?("pass_limit")
+
+      # Older checkpoints recorded completed passes, not started attempts.
+      started = @state.fetch("pass", 0)
+      limit = [limit, started].max
+      checkpoint("baseline", pass_limit: limit, passes_started: started)
+      [started, limit]
+    end
+
+    def start_pass(number)
+      unless number == @state.fetch("passes_started") + 1 && number <= @state.fetch("pass_limit")
+        raise Error, "repair pass budget exhausted or nonsequential"
+      end
+      checkpoint("repair", passes_started: number)
+    end
+
     def rejected_feedback(ledger, measured)
       receipt = ledger.receipts.reverse.find { |r| r.tool == "council_patch" }
       return unless Council.rejected_patch?(receipt)

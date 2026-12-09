@@ -181,7 +181,10 @@ module Master
 
       return Result.new(status: "REFUSED", reason: "resume takes no paths", reply: "") if resume_only && !paths.empty?
       if !resume_only && !local_models? && !@provider && @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?
-        return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(paths)
+        pending = RepairJournal.current(base: state_dir)
+        unless pending && pending.fetch("phase") != "finished"
+          return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(paths)
+        end
       end
 
       RepairJournal.new(root: @root, base: state_dir).run(paths, resume_only:) do |journal, ledger|
@@ -214,9 +217,14 @@ module Master
         model = nil
       end
       unless model
-        return Result.new(status: "INCONCLUSIVE", reason: "local repair model unavailable; admitted repair retained", reply: "") if journal.scope
+        if journal.scope
+          reason = "local repair model unavailable; admitted repair retained"
+          journal.pause(reason)
+          return Result.new(status: "INCONCLUSIVE", reason: reason, reply: "")
+        end
 
-        return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(journal.args)
+        tools = Tools.new(root: @root, ledger: ledger, confirm: method(:confirm), journal: journal)
+        return Fix.new(root: @root, tools: tools, ledger: ledger).run(journal.args)
       end
 
       if model.is_a?(Provider)
