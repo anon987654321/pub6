@@ -82,6 +82,45 @@ class TestBrowser < Minitest::Test
     assert_equal [{"text" => "Good", "url" => "https://example.org/next"}], data.fetch("links")
   end
 
+  def test_lightpanda_refuses_without_isolated_host_and_executable
+    args = ["https://example.org/", "--engine", "lightpanda"]
+    assert_equal "REFUSED", browse(args).status
+    assert_equal "REFUSED", browse(args, env: { "MASTER_BROWSER_ISOLATED" => "1" }).status
+    assert_equal "REFUSED", browse(args, env: { "MASTER_PRODUCTION" => "1", "MASTER_BROWSER_ISOLATED" => "1" }).status
+    assert_empty @seen
+  end
+
+  def test_lightpanda_replay_guards_subresources_and_rejects_writes
+    require "webrick"
+    uri = URI("https://example.org/start")
+    page = html("<main>Original</main>")
+    resource = Net::HTTPOK.new("1.1", "200", "OK")
+    resource["Content-Type"] = "application/javascript"
+    resource.define_singleton_method(:body) { "document.title = 'fixture'" }
+    request = lambda do |target, outbound, **limits|
+      @seen << target.to_s
+      assert_equal "GET", outbound.method
+      assert_nil outbound["Cookie"]
+      assert_nil outbound["Authorization"]
+      assert_operator limits.fetch(:max_bytes), :<=, 1_000_000
+      resource
+    end
+    replay = Master::BrowserReplay::Replay.new(uri, page, request)
+    begin
+      local = URI(replay.arguments.fetch(1))
+      http = Net::HTTP.new(local.host, local.port, nil)
+      assert_equal "200", http.get("/start").code
+      assert_equal "200", http.get("/script.js?x=1", "Cookie" => "secret", "Authorization" => "Bearer ignored").code
+      assert_equal "403", http.post("/script.js", "no").code
+      assert_equal "403", http.get("/script.js", "Host" => "other.example").code
+      assert_equal "403", http.get("/other", "Sec-Fetch-Dest" => "document").code
+      assert_equal ["https://example.org/script.js?x=1"], @seen
+      assert_equal 3, replay.refused
+    ensure
+      replay.close
+    end
+  end
+
   def test_refuses_production_and_invalid_urls_before_parser_or_network
     assert_equal "REFUSED", browse(["https://example.org/"], env: {"MASTER_PRODUCTION" => "1"}).status
     %w[http://example.org/ https://user:pass@example.org/ https://example.org:8443/ file:///etc/passwd].each do |uri|
