@@ -298,10 +298,10 @@ module Master
       Result.new(status: "INCONCLUSIVE", reason: "indexed rehearsal: #{outcome.reason}; exhaustive law coverage unproved", reply: outcome.reply)
     end
 
-    def status(repair: true)
+    def status(repair: true, model_label: nil)
       c = Constitution.load
       Log.out("master", "constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles", io: @io)
-      Log.out("master", "model #{@provider ? @provider.label : NO_MODEL}", io: @io)
+      Log.out("master", "model #{model_label || (@provider ? @provider.label : NO_MODEL)}", io: @io)
       Log.out("master", "voice #{@voice ? @voice.engine : 'off'}", io: @io)
       Log.out("master", "#{Law.all.size} detectors; root #{@root}; receipts #{state_dir}", io: @io)
       repair_status if repair
@@ -323,10 +323,10 @@ module Master
 
     # Browser requests share the same agent and detectors, but cannot mutate
     # the checkout or invoke a shell. A browser session owns its own history.
-    def browser_turn(line, allow_check: true, session: nil)
+    def browser_turn(line, allow_check: true, session: nil, upstream: false)
       case line
       when "/status"
-        status(repair: allow_check)
+        status(repair: allow_check, model_label: ("off-host conversation configured; availability unverified" if upstream))
         Result.new(status: "PASS", reason: "runtime status observed", reply: "")
       when "/check MASTER"
         allow_check ? check(["MASTER"]) : Result.new(status: "REFUSED", reason: "scans are disabled on the public service", reply: "")
@@ -342,7 +342,13 @@ module Master
       when "/help"
         commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /quit"
         commands += ", /check MASTER" if allow_check
-        model = @provider ? "ordinary text uses the configured read-only model" : "conversation model unavailable on this service"
+        model = if upstream
+                  "ordinary text uses the configured off-host runtime"
+                elsif @provider
+                  "ordinary text uses the configured read-only model"
+                else
+                  "conversation model unavailable on this service"
+                end
         Result.new(status: "PASS", reason: "browser commands", reply: "#{commands}; #{model}.")
       when %r{\A/}
         Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
