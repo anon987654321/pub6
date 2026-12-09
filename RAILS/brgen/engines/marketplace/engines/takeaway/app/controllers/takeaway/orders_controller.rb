@@ -26,7 +26,7 @@ class Takeaway::OrdersController < Takeaway::BaseController
 
   def new
     @order = Takeaway::Order.new
-    @menu_items = @restaurant.menu_items.available
+    @menu_items = @restaurant.menu_items.available.includes(:item_options)
   end
 
   def create
@@ -41,7 +41,7 @@ class Takeaway::OrdersController < Takeaway::BaseController
     @order = @restaurant.orders.build(order_params.merge(user: Current.user))
     unless build_requested_items
       @order.errors.add(:base, t("takeaway.basket_changed"))
-      @menu_items = @restaurant.menu_items.available
+      @menu_items = @restaurant.menu_items.available.includes(:item_options)
       return render :new, status: :unprocessable_entity
     end
     saved = ActiveRecord::Base.transaction do
@@ -51,7 +51,7 @@ class Takeaway::OrdersController < Takeaway::BaseController
       flash[:takeaway_basket_placed] = @order.id
       redirect_to order_path(@order), notice: t("flash.takeaway.order_placed")
     else
-      @menu_items = @restaurant.menu_items.available
+      @menu_items = @restaurant.menu_items.available.includes(:item_options)
       render :new, status: :unprocessable_entity
     end
   end
