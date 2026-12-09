@@ -45,6 +45,7 @@ module Master
       request["Content-Type"] = "application/json"
       request["Authorization"] = "Bearer #{@token}"
       request["Origin"] = origin
+      request["X-Master-Upstream"] = "1"
       request["Accept-Encoding"] = "identity"
       request.body = body
       # Disable environment proxy inheritance, redirects and automatic retries.
