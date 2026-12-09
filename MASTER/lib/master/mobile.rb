@@ -36,11 +36,17 @@ module Master
       end
 
       validate_directory(directory)
-      File.open(path, File::RDONLY | File::NOFOLLOW) do |file|
+      original = File.lstat(path)
+      return result("REFUSED", "shortcut is not the owned, unchanged MASTER launcher") unless original.file? && original.uid == Process.euid && original.size == source.bytesize
+
+      File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
         stat = file.stat
-        return result("REFUSED", "shortcut is not the owned, unchanged MASTER launcher") unless
-          stat.file? && stat.uid == Process.euid && file.read == source
+        return result("REFUSED", "shortcut changed; left untouched") unless
+          stat.file? && stat.uid == Process.euid && stat.ino == original.ino && stat.dev == original.dev && file.read(source.bytesize + 1) == source
       end
+      current = File.lstat(path)
+      return result("REFUSED", "shortcut changed; left untouched") unless current.ino == original.ino && current.dev == original.dev
+
       File.unlink(path)
       result("PASS", "removed MASTER shortcut")
     rescue Errno::EEXIST

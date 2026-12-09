@@ -57,7 +57,14 @@ class TestTerminalBoot < Minitest::Test
     File.write(shortcut, "foreign launcher")
     assert_equal "REFUSED", run.call(["--remove-widget"]).status
     assert_equal "foreign launcher", File.read(shortcut)
-    File.write(shortcut, original)
+    File.unlink(shortcut)
+    other = File.join(home, "other")
+    File.write(other, original)
+    File.symlink(other, shortcut)
+    assert_equal "REFUSED", run.call(["--remove-widget"]).status
+    assert_equal original, File.read(other)
+    File.unlink(shortcut)
+    assert_equal "PASS", run.call(["--install-widget"]).status
     assert_equal "PASS", run.call(["--remove-widget"]).status
     refute File.exist?(shortcut)
   end

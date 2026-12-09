@@ -464,6 +464,33 @@ class TestWeb < Minitest::Test
     assert_equal 200, request(text: "/status", session: "a" * 32, turn_id: "b" * 32).status
   end
 
+  def test_expired_browser_session_cannot_receive_completed_reply
+    entered, release = Queue.new, Queue.new
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat) do |system:, history:, tools:|
+      entered << true
+      release.pop
+      { text: "Private reply.\n\nstatus: INCONCLUSIVE", calls: [] }
+    end
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
+                           env: { "XDG_STATE_HOME" => @dir })
+    now = 0
+    @app.define_singleton_method(:session_clock) { now }
+    cookie = request("POST", "/session").headers.fetch("Set-Cookie").split(";").first
+    pending = Thread.new { request(text: "question", authorization: nil, cookie: cookie) }
+    Timeout.timeout(5) { entered.pop }
+    now = Master::Web::SESSION_TTL + 1
+    release << true
+    response = Timeout.timeout(5) { pending.value }
+    assert_equal 401, response.status
+    refute_includes response.body, "Private reply."
+  ensure
+    if pending&.alive?
+      release << true
+      pending.join(5)
+    end
+  end
+
   def test_progress_is_session_scoped_and_uses_utf8_byte_cursors
     entered, release = Queue.new, Queue.new
     provider = ScriptedProvider.new
