@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title><%= t("takeaway.order_title", id: @order.id) %></title>
+  </head>
+  <body>
+    <main>
+      <h1><%= @restaurant.name %> · <%= t("takeaway.order_title", id: @order.id) %></h1>
+      <p><%= l(@order.created_at, format: :short) %></p>
+      <p><%= t("takeaway.statuses.#{@order.status}") %> · <%= t("takeaway.payment_statuses.#{@order.payment_status}") %></p>
+      <% if @order.scheduled_for.present? %>
+        <p><%= t("takeaway.scheduled_for_label") %>: <%= l(@order.scheduled_for, format: :short) %></p>
+      <% end %>
+      <%= render "takeaway/kitchens/lines", order: @order %>
+      <% if @order.special_instructions.present? %>
+        <p><strong><%= t("takeaway.instructions") %></strong> <%= @order.special_instructions %></p>
+      <% end %>
+      <p><%= t("takeaway.total", amount: @order.total_display) %></p>
+    </main>
+  </body>
+</html>
