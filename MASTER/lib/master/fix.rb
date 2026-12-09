@@ -42,7 +42,8 @@ module Master
       - Select from principles.transformations. Follow SEAMLESS_INTEGRATION at the natural owner:
         inspect callers, tests and idioms; prefer subtraction and reuse. Review the complete diff.
         Apply MINIMUM_EXPRESSION: name what breaks without each material addition. Compare
-        subtraction first; preserve behavior and record skipped checks. Treat requests for
+        deletion, collapse, inversion and rule-level alternatives first; inspect boundaries and feedback.
+        Preserve behavior and record skipped checks. Treat requests for
         polish, parity or flexibility as review hypotheses, not automatic violations.
         Justify growth; never optimize counts at the expense of clarity.
       - PRESERVE_FIRST. Change neither governing file without explicit authority.

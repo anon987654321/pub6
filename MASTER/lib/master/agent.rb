@@ -256,7 +256,7 @@ module Master
       replies = council_round do |role|
         "#{task}\nRound 1. Critique every other specialist's candidate (#{other_ids.fetch(role).join(', ')}). " \
           "Return only a JSON object keyed by those IDs, with a concrete critique string for each. " \
-          "Identify regressions, needless complexity, subtractive alternatives, tradeoffs and evidence gaps.\n#{evidence}"
+          "Identify regressions, tradeoffs and evidence gaps. #{Council::SUBTRACTIVE_REVIEW}\n#{evidence}"
       end
       critique = replies.to_h { |role, text| [role, Council.parse_critiques(text, other_ids.fetch(role))] }
       evidence = JSON.generate(candidates: candidates, prior_critiques: critique)

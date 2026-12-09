@@ -11,6 +11,12 @@ module Master
     DECISIONS = ReceiptSchema::DATA.fetch("ballot").fetch("vote_values").freeze
     EVIDENCE_CLASSES = YAML.safe_load_file(File.expand_path("../../data/review_evidence_classes.yml", __dir__)).fetch("classes").freeze
 
+    # Review duties, not a second law or numerical quality metric.
+    SUBTRACTIVE_REVIEW = "Challenge deletion, collapse, inversion, boundaries, leverage, feedback delay, " \
+      "control variety, cross-domain assumptions, five-year clarity and explanation burden. " \
+      "Name the concrete failure if an addition disappears. Reject unjustified complexity and " \
+      "over-deletion of behavior, accessibility or evidence; mark unresolved evidence inconclusive.".freeze
+
     module_function
 
     def parallel?(members, enabled: ENV["MASTER_COUNCIL_PARALLEL"] == "1")
@@ -193,6 +199,7 @@ module Master
                "Identify correctness, regression, security, complexity and preservation issues in your domain. " \
                "Apply STRUCTURAL_ELEGANCE and STRUNK_WHITE: challenge added boundaries and repeated decisions; " \
                "compare subtraction and reuse, preserve meaning and behavior, justify growth, review editorial order. " \
+               "#{SUBTRACTIVE_REVIEW} " \
                "Return a JSON object with decision KEEP, REJECT or INCONCLUSIVE and a concrete reason.\n\n#{patch}"
       reply = model.chat(system: constitution.reviewer_prompt(role),
                          history: [{ role: :user, text: prompt }], tools: [])
@@ -207,7 +214,7 @@ module Master
     def ballot_prompt(ids)
       "Vote on every candidate (#{ids.join(', ')}). Return only a JSON object keyed by candidate ID. " \
         'Each value must have "decision": "KEEP", "REJECT", or "INCONCLUSIVE", and a specific "reason". ' \
-        "Reject regressions or redundant complexity; mark missing evidence inconclusive. " \
+        "#{SUBTRACTIVE_REVIEW} " \
         "Optional evidence_class identifies claimed evidence (#{EVIDENCE_CLASSES.keys.join(', ')}); the runtime records actual inputs. " \
         "Do not claim tests, visual approval or independent verification."
     end

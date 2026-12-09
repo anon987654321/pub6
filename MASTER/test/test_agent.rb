@@ -377,6 +377,7 @@ class TestAgent < Minitest::Test
     assert receipt.ok
     result = JSON.parse(receipt.output)
     assert_equal 1, result.fetch("distinct_models")
+    assert provider.requests.any? { |request| request[:history].any? { |entry| entry[:text].to_s.include?(Master::Council::SUBTRACTIVE_REVIEW) } }
     assert_equal 12, result.fetch("proposals").values.flatten.size
     assert_equal 2, result.fetch("critiques").size
     assert_equal %w[c5 c6 c7 c8 c9 c10 c11 c12].sort,
