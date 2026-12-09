@@ -546,7 +546,7 @@ trainer's dataset guidance.
 
 All three identities use one Replicate trainer and one canonical contract:
 
-- Trainer: `repligen/fast-flux-trainer`
+- Trainer: `replicate/fast-flux-trainer`
 - Immutable trainer version: `080f17375c73ef43e1009da9d560ab5f935176c61a0c7a88866c8b8387057675`
 - Trigger: `MERETHE`
 - Training type: `subject`

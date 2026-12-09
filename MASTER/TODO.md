@@ -87,6 +87,28 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 - [ ] Review remaining legacy-restoration PRs #13–16 for unique capabilities not retained in current owners, without wholesale restoration.
 - [ ] Reconcile all PR dispositions against exact current revisions and close only with truthful evidence; retain rejected diffs in GitHub history.
 
+### PR reconciliation, 2026-12-09
+
+- #62–63: manually integrated reference audit and bounded generated law digest
+  in a68ca06. Run the complete core suite and generated-contract parity check
+  on the current revision; publication is not verification.
+- #61: local core verification and committed Rails diff lint in 350dd91.
+  No hosted Actions workflow: the operator prefers local checks and hosted
+  billing is locked. Run `cd MASTER && rake verify`, then
+  `BASE=<comparison-revision> rake rails_lint` with RuboCop installed.
+- #51, #57: current main already contains the dynamic visual-candidate receipt
+  selection and fail-closed ACME handling. Review any remaining useful
+  extraction against the current owners and tests, not stale branch copies.
+- #58: keep private source photos and weight archives outside publication.
+  Verify per-subject consent, one registry, canonical training paths, provider
+  identity and pinned version before extending the batch; review Dilla
+  air/width changes with actual listening, loudness and headroom evidence.
+  Do not import generated renders, sidecars or unrelated source photos as proof.
+- #13–15: do not restore historical trees wholesale. Recover unique missing
+  capabilities only after comparison with current owners; retain branch history.
+- #31–34: retain the individual outstanding items above; do not add the
+  proposed parallel directories or treat source reconciliation as acceptance.
+
 ### Offline repair receipts, 2026-12-06
 
 PRs #41–45 report scans at `e8f9dd690be84a58189603354804f6990771f3a4`.

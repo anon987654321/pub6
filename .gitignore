@@ -457,3 +457,5 @@ STUDIO/selfie/avedon_*.jpeg.json
 STUDIO/selfie/*-promo.mp4
 STUDIO/selfie/*-promo.promo.json
 STUDIO/selfie/postpro_*.json
+# Private model-weight transfer archives, not repository assets.
+STUDIO/selfie/*.tar
