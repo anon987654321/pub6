@@ -25,7 +25,7 @@ class RailsStackContractTest < Minitest::Test
 
   def test_every_rails_gemfile_tracks_the_current_stack
     APP_ROOTS.each do |root|
-      body = File.read(File.join(REPO_ROOT, root, "Gemfile"))
+      body = File.read(File.join(REPO_ROOT, root, "Gemfile"), encoding: "UTF-8")
       match = body.match(/gem "rails", github: "([^"]+)", ref: "([^"]+)"/)
       assert match, "#{root}/Gemfile must pin Rails from the audited git source"
       assert_equal RAILS_SOURCE, match[1]
@@ -82,9 +82,9 @@ class RailsStackContractTest < Minitest::Test
 
   def test_rails_apps_run_on_any_installed_ruby
     APP_ROOTS.each do |root|
-      gemfile = File.read(File.join(REPO_ROOT, root, "Gemfile"))
+      gemfile = File.read(File.join(REPO_ROOT, root, "Gemfile"), encoding: "UTF-8")
       refute_match(/^ruby /, gemfile, "#{root}/Gemfile must not pin a Ruby version")
     end
-    refute_includes File.read(File.join(REPO_ROOT, "RAILS", "_deploy.sh")), "ruby_min"
+    refute_includes File.read(File.join(REPO_ROOT, "RAILS", "_deploy.sh"), encoding: "UTF-8"), "ruby_min"
   end
 end
