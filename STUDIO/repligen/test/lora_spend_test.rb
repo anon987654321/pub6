@@ -80,6 +80,8 @@ class TestStudioLoraSpend < Minitest::Test
       assert_equal 1, row.fetch("unpriced_receipts")
       assert_equal 1, row.fetch("undated_receipts")
       assert_includes report.fetch("subjects").keys, "jorgen"
+      assert_equal false, report.fetch("subjects").fetch("jorgen").fetch("profile_present")
+      assert_equal true, row.fetch("profile_present")
       assert_raises(ArgumentError) { Spend.report(month: "2026-13", root:) }
     end
   end

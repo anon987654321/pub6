@@ -48,9 +48,13 @@ module Studio
       # receipts. Rows carry month (YYYY-MM) so any window can aggregate them.
       def rows_for(subject_directory, receipt_root: File.dirname(subject_directory))
         rows = []
-        return rows if File.symlink?(subject_directory)
+        return [{ "kind" => "training", "month" => "unknown", "cost_usd" => nil }] if File.symlink?(subject_directory)
+
+        parent = File.realpath(File.dirname(subject_directory))
+        subject_directory = File.join(parent, File.basename(subject_directory))
+        receipt_root = File.realpath(receipt_root)
         ledger = File.join(subject_directory, ".cache", "training-spend.jsonl")
-        if File.file?(ledger) && File.realpath(ledger) == File.expand_path(ledger)
+        if File.file?(ledger) && File.realpath(ledger) == ledger
           File.readlines(ledger, chomp: true).each do |line|
             next if line.empty?
 
@@ -68,6 +72,8 @@ module Studio
           rescue JSON::ParserError, ArgumentError, TypeError
             rows << { "kind" => "training", "month" => "unknown", "cost_usd" => nil }
           end
+        elsif File.exist?(ledger) || File.symlink?(ledger)
+          rows << { "kind" => "training", "month" => "unknown", "cost_usd" => nil }
         end
 
         rows.concat(film_rows(subject_directory, receipt_root:))
@@ -151,10 +157,17 @@ module Studio
         raise ArgumentError, "subject root must be a real directory" unless File.directory?(root) && !File.symlink?(root)
         raise ArgumentError, "invalid month" unless month.match?(/\A\d{4}-(?:0[1-9]|1[0-2])\z/)
 
-        subjects = (Validator::BATCH_SUBJECTS | Validator.subject_names(root:)).sort
+        root = File.realpath(root)
+        receipt_root = File.realpath(receipt_root)
+        discovered = Validator.subject_names(root:)
+        subjects = (Validator::BATCH_SUBJECTS | discovered).sort
+        budget = envelope
         summaries = subjects.to_h do |name|
           rows = rows_for(File.join(root, name), receipt_root:)
-          [name, summarize(rows, month:, envelope:)]
+          row = summarize(rows, month:, envelope: budget)
+          row["profile_present"] = discovered.include?(name)
+          row["state"] = "INCOMPLETE" if budget && !row["profile_present"] && row["state"] != "EXCEEDED"
+          [name, row]
         end
         {
           "schema" => "studio.lora.spend.v1",
@@ -192,7 +205,11 @@ module Studio
                  "#{row.fetch("envelope_usd") ? " of $#{row.fetch("envelope_usd")}" : " (no envelope configured)"}: #{row.fetch("state")}"
           end
         end
-        result.fetch("state") == "EXCEEDED" ? 1 : 0
+        case result.fetch("state")
+        when "EXCEEDED" then 1
+        when "INCOMPLETE" then 2
+        else 0
+        end
       rescue ArgumentError, SystemCallError => error
         warn "spend0: #{error.message}"
         2

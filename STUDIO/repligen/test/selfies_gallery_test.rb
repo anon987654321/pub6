@@ -242,10 +242,11 @@ class TestSelfiesGallery < Minitest::Test
     FileUtils.mkdir_p(File.join(@dir, "selfies"))
     File.write(File.join(@dir, "selfies", "dilla.mp3"), "x")
 
-    # A soundtrack path relative to STUDIO/ is passed through; the file lives
-    # beside the page, not in the temp tree, so the recorded value is the path.
-    manifest = build(soundtrack: "selfie/selfies/dilla.mp3")
-    assert_equal "selfie/selfies/dilla.mp3", manifest.fetch("soundtrack")
+    soundtrack = File.join(@dir, "selfies", "dilla.mp3")
+    manifest = build(soundtrack:)
+    assert_equal soundtrack, manifest.fetch("soundtrack")
+    File.unlink(soundtrack)
+    assert_nil build(soundtrack:).fetch("soundtrack")
   end
 end
 

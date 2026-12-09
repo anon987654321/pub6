@@ -116,6 +116,12 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- STUDIO catalogue freshness, promotion-window and video rate-source
+  branches already have current owners in repligen/models.rb and doctor.rb.
+  Spend reporter now scans the canonical subject root and flat checkout
+  receipts; malformed/negative costs stay unknown. Gallery rejects empty
+  captions and omits missing soundtracks. Source changes: 5f12df1 and this
+  reconciliation; runtime and rendered acceptance remain open.
 - #64: six recurring clash rulings admitted to constitution 1.5.0, validated
   at load with regenerated entry projections (e0d88f9).
 - #65: systems leverage, pattern transfer and subtractive design admitted

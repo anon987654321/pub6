@@ -178,7 +178,9 @@ module Studio
         return nil if @soundtrack.nil? || @soundtrack.empty?
 
         candidate = File.expand_path(@soundtrack, ROOT)
-        File.file?(candidate) && File.realpath(candidate) == candidate ? relative(candidate) : nil
+        return nil unless File.file?(candidate) && !File.symlink?(candidate)
+
+        relative(candidate)
       end
 
       def write(manifest)
