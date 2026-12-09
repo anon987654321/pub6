@@ -10,8 +10,8 @@ require_relative "../MASTER/lib/master/log"
 module Master
   # Structural checks only; print and editorial acceptance require separate evidence.
   class BizVerify
-    def initialize(root: __dir__, io: $stdout, runner: ProcessRunner)
-      @root, @io, @runner = root, io, runner
+    def initialize(root: __dir__, io: $stdout, runner: ProcessRunner, compare: false)
+      @root, @io, @runner, @compare = root, io, runner, compare
     end
 
     def run
@@ -56,7 +56,8 @@ module Master
 
       financial = name.start_with?("__templates/") || verify_finance(name, source)
       printed = verify_pdf(name, html, pdf, Digest::SHA256.hexdigest(source))
-      financial && printed
+      compared = !@compare || (printed && compare_editions(name, source, pdf))
+      financial && printed && compared
     end
 
     # Read the existing authored tables, not a second ledger of invented amounts.
@@ -234,6 +235,37 @@ module Master
       false
     end
 
+    # Layout extraction preserves word boundaries in the existing booklets.
+    # Compare multiplicities, not sets: repeated amounts are meaningful.
+    # This is a lexical observation, never a claim of visual or semantic parity.
+    def compare_editions(name, source, pdf)
+      require "nokogiri"
+      document = Nokogiri::HTML5(source)
+      body = document.at_css("body")
+      raise ArgumentError, "missing HTML body" unless body
+
+      body.css("script, style, template, noscript, svg, [hidden]").remove
+      authored = edition_words(body.xpath(".//text()").map(&:text).join(" ")).tally
+      extracted, status = @runner.capture([{ "LC_ALL" => "C" }, "pdftotext", "-layout", File.join(@root, pdf), "-"], cwd: @root, timeout: 30)
+      printed = edition_words(extracted).tally
+      if !status.zero? || authored.empty? || printed.empty?
+        report("INCONCLUSIVE: #{name}: edition text extraction failed or empty")
+        return false
+      end
+
+      matching = authored.sum { |word, count| [count, printed.fetch(word, 0)].min }
+      report("#{name}: lexical overlap: #{matching}/#{authored.values.sum} HTML words; #{matching}/#{printed.values.sum} PDF words; order, numbers and visual parity unverified")
+      true
+    rescue LoadError, SystemCallError, ArgumentError => error
+      report("INCONCLUSIVE: #{name}: edition comparison unavailable (#{error.class})")
+      false
+    end
+
+    def edition_words(text)
+      text.unicode_normalize(:nfkc).delete("\u00ad\u200b\u200c\u200d")
+          .gsub(/(?<=\p{L})-\s*\n\s*(?=\p{L})/, "").downcase.scan(/[\p{L}\p{N}]+/)
+    end
+
     def owned_file?(path)
       full = File.join(@root, path)
       File.file?(full) && File.realpath(full) == full
@@ -244,4 +276,10 @@ module Master
   end
 end
 
-exit(Master::BizVerify.new.run ? 0 : 1) if $PROGRAM_NAME == __FILE__
+if $PROGRAM_NAME == __FILE__
+  unless ARGV.empty? || ARGV == ["--compare"]
+    warn "usage: ruby BIZ/verify.rb [--compare]"
+    exit 2
+  end
+  exit(Master::BizVerify.new(compare: ARGV == ["--compare"]).run ? 0 : 1)
+end

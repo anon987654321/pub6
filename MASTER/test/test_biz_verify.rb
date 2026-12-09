@@ -41,6 +41,22 @@ class TestBizVerify < Minitest::Test
     assert_includes @io.string, "visual, content and financial acceptance unverified"
   end
 
+  def test_edition_comparison_counts_repeated_words_without_claiming_parity
+    begin
+      require "nokogiri"
+    rescue LoadError
+      skip "edition comparison requires Nokogiri"
+    end
+    pair
+    File.write(File.join(@root, "plan.html"), "<html><body><p>Plan 250 250</p><script>ignored</script></body></html>")
+    @runner.define_singleton_method(:capture) do |argv, **|
+      argv.include?("pdftotext") ? ["Plan 250", 0] : ["Pages: 1\nEncrypted: no\n", 0]
+    end
+    assert Master::BizVerify.new(root: @root, io: @io, runner: @runner, compare: true).run
+    assert_includes @io.string, "lexical overlap: 2/3 HTML words; 2/2 PDF words"
+    assert_includes @io.string, "order, numbers and visual parity unverified"
+  end
+
   def test_empty_and_orphaned_documents_fail
     refute verify
     File.write(File.join(@root, "orphan.html"), "<html></html>")
