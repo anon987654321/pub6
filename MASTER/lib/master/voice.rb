@@ -151,6 +151,7 @@ module Master
         Process.kill("TERM", -@pid)
       rescue Errno::ESRCH
         # already finished speaking
+        false
       ensure
         @pid = nil
       end
