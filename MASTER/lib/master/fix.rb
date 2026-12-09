@@ -290,8 +290,8 @@ module Master
     def scope(args)
       return [Scan.files(@root, args), "arguments"] unless args.empty?
 
-      changed = git("diff", "--name-only", "-z", "HEAD").to_s.split("\0") +
-                git("ls-files", "-o", "--exclude-standard", "-z").to_s.split("\0")
+      changed = git_paths("diff", "--name-only", "-z", "HEAD") +
+                git_paths("ls-files", "-o", "--exclude-standard", "-z")
       return [changed.uniq.sort, "uncommitted changes"] unless changed.empty?
 
       present = self.class.core_paths(@root)
@@ -314,7 +314,7 @@ module Master
       files -= fixtures
       return [] if files.empty?
 
-      tracked = git("ls-files", "-z", "--", *files).to_s.split("\0").uniq
+      tracked = git_paths("ls-files", "-z", "--", *files).uniq
       untracked = files - tracked
       @log.out("fix", "REFUSED #{untracked.size} untracked files; commit them first") if untracked.any?
       @unadmitted.concat(untracked)
@@ -841,8 +841,16 @@ module Master
 
     def scan(files) = Scan.new(files, root: @root, removed: @ledger.removed_paths).run(cache: @detector_cache)
 
+    def git_paths(*args)
+      output = git(*args)
+      raise ArgumentError, "could not read git #{args.first}; repair scope is unknown" unless output
+
+      output.split("\0")
+    end
+
     def git(*args)
-      out, status = Open3.capture2("git", "--literal-pathspecs", "-C", @root, *args)
+      env = { "GIT_OPTIONAL_LOCKS" => "0", "GIT_DIR" => nil, "GIT_WORK_TREE" => nil, "GIT_INDEX_FILE" => nil }
+      out, _, status = Open3.capture3(env, "git", "--no-replace-objects", "--literal-pathspecs", "-C", @root, *args)
       status.success? ? out : nil
     end
 

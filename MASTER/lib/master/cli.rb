@@ -119,7 +119,7 @@ module Master
       handler = FINISHED_COMMANDS[command]
       return finish(send(handler, paths)) if handler
 
-      Log.out("master", "unknown command #{command}; see master help")
+      Log.out("master", "unknown command #{command}; see master help", io: @io)
       1
     end
 

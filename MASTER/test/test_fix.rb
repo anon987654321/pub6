@@ -511,6 +511,37 @@ class TestFix < Minitest::Test
     assert_includes @log.lines, "fix0: scope 1 files from uncommitted changes"
   end
 
+  def test_unreadable_git_change_set_never_falls_back_to_the_core
+    FileUtils.mkdir_p(File.join(@dir, "lib"))
+    File.write(File.join(@dir, "lib", "core.rb"), "x = 1\n")
+    commit_all(@dir)
+    provider = ScriptedProvider.new
+    repair = fix(provider)
+    original = repair.method(:git)
+    repair.define_singleton_method(:git) do |*args|
+      args.first == "diff" ? nil : original.call(*args)
+    end
+    result = repair.run
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "repair scope is unknown"
+    assert_empty provider.requests
+    assert_empty @ledger.writes
+  end
+
+  def test_unreadable_git_index_never_admits_explicit_scope
+    provider = ScriptedProvider.new
+    repair = fix(provider)
+    original = repair.method(:git)
+    repair.define_singleton_method(:git) do |*args|
+      args.first == "ls-files" ? nil : original.call(*args)
+    end
+    result = repair.run(["b.rb"])
+    assert_equal "INCONCLUSIVE", result.status
+    assert_includes result.reason, "git ls-files"
+    assert_empty provider.requests
+    assert_empty @ledger.writes
+  end
+
   def test_clean_tree_with_core_layout_prefers_constitutional_core
     FileUtils.mkdir_p(File.join(@dir, "lib"))
     File.write(File.join(@dir, "lib", "core.rb"), "x = 1\n")
