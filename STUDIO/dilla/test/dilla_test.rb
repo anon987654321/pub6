@@ -774,7 +774,10 @@ class TestDillaRender < Minitest::Test
       provenance = JSON.parse(File.read("#{base}.provenance.json"))
       source = provenance.fetch("source")
       assert_equal "engine", source.fetch("progression_tier")
-      assert_equal "not_used", source.fetch("sample_rights_status")
+      # The j_dilla profile ships its own engine-authored sample fixture, so a
+      # default render carries sample content: provenance must ask for the
+      # operator attestation until a human signs off, never claim it silently.
+      assert_equal "operator_attestation_required", source.fetch("sample_rights_status")
       assert_equal "not_reviewed", provenance.dig("human_acceptance", "listening")
       render = provenance.fetch("render")
       assert_equal File.size("#{base}.wav"), render.fetch("bytes")
