@@ -508,6 +508,56 @@ class TestRepairJournal < Minitest::Test
     end
   end
 
+  def test_lock_refuses_shared_inode_public_mode_and_fifo
+    session = journal
+    lock = File.join(@tmp, "state", "repair", "lock")
+    File.write(lock, "")
+    File.chmod(0o600, lock)
+    File.link(lock, "#{lock}.alias")
+    error = assert_raises(Master::RepairJournal::Error) { session.run(["a.rb"]) { flunk } }
+    assert_equal "unsafe repair lock", error.message
+    File.unlink("#{lock}.alias")
+    File.chmod(0o644, lock)
+    assert_raises(Master::RepairJournal::Error) { session.run(["a.rb"]) { flunk } }
+    File.unlink(lock)
+    File.mkfifo(lock, 0o600)
+    assert_raises(Master::RepairJournal::Error) { session.run(["a.rb"]) { flunk } }
+    File.unlink(lock)
+    session.run(["a.rb"]) { done }
+  end
+
+  def test_status_and_resume_refuse_shared_checkpoint_inodes
+    base = File.join(@tmp, "state")
+    session = journal
+    assert_raises(Interrupt) { session.run(["a.rb"]) { raise Interrupt } }
+    [File.join(base, "repair", "current"), File.join(session.dir, "mission.json")].each do |path|
+      File.link(path, "#{path}.alias")
+      assert_raises(Master::RepairJournal::Error) { Master::RepairJournal.current(base: base) }
+      assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
+      File.unlink("#{path}.alias")
+      File.chmod(0o644, path)
+      assert_raises(Master::RepairJournal::Error) { Master::RepairJournal.current(base: base) }
+      File.chmod(0o600, path)
+    end
+    journal.run([], resume_only: true) { done }
+  end
+
+  def test_resume_refuses_shared_or_public_preimage
+    dir = interrupt_before_receipt(apply: true)
+    path = File.join(dir, "00000001.before")
+    File.link(path, "#{path}.alias")
+    error = assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk } }
+    assert_includes error.message, "unsafe journal file"
+    File.unlink("#{path}.alias")
+    File.chmod(0o644, path)
+    assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk } }
+    File.chmod(0o600, path)
+    journal.run([]) do |_j, ledger|
+      assert ledger.receipts.last.write?
+      done
+    end
+  end
+
   def test_checkout_lock_refuses_parallel_repairs
     journal.run(["a.rb"]) do |_j, _ledger|
       error = assert_raises(Master::RepairJournal::Error) { journal.run(["a.rb"]) { flunk "parallel repair" } }
