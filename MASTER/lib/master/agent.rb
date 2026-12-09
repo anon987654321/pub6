@@ -40,23 +40,42 @@ module Master
       @history = []
     end
 
-    def run(task, scope:, visual_scope: [], detector_laws: {})
+    def run(task, scope:, visual_scope: [], detector_laws: {}, control: nil)
+      raise ArgumentError, "turn cancellation requires a read-only agent" if control && !@read_only
+
+      history_size = @history.size
+      @turn_control = control
       first_receipt = begin_turn(visual_scope, detector_laws)
       failures = Hash.new(0)
       observations = {}
       @history << { role: :user, text: task + review_seed_context }
-      run_steps(scope, first_receipt, nil, failures, observations)
+      settle_turn(run_steps(scope, first_receipt, nil, failures, observations), control, history_size)
     rescue Provider::Error => e
-      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+      settle_turn(Result.new(status: "INCONCLUSIVE", reason: e.message, reply: ""), control, history_size)
     ensure
+      @turn_control = nil
       record_turn(first_receipt, scope)
     end
 
     private
 
+    def settle_turn(outcome, control, history_size)
+      return outcome unless control && !control.complete
+
+      @history.slice!(history_size..)
+      cancelled_turn
+    end
+
+    def cancelled_turn
+      Result.new(status: "INCONCLUSIVE", reason: "cancelled at model boundary; provider-side cancellation unverified", reply: "")
+    end
+
     def run_steps(scope, first_receipt, review_requested, failures, observations)
       @max_steps.times do
+        return cancelled_turn if @turn_control&.cancelled?
+
         reply = next_reply
+        return cancelled_turn if @turn_control&.cancelled?
         unless reply[:calls].empty?
           stalled = perform_batch(reply[:calls], failures, observations)
           return stalled if stalled

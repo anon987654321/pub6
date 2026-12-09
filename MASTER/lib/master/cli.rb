@@ -256,7 +256,7 @@ module Master
 
     # Browser requests share the same agent and detectors, but cannot mutate
     # the checkout or invoke a shell. A browser session owns its own history.
-    def browser_turn(line, allow_check: true, session: nil, upstream: false)
+    def browser_turn(line, allow_check: true, session: nil, upstream: false, control: nil)
       case line
       when "/status"
         status(repair: allow_check, model_label: ("off-host conversation configured; availability unverified" if upstream))
@@ -277,14 +277,14 @@ module Master
       when %r{\A/}
         Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
       else
-        browser_conversation(line, session)
+        browser_conversation(line, session, control)
       end
     end
 
     private
 
     def browser_help(allow_check, upstream)
-      commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /stop (local speech), /clear, /new, /quit"
+      commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /stop (local speech; active turn has a stop control), /clear, /new, /quit"
       commands += ", /check MASTER" if allow_check
       model = if upstream
                 "ordinary text uses the configured off-host runtime"
@@ -296,7 +296,7 @@ module Master
       Result.new(status: "PASS", reason: "browser commands", reply: "#{commands}; #{model}.")
     end
 
-    def browser_conversation(line, session)
+    def browser_conversation(line, session, control)
       return Result.new(status: "INCONCLUSIVE", reason: NO_MODEL, reply: "") unless @provider
 
       @browser_conversations ||= {}
@@ -308,7 +308,7 @@ module Master
 
       entry = (@browser_conversations[session] ||= { agent: new_agent(read_only: true), last: now })
       entry[:last] = now
-      entry.fetch(:agent).run(line, scope: "read-only browser conversation")
+      entry.fetch(:agent).run(line, scope: "read-only browser conversation", control: control)
     end
 
     def configured_provider(provider)

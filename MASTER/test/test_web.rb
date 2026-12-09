@@ -40,8 +40,10 @@ class TestWeb < Minitest::Test
     { text: "", calls: [{ name: "write", id: "w1", args: { "path" => "bad.rb", "content" => "bad" } }] }
   end
 
-  def request(method = "POST", path = "/turn", text: "/status", session: nil, **overrides)
-    body = JSON.generate(text: text, session: session)
+  def request(method = "POST", path = "/turn", text: "/status", session: nil, turn_id: nil, **overrides)
+    payload = { text: text, session: session }
+    payload[:turn_id] = turn_id if turn_id
+    body = JSON.generate(payload)
     headers = {
       "host" => "127.0.0.1:53187", "origin" => "http://127.0.0.1:53187",
       "authorization" => "Bearer #{@token}", "content-type" => "application/json",
@@ -452,6 +454,46 @@ class TestWeb < Minitest::Test
     assert_equal [["first message"], ["second message"], ["first message", "first follow-up"], ["fresh message"]], histories
   end
 
+  def test_stop_is_turn_and_session_scoped_and_rolls_back_only_cancelled_history
+    entered, release = Queue.new, Queue.new
+    histories = []
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat) do |system:, history:, tools:|
+      histories << history.select { |row| row[:role] == :user }.map { |row| row[:text] }
+      if histories.size == 2
+        entered << true
+        release.pop
+      end
+      { text: "Answer.\n\nstatus: INCONCLUSIVE", calls: [] }
+    end
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
+                           env: { "XDG_STATE_HOME" => @dir })
+    session, turn_id = "a" * 32, "c" * 32
+    request(text: "first", session: session)
+    pending = Thread.new { request(text: "cancel this", session: session, turn_id: turn_id) }
+    Timeout.timeout(5) { entered.pop }
+    wrong = request(text: "/stop", session: "b" * 32, turn_id: turn_id)
+    assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
+    wrong = request(text: "/stop", session: session, turn_id: "d" * 32)
+    assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
+    stopped = request(text: "/stop", session: session, turn_id: turn_id)
+    assert_equal "PASS", JSON.parse(stopped.body).fetch("status")
+    assert_match(/provider may still be computing/, JSON.parse(stopped.body).fetch("reason"))
+    release << true
+    final = JSON.parse(Timeout.timeout(5) { pending.value }.body)
+    assert_equal "INCONCLUSIVE", final.fetch("status")
+    assert_empty final.fetch("reply")
+    assert_match(/provider-side cancellation unverified/, final.fetch("reason"))
+    request(text: "next", session: session)
+    assert_equal [["first"], ["first", "cancel this"], ["first", "next"]], histories
+    assert_equal "REFUSED", JSON.parse(request(text: "/stop", session: session, turn_id: turn_id).body).fetch("status")
+  ensure
+    if pending&.alive?
+      release << true
+      pending.join(5)
+    end
+  end
+
   def test_offhost_transport_only_admits_conversation_and_logout
     requests = []
     transport = ->(body) do
@@ -465,6 +507,9 @@ class TestWeb < Minitest::Test
     assert_equal "Hello", upstream.turn("hello", session: session).reply
     assert_equal "PASS", upstream.turn("/quit", session: session).status
     assert_equal [{ "text" => "hello", "session" => session }, { "text" => "/quit", "session" => session }], requests
+    assert_equal "REFUSED", upstream.turn("/stop", session: session).status
+    assert_equal "PASS", upstream.turn("/stop", session: session, turn_id: "d" * 32).status
+    assert_equal({ "text" => "/stop", "session" => session, "turn_id" => "d" * 32 }, requests.last)
     assert_raises(ArgumentError) { Master::WebUpstream.new(origin: "http://worker.example", token: "private") }
   end
 

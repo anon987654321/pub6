@@ -86,7 +86,7 @@
   <p id="status" role="status" tabindex="-1">master0: preview; terminal not connected</p>
   <form id="terminal" autocomplete="off">
     <div id="unlock" hidden><input id="token" type="password" aria-label="Access token" placeholder="Access token" autocomplete="off"><button id="connect" type="button">Connect</button></div>
-    <div class="prompt"><label for="command">master&gt;</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="▉" autocomplete="off" spellcheck="false" enterkeyhint="send" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>↵</button></div>
+    <div class="prompt"><label for="command">master&gt;</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="▉" autocomplete="off" spellcheck="false" enterkeyhint="send" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>↵</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg></button></div>
   </form>
   <a id="open-master" href="/" target="_blank" rel="noopener noreferrer" hidden>Open MASTER</a>
 </footer>
@@ -380,7 +380,25 @@ command.addEventListener("keydown", event => {
 });
 const transcript = document.getElementById("transcript");
 const connected = runtime === "connected";
-let ready = false, authGeneration = 0;
+let ready = false, authGeneration = 0, activeTurn = null;
+const stopTurn = document.getElementById("stop-turn");
+function newTurnId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, "0")).join("");
+}
+stopTurn.addEventListener("click", async () => {
+  const turn = activeTurn;
+  if (!turn || stopTurn.disabled) return;
+  speech.stop();
+  stopTurn.disabled = true;
+  try {
+    const { response, result } = await requestTurn("/stop", turn);
+    if (activeTurn !== turn) return;
+    note(response.ok ? result.reason || "Stop request unconfirmed." : result.error || "Stop request unconfirmed.");
+    if (!response.ok || result.status !== "PASS") stopTurn.disabled = false;
+  } catch {
+    if (activeTurn === turn) { note("Stop request unconfirmed; provider may still be working."); stopTurn.disabled = false; }
+  }
+});
 const speech = localSpeech(window, note, text => {
   if (!ready || turnBusy) return;
   command.value += (command.value ? " " : "") + text.trim();
@@ -458,10 +476,12 @@ function lockTerminal(message, clear = false) {
   updateHistoryControls();
   note(message);
 }
-async function requestTurn(line) {
+async function requestTurn(line, turnId = null) {
+  const body = { text: line };
+  if (turnId) body.turn_id = turnId;
   const response = await fetch("/turn", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: line }), cache: "no-store", credentials: "same-origin"
+    body: JSON.stringify(body), cache: "no-store", credentials: "same-origin"
   });
   return { response, result: await response.json() };
 }
@@ -521,9 +541,13 @@ terminal.addEventListener("submit", async event => {
   activity();
   command.readOnly = true;
   send.disabled = true;
+  activeTurn = line.startsWith("/") ? null : newTurnId();
+  send.hidden = !!activeTurn;
+  stopTurn.hidden = !activeTurn;
+  stopTurn.disabled = false;
   note("Processing: " + (line.startsWith("/") ? line.split(/\s/, 1)[0] : "conversation"));
   try {
-    const { response, result } = await requestTurn(line);
+    const { response, result } = await requestTurn(line, activeTurn);
     if (generation !== authGeneration) return;
     if (response.status === 401) {
       lockTerminal("Access token rejected.");
@@ -548,12 +572,17 @@ terminal.addEventListener("submit", async event => {
     if (result.output) append(result.output.trimEnd());
     if (result.reply) { append(result.reply); speech.speak(result.reply); }
     append(result.status + " " + result.reason);
-    command.value = "";
-    note("terminal ready; read-only");
+    if (result.reason !== "cancelled at model boundary; provider-side cancellation unverified") command.value = "";
+    note(result.reason === "cancelled at model boundary; provider-side cancellation unverified" ? result.reason : "terminal ready; read-only");
   } catch (error) { if (generation === authGeneration) note("Request failed: " + error.message); }
-  finally { if (generation === authGeneration) { turnBusy = false; activity(); command.readOnly = false; command.disabled = send.disabled = !ready; } }
+  finally {
+    if (generation === authGeneration) {
+      activeTurn = null; stopTurn.hidden = true; send.hidden = false;
+      turnBusy = false; activity(); command.readOnly = false; command.disabled = send.disabled = !ready;
+    }
+  }
 });
-addEventListener("pagehide", event => { clearMaskTimer(); maskStarted = null; ++authGeneration; turnBusy = false; command.readOnly = false; lockTerminal("Disconnected.", !event.persisted); unlock.hidden = true; tiltEnabled = false; window.removeEventListener("deviceorientation", orient); tilt.setAttribute("aria-pressed", "false"); resetTilt(); cancelAnimationFrame(frame); frame = 0; });
+addEventListener("pagehide", event => { clearMaskTimer(); maskStarted = null; ++authGeneration; turnBusy = false; activeTurn = null; stopTurn.hidden = true; send.hidden = false; command.readOnly = false; lockTerminal("Disconnected.", !event.persisted); unlock.hidden = true; tiltEnabled = false; window.removeEventListener("deviceorientation", orient); tilt.setAttribute("aria-pressed", "false"); resetTilt(); cancelAnimationFrame(frame); frame = 0; });
 addEventListener("pageshow", event => {
   if (paused) draw(performance.now(), true); else start();
   if (connected && event.persisted) { connect.disabled = tokenInput.disabled = false; authenticate(true); }

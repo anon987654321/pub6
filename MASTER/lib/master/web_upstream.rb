@@ -20,12 +20,14 @@ module Master
       @transport = transport || method(:post)
     end
 
-    def turn(line, session:)
-      unless !line.start_with?("/") || %w[/new /quit /exit].include?(line)
+    def turn(line, session:, turn_id: nil)
+      unless !line.start_with?("/") || %w[/new /quit /exit].include?(line) || (line == "/stop" && turn_id && session)
         return Result.new(status: "REFUSED", reason: "upstream command refused", reply: "")
       end
 
-      body = JSON.generate(text: line, session: session)
+      payload = { text: line, session: session }
+      payload[:turn_id] = turn_id if turn_id
+      body = JSON.generate(payload)
       return unavailable("upstream request exceeds limit") if body.bytesize > LIMIT
 
       data = Timeout.timeout(TIMEOUT) { @transport.call(body) }
