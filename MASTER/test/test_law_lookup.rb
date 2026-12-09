@@ -29,10 +29,12 @@ class TestLawLookup < Minitest::Test
   end
 
   def test_corpus_rejects_retired_laws
-    constitution = Master::Constitution.load
-    constitution.instance_variable_set(:@reference_source, "statements:\n  RETIRED_LAW:\n    statement: gone\n")
-    error = assert_raises(ArgumentError) { constitution.reference_entries }
-    assert_includes error.message, "RETIRED_LAW"
+    read = File.method(:read)
+    invalid = "statements:\n  RETIRED_LAW:\n    statement: gone\n"
+    File.stub(:read, ->(path, **options) { path == Master::Constitution::LAWS_PATH ? invalid : read.call(path, **options) }) do
+      error = assert_raises(ArgumentError) { Master::Constitution.load }
+      assert_includes error.message, "RETIRED_LAW"
+    end
   end
 
   def test_search_is_complete_literal_and_has_no_implicit_limit
@@ -63,9 +65,11 @@ class TestLawLookup < Minitest::Test
       assert_equal expected, constitution.related_laws("BRINGHURST")
       assert_equal "BRINGHURST", constitution.related_laws("NO_FAUX_TYPE").fetch(:parent)
     end
-    fresh = Master::Constitution.load
-    fresh.instance_variable_set(:@reference_source, "statements:\n  RETIRED_LAW:\n    statement: gone\n")
-    assert_raises(ArgumentError) { fresh.related_laws("BRINGHURST") }
+    fresh = Master::Constitution.new(constitution.text)
+    fresh.stub(:reference_source, "statements:\n  RETIRED_LAW:\n    statement: gone\n") do
+      error = assert_raises(ArgumentError) { fresh.related_laws("BRINGHURST") }
+      assert_includes error.message, "RETIRED_LAW"
+    end
   end
 
   def test_related_laws_follow_explicit_parent_links
