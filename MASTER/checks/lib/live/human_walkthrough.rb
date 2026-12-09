@@ -24,12 +24,7 @@ module Deploy
       "brgen" => {
         layout: "app/views/layouts/application.html.erb",
         home: "app/views/home/index.html.erb",
-        # _tab_bar.html.erb was listed here and has never existed in this tree;
-        # read_app_file returns "" for a missing file, so the list has been one
-        # third decorative. It is gone, and missing entries now fail rather than
-        # read as an empty file — see verify_listed_partials!. _ai_nav_link and
-        # the layout are both reached by resolve_rendered_partials now, so the
-        # list is empty rather than restating them.
+        # resolve_rendered_partials reaches brgen's chrome from its layout.
         nav_partials: [],
         nav: [
           [/Home|t\(["']nav\.home["']\)/i, "Home"],
@@ -60,9 +55,7 @@ module Deploy
       },
     }.freeze
 
-    # rails_root: is what makes the source half testable. Every check here is a
-    # marker read out of a view, and a marker list nothing can be shown to fail
-    # against is the decorative _tab_bar.html.erb entry all over again.
+    # rails_root: lets tests show that each marker check can fail.
     def self.run(rails_root: RAILS_ROOT)
       new(rails_root:).run
     end
@@ -92,11 +85,8 @@ module Deploy
 
     private
 
-    # A layout and every partial its own views/layouts and views/shared hold.
-    # Which file a piece of chrome sits in is an organisation decision; this
-    # check is about whether the chrome exists. source_checks has already read
-    # the layout through read_required_app_file!, so it is passed in rather
-    # than read again behind a rescue that turned an unreadable file into "".
+    # The layout plus every partial in views/layouts and views/shared: the
+    # check asks whether the chrome exists, not which file holds it.
     def layout_with_partials(app, layout)
       root = File.join(@rails_root, app.name)
 
@@ -118,30 +108,10 @@ module Deploy
       File.file?(path) ? File.read(path) : ""
     end
 
-    # Partials the layout and home page render, resolved out of their source
-    # rather than listed by hand.
-    #
-    # The hand-list was a second inventory of the chrome, and it could only ever
-    # go stale in the direction of passing: splitting brgen's layout moved the
-    # mobile tab bar and its sheet into shared/_mobile_chrome, and four of the
-    # five mobile-tab markers were still found in the layout while the fifth was
-    # not — a check reporting one missing label for a page that had lost none of
-    # them. The blindness is the same shape as the four scanners that stopped
-    # seeing 57 views when the verticals became engines.
-    #
-    # Two levels, and the second is the chrome's own.
-    #
-    # One level was not enough for the reason above: the layout renders
-    # _mobile_chrome, and _mobile_chrome renders _ai_nav_link, so the AI tab sat
-    # two hops out and the check reported a missing label for a tab bar that has
-    # it. That is the same false negative the note above describes, one hop
-    # further along — the chrome moved, and the check followed it only as far as
-    # the first move.
-    #
-    # It stops at two, and the bound is what keeps the check meaningful: a
-    # partial the layout renders IS the frame, and a partial that frame renders
-    # is still the frame. Anything below that is a component the page happens to
-    # contain, and finding a marker there is not evidence the chrome carries it.
+    # Partials the layout and home page render, resolved from source two
+    # levels deep: a partial the layout renders is the frame, and one the frame
+    # renders is still the frame. Deeper partials are page components, so a
+    # marker found there is not evidence of chrome.
     RENDER_CALL = /render(?:\s+partial:)?\s+"([a-z0-9_]+(?:\/[a-z0-9_]+)+)"/
 
     PARTIAL_DEPTH = 2

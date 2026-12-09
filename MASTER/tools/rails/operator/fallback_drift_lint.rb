@@ -16,14 +16,12 @@ module Operator
   # take a different value per vertical/app, so "matches no known value"
   # would be noise, not a bug, for those two specifically.
   #
-  # Catches the class of bug found 2026-07-21: --danger's fallback was a
-  # stale Twitter red (#f4212e) that matched none of its real definitions.
+  # This catches a stale fallback colour that matches none of its definitions.
   #
   # The other half is the token declared nowhere at all. A fallback then always
   # wins, so `var(--card-min-width, 280px)` is 280px wearing a token's clothes,
   # and the indirection reads as configuration nobody can configure; without a
-  # fallback the declaration is invalid outright, which is how .tv-feed-title
-  # shipped with no font-size at all. Runtime-set names are not undeclared: a
+  # fallback the declaration is invalid outright. Runtime-set names are not undeclared: a
   # helper writing `--nick-hue: 318` into a style attribute, and JS calling
   # setProperty, are both declarations. This reads both, so the check needs no
   # allowlist to maintain.

@@ -91,10 +91,7 @@ module Deploy
     #   too many  a domain in the list that relayd will not serve is a link to a
     #             TLS handshake failure, which a browser reports as an attack.
     #   too few   a domain relayd serves and the list omits is a city nobody can
-    #             reach from the site. Five sat like that from whenever they were
-    #             issued until 2026-08-12 — stvanger.no, trndheim.no, cardff.uk,
-    #             edinbrgh.uk and frankfrt.de all had certificates, all resolved
-    #             here, and none was linked or served.
+    #             reach from the site.
     #
     # Source, not network. relayd.conf is tracked and is what gets installed, so
     # this holds off the deploy host and in CI — and a check that needed DNS to run
@@ -131,11 +128,8 @@ module Deploy
     end
 
     def parse_registry_entries
-      # ENTRIES no longer literally writes Entry.new rows: domain_registry.rb
-      # derives ENTRIES from CITY_RECORDS, which loads this catalogue. The old
-      # single-line Entry.new text scan matched nothing after that refactor, so
-      # every LIVE_DOMAINS name read as absent from ENTRIES. Reading the
-      # catalogue keeps the check on the registry's real source of truth.
+      # ENTRIES derives from CITY_RECORDS, which loads this catalogue, so the
+      # catalogue is the registry's source of truth.
       records = YAML.safe_load_file(CITY_CATALOGUE, aliases: false)
       records.to_h { |record| [record.fetch("domain"), record.fetch("marketplace_subdomain")] }
     end

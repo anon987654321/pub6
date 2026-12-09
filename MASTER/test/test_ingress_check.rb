@@ -87,8 +87,7 @@ class IngressCheckTest < Minitest::Test
     assert_includes rc_findings("rcctl restart relayd\n"), "rc.d/master: no warmup request to the local port"
   end
 
-  # The query string is the script's own business, which the old check was not:
-  # it wanted `chat/message?message=ping` spelled exactly.
+  # The query string is the script's own business.
   def test_any_credential_free_warmup_through_a_public_path_passes
     body = %(curl -fsS "http://127.0.0.1:${PORT}/up"\ncurl -fsS "http://127.0.0.1:${PORT}/chat/message?message=hello"\n)
 

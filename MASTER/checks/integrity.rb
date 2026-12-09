@@ -3,6 +3,7 @@
 require "rbconfig"
 require_relative "../lib/master/production_host"
 require_relative "../lib/master/process_runner"
+require_relative "support/check_result"
 
 module Deploy
   # Off-host evidence only. A missing instrument or incomplete measurement
@@ -65,7 +66,7 @@ module Deploy
 
     def incomplete_verdict(incomplete, io)
       unless incomplete.empty?
-        if %w[1 true yes on].include?(ENV["CHECK_STRICT_INCONCLUSIVE"].to_s.downcase)
+        if CheckResult.strict_inconclusive?
           io.puts "integrity: FAIL - incomplete coverage"
           return 1
         end

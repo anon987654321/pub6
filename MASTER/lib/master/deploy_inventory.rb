@@ -70,10 +70,7 @@ module Deploy
     REQUIRED_APP_KEYS = %w[domain port deploy_script deploy_root].freeze unless defined?(REQUIRED_APP_KEYS)
 
     # apps.yml is the fleet's source of truth and is edited by hand, so a missing
-    # key has to say which app and which key. It used to raise a bare
-    # `KeyError: key not found: "deploy_root"` six frames inside a check, which reads
-    # as a broken check rather than an incomplete entry — every check that reads the
-    # inventory died the same anonymous way.
+    # key names the app and the key; a bare KeyError reads as a broken check.
     # `deployed: false` marks an app that lives in the tree and runs CI but has no
     # host, port lane or rc.d script yet; the deploy inventory is what vm23 serves.
     def load_apps

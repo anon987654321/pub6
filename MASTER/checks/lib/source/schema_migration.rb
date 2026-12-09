@@ -69,11 +69,6 @@ module Deploy
     end
 
     # A table name is a symbol or a quoted string, and either delimiter closes it.
-    #
-    # This read /create_table\s+["':](\w+)["']/ — a colon allowed to open the name
-    # and a quote demanded to close it — so `create_table :posts`, the form every
-    # migration in this fleet uses, matched nothing. The scan saw 3 of 200 calls
-    # and the duplicate check below had never once seen a table.
     CREATE_TABLE = /create_table\s+(?::(\w+)|"(\w+)"|'(\w+)')/
 
     def create_table_names(body)

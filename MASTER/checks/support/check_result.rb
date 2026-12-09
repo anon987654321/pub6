@@ -1,14 +1,7 @@
 # frozen_string_literal: true
 
-# MASTER/checks/support owns the check kernel. OPENBSD/lib/check_result.rb is a
-# compatibility path. Every check in the repo returns this
-# type: RAILS/checks, MASTER/checks, OPENBSD/checks and MASTER/tools/check.rb require it
-# across the tree boundary and add nothing to it, so adding an outcome is a
-# change with four consumers. A repo-level lib/ means a fifth top-level tree
-# holding three files. MASTER/lib requires nothing from either sibling — it reads
-# their data and reaches STUDIO's check through `rake studio` as a subprocess —
-# and a shared kernel is the thing everything ends up requiring. Revisit when a
-# fifth consumer appears.
+# The check kernel: every instrument under MASTER/checks, and
+# MASTER/tools/rails/crawl_probe.rb, returns this type.
 
 require_relative "regression_guards"
 

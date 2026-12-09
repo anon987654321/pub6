@@ -6,9 +6,8 @@ module Deploy
   module BrgenVerticalSurfaces
     APEX = "brgen.no"
 
-    # Read the subdomain from the registry source, as
-    # OPENBSD/checks/domain_alignment.rb does, so a renamed host cannot drift.
-    # Source text, because a check must not boot the Rails app.
+    # Read the subdomain from the registry source so a renamed host cannot
+    # drift; source text, because a check must not boot the Rails app.
     REGISTRY = File.expand_path("../../../RAILS/brgen/lib/brgen/domain_registry.rb", __dir__)
 
     def self.registry_subdomain(constant)

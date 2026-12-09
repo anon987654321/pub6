@@ -44,12 +44,8 @@ module Operator
 
     # notice:/alert: with a literal string, in a controller.
     #
-    # The three rules above read views, and that scope was the whole blind spot:
-    # chrome i18n was recorded as landed and is, while every successful
-    # create/update/destroy still answered with an English toast over a Norwegian
-    # page. A class nothing measures is a class nobody is holding, so this rule
-    # exists before the copy does — the strings can then come down one at a time
-    # against a number that can only fall.
+    # The rules above read views; controllers answer create, update and destroy
+    # with toasts those rules cannot see, so this one measures them too.
     CONTROLLER_FLASH = /
       (?:notice|alert):\s*
       (?:
@@ -100,11 +96,8 @@ module Operator
     /x
     OPT_OUT = "chrome_i18n: ok"
 
-    # All six categories hold at zero. Zero is a ban, not a target
-    # to relax. Measure on a settled tree: concurrent edits previously caused
-    # false ratchet regressions that blocked unrelated deployments.
-    # Historical measurements and reasons remain in Git, including the
-    # engine-discovery correction and the 2026-08/09 translation campaigns.
+    # All six categories hold at zero. Zero is a ban, not a target to relax.
+    # Measure on a settled tree: concurrent edits cause false regressions.
     BASELINES = {
       "empty_title" => 0,
       "search_placeholder" => 0,
@@ -166,12 +159,8 @@ module Operator
       File.expand_path("../../RAILS", __dir__)
     end
 
-    # brgen's verticals moved to engines/<name>/app/views, which the single-level
-    # glob never matched. The aria_label count fell 169 -> 89 on the extraction and
-    # read as an 80-finding improvement; it was the lint going blind to 57 views.
     def view_paths
-      # EngineRoots owns the traversal; a local copy of the engine glob is how
-      # the nested takeaway engine went unseen once already.
+      # EngineRoots owns the traversal, nested engines included.
       EngineRoots.app_view_paths(rails_root)
     end
 

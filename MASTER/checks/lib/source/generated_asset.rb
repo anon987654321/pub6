@@ -25,12 +25,7 @@ module Deploy
 
     # An app's application.css is compiled from its own stylesheets *and* the
     # shared engine's, which is where the design tokens live — so watching only
-    # the app tree let a shared change pass as fresh.
-    #
-    # It did. amber and bsdports shipped builds that predated
-    # shared/.../_tokens.scss gaining --text-title and --text-display: 10 KB and
-    # 4 KB of missing CSS respectively, with this check green over both. Rebuilding
-    # them was a no-op for the app trees and a visible change to the pages.
+    # the app tree would let a shared change pass as fresh.
     SHARED_WATCHED = [
       "app/assets/stylesheets/**/*.scss",
     ].freeze
@@ -254,18 +249,9 @@ module Deploy
 
       return unless File.mtime(sw_source) > File.mtime(sw_build)
 
-      # The same correction the CSS check above already carries, and this one was
-      # written without it. `git checkout` writes every file in one pass in path
-      # order, so shared/ lands after amber/, brgen/ and bsdports/ — which makes
-      # shared/pwa/service_worker.js newer than all three builds in every fresh
-      # clone and worktree, deterministically, on a commit where all four files
-      # were last changed together. Measured in a clean worktree of 06ddd0b16:
-      # 240ms of write-order, reported as three stale service workers, and
-      # `npm run build:pwa` would have rebuilt three files into byte-identical
-      # content.
-      #
-      # An edit the working tree has and the build does not is the real failure
-      # here, exactly as it is for the stylesheets.
+      # git checkout writes files in path order, so shared/ lands after the app
+      # trees and is newer than every build in a fresh clone. Only an edit the
+      # working tree has and the build lacks is stale, as for the stylesheets.
       dirty = dirty_paths
 
       return if dirty && !(dirty.include?(sw_source) && !dirty.include?(sw_build))

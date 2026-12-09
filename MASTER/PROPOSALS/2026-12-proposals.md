@@ -26,7 +26,7 @@ Proposal: publish `MASTER/data/receipt_schema.yml` as the single owner of
 receipt field names, status enums and required evidence per phase. The runtime
 reads it; tests assert against it; the generator for native agent entry files
 links to it. No second source of truth is created; the existing writers become
-its consumers. This supports `ONE_OWNER` and `DOCUMENTATION_COMPLETENESS`.
+its consumers. This supports `ONE_OWNER`.
 
 Non-goals: the proposal does not change what a receipt contains today. The
 schema records current reality first; evolution happens through later PRs
@@ -40,7 +40,7 @@ classes remain vocabulary until the corresponding owner establishes evidence.
 
 Observation: the constitution already distinguishes `measurement`, `inference`,
 `proposal` and `verified delivery`. The council and /fix receipts record role
-labels but, per the README, "neither labels nor separate histories attest to
+labels but, per OPERATOR.md, "neither labels nor separate histories attest to
 model weights, local execution or rendered and listening evidence".
 
 Proposal: add a small, append-only `MASTER/data/review_evidence_classes.yml`
@@ -51,6 +51,8 @@ class remain valid but are reported as `inconclusive_evidence_class`.
 This keeps the honest-reporting posture explicit rather than implied.
 
 ## 3. Constitution diff rendering for operators
+
+Status: implemented as `master law --diff REF`.
 
 Observation: `constitution.yml` is YAML with long prose values. A human
 reviewer inspecting a PR that touches a law sees the YAML diff, not the law
@@ -87,8 +89,8 @@ the constitution's status vocabulary. No test behaviour changes.
 ## 6. Record provenance for law-corpus citations
 
 Observation: `MASTER/constitution.yml` cites classic engineering and prose
-references. The README notes the mapping is "a thematic synthesis, not a
-verified rule-by-rule edition concordance". That nuance is easy to lose.
+references. OPERATOR.md notes the mapping is "a thematic synthesis, not a
+verified edition concordance". That nuance is easy to lose.
 
 Proposal: each citation entry carries an explicit
 `evidence_class: thematic_synthesis | verified_quote | paraphrase` field,
@@ -96,6 +98,8 @@ and the renderer in `bin/master` labels it. This prevents a reader from
 promoting a thematic synthesis into an apparent direct quotation.
 
 ## 7. SANDBOX_BOOTSTRAP machine-readable report
+
+Status: implemented as `master sandbox --json`.
 
 Observation: `ruby bin/master sandbox` prints human-readable deviations when
 LibreSSL, libvips or Ruby cannot meet the contract. CI and other automation

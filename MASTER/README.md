@@ -4,7 +4,7 @@ Intelligence with discipline. MASTER helps people understand, repair and create
 software and other work without accumulating needless complexity.
 
 Ask a question, check a project or request a repair. Checks work offline;
-repair requires a suitable local model.
+repair requires a suitable local model or an attended relay.
 
 ## Start
 
