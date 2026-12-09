@@ -10,7 +10,9 @@ module Master
   # only and never blocks: a new utterance stops the previous one.
   # MASTER_TTS=0 silences it; MASTER_TTS=1 forces it on; MASTER_TTS_ENGINE picks one.
   class Voice
+    MASTER = File.expand_path("../../bin/master", __dir__)
     ENGINES = {
+      "edge-tts" => nil,
       "termux-tts-speak" => ->(text) { ["termux-tts-speak", text] },
       "say" => ->(text) { ["say", text] },
       "espeak-ng" => ->(text) { ["espeak-ng", "-v", "nb", text] },
@@ -26,8 +28,8 @@ module Master
       return nil if ProductionHost.detected?(env: env)
       return nil if env["MASTER_TTS"] == "0" || (!tty && env["MASTER_TTS"] != "1")
 
-      name = env["MASTER_TTS_ENGINE"] || ENGINES.keys.find { |engine| on_path?(engine, env) }
-      if name && ENGINES.key?(name) && on_path?(name, env)
+      name = env["MASTER_TTS_ENGINE"] || ENGINES.keys.find { |engine| usable?(engine, env) }
+      if name && ENGINES.key?(name) && usable?(name, env)
         return new(name, language: env.fetch("MASTER_TTS_LANG", "en"), native_voice: env["MASTER_SAY_VOICE"])
       end
 
@@ -92,7 +94,15 @@ module Master
       env.fetch("PATH", "").split(File::PATH_SEPARATOR).any? { |dir| File.executable?(File.join(dir, command)) }
     end
 
-    def initialize(engine, language: "en", native_voice: nil, spawner: ->(argv) { Process.spawn(*argv, %i[out err] => File::NULL) })
+    # Edge renders through ffmpeg's house chain and needs a local player.
+    def self.usable?(engine, env)
+      return on_path?(engine, env) unless engine == "edge-tts"
+
+      %w[edge-tts ffmpeg].all? { |tool| on_path?(tool, env) } && %w[afplay ffplay].any? { |tool| on_path?(tool, env) }
+    end
+
+    def initialize(engine, language: "en", native_voice: nil,
+                   spawner: ->(argv) { Process.spawn(*argv, %i[out err] => File::NULL, pgroup: true) })
       @engine = engine
       @language = language == "nb" ? "nb" : "en"
       @native_voice = native_voice
@@ -117,7 +127,7 @@ module Master
       return unless @pid.is_a?(Integer)
 
       begin
-        Process.kill("TERM", @pid)
+        Process.kill("TERM", -@pid)
       rescue Errno::ESRCH
         # already finished speaking
       ensure
@@ -128,6 +138,7 @@ module Master
     def speech_argv(words)
       case @engine
       when "espeak-ng", "espeak" then [@engine, "-v", @language, "--", words]
+      when "edge-tts" then [RbConfig.ruby, MASTER, "voice", "say", @language, "--", words]
       when "say"
         @native_voice.to_s.empty? ? ["say", words] : ["say", "-v", @native_voice, "--", words]
       else ENGINES.fetch(@engine).call(words)
@@ -146,7 +157,7 @@ module Master
                  .gsub(/\s+/, " ")
                  .gsub(/\s+([,.;:!?])/, "\\1")
                  .strip
-      Shaping.technical_prose(prose, @language)
+      Shaping.technical_prose(Shaping.concise(prose, @language), @language)
     end
   end
 end

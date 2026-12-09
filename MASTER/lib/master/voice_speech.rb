@@ -10,6 +10,9 @@ module Master
     # Historical house EQ, compressor and limiter. Native synthesis remains local.
     module Speech
       HOUSE_CHAIN = "highpass=f=58,lowshelf=f=125:g=1.2,equalizer=f=350:t=q:w=0.9:g=-0.8,equalizer=f=1250:t=q:w=1.0:g=-1.6,equalizer=f=2900:t=q:w=1.1:g=-0.6,highshelf=f=8500:g=1.5,lowpass=f=14500,acompressor=threshold=-19dB:ratio=1.45:attack=12:release=140:makeup=1,volume=12dB,alimiter=limit=0.98".freeze
+      EDGE_VOICES = { "en" => "en-US-ChristopherNeural", "nb" => "nb-NO-PernilleNeural" }.freeze
+      EDGE_PARALLEL = 6
+      PLAYERS = [%w[afplay], %w[ffplay -nodisp -autoexit -loglevel error]].freeze
       module_function
 
       def executable(name, env)
@@ -25,13 +28,47 @@ module Master
         raise ArgumentError, "shaped speech too large" if words.bytesize > Voice::MAX_SPEECH_BYTES
 
         Dir.mktmpdir("master-speech-") do |dir|
-          raw = File.join(dir, "native.wav")
           mixed = File.join(dir, "house.wav")
-          run!(runner, speech_argv(engine, language, words, raw, dir, env), dir)
-          run!(runner, [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-i", raw,
+          input = if File.basename(engine) == "edge-tts"
+                    ["-f", "concat", "-safe", "0", "-i", edge_lines(runner, engine, language, words, dir)]
+                  else
+                    raw = File.join(dir, "native.wav")
+                    run!(runner, speech_argv(engine, language, words, raw, dir, env), dir)
+                    ["-i", raw]
+                  end
+          run!(runner, [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", *input,
                         "-af", HOUSE_CHAIN, "-ar", "24000", "-c:a", "pcm_s16le", mixed], dir)
           publish_wav!(path, mixed)
         end
+      end
+
+      # Renders, plays and discards a live reply.
+      def play(text, language: "en", env: ENV, runner: ProcessRunner)
+        player = PLAYERS.find { |argv| executable(argv.first, env) }
+        raise ArgumentError, "local afplay or ffplay required" unless player
+
+        Dir.mktmpdir("master-say-") do |dir|
+          path = File.join(dir, "reply.wav")
+          render_file(path, text: text, language: language, env: env, runner: runner)
+          run!(runner, [executable(player.first, env), *player.drop(1), path], dir)
+        end
+      end
+
+      # Christopher (or Pernille) speaks each planned line with its own
+      # contour; ffmpeg joins the lines into one take for the house chain.
+      def edge_lines(runner, engine, language, words, dir)
+        lines = Shaping.performance(words, language).each_with_index.to_a
+        parts = lines.each_slice(EDGE_PARALLEL).flat_map do |slice|
+          slice.map do |line, index|
+            part = File.join(dir, format("line-%03d.mp3", index))
+            argv = [engine, "--voice", EDGE_VOICES.fetch(language), format("--rate=%+d%%", line.rate),
+                    format("--pitch=%+dHz", line.pitch), "--text=#{line.text}", "--write-media", part]
+            [part, Thread.new { run!(runner, argv, dir) }]
+          end.map { |part, thread| thread.join && part }
+        end
+        list = File.join(dir, "lines.txt")
+        File.write(list, parts.map { |part| "file '#{part}'\n" }.join)
+        list
       end
 
       def validate_render!(path, text, language, env)
@@ -42,8 +79,11 @@ module Master
         raise Errno::EEXIST, path if File.exist?(path) || File.symlink?(path)
       end
 
+      # Edge sends the spoken words to Microsoft; MASTER_TTS_ENGINE=say keeps them local.
       def speech_tools(env)
-        engine = %w[say espeak-ng espeak].filter_map { |name| executable(name, env) }.first
+        names = %w[edge-tts say espeak-ng espeak]
+        names &= [env["MASTER_TTS_ENGINE"]] unless env["MASTER_TTS_ENGINE"].to_s.empty?
+        engine = names.filter_map { |name| executable(name, env) }.first
         ffmpeg = executable("ffmpeg", env)
         raise ArgumentError, "local say or eSpeak and ffmpeg required" unless engine && ffmpeg
 

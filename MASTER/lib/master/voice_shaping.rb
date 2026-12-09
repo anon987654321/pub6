@@ -1,9 +1,97 @@
 # frozen_string_literal: true
 
+require "digest"
+
 module Master
   class Voice
     # Speech-only respelling recovered from pub5. Never changes the transcript.
     module Shaping
+      Line = Struct.new(:text, :rate, :pitch)
+
+      # Strunk and White for the ear: drop flattery, filler and wordy phrasing.
+      # Meaning-bearing words (could, might, will) stay; only padding goes.
+      CONCISE = {
+        "en" => [
+          [/\A(?:certainly|of course|absolutely|great question|sure thing|good question)[!,.]\s*/i, ""],
+          [/\b(?:in summary|notably|importantly|it is worth noting that|it's worth noting that|needless to say),?\s*/i, ""],
+          [/\b(?:basically|actually|really|literally|simply|just|very|quite)\s+/i, ""],
+          [/\bin order to\b/i, "to"], [/\bdue to the fact that\b/i, "because"],
+          [/\bat this point in time\b/i, "now"], [/\ba number of\b/i, "several"],
+          [/,?\s*(?:as a result|for this reason|accordingly|in effect)\./i, "."],
+        ],
+        "nb" => [
+          [/\b(?:egentlig|faktisk|liksom|bare|veldig)\s+/i, ""],
+          [/\bfor å kunne\b/i, "for å"],
+        ],
+      }.freeze
+
+      # Performance is seeded by the words, so the same reply always sounds the
+      # same. Grave news drops the act: no laughter over a failure or a loss.
+      GRAVE = /\b(?:fail\w*|refus\w*|inconclusive|error\w*|broken|danger\w*|security|secret\w*|password\w*|
+                  money|payment\w*|health|death|died|grief|irreversible|outage|lost|harm\w*)\b/xi
+      CONTRAST = /\A(?:but|however|sadly|unfortunately|honestly|still|men|dessverre|likevel)\b/i
+      INTERJECTIONS = {
+        "en" => { laugh: ["Haha!", "Hah!", "Ha, ha!"], sigh: ["Hmm.", "Ahh,", "Oh."] },
+        "nb" => { laugh: ["Haha!", "Ha!"], sigh: ["Hmm.", "Åh."] },
+      }.freeze
+      LAUGH_CHANCE = 0.25
+      SIGH_CHANCE = 0.12
+      PHRASE_CHARS = 240
+
+      module_function
+
+      def concise(prose, language)
+        CONCISE.fetch(language == "nb" ? "nb" : "en").reduce(prose) { |text, (pattern, plain)| text.gsub(pattern, plain) }
+               .gsub(/\s+([,.;:!?])/, "\\1")
+      end
+
+      # Neural voices sound most human over whole phrases, so sentences of one
+      # kind share a request. Each phrase gets a gentle contour; large pitch
+      # shifts make a neural voice sound synthetic.
+      def performance(prose, language)
+        key = language == "nb" ? "nb" : "en"
+        sentences = prose.scan(/[^.!?]+[.!?]*/).map(&:strip).reject(&:empty?)
+        return phrases(sentences).map { |phrase, _| Line.new(phrase, -3, -2) } if prose.match?(GRAVE)
+
+        random = Random.new(Digest::SHA256.hexdigest(prose).to_i(16))
+        cues = INTERJECTIONS.fetch(key)
+        phrases(sentences).each_with_index.flat_map do |(phrase, kind), index|
+          lines = []
+          lines << Line.new(cues[:sigh].sample(random: random), -10, -4) if kind == :aside || (index.positive? && random.rand < SIGH_CHANCE)
+          lines << Line.new(phrase, *contour(kind, random))
+          lines << Line.new(cues[:laugh].sample(random: random), 6, 3) if kind == :exclaim || random.rand < LAUGH_CHANCE
+          lines
+        end
+      end
+
+      def phrases(sentences)
+        sentences.each_with_object([]) do |sentence, out|
+          kind = kind_of(sentence)
+          if out.any? && out.last[1] == kind && kind == :plain && out.last[0].length + sentence.length < PHRASE_CHARS
+            out.last[0] = "#{out.last[0]} #{sentence}"
+          else
+            out << [+sentence, kind]
+          end
+        end
+      end
+
+      def kind_of(sentence)
+        if sentence.end_with?("?") then :question
+        elsif sentence.end_with?("!") then :exclaim
+        elsif sentence.start_with?("(") || sentence.match?(CONTRAST) then :aside
+        else :plain
+        end
+      end
+
+      def contour(kind, random)
+        case kind
+        when :question then [2, 5]
+        when :exclaim then [7, 4]
+        when :aside then [-6, -4]
+        else [random.rand(-4..4), random.rand(-2..2)]
+        end
+      end
+
       COUNT_RE = %r{(?<![\w/.])(\d+)/(\d+)(?![\w/]|\.\d)}
       VERSION_RE = /\b(v)?(\d+(?:\.\d+){2,})\b/
       DATE_DOTTED = /\A\d{1,2}\.\d{1,2}\.\d{4}\z/
@@ -34,8 +122,6 @@ module Master
                   /\bosv\./i => "og så videre", /\bca\./i => "cirka", /\bmht\./i => "med hensyn til" },
       }.freeze
       TRAILING_ABBREVIATIONS = ["et cetera", "og så videre"].freeze
-
-      module_function
 
       def technical_prose(text, language)
         key = language == "nb" ? "nb" : "en"

@@ -310,11 +310,22 @@ and limiter:
 printf '%s\n' 'MASTER is ready.' | bin/master voice speech ~/Desktop/master.wav en
 ```
 
-This uses installed say or eSpeak and FFmpeg; it sends no text outside the
-machine. Set `MASTER_TTS_LANG=nb` for Norwegian terminal respelling and
-eSpeak; on macOS choose an installed voice through `MASTER_SAY_VOICE`.
-This is language selection, not verified Bergen or Oslo dialect synthesis.
-The house filter is explicit, not yet applied to every live reply.
+When `edge-tts`, FFmpeg and afplay or ffplay are installed, MASTER speaks
+as Christopher (`en-US-ChristopherNeural`) or, for Norwegian, Pernille
+(`nb-NO-PernilleNeural`). Install it with `uv tool install edge-tts`.
+Edge sends the spoken words to Microsoft. `MASTER_TTS_ENGINE=say` keeps
+speech on the machine through say or eSpeak instead.
+
+Edge speech is performed line by line. Questions rise, exclamations hurry,
+asides sink, and plain sentences vary their pitch and pace. Laughter and sighs
+are spoken interjections chosen by a seed derived from the text, so the same
+reply always sounds the same. Grave news (failures, losses, security, money,
+health) is read plainly, with no laughter. Every live terminal reply runs
+through the house chain via `bin/master voice say [en|nb] -- TEXT`.
+
+Set `MASTER_TTS_LANG=nb` for Norwegian terminal respelling; on macOS choose an
+installed say voice through `MASTER_SAY_VOICE`. This is language selection,
+not verified Bergen or Oslo dialect synthesis.
 
 ## Terminal microphone
 

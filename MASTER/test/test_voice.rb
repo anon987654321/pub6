@@ -79,6 +79,16 @@ class TestVoice < Minitest::Test
     assert_equal text.strip, voice.spoken(text)
   end
 
+  def test_edge_needs_its_house_chain_and_a_player
+    with_engine("edge-tts") do |env|
+      refute Master::Voice.usable?("edge-tts", env)
+      %w[ffmpeg afplay].each { |tool| File.write(File.join(env["PATH"], tool), ""); File.chmod(0o755, File.join(env["PATH"], tool)) }
+      voice = Master::Voice.from_env(env, tty: true, log: quiet_log)
+      assert_equal "edge-tts", voice.engine
+      assert_equal ["voice", "say", "en", "--", "Hello."], voice.speech_argv("Hello.").drop(2)
+    end
+  end
+
   def test_nothing_to_say_spawns_nothing
     voice = Master::Voice.new("say", spawner: ->(_) { flunk "spawned for empty prose" })
     voice.speak("```\ncode only\n```\nstatus: PASS")

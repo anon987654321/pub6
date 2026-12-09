@@ -26,6 +26,58 @@ class TestVoiceSpeech < Minitest::Test
     end
   end
 
+  def test_edge_speaks_each_planned_line_as_christopher_then_one_house_take
+    Dir.mktmpdir do |dir|
+      %w[edge-tts ffmpeg].each { |name| File.write(File.join(dir, name), ""); File.chmod(0o700, File.join(dir, name)) }
+      calls = Queue.new
+      runner = Object.new
+      runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+        calls << argv
+        File.binwrite(argv.last, "RIFF" + "\0" * 4 + "WAVE" + "\0" * 80)
+        ["", 0]
+      end
+      Speech.render_file(File.join(dir, "speech.wav"), text: "It works! Is it lively?", env: {"PATH" => dir}, runner: runner)
+      calls = Array.new(calls.size) { calls.pop }
+      edge = calls.select { |argv| File.basename(argv.first) == "edge-tts" }
+      assert_operator edge.size, :>=, 2
+      assert(edge.all? { |argv| argv[argv.index("--voice") + 1] == "en-US-ChristopherNeural" })
+      assert_includes edge.map(&:to_a).flatten, "--text=Is it lively?"
+      assert_includes calls.last, "concat"
+      assert_includes calls.last, Speech::HOUSE_CHAIN
+    end
+  end
+
+  def test_engine_choice_keeps_speech_local_when_asked
+    Dir.mktmpdir do |dir|
+      %w[edge-tts say ffmpeg].each { |name| File.write(File.join(dir, name), ""); File.chmod(0o700, File.join(dir, name)) }
+      assert_equal "edge-tts", File.basename(Speech.speech_tools({"PATH" => dir}).first)
+      assert_equal "say", File.basename(Speech.speech_tools({"PATH" => dir, "MASTER_TTS_ENGINE" => "say"}).first)
+    end
+  end
+
+  def test_performance_is_deterministic_lively_and_plain_for_grave_news
+    shaping = Master::Voice::Shaping
+    cues = shaping::INTERJECTIONS.fetch("en")
+    happy = "We shipped it! The tests pass. Want to hear more?"
+    lines = shaping.performance(happy, "en")
+    assert_equal lines, shaping.performance(happy, "en")
+    assert_includes cues[:laugh], lines[lines.index { |line| line.text == "We shipped it!" } + 1].text
+    assert_operator lines.find { |line| line.text == "Want to hear more?" }.pitch, :>, 0
+    contrast = shaping.performance("Good news. But not yet.", "en").map(&:text)
+    assert_includes cues[:sigh], contrast[contrast.index("But not yet.") - 1]
+    grave = shaping.performance("The deploy failed. Data was lost!", "en")
+    assert_equal ["The deploy failed.", "Data was lost!"], grave.map(&:text)
+    assert(grave.all? { |line| line.pitch.negative? })
+    assert_equal ["One. Two. Three."], shaping.phrases(%w[One. Two. Three.]).map(&:first)
+  end
+
+  def test_concise_speech_drops_padding_but_keeps_meaning
+    shaping = Master::Voice::Shaping
+    assert_equal "It could break, so we rebuilt it to be safe.",
+                 shaping.concise("Certainly! It could really break, so we basically rebuilt it in order to be safe.", "en")
+    assert_equal "We stopped because it might fail.", shaping.concise("We stopped due to the fact that it might fail.", "en")
+  end
+
   def test_production_refuses_before_dependency_discovery
     assert_raises(ArgumentError) do
       Speech.render_file("/no-output.wav", text: "hello", env: {"MASTER_PRODUCTION" => "1"})
