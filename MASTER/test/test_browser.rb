@@ -98,7 +98,40 @@ class TestBrowser < Minitest::Test
       assert_equal "lightpanda", evidence.fetch("engine")
       assert_match(/\A[0-9a-f]{64}\z/, evidence.fetch("replay").fetch("binary_sha256"))
       assert_equal 0, evidence.fetch("replay").fetch("refused_resources")
+      assert_equal Digest::SHA256.hexdigest(resource.body), evidence.fetch("replay").fetch("resources").first.fetch("sha256")
     end
+  end
+
+  def test_compare_reuses_original_response_and_preserves_static_evidence
+    require_parser
+    page = html("<main>Static</main>")
+    replay = Object.new
+    replay.define_singleton_method(:render) do |uri, response|
+      raise "unexpected source" unless uri.to_s == "https://example.org/" && response.equal?(page)
+      { html: "<main>Dynamic</main>", version: "fixture" }
+    end
+    Master::BrowserReplay.stub(:new, replay) do
+      result = browse(["https://example.org/", "--engine", "compare", "--select", "main"], responses: [page])
+      assert_equal "INCONCLUSIVE", result.status
+    end
+    evidence = JSON.parse(@io.string).fetch("pages").first
+    assert_equal ["https://example.org/"], @seen
+    assert_equal ["Static"], evidence.fetch("matches")
+    comparison = evidence.fetch("comparison")
+    assert_equal ["Dynamic"], comparison.fetch("matches")
+    assert_equal evidence.fetch("sha256"), comparison.fetch("sha256")
+    refute comparison.fetch("matches_equal")
+    assert_operator comparison.fetch("observe_ms"), :>=, 0
+
+    @io.truncate(0)
+    @io.rewind
+    replay.define_singleton_method(:render) { |*| raise IOError, "fixture failure" }
+    Master::BrowserReplay.stub(:new, replay) do
+      assert_equal "INCONCLUSIVE", browse(["https://example.org/", "--engine", "compare"], responses: [page]).status
+    end
+    failed = JSON.parse(@io.string).fetch("pages").first
+    assert_equal ["Static"], failed.fetch("matches")
+    assert_equal "INCONCLUSIVE", failed.fetch("comparison").fetch("status")
   end
 
   def test_lightpanda_refuses_without_isolated_host_and_executable
