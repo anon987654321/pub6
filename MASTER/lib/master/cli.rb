@@ -330,8 +330,20 @@ module Master
         Result.new(status: "PASS", reason: "runtime status observed", reply: "")
       when "/check MASTER"
         allow_check ? check(["MASTER"]) : Result.new(status: "REFUSED", reason: "scans are disabled on the public service", reply: "")
+      when "/prompt", "/prompt --full"
+        show(Constitution.load.system_prompt(full: line.end_with?("--full")))
+        Result.new(status: "PASS", reason: "constitution shown", reply: "")
+      when %r{\A/law(?:\s+[A-Z][A-Z0-9_]*?)*\z}
+        code = law(line.split.drop(1))
+        Result.new(status: code.zero? ? "PASS" : "INCONCLUSIVE", reason: "law lookup", reply: "")
+      when "/quit", "/exit"
+        @browser_conversation = nil
+        Result.new(status: "PASS", reason: "conversation ended", reply: "")
       when "/help"
-        Result.new(status: "PASS", reason: "browser commands", reply: "#{allow_check ? '/status, /check MASTER, /help' : '/status, /help'}; ordinary text uses the local model.")
+        commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /quit"
+        commands += ", /check MASTER" if allow_check
+        model = @provider ? "ordinary text uses the configured read-only model" : "conversation model unavailable on this service"
+        Result.new(status: "PASS", reason: "browser commands", reply: "#{commands}; #{model}.")
       when %r{\A/}
         Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
       else
