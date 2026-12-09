@@ -46,6 +46,7 @@ module Master
           { html: html, version: version, binary_sha256: Digest::SHA256.file(@binary).hexdigest,
             resource_requests: replay.count,
             refused_resources: replay.refused, transferred_bytes: replay.bytes,
+            resources: replay.resources,
             scope: "same-origin GET replay; changed origin, no live cookies, no external navigation" }
         ensure
           replay.close
@@ -69,11 +70,12 @@ module Master
     end
 
     class Replay
-      attr_reader :count, :refused, :bytes
+      attr_reader :count, :refused, :bytes, :resources
 
       def initialize(uri, response, request)
         @uri, @response, @request = uri, response, request
         @count, @refused, @bytes = 0, 0, 0
+        @resources = []
         @lock = Mutex.new
         @server = WEBrick::HTTPServer.new(BindAddress: "127.0.0.1", Port: 0, MaxClients: 2,
           RequestTimeout: 5, AccessLog: [], Logger: WEBrick::Log.new(File::NULL))
@@ -126,6 +128,7 @@ module Master
             incoming.body.bytesize <= remaining
 
           @bytes += incoming.body.bytesize
+          @resources << { url: target.to_s, bytes: incoming.body.bytesize, sha256: Digest::SHA256.hexdigest(incoming.body) }
           deliver(res, incoming)
         end
       rescue StandardError
