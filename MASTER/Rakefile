@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "open3"
+require "rbconfig"
 require_relative "lib/master/production_host"
 abort "master0: production host: tests and scans prohibited" if Master::ProductionHost.detected?
 
@@ -11,6 +13,36 @@ end
 desc "Apply MASTER's detectors to the constitutional core"
 task :dogfood do
   sh "ruby", File.join(__dir__, "bin", "master"), "check", "MASTER", chdir: File.expand_path("..", __dir__)
+end
+
+desc "Verify the core on a development host"
+task :verify do
+  root = File.expand_path("..", __dir__)
+  ruby = RbConfig.ruby
+  sh ruby, "MASTER/bin/master", "agent-contracts", "--check", chdir: root
+  sh ruby, "-S", "rake", "dogfood", "test", chdir: __dir__
+  sh ruby, "MASTER/tools/boot_smoke.rb", chdir: root
+end
+
+desc "Parse and lint Rails Ruby files changed since BASE (committed changes only)"
+task :rails_lint do
+  root = File.expand_path("..", __dir__)
+  base = ENV.fetch("BASE") { abort "lint0: set BASE to the comparison revision" }
+  sha, status = Open3.capture2("git", "rev-parse", "--verify", "--end-of-options", "#{base}^{commit}", chdir: root)
+  abort "lint0: invalid base revision" unless status.success?
+  paths, status = Open3.capture2("git", "diff", "--name-only", "-z", "--diff-filter=ACMRT",
+                                "#{sha.strip}...HEAD", "--", "RAILS/**/*.rb", chdir: root)
+  abort "lint0: unable to compare revisions" unless status.success?
+  files = paths.split("\0")
+  if files.empty?
+    puts "lint0: no changed Rails Ruby files"
+    next
+  end
+
+  files.each { |path| sh RbConfig.ruby, "-c", path, chdir: root }
+  files.each_slice(100) do |batch|
+    sh RbConfig.ruby, "-S", "rubocop", "--force-exclusion", "--config", "RAILS/.rubocop.yml", "--", *batch, chdir: root
+  end
 end
 
 task default: %i[dogfood test]

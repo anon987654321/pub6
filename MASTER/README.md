@@ -20,7 +20,12 @@ ruby bin/master deploy all --plan
 ruby bin/master prompt --full
 ruby bin/master web
 rake test
+rake verify
 ```
+
+For committed Rails changes, run `BASE=origin/main rake rails_lint` from
+`MASTER` with the Rails RuboCop toolchain installed. Full app tests remain
+separate. No hosted CI or automatic dependency installation is required.
 
 Bare interactive startup answers through free routes (oxllm, freellmpool,
 OpenRouter free) as public text, starting the keyless freellmpool through `uvx`
