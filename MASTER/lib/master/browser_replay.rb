@@ -39,7 +39,8 @@ module Master
           raise IOError, "Lightpanda dump exceeds budget or is incomplete" if html.bytesize > MAX_BYTES ||
             html.include?("[truncated]") || html.strip.empty?
 
-          { html: html, version: version, resource_requests: replay.count,
+          { html: html, version: version, binary_sha256: Digest::SHA256.file(@binary).hexdigest,
+            resource_requests: replay.count,
             refused_resources: replay.refused, transferred_bytes: replay.bytes,
             scope: "same-origin GET replay; changed origin, no live cookies, no external navigation" }
         ensure
@@ -68,7 +69,7 @@ module Master
 
       def initialize(uri, response, request)
         @uri, @response, @request = uri, response, request
-        @count, @refused, @bytes = 0, 0, response.body.bytesize
+        @count, @refused, @bytes = 0, 0, 0
         @lock = Mutex.new
         @server = WEBrick::HTTPServer.new(BindAddress: "127.0.0.1", Port: 0, MaxClients: 2,
           RequestTimeout: 5, AccessLog: [], Logger: WEBrick::Log.new(File::NULL))
@@ -103,6 +104,9 @@ module Master
           @count += 1
           path = req.request_uri.request_uri
           if path == @uri.request_uri
+            return refuse(res) if @bytes + @response.body.bytesize > TOTAL_BYTES
+
+            @bytes += @response.body.bytesize
             return deliver(res, @response)
           end
           return refuse(res) if req["sec-fetch-dest"] == "document" || @bytes >= TOTAL_BYTES
@@ -114,7 +118,8 @@ module Master
           remaining = [MAX_BYTES, TOTAL_BYTES - @bytes].min
           incoming = @request.call(target, Net::HTTP::Get.new(target, "User-Agent" => "MASTER public replay"),
                                    max_bytes: remaining, timeout: 5)
-          return refuse(res) unless incoming.is_a?(Net::HTTPSuccess) && RESOURCE_TYPES.include?(incoming.content_type)
+          return refuse(res) unless incoming.is_a?(Net::HTTPSuccess) && RESOURCE_TYPES.include?(incoming.content_type) &&
+            incoming.body.bytesize <= remaining
 
           @bytes += incoming.body.bytesize
           deliver(res, incoming)
