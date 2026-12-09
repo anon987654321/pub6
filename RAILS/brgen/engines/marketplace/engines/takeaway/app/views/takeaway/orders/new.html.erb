@@ -21,7 +21,10 @@
     page sends; without it this page's address and tip never arrived. %>
 <%= form_with model: @order, scope: :takeaway_order, url: restaurant_orders_path(@restaurant),
               html: { role: "form", "aria-label": t("takeaway.place_order_from", restaurant: @restaurant.name) },
-              data: { controller: "form-submit takeaway-total", action: "submit->form-submit#lock",
+              data: { controller: "form-submit takeaway-total",
+                  action: "submit->form-submit#lock turbo:before-cache@document->takeaway-total#resetSnapshot",
+                  takeaway_total_basket_key_value: basket_key(@restaurant),
+                  takeaway_total_restore_basket_value: @order.errors.empty?,
                   takeaway_total_minimum_cents_value: @restaurant.min_order_cents.to_i,
                   takeaway_total_subtotal_template_value: t("takeaway.subtotal", amount: "%{amount}"),
                   takeaway_total_shortfall_template_value: t("takeaway.minimum_shortfall", amount: "%{amount}"),
