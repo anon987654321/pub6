@@ -1,2 +1,2 @@
-import "pub5/hotwire"
+import "shared/hotwire"
 import "controllers"

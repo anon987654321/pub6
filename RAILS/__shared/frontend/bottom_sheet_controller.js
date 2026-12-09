@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
-import Haptics from "pub5/haptics"
-import { EXPRESSIVE_SPRING, prefersReducedMotion, releaseLevel, sampledVelocity, seededSamples, springMotion } from "pub5/spring_physics"
+import Haptics from "shared/haptics"
+import { EXPRESSIVE_SPRING, prefersReducedMotion, releaseLevel, sampledVelocity, seededSamples, springMotion } from "shared/spring_physics"
 
 // Three-level bottom sheet. The drag keeps its 1:4 travel coupling, its 80px
 // commit thresholds and its immediate state writes; the release is where the

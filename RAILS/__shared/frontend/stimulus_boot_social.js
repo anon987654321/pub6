@@ -1,18 +1,18 @@
 // Controllers mounted only by brgen and amber's views — not bsdports.
 // Split out of stimulus_boot.js so bsdports never imports these modules.
 // See stimulus_boot.js for controllers every app registers.
-import MediaExclusive from "pub5/media_exclusive"
-import BrowserFingerprint from "pub5/browser_fingerprint"
-import DirectUpload from "pub5/direct_upload"
-import ScrollChrome from "pub5/scroll_chrome"
-import Autosave from "pub5/autosave"
-import DraftStore from "pub5/draft_store"
-import MediaPicker from "pub5/media_picker"
-import FeedCompose from "pub5/feed_compose"
-import LinkPreview from "pub5/link_preview"
-import VisualSurface from "pub5/visual_surface"
-import OutboundClick from "pub5/outbound_click"
-import ConversationLog from "pub5/conversation_log"
+import MediaExclusive from "shared/media_exclusive"
+import BrowserFingerprint from "shared/browser_fingerprint"
+import DirectUpload from "shared/direct_upload"
+import ScrollChrome from "shared/scroll_chrome"
+import Autosave from "shared/autosave"
+import DraftStore from "shared/draft_store"
+import MediaPicker from "shared/media_picker"
+import FeedCompose from "shared/feed_compose"
+import LinkPreview from "shared/link_preview"
+import VisualSurface from "shared/visual_surface"
+import OutboundClick from "shared/outbound_click"
+import ConversationLog from "shared/conversation_log"
 export function bootSocialStimulus(application) {
   application.register("media-exclusive", MediaExclusive)
   application.register("browser-fingerprint", BrowserFingerprint)

@@ -1,4 +1,4 @@
-import "pub5/hotwire"
+import "shared/hotwire"
 import "controllers"
 
 if ("periodicSync" in navigator && "serviceWorker" in navigator) {

@@ -1,9 +1,9 @@
 // Shared Hotwire baseline — Turbo Drive config, PWA shell, web-vitals sample (Rails 8 + Hotwire).
 import "@hotwired/turbo-rails"
-import { bootThemeMeta } from "pub5/theme_meta"
-import { allows } from "pub5/cookie_consent"
-import { installOfflineQueue } from "pub5/pwa_runtime"
-import "pub5/console_guard"
+import { bootThemeMeta } from "shared/theme_meta"
+import { allows } from "shared/cookie_consent"
+import { installOfflineQueue } from "shared/pwa_runtime"
+import "shared/console_guard"
 
 bootThemeMeta()
 installOfflineQueue()

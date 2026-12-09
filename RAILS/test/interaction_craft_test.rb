@@ -91,7 +91,7 @@ class TestRailsInteractionCraft < Minitest::Test
 
   def test_swipe_threshold_has_one_shared_haptic_and_no_raw_vibration
     js = File.read(SWIPE)
-    assert_includes js, 'import Haptics from "pub5/haptics"'
+    assert_includes js, 'import Haptics from "shared/haptics"'
     assert_includes js, "Math.abs(this.currentX) >= this.threshold"
     assert_includes js, "this.thresholdBuzzed = true"
     assert_includes js, "Haptics.pulse(6)"
@@ -104,7 +104,7 @@ class TestRailsInteractionCraft < Minitest::Test
     js = File.read(ACTION)
     bar = File.read(ACTION_BAR)
     css = File.read(CRAFT)
-    assert_includes js, 'import Haptics from "pub5/haptics"'
+    assert_includes js, 'import Haptics from "shared/haptics"'
     assert_includes js, 'dataset.interactionState = "working"'
     assert_includes js, 'dataset.interactionState = "confirmed"'
     assert_includes js, 'dataset.interactionState = "error"'

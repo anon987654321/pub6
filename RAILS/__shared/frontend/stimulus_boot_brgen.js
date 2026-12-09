@@ -2,12 +2,12 @@
 // stimulus_boot.js so amber and bsdports never import these modules.
 // See stimulus_boot.js for controllers every app registers, and
 // stimulus_boot_social.js for the ones brgen shares with amber.
-import BrgenShell from "pub5/brgen_shell"
-import Dismiss from "pub5/dismiss"
-import SearchPalette from "pub5/search_palette"
-import OptimisticSend from "pub5/optimistic_send"
-import Presence from "pub5/presence"
-import PostProgressive from "pub5/post_progressive"
+import BrgenShell from "shared/brgen_shell"
+import Dismiss from "shared/dismiss"
+import SearchPalette from "shared/search_palette"
+import OptimisticSend from "shared/optimistic_send"
+import Presence from "shared/presence"
+import PostProgressive from "shared/post_progressive"
 export function bootBrgenStimulus(application) {
   application.register("brgen-shell", BrgenShell)
   application.register("dismiss", Dismiss)

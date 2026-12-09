@@ -46,8 +46,8 @@ class OnboardingPromptOrderTest < Minitest::Test
     # The live frontend was renamed pub4/* to pub5/* (commit 6e969ad9); the
     # parked install prompt controller below keeps its pub4 naming, but the
     # shared baseline pins the queue under the pub5 namespace.
-    assert_includes File.read(BASELINE), %(pin "pub5/onboarding", to: "onboarding_queue.js"),
-                    "pub5/onboarding must be pinned in the shared baseline, or every import of it 404s"
+    assert_includes File.read(BASELINE), %(pin "shared/onboarding", to: "onboarding_queue.js"),
+                    "shared/onboarding must be pinned in the shared baseline, or every import of it 404s"
   end
 
   def test_welcome_is_first_and_later_prompts_wait
@@ -65,7 +65,7 @@ class OnboardingPromptOrderTest < Minitest::Test
   def test_every_deferred_prompt_asks_the_queue_first
     PROMPTS.each do |kind, relative|
       body = File.read(File.join(ROOT, relative))
-      assert_includes body, %(from "pub5/onboarding"), "#{relative} does not import the queue"
+      assert_includes body, %(from "shared/onboarding"), "#{relative} does not import the queue"
       assert_includes body, %(mayPrompt("#{kind}")),
                       "#{relative} must check on mayPrompt(\"#{kind}\") before revealing"
     end

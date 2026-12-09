@@ -10,5 +10,5 @@ draw Shared::Engine.root.join("config/importmap_baseline.rb").realpath
 # stimulus_boot_amber.js (amber only). Pinned per app rather than in
 # importmap_baseline.rb, which bsdports also draws — bsdports imports
 # neither, so its importmap carries no pin for them.
-pin "pub5/stimulus_boot_social", to: "stimulus_boot_social.js"
-pin "pub5/stimulus_boot_amber", to: "stimulus_boot_amber.js"
+pin "shared/stimulus_boot_social", to: "stimulus_boot_social.js"
+pin "shared/stimulus_boot_amber", to: "stimulus_boot_amber.js"

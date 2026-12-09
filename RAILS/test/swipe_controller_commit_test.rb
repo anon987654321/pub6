@@ -21,7 +21,7 @@ class SwipeControllerCommitTest < Minitest::Test
   IMPORTS = {
     %(import { Controller } from "@hotwired/stimulus") => "class Controller { constructor(element) { this.element = element } }",
     %(import { enqueueSync } from "pwa/offline_store") => "const queued = []; const enqueueSync = async (entry) => { queued.push(entry) }",
-    %(import Haptics from "pub5/haptics") => "const Haptics = { pulse() {} }",
+    %(import Haptics from "shared/haptics") => "const Haptics = { pulse() {} }",
   }.freeze
 
   PAGE = <<~JS

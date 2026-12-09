@@ -89,7 +89,7 @@ globalThis.fetch = async (url, options = {}) => {
 const frontend = (name) => pathToFileURL(new URL(`../__shared/frontend/${name}`, import.meta.url).pathname).href
 registerHooks({
   resolve(specifier, context, next) {
-    if (specifier === "pub5/pwa_runtime") return { url: frontend("pwa_runtime.js"), shortCircuit: true }
+    if (specifier === "shared/pwa_runtime") return { url: frontend("pwa_runtime.js"), shortCircuit: true }
     return next(specifier, context)
   },
 })

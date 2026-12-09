@@ -1,5 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
-import Haptics from "pub5/haptics"
+import Haptics from "shared/haptics"
 
 // Swipe a notification left to dismiss it. The swipe only presses the row's own
 // Dismiss button, so the server, the stream and the no-JavaScript path stay the

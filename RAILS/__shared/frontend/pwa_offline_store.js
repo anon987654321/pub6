@@ -3,7 +3,7 @@
 // replays in order on the next "online" event with a fresh CSRF token. This
 // module kept a second, localStorage queue of its own until shared-031; the
 // runtime folds whatever a device still holds there into its own on install.
-import { enqueueRecord } from "pub5/pwa_runtime"
+import { enqueueRecord } from "shared/pwa_runtime"
 
 export async function enqueueSync({ url, method = "POST", body = {} }) {
   const entries = Object.entries(body || {}).map(([name, value]) => ({ name, kind: "text", value: String(value) }))
