@@ -6,7 +6,10 @@
 # Scope from PostsController#index. `feed` is a different scope for a
 # different reader and would need its own reflex.
 class PostsInfiniteScrollReflex < Shared::InfiniteScrollReflex
-  renders "posts/post", as: :post
+  renders "posts/post", as: :post, wrap_in: :li
+
+  def append_selector = "#amber-posts-list"
+  def position = "beforeend"
 
   private
 

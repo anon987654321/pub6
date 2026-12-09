@@ -10,7 +10,7 @@ import StimulusReflex from "stimulus_reflex"
 const TIMEOUT_MS = 15000
 
 export default class extends Controller {
-  static targets = ["status"]
+  static targets = ["status", "link"]
   static values = { reflex: String, loading: String, failed: String }
 
   connect() {
@@ -19,6 +19,7 @@ export default class extends Controller {
     this.cleared = (event) => {
       if (event.detail?.id && event.detail.id !== this.element.id) return
       this.settle()
+      this.syncLink()
       this.announce("")
     }
     document.addEventListener("infinite-scroll:updated", this.cleared)
@@ -27,6 +28,21 @@ export default class extends Controller {
   disconnect() {
     clearTimeout(this.timer)
     document.removeEventListener("infinite-scroll:updated", this.cleared)
+  }
+
+  // A normal link is the fallback for a failed socket, disabled JavaScript,
+  // search crawlers and modified clicks. No duplicate paging UI is needed.
+  pageLink(event) {
+    if (this.failed || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    this.appear(event)
+  }
+
+  syncLink() {
+    if (!this.hasLinkTarget || !this.element.dataset.nextPage) return
+    const url = new URL(this.linkTarget.href)
+    url.searchParams.set("page", this.element.dataset.nextPage)
+    this.linkTarget.href = url.href
   }
 
   // Called by the intersection observer and by the Load more button. After a

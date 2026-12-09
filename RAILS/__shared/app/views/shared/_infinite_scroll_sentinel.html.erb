@@ -33,8 +33,13 @@
         other, for keyboard and switch users. The status starts empty so a
         page load announces nothing; the controller writes the loading text
         only while a page is on its way. %>
-    <%= tag.button t("status.load_more"), type: "button", class: "button button_ghost",
-                   data: { action: "infinite-scroll#appear" } %>
+    <% if local_assigns[:next_url].present? %>
+      <%= link_to t("status.load_more"), next_url, rel: "next", class: "button button_ghost",
+                  data: { action: "infinite-scroll#pageLink", infinite_scroll_target: "link", turbo: false } %>
+    <% else %>
+      <%= tag.button t("status.load_more"), type: "button", class: "button button_ghost",
+                     data: { action: "infinite-scroll#appear" } %>
+    <% end %>
     <span role="status" class="infinite-scroll-status" data-infinite-scroll-target="status"></span>
   </div>
 <%# The list has paged and reached its last page: say so, rather than end

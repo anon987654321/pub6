@@ -6,6 +6,16 @@ class SharedSeoKitTest < ActionView::TestCase
   include Shared::SeoKit
   include SchemaHelper
 
+  def test_archive_canonicals_keep_only_valid_unfiltered_pagination
+    base = "https://example.test/posts"
+    assert_equal base, seo_canonical_url("#{base}?page=1")
+    assert_equal "#{base}?page=2", seo_canonical_url("#{base}?utm_source=feed&page=2#bottom")
+    %w[page=0 page=-1 page=002 page=2&page=3 page=2&q=private page=2&neighborhood_id=1 page=9999999999].each do |query|
+      assert_equal base, seo_canonical_url("#{base}?#{query}")
+    end
+    assert_equal base, seo_canonical_url("#{base}?token=secret#fragment")
+  end
+
   def test_json_ld_script_escapes_html_sensitive_characters
     rendered = json_ld_script({ "name" => %q(</script><script>alert("x")</script>&) })
 

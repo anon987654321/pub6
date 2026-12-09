@@ -36,11 +36,14 @@
               pagy: @pagy,
               reflex: "HomeInfiniteScrollReflex#load_more",
               sentinel_id: "home-feed-sentinel",
+              next_url: (@pagy.next && root_path(page: @pagy.next, q: live_search_query.presence, feed: params[:feed], sort: params[:sort], neighborhood_id: @neighborhood_id)),
               q: live_search_query,
               feed: params[:feed],
               sort: params[:sort],
               data: { neighborhood_id: @neighborhood_id } %>
-   <noscript><%= render "shared/pager", pagy: @pagy, label: t("home.pagination") %></noscript>
+   <% if @pagy.page > 1 %>
+     <noscript><%= render "shared/pager", pagy: @pagy, label: t("home.pagination") %></noscript>
+   <% end %>
  <% end %>
  <% end %>
 <% else %>

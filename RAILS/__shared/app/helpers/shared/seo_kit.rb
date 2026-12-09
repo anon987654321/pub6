@@ -20,7 +20,20 @@ module Shared
     # The one canonical: rel=canonical, og:url and the last breadcrumb all read
     # it, so the three cannot name different URLs for one page.
     def seo_canonical_url(url = request.original_url)
-      url.to_s.split("?").first
+      base, query = url.to_s.split("#", 2).first.to_s.split("?", 2)
+      return base if query.blank?
+
+      # Distinct archive pages need distinct canonicals. Never propagate
+      # arbitrary search, account or tracking parameters into public metadata.
+      pairs = URI.decode_www_form(query)
+      pages = pairs.select { |key, _| key == "page" }
+      return base unless pages.one? && pages.first.last.match?(/\A[1-9][0-9]{0,8}\z/)
+      return base unless pairs.all? { |key, _| key == "page" || key.match?(/\Autm_[a-z0-9_]+\z/i) || %w[gclid fbclid msclkid].include?(key) }
+
+      page = pages.first.last.to_i
+      page > 1 ? "#{base}?page=#{page}" : base
+    rescue ArgumentError
+      base
     end
 
     def affiliate_disclosure_text

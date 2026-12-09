@@ -23,6 +23,14 @@ class InfiniteScrollSentinelTest < ActionView::TestCase
     assert_equal I18n.t("status.load_more"), button.text.strip
   end
 
+  test "public archives can expose the real next page as an ordinary link" do
+    render partial: "shared/infinite_scroll_sentinel",
+           locals: { pagy: Page.new(2, 1), reflex: "HomeInfiniteScrollReflex#load_more", next_url: "/?page=2" }
+    link = Nokogiri::HTML5.fragment(rendered).at_css("a[rel=next]")
+    assert_equal "/?page=2", link["href"]
+    assert_equal "infinite-scroll#pageLink", link["data-action"]
+  end
+
   test "the loading text is not on the page until a page is loading" do
     html = sentinel(Page.new(2, 1))
 
