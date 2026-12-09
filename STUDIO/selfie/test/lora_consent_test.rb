@@ -4,8 +4,8 @@ require "fileutils"
 require "open3"
 require "tmpdir"
 require "yaml"
-require_relative "minitest_helper"
-require_relative "../../selfie/consent"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../consent"
 
 class TestLoraConsent < Minitest::Test
   Consent = Studio::Lora::Consent

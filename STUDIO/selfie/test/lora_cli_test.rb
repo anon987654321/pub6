@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 require "stringio"
-require_relative "minitest_helper"
-require_relative "../../selfie/lora"
-require_relative "../../selfie/photograph"
-require_relative "../../selfie/selfie_film"
-require_relative "../../selfie/validate"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../lora"
+require_relative "../photograph"
+require_relative "../selfie_film"
+require_relative "../validate"
 
 class TestStudioLoraCli < Minitest::Test
   CLI = Studio::Lora::CLI
@@ -41,7 +41,7 @@ class TestStudioLoraCli < Minitest::Test
   end
 
   def test_readiness_api_wraps_the_quality_gate_without_provider_calls
-    require_relative "../../selfie/quality"
+    require_relative "../quality"
     quality = { "state" => "BLOCKED", "provider_calls" => 0, "subjects" => [] }
     Studio::Lora::Quality.stub(:report, ->(subject: nil) {
       assert_equal "johann", subject
@@ -58,7 +58,7 @@ class TestStudioLoraCli < Minitest::Test
   end
 
   def test_review_api_builds_only_an_existing_series_and_never_candidates
-    require_relative "../../selfie/review"
+    require_relative "../review"
     captured = nil
     fake = Object.new
     fake.define_singleton_method(:build) do |candidate:, **|
@@ -94,7 +94,7 @@ class TestStudioLoraCli < Minitest::Test
   end
 
   def test_quality_api_is_read_only_and_calls_no_provider
-    require_relative "../../selfie/quality"
+    require_relative "../quality"
     report = {
       "schema" => "studio.lora.quality.v1",
       "read_only" => true,

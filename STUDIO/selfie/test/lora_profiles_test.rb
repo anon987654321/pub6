@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "tmpdir"
 require "fileutils"
 require "yaml"
-require_relative "../../selfie/validate"
+require_relative "../validate"
 
 class TestStudioLoraValidator < Minitest::Test
   def test_private_mode_restoration_refuses_links_before_changing_any_entry
-    require_relative "../../selfie/migrate_local"
+    require_relative "../migrate_local"
     migration = Studio::Lora::LocalMigration
     Dir.mktmpdir do |dir|
       root = File.realpath(dir)

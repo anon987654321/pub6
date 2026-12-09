@@ -1,10 +1,10 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 
 begin
   require "date"
-  require_relative "../../selfie/quality"
+  require_relative "../quality"
 rescue LoadError => error
   warn "skipping approval decay tests: #{error.message}"
   return

@@ -4,9 +4,9 @@ require "fileutils"
 require "json"
 require "tmpdir"
 require "yaml"
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 begin
-  require_relative "../../selfie/judge"
+  require_relative "../judge"
   POSTPRO_VIPS_OK = true
 rescue LoadError
   POSTPRO_VIPS_OK = false

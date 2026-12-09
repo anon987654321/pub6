@@ -2,11 +2,11 @@
 
 require "fileutils"
 require "tmpdir"
-require_relative "minitest_helper"
-require_relative "../../selfie/idea_picture"
-require_relative "../../selfie/selfie_series"
-require_relative "../../selfie/selfies_gallery"
-require_relative "../client"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../idea_picture"
+require_relative "../selfie_series"
+require_relative "../selfies_gallery"
+require_relative "../../repligen/client"
 
 class TestStudioConsentEnforcement < Minitest::Test
   class ProviderSpy

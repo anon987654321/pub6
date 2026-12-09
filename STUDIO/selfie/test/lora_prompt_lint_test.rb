@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "tmpdir"
-require_relative "../../selfie/idea_picture"
+require_relative "../idea_picture"
 
 # Synthetic subject authorization: real consent is tested separately.
 Studio::Lora::Consent.define_singleton_method(:require!) { |**| { "valid" => true } }

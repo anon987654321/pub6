@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "tmpdir"
 require "fileutils"
 require "json"
 require "open3"
-require_relative "../../selfie/apparatus"
+require_relative "../apparatus"
 
 # The apparatus pieces are local: ffmpeg and vips, no provider call, so these
 # tests run the real operations on a synthetic clip rather than stubbing them.

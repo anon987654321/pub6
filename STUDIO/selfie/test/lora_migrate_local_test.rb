@@ -4,8 +4,8 @@ require "fileutils"
 require "json"
 require "tmpdir"
 require "yaml"
-require_relative "minitest_helper"
-require_relative "../../selfie/migrate_local"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../migrate_local"
 
 class TestLoraLocalMigration < Minitest::Test
   Migration = Studio::Lora::LocalMigration

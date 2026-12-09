@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
-require_relative "../../selfie/lora"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../lora"
 
 class TestStudioLoraCraft < Minitest::Test
   # Black Forest Labs asks for the medium and style first, so the stock opens

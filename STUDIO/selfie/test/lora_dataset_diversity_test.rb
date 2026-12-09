@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 
 begin
-  require_relative "../../selfie/quality"
+  require_relative "../quality"
 rescue LoadError => error
   # quality.rb pulls in vips for the perceptual hashing; a machine without
   # the gem still runs the rest of the suite.

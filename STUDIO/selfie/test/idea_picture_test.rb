@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 require "fileutils"
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "open3"
 require "tmpdir"
-require_relative "../output_paths"
-require_relative "../../selfie/idea_picture"
+require_relative "../../repligen/output_paths"
+require_relative "../idea_picture"
 
 # Synthetic subject authorization: real consent is tested separately.
 Studio::Lora::Consent.define_singleton_method(:require!) { |**| { "valid" => true } }
