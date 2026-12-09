@@ -369,7 +369,7 @@ including after GPU context loss. The face breathes, follows the pointer and
 supports opt-in device tilt. Reduced motion stops animation; hidden tabs sleep.
 To connect the terminal, install
 `webrick` with `gem install webrick`, then run `ruby bin/master web`. Open the
-loopback URL printed by MASTER and enter its one-session access token. Browser
+loopback URL printed by MASTER and enter its access token once. Browser
 commands: `/status`, `/check MASTER` (loopback only), `/prompt [--full]`,
 `/law [ID ...]`, `/help`, `/listen`, `/tts`, `/quit`, and ordinary conversation
 through a configured loopback model. The gateway must be operator-controlled; loopback
@@ -383,9 +383,15 @@ for the speech privacy and lifecycle regression tests. The Rails application in 
 It requires `MASTER_WEB_ORIGIN=https://ai.brgen.no` and a service-user-owned
 0600 `MASTER_WEB_TOKEN_FILE` containing 64 random hex digits. Set
 `MASTER_WEB_PORT` to the bound loopback port. No token is printed by the Rack
-adapter. Public mode refuses scans and repairs and does not discover models.
-A model is enabled only off production with an explicit, admitted loopback
-model configuration. Keep inference off vm23.
+adapter. Browser login exchanges the token for an opaque HttpOnly, SameSite=Strict
+cookie (Secure on HTTPS). It expires after 12 hours or process restart; `/quit`
+revokes it immediately. The operator token never persists in browser storage.
+Public mode refuses scans and repairs. Keep inference and model discovery off
+vm23. On a dedicated off-host worker, set `MASTER_WEB_AUTO_MODEL=1` to select an
+already installed local Ollama model. With multiple models, set
+`MASTER_LOCAL_MODELS` to a comma-separated preference order. An explicit
+`MASTER_MODEL` takes precedence. This does not install models or route to cloud
+providers. An unavailable or ambiguous model remains unconfigured.
 
 For web conversation on vm23, configure a dedicated, operator-controlled
 MASTER web instance on an off-host machine with HTTPS and an admitted local
@@ -399,8 +405,9 @@ forwarded. TLS is verified; no redirects, retries, tools or automatic external
 fallback. The 45-second deadline does not prove remote cancellation. Status
 reports configuration, not reachability. Eight browser histories per runtime
 are admitted; idle histories expire after one hour on the next conversation.
-A reload starts a fresh browser session. Logout clears its history if the
-worker acknowledges it. Keep both services single-process until shared session
+Reload restores the authenticated browser session and its conversation identity;
+the visible transcript is not persisted. Logout revokes the local credential
+and clears worker history if acknowledged. Keep both services single-process until shared session
 state is implemented. Unset both upstream settings and restart to disable the
 bridge. Rehearse authentication, conversation isolation, timeout and rollback
 off-host before enabling it on vm23.
