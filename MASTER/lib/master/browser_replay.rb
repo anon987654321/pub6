@@ -3,6 +3,7 @@
 require "tmpdir"
 require "digest"
 require_relative "process_runner"
+require_relative "browser_engines"
 
 module Master
   # The browser sees a disposable replay origin, not the remote site. Only
@@ -19,10 +20,13 @@ module Master
       raise Denied, "production browser replay prohibited" if ProductionHost.detected?(env: env)
       raise Denied, "Lightpanda needs an isolated, disposable browser host" unless env["MASTER_BROWSER_ISOLATED"] == "1"
 
-      binary = env["MASTER_LIGHTPANDA_BIN"].to_s
-      unless binary.start_with?("/") && File.file?(binary) && File.executable?(binary)
-        raise Denied, "set MASTER_LIGHTPANDA_BIN to an admitted absolute executable"
+      engines = BrowserEngines.new(env: env, runner: runner)
+      binary = engines.resolve("lightpanda")
+      if !binary && env["MASTER_AUTO_INSTALL_BROWSERS"] == "1"
+        engines.run(%w[prepare lightpanda])
+        binary = engines.resolve("lightpanda")
       end
+      raise Denied, "run master browsers prepare lightpanda or configure an admitted executable" unless binary
 
       require "webrick"
       @binary, @request, @runner = File.realpath(binary), request, runner
