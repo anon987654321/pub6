@@ -291,9 +291,8 @@ module Master
         result = if @upstream && (!line.start_with?("/") || %w[/quit /exit].include?(line))
                    @upstream.turn(line, session: session)
                  else
-                   @cli.browser_turn(line, allow_check: !@public, session: session)
+                   @cli.browser_turn(line, allow_check: !@public, session: session, upstream: !@upstream.nil?)
                  end
-        @output.puts("model0: off-host conversation configured") if @upstream && line == "/status"
         json(response, 200, status: result.status, reason: result.reason, reply: result.reply, output: @output.string)
       ensure
         @lock.unlock
