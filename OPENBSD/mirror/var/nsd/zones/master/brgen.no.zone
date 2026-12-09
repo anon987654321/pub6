@@ -9,7 +9,7 @@
 $ORIGIN brgen.no.
 $TTL 3600
 @ IN SOA ns.brgen.no. hostmaster.brgen.no. (
-    2026120801 1800 900 604800 86400)
+    2026120901 1800 900 604800 86400)
 @ IN NS ns.brgen.no.
 @ IN NS ns.hyp.net.
 @ IN A 46.23.89.226
@@ -18,7 +18,6 @@ www IN A 46.23.89.226
 mail IN A 46.23.89.226
 ns IN A 46.23.89.226
 ai IN A 46.23.89.226
-next.ai IN A 46.23.89.226
 dating IN A 46.23.89.226
 maps IN A 46.23.89.226
 markedsplass IN A 46.23.89.226

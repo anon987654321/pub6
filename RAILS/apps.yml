@@ -333,7 +333,7 @@ apps:
       visual_character: [deep_blue, editorial_type, flat_surfaces, restrained_motion, greyscale_face, monospaced_chat]
       experience_principles: [truth_before_gloss, visible_state, voice_first, useful_over_noisy]
     port: 53187
-    stack_now: Rails 8.2.0.alpha, Falcon, MASTER runtime (pub6 candidate; legacy production migration pending), OpenBSD, relayd
+    stack_now: Rails 8.2.0.alpha, Falcon, MASTER runtime (pub6, live on vm23 without model keys; pub5 capabilities not yet ported), OpenBSD, relayd
     # Rails owns the web application; the retained legacy deployer is not an
     # activation path for this candidate. Keep the master deployment group separate.
     deploy_script: RAILS/master/master.sh

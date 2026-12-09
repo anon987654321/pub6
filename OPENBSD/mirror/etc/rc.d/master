@@ -1,345 +1,42 @@
 #!/bin/ksh
-# rc_pre and the post-start block below run bundle, ruby and curl — all
-# packages in /usr/local/bin. rcctl inherits its caller's PATH, and root's cron
-# PATH has no /usr/local/bin, so every one of them resolved when an operator
-# restarted master from a login shell and none of them resolved when
-# resource_guard.sh's cron tick did. For master that was fatal rather than
-# degraded: the asset check reported "bundle: not found", could not tell that
-# apart from broken assets, and took the exit-1 branch that refuses to start.
-# ai.brgen.no was down from 08:20 to 14:50 on 2026-07-31 for exactly this, and
-# again from 15:10 — twice, because the guard's restart is what triggers it.
+# pub6's MASTER web at ai.brgen.no. It runs without model keys: a turn reports
+# that no model is configured.
+#
+# The release is a pinned `master deploy master --stage` tree, read-only to
+# this user. Its gems are brgen's installed bundle (RAILS/master/Gemfile.lock
+# is resolved to it); nothing is installed or compiled for this service on
+# vm23. /etc/master.env (root:master 0640) holds SECRET_KEY_BASE and is
+# sourced inside the child, so it never appears in argv. The operator token is
+# /home/master/.config/master.token (master, 0600). State lives under
+# /home/master/.local/state/master/web, outside the release.
 export PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin
 PORT=53187
-[[ -r /etc/master.env ]] && . /etc/master.env
-CACHE_VERSION="${CACHE_VERSION:-$(cd /home/dev/pub5 2>/dev/null && git rev-parse --short HEAD 2>/dev/null)}"
-CACHE_VERSION="${CACHE_VERSION:-v2}"
+APP_DIR=/home/dev/master/release/RAILS/master
 daemon="/bin/ksh"
-# Falcon workers: keep at 1 on 1GB VPS so amber/bsdports can boot alongside master+brgen.
-# Secrets stay in /etc/master.env and are sourced inside the child so they
-# do not appear in `ps` argv. CACHE_VERSION is not a secret.
-# BUNDLE_FROZEN is load-bearing now that this runs as master rather than dev.
-#
-# Bundler.setup ends in Definition#write_lock, which touches Gemfile.lock on every
-# boot even when the resolution has not changed. The lock is owned by dev, so as
-# dev that write was silent and nobody knew it happened; as master it is EACCES
-# and falcon never binds. ai.brgen.no went down for exactly this the first time
-# daemon_user="master" reached the box, and the stack trace named File.utime
-# rather than anything about permissions or users.
-#
-# Frozen makes the daemon a reader. It also turns the repo's structural lock drift
-# (MASTER/Gemfile declares rb-kqueue on BSD only, and the lock is committed from a
-# Mac) from a silent rewrite into a startup error that says which gem disagrees —
-# which is the failure this box should have, because the rewrite was papering over
-# a lock that does not describe what is installed here.
-# rc.d cannot source the repo's selector. Prefer generic packaged Ruby,
-# then discover any versioned package suffix without maintaining a release list.
-_ruby=/usr/local/bin/ruby
-if [ ! -x "$_ruby" ] || ! "$_ruby" -e 'exit 0' >/dev/null 2>&1; then
-  _ruby=
-  for _candidate in /usr/local/bin/ruby[0-9]*; do
-    [ -x "$_candidate" ] || continue
-    if "$_candidate" -e 'exit 0' >/dev/null 2>&1; then
-      _ruby=$_candidate
-      break
-    fi
-  done
-fi
-[ -n "$_ruby" ] || { echo "master: no runnable Ruby found" >&2; exit 1; }
-_ruby_suffix=${_ruby##*/}
-_ruby_suffix=${_ruby_suffix#ruby}
-_bundle="/usr/local/bin/bundle${_ruby_suffix}"
-[ -x "$_bundle" ] || { echo "master: Bundler for Ruby ${_ruby_suffix:-default} is unavailable" >&2; exit 1; }
-
-_gc="RUBY_GC_HEAP_GROWTH_FACTOR=1.1 RUBY_GC_HEAP_FREE_SLOTS_MAX_RATIO=0.20"
-# One TTS daemon on the 1 GB VM, not the default two; /etc/master.env may still set more.
-_tts="MASTER_TTS_POOL_SIZE=\${MASTER_TTS_POOL_SIZE:-1}"
-_load="cd /home/dev/pub5/MASTER/web && set -a && . /etc/master.env && set +a"
-_locale="PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8"
-_rails="RAILS_ENV=production CACHE_VERSION=${CACHE_VERSION} SECRET_KEY_BASE_DUMMY=1"
-_bundler="BUNDLE_FROZEN=true BUNDLE_PATH=/home/dev/.bundle/master BUNDLE_WITHOUT=development:test"
-_serve="falcon serve -n ${FALCON_WORKERS:-1} --health-check-timeout 300 --bind http://127.0.0.1:${PORT}"
-_vars="${_gc} ${_tts} ${_locale} ${_rails} ${_bundler}"
-daemon_flags="-c '${_load} && export ${_vars} BUNDLE_VERSION=system && exec ${_bundle} exec ${_serve}'"
-# Prod safety flags (MASTER_SAFE_MODE etc.) live in /etc/master.env (see master.env.sample).
-# rc.d sets a minimal set; env can override for the face runtime. See DeployPaths and
-# MASTER/data/budgets.yml for resource budgets on 1GB VPS.
-# The public-facing process does not run as the user who can become root.
-#
-# This was daemon_user="dev", and dev's doas rule is nopass with no command
-# scoping, so any code execution inside the process serving ai.brgen.no was root
-# without a password — the one app on this box whose daemon_user was not its own
-# user. the old backlog has called that operator-priority since it was written, and the
-# fix it names is a dedicated user, not doas command rules, which cannot narrow
-# dev's rule (etc/doas.conf says why, above that rule).
-#
-# master:1005, in _pub4ci for read on /home/dev -- traverse alone is not enough,
-# because this is the one service whose working directory sits under it and
-# getcwd(3) names an ancestor by reading it. /bin/ksh like every other
-# app user because rc.subr starts a daemon through a login shell. It reads the
-# code and gems from /home/dev/pub5 (0755, so read-only to it) and writes only
-# MASTER/.master, web/tmp and web/log, which are dev:master 2775 — setgid so new
-# files stay group-shared with the dev CLI. /etc/master.env is root:master 0640,
-# the same shape as brgen.env and amber.env.
-#
-# Verified as master before the switch: cd, env, gems, and all three writes
-# succeed; writing repo code is refused and `doas` is refused. That second pair
-# is the whole point — a fold that cannot write code cannot hand dev something
-# to execute, which is the path a shared checkout would otherwise leave open.
-#
-# Note what this does NOT cover: `bin/master` run from a terminal is still dev,
-# and dev is still nopass root. This closes the REMOTE path, which is the one an
-# attacker reaches.
+_web="MASTER_WEB_PORT=${PORT} MASTER_WEB_ORIGIN=https://ai.brgen.no MASTER_WEB_TOKEN_FILE=/home/master/.config/master.token XDG_STATE_HOME=/home/master/.local/state"
+_bundle="BUNDLE_GEMFILE=${APP_DIR}/Gemfile BUNDLE_PATH=/home/brgen/.bundle/gems BUNDLE_FROZEN=true BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system"
+_env="RUBY_YJIT_ENABLE=0 RAILS_ENV=production HOME=/home/master LANG=C.UTF-8 ${_web} ${_bundle}"
+_exec="exec /usr/local/bin/bundle exec falcon serve -n 1 --health-check-timeout 300 --bind http://127.0.0.1:${PORT}"
+daemon_flags="-c 'cd ${APP_DIR} && set -a && . /etc/master.env && set +a && export ${_env} && ${_exec}'"
 daemon_user="master"
-daemon_execdir="/home/dev/pub5/MASTER/web"
+daemon_execdir="${APP_DIR}"
 daemon_logger="daemon.notice"
-daemon_timeout="300"
+daemon_timeout="120"
 . /etc/rc.d/rc.subr
-pexp="ruby[0-9.]*.*${PORT}"
+pexp="ruby[0-9.]*.*127.0.0.1:${PORT}"
 rc_bg=YES
 rc_reload=NO
 
-# --- stop path: tolerate a process that is already gone, then prove the port is free ---
-#
-# `rcctl restart master` once printed `kill: 87387: No such process`. The pid was
-# not ours: rc.subr starts a wait-for-start timer, and its `kill -ALRM ${_TIMERSUB}`
-# after rc_start is unguarded, so a timer that already exited (a fast start) prints
-# that line on stderr. It never changed an exit status. This wrapper silences only
-# that signal, so a real kill failure elsewhere in the file still speaks.
-#
-# There is no pidfile on this service: rc.subr finds the daemon with pgrep/pkill on
-# pexp. So "stale pid" cannot occur; the real hazards are a daemon that survives
-# TERM and keeps :53187 held (the next falcon then dies on EADDRINUSE and the
-# restart reports a start that never served), and a stop on an already-dead service.
-kill() {
-  case "$1" in
-    -ALRM) command kill "$@" 2>/dev/null; return 0 ;;
-    *) command kill "$@" ;;
-  esac
-}
-
-master_port_held() { nc -z -w 1 127.0.0.1 "$PORT" >/dev/null 2>&1; }
-
-# Waits up to $1 seconds for the port to free. Returns 1 when it never does.
-master_wait_port_free() {
-  _w=0
-  while master_port_held; do
-    _w=$((_w + 1))
-    [ "$_w" -ge "${1:-20}" ] && return 1
-    sleep 1
-  done
-  return 0
-}
-
-# Signals the process group of every falcon bound to the port. A pid that vanished
-# between pgrep and ps yields no group and is skipped, never an error; rc's own
-# group is never signalled.
-master_group_signal() {
-  _own=$(set -- $(ps -o pgid= -p $$ 2>/dev/null); echo "$1")
-  for _p in $(pgrep -f "falcon.*${PORT}" 2>/dev/null); do
-    _g=$(set -- $(ps -o pgid= -p "$_p" 2>/dev/null); echo "$1")
-    [ -n "$_g" ] || continue
-    [ "$_g" = "$_own" ] && continue
-    pkill "-$1" -g "$_g" 2>/dev/null
-  done
-  return 0
-}
-
-# TERM by pexp (rc.subr's own path, silent when nothing matches), then the group.
-# Always 0: a service that is not running is already stopped.
-rc_stop() {
-  _rc_sendsig ${rc_stop_signal} 2>/dev/null
-  master_group_signal TERM
-  return 0
-}
-
-# Runs after every stop and after a failed start. A port still held after the
-# grace period gets a group KILL; if it is held after that, the stop failed.
-# The group is found through falcon, which is gone by now when its TERM worked,
-# so the fstat holders are KILLed too: on 2026-10-28 a node MCP child the worker
-# spawned kept the inherited :53187 listener, rc_post failed, and rcctl restart
-# never ran start.
-rc_post() {
-  master_wait_port_free 10 && return 0
-  master_group_signal KILL
-  signal_holders KILL
-  master_wait_port_free 10
-}
-# --- end stop path ---
-
-# port holders: begin
-# The pkills match falcon by its argv, so a process bound to the port under any
-# other name (a worker that retitled itself, a hand-started server, a test run)
-# survives them, the next falcon dies on EADDRINUSE, and rc reports a start that
-# never serves. fstat(1) names every process with a socket on the port whatever
-# its argv. Its socket lines read USER CMD PID FD internet stream tcp ADDR
-# LOCAL [ARROW PEER]; a listener is the line with no peer, which leaves relayd's
-# connections to the port and the app's accepted ones alone.
-port_holders() {
-  fstat 2>/dev/null | while read -r _u _c _pid _fd _kind _type _proto _addr _local _rest; do
-    [[ $_kind == internet || $_kind == internet6 ]] || continue
-    [[ $_proto == tcp && -z $_rest ]] || continue
-    [[ $_local == *:"$PORT" ]] && print -n -- "$_pid "
-  done
-}
-
-# Sends signal $1 to every holder, one pid at a time.
-signal_holders() {
-  for _p in $(port_holders); do
-    kill "-$1" "$_p" 2>/dev/null
-  done
-}
-
-# TERM whatever still holds the port, KILL it after the grace period, and fail
-# when the port is still held, so the start is refused with the reason logged.
-free_port() {
-  _holders=$(port_holders)
-  [[ -n $_holders ]] || return 0
-  logger -t "$PORT_OWNER" "stale :${PORT} holder(s) ${_holders% } before start, TERM"
-  signal_holders TERM
-  _w=0
-  while [[ -n $(port_holders) ]] && (( _w < ${PORT_GRACE:-20} )); do
-    sleep 1
-    _w=$((_w + 1))
-  done
-  _holders=$(port_holders)
-  [[ -n $_holders ]] || return 0
-  logger -t "$PORT_OWNER" "stale :${PORT} holder(s) ${_holders% } survived TERM, KILL"
-  signal_holders KILL
-  sleep 1
-  [[ -z $(port_holders) ]] && return 0
-  logger -t "$PORT_OWNER" "CRITICAL: :${PORT} still held after TERM and KILL, refusing to start"
-  return 1
-}
-# port holders: end
-
-rc_pre() {
-  # Deploy-in-progress lock, first: resource_guard reads this flag to hold off
-  # shedding during the bundle check and the cold boot that follow.
-  touch /home/dev/pub5/.deploying 2>/dev/null || true
-  export BUNDLE_PATH=/home/dev/.bundle/master
-  export BUNDLE_WITHOUT=development:test
-  # Check, never install. rc_pre runs as root, and a root `bundle install` in
-  # dev's checkout leaves root-owned gems and .bundle/config that the next dev
-  # deploy cannot rewrite. vps_deploy_master.sh installs both bundles as dev; a
-  # failed check here is logged by name so the restart that follows a drifted
-  # lock says why, instead of healing it in a way nothing records.
-  for _gemfile in /home/dev/pub5/MASTER/web/Gemfile /home/dev/pub5/MASTER/Gemfile; do
-    (cd "${_gemfile%/Gemfile}" && BUNDLE_GEMFILE="$_gemfile" BUNDLE_WITHOUT=development:test "$_bundle" check >/dev/null 2>&1) ||
-      logger -t master "bundle check failed for $_gemfile - run vps-deploy master as dev to install"
-  done
-  pkill -f "falcon.*${PORT}" 2>/dev/null
-  pkill -f "ruby[0-9.]*.*${PORT}" 2>/dev/null
-  pkill -f "/home/dev/pub5/MASTER/bin/tts-worker" 2>/dev/null
-  rm -f /home/dev/pub5/MASTER/.master/tts.sock /home/dev/pub5/MASTER/.master/tts-0.sock /home/dev/pub5/MASTER/.master/tts-1.sock 2>/dev/null || true
-  PORT_OWNER=master
-  free_port || { rm -f /home/dev/pub5/.deploying 2>/dev/null; return 1; }
-  # A held port means the next falcon cannot bind; refuse here, with the reason,
-  # instead of reporting a start that never serves.
-  if ! master_wait_port_free 20; then
-    master_group_signal KILL
-    master_wait_port_free 10 || {
-      logger -t master "CRITICAL: :${PORT} still held after TERM and KILL, refusing to start"
-      rm -f /home/dev/pub5/.deploying 2>/dev/null || true
-      exit 1
-    }
-  fi
-  # Startup verifies workstation-built assets; it never repairs them by
-  # compiling on vm23. The deployer checks this same SHA before stopping services.
-  _head=$(git -C /home/dev/pub5 rev-parse HEAD 2>/dev/null) || {
-    logger -t master "cannot read pinned source SHA; refusing startup"
-    rm -f /home/dev/pub5/.deploying 2>/dev/null || true
-    return 1
-  }
-  _asset_dir=/home/dev/pub5/MASTER/web/public/assets
-  _asset_manifest=$_asset_dir/.manifest.json
-  _asset_stamp=$_asset_dir/.pub5-build-sha
-  if [[ ! -d "$_asset_dir" || -L "$_asset_dir" || ! -s "$_asset_manifest" || -L "$_asset_manifest" ||
-        ! -s "$_asset_stamp" || -L "$_asset_stamp" || "$(cat "$_asset_stamp" 2>/dev/null)" != "$_head" ]]; then
-    logger -t master "workstation-built assets missing, unsafe or stale for source $_head; refusing startup"
-    rm -f /home/dev/pub5/.deploying 2>/dev/null || true
-    return 1
-  fi
-  _check=/home/dev/pub5/MASTER/checks/runner.rb
-  if [[ ! -f "$_check" || -L "$_check" ]]; then
-    logger -t master "trusted master asset check missing; refusing startup"
-    rm -f /home/dev/pub5/.deploying 2>/dev/null || true
-    return 1
-  fi
-  _check_out=$(cd /home/dev/pub5/MASTER/web && RAILS_ENV=production "$_bundle" exec ruby "$_check" master_web_assets 2>&1)
-  if [[ $? != 0 ]]; then
-    logger -t master "CRITICAL: workstation-built assets failed verification; refusing startup: $_check_out"
-    rm -f /home/dev/pub5/.deploying 2>/dev/null || true
-    return 1
-  fi
-  sleep 1
-}
-
 rc_cmd $1
 rc=$?
-if [[ "$1" = "start" ]] || [[ "$1" = "restart" ]]; then
-  if [[ "$rc" = "0" ]]; then
-    # The URL, never the token: rcctl's output lands in ~/vps-deploy.log and in
-    # whatever terminal ran the restart, and a token there is operator access for
-    # anyone who reads either. The line points at /pair issue, which hands out a
-    # one-time code.
-    "$_ruby" -ryaml -e 'c=YAML.load_file("/home/dev/pub5/MASTER/.master/config.yml") rescue {}; u=c["web_public_url"]||"http://127.0.0.1:#{c["web_port"]||53187}"; t=c["web_token"]; puts t ? "web: #{u}, token set, /pair issue for a code" : "web: #{u}"' 2>/dev/null
-    # Wait for Falcon /up, then restart relayd so HTTPS does not stay empty after rcctl restart master.
-    _i=0
-    _up_ok=0
-    while [[ "$_i" -lt 300 ]]; do
-      curl -fsS -m 5 "http://127.0.0.1:${PORT}/up" >/dev/null 2>&1 && { _up_ok=1; break; }
-      sleep 1
-      _i=$((_i + 1))
-    done
-    # Wait for the MASTER container: the face page renders the warming page
-    # until it has booted, then the face canvas. The GET also pages the face
-    # in before the deploy's page checks measure it. A chat turn is POST only,
-    # so it cannot be the probe.
-    _ping_ok=0
-    _j=0
-    while [[ "$_j" -lt 120 ]]; do
-      curl -fsS -m 5 "http://127.0.0.1:${PORT}/" 2>/dev/null |
-        grep -q 'id="face"' && { _ping_ok=1; break; }
-      sleep 2
-      _j=$((_j + 1))
-    done
-    if [[ "$_up_ok" = "1" ]]; then
-      /usr/local/libexec/relayd-kick.ksh || true
-    else
-      logger -t master "relayd skipped: /up not ready after restart"
-    fi
-    if [[ "$_ping_ok" = "0" ]]; then
-      logger -t master "container warmup: face page not ready after 120 tries"
-    fi
-    # Warm TTS with MASTER Gemfile only — never inherit Falcon web/vendor/bundle env.
-    # MASTER's own production bundle path, not none: unsetting BUNDLE_PATH and
-    # BUNDLE_WITHOUT sent Bundler to the system gem dir, where MASTER's gems are
-    # not, so ensure_daemon! never ran and no TTS socket existed after any
-    # restart (vm23, 2026-11-25). Same path and groups as rc_pre above.
-    _tts_warm_ok=0
-    if su -m dev -c 'export HOME=/home/dev; \
-        export BUNDLE_PATH=/home/dev/.bundle/master BUNDLE_WITHOUT=development:test; \
-        unset GEM_HOME GEM_PATH BUNDLE_BIN_PATH BUNDLE_DEPLOYMENT RUBYOPT; \
-        cd /home/dev/pub5/MASTER && BUNDLE_GEMFILE=/home/dev/pub5/MASTER/Gemfile MASTER_TTS_TIMEOUT=45 \
-        '"$_bundle"' exec ruby -Ilib \
-        -e "require \"master\"; exit(Master::Voice::TtsSupervisor.ensure_daemon! ? 0 : 1)"' 2>>/var/log/daemon; then
-      _l=0
-      while [[ "$_l" -lt 30 ]]; do
-        [[ -S /home/dev/pub5/MASTER/.master/tts-0.sock ]] && { _tts_warm_ok=1; break; }
-        sleep 1
-        _l=$((_l + 1))
-      done
-    fi
-    if [[ "$_tts_warm_ok" = "0" ]]; then
-      logger -t master "CRITICAL: TTS sockets missing after ensure_daemon (check .master/tts-worker-*.log)"
-    fi
-    "$_ruby" /home/dev/pub5/MASTER/web/script/probe_http 2>/dev/null || logger -t master "probe_http failed after restart"
-  fi
+# relayd checks /up every interval, so no relayd restart follows; this only
+# logs a start that never became healthy.
+if [[ $rc = 0 && ( $1 = start || $1 = restart ) ]]; then
+  _i=0
+  until curl -fsS -m 5 "http://127.0.0.1:${PORT}/up" >/dev/null 2>&1; do
+    _i=$((_i + 1))
+    (( _i >= 120 )) && { logger -t master "/up not ready 240s after start"; break; }
+    sleep 2
+  done
 fi
-# rc_pre touched the deploy flag; it comes off here, after the /up, ping and TTS
-# warmup, so bundle, the Falcon bind and the cold boot are all inside the window
-# resource_guard reads it for.
-if [[ "$1" = "start" ]] || [[ "$1" = "restart" ]]; then
-  rm -f /home/dev/pub5/.deploying 2>/dev/null || true
-fi
-exit "$rc"
+exit $rc
