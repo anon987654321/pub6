@@ -17,8 +17,8 @@ module Master
     SMALL = { "qwen3.5:0.8b" => 1_300_000_000 }.freeze
     CONFIG_KEYS = %w[MASTER_MODEL MASTER_LOCAL_MODELS MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].freeze
 
-    def initialize(env: ENV, io: $stdout, memory: nil, disk: nil, ready: nil, executable: nil, install: nil)
-      @env, @io = env, io
+    def initialize(env: ENV, io: $stdout, memory: nil, disk: nil, ready: nil, executable: nil, install: nil, lease: nil)
+      @env, @io, @lease = env, io, lease
       @memory = memory || method(:memory_bytes)
       @disk = disk || method(:disk_bytes)
       @ready = ready || method(:daemon_ready?)
@@ -136,10 +136,15 @@ module Master
       timeout = Integer(@env.fetch("MASTER_INSTALL_TIMEOUT", "1800"))
       raise ArgumentError, "MASTER_INSTALL_TIMEOUT must be positive" unless timeout.positive?
 
-      _, status = ProcessRunner.capture([brew, "install", "ollama"], cwd: Dir.pwd, timeout: timeout) do |chunk|
-        @io.write(chunk)
-        @io.flush
-      end
+      # A repair-owned installer must keep its lease until the guardian has
+      # cleaned up the process group, even if the repair process dies.
+      output = ->(chunk) { @io.write(chunk); @io.flush }
+      argv = [brew, "install", "ollama"]
+      _, status = if @lease
+                    ProcessRunner.guarded_capture(argv, cwd: Dir.pwd, timeout: timeout, lease: @lease, &output)
+                  else
+                    ProcessRunner.capture(argv, cwd: Dir.pwd, timeout: timeout, &output)
+                  end
       raise ArgumentError, "Homebrew installation timed out after #{timeout}s" if status == 124
       raise ArgumentError, "Homebrew installation failed (exit #{status})" unless status.zero?
     end

@@ -146,7 +146,7 @@ module Master
         end
         if Provider.local_models?(env)
           require_relative "local_runtime"
-          LocalRuntime.new(env: env, io: io).prepare(auto: true, propagate_consumer_errors: true) do |configured, _|
+          LocalRuntime.new(env: env, io: io, lease: journal.lease).prepare(auto: true, propagate_consumer_errors: true) do |configured, _|
             execute.call(configured, Provider.from_env(configured, local_only: true))
           end
         else
