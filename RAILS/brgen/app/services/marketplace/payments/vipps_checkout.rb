@@ -54,8 +54,10 @@ module Marketplace
 
         token = access_token
         reference = reference_for(order)
+        reserved = order.respond_to?(:reserve_vipps_payment!)
+        amount = reserved ? order.reserve_vipps_payment!(reference:) : order.total_cents
         payload = {
-          amount: { currency: order.payment_currency, value: order.total_cents.to_i },
+          amount: { currency: order.payment_currency, value: amount.to_i },
           paymentMethod: { type: "WALLET" },
           reference: reference,
           returnUrl: return_url,
@@ -74,7 +76,7 @@ module Marketplace
         data = JSON.parse(res.body)
         raise ProviderError, "Vipps error: #{data["title"] || data["message"] || res.code}" unless res.is_a?(Net::HTTPSuccess)
 
-        order.mark_payment_pending!(provider: "vipps", reference: reference)
+        order.mark_payment_pending!(provider: "vipps", reference: reference) unless reserved
         data.dig("redirectUrl") || data.dig("url") || raise(ProviderError, "Vipps response missing redirectUrl")
       end
 
