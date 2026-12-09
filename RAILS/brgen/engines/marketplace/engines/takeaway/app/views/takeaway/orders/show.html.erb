@@ -1,5 +1,11 @@
 <% content_for :title, t("takeaway.order_title", id: @order.id) %>
 
+<% if flash[:takeaway_basket_placed] == @order.id && @order.user_id == Current.user&.id %>
+  <%= tag.div hidden: true, data: { controller: "takeaway-total", turbo_temporary: true,
+        takeaway_total_basket_key_value: basket_key(@order.restaurant),
+        takeaway_total_clear_basket_value: true } %>
+<% end %>
+
 <div class="page_header">
   <hgroup>
     <p><%= link_to @order.restaurant.name, restaurant_path(@order.restaurant) %></p>
