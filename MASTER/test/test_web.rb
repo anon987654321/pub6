@@ -455,6 +455,15 @@ class TestWeb < Minitest::Test
     assert_equal [["first message"], ["second message"], ["first message", "first follow-up"], ["fresh message"]], histories
   end
 
+  def test_turn_identity_rejects_non_string_values_and_requires_session
+    [false, true, 1, [], {}, "", "x" * 32].each do |identity|
+      response = request(text: "/status", session: "a" * 32, turn_id: identity)
+      assert_equal 400, response.status, "invalid identity #{identity.inspect}"
+    end
+    assert_equal 400, request(text: "/status", turn_id: "a" * 32).status
+    assert_equal 200, request(text: "/status", session: "a" * 32, turn_id: "b" * 32).status
+  end
+
   def test_progress_is_session_scoped_and_uses_utf8_byte_cursors
     entered, release = Queue.new, Queue.new
     provider = ScriptedProvider.new

@@ -448,9 +448,7 @@ module Master
       end
 
       turn_id = payload["turn_id"]
-      if turn_id && (!session || !turn_id.is_a?(String) || !turn_id.match?(/\A[0-9a-f]{32}\z/))
-        return json(response, 400, error: "invalid turn identity")
-      end
+      return json(response, 400, error: "invalid turn identity") unless valid_turn_id?(session, turn_id)
       return cancel_turn(session, turn_id, response) if line.strip == "/stop" && turn_id
       if line.strip == "/progress"
         cursor = payload["cursor"]
@@ -459,13 +457,19 @@ module Master
         return turn_progress(session, turn_id, cursor, response)
       end
 
-      if @upstream && session.nil? && (!line.strip.start_with?("/") || %w[/new /quit /exit].include?(line.strip))
-        return json(response, 400, error: "browser session required for off-host conversation")
-      end
+      return json(response, 400, error: "browser session required for off-host conversation") if offhost_requires_session?(line, session)
 
       dispatch_turn(line.strip, response, session: session, turn_id: turn_id, browser_request: (request if browser))
     rescue JSON::ParserError, KeyError, TypeError
       json(response, 400, error: "invalid JSON request")
+    end
+
+    def valid_turn_id?(session, turn_id)
+      turn_id.nil? || (session && turn_id.is_a?(String) && turn_id.match?(/\A[0-9a-f]{32}\z/))
+    end
+
+    def offhost_requires_session?(line, session)
+      @upstream && session.nil? && (!line.strip.start_with?("/") || %w[/new /quit /exit].include?(line.strip))
     end
 
     def active_control(session, turn_id)
@@ -508,10 +512,7 @@ module Master
         if browser_request && browser_session(browser_request) != session
           return json(response, 401, error: "session expired")
         end
-        if browser_request && %w[/quit /exit].include?(line)
-          @session_lock.synchronize { @sessions.delete(cookie_key(browser_request)) }
-          set_session_cookie(response, "", 0)
-        end
+        logout_browser_session(response, browser_request) if browser_request && %w[/quit /exit].include?(line)
         control = TurnControl.new if turn_id && !line.start_with?("/")
         @active_turn_lock.synchronize { @active_turn = [session, turn_id, control] } if control
         @output.truncate(0)
@@ -529,6 +530,11 @@ module Master
         @active_turn_lock.synchronize { @active_turn = nil }
         @lock.unlock
       end
+    end
+
+    def logout_browser_session(response, request)
+      @session_lock.synchronize { @sessions.delete(cookie_key(request)) }
+      set_session_cookie(response, "", 0)
     end
 
     def valid_length?(request)
