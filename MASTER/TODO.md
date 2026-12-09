@@ -168,7 +168,11 @@ Paid operations and external rights decisions retain their existing gates.
   traversals now use `EngineRoots.app_stylesheet_paths` in RAILS; source-reading
   Brgen tests use their owning checkout, not old per-app mirrors. Legacy
   production service flags and installed helper paths require a separate
-  compatible cutover.
+  compatible cutover. At `49a5483`, all three old traversals and their shared
+  replacement select exactly 79 stylesheets. The engine layout, checkout
+  selection and fallback tests pass (11 runs, 874 assertions); the design
+  projection, rhythm and fallback checks pass. App-level Rails tests and
+  installed-host compatibility remain unverified.
 
 ## December proposal disposition
 
