@@ -207,8 +207,9 @@ On an isolated disposable development host, set `MASTER_BROWSER_ISOLATED=1`
 and `MASTER_VISION_MODEL` to an installed local vision model. Prefer Obscura
 for lightweight observations: set `MASTER_OBSCURA_BIN` to its absolute
 executable. `MASTER_RENDER_ENGINE=chromium` and `MASTER_CHROME_BIN` select
-the established renderer. Obscura is selected automatically when its binary
-is configured; there is no silent fallback. Obscura captures are observations,
+the established renderer. A configured Chromium acceptance renderer retains precedence. Without it,
+MASTER selects an installed Obscura renderer. Explicit selection never falls
+back silently. Obscura captures are observations,
 not full-browser acceptance or authority to apply a design candidate.
 Proxy flags and the isolation setting do not create an OS sandbox. Deny
 browser egress and access to private files/services; keep Chromium's sandbox enabled.
@@ -641,7 +642,15 @@ replay. Cross-origin requests, writes, resource redirects and navigation to
 other documents are refused. The replay records binary/version, source and
 rendered hashes, resource counts and byte totals. The origin changes; sites
 requiring live origin state, cross-origin resources or login may not work.
-Results are INCONCLUSIVE for live-site behaviour. Do not run untrusted scripts
+Compare static and dynamic extraction from one guarded response:
+
+    MASTER/bin/master browse https://example.org/ --engine compare --select main
+
+The static observation remains available if replay fails. Timings separate
+initial fetch and extraction; dynamic timing includes binary admission,
+process startup, resource retrieval and DOM extraction. Each admitted replay
+resource carries its URL, byte count and SHA-256. Comparisons do not certify
+content accuracy. Results are INCONCLUSIVE for live-site behaviour. Do not run untrusted scripts
 on a machine with private files, credentials or accessible internal services.
 Prepare both pinned native releases with one command:
 
