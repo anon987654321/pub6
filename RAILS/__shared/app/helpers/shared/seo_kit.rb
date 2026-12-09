@@ -89,13 +89,11 @@ module Shared
         # compact drops this when search is false, the same way it drops a nil
         # description — no need for a second shape. A root_url ends in a slash,
         # so the path joins without doubling it.
-        "potentialAction" => (if search
-                                {
-                                  "@type" => "SearchAction",
-                                  "target" => "#{url.to_s.chomp("/")}/search?q={search_term_string}",
-                                  "query-input" => "required name=search_term_string",
-                                }
-                              end),
+        "potentialAction" => ({
+          "@type" => "SearchAction",
+          "target" => "#{url.to_s.chomp("/")}/search?q={search_term_string}",
+          "query-input" => "required name=search_term_string",
+        } if search),
       }.compact
     end
 
@@ -124,10 +122,7 @@ module Shared
     end
 
     def robots_meta(index: true, follow: true)
-      directives = []
-      directives << (index ? "index" : "noindex")
-      directives << (follow ? "follow" : "nofollow")
-      tag.meta(name: "robots", content: directives.join(", "))
+      tag.meta(name: "robots", content: "#{index ? "index" : "noindex"}, #{follow ? "follow" : "nofollow"}")
     end
   end
 end

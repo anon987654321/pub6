@@ -54,25 +54,28 @@ module Shared
       less ||= t("shared.read_less", default: "Read less")
       return "" if text.blank?
 
+      # The caller's line count sits on the wrapper: the controller expands by
+      # setting --read-more-line-clamp on the content and collapses by removing
+      # it, so the content inherits this value again after a collapse.
       tag.div(
+        style: "--read-more-line-clamp: #{lines.to_i}",
         data: {
           controller: "read-more",
           read_more_more_text_value: more,
           read_more_less_text_value: less,
         },
       ) do
+        # simple_format ran with sanitize: false and its output went straight to
+        # the page, so anything a user typed into a bio was rendered as markup —
+        # a stored XSS on every surface that reads a profile. simple_format still
+        # does the newline-to-paragraph work, and the result then goes through the
+        # same allow-list every other user rich text uses, which also makes this
+        # safe for a field a Tiptap editor writes HTML into.
         safe_join([
-# simple_format ran with sanitize: false and its output went straight to
-# the page, so anything a user typed into a bio was rendered as markup —
-# a stored XSS on every surface that reads a profile. simple_format still
-# does the newline-to-paragraph work, and the result then goes through the
-# same allow-list every other user rich text uses, which also makes this
-# safe for a field a Tiptap editor writes HTML into.
-tag.div(
-  sanitize(simple_format(text, {}, sanitize: false),
-           tags: Shared::RichTextHelper::TAGS, attributes: []),
-  class: class_name, data: { read_more_target: "content" }
-),
+          tag.div(
+            sanitize(simple_format(text, {}, sanitize: false), tags: Shared::RichTextHelper::TAGS, attributes: []),
+            class: class_name, data: { read_more_target: "content" }
+          ),
           tag.button(type: "button", class: "button_link", data: { action: "read-more#toggle" }) { more },
         ])
       end

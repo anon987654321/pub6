@@ -21,21 +21,13 @@ module Shared
     # brgen surface, and still return nil on amber/bsdports, which genuinely
     # have no Conversation model and should keep the handoff.
     def ambient_chat_frame_path
-      return nearby_widget_path if respond_to?(:nearby_widget_path)
-
-      return main_app.nearby_widget_path if respond_to?(:main_app) && main_app.respond_to?(:nearby_widget_path)
-      return messages_widget_path if respond_to?(:messages_widget_path)
-      return main_app.messages_widget_path if respond_to?(:main_app) && main_app.respond_to?(:messages_widget_path)
-
-      nil
+      app_route(:nearby_widget_path) || app_route(:messages_widget_path)
     end
 
     def ambient_chat_mode
-      return :room if respond_to?(:nearby_widget_path) ||
-        (respond_to?(:main_app) && main_app.respond_to?(:nearby_widget_path))
-      return :messenger if respond_to?(:messages_widget_path) ||
-        (respond_to?(:main_app) && main_app.respond_to?(:messages_widget_path))
-      nil
+      if route_owner(:nearby_widget_path) then :room
+      elsif route_owner(:messages_widget_path) then :messenger
+      end
     end
 
     def ambient_chat_is_messenger?
@@ -69,12 +61,7 @@ module Shared
       located ? "nearby" : LOBBY_CHANNEL
     end
 
-    def messenger_path
-      return conversations_path if respond_to?(:conversations_path)
-      return main_app.conversations_path if respond_to?(:main_app) && main_app.respond_to?(:conversations_path)
-
-      nil
-    end
+    def messenger_path = app_route(:conversations_path)
 
     # Every icon partial in the shared engine, by name. Read once at load; the
     # sprite partial and the unknown-name guard below both work off this list, so
@@ -383,12 +370,9 @@ module Shared
       widths = Array(widths).map(&:to_i).uniq.sort
 
       largest = attachment.variant(resize_to_limit: [ widths.last, widths.last ])
-      webp_srcset = widths.map do |width|
-        "#{srcset_url.call(attachment.variant(resize_to_limit: [ width, width ], format: :webp))} #{width}w"
-      end.join(", ")
-      fallback_srcset = widths.map do |width|
-        "#{srcset_url.call(attachment.variant(resize_to_limit: [ width, width ]))} #{width}w"
-      end.join(", ")
+      srcset_for = lambda do |**format|
+        widths.map { |width| "#{srcset_url.call(attachment.variant(resize_to_limit: [ width, width ], **format))} #{width}w" }.join(", ")
+      end
 
       image_options[:data] = (image_options[:data] || {}).merge(
         controller: "lazy-image",
@@ -399,11 +383,11 @@ module Shared
       content_tag(:picture) do
         safe_join(
           [
-            tag.source(type: "image/webp", srcset: webp_srcset, sizes:),
+            tag.source(type: "image/webp", srcset: srcset_for.call(format: :webp), sizes:),
             image_tag(
               img_src ? img_src.call(largest) : largest,
               alt:,
-              srcset: fallback_srcset,
+              srcset: srcset_for.call,
               sizes:,
               **image_options,
             ),
@@ -431,50 +415,39 @@ module Shared
     private
 
     def sidebar_nav_link(item)
-      attrs = nav_item_attrs(item)
-      link_options = { class: attrs[:class], aria: attrs[:aria] }
-      link_options[:data] = attrs[:data] if attrs[:data].present?
-      link_to(attrs[:path], **link_options) do
-        safe_join([ icon(attrs[:icon], size: 26), tag.span(attrs[:label]) ])
+      item = nav_item(item)
+      link_options = { class: "nav_item#{" active" if item.active}", aria: item.aria || { label: item.label } }
+      link_options[:data] = item.data if item.data.present?
+      link_to(item.path, **link_options) do
+        safe_join([ icon(item.icon, size: 26), tag.span(item.label) ])
       end
     end
 
     def tab_bar_link(item)
-      attrs = nav_item_attrs(item)
-      link_to(attrs[:path], class: "tab_item", aria: tab_aria(item, attrs)) do
-        icon(attrs[:icon], size: 26)
-      end
+      item = nav_item(item)
+      aria = (item.aria || {}).dup
+      aria[:label] ||= item.label
+      aria[:current] = "page" if item.active
+      link_to(item.path, class: "tab_item", aria:) { icon(item.icon, size: 26) }
     end
 
-    def nav_item_attrs(item)
-      if item.is_a?(NavItem)
-        {
-          label: item.label,
-          path: item.path,
-          icon: item.icon,
-          class: "nav_item#{" active" if item.active}",
-          aria: item.aria || { label: item.label },
-          data: item.data,
-        }
-      else
-        {
-          label: item.fetch(:label),
-          path: item.fetch(:path),
-          icon: item.fetch(:icon),
-          class: "nav_item#{" active" if item[:active]}",
-          aria: item[:aria] || { label: item[:label] },
-          data: item[:data],
-        }
-      end
+    # A hash item becomes the NavItem it describes, so each link reads one shape.
+    def nav_item(item)
+      return item if item.is_a?(NavItem)
+
+      NavItem.new(label: item.fetch(:label), path: item.fetch(:path), icon: item.fetch(:icon),
+                  active: item[:active], aria: item[:aria], data: item[:data])
     end
 
-    def tab_aria(item, attrs)
-      active = item.is_a?(NavItem) ? item.active : item[:active]
-      aria = (attrs[:aria] || {}).dup
-      aria[:label] ||= attrs[:label]
-      aria[:current] = "page" if active
-      aria
+    # The view itself, or main_app from inside an isolated engine, whichever
+    # draws the named route; nil on an app without it.
+    def route_owner(name)
+      return self if respond_to?(name)
+
+      main_app if respond_to?(:main_app) && main_app.respond_to?(name)
     end
+
+    def app_route(name) = route_owner(name)&.public_send(name)
 
     # Every app's module is App, so the module name cannot tell brgen from
     # bsdports; each app names itself in config.x.legal_app_key.
