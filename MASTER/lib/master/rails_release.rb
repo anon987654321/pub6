@@ -250,7 +250,7 @@ module Deploy
       return log("migrate0: #{pending.size} migrations applied") if ok
 
       remote("doas rm -rf /home/#{@name}/release.new")
-      raise Failure, "migration failed; live release untouched, database backup at #{backup}: #{out.lines.reject { _1.strip.empty? }.last(3).join.strip[0, 300]}"
+      raise Failure, "migration failed; live release untouched, database backup at #{backup}: #{out.lines.map(&:strip).reject { _1.empty? || _1.start_with?("from ") }.first(3).join(" ")[0, 300]}"
     end
 
     def transfer

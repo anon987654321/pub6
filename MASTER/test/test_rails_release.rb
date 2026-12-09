@@ -187,7 +187,7 @@ class TestRailsRelease < Minitest::Test
   end
 
   def test_a_failed_migration_never_replaces_the_live_release
-    fake = host(/\.backup/ => ["ok\n", true], /db:migrate:primary/ => ["LoadError: boom\n", false])
+    fake = host(/\.backup/ => ["ok\n", true], /db:migrate:primary/ => ["bin/rails aborted!\nLoadError: boom\n\tfrom /a.rb:1\n\tfrom /b.rb:2\n\tfrom /c.rb:3\n", false])
     error, = release(fake, migrate: true, pending: %w[20261209000000_create_rows.rb])
     assert_includes error.message, "live release untouched"
     assert_includes error.message, "production.sqlite3.before-aaaaaaaaaaaa"
