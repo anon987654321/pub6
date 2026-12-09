@@ -1,9 +1,5 @@
 # frozen_string_literal: true
 
-# GENERATED PROJECTION - source: MASTER/tools/frontend_law_set.rb. Keep behavior identical.
-unless defined?(Shared::FrontendLawSet)
-# frozen_string_literal: true
-
 module Shared
   class FrontendLawSet
     TYPOGRAPHY = {
@@ -91,6 +87,4 @@ module Shared
       }
     end
   end
-end
-
 end

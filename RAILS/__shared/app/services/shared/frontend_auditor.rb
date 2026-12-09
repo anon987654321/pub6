@@ -43,6 +43,35 @@ module Shared
     MAILER_STYLE_PATH_PATTERN = %r{(?:layouts/(?:mailer|_mailer_styles)|_mailer/)}
     MAILER_VIEW_PATH_PATTERN = %r{views/[^/]*_mailer/}i
     ALLOWED_IMPORTANT_PATTERN = /@media\s*\(\s*prefers-reduced-motion|@media\s+print/i
+    PUB4_STACK_PARTIAL_RE = %r{/_(?:minimal|tokens|animations|base|components|stack|shell)(?:_brgen)?\.scss\z}
+
+    # [severity, rule, pattern, message]: plain pattern checks, in report order.
+    VIEW_PATTERN_RULES = [
+      [ :warning, :inline_javascript, INLINE_SCRIPT_PATTERN, "Inline <script> block found; extract to tracked JavaScript" ],
+      [ :info, :chartjs, CHART_PATTERN, "Chart.js detected; protect config/data separation" ],
+      [ :warning, :bem_in_views, BEM_IN_VIEW_PATTERN, "BEM class in view — use bare tag targeting" ],
+      [ :warning, :utility_class_soup, UTILITY_SOUP_PATTERN, "Utility class soup in view — move to SCSS" ],
+      [ :warning, :anti_divitis, DIV_NESTING_PATTERN, "Deep div nesting — flatten or use semantic landmarks" ],
+      [ :warning, :invalid_paragraph_block, INVALID_PARAGRAPH_BLOCK_PATTERN,
+        "Block element nested directly inside <p>; use a field or semantic wrapper" ],
+      [ :warning, :empty_landmark, EMPTY_LANDMARK_PATTERN,
+        "Empty landmark found; remove it until it contains meaningful content" ],
+    ].freeze
+    STYLE_ASSET_RULES = [
+      [ :info, :keyframes, KEYFRAMES_PATTERN, "Keyframes detected; mark restored animations as protected" ],
+      [ :info, :font_face, FONT_FACE_PATTERN, "Font-face detected; keep font declarations in dedicated/protected file" ],
+    ].freeze
+    STYLE_PAINT_RULES = [
+      [ :warning, :will_change, WILL_CHANGE_PATTERN,
+        "will-change detected; restrict it to active animations or component connect/disconnect hooks" ],
+      [ :warning, :paint_cost, BOX_SHADOW_HOVER_PATTERN,
+        "box-shadow hover detected; prefer background-color, opacity, or transform for hover states" ],
+      [ :warning, :flat_design, BOX_SHADOW_PATTERN,
+        "box-shadow detected; this repo's design system is flat -- use a 1px border for separation instead" ],
+      [ :warning, :flat_design, BACKDROP_BLUR_PATTERN,
+        "backdrop-filter/filter blur() detected; this repo's design system is flat -- use a solid background instead" ],
+      [ :info, :color_inherit, COLOR_INHERIT_PATTERN, "color: inherit detected; good for preventing default link colors" ],
+    ].freeze
 
     def self.call(root:, changed_paths: nil)
       new(root:, changed_paths:).call
@@ -88,42 +117,32 @@ module Shared
     end
 
     def scan_shell(path, body)
-      add(:error, path, :embedded_app_file,
-"Shell script appears to write tracked app files; extract embedded content") if body.match?(SHELL_EMBED_PATTERN)
-      add(:warning, path, :mixed_shebang,
-"Shell script has both bash and zsh shebangs") if body.include?("#!/bin/bash") && body.include?("#!/usr/bin/env zsh")
+      if body.match?(SHELL_EMBED_PATTERN)
+        add(:error, path, :embedded_app_file, "Shell script appears to write tracked app files; extract embedded content")
+      end
+      return unless body.include?("#!/bin/bash") && body.include?("#!/usr/bin/env zsh")
+
+      add(:warning, path, :mixed_shebang, "Shell script has both bash and zsh shebangs")
     end
 
     def scan_view(path, body)
       mailer_view = path.match?(MAILER_STYLE_PATH_PATTERN) || path.match?(MAILER_VIEW_PATH_PATTERN)
       unless mailer_view
-        add(:warning, path, :inline_css,
-"Inline <style> block found; extract to tracked stylesheet") if body.match?(INLINE_STYLE_PATTERN)
+        if body.match?(INLINE_STYLE_PATTERN)
+          add(:warning, path, :inline_css, "Inline <style> block found; extract to tracked stylesheet")
+        end
+        if body.match?(INLINE_STYLE_ATTR_PATTERN) && !css_var_only_styles?(body)
+          add(:warning, path, :inline_style_attr, "Inline style= attribute found; move to application.scss")
+        end
       end
-      if body.match?(INLINE_STYLE_ATTR_PATTERN) && !css_var_only_styles?(body) && !mailer_view
-        add(:warning, path, :inline_style_attr, "Inline style= attribute found; move to application.scss")
-      end
-      add(:warning, path, :inline_javascript,
-"Inline <script> block found; extract to tracked JavaScript") if body.match?(INLINE_SCRIPT_PATTERN)
-      add(:info, path, :chartjs, "Chart.js detected; protect config/data separation") if body.match?(CHART_PATTERN)
-      add(:warning, path, :bem_in_views,
-"BEM class in view — use bare tag targeting") if body.match?(BEM_IN_VIEW_PATTERN)
-      add(:warning, path, :utility_class_soup,
-"Utility class soup in view — move to SCSS") if body.match?(UTILITY_SOUP_PATTERN)
-      add(:warning, path, :anti_divitis,
-"Deep div nesting — flatten or use semantic landmarks") if body.match?(DIV_NESTING_PATTERN)
-      add(:warning, path, :invalid_paragraph_block,
-"Block element nested directly inside <p>; use a field or semantic wrapper") if body.match?(INVALID_PARAGRAPH_BLOCK_PATTERN)
-      add(:warning, path, :empty_landmark,
-"Empty landmark found; remove it until it contains meaningful content") if body.match?(EMPTY_LANDMARK_PATTERN)
+      add_matches(path, body, VIEW_PATTERN_RULES)
       if path.match?(%r{(?:\A|/)app/views/}) && !layout_path?(path) && body.match?(/<main\b/i)
         add(:warning, path, :nested_main, "View defines <main> inside the application layout; use section or div")
       end
       if body.scan(/turbo-cache-control/i).size > 1
         add(:warning, path, :duplicate_turbo_cache_control, "Multiple Turbo cache-control directives found")
       end
-      add(:warning, path, :skip_to_main, "Layout missing skip link to #main-content") if layout_missing_skip?(path,
-body)
+      add(:warning, path, :skip_to_main, "Layout missing skip link to #main-content") if layout_missing_skip?(path, body)
       add(:warning, path, :single_h1, "Multiple h1 tags in one view") if body.scan(/<h1\b/i).size > 1
     end
 
@@ -131,62 +150,53 @@ body)
       body = without_product_pens(path, body)
       return unless body
 
-      add(:info, path, :keyframes,
-"Keyframes detected; mark restored animations as protected") if body.match?(KEYFRAMES_PATTERN)
-      add(:info, path, :font_face,
-"Font-face detected; keep font declarations in dedicated/protected file") if body.match?(FONT_FACE_PATTERN)
-      add(:warning, path, :important,
-"Use of !important detected; prefer cascade and specificity") if important_violations?(body)
-      add(:warning, path, :logical_properties,
-"Physical left/right properties detected; prefer logical properties") if body.match?(LOGICAL_PROPERTY_PATTERN)
+      add_matches(path, body, STYLE_ASSET_RULES)
+      add(:warning, path, :important, "Use of !important detected; prefer cascade and specificity") if important_violations?(body)
+      if body.match?(LOGICAL_PROPERTY_PATTERN)
+        add(:warning, path, :logical_properties, "Physical left/right properties detected; prefer logical properties")
+      end
       if css_file_size_violation?(path, body)
         add(:warning, path, :css_file_size,
-"CSS file exceeds #{Shared::FrontendLawSet::TYPOGRAPHY[:max_css_file_lines]} lines; split into smaller files")
+            "CSS file exceeds #{FrontendLawSet::TYPOGRAPHY[:max_css_file_lines]} lines; split into smaller files")
       end
-      add(:warning, path, :selector_specificity,
-"Selector exceeds #{Shared::FrontendLawSet::TYPOGRAPHY[:max_selector_classes]} class selectors; flatten the selector chain") if selector_depths(body).any? { |depth|
- depth > Shared::FrontendLawSet::TYPOGRAPHY[:max_selector_classes] }
-      add(:warning, path, :will_change,
-"will-change detected; restrict it to active animations or component connect/disconnect hooks") if body.match?(WILL_CHANGE_PATTERN)
-      add(:warning, path, :paint_cost,
-"box-shadow hover detected; prefer background-color, opacity, or transform for hover states") if body.match?(BOX_SHADOW_HOVER_PATTERN)
-      add(:warning, path, :flat_design,
-"box-shadow detected; this repo's design system is flat -- use a 1px border for separation instead") if body.match?(BOX_SHADOW_PATTERN)
-      add(:warning, path, :flat_design,
-"backdrop-filter/filter blur() detected; this repo's design system is flat -- use a solid background instead") if body.match?(BACKDROP_BLUR_PATTERN)
-      add(:info, path, :color_inherit,
-"color: inherit detected; good for preventing default link colors") if body.match?(COLOR_INHERIT_PATTERN)
+      if selector_depths(body).any? { |depth| depth > FrontendLawSet::TYPOGRAPHY[:max_selector_classes] }
+        add(:warning, path, :selector_specificity,
+            "Selector exceeds #{FrontendLawSet::TYPOGRAPHY[:max_selector_classes]} class selectors; flatten the selector chain")
+      end
+      add_matches(path, body, STYLE_PAINT_RULES)
       scan_style_measurements(path, body)
     end
 
     # The checks that read a number out of the stylesheet and compare it to a
-    # budget. They stay separate from the plain pattern matches above because
-    # one method holding both passes the method length ceiling.
+    # budget.
     def scan_style_measurements(path, body)
       body.scan(/font-size:\s*(\d+(?:\.\d+)?)px/i).flatten.each do |size|
-        add(:warning, path, :small_font, "Font size #{size}px is below 16px") if size.to_f < Shared::FrontendLawSet::TYPOGRAPHY[:body_font_px][:min]
+        add(:warning, path, :small_font, "Font size #{size}px is below 16px") if size.to_f < FrontendLawSet::TYPOGRAPHY[:body_font_px][:min]
       end
       body.scan(LONG_TRANSITION_PATTERN).flatten.compact.each do |duration|
-        add(:warning, path, :no_long_transition, "Transition #{duration}ms exceeds 300ms budget") if duration.to_i > Shared::FrontendLawSet::MOTION[:max_transition_ms]
+        add(:warning, path, :no_long_transition, "Transition #{duration}ms exceeds 300ms budget") if duration.to_i > FrontendLawSet::MOTION[:max_transition_ms]
       end
       if body.match?(/@keyframes|animation\s*:/i) && !body.match?(/prefers-reduced-motion:\s*reduce/i)
         add(:info, path, :reduced_motion, "Animation without prefers-reduced-motion override")
       end
       body.scan(MAX_CONTENT_WIDTH_PATTERN).each do |value, unit|
         width = value.to_f
-        next unless unit == "ch"
+        range = FrontendLawSet::TYPOGRAPHY[:line_length]
+        next if unit != "ch" || width.between?(range[:min], range[:max])
 
-        range = Shared::FrontendLawSet::TYPOGRAPHY[:line_length]
-        add(:warning, path, :line_length,
-"max-width #{width}ch outside #{range[:min]}-#{range[:max]}ch prose range") if width < range[:min] || width > range[:max]
+        add(:warning, path, :line_length, "max-width #{width}ch outside #{range[:min]}-#{range[:max]}ch prose range")
       end
-      add(:info, path, :centered_prose,
-"Centered text block — left-align body copy per style.yml") if body.match?(CENTERED_PROSE_PATTERN)
+      return unless body.match?(CENTERED_PROSE_PATTERN)
+
+      add(:info, path, :centered_prose, "Centered text block — left-align body copy per style.yml")
     end
 
     def scan_javascript(path, body)
-      add(:info, path, :chartjs,
-"Chart.js config detected; separate chart data from options") if body.match?(CHART_PATTERN)
+      add(:info, path, :chartjs, "Chart.js config detected; separate chart data from options") if body.match?(CHART_PATTERN)
+    end
+
+    def add_matches(path, body, rules)
+      rules.each { |severity, rule, pattern, message| add(severity, path, rule, message) if body.match?(pattern) }
     end
 
     # Product pens keep their exact CSS, so no hygiene check reads them: a pen's
@@ -235,8 +245,6 @@ body)
     def protected_stylesheet?(path)
       Shared::FrontendLawSet::PRESERVATION[:protected_stylesheet_files].any? { |name| path.end_with?(name) }
     end
-
-    PUB4_STACK_PARTIAL_RE = %r{/_(?:minimal|tokens|animations|base|components|stack|shell)(?:_brgen)?\.scss\z}
 
     def css_file_size_violation?(path, body)
       return false if protected_stylesheet?(path)

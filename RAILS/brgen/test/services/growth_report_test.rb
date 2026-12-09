@@ -48,6 +48,15 @@ class GrowthReportTest < ActiveSupport::TestCase
     assert_includes report.render, "gross, not publisher revenue"
   end
 
+# DMESG_TRANSCRIPT: one fact per line as "unit: fact", never padded into columns.
+test "renders plain dmesg lines" do
+  lines = Shared::GrowthReport.new.render.lines(chomp: true)
+
+  assert lines.all? { |line| line.match?(/\A[a-z]+: \S/) }, lines.reject { _1.match?(/\A[a-z]+: \S/) }.inspect
+  assert lines.none? { |line| line.include?("  ") }, lines.select { _1.include?("  ") }.inspect
+  assert_includes lines, "commerce: paid marketplace orders 0"
+end
+
   test "excludes signals outside the report window" do
     old_day = 31.days.ago.to_date
     Shared::VisitCount.record(app: "brgen", host: "brgen.no", route: "home#index", day: old_day)

@@ -99,38 +99,36 @@ module Shared
 
     # Never add revenue across unlike systems. The report exposes the units so
     # the operator can compare each channel with the source that owns its truth.
+    # One fact per line, "unit: fact", never padded into columns (DMESG_TRANSCRIPT).
     def render
-      lines = [ "growth report — #{@window.inspect} to #{@now.utc.iso8601}" ]
-      lines << ""
-      lines << "  traffic"
-      lines << format("    visits                     %d", visits)
-      visits_by_host.first(12).each { |host, count| lines << format("    %-28s %d", host, count) }
-      lines << ""
-      lines << "  commerce"
-      lines << format("    paid marketplace orders    %d", paid_orders)
-      lines << format("    Google-attributed orders   %d", google_attributed_orders)
-      lines << format("    partner conversions        %d", partner_conversions)
-      lines << format("    partner order value        %d øre", partner_order_value_cents)
-      lines << format("    cart recovery emails       %d", abandoned_cart_reminders)
-      lines << ""
-      lines << "  affiliate"
-      lines << format("    outbound merchant clicks   %d", outbound_clicks)
-      outbound_clicks_by_surface.first(12).each { |surface, count| lines << format("    %-28s %d", surface || "(none)", count) }
-      lines << format("    network conversions        %d", affiliate_conversions)
-      lines << format("    external order value       %.2f (gross, not publisher revenue)", affiliate_order_value)
-      lines << "    approved publisher commission:"
-      commission = approved_affiliate_commission_by_currency
-      if commission.empty?
-        lines << "      none"
-      else
-        commission.sort.each do |currency, amount|
-          lines << format("      %-8s %.2f", currency, amount.to_f)
-        end
-      end
-      lines.join("\n")
+      lines = [ "growth: #{@window.inspect} to #{@now.utc.iso8601}", "traffic: visits #{visits}" ]
+      visits_by_host.first(12).each { |host, count| lines << "traffic: visits from #{host} #{count}" }
+      (lines + commerce_lines + affiliate_lines).join("\n")
     end
 
     private
+
+    def commerce_lines
+      [
+        "commerce: paid marketplace orders #{paid_orders}",
+        "commerce: Google-attributed orders #{google_attributed_orders}",
+        "commerce: partner conversions #{partner_conversions}",
+        "commerce: partner order value #{partner_order_value_cents} øre",
+        "commerce: cart recovery emails #{abandoned_cart_reminders}",
+      ]
+    end
+
+    def affiliate_lines
+      lines = [ "affiliate: outbound merchant clicks #{outbound_clicks}" ]
+      outbound_clicks_by_surface.first(12).each { |surface, count| lines << "affiliate: clicks from #{surface || '(none)'} #{count}" }
+      lines << "affiliate: network conversions #{affiliate_conversions}"
+      lines << format("affiliate: external order value %.2f (gross, not publisher revenue)", affiliate_order_value)
+      commission = approved_affiliate_commission_by_currency
+      return lines << "affiliate: approved publisher commission none" if commission.empty?
+
+      commission.sort.each { |currency, amount| lines << format("affiliate: approved publisher commission %s %.2f", currency, amount.to_f) }
+      lines
+    end
 
     def approved_affiliate_conversions = Shared::AffiliateConversion.where(created_at: since..).approved
   end
