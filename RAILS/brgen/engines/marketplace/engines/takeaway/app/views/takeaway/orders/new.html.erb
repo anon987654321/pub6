@@ -62,19 +62,7 @@
     <% end %>
   </section>
 
-  <%# Drawn by the server for the order as it stands, redrawn by
-      takeaway-total as quantities change; one polite live region. %>
-  <% chosen = @order.order_items.sum { |line| line.unit_price_cents.to_i * line.quantity.to_i } %>
-  <% missing = @restaurant.min_order_cents.to_i - chosen %>
-  <div class="order-running-total" role="status" aria-live="polite">
-    <%= tag.p t("takeaway.subtotal", amount: Shared::MoneyDisplay.format(chosen)),
-              data: { takeaway_total_target: "subtotal" } %>
-    <% if @restaurant.min_order_cents.to_i.positive? %>
-      <% shortfall = t("takeaway.minimum_reached") %>
-      <% shortfall = t("takeaway.minimum_shortfall", amount: Shared::MoneyDisplay.format(missing)) if missing.positive? %>
-      <%= tag.p shortfall, data: { takeaway_total_target: "shortfall" } %>
-    <% end %>
-  </div>
+  <%= render "takeaway/orders/running_total", chosen: @order.order_items.sum { |line| line.unit_price_cents.to_i * line.quantity.to_i } %>
 
   <section role="region" aria-label="<%= t("takeaway.delivery_details") %>">
     <%= tag.h2 t("takeaway.delivery_heading") %>
