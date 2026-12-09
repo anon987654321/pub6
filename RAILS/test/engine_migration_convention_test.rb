@@ -70,17 +70,20 @@ class EngineMigrationConventionTest < Minitest::Test
     end
   end
 
-  # What replaced it: every app carries the outbound_clicks migration itself, and
-  # its schema knows the table. A missing one is a beacon writing to nothing.
+  # What replaced it: every app carries each shared table's migration itself, and
+  # its schema knows the table. A missing one is a counter writing to nothing:
+  # Shared::ApplicationSetup counts visits in every app, behind a rescue.
+  SHARED_TABLES = %w[outbound_clicks visit_counts].freeze
+
   def test_every_app_carries_the_shared_tables_it_needs
-    APPS.each do |app|
-      migration = Dir.glob(File.join(ROOT, app, "db/migrate/*_create_outbound_clicks.rb"))
-      refute_empty migration, "#{app} has no outbound_clicks migration"
+    APPS.product(SHARED_TABLES).each do |app, table|
+      migration = Dir.glob(File.join(ROOT, app, "db/migrate/*_create_#{table}.rb"))
+      refute_empty migration, "#{app} has no #{table} migration"
 
       schema = File.read(File.join(ROOT, app, "db/schema.rb"))
-      assert_includes schema, "outbound_clicks",
-                      "#{app}/db/schema.rb has no outbound_clicks table — the migration was " \
-                      "written but never run, so the beacon writes to nothing"
+      assert_includes schema, "create_table \"#{table}\"",
+                      "#{app}/db/schema.rb has no #{table} table — the migration was " \
+                      "written but never run, so the shared setup writes to nothing"
     end
   end
 end

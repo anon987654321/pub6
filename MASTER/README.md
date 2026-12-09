@@ -22,10 +22,10 @@ ruby bin/master web
 rake test
 ```
 
-Bare interactive startup reuses a local model, discovers configured loopback
-compute gateways for public chat, or prepares one local lead on an
-unprivileged development machine. No API key is needed. Set
-`MASTER_AUTO_INSTALL_MODELS=0` for offline startup. Web mode requires WEBrick. See the [operator guide](OPERATOR.md) for setup,
+Bare interactive startup answers through free routes (oxllm, freellmpool,
+OpenRouter free) as public text, starting the keyless freellmpool through `uvx`
+when none answers. No API key is needed. Local models run only
+with `MASTER_AUTO_INSTALL_MODELS=1`. Web mode requires WEBrick. See the [operator guide](OPERATOR.md) for setup,
 model configuration, recovery, council, visual review and web deployment.
 
 [Constitution](constitution.yml) · [Core map](CORE.md) · [Backlog](TODO.md)

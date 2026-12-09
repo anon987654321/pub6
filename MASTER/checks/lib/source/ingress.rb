@@ -97,7 +97,7 @@ module Deploy
       source = read("MASTER/lib/master/web.rb")
       return [] unless source
       return [] unless source.include?('when ["GET", "/up"]') &&
-                       source.include?('request.request_method == "GET" && request.path == "/up"')
+                       source.include?('Web.routed_method(request) == "GET" && request.path == "/up"')
 
       %w[/up]
     end

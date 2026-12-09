@@ -117,10 +117,9 @@ class TestTerminalBoot < Minitest::Test
     assert_equal 1, model.requests.size
   end
 
-  def test_offline_opt_out_and_piped_input_never_provision
+  def test_piped_input_and_explicit_model_never_provision
     Master::Provider.stub(:from_env, nil) do
       Master::LocalRuntime.stub(:new, ->(*) { flunk "unexpected provisioning" }) do
-        assert_equal 0, launch(env: { "MASTER_AUTO_INSTALL_MODELS" => "0" })
         assert_equal 0, launch(tty: false)
         assert_equal 0, launch(env: { "MASTER_MODEL" => "invalid:explicit" })
       end

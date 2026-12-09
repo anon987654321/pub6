@@ -43,6 +43,9 @@ module Master
       0
     end
 
+    # HEAD is GET without a body; relayd's health check sends it.
+    def self.routed_method(request) = request.request_method == "HEAD" ? "GET" : request.request_method
+
     def initialize(port:, token:, env: ENV, root: nil, provider: :env, public_origin: nil, state_dir: nil)
       @public = !public_origin.nil?
       @local_host = "127.0.0.1:#{port}"
@@ -142,12 +145,10 @@ module Master
       end
       fields["content-type"] = env["CONTENT_TYPE"]
       fields["content-length"] = env["CONTENT_LENGTH"]
-      # HEAD is GET without a body; relayd's health check sends it.
-      head = env.fetch("REQUEST_METHOD") == "HEAD"
-      request = RackRequest.new(head ? "GET" : env.fetch("REQUEST_METHOD"), env.fetch("PATH_INFO"), fields, env["rack.input"])
+      request = RackRequest.new(env.fetch("REQUEST_METHOD"), env.fetch("PATH_INFO"), fields, env["rack.input"])
       response = RackResponse.new(200, {}, "")
       serve(request, response)
-      [response.status, response.headers, head ? [] : [response.body]]
+      [response.status, response.headers, request.request_method == "HEAD" ? [] : [response.body]]
     end
 
     def serve(request, response)
@@ -160,7 +161,7 @@ module Master
     private
 
     def route(request, response)
-      case [request.request_method, request.path]
+      case [Web.routed_method(request), request.path]
       when ["GET", "/"] then serve_page(response)
       when ["GET", "/preview"] then serve_preview(response)
       when ["GET", "/particles.js"], ["GET", "/speech.js"] then serve_script(request, response)
@@ -212,7 +213,7 @@ module Master
       return false unless @public
 
       host == "#{@host}:443" ||
-        (request.request_method == "GET" && request.path == "/up" && [nil, "", @local_host, "127.0.0.1"].include?(host)) ||
+        (Web.routed_method(request) == "GET" && request.path == "/up" && [nil, "", @local_host, "127.0.0.1"].include?(host)) ||
         (host == @local_host && WebIngress.route?(request))
     end
 

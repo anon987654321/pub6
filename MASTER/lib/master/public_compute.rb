@@ -14,6 +14,9 @@ module Master
       ["freellmpool", "http://127.0.0.1:8081/v1", %w[auto], "FREELLMPOOL_PROXY_KEY"]
     ].freeze
     RETRY_AFTER = 60
+    # Keyless free pool, pinned; started on demand so a bare shell just works.
+    FREELLMPOOL = "freellmpool@0.13.0"
+    POOL_START_WAIT = 30
     REPLICATE_MODEL = "meta/meta-llama-3-8b-instruct"
     AUTH = {
       "claude" => ["claude", %w[auth status], %w[auth login]],
@@ -26,8 +29,9 @@ module Master
 
     attr_reader :label, :routes
 
-    def initialize(env: ENV, io: $stdout, runner: ProcessRunner, inventory: nil)
+    def initialize(env: ENV, io: $stdout, runner: ProcessRunner, inventory: nil, spawn: nil)
       @env, @io, @runner = env, io, runner
+      @spawn = spawn || method(:spawn_detached)
       @inventory = inventory || method(:catalog)
       @routes = []
       @retry_at = {}
@@ -51,6 +55,7 @@ module Master
         key = @env[key_name].to_s
         key = nil if key.empty?
         models = gateway_models(name, base, key)
+        models = start_pool(base, key) if models.empty? && name == "freellmpool"
         (allowed & models).each do |model|
           @routes << Provider.new(name: name, model: model, key: key, base: base,
             format: :openai, timeout: Provider.model_timeout(@env, default: 60))
@@ -61,17 +66,42 @@ module Master
       @routes
     end
 
-    def gateway_models(name, base, key)
+    def gateway_models(name, base, key, quiet: false)
       models = @inventory.call(base, key)
       return models.select { |model| model.is_a?(String) } if models.is_a?(Array)
 
       Log.out("model", "#{name}: invalid model inventory", io: @io)
       []
     rescue Provider::Error, Timeout::Error, SystemCallError, IOError, SocketError, JSON::ParserError, TypeError
-      Log.out("model", "#{name}: discovery unavailable", io: @io)
+      Log.out("model", "#{name}: discovery unavailable", io: @io) unless quiet
       []
     end
     private :gateway_models
+
+    # Once per process; the pool outlives the shell and serves the next one.
+    def start_pool(base, key)
+      uvx = @env["PATH"].to_s.split(File::PATH_SEPARATOR).map { |dir| File.join(dir, "uvx") }.find { |path| File.executable?(path) }
+      return [] if @pool_started || !uvx || @env["MASTER_START_GATEWAYS"] == "0"
+
+      @pool_started = true
+      Log.out("model", "starting #{FREELLMPOOL} on #{URI(base).port}; keyless public routes", io: @io)
+      @spawn.call(uvx, FREELLMPOOL, "proxy", "--port", URI(base).port.to_s)
+      deadline = ProcessRunner.clock + POOL_START_WAIT
+      until (models = gateway_models("freellmpool", base, key, quiet: true)).any? || ProcessRunner.clock > deadline
+        sleep 0.5
+      end
+      models
+    rescue SystemCallError => e
+      Log.out("model", "freellmpool: start failed (#{e.class})", io: @io)
+      []
+    end
+    private :start_pool
+
+    def spawn_detached(*argv)
+      log = File.join(Dir.tmpdir, "master-freellmpool.log")
+      Process.detach(Process.spawn(*argv, chdir: Dir.tmpdir, in: File::NULL, %i[out err] => [log, "a"], pgroup: true))
+    end
+    private :spawn_detached
 
     def add_keyed_routes
       if (key = credential("OPENROUTER_API_KEY"))

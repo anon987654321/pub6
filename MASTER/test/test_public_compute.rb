@@ -12,6 +12,29 @@ class TestPublicCompute < Minitest::Test
     assert_equal [["http://127.0.0.1:8080/v1", nil], ["http://127.0.0.1:8081/v1", nil]], seen
   end
 
+  def test_absent_keyless_pool_is_started_once_through_uvx_and_admitted
+    Dir.mktmpdir do |bin|
+      File.write(File.join(bin, "uvx"), "#!/bin/sh\n")
+      File.chmod(0o755, File.join(bin, "uvx"))
+      started = []
+      inventory = ->(base, _) { base.include?(":8081") && started.any? ? %w[auto] : [] }
+      spawn = ->(*argv) { started << argv; 0 }
+      out = StringIO.new
+      compute = Master::PublicCompute.new(env: { "PATH" => bin }, io: out, inventory: inventory, spawn: spawn)
+      assert_equal %w[freellmpool:auto], compute.discover.map(&:label)
+      compute.discover
+      assert_equal [[File.join(bin, "uvx"), Master::PublicCompute::FREELLMPOOL, "proxy", "--port", "8081"]], started
+      assert_includes out.string, "starting #{Master::PublicCompute::FREELLMPOOL}"
+    end
+  end
+
+  def test_pool_is_not_started_without_uvx_or_when_disabled
+    spawn = ->(*) { flunk "unexpected gateway start" }
+    Master::PublicCompute.new(env: { "PATH" => "" }, io: StringIO.new, inventory: ->(*) { [] }, spawn: spawn).discover
+    Master::PublicCompute.new(env: { "MASTER_START_GATEWAYS" => "0", "PATH" => ENV["PATH"] }, io: StringIO.new,
+                              inventory: ->(*) { [] }, spawn: spawn).discover
+  end
+
   def test_gateway_discovery_failure_does_not_hide_other_gateways_or_free_routes
     inventory = lambda do |base, _|
       raise IOError, "fixture failure" if base.include?(":8080")

@@ -168,7 +168,6 @@ class TestWeb < Minitest::Test
                                          "HTTP_HOST" => "127.0.0.1:53187")).first
   end
 
-  # relayd's check http probes with HEAD and no Host header.
   def test_public_health_answers_relayd_head_probe
     app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
                           public_origin: "https://ai.brgen.no", env: { "XDG_STATE_HOME" => @dir })

@@ -44,13 +44,19 @@ module Master
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       Bare interactive startup uses free routes (oxllm, freellmpool, OpenRouter free); MASTER_AUTO_INSTALL_MODELS=1 allows local models
+      A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this
       MASTER_YES=1 approves non-destructive commands without asking
       MASTER_TTS=0 silences speech, which is on by default in a terminal
     HELP
 
     NO_MODEL = "none configured; set MASTER_MODEL=provider:model"
-    NO_ROUTE = "no free route reachable: start oxllm (127.0.0.1:8080) or freellmpool (127.0.0.1:8081), " \
-               "set OPENROUTER_API_KEY, or /auth; MASTER_AUTO_INSTALL_MODELS=1 allows local models"
+    def self.no_route
+      require "uri"
+      require_relative "public_compute"
+      gateways = PublicCompute::GATEWAYS.map { |name, base, *| "#{name} (#{URI(base).host}:#{URI(base).port})" }
+      "no free route reachable: start #{gateways.join(' or ')}, set OPENROUTER_API_KEY, or /auth; " \
+        "MASTER_AUTO_INSTALL_MODELS=1 allows local models"
+    end
 
     def self.start(argv)
       if argv == ["web"]
@@ -164,15 +170,14 @@ module Master
     def fix(paths, resume_only: false)
       return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
-      auto = local_models?
       return Result.new(status: "REFUSED", reason: "resume takes no paths", reply: "") if resume_only && !paths.empty?
-      if !resume_only && !auto && !@provider && @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?
+      if !resume_only && !local_models? && !@provider && @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?
         return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(paths)
       end
 
       RepairJournal.new(root: @root, base: state_dir).run(paths, resume_only:) do |journal, ledger|
         journal.checkpoint("model preflight")
-        if auto
+        if local_models?
           with_local_models(auto: true, propagate_consumer_errors: true) do
             repair_with_model(repair_lead(Provider.from_env(@env, local_only: true)), journal, ledger)
           end
@@ -308,11 +313,10 @@ module Master
       return unless state
 
       phase = state.fetch("phase")
-      head = state["head"].to_s[0, 7]
       detail = phase == "finished" ? "last repair #{state.fetch("status")}" : "last checkpoint #{phase}; not proof of a live process"
       detail += " after #{state.fetch('interrupted_phase')}" if phase == "interrupted"
-      detail += " at #{head}" unless head.empty?
-      @io.puts "fix0 at master0: #{plain_terminal(detail)}"
+      detail += " at #{state['head'].to_s[0, 7]}" unless state["head"].to_s.empty?
+      Log.out("fix", plain_terminal(detail), io: @io)
     rescue RepairJournal::Error, KeyError => e
       Log.out("fix", "INCONCLUSIVE #{e.message}", io: @io)
     end
@@ -384,8 +388,7 @@ module Master
       @conversation = nil
     end
 
-    # Local inference is opt-in; free public routes are the default.
-    def local_models? = @env["MASTER_AUTO_INSTALL_MODELS"] == "1"
+    def local_models? = Provider.local_models?(@env)
 
     def keyless_boot?
       @provider_from_env && !@provider && @input.tty? && @io.tty? &&
@@ -410,7 +413,7 @@ module Master
     end
 
     def repl_turn(line)
-      if @deferred_local && !@provider && keyless_boot? && !line.empty? && !line.start_with?("/")
+      if @deferred_local && !line.empty? && !line.start_with?("/")
         return :continue if public_compute.greeting?(line) && public_reply(line)
 
         outcome = prepare_terminal_lead do
@@ -479,7 +482,7 @@ module Master
     def public_reply(message)
       reply = public_compute.reply(message)
       unless reply
-        Log.out("model", "INCONCLUSIVE: #{NO_ROUTE}", io: @io)
+        Log.out("model", "INCONCLUSIVE: #{CLI.no_route}", io: @io)
         return false
       end
 
@@ -497,7 +500,8 @@ module Master
     def boot_identity
       # A kernel banner, as OpenBSD dmesg opens: version, build, date, then where it runs.
       build = git_terminal("log", "-1", "--format=%h %ct")&.split
-      stamp = build ? " ##{plain_terminal(build[0])}: #{Time.at(Integer(build[1])).strftime('%a %b %e %H:%M:%S %Z %Y')}" : ""
+      @revision = build&.first
+      stamp = build ? " ##{plain_terminal(@revision)}: #{Time.at(Integer(build[1])).strftime('%a %b %e %H:%M:%S %Z %Y')}" : ""
       @io.puts "MASTER #{File.read(File.join(ROOT, "VERSION")).strip}#{stamp}"
       @io.puts "    #{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}:#{plain_terminal(@root)}"
       @io.puts "ruby0 at master0: #{RUBY_DESCRIPTION}"
@@ -510,9 +514,8 @@ module Master
       @io.puts "model0 at master0: #{plain_terminal(model_line)}"
       @io.puts "voice0 at master0: #{@voice ? @voice.engine : 'off'}"
       repair_status
-      revision = git_terminal("rev-parse", "--short", "HEAD")&.strip
       elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - @boot_started) * 1000).round
-      @io.puts "root on #{plain_terminal(File.basename(@root))}#{revision ? " (#{plain_terminal(revision)})" : ""} boot #{elapsed}ms"
+      @io.puts "root on #{plain_terminal(File.basename(@root))}#{@revision ? " (#{plain_terminal(@revision)})" : ""} boot #{elapsed}ms"
     end
 
     def model_line

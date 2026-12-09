@@ -131,7 +131,9 @@ server's caches private and inference isolated. Backend compatibility
 requires a live probe; text preflight is specific to llama.cpp.
 
 Bare `bin/master` uses free routes: oxllm (`127.0.0.1:8080/v1`), freellmpool
-(`127.0.0.1:8081/v1`) and, with `OPENROUTER_API_KEY`, `openrouter/free`. Local
+(`127.0.0.1:8081/v1`) and, with `OPENROUTER_API_KEY`, `openrouter/free`. When nothing answers on 8081 and `uvx` is installed, MASTER starts the
+pinned keyless pool (`uvx freellmpool@0.13.0 proxy --port 8081`) once and
+leaves it running; `MASTER_START_GATEWAYS=0` disables this. Local
 inference is opt-in with `MASTER_AUTO_INSTALL_MODELS=1`; without it MASTER never
 reads the Ollama inventory, installs a runtime or pulls weights. Each message is sent alone as public text, as `/ask TEXT` does. No
 source, agent tools, private history or repair work is routed through these
@@ -159,8 +161,7 @@ Without a free route, bare `bin/master` says how to reach one and keeps the
 shell usable. With `MASTER_AUTO_INSTALL_MODELS=1` it reuses an installed model
 or prepares one lead through the local runtime.
 It does not provision a council just to open the shell, does not implicitly
-select a paid provider, and never installs on production. Set
-`MASTER_AUTO_INSTALL_MODELS=0` to disable automatic interactive preparation.
+select a paid provider, and never installs on production.
 Missing Homebrew, RAM, disk or a usable local model leaves an honest offline
 shell; explicit model choices remain explicit.
 
