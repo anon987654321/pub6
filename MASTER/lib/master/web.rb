@@ -58,39 +58,11 @@ module Master
       @sessions = {}
       @cookie_name = @public ? "__Host-master_session" : "master_session"
       @output = StringIO.new
-      model = if ProductionHost.detected?(env: env)
-                nil
-              elsif provider != :env
-                provider
-              elsif !@public || env["MASTER_MODEL"] || env["MASTER_WEB_AUTO_MODEL"] == "1"
-                model_env = env.to_h
-                if env["MASTER_WEB_AUTO_MODEL"] == "1" && env["MASTER_MODEL"].to_s.strip.empty?
-                  model_env = model_env.merge("MASTER_AUTO_INSTALL_MODELS" => "1")
-                end
-                Provider.from_env(model_env, local_only: true)
-              end
-      model = nil if model.is_a?(Provider) && !model.local_repair?(env)
-      upstream_origin = env["MASTER_WEB_UPSTREAM_ORIGIN"]
-      upstream_file = env["MASTER_WEB_UPSTREAM_TOKEN_FILE"]
-      if upstream_origin || upstream_file
-        unless @public && upstream_origin && upstream_file && upstream_origin != @origin && !model
-          raise ArgumentError, "upstream requires a distinct HTTPS origin, private token file and no local model"
-        end
-
-        upstream_token = self.class.public_token(upstream_file)
-        raise ArgumentError, "upstream token must differ from operator token" if upstream_token == token
-
-        @upstream = WebUpstream.new(origin: upstream_origin, token: upstream_token)
-      end
+      model = resolve_model(env, provider)
+      configure_upstream(env, token, model)
       @ingress = WebIngress.new(env: env, operator_token: token, model: model, lock: @lock)
       @cli = CLI.new(io: @output, root: root, env: env, provider: model, voice: nil, state_dir: state_dir)
-      source = File.read(FACE, encoding: "UTF-8")
-      @html = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"')
-      @preview = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="embedded"')
-      @embed_origins = @public ? self.class.embed_origins(env) : []
-      @scripts = { "/particles.js" => File.read(PARTICLES, encoding: "UTF-8"),
-                   "/speech.js" => File.read(SPEECH, encoding: "UTF-8") }.freeze
-      @font = File.binread(FONT).freeze
+      load_assets(env)
       @policy = content_policy
     end
 
@@ -185,6 +157,46 @@ module Master
     end
 
     private
+
+    def resolve_model(env, provider)
+      model = if ProductionHost.detected?(env: env)
+                nil
+              elsif provider != :env
+                provider
+              elsif !@public || env["MASTER_MODEL"] || env["MASTER_WEB_AUTO_MODEL"] == "1"
+                model_env = env.to_h
+                if env["MASTER_WEB_AUTO_MODEL"] == "1" && env["MASTER_MODEL"].to_s.strip.empty?
+                  model_env = model_env.merge("MASTER_AUTO_INSTALL_MODELS" => "1")
+                end
+                Provider.from_env(model_env, local_only: true)
+              end
+      model.is_a?(Provider) && !model.local_repair?(env) ? nil : model
+    end
+
+    def configure_upstream(env, token, model)
+      upstream_origin = env["MASTER_WEB_UPSTREAM_ORIGIN"]
+      upstream_file = env["MASTER_WEB_UPSTREAM_TOKEN_FILE"]
+      return unless upstream_origin || upstream_file
+
+      unless @public && upstream_origin && upstream_file && upstream_origin != @origin && !model
+        raise ArgumentError, "upstream requires a distinct HTTPS origin, private token file and no local model"
+      end
+
+      upstream_token = self.class.public_token(upstream_file)
+      raise ArgumentError, "upstream token must differ from operator token" if upstream_token == token
+
+      @upstream = WebUpstream.new(origin: upstream_origin, token: upstream_token)
+    end
+
+    def load_assets(env)
+      source = File.read(FACE, encoding: "UTF-8")
+      @html = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"')
+      @preview = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="embedded"')
+      @embed_origins = @public ? self.class.embed_origins(env) : []
+      @scripts = { "/particles.js" => File.read(PARTICLES, encoding: "UTF-8"),
+                   "/speech.js" => File.read(SPEECH, encoding: "UTF-8") }.freeze
+      @font = File.binread(FONT).freeze
+    end
 
     def route(request, response)
       case [request.request_method, request.path]

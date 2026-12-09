@@ -59,22 +59,7 @@ module Deploy
       @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
       @sha = pinned_revision
       log "release0: #{@name} at #{@sha}"
-      Dir.mktmpdir("release-#{@name}-") do |work|
-        @work = work
-        build
-        boot_check
-        verify_host
-        locked do
-          admit
-          @services = enabled_services
-          pending = pending_migrations
-          transfer
-          stage
-          runnable!
-          migrate!(pending) if pending.any?
-          swap_and_restart
-        end
-      end
+      Dir.mktmpdir("release-#{@name}-") { |work| release_in(work) }
       record(true, "#{@name} live at #{@sha}")
       @sha
     rescue Failure => e
@@ -101,6 +86,23 @@ module Deploy
     end
 
     private
+
+    def release_in(work)
+      @work = work
+      build
+      boot_check
+      verify_host
+      locked do
+        admit
+        @services = enabled_services
+        pending = pending_migrations
+        transfer
+        stage
+        runnable!
+        migrate!(pending) if pending.any?
+        swap_and_restart
+      end
+    end
 
     def rails_app
       app = Inventory.new(root: @root).apps.find { |candidate| candidate.name == @name }

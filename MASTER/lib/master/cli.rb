@@ -273,35 +273,43 @@ module Master
         @browser_conversations&.delete(session)
         Result.new(status: "PASS", reason: line == "/new" ? "new conversation" : "conversation ended", reply: "")
       when "/help"
-        commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /stop, /clear, /new, /quit"
-        commands += ", /check MASTER" if allow_check
-        model = if upstream
-                  "ordinary text uses the configured off-host runtime"
-                elsif @provider
-                  "ordinary text uses the configured read-only model"
-                else
-                  "conversation model unavailable on this service"
-                end
-        Result.new(status: "PASS", reason: "browser commands", reply: "#{commands}; #{model}.")
+        browser_help(allow_check, upstream)
       when %r{\A/}
         Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
       else
-        return Result.new(status: "INCONCLUSIVE", reason: NO_MODEL, reply: "") unless @provider
-
-        @browser_conversations ||= {}
-        now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        @browser_conversations.delete_if { |_, entry| now - entry.fetch(:last) > 3600 }
-        if !@browser_conversations.key?(session) && @browser_conversations.size >= 8
-          return Result.new(status: "REFUSED", reason: "browser conversation limit reached; close an existing session", reply: "")
-        end
-
-        entry = (@browser_conversations[session] ||= { agent: new_agent(read_only: true), last: now })
-        entry[:last] = now
-        entry.fetch(:agent).run(line, scope: "read-only browser conversation")
+        browser_conversation(line, session)
       end
     end
 
     private
+
+    def browser_help(allow_check, upstream)
+      commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /stop, /clear, /new, /quit"
+      commands += ", /check MASTER" if allow_check
+      model = if upstream
+                "ordinary text uses the configured off-host runtime"
+              elsif @provider
+                "ordinary text uses the configured read-only model"
+              else
+                "conversation model unavailable on this service"
+              end
+      Result.new(status: "PASS", reason: "browser commands", reply: "#{commands}; #{model}.")
+    end
+
+    def browser_conversation(line, session)
+      return Result.new(status: "INCONCLUSIVE", reason: NO_MODEL, reply: "") unless @provider
+
+      @browser_conversations ||= {}
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      @browser_conversations.delete_if { |_, entry| now - entry.fetch(:last) > 3600 }
+      if !@browser_conversations.key?(session) && @browser_conversations.size >= 8
+        return Result.new(status: "REFUSED", reason: "browser conversation limit reached; close an existing session", reply: "")
+      end
+
+      entry = (@browser_conversations[session] ||= { agent: new_agent(read_only: true), last: now })
+      entry[:last] = now
+      entry.fetch(:agent).run(line, scope: "read-only browser conversation")
+    end
 
     def configured_provider(provider)
       return provider unless provider == :env

@@ -50,6 +50,11 @@ class TestConstitution < Minitest::Test
     assert @c.fetch("fix").fetch("loop").any? { |step| step.include?("finish with a cosmetic review") }
     assert_includes Master::Fix::COSMETIC, "evidence-gap: LAW_ID missing proof"
     spoken = constitution.spoken_text
+    assert_spoken_text(spoken)
+    assert_spoken_cli(constitution, spoken)
+  end
+
+  def assert_spoken_text(spoken)
     assert_includes spoken, "Preserve behaviour, data, contracts and operator intent."
     assert_includes spoken, "Strunk and White."
     assert_includes spoken, "Give each unit one reason to change."
@@ -58,6 +63,9 @@ class TestConstitution < Minitest::Test
     refute_match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/, spoken)
     refute_includes spoken, "require_evidence:"
     refute_includes spoken, "LAW CORPUS (governing)"
+  end
+
+  def assert_spoken_cli(constitution, spoken)
     output = StringIO.new
     cli = Master::CLI.new(io: output, provider: nil, voice: nil)
     assert_equal 0, cli.dispatch(["prompt", "--spoken"])
@@ -74,20 +82,7 @@ class TestConstitution < Minitest::Test
   end
 
   def test_spoken_projection_preserves_qualifications_and_reference_boundaries
-    source = <<~YAML
-      absolute:
-        SAMPLE:
-          statement: >-
-            Prefer DRY and KISS. Preserve not just the outcome, but the evidence.
-            Verify OpenSSL::OPENSSL_LIBRARY_VERSION. See https://example.org/guide.
-            Follow the next rule.
-          test: Check the complete source.
-      craft_sources:
-        references:
-          example:
-            work: Example reference
-            url: https://example.org/guide
-    YAML
+    source = spoken_fixture
     constitution = Master::Constitution.new(source)
     spoken = constitution.spoken_text
     assert_includes spoken, "Do not repeat yourself and Keep it simple."
@@ -102,6 +97,23 @@ class TestConstitution < Minitest::Test
     assert_raises(KeyError) { constitution.spoken_text("") }
     assert_raises(KeyError) { constitution.spoken_text("absolute.") }
     assert_raises(KeyError) { constitution.spoken_text("craft_sources.references.example.url") }
+  end
+
+  def spoken_fixture
+    <<~YAML
+      absolute:
+        SAMPLE:
+          statement: >-
+            Prefer DRY and KISS. Preserve not just the outcome, but the evidence.
+            Verify OpenSSL::OPENSSL_LIBRARY_VERSION. See https://example.org/guide.
+            Follow the next rule.
+          test: Check the complete source.
+      craft_sources:
+        references:
+          example:
+            work: Example reference
+            url: https://example.org/guide
+    YAML
   end
 
   def test_particle_identity_is_governing_and_requires_rendered_evidence

@@ -24,6 +24,35 @@ class TestFix < Minitest::Test
     Master::Fix.new(root: @dir, tools: @tools, ledger: @ledger, agent: agent, log: @log)
   end
 
+  def offline_provider(requests)
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat) do |**request|
+      requests << request
+      raise Master::Provider::Error, "fixture offline"
+    end
+    provider
+  end
+
+  def overflow_then_offline_provider(requests)
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat) do |**request|
+      task = request.fetch(:history).first.fetch(:text)
+      requests << task
+      if task.include?("- a.rb\n") && task.include?("- b.rb\n")
+        raise Master::Provider::ContextOverflow, "measured overflow"
+      end
+      raise Master::Provider::Error, "fixture offline" if requests.size == 3
+
+      { text: "status: REFUSED", calls: [] }
+    end
+    provider
+  end
+
+  def repair_ledger(state)
+    current = File.read(File.join(state, "repair", "current")).strip
+    Master::Ledger.new(dir: File.join(state, "repair", current), resume: true)
+  end
+
   def test_provider_failure_stops_before_another_owner
     FileUtils.mkdir_p(File.join(@dir, "other"))
     File.write(File.join(@dir, "other", "c.rb"), "x = 1\n")
@@ -44,12 +73,8 @@ class TestFix < Minitest::Test
 
   def test_resume_with_exhausted_budget_names_unfinished_owner
     Dir.mktmpdir do |state|
-      provider = ScriptedProvider.new
       requests = []
-      provider.define_singleton_method(:chat) do |**request|
-        requests << request
-        raise Master::Provider::Error, "fixture offline"
-      end
+      provider = offline_provider(requests)
       options = { root: @dir, state_dir: state, env: { "MASTER_FIX_MAX_PASSES" => "1" },
                   provider: provider, io: StringIO.new }
       initial = Master::Fix.execute(["b.rb"], **options)
@@ -66,7 +91,7 @@ class TestFix < Minitest::Test
       assert_equal "finished", finished.fetch("phase")
       assert_equal ["b.rb"], finished.fetch("pending_chunk")
       assert_equal 1, finished.fetch("passes_started")
-      ledger = Master::Ledger.new(dir: File.join(state, "repair", File.read(File.join(state, "repair", "current")).strip), resume: true)
+      ledger = repair_ledger(state)
       refute ledger.receipts.any? { |receipt| receipt.run? || receipt.tool == "council_patch" }
       assert_equal resumed.reason, JSON.parse(ledger.receipts.last.output).fetch("reason")
     end
@@ -95,18 +120,8 @@ class TestFix < Minitest::Test
 
   def test_resume_reuses_observed_context_split_and_reviews_pending_owner_first
     Dir.mktmpdir do |state|
-      provider = ScriptedProvider.new
       requests = []
-      provider.define_singleton_method(:chat) do |**request|
-        task = request.fetch(:history).first.fetch(:text)
-        requests << task
-        if task.include?("- a.rb\n") && task.include?("- b.rb\n")
-          raise Master::Provider::ContextOverflow, "measured overflow"
-        end
-        raise Master::Provider::Error, "fixture offline" if requests.size == 3
-
-        { text: "status: REFUSED", calls: [] }
-      end
+      provider = overflow_then_offline_provider(requests)
       options = { root: @dir, state_dir: state, env: { "MASTER_FIX_MAX_PASSES" => "2" },
                   provider: provider, io: StringIO.new }
       assert_equal "INCONCLUSIVE", Master::Fix.execute(%w[a.rb b.rb], **options).status
@@ -117,7 +132,7 @@ class TestFix < Minitest::Test
       refute_includes requests[3], "- a.rb\n"
       assert_includes requests[4], "- a.rb\n"
       refute_includes requests[4], "- b.rb\n"
-      ledger = Master::Ledger.new(dir: File.join(state, "repair", File.read(File.join(state, "repair", "current")).strip), resume: true)
+      ledger = repair_ledger(state)
       failure = ledger.receipts.find { |r| r.tool == "provider_context_overflow" }
       split = ledger.receipts.select { |r| r.tool == "context_split" }
       assert_equal 1, split.size
@@ -317,6 +332,15 @@ class TestFix < Minitest::Test
   def test_architecture_context_keeps_all_relevant_leads_without_empty_groups
     runner = fix
     a, b, c, d = %w[lib/a.rb other/b.rb elsewhere/c.rb elsewhere/d.rb]
+    observation = architecture_observation(a, b, c, d)
+    runner.instance_variable_set(:@architecture, observation)
+    context = runner.send(:architecture_context, [a])
+    assert_architecture_context(context, observation, a, b, c, d)
+    empty = runner.send(:architecture_context, ["unrelated.rb"])
+    assert_empty_architecture_context(empty, observation)
+  end
+
+  def architecture_observation(a, b, c, d)
     observation = Master::Scan.architecture([[a, "a"], [b, "b"], [c, "c"], [d, "d"]])
     observation.merge!(
       identical_content: [[a, b], [c, d]],
@@ -327,8 +351,10 @@ class TestFix < Minitest::Test
       method_clones: [[[a, 1, "one"], [b, 3, "two"]], [[c, 2, "three"], [d, 4, "four"]]],
       late_requires: [[a, 5, b], [c, 6, d]]
     )
-    runner.instance_variable_set(:@architecture, observation)
-    context = runner.send(:architecture_context, [a])
+    observation
+  end
+
+  def assert_architecture_context(context, observation, a, b, c, d)
     assert_includes context, JSON.generate(Master::Scan.architecture_counts(observation))
     assert_includes context, "Identical-content groups: #{JSON.generate([[a, b]])}"
     assert_includes context, "Literal local dependencies: #{JSON.generate([[b, a]])}"
@@ -339,7 +365,9 @@ class TestFix < Minitest::Test
     assert_includes context, JSON.generate([[a, 5, b]])
     refute_includes context, c
     refute_includes context, d
-    empty = runner.send(:architecture_context, ["unrelated.rb"])
+  end
+
+  def assert_empty_architecture_context(empty, observation)
     assert_includes empty, "unlisted groups are empty"
     assert_includes empty, JSON.generate(Master::Scan.architecture_counts(observation))
     refute_includes empty, ": []"
