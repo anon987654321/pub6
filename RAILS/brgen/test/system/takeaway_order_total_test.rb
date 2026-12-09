@@ -76,6 +76,27 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
     assert_field field, with: "0"
   end
 
+  test "customization prices and selections survive navigation" do
+    sauce = @soup.item_options.create!(name: "Aioli", kind: "sauce", price_cents: 1_500)
+    extra = @soup.item_options.create!(name: "Brød", kind: "extra", price_cents: 2_000)
+    sign_in_on_city(@diner)
+    menu = "/restaurants/#{@restaurant.to_param}"
+
+    visit_city("takeaway", menu)
+    fill_in "takeaway_order_items_#{@soup.id}", with: "2"
+    find(".takeaway_options summary").click
+    check "takeaway_option_#{sauce.id}"
+    check "takeaway_option_#{extra.id}"
+
+    expected = folded(I18n.t("takeaway.subtotal", amount: Shared::MoneyDisplay.format(44_800)))
+    assert wait_until { folded(find(".order-running-total").text).include?(expected) }
+    visit_city("takeaway", "#{menu}/orders/new")
+    assert_field "takeaway_order_items_#{@soup.id}", with: "2"
+    assert_checked_field "takeaway_option_#{sauce.id}"
+    assert_checked_field "takeaway_option_#{extra.id}"
+    assert wait_until { folded(find(".order-running-total").text).include?(expected) }
+  end
+
   test "the subtotal and the distance to the minimum follow the quantities" do
     sign_in_on_city(@diner)
     visit_city("takeaway", "/restaurants/#{@restaurant.to_param}/orders/new")
