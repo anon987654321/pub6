@@ -105,7 +105,10 @@ module Master
       audio = File.join(dir, "speech.wav")
       Log.out("voice", "listening for eight seconds; local Android microphone only", io: io)
       output, code = runner.capture(["termux-microphone-record", "-f", source, "-l", "8", "-e", "aac", "-r", "16000", "-c", "1"], cwd: dir, timeout: 10)
-      return unless code.zero? && output.include?("Recording started: #{source}")
+      unless code.zero? && output.include?("Recording started: #{source}")
+        Log.out("voice", "INCONCLUSIVE: Android recording did not start", io: io)
+        return
+      end
 
       started = true
       wait.call

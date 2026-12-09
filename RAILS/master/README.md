@@ -10,8 +10,10 @@ The approved resting composition uses the December 6, 20:23 CET geometry (`e4f27
 
 The terminal uses the shared JetBrainsMono Nerd Font Regular, self-hosted with ligatures disabled. The native shell uses the font selected in its terminal emulator; MASTER does not alter local settings.
 
-After 90 seconds of uninterrupted rest, the same carriers can form a Papua New Guinea-inspired mask: four seconds in, six at rest, four out. Requests, microphone activity, typing and local speech take priority. Paused motion, reduced motion, hidden pages and embedded previews disable the alternate. Idle rendering is capped at 30 Hz; hidden pages stop drawing.
+After 90 seconds of uninterrupted rest, the same carriers can form a Papua New Guinea-inspired mask: four seconds in, six at rest, four out. Requests, microphone activity, typing and local speech take priority. Paused motion, reduced motion, hidden pages and embedded previews disable the alternate. Idle rendering is capped at 30 Hz, reduced on low battery when the browser reports it; hidden pages stop drawing and release media.
 
-Enter the access token once per browser session; reload restores access. `/quit` revokes it. The off-host conversation route is optional and never enables tools or local inference on vm23.
+Enter the access token once per browser session; reload restores access. A rejected or expired session hides the transcript and retains the in-page draft for reauthentication. `/new` starts a new conversation; `/clear` clears only the displayed transcript; `/quit` revokes access. `/stop` stops local speech, not remote inference. The off-host conversation route is optional and never enables tools or local inference on vm23.
+
+Install from a supporting HTTPS browser. The offline worker caches only the public face and assets, never connected pages or turns. Offline mode disables the terminal and media; reconnect to converse.
 
 Production cutover remains blocked pending migration and rollback proof. See the [operator guide](../../MASTER/OPERATOR.md).

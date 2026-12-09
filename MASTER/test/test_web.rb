@@ -67,6 +67,9 @@ class TestWeb < Minitest::Test
     refute_includes response.body, @token
     auth = headers.merge(authorization: nil, cookie: cookie.split(";").first)
     assert_equal 200, request(**auth).status
+    fresh = request(text: "/new", **auth)
+    assert_equal "PASS", JSON.parse(fresh.body).fetch("status")
+    refute fresh.headers.key?("Set-Cookie"), "new conversation must not revoke authentication"
     assert_equal 200, request(**auth).status
     assert_equal 401, request(**auth.merge(authorization: "Bearer wrong")).status
     assert_equal 403, request(**auth.merge(origin: "https://other.example")).status
@@ -443,7 +446,7 @@ class TestWeb < Minitest::Test
     request(text: "first message", session: first)
     request(text: "second message", session: second)
     request(text: "first follow-up", session: first)
-    request(text: "/quit", session: first)
+    request(text: "/new", session: first)
     request(text: "fresh message", session: first)
     histories = provider.requests.map { |entry| entry.fetch(:history).select { |row| row[:role] == :user }.map { |row| row[:text] } }
     assert_equal [["first message"], ["second message"], ["first message", "first follow-up"], ["fresh message"]], histories

@@ -27,6 +27,42 @@ class TestVoice < Minitest::Test
     end
   end
 
+  def test_android_speech_is_explicit_and_prefers_native_engine
+    with_engine("termux-tts-speak") do |env|
+      env = env.merge("TERMUX_VERSION" => "fixture")
+      assert_nil Master::Voice.from_env(env, tty: true, log: quiet_log)
+      voice = Master::Voice.from_env(env.merge("MASTER_TTS" => "1", "MASTER_TTS_LANG" => "nb"), tty: true, log: quiet_log)
+      assert_equal ["termux-tts-speak", "-l", "nb", "--", "Hei."], voice.speech_argv("Hei.")
+    end
+  end
+
+  def test_termux_capture_is_bounded_and_does_not_stop_foreign_recording
+    Dir.mktmpdir do |dir|
+      calls = []
+      runner = Object.new
+      runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+        calls << argv
+        case argv
+        when ["termux-microphone-record", "-i"]
+          [JSON.generate(isRecording: true, outputFile: "/another/recording.m4a"), 0]
+        else
+          if argv.first == "termux-microphone-record"
+            File.write(argv[2], "audio")
+            ["Recording started: #{argv[2]}", 0]
+          else
+            File.write(argv.last, "pcm")
+            ["", 0]
+          end
+        end
+      end
+      result = Master::Voice.record_termux(dir, StringIO.new, runner, wait: -> {})
+      assert_equal File.join(dir, "speech.wav"), result
+      assert_includes calls.first, "8"
+      assert_equal %w[termux-microphone-record termux-microphone-record ffmpeg], calls.map(&:first)
+      refute_includes calls, ["termux-microphone-record", "-q"]
+    end
+  end
+
   def test_missing_engine_is_reported_not_hidden
     log = quiet_log
     assert_nil Master::Voice.from_env({ "PATH" => "/nonexistent" }, tty: true, log: log)

@@ -50,6 +50,14 @@ class TestTerminalBoot < Minitest::Test
     assert_includes @output.string, "unknown command"
   end
 
+  def test_compact_boot_does_not_discover_before_input_and_discloses_public_lane
+    @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { flunk "premature discovery" })
+    assert_equal 0, launch(env: { "MASTER_COMPACT" => "1" }, input: "/help\n/quit\n")
+    assert_includes @output.string, "master> "
+    assert_includes @output.string, "public text; route discovery on first request"
+    refute_includes @output.string, "pub6/MASTER main"
+  end
+
   def test_default_boot_never_touches_local_models_and_says_how_to_get_a_route
     Master::Provider.stub(:ollama_models, ->(*) { flunk "local model inventory read without opt-in" }) do
       Master::LocalRuntime.stub(:new, ->(*) { flunk "local provisioning without opt-in" }) do
