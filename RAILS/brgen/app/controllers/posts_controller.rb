@@ -92,13 +92,7 @@ class PostsController < ApplicationController
     @post.user = Current.user
     @post.anonymous = true if Current.user.guest? || ActiveModel::Type::Boolean.new.cast(post_params[:anonymous])
     stamp_nearby!
-    if @post.content.present?
-      plain = ActionController::Base.helpers.strip_tags(@post.content.to_s).squish
-      tagged = @post.title.present? && @post.title.match?(/<[^>]+>/)
-      if @post.title.blank? || tagged
-        @post.title = (plain.presence || @post.title.to_s).truncate(300)
-      end
-    end
+    normalize_post_content!
     @post.community = @community if @community
     verdict = PostModeration.new(@post).decide
     unless verdict.approved
@@ -183,6 +177,17 @@ class PostsController < ApplicationController
   end
 
   private
+
+  # The title follows the body when the body carries the readable text.
+  def normalize_post_content!
+    return unless @post.content.present?
+
+    plain = ActionController::Base.helpers.strip_tags(@post.content.to_s).squish
+    tagged = @post.title.present? && @post.title.match?(/<[^>]+>/)
+    if @post.title.blank? || tagged
+      @post.title = (plain.presence || @post.title.to_s).truncate(300)
+    end
+  end
 
   # A blocked author's comments stay out of the reader's thread; replies are
   # filtered the same way in comment_children.

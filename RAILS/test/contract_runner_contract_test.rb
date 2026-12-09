@@ -47,29 +47,33 @@ class ContractRunnerContractTest < Minitest::Test
       report = File.join(dir, "report.json")
       row = { file: "a_test.rb", status: "fail", runs: 1, assertions: 1, failures: 1 }
       read = -> { Operator::ContractSuite.failed_paths(report, discovered: [file], root: dir) }
-      write = ->(rows, violations = []) { File.write(report, JSON.generate(outcomes: rows, ledger_violations: violations)) }
       assert_raises(ArgumentError, &read)
       File.write(report, "{")
       assert_raises(ArgumentError, &read)
-      write.call([])
-      assert_raises(ArgumentError, &read)
-      write.call([row, row])
-      assert_raises(ArgumentError, &read)
-      write.call([row.merge(file: "../a_test.rb")])
-      assert_raises(ArgumentError, &read)
-      write.call([row.merge(status: "unknown")])
-      assert_raises(ArgumentError, &read)
-      write.call([row])
+      [[], [row, row], [row.merge(file: "../a_test.rb")], [row.merge(status: "unknown")]].each do |rows|
+        assert_invalid_report(dir, file, report, rows)
+      end
+      write_report(report, [row])
       assert_equal [file], read.call
-      write.call([row.merge(status: "worker_error")])
+      write_report(report, [row.merge(status: "worker_error")])
       assert_equal [file], read.call
-      write.call([row.merge(status: "pass", failures: 0)])
+      write_report(report, [row.merge(status: "pass", failures: 0)])
       assert_empty read.call
-      write.call([row.merge(status: "pass", failures: 0)], ["STALE LEDGER ENTRY a_test.rb"])
-      assert_raises(ArgumentError, &read)
-      write.call([row])
+      assert_invalid_report(dir, file, report, [row.merge(status: "pass", failures: 0)], ["STALE LEDGER ENTRY a_test.rb"])
+      write_report(report, [row])
       File.unlink(file)
       assert_raises(ArgumentError, &read)
+    end
+  end
+
+  def write_report(report, rows, violations = [])
+    File.write(report, JSON.generate(outcomes: rows, ledger_violations: violations))
+  end
+
+  def assert_invalid_report(dir, file, report, rows, violations = [])
+    write_report(report, rows, violations)
+    assert_raises(ArgumentError) do
+      Operator::ContractSuite.failed_paths(report, discovered: [file], root: dir)
     end
   end
 

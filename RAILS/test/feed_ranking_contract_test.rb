@@ -67,8 +67,13 @@ class FeedRankingContractTest < Minitest::Test
 
   def test_the_bare_ruby_host_proves_the_order_shape_in_sqlite
     # The rank expression runs as written: bands first, engagement second,
-    # deterministic tail. sqlite3 ships with Ruby and needs no Rails.
-    require "sqlite3"
+    # deterministic tail. sqlite3 is a gem, not part of the Ruby standard
+    # library; the app CI has it, the plain contract host may not.
+    begin
+      require "sqlite3"
+    rescue LoadError
+      skip "sqlite3 is not available on this host"
+    end
     db = SQLite3::Database.new(":memory:")
     db.execute("CREATE TABLE posts (id INTEGER PRIMARY KEY, score INTEGER, comments_count INTEGER,
                 created_at TEXT, removed_at TEXT)")

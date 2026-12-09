@@ -133,18 +133,22 @@ module Operator
     end
 
     # Previous reports select known contract files; they never authorize execution.
+    def self.valid_report?(rows, violations)
+      rows.is_a?(Array) && !rows.empty? && violations.is_a?(Array) &&
+        violations.all? { |line| line.is_a?(String) } &&
+        rows.all? do |row|
+          row.is_a?(Hash) && row["file"].is_a?(String) &&
+            %w[pass fail timeout flake worker_error].include?(row["status"]) &&
+            %w[runs assertions failures].all? { |key| row[key].is_a?(Integer) && row[key] >= 0 } &&
+            (row["status"] != "pass" || (row["runs"].positive? && row["assertions"].positive? && row["failures"].zero?))
+        end
+    end
+
     def self.failed_paths(path, discovered:, root:)
       report = JSON.parse(File.read(path))
       rows = report.fetch("outcomes")
       violations = report.fetch("ledger_violations")
-      unless rows.is_a?(Array) && !rows.empty? && violations.is_a?(Array) && violations.all? { |line| line.is_a?(String) } && rows.all? do |row|
-        row.is_a?(Hash) && row["file"].is_a?(String) &&
-          %w[pass fail timeout flake worker_error].include?(row["status"]) &&
-          %w[runs assertions failures].all? { |key| row[key].is_a?(Integer) && row[key] >= 0 } &&
-          (row["status"] != "pass" || (row["runs"].positive? && row["assertions"].positive? && row["failures"].zero?))
-      end
-        raise ArgumentError, "invalid previous contract report"
-      end
+      raise ArgumentError, "invalid previous contract report" unless valid_report?(rows, violations)
       names = rows.map { |row| row.fetch("file") }
       raise ArgumentError, "duplicate previous outcomes" unless names.uniq == names
 
