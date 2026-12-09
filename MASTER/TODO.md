@@ -109,6 +109,13 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- Reconciled seven more branch tips against current owners: STUDIO catalogue
+  freshness, promotion window, receipt accounting, video rate source and
+  gallery captions; OPENBSD verification contract and zone comments. Native
+  parser dispatch: exact published verification.rb blob
+  a69a674a45ac235139ab64a70da92e0342c54ff4, Ruby 3.3.8, one focused test,
+  14 assertions, zero failures/errors/skips with stubbed command execution
+  and production identity. No claim of real OpenBSD parser acceptance.
 - OPENBSD verification now fails closed for paths with no native parser
   rather than certifying arbitrary scripts or prose with a DNS check.
   Native config checks still run independently. Zone comment cleanup leaves
