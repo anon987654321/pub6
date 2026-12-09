@@ -37,6 +37,8 @@ class TestConstitution < Minitest::Test
     end
     assert_includes Master::Fix::EXHAUSTIVE, "even without detector findings"
     assert_includes Master::Fix::EXHAUSTIVE, "natural"
+    assert @c.fetch("fix").fetch("loop").any? { |step| step.include?("finish with a cosmetic review") }
+    assert_includes Master::Fix::COSMETIC, "evidence-gap: LAW_ID missing proof"
     spoken = constitution.spoken_text
     assert_includes spoken, "Preserve behaviour, data, contracts and operator intent."
     assert_includes spoken, "Strunk and White."

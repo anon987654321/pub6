@@ -92,7 +92,7 @@ module Master
       - Tree: identify redundant copies, stale names, orphaned assets, misplaced evidence,
         needless directories and modes. Preserve native discovery, generated projections,
         historical evidence and callers. Do not delete or rename in this finishing pass;
-        record a concrete lead for ordinary structural repair instead.
+        record a concrete evidence-gap: STRUCTURAL_ELEGANCE lead for ordinary repair.
       - Source: remove insignificant whitespace, ornamental banners and manual alignment;
         normalize idiomatic syntax and formatting only with language-aware proof.
         Preserve literal bytes, evaluation order, migrations and signed/generated files.
@@ -106,7 +106,8 @@ module Master
         validate off-host. STUDIO: preserve artistic intent, measured data and source media.
         BIZ: preserve claims, calculations, citations and document semantics.
       - Use existing evidence and tools. Read final bytes, name the preservation proof
-        and report unresolved leads. No new abstractions, features, files or dependencies.
+        and report each unresolved material lead as evidence-gap: LAW_ID missing proof.
+        No new abstractions, features, files or dependencies.
       Reverification and normal repair follow any cosmetic write; an unchanged final
       review may close only with the existing verification, perception and council gates.
     TEXT
