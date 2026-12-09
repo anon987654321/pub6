@@ -109,6 +109,12 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- BIZ: restored grant-row integrity and exact decimal arithmetic for the
+  current financing, investment, result and liquidity tables in the
+  existing verifier. No duplicate financial model or obsolete build tree.
+  Missing budgets, unsupported table shapes and inconsistent sums refuse
+  verification. Editorial, source, legal, funding and PDF visual approval
+  remain separate; no application or new financial claims were created.
 - Reconciled seven more branch tips against current owners: STUDIO catalogue
   freshness, promotion window, receipt accounting, video rate source and
   gallery captions; OPENBSD verification contract and zone comments. Native

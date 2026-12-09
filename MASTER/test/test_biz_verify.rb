@@ -77,6 +77,60 @@ class TestBizVerify < Minitest::Test
     assert_includes @io.string, "symbolic link"
   end
 
+  def finance_source
+    <<~HTML
+      <html><body>
+      <table><thead><tr><th>Kilde</th><th>Beløp</th></tr></thead>
+      <tr><td>Innovasjon Norge</td><td>250 000</td></tr>
+      <tr><td>Private funds</td><td>250 000</td></tr>
+      <tr><td>Samlet kapitalbehov</td><td>500 000</td></tr></table>
+      <table><tr><th>Kategori</th><th>Beløp (NOK)</th><th>Andel</th></tr>
+      <tr><td>Equipment</td><td>500 000</td><td>100 %</td></tr>
+      <tr><td>Sum</td><td>500 000</td><td>100 %</td></tr></table>
+      <table><caption>Resultatbudsjett, NOK millioner</caption>
+      <tr><th>Post</th><th>2026</th><th>2027</th><th>2028</th></tr>
+      <tr><td>Inntekter</td><td>4,5</td><td>20,0</td><td>35,0</td></tr>
+      <tr><td>Varekostnad og drift</td><td>−4,7</td><td>−16,0</td><td>−26,3</td></tr>
+      <tr><td>Driftsresultat</td><td>−0,2</td><td>4,0</td><td>8,7</td></tr>
+      <tr><td>Finansposter</td><td>−0,1</td><td>−0,1</td><td>−0,1</td></tr>
+      <tr><td>Resultat før skatt</td><td>−0,3</td><td>3,9</td><td>8,6</td></tr></table>
+      <table><caption>Likviditetsbudsjett, NOK millioner</caption>
+      <tr><th>Post</th><th>2026</th><th>2027</th><th>2028</th></tr>
+      <tr><td>Inngående saldo</td><td>0,0</td><td>0,25</td><td>2,85</td></tr>
+      <tr><td>Innbetalinger</td><td>4,6</td><td>19,5</td><td>34,4</td></tr>
+      <tr><td>Utbetalinger, drift</td><td>−4,5</td><td>−16,3</td><td>−27,0</td></tr>
+      <tr><td>Investeringer</td><td>−0,35</td><td>−0,6</td><td>−0,8</td></tr>
+      <tr><td>Kapitalinnbetaling</td><td>0,5</td><td>0,0</td><td>0,0</td></tr>
+      <tr><td>Utgående saldo</td><td>0,25</td><td>2,85</td><td>9,45</td></tr></table>
+      </body></html>
+    HTML
+  end
+
+  def test_finance_checks_use_declared_grant_not_total_capital
+    pair
+    File.write(File.join(@root, "plan.html"), finance_source)
+    assert verify, @io.string
+    assert_includes @io.string, "declared Innovasjon Norge request: 250000.0 NOK"
+    assert_includes @io.string, "assumptions unverified"
+  end
+
+  def test_finance_checks_reject_drift_and_missing_evidence
+    pair
+    variants = [
+      finance_source.sub("250 000", "200 000"),
+      finance_source.sub("100 %", "99 %"),
+      finance_source.sub("8,6", "8,5"),
+      finance_source.sub("2,85", "2,84"),
+      finance_source.sub("4,5", "NaN"),
+      finance_source.sub(/<table><caption>Likviditetsbudsjett.*?<\/table>/m, "")
+    ]
+    variants.each do |source|
+      File.write(File.join(@root, "plan.html"), source)
+      refute verify
+    end
+    assert_equal variants.size, @calls.size, "independent PDF checks must still run"
+  end
+
   def test_production_refusal_precedes_document_access
     old = ENV["MASTER_PRODUCTION"]
     ENV["MASTER_PRODUCTION"] = "1"

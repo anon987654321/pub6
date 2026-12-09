@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "digest"
+require "bigdecimal"
+require "cgi"
 require_relative "../lib/master/production_host"
 require_relative "../lib/master/process_runner"
 require_relative "../lib/master/log"
@@ -52,7 +54,158 @@ module Master
         return false
       end
 
-      verify_pdf(name, html, pdf, Digest::SHA256.hexdigest(source))
+      financial = name.start_with?("__templates/") || verify_finance(name, source)
+      printed = verify_pdf(name, html, pdf, Digest::SHA256.hexdigest(source))
+      financial && printed
+    end
+
+    # Read the existing authored tables, not a second ledger of invented amounts.
+    # This recognises the current Norwegian table profiles, not arbitrary HTML.
+    # Unsupported table shapes are gaps rather than zero-valued amounts.
+    def verify_finance(name, source)
+      tables = source.scan(/<table\b[^>]*>(.*?)<\/table\s*>/mi).flatten.map do |table|
+        caption = table[/<caption\b[^>]*>(.*?)<\/caption\s*>/mi, 1]
+        rows = table.scan(/<tr\b[^>]*>(.*?)<\/tr\s*>/mi).flatten.map do |row|
+          row.scan(/<t[dh]\b[^>]*>(.*?)<\/t[dh]\s*>/mi).flatten.map { |cell| cell_text(cell) }
+        end
+        [cell_text(caption.to_s), rows]
+      end
+      financing = tables.select { |_, rows| rows.first == ["Kilde", "Beløp"] }
+      allocations = tables.select { |_, rows| rows.first == ["Kategori", "Beløp (NOK)", "Andel"] }
+      results = tables.select { |caption, _| caption.start_with?("Resultatbudsjett") }
+      liquidity = tables.select { |caption, _| caption.start_with?("Likviditetsbudsjett") }
+      return true if [financing, allocations, results, liquidity].all?(&:empty?)
+
+      total, grant = funding_total(one_table!(financing, "financing"))
+      check_allocation(one_table!(allocations, "investment budget"), total)
+      report("#{name}: declared Innovasjon Norge request: #{grant.to_s('F')} NOK; not verified or approved")
+      if results.empty? || liquidity.empty?
+        report("INCONCLUSIVE: #{name}: result or liquidity budget missing")
+        return false
+      end
+
+      years = check_result(one_table!(results, "result budget"))
+      check_liquidity(one_table!(liquidity, "liquidity budget"), years, total)
+      report("#{name}: financing, allocation, result and liquidity arithmetic checked; assumptions unverified")
+      true
+    rescue ArgumentError => error
+      report("FAIL: #{name}: #{error.message}")
+      false
+    end
+
+    def cell_text(text)
+      CGI.unescapeHTML(text.gsub(/<[^>]*>/, "")).tr("\u00a0\u202f", "  ").strip.gsub(/\s+/, " ")
+    end
+
+    def one_table!(tables, label)
+      raise ArgumentError, "missing or duplicate #{label}" unless tables.size == 1
+
+      tables.first.last
+    end
+
+    def amount(text)
+      value = text.to_s.tr("\u2212", "-")
+      unless value.match?(/\A-?(?:\d+|\d{1,3}(?: \d{3})+)(?:,\d+)?\z/)
+        raise ArgumentError, "invalid amount: #{text.inspect}"
+      end
+
+      BigDecimal(value.delete(" ").tr(",", "."))
+    end
+
+    def equal_amount!(actual, expected, label)
+      raise ArgumentError, "#{label}: #{actual.to_s('F')} != #{expected.to_s('F')}" unless actual == expected
+    end
+
+    def funding_total(rows)
+      entries = rows.drop(1)
+      unless entries.size >= 2 && entries.all? { |row| row.size == 2 } &&
+             entries.last.first == "Samlet kapitalbehov" && entries.map(&:first).uniq.size == entries.size
+        raise ArgumentError, "unsupported financing rows"
+      end
+
+      total = amount(entries.pop.last)
+      raise ArgumentError, "capital need must be positive" unless total.positive?
+
+      grants = entries.select { |label, _| ["Innovasjon Norge", "Innovasjon Norge (innovasjonsstøtte)"].include?(label) }
+      raise ArgumentError, "duplicate Innovasjon Norge rows" if grants.size > 1
+
+      amounts = entries.filter_map do |label, value|
+        next if label == "Egeninnsats (operatørens utviklingsarbeid, ukompensert)" && value == "bærende"
+
+        amount(value).tap { |sum| raise ArgumentError, "negative financing: #{label}" if sum.negative? }
+      end
+      equal_amount!(amounts.sum, total, "capital need")
+      [total, grants.empty? ? BigDecimal("0") : amount(grants.first.last)]
+    end
+
+    def check_allocation(rows, total)
+      entries = rows.drop(1)
+      unless entries.size >= 2 && entries.all? { |row| row.size == 3 } &&
+             entries.last.first == "Sum" && entries.map(&:first).uniq.size == entries.size
+        raise ArgumentError, "unsupported allocation rows"
+      end
+
+      _, declared_total, declared_share = entries.pop
+      equal_amount!(amount(declared_total), total, "allocation total")
+      equal_amount!(percentage(declared_share), BigDecimal("100"), "declared allocation share")
+      amounts, shares = entries.map do |label, value, share|
+        cost = amount(value)
+        fraction = percentage(share)
+        raise ArgumentError, "negative allocation: #{label}" if cost.negative? || fraction.negative?
+
+        equal_amount!(cost * 100, total * fraction, "allocation share: #{label}")
+        [cost, fraction]
+      end.transpose
+      equal_amount!(amounts.sum, total, "allocation sum")
+      equal_amount!(shares.sum, BigDecimal("100"), "allocation percentage sum")
+    end
+
+    def percentage(text)
+      raise ArgumentError, "missing percentage sign" unless text.end_with?(" %")
+
+      amount(text.delete_suffix(" %"))
+    end
+
+    def budget_columns(rows, labels)
+      header, *entries = rows
+      years = header&.drop(1)
+      unless header&.first == "Post" && years.size == 3 &&
+             years.all? { |year| year.match?(/\A\d{4}\z/) } &&
+             years.map(&:to_i).each_cons(2).all? { |a, b| b == a + 1 } &&
+             entries.size == labels.size && entries.all? { |row| row.size == 4 } &&
+             entries.map(&:first).zip(labels).all? { |label, pattern| pattern.match?(label) }
+        raise ArgumentError, "unsupported budget headings, periods or rows"
+      end
+
+      [years, entries.map { |row| row.drop(1).map { |value| amount(value) } }.transpose]
+    end
+
+    def check_result(rows)
+      years, columns = budget_columns(rows, [
+        /\AInntekter(?: \(milepælsbokført og lisenser\))?\z/,
+        /\A(?:Varekostnad og drift|Kostnader, utvikling, produksjon og drift)\z/,
+        /\ADriftsresultat\z/, /\AFinansposter\z/, /\AResultat før skatt\z/
+      ])
+      columns.each_with_index do |(income, cost, operating, finance, profit), index|
+        equal_amount!(income + cost, operating, "operating result #{years[index]}")
+        equal_amount!(operating + finance, profit, "result before tax #{years[index]}")
+      end
+      years
+    end
+
+    def check_liquidity(rows, result_years, total)
+      years, columns = budget_columns(rows, [
+        /\AInngående saldo\z/, /\AInnbetalinger(?: \(inkl\. forskudd\))?\z/,
+        /\AUtbetalinger, drift\z/, /\AInvesteringer\z/,
+        /\AKapitalinnbetaling\z/, /\AUtgående saldo\z/
+      ])
+      raise ArgumentError, "budget years differ" unless years == result_years
+
+      columns.each_with_index do |(opening, revenue, costs, investments, capital, closing), index|
+        equal_amount!(opening + revenue + costs + investments + capital, closing, "closing balance #{years[index]}")
+        equal_amount!(closing, columns[index + 1].first, "carry-forward #{years[index]}") if index + 1 < columns.size
+      end
+      equal_amount!(columns.sum { |column| column[4] } * 1_000_000, total, "capital contributions")
     end
 
     def verify_pdf(name, html, pdf, source_hash)
