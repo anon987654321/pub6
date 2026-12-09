@@ -116,14 +116,7 @@ module Shared
         brief: "#{role}:#{theme}",
       )
 
-      prompt = <<~PROMPT.squish
-        #{role}, #{city_name}, Norway. #{theme}. Refined literary magazine
-        art direction, sophisticated editorial illustration or candid fashion
-        photography as appropriate, tactile material detail, natural light,
-        human scale, local specificity, restrained Nordic palette, quietly witty,
-        premium print composition, no text, no logos, no invented monuments,
-        no recognizable public figures.
-      PROMPT
+      prompt = artwork_prompt(role, city_name, theme)
       output = replicate_predict(token:, prompt:, aspect_ratio:, seed:)
       return nil if output.blank?
 
@@ -139,6 +132,18 @@ module Shared
     rescue StandardError => error
       log("Replicate artwork failed: #{error.class}: #{error.message}")
       nil
+    end
+
+    # The house art direction every generated newsletter image shares.
+    def artwork_prompt(role, city_name, theme)
+      <<~PROMPT.squish
+        #{role}, #{city_name}, Norway. #{theme}. Refined literary magazine
+        art direction, sophisticated editorial illustration or candid fashion
+        photography as appropriate, tactile material detail, natural light,
+        human scale, local specificity, restrained Nordic palette, quietly witty,
+        premium print composition, no text, no logos, no invented monuments,
+        no recognizable public figures.
+      PROMPT
     end
 
     def replicate_predict(token:, prompt:, aspect_ratio:, seed:)

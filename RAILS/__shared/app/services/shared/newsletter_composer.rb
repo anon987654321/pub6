@@ -35,68 +35,48 @@ module Shared
     def daily(city_name:, stories:, hero: nil, artworks: [], cta_url: nil)
       @email_campaign = "daily"
       curated = Array(stories).first(5)
-      lede = compose_lede(
-        kind: :daily,
-        city_name:,
-        seed: curated.first,
-        fallback: default_daily_lede(city_name),
-      )
+      lede = compose_lede(kind: :daily, city_name:, seed: curated.first, fallback: default_daily_lede(city_name))
 
-      Edition.new(
-        kind: :daily,
-        app_name: @app_name,
-        city_name:,
-        locale: @locale,
-        subject: polish("#{city_name} — #{lede_subject(lede)}"),
-        preheader: polish(preheader_for(curated, city_name)),
-        lede: polish(lede),
-        sign_off: sign_off_for(city_name),
-        hero_url: hero&.url,
-        hero_alt: hero&.alt || "#{city_name} this week",
-        hero_caption: hero&.caption,
-        artworks: Array(artworks).first(6).map(&:to_h),
-        stories: curated.map { |story| story_struct(story) },
-        deals: [],
-        cta_label: "Open #{@app_name}",
-        cta_url: tracked_first_party_url(cta_url),
-        permission_line: permission_line(city_name),
-        edition_date: edition_today,
+      edition(
+        kind: :daily, city_name:, lede:, hero:, artworks:,
+        subject: "#{city_name} — #{lede_subject(lede)}",
+        preheader: preheader_for(curated, city_name),
+        hero_alt: "#{city_name} this week",
+        stories: curated.map { |story| story_struct(story) }, deals: [],
+        cta_label: "Open #{@app_name}", cta_url: tracked_first_party_url(cta_url),
       )
     end
 
     def weekly_deals(city_name:, deals:, hero: nil, artworks: [])
       @email_campaign = "weekly_deals"
       curated = Array(deals).first(6)
-      lede = compose_lede(
-        kind: :weekly_deals,
-        city_name:,
-        seed: curated.first,
-        fallback: default_deals_lede(city_name),
-      )
+      lede = compose_lede(kind: :weekly_deals, city_name:, seed: curated.first, fallback: default_deals_lede(city_name))
 
-      Edition.new(
-        kind: :weekly_deals,
-        app_name: @app_name,
-        city_name:,
-        locale: @locale,
-        subject: polish("#{city_name} — picks worth your attention"),
-        preheader: polish("Six curated offers for people who live in #{city_name}."),
-        lede: polish(lede),
-        sign_off: sign_off_for(city_name),
-        hero_url: hero&.url,
-        hero_alt: hero&.alt || "Curated deals",
-        hero_caption: hero&.caption,
-        artworks: Array(artworks).first(6).map(&:to_h),
-        stories: [],
-        deals: curated.map { |deal| deal_struct(deal) },
-        cta_label: "Browse deals",
-        cta_url: nil,
-        permission_line: permission_line(city_name),
-        edition_date: edition_today,
+      edition(
+        kind: :weekly_deals, city_name:, lede:, hero:, artworks:,
+        subject: "#{city_name} — picks worth your attention",
+        preheader: "Six curated offers for people who live in #{city_name}.",
+        hero_alt: "Curated deals",
+        stories: [], deals: curated.map { |deal| deal_struct(deal) },
+        cta_label: "Browse deals", cta_url: nil,
       )
     end
 
     private
+
+    # The fields every edition shares; each kind supplies its subject, picks
+    # and call to action.
+    def edition(city_name:, lede:, hero:, artworks:, subject:, preheader:, hero_alt:, **picks)
+      Edition.new(
+        app_name: @app_name, city_name:, locale: @locale,
+        subject: polish(subject), preheader: polish(preheader), lede: polish(lede),
+        sign_off: sign_off_for(city_name),
+        hero_url: hero&.url, hero_alt: hero&.alt || hero_alt, hero_caption: hero&.caption,
+        artworks: Array(artworks).first(6).map(&:to_h),
+        permission_line: permission_line(city_name), edition_date: edition_today,
+        **picks,
+      )
+    end
 
     def edition_today
       return Time.zone.today if defined?(Time) && Time.respond_to?(:zone) && Time.zone

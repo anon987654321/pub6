@@ -65,7 +65,7 @@ module Shared
     # /tracks/<id> with an optional title slug after it.
     WHYP_PATH = %r{\A/tracks/([A-Za-z0-9_-]+)(?:/[A-Za-z0-9_-]+)?/?\z}
     WHYP_TOKEN = /\A[A-Za-z0-9_-]{1,64}\z/
-    SPOTIFY_PATH =%r{\A/(?:intl-[a-z]{2}(?:-[a-z]{2})?/)?(track|album|playlist|episode|show)/([A-Za-z0-9]{22})/?\z}
+    SPOTIFY_PATH = %r{\A/(?:intl-[a-z]{2}(?:-[a-z]{2})?/)?(track|album|playlist|episode|show)/([A-Za-z0-9]{22})/?\z}
 
     PROVIDERS = [
       Provider.new(
@@ -257,10 +257,7 @@ module Shared
       [response.body.to_s, type]
     end
 
-    # Fetches and stores the thumbnail once. Returns truthy when the cache
-    # holds the image after the call. A failed fetch is silent: the facade
-    # degrades to no image, never to a provider contact on page view, and the
-    # next refresh (the job, or the compose preview) tries again.
+    # Whether the bytes open the way files of the declared image type do.
     def thumbnail_signature?(body, type)
       return false unless body.is_a?(String)
 
@@ -274,6 +271,10 @@ module Shared
       end
     end
 
+    # Fetches and stores the thumbnail once. Returns truthy when the cache
+    # holds the image after the call. A failed fetch is silent: the facade
+    # degrades to no image, never to a provider contact on page view, and the
+    # next refresh (the job, or the compose preview) tries again.
     def cache_thumbnail!(url, fetch: method(:fetch_thumbnail))
       return false unless PROVIDERS.any? { |provider| provider.thumbnail?(url) }
       return true if thumbnail_cached?(url)
