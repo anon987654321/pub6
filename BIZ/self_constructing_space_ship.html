@@ -32,8 +32,7 @@ body {
 }
 main { padding-inline: var(--space-m); }
 article { margin-bottom: var(--space-xxl); hanging-punctuation: first last; }
-/* The cover is the page, not a column: the plan mark, the title pushed to
-   the foot of the page and the byline carry page one as on fetat. */
+/* Match FETAT: the mark, foot title and byline compose the full cover. */
 header.cover {
   min-height: 94vh; display: flex; flex-direction: column;
   text-align: center; padding: var(--space-xl) 0;
@@ -66,7 +65,7 @@ li::marker { color: var(--color-muted); }
 dl { margin: 0 0 var(--space-l); }
 dt { font-weight: 600; margin-top: 0.6em; }
 dd { margin: 0 0 0.35em; padding-left: 1.1em; text-wrap: pretty; }
-/* Tables and figures: the archive rules, retokenised onto bob2's colors. */
+/* Preserve the archive's table and figure rules with bob2's colors. */
 table { width: 100%; border-collapse: collapse; margin: var(--space-l) 0; font-size: 0.9em; font-variant-numeric: tabular-nums lining-nums; }
 caption { caption-side: top; text-align: left; font-style: italic; color: var(--color-muted); font-size: 0.8em; padding-bottom: 0.5rem; }
 th, td { padding: 0.3rem 0.6rem 0.3rem 0; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: baseline; hyphens: auto; }
@@ -98,19 +97,16 @@ footer a strong { color: var(--color-link-bold); }
   :root { --font-size-h1: 2.1rem; --font-size-h2: 1.35rem; }
 }
 @media print {
-  /* The printed document is the Chrome render, paged, exactly as fetat:
-     the @page box adds the hefte size, the folio and break hygiene only.
-     A zero top margin on the first page makes the cover the page. */
+  /* Match FETAT's Chrome print layout: add page size, folio and breaks only.
+     Zero top margin on page one gives the cover the full page. */
   @page {
     size: 156mm 234mm;
     margin: 6mm 0 12mm;
     @bottom-center { content: counter(page); font: 0.75rem/1.4 var(--font-heading); color: var(--color-print-muted); }
   }
   @page :first { margin-top: 0; }
-  /* body keeps its auto margins in print: the browser centres the 33rem
-     column on the page box, and the pdf must be laid out by the same
-     algorithm - pinning body margin to 0 shifted every printed page to
-     the left edge and broke the html/pdf twin. */
+  /* Retain auto margins in print to center the 33rem column as on screen.
+     A zero body margin shifted every PDF page left and broke parity. */
   header.cover { min-height: 221mm; }
   h2, h3, h4 { break-after: avoid; }
   table, li, figure { break-inside: avoid; }

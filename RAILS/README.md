@@ -52,8 +52,9 @@ loads it by local path. On the box, the copy-tree deploy puts each app at
 `/home/<app>/app` and gives it its own copy of the engine at `/home/<app>/__shared`,
 a sibling and never a subdirectory. Syncing to the wrong one makes the asset
 precompile a silent no-op. `__shared/README.md` describes what the engine owns.
-MASTER is native Rack in `RAILS/master`, with the runtime in `MASTER/lib`.
-The retained pub5 service still runs under `/home/dev/pub5/MASTER/web`;
+`RAILS/master` is a Rails app backed by the Ruby runtime in `MASTER/lib`.
+Rails owns routing; MASTER owns the shared access and inference boundary.
+The retained service under `/home/dev/pub5/MASTER/web` has not been migrated;
 its legacy deployer is not a native migration path.
 
 The following cross-app commands and paths describe the inherited pub5

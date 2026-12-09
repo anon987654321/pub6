@@ -48,6 +48,11 @@ Paid operations and external rights decisions retain their existing gates.
   Start with verified duplicate groups, screenshots, obsolete naming and root metadata;
   keep native agent discovery and historical evidence. Use actual captures for visual work,
   native off-host parsers for OpenBSD, and document/claim reconciliation for BIZ.
+  The initial review found no duplicate active root ignore rules. Identical app
+  RuboCop files inherit the common configuration; native contract projections
+  also have distinct discovery paths. Preserve these copies. `pub5-alert` still
+  has cron, watchdog, network and CPU-monitor callers and persistent state;
+  retire that name only with a compatibility migration and off-host checks.
 
 ## /fix MASTER open decisions
 

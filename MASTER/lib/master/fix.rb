@@ -229,6 +229,7 @@ module Master
         @journal&.checkpoint("rescan", pass: pass + 1)
         current = scan(files)
         measured = current.measure
+        @captured.clear if @cosmetic_pass && measured != previous
         observe_foreign(measured.fetch(:identities))
         record_architecture("pass #{pass + 1}", measured.fetch(:architecture))
         @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
