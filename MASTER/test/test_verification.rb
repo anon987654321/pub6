@@ -61,6 +61,25 @@ class TestVerification < Minitest::Test
     end
   end
 
+  def test_openbsd_mirror_uses_native_checks_without_a_product_runner
+    Dir.mktmpdir do |dir|
+      zone = "OPENBSD/mirror/var/nsd/zones/master/example.org.zone"
+      write_native_config_fixtures(dir, { zone: zone })
+      calls = []
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) do |argv, directory:|
+        calls << [directory, argv]
+        true
+      end
+      verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
+      verifier.stub(:openbsd?, true) { assert verifier.run([zone]) }
+      assert_equal [
+        [".", %w[ruby MASTER/tools/openbsd_dns.rb --check]],
+        [".", ["nsd-checkzone", "example.org", zone]]
+      ], calls
+    end
+  end
+
   def test_native_config_checks_are_runtime_owned_and_all_must_pass
     Dir.mktmpdir do |dir|
       paths = native_config_paths
