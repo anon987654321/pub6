@@ -40,7 +40,7 @@
   <%= tag.h2 t("takeaway.order_items") %>
   <% @order.order_items.each do |order_item| %>
     <article aria-label="<%= t("takeaway.order_item") %>">
-      <%= tag.strong order_item.receipt_name %> × <%= order_item.quantity %>
+      <%= tag.strong(order_item.historical_name? ? order_item.receipt_name : t("takeaway.legacy_receipt_name", name: order_item.receipt_name)) %> × <%= order_item.quantity %>
       <span class="item_subtotal"><%= order_item.subtotal_display %></span>
     </article>
   <% end %>
