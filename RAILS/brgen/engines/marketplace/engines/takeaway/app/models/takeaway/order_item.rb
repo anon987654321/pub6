@@ -9,7 +9,18 @@ class Takeaway::OrderItem < ApplicationRecord
   belongs_to :user, optional: true
 
   before_validation :snapshot_item_name, on: :create
-  attr_readonly :item_name
+  serialize :selected_options, coder: JSON, type: Array
+  attr_readonly :item_name, :selected_options
+
+  # Only the server-resolved catalogue supplies the price and receipt data.
+  def self.attributes_for(menu_item, quantity:, option_ids: nil)
+    options = menu_item.option_snapshot(option_ids)
+    return unless options
+
+    { menu_item: menu_item, quantity: quantity,
+      unit_price_cents: menu_item.price_cents + options.sum { |option| option.fetch("price_cents") },
+      selected_options: options }
+  end
 
   validates :quantity, numericality: { greater_than: 0 }
   validates :item_name, presence: true, on: :create
