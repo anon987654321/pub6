@@ -2,8 +2,13 @@
 
 class SitemapsController < ApplicationController
   include Shared::Sitemapable
+  include Shared::PublicSyndication
 
   private
+
+  def public_feed_name = "Amber"
+  def public_feed_records = Post.publicly_readable.recent
+  def public_feed_title(record) = record.body
 
   def sitemap_entries
     [

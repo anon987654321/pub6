@@ -344,6 +344,7 @@ get "i/:token" => "invites#show", as: :invite
   get "search" => "search#index", as: :global_search
   delete "search/recent" => "search#clear_recent", as: :clear_recent_searches
   get "sitemap.xml" => "sitemaps#index", as: :sitemap
+  get "feed.rss" => "sitemaps#feed", as: :public_rss
   get "robots.txt" => "robots#show", as: :robots
 
   root "home#index"

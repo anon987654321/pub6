@@ -179,4 +179,5 @@ Rails.application.routes.draw do
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
   get "up", to: "rails/health#show", as: :rails_health_check
   get "sitemap.xml" => "sitemaps#index", as: :sitemap
+  get "feed.rss" => "sitemaps#feed", as: :public_rss
 end

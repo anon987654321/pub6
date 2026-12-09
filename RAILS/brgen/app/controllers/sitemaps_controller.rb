@@ -2,6 +2,7 @@
 
 class SitemapsController < ApplicationController
   include Shared::Sitemapable
+  include Shared::PublicSyndication
 
   # One route serves every city domain and every vertical subdomain — the
   # active subapp is resolved the same way the rest of the app resolves it
@@ -24,6 +25,11 @@ class SitemapsController < ApplicationController
   CITY_SECTIONS = %i[posts_entries community_entries hashtag_entries user_entries].freeze
 
   private
+
+  def public_feed_available? = Current.subapp.nil? && Current.city_record.present?
+  def public_feed_name = Current.city_name
+  def public_feed_records = Post.fresh.in_current_city.merge(Post.visible_to(nil)).where(latitude: nil, longitude: nil)
+  def public_feed_title(record) = record.title
 
   # The default branch sorts Post.hot (a julianday expression no index can
   # serve) over up to 2,000 rows, then communities, users and listings, on 44

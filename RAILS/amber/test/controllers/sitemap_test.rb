@@ -39,6 +39,16 @@ class SitemapTest < ActionDispatch::IntegrationTest
     assert_not_includes listed, post_url(@locked)
   end
 
+  test "RSS syndicates only public posts with canonical links" do
+    get public_rss_path
+    assert_response :success
+    assert_equal "application/rss+xml", response.media_type
+    urls = Nokogiri::XML(response.body).xpath("//item/link").map(&:text)
+    assert_includes urls, post_url(@post)
+    assert_not_includes urls, post_url(@locked)
+    refute_includes response.body, @locked.body
+  end
+
   test "the sitemap lists public creator profiles and no hidden ones" do
     listed = locations
 
