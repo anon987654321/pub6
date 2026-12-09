@@ -1,8 +1,8 @@
 /* Chat reactions, message grouping, and the unread pill.
  *
  * Flat only: no shadow, no glow, no gradient. State is carried by border and
- * background, which is what the rest of this design system does and what the
- * css_constitution check enforces.
+ * background, which is what the rest of this design system does and what
+ * pixel_perfection in MASTER/data/tokens.yml requires.
  */
 @use "sass:meta";
 
@@ -88,10 +88,6 @@ li:focus-within .msg_reaction_picker {
     opacity: 1;
     pointer-events: auto;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .msg_reaction_picker { transition: none; }
 }
 
 /* Consecutive lines from one speaker: drop the repeated name/time letterhead

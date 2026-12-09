@@ -76,12 +76,6 @@
   to { translate: 0 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .affiliate_feed_unit--collage.is_drifting .affiliate_feed_tile {
-    animation: none;
-  }
-}
-
 @media (min-width: 480px) {
   .affiliate_feed_unit--collage .affiliate_feed_grid {
     columns: 4;

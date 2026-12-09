@@ -139,8 +139,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  // _animations already stops the transition; only the layer hint is left.
   .affiliate_feed_tile {
-    transition: none;
     will-change: auto;
   }
 }
