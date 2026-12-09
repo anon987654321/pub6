@@ -329,6 +329,8 @@ class TestTools < Minitest::Test
   def test_repair_scope_rejects_writes_and_shell_escapes
     @tools.with_write_scope(["a.rb"]) do
       assert_match(/outside admitted repair scope/, @tools.call("write", "path" => "lib/master/x.rb", "content" => "changed"))
+      assert_match(/outside admitted repair scope/, @tools.call("write", "path" => "new_sibling.rb", "content" => "not admitted"))
+      refute File.exist?(File.join(@dir, "new_sibling.rb"))
       assert_match(/repair shell restricted/, @tools.call("run", "command" => "ruby -e 'File.write(\"x\", \"x\")'"))
       assert_match(/\Aexit 0/, @tools.call("run", "command" => "ruby -c a.rb"))
       assert_equal "edited a.rb", @tools.call("edit", "path" => "a.rb", "old" => "1", "new" => "2")

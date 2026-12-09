@@ -11,6 +11,16 @@ class TestConstitution < Minitest::Test
     @text = File.read(@path, encoding: "UTF-8")
   end
 
+  def test_digest_is_a_complete_index_not_a_second_constitution
+    constitution = Master::Constitution.load
+    digest = constitution.agent_contract(Master::Constitution::DIGEST_PATH)
+    assert_equal constitution.law_ids, digest.scan(/^- ([A-Z][A-Z0-9_]+): /).flatten
+    assert_includes digest, "bounded view, not a system prompt"
+    assert_includes digest, constitution.snapshot_digest
+    assert_includes digest, constitution.source_blob
+    assert_empty constitution.law_ids & Master::Constitution::FOREIGN_ID_NAMESPACES
+  end
+
   def test_evidence_review_order_follows_governing_law_order
     constitution = Master::Constitution.load
     assert_equal constitution.law_ids, constitution.evidence_guide.keys

@@ -220,6 +220,17 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- Six additional branch tips reconciled: constitutional self-audit, generated
+  digest, core README, corpus disclaimer, loop reliability and empty MASTER
+  run. Existing owners retain stricter admitted-file writes; the added
+  regression rejects an unadmitted sibling. The digest enumerates each
+  governing law in order without substituting for the full prompt.
+- Receipt inode guard (45ad4f7): isolated Ruby 3.3.8 filesystem harness,
+  one test, 14 assertions, zero failures/errors/skips. This exercises the
+  private-file guard, not the complete receipt runtime. The historical
+  regex-redaction proposal is not merged: preserve evidence identity while
+  addressing credential exclusion at the observation boundary. Full current
+  suite, live adherence and credential-leak review remain outstanding.
 - Historical loop reliability: the current detector counts code lines rather
   than comments and file length; keep explicit admitted file boundaries,
   not a directory-wide permission to create files. Corpus banner and lossless
