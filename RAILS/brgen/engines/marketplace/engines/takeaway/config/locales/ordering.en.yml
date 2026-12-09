@@ -33,4 +33,4 @@ en:
       cancel_unavailable: This order can no longer be cancelled. Contact the restaurant.
       order_cancelled_by_diner: The order is cancelled.
       payment_unavailable: This order cannot be paid in the app right now.
-      payment_failed: Vipps did not answer. Nothing was charged; try again.
+      payment_failed: Vipps did not confirm the payment result. Check the order status before trying again.
