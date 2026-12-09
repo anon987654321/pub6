@@ -85,13 +85,7 @@ module Master
     # This recognises the current Norwegian table profiles, not arbitrary HTML.
     # Unsupported table shapes are gaps rather than zero-valued amounts.
     def verify_finance(name, source)
-      tables = source.scan(/<table\b[^>]*>(.*?)<\/table\s*>/mi).flatten.map do |table|
-        caption = table[/<caption\b[^>]*>(.*?)<\/caption\s*>/mi, 1]
-        rows = table.scan(/<tr\b[^>]*>(.*?)<\/tr\s*>/mi).flatten.map do |row|
-          row.scan(/<t[dh]\b[^>]*>(.*?)<\/t[dh]\s*>/mi).flatten.map { |cell| cell_text(cell) }
-        end
-        [cell_text(caption.to_s), rows]
-      end
+      tables = financial_tables(source)
       financing = tables.select { |caption, rows| caption.start_with?("Finansieringskilder", "Bevegelsens finansiering") || rows.first == ["Kilde", "Beløp"] }
       allocations = tables.select { |caption, rows| caption == "Budsjettallokering" || rows.first == ["Kategori", "Beløp (NOK)", "Andel"] }
       results = tables.select { |caption, _| caption.start_with?("Resultatbudsjett") }
@@ -102,11 +96,30 @@ module Master
       check_allocation(one_table!(allocations, "investment budget"), total)
       request = grant ? "#{grant.to_s('F')} NOK; not verified or approved" : "not declared"
       report("#{name}: declared Innovasjon Norge request: #{request}")
+      return false unless verify_budgets(name, results, liquidity, total)
+
+      report("#{name}: financing, allocation, result and liquidity arithmetic checked; assumptions unverified")
+      true
+    rescue ArgumentError => error
+      report("FAIL: #{name}: #{error.message}")
+      false
+    end
+
+    def financial_tables(source)
+      source.scan(/<table\b[^>]*>(.*?)<\/table\s*>/mi).flatten.map do |table|
+        caption = table[/<caption\b[^>]*>(.*?)<\/caption\s*>/mi, 1]
+        rows = table.scan(/<tr\b[^>]*>(.*?)<\/tr\s*>/mi).flatten.map do |row|
+          row.scan(/<t[dh]\b[^>]*>(.*?)<\/t[dh]\s*>/mi).flatten.map { |cell| cell_text(cell) }
+        end
+        [cell_text(caption.to_s), rows]
+      end
+    end
+
+    def verify_budgets(name, results, liquidity, total)
       if results.empty? || liquidity.empty?
         report("INCONCLUSIVE: #{name}: result or liquidity budget missing")
         return false
       end
-
       unless results.all? { |caption, _| caption == "Resultatbudsjett, NOK millioner" } &&
              liquidity.all? { |caption, _| caption == "Likviditetsbudsjett, NOK millioner" }
         raise ArgumentError, "unsupported budget currency or units"
@@ -114,11 +127,7 @@ module Master
 
       years = check_result(one_table!(results, "result budget"))
       check_liquidity(one_table!(liquidity, "liquidity budget"), years, total)
-      report("#{name}: financing, allocation, result and liquidity arithmetic checked; assumptions unverified")
       true
-    rescue ArgumentError => error
-      report("FAIL: #{name}: #{error.message}")
-      false
     end
 
     def cell_text(text)

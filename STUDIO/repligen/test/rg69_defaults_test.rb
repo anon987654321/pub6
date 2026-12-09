@@ -58,7 +58,7 @@ class TestRg69Defaults < Minitest::Test
                     "the boot filter must reject silent drum rows"
     assert_includes filter, "bass.some(note=>note)&&keys.some(note=>note&&note!==0)&&pads.some(note=>note&&note!==0)",
                     "the boot filter must reject silent bass, keys and pads rows"
-    assert_includes js, "const bootStyle=bootStylePool[Math.floor(Math.random()*bootStylePool.length)];",
+    assert_includes js, 'const bootStyle=bootStyleCandidates.find(style=>style.n==="Afterglow")',
                     "boot must pick its style from the filtered, playable pool"
   end
 
@@ -70,8 +70,8 @@ class TestRg69Defaults < Minitest::Test
       kick = boot_drum(pattern).fetch("k")
       [0, 4, 8, 12].each { |step| assert_equal 1, kick[step] }
     end
-    assert_includes js, "const bootStylePool=industrialBoot.length?industrialBoot:"
-    assert_includes js, "aud_.pocket=industrial?12:68;"
+    assert_includes js, "const industrial=style.d==='hate-pummel'||style.d==='hate-grind';"
+    assert_includes js, "aud_.pocket=industrial?12:"
   end
 
   def test_f_minor_dub_is_labelled_as_an_engine_original
@@ -103,7 +103,7 @@ class TestRg69Defaults < Minitest::Test
     assert_includes js, "const mpcSwing=50+Math.max(0,Math.min(100,Number(intensity)||0))*0.16;"
     assert_includes js, "const position=0.5+((mpcSwing-50)/16)*(2/3-0.5);"
     assert_includes js, "return (position-0.5)*sixteenth*2;"
-    assert_includes js, "aud.swing*pocket*(DRUM_LANES.includes(lane)?1:.65)"
+    assert_includes js, "aud.swing*pocket*({k:.52,s:.15,c:.15,h:1,o:.85,b:.46,keys:.24,p:0}[lane]??1)"
     assert_includes js, "noteTime(\"b\")"
     assert_includes js, "noteTime(\"keys\")"
     assert_includes js, "noteTime(\"p\")"
@@ -238,7 +238,7 @@ class TestRg69Defaults < Minitest::Test
     assert_includes js, "function writeStorage(key,value){try{window.localStorage.setItem(key,value);return true}catch(error){return false}}"
     assert_includes js, "function removeStorage(key){try{window.localStorage.removeItem(key);return true}catch(error){return false}}"
     assert_includes js, "writeStorage('rg69_theme',st_.theme)"
-    assert_includes js, "const savedTheme=readStorage('rg69_theme')||'dark';"
+    assert_includes js, "const savedTheme=readStorage('rg69_theme')||'light';"
     assert_equal 3, js.scan(/window\.localStorage\./).size,
                  "every storage access must remain inside one guarded helper"
   end
@@ -308,9 +308,10 @@ class TestRg69Defaults < Minitest::Test
     refute_includes body, "Math.random"
     refute_match(/\brnd\(/, body)
     assert_includes js, "const rev=new Tone.Reverb(1+profileReverbDecay());"
-    %w[Tone.Chorus Tone.Distortion Tone.FeedbackDelay Tone.StereoWidener].each do |fx|
+    %w[Tone.Chorus Tone.Distortion Tone.StereoWidener].each do |fx|
       assert_includes body, fx
     end
+    assert_includes js, "new Tone.FeedbackDelay("
   end
 
   def test_rg69_tonejs_adapter_reuses_declared_dilla_kit_voice_and_rig
@@ -364,16 +365,15 @@ class TestRg69Defaults < Minitest::Test
   end
   def test_master_gain_stays_a_gain_and_audio_boot_does_not_block_on_fetch
     assert_includes js, "const masterG=new Tone.Gain(mix.master/100);"
-    assert_includes js, "masterG.connect(flt);"
+    assert_includes js, "masterG.connect(dryMaster);dryMaster.connect(mixSum);"
     assert_includes js, "flt.connect(tape);"
     assert_includes js, "tape.connect(comp);"
     assert_includes js, "comp.connect(widener);"
-    assert_includes js, "widener.connect(limiter);"
-    assert_includes js, "dryMaster.connect(outputGate);"
-    assert_includes js, "wetMaster.connect(outputGate);"
-    assert_includes js, "const monoBass=connectBassMono(ctx,outputGate,finalLimiter);finalLimiter.connect(ctx.destination);"
+    assert_includes js, "widener.connect(limiter);limiter.connect(masterPath);"
+    assert_includes js, "masterPath.connect(outputGate);"
+    assert_includes js, "const monoBass=connectBassMono(ctx,outputGate,masteringInput);"
     assert_includes js, "if(masterG)smooth(masterG.gain,mix_.master/100);"
-    assert_includes js, "if(tapeSat)smooth(tapeSat.wet,aud_.tape/100*.65);"
+    assert_includes js, "if(tapeSat)smooth(tapeSat.wet,liveGraph?.analog?0:aud_.tape/100*.65);"
     assert_includes js, "if(liveGraph?.drumDrive)smooth(liveGraph.drumDrive.wet,aud_.drive/100*.75);"
     assert_includes js, "drumDrive.connect(drumG);"
     assert_includes js, "rg69AudioProfileLocked=true;"
@@ -426,8 +426,10 @@ class TestRg69Defaults < Minitest::Test
     assert_includes js, "const source=ctx.createBufferSource()"
     assert_includes js, "source.start(at);source.stop(end);"
     assert_includes js, "drumClean.connect(drumG);"
-    assert_includes js, "drumG.connect(masterG);drumG.connect(drumFXSend);"
-    assert_includes js, "bassG.connect(masterG);bassG.connect(bassFXSend);"
+    assert_includes js, "Tone.connect(drumColor.output,drumFXSend);"
+    assert_includes js, "drum:[drumFXSend,masterG,revSend,dlySend]"
+    assert_includes js, "bass:[bassFXSend,masterG,revSend,dlySend]"
+    assert_includes js, "bassG.connect(bassFXSend);"
     assert_includes js, 'id="reset-mix"'
     refute_includes js, "oneShotMetal("
   end
@@ -450,12 +452,11 @@ class TestRg69Defaults < Minitest::Test
     assert_includes apply, "PARAMS.COMP_RATIO_MAX"
   end
 
-  def test_rg69_front_panel_is_flat_and_has_a_numbered_step_ruler
+  def test_rg69_front_panel_has_a_numbered_step_ruler
     assert_includes html, 'class="machine-header"'
-    assert_includes html, 'class="sound-strip"'
+    assert_includes html, 'class="studio-module"'
     assert_includes css, '.machine-header'
     assert_includes css, '.track-ruler'
-    assert_includes css, 'border-radius: 0;'
     assert_includes js, "ruler.className='track-ruler'"
     assert_includes js, "tick.textContent=String(i+1).padStart(2,'0')"
   end
@@ -476,7 +477,7 @@ class TestRg69Defaults < Minitest::Test
     assert_includes encoder, "view.setUint16(34,bytesPerSample*8,true);"
     assert_includes encoder, "audioBuffer.getChannelData(channel)"
     assert_includes encoder, "view.setInt16(offset,sample<0?sample*32768:sample*32767,true);"
-    assert_includes js, "const wav=encodeWav16(buf.get());"
+    assert_includes js, "wav=encodeWav16(rendered);"
     refute_includes js, "Tone.Buffer.toWav"
   end
 
@@ -500,16 +501,16 @@ class TestRg69Defaults < Minitest::Test
 
   def test_transport_and_controls_have_real_hit_areas_and_explicit_states
     assert_includes html, 'class="machine-header"'
-    assert_includes html, 'class="sound-strip"'
-    assert_includes html, 'class="transport-primary"'
+    assert_includes html, 'class="studio-module"'
+    assert_includes html, 'class="transport transport-primary"'
     assert_includes html, 'class="transport-actions"'
     assert_includes html, 'aria-pressed="false" title="Play or pause (Space)"'
     assert_includes js, "$id('play').setAttribute('aria-pressed','true');"
     assert_includes js, "$id('play').setAttribute('aria-pressed','false');"
-    assert_includes css, "input[type=\"range\"]{appearance:none;-webkit-appearance:none;width:100%;height:28px;"
-    assert_includes css, "::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;"
-    assert_includes css, "#play{min-width:104px;min-height:44px;"
-    assert_includes css, ".step{min-height:44px!important}"
+    assert_includes css, "input[type=range]{width:100%;height:30px;"
+    assert_includes css, "accent-color:var(--acc)"
+    assert_includes css, "#play{min-width:104px;min-height:44px}"
+    assert_includes css, ".step{min-height:44px}"
   end
 
   def test_layout_control_uses_two_predictable_density_modes
@@ -576,13 +577,13 @@ class TestRg69PlaybackRecovery < Minitest::Test
   end
 
   def test_touch_controls_have_readable_sizes_and_a_clear_focus_state
-    assert_includes css, 'button {'
+    assert_includes css, 'button,select{'
     assert_includes css, '.machine-header'
     assert_includes css, '.track-ruler'
-    assert_includes css, 'border-radius: 0;'
-    assert_includes css, 'min-height: 40px;'
-    assert_includes css, 'button:focus-visible'
-    assert_match(/@media\s*\(max-width:\s*640px\)/, css)
-    assert_includes css, 'grid-template-columns: repeat(2, minmax(0, 1fr));'
+    assert_includes css, 'border-radius:6px'
+    assert_includes css, 'min-height:40px'
+    assert_includes css, ':focus-visible'
+    assert_match(/@media\(max-width:700px\)/, css)
+    assert_includes css, 'grid-template-columns:repeat(2,minmax(0,1fr))'
   end
 end

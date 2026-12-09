@@ -36,22 +36,18 @@ class TestStudioLoraJudge < Minitest::Test
     reference = File.join(@references, "reference-1.jpg")
     candidate = File.join(@references, "candidate.jpg")
     File.write(candidate, "fixture")
-    status = Struct.new(:success?).new(true)
     calls = []
-    Judge.instance_variable_set(:@insightface_available, nil)
-    Studio::Subprocess.stub(:capture3, lambda do |*args, timeout:|
-      calls << [args, timeout]
-      if args.any? { |argument| argument.to_s.include?("import insightface") }
-        ["", "", status]
-      else
-        [JSON.generate("similarity" => 0.72), "", status]
-      end
-    end) do
-      result = Judge.likeness(reference:, candidate:)
+    vectors = [[1.0, 0.0], [0.8, 0.6]]
+    Studio::Lora::FaceEmbed.stub(:available?, true) do
+      Studio::Lora::FaceEmbed.stub(:embedding, ->(path) { calls << path; vectors.shift }) do
+        Studio::Lora::FaceEmbed.stub(:similarity, 0.72) do
+          result = Judge.likeness(reference:, candidate:)
 
-      assert_equal "PASS", result.fetch("state")
-      assert_in_delta 0.72, result.fetch("similarity"), 0.001
-      assert_equal 2, calls.length
+          assert_equal "PASS", result.fetch("state")
+          assert_in_delta 0.72, result.fetch("similarity"), 0.001
+          assert_equal [reference, candidate], calls
+        end
+      end
     end
   end
 

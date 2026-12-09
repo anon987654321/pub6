@@ -29,6 +29,14 @@ module Master
 
     def mission!(record)
       validate!("mission", record)
+      validate_phase!(record)
+      validate_identities!(record) if record.key?("identities")
+      validate_pass_budget!(record) if record.key?("pass_limit") || record.key?("passes_started")
+      validate_phase_history!(record) if record["phase_history"]
+      record
+    end
+
+    def validate_phase!(record)
       unless DATA.fetch("mission").fetch("phases").include?(record.fetch("phase")) &&
              (record["status"].nil? || STATUSES.include?(record["status"]))
         raise ArgumentError, "invalid repair checkpoint phase or status"
@@ -36,34 +44,37 @@ module Master
       if record.key?("constitution_digest") && !record["constitution_digest"].to_s.match?(/\A[0-9a-f]{64}\z/)
         raise ArgumentError, "invalid mission constitution digest"
       end
-      if record.key?("identities")
-        identities = record.fetch("identities")
-        unless identities.is_a?(Hash) && identities.all? { |path, digest| path.is_a?(String) && (digest.nil? || digest.is_a?(String) && digest.match?(/\A[0-9a-f]{64}\z/)) }
-          raise ArgumentError, "invalid repair source identities"
-        end
+    end
+
+    def validate_identities!(record)
+      identities = record.fetch("identities")
+      valid = identities.is_a?(Hash) && identities.all? do |path, digest|
+        path.is_a?(String) && (digest.nil? || digest.is_a?(String) && digest.match?(/\A[0-9a-f]{64}\z/))
       end
-      if record.key?("pass_limit") || record.key?("passes_started")
-        limit = record["pass_limit"]
-        started = record["passes_started"]
-        unless limit.is_a?(Integer) && limit.positive? && started.is_a?(Integer) && started.between?(0, limit)
-          raise ArgumentError, "invalid repair pass budget"
-        end
-      end
+      raise ArgumentError, "invalid repair source identities" unless valid
+    end
+
+    def validate_pass_budget!(record)
+      limit = record["pass_limit"]
+      started = record["passes_started"]
+      valid = limit.is_a?(Integer) && limit.positive? && started.is_a?(Integer) && started.between?(0, limit)
+      raise ArgumentError, "invalid repair pass budget" unless valid
+    end
+
+    def validate_phase_history!(record)
       history = record["phase_history"]
-      if history
-        unless history.is_a?(Array) && !history.empty?
-          raise ArgumentError, "invalid repair phase history"
-        end
-        history.each { |transition| validate!("phase_transition", transition) }
-        phases = DATA.fetch("mission").fetch("phases")
-        unless history.all? { |entry| phases.include?(entry["to"]) && (entry["from"].nil? || phases.include?(entry["from"])) &&
-                                     (entry["status"].nil? || STATUSES.include?(entry["status"])) } &&
-               history.each_cons(2).all? { |previous, current| previous["to"] == current["from"] } &&
-               history.last.fetch("to") == record.fetch("phase")
-          raise ArgumentError, "invalid repair phase history chain"
-        end
+      raise ArgumentError, "invalid repair phase history" unless history.is_a?(Array) && !history.empty?
+
+      history.each { |transition| validate!("phase_transition", transition) }
+      phases = DATA.fetch("mission").fetch("phases")
+      linked = history.all? do |entry|
+        phases.include?(entry["to"]) && (entry["from"].nil? || phases.include?(entry["from"])) &&
+          (entry["status"].nil? || STATUSES.include?(entry["status"]))
       end
-      record
+      chained = history.each_cons(2).all? { |previous, current| previous["to"] == current["from"] }
+      unless linked && chained && history.last.fetch("to") == record.fetch("phase")
+        raise ArgumentError, "invalid repair phase history chain"
+      end
     end
   end
 
