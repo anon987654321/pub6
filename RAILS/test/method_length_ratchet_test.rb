@@ -92,7 +92,8 @@ class MethodLengthRatchetTest < Minitest::Test
     # 8/73 -> 7/63 on 2026-12-09: find_or_create_user split into its returning,
     # placeholder and new-account paths; scrape#call (63) is now the longest.
     # 7/63 -> 6/63 the same day: event_schema reuses geo_snippet for its place.
-    "shared" => [6, 63],
+    # 6/63 -> 5/63: s2s_postback_job#perform asks each provider for its parameters.
+    "shared" => [5, 63],
     # 1/35 -> 1/31 on 2026-09-25, measured: ai_controller#suggest_outfits is the one.
     # 2026-11-15: first ceiling — user_purge_job detach grew past 30.
     # 1/46 -> 0/0 on 2026-12-08: user_purge_job detach split into its three steps.

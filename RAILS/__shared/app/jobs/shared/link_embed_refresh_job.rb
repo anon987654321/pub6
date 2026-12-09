@@ -3,9 +3,9 @@
 module Shared
   # Asks again about the links whose answer has gone stale (Record#stale?):
   # a lost pending job or failed lookup after a day, a resolved one after a
-  # month. Without it a
-  # link the provider would not describe once stayed a plain link for good.
-  # The apps' recurring.yml names the model that embeds links.
+  # month. Without it a link the provider would not describe once stayed a
+  # plain link for good. The apps' recurring.yml names the model that embeds
+  # links.
   class LinkEmbedRefreshJob < ApplicationJob
     queue_as :bulk
 

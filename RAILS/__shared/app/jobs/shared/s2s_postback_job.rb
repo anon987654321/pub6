@@ -21,32 +21,15 @@ module Shared
       return unless attribution
 
       results = conversion.postback_results.to_h.stringify_keys
-      mediago_currency = ENV["MEDIAGO_CURRENCY"].to_s.strip.upcase
-      if attribution.mediago_tracking_id.present? &&
-         ENV["MEDIAGO_ACCOUNT_NAME"].present? &&
-         mediago_currency.present? &&
-         mediago_currency == conversion.currency.to_s.upcase &&
-         !results.key?("mediago")
-        results["mediago"] = dispatch(MEDIAGO_URL, {
-          trackingid: attribution.mediago_tracking_id, conversiontype: 8,
-          conversionprice: (conversion.amount_cents / 100.0).round(2),
-          includeintotalconversion: 1, accountname: ENV.fetch("MEDIAGO_ACCOUNT_NAME")
-        })
-        conversion.update!(postback_results: results)
-      end
-      # Revcontent documents amount as a non-zero whole-dollar value. Do not
-      # turn NOK/EUR/etc. into an apparent USD amount; no FX rate is available
-      # here, and inventing one would corrupt the advertiser's ROAS.
-      revcontent_amount = (conversion.amount_cents / 100.0).round
-      if attribution.revcontent_rc_uuid.present? &&
-         ENV["REVCONTENT_API_KEY"].present? &&
-         conversion.currency.to_s.upcase == "USD" &&
-         revcontent_amount.positive? &&
-         !results.key?("revcontent")
-        results["revcontent"] = dispatch(REVCONTENT_URL, {
-          api_key: ENV.fetch("REVCONTENT_API_KEY"), rc_uuid: attribution.revcontent_rc_uuid,
-          amount: revcontent_amount
-        })
+      # Each provider is sent once: a retry after one succeeded and the other
+      # failed repeats only the one that failed.
+      {
+        "mediago" => [MEDIAGO_URL, mediago_parameters(conversion, attribution)],
+        "revcontent" => [REVCONTENT_URL, revcontent_parameters(conversion, attribution)],
+      }.each do |provider, (url, parameters)|
+        next if parameters.nil? || results.key?(provider)
+
+        results[provider] = dispatch(url, parameters)
         conversion.update!(postback_results: results)
       end
 
@@ -55,15 +38,40 @@ module Shared
       # without writing a false provider result.
       return conversion if results.empty?
 
-      statuses = results.values.map { |result| result.fetch("code", 500) }
-      state = if statuses.all? { |code| code.between?(200, 299) } then "sent"
-              elsif statuses.any? { |code| code.between?(200, 299) } then "partial"
-              else "failed"
-              end
-      conversion.update!(postback_results: results, status: state)
+      conversion.update!(postback_results: results, status: delivery_state(results))
     end
 
     private
+
+    # Only in the account's configured currency: MediaGo books the price as given.
+    def mediago_parameters(conversion, attribution)
+      currency = ENV["MEDIAGO_CURRENCY"].to_s.strip.upcase
+      return unless attribution.mediago_tracking_id.present? && ENV["MEDIAGO_ACCOUNT_NAME"].present? &&
+                    currency.present? && currency == conversion.currency.to_s.upcase
+
+      { trackingid: attribution.mediago_tracking_id, conversiontype: 8,
+        conversionprice: (conversion.amount_cents / 100.0).round(2),
+        includeintotalconversion: 1, accountname: ENV.fetch("MEDIAGO_ACCOUNT_NAME") }
+    end
+
+    # Revcontent documents amount as a non-zero whole-dollar value. Do not
+    # turn NOK/EUR/etc. into an apparent USD amount; no FX rate is available
+    # here, and inventing one would corrupt the advertiser's ROAS.
+    def revcontent_parameters(conversion, attribution)
+      amount = (conversion.amount_cents / 100.0).round
+      return unless attribution.revcontent_rc_uuid.present? && ENV["REVCONTENT_API_KEY"].present? &&
+                    conversion.currency.to_s.upcase == "USD" && amount.positive?
+
+      { api_key: ENV.fetch("REVCONTENT_API_KEY"), rc_uuid: attribution.revcontent_rc_uuid, amount: }
+    end
+
+    def delivery_state(results)
+      delivered = results.values.map { |result| result.fetch("code", 500).between?(200, 299) }
+      if delivered.all? then "sent"
+      elsif delivered.any? then "partial"
+      else "failed"
+      end
+    end
 
     def dispatch(endpoint, parameters)
       uri = URI(endpoint)

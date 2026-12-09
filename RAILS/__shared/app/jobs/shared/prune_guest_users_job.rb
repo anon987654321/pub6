@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "shared/contracts"
 # RAILS owns its load guard; OPENBSD keeps only the host image (f1ef860).
 require_relative "../../../lib/operator/load_average"
 

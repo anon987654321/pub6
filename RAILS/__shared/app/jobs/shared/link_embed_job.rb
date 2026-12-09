@@ -16,9 +16,6 @@ module Shared
       current = Shared::LinkEmbed.find(record[record.link_embed_source])
       return unless current && current.source_url == stored.match.source_url
 
-      # updated_at with it: feed cards are fragment-cached on the post, and a
-      # write that leaves updated_at alone leaves every cached card without its
-      # player.
       resolved = answer(stored, current)
       # Cache the resolved image before publishing the new fragment cache key.
       Shared::LinkEmbed.cache_thumbnail!(resolved.thumbnail_url) if resolved.ok?
@@ -26,6 +23,9 @@ module Shared
         # Do not replace a newer edit or another job's resolution.
         return unless record.link_embed_record&.to_h == stored.to_h
 
+        # updated_at with it: feed cards are fragment-cached on the post, and a
+        # write that leaves updated_at alone leaves every cached card without
+        # its player.
         record.update_columns(link_embed: resolved.to_h, updated_at: Time.current)
       end
       # update_columns runs no callback, so a record that shows the player live
