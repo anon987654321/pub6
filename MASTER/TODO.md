@@ -228,6 +228,18 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- Reconciled the December proposal branches into the existing #31–34/#40
+  execution index, preserving their source in Git history rather than adding
+  competing proposal files. The individual acceptance items remain open.
+- Historical GLM RAILS run: `87d8db60`, checkout `99950e0`, exit 2;
+  1,718 findings, 4,406 scoped files, no repairs. The complete log remains
+  in the branch's history, not the active tree. This is not current evidence.
+- Silent-rescue detection: `6292942`, 80 tests, 895 assertions, no failures,
+  errors or skips; nested rescue modifiers, empty clauses and quoted examples.
+  Existing lossless process capture and destructive-command tests supersede
+  the old broad regex guard; do not truncate complete file reads or rewrite
+  historical receipts with pattern-based redaction.
+
 - Six additional branch tips reconciled: constitutional self-audit, generated
   digest, core README, corpus disclaimer, loop reliability and empty MASTER
   run. Existing owners retain stricter admitted-file writes; the added

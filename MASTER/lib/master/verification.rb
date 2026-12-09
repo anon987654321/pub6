@@ -125,32 +125,33 @@ module Master
       return results if mirror.empty? && !files.include?("OPENBSD/dns.rb")
 
       results << verify(".", %w[ruby OPENBSD/dns.rb --check], "OPENBSD/dns.rb")
-      mirror.each do |path|
-        relative = path.delete_prefix(MIRROR)
-        argv = NATIVE_CHECKS[relative]&.then { |prefix| prefix + [path] }
-        if (zone = relative[%r{\Avar/nsd/zones/master/([a-z0-9][a-z0-9.-]*)\.zone\z}i, 1])
-          argv = ["nsd-checkzone", zone, path]
-        end
-        # Parse rc.d scripts without executing their service commands.
-        argv = ["ksh", "-n", path] if relative.match?(%r{\Aetc/rc\.d/[a-z][a-z0-9_]*\z})
-        if relative == "etc/acme-client.conf"
-          results.concat(verify_acme(path))
-          next
-        end
-        unless argv
-          @log.out("fix", "verify #{path}: no native configuration parser admitted; DNS checks do not verify this file")
-          results << false
-          next
-        end
+      results.concat(mirror.flat_map { |path| verify_mirror_path(path) })
+    end
 
-        if argv.first.start_with?("nsd-check") || openbsd?
-          results << verify(".", argv, path)
-        else
-          @log.out("fix", "verify #{path}: #{argv.first} requires an off-host OpenBSD environment")
-          results << false
-        end
+    def verify_mirror_path(path)
+      relative = path.delete_prefix(MIRROR)
+      return verify_acme(path) if relative == "etc/acme-client.conf"
+
+      argv = native_check(relative, path)
+      unless argv
+        @log.out("fix", "verify #{path}: no native configuration parser admitted; DNS checks do not verify this file")
+        return [false]
       end
-      results
+
+      return [verify(".", argv, path)] if argv.first.start_with?("nsd-check") || openbsd?
+
+      @log.out("fix", "verify #{path}: #{argv.first} requires an off-host OpenBSD environment")
+      [false]
+    end
+
+    def native_check(relative, path)
+      # Parse rc.d scripts without executing their service commands.
+      return ["ksh", "-n", path] if relative.match?(%r{\Aetc/rc\.d/[a-z][a-z0-9_]*\z})
+      if (zone = relative[%r{\Avar/nsd/zones/master/([a-z0-9][a-z0-9.-]*)\.zone\z}i, 1])
+        return ["nsd-checkzone", zone, path]
+      end
+
+      NATIVE_CHECKS[relative]&.then { |prefix| prefix + [path] }
     end
 
     def verify_acme(path)
