@@ -118,7 +118,7 @@ class SharedLiveSearchTest < Minitest::Test
     assert_includes result.suggestions, "bicycles"
   end
 
-def test_a_listed_fts_virtual_table_uses_the_model_search_scope
+  def test_a_listed_fts_virtual_table_uses_the_model_search_scope
     connection = Object.new
     connection.define_singleton_method(:tables) { ["items_fts"] }
     model = Class.new do

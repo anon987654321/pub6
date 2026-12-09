@@ -63,18 +63,18 @@ class LinkEmbedTest < Minitest::Test
     ].each { |url| assert_nil match(url), url }
   end
 
-# A whyp.it link is a track page with, at most, a share token made of
-# plain word characters; anything else names nothing.
-def test_whyp_names_only_track_pages_with_a_plain_token
-  [
-    "https://whyp.it.evil.test/tracks/292777",
-    "https://whyp.it/users/how-nXdKN5uwUd9K",
-    "https://whyp.it/tracks/292777?token=%22%3E%3Cscript%3E",
-    "https://whyp.it/embeds/track/0rUvpM3mlgB4",
-  ].each { |url| assert_nil match(url), url }
-end
+  # A whyp.it link is a track page with, at most, a share token made of
+  # plain word characters; anything else names nothing.
+  def test_whyp_names_only_track_pages_with_a_plain_token
+    [
+      "https://whyp.it.evil.test/tracks/292777",
+      "https://whyp.it/users/how-nXdKN5uwUd9K",
+      "https://whyp.it/tracks/292777?token=%22%3E%3Cscript%3E",
+      "https://whyp.it/embeds/track/0rUvpM3mlgB4",
+    ].each { |url| assert_nil match(url), url }
+  end
 
-def test_the_first_recognised_link_in_prose_or_editor_html_is_found
+  def test_the_first_recognised_link_in_prose_or_editor_html_is_found
     prose = "Se denne: https://example.com/artikkel og så https://youtu.be/d_HlPboLRL8."
     assert_equal "https://youtu.be/d_HlPboLRL8", Shared::LinkEmbed.find(prose).source_url
 
@@ -163,36 +163,37 @@ def test_the_first_recognised_link_in_prose_or_editor_html_is_found
     refute youtube.thumbnail?("https://i.ytimg.com:8443/vi/d_HlPboLRL8/hqdefault.jpg")
   end
 
-  def test_first_party_thumbnail_cache_accepts_only_known_regular_files
-    embed = Shared::LinkEmbed
-    url = "https://i.ytimg.com/vi/example/hqdefault.jpg"
-    digest = embed.thumbnail_digest(url)
-    Dir.mktmpdir do |dir|
-      embed.stub(:thumbnail_cache_dir, Pathname.new(dir)) do
-        File.write(File.join(dir, "#{digest}.tmp"), "partial")
-        File.write(File.join(dir, "#{digest}.html"), "not an image")
-        File.symlink(File.join(dir, "#{digest}.html"), File.join(dir, "#{digest}.png"))
-        File.binwrite(File.join(dir, "#{digest}.jpg"), "corrupt jpeg")
-        assert_nil embed.cached_thumbnail(digest)
-        File.open(File.join(dir, "#{digest}.gif"), "wb") do |file|
-          file.write("GIF89a")
-          file.truncate(embed::THUMBNAIL_MAX_BODY + 1)
-        end
-        assert_nil embed.cached_thumbnail(digest)
-        refute embed.cache_thumbnail!(url, fetch: ->(_) { ["bad", "text/html"] })
-        refute embed.cache_thumbnail!(url, fetch: ->(_) { ["", "image/jpeg"] })
-        refute embed.cache_thumbnail!(url, fetch: ->(_) { ["<html>not an image</html>", "image/jpeg"] })
-        refute embed.cache_thumbnail!(url, fetch: ->(_) { ["GIF89a", "image/jpeg"] })
-        refute embed.cache_thumbnail!("https://example.com/x.jpg", fetch: ->(_) { flunk "unapproved host" })
-
-        bytes = "\xFF\xD8\xFF\xE0 fixture".b
-        assert embed.cache_thumbnail!(url, fetch: ->(_) { [bytes, "image/jpeg"] })
-        path, type = embed.cached_thumbnail(digest)
-        assert_equal "image/jpeg", type
-        assert_equal bytes, File.binread(path)
-        assert embed.cache_thumbnail!(url, fetch: ->(_) { flunk "cached image fetched again" })
-        assert_nil embed.cached_thumbnail("../#{digest}")
+  def test_the_thumbnail_cache_refuses_unknown_files_and_unverified_images
+    with_thumbnail_cache do |embed, url, digest, dir|
+      File.write(File.join(dir, "#{digest}.tmp"), "partial")
+      File.write(File.join(dir, "#{digest}.html"), "not an image")
+      File.symlink(File.join(dir, "#{digest}.html"), File.join(dir, "#{digest}.png"))
+      File.binwrite(File.join(dir, "#{digest}.jpg"), "corrupt jpeg")
+      assert_nil embed.cached_thumbnail(digest)
+      File.open(File.join(dir, "#{digest}.gif"), "wb") do |file|
+        file.write("GIF89a")
+        file.truncate(embed::THUMBNAIL_MAX_BODY + 1)
       end
+      assert_nil embed.cached_thumbnail(digest)
+      refute embed.cache_thumbnail!(url, fetch: ->(_) { ["bad", "text/html"] })
+      refute embed.cache_thumbnail!(url, fetch: ->(_) { ["", "image/jpeg"] })
+      refute embed.cache_thumbnail!(url, fetch: ->(_) { ["<html>not an image</html>", "image/jpeg"] })
+      refute embed.cache_thumbnail!(url, fetch: ->(_) { ["GIF89a", "image/jpeg"] })
+      refute embed.cache_thumbnail!("https://example.com/x.jpg", fetch: ->(_) { flunk "unapproved host" })
+    end
+  end
+
+  # A corrupt file already in the cache is replaced, not trusted.
+  def test_the_thumbnail_cache_stores_a_verified_image_once
+    with_thumbnail_cache do |embed, url, digest, dir|
+      File.binwrite(File.join(dir, "#{digest}.jpg"), "corrupt jpeg")
+      bytes = "\xFF\xD8\xFF\xE0 fixture".b
+      assert embed.cache_thumbnail!(url, fetch: ->(_) { [bytes, "image/jpeg"] })
+      path, type = embed.cached_thumbnail(digest)
+      assert_equal "image/jpeg", type
+      assert_equal bytes, File.binread(path)
+      assert embed.cache_thumbnail!(url, fetch: ->(_) { flunk "cached image fetched again" })
+      assert_nil embed.cached_thumbnail("../#{digest}")
     end
   end
 
@@ -357,6 +358,16 @@ def test_the_first_recognised_link_in_prose_or_editor_html_is_found
     end
 
     def body = @stubbed_body
+  end
+
+  # A YouTube thumbnail URL, its digest, and an empty cache directory the
+  # embed reads and writes instead of storage/.
+  def with_thumbnail_cache
+    embed = Shared::LinkEmbed
+    url = "https://i.ytimg.com/vi/example/hqdefault.jpg"
+    Dir.mktmpdir do |dir|
+      embed.stub(:thumbnail_cache_dir, Pathname.new(dir)) { yield embed, url, embed.thumbnail_digest(url), dir }
+    end
   end
 
   def with_outbound(answer)
