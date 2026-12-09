@@ -34,6 +34,10 @@ module Master
       - Apply every applicable core law. Surface laws only if this artifact is that surface.
       - Use the craft_sources mappings to review Ruby/Rails, prose, typography and design as applicable.
         Distinguish evidence of a violation from a stylistic preference; verify the affected behavior.
+      - REORDER coherent sections by purpose, authority, dependencies, reading flow or chronology.
+        Public contracts precede private mechanisms when safe. Preserve evaluation, dispatch,
+        configuration precedence, CSS cascade, migration and data order; never sort lines blindly.
+        Treat consequential reordering as semantic repair with the relevant verification.
       - Select transformations from principles.transformations in the constitution;
         prefer subtraction, absorption and recomposition to adding machinery.
       - SEAMLESS_INTEGRATION: inspect the natural owner, callers, tests and adjacent idioms.

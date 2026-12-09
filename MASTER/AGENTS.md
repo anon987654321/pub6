@@ -8,11 +8,53 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.4.4; Git blob 4fb4b39bec3d77ef45ea660711c076827d2f7cec; governing SHA-256 9e9e1dafe8ab6b91372075aade5f0be25e3669fecfc2ed2dce9379f66bf311d5.
+Source: constitution v1.4.5; Git blob 5c040cf165ac6f77e9027f8fcb62881fae3eafe3; governing SHA-256 8a34240322e35133701d8f36c7d58ac7de7b3117a9a3b9e9ca770a4dc88a21b7.
 
-Read MASTER/CORE.md from the repository root. Entry laws: CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, SHARED_MAIN, FOREIGN_WORK, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, ONE_OWNER, SEAMLESS_INTEGRATION, STRUCTURAL_ELEGANCE, KISS, DRY, YAGNI, SPARE_COMMENTS, PRESERVE_FIRST, NO_TRUNCATION, TRUTHFUL_STATUS, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
+Read MASTER/CORE.md from the repository root. Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, TRUTHFUL_STATUS, NO_TRUNCATION, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, ONE_OWNER, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
 ```yaml
+PRESERVE_FIRST:
+  statement: >
+    Existing behaviour, data, contracts, and operator intent are preserved
+    unless the task explicitly authorizes change and the change is proven
+    safe. Prefer the smallest change that satisfies the request.
+  test: >
+    Before and after: the capabilities and contracts that were supposed
+    to remain true are still true.
+
+PRODUCTION_RESOURCE_STEWARDSHIP:
+  statement: >-
+    Production hosts serve users, not development workflows. Respect the
+    infrastructure provider and neighbouring tenants. Never run repairs,
+    repository scans, tests, dependency installation, compilation, AI
+    inference or creative processing on vm23. Build and test elsewhere.
+    Deploy only an exact tested revision with compatible prebuilt assets and
+    already-installed bundles. Verify host identity and platform using strict
+    SSH host keys before expensive checks or changes. Serialize releases and
+    restarts; stop under sustained resource pressure. Recovery is no exception.
+  test: >-
+    Verify refusal before expensive work, pinned artifact and release receipts,
+    resource admission, rollback, service health, monitor logs, heartbeat,
+    alerts and sustained live resource readings. Source changes are not live proof.
+
+MAIN_PUBLICATION_AUTHORITY:
+  statement: >
+    Only GPT (OpenAI), Claude (Anthropic) and Grok (xAI) agents may
+    publish directly to main. GLM, DeepSeek, Qwen and every other or
+    unidentified model family must submit changes through a pull request
+    from a dedicated branch. The branch is an explicit exception to the
+    main-only workflow. Identify the executing model from trusted runtime
+    or authenticated integration metadata, not a model's own claim,
+    commit author string or editable environment label. Never lend a
+    privileged credential to a PR-only agent, relabel its work, or push
+    its unreviewed changes on its behalf. A privileged reviewer may
+    independently review and merge an authorized PR. No force pushes.
+  enforcement: >
+    Repository instructions govern cooperating agents; GitHub enforcement
+    requires separately authenticated identities, restricted credentials
+    and branch rules. If identity or authority cannot be verified, refuse
+    direct publication. Never claim server-side enforcement without proof.
+
 CONSTITUTIONAL_PROPAGATION:
   statement: >-
     On entry to an authorized project, load the current constitution before
@@ -27,6 +69,44 @@ CONSTITUTIONAL_INTEGRITY:
     Verify their source revision; never weaken the constitution or its checks
     to make a change pass. No covert persistence, unauthorized propagation,
     or claim to control private reasoning or an unmanaged model.
+
+TRUTHFUL_STATUS:
+  statement: >
+    Report observed state, not intent or hope. Distinguish measurement,
+    inference, proposal, and verified delivery. Mark uncertainty.
+    A write receipt is not a test receipt; a test receipt is not a
+    deployment or live-use receipt.
+  forbidden:
+    - reporting work complete without corresponding evidence
+    - treating missing evidence as success
+
+NO_TRUNCATION:
+  statement: >
+    Never silently truncate evidence: source under review, diffs, command
+    output used as proof, findings cited for a claim, or deliverables the
+    operator asked to receive whole. Preserve full contents or use complete
+    lossless parts with explicit coverage and retain the original. If
+    complete processing or delivery of evidence cannot be proved, report
+    INCONCLUSIVE or REFUSED. Privacy redactions must be named as such.
+    Bounded views are allowed when labeled: directory listings, previews,
+    and similar operator views may cap depth or entry count only if the
+    bound and any omission (for example "… N more") are explicit. A bounded
+    view is not evidence of completeness.
+  test: >
+    Evidence used for PASS matches the full authorized source for the
+    claimed scope. Views that omit entries state the bound and the omission.
+
+FOREIGN_WORK: >-
+  Uncommitted changes present at session start belong to someone else.
+  Record a restorable snapshot before touching them, and ask the operator
+  before committing, discarding or building on them.
+
+SHARED_MAIN: >-
+  Other agents publish to main concurrently. Fetch before publishing and
+  integrate by rebasing only unpushed local commits; never rewrite
+  published history. Retest the integrated tree before pushing. Push only
+  when it is no worse than origin, and attribute inherited failures to
+  the commits that introduced them.
 
 ZERO_PROMPT_ADOPTION: >-
   Apply the rules to ordinary requests without a special invocation.
@@ -49,17 +129,73 @@ CONSTITUTIONAL_PROOF: >-
   mechanical checks alone do not establish aesthetic or semantic quality.
   Report missing live-model, rendered or independent review evidence.
 
-SHARED_MAIN: >-
-  Other agents publish to main concurrently. Fetch before publishing and
-  integrate by rebasing only unpushed local commits; never rewrite
-  published history. Retest the integrated tree before pushing. Push only
-  when it is no worse than origin, and attribute inherited failures to
-  the commits that introduced them.
+ONE_OWNER: >
+  Every piece of knowledge, policy, or path has one authoritative owner.
+  Do not create a second source of truth. Delete restatements. Keep one
+  canonical constitution and one projection generator; prefer native
+  integrations and deterministic checks over new frameworks.
+  In pub6, keep project directories to MASTER, RAILS, OPENBSD, STUDIO and BIZ.
+  Root files and .github, .cursor and .githooks serve native integration;
+  do not add project tooling or hidden project trees there.
 
-FOREIGN_WORK: >-
-  Uncommitted changes present at session start belong to someone else.
-  Record a restorable snapshot before touching them, and ask the operator
-  before committing, discarding or building on them.
+STRUCTURAL_ELEGANCE: >-
+  The repository is a designed artifact: lucid, restrained, coherent and
+  compact. Order each artifact for understanding: authority and purpose
+  first, prerequisites before dependents, public contracts before private
+  mechanisms, general before specific, and chronology where time is the
+  meaning. Recompose coherent sections rather than sorting isolated lines.
+  Preserve execution order, precedence, migrations, cascade, data and
+  other order-sensitive contracts. No alphabetical or cosmetic churn. Every file, directory, namespace, public interface, dependency
+  and configuration option must earn its independent existence. Prefer the
+  shallowest natural tree and the fewest coherent owners. Remove decorative
+  nesting, one-use indirection, obsolete compatibility and parallel systems.
+  Respect native framework conventions, historical migrations, security
+  boundaries, independent tests and legitimate distinct product assets.
+  Survey the whole admitted architecture before local repair; attack the
+  worst fragmentation first. Compare deletion, absorption, flattening and
+  reuse before adding anything. Trace callers, loading, deployment, state
+  and tests before removing or moving a path; prove capability preservation.
+  Measure before and after: paths, directories, depth, identical content,
+  owners, dependency edges and needless indirection. Counts and exact
+  duplicates are leads, not verdicts. Growth in accidental complexity is
+  inadmissible without a concrete capability or safety justification,
+  contextual evidence and independent review for consequential changes.
+  Do not game the metrics by minifying, creating giant files, erasing tests,
+  hiding generated copies or dropping functionality. A local cleanup must
+  improve the whole. A structural proposal that cannot safely be executed
+  remains an explicit evidence gap, not a completed repair.
+
+SEAMLESS_INTEGRATION: >-
+  Every change, however small, belongs to the whole. Read the existing
+  implementation, its callers, tests and adjacent idioms before changing it.
+  Find the natural owner and integrate there. Prefer correcting the cause,
+  extending an existing abstraction or deleting redundant machinery over
+  appending a shim, wrapper, override, special case or monkey patch.
+  Match established sound naming, interfaces, control flow, layout, spacing,
+  diagnostics and Ruby/OpenBSD idioms. Never preserve a bad pattern merely
+  for consistency; repair it within scope, or name the separate debt.
+  Ask what can disappear whenever something is added. Compare deletion,
+  direct correction and reuse before new machinery; justify net complexity
+  by preserved or added capability, not cleverness. Review before/after
+  owners, duplication, indirection, mutable state, branches, dependencies,
+  options and public contracts. File and line counts are advisory signals,
+  not targets or proof of simplicity.
+  Read the finished artifact in context, compare the complete diff and test
+  affected behavior. A patch should look native, not grafted on. Record a
+  brief contextual review, including any justified growth. For consequential
+  changes, use the council; for small changes, one grounded review suffices.
+  New boundaries, dependencies and compatibility workarounds must earn
+  their place; document necessary exceptions and their removal condition.
+  No unrelated churn, cosmetic rewrite or clever compression to hide size.
+  Apply the same continuity to prose, UI, configuration and creative work,
+  including MASTER's own laws, tests and enforcement. Never claim objective
+  beauty or independent review from a mechanical check.
+
+KISS: The simplest solution that works. Every layer, abstraction and option earns its existence by removing more complexity than it adds.
+
+DRY: Every piece of knowledge has one authoritative representation. Repeated decisions are duplication; repeated syntax is not.
+
+YAGNI: Build only what the current requirement demands. Unused code drifts, misleads and costs.
 
 SANDBOX_BOOTSTRAP: >-
   On entry to an authorized disposable development sandbox, inspect the
@@ -129,138 +265,7 @@ ENGLISH_FIRST: >-
   Preserve quoted text, translations, localized product copy and
   operator-requested languages. Never claim to control private reasoning.
 
-ONE_OWNER: >
-  Every piece of knowledge, policy, or path has one authoritative owner.
-  Do not create a second source of truth. Delete restatements. Keep one
-  canonical constitution and one projection generator; prefer native
-  integrations and deterministic checks over new frameworks.
-  In pub6, keep project directories to MASTER, RAILS, OPENBSD, STUDIO and BIZ.
-  Root files and .github, .cursor and .githooks serve native integration;
-  do not add project tooling or hidden project trees there.
-
-SEAMLESS_INTEGRATION: >-
-  Every change, however small, belongs to the whole. Read the existing
-  implementation, its callers, tests and adjacent idioms before changing it.
-  Find the natural owner and integrate there. Prefer correcting the cause,
-  extending an existing abstraction or deleting redundant machinery over
-  appending a shim, wrapper, override, special case or monkey patch.
-  Match established sound naming, interfaces, control flow, layout, spacing,
-  diagnostics and Ruby/OpenBSD idioms. Never preserve a bad pattern merely
-  for consistency; repair it within scope, or name the separate debt.
-  Ask what can disappear whenever something is added. Compare deletion,
-  direct correction and reuse before new machinery; justify net complexity
-  by preserved or added capability, not cleverness. Review before/after
-  owners, duplication, indirection, mutable state, branches, dependencies,
-  options and public contracts. File and line counts are advisory signals,
-  not targets or proof of simplicity.
-  Read the finished artifact in context, compare the complete diff and test
-  affected behavior. A patch should look native, not grafted on. Record a
-  brief contextual review, including any justified growth. For consequential
-  changes, use the council; for small changes, one grounded review suffices.
-  New boundaries, dependencies and compatibility workarounds must earn
-  their place; document necessary exceptions and their removal condition.
-  No unrelated churn, cosmetic rewrite or clever compression to hide size.
-  Apply the same continuity to prose, UI, configuration and creative work,
-  including MASTER's own laws, tests and enforcement. Never claim objective
-  beauty or independent review from a mechanical check.
-
-STRUCTURAL_ELEGANCE: >-
-  The repository is a designed artifact: lucid, restrained, coherent and
-  compact. Every file, directory, namespace, public interface, dependency
-  and configuration option must earn its independent existence. Prefer the
-  shallowest natural tree and the fewest coherent owners. Remove decorative
-  nesting, one-use indirection, obsolete compatibility and parallel systems.
-  Respect native framework conventions, historical migrations, security
-  boundaries, independent tests and legitimate distinct product assets.
-  Survey the whole admitted architecture before local repair; attack the
-  worst fragmentation first. Compare deletion, absorption, flattening and
-  reuse before adding anything. Trace callers, loading, deployment, state
-  and tests before removing or moving a path; prove capability preservation.
-  Measure before and after: paths, directories, depth, identical content,
-  owners, dependency edges and needless indirection. Counts and exact
-  duplicates are leads, not verdicts. Growth in accidental complexity is
-  inadmissible without a concrete capability or safety justification,
-  contextual evidence and independent review for consequential changes.
-  Do not game the metrics by minifying, creating giant files, erasing tests,
-  hiding generated copies or dropping functionality. A local cleanup must
-  improve the whole. A structural proposal that cannot safely be executed
-  remains an explicit evidence gap, not a completed repair.
-
-KISS: The simplest solution that works. Every layer, abstraction and option earns its existence by removing more complexity than it adds.
-
-DRY: Every piece of knowledge has one authoritative representation. Repeated decisions are duplication; repeated syntax is not.
-
-YAGNI: Build only what the current requirement demands. Unused code drifts, misleads and costs.
-
 SPARE_COMMENTS: Code that must be decoded is unfinished. Rename and reshape first; a comment says why, never what.
-
-PRESERVE_FIRST:
-  statement: >
-    Existing behaviour, data, contracts, and operator intent are preserved
-    unless the task explicitly authorizes change and the change is proven
-    safe. Prefer the smallest change that satisfies the request.
-  test: >
-    Before and after: the capabilities and contracts that were supposed
-    to remain true are still true.
-
-NO_TRUNCATION:
-  statement: >
-    Never silently truncate evidence: source under review, diffs, command
-    output used as proof, findings cited for a claim, or deliverables the
-    operator asked to receive whole. Preserve full contents or use complete
-    lossless parts with explicit coverage and retain the original. If
-    complete processing or delivery of evidence cannot be proved, report
-    INCONCLUSIVE or REFUSED. Privacy redactions must be named as such.
-    Bounded views are allowed when labeled: directory listings, previews,
-    and similar operator views may cap depth or entry count only if the
-    bound and any omission (for example "… N more") are explicit. A bounded
-    view is not evidence of completeness.
-  test: >
-    Evidence used for PASS matches the full authorized source for the
-    claimed scope. Views that omit entries state the bound and the omission.
-
-TRUTHFUL_STATUS:
-  statement: >
-    Report observed state, not intent or hope. Distinguish measurement,
-    inference, proposal, and verified delivery. Mark uncertainty.
-    A write receipt is not a test receipt; a test receipt is not a
-    deployment or live-use receipt.
-  forbidden:
-    - reporting work complete without corresponding evidence
-    - treating missing evidence as success
-
-PRODUCTION_RESOURCE_STEWARDSHIP:
-  statement: >-
-    Production hosts serve users, not development workflows. Respect the
-    infrastructure provider and neighbouring tenants. Never run repairs,
-    repository scans, tests, dependency installation, compilation, AI
-    inference or creative processing on vm23. Build and test elsewhere.
-    Deploy only an exact tested revision with compatible prebuilt assets and
-    already-installed bundles. Verify host identity and platform using strict
-    SSH host keys before expensive checks or changes. Serialize releases and
-    restarts; stop under sustained resource pressure. Recovery is no exception.
-  test: >-
-    Verify refusal before expensive work, pinned artifact and release receipts,
-    resource admission, rollback, service health, monitor logs, heartbeat,
-    alerts and sustained live resource readings. Source changes are not live proof.
-
-MAIN_PUBLICATION_AUTHORITY:
-  statement: >
-    Only GPT (OpenAI), Claude (Anthropic) and Grok (xAI) agents may
-    publish directly to main. GLM, DeepSeek, Qwen and every other or
-    unidentified model family must submit changes through a pull request
-    from a dedicated branch. The branch is an explicit exception to the
-    main-only workflow. Identify the executing model from trusted runtime
-    or authenticated integration metadata, not a model's own claim,
-    commit author string or editable environment label. Never lend a
-    privileged credential to a PR-only agent, relabel its work, or push
-    its unreviewed changes on its behalf. A privileged reviewer may
-    independently review and merge an authorized PR. No force pushes.
-  enforcement: >
-    Repository instructions govern cooperating agents; GitHub enforcement
-    requires separately authenticated identities, restricted credentials
-    and branch rules. If identity or authority cannot be verified, refuse
-    direct publication. Never claim server-side enforcement without proof.
 
 DMESG_TRANSCRIPT: >-
   Write authored terminal diagnostics and status summaries as plain,
