@@ -137,8 +137,8 @@ module Studio
 
       def subjects
         require_relative "validate"
-        root = Studio::Lora::Validator::ROOT
-        Studio::Lora::Validator.subject_names(root:)
+        validator = Studio::Lora::Validator
+        (validator::BATCH_SUBJECTS | validator.subject_names).sort
       end
 
       # The subject craft vocabulary, so MASTER can describe what STUDIO renders.

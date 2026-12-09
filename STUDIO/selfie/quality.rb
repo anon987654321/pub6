@@ -17,8 +17,8 @@ module Studio
     # Read-only photographic quality gate. It audits configuration, private
     # evaluation material and action-scoped consent; it never calls a provider.
     module Quality
-      ROOT = File.expand_path(__dir__).freeze
-      STANDARDS_PATH = File.join(ROOT, "training_standards.yml").freeze
+      ROOT = Validator::SUBJECTS
+      STANDARDS_PATH = Validator::STANDARDS_PATH
       STANDARD = YAML.safe_load_file(STANDARDS_PATH, permitted_classes: [], permitted_symbols: [], aliases: false).freeze
       GUIDES = Studio::Lora::Guides.load.freeze
       IMAGE_EXTENSIONS = %w[.jpg .jpeg .png .webp].freeze
@@ -408,11 +408,11 @@ module Studio
         names = if subject && !subject.to_s.empty?
                   [subject.to_s]
                 else
-                  Validator.subject_names(root: ROOT)
+                  (Validator::BATCH_SUBJECTS | Validator.subject_names(root: ROOT)).sort
                 end
         subjects = names.map do |name|
           subject_report(name)
-        rescue Error => error
+        rescue Error, ArgumentError => error
           { "subject" => name, "state" => "BLOCKED", "detail" => error.message, "provider_calls" => 0 }
         end
         scene_design = audit_scene_design

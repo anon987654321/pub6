@@ -368,8 +368,9 @@ class TestStudioLoraTrainingRunner < Minitest::Test
     assert_equal root, runner.instance_variable_get(:@validator).instance_variable_get(:@root)
   end
 
-  def test_all_three_subjects_are_the_default_batch
-    assert_equal %w[johann ragnhild merethe], Studio::Lora::Training::SUBJECTS
+  def test_declared_subjects_are_the_default_batch
+    assert_equal %w[johann jorgen merethe ragnhild wenche], Studio::Lora::Training::SUBJECTS
+    assert_same Studio::Lora::Validator::BATCH_SUBJECTS, Studio::Lora::Training::SUBJECTS
   end
 
   def test_canonical_final_render_count_matches_the_four_portrait_release

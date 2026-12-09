@@ -15,6 +15,9 @@ module Studio
       SUBJECTS = File.join(ROOT, "lora").freeze
       TRAINING_STANDARD = YAML.safe_load_file(STANDARDS_PATH, permitted_classes: [], permitted_symbols: [], aliases: false).freeze
       SUBJECT_NAME = /\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/.freeze
+      # The declared batch is not consent. All paid paths still require their
+      # action-specific private preflight, even for a configured subject.
+      BATCH_SUBJECTS = TRAINING_STANDARD.fetch("batch_subjects").map(&:freeze).freeze
       SUBJECT_MARKERS = %w[train.yaml subject.env subject.env.example prepare.rb].freeze
 
       def self.subject_directory?(path)
@@ -475,10 +478,7 @@ if $PROGRAM_NAME == __FILE__
   wizard = Studio::Interactive.new
   if ARGV.empty? && wizard.tty?
     # No arguments in a terminal: ask, rather than require a remembered flag.
-    subjects = Dir.children(Studio::Lora::Validator::SUBJECTS).select do |name|
-      Studio::Lora::Validator::SUBJECT_NAME.match?(name) &&
-        File.directory?(File.join(Studio::Lora::Validator::ROOT, name))
-    end.sort
+    subjects = Studio::Lora::Validator.subject_names
     choice = wizard.choose("Which subject?", [["All subjects", :all], *subjects.map { |s| [s, s] }])
     options[:subject] = choice unless choice == :all
     options[:json] = wizard.confirm("Print the full JSON report?", default: false)

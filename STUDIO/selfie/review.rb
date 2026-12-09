@@ -18,7 +18,7 @@ require_relative "../postpro/lib/quality_analyzer"
 module Studio
   module Lora
     module Review
-      SUBJECTS = %w[johann ragnhild merethe].freeze
+      SUBJECTS = Validator::BATCH_SUBJECTS
       IMAGE_EXTENSIONS = %w[jpg jpeg png webp].freeze
       RENDER_COUNT = 4
       TILE_WIDTH = 420

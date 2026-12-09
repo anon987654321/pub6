@@ -12,6 +12,7 @@ require "tempfile"
 require_relative "../repligen/output_paths"
 require_relative "../repligen/subprocess"
 require_relative "consent"
+require_relative "validate"
 require_relative "selfie_series"
 
 module Studio
@@ -20,7 +21,7 @@ module Studio
     # The stills use the existing heavy Postpro path; the assembled film then
     # receives one coherent house-stock motion grade and a Dilla music bed.
     class SelfieFilm
-      SUBJECTS = %w[johann ragnhild merethe].freeze
+      SUBJECTS = Validator::BATCH_SUBJECTS
       DEFAULT_COUNT = 10
       MAX_COUNT = 12
       WIDTH = 720
@@ -362,7 +363,7 @@ if $PROGRAM_NAME == __FILE__
   options = { subjects: Studio::Lora::SelfieFilm::SUBJECTS, count: Studio::Lora::SelfieFilm::DEFAULT_COUNT }
   OptionParser.new do |parser|
     parser.banner = "usage: ruby STUDIO/selfie/selfie_film.rb [--all | --subject NAME] [--count N] [--engine MODEL] [--inference-profile PROFILE]"
-    parser.on("--all", "render all three authorised subjects (default)") { options[:subjects] = Studio::Lora::SelfieFilm::SUBJECTS }
+    parser.on("--all", "render the configured batch after subject consent checks (default)") { options[:subjects] = Studio::Lora::SelfieFilm::SUBJECTS }
     parser.on("--subject NAME", "render one named subject") { |value| options[:subjects] = [value] }
     parser.on("--count N", Integer, "number of stills per subject (1..12; default 10)") { |value| options[:count] = value }
     parser.on("--engine MODEL", "optional configured Replicate still engine") { |value| options[:engine] = value }

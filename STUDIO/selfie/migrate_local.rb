@@ -8,6 +8,7 @@ require "open3"
 require "optparse"
 require "pathname"
 require_relative "consent"
+require_relative "validate"
 
 module Studio
   module Lora
@@ -25,7 +26,7 @@ module Studio
         studio/lora
         studio/selfie/training
       ].freeze
-      SUBJECTS = %w[johann ragnhild merethe].freeze
+      SUBJECTS = Validator::BATCH_SUBJECTS
       IMAGE_EXTENSIONS = %w[.jpg .jpeg .png .webp].freeze
       MAX_FILE_BYTES = 50 * 1024 * 1024
 

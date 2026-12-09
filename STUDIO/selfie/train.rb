@@ -19,7 +19,7 @@ module Studio
   module Lora
     module Training
       ROOT = File.expand_path(__dir__).freeze
-      SUBJECTS = %w[johann ragnhild merethe].freeze
+      SUBJECTS = Validator::BATCH_SUBJECTS
       STANDARD_PATH = File.join(ROOT, "training_standards.yml").freeze
       STANDARD = YAML.safe_load_file(
         STANDARD_PATH, permitted_classes: [], permitted_symbols: [], aliases: false
@@ -590,7 +590,7 @@ module Studio
         options = { subjects: SUBJECTS, timeout: DEFAULT_TIMEOUT, approve_spend_usd: nil }
         OptionParser.new do |parser|
           parser.banner = "Usage: ruby STUDIO/selfie/train.rb [--all | --subject NAME] --approve-spend-usd USD [--timeout SECONDS]"
-          parser.on("--all", "preflight and train Johann, Ragnhild and Merethe sequentially") { options[:subjects] = SUBJECTS }
+          parser.on("--all", "preflight and train the declared batch sequentially") { options[:subjects] = SUBJECTS }
           parser.on("--subject NAME", "train one subject after its full private preflight") { |value| options[:subjects] = [value] }
           parser.on("--approve-spend-usd USD", "required total spend ceiling for this batch") { |value| options[:approve_spend_usd] = value }
           parser.on("--timeout SECONDS", Integer, "maximum wait per training, further limited by the approved budget") { |value| options[:timeout] = value }

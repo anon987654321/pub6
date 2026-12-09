@@ -1,5 +1,6 @@
 ---
 schema: 1
+batch_subjects: [johann, jorgen, merethe, ragnhild, wenche]
 replicate:
   trainer: replicate/fast-flux-trainer
   version: "080f17375c73ef43e1009da9d560ab5f935176c61a0c7a88866c8b8387057675"
