@@ -42,7 +42,7 @@ class TestWeb < Minitest::Test
 
   def request(method = "POST", path = "/turn", text: "/status", session: nil, turn_id: nil, cursor: nil, **overrides)
     payload = { text: text, session: session }
-    payload[:turn_id] = turn_id if turn_id
+    payload[:turn_id] = turn_id unless turn_id.nil?
     payload[:cursor] = cursor unless cursor.nil?
     body = JSON.generate(payload)
     headers = {
