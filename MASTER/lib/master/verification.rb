@@ -56,7 +56,10 @@ module Master
       # Evaluate every independent suite even when an earlier one fails.
       results = entries.uniq.map { |entry| verify(*entry) }
       ui_apps.each { |directory, _, _| results << verify_system(directory) }
-      results.concat(verify_openbsd(files))
+      native = verify_openbsd(files)
+      results.concat(native)
+      # Another product suite cannot certify an unverified host-image scope.
+      results << false if roots.include?("OPENBSD") && native.empty?
       results.all?
     end
 
@@ -73,7 +76,7 @@ module Master
                     .select { |directory, _, _| files.any? { |path| system_scope?(path, directory) } }
       entries += ui_apps.map { |directory, _, marker| [directory, RAILS_ASSET_BUILD, marker] }
       entries += apps
-      if entries.empty?
+      if entries.empty? && !roots.include?("OPENBSD")
         local = LOCAL.find { |directory, _, marker| present?(directory, marker) }
         entries = [local].compact
       end

@@ -43,10 +43,21 @@ class TestVerification < Minitest::Test
 
   def test_openbsd_source_without_a_product_suite_is_not_substituted
     Dir.mktmpdir do |dir|
+      File.write(File.join(dir, "Rakefile"), "")
       tools = Object.new
       tools.define_singleton_method(:run_verification) { |_argv, directory:| flunk("ran #{directory}") }
       verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
       refute verifier.run(%w[OPENBSD/README.md])
+    end
+  end
+
+  def test_mixed_scope_cannot_certify_unverified_openbsd_prose
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "MASTER"))
+      File.write(File.join(dir, "MASTER/Rakefile"), "")
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) { |_, directory:| directory == "MASTER" }
+      refute Master::Verification.new(root: dir, tools: tools, log: quiet_log).run(%w[MASTER/a.rb OPENBSD/README.md])
     end
   end
 
