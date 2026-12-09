@@ -153,7 +153,7 @@ module Master
     end
 
     def call(env)
-      fields = %w[host origin authorization transfer-encoding].to_h do |name|
+      fields = %w[host origin authorization transfer-encoding x-master-upstream].to_h do |name|
         [name, env["HTTP_#{name.upcase.tr('-', '_')}"]]
       end
       fields["content-type"] = env["CONTENT_TYPE"]
@@ -260,6 +260,7 @@ module Master
     def turn(request, response)
       return json(response, 403, error: "invalid origin") unless request["origin"] == @origin
       return json(response, 401, error: "access token required") unless authorized?(request["authorization"])
+      return json(response, 403, error: "upstream chaining refused") if @upstream && request["x-master-upstream"]
       return json(response, 415, error: "JSON required") unless request["content-type"] == "application/json"
 
       return json(response, 413, error: "request exceeds limit or has no fixed length") unless valid_length?(request)
