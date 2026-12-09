@@ -1,0 +1,10 @@
+<ul>
+  <% order.order_items.each do |line| %>
+    <li>
+      <%= line.quantity %> × <%= line.historical_name? ? line.receipt_name : t("takeaway.legacy_receipt_name", name: line.receipt_name) %>
+      <% if line.selected_options.any? %>
+        <p><%= line.selected_options.map { |option| option.fetch("name") }.to_sentence %></p>
+      <% end %>
+    </li>
+  <% end %>
+</ul>
