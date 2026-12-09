@@ -100,21 +100,24 @@ module Master
   class Ledger
     attr_reader :receipts
 
-    def initialize(dir: nil, resume: false)
+    def initialize(dir: nil, resume: false, read_only: false)
       @receipts = []
+      @read_only = read_only
       @path = dir && File.join(File.expand_path(dir), "receipts.jsonl")
       if @path
-        FileUtils.mkdir_p(File.dirname(@path), mode: 0o700)
+        FileUtils.mkdir_p(File.dirname(@path), mode: 0o700) unless read_only
         stat = File.lstat(File.dirname(@path))
         unless stat.directory? && stat.uid == Process.euid && (stat.mode & 0o077).zero?
           raise ArgumentError, "receipt state directory must be private"
         end
       end
       @durable = resume
-      load_receipts if resume && @path && (File.exist?(@path) || File.symlink?(@path))
+      load_receipts if @path && (read_only || resume && (File.exist?(@path) || File.symlink?(@path)))
     end
 
     def record(**fields)
+      raise ArgumentError, "receipt journal is read-only" if @read_only
+
       # Defer a Ruby interrupt across the durable append and in-memory ID update.
       Thread.handle_interrupt(Interrupt => :never) do
         receipt = Receipt.new(id: "r#{@receipts.size + 1}", at: Time.now.utc.iso8601, **fields)

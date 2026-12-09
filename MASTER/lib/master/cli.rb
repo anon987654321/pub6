@@ -40,6 +40,7 @@ module Master
         browse URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N] observe public pages
         photo-review PNG PNG ... compare explicitly selected local photographs
         capture RAILS/APP [--limit N] crawl and photograph an app for the screen council; no model
+        council [last|rN] [proposals|critiques|synthesis|evidence] [--session|--mission ID] inspect recorded reviews; no inference
         council-tally BALLOTS.json qualify candidates: a measured cause, two KEEP and no REJECT
         probe URL SELECTOR ... [--width N] [--theme dark|light] measure elements and the rules that style them, locally
         grep REGEX [PATH ...] search tracked text files in Ruby, bounded and counted
@@ -102,7 +103,7 @@ module Master
 
     DIRECT_COMMANDS = {
       "prompt" => :show_prompt, "law" => :law, "agent-contracts" => :agent_contracts,
-      "sandbox" => :sandbox, "photo-review" => :photo_review
+      "sandbox" => :sandbox, "photo-review" => :photo_review, "council" => :council_report
     }.freeze
     OFFLINE_COMMANDS = ((FINISHED_COMMANDS.keys - %w[fix resume]) + DIRECT_COMMANDS.keys + %w[help -h --help]).freeze
 
@@ -112,7 +113,7 @@ module Master
       "status" => :shared, "help" => :shared, "new" => :shared,
       "quit" => :shared, "exit" => :shared,
       "listen" => :surface, "tts" => :surface, "stop" => :surface, "clear" => :surface,
-      "ask" => :native, "auth" => :native, "chime" => :native
+      "ask" => :native, "auth" => :native, "chime" => :native, "council" => :native
     }.freeze
     BROWSER_COMMAND_SYNTAX = {
       "prompt" => "/prompt [--full]", "law" => "/law [ID ...]",
@@ -141,6 +142,11 @@ module Master
     end
 
     def resume(paths) = fix(paths, resume_only: true)
+
+    def council_report(args)
+      require_relative "council_report"
+      CouncilReport.new(base: state_dir, root: @root, session: @ledger, env: @env, io: @io).run(args)
+    end
 
     def mobile(args)
       require_relative "mobile"
