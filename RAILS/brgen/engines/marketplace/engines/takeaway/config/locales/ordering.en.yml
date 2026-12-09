@@ -1,6 +1,11 @@
 ---
 en:
   takeaway:
+    kitchen_board: "Kitchen orders"
+    kitchen_refresh_note: "Reload to check for new orders. Payment status and order status are separate."
+    kitchen_empty: "No orders in this lane."
+    kitchen_more: "More orders in this lane."
+    print_ticket: "Printable kitchen ticket"
     customize: "Customize"
     options_hint: "Choose up to one sauce. Choices apply to every portion of this dish."
     options_allergens: "Ask the kitchen about allergens in extras."
