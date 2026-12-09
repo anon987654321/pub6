@@ -41,8 +41,18 @@ class Takeaway::MenuItemsController < Takeaway::BaseController
   end
 
   def destroy
-    @restaurant.menu_items.find(params[:id]).destroy
-    redirect_to restaurant_path(@restaurant)
+    item = @restaurant.menu_items.find(params[:id])
+    if Takeaway::OrderItem.exists?(menu_item_id: item.id)
+      item.update!(available: false)
+      redirect_to restaurant_path(@restaurant), notice: t("takeaway.menu_item_archived")
+    else
+      item.destroy!
+      redirect_to restaurant_path(@restaurant)
+    end
+  rescue ActiveRecord::InvalidForeignKey
+    # An order may have arrived between the reference check and deletion.
+    item.update!(available: false)
+    redirect_to restaurant_path(@restaurant), notice: t("takeaway.menu_item_archived")
   end
 
   private
