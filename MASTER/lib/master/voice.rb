@@ -64,8 +64,8 @@ module Master
     def self.transcription_tools(env, io)
       recorder = "rec" if on_path?("rec", env)
       binary = %w[whisper-cli whisper-cpp].find { |name| on_path?(name, env) }
-      model = env["MASTER_WHISPER_MODEL"] || File.join(Dir.home, ".local/share/master/ggml-base.en.bin")
-      return [recorder, binary, model] if recorder && binary && File.file?(model) && File.readable?(model)
+      model = whisper_model(env)
+      return [recorder, binary, model] if recorder && binary && model && File.file?(model) && File.readable?(model)
 
       Log.out("voice", "INCONCLUSIVE: local SoX rec, whisper.cpp and model required", io: io)
       nil
@@ -84,11 +84,32 @@ module Master
 
     def self.transcribe_audio(dir, audio, binary, model, runner)
       output = File.join(dir, "transcript")
-      _, code = runner.capture([binary, "-m", File.expand_path(model), "-f", audio, "-l", "en",
+      _, code = runner.capture([binary, "-m", File.expand_path(model), "-f", audio, "-l", whisper_language(model),
                                 "-nt", "-otxt", "-of", output], cwd: dir, timeout: 90)
       transcript = File.read("#{output}.txt", encoding: "UTF-8").strip if code.zero? && File.file?("#{output}.txt")
       transcript if transcript && transcript.valid_encoding? && !transcript.empty?
     end
+
+    # Lightest installed whisper.cpp model first; the operator's choice wins.
+    WHISPER_MODELS = %w[ggml-base.en.bin ggml-base.bin ggml-small.en.bin ggml-small.bin].freeze
+
+    def self.whisper_model(env)
+      return env["MASTER_WHISPER_MODEL"] if env["MASTER_WHISPER_MODEL"]
+
+      home = env["HOME"] || Dir.home
+      dirs = %w[.local/share/master .local/share/whisper].map { |dir| File.join(home, dir) }
+      WHISPER_MODELS.product(dirs).map { |name, dir| File.join(dir, name) }.find { |path| File.file?(path) }
+    end
+
+    # Boot transcript: what /listen will use, or nil; reads nothing aloud.
+    def self.microphone(env)
+      binary = %w[whisper-cli whisper-cpp].find { |name| on_path?(name, env) }
+      model = whisper_model(env)
+      "#{binary} #{File.basename(model, '.bin').delete_prefix('ggml-')}, /listen" if on_path?("rec", env) && binary && model && File.file?(model)
+    end
+
+    # An English-only model is told so; a multilingual one hears Norwegian too.
+    def self.whisper_language(model) = File.basename(model).include?(".en.") ? "en" : "auto"
 
     def self.on_path?(command, env)
       env.fetch("PATH", "").split(File::PATH_SEPARATOR).any? { |dir| File.executable?(File.join(dir, command)) }

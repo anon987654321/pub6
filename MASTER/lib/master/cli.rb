@@ -513,6 +513,7 @@ module Master
       @io.puts "law0 at master0: #{Law.all.size} detectors"
       @io.puts "model0 at master0: #{plain_terminal(model_line)}"
       @io.puts "voice0 at master0: #{@voice ? @voice.engine : 'off'}"
+      @io.puts "mic0 at master0: #{plain_terminal(Voice.microphone(@env) || 'off')}"
       repair_status
       elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - @boot_started) * 1000).round
       @io.puts "root on #{plain_terminal(File.basename(@root))}#{@revision ? " (#{plain_terminal(@revision)})" : ""} boot #{elapsed}ms"

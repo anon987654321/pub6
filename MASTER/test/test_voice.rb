@@ -65,6 +65,23 @@ class TestVoice < Minitest::Test
     end
   end
 
+  def test_an_installed_whisper_model_is_found_by_convention
+    Dir.mktmpdir do |home|
+      assert_nil Master::Voice.whisper_model("HOME" => home)
+      shared = File.join(home, ".local/share/whisper")
+      FileUtils.mkdir_p(shared)
+      File.write(File.join(shared, "ggml-small.bin"), "m")
+      File.write(File.join(shared, "ggml-base.bin"), "m")
+      assert_equal File.join(shared, "ggml-base.bin"), Master::Voice.whisper_model("HOME" => home), "the lighter model wins"
+      assert_equal "/explicit.bin", Master::Voice.whisper_model("HOME" => home, "MASTER_WHISPER_MODEL" => "/explicit.bin")
+    end
+  end
+
+  def test_a_multilingual_model_detects_the_spoken_language
+    assert_equal "auto", Master::Voice.whisper_language("/m/ggml-base.bin")
+    assert_equal "en", Master::Voice.whisper_language("/m/ggml-base.en.bin")
+  end
+
   def test_technical_speech_preserves_written_transcript_and_uses_selected_language
     text = "Version v4.0.5, 2 GB and 3/4 tests."
     original = text.dup

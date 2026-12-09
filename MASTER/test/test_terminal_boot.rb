@@ -79,6 +79,7 @@ class TestTerminalBoot < Minitest::Test
     assert_includes @output.string, "ruby0 at master0:"
     assert_includes @output.string, "model0 at master0: scripted:test"
     assert_includes @output.string, "root on pub6 ("
+    assert_includes @output.string, "mic0 at master0: off"
     assert_includes @output.string, "pub6/MASTER main [test] $ "
     assert_includes @output.string, "Hello."
     assert_operator @output.string.index("root on pub6"), :<, @output.string.index("pub6/MASTER main")
