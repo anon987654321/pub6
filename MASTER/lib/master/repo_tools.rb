@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require "pathname"
 
 module Master
   # Two shell chores this tree forbids doing with grep and friends, done in
@@ -17,6 +18,28 @@ module Master
       raise ArgumentError, "git ls-files failed in #{root}" unless status.success?
 
       out.split("\0").reject { |path| path.match?(/\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|pdf|zip|gz|sqlite3?|db)\z/i) }
+    end
+
+    # Paths as an operator types them, relative to where they stand, or else
+    # to the root. A path found in neither raises rather than matching
+    # nothing, so a mistyped path never reads as a clean search.
+    def pathspecs(root, paths, cwd: Dir.pwd)
+      top = File.realpath(root)
+      paths.map do |path|
+        next path if path.match?(/[*?\[]/)
+
+        here = File.expand_path(path, cwd)
+        if File.exist?(here)
+          relative = Pathname(File.realpath(here)).relative_path_from(Pathname(top)).to_s
+          raise ArgumentError, "#{path} lies outside #{root}" if relative.start_with?("..")
+
+          relative
+        elsif File.exist?(File.join(top, path))
+          path
+        else
+          raise ArgumentError, "no such path: #{path}"
+        end
+      end
     end
 
     # Matching lines as "path:line: text", at most limit of them; the count of

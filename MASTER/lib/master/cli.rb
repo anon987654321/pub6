@@ -232,9 +232,20 @@ module Master
       return unless state
 
       phase = state.fetch("phase")
-      detail = phase == "finished" ? "last repair #{state.fetch("status")}" : "last checkpoint #{phase}; not proof of a live process"
-      detail += " after #{state.fetch('interrupted_phase')}" if phase == "interrupted"
-      detail += " at #{state['head'].to_s[0, 7]}" unless state["head"].to_s.empty?
+      head = state["head"].to_s
+      at = head.empty? ? "" : " at #{head[0, 7]}"
+      if phase == "finished"
+        detail = "last repair #{state.fetch("status")}#{at}"
+      else
+        detail = "unfinished repair#{at}, last checkpoint #{phase}"
+        detail += " after #{state.fetch('interrupted_phase')}" if phase == "interrupted"
+        # RepairJournal#resume refuses another HEAD, and so does every new /fix.
+        detail += if @revision && !head.empty? && !head.start_with?(@revision)
+                    "; HEAD has moved, so /fix and /resume refuse until it is reviewed in #{File.join(state_dir, 'repair')}"
+                  else
+                    "; /resume continues it"
+                  end
+      end
       Log.out("fix", plain_terminal(detail), io: @io)
     rescue RepairJournal::Error, KeyError => e
       Log.out("fix", "INCONCLUSIVE #{e.message}", io: @io)

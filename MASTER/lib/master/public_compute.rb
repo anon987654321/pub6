@@ -25,7 +25,11 @@ module Master
       "glm" => ["zcode", nil, %w[login]]
     }.freeze
     GREETINGS = /\A(?:hello|hi|hey|good morning|good evening|hei|hallo)[!.?]*\z/i
-    SYSTEM = "You are a concise conversational assistant. Answer the public message directly. Do not request local files, secrets or tool access."
+    # Each route sees one message by design, so the model must not pretend
+    # a conversation began with it.
+    SYSTEM = "You are a concise conversational assistant. Each message reaches you alone: " \
+             "you cannot see earlier turns, so say so when asked about them. " \
+             "Answer the public message directly. Do not request local files, secrets or tool access."
 
     attr_reader :label, :routes
 

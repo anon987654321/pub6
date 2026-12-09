@@ -31,6 +31,18 @@ class TestRepoTools < Minitest::Test
     assert_equal 1, more
   end
 
+  def test_paths_resolve_where_the_operator_stands_then_at_the_root
+    city = File.join(@dir, "RAILS/city")
+    assert_equal ["RAILS/city/test"], Master::RepoTools.pathspecs(@dir, ["test"], cwd: city)
+    assert_equal ["RAILS/town"], Master::RepoTools.pathspecs(@dir, ["RAILS/town"], cwd: city)
+    assert_equal ["*.txt"], Master::RepoTools.pathspecs(@dir, ["*.txt"], cwd: city)
+  end
+
+  def test_a_missing_or_outside_path_refuses_rather_than_matching_nothing
+    assert_raises(ArgumentError) { Master::RepoTools.pathspecs(@dir, ["nowhere"], cwd: @dir) }
+    assert_raises(ArgumentError) { Master::RepoTools.pathspecs(@dir, [".."], cwd: @dir) }
+  end
+
   def test_a_change_selects_tests_only_in_apps_that_can_see_it
     found = Master::RepoTools.affected(@dir, ["RAILS/city/app/models/category.rb"])
     assert_equal ["bin/rails", "test", "test/models/category_test.rb"], found.fetch("RAILS/city")

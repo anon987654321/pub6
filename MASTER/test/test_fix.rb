@@ -879,6 +879,23 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_boot_says_whether_an_unfinished_repair_can_resume
+    Dir.mktmpdir do |state|
+      Master::RepairJournal.new(root: @dir, base: state).run(["a.rb"]) do |journal, _ledger|
+        journal.pause("fixture paused")
+        Master::Result.new(status: "INCONCLUSIVE", reason: "fixture paused", reply: "")
+      end
+      head = Master::RepairJournal.current(base: state).fetch("head")
+      { head[0, 7] => "/resume continues it", "0000000" => "HEAD has moved, so /fix and /resume refuse" }.each do |revision, advice|
+        out = StringIO.new
+        booted = Master::CLI.new(io: out, root: @dir, provider: nil, env: {}, voice: nil, state_dir: state)
+        booted.instance_variable_set(:@revision, revision)
+        booted.send(:repair_status)
+        assert_match(/\Afix0: unfinished repair at #{head[0, 7]}, last checkpoint [^;]+; #{Regexp.escape(advice)}/, out.string)
+      end
+    end
+  end
+
   def assert_preflight_failed(checkpoint)
     assert_equal "interrupted", checkpoint.fetch("phase")
     assert_equal "model preflight", checkpoint.fetch("interrupted_phase")

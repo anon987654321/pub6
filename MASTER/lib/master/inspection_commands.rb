@@ -85,7 +85,7 @@ module Master
       pattern, *paths = args
       return Result.new(status: "REFUSED", reason: "grep needs a pattern", reply: "") if pattern.to_s.empty?
 
-      hits, more = RepoTools.grep(@root, pattern, paths)
+      hits, more = RepoTools.grep(@root, pattern, RepoTools.pathspecs(@root, paths))
       hits.each { |hit| @io.puts hit }
       Log.out("grep", "#{more} more matches not shown; narrow the pattern or the paths", io: @io) if more.positive?
       Result.new(status: "PASS", reply: "", reason: "#{hits.size + more} matches")
