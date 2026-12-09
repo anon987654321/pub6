@@ -226,7 +226,16 @@ module Master
     def self.dependency_structure(structure, identities)
       inventory = identities.to_h
       missing = []
-      edges = structure.flat_map do |path, observed|
+      edges = dependency_edges(structure, inventory, missing)
+      graph = structure.keys.to_h { |path| [path, []] }
+      edges.each { |from, to| (graph[from] ||= []) << to; graph[to] ||= [] }
+      { local_dependencies: edges, dependency_cycles: dependency_cycles(graph), late_requires: late_requires(structure),
+        method_clones: method_clones(structure), missing_local_dependencies: missing.uniq.sort,
+        unparsed_ruby: structure.reject { |_, observed| observed.fetch(:parsed) }.keys.sort }
+    end
+
+    def self.dependency_edges(structure, inventory, missing)
+      structure.flat_map do |path, observed|
         observed.fetch(:requires).filter_map do |_, name, _|
           relative = Pathname.new(File.join(File.dirname(path), name)).cleanpath.to_s
           targets = [relative, "#{relative}.rb"]
@@ -239,17 +248,18 @@ module Master
           end
         end
       end.uniq.sort
-      graph = structure.keys.to_h { |path| [path, []] }
-      edges.each { |from, to| (graph[from] ||= []) << to; graph[to] ||= [] }
-      cycles = TSort.strongly_connected_components(graph.method(:each_key), ->(node, &block) { graph.fetch(node).each(&block) })
-                    .select { |group| group.size > 1 || graph.fetch(group.first).include?(group.first) }
-                    .map(&:sort).sort
-      late = structure.flat_map do |path, observed|
+    end
+
+    def self.dependency_cycles(graph)
+      TSort.strongly_connected_components(graph.method(:each_key), ->(node, &block) { graph.fetch(node).each(&block) })
+           .select { |group| group.size > 1 || graph.fetch(group.first).include?(group.first) }
+           .map(&:sort).sort
+    end
+
+    def self.late_requires(structure)
+      structure.flat_map do |path, observed|
         observed.fetch(:late).map { |kind, name, line| [path, line, kind, name] }
       end.sort
-      { local_dependencies: edges, dependency_cycles: cycles, late_requires: late, method_clones: method_clones(structure),
-        missing_local_dependencies: missing.uniq.sort,
-        unparsed_ruby: structure.reject { |_, observed| observed.fetch(:parsed) }.keys.sort }
     end
 
     def self.architecture_counts(observation)

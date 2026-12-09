@@ -409,7 +409,10 @@ class TestAgent < Minitest::Test
     assert_equal "INCONCLUSIVE", session.run("review", scope: @dir).status
     receipt = @ledger.receipts.find { |r| r.tool == "council" }
     assert receipt.ok
-    result = JSON.parse(receipt.output)
+    assert_council_receipt(JSON.parse(receipt.output), provider)
+  end
+
+  def assert_council_receipt(result, provider)
     assert_equal 1, result.fetch("distinct_models")
     assert provider.requests.any? { |request| request[:history].any? { |entry| entry[:text].to_s.include?(Master::Council::SUBTRACTIVE_REVIEW) } }
     assert_equal 12, result.fetch("proposals").values.flatten.size
