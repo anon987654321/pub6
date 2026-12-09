@@ -234,9 +234,5 @@ end
 if $PROGRAM_NAME == __FILE__
   abort "pf_policy: REFUSED production host" if Master::ProductionHost.detected?
   result = Deploy::PfPolicyCheck.run
-  unless result.ok?
-    warn result.failures.join("\n")
-    exit 1
-  end
-  puts "pf-policy: tracked ruleset invariants passed"
+  exit result.render_exit_code("pf-policy: tracked ruleset invariants passed")
 end

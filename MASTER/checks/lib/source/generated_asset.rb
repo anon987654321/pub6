@@ -265,5 +265,5 @@ end
 if $PROGRAM_NAME == __FILE__
   abort "generated_asset: REFUSED production host" if Master::ProductionHost.detected?
   result = Deploy::GeneratedAssetCheck.run
-  exit({ passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(result.render("generated_asset: checked fleet assets")))
+  exit result.render_exit_code("generated_asset: checked fleet assets")
 end

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../../support/check_result"
+require_relative "../../../lib/master/production_host"
 
 module Deploy
   class PhantomForeignKeysCheck
@@ -49,6 +50,7 @@ module Deploy
 end
 
 if $PROGRAM_NAME == __FILE__
+  abort "phantom_foreign_keys: REFUSED production host" if Master::ProductionHost.detected?
   result = Deploy::PhantomForeignKeysCheck.run
-  exit({ passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(result.render("phantom_foreign_keys: source checks passed")))
+  exit result.render_exit_code("phantom_foreign_keys: source checks passed")
 end

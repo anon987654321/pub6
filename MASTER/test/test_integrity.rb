@@ -3,9 +3,42 @@
 require "minitest/autorun"
 require "tmpdir"
 require "stringio"
+require "open3"
 require_relative "../checks/integrity"
 
 class IntegrityTest < Minitest::Test
+  def test_leaf_exit_codes_render_all_outcomes
+    previous = ENV.delete("CHECK_STRICT_INCONCLUSIVE")
+    result = Deploy::CheckResult.new.checked!
+    output, = capture_io { assert_equal 0, result.render_exit_code("source checks passed") }
+    assert_includes output, "source checks passed"
+
+    result = Deploy::CheckResult.new.inconclusive!("nothing read")
+    output, errors = capture_io { assert_equal 3, result.render_exit_code("source checks passed") }
+    refute_includes output, "source checks passed"
+    assert_includes errors, "nothing read"
+    capture_io { assert_nil result.report!("legacy") }
+
+    ENV["CHECK_STRICT_INCONCLUSIVE"] = "1"
+    capture_io { assert_equal 1, result.render_exit_code("measured") }
+    failed = Deploy::CheckResult.new
+    failed.fail("unsafe")
+    capture_io { assert_equal 1, failed.render_exit_code }
+    errored = Deploy::CheckResult.new.errored!("broken check")
+    capture_io { assert_equal 1, errored.render_exit_code }
+    capture_io { assert_equal 1, assert_raises(SystemExit) { errored.report!("legacy") }.status }
+  ensure
+    ENV["CHECK_STRICT_INCONCLUSIVE"] = previous
+  end
+
+  def test_foreign_key_entrypoint_refuses_production
+    path = File.expand_path("../checks/lib/source/phantom_foreign_keys.rb", __dir__)
+    output, status = Open3.capture2e({ "MASTER_PRODUCTION" => "1" }, RbConfig.ruby, path)
+    assert_equal 1, status.exitstatus
+    assert_includes output, "REFUSED production host"
+    refute_includes output, "source checks passed"
+  end
+
   def test_measured_success_does_not_erase_release_gaps
     with_checks("pass.rb" => "puts 'measured'\n") do |root|
       status, output = run_checks(root, { "pass" => ["pass.rb"] }, gaps: ["rollback"])

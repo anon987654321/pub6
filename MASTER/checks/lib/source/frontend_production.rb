@@ -100,5 +100,5 @@ end
 if $PROGRAM_NAME == __FILE__
   abort "frontend: REFUSED production host" if Master::ProductionHost.detected?
   result = Deploy::FrontendProductionCheck.run
-  exit({ passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(result.render("frontend: source and asset checks passed")))
+  exit result.render_exit_code("frontend: source and asset checks passed")
 end

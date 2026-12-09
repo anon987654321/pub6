@@ -127,5 +127,5 @@ end
 if $PROGRAM_NAME == __FILE__
   abort "production check: REFUSED production host" if Master::ProductionHost.detected?
   result = Deploy::ProductionCheck.run
-  exit({ passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(result.render("production: source contracts passed")))
+  exit result.render_exit_code("production: source contracts passed")
 end

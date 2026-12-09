@@ -132,5 +132,5 @@ end
 if $PROGRAM_NAME == __FILE__
   abort "ingress: REFUSED production host" if Master::ProductionHost.detected?
   result = Deploy::IngressCheck.new.run
-  exit({ passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(result.render("ingress: source checks passed")))
+  exit result.render_exit_code("ingress: source checks passed")
 end

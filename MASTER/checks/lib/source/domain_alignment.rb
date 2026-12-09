@@ -182,5 +182,5 @@ end
 if $PROGRAM_NAME == __FILE__
   abort "domain_alignment: REFUSED production host" if Master::ProductionHost.detected?
   result = Deploy::DomainAlignmentCheck.run
-  exit({ passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(result.render("domain_alignment: source checks passed")))
+  exit result.render_exit_code("domain_alignment: source checks passed")
 end

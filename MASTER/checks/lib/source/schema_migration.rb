@@ -158,5 +158,5 @@ end
 if $PROGRAM_NAME == __FILE__
   abort "schema_migration: REFUSED production host" if Master::ProductionHost.detected?
   result = Deploy::SchemaMigrationCheck.run
-  exit({ passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(result.render("schema_migration: source checks passed")))
+  exit result.render_exit_code("schema_migration: source checks passed")
 end

@@ -244,5 +244,5 @@ end
 if $PROGRAM_NAME == __FILE__
   abort "walkthrough: REFUSED production host" if Master::ProductionHost.detected?
   result = Deploy::HumanWalkthroughCheck.run
-  exit({ passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(result.render("human_walkthrough: visitor checks passed")))
+  exit result.render_exit_code("human_walkthrough: visitor checks passed")
 end

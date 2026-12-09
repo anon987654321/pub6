@@ -258,8 +258,13 @@ module Deploy
       end
     end
 
+    def render_exit_code(success_message = nil)
+      { passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(render(success_message))
+    end
+
+    # Retain the legacy nonblocking contract for incomplete checks.
     def report!(success_message)
-      exit 1 if %i[failed errored].include?(render(success_message))
+      exit 1 if render_exit_code(success_message) == 1
     end
 
     private

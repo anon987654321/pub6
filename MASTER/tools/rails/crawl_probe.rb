@@ -56,5 +56,5 @@ if $PROGRAM_NAME == __FILE__
   abort "crawl: REFUSED on production host" if Master::ProductionHost.detected?
   abort "usage: ruby MASTER/tools/rails/crawl_probe.rb" unless ARGV.empty?
   result = Deploy::CrawlProbe.run
-  exit({ passed: 0, inconclusive: 3, failed: 1, errored: 1 }.fetch(result.render("crawl: clean")))
+  exit result.render_exit_code("crawl: clean")
 end
