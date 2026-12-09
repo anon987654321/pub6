@@ -6,7 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 // sees "kr 40 more to reach the minimum" while choosing. The server still
 // checks the minimum; this only says it earlier.
 export default class extends Controller {
-  static targets = ["quantity", "subtotal", "shortfall", "stepButton"]
+  static targets = ["quantity", "subtotal", "shortfall", "stepButton", "option", "changed"]
   static values = { minimumCents: Number, subtotalTemplate: String, shortfallTemplate: String, reachedText: String,
     basketKey: String, restoreBasket: { type: Boolean, default: true }, clearBasket: Boolean }
 
@@ -22,7 +22,7 @@ export default class extends Controller {
     this.update()
   }
 
-  // Only dish quantities survive navigation within this tab. Prices, stock
+  // Dish quantities and option ids survive navigation within this tab. Prices, stock
   // and the restaurant are checked again by the server when ordering.
   restore() {
     if (!this.hasBasketKeyValue) return
@@ -32,6 +32,22 @@ export default class extends Controller {
       const quantities = draft && draft.expiresAt > Date.now() ? draft.quantities : {}
       this.quantityTargets.forEach(input => {
         input.value = this.quantity(quantities?.[input.id])
+      })
+      const choices = draft && draft.expiresAt > Date.now() ? draft.options : {}
+      this.optionTargets.forEach(option => {
+        const saved = choices?.[option.dataset.quantityId]
+        option.checked = Array.isArray(saved) && saved.includes(option.id)
+        if (option.checked) option.closest("details").open = true
+      })
+
+      // A missing option must not become an unintended plain dish.
+      this.quantityTargets.forEach(input => {
+        const saved = choices?.[input.id]
+        if (Array.isArray(saved) && saved.some(id => !this.optionTargets.some(option =>
+          option.id === id && option.dataset.quantityId === input.id))) {
+          input.value = 0
+          if (this.hasChangedTarget) this.changedTarget.hidden = false
+        }
       })
       if (draft && draft.expiresAt <= Date.now()) this.clearBasket()
     } catch {
@@ -47,9 +63,15 @@ export default class extends Controller {
         .map(input => [input.id, this.quantity(input.value)])
         .filter(([, count]) => count > 0))
       if (Object.keys(quantities).length === 0) this.clearBasket()
-      else sessionStorage.setItem(this.basketKeyValue, JSON.stringify({
-        quantities, expiresAt: Date.now() + 24 * 60 * 60 * 1000
-      }))
+      else {
+        const options = Object.fromEntries(Object.keys(quantities).map(id => [
+          id, this.optionTargets.filter(option => option.checked && option.dataset.quantityId === id)
+            .map(option => option.id)
+        ]))
+        sessionStorage.setItem(this.basketKeyValue, JSON.stringify({
+          quantities, options, expiresAt: Date.now() + 24 * 60 * 60 * 1000
+        }))
+      }
     } catch {
       // A full or disabled store must not stop checkout.
     }
@@ -80,11 +102,24 @@ export default class extends Controller {
     input.dispatchEvent(new Event("input", { bubbles: true }))
   }
 
+  chooseOption(event) {
+    const chosen = event.currentTarget
+    if (chosen.checked && chosen.dataset.kind === "sauce") {
+      this.optionTargets.forEach(option => {
+        if (option !== chosen && option.dataset.kind === "sauce" &&
+            option.dataset.quantityId === chosen.dataset.quantityId) option.checked = false
+      })
+    }
+    this.update(event)
+  }
+
   update(event) {
     if (event) this.save()
     const cents = this.quantityTargets.reduce((sum, input) => {
       const quantity = this.quantity(input.value)
-      return sum + quantity * (parseInt(input.dataset.priceCents, 10) || 0)
+      const extras = this.optionTargets.filter(option => option.checked && option.dataset.quantityId === input.id)
+        .reduce((total, option) => total + (parseInt(option.dataset.priceCents, 10) || 0), 0)
+      return sum + quantity * ((parseInt(input.dataset.priceCents, 10) || 0) + extras)
     }, 0)
     this.subtotalTarget.textContent = this.subtotalTemplateValue.replace("%{amount}", this.money(cents))
     if (!this.hasShortfallTarget) return
