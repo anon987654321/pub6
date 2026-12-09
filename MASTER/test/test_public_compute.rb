@@ -28,6 +28,27 @@ class TestPublicCompute < Minitest::Test
     end
   end
 
+  def test_signed_in_claude_cli_is_the_last_public_route_with_no_tools
+    Dir.mktmpdir do |bin|
+      File.write(File.join(bin, "claude"), "#!/bin/sh\n")
+      File.chmod(0o755, File.join(bin, "claude"))
+      calls = []
+      runner = Object.new
+      runner.define_singleton_method(:capture) { |argv, cwd:, timeout:| calls << [argv, cwd]; ["Hi there.\n", 0] }
+      env = { "PATH" => bin, "MASTER_START_GATEWAYS" => "0" }
+      compute = Master::PublicCompute.new(env:, io: StringIO.new, runner:, inventory: ->(base, _) { base.include?(":8081") ? %w[auto] : [] })
+      assert_equal %w[freellmpool:auto claude:subscription], compute.discover.map(&:label)
+      compute.routes.first.define_singleton_method(:chat) { |**| raise Master::Provider::Error, "pool down" }
+      assert_equal "Hi there.", compute.reply("hello")
+      argv, cwd = calls.fetch(0)
+      assert_equal [File.join(bin, "claude"), "-p", "--tools", "", "--strict-mcp-config", "--no-session-persistence"], argv.first(6)
+      assert_equal ["--", "hello"], argv.last(2)
+      refute File.exist?(cwd), "runs from a fresh empty directory, removed afterwards"
+      off = Master::PublicCompute.new(env: env.merge("MASTER_SUBSCRIPTION_ROUTES" => "0"), io: StringIO.new, inventory: ->(*) { [] })
+      assert_empty off.discover
+    end
+  end
+
   def test_pool_is_not_started_without_uvx_or_when_disabled
     spawn = ->(*) { flunk "unexpected gateway start" }
     Master::PublicCompute.new(env: { "PATH" => "" }, io: StringIO.new, inventory: ->(*) { [] }, spawn: spawn).discover

@@ -109,6 +109,7 @@ module Master
           base: "https://openrouter.ai/api/v1", format: :openai, timeout: Provider.model_timeout(@env, default: 60))
       end
       add_chatgpt_route
+      add_subscription_route
       return unless @env["MASTER_CREDIT_COMPUTE"] == "1"
 
       if (key = credential("OPENROUTER_API_KEY"))
@@ -127,6 +128,37 @@ module Master
       end
     end
     private :add_keyed_routes
+
+    # The operator's signed-in Claude Code subscription, after every free route.
+    # One public message, no tools, no MCP, no saved session, an empty directory.
+    class SubscriptionRoute
+      def initialize(binary, runner, timeout)
+        @binary, @runner, @timeout = binary, runner, timeout
+      end
+
+      def label = "claude:subscription"
+
+      def chat(system:, history:, tools:)
+        raise Provider::Error, "subscription route takes one public message and no tools" unless tools.empty? && history.size == 1
+
+        Dir.mktmpdir("master-public-") do |dir|
+          out, code = @runner.capture([@binary, "-p", "--tools", "", "--strict-mcp-config", "--no-session-persistence",
+                                       "--output-format", "text", "--system-prompt", system, "--", history.first.fetch(:text)],
+                                      cwd: dir, timeout: @timeout)
+          raise Provider::Error, "claude CLI exited #{code}" unless code.zero? && !out.strip.empty?
+
+          { text: out.strip, calls: [] }
+        end
+      end
+    end
+
+    def add_subscription_route
+      return if @env["MASTER_SUBSCRIPTION_ROUTES"] == "0"
+
+      binary = @env["PATH"].to_s.split(File::PATH_SEPARATOR).map { |dir| File.join(dir, "claude") }.find { |path| File.executable?(path) }
+      @routes << SubscriptionRoute.new(binary, @runner, Provider.model_timeout(@env, default: 120)) if binary
+    end
+    private :add_subscription_route
 
     # An app-authorized Sign in with ChatGPT token, never a Codex session token.
     # Browser consent and renewal belong to the authentication flow.

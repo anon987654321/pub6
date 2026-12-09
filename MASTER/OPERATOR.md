@@ -133,7 +133,10 @@ requires a live probe; text preflight is specific to llama.cpp.
 Bare `bin/master` uses free routes: oxllm (`127.0.0.1:8080/v1`), freellmpool
 (`127.0.0.1:8081/v1`) and, with `OPENROUTER_API_KEY`, `openrouter/free`. When nothing answers on 8081 and `uvx` is installed, MASTER starts the
 pinned keyless pool (`uvx freellmpool@0.13.0 proxy --port 8081`) once and
-leaves it running; `MASTER_START_GATEWAYS=0` disables this. Local
+leaves it running; `MASTER_START_GATEWAYS=0` disables this. After every free route, a
+signed-in `claude` CLI answers the same public text with no tools, no MCP and
+no saved session, from an empty directory, on the existing subscription;
+`MASTER_SUBSCRIPTION_ROUTES=0` disables it. Local
 inference is opt-in with `MASTER_AUTO_INSTALL_MODELS=1`; without it MASTER never
 reads the Ollama inventory, installs a runtime or pulls weights. Each message is sent alone as public text, as `/ask TEXT` does. No
 source, agent tools, private history or repair work is routed through these
