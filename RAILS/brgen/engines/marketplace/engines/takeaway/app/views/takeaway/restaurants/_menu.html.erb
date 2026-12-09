@@ -29,9 +29,6 @@
         <% end %>
       </nav>
     <% end %>
-    <% if Current.user.present? %>
-      <%= link_to t("takeaway.review_basket"), "#takeaway-menu-order", class: "button" %>
-    <% end %>
     <%# The quantities belong to checkout below; allergen forms remain independent. %>
     <% menu_sections.each_with_index do |(section_name, items), index| %>
       <% section_id = "menu-category-#{index}" %>
@@ -75,21 +72,14 @@
     <% end %>
 
     <% if Current.user.present? %>
+      <div class="takeaway_basket_bar">
+        <%= render "takeaway/orders/running_total", chosen: 0 %>
+        <%= link_to t("takeaway.review_basket"), "#takeaway-menu-order", class: "button button_primary" %>
+      </div>
       <%= form_with scope: :takeaway_order, url: restaurant_orders_path(@restaurant),
                     id: "takeaway-menu-order", data: { controller: "form-submit", action: "submit->form-submit#lock" } do |f| %>
         <div class="store_panel store_order">
-          <%= render "takeaway/orders/running_total", chosen: 0 %>
-          <div class="field">
-            <%= f.label :delivery_address, t("takeaway.delivery_address") %>
-            <%= f.text_field :delivery_address, required: true, autocomplete: "street-address" %>
-          </div>
-          <div class="field">
-            <%= f.label :special_instructions, t("takeaway.special_instructions") %>
-            <div data-controller="character-counter" data-character-counter-countdown-value="true">
-              <%= f.text_area :special_instructions, maxlength: 500, data: { character_counter_target: "input" } %>
-              <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>
-            </div>
-          </div>
+          <%= render "takeaway/orders/checkout_fields", form: f %>
           <%= f.submit t("takeaway.place_order"), class: "button button_primary" %>
         </div>
       <% end %>
