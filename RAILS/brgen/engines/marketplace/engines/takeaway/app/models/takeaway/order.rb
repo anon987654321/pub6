@@ -57,7 +57,7 @@ class Takeaway::Order < ApplicationRecord
   # turns a stale one into a cancelled row. Mirrors the SQL shape the feed and
   # local-activity readers already use for their own expiry columns.
   scope :unexpired, -> { where("expires_at IS NULL OR expires_at > ?", Time.current) }
-  scope :stale_pending, -> { where(status: "pending").where(expires_at: ..Time.current) }
+  scope :stale_pending, -> { where(status: "pending", payment_status: %w[unpaid failed]).where(expires_at: ..Time.current) }
 
   # Carts nobody confirmed should not sit in "pending" forever: the sweep job
   # calls this on its schedule and each order leaves through the same
