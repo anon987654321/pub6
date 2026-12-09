@@ -38,9 +38,7 @@ module AnalogCore
     def next_value
       return 0.0 if @alpha.zero? || @depth.zero?
 
-      noise = @rng.rand * 2.0 - 1.0
-      @state_a += @alpha * (noise - @state_a)
-      @state_b += @alpha * (@state_a - @state_b)
+      step
       (@state_b * @normalizer).clamp(-LIMIT_SIGMA, LIMIT_SIGMA) * @depth
     end
 
@@ -56,6 +54,12 @@ module AnalogCore
     end
 
     private
+
+    def step
+      noise = @rng.rand * 2.0 - 1.0
+      @state_a += @alpha * (noise - @state_a)
+      @state_b += @alpha * (@state_a - @state_b)
+    end
 
     # For two cascaded one-pole filters driven by uniform [-1, 1] noise,
     # this is the exact stationary variance of the discrete process.
@@ -74,11 +78,7 @@ module AnalogCore
       samples = (8.0 / @alpha).ceil
       raise ArgumentError, "rate is too low for this sample rate" if samples > MAX_WARM_UP
 
-      samples.times do
-        noise = @rng.rand * 2.0 - 1.0
-        @state_a += @alpha * (noise - @state_a)
-        @state_b += @alpha * (@state_a - @state_b)
-      end
+      samples.times { step }
     end
   end
 end

@@ -92,6 +92,22 @@ class PackageIndexFetcherRedirectTest < ActiveSupport::TestCase
     end
   end
 
+  test "release discovery failure is logged once without retrying from the rescue" do
+    with(success("not a release listing")) do |visited|
+      assert_nil fetcher.each_entry
+      assert_equal ["cdn.openbsd.org"], visited
+    end
+  end
+
+  test "same host redirects cannot change the port or add credentials" do
+    ["https://cdn.openbsd.org:8443/index.txt", "https://user@cdn.openbsd.org/index.txt", ""].each do |location|
+      with(redirect(location)) do |visited|
+        assert_nil fetcher.send(:get, "https://cdn.openbsd.org/pub/OpenBSD/INDEX")
+        assert_equal ["cdn.openbsd.org"], visited
+      end
+    end
+  end
+
   test "an unusable Location is refused rather than raised" do
     with(redirect("http://[bad")) do |visited|
       assert_nil fetcher.send(:get, "https://cdn.openbsd.org/pub/OpenBSD/INDEX")
