@@ -34,38 +34,37 @@ class TestReleasePlan < Minitest::Test
       assert_includes out.string, "git0: clean"
       refute_includes gaps, "checkout must be clean on main at cached origin/main"
       assert_includes gaps, "fresh origin/main and target host identity not verified"
-      assert_includes gaps, "master: native web migration and rollback not verified"
       assert_includes out.string, "no SSH, builds or production changes"
     end
   end
 
-  def test_dirty_checkout_and_native_migration_are_reported
+  def test_dirty_checkout_is_reported
     with_checkout do |root|
       File.write(File.join(root, "RAILS/brgen/bin/ci"), "changed")
       out = StringIO.new
       gaps = Deploy::ReleasePlan.new(root: root, io: out).run("all")
 
       assert_includes gaps, "checkout must be clean on main at cached origin/main"
-      assert_includes gaps, "master: native web migration and rollback not verified"
       assert_includes out.string, " M RAILS/brgen/bin/ci"
     end
   end
 
-  def test_complete_native_source_and_legacy_config_do_not_prove_migration
+  def test_complete_native_source_names_the_one_release_path
     with_checkout do |root|
       Deploy::MasterRelease::REQUIRED.each do |path|
         full = File.join(root, path)
         FileUtils.mkdir_p(File.dirname(full))
         File.write(full, "fixture")
       end
-      FileUtils.mkdir_p(File.join(root, "MASTER/web/config"))
-      File.write(File.join(root, "MASTER/web/config/application.rb"), "legacy fixture")
       git(root, "add", ".")
       git(root, "commit", "-qm", "complete native inventory")
       git(root, "update-ref", "refs/remotes/origin/main", "HEAD")
-      gaps = Deploy::ReleasePlan.new(root: root, io: StringIO.new).run("all")
+      out = StringIO.new
+      gaps = Deploy::ReleasePlan.new(root: root, io: out).run("master")
       refute gaps.any? { |gap| gap.include?("committed native source missing or unsafe") }
-      assert_includes gaps, "master: native web migration and rollback not verified"
+      refute gaps.any? { |gap| gap.include?("workflow not restored") }
+      assert_includes out.string, "release0: master releases only through: master deploy master --release"
+      assert_includes gaps, "fresh origin/main and target host identity not verified"
     end
   end
 

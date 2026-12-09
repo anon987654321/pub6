@@ -102,19 +102,17 @@ module Deploy
       gaps = selected.filter_map do |app|
         "#{app.name}: executable workstation CI entrypoint missing" unless File.executable?(File.join(@root, app.deploy_root, "bin/ci"))
       end
-      # All targets share the live MASTER checkout. Neither the presence of
-      # legacy Rails files nor a complete native source tree proves migration.
+      # All targets share the live MASTER checkout, so its native source must be whole.
       inventory.apps.select { |app| app.deploy_group == "master" }.each do |app|
         missing = MasterRelease::REQUIRED.reject { |path| blob_at(state[:sha], path) }
         gaps.concat(missing.map { |path| "#{app.name}: committed native source missing or unsafe: #{path}" })
-        gaps << "#{app.name}: native web migration and rollback not verified"
       end
       gaps.concat(inventory.mirror_errors)
       gaps << "fresh origin/main and target host identity not verified"
-      # Rails apps release one at a time through RailsRelease, which builds,
-      # boots, admits, locks and rolls back; nothing else has such a path yet.
-      rails, other = selected.partition { |app| app.deploy_group == "rails" }
-      rails.each { |app| @io.puts "release0: #{app.name} releases only through: master deploy #{app.name} --release" }
+      # Each app releases alone: RailsRelease for Rails apps, MasterWebRelease
+      # for MASTER's face. Both build off-host, admit, lock and roll back.
+      releasable, other = selected.partition { |app| %w[rails master].include?(app.deploy_group) }
+      releasable.each { |app| @io.puts "release0: #{app.name} releases only through: master deploy #{app.name} --release" }
       gaps << "off-host build, transfer and rollback workflow not restored for #{other.map(&:name).join(', ')}" if other.any?
       gaps << "OPENBSD mirror apply workflow not restored" if %w[all openbsd].include?(target)
       gaps

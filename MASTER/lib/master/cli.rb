@@ -146,7 +146,8 @@ module Master
       staged = deploy_master(args)
       return staged if staged
       if [["--release"], %w[--release --migrate]].include?(args.drop(1))
-        sha = Deploy::RailsRelease.new(root: @root, app: args.first, io: @io, ledger: @ledger, migrate: args.include?("--migrate")).run
+        release = args.first == "master" ? Deploy::MasterWebRelease : Deploy::RailsRelease
+        sha = release.new(root: @root, app: args.first, io: @io, ledger: @ledger, migrate: args.include?("--migrate")).run
         return Result.new(status: "PASS", reason: "#{args.first} released at #{sha}; health verified after restart", reply: "")
       end
       unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")

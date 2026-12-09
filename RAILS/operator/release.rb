@@ -4,11 +4,13 @@ require "fileutils"
 require "json"
 require "net/http"
 require "open3"
+require "rbconfig"
 require "socket"
 require "time"
 require "tmpdir"
 require "yaml"
 require_relative "../../MASTER/lib/master/deploy_inventory"
+require_relative "../../MASTER/lib/master/master_release"
 require_relative "../../MASTER/lib/master/production_host"
 
 module Deploy
@@ -290,20 +292,22 @@ module Deploy
     # launcher stops here, before the live release is touched.
     def runnable!
       out, ok = @runner.call("ssh", *ssh_args, <<~SH)
-        doas su -m #{@name} -c 'cd /home/#{@name}/release.new/app && env HOME=/home/#{@name} RAILS_ENV=production BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system sh -c "nice -n 10 /usr/local/bin/bundle check && nice -n 10 /usr/local/bin/bundle exec sh -c \"command -v falcon\""' 2>&1
+        doas su -m #{@name} -c 'cd #{staged_app} && env HOME=/home/#{@name} RAILS_ENV=production #{bundle_env} sh -c "nice -n 10 /usr/local/bin/bundle check && nice -n 10 /usr/local/bin/bundle exec sh -c \"command -v falcon\""' 2>&1
       SH
       return log("bundle0: installed gems resolve; falcon found") if ok
 
-      remote("doas rm -rf /home/#{@name}/release.new")
+      remote("doas rm -rf #{staged_root}")
       raise Failure, "the release does not run with the gems installed on vm23; live release untouched: #{out.lines.reject { _1.strip.empty? }.first(3).join.strip[0, 300]}"
     end
 
+    # Where a release waits beside the live one, and how it runs its bundle.
+    def staged_root = "/home/#{@name}/release.new"
+    def staged_app = "#{staged_root}/app"
+    def bundle_env = "BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system"
+
     def swap_and_restart
-      remote(<<~SH)
-        doas sh -ec 'cd /home/#{@name} && rm -rf app.prev __shared.prev && mv app app.prev && mv release.new/app app
-        mv __shared __shared.prev && mv release.new/__shared __shared && rmdir release.new'
-      SH
-      log "swap0: release in place, previous kept as app.prev"
+      remote(swap_script)
+      log "swap0: release in place, previous kept beside it"
       @services.each do |service|
         _, ok = @runner.call("ssh", *ssh_args, "doas rcctl restart #{service}")
         next if ok && (service != @name || healthy?)
@@ -311,8 +315,21 @@ module Deploy
         rollback
         raise Failure, "#{service} #{ok ? 'did not answer' : 'did not start'} after the restart; previous release restored"
       end
-      log "health0: #{@app.domain} answers /up, / and its stylesheet"
+      log "health0: #{@app.domain} #{health_claim}"
     end
+
+    def swap_script
+      <<~SH
+        doas sh -ec 'cd /home/#{@name} && rm -rf app.prev __shared.prev && mv app app.prev && mv release.new/app app
+        mv __shared __shared.prev && mv release.new/__shared __shared && rmdir release.new'
+      SH
+    end
+
+    def restore_script
+      "doas sh -ec 'cd /home/#{@name} && rm -rf app.failed __shared.failed && mv app app.failed && mv app.prev app && mv __shared __shared.failed && mv __shared.prev __shared'"
+    end
+
+    def health_claim = "answers /up, / and its stylesheet"
 
     def healthy?
       30.times.any? do
@@ -326,12 +343,12 @@ module Deploy
 
     # The previous release may not run either; its restart is reported, not retried.
     def rollback
-      remote("doas sh -ec 'cd /home/#{@name} && rm -rf app.failed __shared.failed && mv app app.failed && mv app.prev app && mv __shared __shared.failed && mv __shared.prev __shared'")
+      remote(restore_script)
       @services.each do |service|
         _, ok = @runner.call("ssh", *ssh_args, "doas rcctl restart #{service}")
         log "rollback0: #{service} #{ok ? 'restarted' : 'did not start on the previous release either'}"
       end
-      log "rollback0: previous release restored; failed release kept as app.failed"
+      log "rollback0: previous release restored; failed release kept beside it"
     end
 
     def record(ok, output)
@@ -395,5 +412,69 @@ module Deploy
     end
 
     def log(line) = @io.puts(line)
+  end
+
+  # MASTER's web face at its domain. The host steps are RailsRelease's; the
+  # build is the verified native source tree and its supervised falcon
+  # rehearsal, and health means the live page is this revision's page.
+  class MasterWebRelease < RailsRelease
+    HOME = "/home/dev/master"
+    BUNDLE = "/home/brgen/.bundle/gems" # brgen's installed bundle; see rc.d/master
+    CONNECTED = ['name="master-runtime" content="preview"', 'name="master-runtime" content="connected"'].freeze
+
+    private
+
+    def rails_app
+      app = Inventory.new(root: @root).apps.find { |candidate| candidate.name == @name }
+      raise Failure, "#{@name} is not the MASTER web release" unless app&.deploy_group == "master"
+      raise Failure, "MASTER web has no database; --migrate does not apply" if @migrate
+
+      app
+    end
+
+    def build
+      @staged = MasterRelease.new(root: @root).stage(@work)
+      MasterRelease.new(root: @root).verify(@staged, revision: @sha)
+      sh!("package", "tar", "-C", @staged, "-czf", "#{@work}/release.tgz", ".")
+      log "build0: native source staged and verified, release #{File.size("#{@work}/release.tgz") / 1024} KB"
+    rescue ArgumentError, IOError => e
+      raise Failure, "build: #{e.message}"
+    end
+
+    def boot_check
+      web = File.join(@staged, "RAILS/master")
+      sh!("rehearse", RbConfig.ruby, "probe.rb", "--rehearse", env: { "BUNDLE_GEMFILE" => File.join(web, "Gemfile") }, chdir: web)
+      log "boot0: staged tree passes the falcon rehearsal"
+    end
+
+    def pending_migrations = [].tap { log "compat0: no database" }
+
+    def transfer = copy("#{@work}/release.tgz", "/tmp/release_master.tgz")
+
+    def staged_root = "#{HOME}/release.new"
+    def staged_app = "#{staged_root}/RAILS/master"
+    def bundle_env = "BUNDLE_GEMFILE=#{staged_app}/Gemfile BUNDLE_PATH=#{BUNDLE} BUNDLE_FROZEN=true #{super}"
+
+    # Read-only to the service user, as rc.d/master expects.
+    def stage
+      remote(<<~SH)
+        doas sh -ec 'cd #{HOME} && rm -rf release.new && mkdir release.new
+        nice -n 10 tar -xzf /tmp/release_master.tgz -C release.new && rm -f /tmp/release_master.tgz
+        chown -R dev:_pub5ci release.new && find release.new -type d -exec chmod 755 {} +'
+      SH
+    end
+
+    def swap_script = "doas sh -ec 'cd #{HOME} && rm -rf release.prev && mv release release.prev && mv release.new release'"
+    def restore_script = "doas sh -ec 'cd #{HOME} && rm -rf release.failed && mv release release.failed && mv release.prev release'"
+    def health_claim = "answers /up and serves this revision's face"
+
+    def healthy?
+      expected = File.read(File.join(@staged, "RAILS/master/index.html"), encoding: "UTF-8").sub(*CONNECTED)
+      30.times.any? do
+        @sleep.call(5)
+        status, body = public_get("/")
+        public_get("/up").first == 200 && status == 200 && body.to_s.dup.force_encoding("UTF-8") == expected
+      end
+    end
   end
 end
