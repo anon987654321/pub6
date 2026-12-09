@@ -6,11 +6,22 @@ import { Controller } from "@hotwired/stimulus"
 // sees "kr 40 more to reach the minimum" while choosing. The server still
 // checks the minimum; this only says it earlier.
 export default class extends Controller {
-  static targets = ["quantity", "subtotal", "shortfall"]
+  static targets = ["quantity", "subtotal", "shortfall", "stepButton"]
   static values = { minimumCents: Number, subtotalTemplate: String, shortfallTemplate: String, reachedText: String }
 
   connect() {
+    this.stepButtonTargets.forEach(button => { button.hidden = false })
     this.update()
+  }
+
+  step(event) {
+    const button = event.currentTarget
+    const input = button.closest("[data-takeaway-quantity]").querySelector("input[type=number]")
+    if (!input || input.disabled) return
+
+    if (button.dataset.step === "up") input.stepUp()
+    else input.stepDown()
+    input.dispatchEvent(new Event("input", { bubbles: true }))
   }
 
   update() {
