@@ -212,7 +212,7 @@ module Master
     end
 
     def repair_with_model(model, journal, ledger)
-      if model.is_a?(Provider) && !model.local_repair?(@env) && !model.attended_repair?(@env)
+      if model.is_a?(Provider) && !model.repository_access?(@env)
         Log.out("fix", "unverified model refused; repair requires local inference or an authorized attended relay")
         model = nil
       end
@@ -241,26 +241,8 @@ module Master
       repair_with_journal(journal.args, model, journal, ledger)
     end
 
-    # Fail over only before repository access. Never replay a partly executed
-    # repair or move its history to another provider after a transport failure.
     def admit_repair_lead(model, ledger)
-      probe = ModelProbe.new(env: @env, io: @io)
-      admit = lambda do |candidate|
-        passed = probe.repair_admission(candidate)
-        ledger.record(tool: "repair_probe", target: candidate.label, ok: passed,
-                      output: passed ? "synthetic read, edit and behavior verified" : "synthetic repair not established")
-        passed
-      end
-      return model if admit.call(model)
-      return if @explicit_lead || model.name != "ollama"
-
-      installed = Provider.installed_local_models
-      preferences = @env["MASTER_LOCAL_MODELS"].to_s.split(",").map(&:strip).reject(&:empty?)
-      preferences = installed.sort if preferences.empty?
-      failed = Provider.canonical_ollama_name(model.model)
-      candidates = preferences.map { |name| Provider.canonical_ollama_name(name) }
-                              .uniq.select { |name| name != failed && installed.include?(name) }
-      probe.select_lead(candidates, &admit)
+      ModelProbe.new(env: @env, io: @io).admit_repair_lead(model, ledger, explicit: @explicit_lead)
     end
 
     def prepare_models(args)
@@ -508,6 +490,10 @@ module Master
         return public_reply(line) if @provider_from_env && (public_compute.greeting?(line) || !local_models?)
 
         return Log.out("model", "#{NO_MODEL}; /ask for public compute", io: @io)
+      end
+
+      if @provider.is_a?(Provider) && !@provider.repository_access?(@env)
+        return Log.out("model", "REFUSED: project conversation requires local inference or an authorized attended relay; use /ask for public text", io: @io)
       end
 
       @conversation ||= new_agent

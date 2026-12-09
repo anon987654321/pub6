@@ -147,25 +147,22 @@ module Master
 
       specs = configured.split(",", -1).map(&:strip)
       external = env["MASTER_ALLOW_EXTERNAL_REVIEW"] == "1"
+      distinct = specs.size == Agent::SPECIALISTS.size && specs.uniq.size == specs.size
       if external
-        unless specs.size == Agent::SPECIALISTS.size && specs.uniq.size == specs.size &&
-               specs.all? { |spec| spec.match?(/\A[a-z0-9][a-z0-9_-]*:[^\s,]+\z/i) }
-          raise Error, "MASTER_COUNCIL_MODELS requires three distinct provider:model specifications when external review is enabled"
-        end
-
-        Agent::SPECIALISTS.zip(specs).to_h.transform_values do |spec|
-          from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: false, external_review: true)
-        end
+        valid = specs.all? { |spec| spec.match?(/\A[a-z0-9][a-z0-9_-]*:[^\s,]+\z/i) }
+        raise Error, "MASTER_COUNCIL_MODELS requires three distinct provider:model specifications when external review is enabled" unless distinct && valid
       else
-        unless specs.size == Agent::SPECIALISTS.size && specs.uniq.size == specs.size &&
-               specs.all? { |spec| spec.match?(/\Aollama:[^\s,]+\z/) && !cloud_model?(spec.delete_prefix("ollama:")) } &&
-               specs.map { |spec| canonical_ollama_name(spec.delete_prefix("ollama:")) }.uniq.size == specs.size
-          raise Error, "MASTER_COUNCIL_MODELS requires three distinct ollama:model specifications"
-        end
+        valid = specs.all? { |spec| spec.match?(/\Aollama:[^\s,]+\z/) && !cloud_model?(spec.delete_prefix("ollama:")) }
+        unique_names = specs.map { |spec| canonical_ollama_name(spec.delete_prefix("ollama:")) }.uniq.size == specs.size
+        raise Error, "MASTER_COUNCIL_MODELS requires three distinct ollama:model specifications" unless distinct && valid && unique_names
+      end
 
-        Agent::SPECIALISTS.zip(specs).to_h.transform_values do |spec|
-          from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: true)
+      Agent::SPECIALISTS.zip(specs).to_h.transform_values do |spec|
+        member = from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: !external, external_review: external)
+        unless member && (external || member.local_repair?(env))
+          raise Error, "council member #{spec} is unavailable or not admitted locally"
         end
+        member
       end
     end
 
@@ -261,6 +258,11 @@ module Master
 
     def attended_repair?(env)
       name == "relay" && env["MASTER_RELAY_ALLOW_EXTERNAL"] == "1" && env["MASTER_MODEL"] == label
+    end
+
+    # A configured endpoint is not permission to disclose a checkout.
+    def repository_access?(env = ENV)
+      local_repair?(env) || attended_repair?(env)
     end
 
     def installed_ollama?

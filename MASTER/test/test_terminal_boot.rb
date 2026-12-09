@@ -121,6 +121,14 @@ class TestTerminalBoot < Minitest::Test
     assert_equal 1, model.requests.size
   end
 
+  def test_remote_project_conversation_is_refused_before_inference
+    model = Master::Provider.new(name: "openai", model: "fixture", key: "fixture",
+                                 base: "https://example.invalid/v1", format: :openai,
+                                 http: ->(*) { flunk "repository prompt disclosed" })
+    assert_equal 0, launch(provider: model, input: "Review local work\n/quit\n")
+    assert_includes @output.string, "project conversation requires local inference"
+  end
+
   def test_existing_provider_is_reused_and_dirty_branch_is_visible
     File.write(File.join(@cwd, "a.rb"), "x = 2\n")
     model = ScriptedProvider.new(say("Hello.\n\nstatus: INCONCLUSIVE"))

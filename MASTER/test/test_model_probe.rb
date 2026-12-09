@@ -213,7 +213,7 @@ class TestModelProbe < Minitest::Test
       base: "http://127.0.0.1:11434/v1", format: :openai)
     second = Master::Provider.new(name: "ollama", model: "second:latest", key: nil,
       base: "http://127.0.0.1:11434/v1", format: :openai)
-    probe = Object.new
+    probe = Master::ModelProbe.new(env: { "MASTER_LOCAL_MODELS" => "first,second" }, io: @io)
     probe.define_singleton_method(:repair_admission) { |model| model.equal?(second) }
     probe.define_singleton_method(:select_lead) do |names, &admit|
       second if names == ["second:latest"] && admit.call(second)

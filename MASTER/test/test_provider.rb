@@ -130,6 +130,22 @@ class TestProvider < Minitest::Test
     refute_includes error.message, "private data"
   end
 
+  def test_repository_access_requires_local_attestation_or_attended_relay
+    remote = provider(:openai, ->(*) { flunk "remote request" })
+    refute remote.repository_access?({})
+    gateway = Master::Provider.from_env("MASTER_MODEL" => "gateway:local")
+    refute gateway.repository_access?({})
+    assert gateway.repository_access?("MASTER_GATEWAY_LOCAL_ONLY" => "1")
+  end
+
+  def test_council_refuses_unavailable_local_member_before_any_prompt
+    env = { "MASTER_COUNCIL_MODELS" => "ollama:first,ollama:second,ollama:third" }
+    Master::Provider.stub(:ollama_models, [{ "name" => "first:latest" }, { "name" => "second:latest" }]) do
+      error = assert_raises(Master::Provider::Error) { Master::Provider.council_from_env(env) }
+      assert_includes error.message, "ollama:third"
+    end
+  end
+
   def test_repair_provider_rejects_remote_or_unattested_gateway
     refute provider(:openai, ->(*) {}).local_repair?({})
     Master::Provider.stub(:ollama_models, [{ "name" => "local:latest" }]) do

@@ -100,6 +100,26 @@ module Master
       nil
     end
 
+    # Fail over only before repository access. Do not replay a partly executed repair.
+    def admit_repair_lead(model, ledger, explicit:)
+      admit = lambda do |candidate|
+        passed = repair_admission(candidate)
+        ledger.record(tool: "repair_probe", target: candidate.label, ok: passed,
+                      output: passed ? "synthetic read, edit and behavior verified" : "synthetic repair not established")
+        passed
+      end
+      return model if admit.call(model)
+      return if explicit || model.name != "ollama"
+
+      installed = Provider.installed_local_models
+      preferences = @env["MASTER_LOCAL_MODELS"].to_s.split(",").map(&:strip).reject(&:empty?)
+      preferences = installed.sort if preferences.empty?
+      failed = Provider.canonical_ollama_name(model.model)
+      candidates = preferences.map { |name| Provider.canonical_ollama_name(name) }
+                              .uniq.select { |name| name != failed && installed.include?(name) }
+      select_lead(candidates, &admit)
+    end
+
     # A live synthetic repair, not a certificate of general reasoning ability.
     # No checkout files, shell tools or model-supplied executable bytes are admitted.
     def repair_admission(model)
