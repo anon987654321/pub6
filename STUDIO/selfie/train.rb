@@ -32,7 +32,7 @@ module Studio
       class Error < StandardError; end
 
       class Runner
-        def initialize(client: nil, validator: nil, root: ROOT, zip_executable: ENV.fetch("ZIP", "zip"))
+        def initialize(client: nil, validator: nil, root: Validator::SUBJECTS, zip_executable: ENV.fetch("ZIP", "zip"))
           @client = client
           @root = File.expand_path(root)
           @validator = validator || Validator.new(root: @root)

@@ -361,6 +361,13 @@ class TestStudioLoraTrainingRunner < Minitest::Test
     end
   end
 
+  def test_training_uses_the_validator_subject_root_by_default
+    runner = Studio::Lora::Training::Runner.new(client: Object.new)
+    root = Studio::Lora::Validator::SUBJECTS
+    assert_equal root, runner.instance_variable_get(:@root)
+    assert_equal root, runner.instance_variable_get(:@validator).instance_variable_get(:@root)
+  end
+
   def test_all_three_subjects_are_the_default_batch
     assert_equal %w[johann ragnhild merethe], Studio::Lora::Training::SUBJECTS
   end
