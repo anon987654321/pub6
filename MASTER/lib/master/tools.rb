@@ -297,13 +297,12 @@ module Master
       end
       more = hits.size > MAX_SEARCH_HITS
       page = hits.first(MAX_SEARCH_HITS)
-      receipt("search", base)
-      return "no matches" if page.empty?
-
-      result = page.map { |path, n, line| "#{path}:#{n}: #{line}" }.join("\n")
-      return result unless more
-
-      result + "\nsearch0: next cursor #{JSON.generate(page.last.first(2))}; repeat search with after set to this JSON value as a string"
+      result = page.empty? ? "no matches" : page.map { |path, n, line| "#{path}:#{n}: #{line}" }.join("\n")
+      if more
+        result += "\nsearch0: next cursor #{JSON.generate(page.last.first(2))}; repeat search with after set to this JSON value as a string"
+      end
+      receipt("search", base, before: sha(result), output: result)
+      result
     end
 
     # Descend real directories only. A symlink is an entry, never a traversal.

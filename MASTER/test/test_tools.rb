@@ -289,6 +289,11 @@ class TestTools < Minitest::Test
 
   def test_search_lists_matching_lines
     assert_equal "a.rb:1: puts 1", @tools.call("search", "pattern" => "puts")
+    first = @ledger.receipts.last
+    assert_equal "a.rb:1: puts 1", first.output
+    File.write(File.join(@dir, "a.rb"), "puts 2\n")
+    assert_equal "a.rb:1: puts 2", @tools.call("search", "pattern" => "puts")
+    refute_equal first.before, @ledger.receipts.last.before
     assert_match(/error:/, @tools.call("search", "pattern" => "("))
   end
 

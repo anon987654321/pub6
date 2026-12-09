@@ -286,7 +286,10 @@ module Master
       Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
       agent = -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
                              max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed) }
-      capture = ->(app) { RailsCapture.new(root: @root, app:, ledger:, io: @io).run }
+      capture = lambda do |app|
+        require_relative "../../../RAILS/operator/capture"
+        RailsCapture.new(root: @root, app:, ledger:, io: @io).run
+      end
       outcome = Fix.new(root: @root, tools: tools, ledger: ledger, agent: agent, perception: perception,
                         council: council, journal: journal, capture:, constitution: constitution,
                         max_passes: Integer(@env.fetch("MASTER_FIX_MAX_PASSES", Fix::DEFAULT_MAX_PASSES))).run(paths)

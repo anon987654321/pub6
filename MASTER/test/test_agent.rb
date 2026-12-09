@@ -186,6 +186,25 @@ class TestAgent < Minitest::Test
     assert_equal "agent_stop", @ledger.receipts.last.tool
   end
 
+  def test_exact_repeated_observations_reuse_full_payload_without_losing_receipts
+    content = "# " + ("complete observation " * 100) + "\n"
+    File.write(File.join(@dir, "a.rb"), content)
+    provider = ScriptedProvider.new(
+      act(call("read", { "path" => "a.rb" }, id: "first")),
+      act(call("read", { "path" => "a.rb" }, id: "second")),
+      say("status: REFUSED")
+    )
+    assert_equal "REFUSED", agent(provider).run("review", scope: @dir).status
+    results = provider.requests.last.fetch(:history).select { |message| message[:role] == :tool }.map { |message| message.fetch(:result) }
+    assert_includes results.first, content
+    assert_includes results.last, "Full result is in earlier tool response first"
+    assert_operator results.last.bytesize, :<, results.first.bytesize
+    assert_equal 2, @ledger.receipts.count { |receipt| receipt.tool == "read" && receipt.ok }
+    reuse = JSON.parse(@ledger.receipts.last.output)
+    assert_equal 1, reuse.fetch("identical_observations")
+    assert_equal results.first.bytesize - results.last.bytesize, reuse.fetch("duplicate_bytes_avoided")
+  end
+
   def test_new_read_bytes_reset_observation_stall
     provider = ScriptedProvider.new
     count = 0

@@ -67,6 +67,10 @@ module Master
       Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     ensure
       record_law_coverage(scope, first_receipt) if @indexed_prompt && first_receipt
+      if first_receipt && @context_saved.positive?
+        @ledger.record(tool: "context_reuse", target: scope, ok: true,
+                       output: JSON.generate(identical_observations: @context_reused, duplicate_bytes_avoided: @context_saved))
+      end
     end
 
     private
@@ -75,6 +79,8 @@ module Master
       @visual_scope = visual_scope
       @council_basis = nil
       @council_history = {}
+      @delivered_observations = {}
+      @context_saved = @context_reused = 0
       @constitution = @fixed_constitution || Constitution.load
       @review_seeds = @constitution.review_seeds(detector_laws)
       @log.out("law", "constitution #{@constitution.version} sha #{@constitution.digest}")
@@ -395,6 +401,28 @@ module Master
       "error: #{e.message}"
     end
 
+    # The full earlier result remains in this turn's history. Reobserve each
+    # request, then substitute a reference only for exact repeated payloads.
+    def reuse_observation(call, receipt, result)
+      return result unless receipt&.ok && %w[read list search law].include?(receipt.tool)
+
+      digest = Digest::SHA256.hexdigest(result)
+      key = [receipt.tool, receipt.target, receipt.before, receipt.after, digest]
+      prior = @delivered_observations[key]
+      unless prior
+        @delivered_observations[key] = [call[:id], receipt.id, @history.size]
+        return result
+      end
+
+      reference = "Observed again at #{receipt.id}; exact result unchanged (SHA-256 #{digest}). " \
+                  "Full result is in earlier tool response #{prior[0]} (#{prior[1]}, history entry #{prior[2]})."
+      return result if reference.bytesize >= result.bytesize
+
+      @context_saved += result.bytesize - reference.bytesize
+      @context_reused += 1
+      reference
+    end
+
     def perform(call)
       first_receipt = @ledger.receipts.size
       result = if @read_only
@@ -414,8 +442,10 @@ module Master
       receipt = @ledger.receipts.last
       status = result.start_with?("error:") ? result : "ok"
       @log.out("tool", "#{call[:name]} #{receipt&.target} #{status}")
+      observed = receipt if @ledger.receipts.size > first_receipt
+      result = reuse_observation(call, observed, result)
       @history << { role: :tool, id: call[:id], name: call[:name], result: result }
-      receipt if @ledger.receipts.size > first_receipt
+      observed
     end
   end
 end

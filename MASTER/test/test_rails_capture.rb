@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require_relative "../../RAILS/operator/capture"
 
 class TestRailsCapture < Minitest::Test
   include TestHelpers
