@@ -33,4 +33,4 @@ nb:
       cancel_unavailable: Bestillingen kan ikke avbestilles nå. Kontakt restauranten.
       order_cancelled_by_diner: Bestillingen er avbestilt.
       payment_unavailable: Bestillingen kan ikke betales i appen nå.
-      payment_failed: Vipps svarte ikke. Ingenting er trukket; prøv igjen.
+      payment_failed: Vipps bekreftet ikke betalingsresultatet. Sjekk bestillingsstatus før du prøver igjen.
