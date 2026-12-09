@@ -89,7 +89,9 @@ class MethodLengthRatchetTest < Minitest::Test
     # step: splitting a request from its response handling would make the
     # boundary harder to follow, not clearer. find_or_create_user remains the
     # longest at 73.
-    "shared" => [8, 73],
+    # 8/73 -> 7/63 on 2026-12-09: find_or_create_user split into its returning,
+    # placeholder and new-account paths; scrape#call (63) is now the longest.
+    "shared" => [7, 63],
     # 1/35 -> 1/31 on 2026-09-25, measured: ai_controller#suggest_outfits is the one.
     # 2026-11-15: first ceiling — user_purge_job detach grew past 30.
     # 1/46 -> 0/0 on 2026-12-08: user_purge_job detach split into its three steps.

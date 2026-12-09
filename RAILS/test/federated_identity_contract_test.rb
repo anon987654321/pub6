@@ -48,8 +48,8 @@ class FederatedIdentityContractTest < Minitest::Test
     assert_includes read("RAILS/__shared/app/models/account_merge.rb"),
                     "validates :guest_user_id, uniqueness: { scope: :user_id }"
     assert_includes callback, 'legacy_email = "#{auth.uid}@bankid.oauth"'
-    assert_includes callback, "legacy_user.email_verification_token.blank?"
-    assert_includes callback, 'raise IdentityEmailConflict unless eligible'
+    assert_includes callback, "user.email_verification_token.blank? && !user.email_verified?"
+    assert_includes callback, "raise IdentityEmailConflict unless high_assurance_subject && reclaimable_placeholder?(legacy_user)"
   end
 
   def test_high_assurance_bankid_write_exception_does_not_mark_email_verified

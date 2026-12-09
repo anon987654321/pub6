@@ -64,104 +64,101 @@ class OmniauthCallbacksController < ::ApplicationController
     # no stable subject mapping with which to recover the original account.
     ensure_identity_storage!
     record = external_identity_for(auth)
-    if record
-      # Never lazy-load record.user here: strict loading is enabled in every
-      # host. Resolve the persisted FK directly and refuse deleted identities
-      # instead of silently creating a second account for the same provider ID.
-      user = User.find_by(id: record.user_id)
-      raise IdentityEmailConflict unless user && user.try(:deleted_at).blank? && !user.try(:deletion_pending?)
-
-      # Assurance belongs to this verified authentication event, not forever to
-      # the first login: upgrade when a fresh BankID token proves high ACR and
-      # downgrade when a later token has lower assurance.
-      record.update!(
-        last_used_at: Time.current,
-        assurance_level: assurance_level_for(auth.provider, auth:)
-      )
-      return user
-    end
+    return returning_user(record, auth) if record
 
     email = auth.info.email.to_s.downcase.strip
     verified_email = verified_provider_email?(auth)
     user = User.find_by(email_address: email) if email.present?
-    if user && (user.try(:deleted_at).present? || user.try(:deletion_pending?))
-      raise IdentityEmailConflict
-    end
-    legacy_bankid_placeholder = false
-    synthetic_placeholder_recovered = false
+    raise IdentityEmailConflict if user && removed_account?(user)
+    raise IdentityEmailConflict if user && !verified_email
 
-    # A previous callback can persist the user and fail before it records the
-    # provider subject. For email-less non-BankID providers, recover only the
-    # exact subject-derived address while it is still unverified and unclaimed.
-    # On a concurrent insert, re-query only this exact placeholder after either
-    # the model's uniqueness validation or the database index rejects the write.
-    if user.nil? && email.blank? && auth.provider.to_s != "bankid"
-      placeholder = synthetic_oauth_address(auth)
-      user = User.find_by(email_address: placeholder)
-      unless user
-        candidate = User.new(email_address: placeholder, password: SecureRandom.hex(24))
-        candidate.require_email_verification = true
-        begin
-          candidate.save!
-          user = candidate
-        rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
-          user = User.find_by(email_address: placeholder)
-          raise unless user
-        end
-      end
-      has_unconsumed_synthetic_address = user.respond_to?(:has_attribute?) &&
-                                         user.has_attribute?(:email_verification_token) &&
-                                         user.email_verification_token.blank?
-      eligible = has_unconsumed_synthetic_address && !user.email_verified? &&
-                 !user.try(:guest?) && user.try(:deleted_at).blank? &&
-                 user.try(:deletion_scheduled_at).blank? && !user.try(:deletion_pending?)
-      raise IdentityEmailConflict unless eligible
-
-      synthetic_placeholder_recovered = true
-    end
-
-    # Before the shared subject tables existed, BankID accounts were created
-    # with a deterministic, non-deliverable "#{sub}@bankid.oauth" placeholder.
-    # Reclaim only that exact legacy address when it remains unverified and
-    # active; the live, validated BankID subject is the proof for this mapping.
-    # This avoids turning a returning user into a duplicate-account failure
-    # after the migration, without treating the placeholder as mailbox proof.
-    if user.nil? && email.blank? && auth.provider.to_s == "bankid"
-      legacy_email = "#{auth.uid}@bankid.oauth"
-      legacy_user = User.find_by(email_address: legacy_email)
-      if legacy_user
-        has_unconsumed_synthetic_address = legacy_user.respond_to?(:has_attribute?) &&
-                                           legacy_user.has_attribute?(:email_verification_token) &&
-                                           legacy_user.email_verification_token.blank?
-        high_assurance_subject = assurance_level_for(auth.provider, auth:) == "verified"
-        eligible = high_assurance_subject && has_unconsumed_synthetic_address &&
-                   !legacy_user.email_verified? && legacy_user.try(:deleted_at).blank? &&
-                   legacy_user.try(:deletion_scheduled_at).blank? && !legacy_user.try(:deletion_pending?)
-        raise IdentityEmailConflict unless eligible
-
-        user = legacy_user
-        legacy_bankid_placeholder = true
-      end
-    end
-
-    raise IdentityEmailConflict if user && !verified_email && !legacy_bankid_placeholder && !synthetic_placeholder_recovered
-
-    unless user
-      user = User.new(
-        email_address: email.presence || synthetic_oauth_address(auth),
-        password: SecureRandom.hex(24),
-      )
-      # A missing provider email still needs a unique placeholder, but that
-      # non-deliverable address is not evidence of mailbox ownership.
-      user.require_email_verification = true unless verified_email
-      user.save!
-      if user.require_email_verification && email.present?
-        user.generate_email_verification!
-        Shared::VerificationMailer.verify(user, request.host).deliver_later
-      end
-    end
+    # An email-less callback may own a placeholder account from before its
+    # provider subject was recorded.
+    user ||= placeholder_user(auth) if email.blank?
+    user ||= create_oauth_user(auth, email, verified_email)
     persist_external_identity(user, auth)
     user
+  end
+
+  # Never lazy-load record.user: strict loading is enabled in every host.
+  # Resolve the persisted key directly, and refuse a deleted identity rather
+  # than silently create a second account for the same provider ID.
+  def returning_user(record, auth)
+    user = User.find_by(id: record.user_id)
+    raise IdentityEmailConflict if user.nil? || removed_account?(user)
+
+    # Assurance belongs to this authentication, not forever to the first: a
+    # fresh high-ACR BankID token upgrades it and a weaker one downgrades it.
+    record.update!(
+      last_used_at: Time.current,
+      assurance_level: assurance_level_for(auth.provider, auth:)
+    )
+    user
+  end
+
+  def placeholder_user(auth)
+    auth.provider.to_s == "bankid" ? legacy_bankid_user(auth) : synthetic_placeholder_user(auth)
+  end
+
+  # A previous callback can persist the user and fail before it records the
+  # provider subject. For email-less non-BankID providers, recover only the
+  # exact subject-derived address while it is still unverified and unclaimed.
+  def synthetic_placeholder_user(auth)
+    address = synthetic_oauth_address(auth)
+    user = User.find_by(email_address: address) || insert_or_find(
+      User.new(email_address: address, password: SecureRandom.hex(24), require_email_verification: true),
+      email_address: address
+    )
+    raise IdentityEmailConflict unless reclaimable_placeholder?(user) && !user.try(:guest?)
+
+    user
+  end
+
+  # Before the shared subject tables existed, BankID accounts were created
+  # with a deterministic, non-deliverable "#{sub}@bankid.oauth" placeholder.
+  # Reclaim only that exact address, and only for a high-assurance subject:
+  # the live, validated BankID subject is the proof, never the placeholder.
+  def legacy_bankid_user(auth)
+    legacy_email = "#{auth.uid}@bankid.oauth"
+    legacy_user = User.find_by(email_address: legacy_email)
+    return unless legacy_user
+
+    high_assurance_subject = assurance_level_for(auth.provider, auth:) == "verified"
+    raise IdentityEmailConflict unless high_assurance_subject && reclaimable_placeholder?(legacy_user)
+
+    legacy_user
+  end
+
+  # A placeholder is reclaimable only while it is unverified, has no
+  # verification token outstanding and belongs to an active account.
+  def reclaimable_placeholder?(user)
+    user.respond_to?(:has_attribute?) && user.has_attribute?(:email_verification_token) &&
+      user.email_verification_token.blank? && !user.email_verified? &&
+      !removed_account?(user) && user.try(:deletion_scheduled_at).blank?
+  end
+
+  def removed_account?(user) = user.try(:deleted_at).present? || user.try(:deletion_pending?)
+
+  # A missing provider email still needs a unique placeholder, but that
+  # non-deliverable address is not evidence of mailbox ownership.
+  def create_oauth_user(auth, email, verified_email)
+    user = User.new(email_address: email.presence || synthetic_oauth_address(auth), password: SecureRandom.hex(24))
+    user.require_email_verification = true unless verified_email
+    user.save!
+    if user.require_email_verification && email.present?
+      user.generate_email_verification!
+      Shared::VerificationMailer.verify(user, request.host).deliver_later
+    end
+    user
+  end
+
+  # Insert, or read back the row a concurrent callback inserted first: either
+  # the model's uniqueness validation or the database index refuses the write.
+  def insert_or_find(record, **key)
+    record.save!
+    record
+  rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+    record.class.find_by(key) || raise
   end
 
   # Never infer email ownership from a profile field alone. Google and Vipps
@@ -190,9 +187,8 @@ class OmniauthCallbacksController < ::ApplicationController
     raise IdentityStorageUnavailable unless available
   end
 
+  # Both lookups below rely on find_or_create_user having checked storage.
   def external_identity_for(auth)
-    ensure_identity_storage!
-
     provider = ::IdentityProvider.find_by(slug: auth.provider.to_s)
     return unless provider
 
@@ -202,25 +198,16 @@ class OmniauthCallbacksController < ::ApplicationController
   end
 
   def persist_external_identity(user, auth)
-    ensure_identity_storage!
-
     slug = auth.provider.to_s
-    provider = ::IdentityProvider.find_by(slug: slug)
-    unless provider
-      candidate = ::IdentityProvider.new(
+    provider = ::IdentityProvider.find_by(slug: slug) || insert_or_find(
+      ::IdentityProvider.new(
         slug: slug,
         name: slug.tr("_", " ").titleize,
         issuer: hash_value(hash_value(auth.extra, :id_info), :iss),
         client_id: ENV["#{slug.upcase}_CLIENT_ID"]
-      )
-      begin
-        candidate.save!
-        provider = candidate
-      rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
-        provider = ::IdentityProvider.find_by(slug: slug)
-        raise unless provider
-      end
-    end
+      ),
+      slug: slug
+    )
     identity = ::ExternalIdentity.find_or_initialize_by(identity_provider_id: provider.id, subject: auth.uid.to_s)
     identity.user_id = user.id
     identity.email_address = auth.info&.email.to_s.downcase.presence
@@ -247,5 +234,4 @@ class OmniauthCallbacksController < ::ApplicationController
       "account"
     end
   end
-
 end
