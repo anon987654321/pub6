@@ -47,6 +47,40 @@ class TestVerification < Minitest::Test
     end
   end
 
+  def test_standalone_projects_verify_nearest_owner_not_root
+    Dir.mktmpdir do |dir|
+      markers = %w[Rakefile alpha/Rakefile beta/bin/rails beta/Rakefile]
+      markers.each do |path|
+        full = File.join(dir, path)
+        FileUtils.mkdir_p(File.dirname(full))
+        File.write(full, "")
+      end
+      calls = []
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) do |argv, directory:|
+        calls << [directory, argv]
+        directory != "alpha"
+      end
+      verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
+      refute verifier.run(%w[alpha/lib/a.rb alpha/lib/b.rb beta/app/x.rb])
+      assert_equal [["alpha", %w[rake test]], ["beta", %w[bin/rails test]]], calls
+      calls.clear
+      File.unlink(File.join(dir, "Rakefile"))
+      refute verifier.run(%w[beta/app/x.rb orphan/file.rb])
+      assert_equal [["beta", %w[bin/rails test]]], calls
+    end
+  end
+
+  def test_standalone_owner_does_not_execute_arbitrary_hook
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "app", ".master"))
+      File.write(File.join(dir, "app", ".master", "verify"), "#!/bin/sh\nexit 0\n")
+      tools = Object.new
+      tools.define_singleton_method(:run_verification) { |*| flunk("arbitrary hook invoked") }
+      refute Master::Verification.new(root: dir, tools: tools, log: quiet_log).run(["app/a.rb"])
+    end
+  end
+
   def test_product_markers_exist_in_this_checkout
     root = File.expand_path("../..", __dir__)
     Master::Verification::PRODUCT.each do |owner, entries|

@@ -368,6 +368,16 @@ class TestAgent < Minitest::Test
     assert provider.requests.first[:tools].any? { |tool| tool[:name] == "council" }
   end
 
+  def test_council_parses_fenced_json_without_admitting_extra_text
+    value = { "candidate" => ["subtraction", "reuse"] }
+    fence = "\x60" * 3
+    body = "#{fence}json\n#{JSON.generate(value)}\n#{fence}"
+    assert_equal value, Master::Council.parse_json(body)
+    assert_equal value, Master::Council.parse_json(JSON.generate(value))
+    assert_raises(JSON::ParserError) { Master::Council.parse_json("commentary\n#{body}") }
+    assert_raises(JSON::ParserError) { Master::Council.parse_json("#{body}\ncommentary") }
+  end
+
   def test_council_uses_isolated_read_only_histories_and_two_rounds
     proposals = 3.times.map { |i| say(JSON.generate(4.times.map { |j| "role #{i} proposal #{j}" })) }
     critiques = 3.times.map { |i| say(council_critique(i)) }

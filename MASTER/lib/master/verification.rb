@@ -13,8 +13,8 @@ module Master
       "STUDIO" => [["STUDIO/repligen", %w[rake check test], "Rakefile"]],
       "BIZ" => [[".", %w[ruby MASTER/tools/biz_verify.rb], "MASTER/tools/biz_verify.rb"]]
     }.freeze
-    LOCAL = [[".", %w[rake test], "Rakefile"], [".", %w[bin/rails test], "bin/rails"],
-             [".", %w[bundle exec rspec], ".rspec"]].freeze
+    LOCAL = [[%w[bin/rails test], "bin/rails"], [%w[bundle exec rspec], ".rspec"],
+             [%w[rake test], "Rakefile"]].freeze
 
     MIRROR = "OPENBSD/mirror/"
     NATIVE_CHECKS = {
@@ -43,7 +43,7 @@ module Master
       end
 
       roots = files.map { |path| path.split("/").first }.uniq
-      entries, ui_apps = verification_plan(files, roots)
+      entries, ui_apps, unowned = verification_plan(files, roots)
       if entries.empty?
         native = verify_openbsd(files)
         if native.empty?
@@ -60,6 +60,7 @@ module Master
       results.concat(native)
       # Another product suite cannot certify an unverified host-image scope.
       results << false if roots.include?("OPENBSD") && native.empty?
+      results << false unless unowned.empty?
       results.all?
     end
 
@@ -76,11 +77,38 @@ module Master
                     .select { |directory, _, _| files.any? { |path| system_scope?(path, directory) } }
       entries += ui_apps.map { |directory, _, marker| [directory, RAILS_ASSET_BUILD, marker] }
       entries += apps
+      unowned = []
       if entries.empty? && !roots.include?("OPENBSD")
-        local = LOCAL.find { |directory, _, marker| present?(directory, marker) }
-        entries = [local].compact
+        entries, unowned = local_entries(files)
+        unowned.each { |path| @log.out("fix", "verify #{path}: no applicable test owner") }
       end
-      [entries, ui_apps]
+      [entries, ui_apps, unowned]
+    end
+
+    # Standalone repositories use the nearest recognised test owner per path.
+    # Known product trees keep their explicit fixed commands. Do not execute
+    # repository-defined arbitrary verification hooks.
+    def local_entries(files)
+      entries = []
+      unowned = []
+      files.each do |path|
+        entry = nearest_local_owner(path)
+        entry ? entries << entry : unowned << path
+      end
+      [entries.uniq, unowned]
+    end
+
+    def nearest_local_owner(path)
+      return if path.start_with?("/") || path.split("/").include?("..")
+
+      directory = File.dirname(path)
+      loop do
+        marker = LOCAL.find { |_, name| present?(directory, name) }
+        return [directory, *marker] if marker
+        return if directory == "."
+
+        directory = File.dirname(directory)
+      end
     end
 
     # Native configtest modes only; never load rules, sign, issue certificates

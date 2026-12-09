@@ -109,6 +109,14 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- BIZ exact published verifier/test blobs ad7dc58 / 34972ff: Ruby 3.3.8,
+  9 tests, 45 assertions, zero failures/errors/skips. PDF process injected;
+  actual document and print acceptance unverified.
+- Historical agent error, fenced JSON and verdict-order branches have
+  stronger existing owners. Provider errors retain failed receipts, local
+  journal failures propagate, and fenced JSON is accepted only as a whole
+  response. Standalone verification now finds each nearest fixed test
+  owner and refuses missing owners; arbitrary executable hooks not admitted.
 - BIZ: restored grant-row integrity and exact decimal arithmetic for the
   current financing, investment, result and liquidity tables in the
   existing verifier. No duplicate financial model or obsolete build tree.
