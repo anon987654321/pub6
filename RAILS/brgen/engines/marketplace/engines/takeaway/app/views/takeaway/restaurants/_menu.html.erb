@@ -2,6 +2,8 @@
     tile, price first. Only dishes on offer reach this list. %>
 <% total_data = if Current.user.present? && @menu_items.any?
      { controller: "takeaway-total",
+       action: "turbo:before-cache@document->takeaway-total#resetSnapshot",
+       takeaway_total_basket_key_value: basket_key(@restaurant),
        takeaway_total_minimum_cents_value: @restaurant.min_order_cents.to_i,
        takeaway_total_subtotal_template_value: t("takeaway.subtotal", amount: "%{amount}"),
        takeaway_total_shortfall_template_value: t("takeaway.minimum_shortfall", amount: "%{amount}"),
