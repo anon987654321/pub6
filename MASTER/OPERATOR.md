@@ -645,3 +645,17 @@ Results are INCONCLUSIVE for live-site behaviour. Do not run untrusted scripts
 on a machine with private files, credentials or accessible internal services.
 Install the native binaries separately from their official tagged releases;
 no Docker, runtime downloading, or installation on vm23.
+
+Pinned compatibility smoke test (Lightpanda 1.0.7, Obscura 0.2.8):
+
+```zsh
+export MASTER_BROWSER_ISOLATED=1
+export MASTER_LIGHTPANDA_BIN=/absolute/path/lightpanda
+export MASTER_OBSCURA_BIN=/absolute/path/obscura
+MASTER_BROWSER_ENGINE_SMOKE=1 ruby MASTER/test/test_browser.rb
+MASTER_BROWSER_ENGINE_SMOKE=1 ruby MASTER/test/test_perception.rb
+```
+
+Use an egress-denied disposable sandbox for these fixtures. No remote sites,
+credentials or model calls are needed. The fixture verifies actual JavaScript
+execution and native face PNG capture; it does not prove aesthetic acceptance.
