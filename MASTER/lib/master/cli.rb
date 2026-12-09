@@ -105,6 +105,20 @@ module Master
     }.freeze
     OFFLINE_COMMANDS = ((FINISHED_COMMANDS.keys - %w[fix resume]) + DIRECT_COMMANDS.keys + %w[help -h --help]).freeze
 
+    # The session vocabulary names its execution boundary. Argument admission
+    # remains in the dispatcher; a browser must never gain native commands.
+    SESSION_COMMANDS = {
+      "status" => :shared, "help" => :shared, "new" => :shared,
+      "quit" => :shared, "exit" => :shared,
+      "listen" => :surface, "tts" => :surface, "stop" => :surface, "clear" => :surface,
+      "ask" => :native, "auth" => :native, "chime" => :native
+    }.freeze
+    BROWSER_COMMAND_SYNTAX = {
+      "prompt" => "/prompt [--full]", "law" => "/law [ID ...]",
+      "stop" => "/stop (local speech; active turn has a stop control)"
+    }.freeze
+    BROWSER_RUNTIME_COMMANDS = (SESSION_COMMANDS.select { |_, boundary| boundary == :shared }.keys + %w[check prompt law]).freeze
+
     def dispatch(argv)
       command, *paths = argv
       return send(DIRECT_COMMANDS.fetch(command), paths) if DIRECT_COMMANDS.key?(command)
@@ -256,7 +270,11 @@ module Master
 
     # Browser requests share the same agent and detectors, but cannot mutate
     # the checkout or invoke a shell. A browser session owns its own history.
-    def browser_turn(line, allow_check: true, session: nil, upstream: false)
+    def browser_turn(line, allow_check: true, session: nil, upstream: false, control: nil)
+      if line.start_with?("/") && !BROWSER_RUNTIME_COMMANDS.include?(line.delete_prefix("/").split.first)
+        return Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
+      end
+
       case line
       when "/status"
         status(repair: allow_check, model_label: ("off-host conversation configured; availability unverified" if upstream))
@@ -277,14 +295,15 @@ module Master
       when %r{\A/}
         Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
       else
-        browser_conversation(line, session)
+        browser_conversation(line, session, control)
       end
     end
 
     private
 
     def browser_help(allow_check, upstream)
-      commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /stop (local speech), /clear, /new, /quit"
+      visible = (BROWSER_RUNTIME_COMMANDS + SESSION_COMMANDS.select { |_, boundary| boundary == :surface }.keys).uniq - %w[check exit]
+      commands = visible.map { |name| BROWSER_COMMAND_SYNTAX.fetch(name, "/#{name}") }.join(", ")
       commands += ", /check MASTER" if allow_check
       model = if upstream
                 "ordinary text uses the configured off-host runtime"
@@ -296,7 +315,7 @@ module Master
       Result.new(status: "PASS", reason: "browser commands", reply: "#{commands}; #{model}.")
     end
 
-    def browser_conversation(line, session)
+    def browser_conversation(line, session, control)
       return Result.new(status: "INCONCLUSIVE", reason: NO_MODEL, reply: "") unless @provider
 
       @browser_conversations ||= {}
@@ -308,7 +327,7 @@ module Master
 
       entry = (@browser_conversations[session] ||= { agent: new_agent(read_only: true), last: now })
       entry[:last] = now
-      entry.fetch(:agent).run(line, scope: "read-only browser conversation")
+      entry.fetch(:agent).run(line, scope: "read-only browser conversation", control: control)
     end
 
     def configured_provider(provider)
@@ -482,7 +501,7 @@ module Master
       return @line_editor if defined?(@line_editor)
 
       require "reline"
-      commands = (FINISHED_COMMANDS.keys + DIRECT_COMMANDS.keys + %w[ask auth status tts stop new clear chime listen help quit exit]).uniq
+      commands = (FINISHED_COMMANDS.keys + DIRECT_COMMANDS.keys + SESSION_COMMANDS.keys).uniq
       Reline.completion_proc = ->(word) { word.start_with?("/") ? commands.map { |name| "/#{name}" }.grep(/\A#{Regexp.escape(word)}/) : [] }
       Reline.completion_append_character = " "
       Reline::HISTORY.clear

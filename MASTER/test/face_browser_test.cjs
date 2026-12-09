@@ -264,6 +264,13 @@ async function checkInteraction(browser) {
     assert.equal(font.ligatures, "none");
     await authenticate(page);
     await checkRequest(page);
+    assert.equal(await page.locator("body").evaluate(el => el.classList.contains("conversing")), true);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "Focus output" }).click();
+    assert.equal(await page.locator("body").evaluate(el => el.classList.contains("focus-output")), true);
+    assert.equal(await page.locator("#transcript").evaluate(el => document.activeElement === el), true);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("body").evaluate(el => el.classList.contains("focus-output")), false);
     await checkMobileRecovery(page);
     await page.getByRole("button", { name: "Focus terminal" }).click();
     assert.equal(await page.locator("#command").evaluate(el => document.activeElement === el), true);

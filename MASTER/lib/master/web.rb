@@ -55,6 +55,7 @@ module Master
       @token = "Bearer #{token}"
       @lock = Mutex.new
       @session_lock = Mutex.new
+      @active_turn_lock = Mutex.new
       @sessions = {}
       @cookie_name = @public ? "__Host-master_session" : "master_session"
       @output = StringIO.new
@@ -373,6 +374,35 @@ module Master
       response["Set-Cookie"] = "#{@cookie_name}=#{value}; Path=/; Max-Age=#{age}; HttpOnly; SameSite=Strict#{secure}"
     end
 
+    # Cancellation is cooperative and never interrupts repository writes or a
+    # provider thread. The model boundary commits or rolls back conversation history.
+    class TurnControl
+      def initialize
+        @mutex = Mutex.new
+        @state = :running
+      end
+
+      def cancel
+        @mutex.synchronize do
+          return false if @state == :finished
+
+          @state = :cancelled
+          true
+        end
+      end
+
+      def cancelled? = @mutex.synchronize { @state == :cancelled }
+
+      def complete
+        @mutex.synchronize do
+          return false if @state == :cancelled
+
+          @state = :finished
+          true
+        end
+      end
+    end
+
     def turn(request, response)
       return json(response, 403, error: "invalid origin") unless request["origin"] == @origin
       bearer = authorized?(request["authorization"])
@@ -396,16 +426,41 @@ module Master
         return json(response, 400, error: "invalid browser session")
       end
 
+      turn_id = payload["turn_id"]
+      if turn_id && (!session || !turn_id.is_a?(String) || !turn_id.match?(/\A[0-9a-f]{32}\z/))
+        return json(response, 400, error: "invalid turn identity")
+      end
+      return cancel_turn(session, turn_id, response) if line.strip == "/stop" && turn_id
+
       if @upstream && session.nil? && (!line.strip.start_with?("/") || %w[/new /quit /exit].include?(line.strip))
         return json(response, 400, error: "browser session required for off-host conversation")
       end
 
-      dispatch_turn(line.strip, response, session: session, browser_request: (request if browser))
+      dispatch_turn(line.strip, response, session: session, turn_id: turn_id, browser_request: (request if browser))
     rescue JSON::ParserError, KeyError, TypeError
       json(response, 400, error: "invalid JSON request")
     end
 
-    def dispatch_turn(line, response, session: nil, browser_request: nil)
+    def cancel_turn(session, turn_id, response)
+      control = @active_turn_lock.synchronize do
+        entry = @active_turn
+        entry.last if entry && entry.first(2) == [session, turn_id]
+      end
+      unless control
+        return json(response, 200, status: "REFUSED", reason: "no matching active turn", reply: "", output: "")
+      end
+
+      if @upstream
+        result = @upstream.turn("/stop", session: session, turn_id: turn_id)
+        return json(response, 200, status: result.status, reason: result.reason, reply: "", output: "")
+      end
+
+      accepted = control.cancel
+      json(response, 200, status: accepted ? "PASS" : "REFUSED",
+           reason: accepted ? "stop requested; provider may still be computing" : "turn already finished", reply: "", output: "")
+    end
+
+    def dispatch_turn(line, response, session: nil, turn_id: nil, browser_request: nil)
       return json(response, 409, error: "another turn is active") unless @lock.try_lock
 
       begin
@@ -416,15 +471,21 @@ module Master
           @session_lock.synchronize { @sessions.delete(cookie_key(browser_request)) }
           set_session_cookie(response, "", 0)
         end
+        control = TurnControl.new if turn_id && !line.start_with?("/")
+        @active_turn_lock.synchronize { @active_turn = [session, turn_id, control] } if control
         @output.truncate(0)
         @output.rewind
         result = if @upstream && (!line.start_with?("/") || %w[/new /quit /exit].include?(line))
-                   @upstream.turn(line, session: session)
+                   @upstream.turn(line, session: session, turn_id: turn_id)
                  else
-                   @cli.browser_turn(line, allow_check: !@public, session: session, upstream: !@upstream.nil?)
+                   @cli.browser_turn(line, allow_check: !@public, session: session, upstream: !@upstream.nil?, control: control)
                  end
+        if control && !control.complete && !@upstream
+          result = Result.new(status: "INCONCLUSIVE", reason: "cancelled at model boundary; provider-side cancellation unverified", reply: "")
+        end
         json(response, 200, status: result.status, reason: result.reason, reply: result.reply, output: @output.string)
       ensure
+        @active_turn_lock.synchronize { @active_turn = nil }
         @lock.unlock
       end
     end

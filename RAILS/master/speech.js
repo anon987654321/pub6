@@ -5,8 +5,12 @@ function localSpeech(environment, note, transcript, language = "en-US") {
   const synthesis = environment.speechSynthesis;
   const Recognition = environment.SpeechRecognition;
   let enabled = false, recognition = null, generation = 0;
+  const languageName = () => language === "nb-NO" ? "Norwegian" : "English";
   function voice() {
-    return synthesis?.getVoices().find(v => v.localService === true && v.lang.toLowerCase().startsWith(language.slice(0, 2).toLowerCase()));
+    const local = synthesis?.getVoices().filter(v => v.localService === true) || [];
+    const tags = language === "nb-NO" ? ["nb", "no"] : ["en"];
+    return local.find(v => v.lang.toLowerCase() === language.toLowerCase()) ||
+      local.find(v => tags.includes(v.lang.toLowerCase().split("-")[0]));
   }
   function toggle() {
     if (enabled) {
@@ -16,7 +20,7 @@ function localSpeech(environment, note, transcript, language = "en-US") {
       return false;
     }
     enabled = !!voice();
-    note(enabled ? "Local speech on." : "No installed local English voice.");
+    note(enabled ? "Local speech on." : "No installed local " + languageName() + " voice.");
     return enabled;
   }
   function speak(text) {
@@ -33,6 +37,14 @@ function localSpeech(environment, note, transcript, language = "en-US") {
       synthesis.speak(utterance);
     }
   }
+  function setLanguage(value) {
+    if (!["en-US", "nb-NO"].includes(value)) return enabled;
+    stop();
+    language = value;
+    enabled = enabled && !!voice();
+    note("Speech language: " + languageName() + (voice() ? "." : "; local voice unavailable."));
+    return enabled;
+  }
   function stopRecognition() {
     generation++;
     const active = recognition;
@@ -43,7 +55,7 @@ function localSpeech(environment, note, transcript, language = "en-US") {
     stopRecognition();
     const current = generation;
     if (!Recognition || typeof Recognition.available !== "function" || !("processLocally" in Recognition.prototype)) {
-      note("On-device dictation unavailable. Use the terminal.");
+      note("On-device dictation unavailable. Type or use your keyboard’s dictation; check its privacy settings.");
       return;
     }
     try {
@@ -77,5 +89,5 @@ function localSpeech(environment, note, transcript, language = "en-US") {
     stopRecognition();
     synthesis?.cancel();
   }
-  return { toggle, speak, listen, stopRecognition, stop };
+  return { toggle, speak, listen, stopRecognition, stop, setLanguage };
 }

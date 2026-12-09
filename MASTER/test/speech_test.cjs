@@ -52,3 +52,25 @@ test("only installed on-device recognizers start and return editable text", asyn
   active.onresult({ resultIndex: 0, results: [result] });
   assert.deepEqual(values, ["draft only"]);
 });
+
+test("Norwegian selection uses only local Norwegian voices and stops prior speech", () => {
+  const spoken = [];
+  const notes = [];
+  let stopped = 0;
+  const voices = [{ lang: "en-US", localService: true }, { lang: "nb-NO", localService: false }, { lang: "no-NO", localService: true }];
+  const env = {
+    speechSynthesis: { getVoices: () => voices, cancel() { stopped++; }, speak: utterance => spoken.push(utterance) },
+    SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } }
+  };
+  const speech = make(env, msg => notes.push(msg), () => {});
+  assert.equal(speech.toggle(), true);
+  assert.equal(speech.setLanguage("nb-NO"), true);
+  speech.speak("Hei MASTER.");
+  assert.equal(spoken[0].voice.lang, "no-NO");
+  assert.equal(spoken[0].voice.localService, true);
+  assert.ok(stopped > 0);
+  assert.equal(speech.setLanguage("invalid"), true);
+  voices.pop();
+  assert.equal(speech.setLanguage("nb-NO"), false);
+  assert.match(notes.at(-1), /local voice unavailable/);
+});

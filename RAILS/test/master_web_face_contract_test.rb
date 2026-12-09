@@ -62,7 +62,9 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes page, 'command.disabled = send.disabled = !ready'
     assert_includes page, 'history.push(line)'
     assert_includes page, 'line === "/quit" || line === "/exit"'
-    refute_includes page, "localStorage"
+    assert_includes page, 'window.localStorage.getItem(preferenceKey)'
+    assert_includes page, 'window.localStorage.setItem(preferenceKey, JSON.stringify({ motionPaused: preferences.motionPaused, language: preferences.language }))'
+    assert_equal 2, page.scan(/window\.localStorage\./).size
     refute_includes page, "sessionStorage"
     assert_includes page, 'fetch("/session"'
     assert_includes page, "authenticate(true)"
