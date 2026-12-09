@@ -201,13 +201,12 @@ module Master
     def stop
       return unless @pid.is_a?(Integer)
 
-      begin
-        Process.kill("TERM", -@pid)
-      rescue Errno::ESRCH
-        # already finished speaking
-      ensure
-        @pid = nil
-      end
+      Process.kill("TERM", -@pid)
+    rescue Errno::ESRCH
+      # The process has already finished speaking.
+      nil
+    ensure
+      @pid = nil
     end
 
     def speech_argv(words)

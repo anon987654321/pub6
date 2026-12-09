@@ -82,12 +82,15 @@ module Master
       ["#{output_text(text)}\ncommand deadline or output drain incomplete", 124]
     ensure
       parent_write&.close unless parent_write&.closed?
-      begin
-        Process.waitpid(pid) if pid
-      rescue Errno::ECHILD
-        # The interrupt may arrive just after waitpid reaped the guardian.
-      end
+      reap_guardian(pid)
       [parent_read, output_read, output_write, status_read, status_write].compact.each { |io| io.close unless io.closed? }
+    end
+
+    def reap_guardian(pid)
+      Process.waitpid(pid) if pid
+    rescue Errno::ECHILD
+      # The interrupt may arrive just after waitpid reaped the guardian.
+      nil
     end
 
     def pump_guard(output_read, status_read, text, status, timeout)
