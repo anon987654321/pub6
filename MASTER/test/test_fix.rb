@@ -93,6 +93,39 @@ class TestFix < Minitest::Test
     assert_empty @ledger.writes
   end
 
+  def test_resume_reuses_observed_context_split_and_reviews_pending_owner_first
+    Dir.mktmpdir do |state|
+      provider = ScriptedProvider.new
+      requests = []
+      provider.define_singleton_method(:chat) do |**request|
+        task = request.fetch(:history).first.fetch(:text)
+        requests << task
+        if task.include?("- a.rb\n") && task.include?("- b.rb\n")
+          raise Master::Provider::ContextOverflow, "measured overflow"
+        end
+        raise Master::Provider::Error, "fixture offline" if requests.size == 3
+
+        { text: "status: REFUSED", calls: [] }
+      end
+      options = { root: @dir, state_dir: state, env: { "MASTER_FIX_MAX_PASSES" => "2" },
+                  provider: provider, io: StringIO.new }
+      assert_equal "INCONCLUSIVE", Master::Fix.execute(%w[a.rb b.rb], **options).status
+      assert_equal ["b.rb"], Master::RepairJournal.current(base: state).fetch("pending_chunk")
+      Master::Fix.execute([], **options, resume_only: true)
+      assert_equal 5, requests.size
+      assert_includes requests[3], "- b.rb\n"
+      refute_includes requests[3], "- a.rb\n"
+      assert_includes requests[4], "- a.rb\n"
+      refute_includes requests[4], "- b.rb\n"
+      ledger = Master::Ledger.new(dir: File.join(state, "repair", File.read(File.join(state, "repair", "current")).strip), resume: true)
+      failure = ledger.receipts.find { |r| r.tool == "provider_context_overflow" }
+      split = ledger.receipts.select { |r| r.tool == "context_split" }
+      assert_equal 1, split.size
+      assert_equal failure.id, split.first.intent
+      assert_equal %w[a.rb b.rb], JSON.parse(split.first.output)
+    end
+  end
+
   def test_context_split_preserves_owners_and_refuses_side_effects
     repair = fix
     paths = %w[MASTER/lib/master/a.rb MASTER/test/test_a.rb MASTER/lib/master/b.rb]

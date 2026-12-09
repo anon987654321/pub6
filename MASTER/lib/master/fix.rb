@@ -242,7 +242,7 @@ module Master
       @journal&.bind_constitution(@constitution.snapshot_digest)
       require_current_constitution
       @detector_cache = {}
-      @context_splits = {}
+      @context_splits = @journal ? restore_context_splits : {}
       @cosmetic_pending = false
       files, source = scope_for_run(args)
       return result("REFUSED", "not a git work tree; /fix changes only files git can restore") unless files
@@ -436,7 +436,7 @@ module Master
       @journal&.checkpoint(repair_phase, pass: pass + 1)
       @log.out("fix", "final cosmetic review after verified convergence") if @cosmetic_pass
       @log.out("fix", "pass #{pass + 1}/#{@max_passes} findings #{current.findings.size} files #{files.size}")
-      chunks = repair_scopes(files - current.skipped.keys)
+      chunks = repair_scopes(files - current.skipped.keys).flat_map { |chunk| context_parts(chunk) }
       pending = @journal&.state&.fetch("pending_chunk", nil)
       # Resume the interrupted owner first, then review every other owner again.
       # Changed dependencies can invalidate earlier approvals.
@@ -481,6 +481,8 @@ module Master
         split = context_split(chunk, events, failure)
         if split
           @context_splits[chunk] = split
+          @ledger.record(tool: "context_split", target: failure.target, ok: true, intent: failure.id,
+                         output: JSON.generate(chunk))
           @log.out("fix", "context overflow: splitting #{chunk.size} files into #{split.map(&:size).join(' + ')}")
           return split.flat_map { |part| repair_chunk(part, current) }
         end
@@ -494,6 +496,32 @@ module Master
         raise Paused, stall.output
       end
       nil
+    end
+
+    # A previous overflow is a batching hint, never proof of review. Rebuild
+    # the partition using current owner rules; every admitted file is revisited.
+    def restore_context_splits
+      failures = {}
+      @ledger.receipts.each_with_object({}) do |receipt, splits|
+        failures[receipt.id] = receipt if receipt.tool == "provider_context_overflow" && !receipt.ok
+        next unless receipt.tool == "context_split" && receipt.ok
+
+        failure = failures[receipt.intent]
+        next unless failure && failure.target == receipt.target
+
+        chunk = JSON.parse(receipt.output)
+        next unless chunk.is_a?(Array) && chunk.all? { |path| path.is_a?(String) } && chunk.uniq == chunk
+
+        split = context_split(chunk, [failure], failure)
+        splits[chunk] = split if split
+      rescue JSON::ParserError, TypeError
+        next
+      end
+    end
+
+    def context_parts(chunk)
+      split = @context_splits[chunk]
+      split ? split.flat_map { |part| context_parts(part) } : [chunk]
     end
 
     # Retry only measured overflow with observation-only history, never after
