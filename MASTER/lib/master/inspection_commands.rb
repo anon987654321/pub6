@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require_relative "rails_capture"
+require_relative "../../../RAILS/operator/capture"
 
 module Master
   # Explicit inspection commands; share the CLI's root, ledger and output.

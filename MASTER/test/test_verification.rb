@@ -24,7 +24,7 @@ class TestVerification < Minitest::Test
   def test_mixed_product_scope_uses_each_owner_and_never_short_circuits
     Dir.mktmpdir do |dir|
       markers = %w[MASTER/Rakefile RAILS/test/run_all.rb RAILS/brgen/bin/rails
-                   STUDIO/repligen/Rakefile MASTER/tools/biz_verify.rb
+                   STUDIO/repligen/Rakefile BIZ/verify.rb
                    MASTER/tools/design_tokens.rb]
       markers.each do |path|
         FileUtils.mkdir_p(File.dirname(File.join(dir, path)))
@@ -41,7 +41,7 @@ class TestVerification < Minitest::Test
       assert_equal [
         ["MASTER", %w[rake test]], [".", %w[ruby RAILS/test/run_all.rb]],
         ["STUDIO/repligen", %w[rake check test]],
-        [".", %w[ruby MASTER/tools/biz_verify.rb]],
+        [".", %w[ruby BIZ/verify.rb]],
         [".", %w[ruby MASTER/tools/design_tokens.rb --check]], ["RAILS/brgen", %w[bin/rails test]]
       ], calls
     end
@@ -124,7 +124,7 @@ class TestVerification < Minitest::Test
       verifier = Master::Verification.new(root: dir, tools: tools, log: quiet_log)
       verifier.stub(:openbsd?, true) { assert verifier.run([zone]) }
       assert_equal [
-        [".", %w[ruby MASTER/tools/openbsd_dns.rb --check]],
+        [".", %w[ruby OPENBSD/dns.rb --check]],
         [".", ["nsd-checkzone", "example.org", zone]]
       ], calls
     end
@@ -149,7 +149,7 @@ class TestVerification < Minitest::Test
         assert calls.any? { |_, argv| argv.first == "nsd-checkzone" }
         calls.clear
         refute verifier.run(["OPENBSD/mirror/etc/rc.d/brgen"])
-        assert_equal [[".", %w[ruby MASTER/tools/openbsd_dns.rb --check]]], calls
+        assert_equal [[".", %w[ruby OPENBSD/dns.rb --check]]], calls
       end
     end
   end
@@ -174,7 +174,7 @@ class TestVerification < Minitest::Test
   end
 
   def write_native_config_fixtures(dir, paths)
-    (["MASTER/tools/openbsd_dns.rb"] + paths.values).each do |path|
+    (["OPENBSD/dns.rb"] + paths.values).each do |path|
       full = File.join(dir, path)
       FileUtils.mkdir_p(File.dirname(full))
       File.write(full, path == paths[:acme] ? acme_fixture : "")
@@ -209,7 +209,7 @@ class TestVerification < Minitest::Test
 
   def native_config_calls(paths)
     [
-      [".", %w[ruby MASTER/tools/openbsd_dns.rb --check]],
+      [".", %w[ruby OPENBSD/dns.rb --check]],
       [".", ["nsd-checkzone", "example.org", paths[:zone]]],
       [".", ["nsd-checkconf", paths[:nsd]]],
       [".", ["pfctl", "-n", "-f", paths[:pf]]],

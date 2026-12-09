@@ -142,7 +142,7 @@ module Master
 
     def deploy(args)
       return Result.new(status: "REFUSED", reason: "deploy is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
-      require_relative "rails_release"
+      require_relative "../../../RAILS/operator/release"
       staged = deploy_master(args)
       return staged if staged
       if [["--release"], %w[--release --migrate]].include?(args.drop(1))

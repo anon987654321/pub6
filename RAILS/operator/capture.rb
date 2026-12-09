@@ -7,7 +7,7 @@ require "net/http"
 require "socket"
 require "time"
 require "yaml"
-require_relative "onion"
+require_relative "../../MASTER/lib/master/onion"
 
 module Master
   # Deterministic evidence for a perceptual council: no model runs here.

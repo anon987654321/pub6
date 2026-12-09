@@ -3,14 +3,14 @@
 require "digest"
 require "bigdecimal"
 require "cgi"
-require_relative "../lib/master/production_host"
-require_relative "../lib/master/process_runner"
-require_relative "../lib/master/log"
+require_relative "../MASTER/lib/master/production_host"
+require_relative "../MASTER/lib/master/process_runner"
+require_relative "../MASTER/lib/master/log"
 
 module Master
   # Structural checks only; print and editorial acceptance require separate evidence.
   class BizVerify
-    def initialize(root: File.expand_path("../../BIZ", __dir__), io: $stdout, runner: ProcessRunner)
+    def initialize(root: __dir__, io: $stdout, runner: ProcessRunner)
       @root, @io, @runner = root, io, runner
     end
 

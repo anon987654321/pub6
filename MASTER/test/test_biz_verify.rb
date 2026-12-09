@@ -4,7 +4,7 @@ require "minitest/autorun"
 require "tmpdir"
 require "stringio"
 require "fileutils"
-require_relative "../tools/biz_verify"
+require_relative "../../BIZ/verify"
 
 class TestBizVerify < Minitest::Test
   def setup

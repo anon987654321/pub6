@@ -11,7 +11,7 @@ module Master
       "MASTER" => [["MASTER", %w[rake test], "Rakefile"]],
       "RAILS" => [[".", %w[ruby RAILS/test/run_all.rb], "RAILS/test/run_all.rb"]],
       "STUDIO" => [["STUDIO/repligen", %w[rake check test], "Rakefile"]],
-      "BIZ" => [[".", %w[ruby MASTER/tools/biz_verify.rb], "MASTER/tools/biz_verify.rb"]]
+      "BIZ" => [[".", %w[ruby BIZ/verify.rb], "BIZ/verify.rb"]]
     }.freeze
     LOCAL = [[%w[bin/rails test], "bin/rails"], [%w[bundle exec rspec], ".rspec"],
              [%w[rake test], "Rakefile"]].freeze
@@ -68,6 +68,8 @@ module Master
 
     def verification_plan(files, roots)
       entries = roots.filter_map { |root| PRODUCT[root] }.flatten(1)
+      # Product-owned runtime adapters also participate in MASTER's integration suite.
+      entries += PRODUCT.fetch("MASTER") if files.any? { |path| path.start_with?("RAILS/operator/") || %w[BIZ/verify.rb OPENBSD/dns.rb].include?(path) }
       if roots.include?("RAILS") || files.any? { |path| path == "MASTER/data/tokens.yml" || path.start_with?("MASTER/tools/design_") }
         entries += [[".", %w[ruby MASTER/tools/design_tokens.rb --check], "MASTER/tools/design_tokens.rb"]]
       end
@@ -115,14 +117,14 @@ module Master
     # or start daemons. A missing parser is a verification gap, not success.
     def verify_openbsd(files)
       mirror = files.select { |path| path.start_with?(MIRROR) }
-      unverified = files.select { |path| path.start_with?("OPENBSD/") && !path.start_with?(MIRROR) }
+      unverified = files.select { |path| path.start_with?("OPENBSD/") && !path.start_with?(MIRROR) && path != "OPENBSD/dns.rb" }
       results = unverified.map do |path|
         @log.out("fix", "verify #{path}: no product-specific verification command")
         false
       end
-      return results if mirror.empty? && !files.include?("MASTER/tools/openbsd_dns.rb")
+      return results if mirror.empty? && !files.include?("OPENBSD/dns.rb")
 
-      results << verify(".", %w[ruby MASTER/tools/openbsd_dns.rb --check], "MASTER/tools/openbsd_dns.rb")
+      results << verify(".", %w[ruby OPENBSD/dns.rb --check], "OPENBSD/dns.rb")
       mirror.each do |path|
         relative = path.delete_prefix(MIRROR)
         argv = NATIVE_CHECKS[relative]&.then { |prefix| prefix + [path] }

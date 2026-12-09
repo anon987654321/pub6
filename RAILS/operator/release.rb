@@ -8,8 +8,8 @@ require "socket"
 require "time"
 require "tmpdir"
 require "yaml"
-require_relative "deploy_inventory"
-require_relative "production_host"
+require_relative "../../MASTER/lib/master/deploy_inventory"
+require_relative "../../MASTER/lib/master/production_host"
 
 module Deploy
   # One Rails app onto vm23, the way PRODUCTION_RESOURCE_STEWARDSHIP reads.
