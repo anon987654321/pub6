@@ -35,7 +35,7 @@ class TestStudioLoraValidator < Minitest::Test
       assert_equal "REPLICATE_DESTINATION", plan.fetch("destination_env")
       assert_equal subject, plan.fetch("model_directory")
     end
-    assert_equal "repligen/fast-flux-trainer", standard.fetch("replicate").fetch("trainer")
+    assert_equal "replicate/fast-flux-trainer", standard.fetch("replicate").fetch("trainer")
     assert_equal "subject", standard.fetch("replicate").fetch("lora_type")
     assert_equal 1000, standard.fetch("replicate").fetch("training_steps")
   end
