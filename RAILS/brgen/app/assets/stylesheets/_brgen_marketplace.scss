@@ -3,8 +3,8 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: brgen_marketplace
-// ============================================================ pages: marketplace
+// module: brgen_marketplace
+// pages: marketplace
 
 #navBar {
   /* The header is edge-to-edge. The nav bar partial renders inside main, which
@@ -1321,4 +1321,4 @@ body.vertical_marketplace .top_offers_rail .sale_ad .deal_price {
   margin-block: var(--space-4);
 }
 
-// ============================================================ /module: brgen_marketplace
+// /module: brgen_marketplace

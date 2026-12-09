@@ -3,9 +3,9 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: brgen_feed_posts
+// module: brgen_feed_posts
 
-// ============================================================ components: posts, forms, feed cards
+// components: posts, forms, feed cards
 
 .vote_button {
   background: none;
@@ -691,4 +691,4 @@ textarea { min-height: 120px; resize: vertical; line-height: var(--leading-loose
    Mobile-first base, desktop overrides.
    Avoids duplicating shared x- primitives.
 */
-// ============================================================ /module: brgen_feed_posts
+// /module: brgen_feed_posts

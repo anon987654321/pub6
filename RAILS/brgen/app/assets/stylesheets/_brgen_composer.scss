@@ -3,8 +3,8 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: brgen_composer
-// ============================================================ chrome: composer and tabs
+// module: brgen_composer
+// chrome: composer and tabs
 
 .compose_launcher {
   margin: var(--space-3) var(--space-4);
@@ -398,4 +398,4 @@ body[class*="vertical_"] .compose_launcher {
 }
 
 .mobile_sheet_links a:hover { background: var(--hover); }
-// ============================================================ /module: brgen_composer
+// /module: brgen_composer

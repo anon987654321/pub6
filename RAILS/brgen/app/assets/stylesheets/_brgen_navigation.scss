@@ -3,8 +3,8 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: brgen_navigation
-// ============================================================ chrome: nav
+// module: brgen_navigation
+// chrome: nav
 
 /* Sticky feed header — single source (accent underline + scroll fade) */
 .feed_header {
@@ -505,4 +505,4 @@ label.compose_action:hover { color: var(--text); }
 //   .messenger_composer_box   the form-field exemption — you must see where to type
 //   .messenger_details_panel  ui_polish.flat_ui — floating chrome is 1px border
 //                             plus an elevated surface, never a shadow
-// ============================================================ /module: brgen_navigation
+// /module: brgen_navigation

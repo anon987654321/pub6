@@ -3,8 +3,8 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: brgen_city_surfaces
-// ============================================================ pages: city home and surfaces
+// module: brgen_city_surfaces
+// pages: city home and surfaces
 
 .profile_header {
   display: flex;
@@ -577,4 +577,4 @@ body.vertical_playlist input[type="range"] {
 .push_enable_button {
   padding-inline: max(0px, env(safe-area-inset-left));
 }
-// ============================================================ /module: brgen_city_surfaces
+// /module: brgen_city_surfaces

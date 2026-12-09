@@ -3,9 +3,9 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: brgen_messenger
+// module: brgen_messenger
 
-// ============================================================ components: messenger
+// components: messenger
 // Messenger artifact pane. It is context, not a second application surface.
 // Only artifacts present in the conversation are rendered.
 .messenger_artifact_pane {
@@ -913,4 +913,4 @@ body.vertical_messenger .layout > main#main-content > section.messenger_window {
 /* The compose launcher and its floating composer. The resting row is a thin
    pill of fixed height and the writing surface is a modal <dialog> over the
    feed, so the page never reflows under a reader who touches it. */
-// ============================================================ /module: brgen_messenger
+// /module: brgen_messenger

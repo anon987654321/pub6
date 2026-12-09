@@ -3,11 +3,11 @@
 @use "sass:list";
 @use "surface_chrome_endgame" as endgame;
 
-// ============================================================ module: brgen_core_shell
+// module: brgen_core_shell
 
 $brgen-logo-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
 
-// ============================================================ base
+// base
 
 a { color: var(--text); text-decoration: none; }
 
@@ -57,7 +57,7 @@ label { display: block; font-size: var(--text-small); color: var(--text-secondar
   }
 }
 
-// ============================================================ chrome: search palette and shell
+// chrome: search palette and shell
 
 @include meta.load-css("responsive");
 
@@ -415,7 +415,7 @@ body.vertical_marketplace .store_pdp_description a.button {
 
 @include meta.load-css("embeds");
 
-// ============================================================ layout: root and canvas
+// layout: root and canvas
 
 .theme_root {
   min-height: 100dvh;
@@ -763,4 +763,4 @@ body:has(.cookie_banner:not([hidden])) .nearby_chat_widget_tab { visibility: hid
     inset-inline-end: calc(var(--chrome-inset) + var(--safe-right) - 12px);
   }
 }
-// ============================================================ /module: brgen_core_shell
+// /module: brgen_core_shell
