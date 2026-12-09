@@ -156,7 +156,7 @@ module Master
 
       require_relative "release_plan"
       Deploy::ReleasePlan.new(root: @root, io: @io).run(args.first)
-      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; release Rails apps one at a time with deploy APP --release", reply: "")
+      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; release each app alone with deploy APP --release", reply: "")
     rescue ArgumentError, KeyError, SystemCallError, Psych::Exception => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     rescue Deploy::RailsRelease::Failure => e
