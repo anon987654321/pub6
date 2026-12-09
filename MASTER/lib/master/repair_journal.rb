@@ -238,8 +238,36 @@ module Master
 
     def intents
       Dir.glob("[0-9]*.json", base: @dir).sort.map do |name|
-        ReceiptSchema.validate!("write_intent", JSON.parse(File.read(File.join(@dir, name))))
+        entry = ReceiptSchema.validate!("write_intent", JSON.parse(read_journal_file(name)))
+        unless name.match?(/\A\d{8}\.json\z/) && entry.fetch("id") == name.delete_suffix(".json")
+          raise Error, "write intent identity mismatch: #{name}; inspect #{@dir}"
+        end
+        verify_preimage(entry)
+        entry
       end
+    end
+
+    def verify_preimage(entry)
+      return if entry["before"].nil?
+
+      name = "#{entry.fetch('id')}.before"
+      return if Digest::SHA256.hexdigest(read_journal_file(name)) == entry.fetch("before")
+
+      raise Error, "write preimage digest mismatch: #{name}; inspect #{@dir}"
+    end
+
+    def read_journal_file(name)
+      path = File.join(@dir, name)
+      raise Error, "unsafe journal file: #{name}; inspect #{@dir}" unless File.lstat(path).file?
+
+      File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+        raise Error, "unsafe journal file: #{name}; inspect #{@dir}" unless file.stat.file?
+
+        file.binmode
+        file.read
+      end
+    rescue SystemCallError => e
+      raise Error, "unreadable journal file: #{name} (#{e.class}); inspect #{@dir}"
     end
 
     # An orphaned command is missing its terminal receipt, not a passing check.

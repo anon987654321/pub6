@@ -238,6 +238,40 @@ class TestRepairJournal < Minitest::Test
     assert_equal "operator changed\n", File.read(@path)
   end
 
+  def test_resume_refuses_missing_corrupt_or_redirected_preimage
+    dir = interrupt_before_receipt(apply: true)
+    path = File.join(dir, "00000001.before")
+    File.rename(path, "#{path}.saved")
+    error = assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk } }
+    assert_includes error.message, "unreadable journal file"
+    File.symlink("#{path}.saved", path)
+    error = assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk } }
+    assert_includes error.message, "unsafe journal file"
+    File.unlink(path)
+    File.binwrite(path, "corrupted")
+    error = assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk } }
+    assert_includes error.message, "preimage digest mismatch"
+    assert_equal "corrupted", File.binread(path)
+    assert_equal "x = 3\n", File.binread(@path)
+    File.rename("#{path}.saved", path)
+    journal.run([]) do |_j, ledger|
+      assert ledger.receipts.last.write?
+      done
+    end
+  end
+
+  def test_resume_refuses_mismatched_intent_identity
+    dir = interrupt_before_receipt(apply: true)
+    path = File.join(dir, "00000001.json")
+    original = File.binread(path)
+    File.write(path, JSON.generate(JSON.parse(original).merge("id" => "00000002")))
+    error = assert_raises(Master::RepairJournal::Error) { journal.run([]) { flunk } }
+    assert_includes error.message, "write intent identity mismatch"
+    assert_equal "x = 3\n", File.binread(@path)
+    File.binwrite(path, original)
+    journal.run([]) { done }
+  end
+
   def test_resume_refuses_external_mode_change_even_when_bytes_match
     dir = interrupt_before_receipt(apply: true)
     File.chmod(0o644, @path)
