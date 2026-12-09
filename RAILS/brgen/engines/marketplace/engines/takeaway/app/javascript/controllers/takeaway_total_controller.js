@@ -7,11 +7,67 @@ import { Controller } from "@hotwired/stimulus"
 // checks the minimum; this only says it earlier.
 export default class extends Controller {
   static targets = ["quantity", "subtotal", "shortfall", "stepButton"]
-  static values = { minimumCents: Number, subtotalTemplate: String, shortfallTemplate: String, reachedText: String }
+  static values = { minimumCents: Number, subtotalTemplate: String, shortfallTemplate: String, reachedText: String,
+    basketKey: String, restoreBasket: { type: Boolean, default: true }, clearBasket: Boolean }
 
   connect() {
+    if (this.clearBasketValue) {
+      this.clearBasket()
+      return
+    }
+
     this.stepButtonTargets.forEach(button => { button.hidden = false })
+    if (this.restoreBasketValue) this.restore()
+    else this.save()
     this.update()
+  }
+
+  // Only dish quantities survive navigation within this tab. Prices, stock
+  // and the restaurant are checked again by the server when ordering.
+  restore() {
+    if (!this.hasBasketKeyValue) return
+
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(this.basketKeyValue) || "null")
+      const quantities = draft && draft.expiresAt > Date.now() ? draft.quantities : {}
+      this.quantityTargets.forEach(input => {
+        input.value = this.quantity(quantities?.[input.id])
+      })
+      if (draft && draft.expiresAt <= Date.now()) this.clearBasket()
+    } catch {
+      // Storage can be blocked or corrupt; the form still works.
+    }
+  }
+
+  save() {
+    if (!this.hasBasketKeyValue) return
+
+    try {
+      const quantities = Object.fromEntries(this.quantityTargets
+        .map(input => [input.id, this.quantity(input.value)])
+        .filter(([, count]) => count > 0))
+      if (Object.keys(quantities).length === 0) this.clearBasket()
+      else sessionStorage.setItem(this.basketKeyValue, JSON.stringify({
+        quantities, expiresAt: Date.now() + 24 * 60 * 60 * 1000
+      }))
+    } catch {
+      // A full or disabled store must not stop checkout.
+    }
+  }
+
+  clearBasket() {
+    if (!this.hasBasketKeyValue) return
+
+    try { sessionStorage.removeItem(this.basketKeyValue) } catch {}
+  }
+
+  resetSnapshot() {
+    this.restoreBasketValue = true
+  }
+
+  quantity(value) {
+    const count = Number(value)
+    return Number.isSafeInteger(count) && count > 0 ? count : 0
   }
 
   step(event) {
@@ -24,9 +80,10 @@ export default class extends Controller {
     input.dispatchEvent(new Event("input", { bubbles: true }))
   }
 
-  update() {
+  update(event) {
+    if (event) this.save()
     const cents = this.quantityTargets.reduce((sum, input) => {
-      const quantity = Math.max(0, parseInt(input.value, 10) || 0)
+      const quantity = this.quantity(input.value)
       return sum + quantity * (parseInt(input.dataset.priceCents, 10) || 0)
     }, 0)
     this.subtotalTarget.textContent = this.subtotalTemplateValue.replace("%{amount}", this.money(cents))
