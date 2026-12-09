@@ -60,6 +60,8 @@ class Takeaway::Order
     end
 
     def may_transition_to?(next_status)
+      return false if next_status.to_s == "cancelled" && payment_status == "pending"
+
       TRANSITIONS.fetch(status, []).include?(next_status.to_s)
     end
 
