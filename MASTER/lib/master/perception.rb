@@ -45,7 +45,7 @@ module Master
       return nil unless photos_only || env["MASTER_BROWSER_ISOLATED"] == "1"
 
       obscura = BrowserEngines.new(env: env).resolve("obscura") unless photos_only
-      engine = env.fetch("MASTER_RENDER_ENGINE", obscura || env["MASTER_OBSCURA_BIN"] ? "obscura" : "chromium")
+      engine = env.fetch("MASTER_RENDER_ENGINE", default_engine(env, obscura))
       return nil unless %w[obscura chromium].include?(engine)
 
       browser = engine == "obscura" ? obscura : env["MASTER_CHROME_BIN"]
@@ -66,6 +66,14 @@ module Master
     rescue Provider::Error => e
       log.out("view", e.message)
       nil
+    end
+
+    # Preserve the established acceptance lane when both engines are present.
+    def self.default_engine(env, obscura)
+      chrome = env["MASTER_CHROME_BIN"].to_s
+      return "chromium" unless chrome.empty?
+
+      obscura || env["MASTER_OBSCURA_BIN"] ? "obscura" : "chromium"
     end
 
     def initialize(root:, ledger:, browser:, model:, log: Log, runner: ProcessRunner, reviewers: nil, engine: "chromium")
@@ -219,10 +227,11 @@ module Master
     def review(page)
       files = inputs(page)
       before = fingerprint(files)
-      complete = @engine == "chromium" && (page == FACE_FILES.first || self_contained?(files.fetch(page)))
+      owned = page == FACE_FILES.first || self_contained?(files.fetch(page))
+      complete = @engine == "chromium" && owned
       key = review_key(page, before)
       cached = @page_reviews[key]
-      return cached if complete && cached
+      return cached if owned && cached
 
       reviews = capture_views(page, files)
       raise ArgumentError, "render inputs changed during review" unless fingerprint(inputs(page)) == before
@@ -233,7 +242,7 @@ module Master
       @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
                      before: before, output: JSON.generate(evidence))
       @log.out("view", "#{page}: #{status} (#{@model.label})")
-      @page_reviews[key] = evidence if complete
+      @page_reviews[key] = evidence if owned
       evidence
     rescue ArgumentError, SystemCallError, Provider::Error => e
       @ledger.record(tool: "perceptual_review", target: page, ok: false, output: e.message)
@@ -269,6 +278,7 @@ module Master
       raise ArgumentError, "production browser capture refused" if ProductionHost.detected?
 
       png = File.join(dir, "view-#{width}.png")
+      raise ArgumentError, "stale screenshot path" if File.exist?(png) || File.symlink?(png)
       argv = if @engine == "obscura"
                obscura_argv(dir, page, png, width, height)
              else
