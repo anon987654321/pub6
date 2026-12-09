@@ -88,12 +88,21 @@ class TestPerception < Minitest::Test
                                   log: quiet_log, reviewers: screen_reviewers)
     files = Master::Perception::FACE_FILES
     reviews = view.review_pages(files)
+    assert_equal reviews, view.review_pages(files)
+    assert_equal 2, @model.requests.size
     refute view.candidate_scope?(files)
     assert_equal "obscura", reviews.fetch(files.first).fetch(:engine)
     assert_equal "INCONCLUSIVE", reviews.fetch(files.first).fetch(:status)
     assert_equal files, view.unresolved(files, reviews)
     assert_equal 2, @model.requests.size
     refute @ledger.receipts.last.ok
+  end
+
+  def test_default_renderer_preserves_existing_acceptance_lane
+    assert_equal "chromium", Master::Perception.default_engine({ "MASTER_CHROME_BIN" => "/chrome" }, "/obscura")
+    assert_equal "obscura", Master::Perception.default_engine({}, "/obscura")
+    assert_equal "obscura", Master::Perception.default_engine({ "MASTER_OBSCURA_BIN" => "/missing" }, nil)
+    assert_equal "chromium", Master::Perception.default_engine({}, nil)
   end
 
   def test_face_capture_binds_two_images_to_owned_sources
