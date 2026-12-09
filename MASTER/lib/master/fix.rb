@@ -55,6 +55,9 @@ module Master
         Validate off-host with native tools when available. Never mutate production, sign, reload or build there.
       - Investigate every detector finding. Correct genuine defects; name unresolved findings as
         evidence gaps. No PASS with outstanding findings. Review semantic architecture and perceptual artifacts.
+      - For Rails, prefer validated domain and database invariants over callback forests. Test whether
+        each concern, job, state and setting can disappear; use rules and boundaries before added mechanisms.
+        Preserve historical migrations and prove authorization, money and state transitions with tests.
       - For Rails, trace each affected app, nested engine and shared consumer through entry, success,
         error, recovery, authorization and accessibility. Measure mobile and desktop, keyboard and
         touch, focus, contrast, reduced motion and both themes. One home screenshot proves no fleet.

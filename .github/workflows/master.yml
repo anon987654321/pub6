@@ -1,6 +1,6 @@
 # Off-host verification only. The repository's existing runners own the checks.
 name: constitutional
-on:
+"on":
   workflow_dispatch:
     inputs:
       base:

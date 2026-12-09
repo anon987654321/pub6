@@ -5,6 +5,22 @@ require_relative "helper"
 class TestVerification < Minitest::Test
   include TestHelpers
 
+  def test_optional_workflow_delegates_to_canonical_off_host_checks
+    root = File.expand_path("../..", __dir__)
+    workflow = YAML.safe_load_file(File.join(root, ".github/workflows/master.yml"))
+    assert_equal ["workflow_dispatch"], workflow.fetch("on").keys
+    assert_equal({ "contents" => "read" }, workflow.fetch("permissions"))
+    job = workflow.fetch("jobs").fetch("verify")
+    assert_equal "ubuntu-24.04", job.fetch("runs-on")
+    steps = job.fetch("steps")
+    assert_equal false, steps.first.fetch("with").fetch("persist-credentials")
+    assert_match(/@[a-f0-9]{40}\z/, steps.first.fetch("uses"))
+    commands = steps.filter_map { |step| step["run"] }.join("\n")
+    assert_includes commands, '"rake", "verify"'
+    assert_includes commands, '"node", "--test"'
+    assert_includes commands, '"rake", "rails_lint"'
+  end
+
   def test_mixed_product_scope_uses_each_owner_and_never_short_circuits
     Dir.mktmpdir do |dir|
       markers = %w[MASTER/Rakefile RAILS/test/run_all.rb RAILS/brgen/bin/rails

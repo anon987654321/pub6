@@ -105,6 +105,29 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- #64: six recurring clash rulings admitted to constitution 1.5.0, validated
+  at load with regenerated entry projections (e0d88f9).
+- #65: systems leverage, pattern transfer and subtractive design admitted
+  through the existing MINIMUM_EXPRESSION law; adversarial review uses the
+  existing independent council ballots (e0d88f9, b4a96db). No duplicate
+  policy tier, arbitrary numerical taste gate or fourth mandatory model.
+- #66: velocity-preserving bottom sheet (77d0e5d). Exact published spring
+  source and test blobs d1066d90feda1613e4577d804bcaf50a67217156 and
+  d64530d4d146faa0bf44d6fb1b893d0190f36195: Node 22.16.0, 8 tests,
+  zero failures/skips. Browser, focus and device acceptance remain open.
+- #58: shared subject batch and corrected private subject discovery
+  (fc29840); mastering and portrait craft (d279213). No private media,
+  consent records, paid training, or generated demo imported from the branch.
+  Preserve outstanding training rights, credentials, listening and render gates.
+- #61: optional manual off-host workflow now invokes existing verification
+  and JavaScript contracts (fa0ab02). Hosted execution remains unverified;
+  it does not replace native or complete application checks.
+- Branch audit: 68 non-main refs compared for divergence; historical sweeps
+  and restorations remain for selective review, not wholesale import. Resolved
+  merges retain original ancestry for the clash, design, spring and workflow
+  branches. Other branches remain intact. The repository-wide completion
+  checklist cannot be retired until the remaining requirements have evidence.
+
 - Uploaded Qwen patch: literal ID and class-name detectors and regression
   fixtures (5d520f4); rendered uniqueness and third-party class contracts
   still require review. Uploaded DeepSeek patch: MINIMUM_EXPRESSION,
