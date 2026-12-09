@@ -14,6 +14,7 @@
   <%# The kitchen is told which dishes still lack allergen information; the
       diner sees "not stated" on those dishes rather than nothing. %>
   <% if authenticated? && @restaurant.owner?(Current.user) %>
+    <%= link_to t("takeaway.kitchen_board"), restaurant_kitchen_path(@restaurant), class: "button" %>
     <% unstated = @menu_items.reject(&:allergens_stated?).size %>
     <%= tag.p t("takeaway.allergens_owner_note", count: unstated), class: "hint", role: "note" if unstated.positive? %>
   <% end %>
