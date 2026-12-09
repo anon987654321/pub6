@@ -64,7 +64,7 @@ module Master
 
       reserve = gateway_reserve(name, base, env)
       new(name: name, model: model, key: key, base: base, format: preset[:format], gateway_reserve: reserve,
-          timeout: model_timeout(env), external_review: external_review)
+          timeout: model_timeout(env), external_review: external_review, streaming: env["MASTER_STREAM"] != "0")
     end
 
     # One elapsed-time budget covers discovery, tokenization, retries and reply.
@@ -243,7 +243,7 @@ module Master
       nil
     end
 
-    def initialize(name:, model:, key:, base:, format:, http: nil, gateway_reserve: nil, timeout: MODEL_TIMEOUT, external_review: false)
+    def initialize(name:, model:, key:, base:, format:, http: nil, gateway_reserve: nil, timeout: MODEL_TIMEOUT, external_review: false, streaming: true)
       @name = name
       @model = model
       @key = key
@@ -251,6 +251,7 @@ module Master
       @format = format
       @http = http || method(:post)
       @native_http = http.nil?
+      @streaming = streaming
       @gateway_reserve = gateway_reserve
       @timeout = self.class.model_timeout({ "MASTER_MODEL_TIMEOUT" => timeout })
       @external_review = external_review
@@ -295,7 +296,7 @@ module Master
     # Stream only tool-free, read-only requests to the existing local endpoint.
     # Other transports retain their normal complete-response contract.
     def chat_stream(system:, history:, tools:, control:)
-      return chat(system: system, history: history, tools: tools) unless @native_http &&
+      return chat(system: system, history: history, tools: tools) unless @streaming && @native_http &&
         @format == :openai && %w[ollama gateway].include?(name) && self.class.loopback?(@base) && tools.empty?
 
       Timeout.timeout(@timeout) do
@@ -303,6 +304,8 @@ module Master
 
         body = openai_body(system, history, tools)
         preflight_context(body) if @gateway_reserve
+        raise Error, "#{label}: stream cancelled before request" if control.cancelled?
+
         body[:stream] = true
         stream_reply(body, control)
       end
@@ -535,11 +538,11 @@ module Master
                 reason = choice["finish_reason"]
                 raise Error, "#{label}: incomplete stream (#{reason})" if reason && reason != "stop"
                 part = delta["content"]
-                if part && !part.empty?
+                unless part.nil? || part == ""
                   raise Error, "#{label}: invalid text delta" unless part.is_a?(String) && !finished
                   text << part
                   raise Error, "#{label}: reply exceeds stream limit; no final verdict" if text.bytesize > 1_048_576
-                  control.publish(part)
+                  raise Error, "#{label}: stream cancelled; provider-side cancellation unverified" unless control.publish(part)
                 end
                 finished = true if reason == "stop"
               end

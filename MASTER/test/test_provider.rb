@@ -18,6 +18,50 @@ class TestProvider < Minitest::Test
     assert_equal({ text: "ok", calls: [] }, provider(:openai, http).chat_stream(system: "S", history: [], tools: [], control: Object.new))
   end
 
+  def stream_fixture(frames, control:)
+    chunks = frames.join.b.bytes.each_slice(7).map { |bytes| bytes.pack("C*") }
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    response["content-type"] = "text/event-stream"
+    response.define_singleton_method(:read_body) { |&block| chunks.each(&block) }
+    http = Object.new
+    http.define_singleton_method(:max_retries=) { |value| raise "retry not disabled" unless value.zero? }
+    http.define_singleton_method(:request) do |request, &block|
+      raise "stream not requested" unless JSON.parse(request.body)["stream"] == true
+      block.call(response)
+    end
+    model = Master::Provider.new(name: "gateway", model: "fixture", key: nil, base: "http://127.0.0.1:8080/v1", format: :openai)
+    Net::HTTP.stub(:start, ->(*args, **kwargs, &block) { block.call(http) }) do
+      model.chat_stream(system: "S", history: [], tools: [], control: control)
+    end
+  end
+
+  def stream_control(parts, cancelled: false)
+    Object.new.tap do |control|
+      control.define_singleton_method(:cancelled?) { cancelled }
+      control.define_singleton_method(:publish) { |part| parts << part; true }
+    end
+  end
+
+  def test_stream_preserves_split_utf8_and_ignores_reasoning
+    parts = []
+    frames = [
+      "data: #{JSON.generate(choices: [{ delta: { reasoning_content: "private", content: "Hei å" } }])}\r\n\r\n",
+      "data: #{JSON.generate(choices: [{ delta: { content: " verden" } }])}\n\n",
+      "data: #{JSON.generate(choices: [{ delta: {}, finish_reason: "stop" }])}\n\n",
+      "data: [DONE]\n\n"
+    ]
+    assert_equal({ text: "Hei å verden", calls: [] }, stream_fixture(frames, control: stream_control(parts)))
+    assert_equal ["Hei å", " verden"], parts
+  end
+
+  def test_stream_refuses_incomplete_and_tool_bearing_replies
+    incomplete = ["data: #{JSON.generate(choices: [{ delta: { content: "partial" } }])}\n\n"]
+    assert_raises(Master::Provider::Error) { stream_fixture(incomplete, control: stream_control([])) }
+    tools = ["data: #{JSON.generate(choices: [{ delta: { tool_calls: [{ id: "t" }] } }])}\n\n"]
+    assert_raises(Master::Provider::Error) { stream_fixture(tools, control: stream_control([])) }
+    assert_raises(Master::Provider::Error) { stream_fixture(incomplete, control: stream_control([], cancelled: true)) }
+  end
+
   def test_anthropic_wire_format_round_trip
     sent = nil
     http = lambda do |url, body, headers|

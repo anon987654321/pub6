@@ -60,10 +60,11 @@ module Master
     private
 
     def settle_turn(outcome, control, history_size)
-      return outcome unless control && !control.complete
+      return outcome unless control
 
-      @history.slice!(history_size..)
-      cancelled_turn
+      accepted = control.complete
+      @history.slice!(history_size..) if !accepted || (outcome.status == "INCONCLUSIVE" && outcome.reply.to_s.empty?)
+      accepted ? outcome : cancelled_turn
     end
 
     def cancelled_turn
