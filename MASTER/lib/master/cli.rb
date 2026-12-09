@@ -12,7 +12,7 @@ module Master
 
     HELP = <<~HELP
       usage: master [command] [paths]
-        (none)   interactive session; also /fix, /check, /status, /prompt, /tts, /listen, /quit
+        (none)   interactive session; prefix commands with /; /tts, /listen, /quit
         /ask TEXT   public conversation through discovered external compute; no project context
         /auth [claude|chatgpt|grok|glm]   subscription status or provider-owned login
         fix      exhaustive repair of every file in scope until plateau
@@ -66,7 +66,7 @@ module Master
         return Web.start
       end
 
-      if %w[agent-contracts sandbox lint check prompt law models browsers research browse photo-review capture council-tally probe grep affected deploy voice help -h --help].include?(argv.first)
+      if OFFLINE_COMMANDS.include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -93,22 +93,23 @@ module Master
       "fix" => :fix, "resume" => :resume, "check" => :check, "deploy" => :deploy,
       "lint" => :lint, "voice" => :render_voice, "models" => :prepare_models,
       "capture" => :capture, "council-tally" => :council_tally, "probe" => :probe,
-      "grep" => :repo_grep, "affected" => :affected
+      "grep" => :repo_grep, "affected" => :affected,
+      "research" => :research, "browse" => :browse, "browsers" => :browsers
     }.freeze
+
+    DIRECT_COMMANDS = {
+      "prompt" => :show_prompt, "law" => :law, "agent-contracts" => :agent_contracts,
+      "sandbox" => :sandbox, "photo-review" => :photo_review
+    }.freeze
+    OFFLINE_COMMANDS = ((FINISHED_COMMANDS.keys - %w[fix resume]) + DIRECT_COMMANDS.keys + %w[help -h --help]).freeze
 
     def dispatch(argv)
       command, *paths = argv
+      return send(DIRECT_COMMANDS.fetch(command), paths) if DIRECT_COMMANDS.key?(command)
+
       case command
       when nil then repl
-      when "prompt" then show_prompt(paths)
-      when "law" then law(paths)
       when "status" then status
-      when "agent-contracts" then agent_contracts(paths)
-      when "sandbox" then sandbox(paths)
-      when "research" then finish(research(paths))
-      when "browse" then finish(browse(paths))
-      when "browsers" then finish(browsers(paths))
-      when "photo-review" then photo_review(paths)
       when "help", "-h", "--help" then show(HELP)
       else dispatch_finished(command, paths)
       end
@@ -473,24 +474,22 @@ module Master
     end
 
     def run_command(line)
+      if line.start_with?("/")
+        command, *paths = line.delete_prefix("/").split
+        return dispatch([command, *paths]) if FINISHED_COMMANDS.key?(command) || DIRECT_COMMANDS.key?(command)
+      end
+
       case line
       when "" then nil
-      when %r{\A/resume\b} then finish(fix(line.split.drop(1), resume_only: true))
-      when %r{\A/fix\b} then finish(fix(line.split.drop(1)))
-      when %r{\A/check\b} then finish(check(line.split.drop(1)))
-      when %r{\A/browsers\b} then finish(browsers(line.split.drop(1)))
-      when %r{\A/deploy\b} then finish(deploy(line.split.drop(1)))
-      when %r{\A/law(?:\s|\z)} then law(line.split.drop(1))
       when %r{\A/ask\s+\S} then public_reply(line.sub(%r{\A/ask\s+}, ""))
       when "/auth" then public_compute.auth_status
       when %r{\A/auth\s+(claude|chatgpt|grok|glm)\z} then Log.out("auth", public_compute.login(Regexp.last_match(1)) ? "login completed; inference unverified" : "login unavailable", io: @io)
       when "/status" then status
-      when "/prompt" then show(Constitution.load.system_prompt(full: false))
-      when %r{\A/prompt\s+--full\b} then show(Constitution.load.system_prompt(full: true))
       when "/tts" then toggle_voice
       when "/chime" then play_chime
       when "/listen" then listen
       when "/help" then show(HELP)
+      when %r{\A/} then Log.out("master", "unknown command; see master help", io: @io)
       else converse(line)
       end
     end

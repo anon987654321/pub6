@@ -15,31 +15,24 @@ Live vm23 deployment remains deferred until explicitly authorized. Horizon
 items require the recorded pick/workstream and normal Law-gated admission.
 Paid operations and external rights decisions retain their existing gates.
 
-## Architecture migration
-
-- [ ] Consolidate admission, execution and judgment in one kernel using the existing runtime. Preserve the terminal, browser and voice contracts.
-- [ ] Extend the repair journal to other mission types; derive state from evidence. Preserve interruption recovery and foreign work.
-- [ ] Return product-specific mechanisms to their natural owners; preserve shared contracts and native production safeguards.
-- [ ] Unite provider selection across conversation, repair and council without weakening disclosure policy.
-- [ ] Consolidate normative authority and generate law indexes, agent contracts and spoken views from it. Preserve every law and stable ID.
-- [ ] Evaluate deletion, absorption, derivation and inversion before additions; compare complexity and behavior, not file counts alone.
-- [ ] Run independent mechanical, semantic and perceptual observations against one baseline; serialize effects and reverify the integrated result.
-- [ ] Retire redundant documentation after reconciling unfinished work and preserving provenance.
-
 ## Execution order
 
 - [ ] Secure credentials and establish supported checkout/runtime.
-- [ ] Finish mission continuity in the repair journal: durable phase handoffs, interruption recovery, provider admission and bounded convergence without an operator repeatedly restarting work.
+- [ ] Consolidate admission, execution and judgment in one kernel. Preserve the terminal, browser and voice contracts.
+- [ ] Extend the repair journal to all mission types: durable phase handoffs, interruption recovery, provider admission and bounded convergence without repeated operator intervention.
+- [ ] Unite model routing across conversation, repair and council without weakening disclosure policy.
 - [ ] Coordinate concurrent owners and compare-and-swap publication; reject conflicting writes, preserve foreign work and verify the integrated revision.
 - [ ] Qualify the existing sandbox and local runtime automatically; reuse verified pinned tools without production builds or silent dependency drift.
 - [ ] Bind proof to exact source, dependency closure, governing revision, environment and command; reuse only evidence whose inputs remain unchanged.
-- [ ] Extend architectural survey and counterfactual repair in Scan and Fix: compare deletion, absorption, reuse and correction; prove behavior and reject unjustified growth.
+- [ ] Extend architectural survey and counterfactual repair in Scan and Fix: compare deletion, absorption, derivation, inversion, reuse and correction; prove behavior and reject unjustified growth.
 - [ ] Measure provider input, output, cache and cost receipts per qualified outcome; remove repeated context without suppressing evidence or law coverage.
-- [ ] Finish /fix candidate exploration, reciprocal council, synthesis and proof; compare actual renderings and audio, test whether checks detect controlled regressions, and retain rejected alternatives.
+- [ ] Finish /fix candidate exploration, reciprocal council, synthesis and proof. Run independent mechanical, semantic and perceptual observations against one baseline; serialize effects and reverify. Compare actual renderings and audio, test controlled regressions and retain rejected alternatives.
 - [ ] Extend existing research and receipt owners for source-bound discoveries, negative results and self-critique; adopt only proven improvements and generalizable lessons.
 - [ ] Reconcile historical backlog and current registries.
 - [ ] Complete authorized Rails features and refinements.
 - [ ] Complete STUDIO and BIZ pipelines.
+- [ ] Consolidate normative authority; derive law indexes, agent contracts and spoken views from it without losing laws or stable IDs.
+- [ ] Return product-specific mechanisms to their natural owners; preserve shared contracts and native production safeguards.
 - [ ] Consolidate source, configuration and documentation with evidence. Keep five project roots. Retire obsolete namespaces, adapters and dependencies only after current owners and data migrations are verified. Review editorial hierarchy and rendered artifacts. Preserve exact historical provenance in Git.
 - [ ] Run current-revision regression and acceptance suites.
 - [ ] Deploy and verify vm23 when authorized.
@@ -47,9 +40,9 @@ Paid operations and external rights decisions retain their existing gates.
 
 ## /fix MASTER open decisions
 
-- [ ] Operator decision: `ruby -c` counts as verification for a single
-  agent turn's PASS (`Ledger#verification_command?`); /fix still requires the
-  product suite for final PASS.
+- [ ] Verify typed syntax receipts on the current runtime. A single agent turn
+  can report syntax success for one matching, unchanged file; /fix still
+  requires the product suite for final PASS. Behavior is not established by syntax.
 - [ ] Operator decision (PINNED_FETCH): local models are pulled by tag, not
   digest; `brew install ollama` is not version-pinned.
 - [ ] /fix RAILS: decide whether `checks/support/brgen_vertical_surfaces.rb`

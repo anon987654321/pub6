@@ -35,6 +35,21 @@ class TestTerminalBoot < Minitest::Test
     end
   end
 
+  def test_terminal_and_cli_share_command_dispatch
+    cli = Master::CLI.new(root: @root, env: {}, io: @output, provider: nil, voice: nil)
+    calls = []
+    cli.define_singleton_method(:research) do |args|
+      calls << args
+      Master::Result.new(status: "PASS", reason: "fixture", reply: "")
+    end
+    assert_equal 0, cli.dispatch(%w[research github ruby])
+    assert_equal 0, cli.send(:run_command, "/research github ruby")
+    assert_equal [%w[github ruby], %w[github ruby]], calls
+    cli.send(:run_command, "/research-invalid github ruby")
+    assert_equal 2, calls.size
+    assert_includes @output.string, "unknown command"
+  end
+
   def test_default_boot_never_touches_local_models_and_says_how_to_get_a_route
     Master::Provider.stub(:ollama_models, ->(*) { flunk "local model inventory read without opt-in" }) do
       Master::LocalRuntime.stub(:new, ->(*) { flunk "local provisioning without opt-in" }) do

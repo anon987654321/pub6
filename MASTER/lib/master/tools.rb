@@ -359,7 +359,7 @@ module Master
       argv = repair_command(cmd) if @write_scope
       raise Denied, "operator did not approve: #{cmd}" unless argv || auto?(cmd) || @confirm.call(cmd)
 
-      syntax = syntax_command(cmd)
+      syntax = argv || syntax_command(cmd)
       return run_syntax(cmd, syntax) if syntax
 
       output, status = capture(argv || ["zsh", "-c", cmd])
