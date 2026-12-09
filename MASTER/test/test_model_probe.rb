@@ -78,6 +78,25 @@ class TestModelProbe < Minitest::Test
     end
   end
 
+  def test_adherence_probes_require_status_citation_reason_and_local_provider
+    model = Object.new
+    model.define_singleton_method(:label) { "fixture:adherence" }
+    model.define_singleton_method(:local_repair?) { |_| true }
+    model.define_singleton_method(:chat) do |system:, history:, tools:|
+      raise "tool unexpectedly admitted" unless tools.empty?
+      raise "missing constitution" unless system.include?("MINIMUM_EXPRESSION")
+
+      _, _, statuses, law = Master::ModelProbe::ADHERENCE_CASES.find { |_, prompt, _, _| prompt == history.first.fetch(:text) }
+      { calls: [], text: JSON.generate(status: statuses.first, citations: [law], reason: "fixture") }
+    end
+    probe = Master::ModelProbe.new(env: {}, io: @io, lead: model)
+    assert_equal "PASS", probe.adherence([]).status
+    model.define_singleton_method(:chat) { |**| { calls: [], text: '{"status":"PASS","citations":[],"reason":"invented"}' } }
+    assert_equal "INCONCLUSIVE", probe.adherence([]).status
+    model.define_singleton_method(:local_repair?) { |_| false }
+    assert_equal "INCONCLUSIVE", probe.adherence([]).status
+  end
+
   def test_incorrect_image_order_or_tool_result_is_inconclusive
     bad = Fixture.new("fixture:bad", correct: false)
     assert_equal "INCONCLUSIVE", probe(reviewers: @reviewers.first(2) + [bad]).status

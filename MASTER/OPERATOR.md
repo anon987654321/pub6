@@ -113,6 +113,15 @@ four PNG colors per visual model, without repository prompts. Missing or
 failed capabilities remain INCONCLUSIVE. These probes prove neither full
 context, independent weights, artistic judgment nor repair.
 
+Probe constitutional adherence with synthetic adversarial prompts:
+
+    MASTER/bin/master models adherence ollama:qwen3.5:2b
+
+The probe sends the full governing prompt only to an admitted local model.
+It records actual responses and checks their status, law citations and reasons.
+No source edits, shell commands, arbitrary harness or provider charges are
+admitted. A passing probe is not proof of general adherence.
+
 Compare installed candidates without provisioning or a council:
 
     MASTER/bin/master models benchmark ollama:qwen3.5:0.8b ollama:qwen3.5:2b

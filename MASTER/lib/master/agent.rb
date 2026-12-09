@@ -145,7 +145,8 @@ module Master
     def review_prompt(evidence)
       changes = evidence.writes.map { |r| "#{r.target}: #{r.output}" }.join("\n")
       "Observed writes (size signals only):\n#{changes}\n" \
-        "Apply SEAMLESS_INTEGRATION to the final work, original task and surrounding code. Fix remaining issues; " \
+        "Apply SEAMLESS_INTEGRATION and MINIMUM_EXPRESSION to the final work, original task and surrounding code. " \
+        "State what breaks without each material addition; compare subtraction and record skipped checks. Fix remaining issues; " \
         "otherwise include one concrete integration: line naming the owner, subtraction or justified growth, " \
         "and give the final status. This is your contextual review, not independent proof."
     end

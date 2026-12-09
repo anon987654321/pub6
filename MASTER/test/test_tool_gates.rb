@@ -5,6 +5,16 @@ require_relative "helper"
 # Deterministic gates outside the model (12-factor: tools execute in code).
 # These tests document and lock the tool boundary; expand when gates change.
 class TestToolGates < Minitest::Test
+  def test_complete_core_evidence_rejects_empty_and_skipped_runs
+    complete = "10 runs, 42 assertions, 0 failures, 0 errors, 0 skips\n"
+    partial = "10 runs, 42 assertions, 0 failures, 0 errors, 1 skips\n"
+    assert Master::Tools.completed_tests?(complete, allow_skips: false)
+    assert Master::Tools.completed_tests?(partial)
+    refute Master::Tools.completed_tests?(partial, allow_skips: false)
+    refute Master::Tools.completed_tests?("0 runs, 0 assertions, 0 failures, 0 errors, 0 skips\n", allow_skips: false)
+    refute Master::Tools.completed_tests?("", allow_skips: false)
+  end
+
   include TestHelpers
 
   def setup

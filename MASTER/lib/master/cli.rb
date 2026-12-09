@@ -32,7 +32,7 @@ module Master
         /chime   play the original Lysbue sound locally
         agent-contracts --check | --write   verify or regenerate native agent instructions
         sandbox [--images] [--json]   inspect the development toolchain; no installation
-        models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ...   local model readiness
+        models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ... | adherence [MODEL]   local model readiness
         research SOURCE PUBLIC WORDS   discover public metadata; codepen takes no query
         research claims FILE   inspect a local cumulative evidence register
         browsers plan|prepare|verify [lightpanda] [obscura]   native browser readiness
@@ -255,6 +255,10 @@ module Master
     end
 
     def prepare_models(args)
+      if args.first == "adherence"
+        require_relative "model_probe"
+        return ModelProbe.new(env: @env, io: @io).adherence(args.drop(1))
+      end
       if args.first == "benchmark"
         require_relative "model_probe"
         return ModelProbe.new(env: @env, io: @io).benchmark(args.drop(1))
@@ -263,7 +267,7 @@ module Master
       require_relative "local_runtime"
       return LocalRuntime.new(env: @env, io: @io).plan if args == ["plan"]
       unless %w[prepare verify].include?(args.first) && [[], ["--auto"]].include?(args.drop(1))
-        return Result.new(status: "REFUSED", reason: "usage: master models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ...", reply: "")
+        return Result.new(status: "REFUSED", reason: "usage: master models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ... | adherence [MODEL]", reply: "")
       end
 
       return with_local_models(auto: args.include?("--auto")) if args.first == "prepare"
