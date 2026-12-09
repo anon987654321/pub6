@@ -77,7 +77,10 @@ module Master
     attr_reader :text, :data
 
     def self.load(path = PATH)
-      new(File.read(path, encoding: "UTF-8"))
+      text = File.read(path, encoding: "UTF-8")
+      constitution = new(text)
+      constitution.validate_references
+      constitution
     end
 
     def initialize(text)
@@ -91,7 +94,6 @@ module Master
       unless duplicates.empty?
         raise ArgumentError, "duplicate law IDs: #{duplicates.keys.join(", ")}"
       end
-      validate_references
       @excerpts = {}
       @prompts = {}
     end
@@ -186,6 +188,10 @@ module Master
     # to a current law id, a status value, a transformation operation, or a
     # documented foreign namespace. A law rename that misses one mention fails
     # at load, where a detector or grep would have had to find it later.
+    #
+    # Runs on the governing text only, from self.load: never on historical
+    # versions (law --diff) or test scaffolds, which legitimately carry
+    # partial texts against the current corpus and law set.
     def validate_references
       citations(data.fetch("craft_sources", {}).fetch("references", {}).values.flat_map { |entry| entry.fetch("laws", []) })
       citations(data.fetch("applicability", {}).fetch("cargo", []))
@@ -217,7 +223,7 @@ module Master
       raise ArgumentError, "unknown law referenced: #{unknown.join(', ')}" unless unknown.empty?
     end
 
-    private :validate_mapping_keys, :build_law_locations, :validate_references, :citations
+    private :validate_mapping_keys, :build_law_locations, :citations
 
     def changes_from(base)
       before = base.law_locations

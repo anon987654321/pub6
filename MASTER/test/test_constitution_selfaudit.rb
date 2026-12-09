@@ -22,17 +22,23 @@ class TestConstitutionSelfAudit < Minitest::Test
     citations.each { |id| assert_includes ids, id, "#{id} does not resolve" }
   end
 
+  def test_the_governing_text_resolves_every_reference
+    constitution.validate_references # self.load already ran it; assert it stays green
+  end
+
   def test_an_unresolved_reference_refuses_to_load
     broken = constitution.text.sub("SEAMLESS_INTEGRATION", "SEAMLESS_INTEGRATIONX")
-    error = assert_raises(ArgumentError) { Master::Constitution.new(broken) }
+    # Renaming the law key orphans every prose mention: the sweep flags the
+    # remaining mention, not the key, which the rename made into a law id.
+    error = assert_raises(ArgumentError) { Master::Constitution.new(broken).validate_references }
     assert_match(/unresolved UPPER_SNAKE/, error.message)
-    assert_match(/SEAMLESS_INTEGRATIONX/, error.message)
+    assert_match(/\bSEAMLESS_INTEGRATION\b/, error.message)
   end
 
   def test_an_unknown_citation_refuses_to_load
     broken = constitution.text.sub("laws: [STRUNK_WHITE, PROSE_USAGE, PROSE_COMPOSITION]",
                                    "laws: [STRUNK_WHITE, PROSE_USAGE, PROSE_COMPOSITION, NOT_A_LAW]")
-    error = assert_raises(ArgumentError) { Master::Constitution.new(broken) }
+    error = assert_raises(ArgumentError) { Master::Constitution.new(broken).validate_references }
     assert_match(/unknown law referenced: .*NOT_A_LAW/, error.message)
   end
 
