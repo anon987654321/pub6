@@ -127,7 +127,7 @@ module StaticDns
       return 1
     end
     unless argv == ["--check"]
-      warn "usage: ruby MASTER/tools/openbsd_dns.rb --check"
+      warn "usage: ruby OPENBSD/dns.rb --check"
       return 1
     end
 

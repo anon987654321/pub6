@@ -151,9 +151,10 @@ Paid operations and external rights decisions retain their existing gates.
 
 ## /fix MASTER open decisions
 
-- [ ] Verify typed syntax receipts on the current runtime. A single agent turn
-  can report syntax success for one matching, unchanged file; /fix still
-  requires the product suite for final PASS. Behavior is not established by syntax.
+- [x] Verify typed syntax receipts on the current runtime. Off-host Ruby 3.3.8,
+  revision `f9f83c6`: `test/test_agent.rb`, 38 runs, 311 assertions, no failures,
+  errors or skips. Syntax receipts bind the final file hash and prove syntax
+  only; /fix still requires the product suite for final PASS.
 - [ ] Operator decision (PINNED_FETCH): local models are pulled by tag, not
   digest; `brew install ollama` is not version-pinned.
 - [ ] /fix RAILS: decide whether `checks/support/brgen_vertical_surfaces.rb`

@@ -169,7 +169,8 @@ class TestVerification < Minitest::Test
       zone: "OPENBSD/mirror/var/nsd/zones/master/example.org.zone",
       nsd: "OPENBSD/mirror/var/nsd/etc/nsd.conf",
       pf: "OPENBSD/mirror/etc/pf.conf",
-      acme: "OPENBSD/mirror/etc/acme-client.conf"
+      acme: "OPENBSD/mirror/etc/acme-client.conf",
+      rc: "OPENBSD/mirror/etc/rc.d/master"
     }
   end
 
@@ -214,7 +215,8 @@ class TestVerification < Minitest::Test
       [".", ["nsd-checkconf", paths[:nsd]]],
       [".", ["pfctl", "-n", "-f", paths[:pf]]],
       [".", ["acme-client", "-n", "-f", paths[:acme], "example.org"]],
-      [".", ["acme-client", "-n", "-f", paths[:acme], "other.org"]]
+      [".", ["acme-client", "-n", "-f", paths[:acme], "other.org"]],
+      [".", ["ksh", "-n", paths[:rc]]]
     ]
   end
 

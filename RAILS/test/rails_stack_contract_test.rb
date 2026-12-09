@@ -63,6 +63,23 @@ class RailsStackContractTest < Minitest::Test
     end
   end
 
+  # The linter cannot claim syntax newer than a locked deployment runtime.
+  # The lock's Ruby section is optional; MASTER deliberately has no Ruby pin.
+  def test_linter_target_is_compatible_with_recorded_rubies
+    config = YAML.safe_load_file(File.join(REPO_ROOT, "RAILS", ".rubocop.yml"))
+    target = Gem::Version.new(config.fetch("AllCops").fetch("TargetRubyVersion").to_s)
+    versions = APP_ROOTS.filter_map do |root|
+      lock = File.read(File.join(REPO_ROOT, root, "Gemfile.lock"))
+      version = lock[/^RUBY VERSION\n  ruby (\d+\.\d+(?:\.\d+)?)/, 1]
+      next unless version
+
+      recorded = Gem::Version.new(version)
+      assert_operator target, :<=, recorded, "#{root}: lint target exceeds recorded Ruby"
+      recorded
+    end
+    refute_empty versions, "no deployment Ruby metadata was inspected"
+  end
+
   def test_rails_apps_run_on_any_installed_ruby
     APP_ROOTS.each do |root|
       gemfile = File.read(File.join(REPO_ROOT, root, "Gemfile"))

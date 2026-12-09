@@ -59,7 +59,8 @@ module Deploy
         domain = Regexp.escape(app.domain)
         errors = []
         errors << "#{app.name}: relayd backend missing" unless source.match?(/^table\s+<#{name}>\s+\{/)
-        errors << "#{app.name}: relayd health port differs" unless source.match?(%r{^\s*forward to <#{name}> port #{app.port} check http "/up"})
+        errors << "#{app.name}: relayd health endpoint differs" unless
+          source.match?(%r{^\s*forward to <#{name}> port #{app.port} check http "/up" host "#{domain}" code 200\s*$})
         errors << "#{app.name}: relayd host route missing" unless source.match?(/^\s*pass request header "Host" value "#{domain}" forward to <#{name}>/)
         errors
       end

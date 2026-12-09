@@ -131,6 +131,8 @@ module Master
         if (zone = relative[%r{\Avar/nsd/zones/master/([a-z0-9][a-z0-9.-]*)\.zone\z}i, 1])
           argv = ["nsd-checkzone", zone, path]
         end
+        # Parse rc.d scripts without executing their service commands.
+        argv = ["ksh", "-n", path] if relative.match?(%r{\Aetc/rc\.d/[a-z][a-z0-9_]*\z})
         if relative == "etc/acme-client.conf"
           results.concat(verify_acme(path))
           next
