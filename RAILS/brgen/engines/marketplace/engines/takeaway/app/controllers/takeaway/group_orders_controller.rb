@@ -8,9 +8,7 @@ class Takeaway::GroupOrdersController < Takeaway::BaseController
   # kitchen has not been told about it.
   def create
     order = Current.user.takeaway_orders.find(params[:order_id])
-    return redirect_to(order_path(order), alert: t("flash.takeaway.group_too_late")) unless order.status == "pending"
-
-    order.open_group!
+    return redirect_to(order_path(order), alert: t("flash.takeaway.group_too_late")) unless order.open_group!
     redirect_to order_path(order), notice: t("flash.takeaway.group_opened")
   end
 
@@ -27,11 +25,17 @@ class Takeaway::GroupOrdersController < Takeaway::BaseController
   def update
     order = joinable_order or return
 
-    item = order.restaurant.menu_items.available.find(params.require(:menu_item_id))
-    quantity = params[:quantity].to_i.clamp(1, 20)
-    order.order_items.create!(menu_item: item, quantity: quantity,
-                              unit_price_cents: item.price_cents, user: Current.user)
-    recalculate(order)
+    changed = order.with_lock do
+      next false unless order.joinable?
+
+      item = order.restaurant.menu_items.available.find(params.require(:menu_item_id))
+      quantity = params[:quantity].to_i.clamp(1, 20)
+      order.order_items.create!(menu_item: item, quantity: quantity,
+                                unit_price_cents: item.price_cents, user: Current.user)
+      recalculate(order)
+    end
+    return redirect_to(root_path, alert: t("flash.takeaway.group_closed")) unless changed
+
     redirect_to group_order_path(order.group_token), notice: t("flash.takeaway.group_line_added")
   end
 
@@ -40,9 +44,15 @@ class Takeaway::GroupOrdersController < Takeaway::BaseController
   def destroy
     order = joinable_order or return
 
-    line = order.order_items.find_by!(id: params.require(:line_id), user_id: Current.user.id)
-    line.destroy
-    recalculate(order)
+    changed = order.with_lock do
+      next false unless order.joinable?
+
+      line = order.order_items.find_by!(id: params.require(:line_id), user_id: Current.user.id)
+      line.destroy!
+      recalculate(order)
+    end
+    return redirect_to(root_path, alert: t("flash.takeaway.group_closed")) unless changed
+
     redirect_to group_order_path(order.group_token), notice: t("flash.takeaway.group_line_removed")
   end
   private
