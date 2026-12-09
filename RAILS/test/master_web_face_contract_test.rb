@@ -134,7 +134,9 @@ class MasterWebFaceContractTest < Minitest::Test
     assert_includes adapter, "frame-ancestors 'none'"
     assert_includes adapter, "connect-src 'none'"
     assert_includes adapter, "form-action 'none'"
-    assert_includes adapter, "camera=(), microphone=()"
+    assert_includes adapter, "PERMISSIONS = %w[camera microphone"
+    assert_includes adapter, "permissions_policy(preview: true)"
+    assert_includes adapter, "preview || feature == 'magnetometer'"
     assert_includes page, 'const connected = runtime === "connected"'
     assert_includes page, "if (embedded || microphoneBusy) return"
     assert_includes page, "if (embedded || cameraBusy) return"

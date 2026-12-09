@@ -461,28 +461,14 @@ class TestWeb < Minitest::Test
   def test_stop_is_turn_and_session_scoped_and_rolls_back_only_cancelled_history
     entered, release = Queue.new, Queue.new
     histories = []
-    provider = ScriptedProvider.new
-    provider.define_singleton_method(:chat) do |system:, history:, tools:|
-      histories << history.select { |row| row[:role] == :user }.map { |row| row[:text] }
-      if histories.size == 2
-        entered << true
-        release.pop
-      end
-      { text: "Answer.\n\nstatus: INCONCLUSIVE", calls: [] }
-    end
+    provider = scripted_blocking_provider(entered, release, histories)
     @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: provider,
                            env: { "XDG_STATE_HOME" => @dir })
     session, turn_id = "a" * 32, "c" * 32
     request(text: "first", session: session)
     pending = Thread.new { request(text: "cancel this", session: session, turn_id: turn_id) }
     Timeout.timeout(5) { entered.pop }
-    wrong = request(text: "/stop", session: "b" * 32, turn_id: turn_id)
-    assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
-    wrong = request(text: "/stop", session: session, turn_id: "d" * 32)
-    assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
-    stopped = request(text: "/stop", session: session, turn_id: turn_id)
-    assert_equal "PASS", JSON.parse(stopped.body).fetch("status")
-    assert_match(/provider may still be computing/, JSON.parse(stopped.body).fetch("reason"))
+    assert_stop_scope(session, turn_id)
     release << true
     final = JSON.parse(Timeout.timeout(5) { pending.value }.body)
     assert_equal "INCONCLUSIVE", final.fetch("status")
@@ -496,6 +482,29 @@ class TestWeb < Minitest::Test
       release << true
       pending.join(5)
     end
+  end
+
+  def scripted_blocking_provider(entered, release, histories)
+    provider = ScriptedProvider.new
+    provider.define_singleton_method(:chat) do |system:, history:, tools:|
+      histories << history.select { |row| row[:role] == :user }.map { |row| row[:text] }
+      if histories.size == 2
+        entered << true
+        release.pop
+      end
+      { text: "Answer.\n\nstatus: INCONCLUSIVE", calls: [] }
+    end
+    provider
+  end
+
+  def assert_stop_scope(session, turn_id)
+    wrong = request(text: "/stop", session: "b" * 32, turn_id: turn_id)
+    assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
+    wrong = request(text: "/stop", session: session, turn_id: "d" * 32)
+    assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
+    stopped = request(text: "/stop", session: session, turn_id: turn_id)
+    assert_equal "PASS", JSON.parse(stopped.body).fetch("status")
+    assert_match(/provider may still be computing/, JSON.parse(stopped.body).fetch("reason"))
   end
 
   def test_offhost_transport_only_admits_conversation_and_logout
