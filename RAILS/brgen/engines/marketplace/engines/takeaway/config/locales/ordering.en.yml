@@ -1,6 +1,9 @@
 ---
 en:
   takeaway:
+    quantity_add: "Add one %{name}"
+    quantity_remove: "Remove one %{name}"
+    review_basket: "Review basket"
     cancel_order: Cancel order
     cancel_order_confirm: Cancel this order? The kitchen will be told.
     diner_cancelled_title: "Order #%{id} was cancelled"
