@@ -70,18 +70,24 @@ module Master
         end
         [cell_text(caption.to_s), rows]
       end
-      financing = tables.select { |_, rows| rows.first == ["Kilde", "Beløp"] }
-      allocations = tables.select { |_, rows| rows.first == ["Kategori", "Beløp (NOK)", "Andel"] }
+      financing = tables.select { |caption, rows| caption.start_with?("Finansieringskilder", "Bevegelsens finansiering") || rows.first == ["Kilde", "Beløp"] }
+      allocations = tables.select { |caption, rows| caption == "Budsjettallokering" || rows.first == ["Kategori", "Beløp (NOK)", "Andel"] }
       results = tables.select { |caption, _| caption.start_with?("Resultatbudsjett") }
       liquidity = tables.select { |caption, _| caption.start_with?("Likviditetsbudsjett") }
       return true if [financing, allocations, results, liquidity].all?(&:empty?)
 
       total, grant = funding_total(one_table!(financing, "financing"))
       check_allocation(one_table!(allocations, "investment budget"), total)
-      report("#{name}: declared Innovasjon Norge request: #{grant.to_s('F')} NOK; not verified or approved")
+      request = grant ? "#{grant.to_s('F')} NOK; not verified or approved" : "not declared"
+      report("#{name}: declared Innovasjon Norge request: #{request}")
       if results.empty? || liquidity.empty?
         report("INCONCLUSIVE: #{name}: result or liquidity budget missing")
         return false
+      end
+
+      unless results.all? { |caption, _| caption == "Resultatbudsjett, NOK millioner" } &&
+             liquidity.all? { |caption, _| caption == "Likviditetsbudsjett, NOK millioner" }
+        raise ArgumentError, "unsupported budget currency or units"
       end
 
       years = check_result(one_table!(results, "result budget"))
@@ -118,7 +124,7 @@ module Master
 
     def funding_total(rows)
       entries = rows.drop(1)
-      unless entries.size >= 2 && entries.all? { |row| row.size == 2 } &&
+      unless rows.first == ["Kilde", "Beløp"] && entries.size >= 2 && entries.all? { |row| row.size == 2 } &&
              entries.last.first == "Samlet kapitalbehov" && entries.map(&:first).uniq.size == entries.size
         raise ArgumentError, "unsupported financing rows"
       end
@@ -134,13 +140,13 @@ module Master
 
         amount(value).tap { |sum| raise ArgumentError, "negative financing: #{label}" if sum.negative? }
       end
-      equal_amount!(amounts.sum, total, "capital need")
-      [total, grants.empty? ? BigDecimal("0") : amount(grants.first.last)]
+      equal_amount!(amounts.sum(BigDecimal("0")), total, "capital need")
+      [total, grants.empty? ? nil : amount(grants.first.last)]
     end
 
     def check_allocation(rows, total)
       entries = rows.drop(1)
-      unless entries.size >= 2 && entries.all? { |row| row.size == 3 } &&
+      unless rows.first == ["Kategori", "Beløp (NOK)", "Andel"] && entries.size >= 2 && entries.all? { |row| row.size == 3 } &&
              entries.last.first == "Sum" && entries.map(&:first).uniq.size == entries.size
         raise ArgumentError, "unsupported allocation rows"
       end

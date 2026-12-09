@@ -3,6 +3,7 @@
 require "minitest/autorun"
 require "tmpdir"
 require "stringio"
+require "fileutils"
 require_relative "../tools/biz_verify"
 
 class TestBizVerify < Minitest::Test
@@ -114,6 +115,13 @@ class TestBizVerify < Minitest::Test
     assert_includes @io.string, "assumptions unverified"
   end
 
+  def test_no_grant_row_is_not_reported_as_a_grant
+    pair
+    File.write(File.join(@root, "plan.html"), finance_source.sub("Innovasjon Norge</td>", "Other funding</td>"))
+    assert verify
+    assert_includes @io.string, "declared Innovasjon Norge request: not declared"
+  end
+
   def test_finance_checks_reject_drift_and_missing_evidence
     pair
     variants = [
@@ -122,6 +130,8 @@ class TestBizVerify < Minitest::Test
       finance_source.sub("8,6", "8,5"),
       finance_source.sub("2,85", "2,84"),
       finance_source.sub("4,5", "NaN"),
+      finance_source.sub("Likviditetsbudsjett, NOK millioner", "Likviditetsbudsjett, EUR millioner"),
+      finance_source.sub("Kilde</th>", "Unknown</th>"),
       finance_source.sub(/<table><caption>Likviditetsbudsjett.*?<\/table>/m, "")
     ]
     variants.each do |source|
