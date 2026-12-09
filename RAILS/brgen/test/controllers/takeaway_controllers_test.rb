@@ -113,6 +113,28 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "removing a dish with order history preserves the original receipt" do
+    order = place_takeaway_order!(restaurant: @restaurant, user: @diner, item: @soup)
+    line = order.order_items.first
+    assert_equal "Fiskesuppe", line.receipt_name
+    assert line.historical_name?
+
+    @soup.update!(name: "Ny fiskesuppe", price_cents: 21_000)
+    sign_in_as(@owner)
+    assert_no_difference -> { Takeaway::MenuItem.count } do
+      delete takeaway.restaurant_menu_item_path(@restaurant, @soup)
+    end
+    assert_redirected_to takeaway.restaurant_path(@restaurant)
+    assert_not @soup.reload.available?
+    assert_equal "Fiskesuppe", line.reload.receipt_name
+    assert_equal 18_900, line.unit_price_cents
+
+    sign_in_as(@diner)
+    get takeaway.order_path(order)
+    assert_response :success
+    assert_select "strong", text: "Fiskesuppe"
+  end
+
   test "an invalid menu item comes back with the reason" do
     sign_in_as(@owner)
 
