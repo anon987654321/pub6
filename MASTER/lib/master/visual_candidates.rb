@@ -8,7 +8,7 @@ module Master
     CANDIDATE_LABEL = "#{CANDIDATE_RANGE.min}–#{CANDIDATE_RANGE.max}".freeze
 
     def candidate_scope?(scope)
-      @browser && independent_reviewers? &&
+      @browser && @engine != "obscura" && independent_reviewers? &&
         scope.any? { |path| Perception::FACE_FILES.include?(path) || path.match?(/\.html?\z/i) }
     end
 
