@@ -33,6 +33,37 @@ module Master
       assess_claim(reply, ledger, check, observed)
     end
 
+    # The repair engine supplies observations and lazy review instruments.
+    # Do not spend on perception or council while a cheaper gate is unresolved.
+    def repair(changed:, verified:, remaining:, outcomes:, stop_reason:, architecture:, unadmitted:, evidence:, perception:, council:)
+      worst = outcomes.map(&:status).find { |status| %w[REFUSED FAIL].include?(status) }
+      return result(worst, "the model reported #{worst}") if worst
+      return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
+      return result("INCONCLUSIVE", stop_reason) if stop_reason
+      return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run", cause: :verification_failed) unless verified
+      return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
+      return result("INCONCLUSIVE", "unadmitted paths: #{unadmitted.join(', ')}") if unadmitted.any?
+
+      dangling = Array(architecture[:missing_local_dependencies]).select { |_, target| evidence.removed_paths.include?(target) }
+      if dangling.any?
+        return result("INCONCLUSIVE", "removed source still has literal callers: #{dangling.map { |from, to| "#{from} -> #{to}" }.join(', ')}")
+      end
+      gap = evidence.integration_gap
+      return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}") if gap
+
+      surfaces = perception.call
+      return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}", cause: :perception_pending) if surfaces.any?
+
+      open = outcomes.find { |outcome| outcome.status == "INCONCLUSIVE" && !closing_test_resolves?(outcome, verified) }
+      return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
+
+      council_gap = council.call
+      return result("INCONCLUSIVE", council_gap, cause: :council_review) if council_gap
+
+      summary = changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed; checks passed"
+      result("PASS", "#{summary}; scoped checks only, not proof of every law")
+    end
+
     # A model can identify a missing observation, not manufacture its proof.
     # Keep all declared gaps; even malformed declarations block acceptance.
     def claimed_status(reply)
@@ -77,6 +108,6 @@ module Master
       body.split(/\n\s*\n/).map(&:strip).reject(&:empty?).last.to_s
     end
 
-    def result(status, reason, reply, cause: nil) = Result.new(status: status, reason: reason, reply: reply, cause: cause)
+    def result(status, reason, reply = "", cause: nil) = Result.new(status: status, reason: reason, reply: reply, cause: cause)
   end
 end

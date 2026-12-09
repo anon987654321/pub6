@@ -108,6 +108,23 @@ class TestVerdict < Minitest::Test
     refute Master::Verdict.closing_test_resolves?(imitation, true)
   end
 
+  def test_repair_verdict_does_not_invoke_costly_review_before_verification
+    remaining = Struct.new(:findings, :skipped).new([], {})
+    inputs = { changed: [], verified: false, remaining: remaining, outcomes: [],
+               stop_reason: nil, architecture: {}, unadmitted: [], evidence: ledger,
+               perception: -> { flunk "perception invoked before verification" },
+               council: -> { flunk "council invoked before verification" } }
+    verdict = Master::Verdict.repair(**inputs)
+    assert_equal "INCONCLUSIVE", verdict.status
+    assert_equal :verification_failed, verdict.cause
+
+    calls = []
+    inputs.merge!(verified: true, perception: -> { calls << :perception; [] },
+                  council: -> { calls << :council; nil })
+    assert_equal "PASS", Master::Verdict.repair(**inputs).status
+    assert_equal %i[perception council], calls
+  end
+
   def test_non_pass_statuses_pass_through
     %w[FAIL INCONCLUSIVE REFUSED].each do |status|
       result = Master::Verdict.judge("status: #{status}", ledger, scope: "lib")

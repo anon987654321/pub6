@@ -640,35 +640,19 @@ module Master
     end
 
     def verdict(changed, verified, remaining, outcomes, stop_reason, architecture)
-      worst = outcomes.map(&:status).find { |s| %w[REFUSED FAIL].include?(s) }
-      return result(worst, "the model reported #{worst}") if worst
-      return result("FAIL", "#{remaining.findings.size} findings remain") if remaining.findings.any?
-      return result("INCONCLUSIVE", stop_reason) if stop_reason
-      return result("INCONCLUSIVE", "#{changed.size} files changed; no passing test run", cause: :verification_failed) unless verified
-      return result("INCONCLUSIVE", "#{remaining.skipped.size} files not scanned") if remaining.skipped.any?
-      return result("INCONCLUSIVE", "unadmitted paths: #{@unadmitted.join(', ')}") if @unadmitted.any?
       evidence = @ledger.since(@first_receipt)
-      dangling = Array(architecture[:missing_local_dependencies]).select { |_, target| evidence.removed_paths.include?(target) }
-      if dangling.any?
-        return result("INCONCLUSIVE", "removed source still has literal callers: #{dangling.map { |from, to| "#{from} -> #{to}" }.join(', ')}")
-      end
-      gap = evidence.integration_gap
-      return result("INCONCLUSIVE", "SEAMLESS_INTEGRATION: #{gap}") if gap
+      Verdict.repair(changed: changed, verified: verified, remaining: remaining, outcomes: outcomes,
+                     stop_reason: stop_reason, architecture: architecture, unadmitted: @unadmitted,
+                     evidence: evidence, perception: -> { unresolved_surfaces(remaining.files) },
+                     council: -> { review_patch(changed, evidence, architecture) })
+    end
 
-      surfaces = unresolved_surfaces(remaining.files)
-      return result("INCONCLUSIVE", "rendered or listening evidence unavailable for #{surfaces.join(', ')}", cause: :perception_pending) if surfaces.any?
-
-      open = outcomes.find { |o| o.status == "INCONCLUSIVE" && !Verdict.closing_test_resolves?(o, verified) }
-      return result("INCONCLUSIVE", "a repair pass ended INCONCLUSIVE: #{open.reason}") if open
-
+    def review_patch(changed, evidence, architecture)
       @journal&.checkpoint("council review")
-      council_gap = Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
-                                         paths: changed, specialists: @council, ledger: @ledger,
-                                         required: evidence.removed_paths.any? || architecture_growth?(architecture) ||
-                                                   evidence.receipts.any? { |r| r.tool == "council" })
-      return result("INCONCLUSIVE", council_gap, cause: :council_review) if council_gap
-
-      result("PASS", acceptance_summary(changed))
+      Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
+                           paths: changed, specialists: @council, ledger: @ledger,
+                           required: evidence.removed_paths.any? || architecture_growth?(architecture) ||
+                                     evidence.receipts.any? { |r| r.tool == "council" })
     end
 
     def candidate_application_gap
@@ -677,11 +661,6 @@ module Master
       return "visual candidate evidence unavailable: perceptual reviewer unavailable" unless @perception
 
       @perception.candidate_application_gap(receipts)
-    end
-
-    def acceptance_summary(changed)
-      summary = changed.empty? ? "no findings, nothing changed" : "#{changed.size} files changed; checks passed"
-      "#{summary}; scoped checks only, not proof of every law"
     end
 
     def unresolved_surfaces(files)

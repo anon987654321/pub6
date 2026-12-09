@@ -159,7 +159,7 @@ module Master
       reconcile(ledger)
       result = yield self, ledger
       reconcile(ledger)
-      finish_phase(result)
+      finish_phase(result, ledger)
       result
     rescue Interrupt
       interrupt_phase("operator_interrupt")
@@ -169,11 +169,16 @@ module Master
       raise
     end
 
-    def finish_phase(result)
+    def finish_phase(result, ledger)
       if @state.fetch("phase") == "model preflight"
         interrupt_phase("preflight_failed", status: result.status, reason: result.reason)
       elsif @state.fetch("phase") != "interrupted"
-        checkpoint("finished", status: result.status, reason: result.reason)
+        # Append first: a crash before the checkpoint leaves an unfinished mission.
+        # A result receipt records the runtime's verdict, not a new verification.
+        receipt = ledger.record(tool: "mission_result", target: File.basename(@dir), ok: result.status == "PASS",
+                                output: JSON.generate(status: result.status, reason: result.reason, cause: result.cause,
+                                                      head: @state.fetch("head"), scope: scope || args))
+        checkpoint("finished", status: result.status, reason: result.reason, result_receipt: receipt.id)
       end
     end
 

@@ -451,6 +451,20 @@ class TestRepairJournal < Minitest::Test
     end
   end
 
+  def test_finished_checkpoint_references_a_durable_result_not_a_test
+    session = journal
+    session.run(["a.rb"]) { |_j, _ledger| done }
+    state = Master::RepairJournal.current(base: File.join(@tmp, "state"))
+    ledger = Master::Ledger.new(dir: session.dir, resume: true)
+    result = ledger.receipts.last
+    assert_equal "mission_result", result.tool
+    assert_equal result.id, state.fetch("result_receipt")
+    assert_equal state.fetch("status"), JSON.parse(result.output).fetch("status")
+    assert_equal state.fetch("head"), JSON.parse(result.output).fetch("head")
+    refute result.observation?
+    assert_nil ledger.verification
+  end
+
   def test_receipts_do_not_reuse_ids_after_resume
     session = journal
     assert_raises(Interrupt) do

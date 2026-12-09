@@ -12,7 +12,7 @@ receipt:
 # mission.json is a current checkpoint, not a completed phase receipt.
 mission:
   required: [root, head, args, phase, updated]
-  optional: [files, omitted, pass, status, reason, interrupted_phase, interruption_reason, failure_class, phase_history, pending_chunk, identities, pass_limit, passes_started]
+  optional: [files, omitted, pass, status, reason, interrupted_phase, interruption_reason, failure_class, phase_history, pending_chunk, identities, pass_limit, passes_started, result_receipt]
   phases: [started, resuming, model preflight, repair setup, scope, admitted, baseline, repair, cosmetic review, rescan, verification, perceptual review, council review, interrupted, finished]
 
 # A transition records an entered checkpoint, not successful work in that phase.
