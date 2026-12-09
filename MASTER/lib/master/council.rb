@@ -47,6 +47,14 @@ module Master
       workers&.each(&:join)
     end
 
+    # A completed stage is an observation of reviewer output, not a passing
+    # check or authorization to apply a candidate. Only the coordinator writes.
+    def record_stage(ledger, target:, stage:, run: nil, **data)
+      ledger.record(tool: "council_stage", target: target, ok: false,
+                    output: JSON.generate(stage: stage, review_run: run, **data,
+                                          acceptance: "recorded stage only; final review pending"))
+    end
+
     def candidates(proposals)
       proposals.flat_map do |role, ideas|
         ideas.map { |idea| { role: role, proposal: idea } }

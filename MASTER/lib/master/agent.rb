@@ -214,9 +214,11 @@ module Master
       end
 
       @council_basis = nil
+      start_council_stage(partial, "proposals requested")
       proposals = council_proposals(task)
       candidates = Council.candidates(proposals)
       partial.merge!(proposals: proposals, candidates: candidates)
+      council_stage(partial, "proposals", candidates: candidates)
       rounds = council_critiques(task, candidates, partial)
       qualified = Council.shortlist(candidates, rounds.last)
       result = JSON.generate(**partial.merge(model: @provider.label, critiques: rounds),
@@ -231,6 +233,17 @@ module Master
     rescue Interrupt
       record_incomplete_council(partial, "operator interrupted")
       raise
+    end
+
+    def start_council_stage(partial, stage, **data)
+      receipt = Council.record_stage(@ledger, target: @provider.label, stage: stage,
+                                     **partial.slice(:task_sha256, :specialists, :distinct_models), **data)
+      partial[:review_run] = receipt.id
+    end
+
+    def council_stage(partial, stage, **data)
+      Council.record_stage(@ledger, target: @provider.label, stage: stage, run: partial.fetch(:review_run),
+                           **partial.slice(:task_sha256, :specialists, :distinct_models), **data)
     end
 
     def record_incomplete_council(partial, reason)
@@ -248,6 +261,7 @@ module Master
       partial.merge!(basis: basis.fetch(:receipt), synthesis: proposal)
       raise Provider::Error, "synthesis already reviewed; revise the proposal before reconvening" if basis.fetch(:reviewed).include?(normalized)
 
+      start_council_stage(partial, "synthesis requested", basis: basis.fetch(:receipt), synthesis: proposal)
       context = JSON.generate(original: evidence, synthesis: proposal)
       replies = council_round do
         "#{task}\nReview the new synthesis against its parents and all qualified alternatives. " \
@@ -310,6 +324,7 @@ module Master
       end
       critique = replies.to_h { |role, text| [role, Council.parse_critiques(text, other_ids.fetch(role))] }
       partial[:critiques] = [critique]
+      council_stage(partial, "peer critiques", critiques: [critique])
       evidence = JSON.generate(candidates: candidates, prior_critiques: critique)
       replies = council_round do
         "#{task}\nRound 2. Address the candidate-specific objections in each ballot reason; explain why any remaining objection does not change your decision.\n#{Council.ballot_prompt(candidates.keys)}\n#{evidence}"

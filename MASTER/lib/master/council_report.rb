@@ -8,11 +8,12 @@ module Master
   # Never run a reviewer, load source, disclose browser data or change a mission.
   class CouncilReport
     TOOLS = %w[council council_patch visual_candidates visual_candidate_apply perceptual_review].freeze
+    STAGE_TOOL = "council_stage"
     SECTIONS = {
       "proposals" => %w[proposals candidates],
       "critiques" => %w[critiques votes ballots views observations],
       "synthesis" => %w[basis synthesis parents qualified shortlist selected],
-      "evidence" => %w[task_sha256 model models specialists distinct_models editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views]
+      "evidence" => %w[stage review_run task_sha256 model models specialists distinct_models editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views]
     }.freeze
 
     def initialize(base:, root:, session:, env:, io:)
@@ -40,7 +41,12 @@ module Master
       return usage if extra || (selector && selector != "last" && !selector.match?(/\Ar[1-9][0-9]*\z/)) ||
         (section && section != "dialogue" && !SECTIONS.key?(section))
 
-      reviews = records.select { |receipt| TOOLS.include?(receipt.tool) }
+      # Completed reviews keep their existing IDs and output. An unclosed
+      # staged exchange remains inspectable even after process termination.
+      completed_runs = records.filter_map { |receipt| evidence(receipt)["review_run"] if TOOLS.include?(receipt.tool) }.uniq
+      reviews = records.select do |receipt|
+        TOOLS.include?(receipt.tool) || (receipt.tool == STAGE_TOOL && !completed_runs.include?(evidence(receipt)["review_run"] || receipt.id))
+      end
       return emit("INCONCLUSIVE", "no recorded council or perceptual review", **identity) if reviews.empty?
 
       if selector.nil?
@@ -53,8 +59,13 @@ module Master
 
       # A synthesis links to its original review. Preserve both sides of the
       # comparison, even when rejected. Never merge IDs across missions.
-      linked = [selected]
-      seen = [selected.id]
+      linked = if selected.tool == STAGE_TOOL
+                 run = evidence(selected)["review_run"] || selected.id
+                 reviews.select { |receipt| receipt.tool == STAGE_TOOL && (evidence(receipt)["review_run"] || receipt.id) == run && receipt.id.delete_prefix("r").to_i <= selected.id.delete_prefix("r").to_i }
+               else
+                 [selected]
+               end
+      seen = linked.map(&:id)
       while (basis = evidence(linked.first)["basis"]).is_a?(String) && !seen.include?(basis)
         parent = reviews.find { |receipt| receipt.id == basis }
         break unless parent
@@ -171,9 +182,9 @@ module Master
         end
       end
       add.call("selection", nil, nil, data["selected"]) if data["selected"]
-      return {} if events.empty?
+      return {} if events.empty? && !data["stage"]
 
-      { "events" => events, "qualified" => data["qualified"] || data["shortlist"], "status" => data["status"],
+      { "stage" => data["stage"], "review_run" => data["review_run"], "events" => events, "qualified" => data["qualified"] || data["shortlist"], "status" => data["status"],
         "acceptance" => data["acceptance"], "reason" => data["reason"] }
     end
 

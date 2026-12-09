@@ -50,6 +50,20 @@ class TestCouncilReport < Minitest::Test
     assert_equal "Recovery missing", critique.fetch("reviews").last.dig("judgment", "votes", "safety", "reason")
   end
 
+  def test_unclosed_stages_are_inspectable_without_claiming_completion
+    started = Master::Council.record_stage(@session, target: "lead", stage: "proposals requested")
+    proposed = Master::Council.record_stage(@session, target: "lead", stage: "proposals", run: started.id,
+      candidates: { c1: { role: "design", proposal: "Keep one control" } })
+    _, report = run_report("last", "dialogue", "--session")
+    assert_equal [started.id, proposed.id], report.fetch("reviews").map { |r| r.fetch("receipt") }
+    assert_equal "Keep one control", report.fetch("reviews").last.dig("judgment", "events", 0, "content")
+    assert report.fetch("reviews").none? { |r| r.fetch("recorded_ok") }
+    final = @session.record(tool: "council", target: "lead", ok: false,
+      output: JSON.generate(review_run: started.id, status: "INCONCLUSIVE"))
+    _, index = run_report("--session")
+    assert_equal [final.id], index.fetch("reviews").map { |r| r.fetch("receipt") }
+  end
+
   def test_dialogue_keeps_real_speakers_and_round_order
     @session.record(tool: "council", target: "lead", ok: true,
       output: JSON.generate(specialists: { design: "local:a", safety: "local:b" },

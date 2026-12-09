@@ -410,6 +410,11 @@ class TestAgent < Minitest::Test
     receipt = @ledger.receipts.find { |r| r.tool == "council" }
     assert receipt.ok
     assert_council_receipt(JSON.parse(receipt.output), provider)
+    stages = @ledger.receipts.select { |r| r.tool == "council_stage" }
+    assert_equal ["proposals requested", "proposals", "peer critiques"], stages.map { |r| JSON.parse(r.output).fetch("stage") }
+    assert stages.none?(&:ok)
+    assert_equal stages.first.id, JSON.parse(receipt.output).fetch("review_run")
+    assert_equal stages.first.id, JSON.parse(stages.last.output).fetch("review_run")
   end
 
   def assert_council_receipt(result, provider)
