@@ -22,7 +22,7 @@
   <%= tag.h2 t("takeaway.tip_and_time") %>
   <div class="field">
     <%= form.label :tip_kroner, t("takeaway.tip_label") %>
-    <%= form.text_field :tip_kroner, value: (form.object&.tip_cents.to_i.positive? ? form.object.tip_kroner : ""),
+    <%= form.text_field :tip_kroner, value: (form.object.respond_to?(:tip_cents) && form.object.tip_cents.to_i.positive? ? form.object.tip_kroner : ""),
           inputmode: "decimal", autocomplete: "off", aria: { describedby: "takeaway_tip_help" } %>
     <%= tag.p t("takeaway.tip_help"), class: "form_help", id: "takeaway_tip_help" %>
   </div>
