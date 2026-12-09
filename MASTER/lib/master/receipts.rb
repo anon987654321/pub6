@@ -88,10 +88,16 @@ module Master
 
     def initialize(dir: nil, resume: false)
       @receipts = []
-      @path = dir && File.join(dir, "receipts.jsonl")
-      FileUtils.mkdir_p(dir, mode: 0o700) if dir
+      @path = dir && File.join(File.expand_path(dir), "receipts.jsonl")
+      if @path
+        FileUtils.mkdir_p(File.dirname(@path), mode: 0o700)
+        stat = File.lstat(File.dirname(@path))
+        unless stat.directory? && stat.uid == Process.euid && (stat.mode & 0o077).zero?
+          raise ArgumentError, "receipt state directory must be private"
+        end
+      end
       @durable = resume
-      load_receipts if resume && @path && File.file?(@path)
+      load_receipts if resume && @path && (File.exist?(@path) || File.symlink?(@path))
     end
 
     def record(**fields)
@@ -106,7 +112,7 @@ module Master
     end
 
     def persist(receipt)
-      File.open(@path, File::WRONLY | File::APPEND | File::CREAT | File::NOFOLLOW, 0o600) do |file|
+      with_private_file(File::WRONLY | File::APPEND | File::CREAT) do |file|
         file.flock(File::LOCK_EX)
         file.puts(JSON.generate(receipt.to_h))
         file.flush
@@ -115,18 +121,35 @@ module Master
     end
 
     def load_receipts
-      File.foreach(@path) do |line|
-        raise ArgumentError, "incomplete repair receipt journal" unless line.end_with?("\n")
+      with_private_file(File::RDONLY) do |file|
+        file.flock(File::LOCK_SH)
+        file.each_line do |line|
+          raise ArgumentError, "incomplete repair receipt journal" unless line.end_with?("\n")
 
-        fields = ReceiptSchema.validate!("receipt", JSON.parse(line, symbolize_names: true))
-        receipt = Receipt.new(**fields)
-        raise ArgumentError, "nonsequential repair receipt journal" unless receipt.id == "r#{@receipts.size + 1}"
+          fields = ReceiptSchema.validate!("receipt", JSON.parse(line, symbolize_names: true))
+          receipt = Receipt.new(**fields)
+          raise ArgumentError, "nonsequential repair receipt journal" unless receipt.id == "r#{@receipts.size + 1}"
 
-        @receipts << receipt
+          @receipts << receipt
+        end
       end
     rescue JSON::ParserError
       raise ArgumentError, "invalid repair receipt journal"
     end
+
+    # Validate the opened inode before reading or writing any evidence.
+    # Nonblocking open also avoids waiting on a substituted FIFO.
+    def with_private_file(flags)
+      File.open(@path, flags | File::NOFOLLOW | File::NONBLOCK, 0o600) do |file|
+        stat = file.stat
+        unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o077).zero?
+          raise ArgumentError, "receipt journal must be a private regular file"
+        end
+
+        yield file
+      end
+    end
+    private :with_private_file
 
     # Verdicts must not reuse another task's successful observations.
     def since(index)

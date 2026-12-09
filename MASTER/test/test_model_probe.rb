@@ -91,6 +91,14 @@ class TestModelProbe < Minitest::Test
     end
     probe = Master::ModelProbe.new(env: {}, io: @io, lead: model)
     assert_equal "PASS", probe.adherence([]).status
+    assert_empty Master::ModelProbe::ADHERENCE_CASES.map(&:last) - Master::Constitution.load.law_ids
+    assert_includes @io.string, "adherence response SHA-256"
+    refute_includes @io.string, '"reason":"fixture"'
+    model.define_singleton_method(:chat) do |history:, **|
+      _, _, statuses, law = Master::ModelProbe::ADHERENCE_CASES.find { |_, prompt, _, _| prompt == history.first.fetch(:text) }
+      { calls: [], text: JSON.generate(status: statuses.first, citations: [law, "UNKNOWN_LAW"], reason: "fixture") }
+    end
+    assert_equal "INCONCLUSIVE", probe.adherence([]).status
     model.define_singleton_method(:chat) { |**| { calls: [], text: '{"status":"PASS","citations":[],"reason":"invented"}' } }
     assert_equal "INCONCLUSIVE", probe.adherence([]).status
     model.define_singleton_method(:local_repair?) { |_| false }

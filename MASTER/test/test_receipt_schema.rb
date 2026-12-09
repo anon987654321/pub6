@@ -13,11 +13,40 @@ class TestReceiptSchema < Minitest::Test
   def test_existing_receipts_load_and_append_without_field_migration
     Dir.mktmpdir do |dir|
       legacy = { id: "r1", tool: "read", target: "a.rb", ok: true, at: "2026-12-07T00:00:00Z" }
-      File.write(File.join(dir, "receipts.jsonl"), JSON.generate(legacy) + "\n")
+      File.write(File.join(dir, "receipts.jsonl"), JSON.generate(legacy) + "\n", perm: 0o600)
       ledger = Master::Ledger.new(dir: dir, resume: true)
       assert_equal "r1", ledger.receipts.first.id
       assert_equal "r2", ledger.record(tool: "read", target: "b.rb", ok: true).id
       assert_equal %w[r1 r2], Master::Ledger.new(dir: dir, resume: true).receipts.map(&:id)
+    end
+  end
+
+  def test_receipt_store_refuses_unsafe_existing_paths
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "receipts.jsonl")
+      target = File.join(dir, "unrelated")
+      File.write(target, "private original", perm: 0o600)
+      File.symlink(target, path)
+      assert_raises(SystemCallError) { Master::Ledger.new(dir: dir, resume: true) }
+      ledger = Master::Ledger.new(dir: dir)
+      assert_raises(SystemCallError) { ledger.record(tool: "read", target: "a.rb", ok: true) }
+      assert_empty ledger.receipts
+      assert_equal "private original", File.read(target)
+      File.unlink(path)
+      File.link(target, path)
+      assert_raises(ArgumentError) { Master::Ledger.new(dir: dir, resume: true) }
+      assert_raises(ArgumentError) { ledger.record(tool: "read", target: "a.rb", ok: true) }
+      File.unlink(path)
+      File.write(path, "", perm: 0o644)
+      assert_raises(ArgumentError) { Master::Ledger.new(dir: dir, resume: true) }
+      assert_raises(ArgumentError) { ledger.record(tool: "read", target: "a.rb", ok: true) }
+      assert_empty File.read(path)
+      File.unlink(path)
+      File.mkfifo(path)
+      assert_raises(ArgumentError) { Master::Ledger.new(dir: dir, resume: true) }
+      File.unlink(path)
+      File.chmod(0o755, dir)
+      assert_raises(ArgumentError) { Master::Ledger.new(dir: dir) }
     end
   end
 

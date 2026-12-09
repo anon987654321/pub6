@@ -220,6 +220,13 @@ Index duplicates this file and introduces an extra visible repository root. Reje
 
 ### PR reconciliation, 2026-12-09
 
+- Historical loop reliability: the current detector counts code lines rather
+  than comments and file length; keep explicit admitted file boundaries,
+  not a directory-wide permission to create files. Corpus banner and lossless
+  process output already exist. Harden private receipt journal reads and
+  appends against symlinks, hard links, nonregular files and unsafe modes.
+  Adherence probes now reject unknown/duplicate law citations and print
+  response digests rather than arbitrary model text. Runtime tests pending.
 - Five additional branch tips reconciled: agent error status, council
   fenced JSON, verdict-test alignment, nearest verification owner and the
   empty BIZ run branch. Existing production and receipt guards prevail.
