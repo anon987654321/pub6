@@ -19,7 +19,7 @@ module Master
         resume   resume the unfinished repair on this checkout and revision
         check    run the detectors only; no model, no changes
         deploy TARGET [--plan]   inspect local release admission
-        deploy APP --release   build, boot and verify off-host, then release one Rails app to vm23 under its lock
+        deploy APP --release [--migrate]   build, boot and verify off-host, then release one Rails app to vm23 under its lock; --migrate backs up and applies pending migrations first
         deploy master --stage DIRECTORY   stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA   verify staged bytes against an exact Git commit
         lint     scan explicitly named files, including external build outputs
@@ -136,8 +136,8 @@ module Master
       require_relative "rails_release"
       staged = deploy_master(args)
       return staged if staged
-      if args.size == 2 && args.last == "--release"
-        sha = Deploy::RailsRelease.new(root: @root, app: args.first, io: @io, ledger: @ledger).run
+      if [["--release"], %w[--release --migrate]].include?(args.drop(1))
+        sha = Deploy::RailsRelease.new(root: @root, app: args.first, io: @io, ledger: @ledger, migrate: args.include?("--migrate")).run
         return Result.new(status: "PASS", reason: "#{args.first} released at #{sha}; health verified after restart", reply: "")
       end
       unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")

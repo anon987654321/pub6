@@ -39,7 +39,8 @@ module Deploy
     BANDWIDTH_KBIT = 8_000
     SSH = %w[-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes].freeze
 
-    def initialize(root:, app:, io: $stdout, ledger: nil, runner: nil, sleeper: Kernel.method(:sleep), clock: Time.method(:now))
+    def initialize(root:, app:, io: $stdout, ledger: nil, runner: nil, sleeper: Kernel.method(:sleep), clock: Time.method(:now), migrate: false)
+      @migrate = migrate
       @root = File.realpath(root)
       @name = app.to_s
       @io = io
@@ -64,10 +65,11 @@ module Deploy
         locked do
           admit
           @services = enabled_services
-          no_pending_migrations!
+          pending = pending_migrations
           transfer
           stage
           runnable!
+          migrate!(pending) if pending.any?
           swap_and_restart
         end
       end
@@ -218,14 +220,37 @@ module Deploy
       { load: self.class.loads(load), swap: self.class.swap_used(swap) }
     end
 
-    # Nothing is migrated on vm23: a release with new migrations needs its own.
-    def no_pending_migrations!
+    # Schema changes ship only when the operator asks: --migrate.
+    def pending_migrations
       known = remote("cd /home/#{@name} && find app/db app/engines __shared/db -path \"*/db/migrate/*.rb\" 2>/dev/null; true")
               .lines.map { File.basename(_1.strip) }
       pending = Dir[File.join(File.dirname(app_dir), "**/db/migrate/*.rb")].map { File.basename(_1) } - known
-      raise Failure, "#{pending.size} migrations are not on vm23 (#{pending.first(3).join(', ')}); migrations need their own release" if pending.any?
+      return pending.tap { log "compat0: no pending migrations" } if pending.empty?
+      raise Failure, "#{pending.size} migrations are not on vm23 (#{pending.first(3).join(', ')}); rerun with --migrate" unless @migrate
 
-      log "compat0: no pending migrations"
+      log "compat0: #{pending.size} pending migrations; migrating with this release"
+      pending
+    end
+
+    # An online backup first, then the staged release's own code migrates the
+    # database it shares with the live release, which serves until the swap.
+    def migrate!(pending)
+      backup = "/home/#{@name}/production.sqlite3.before-#{@sha[0, 12]}"
+      check = remote(<<~SH)
+        doas su -m #{@name} -c 'cd /home/#{@name}/app && sqlite3 storage/production.sqlite3 ".backup #{backup}" && sqlite3 #{backup} "pragma integrity_check;"'
+      SH
+      unless check.strip == "ok"
+        remote("doas rm -rf /home/#{@name}/release.new")
+        raise Failure, "the database backup failed its integrity check; live release untouched: #{check.strip[0, 200]}"
+      end
+      log "backup0: #{backup} integrity ok"
+      out, ok = @runner.call("ssh", *ssh_args, <<~SH)
+        doas su -m #{@name} -c 'cd /home/#{@name}/release.new/app && set -a && . /etc/#{@name}.env && set +a && env HOME=/home/#{@name} RAILS_ENV=production BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system RUBY_YJIT_ENABLE=0 nice -n 10 /usr/local/bin/bundle exec bin/rails db:migrate:primary' 2>&1
+      SH
+      return log("migrate0: #{pending.size} migrations applied") if ok
+
+      remote("doas rm -rf /home/#{@name}/release.new")
+      raise Failure, "migration failed; live release untouched, database backup at #{backup}: #{out.lines.reject { _1.strip.empty? }.last(3).join.strip[0, 300]}"
     end
 
     def transfer

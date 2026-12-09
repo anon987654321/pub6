@@ -64,12 +64,14 @@ class TestRailsRelease < Minitest::Test
     }.merge(overrides))
   end
 
-  def release(fake, health: [true], app: "city")
+  def release(fake, health: [true], app: "city", migrate: false, pending: [])
     out = StringIO.new
     clock = Time.utc(2026, 12, 8, 17)
-    subject = Deploy::RailsRelease.new(root: @root, app:, io: out, runner: fake, sleeper: ->(_) { clock += 30 }, clock: -> { clock })
+    subject = Deploy::RailsRelease.new(root: @root, app:, io: out, runner: fake, sleeper: ->(_) { clock += 30 }, clock: -> { clock },
+                                       migrate:)
     work = File.join(@root, "work")
-    FileUtils.mkdir_p(File.join(work, "export", "RAILS", "city"))
+    FileUtils.mkdir_p(File.join(work, "export", "RAILS", "city", "db", "migrate"))
+    pending.each { |name| File.write(File.join(work, "export", "RAILS", "city", "db", "migrate", name), "") }
     subject.define_singleton_method(:pinned_revision) { "a" * 40 }
     subject.define_singleton_method(:build) { @work = work }
     subject.define_singleton_method(:boot_check) { nil }
@@ -163,6 +165,42 @@ class TestRailsRelease < Minitest::Test
     assert fake.scripts.any? { |s| s.include?("mv app.prev app") }
     assert_includes out, "rollback0"
     refute fake.scripts.include?("doas rcctl restart city_jobs") && fake.scripts.index("doas rcctl restart city_jobs") < fake.scripts.index { |s| s.include?("mv app.prev app") }
+  end
+
+  def test_pending_migrations_need_the_explicit_migrate_flag
+    error, = release(host, pending: %w[20261209000000_create_rows.rb])
+    assert_includes error.message, "rerun with --migrate"
+  end
+
+  def test_migrate_backs_up_then_migrates_the_staged_release_before_the_swap
+    fake = host(/\.backup/ => ["ok\n", true])
+    sha, out = release(fake, migrate: true, pending: %w[20261209000000_create_rows.rb])
+    assert_equal "a" * 40, sha
+    backup = fake.scripts.index { |s| s.include?(".backup") }
+    migrate = fake.scripts.index { |s| s.include?("db:migrate:primary") }
+    swap = fake.scripts.index { |s| s.include?("mv app app.prev") }
+    assert backup && migrate && swap && backup < migrate && migrate < swap
+    assert_includes fake.scripts[migrate], "cd /home/city/release.new/app"
+    assert_includes fake.scripts[migrate], ". /etc/city.env"
+    assert_includes out, "backup0: /home/city/production.sqlite3.before-aaaaaaaaaaaa integrity ok"
+    assert_includes out, "migrate0: 1 migrations applied"
+  end
+
+  def test_a_failed_migration_never_replaces_the_live_release
+    fake = host(/\.backup/ => ["ok\n", true], /db:migrate:primary/ => ["LoadError: boom\n", false])
+    error, = release(fake, migrate: true, pending: %w[20261209000000_create_rows.rb])
+    assert_includes error.message, "live release untouched"
+    assert_includes error.message, "production.sqlite3.before-aaaaaaaaaaaa"
+    assert_includes error.message, "LoadError: boom"
+    assert fake.scripts.any? { |s| s.include?("rm -rf /home/city/release.new") }
+    refute fake.scripts.any? { |s| s.include?("mv app app.prev") || s.include?("rcctl restart") }
+  end
+
+  def test_a_backup_that_fails_its_integrity_check_stops_before_migrating
+    fake = host(/\.backup/ => ["*** in database main ***\n", true])
+    error, = release(fake, migrate: true, pending: %w[20261209000000_create_rows.rb])
+    assert_includes error.message, "integrity"
+    refute fake.scripts.any? { |s| s.include?("db:migrate:primary") || s.include?("mv app app.prev") }
   end
 
   def test_a_disabled_service_is_not_started
