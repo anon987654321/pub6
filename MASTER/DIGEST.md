@@ -6,7 +6,7 @@ source wins. This is a bounded view, not a system prompt. Consult the
 full text and `ruby MASTER/bin/master law <ID>` before deciding or
 changing anything.
 
-Source: constitution v1.4.7; Git blob 00ac869ac4269c37f7d9e175d950147f2604e4be; governing SHA-256 b250ddbbfa52349ac2791fb986583c51d1ec9ef01c173ca776b4c408108520e9.
+Source: constitution v1.4.8; Git blob ab0ece246b12a27848681a7ce86f6ecb5a08ef30; governing SHA-256 68a51ba3e94319c1b507e675d2fbed1fc95055e4b2551d3aa35cb0fae38cfe50.
 
 - PRESERVE_FIRST: Preserve behaviour, data, contracts and operator intent.
 - PRODUCTION_RESOURCE_STEWARDSHIP: Production hosts serve users, not development workflows.
@@ -25,6 +25,7 @@ Source: constitution v1.4.7; Git blob 00ac869ac4269c37f7d9e175d950147f2604e4be; 
 - CONSTITUTIONAL_CONTINUITY: Reload the governing context on entry and after resets or compaction.
 - CONSTITUTIONAL_PROOF: Check actual tools, changes, evidence and publication authority.
 - ONE_OWNER: Give every fact, rule and path one authoritative owner.
+- MINIMUM_EXPRESSION: State what breaks without each material addition.
 - STRUCTURAL_ELEGANCE: Make the repository lucid, restrained and compact.
 - SEAMLESS_INTEGRATION: Make every change belong.
 - DO_THE_WORK_NOW: Act rather than announce.

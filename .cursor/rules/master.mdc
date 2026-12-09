@@ -13,9 +13,9 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.4.7; Git blob 00ac869ac4269c37f7d9e175d950147f2604e4be; governing SHA-256 b250ddbbfa52349ac2791fb986583c51d1ec9ef01c173ca776b4c408108520e9.
+Source: constitution v1.4.8; Git blob ab0ece246b12a27848681a7ce86f6ecb5a08ef30; governing SHA-256 68a51ba3e94319c1b507e675d2fbed1fc95055e4b2551d3aa35cb0fae38cfe50.
 
-Read MASTER/CORE.md from the repository root. Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, TRUTHFUL_STATUS, NO_TRUNCATION, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, ONE_OWNER, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
+Read MASTER/CORE.md from the repository root. Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, TRUTHFUL_STATUS, NO_TRUNCATION, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
 ```yaml
 PRESERVE_FIRST:
@@ -103,6 +103,14 @@ CONSTITUTIONAL_CONTINUITY: >-
   Reload the governing context on entry and after resets or compaction.
   Use the current canonical revision for managed turns. Refuse to publish
   with stale projections.
+
+MINIMUM_EXPRESSION: >-
+  State what breaks without each material addition. If nothing breaks,
+  remove it. Choose the least expression that meets the requirement.
+  Distinguish form from behavior: preserve capabilities, contracts, data
+  and operator intent under PRESERVE_FIRST. Verify both before and after.
+  Assess necessity in context; no phrase, count or mandatory report alone
+  proves waste or permits deletion. Record the evidence in existing receipts.
 
 STRUCTURAL_ELEGANCE: >-
   Make the repository lucid, restrained and compact. Every file, directory, namespace,

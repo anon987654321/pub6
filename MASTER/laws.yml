@@ -83,6 +83,19 @@ statements:
       diagnostic signals, not proof that a shorter implementation is better.
       Compare the whole dependency and reader burden before and after.
     lineage: "Kelly Johnson, Lockheed Skunk Works"
+  MINIMUM_EXPRESSION:
+    parent: KISS
+    statement: >-
+      Ask what fails if an added wrapper, state, abstraction, word or dependency
+      disappears. Compare the task with and without it. A request for delight,
+      polish, parity, flexibility or more settings is a hypothesis, not evidence
+      of need; investigate the user's task before refusing or adding anything.
+      Useful onboarding, documentation, accessibility aids and preferences
+      remain when they prevent errors or serve a demonstrated need.
+      Retain the smallest form that works; removal of working behavior requires
+      the preservation proof. Identify skipped checks and unresolved tradeoffs
+      in the existing review receipt; do not infer success from a shorter diff.
+    lineage: "Dieter Rams; thematic synthesis"
   YAGNI:
     statement: >-
       You Aren't Gonna Need It. Build only what the current requirement

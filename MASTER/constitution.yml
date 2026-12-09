@@ -1,10 +1,10 @@
 # MASTER Constitution
 # Authority: this file, then the law corpus laws.yml.
-# Version: 1.4.7
+# Version: 1.4.8
 # Law ids: UPPER_SNAKE only. Status words and dmesg units are other namespaces.
 
 schema: 1
-version: "1.4.7"
+version: "1.4.8"
 
 identity:
   name: MASTER
@@ -172,6 +172,14 @@ method:
     Keep pub6's five project directories: MASTER, RAILS, OPENBSD, STUDIO and BIZ.
     Reserve root files, .github, .cursor and .githooks for native integration.
     Add no project tooling or hidden project trees there.
+
+  MINIMUM_EXPRESSION: >-
+    State what breaks without each material addition. If nothing breaks,
+    remove it. Choose the least expression that meets the requirement.
+    Distinguish form from behavior: preserve capabilities, contracts, data
+    and operator intent under PRESERVE_FIRST. Verify both before and after.
+    Assess necessity in context; no phrase, count or mandatory report alone
+    proves waste or permits deletion. Record the evidence in existing receipts.
 
   STRUCTURAL_ELEGANCE: >-
     Make the repository lucid, restrained and compact. Every file, directory, namespace,
@@ -571,6 +579,7 @@ principles:
 
 craft_sources:
   coverage: thematic, not a complete reproduction or rule-by-rule audit
+  evidence_class: thematic_synthesis
   rule: >-
     These lineages inform the laws; they do not govern independently. Apply
     mapped laws to relevant artifacts. Consult the reference when the summary
@@ -600,7 +609,7 @@ craft_sources:
       laws: [NAMING, SPARE_COMMENTS, SOLID, COMPLEXITY_AND_CHANGE, CONCURRENCY_AND_FAILURE]
     rams:
       work: "Dieter Rams, ten principles for good design"
-      laws: [RAMS, RESPONSIBLE_DESIGN]
+      laws: [RAMS, RESPONSIBLE_DESIGN, MINIMUM_EXPRESSION]
     ando:
       work: "Tadao Ando, architectural practice"
       laws: [ARCHITECTURE, MATERIAL_AND_SPACE]
