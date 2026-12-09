@@ -643,8 +643,23 @@ rendered hashes, resource counts and byte totals. The origin changes; sites
 requiring live origin state, cross-origin resources or login may not work.
 Results are INCONCLUSIVE for live-site behaviour. Do not run untrusted scripts
 on a machine with private files, credentials or accessible internal services.
-Install the native binaries separately from their official tagged releases;
-no Docker, runtime downloading, or installation on vm23.
+Prepare both pinned native releases with one command:
+
+```zsh
+MASTER/bin/master browsers prepare
+MASTER/bin/master browsers verify
+```
+
+`browsers plan` reports exact asset sizes and SHA-256 values without downloading.
+Preparation verifies the pinned release bytes before extraction, installs privately
+under `$XDG_DATA_HOME/master/browsers` (default `~/.local/share/master/browsers`),
+and reuses intact installations. An invalid existing install requires explicit
+inspection and removal. Both adapters discover managed binaries automatically.
+Explicit absolute binary overrides remain operator-trusted, not pin-verified.
+`MASTER_AUTO_INSTALL_BROWSERS=1` permits on-demand preparation for explicitly
+requested Lightpanda browsing, not automatic downloads during /fix. No Docker,
+root installation or installation on vm23. Isolation remains the operator's
+responsibility; native macOS builds are pinned but have not been executed here.
 
 Pinned compatibility smoke test (Lightpanda 1.0.7, Obscura 0.2.8):
 
