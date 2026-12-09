@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "net/http"
+require "stringio"
 require "uri"
 
 module Ports
@@ -43,15 +44,16 @@ module Ports
 
       def index_url = "#{base}/#{release}/packages/#{arch}/index.txt"
 
-      # Yields an IO of the index. Returns nil and logs when the mirror cannot
-      # be reached — the caller decides whether that is fatal.
+      # Returns the parsed catalogue or nil. A failed discovery or parse is
+      # never an empty catalogue, which could authorize deletion.
       def each_entry
-        body = get(index_url)
+        url = index_url
+        body = get(url)
         return nil if body.nil?
 
         Ports::Openbsd::PackageIndexParser.parse(StringIO.new(body))
       rescue StandardError => e
-        Rails.logger.warn("bsdports package index fetch failed url=#{index_url} error=#{e.class}: #{e.message}")
+        Rails.logger.warn("bsdports package index fetch failed at #{url || 'release discovery'}: #{e.class}: #{e.message}")
         nil
       end
 
@@ -86,7 +88,7 @@ module Ports
         raise "too many redirects for #{url}" if limit.zero?
 
         uri = URI.parse(url)
-        unless uri.is_a?(URI::HTTPS) && uri.port == 443 && uri.userinfo.nil?
+        unless mirror_uri?(uri)
           raise URI::InvalidURIError, "package index mirror must use HTTPS on port 443"
         end
 
@@ -96,16 +98,21 @@ module Ports
         )
         case response
         when Net::HTTPSuccess then response.body
-        when Net::HTTPRedirection then follow(url, response["location"], limit)
+        when Net::HTTPRedirection then follow(uri, response["location"], limit)
         else
           Rails.logger.warn("bsdports mirror #{url} returned #{response.code}")
           nil
         end
       end
 
-      def follow(from, location, limit)
-        origin = URI.parse(from)
-        target = URI.join(from, location.to_s)
+      def mirror_uri?(uri)
+        uri.is_a?(URI::HTTPS) && uri.host && uri.port == 443 && uri.userinfo.nil? && uri.fragment.nil?
+      end
+
+      def follow(origin, location, limit)
+        raise URI::InvalidURIError, "missing redirect Location" if location.to_s.strip.empty?
+
+        target = URI.join(origin.to_s, location)
         return get(target.to_s, limit: limit - 1) if same_origin?(origin, target)
 
         Rails.logger.error(
@@ -119,7 +126,7 @@ module Ports
       end
 
       def same_origin?(origin, target)
-        target.host.to_s.casecmp?(origin.host.to_s) && target.scheme == origin.scheme
+        mirror_uri?(target) && target.host.casecmp?(origin.host) && target.origin == origin.origin
       end
     end
   end

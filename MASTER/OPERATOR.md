@@ -714,3 +714,7 @@ MASTER_BROWSER_ENGINE_SMOKE=1 ruby MASTER/test/test_perception.rb
 Use an egress-denied disposable sandbox for these fixtures. No remote sites,
 credentials or model calls are needed. The fixture verifies actual JavaScript
 execution and native face PNG capture; it does not prove aesthetic acceptance.
+
+## Inspect a council
+
+`bin/master council` lists recorded council and visual review receipts in the current repair mission. `bin/master council last` shows the latest review and its linked synthesis basis; choose `rN` for an exact receipt. Add `dialogue` for ordered, attributed recorded proposals, peer critiques, ballots, synthesis and visual observations, or `proposals`, `critiques`, `synthesis` or `evidence` for a specific section. `--session` selects the current CLI process; `--mission ID` selects an earlier private mission. These commands read existing judgments, not hidden model reasoning. No inference, browser access or repair is performed. A successful inspection does not certify the reviewed changes.

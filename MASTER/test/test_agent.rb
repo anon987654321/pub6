@@ -410,6 +410,11 @@ class TestAgent < Minitest::Test
     receipt = @ledger.receipts.find { |r| r.tool == "council" }
     assert receipt.ok
     assert_council_receipt(JSON.parse(receipt.output), provider)
+    stages = @ledger.receipts.select { |r| r.tool == "council_stage" }
+    assert_equal ["proposals requested", "proposals", "peer critiques"], stages.map { |r| JSON.parse(r.output).fetch("stage") }
+    assert stages.none?(&:ok)
+    assert_equal stages.first.id, JSON.parse(receipt.output).fetch("review_run")
+    assert_equal stages.first.id, JSON.parse(stages.last.output).fetch("review_run")
   end
 
   def assert_council_receipt(result, provider)
@@ -429,6 +434,24 @@ class TestAgent < Minitest::Test
       assert_includes request[:system], "Return only the requested JSON."
       refute_includes request[:system], Master::Constitution::RUNTIME_NOTE
     end
+  end
+
+  def test_incomplete_council_retains_validated_proposals_and_peer_critiques
+    task = "Improve the interface"
+    proposals = 3.times.map { |i| say(JSON.generate(4.times.map { |j| "role #{i} proposal #{j}" })) }
+    critiques = 3.times.map { |i| say(council_critique(i)) }
+    provider = ScriptedProvider.new(act(call("council", { "task" => task })), *proposals, *critiques,
+      say("invalid ballot"), say(ballot), say(ballot), say("status: INCONCLUSIVE"))
+    agent(provider).run("review", scope: @dir)
+    receipt = @ledger.receipts.find { |r| r.tool == "council" }
+    refute receipt.ok
+    data = JSON.parse(receipt.output)
+    assert_equal "INCONCLUSIVE", data.fetch("status")
+    assert_equal Digest::SHA256.hexdigest(task), data.fetch("task_sha256")
+    assert_equal 12, data.fetch("candidates").size
+    assert_equal 1, data.fetch("critiques").size
+    refute data.key?("qualified")
+    refute_includes receipt.output, "invalid ballot"
   end
 
   def test_identical_council_task_reuses_complete_deliberation

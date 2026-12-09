@@ -200,7 +200,11 @@ module Master
     # configured endpoints, not proof of independent weights or rendered evidence.
     def deliberate(args)
       task = args.fetch("task")
-      return review_synthesis(task, args.fetch("synthesis")) if args.key?("synthesis")
+      raise Provider::Error, "council task must be nonempty text" unless task.is_a?(String) && !task.strip.empty?
+
+      partial = { task_sha256: Digest::SHA256.hexdigest(task), specialists: @council.transform_values(&:label) }
+      partial[:distinct_models] = partial[:specialists].values.uniq.size
+      return review_synthesis(task, args.fetch("synthesis"), partial) if args.key?("synthesis")
 
       # The council sees only the supplied task and governing prompt. Reuse
       # that exact deliberation, never an approval of current source.
@@ -210,31 +214,54 @@ module Master
       end
 
       @council_basis = nil
+      start_council_stage(partial, "proposals requested")
       proposals = council_proposals(task)
       candidates = Council.candidates(proposals)
-      rounds = council_critiques(task, candidates)
-      models = @council.transform_values(&:label)
+      partial.merge!(proposals: proposals, candidates: candidates)
+      council_stage(partial, "proposals", candidates: candidates)
+      rounds = council_critiques(task, candidates, partial)
       qualified = Council.shortlist(candidates, rounds.last)
-      result = JSON.generate(model: @provider.label, specialists: models, distinct_models: models.values.uniq.size,
-                             proposals: proposals, candidates: candidates, critiques: rounds,
+      result = JSON.generate(**partial.merge(model: @provider.label, critiques: rounds),
                              qualified: qualified, acceptance: "candidate review only; verify the implemented repair")
       @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
       @council_basis = { task: task, receipt: @ledger.receipts.last.id, evidence: result, reviewed: [] }
       @council_history[task] = @council_basis
       result
     rescue KeyError, JSON::ParserError, Provider::Error => e
-      @ledger.record(tool: "council", target: @provider.label, ok: false)
+      record_incomplete_council(partial, e.message)
       "error: council incomplete: #{e.message}"
+    rescue Interrupt
+      record_incomplete_council(partial, "operator interrupted")
+      raise
     end
 
-    def review_synthesis(task, text)
+    def start_council_stage(partial, stage, **data)
+      receipt = Council.record_stage(@ledger, target: @provider.label, stage: stage,
+                                     **partial.slice(:task_sha256, :specialists, :distinct_models), **data)
+      partial[:review_run] = receipt.id
+    end
+
+    def council_stage(partial, stage, **data)
+      Council.record_stage(@ledger, target: @provider.label, stage: stage, run: partial.fetch(:review_run),
+                           **partial.slice(:task_sha256, :specialists, :distinct_models), **data)
+    end
+
+    def record_incomplete_council(partial, reason)
+      @ledger.record(tool: "council", target: @provider.label, ok: false,
+                     output: JSON.generate(**(partial || {}), status: "INCONCLUSIVE", reason: reason,
+                                           acceptance: "incomplete exchange; no candidate qualification"))
+    end
+
+    def review_synthesis(task, text, partial)
       basis = @council_basis
       raise Provider::Error, "synthesis requires a completed council for the same task in this turn" unless basis && basis[:task] == task
 
       evidence = JSON.parse(basis.fetch(:evidence))
       proposal, normalized = synthesis_proposal(text, evidence.fetch("candidates"))
+      partial.merge!(basis: basis.fetch(:receipt), synthesis: proposal)
       raise Provider::Error, "synthesis already reviewed; revise the proposal before reconvening" if basis.fetch(:reviewed).include?(normalized)
 
+      start_council_stage(partial, "synthesis requested", basis: basis.fetch(:receipt), synthesis: proposal)
       context = JSON.generate(original: evidence, synthesis: proposal)
       replies = council_round do
         "#{task}\nReview the new synthesis against its parents and all qualified alternatives. " \
@@ -244,7 +271,7 @@ module Master
       votes = replies.transform_values { |reply| Council.parse_votes(reply, ["synthesis"]).fetch("synthesis") }
       basis.fetch(:reviewed) << normalized
       qualified = votes.values.all? { |vote| vote.fetch("decision") == "KEEP" }
-      result = JSON.generate(basis: basis.fetch(:receipt), synthesis: proposal, votes: votes,
+      result = JSON.generate(**partial, votes: votes,
                              qualified: qualified ? ["synthesis"] : [],
                              acceptance: "comparative model judgment only; verify the implemented repair")
       @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
@@ -287,7 +314,7 @@ module Master
       proposals
     end
 
-    def council_critiques(task, candidates)
+    def council_critiques(task, candidates, partial)
       evidence = JSON.generate(candidates: candidates)
       other_ids = SPECIALISTS.to_h { |role| [role, candidates.reject { |_, candidate| candidate.fetch(:role) == role }.keys] }
       replies = council_round do |role|
@@ -296,6 +323,8 @@ module Master
           "Identify regressions, tradeoffs and evidence gaps. #{Council::SUBTRACTIVE_REVIEW}\n#{evidence}"
       end
       critique = replies.to_h { |role, text| [role, Council.parse_critiques(text, other_ids.fetch(role))] }
+      partial[:critiques] = [critique]
+      council_stage(partial, "peer critiques", critiques: [critique])
       evidence = JSON.generate(candidates: candidates, prior_critiques: critique)
       replies = council_round do
         "#{task}\nRound 2. Address the candidate-specific objections in each ballot reason; explain why any remaining objection does not change your decision.\n#{Council.ballot_prompt(candidates.keys)}\n#{evidence}"

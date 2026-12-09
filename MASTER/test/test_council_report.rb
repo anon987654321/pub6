@@ -1,0 +1,134 @@
+# frozen_string_literal: true
+
+require_relative "helper"
+require_relative "../lib/master/council_report"
+
+class TestCouncilReport < Minitest::Test
+  def setup
+    @root = Dir.mktmpdir
+    @session = Master::Ledger.new
+    @io = StringIO.new
+    @report = Master::CouncilReport.new(base: File.join(@root, "absent"), root: @root,
+                                        session: @session, env: {}, io: @io)
+  end
+
+  def teardown = FileUtils.remove_entry(@root)
+
+  def run_report(*args)
+    @io.truncate(0)
+    @io.rewind
+    code = @report.run(args)
+    [code, JSON.parse(@io.string)]
+  end
+
+  def test_no_records_is_inconclusive_without_creating_state
+    code, result = run_report("--session")
+    assert_equal 2, code
+    assert_equal "INCONCLUSIVE", result.fetch("status")
+    refute File.exist?(File.join(@root, "absent"))
+  end
+
+  def test_linked_synthesis_preserves_dissent_and_original_proposal
+    first = @session.record(tool: "council", target: "lead", ok: true,
+      output: JSON.generate(proposals: { design: ["Remove the panel"] }, distinct_models: 1))
+    second = @session.record(tool: "council", target: "lead", ok: true,
+      output: JSON.generate(basis: first.id, synthesis: { proposal: "Keep one control" },
+                            votes: { safety: { decision: "REJECT", reason: "Recovery missing" } }, qualified: []))
+    @session.record(tool: "read", target: "unrelated", ok: true, output: "private source")
+    code, index = run_report("--session")
+    assert_equal 0, code
+    assert_equal [first.id, second.id], index.fetch("reviews").map { |r| r.fetch("receipt") }
+    code, result = run_report("last", "--session")
+    assert_equal 0, code
+    rows = result.fetch("reviews")
+    assert_equal [first.id, second.id], rows.map { |r| r.fetch("receipt") }
+    assert_equal 1, rows.first.dig("judgment", "distinct_models")
+    assert_equal "REJECT", rows.last.dig("judgment", "votes", "safety", "decision")
+    refute_includes @io.string, "private source"
+    _, critique = run_report("last", "critiques", "--session")
+    assert_equal "critiques", critique.fetch("reviews").first.fetch("missing_section")
+    assert_equal "Recovery missing", critique.fetch("reviews").last.dig("judgment", "votes", "safety", "reason")
+  end
+
+  def test_unclosed_stages_are_inspectable_without_claiming_completion
+    started = Master::Council.record_stage(@session, target: "lead", stage: "proposals requested")
+    proposed = Master::Council.record_stage(@session, target: "lead", stage: "proposals", run: started.id,
+      candidates: { c1: { role: "design", proposal: "Keep one control" } })
+    _, report = run_report("last", "dialogue", "--session")
+    assert_equal [started.id, proposed.id], report.fetch("reviews").map { |r| r.fetch("receipt") }
+    assert_equal "Keep one control", report.fetch("reviews").last.dig("judgment", "events", 0, "content")
+    assert report.fetch("reviews").none? { |r| r.fetch("recorded_ok") }
+    final = @session.record(tool: "council", target: "lead", ok: false,
+      output: JSON.generate(review_run: started.id, status: "INCONCLUSIVE"))
+    _, index = run_report("--session")
+    assert_equal [final.id], index.fetch("reviews").map { |r| r.fetch("receipt") }
+  end
+
+  def test_dialogue_keeps_real_speakers_and_round_order
+    @session.record(tool: "council", target: "lead", ok: true,
+      output: JSON.generate(specialists: { design: "local:a", safety: "local:b" },
+        candidates: { c1: { role: "design", proposal: "Keep one control" } },
+        critiques: [{ safety: { c1: "Recovery is missing" } }, { safety: { c1: { decision: "REJECT", reason: "Recovery is missing" } } }], qualified: []))
+    code, result = run_report("last", "dialogue", "--session")
+    assert_equal 0, code
+    events = result.fetch("reviews").first.dig("judgment", "events")
+    assert_equal ["proposal", "peer critique", "ballot"], events.map { |event| event.fetch("stage") }
+    assert_equal %w[local:a local:b local:b], events.map { |event| event.fetch("model") }
+    assert_equal "Keep one control", events.first.fetch("content")
+    assert_equal "REJECT", events.last.dig("content", "decision")
+  end
+
+  def test_visual_record_excludes_source_replacements
+    @session.record(tool: "visual_candidates", target: "face", ok: false,
+      output: JSON.generate(selected_edits: { "face" => "source" }, selected: { selected: "c1" }))
+    _, result = run_report("last", "--session")
+    assert_equal "c1", result.fetch("reviews").first.dig("judgment", "selected", "selected")
+    refute_includes @io.string, "selected_edits"
+    assert_equal false, result.fetch("reviews").first.fetch("recorded_ok")
+  end
+
+  def test_incomplete_exchange_is_not_reported_as_completed_review
+    @session.record(tool: "council", target: "lead", ok: false,
+      output: JSON.generate(status: "INCONCLUSIVE", proposals: { design: ["Preserve original"] }, reason: "ballot unavailable"))
+    _, result = run_report("last", "--session")
+    row = result.fetch("reviews").first
+    assert_equal false, row.fetch("recorded_ok")
+    assert_equal "INCONCLUSIVE", row.dig("judgment", "status")
+    assert_equal ["Preserve original"], row.dig("judgment", "proposals", "design")
+    refute row.fetch("judgment").key?("qualified")
+  end
+
+  def test_explicit_mission_is_read_only_and_rejects_symlink
+    base = File.join(@root, "absent")
+    id = "a" * 32
+    dir = File.join(base, "repair", id)
+    FileUtils.mkdir_p(dir, mode: 0o700)
+    File.chmod(0o700, File.dirname(dir))
+    state = { root: File.realpath(@root), head: "fixture", args: ["MASTER"], phase: "finished", updated: Time.now.utc.iso8601, status: "FAIL" }
+    File.open(File.join(dir, "mission.json"), File::WRONLY | File::CREAT | File::EXCL, 0o600) { |f| f.write(JSON.generate(state)) }
+    ledger = Master::Ledger.new(dir: dir)
+    ledger.record(tool: "council_patch", target: "face", ok: false, output: JSON.generate(votes: { design: { decision: "REJECT", reason: "Clipping" } }))
+    path = File.join(dir, "receipts.jsonl")
+    original = File.binread(path)
+    code, result = run_report("last", "dialogue", "--mission", id)
+    assert_equal 0, code
+    assert_equal "FAIL", result.fetch("mission_status")
+    assert_equal "REJECT", result.fetch("reviews").first.dig("judgment", "events", 0, "content", "decision")
+    assert_equal original, File.binread(path)
+    File.symlink(dir, File.join(base, "repair", "b" * 32))
+    assert_equal 2, run_report("last", "--mission", "b" * 32).first
+  end
+
+  def test_private_journal_reader_cannot_append
+    Dir.mktmpdir do |dir|
+      writer = Master::Ledger.new(dir: dir)
+      writer.record(tool: "council", target: "lead", ok: false)
+      path = File.join(dir, "receipts.jsonl")
+      before = File.binread(path)
+      reader = Master::Ledger.new(dir: dir, read_only: true)
+      assert_equal 1, reader.receipts.size
+      assert_raises(ArgumentError) { reader.record(tool: "council", target: "lead", ok: true) }
+      assert_equal before, File.binread(path)
+    end
+  end
+end

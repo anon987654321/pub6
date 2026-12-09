@@ -27,7 +27,7 @@ module Master
 
     def run(args, resume_only: false, &block)
       previous_lease = @lease
-      File.open(File.join(@base, "lock"), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lock|
+      self.class.with_private_file(File.join(@base, "lock"), File::RDWR | File::CREAT, "unsafe repair lock") do |lock|
         raise Error, "another repair owns this checkout" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 
         @lease = lock
@@ -51,7 +51,7 @@ module Master
 
       raise Error, "unsafe repair checkpoint pointer" unless File.lstat(pointer).file?
 
-      id = File.open(pointer, File::RDONLY | File::NOFOLLOW, &:read).strip
+      id = with_private_file(pointer, File::RDONLY, "unsafe repair checkpoint pointer", &:read).strip
       raise Error, "invalid repair checkpoint pointer" unless id.match?(/\A[0-9a-f]{32}\z/)
 
       path = File.join(directory, id, "mission.json")
@@ -61,12 +61,25 @@ module Master
         raise Error, "unsafe repair checkpoint path"
       end
 
-      state = JSON.parse(File.open(path, File::RDONLY | File::NOFOLLOW, &:read))
+      state = JSON.parse(with_private_file(path, File::RDONLY, "unsafe repair checkpoint path", &:read))
       raise Error, "invalid repair checkpoint" unless state.is_a?(Hash)
 
       [id, ReceiptSchema.mission!(state)]
     rescue JSON::ParserError, SystemCallError, ArgumentError => e
       raise Error, "unreadable repair checkpoint: #{e.class}"
+    end
+
+    # Validate the opened inode, not just the path. A substituted FIFO must
+    # never stall status or recovery; shared inodes cannot own private evidence.
+    def self.with_private_file(path, flags, message)
+      File.open(path, flags | File::NOFOLLOW | File::NONBLOCK, 0o600) do |file|
+        stat = file.stat
+        unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o077).zero?
+          raise Error, message
+        end
+
+        yield file
+      end
     end
 
     def args = @state.fetch("args")
@@ -260,9 +273,7 @@ module Master
       path = File.join(@dir, name)
       raise Error, "unsafe journal file: #{name}; inspect #{@dir}" unless File.lstat(path).file?
 
-      File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
-        raise Error, "unsafe journal file: #{name}; inspect #{@dir}" unless file.stat.file?
-
+      self.class.with_private_file(path, File::RDONLY, "unsafe journal file: #{name}; inspect #{@dir}") do |file|
         file.binmode
         file.read
       end

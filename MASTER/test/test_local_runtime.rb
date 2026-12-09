@@ -156,6 +156,31 @@ class TestLocalRuntime < Minitest::Test
     end
   end
 
+  def test_repair_installer_uses_guardian_and_retains_diagnostics
+    Dir.mktmpdir do |dir|
+      File.open(File.join(dir, "lease"), File::RDWR | File::CREAT, 0o600) do |lease|
+        lease.flock(File::LOCK_EX)
+        instance = runtime(env: { "MASTER_INSTALL_TIMEOUT" => "1" },
+                           executable: ->(_) { "/fixture/brew" }, lease: lease)
+        guarded = lambda do |argv, cwd:, timeout:, lease:, &output|
+          assert_equal ["/fixture/brew", "install", "ollama"], argv
+          assert_equal Dir.pwd, cwd
+          assert_equal 1, timeout
+          assert_equal File.join(dir, "lease"), lease.path
+          output.call("install started\n")
+          ["install started\n", 124]
+        end
+        Master::ProcessRunner.stub(:capture, ->(*) { flunk "repair installer escaped guardian" }) do
+          Master::ProcessRunner.stub(:guarded_capture, guarded) do
+            error = assert_raises(ArgumentError) { instance.send(:install_runtime) }
+            assert_includes error.message, "timed out after 1s"
+            assert_includes @io.string, "install started"
+          end
+        end
+      end
+    end
+  end
+
   def test_missing_runtime_auto_install_still_requires_executable
     attempts = 0
     instance = runtime(ready: -> { false }, executable: ->(_) { nil }, install: -> { attempts += 1 })
