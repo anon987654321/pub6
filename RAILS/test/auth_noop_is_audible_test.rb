@@ -6,7 +6,7 @@ require "minitest/autorun"
 # whose User has a `guest` column, Shared::Authentication.allow_unauthenticated_access
 # does nothing, and that is deliberate — guests get a soft Current.user so the
 # product is usable without signup, and require_real_user is the identity check.
-
+#
 # The part that was debt is that a control read as a control and returned in
 # silence, so an author who wrote it got nothing and no warning. The fix is a
 # dev/test log line. Nothing pinned it, which is how a fix of this shape is
@@ -17,10 +17,9 @@ require "minitest/autorun"
 class AuthNoopIsAudibleTest < Minitest::Test
   SOURCE = File.expand_path("../__shared/app/controllers/concerns/shared/authentication.rb", __dir__)
 
-  # A comment outlives its rule: a rule and its explanation
-  # contain the same words. The comment above the guard says "silent no-op", so an
-  # assertion over the raw file would pass on the explanation of the fix rather
-  # than the fix.
+  # A comment outlives its rule: the comment above the guard says "silent no-op",
+  # so an assertion over the raw file would pass on the explanation of the fix
+  # rather than on the fix.
   def code
     @code ||= File.readlines(SOURCE, encoding: "UTF-8")
                   .reject { |line| line.strip.start_with?("#") }

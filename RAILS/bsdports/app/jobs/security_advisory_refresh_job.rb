@@ -9,15 +9,12 @@ class SecurityAdvisoryRefreshJob < ApplicationJob
   BATCH_SIZE = 50
   CURSOR_KEY = "bsdports:advisory_refresh_cursor"
 
-  # This cursor job only enqueues a bounded batch. Each per-port job reserves a
-  # distinct shared NVD slot and checks actual request spacing again at execution,
-  # including after a delayed queue drain. No request thread or worker sleeps.
+  # This cursor job only enqueues a bounded batch. Each per-port job reserves its
+  # own NVD slot and re-checks request spacing at execution, including after a
+  # delayed queue drain, so no worker sleeps here.
   #
-  # The wrap is bounded too. When the cursor ran past the last id the batch came
-  # back empty and the job restarted from the first row, forever, so it never
-  # idled — it kept re-reading the same fifty ports at whatever interval it
-  # was scheduled. One lap is the recycle; a second lap in the same run is a
-  # loop, so the cursor resets and the job returns.
+  # One lap is the recycle: an empty batch means the cursor ran past the last
+  # port, so it resets and the job idles instead of re-reading the same ports.
   def perform(batch_size: BATCH_SIZE)
     platform = Platform.active.find_by!(slug: "openbsd")
     cursor = Rails.cache.read(CURSOR_KEY).to_i

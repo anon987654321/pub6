@@ -24,16 +24,14 @@ class DeclutterHygieneJob < ApplicationJob
   end
 
   def nudge_aging_box_items
-    # includes(:user): strict_loading_by_default made item.user raise on the
-    # first record, so this job has never nudged anything. The preload also
-    # turns a user lookup per boxed item into one query.
+    # includes(:user): strict_loading_by_default makes item.user raise without
+    # the preload, and one query replaces one user lookup per boxed item.
     Item.declutter_box.includes(:user).find_each do |item|
       boxed_on = box_date_for(item)
       next if boxed_on > BOX_DAYS.days.ago.to_date
 
-      # Deduped on the marker in metadata rather than on an English substring
-      # of the reason text — the old LIKE stopped matching the moment the copy
-      # was translated, which would have produced a duplicate nudge per run.
+      # Deduped on the marker in metadata, not on a substring of the reason
+      # text: translated copy would stop matching and nudge again every run.
       existing = item.user.recommendations.active.where(kind: "declutter", item: item)
         .where("json_extract(metadata, '$.reason_key') = ?", REASON_KEY)
       next if existing.exists?

@@ -7,14 +7,15 @@ class BookmarksController < ApplicationController
   def index
     @pagy, @posts = pagy(
       Current.user.bookmarked_posts.kept
-                  .includes(:user, :community, :viewer_vote)
-                  .order(created_at: :desc)
+             .includes(:user, :community, :viewer_vote)
+             .order(created_at: :desc)
     )
   end
 
   def create
     post = find_by_slug_or_id(Post.includes(:community), params[:post_id])
     raise ActiveRecord::RecordNotFound unless post.readable_by?(Current.user)
+
     Current.user.bookmark!(post)
     redirect_back fallback_location: main_app.post_path(post), notice: t("bookmark.saved")
   end

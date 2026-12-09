@@ -1,9 +1,8 @@
 # frozen_string_literal: true
 
 module Rails
-  # The actions live in Shared::PwaServing. Rails resolves this constant by bare
-  # name, so the class has to exist in each app; what belongs to the app is the
-  # copy on its offline page.
+  # Rails resolves this constant by bare name, so the class must exist in each
+  # app; the app owns only the copy on its offline page.
   class PwaController < ApplicationController
     include Shared::PwaServing
 
