@@ -21,6 +21,16 @@ class PostCardBodyTest < ActionDispatch::IntegrationTest
     refute_includes response.body, locked.body
   end
 
+  def test_unentitled_member_cannot_interact_with_paid_post
+    owner = User.strict_loading(false).create!(email_address: "paid-owner@example.test", password: "password")
+    locked = owner.posts.create!(body: "Paid note", price_minor: 100)
+    member = User.strict_loading(false).create!(email_address: "paid-reader@example.test", password: "password")
+    post session_path, params: { email_address: member.email_address, password: "password" }
+    post post_vote_path(locked), params: { vote: { value: 1 } }
+    assert_response :not_found
+    assert_equal 0, locked.votes.count
+  end
+
   def test_a_short_untitled_body_is_the_title_as_plain_text
     post posts_url, params: { post: { body: "<p>Regnjakke-uke i <strong>Bergen</strong><script>alert(1)</script></p>",
                                       anonymous: true } }

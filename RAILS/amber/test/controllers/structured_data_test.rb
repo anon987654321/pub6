@@ -24,6 +24,15 @@ class StructuredDataTest < ActionDispatch::IntegrationTest
     demo
   end
 
+  test "public landing has an absolute branded social preview" do
+    get root_url
+    assert_response :success
+    expected = "#{request.base_url}/icon.png"
+    assert_select "meta[property='og:image'][content=?]", expected
+    assert_select "meta[name='twitter:image'][content=?]", expected
+    assert_equal expected, schema_of("Organization")["logo"]
+  end
+
   test "the guest home carries the organization and the demo capsule" do
     seed_demo_wardrobe
 

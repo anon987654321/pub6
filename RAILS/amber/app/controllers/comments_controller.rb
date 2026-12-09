@@ -50,7 +50,10 @@ class CommentsController < ApplicationController
 
   private
 
-  def set_post = @post = Post.find(params[:post_id])
+  def set_post
+    @post = Post.find(params[:post_id])
+    head :not_found unless @post.accessible_by?(Current.user)
+  end
 
   def comment_params = params.require(:comment).permit(:content)
 end

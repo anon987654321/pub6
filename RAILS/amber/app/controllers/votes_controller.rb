@@ -5,6 +5,8 @@ class VotesController < ApplicationController
 
   def create
     @post = Post.find(params[:post_id])
+    return head :not_found unless @post.accessible_by?(Current.user)
+
     vote = @post.votes.find_or_initialize_by(user: Current.user)
     value = params.dig(:vote, :value).to_i
 

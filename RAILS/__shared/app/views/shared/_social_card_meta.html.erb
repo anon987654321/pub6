@@ -10,10 +10,8 @@
     website_json_ld to prove no city renders another city's copy — a check this
     partial must not walk out from under.
 
-    fallback_image is optional: pass it and every page gets a share thumbnail,
-    omit it and only the pages that set content_for(:og_image) do. brgen passes
-    its brand mark; amber and bsdports have never emitted an image tag and still
-    do not. %>
+    Pass an absolute, publicly reachable image URL as a fallback. Private media
+    must never be used as a public share thumbnail. %>
 <% custom_image = content_for(:og_image).presence %>
 <% share_image = custom_image || fallback_image %>
 <meta property="og:site_name" content="<%= site_name %>">

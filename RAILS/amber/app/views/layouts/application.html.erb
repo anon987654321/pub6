@@ -28,7 +28,8 @@
   <%= render "shared/social_card_meta", site_name: "Amber",
                                         page_title: content_for(:title).presence,
                                         page_description: content_for(:description).presence ||
-                                          "Social fashion. Share outfits, keep a wardrobe, and dress with people you follow." %>
+                                          "Social fashion. Share outfits, keep a wardrobe, and dress with people you follow.",
+                                        fallback_image: "#{request.base_url}/icon.png" %>
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
   <%# turbo_refreshes_with in Shared::ApplicationSetup provides its meta tags here. %>
@@ -42,7 +43,7 @@
   <%= tag.link rel: "manifest", href: pwa_manifest_path(format: :json, locale: I18n.locale) %>
   <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
   <%= yield :json_ld %>
-  <%= json_ld_script(organization_json_ld(site_name: "Amber", url: root_url)) %>
+  <%= json_ld_script(organization_json_ld(site_name: "Amber", url: root_url, logo: "#{request.base_url}/icon.png")) %>
   <%= javascript_importmap_tags %>
 </head>
 <body class="<%= "auth_surface" if controller_path.in?(%w[sessions passwords registrations]) %>"
