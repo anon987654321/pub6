@@ -77,7 +77,7 @@
           class: "button button_ghost", form: { data: { turbo_confirm: t("takeaway.cancel_order_confirm") } } %>
   <% end %>
   <% if authenticated? && @order.restaurant.owner?(Current.user) && @order.advanceable? %>
-    <% Takeaway::Order::TRANSITIONS.fetch(@order.status, []).each do |status| %>
+    <% Takeaway::Order::TRANSITIONS.fetch(@order.status, []).select { |status| @order.may_transition_to?(status) }.each do |status| %>
       <%= button_to t("takeaway.statuses.#{status}"), order_path(@order), method: :patch, params: { status: status }, class: "button button_primary" %>
     <% end %>
   <% end %>
