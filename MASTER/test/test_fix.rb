@@ -250,6 +250,39 @@ class TestFix < Minitest::Test
     assert_includes runner.send(:architecture_context, [paths[0]]), "Matching nontrivial Ruby method shapes"
   end
 
+  def test_architecture_context_keeps_all_relevant_leads_without_empty_groups
+    runner = fix
+    a, b, c, d = %w[lib/a.rb other/b.rb elsewhere/c.rb elsewhere/d.rb]
+    observation = Master::Scan.architecture([[a, "a"], [b, "b"], [c, "c"], [d, "d"]])
+    observation.merge!(
+      identical_content: [[a, b], [c, d]],
+      local_dependencies: [[b, a], [c, d]],
+      missing_local_dependencies: [[a, "missing.rb"], [c, "other_missing.rb"]],
+      dependency_cycles: [[a, b], [c, d]],
+      single_child_directories: %w[lib elsewhere],
+      method_clones: [[[a, 1, "one"], [b, 3, "two"]], [[c, 2, "three"], [d, 4, "four"]]],
+      late_requires: [[a, 5, b], [c, 6, d]]
+    )
+    runner.instance_variable_set(:@architecture, observation)
+    context = runner.send(:architecture_context, [a])
+    assert_includes context, JSON.generate(Master::Scan.architecture_counts(observation))
+    assert_includes context, "Identical-content groups: #{JSON.generate([[a, b]])}"
+    assert_includes context, "Literal local dependencies: #{JSON.generate([[b, a]])}"
+    assert_includes context, "Literal references to missing admitted paths: #{JSON.generate([[a, "missing.rb"]])}"
+    assert_includes context, "Literal dependency cycles: #{JSON.generate([[a, b]])}"
+    assert_includes context, 'Single-child directories: ["lib"]'
+    assert_includes context, JSON.generate([[[a, 1, "one"], [b, 3, "two"]]])
+    assert_includes context, JSON.generate([[a, 5, b]])
+    refute_includes context, c
+    refute_includes context, d
+    empty = runner.send(:architecture_context, ["unrelated.rb"])
+    assert_includes empty, "unlisted groups are empty"
+    assert_includes empty, JSON.generate(Master::Scan.architecture_counts(observation))
+    refute_includes empty, ": []"
+    refute_includes empty, "Identical-content groups"
+    refute_includes empty, "Late top-level requires"
+  end
+
   def test_overlapping_structural_leads_retain_callers_and_tests
     a, b, c, d = %w[MASTER/lib/master/a.rb MASTER/tools/b.rb MASTER/checks/c.rb MASTER/lib/master/d.rb]
     paths = [a, "MASTER/test/test_a.rb", b, c, d]

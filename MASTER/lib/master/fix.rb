@@ -356,20 +356,25 @@ module Master
       observation = @architecture
       return "" unless observation
 
-      # Keep whole-scope counts and surface cross-owner leads to both owners.
-      # The full observation is retained in the architecture receipt.
-      relevant = observation.fetch(:identical_content).select { |group| (group & chunk).any? }
-      directories = observation.fetch(:single_child_directories).select do |dir|
+      # Keep whole-scope counts and every cross-owner lead touching this chunk.
+      # The complete observation remains in the architecture receipt.
+      groups = {
+        "Identical-content groups" => observation.fetch(:identical_content),
+        "Literal local dependencies" => Array(observation[:local_dependencies]),
+        "Literal references to missing admitted paths" => Array(observation[:missing_local_dependencies]),
+        "Literal dependency cycles" => Array(observation[:dependency_cycles])
+      }.transform_values { |rows| rows.select { |row| (row & chunk).any? } }
+      groups["Single-child directories"] = observation.fetch(:single_child_directories).select do |dir|
         chunk.any? { |path| path.start_with?("#{dir}/") }
       end
+      groups["Matching nontrivial Ruby method shapes (not equivalence)"] =
+        Array(observation[:method_clones]).select { |group| group.any? { |path, *| chunk.include?(path) } }
+      groups["Late top-level requires (not violations)"] =
+        Array(observation[:late_requires]).select { |path, *| chunk.include?(path) }
+
+      leads = groups.reject { |_, rows| rows.empty? }.map { |label, rows| "#{label}: #{JSON.generate(rows)}\n" }
       "\nAdmitted architecture (signals, not deletion authority): #{JSON.generate(Scan.architecture_counts(observation))}\n" \
-        "Identical-content groups touching this owner: #{JSON.generate(relevant)}\n" \
-        "Single-child directories touching this owner: #{JSON.generate(directories)}\n" \
-        "Literal local dependencies: #{JSON.generate(Array(observation[:local_dependencies]).select { |edge| (edge & chunk).any? })}\n" \
-        "Literal references to missing admitted paths: #{JSON.generate(Array(observation[:missing_local_dependencies]).select { |edge| (edge & chunk).any? })}\n" \
-        "Literal dependency cycles: #{JSON.generate(Array(observation[:dependency_cycles]).select { |cycle| (cycle & chunk).any? })}\n" \
-        "Matching nontrivial Ruby method shapes (review leads, not equivalence): #{JSON.generate(Array(observation[:method_clones]).select { |group| group.any? { |path, *| chunk.include?(path) } })}\n" \
-        "Late top-level requires (ordering leads, not violations): #{JSON.generate(Array(observation[:late_requires]).select { |path, *| chunk.include?(path) })}\n" \
+        "Leads touching this chunk (unlisted groups are empty):\n#{leads.join}" \
         "Inspect dependencies and distinct responsibilities; resolve real fragmentation or name the exact blocked structural repair.\n"
     end
 
