@@ -269,11 +269,11 @@ module Master
       when %r{\A/law(?:\s+[A-Z][A-Z0-9_]*?)*\z}
         code = law(line.split.drop(1))
         Result.new(status: code.zero? ? "PASS" : "INCONCLUSIVE", reason: "law lookup", reply: "")
-      when "/quit", "/exit"
+      when "/new", "/quit", "/exit"
         @browser_conversations&.delete(session)
-        Result.new(status: "PASS", reason: "conversation ended", reply: "")
+        Result.new(status: "PASS", reason: line == "/new" ? "new conversation" : "conversation ended", reply: "")
       when "/help"
-        commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /quit"
+        commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /stop, /clear, /new, /quit"
         commands += ", /check MASTER" if allow_check
         model = if upstream
                   "ordinary text uses the configured off-host runtime"
