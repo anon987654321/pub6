@@ -168,6 +168,16 @@ class TestWeb < Minitest::Test
                                          "HTTP_HOST" => "127.0.0.1:53187")).first
   end
 
+  # relayd's check http probes with HEAD and no Host header.
+  def test_public_health_answers_relayd_head_probe
+    app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                          public_origin: "https://ai.brgen.no", env: { "XDG_STATE_HOME" => @dir })
+    status, _headers, body = app.call("REQUEST_METHOD" => "HEAD", "PATH_INFO" => "/up")
+    assert_equal 200, status
+    assert_equal "", body.join
+    assert_equal 404, app.call("REQUEST_METHOD" => "HEAD", "PATH_INFO" => "/turn", "HTTP_HOST" => "ai.brgen.no").first
+  end
+
   def test_rack_bodyless_requests_and_missing_post_body
     env = {"REQUEST_METHOD" => "GET", "PATH_INFO" => "/up", "HTTP_HOST" => "127.0.0.1:53187"}
     assert_equal 200, @app.call(env).first

@@ -142,10 +142,12 @@ module Master
       end
       fields["content-type"] = env["CONTENT_TYPE"]
       fields["content-length"] = env["CONTENT_LENGTH"]
-      request = RackRequest.new(env.fetch("REQUEST_METHOD"), env.fetch("PATH_INFO"), fields, env["rack.input"])
+      # HEAD is GET without a body; relayd's health check sends it.
+      head = env.fetch("REQUEST_METHOD") == "HEAD"
+      request = RackRequest.new(head ? "GET" : env.fetch("REQUEST_METHOD"), env.fetch("PATH_INFO"), fields, env["rack.input"])
       response = RackResponse.new(200, {}, "")
       serve(request, response)
-      [response.status, response.headers, [response.body]]
+      [response.status, response.headers, head ? [] : [response.body]]
     end
 
     def serve(request, response)
