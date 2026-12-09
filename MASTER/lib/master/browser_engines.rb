@@ -53,7 +53,7 @@ module Master
       end
       return outcome("PASS", "pinned browser plan; no downloads") if action == "plan"
 
-      outcome(ready.all? ? "PASS" : "INCONCLUSIVE", ready.all? ? "browser binaries verified; isolation and rendering separate" : "browser binaries missing or invalid")
+      outcome(ready.all? ? "PASS" : "INCONCLUSIVE", ready.all? ? "browser paths ready; managed integrity checked, overrides operator-trusted; execution and isolation separate" : "browser binaries missing or invalid")
     rescue ArgumentError, SystemCallError, IOError, Zlib::Error, Gem::Package::TarInvalidError => e
       outcome("INCONCLUSIVE", e.message)
     end
@@ -67,7 +67,7 @@ module Master
 
       spec = asset(name)
       dir = destination(name, spec)
-      return unless private_directory?(dir)
+      return unless private_directory?(@root) && private_directory?(dir)
 
       receipt = File.join(dir, "receipt.json")
       return unless private_file?(receipt) && File.size(receipt) <= 8192
@@ -75,6 +75,7 @@ module Master
       data = JSON.parse(File.read(receipt))
       return unless data["archive_sha256"] == spec[:sha] && data["files"].is_a?(Hash)
       return unless data["files"].keys.sort == members(name).sort
+      return unless name != "lightpanda" || data["files"][name] == spec[:sha]
 
       return unless data["files"].all? do |entry, sha|
         file = File.join(dir, entry)
