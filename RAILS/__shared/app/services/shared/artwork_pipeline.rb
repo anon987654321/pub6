@@ -27,7 +27,7 @@ module Shared
       end
 
       def publish_remote(url:, destination:, surface:, city:, brief:, source:)
-                raise "postpro is required before publishing generated artwork" unless postpro_script
+        raise "postpro is required before publishing generated artwork" unless postpro_script
 
         FileUtils.mkdir_p(File.dirname(destination))
         seed_value = seed(surface:, city:, brief:)

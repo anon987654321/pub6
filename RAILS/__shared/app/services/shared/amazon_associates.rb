@@ -8,7 +8,7 @@ require "time"
 
 # Amazon Associates product feed via the Creators API (PA-API 5.0 retired 2026-05-15).
 #
-# Public contract matches Tradedoubler so Affiliate::NETWORKS treats both the same:
+# Public contract matches Tradedoubler so Affiliate::NETWORK_NAMES treats both the same:
 #   configured? / deals(category:, limit:) / import!(category:, pages:)
 #
 # Two modes:
@@ -102,7 +102,7 @@ module Shared
                         .limit(limit)
                         .map { |p| Affiliate.to_deal(p) }
       # The table check is on the way in, so this is a schema fault rather than an
-      # absent table — and `deals` two methods up already logs exactly this way.
+      # absent table — and `deals` above already logs exactly this way.
       rescue ActiveRecord::StatementInvalid => e
         Rails.logger.warn("amazon_associates stored_deals: #{e.class}: #{e.message}")
         []
@@ -134,34 +134,16 @@ module Shared
       def seed_asins!(asins, default_market: market)
         return 0 unless defined?(AffiliateProduct)
 
-        written = 0
-        Array(asins).each do |entry|
+        Array(asins).count do |entry|
           row = normalize_seed_entry(entry, default_market)
-          next if row[:asin].blank?
-          next unless tag_only_configured?(row[:market])
+          next false if row[:external_id].blank? || !tag_only_configured?(row[:market])
 
-          url = Shared::AmazonMarketplace.product_url(row[:asin], market: row[:market])
-          next if url.blank?
+          row[:click_url] = Shared::AmazonMarketplace.product_url(row[:external_id], market: row[:market])
+          next false if row[:click_url].blank?
 
-          AffiliateProduct.upsert_from_feed!(
-            source: "amazon",
-            external_id: row[:asin],
-            title: row[:title],
-            description: row[:description],
-            merchant: "Amazon",
-            program_id: partner_tag(row[:market]),
-            price_cents: row[:price_cents],
-            currency: row[:currency],
-            image_url: row[:image_url],
-            click_url: url,
-            category: row[:category],
-            market: Shared::AmazonMarketplace.country_for(row[:market]),
-            in_stock: true,
-            placeholder: false,
-          )
-          written += 1
+          write_product!(row, market: row[:market])
+          true
         end
-        written
       end
 
       private
@@ -169,7 +151,7 @@ module Shared
       def normalize_seed_entry(entry, default_market)
         if entry.is_a?(Hash)
           {
-            asin: entry[:asin].to_s.strip.upcase.presence || entry["asin"].to_s.strip.upcase.presence,
+            external_id: entry[:asin].to_s.strip.upcase.presence || entry["asin"].to_s.strip.upcase.presence,
             title: (entry[:title] || entry["title"]).presence || "Amazon product",
             description: (entry[:description] || entry["description"]).to_s,
             market: (entry[:market] || entry["market"] || default_market).to_s,
@@ -181,7 +163,7 @@ module Shared
         else
           asin = entry.to_s.strip.upcase
           {
-            asin:,
+            external_id: asin,
             title: "Amazon product #{asin}",
             description: "",
             market: default_market,
@@ -196,23 +178,28 @@ module Shared
       def upsert_row!(row, category:)
         return false if row[:external_id].blank? || row[:click_url].blank? || row[:title].blank?
 
+        write_product!(row.merge(category: category.presence || row[:category]), market:)
+        true
+      end
+
+      # One feed row for both paths: catalogue import and tag-only seeding.
+      def write_product!(row, market:)
         AffiliateProduct.upsert_from_feed!(
           source: "amazon",
           external_id: row[:external_id],
           title: row[:title],
           description: row[:description],
           merchant: row[:merchant] || "Amazon",
-          program_id: partner_tag,
+          program_id: partner_tag(market),
           price_cents: row[:price_cents],
           currency: row[:currency],
           image_url: row[:image_url],
           click_url: row[:click_url],
-          category: category.presence || row[:category],
+          category: row[:category],
           market: Shared::AmazonMarketplace.country_for(market),
           in_stock: row.fetch(:in_stock, true),
           placeholder: false,
         )
-        true
       end
 
       def search_items(keywords:, page:)
@@ -225,21 +212,6 @@ module Shared
           "resources" => DEFAULT_RESOURCES,
         }
         parse_search(post_catalog("/catalog/v1/searchItems", payload))
-      end
-
-      def get_items(asins)
-        ids = Array(asins).map { |a| a.to_s.strip.upcase }.reject(&:blank?).first(10)
-        return [] if ids.empty?
-
-        payload = {
-          "itemIds" => ids,
-          "itemIdType" => "ASIN",
-          "partnerTag" => partner_tag,
-          "partnerType" => "Associates",
-          "marketplace" => marketplace_host,
-          "resources" => DEFAULT_RESOURCES,
-        }
-        parse_items(post_catalog("/catalog/v1/getItems", payload))
       end
 
       def post_catalog(path, payload)
@@ -301,17 +273,7 @@ module Shared
       end
 
       def parse_search(json)
-        items = json.dig("searchResult", "items") ||
-                json.dig("SearchResult", "Items") ||
-                []
-        Array(items).filter_map { |item| parse_item(item) }
-      end
-
-      def parse_items(json)
-        items = json.dig("itemsResult", "items") ||
-                json.dig("ItemsResult", "Items") ||
-                []
-        Array(items).filter_map { |item| parse_item(item) }
+        Array(dig_any(json, %w[searchResult items], %w[SearchResult Items])).filter_map { |item| parse_item(item) }
       end
 
       def parse_item(item)
@@ -321,36 +283,34 @@ module Shared
         # Prefer API detailPageURL (already tagged). Fall back to marketplace helper.
         click = (item["detailPageURL"] || item["DetailPageURL"]).to_s
         click = Shared::AmazonMarketplace.product_url(asin, market:) if click.blank?
-
-        title = item.dig("itemInfo", "title", "displayValue") ||
-                item.dig("ItemInfo", "Title", "DisplayValue") ||
-                ""
-        brand = item.dig("itemInfo", "byLineInfo", "brand", "displayValue") ||
-                item.dig("ItemInfo", "ByLineInfo", "Brand", "DisplayValue") ||
-                ""
-        image = item.dig("images", "primary", "medium", "url") ||
-                item.dig("images", "primary", "large", "url") ||
-                item.dig("Images", "Primary", "Medium", "URL") ||
-                ""
-
-        listing = Array(item.dig("offersV2", "listings") || item.dig("Offers", "Listings")).first
-        amount = listing&.dig("price", "amount") || listing&.dig("Price", "Amount")
-        currency = listing&.dig("price", "currency") || listing&.dig("Price", "Currency")
-        availability = listing&.dig("availability", "message") ||
-                       listing&.dig("Availability", "Message").to_s
+        listing = Array(dig_any(item, %w[offersV2 listings], %w[Offers Listings])).first
+        amount = dig_any(listing, %w[price amount], %w[Price Amount])
+        availability = dig_any(listing, %w[availability message], %w[Availability Message]).to_s
 
         {
           external_id: asin,
-          title: title.to_s,
-          description: brand.to_s,
+          title: dig_any(item, %w[itemInfo title displayValue], %w[ItemInfo Title DisplayValue]).to_s,
+          description: dig_any(item, %w[itemInfo byLineInfo brand displayValue],
+                               %w[ItemInfo ByLineInfo Brand DisplayValue]).to_s,
           merchant: "Amazon",
           price_cents: amount ? (amount.to_f * 100).round : nil,
-          currency: currency.to_s,
-          image_url: image.to_s,
+          currency: dig_any(listing, %w[price currency], %w[Price Currency]).to_s,
+          image_url: dig_any(item, %w[images primary medium url], %w[images primary large url],
+                             %w[Images Primary Medium URL]).to_s,
           click_url: click.to_s,
           category: nil,
           in_stock: availability !~ /unavailable|out of stock/i,
         }
+      end
+
+      # The Creators API answers in camelCase and PA-API 5 answered in
+      # PascalCase; the first path that holds a value wins.
+      def dig_any(hash, *paths)
+        paths.each do |path|
+          value = hash&.dig(*path)
+          return value if value
+        end
+        nil
       end
 
       def to_deal(row)

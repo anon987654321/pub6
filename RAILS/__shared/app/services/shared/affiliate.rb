@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # One read path over every affiliate network, so a new network is an adapter
-# plus a line in NETWORKS rather than an edit to every view that shows a deal.
+# plus a name in NETWORK_NAMES rather than an edit to every view that shows a deal.
 #
 # Before this, `shared/_affiliate_deals` called Tradedoubler directly. That made
 # TradeDoubler both "the network we happen to use" and "the way deals are read",

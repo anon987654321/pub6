@@ -65,13 +65,6 @@ module Shared
       "BG" => "DE",
     }.freeze
 
-    # PA-API is region-scoped and the regions do not follow the storefront TLD.
-    # Only two matter for the marketplaces above.
-    REGIONS = {
-      "amazon.com" => "us-east-1",
-    }.freeze
-    DEFAULT_REGION = "eu-west-1"
-
     # The one marketplace used when a request carries no country at all — a
     # background job, a console, a city row missing its country_code. Germany
     # rather than the US because the overwhelming majority of pub4's cities are
@@ -94,14 +87,6 @@ module Shared
 
     def host_for(market)
       STOREFRONTS.fetch(country_for(market))
-    end
-
-    def paapi_host_for(market)
-      "webservices.#{host_for(market)}"
-    end
-
-    def region_for(market)
-      REGIONS.fetch(host_for(market), DEFAULT_REGION)
     end
 
     # Per-marketplace tracking id, from AMAZON_ASSOCIATE_TAG_<CC>.
