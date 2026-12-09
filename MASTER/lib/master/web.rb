@@ -55,7 +55,7 @@ module Master
       @token = "Bearer #{token}"
       @lock = Mutex.new
       @output = StringIO.new
-      model = if @public && ProductionHost.detected?(env: env)
+      model = if ProductionHost.detected?(env: env)
                 nil
               elsif provider != :env
                 provider
@@ -216,7 +216,7 @@ module Master
     def serve_preview(response)
       response["Content-Type"] = "text/html; charset=utf-8"
       response["Content-Security-Policy"] = preview_policy
-      response["Permissions-Policy"] = "camera=(), microphone=(), on-device-speech-recognition=()"
+      response["Permissions-Policy"] = "camera=(), microphone=(), on-device-speech-recognition=(), accelerometer=(), gyroscope=(), magnetometer=()"
       response.body = @preview
     end
 
@@ -235,7 +235,7 @@ module Master
       response["X-Content-Type-Options"] = "nosniff"
       response["Referrer-Policy"] = "no-referrer"
       response["Content-Security-Policy"] = @policy
-      response["Permissions-Policy"] = "camera=(self), microphone=(self), on-device-speech-recognition=(self)"
+      response["Permissions-Policy"] = "camera=(self), microphone=(self), on-device-speech-recognition=(self), accelerometer=(self), gyroscope=(self), magnetometer=()"
     end
 
     def content_policy
@@ -275,6 +275,10 @@ module Master
       session = payload["session"]
       unless session.nil? || (session.is_a?(String) && session.match?(/\A[0-9a-f]{32}\z/))
         return json(response, 400, error: "invalid browser session")
+      end
+
+      if @upstream && session.nil? && (!line.strip.start_with?("/") || %w[/quit /exit].include?(line.strip))
+        return json(response, 400, error: "browser session required for off-host conversation")
       end
 
       dispatch_turn(line.strip, response, session: session)
