@@ -10,6 +10,10 @@ Takeaway::Engine.routes.draw do
         resources :item_options, only: %i[create destroy]
       end
       resources :orders, only: %i[new create]
+      resource :kitchen, only: :show, controller: "kitchens" do
+        patch :advance
+        get :ticket
+      end
       resources :reviews, only: %i[create]
     end
     resources :delivery_drivers, only: %i[index show update]
