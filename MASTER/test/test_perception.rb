@@ -50,6 +50,28 @@ class TestPerception < Minitest::Test
                            model: @model, runner: @runner, log: quiet_log, reviewers: reviewers)
   end
 
+  if ENV["MASTER_BROWSER_ENGINE_SMOKE"] == "1"
+    def test_real_obscura_renders_the_canonical_face
+      assert_equal "1", ENV["MASTER_BROWSER_ISOLATED"]
+      root = File.realpath(File.join(__dir__, "../.."))
+      binary = ENV.fetch("MASTER_OBSCURA_BIN")
+      view = Master::Perception.new(root: root, ledger: @ledger, browser: binary,
+                                    engine: "obscura", model: nil, log: quiet_log)
+      page = Master::Perception::FACE_FILES.first
+      files = view.send(:inputs, page)
+      hashes = Dir.mktmpdir("master-obscura-smoke-") do |dir|
+        files.each { |path, bytes| File.binwrite(File.join(dir, File.basename(path)), bytes) }
+        Master::Perception::VIEWPORTS.map do |width, height|
+          image = view.send(:capture_image, dir, page, width, height)
+          assert_equal [width, height], view.send(:photograph_dimensions, image)
+          assert_operator image.bytesize, :>, 1024
+          Digest::SHA256.hexdigest(image)
+        end
+      end
+      assert_equal hashes, hashes.uniq
+    end
+  end
+
   def test_obscura_screenshots_are_observations_not_acceptance
     fixture = method(:png)
     @runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
@@ -66,6 +88,7 @@ class TestPerception < Minitest::Test
                                   log: quiet_log, reviewers: screen_reviewers)
     files = Master::Perception::FACE_FILES
     reviews = view.review_pages(files)
+    refute view.candidate_scope?(files)
     assert_equal "obscura", reviews.fetch(files.first).fetch(:engine)
     assert_equal "INCONCLUSIVE", reviews.fetch(files.first).fetch(:status)
     assert_equal files, view.unresolved(files, reviews)
