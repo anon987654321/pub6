@@ -101,10 +101,24 @@ module Webhooks
       payable = Webhooks::PaymentPaid.find_order_from_vipps_reference(reference)
       return if payable.nil?
 
+      if payable.is_a?(Takeaway::Order)
+        # A late callback may have found the old reference before a new
+        # attempt reserved its replacement. Recheck under the ticket lock.
+        payable.with_lock do
+          next unless payable.payment_provider == "vipps" && payable.payment_reference == reference
+
+          if PAID_NAMES.include?(name)
+            Webhooks::PaymentPaid.mark_paid!(payable, reference:)
+          elsif FAILED_NAMES.include?(name)
+            payable.fail_payment!(provider: "vipps")
+          end
+        end
+        return
+      end
+
       if PAID_NAMES.include?(name)
         Webhooks::PaymentPaid.mark_paid!(payable, reference:)
-        # The conversion job reads a marketplace order id; food is not one.
-        Webhooks::PaymentPaid.enqueue_google_conversion(payable) unless payable.is_a?(Takeaway::Order)
+        Webhooks::PaymentPaid.enqueue_google_conversion(payable)
       elsif FAILED_NAMES.include?(name)
         payable.fail_payment!(provider: "vipps")
       end
