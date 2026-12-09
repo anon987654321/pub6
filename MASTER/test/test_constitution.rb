@@ -21,7 +21,7 @@ class TestConstitution < Minitest::Test
     constitution = Master::Constitution.load
     assert_includes constitution.law_ids, "STRUCTURAL_ELEGANCE"
     assert_equal %w[mechanical semantic], constitution.evidence_guide.fetch("STRUCTURAL_ELEGANCE").fetch("types")
-    Master::Constitution::ENTRY_PATHS.each do |path|
+    (Master::Constitution::ENTRY_PATHS - [Master::Constitution::DIGEST_PATH]).each do |path|
       assert_includes constitution.agent_contract(path), "Every file, directory, namespace"
     end
   end
@@ -178,7 +178,7 @@ class TestConstitution < Minitest::Test
       File.file?(file) ? File.read(file, encoding: "UTF-8") : nil
     end)
     assert_empty errors
-    Master::Constitution::ENTRY_PATHS.each do |path|
+    (Master::Constitution::ENTRY_PATHS - [Master::Constitution::DIGEST_PATH]).each do |path|
       text = File.read(File.join(root, path))
       %w[RUBY_FIRST STRICT_SHELL STRUNK_WHITE MAIN_PUBLICATION_AUTHORITY TRANSITIVE_ADHERENCE].each do |law|
         assert_includes text, law, path
@@ -196,7 +196,7 @@ class TestConstitution < Minitest::Test
     assert_includes rule, "colon, one space"
     assert_includes rule, "Never pad labels or values into columns"
     assert_includes rule, "verbatim command output"
-    Master::Constitution::ENTRY_PATHS.each do |path|
+    (Master::Constitution::ENTRY_PATHS - [Master::Constitution::DIGEST_PATH]).each do |path|
       assert_includes constitution.agent_contract(path), rule
     end
   end
@@ -223,6 +223,29 @@ class TestConstitution < Minitest::Test
     %w[avedon reinisch penn lindbergh leiter cartier_bresson karsh cameron moriyama parks].each do |source|
       assert @c.fetch("craft_sources").fetch("references").key?(source)
     end
+  end
+
+  def test_reference_audit_rejects_unknown_citation_and_prose_reference
+    citation = @text.sub("laws: [STRUNK_WHITE, PROSE_USAGE, PROSE_COMPOSITION]",
+                         "laws: [STRUNK_WHITE, PROSE_USAGE, PROSE_COMPOSITION, NOT_A_LAW]")
+    error = assert_raises(ArgumentError) { Master::Constitution.new(citation).validate_references! }
+    assert_includes error.message, "unknown law referenced: NOT_A_LAW"
+
+    prose = @text + "\n# comment with NOT_A_LAW\n"
+    Master::Constitution.new(prose).validate_references!
+    prose = @text.sub("under SEAMLESS_INTEGRATION", "under SEAMLESS_INTEGRATIONX")
+    error = assert_raises(ArgumentError) { Master::Constitution.new(prose).validate_references! }
+    assert_includes error.message, "SEAMLESS_INTEGRATIONX"
+  end
+
+  def test_reference_audit_rejects_unknown_corpus_parent
+    constitution = Master::Constitution.new(@text)
+    source = constitution.reference_source
+    broken = source.sub(/parent: [A-Z][A-Z0-9_]*/, "parent: NOT_A_LAW")
+    refute_equal source, broken
+    constitution.define_singleton_method(:reference_source) { broken }
+    error = assert_raises(ArgumentError) { constitution.validate_references! }
+    assert_includes error.message, "unknown corpus parent: NOT_A_LAW"
   end
 
   def test_golden_law_is_preserve_first

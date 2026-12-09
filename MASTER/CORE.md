@@ -9,6 +9,7 @@
 [constitution.yml](constitution.yml) governs; [laws.yml](laws.yml)
 holds full statements for some of its laws. Runtime and behavioral proof live in bin/, lib/
 and test/. contracts/ owns cross-tree interfaces.
+[DIGEST.md](DIGEST.md) is the generated law index for constrained contexts.
 
 data/tokens.yml owns shared design values, not product palettes.
 data/law_evidence.yml guides evidence. tools/design_tokens.rb projects design

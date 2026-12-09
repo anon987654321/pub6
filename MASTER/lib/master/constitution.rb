@@ -24,8 +24,11 @@ module Master
       "CSS" => "C S S"
     }.freeze
 
+    DIGEST_PATH = "MASTER/DIGEST.md"
+    FOREIGN_ID_NAMESPACES = %w[UPPER_SNAKE OPENSSL_LIBRARY_VERSION].freeze
+
     ENTRY_PATHS = %w[
-      AGENTS.md MASTER/AGENTS.md CLAUDE.md QWEN.md GEMINI.md GLM.md
+      AGENTS.md MASTER/AGENTS.md MASTER/DIGEST.md CLAUDE.md QWEN.md GEMINI.md GLM.md
       .cursorlaws .cursor/rules/master.mdc .github/copilot-instructions.md
     ].freeze
     ENTRY_LAWS = %w[
@@ -72,7 +75,7 @@ module Master
     attr_reader :text, :data
 
     def self.load(path = PATH)
-      new(File.read(path, encoding: "UTF-8"))
+      new(File.read(path, encoding: "UTF-8")).tap(&:validate_references!)
     end
 
     def initialize(text)
@@ -215,6 +218,8 @@ module Master
       raise ArgumentError, "law corpus names retired laws: #{retired.join(', ')}" unless retired.empty?
 
       @reference_parents = statements.transform_values { |entry| entry["parent"] if entry.is_a?(Hash) }.freeze
+      unknown = @reference_parents.values.compact.uniq - law_ids
+      raise ArgumentError, "unknown corpus parent: #{unknown.join(', ')}" unless unknown.empty?
       @reference_entries = entries.freeze
     rescue Psych::Exception, KeyError => e
       raise ArgumentError, "invalid law corpus: #{e.message}"
@@ -224,6 +229,30 @@ module Master
       @reference_source ||= File.read(laws_path, encoding: "UTF-8").freeze
     rescue Errno::ENOENT
       raise ArgumentError, "law corpus missing: #{laws_path}"
+    end
+
+    # Validate complete governing snapshots at load; .new also supports partial
+    # documents for comparison and spoken projections.
+    def validate_references!
+      sources = data.fetch("craft_sources", {}).fetch("references", {})
+      ids = sources.values.flat_map { |entry| entry.fetch("laws", []) }
+      ids += data.fetch("applicability", {}).fetch("cargo", [])
+      unknown = ids.uniq - law_ids
+      raise ArgumentError, "unknown law referenced: #{unknown.join(', ')}" unless unknown.empty?
+
+      reference_entries
+      allowed = law_ids | data.fetch("status", {}).fetch("values", []) |
+                data.dig("principles", "transformations", "order").to_a | FOREIGN_ID_NAMESPACES
+      stray = { "constitution.yml" => text, "laws.yml" => reference_source }.flat_map do |label, source|
+        source.lines.each_with_index.flat_map do |line, index|
+          next [] if line.lstrip.start_with?("#")
+
+          (line.scan(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b/) - allowed).uniq.map do |id|
+            "#{label}:#{index + 1} #{id}"
+          end
+        end
+      end
+      raise ArgumentError, "unresolved UPPER_SNAKE references: #{stray.join('; ')}" unless stray.empty?
     end
 
     # How each law is enforced: narrow registered detectors, and the evidence
@@ -287,6 +316,8 @@ module Master
     end
 
     def agent_contract(path, existing: "")
+      return digest_contract if path == DIGEST_PATH
+
       header = path == ".cursor/rules/master.mdc" ? CURSOR_HEADER : ""
       # Only the root card carries repository-specific recovery notes.
       suffix = if path == "AGENTS.md"
@@ -300,6 +331,33 @@ module Master
       "#{header}#{ENTRY_BEGIN}\n#{ENTRY_HEADER}\nSource: constitution v#{version}; Git blob #{source_blob}; governing SHA-256 #{snapshot_digest}.\n\n#{index}\n\n```yaml\n#{excerpts}\n```\n\n" \
         "Regenerate: `ruby MASTER/bin/master agent-contracts --write`.\n" \
         "Verify: `ruby MASTER/bin/master agent-contracts --check`.\n#{ENTRY_END}\n#{suffix}"
+    end
+
+    # Bounded index; the full source remains authoritative.
+    def digest_contract
+      lines = law_locations.map do |location, statement|
+        id = location.split(".").last
+        prose = statement.is_a?(Hash) ? statement["statement"].to_s : statement.to_s
+        first = prose.split(/(?<=\.)\s/, 2).first.to_s.gsub(/\s+/, " ").strip
+        "- #{id}: #{first}"
+      end
+      <<~MARKDOWN
+        #{ENTRY_BEGIN}
+        # MASTER constitutional digest
+
+        One line per current law, generated from the constitution; the complete
+        source wins. This is a bounded view, not a system prompt. Consult the
+        full text and `ruby MASTER/bin/master law <ID>` before deciding or
+        changing anything.
+
+        Source: constitution v#{version}; Git blob #{source_blob}; governing SHA-256 #{snapshot_digest}.
+
+        #{lines.join("\n")}
+
+        Regenerate: `ruby MASTER/bin/master agent-contracts --write`.
+        Verify: `ruby MASTER/bin/master agent-contracts --check`.
+        #{ENTRY_END}
+      MARKDOWN
     end
 
     def contract_errors(read:)
