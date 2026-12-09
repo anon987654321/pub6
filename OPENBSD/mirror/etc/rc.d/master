@@ -1,6 +1,6 @@
 #!/bin/ksh
-# pub6's MASTER web at ai.brgen.no. It runs without model keys: a turn reports
-# that no model is configured.
+# MASTER web at ai.brgen.no. No local inference or model discovery.
+# An optional off-host conversation relay uses a separate private credential.
 #
 # The release is a pinned `master deploy master --stage` tree, read-only to
 # this user. Its gems are brgen's installed bundle (RAILS/master/Gemfile.lock
@@ -13,7 +13,7 @@ export PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin
 PORT=53187
 APP_DIR=/home/dev/master/release/RAILS/master
 daemon="/bin/ksh"
-_web="MASTER_WEB_PORT=${PORT} MASTER_WEB_ORIGIN=https://ai.brgen.no MASTER_WEB_TOKEN_FILE=/home/master/.config/master.token XDG_STATE_HOME=/home/master/.local/state"
+_web="MASTER_PRODUCTION=1 MASTER_WEB_PORT=${PORT} MASTER_WEB_ORIGIN=https://ai.brgen.no MASTER_WEB_TOKEN_FILE=/home/master/.config/master.token XDG_STATE_HOME=/home/master/.local/state"
 _bundle="BUNDLE_GEMFILE=${APP_DIR}/Gemfile BUNDLE_PATH=/home/brgen/.bundle/gems BUNDLE_FROZEN=true BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system"
 _env="RUBY_YJIT_ENABLE=0 RAILS_ENV=production HOME=/home/master LANG=C.UTF-8 ${_web} ${_bundle}"
 _exec="exec /usr/local/bin/bundle exec falcon serve -n 1 --health-check-timeout 300 --bind http://127.0.0.1:${PORT}"
