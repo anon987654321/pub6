@@ -1,0 +1,23 @@
+<% choices = item.item_options.select(&:available?).sort_by { |option| [Takeaway::ItemOption::KINDS.index(option.kind), option.id] } %>
+<% if choices.any? %>
+  <details class="takeaway_options" <%= "open" if selected_ids.any? %>>
+    <summary><%= t("takeaway.customize") %></summary>
+    <p class="form_help"><%= t("takeaway.options_hint") %></p>
+    <p class="form_help"><%= t("takeaway.options_allergens") %></p>
+    <% choices.group_by(&:kind).each do |kind, options| %>
+      <fieldset>
+        <legend><%= t("takeaway.option_#{kind}") %></legend>
+        <% options.each do |option| %>
+          <% field_id = "takeaway_option_#{option.id}" %>
+          <div class="field field__check">
+            <%= check_box_tag "takeaway_order[options][#{item.id}][]", option.id, selected_ids.include?(option.id),
+                  id: field_id, form: form_id,
+                  data: { takeaway_total_target: "option", quantity_id: "takeaway_order_items_#{item.id}",
+                          kind: kind, price_cents: option.price_cents, action: "change->takeaway-total#chooseOption" } %>
+            <%= label_tag field_id, "#{option.name} · +#{Shared::MoneyDisplay.format(option.price_cents)}" %>
+          </div>
+        <% end %>
+      </fieldset>
+    <% end %>
+  </details>
+<% end %>
