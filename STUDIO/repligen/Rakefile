@@ -5,7 +5,6 @@
 require "rbconfig"
 require "open3"
 require "json"
-require "find"
 
 STUDIO_ROOT = File.expand_path("..", __dir__)
 RUBY = RbConfig.ruby
@@ -33,9 +32,7 @@ task :check do
   end
   lora_report = Studio::Lora::Validator.new.validate_all
   invalid_lora = lora_report.fetch("subjects").select { |subject| subject.fetch("state") != "PASS" }
-  if invalid_lora.any?
-    raise "LoRA subject validation failed: #{invalid_lora.map { |subject| subject.fetch("subject") }.join(", ")}. Run `rake secure` to restore owner-only permissions after checkout."
-  end
+  raise "LoRA subject validation failed: #{invalid_lora.map { |subject| subject.fetch("subject") }.join(", ")}" if invalid_lora.any?
   puts "lora0: #{lora_report.fetch("subject_count")} subject profile(s) structurally valid; " \
        "#{lora_report.fetch("subjects").count { |subject| !subject.fetch("training_ready") }} require local preparation"
   puts "quality0: #{quality_report.fetch("profiles").length} inference profile(s) within the photographic guide; all unbenchmarked"

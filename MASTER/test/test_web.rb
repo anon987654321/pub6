@@ -67,16 +67,23 @@ class TestWeb < Minitest::Test
     refute_includes response.body, @token
     auth = headers.merge(authorization: nil, cookie: cookie.split(";").first)
     assert_equal 200, request(**auth).status
+    fresh = request(text: "/new", **auth)
+    assert_equal "PASS", JSON.parse(fresh.body).fetch("status")
+    refute fresh.headers.key?("Set-Cookie"), "new conversation must not revoke authentication"
     assert_equal 200, request(**auth).status
+    assert_session_rejections(auth)
+    logout = request(text: "/quit", **auth)
+    assert_equal 200, logout.status
+    assert_includes logout.headers.fetch("Set-Cookie"), "Max-Age=0"
+    assert_equal 401, request(**auth).status
+  end
+
+  def assert_session_rejections(auth)
     assert_equal 401, request(**auth.merge(authorization: "Bearer wrong")).status
     assert_equal 403, request(**auth.merge(origin: "https://other.example")).status
     assert_equal 401, request(**auth.merge(cookie: "__Host-master_session")).status
     assert_equal 401, request(**auth.merge(cookie: auth[:cookie] + "; " + auth[:cookie])).status
     assert_equal 401, request(**auth, "x-master-upstream" => "1").status
-    logout = request(text: "/quit", **auth)
-    assert_equal 200, logout.status
-    assert_includes logout.headers.fetch("Set-Cookie"), "Max-Age=0"
-    assert_equal 401, request(**auth).status
   end
 
   def test_cookie_session_expires_without_extending_on_use
@@ -108,6 +115,24 @@ class TestWeb < Minitest::Test
     refute_includes response.body, @token
     assert_includes response.headers.fetch("Content-Security-Policy"), "frame-ancestors 'none'"
     assert_includes response.headers.fetch("Content-Security-Policy"), "'sha256-"
+  end
+
+  def test_installable_face_caches_only_public_static_assets
+    offline = request("GET", "/offline", authorization: nil)
+    assert_equal 200, offline.status
+    assert_includes offline.body, 'name="master-runtime" content="offline"'
+    assert_includes offline.headers.fetch("Content-Security-Policy"), "connect-src 'none'"
+    assert_includes offline.headers.fetch("Content-Security-Policy"), "worker-src 'none'"
+    assert_includes offline.headers.fetch("Permissions-Policy"), "microphone=()"
+    manifest = request("GET", "/manifest.webmanifest", authorization: nil)
+    assert_equal "standalone", JSON.parse(manifest.body).fetch("display")
+    assert_equal "image/svg+xml", request("GET", "/icon.svg", authorization: nil).headers.fetch("Content-Type")
+    worker = request("GET", "/worker.js", authorization: nil)
+    assert_match(/master-static-[a-f0-9]{64}/, worker.body)
+    assert_includes worker.body, 'request.method !== "GET"'
+    assert_includes worker.body, 'credentials: "omit"'
+    refute_includes worker.body, @token
+    refute_includes offline.body, @token
   end
 
   def test_shared_terminal_font_is_served_locally
@@ -425,7 +450,7 @@ class TestWeb < Minitest::Test
     request(text: "first message", session: first)
     request(text: "second message", session: second)
     request(text: "first follow-up", session: first)
-    request(text: "/quit", session: first)
+    request(text: "/new", session: first)
     request(text: "fresh message", session: first)
     histories = provider.requests.map { |entry| entry.fetch(:history).select { |row| row[:role] == :user }.map { |row| row[:text] } }
     assert_equal [["first message"], ["second message"], ["first message", "first follow-up"], ["fresh message"]], histories
@@ -456,32 +481,10 @@ class TestWeb < Minitest::Test
 
   def test_public_upstream_requires_separate_private_credential_and_routes_only_text
     path = File.join(@dir, "upstream-token")
-    File.open(path, "w", 0o600) { |file| file.puts("b" * 64) }
     env = { "XDG_STATE_HOME" => @dir, "MASTER_WEB_UPSTREAM_ORIGIN" => "https://worker.example",
             "MASTER_WEB_UPSTREAM_TOKEN_FILE" => path }
     calls = []
-    upstream = Master::WebUpstream.new(origin: "https://worker.example", token: "b" * 64, transport: ->(body) do
-      calls << JSON.parse(body)
-      { "status" => "PASS", "reason" => "remote reply", "reply" => "Hello" }
-    end)
-    install_public_upstream(upstream, env)
-    assert_upstream_rejections
-    assert_upstream_routes(calls)
-    File.write(path, "#{@token}\n")
-    assert_raises(ArgumentError) do
-      Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
-                      public_origin: "https://ai.brgen.no", env: env)
-    end
-  end
-
-  def install_public_upstream(upstream, env)
-    Master::WebUpstream.stub(:new, upstream) do
-      @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
-                             public_origin: "https://ai.brgen.no", env: env)
-    end
-  end
-
-  def assert_upstream_rejections
+    build_public_upstream(path, env, calls)
     headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
     assert_equal 401, request(text: "hello", **headers, authorization: "Bearer wrong").status
     assert_equal 400, request(text: "hello", **headers, session: "bad").status
@@ -489,13 +492,26 @@ class TestWeb < Minitest::Test
     assert_equal 403, request(text: "hello", session: "c" * 32, **headers, "x-master-upstream" => "1").status
     assert_equal "REFUSED", JSON.parse(request(text: "/fix MASTER", **headers).body).fetch("status")
     assert_includes JSON.parse(request(**headers).body).fetch("output"), "availability unverified"
-  end
-
-  def assert_upstream_routes(calls)
-    headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
     assert_empty calls
     assert_equal "Hello", JSON.parse(request(text: "hello", session: "c" * 32, **headers).body).fetch("reply")
     assert_equal [{ "text" => "hello", "session" => "c" * 32 }], calls
+    File.write(path, "#{@token}\n")
+    assert_raises(ArgumentError) do
+      Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                      public_origin: "https://ai.brgen.no", env: env)
+    end
+  end
+
+  def build_public_upstream(path, env, calls)
+    File.open(path, "w", 0o600) { |file| file.puts("b" * 64) }
+    upstream = Master::WebUpstream.new(origin: "https://worker.example", token: "b" * 64, transport: ->(body) do
+      calls << JSON.parse(body)
+      { "status" => "PASS", "reason" => "remote reply", "reply" => "Hello" }
+    end)
+    Master::WebUpstream.stub(:new, upstream) do
+      @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                             public_origin: "https://ai.brgen.no", env: env)
+    end
   end
 
   def test_browser_rejects_remote_provider_configuration

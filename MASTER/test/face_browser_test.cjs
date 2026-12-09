@@ -148,6 +148,32 @@ async function checkRequest(page) {
   assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true);
 }
 
+async function checkMobileRecovery(page) {
+  const command = page.locator("#command");
+  await command.fill("draft\nsecond line");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Previous command" }).click();
+  assert.equal(await command.inputValue(), "/help");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Next command" }).click();
+  assert.equal(await command.inputValue(), "draft\nsecond line");
+  await page.route("**/turn", route => route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "session expired" }) }), { times: 1 });
+  await page.locator("#send").click();
+  await page.locator("#connect").waitFor({ state: "visible" });
+  assert.equal(await command.inputValue(), "draft\nsecond line");
+  assert.equal(await page.locator("#transcript").isVisible(), false);
+  await page.locator("#token").fill(token);
+  await page.locator("#connect").click();
+  await page.waitForFunction(() => ready);
+  assert.equal(await command.inputValue(), "draft\nsecond line");
+  assert.equal(await page.locator("#transcript").isVisible(), true);
+  await command.fill("/new");
+  await page.locator("#send").click();
+  await page.waitForFunction(() => !turnBusy && history.length === 0);
+  assert.equal(await command.isEnabled(), true);
+  assert.equal(await page.locator("#transcript").isVisible(), false);
+}
+
 async function checkFallback(page) {
   assert.equal(await page.evaluate(() => renderer.mode()), "webgl", "WebGL required to prove context-loss recovery");
   await page.evaluate(() => {
@@ -238,6 +264,7 @@ async function checkInteraction(browser) {
     assert.equal(font.ligatures, "none");
     await authenticate(page);
     await checkRequest(page);
+    await checkMobileRecovery(page);
     await page.getByRole("button", { name: "Focus terminal" }).click();
     assert.equal(await page.locator("#command").evaluate(el => document.activeElement === el), true);
     await page.getByRole("button", { name: "Information" }).click();
@@ -255,6 +282,10 @@ async function checkInteraction(browser) {
     await page.locator("#connect").waitFor({ state: "visible" });
     assert.equal(await page.locator("#command").isDisabled(), true);
     await checkPreview(page);
+    await page.goto(origin + "/offline");
+    assert.equal(await page.locator("#terminal").isVisible(), false);
+    assert.match(await page.locator("#status").textContent(), /Offline; inference unavailable/);
+    assert.equal(await page.getByRole("link", { name: "Reconnect" }).isVisible(), true);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

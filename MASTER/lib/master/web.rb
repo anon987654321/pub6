@@ -192,16 +192,33 @@ module Master
       source = File.read(FACE, encoding: "UTF-8")
       @html = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="connected"')
       @preview = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="embedded"')
+      @offline = source.sub('name="master-runtime" content="preview"', 'name="master-runtime" content="offline"')
       @embed_origins = @public ? self.class.embed_origins(env) : []
       @scripts = { "/particles.js" => File.read(PARTICLES, encoding: "UTF-8"),
                    "/speech.js" => File.read(SPEECH, encoding: "UTF-8") }.freeze
       @font = File.binread(FONT).freeze
+      load_pwa_assets
+    end
+
+    def load_pwa_assets
+      manifest = File.read(File.join(FACE_ROOT, "manifest.webmanifest"), encoding: "UTF-8")
+      icon = File.read(File.join(FACE_ROOT, "icon.svg"), encoding: "UTF-8")
+      worker = File.read(File.join(FACE_ROOT, "worker.js"), encoding: "UTF-8")
+      digest = Digest::SHA256.new
+      [@offline, *@scripts.values, @font, manifest, icon, worker].each { |bytes| digest.update(bytes.b) }
+      @pwa_assets = {
+        "/manifest.webmanifest" => ["application/manifest+json", manifest],
+        "/icon.svg" => ["image/svg+xml", icon],
+        "/worker.js" => ["text/javascript; charset=utf-8", worker.sub("__MASTER_ASSET_VERSION__", digest.hexdigest)]
+      }.freeze
     end
 
     def route(request, response)
       case [request.request_method, request.path]
       when ["GET", "/"], ["HEAD", "/"] then serve_page(response)
       when ["GET", "/preview"], ["HEAD", "/preview"] then serve_preview(response)
+      when ["GET", "/offline"], ["HEAD", "/offline"] then serve_offline(response)
+      when ["GET", "/manifest.webmanifest"], ["HEAD", "/manifest.webmanifest"], ["GET", "/icon.svg"], ["HEAD", "/icon.svg"], ["GET", "/worker.js"], ["HEAD", "/worker.js"] then serve_pwa_asset(request, response)
       when ["GET", "/particles.js"], ["HEAD", "/particles.js"], ["GET", "/speech.js"], ["HEAD", "/speech.js"] then serve_script(request, response)
       when ["GET", "/fonts/#{FONT_NAME}"], ["HEAD", "/fonts/#{FONT_NAME}"] then serve_font(request, response)
       when ["GET", "/up"], ["HEAD", "/up"] then serve_health(response)
@@ -215,6 +232,19 @@ module Master
     def serve_page(response)
       response["Content-Type"] = "text/html; charset=utf-8"
       response.body = @html
+    end
+
+    def serve_pwa_asset(request, response)
+      type, body = @pwa_assets.fetch(request.path)
+      response["Content-Type"] = type
+      response.body = body
+    end
+
+    def serve_offline(response)
+      response["Content-Type"] = "text/html; charset=utf-8"
+      response["Content-Security-Policy"] = inert_policy
+      response["Permissions-Policy"] = permissions_policy(preview: true)
+      response.body = @offline
     end
 
     def serve_script(request, response)
@@ -280,13 +310,17 @@ module Master
         "'sha256-#{Digest::SHA256.base64digest(blocks.first)}'"
       end
       "default-src 'none'; script-src 'self' #{hashes[0]}; style-src #{hashes[1]}; " \
-        "font-src 'self'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+        "font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
     end
 
     def preview_policy
       ancestors = @embed_origins.empty? ? "'none'" : @embed_origins.join(" ")
-      @policy.sub("frame-ancestors 'none'", "frame-ancestors #{ancestors}")
-             .sub("connect-src 'self'", "connect-src 'none'")
+      inert_policy.sub("frame-ancestors 'none'", "frame-ancestors #{ancestors}")
+    end
+
+    def inert_policy
+      @policy.sub("connect-src 'self'", "connect-src 'none'")
+             .sub("worker-src 'self'", "worker-src 'none'")
              .sub("media-src 'self' blob:", "media-src 'none'")
              .sub("form-action 'self'", "form-action 'none'")
     end

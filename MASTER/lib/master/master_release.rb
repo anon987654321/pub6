@@ -21,6 +21,7 @@ module Deploy
       RAILS/master/config/initializers/master_runtime.rb
       RAILS/master/app/controllers/face_controller.rb
       RAILS/master/index.html RAILS/master/particles.js RAILS/master/speech.js
+      RAILS/master/manifest.webmanifest RAILS/master/icon.svg RAILS/master/worker.js
       RAILS/__shared/public/fonts/JetBrainsMonoNerdFont-Regular.woff2
       RAILS/__shared/public/fonts/JetBrainsMono-OFL.txt
     ].freeze

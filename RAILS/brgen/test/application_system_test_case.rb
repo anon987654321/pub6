@@ -21,7 +21,9 @@ module CityHostSystemTest
       # leaves the machine.
       options.add_argument("--host-resolver-rules=MAP #{APEX} 127.0.0.1, MAP *.#{APEX} 127.0.0.1, " \
                            "MAP checkout.stripe.com ~NOTFOUND, MAP *.vipps.no ~NOTFOUND")
-      if ENV["CHROME_NO_SANDBOX"]
+      if ENV["CHROME_NO_SANDBOX"] == "1"
+        raise ArgumentError, "unsandboxed system tests require network isolation" unless ENV["MASTER_BROWSER_ISOLATED"] == "1"
+
         options.add_argument("--no-sandbox")
         options.add_argument("--disable-dev-shm-usage")
       end

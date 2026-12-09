@@ -79,7 +79,7 @@ module Master
           IPAddr.new(candidate)
           return true
         rescue IPAddr::InvalidAddressError
-          # Not an IP literal; validate as a DNS name below.
+          # Continue with DNS-name limits.
           false
         end
 

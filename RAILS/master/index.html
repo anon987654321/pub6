@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#080808">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta name="master-runtime" content="preview">
 <title>ai.brgen.no</title>
 <style>
@@ -98,7 +101,8 @@ const cam = document.getElementById("cam");
 const video = document.getElementById("camera");
 const preference = matchMedia("(prefers-reduced-motion: reduce)");
 const runtime = document.querySelector('meta[name="master-runtime"]').content;
-const embedded = runtime === "embedded";
+const offline = runtime === "offline";
+const embedded = runtime === "embedded" || offline;
 let paused = preference.matches;
 let frame = 0;
 let origin = performance.now();
@@ -398,7 +402,11 @@ if (embedded) {
   cam.hidden = true;
   document.getElementById("battery").hidden = true;
   document.getElementById("open-master").hidden = false;
-  note("Face preview. Open MASTER to use the terminal.");
+  if (offline) {
+    const link = document.getElementById("open-master");
+    link.target = "_self"; link.textContent = "Reconnect";
+    note("Offline; inference unavailable.");
+  } else note("Face preview. Open MASTER to use the terminal.");
 }
 function lockTerminal(message, clear = false) {
   ready = false;
@@ -513,7 +521,12 @@ addEventListener("pageshow", event => {
   if (paused) draw(performance.now(), true); else start();
   if (connected && event.persisted) { connect.disabled = tokenInput.disabled = false; authenticate(true); }
 });
-if (connected) authenticate(true);
+if (connected) {
+  authenticate(true);
+  if (location.protocol === "https:" && navigator.serviceWorker) {
+    navigator.serviceWorker.register("/worker.js").catch(error => console.warn("Offline face unavailable", error.message));
+  }
+}
 renderer.resize();
 if (paused) setMotion(true);
 else start();

@@ -284,7 +284,7 @@ module Master
     private
 
     def browser_help(allow_check, upstream)
-      commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /stop, /clear, /new, /quit"
+      commands = "/status, /prompt [--full], /law [ID ...], /help, /listen, /tts, /stop (local speech), /clear, /new, /quit"
       commands += ", /check MASTER" if allow_check
       model = if upstream
                 "ordinary text uses the configured off-host runtime"
@@ -538,7 +538,9 @@ module Master
       routes = @public_compute&.routes.to_a.map(&:label)
       return "#{routes.join(', ')} (public text)" if routes.any?
 
-      return "discovery on first request" if @discovery_pending
+      if @discovery_pending
+        return @deferred_local ? "local preparation on first private request; greetings may use public compute" : "public text; route discovery on first request"
+      end
 
       @provider_from_env ? "no free route" : NO_MODEL
     end

@@ -86,7 +86,7 @@ module Master
         Process.waitpid(pid) if pid
       rescue Errno::ECHILD
         # The interrupt may arrive just after waitpid reaped the guardian.
-        false
+        nil
       end
       [parent_read, output_read, output_write, status_read, status_write].compact.each { |io| io.close unless io.closed? }
     end
