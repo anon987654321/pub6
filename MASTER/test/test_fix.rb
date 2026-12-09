@@ -831,6 +831,19 @@ class TestFix < Minitest::Test
     assert_behavior_repaired
   end
 
+  def test_offline_cli_repair_uses_durable_mission_without_writes
+    Dir.mktmpdir do |state|
+      before = File.binread(File.join(@dir, "a.rb"))
+      cli = Master::CLI.new(root: @dir, provider: nil, env: {}, voice: nil, state_dir: state)
+      assert_equal "INCONCLUSIVE", cli.fix(["a.rb"]).status
+      mission = Master::RepairJournal.current(base: state)
+      assert_equal "finished", mission.fetch("phase")
+      assert_equal Master::Constitution.load.snapshot_digest, mission.fetch("constitution_digest")
+      assert mission.fetch("result_receipt")
+      assert_equal before, File.binread(File.join(@dir, "a.rb"))
+    end
+  end
+
   def test_model_preflight_holds_the_repair_lease_and_retains_a_failed_attempt
     Dir.mktmpdir do |state|
       env = { "MASTER_AUTO_INSTALL_MODELS" => "1" }

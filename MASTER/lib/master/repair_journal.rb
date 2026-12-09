@@ -92,6 +92,13 @@ module Master
       expected
     end
 
+    def bind_constitution(digest)
+      previous = @state["constitution_digest"]
+      raise Error, "repair belongs to a different constitution; inspect #{@dir}" if previous && previous != digest
+
+      checkpoint(@state.fetch("phase"), constitution_digest: digest) unless previous
+    end
+
     def pass_budget(limit)
       return [@state.fetch("passes_started"), @state.fetch("pass_limit")] if @state.key?("pass_limit")
 
@@ -177,7 +184,8 @@ module Master
         # A result receipt records the runtime's verdict, not a new verification.
         receipt = ledger.record(tool: "mission_result", target: File.basename(@dir), ok: result.status == "PASS",
                                 output: JSON.generate(status: result.status, reason: result.reason, cause: result.cause,
-                                                      head: @state.fetch("head"), scope: scope || args))
+                                                      head: @state.fetch("head"), constitution: @state["constitution_digest"],
+                                                      scope: scope || args))
         checkpoint("finished", status: result.status, reason: result.reason, result_receipt: receipt.id)
       end
     end

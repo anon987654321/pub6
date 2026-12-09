@@ -19,7 +19,7 @@ class TestAgent < Minitest::Test
   def test_system_prompt_is_the_constitution_verbatim
     provider = ScriptedProvider.new(say("status: REFUSED"))
     agent(provider).run("hi", scope: @dir)
-    assert provider.requests.first[:system].start_with?(Master::Constitution.load.text)
+    assert provider.requests.first[:system].start_with?(Master::Constitution.load.spine_text)
   end
 
   def test_ordinary_turns_receive_rules_without_operator_prompting
@@ -55,7 +55,7 @@ class TestAgent < Minitest::Test
                                 log: quiet_log, constitution: constitution, indexed_prompt: true)
     assert_equal "REFUSED", session.run("Consult the law", scope: @dir).status
     first = provider.requests.first
-    assert first[:system].start_with?(constitution.text)
+    assert first[:system].start_with?(constitution.spine_text)
     assert_includes first[:system], constitution.law_ids.join(", ")
     assert_operator first[:system].bytesize, :<, constitution.system_prompt(full: true).bytesize
     assert first[:tools].any? { |tool| tool[:name] == "law" }
@@ -403,7 +403,7 @@ class TestAgent < Minitest::Test
     assert_includes provider.requests[7][:history].first[:text], "Critique 0"
     provider.requests[1, 9].each do |request|
       assert_includes request[:system], "TRANSITIVE_ADHERENCE"
-      assert_includes request[:system], "LAW CORPUS (governing)"
+      assert_includes request[:system], "elaborations:"
       assert_includes request[:system], "Return only the requested JSON."
       refute_includes request[:system], Master::Constitution::RUNTIME_NOTE
     end

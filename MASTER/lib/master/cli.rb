@@ -180,13 +180,6 @@ module Master
       return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
       return Result.new(status: "REFUSED", reason: "resume takes no paths", reply: "") if resume_only && !paths.empty?
-      if !resume_only && !local_models? && !@provider && @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?
-        pending = RepairJournal.current(base: state_dir)
-        unless pending && pending.fetch("phase") != "finished"
-          return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(paths)
-        end
-      end
-
       RepairJournal.new(root: @root, base: state_dir).run(paths, resume_only:) do |journal, ledger|
         journal.checkpoint("model preflight")
         if local_models?
@@ -289,12 +282,13 @@ module Master
       raise ArgumentError, "MASTER_REPAIR_CONTEXT must be full or indexed" unless %w[full indexed].include?(context)
 
       indexed = context == "indexed"
+      constitution = Constitution.load
       Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
-      agent = -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true,
+      agent = -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
                              max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed) }
       capture = ->(app) { RailsCapture.new(root: @root, app:, ledger:, io: @io).run }
       outcome = Fix.new(root: @root, tools: tools, ledger: ledger, agent: agent, perception: perception,
-                        council: council, journal: journal, capture:,
+                        council: council, journal: journal, capture:, constitution: constitution,
                         max_passes: Integer(@env.fetch("MASTER_FIX_MAX_PASSES", Fix::DEFAULT_MAX_PASSES))).run(paths)
       return outcome unless indexed && outcome.status == "PASS"
 

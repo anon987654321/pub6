@@ -56,6 +56,21 @@ class TestRepairJournal < Minitest::Test
     assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
   end
 
+  def test_resume_cannot_adopt_a_different_constitution
+    digest = "a" * 64
+    journal.run(["a.rb"]) do |j, _|
+      j.bind_constitution(digest)
+      j.pause("fixture interrupted")
+      done
+    end
+    journal.run([], resume_only: true) do |j, _|
+      j.bind_constitution(digest)
+      assert_raises(Master::RepairJournal::Error) { j.bind_constitution("b" * 64) }
+      assert_equal digest, j.state.fetch("constitution_digest")
+      done
+    end
+  end
+
   def test_pass_budget_survives_interruption_and_changed_configuration
     journal.run(["a.rb"]) do |j, _|
       assert_equal [0, 2], j.pass_budget(2)

@@ -125,7 +125,7 @@ module Master
 
     # Review the actual final diff, not a previously approved proposal.
     # HEAD includes pre-existing operator changes; label that provenance.
-    def review_patch(root:, writes:, specialists:, ledger:, paths: writes.map(&:target), required: false)
+    def review_patch(root:, writes:, specialists:, ledger:, paths: writes.map(&:target), required: false, constitution: nil)
       return nil if paths.empty?
       return nil unless required || consequential?(paths)
       unless specialists && specialists.keys.sort == Agent::SPECIALISTS.sort && specialists.values.map(&:label).uniq.size == 3
@@ -134,7 +134,7 @@ module Master
 
       patch = current_patch(root, writes, paths: paths)
       digest = Digest::SHA256.hexdigest(patch)
-      constitution = Constitution.load
+      constitution ||= Constitution.load
       votes = observe(specialists, parallel: parallel?(specialists)) do |role, model|
         [role, observed_patch_vote(role, model, patch, constitution)]
       end

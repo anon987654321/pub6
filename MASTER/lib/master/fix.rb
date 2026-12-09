@@ -129,7 +129,7 @@ module Master
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
-    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil)
+    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil, constitution: nil)
       @root = root
       @capture = capture
       @captured = {}
@@ -139,6 +139,7 @@ module Master
       @perception = perception
       @council = council
       @journal = journal
+      @provided_constitution = constitution
       @log = log
       @max_passes = Integer(max_passes)
       raise ArgumentError, "max_passes must be positive" unless @max_passes.positive?
@@ -147,6 +148,9 @@ module Master
     def run(args = [])
       return result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?
 
+      @constitution = @provided_constitution || Constitution.load
+      @journal&.bind_constitution(@constitution.snapshot_digest)
+      require_current_constitution
       @detector_cache = {}
       @context_splits = {}
       @cosmetic_pending = false
@@ -488,9 +492,10 @@ module Master
     end
 
     def ask(chunk, scan)
+      require_current_constitution
       findings = scan.findings.select { |f| chunk.include?(f.path) }
       # Keep the governing prefix identical across owners for native prompt caches.
-      task = "/fix\n#{EXHAUSTIVE}\nCurrent law evidence guide (requirements, not proof):\n#{Constitution.load.evidence_prompt}\n" \
+      task = "/fix\n#{EXHAUSTIVE}\nCurrent law evidence guide (requirements, not proof):\n#{@constitution.evidence_prompt}\n" \
              "scope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
              "Detector findings (seeds only):\n#{findings.empty? ? 'none' : findings.join("\n")}\n"
       task += "\n#{COSMETIC}\n" if @cosmetic_pass
@@ -611,6 +616,7 @@ module Master
     end
 
     def report(files, outcomes, stop_reason, before)
+      require_current_constitution
       @log.out("fix", stop_reason) if stop_reason
       return result("INCONCLUSIVE", "preserved foreign source changes: #{@foreign_paths.to_a.sort.join(', ')}") if @foreign_paths.any?
 
@@ -626,6 +632,7 @@ module Master
       log_changes(changed, remaining, files)
       closing = verdict(changed, verified, remaining, outcomes, stop_reason, before.fetch(:architecture))
       return result("INCONCLUSIVE", "scope changed during final review; rerun on stable inputs") unless remaining.measure == before
+      require_current_constitution
       if closing.status == "PASS"
         gap = candidate_application_gap
         return result("INCONCLUSIVE", gap) if gap
@@ -650,7 +657,7 @@ module Master
     def review_patch(changed, evidence, architecture)
       @journal&.checkpoint("council review")
       Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
-                           paths: changed, specialists: @council, ledger: @ledger,
+                           paths: changed, specialists: @council, ledger: @ledger, constitution: @constitution,
                            required: evidence.removed_paths.any? || architecture_growth?(architecture) ||
                                      evidence.receipts.any? { |r| r.tool == "council" })
     end
@@ -694,6 +701,14 @@ module Master
 
     def verify(files)
       Verification.new(root: @root, tools: @tools, log: @log).run(files)
+    end
+
+    def require_current_constitution
+      return if Digest::SHA256.file(Constitution::PATH).hexdigest == @constitution.snapshot_digest
+
+      reason = "constitution changed during repair; inspect the interrupted mission before further work"
+      @journal&.pause(reason)
+      raise Paused, reason
     end
 
     def offline(baseline)

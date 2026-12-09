@@ -332,9 +332,9 @@ module Master
     end
 
     def evidence_prompt
-      evidence_guide.map do |id, row|
+      @evidence_prompt ||= evidence_guide.map do |id, row|
         "#{id} (#{row.fetch('types').join(', ')}): #{row.fetch('criterion')}"
-      end.join("\n")
+      end.join("\n").freeze
     end
 
     def related_laws(id)

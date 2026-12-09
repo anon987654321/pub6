@@ -33,6 +33,9 @@ module Master
              (record["status"].nil? || STATUSES.include?(record["status"]))
         raise ArgumentError, "invalid repair checkpoint phase or status"
       end
+      if record.key?("constitution_digest") && !record["constitution_digest"].to_s.match?(/\A[0-9a-f]{64}\z/)
+        raise ArgumentError, "invalid mission constitution digest"
+      end
       if record.key?("identities")
         identities = record.fetch("identities")
         unless identities.is_a?(Hash) && identities.all? { |path, digest| path.is_a?(String) && (digest.nil? || digest.is_a?(String) && digest.match?(/\A[0-9a-f]{64}\z/)) }

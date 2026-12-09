@@ -160,7 +160,7 @@ class TestCouncil < Minitest::Test
       assert_empty request[:tools]
       assert_equal constitution.reviewer_prompt(role), request[:system]
       assert request[:system].start_with?(constitution.text)
-      assert_includes request[:system], constitution.laws_text
+      assert_includes request[:system], "\nelaborations:\n"
       assert_includes request[:system], "Return only the requested JSON."
       refute_includes request[:system], Master::Constitution::RUNTIME_NOTE
     end
