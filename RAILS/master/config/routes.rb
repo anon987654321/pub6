@@ -7,6 +7,7 @@ Rails.application.routes.draw do
   get "speech.js", to: "face#serve", format: false
   get "fonts/JetBrainsMonoNerdFont-Regular.woff2", to: "face#serve", format: false
   get "up", to: "face#serve"
+  post "session", to: "face#serve"
   post "turn", to: "face#serve"
   get "ingress/health", to: "face#serve"
   post "ingress/webhook/rails_master", to: "face#serve"
