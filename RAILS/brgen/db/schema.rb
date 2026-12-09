@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_09_180000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_09_181000) do
   create_table "account_merges", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "guest_user_id", null: false
@@ -1786,6 +1786,17 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_09_180000) do
     t.index ["user_id"], name: "index_takeaway_favorite_restaurants_on_user_id"
   end
 
+  create_table "takeaway_item_options", force: :cascade do |t|
+    t.boolean "available", default: true, null: false
+    t.datetime "created_at", null: false
+    t.string "kind", null: false
+    t.integer "menu_item_id", null: false
+    t.string "name", null: false
+    t.integer "price_cents", default: 0, null: false
+    t.datetime "updated_at", null: false
+    t.index ["menu_item_id"], name: "index_takeaway_item_options_on_menu_item_id"
+  end
+
   create_table "takeaway_menu_categories", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name", limit: 40, null: false
@@ -1823,6 +1834,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_09_180000) do
   end
 
   create_table "takeaway_order_items", force: :cascade do |t|
+    t.text "selected_options"
     t.datetime "created_at", null: false
     t.string "item_name"
     t.integer "menu_item_id", null: false
@@ -2359,6 +2371,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_09_180000) do
   add_foreign_key "takeaway_delivery_drivers", "users"
   add_foreign_key "takeaway_favorite_restaurants", "takeaway_restaurants", column: "restaurant_id"
   add_foreign_key "takeaway_favorite_restaurants", "users"
+  add_foreign_key "takeaway_item_options", "takeaway_menu_items", column: "menu_item_id"
   add_foreign_key "takeaway_menu_categories", "takeaway_restaurants", column: "restaurant_id"
   add_foreign_key "takeaway_menu_items", "takeaway_menu_categories", column: "menu_category_id"
   add_foreign_key "takeaway_menu_items", "takeaway_restaurants", column: "restaurant_id"
