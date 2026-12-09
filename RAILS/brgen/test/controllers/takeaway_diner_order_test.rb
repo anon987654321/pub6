@@ -70,6 +70,50 @@ class TakeawayDinerOrderTest < ActionDispatch::IntegrationTest
     assert_equal 0, Takeaway::Order.order(:id).last.tip_cents
   end
 
+  test "dish choices use catalogue prices and remain on the receipt" do
+    sauce = @soup.item_options.create!(name: "Aioli", kind: "sauce", price_cents: 1_500)
+    extra = @soup.item_options.create!(name: "Brød", kind: "extra", price_cents: 2_000)
+    sign_in_as(@diner)
+
+    assert_difference -> { Takeaway::Order.count }, 1 do
+      post takeaway.restaurant_orders_path(@restaurant), params: { takeaway_order: {
+        delivery_address: "Strandkaien 1", items: { @soup.id => "2" },
+        options: { @soup.id => [sauce.id, extra.id] }
+      } }
+    end
+    order = Takeaway::Order.order(:id).last
+    line = order.order_items.first
+    assert_equal 22_400, line.unit_price_cents
+    assert_equal 44_800, order.subtotal_cents
+    assert_equal ["Aioli", "Brød"], line.selected_options.map { |option| option.fetch("name") }
+
+    sauce.update!(name: "Ny aioli", price_cents: 3_000)
+    assert_equal "Aioli", line.reload.selected_options.first.fetch("name")
+    assert_equal 1_500, line.selected_options.first.fetch("price_cents")
+    get takeaway.order_path(order)
+    assert_response :success
+    assert_includes response.body, "Aioli"
+  end
+
+  test "unavailable, foreign, duplicate and multiple sauce choices are rejected" do
+    sauce = @soup.item_options.create!(name: "Aioli", kind: "sauce", price_cents: 1_500)
+    other_sauce = @soup.item_options.create!(name: "Pesto", kind: "sauce", price_cents: 500)
+    sold_out = @soup.item_options.create!(name: "Brød", kind: "extra", available: false)
+    other = @restaurant.menu_items.create!(name: "Salat", price_cents: 12_000)
+    foreign = other.item_options.create!(name: "Ost", kind: "topping", price_cents: 500)
+    sign_in_as(@diner)
+
+    [[sold_out.id], [foreign.id], [sauce.id, sauce.id], [sauce.id, other_sauce.id]].each do |ids|
+      assert_no_difference -> { Takeaway::Order.count } do
+        post takeaway.restaurant_orders_path(@restaurant), params: { takeaway_order: {
+          delivery_address: "Strandkaien 1", items: { @soup.id => "1" }, options: { @soup.id => ids }
+        } }
+      end
+      assert_response :unprocessable_entity
+      assert_includes response.body, I18n.t("takeaway.basket_changed")
+    end
+  end
+
   test "a changed basket cannot silently become a smaller order" do
     sign_in_as(@diner)
     unavailable = @restaurant.menu_items.create!(name: "Brød", price_cents: 3_000, available: false)
