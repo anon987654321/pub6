@@ -1,0 +1,32 @@
+#!/bin/ksh
+# pub6's MASTER web at next.ai.brgen.no, beside pub5's on ai.brgen.no until
+# the cutover. It runs without model keys: /etc/master.env is never read, and
+# a turn reports that no model is configured.
+#
+# The release is a pinned `master deploy master --stage` tree, read-only to
+# this user. Its gems are brgen's installed bundle (RAILS/master/Gemfile.lock
+# is resolved to it); nothing is installed for this service on vm23.
+# /etc/master_next.env (root:master 0640) holds SECRET_KEY_BASE; the operator
+# token is /home/master/.config/master-next.token (master, 0600). State lives
+# under /home/master/.local/state/master/web.
+export PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin
+PORT=53188
+APP_DIR=/home/dev/master-next/release/RAILS/master
+[[ -r /etc/master_next.env ]] && . /etc/master_next.env
+: "${SECRET_KEY_BASE:?missing SECRET_KEY_BASE in /etc/master_next.env}"
+daemon="/bin/ksh"
+_web="MASTER_WEB_PORT=${PORT} MASTER_WEB_ORIGIN=https://next.ai.brgen.no MASTER_WEB_TOKEN_FILE=/home/master/.config/master-next.token XDG_STATE_HOME=/home/master/.local/state"
+_bundle="BUNDLE_GEMFILE=${APP_DIR}/Gemfile BUNDLE_PATH=/home/brgen/.bundle/gems BUNDLE_FROZEN=true BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system"
+_env="RUBY_YJIT_ENABLE=0 RAILS_ENV=production HOME=/home/master LANG=C.UTF-8 ${_web} ${_bundle}"
+_exec="exec /usr/local/bin/bundle exec falcon serve -n 1 --health-check-timeout 300 --bind http://127.0.0.1:${PORT}"
+daemon_flags="-c 'cd ${APP_DIR} && set -a && . /etc/master_next.env && set +a && export ${_env} && ${_exec}'"
+daemon_user="master"
+daemon_execdir="${APP_DIR}"
+daemon_logger="daemon.notice"
+daemon_timeout="120"
+. /etc/rc.d/rc.subr
+pexp="ruby[0-9.]*.*127.0.0.1:${PORT}"
+rc_bg=YES
+rc_reload=NO
+
+rc_cmd $1
