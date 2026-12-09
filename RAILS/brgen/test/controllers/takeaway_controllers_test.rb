@@ -202,6 +202,22 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
     assert_select "#menu .deal_card input.qty_field[name=?]", "takeaway_order[items][#{@soup.id}]"
   end
 
+  test "menu quantities belong to checkout rather than allergen forms" do
+    sign_in_as(@owner)
+    @restaurant.update!(min_order_cents: 20_000)
+
+    get takeaway.restaurant_path(@restaurant)
+    assert_response :success
+    assert_select "#menu[data-controller~='takeaway-total']" do
+      assert_select "form#takeaway-menu-order[action=?]", takeaway.restaurant_orders_path(@restaurant), count: 1
+      assert_select "input.qty_field[form='takeaway-menu-order'][data-price-cents='18900']", count: 1
+      assert_select "form input.qty_field", count: 0
+      assert_select "form[action=?]", takeaway.restaurant_menu_item_path(@restaurant, @soup), count: 1
+      assert_select "[data-takeaway-total-target='subtotal']", count: 1
+      assert_select "[data-takeaway-total-target='shortfall']", count: 1
+    end
+  end
+
   test "cuisine and sort controls keep the restaurant location search" do
     host! "markedsplass.brgen.no"
     search = {
