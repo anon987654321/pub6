@@ -69,6 +69,10 @@ async function checkLayouts(browser) {
     const page = await pageFor(browser, { width, height }, "reduce");
     try {
       await page.goto(origin);
+      await page.locator("#connect").waitFor({ state: "visible" });
+      await page.locator("#token").fill(token);
+      await page.locator("#connect").click();
+      await page.waitForFunction(() => ready);
       const state = await page.evaluate(() => ({
         mode: renderer.mode(), frame, signal, mask, maskTimer,
         canvases: document.querySelectorAll("canvas").length,
@@ -98,6 +102,11 @@ async function checkLayouts(browser) {
       assert.equal(await page.locator("#settings").evaluate(el => document.activeElement === el), true);
       console.log("face0: " + width + "x" + height + " " + state.mode + " PASS");
     } finally {
+      if (await page.locator("#command").isEnabled()) {
+        await page.locator("#command").fill("/quit");
+        await page.locator("#send").click();
+        await page.locator("#connect").waitFor({ state: "visible" });
+      }
       await page.close();
     }
   }
@@ -105,10 +114,13 @@ async function checkLayouts(browser) {
 
 async function authenticate(page) {
   await page.locator("#token").fill("wrong");
-  await page.locator("#command").fill("/help");
-  await page.locator("#send").click();
+  await page.locator("#connect").click();
   await page.waitForFunction(() => document.querySelector("#status").textContent === "master0: Access token rejected.");
   await page.locator("#token").fill(token);
+  await page.locator("#connect").click();
+  await page.waitForFunction(() => ready);
+  await page.reload();
+  await page.waitForFunction(() => ready);
   await page.locator("#command").fill("/help");
 }
 
@@ -128,7 +140,7 @@ async function checkRequest(page) {
   await page.waitForFunction(() => !turnBusy && document.querySelector("#transcript").textContent.includes("PASS"));
   assert.equal(await page.locator("#token").isVisible(), false);
   assert.equal(await page.locator("#token").inputValue(), "");
-  await page.waitForFunction(() => frame === 0 && signal === 0);
+  await page.waitForFunction(() => frame !== 0 && signal < .001);
   assert.equal(await page.evaluate(() => document.querySelector("canvas").getBoundingClientRect().bottom <=
     document.querySelector("footer").getBoundingClientRect().top + 1), true);
   assert.equal(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), true);
@@ -159,8 +171,22 @@ async function checkInteraction(browser) {
   page.on("pageerror", error => errors.push(error.message));
   try {
     await page.goto(origin);
-    await page.waitForFunction(() => frame === 0);
-    assert.equal(await page.evaluate(() => signal), 0);
+    await page.locator("#connect").waitFor({ state: "visible" });
+    await page.waitForFunction(() => performance.now() - origin >= 5300 && frame !== 0);
+    assert.ok(await page.evaluate(() => signal < .001));
+    const first = await page.evaluate(() => lastDraw);
+    await page.waitForFunction(previous => lastDraw > previous, first);
+    await page.mouse.move(350, 100);
+    await page.waitForFunction(() => gazeX > .5 && gazeY < -.5);
+    await page.evaluate(() => {
+      tiltEnabled = true;
+      resetTilt();
+      orient({ beta: 30, gamma: 0 });
+      orient({ beta: 42, gamma: 18 });
+    });
+    await page.waitForFunction(() => gazeX > .4 && gazeY > .2);
+    await page.evaluate(() => { tiltEnabled = false; resetTilt(); });
+    await page.waitForFunction(() => Math.abs(gazeX) < .05 && Math.abs(gazeY) < .05);
     // Exercise the full alternate without waiting for the idle interval.
     const alternate = await page.evaluate(() => {
       const targets = maskTargets();
@@ -220,6 +246,12 @@ async function checkInteraction(browser) {
     assert.equal(await page.evaluate(() => frame), 0);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await checkFallback(page);
+    await page.locator("#command").fill("/quit");
+    await page.locator("#send").click();
+    await page.locator("#connect").waitFor({ state: "visible" });
+    await page.reload();
+    await page.locator("#connect").waitFor({ state: "visible" });
+    assert.equal(await page.locator("#command").isDisabled(), true);
     await checkPreview(page);
     assert.deepEqual(errors, []);
   } finally {
@@ -227,7 +259,7 @@ async function checkInteraction(browser) {
   }
 }
 
-test("MASTER renders, rests, authenticates and recovers in Chromium", { timeout: 60000 }, async () => {
+test("MASTER breathes, follows input, restores sessions and recovers in Chromium", { timeout: 60000 }, async () => {
   refuseProduction();
   // An existing listener must never be mistaken for this test's service.
   try {
