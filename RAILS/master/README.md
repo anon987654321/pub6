@@ -14,6 +14,8 @@ After 90 seconds of uninterrupted rest, the same carriers can form a Papua New G
 
 Enter the access token once per browser session; reload restores access. A rejected or expired session hides the transcript and retains the in-page draft for reauthentication. `/new` starts a new conversation; `/clear` clears only the displayed transcript; `/quit` revokes access. `/stop` stops local speech, not remote inference. The off-host conversation route is optional and never enables tools or local inference on vm23.
 
+Settings retain only the motion preference and English or Norwegian speech language. Audible speech and device access require a fresh explicit action; system reduced motion always wins.
+
 Install from a supporting HTTPS browser. The offline worker caches only the public face and assets, never connected pages or turns. Offline mode disables the terminal and media; reconnect to converse.
 
 Production cutover remains blocked pending migration and rollback proof. See the [operator guide](../../MASTER/OPERATOR.md).
