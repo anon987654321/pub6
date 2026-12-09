@@ -13,7 +13,7 @@ class CarouselMarkupContractTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
 
   def views
-    Dir.glob(File.join(ROOT, "**/app/views/**/*.erb")).reject { |path| path.include?("/tmp/") }
+    Dir.glob(File.join(ROOT, "**/app/views/**/*.erb")).reject { |path| path.delete_prefix(ROOT).include?("/tmp/") }
   end
 
   # The carousel controller as a whole token: wardrobe-carousel is another one.
