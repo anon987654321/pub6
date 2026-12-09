@@ -42,6 +42,36 @@ class TestFix < Minitest::Test
     assert @ledger.receipts.any? { |receipt| receipt.tool == "provider_error" }
   end
 
+  def test_resume_with_exhausted_budget_names_unfinished_owner
+    Dir.mktmpdir do |state|
+      provider = ScriptedProvider.new
+      requests = []
+      provider.define_singleton_method(:chat) do |**request|
+        requests << request
+        raise Master::Provider::Error, "fixture offline"
+      end
+      options = { root: @dir, state_dir: state, env: { "MASTER_FIX_MAX_PASSES" => "1" },
+                  provider: provider, io: StringIO.new }
+      initial = Master::Fix.execute(["b.rb"], **options)
+      assert_equal "INCONCLUSIVE", initial.status
+      interrupted = Master::RepairJournal.current(base: state)
+      assert_equal "interrupted", interrupted.fetch("phase")
+      assert_equal ["b.rb"], interrupted.fetch("pending_chunk")
+
+      resumed = Master::Fix.execute([], **options, resume_only: true)
+      assert_equal "INCONCLUSIVE", resumed.status
+      assert_equal "pass budget 1 exhausted with unfinished owner: b.rb", resumed.reason
+      assert_equal 1, requests.size
+      finished = Master::RepairJournal.current(base: state)
+      assert_equal "finished", finished.fetch("phase")
+      assert_equal ["b.rb"], finished.fetch("pending_chunk")
+      assert_equal 1, finished.fetch("passes_started")
+      ledger = Master::Ledger.new(dir: File.join(state, "repair", File.read(File.join(state, "repair", "current")).strip), resume: true)
+      refute ledger.receipts.any? { |receipt| receipt.run? || receipt.tool == "council_patch" }
+      assert_equal resumed.reason, JSON.parse(ledger.receipts.last.output).fetch("reason")
+    end
+  end
+
   def test_measured_context_overflow_retries_smaller_owner_batches
     provider = ScriptedProvider.new
     requests = []

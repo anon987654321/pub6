@@ -330,6 +330,11 @@ module Master
       @foreign_paths = @ledger.since(@first_receipt).receipts.select { |r| r.tool == "foreign_change" }.map(&:target).to_set
       observe_foreign(identities)
       started, @max_passes = @journal ? @journal.pass_budget(@max_passes) : [0, @max_passes]
+      pending = @journal&.state&.fetch("pending_chunk", nil)
+      if started >= @max_passes && pending && !pending.empty?
+        return result("INCONCLUSIVE", "pass budget #{@max_passes} exhausted with unfinished owner: #{pending.join(', ')}")
+      end
+
       seen = { previous => started }
       (started...@max_passes).each do |pass|
         @journal&.start_pass(pass + 1)
