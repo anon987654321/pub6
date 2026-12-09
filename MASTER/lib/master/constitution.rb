@@ -86,6 +86,7 @@ module Master
       unless duplicates.empty?
         raise ArgumentError, "duplicate law IDs: #{duplicates.keys.join(", ")}"
       end
+      validate_clashes
       @excerpts = {}
       @prompts = {}
     end
@@ -175,7 +176,25 @@ module Master
       node.children&.each { |child| validate_mapping_keys(child) }
     end
 
-    private :validate_mapping_keys, :build_law_locations
+    # Canonical rulings pre-decide recurring ties so the affected action does
+    # not stop for them. A ruling binds current laws only: a rename that
+    # orphaned one fails here, and ruling keys stay lower_snake so they never
+    # shadow the law-id namespace.
+    def validate_clashes
+      data.fetch("clashes", {}).fetch("rulings", {}).each do |name, ruling|
+        raise ArgumentError, "invalid clash ruling name: #{name}" unless name.match?(/\A[a-z][a-z0-9_]*\z/)
+
+        between = ruling.is_a?(Hash) ? ruling["between"] : nil
+        raise ArgumentError, "clash ruling #{name} needs between laws" unless between.is_a?(Array) && between.size >= 2
+
+        unknown = between.reject { |id| law_ids.include?(id) }
+        raise ArgumentError, "clash ruling #{name} names unknown laws: #{unknown.join(', ')}" unless unknown.empty?
+
+        raise ArgumentError, "clash ruling #{name} needs a ruling" unless ruling["ruling"].is_a?(String) && !ruling["ruling"].strip.empty?
+      end
+    end
+
+    private :validate_mapping_keys, :build_law_locations, :validate_clashes
 
     def changes_from(base)
       before = base.law_locations
