@@ -62,8 +62,10 @@
                       <%= af.submit t("takeaway.allergens_save"), class: "button" %>
                     <% end %>
                   </details>
+                  <%= render "takeaway/menu_items/options_editor", item: item %>
                 <% end %>
                 <% if Current.user.present? %>
+                  <%= render "takeaway/orders/options", item: item, selected_ids: [], form_id: "takeaway-menu-order" %>
                   <%= render "takeaway/orders/quantity", item: item, quantity: 0, form_id: "takeaway-menu-order" %>
                 <% end %>
               </div>
