@@ -8,6 +8,7 @@ require "fileutils"
 require "strscan"
 require_relative "photographic_review"
 require_relative "visual_candidates"
+require_relative "browser_engines"
 
 module Master
   # Static pages and direct PNG observations. Browser execution is opt-in on a network-isolated
@@ -43,10 +44,11 @@ module Master
       return nil if ProductionHost.detected?(env: env)
       return nil unless photos_only || env["MASTER_BROWSER_ISOLATED"] == "1"
 
-      engine = env.fetch("MASTER_RENDER_ENGINE", env["MASTER_OBSCURA_BIN"] ? "obscura" : "chromium")
+      obscura = BrowserEngines.new(env: env).resolve("obscura") unless photos_only
+      engine = env.fetch("MASTER_RENDER_ENGINE", obscura ? "obscura" : "chromium")
       return nil unless %w[obscura chromium].include?(engine)
 
-      browser = env[engine == "obscura" ? "MASTER_OBSCURA_BIN" : "MASTER_CHROME_BIN"]
+      browser = engine == "obscura" ? obscura : env["MASTER_CHROME_BIN"]
       spec = env["MASTER_VISION_MODEL"]
       return nil if spec.to_s.empty?
       unless photos_only
