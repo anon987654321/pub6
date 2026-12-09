@@ -1,10 +1,10 @@
 "use strict";
 
-// Opt-in integration test: Node, Playwright Chromium, Ruby and WEBrick.
+// Opt-in integration test: Node, Playwright, Ruby and WEBrick.
 // Uses only loopback services and temporary test credentials.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { chromium } = require("playwright");
+const { chromium, firefox, webkit } = require("playwright");
 const { spawn } = require("node:child_process");
 const { mkdtemp, rm } = require("node:fs/promises");
 const { randomBytes } = require("node:crypto");
@@ -15,6 +15,8 @@ const { setTimeout: delay } = require("node:timers/promises");
 const root = join(__dirname, "../..");
 const origin = "http://127.0.0.1:53188";
 const token = randomBytes(32).toString("hex");
+const engine = process.env.MASTER_FACE_ENGINE || "webkit";
+const engines = { webkit, firefox, chromium };
 
 function refuseProduction() {
   assert.notEqual(hostname().split(".")[0].toLowerCase(), "vm23");
@@ -259,7 +261,8 @@ async function checkInteraction(browser) {
   }
 }
 
-test("MASTER breathes, follows input, restores sessions and recovers in Chromium", { timeout: 60000 }, async () => {
+test(`MASTER breathes, follows input, restores sessions and recovers in ${engine}`, { timeout: 60000 }, async () => {
+  assert.ok(Object.hasOwn(engines, engine), "MASTER_FACE_ENGINE must be webkit, firefox or chromium");
   refuseProduction();
   // An existing listener must never be mistaken for this test's service.
   try {
@@ -273,7 +276,9 @@ test("MASTER breathes, follows input, restores sessions and recovers in Chromium
   try {
     service = await startService(state);
     await ready(service);
-    browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    const options = engine === "chromium" ? { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } : {};
+    browser = await engines[engine].launch(options);
+    console.log(`browser0: ${engine} ${browser.version()}`);
     await checkLayouts(browser);
     await checkInteraction(browser);
   } finally {
