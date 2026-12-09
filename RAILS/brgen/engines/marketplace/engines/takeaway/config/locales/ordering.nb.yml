@@ -1,6 +1,11 @@
 ---
 nb:
   takeaway:
+    kitchen_board: "Kjøkkenbestillinger"
+    kitchen_refresh_note: "Last inn på nytt for å se nye bestillinger. Betalingsstatus og bestillingsstatus vises separat."
+    kitchen_empty: "Ingen bestillinger her."
+    kitchen_more: "Flere bestillinger i denne gruppen."
+    print_ticket: "Kjøkkenkvittering for utskrift"
     customize: "Tilpass"
     options_hint: "Velg høyst én saus. Valgene gjelder alle porsjoner av retten."
     options_allergens: "Spør kjøkkenet om allergener i tilbehøret."
