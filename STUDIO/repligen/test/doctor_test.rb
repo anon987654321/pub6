@@ -70,7 +70,7 @@ class TestStudioDoctor < Minitest::Test
         FileUtils.mkdir_p(File.join(root, owner))
         File.write(File.join(root, owner, "README.md"), owner)
       end
-      %w[README.md mov.rb].each { |name| File.write(File.join(root, name), name) }
+      File.write(File.join(root, "README.md"), "README.md")
       assert system("git", "-C", root, "add", "--force", "--", ".")
       File.write(File.join(root, ".DS_Store"), "local only")
       valid, detail = Studio::Doctor.root_layout(root)
@@ -91,11 +91,11 @@ class TestStudioDoctor < Minitest::Test
         FileUtils.mkdir_p(File.join(root, owner))
         File.write(File.join(root, owner, "README.md"), owner)
       end
-      File.symlink("dilla/README.md", File.join(root, "mov.rb"))
+      File.symlink("dilla/README.md", File.join(root, "README.md"))
       assert system("git", "-C", root, "add", "--force", "--", ".")
       valid, detail = Studio::Doctor.root_layout(root)
       refute valid
-      assert_includes detail, "mov.rb"
+      assert_includes detail, "README.md"
     end
   end
 
