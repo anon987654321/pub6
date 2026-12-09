@@ -72,7 +72,7 @@ module Master
       headings.each_cons(2) do |before, after|
         findings << "heading jumps from h#{before} to h#{after}" if after > before + 1
       end
-      markers = cell_text(body).scan(/\b(?:TODO|FIXME|XXX)\b|【[^】]*】/).uniq
+      markers = cell_text(body.gsub(/<[^>]*>/, " ")).scan(/\b(?:TODO|FIXME|XXX)\b|【[^】]*】/).uniq
       findings << "unresolved editorial markers: #{markers.join(', ')}" unless markers.empty?
       findings << "final newline missing" unless source.end_with?("\n")
       findings.each { |finding| report("FAIL: #{name}: #{finding}") }
