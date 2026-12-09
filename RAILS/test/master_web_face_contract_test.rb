@@ -58,13 +58,15 @@ class MasterWebFaceContractTest < Minitest::Test
   end
 
   def test_terminal_connection_is_explicit_and_keeps_token_out_of_history
-    assert_includes page, 'requestTurn("/status", access)'
-    assert_includes page, 'command.disabled = send.disabled = !token'
+    assert_includes page, 'requestTurn("/status")'
+    assert_includes page, 'command.disabled = send.disabled = !ready'
     assert_includes page, 'history.push(line)'
     assert_includes page, 'line === "/quit" || line === "/exit"'
     refute_includes page, "localStorage"
     refute_includes page, "sessionStorage"
-    assert_includes page, 'credentials: "omit"'
+    assert_includes page, 'fetch("/session"'
+    assert_includes page, "authenticate(true)"
+    assert_includes page, 'credentials: "same-origin"'
   end
 
   def test_idle_mask_shares_the_original_carriers_and_stops_for_activity
