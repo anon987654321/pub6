@@ -22,6 +22,7 @@ class TestConstitution < Minitest::Test
     assert_includes constitution.law_ids, "STRUCTURAL_ELEGANCE"
     assert_equal %w[mechanical semantic], constitution.evidence_guide.fetch("STRUCTURAL_ELEGANCE").fetch("types")
     Master::Constitution::ENTRY_PATHS.each do |path|
+      next if path == Master::Constitution::DIGEST_PATH # the bounded digest names laws; it does not carry excerpts
       assert_includes constitution.agent_contract(path), "Every file, directory, namespace"
     end
   end
@@ -197,6 +198,7 @@ class TestConstitution < Minitest::Test
     assert_includes rule, "Never pad labels or values into columns"
     assert_includes rule, "verbatim command output"
     Master::Constitution::ENTRY_PATHS.each do |path|
+      next if path == Master::Constitution::DIGEST_PATH # the bounded digest names laws; it does not carry excerpts
       assert_includes constitution.agent_contract(path), rule
     end
   end
