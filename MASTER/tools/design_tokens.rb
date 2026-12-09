@@ -3,6 +3,7 @@
 
 require "yaml"
 require_relative "master_design"
+require_relative "../../RAILS/operator/brgen_vertical_surfaces"
 require_relative "../lib/master/log"
 
 module DesignTokens
@@ -161,9 +162,7 @@ module DesignTokens
   # so a vertical could carry stale shared tokens without the drift check seeing it.
   # Vendor and built copies are artifacts, not sources to repair.
   def all_scss_files(root = ROOT)
-    Dir.glob(File.join(root, "RAILS", "**", "app", "assets", "stylesheets", "**", "*.scss"))
-      .reject { |path| path.match?(%r{/(?:vendor|node_modules|builds)/}) }
-      .sort
+    EngineRoots.app_stylesheet_paths(File.join(root, "RAILS"))
   end
 
   def property_pattern(css_var)

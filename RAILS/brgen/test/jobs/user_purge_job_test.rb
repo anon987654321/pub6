@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "../source_reader"
 
 # The users row is anonymised rather than destroyed, so nothing in the graph
 # cascades and every table holding personal data has to be reached by name.
@@ -365,24 +366,9 @@ class UserPurgeJobTest < ActiveJob::TestCase
   # "/home/brgen/test/erasure_coverage_test" on every VPS deploy. It failed the
   # whole Rails suite at 0 failures, 1 error and halted the pass.
   #
-  # Same candidate order as test/source_reader.rb, whose comment records why the
-  # canonical checkout comes before the per-app pub4-rails copy: those copies go
-  # stale without anything noticing.
-  ERASURE_COVERAGE_ROOTS = [
-    ENV["PUB5_RAILS_ROOT"],
-    "/home/dev/pub5/RAILS",
-    "/home/#{ENV.fetch('PUB5_CI_APP', 'brgen')}/pub4-rails/RAILS",
-    File.expand_path("../../..", __dir__),
-  ].compact.freeze
-
   test "every table the job touches is classified the way the job treats it" do
-    found = ERASURE_COVERAGE_ROOTS
-            .map { |root| File.join(root, "test", "erasure_coverage_test.rb") }
-            .find { |path| File.readable?(path) }
-    # Not a skip: this test exists to catch a table the job touches and nothing
-    # classifies, and a silent skip is exactly how that gap would survive. Name
-    # what was searched so the next reader fixes the sync rather than the test.
-    assert found, "erasure_coverage_test.rb not readable under any of: #{ERASURE_COVERAGE_ROOTS.join(', ')}"
+    found = File.join(SourceReader::ROOT, "test", "erasure_coverage_test.rb")
+    assert File.readable?(found), "erasure coverage contract missing: #{found}"
     require found
     classified = ErasureCoverageTest::CLASSIFIED
 

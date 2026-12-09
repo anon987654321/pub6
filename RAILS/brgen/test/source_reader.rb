@@ -1,32 +1,14 @@
 # frozen_string_literal: true
 
-# Where a source-reading contract test finds its source.
-#
-# On the box the suite runs from /home/brgen/app, where the RAILS tree is not
-# the parent directory, so ROOT is found rather than assumed. A stale
-# /home/<app>/pub4-rails/RAILS once had every assertion silently checking
-# month-old file contents instead of failing.
+require_relative "../../__shared/lib/shared/contracts"
+
+# Source-reading tests must inspect the checkout that owns this code, never
+# a stale per-app mirror or a legacy environment override.
 module SourceReader
-    ROOT = ENV.fetch("PUB5_RAILS_ROOT") do
-      app = ENV.fetch("PUB5_CI_APP", "brgen")
-      candidates = [
-        # Canonical checkout first: per-app "pub4-rails" copies are leftovers from
-        # older deploy schemes and can go stale relative to the real monorepo
-        # without anything noticing (confirmed 2026-07-10: a stale
-        # /home/<app>/pub4-rails/RAILS read month-old file contents).
-        "/home/dev/pub5/RAILS",
-        "/home/#{app}/pub4-rails/RAILS",
-        # This file is RAILS/brgen/test/source_reader.rb, so RAILS is two levels
-        # up, not three. At three it resolved to the repo root, where no `shared`
-        # exists, both `find` guards missed and the chain fell through to the
-        # wrong path — 39 errors in brgen's suite on every checkout that is not
-        # /home/dev/pub5, which is why the box never saw it.
-        File.expand_path("../..", __dir__),
-      ]
-      candidates.find { |path| File.readable?(File.join(path, "__shared", "app")) } ||
-        candidates.find { |path| File.directory?(File.join(path, "__shared")) } ||
-        candidates.last
-    end.freeze
+  ROOT = File.join(Shared::Contracts.root, "RAILS").freeze
+  unless File.directory?(File.join(ROOT, "brgen")) && File.directory?(File.join(ROOT, "__shared"))
+    raise LoadError, "Rails source checkout is incomplete: #{ROOT}"
+  end
 
   # The five verticals moved to mountable engines (engines/<v>/app/...), so a path
   # like app/models/tv/channel.rb now lives at engines/tv/app/models/tv/channel.rb.

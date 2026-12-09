@@ -46,6 +46,18 @@ class SharedContractsRootTest < Minitest::Test
     assert_includes out, "pub6 checkout not found"
   end
 
+  def test_source_reader_uses_the_checkout_even_with_legacy_overrides
+    source = File.expand_path("../brgen/test/source_reader.rb", __dir__)
+    expected = File.realpath(File.expand_path("..", __dir__))
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, "__shared", "app"))
+      env = { "PUB5_RAILS_ROOT" => dir, "PUB5_ROOT" => dir, "PUB6_ROOT" => dir }
+      out, status = Open3.capture2e(env, RbConfig.ruby, "-e", "require ARGV[0]; puts SourceReader::ROOT", source)
+      assert status.success?, out
+      assert_equal expected, File.realpath(out.strip)
+    end
+  end
+
   def test_the_box_checkout_is_the_last_candidate
     source = File.read(SOURCE)
     assert_includes source, %(CHECKOUT_ON_BOX = "/home/dev/pub6")

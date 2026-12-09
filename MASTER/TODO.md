@@ -164,9 +164,11 @@ Paid operations and external rights decisions retain their existing gates.
   an obsolete Rails-root environment key and path; migrate service, deployer
   and design-tool consumers together. Inventory: revision `9054d7d`. `OPENBSD/test/test_ci_mirror_contract.rb`
   lists `MASTER/tools/rails/operator/ci_guard.rb`, absent in pub6. Establish
-  which MASTER paths the VPS vendors before folding the three identical
-  stylesheet globs (DesignTokens, fallback and rhythm lints; 105 files each)
-  into `EngineRoots`.
+  which MASTER paths the VPS vendors before migration. The three stylesheet
+  traversals now use `EngineRoots.app_stylesheet_paths` in RAILS; source-reading
+  Brgen tests use their owning checkout, not old per-app mirrors. Legacy
+  production service flags and installed helper paths require a separate
+  compatible cutover.
 
 ## December proposal disposition
 

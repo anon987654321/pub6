@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "master_design"
+require_relative "../../RAILS/operator/brgen_vertical_surfaces"
 
 require "set"
 require_relative "../lib/master/log"
@@ -79,7 +80,7 @@ module Operator
     def stylesheet_root = File.expand_path("../../RAILS", __dir__)
 
     def scss_paths
-      Dir.glob(File.join(stylesheet_root, "*/{app,engines/**/app}/assets/stylesheets/**/*.{scss,css}")).sort
+      EngineRoots.app_stylesheet_paths(stylesheet_root, css: true)
     end
 
     def to_px(value, unit)

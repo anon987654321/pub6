@@ -243,6 +243,13 @@ module EngineRoots
 
   # Engines nest at any depth (takeaway sits under marketplace/engines/); a
   # ** followed by a path segment recurses. Keep every traversal here.
+  def self.app_stylesheet_paths(rails_root, css: false)
+    extension = css ? "{scss,css}" : "scss"
+    Dir.glob(File.join(rails_root, "*/{app,engines/**/app}/assets/stylesheets/**/*.#{extension}"))
+      .reject { |path| path.delete_prefix("#{rails_root}/").match?(%r{(?:\A|/)(?:vendor|node_modules|builds)/}) }
+      .sort
+  end
+
   def self.app_view_paths(rails_root)
     Dir.glob(File.join(rails_root, "*/app/views/**/*.erb")) +
       Dir.glob(File.join(rails_root, "*/engines/**/app/views/**/*.erb"))

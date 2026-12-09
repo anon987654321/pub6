@@ -2,6 +2,7 @@
 
 require "set"
 require_relative "../../master_design"
+require_relative "../../../../RAILS/operator/brgen_vertical_surfaces"
 require_relative "../../../lib/master/log"
 
 module Operator
@@ -178,8 +179,7 @@ module Operator
     # hid takeaway's inline --progress declaration from undeclared_uses and
     # failed the 2026-11-11 deploy rehearsal.
     def scss_files
-      Dir.glob(File.join(rails_root, "*/app/assets/stylesheets/**/*.scss")) +
-        Dir.glob(File.join(rails_root, "*/engines/**/app/assets/stylesheets/**/*.scss"))
+      EngineRoots.app_stylesheet_paths(rails_root)
     end
 
     def collect_known_values

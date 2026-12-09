@@ -2,6 +2,8 @@
 
 require "minitest/autorun"
 require "yaml"
+require "tmpdir"
+require "fileutils"
 require_relative "engine_roots"
 
 # The engine layout has one traversal answer, EngineRoots, because the depth
@@ -34,6 +36,24 @@ class EngineLayoutContractTest < Minitest::Test
            "the controller traversal is blind to twice-nested engines"
     assert locale_dirs.grep(%r{engines/marketplace/engines/takeaway/config/locales\z}).any?,
            "the locale traversal is blind to twice-nested engines"
+  end
+
+  def test_stylesheet_traversal_preserves_all_three_check_scopes
+    expected = Dir.glob(File.join(RAILS_ROOT, "**/app/assets/stylesheets/**/*.scss"))
+                  .reject { |path| path.match?(%r{/(?:vendor|node_modules|builds)/}) }.sort
+    actual = EngineRoots.app_stylesheet_paths(RAILS_ROOT)
+    assert_equal expected, actual
+    assert_equal actual, EngineRoots.app_stylesheet_paths(RAILS_ROOT, css: true).grep(/\.scss\z/)
+    assert actual.any? { |path| path.include?("/engines/marketplace/engines/takeaway/") }
+    Dir.mktmpdir do |root|
+      %w[brgen/app/assets/stylesheets/a.scss brgen/engines/radio/tv/app/assets/stylesheets/b.css brgen/app/assets/stylesheets/vendor/c.scss].each do |path|
+        full = File.join(root, path)
+        FileUtils.mkdir_p(File.dirname(full))
+        File.write(full, "")
+      end
+      assert_equal %w[a.scss], EngineRoots.app_stylesheet_paths(root).map { |path| File.basename(path) }
+      assert_equal %w[a.scss b.css], EngineRoots.app_stylesheet_paths(root, css: true).map { |path| File.basename(path) }
+    end
   end
 
   def test_no_traversal_invents_files_that_do_not_exist
