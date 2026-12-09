@@ -113,6 +113,37 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "kitchen board and printable tickets are private to the restaurant owner" do
+    order = place_takeaway_order!(restaurant: @restaurant, user: @diner, item: @soup)
+    sign_in_as(@diner)
+    get takeaway.restaurant_kitchen_path(@restaurant)
+    assert_response :not_found
+    get takeaway.ticket_restaurant_kitchen_path(@restaurant, order_id: order.id)
+    assert_response :not_found
+    patch takeaway.advance_restaurant_kitchen_path(@restaurant),
+          params: { order_id: order.id, status: "confirmed" }
+    assert_response :not_found
+    assert_equal "pending", order.reload.status
+
+    sign_in_as(@owner)
+    get takeaway.restaurant_kitchen_path(@restaurant)
+    assert_response :success
+    assert_includes response.headers["Cache-Control"], "no-store"
+    assert_select ".takeaway_kitchen_card", text: /Fiskesuppe/
+    get takeaway.ticket_restaurant_kitchen_path(@restaurant, order_id: order.id)
+    assert_response :success
+    assert_select "main li", text: /Fiskesuppe/
+    assert_includes response.headers["Cache-Control"], "no-store"
+
+    patch takeaway.advance_restaurant_kitchen_path(@restaurant),
+          params: { order_id: order.id, status: "delivered" }
+    assert_equal "pending", order.reload.status
+    patch takeaway.advance_restaurant_kitchen_path(@restaurant),
+          params: { order_id: order.id, status: "confirmed" }
+    assert_redirected_to takeaway.restaurant_kitchen_path(@restaurant)
+    assert_equal "confirmed", order.reload.status
+  end
+
   test "only the kitchen owner manages dish options" do
     sign_in_as(@diner)
     assert_no_difference -> { Takeaway::ItemOption.count } do
