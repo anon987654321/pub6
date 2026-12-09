@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "bigdecimal"
 require "fileutils"
 require "tmpdir"
 
 begin
-  require_relative "../../selfie/spend"
+  require_relative "../spend"
 rescue LoadError => error
   warn "skipping spend envelope tests: #{error.message}"
   return

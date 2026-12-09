@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "digest"
 require "json"
 require "tmpdir"
 
 begin
-  require_relative "../../selfie/quality"
+  require_relative "../quality"
 rescue LoadError => error
   warn "skipping provenance tests: #{error.message}"
   return

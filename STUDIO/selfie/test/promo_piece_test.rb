@@ -4,8 +4,8 @@ require "fileutils"
 require "json"
 require "open3"
 require "tmpdir"
-require_relative "minitest_helper"
-require_relative "../../selfie/promo_piece"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../promo_piece"
 
 class TestPromoPiece < Minitest::Test
   # The piece only orchestrates: still, clips, cut. This stand-in records what

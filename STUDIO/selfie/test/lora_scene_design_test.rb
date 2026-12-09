@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
-require_relative "../../selfie/quality"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../quality"
 
 # A sitting declares its photographic decisions. Optical flaws are optional.
 class TestStudioLoraSceneDesign < Minitest::Test

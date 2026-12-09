@@ -4,8 +4,8 @@ require "fileutils"
 require "json"
 require "tmpdir"
 require "open3"
-require_relative "minitest_helper"
-require_relative "../../selfie/selfie_series"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../selfie_series"
 
 # Synthetic subject authorization: real consent is tested separately.
 Studio::Lora::Consent.define_singleton_method(:require!) { |**| { "valid" => true } }

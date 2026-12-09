@@ -3,8 +3,8 @@
 require "tmpdir"
 require "fileutils"
 require "stringio"
-require_relative "minitest_helper"
-require_relative "../../selfie/lora/merethe/prepare"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../lora/merethe/prepare"
 
 # Dataset mechanics use a synthetic authorization record; the actual consent
 # gate is exercised by lora_consent_test.rb.

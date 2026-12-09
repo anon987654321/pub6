@@ -2,8 +2,8 @@
 
 require "fileutils"
 require "tmpdir"
-require_relative "minitest_helper"
-require_relative "../../selfie/selfie_film"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../selfie_film"
 
 class TestSelfieFilm < Minitest::Test
   def setup

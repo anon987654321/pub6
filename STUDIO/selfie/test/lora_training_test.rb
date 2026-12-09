@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "tmpdir"
-require_relative "../../selfie/train"
+require_relative "../train"
 
 class TestStudioLoraTrainingRunner < Minitest::Test
   def test_preflight_failure_stops_before_any_provider_call

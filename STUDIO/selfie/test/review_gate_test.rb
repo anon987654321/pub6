@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
-require_relative "../../selfie/review_gate"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../review_gate"
 require "fileutils"
 require "tmpdir"
 

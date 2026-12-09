@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
-require_relative "minitest_helper"
+require_relative "../../repligen/test/minitest_helper"
 require "tmpdir"
 require "fileutils"
-require_relative "../../selfie/review"
+require_relative "../review"
 
 class TestStudioLoraReview < Minitest::Test
   def setup

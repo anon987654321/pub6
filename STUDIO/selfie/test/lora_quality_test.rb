@@ -2,8 +2,8 @@
 
 require "fileutils"
 require "tmpdir"
-require_relative "minitest_helper"
-require_relative "../../selfie/quality"
+require_relative "../../repligen/test/minitest_helper"
+require_relative "../quality"
 
 class TestStudioLoraQuality < Minitest::Test
   Quality = Studio::Lora::Quality
