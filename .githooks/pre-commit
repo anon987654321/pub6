@@ -19,7 +19,7 @@
 #
 #   1. A commit spanning more than one top-level tree is refused. That is the
 #      signature of `git commit -a` in this repo. Deliberate cross-tree commits
-#      are real but rare: set PUB5_CROSS_TREE=1 to say you meant it.
+#      are real but rare: set MASTER_GIT_CROSS_TREE=1 to say you meant it.
 #
 #   2. Everything left uncommitted is printed, grouped by tree. Some of it is
 #      probably not yours. That is the point.
@@ -107,12 +107,12 @@ half_moves = deleted.filter_map do |gone|
   twin = untracked.find { |u| File.basename(u) == File.basename(gone) && tree_of(u) == tree_of(gone) }
   [gone, twin] if twin
 end
-if !half_moves.empty? && ENV["PUB5_SPLIT_MOVE"] != "1"
+if !half_moves.empty? && ENV["MASTER_GIT_SPLIT_MOVE"] != "1"
   warn ""
   warn "pre-commit: REFUSED - staged deletion + untracked twin = a move that would half-land:"
   half_moves.each { |gone, twin| warn "    deleting #{gone} while #{twin} is untracked" }
   warn ""
-  warn "  `git add` the new path so the move lands whole, or set PUB5_SPLIT_MOVE=1"
+  warn "  `git add` the new path so the move lands whole, or set MASTER_GIT_SPLIT_MOVE=1"
   warn "  if the deletion and the untracked file genuinely have nothing to do"
   warn "  with each other."
   warn ""
@@ -123,14 +123,14 @@ end
 # grouped summary: they will not ride along, and if the staged diff references
 # them the pushed tree breaks while every local run stays green.
 same_tree_untracked = untracked.select { |u| staged_trees.include?(tree_of(u)) }
-if !same_tree_untracked.empty? && ENV["PUB5_UNTRACKED"] != "1"
+if !same_tree_untracked.empty? && ENV["MASTER_GIT_UNTRACKED"] != "1"
   warn ""
   warn "pre-commit: REFUSED - untracked file(s) in the tree(s) you are committing:"
   same_tree_untracked.sort.first(8).each { |file| warn "    #{file}" }
   warn ""
   warn "  These will NOT ride along, and three times in two days a commit has"
   warn "  referenced a file it did not stage. `git add` them, or say they belong"
-  warn "  to a different change: PUB5_UNTRACKED=1 git commit -- <paths>"
+  warn "  to a different change: MASTER_GIT_UNTRACKED=1 git commit -- <paths>"
   warn ""
   exit 1
 end
@@ -140,10 +140,10 @@ end
 session_file = "MASTER/tools/.session"
 if staged.any? { |path| path.start_with?("MASTER/tools/") } && File.file?(session_file)
   owner = File.read(session_file).strip
-  unless owner.empty? || ENV["PUB5_SESSION"].to_s == owner
+  unless owner.empty? || ENV["MASTER_GIT_SESSION"].to_s == owner
     warn ""
     warn "pre-commit: REFUSED - MASTER/tools is owned by session '#{owner}' (MASTER/tools/.session)."
-    warn "  If you are that session: PUB5_SESSION=#{owner} git commit -- <paths>"
+    warn "  If you are that session: MASTER_GIT_SESSION=#{owner} git commit -- <paths>"
     warn ""
     exit 1
   end
@@ -157,7 +157,7 @@ CONTRACT_PROJECTIONS = %w[AGENTS.md CLAUDE.md QWEN.md GEMINI.md GLM.md .cursorla
 contract_regeneration = staged.include?("MASTER/constitution.yml") && (staged_trees - ["MASTER", "(root)"]).empty? &&
                         staged.select { |path| tree_of(path) == "(root)" }.all? { |path| CONTRACT_PROJECTIONS.include?(path) }
 
-if staged_trees.size > 1 && !contract_regeneration && ENV["PUB5_CROSS_TREE"] != "1"
+if staged_trees.size > 1 && !contract_regeneration && ENV["MASTER_GIT_CROSS_TREE"] != "1"
   warn ""
   warn "pre-commit: REFUSED - this commit spans #{staged_trees.size} trees: #{staged_trees.join(', ')}"
   warn ""
@@ -168,7 +168,7 @@ if staged_trees.size > 1 && !contract_regeneration && ENV["PUB5_CROSS_TREE"] != 
   warn ""
   warn "  If the change genuinely spans trees, say so:"
   warn ""
-  warn "      PUB5_CROSS_TREE=1 git commit -- <paths>"
+  warn "      MASTER_GIT_CROSS_TREE=1 git commit -- <paths>"
   warn ""
   warn "  For broad or parallel work, take a managed worktree:"
   warn ""
@@ -181,7 +181,7 @@ end
 # exposed why Dilla-only protection was insufficient: the same shared checkout can
 # commit a malformed MASTER/lib file and the next process dies before /fix can
 # start. This is deliberately local, cheap, and scoped to staged Ruby only.
-if ENV["PUB5_RUBY_PARSE_SKIP"] != "1"
+if ENV["MASTER_GIT_RUBY_PARSE_SKIP"] != "1"
   require "open3"
   ruby_staged = staged.select { |path| path.end_with?(".rb") && File.file?(path) }
   ruby_staged.each do |path|
@@ -193,7 +193,7 @@ if ENV["PUB5_RUBY_PARSE_SKIP"] != "1"
     warn "  #{out.lines.first(4).join.strip}"
     warn ""
     warn "  Fix the Ruby syntax error before committing."
-    warn "  Bypass only this one commit: PUB5_RUBY_PARSE_SKIP=1 git commit -- <paths>"
+    warn "  Bypass only this one commit: MASTER_GIT_RUBY_PARSE_SKIP=1 git commit -- <paths>"
     warn ""
     exit 1
   end
@@ -206,20 +206,19 @@ end
 summary = IO.popen(%w[git diff --cached --summary], &:read)
 lost_exec = summary.scan(/mode change 100755 => 100644 (.+)$/).flatten
 
-if !lost_exec.empty? && ENV["PUB5_MODE_CHANGE"] != "1"
+if !lost_exec.empty? && ENV["MASTER_GIT_MODE_CHANGE"] != "1"
   warn ""
   warn "pre-commit: REFUSED - this commit removes the execute bit from:"
   lost_exec.each { |path| warn "    #{path}" }
 
   warn ""
   warn "  Restore it: chmod 755 <path> && git update-index --chmod=+x -- <path>"
-  warn "  If you meant it: PUB5_MODE_CHANGE=1 git commit -- <paths>"
+  warn "  If you meant it: MASTER_GIT_MODE_CHANGE=1 git commit -- <paths>"
   warn ""
   exit 1
 end
 
-# Verify staged native agent instructions and new MASTER automation. The old
-# pub5 operator lint entry point does not exist in pub6.
+# Verify staged native agent instructions and MASTER automation.
 repo_root = File.expand_path("..", __dir__)
 committing_in_repo = IO.popen(%w[git rev-parse --show-toplevel], &:read).to_s.strip == repo_root
 
@@ -272,7 +271,7 @@ def boot_smoke_status(ruby, smoke)
   nil
 end
 
-if ENV["PUB5_SKIP_BOOT_SMOKE"] != "1" && staged.any? { |path| path.start_with?(*BOOT_PATHS) }
+if ENV["MASTER_GIT_SKIP_BOOT_SMOKE"] != "1" && staged.any? { |path| path.start_with?(*BOOT_PATHS) }
   root = File.expand_path("..", __dir__)
   smoke = File.join(root, "MASTER", "tools", "boot_smoke.rb")
 
@@ -284,7 +283,7 @@ if ENV["PUB5_SKIP_BOOT_SMOKE"] != "1" && staged.any? { |path| path.start_with?(*
     warn ""
     warn "pre-commit: REFUSED - #{verdict}."
     warn "  MASTER must boot with what this commit touches in MASTER/lib, law or data."
-    warn "  Bypass only this one commit: PUB5_SKIP_BOOT_SMOKE=1 git commit -- <paths>"
+    warn "  Bypass only this one commit: MASTER_GIT_SKIP_BOOT_SMOKE=1 git commit -- <paths>"
     warn ""
     exit 1
   end

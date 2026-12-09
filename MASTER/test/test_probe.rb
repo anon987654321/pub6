@@ -41,3 +41,74 @@ class TestProbe < Minitest::Test
     assert_equal root_entries.sort, listed.sort
   end
 end
+
+# Exercise actual hooks against an isolated Git history, never the operator's index.
+class TestGitHooks < Minitest::Test
+  def setup
+    @tmp = Dir.mktmpdir
+    @repo = File.join(@tmp, "repo")
+    @hooks = File.join(@tmp, "hooks")
+    FileUtils.mkdir_p([@repo, @hooks])
+    source = File.expand_path("../../.githooks", __dir__)
+    %w[pre-commit pre-push post-commit post-rewrite].each do |name|
+      FileUtils.cp(File.join(source, name), @hooks)
+    end
+    git("init", "-q")
+    git("config", "core.hooksPath", File.join(@tmp, "disabled"))
+    git("config", "user.email", "fixture@example.invalid")
+    git("config", "user.name", "Fixture")
+    git("commit", "--allow-empty", "-qm", "base")
+    @base = git("rev-parse", "HEAD").strip
+  end
+
+  def teardown = FileUtils.remove_entry(@tmp)
+
+  def test_cross_tree_permission_is_explicit
+    %w[MASTER RAILS].each do |tree|
+      FileUtils.mkdir_p(File.join(@repo, tree))
+      File.write(File.join(@repo, tree, "a.rb"), "x = 1\n")
+    end
+    git("add", ".")
+    output, status = hook("pre-commit")
+    refute status.success?
+    assert_includes output, "MASTER_GIT_CROSS_TREE=1"
+    output, status = hook("pre-commit", { "MASTER_GIT_CROSS_TREE" => "1" })
+    assert status.success?, output
+  end
+
+  def test_session_ledger_survives_rewrite_and_rejects_foreign_push
+    env = { "MASTER_GIT_SESSION" => "fixture" }
+    commits = %w[one two].map do |subject|
+      git("commit", "--allow-empty", "-qm", subject)
+      output, status = hook("post-commit", env)
+      assert status.success?, output
+      git("rev-parse", "HEAD").strip
+    end
+    ledger = File.join(@repo, ".git", "master-session-commits")
+    assert_equal commits.map { |sha| "fixture #{sha}" }, File.readlines(ledger, chomp: true)
+    input = "refs/heads/main #{commits.last} refs/heads/main #{@base}\n"
+    output, status = hook("pre-push", env, input)
+    assert status.success?, output
+    output, status = hook("pre-push", { "MASTER_GIT_SESSION" => "other" }, input)
+    refute status.success?
+    assert_includes output, "MASTER_GIT_PUSH_ALL=1"
+    replacement = "a" * 40
+    output, status = hook("post-rewrite", {}, "#{commits.first} #{replacement}\n")
+    assert status.success?, output
+    assert_includes File.readlines(ledger, chomp: true), "fixture #{replacement}"
+  end
+
+  private
+
+  def git(*args)
+    output, status = Open3.capture2e("git", *args, chdir: @repo)
+    assert status.success?, output
+    output
+  end
+
+  def hook(name, env = {}, input = "")
+    # The operator's own override flags must not affect the fixture.
+    clean = ENV.keys.grep(/\A(?:MASTER_GIT_|CLAUDE_CODE_SESSION_ID\z)/).to_h { |key| [key, nil] }
+    Open3.capture2e(clean.merge(env), RbConfig.ruby, File.join(@hooks, name), chdir: @repo, stdin_data: input)
+  end
+end

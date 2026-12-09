@@ -13,14 +13,14 @@
 # wrong exactly when it matters: on 2026-08-25 a session pushed and carried four
 # commits from another, having read a list where all four sat under a "not
 # yours" marker it had already decided to override. The refusal was not the
-# problem. PUB5_PUSH_ALL=1 is one phrase, it answers every objection at once,
+# problem. MASTER_GIT_PUSH_ALL=1 is one phrase, it answers every objection at once,
 # and after the fourth or fifth time it is typed without reading.
 #
 # A ledger changes what the warning can say. "3 of these 4 are not from this
 # session, here they are" is a specific claim about specific commits, and a
 # specific claim is much harder to wave through than a general one.
 #
-# Keyed on PUB5_SESSION when the environment sets one, and otherwise on the
+# Keyed on MASTER_GIT_SESSION when the environment sets one, and otherwise on the
 # terminal's own session — the point is only to distinguish concurrent agents in
 # one checkout, so anything stable per agent and different between them works.
 # With neither, this writes nothing and pre-push behaves exactly as before: no
@@ -29,7 +29,7 @@
 require "fileutils"
 
 def session_id
-  explicit = ENV["PUB5_SESSION"].to_s.strip
+  explicit = ENV["MASTER_GIT_SESSION"].to_s.strip
   return explicit unless explicit.empty?
 
   # Claude Code names its session; every shell it runs carries the same id, where the
@@ -51,7 +51,7 @@ def session_id
   # claim at all, which is the safe direction. What it cannot do is group
   # another session's work, and nothing asks it to.
   #
-  # Set PUB5_SESSION and none of this applies.
+  # Set MASTER_GIT_SESSION and none of this applies.
   ppid = Process.ppid
   ppid.positive? ? "ppid-#{ppid}" : ""
 rescue StandardError
@@ -67,7 +67,7 @@ exit 0 if git_dir.empty?
 sha = IO.popen(%w[git rev-parse HEAD], &:read).strip
 exit 0 if sha.empty?
 
-ledger = File.join(git_dir, "pub5-session-commits")
+ledger = File.join(git_dir, "master-session-commits")
 FileUtils.mkdir_p(File.dirname(ledger))
 File.open(ledger, "a") { |f| f.puts("#{id} #{sha}") }
 exit 0

@@ -16,7 +16,7 @@
 # commit and prints them — author, age, subject — and makes publishing another
 # session's work a thing you say out loud:
 #
-#     PUB5_PUSH_ALL=1 git push
+#     MASTER_GIT_PUSH_ALL=1 git push
 #
 # Installed by `bin/operator hooks`.
 
@@ -33,9 +33,9 @@ end
 # A push that cannot boot the /fix container is refused: unit tests stub the
 # FixLoop, so only a real boot sees a reader of a method that no longer exists.
 boot_smoke = File.join(snapshot_root, "MASTER", "tools", "boot_smoke.rb")
-if File.file?(boot_smoke) && ENV["PUB5_SKIP_BOOT_SMOKE"] != "1"
+if File.file?(boot_smoke) && ENV["MASTER_GIT_SKIP_BOOT_SMOKE"] != "1"
   system(File.join(snapshot_root, "MASTER", "bin", "ruby"), boot_smoke, out: $stderr) or
-    abort("pre-push: boot smoke failed; push refused (PUB5_SKIP_BOOT_SMOKE=1 to bypass)")
+    abort("pre-push: boot smoke failed; push refused (MASTER_GIT_SKIP_BOOT_SMOKE=1 to bypass)")
 end
 
 def commits(range)
@@ -47,15 +47,16 @@ end
 # commit stays "unknown" — a missing ledger must never read as "foreign", or the
 # first push from a shell without one becomes a wall of false accusations.
 def session_commits
-  # The key post-commit wrote under: PUB5_SESSION, else Claude Code's session id, else the parent pid.
-  id = ENV["PUB5_SESSION"].to_s.strip
+  # The key post-commit wrote under: MASTER_GIT_SESSION, else Claude Code's session id, else the parent pid.
+  id = ENV["MASTER_GIT_SESSION"].to_s.strip
   claude = ENV["CLAUDE_CODE_SESSION_ID"].to_s.strip
   id = "claude-#{claude}" if id.empty? && !claude.empty?
   id = "ppid-#{Process.ppid}" if id.empty?
   git_dir = IO.popen(%w[git rev-parse --git-dir], &:read).strip
   return [] if git_dir.empty?
 
-  path = File.join(git_dir, "pub5-session-commits")
+  # Older local ledgers are left untouched. Missing records mean unknown ownership.
+  path = File.join(git_dir, "master-session-commits")
   return [] unless File.file?(path)
 
   File.readlines(path, chomp: true).filter_map do |line|
@@ -99,7 +100,7 @@ if pushing.size == 1
 end
 
 exit 0 if pushing.empty?
-exit 0 if ENV["PUB5_PUSH_ALL"] == "1"
+exit 0 if ENV["MASTER_GIT_PUSH_ALL"] == "1"
 
 # Every commit is this session's by the ledger: nothing of anyone else's rides along, so the
 # refusal below would only ask the session to override a check about its own work.
@@ -137,7 +138,7 @@ warn ""
 warn "  Read them first:   git log -p origin/main..HEAD"
 warn "  Then, if you mean it:"
 warn ""
-warn "      PUB5_PUSH_ALL=1 git push"
+warn "      MASTER_GIT_PUSH_ALL=1 git push"
 warn ""
 warn "  To stop sharing an index at all:  bin/operator worktree <name>"
 warn ""
