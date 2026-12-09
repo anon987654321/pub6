@@ -177,7 +177,7 @@
     initial-value: 50%;
   }
 
-  // ============================================================ base
+  // base
 
   *,
   *::before,
@@ -284,9 +284,9 @@
     max-width: var(--measure-wide);
   }
 
-  // ============================================================ chrome: mark, hero, footer
-  // ============================================================ module: amber_chrome
-  // ============================================================ chrome: mark, hero, footer
+  // chrome: mark, hero, footer
+  // module: amber_chrome
+  // chrome: mark, hero, footer
 
   /* The wordmark's glyph geometry lives in _logo.html.erb as SVG paths
      (amber-057), sized in viewBox user units — 120/2048 em per glyph, baked into
@@ -756,10 +756,10 @@
     padding-inline: var(--space-4);
   }
 
-  // ============================================================ /module: amber_chrome
-  // ============================================================ components: guest compose
-  // ============================================================ module: amber_guest_compose
-  // ============================================================ components: guest compose
+  // /module: amber_chrome
+  // components: guest compose
+  // module: amber_guest_compose
+  // components: guest compose
 
   /* Anonymous frontpage compose: brgen's pattern in amber's light styling. */
   .amber_compose_box {
@@ -855,10 +855,10 @@
   .amber_compose_hint a {
     color: var(--accent);
   }
-  // ============================================================ /module: amber_guest_compose
-  // ============================================================ layout
-  // ============================================================ module: amber_layout
-  // ============================================================ layout
+  // /module: amber_guest_compose
+  // layout
+  // module: amber_layout
+  // layout
 
   /* Amber's toteme/necessaire-inspired chrome has no dividing borders anywhere
      in the shell, so this overrides the shared shell's main-content column rule. */
@@ -973,10 +973,10 @@
     color: var(--text-secondary);
     font-size: var(--text-small);
   }
-  // ============================================================ /module: amber_layout
-  // ============================================================ components: wardrobe items
-  // ============================================================ module: amber_wardrobe
-  // ============================================================ components: wardrobe items
+  // /module: amber_layout
+  // components: wardrobe items
+  // module: amber_wardrobe
+  // components: wardrobe items
 
   .item_grid {
     display: grid;
@@ -1239,7 +1239,7 @@
     font-weight: var(--weight-bold);
   }
 
-  // ============================================================ components: luxury items
+  // components: luxury items
 
   /* A wardrobe card is photo-first: title and one meta line under the picture. */
   .item_grid__wardrobe {
@@ -1379,10 +1379,10 @@
     color: var(--text-secondary);
     font-size: var(--text-small);
   }
-  // ============================================================ /module: amber_wardrobe
-  // ============================================================ components: item forms
-  // ============================================================ module: amber_item_forms
-  // ============================================================ components: item forms
+  // /module: amber_wardrobe
+  // components: item forms
+  // module: amber_item_forms
+  // components: item forms
 
   .form {
     max-width: 480px;
@@ -1435,10 +1435,10 @@
     background: var(--surface);
     border-radius: var(--radius-small);
   }
-  // ============================================================ /module: amber_item_forms
-  // ============================================================ pages: dashboard
-  // ============================================================ module: amber_dashboard
-  // ============================================================ pages: dashboard
+  // /module: amber_item_forms
+  // pages: dashboard
+  // module: amber_dashboard
+  // pages: dashboard
 
   /* Two columns on a phone, four from md up. auto-fit with a floor would compute
      this and give the tablet a three-column step, which is the better answer — but
@@ -1727,9 +1727,9 @@
     min-width: 60px;
     padding-top: var(--space-2);
   }
-  // ============================================================ /module: amber_dashboard
-  // ============================================================ pages: dressing room
-  // ============================================================ module: amber_dressing_room
+  // /module: amber_dashboard
+  // pages: dressing room
+  // module: amber_dressing_room
   // Pages: dressing room
 
   .dressing_room {
@@ -1973,10 +1973,10 @@
   .viz_column.is_emphasis .viz_column_fill {
     background: var(--color-warning);
   }
-  // ============================================================ /module: amber_dressing_room
-  // ============================================================ pages: organize
-  // ============================================================ module: amber_looks
-  // ============================================================ pages: organize
+  // /module: amber_dressing_room
+  // pages: organize
+  // module: amber_looks
+  // pages: organize
 
   // Closet organization page. Each tip is a rule with its principle attached,
   // so the principle gets its own line rather than being folded into the body —
@@ -2004,7 +2004,7 @@
     font-style: italic;
   }
 
-  // ============================================================ components: today's look
+  // components: today's look
 
   // The Style Assistant card on the dashboard. A list, not a lookbook: the
   // suggestion has to be readable before the photos load, and the reason beside
@@ -2059,7 +2059,7 @@
     margin-top: var(--space-3);
   }
 
-  // ============================================================ pages: home looks
+  // pages: home looks
 
   /* Four looks, stacked, with the air between them the operator asked for
      (2026-09-25, after antigravity.google): whole screens of white, a large
@@ -2213,10 +2213,10 @@
     color: var(--luxury-muted);
     cursor: default;
   }
-  // ============================================================ /module: amber_looks
-  // ============================================================ product pen: jOx logo
-  // ============================================================ module: amber_jox_logo
-  // ============================================================ product pen: jOx logo
+  // /module: amber_looks
+  // product pen: jOx logo
+  // module: amber_jox_logo
+  // product pen: jOx logo
 
   /* jOxVvNE: the animated logo mark from its source pen, the same geometry
      bsdports wears. Shared::FrontendLawSet names it a product pen; it is
@@ -2256,10 +2256,10 @@
     inset-inline-start: 84px;
     transform: scale(1.4);
   }
-  // ============================================================ /module: amber_jox_logo
-  // ============================================================ components: editorial feed
-  // ============================================================ module: amber_editorial_feed
-  // ============================================================ components: editorial feed
+  // /module: amber_jox_logo
+  // components: editorial feed
+  // module: amber_editorial_feed
+  // components: editorial feed
 
   /* Feed prose — scoped to post cards, not global chrome.
      Vertical rhythm: only scale.line_height steps (1.25 / 1.5).
@@ -2311,11 +2311,11 @@
   .subscribe_box p {
     max-width: var(--measure-narrow);
   }
-  // ============================================================ /module: amber_editorial_feed
-  // ============================================================ shared modules and overrides
-  // ============================================================ module: amber_shared_overrides
+  // /module: amber_editorial_feed
+  // shared modules and overrides
+  // module: amber_shared_overrides
 
-  // ============================================================ shared modules and overrides
+  // shared modules and overrides
 
   @include meta.load-css("auth_form");
 
@@ -3058,7 +3058,7 @@
 
   @include endgame.amber_precision;
   @include endgame.amber;
-  // ============================================================ /module: amber_shared_overrides
+  // /module: amber_shared_overrides
 
   /* A single Norwegian or English word stays whole in the editorial column.
      The shared emergency-wrap rule serves user content; a display title gets

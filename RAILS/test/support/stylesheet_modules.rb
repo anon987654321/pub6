@@ -2,8 +2,8 @@
 #
 # One stylesheet per app, operator 2026-10-28: every Rails app's
 # app/assets/stylesheets holds a single application.scss. The former feature
-# partials live inside it between `// ==== module: <name>` and
-# `// ==== /module: <name>` banner comments, in the exact cascade order the
+# partials live inside it between `// module: <name>` and
+# `// /module: <name>` comments, in the exact cascade order the
 # old @include meta.load-css calls had — the merge is compiled-byte-identical
 # apart from comment placement (scripts/merge-scss.mjs proved it with
 # dart-sass).
@@ -15,11 +15,11 @@
 module StylesheetModules
   ROOT = File.expand_path("../..", __dir__)
 
-  MODULE_OPEN = /\A\s*\/\/ ={5,} module: ([a-z0-9_]+)\s*\z/.freeze
-  MODULE_CLOSE = /\A\s*\/\/ ={5,} \/module: /.freeze
+  MODULE_OPEN = /\A\s*\/\/ (?:={5,} )?module: ([a-z0-9_]+)\s*\z/.freeze
+  MODULE_CLOSE = /\A\s*\/\/ (?:={5,} )?\/module: /.freeze
 
   # brgen was re-cut into `@use` partials on 2026-11-01; amber and bsdports keep
-  # the banner layout. Both are read here so the law tests name modules, not files.
+  # inline module boundaries. Both are read here so the law tests name modules, not files.
   LOCAL_USE = /\A@use "([a-z0-9_]+)";\s*\z/.freeze
   # The layered entry sheet loads its partials through meta.load-css, which the
   # bare @use scan above cannot see.
@@ -66,7 +66,7 @@ module StylesheetModules
         found << line
       end
     end
-    raise "#{app}: no module banner `#{name}` in application.scss — the consolidation moved it"
+    raise "#{app}: no module boundary `#{name}` in application.scss — the consolidation moved it"
   end
 
   # Former partial names, in cascade order, for tests that asserted module

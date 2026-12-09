@@ -4,7 +4,7 @@ require "minitest/autorun"
 require_relative "support/stylesheet_modules"
 
 # One stylesheet per app, operator 2026-10-28: the former partials live in
-# application.scss between module banners, and StylesheetModules slices them
+# application.scss between module comments, and StylesheetModules slices them
 # back out. The endgame include has to stay the last rule of its module and the
 # module has to sit after the late feature rules, or the chrome reset it
 # performs would land before the chrome it resets.
@@ -27,7 +27,7 @@ class SurfaceChromeEndgameContractTest < Minitest::Test
       assert_includes app, selector
     end
 
-    # The partial file keeps its closing module banner; a comment is not a rule.
+    # The partial file keeps its closing module comment; a comment is not a rule.
     assert_match(%r{\n@include endgame\.brgen;\s*(?://[^\n]*\s*)*\z}, endpoint,
                  "the endgame include must remain the module's last rule")
     assert_operator app.rindex("module: brgen_shared_overrides"), :>,

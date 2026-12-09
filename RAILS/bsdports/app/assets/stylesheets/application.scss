@@ -18,7 +18,7 @@
 
   @include meta.load-css("stack");
 
-  // ============================================================ module: bsdports_base
+  // module: bsdports_base
   // BSDPorts stylesheet module; loaded by application.scss in cascade order.
 
   body {
@@ -31,16 +31,16 @@
   }
 
   kbd { padding: var(--space-0-5) 4px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: var(--radius-extra-small); font-family: var(--font-mono); }
-  // ============================================================ /module: bsdports_base
+  // /module: bsdports_base
 
-  // ============================================================ components
-  // ============================================================ module: bsdports_components
+  // components
+  // module: bsdports_components
   // BSDPorts stylesheet module; loaded by application.scss in cascade order.
 
-  // ============================================================ /module: bsdports_components
+  // /module: bsdports_components
 
-  // ============================================================ shared chrome
-  // ============================================================ module: bsdports_shared_chrome
+  // shared chrome
+  // module: bsdports_shared_chrome
   // BSDPorts stylesheet module; loaded by application.scss in cascade order.
 
   @include meta.load-css("site_legal");
@@ -61,10 +61,10 @@
   // Classes the markup uses that no component defines. They load before the
   // ports shell so the shell's own rules win wherever both apply.
   @include meta.load-css("shared_coverage_fills");
-  // ============================================================ /module: bsdports_shared_chrome
+  // /module: bsdports_shared_chrome
 
-  // ============================================================ ports shell
-  // ============================================================ module: bsdports_tokens
+  // ports shell
+  // module: bsdports_tokens
   // BSDPorts stylesheet module; loaded by application.scss in cascade order.
 
   .nav_actions {
@@ -138,10 +138,10 @@
   .meta, time {
     color: var(--text-secondary);
   }
-  // ============================================================ /module: bsdports_tokens
+  // /module: bsdports_tokens
 
-  // ============================================================ ports shell: layout
-  // ============================================================ module: bsdports_layout
+  // ports shell: layout
+  // module: bsdports_layout
   // BSDPorts stylesheet module; loaded by application.scss in cascade order.
 
   .port_row {
@@ -205,10 +205,10 @@
     padding: var(--space-1) var(--space-3);
     font-size: var(--text-small);
   }
-  // ============================================================ /module: bsdports_layout
+  // /module: bsdports_layout
 
-  // ============================================================ ports shell: pages
-  // ============================================================ module: bsdports_pages
+  // ports shell: pages
+  // module: bsdports_pages
   // BSDPorts stylesheet module; loaded by application.scss in cascade order.
 
   article,
@@ -670,10 +670,10 @@
     justify-content: center;
     gap: var(--space-1) var(--space-3);
   }
-  // ============================================================ /module: bsdports_pages
+  // /module: bsdports_pages
 
-  // ============================================================ states and overrides
-  // ============================================================ module: bsdports_states
+  // states and overrides
+  // module: bsdports_states
   // BSDPorts stylesheet module; loaded by application.scss in cascade order.
 
   // Empty states and search misses keep the white search surface's square, flat tone.
@@ -784,7 +784,7 @@
     font-size: 12px;
   }
 
-  // ============================================================ /module: bsdports_states
+  // /module: bsdports_states
 
   @include endgame.bsdports;
 
