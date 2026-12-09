@@ -24,8 +24,9 @@ module Master
       "CSS" => "C S S"
     }.freeze
 
+    DIGEST_PATH = "MASTER/DIGEST.md"
     ENTRY_PATHS = %w[
-      AGENTS.md MASTER/AGENTS.md CLAUDE.md QWEN.md GEMINI.md GLM.md
+      AGENTS.md MASTER/AGENTS.md MASTER/DIGEST.md CLAUDE.md QWEN.md GEMINI.md GLM.md
       .cursorlaws .cursor/rules/master.mdc .github/copilot-instructions.md
     ].freeze
     ENTRY_LAWS = %w[
@@ -286,6 +287,8 @@ module Master
     end
 
     def agent_contract(path, existing: "")
+      return digest_contract if path == DIGEST_PATH
+
       header = path == ".cursor/rules/master.mdc" ? CURSOR_HEADER : ""
       # Only the root card carries repository-specific recovery notes.
       suffix = if path == "AGENTS.md"
@@ -299,6 +302,35 @@ module Master
       "#{header}#{ENTRY_BEGIN}\n#{ENTRY_HEADER}\nSource: constitution v#{version}; Git blob #{source_blob}; governing SHA-256 #{snapshot_digest}.\n\n#{index}\n\n```yaml\n#{excerpts}\n```\n\n" \
         "Regenerate: `ruby MASTER/bin/master agent-contracts --write`.\n" \
         "Verify: `ruby MASTER/bin/master agent-contracts --check`.\n#{ENTRY_END}\n#{suffix}"
+    end
+
+    # A bounded one-line index for constrained contexts. NO_TRUNCATION: the
+    # view is labeled and points back to the complete, receipt-backed text;
+    # it never replaces it.
+    def digest_contract
+      lines = law_locations.map do |location, statement|
+        id = location.split(".").last
+        prose = statement.is_a?(Hash) ? statement["statement"].to_s : statement.to_s
+        first = prose.split(/(?<=\.)\s/, 2).first.to_s.gsub(/\s+/, " ").strip
+        "- #{id}: #{first}"
+      end
+      <<~MARKDOWN
+        #{ENTRY_BEGIN}
+        # MASTER constitutional digest
+
+        One line per current law, generated from the constitution; the complete
+        source wins. This is a bounded view, not a system prompt. Consult the
+        full text and `ruby MASTER/bin/master law <ID>` before deciding or
+        changing anything.
+
+        Source: constitution v#{version}; Git blob #{source_blob}; governing SHA-256 #{snapshot_digest}.
+
+        #{lines.join("\n")}
+
+        Regenerate: `ruby MASTER/bin/master agent-contracts --write`.
+        Verify: `ruby MASTER/bin/master agent-contracts --check`.
+        #{ENTRY_END}
+      MARKDOWN
     end
 
     def contract_errors(read:)
