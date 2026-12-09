@@ -1,6 +1,8 @@
 ---
 nb:
   takeaway:
+    legacy_receipt_name: "%{name} (nåværende menynavn)"
+    menu_item_archived: "Retten er fjernet fra menyen. Tidligere bestillinger er bevart."
     basket_changed: "Handlekurven har endret seg. Sjekk tilgjengelige retter og antall, og prøv igjen."
     quantity_add: "Legg til én %{name}"
     quantity_remove: "Fjern én %{name}"
