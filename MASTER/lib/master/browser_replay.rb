@@ -101,38 +101,47 @@ module Master
 
       def serve(req, res)
         @lock.synchronize do
-          unless req.request_method == "GET" && req["host"] == "127.0.0.1:#{@port}" &&
-                 req.request_uri&.host == "127.0.0.1" && req.request_uri.port == @port &&
-                 req.request_uri.scheme == "http" && @count < RESOURCE_LIMIT
-            return refuse(res)
-          end
+          return refuse(res) unless admitted_request?(req)
 
           @count += 1
           path = req.request_uri.request_uri
-          if path == @uri.request_uri
-            return refuse(res) if @bytes + @response.body.bytesize > TOTAL_BYTES
+          return serve_document(res) if path == @uri.request_uri
 
-            @bytes += @response.body.bytesize
-            return deliver(res, @response)
-          end
-          return refuse(res) if req["sec-fetch-dest"] == "document" || @bytes >= TOTAL_BYTES
-
-          target = @uri.dup
-          target.path, target.query = path.split("?", 2)
-          return refuse(res) unless target.origin == @uri.origin
-
-          remaining = [MAX_BYTES, TOTAL_BYTES - @bytes].min
-          incoming = @request.call(target, Net::HTTP::Get.new(target, "User-Agent" => "MASTER public replay"),
-                                   max_bytes: remaining, timeout: 5)
-          return refuse(res) unless incoming.is_a?(Net::HTTPSuccess) && RESOURCE_TYPES.include?(incoming.content_type) &&
-            incoming.body.bytesize <= remaining
-
-          @bytes += incoming.body.bytesize
-          @resources << { url: target.to_s, bytes: incoming.body.bytesize, sha256: Digest::SHA256.hexdigest(incoming.body) }
-          deliver(res, incoming)
+          serve_resource(req, res, path)
         end
       rescue StandardError
         @lock.synchronize { refuse(res) }
+      end
+
+      def admitted_request?(req)
+        req.request_method == "GET" && req["host"] == "127.0.0.1:#{@port}" &&
+          req.request_uri&.host == "127.0.0.1" && req.request_uri.port == @port &&
+          req.request_uri.scheme == "http" && @count < RESOURCE_LIMIT
+      end
+
+      def serve_document(res)
+        return refuse(res) if @bytes + @response.body.bytesize > TOTAL_BYTES
+
+        @bytes += @response.body.bytesize
+        deliver(res, @response)
+      end
+
+      def serve_resource(req, res, path)
+        return refuse(res) if req["sec-fetch-dest"] == "document" || @bytes >= TOTAL_BYTES
+
+        target = @uri.dup
+        target.path, target.query = path.split("?", 2)
+        return refuse(res) unless target.origin == @uri.origin
+
+        remaining = [MAX_BYTES, TOTAL_BYTES - @bytes].min
+        incoming = @request.call(target, Net::HTTP::Get.new(target, "User-Agent" => "MASTER public replay"),
+                                 max_bytes: remaining, timeout: 5)
+        return refuse(res) unless incoming.is_a?(Net::HTTPSuccess) && RESOURCE_TYPES.include?(incoming.content_type) &&
+          incoming.body.bytesize <= remaining
+
+        @bytes += incoming.body.bytesize
+        @resources << { url: target.to_s, bytes: incoming.body.bytesize, sha256: Digest::SHA256.hexdigest(incoming.body) }
+        deliver(res, incoming)
       end
 
       def deliver(res, incoming)

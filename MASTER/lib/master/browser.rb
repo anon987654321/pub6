@@ -27,6 +27,20 @@ module Master
       uri, selector, next_selector, limit, engine = options(args)
       replay = BrowserReplay.new(env: @env, request: @request, runner: @runner) unless engine == "static"
       require "nokogiri"
+      continuation = crawl(uri, selector, next_selector, limit, engine, replay, pages)
+      emit(pages, continuation: continuation)
+      outcome(pages, replay)
+    rescue Denied, BrowserReplay::Denied, URI::Error, ArgumentError => e
+      refused(pages, e)
+    rescue LoadError
+      result("INCONCLUSIVE", "local HTML parser or replay dependency unavailable; no page evidence")
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Io::SsrfGuard::ResponseTooLarge => e
+      unavailable(pages, uri, e)
+    end
+
+    private
+
+    def crawl(uri, selector, next_selector, limit, engine, replay, pages)
       origin = uri.origin
       seen = {}
       while uri && pages.size < limit
@@ -38,20 +52,15 @@ module Master
         record_page(final, page, pages)
         uri = following && destination(final, following, origin)
       end
-      emit(pages, continuation: uri&.to_s)
+      uri&.to_s
+    end
+
+    def outcome(pages, replay)
       complete = pages.all? { |page| !page.fetch(:matches).empty? }
       result(complete && !replay ? "PASS" : "INCONCLUSIVE",
              replay ? "isolated Lightpanda replay observations; live origin behaviour and completeness unverified" :
                "static public page observations only; JavaScript, claims and completeness beyond selected pages unverified")
-    rescue Denied, BrowserReplay::Denied, URI::Error, ArgumentError => e
-      refused(pages, e)
-    rescue LoadError
-      result("INCONCLUSIVE", "local HTML parser or replay dependency unavailable; no page evidence")
-    rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError, Io::SsrfGuard::ResponseTooLarge => e
-      unavailable(pages, uri, e)
     end
-
-    private
 
     def record_page(final, page, pages)
       pages << page

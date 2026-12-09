@@ -168,53 +168,73 @@ module Master
     end
 
     def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:)
-      if model.is_a?(Provider) && !model.repository_access?(env)
-        Log.out("fix", "unverified model refused; repair requires local inference or an authorized attended relay")
-        model = nil
-      end
-      tools = Tools.new(root: root, ledger: ledger, confirm: confirm, journal: journal)
-      unless model
-        if journal.scope
-          reason = "local repair model unavailable; admitted repair retained"
-          journal.pause(reason)
-          return Verdict.result("INCONCLUSIVE", reason)
-        end
-        return new(root: root, tools: tools, ledger: ledger, journal: journal).run(journal.args)
-      end
+      model = admit_mission_model(model, journal, ledger, env: env, io: io, explicit_lead: explicit_lead)
+      return model if model.is_a?(Result)
 
-      if model.is_a?(Provider)
-        require_relative "model_probe"
-        model = ModelProbe.new(env: env, io: io).admit_repair_lead(model, ledger, explicit: explicit_lead)
-        unless model
-          reason = "provider failed synthetic repair admission; no repository repair attempted"
-          journal.pause(reason)
-          return Verdict.result("INCONCLUSIVE", reason)
-        end
-      end
+      tools = Tools.new(root: root, ledger: ledger, confirm: confirm, journal: journal)
+      return run_without_model(root, tools, ledger, journal) unless model
 
       journal.checkpoint("repair setup")
       council = Provider.council_from_env(env)
       perception = Perception.from_env(root: root, ledger: ledger, env: env, council: council)
-      context = env.fetch("MASTER_REPAIR_CONTEXT", "full")
-      raise ArgumentError, "MASTER_REPAIR_CONTEXT must be full or indexed" unless %w[full indexed].include?(context)
-
-      indexed = context == "indexed"
+      indexed = indexed_context?(env)
       constitution = Constitution.load
       Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
-      agent = -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
-                             max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed) }
-      capture = lambda do |app|
-        require_relative "../../../RAILS/operator/capture"
-        RailsCapture.new(root: root, app: app, ledger: ledger, io: io).run
-      end
-      outcome = new(root: root, tools: tools, ledger: ledger, agent: agent, perception: perception,
-                    council: council, journal: journal, capture: capture, constitution: constitution,
+      outcome = new(root: root, tools: tools, ledger: ledger,
+                    agent: mission_agent(model, tools, ledger, constitution, council, perception, indexed),
+                    perception: perception, council: council, journal: journal,
+                    capture: mission_capture(root, ledger, io), constitution: constitution,
                     max_passes: Integer(env.fetch("MASTER_FIX_MAX_PASSES", DEFAULT_MAX_PASSES))).run(journal.args)
       return outcome unless indexed && outcome.status == "PASS"
 
       Verdict.result("INCONCLUSIVE", "indexed rehearsal: #{outcome.reason}; exhaustive law coverage unproved", outcome.reply)
     end
-    private_class_method :select_lead, :run_mission
+
+    def self.admit_mission_model(model, journal, ledger, env:, io:, explicit_lead:)
+      if model.is_a?(Provider) && !model.repository_access?(env)
+        Log.out("fix", "unverified model refused; repair requires local inference or an authorized attended relay")
+        model = nil
+      end
+      return model unless model.is_a?(Provider)
+
+      require_relative "model_probe"
+      admitted = ModelProbe.new(env: env, io: io).admit_repair_lead(model, ledger, explicit: explicit_lead)
+      return admitted if admitted
+
+      reason = "provider failed synthetic repair admission; no repository repair attempted"
+      journal.pause(reason)
+      Verdict.result("INCONCLUSIVE", reason)
+    end
+
+    def self.run_without_model(root, tools, ledger, journal)
+      if journal.scope
+        reason = "local repair model unavailable; admitted repair retained"
+        journal.pause(reason)
+        return Verdict.result("INCONCLUSIVE", reason)
+      end
+      new(root: root, tools: tools, ledger: ledger, journal: journal).run(journal.args)
+    end
+
+    def self.indexed_context?(env)
+      context = env.fetch("MASTER_REPAIR_CONTEXT", "full")
+      raise ArgumentError, "MASTER_REPAIR_CONTEXT must be full or indexed" unless %w[full indexed].include?(context)
+
+      context == "indexed"
+    end
+
+    def self.mission_agent(model, tools, ledger, constitution, council, perception, indexed)
+      -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
+                     max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed) }
+    end
+
+    def self.mission_capture(root, ledger, io)
+      lambda do |app|
+        require_relative "../../../RAILS/operator/capture"
+        RailsCapture.new(root: root, app: app, ledger: ledger, io: io).run
+      end
+    end
+    private_class_method :select_lead, :run_mission, :admit_mission_model, :run_without_model,
+                         :indexed_context?, :mission_agent, :mission_capture
 
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
@@ -322,38 +342,54 @@ module Master
     end
 
     def repair(files, baseline)
-      outcomes = []
+      previous, seen, started = prepare_repair(baseline)
       current = baseline
-      previous = current.measure
+      outcomes = []
+      (started...@max_passes).each do |pass|
+        outcomes, current, measured = run_pass(files, current, previous, pass)
+        closing = settle_pass(files, outcomes, pass, measured, previous, seen)
+        return closing if closing
+
+        previous = measured
+      end
+
+      report(files, outcomes, "safety limit #{@max_passes} reached without plateau", previous)
+    end
+
+    def prepare_repair(baseline)
+      previous = baseline.measure
       identities = previous.fetch(:identities)
       @expected_digests = @journal ? @journal.expected_identities(identities, @ledger) : identities.to_h
       @foreign_paths = @ledger.since(@first_receipt).receipts.select { |r| r.tool == "foreign_change" }.map(&:target).to_set
       observe_foreign(identities)
       started, @max_passes = @journal ? @journal.pass_budget(@max_passes) : [0, @max_passes]
-      seen = { previous => started }
-      (started...@max_passes).each do |pass|
-        @journal&.start_pass(pass + 1)
-        @architecture = previous.fetch(:architecture)
-        outcomes = repair_pass(files, current, pass)
-        @journal&.checkpoint("rescan", pass: pass + 1)
-        current = scan(files)
-        measured = current.measure
-        @captured.clear if @cosmetic_pass && measured != previous
-        observe_foreign(measured.fetch(:identities))
-        record_architecture("pass #{pass + 1}", measured.fetch(:architecture))
-        @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
-        if measured == previous
-          closing = close_plateau(files, outcomes, pass, measured)
-          return closing if closing
-        elsif seen.key?(measured)
-          return report(files, outcomes, "repair cycle: pass #{pass + 1} repeats state #{seen.fetch(measured)}", measured)
-        end
+      [previous, { previous => started }, started]
+    end
 
-        seen[measured] ||= pass + 1
-        previous = measured
+    def run_pass(files, current, previous, pass)
+      @journal&.start_pass(pass + 1)
+      @architecture = previous.fetch(:architecture)
+      outcomes = repair_pass(files, current, pass)
+      @journal&.checkpoint("rescan", pass: pass + 1)
+      current = scan(files)
+      measured = current.measure
+      @captured.clear if @cosmetic_pass && measured != previous
+      observe_foreign(measured.fetch(:identities))
+      record_architecture("pass #{pass + 1}", measured.fetch(:architecture))
+      @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
+      [outcomes, current, measured]
+    end
+
+    def settle_pass(files, outcomes, pass, measured, previous, seen)
+      if measured == previous
+        closing = close_plateau(files, outcomes, pass, measured)
+        return closing if closing
+      elsif seen.key?(measured)
+        return report(files, outcomes, "repair cycle: pass #{pass + 1} repeats state #{seen.fetch(measured)}", measured)
       end
 
-      report(files, outcomes, "safety limit #{@max_passes} reached without plateau", previous)
+      seen[measured] ||= pass + 1
+      nil
     end
 
     # Every revision shares the original pass budget. Do not poll the
@@ -584,6 +620,18 @@ module Master
     def ask(chunk, scan)
       require_current_constitution
       findings = scan.findings.select { |f| chunk.include?(f.path) }
+      task, pending = ask_task(chunk, findings)
+      first = @ledger.receipts.size
+      outcome = @agent.call.run(task, scope: chunk.join(" "), visual_scope: chunk, detector_laws: scan.detector_laws.slice(*chunk))
+      evidence = @ledger.since(first)
+      observe_foreign(Scan.new(chunk, root: @root).measure.fetch(:identities))
+      conflicts = chunk.select { |path| @foreign_paths.include?(path) }
+      return result("INCONCLUSIVE", "preserved foreign source changes: #{conflicts.join(', ')}") if conflicts.any?
+
+      ask_settle(chunk, findings, outcome, evidence, pending)
+    end
+
+    def ask_task(chunk, findings)
       # Keep the governing prefix identical across owners for native prompt caches.
       task = "/fix\n#{EXHAUSTIVE}\nCurrent law evidence guide (requirements, not proof):\n#{@constitution.evidence_prompt}\n" \
              "scope files (touch each, whole file):\n#{chunk.map { |p| "- #{p}" }.join("\n")}\n" \
@@ -598,13 +646,10 @@ module Master
       task += test_feedback_context
       task += candidate_context(chunk)
       task += Council.revision_prompt(@council_feedback.fetch(:votes)) if @council_feedback
-      first = @ledger.receipts.size
-      outcome = @agent.call.run(task, scope: chunk.join(" "), visual_scope: chunk, detector_laws: scan.detector_laws.slice(*chunk))
-      evidence = @ledger.since(first)
-      observe_foreign(Scan.new(chunk, root: @root).measure.fetch(:identities))
-      conflicts = chunk.select { |path| @foreign_paths.include?(path) }
-      return result("INCONCLUSIVE", "preserved foreign source changes: #{conflicts.join(', ')}") if conflicts.any?
+      [task, pending]
+    end
 
+    def ask_settle(chunk, findings, outcome, evidence, pending)
       outcome = review_coverage(chunk, outcome, evidence)
       outcome = review_findings(chunk, findings, outcome, evidence)
       @ledger.record_integration_review(pending, outcome.reply) if outcome.status == "PASS"

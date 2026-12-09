@@ -26,28 +26,45 @@ class TestReceiptSchema < Minitest::Test
       path = File.join(dir, "receipts.jsonl")
       target = File.join(dir, "unrelated")
       File.write(target, "private original", perm: 0o600)
-      File.symlink(target, path)
-      assert_raises(SystemCallError) { Master::Ledger.new(dir: dir, resume: true) }
-      ledger = Master::Ledger.new(dir: dir)
-      assert_raises(SystemCallError) { ledger.record(tool: "read", target: "a.rb", ok: true) }
-      assert_empty ledger.receipts
-      assert_equal "private original", File.read(target)
-      File.unlink(path)
-      File.link(target, path)
-      assert_raises(ArgumentError) { Master::Ledger.new(dir: dir, resume: true) }
-      assert_raises(ArgumentError) { ledger.record(tool: "read", target: "a.rb", ok: true) }
-      File.unlink(path)
-      File.write(path, "", perm: 0o644)
-      assert_raises(ArgumentError) { Master::Ledger.new(dir: dir, resume: true) }
-      assert_raises(ArgumentError) { ledger.record(tool: "read", target: "a.rb", ok: true) }
-      assert_empty File.read(path)
-      File.unlink(path)
-      File.mkfifo(path)
-      assert_raises(ArgumentError) { Master::Ledger.new(dir: dir, resume: true) }
-      File.unlink(path)
+      ledger = assert_symlink_refused(dir, path, target)
+      assert_hardlink_refused(dir, path, target, ledger)
+      assert_permissive_refused(dir, path, ledger)
+      assert_fifo_refused(dir, path)
       File.chmod(0o755, dir)
       assert_raises(ArgumentError) { Master::Ledger.new(dir: dir) }
     end
+  end
+
+  def assert_symlink_refused(dir, path, target)
+    File.symlink(target, path)
+    assert_raises(SystemCallError) { Master::Ledger.new(dir: dir, resume: true) }
+    ledger = Master::Ledger.new(dir: dir)
+    assert_raises(SystemCallError) { ledger.record(tool: "read", target: "a.rb", ok: true) }
+    assert_empty ledger.receipts
+    assert_equal "private original", File.read(target)
+    File.unlink(path)
+    ledger
+  end
+
+  def assert_hardlink_refused(dir, path, target, ledger)
+    File.link(target, path)
+    assert_raises(ArgumentError) { Master::Ledger.new(dir: dir, resume: true) }
+    assert_raises(ArgumentError) { ledger.record(tool: "read", target: "a.rb", ok: true) }
+    File.unlink(path)
+  end
+
+  def assert_permissive_refused(dir, path, ledger)
+    File.write(path, "", perm: 0o644)
+    assert_raises(ArgumentError) { Master::Ledger.new(dir: dir, resume: true) }
+    assert_raises(ArgumentError) { ledger.record(tool: "read", target: "a.rb", ok: true) }
+    assert_empty File.read(path)
+    File.unlink(path)
+  end
+
+  def assert_fifo_refused(dir, path)
+    File.mkfifo(path)
+    assert_raises(ArgumentError) { Master::Ledger.new(dir: dir, resume: true) }
+    File.unlink(path)
   end
 
   def test_untrusted_run_does_not_become_test_evidence

@@ -105,16 +105,25 @@ class TestBrowser < Minitest::Test
   def test_compare_reuses_original_response_and_preserves_static_evidence
     require_parser
     page = html("<main>Static</main>")
+    replay = compare_replay(page)
+    Master::BrowserReplay.stub(:new, replay) do
+      result = browse(["https://example.org/", "--engine", "compare", "--select", "main"], responses: [page])
+      assert_equal "INCONCLUSIVE", result.status
+    end
+    assert_compare_evidence(JSON.parse(@io.string).fetch("pages").first)
+    assert_compare_failure(page)
+  end
+
+  def compare_replay(page)
     replay = Object.new
     replay.define_singleton_method(:render) do |uri, response|
       raise "unexpected source" unless uri.to_s == "https://example.org/" && response.equal?(page)
       { html: "<main>Dynamic</main>", version: "fixture" }
     end
-    Master::BrowserReplay.stub(:new, replay) do
-      result = browse(["https://example.org/", "--engine", "compare", "--select", "main"], responses: [page])
-      assert_equal "INCONCLUSIVE", result.status
-    end
-    evidence = JSON.parse(@io.string).fetch("pages").first
+    replay
+  end
+
+  def assert_compare_evidence(evidence)
     assert_equal ["https://example.org/"], @seen
     assert_equal ["Static"], evidence.fetch("matches")
     comparison = evidence.fetch("comparison")
@@ -122,10 +131,13 @@ class TestBrowser < Minitest::Test
     assert_equal evidence.fetch("sha256"), comparison.fetch("sha256")
     refute comparison.fetch("matches_equal")
     assert_operator comparison.fetch("observe_ms"), :>=, 0
+  end
 
+  def assert_compare_failure(page)
+    replay = Object.new
+    replay.define_singleton_method(:render) { |*| raise IOError, "fixture failure" }
     @io.truncate(0)
     @io.rewind
-    replay.define_singleton_method(:render) { |*| raise IOError, "fixture failure" }
     Master::BrowserReplay.stub(:new, replay) do
       assert_equal "INCONCLUSIVE", browse(["https://example.org/", "--engine", "compare"], responses: [page]).status
     end
@@ -146,10 +158,24 @@ class TestBrowser < Minitest::Test
     require "webrick"
     uri = URI("https://example.org/start")
     page = html("<main>Original</main>")
-    resource = Net::HTTPOK.new("1.1", "200", "OK")
-    resource["Content-Type"] = "application/javascript"
-    resource.define_singleton_method(:body) { "document.title = 'fixture'" }
-    request = lambda do |target, outbound, **limits|
+    resource = javascript_response("document.title = 'fixture'")
+    replay = Master::BrowserReplay::Replay.new(uri, page, replay_request(resource))
+    begin
+      assert_replay_guards(replay)
+    ensure
+      replay.close
+    end
+  end
+
+  def javascript_response(body)
+    response = Net::HTTPOK.new("1.1", "200", "OK")
+    response["Content-Type"] = "application/javascript"
+    response.define_singleton_method(:body) { body }
+    response
+  end
+
+  def replay_request(resource)
+    lambda do |target, outbound, **limits|
       @seen << target.to_s
       assert_equal "GET", outbound.method
       assert_nil outbound["Cookie"]
@@ -157,20 +183,18 @@ class TestBrowser < Minitest::Test
       assert_operator limits.fetch(:max_bytes), :<=, 1_000_000
       resource
     end
-    replay = Master::BrowserReplay::Replay.new(uri, page, request)
-    begin
-      local = URI(replay.arguments.fetch(1))
-      http = Net::HTTP.new(local.host, local.port, nil)
-      assert_equal "200", http.get("/start").code
-      assert_equal "200", http.get("/script.js?x=1", "Cookie" => "secret", "Authorization" => "Bearer ignored").code
-      assert_equal "403", http.post("/script.js", "no").code
-      assert_equal "403", http.get("/script.js", "Host" => "other.example").code
-      assert_equal "403", http.get("/other", "Sec-Fetch-Dest" => "document").code
-      assert_equal ["https://example.org/script.js?x=1"], @seen
-      assert_equal 3, replay.refused
-    ensure
-      replay.close
-    end
+  end
+
+  def assert_replay_guards(replay)
+    local = URI(replay.arguments.fetch(1))
+    http = Net::HTTP.new(local.host, local.port, nil)
+    assert_equal "200", http.get("/start").code
+    assert_equal "200", http.get("/script.js?x=1", "Cookie" => "secret", "Authorization" => "Bearer ignored").code
+    assert_equal "403", http.post("/script.js", "no").code
+    assert_equal "403", http.get("/script.js", "Host" => "other.example").code
+    assert_equal "403", http.get("/other", "Sec-Fetch-Dest" => "document").code
+    assert_equal ["https://example.org/script.js?x=1"], @seen
+    assert_equal 3, replay.refused
   end
 
   def test_refuses_production_and_invalid_urls_before_parser_or_network

@@ -42,10 +42,19 @@ module Master
 
     def run(task, scope:, visual_scope: [], detector_laws: {})
       first_receipt = begin_turn(visual_scope, detector_laws)
-      review_requested = nil
       failures = Hash.new(0)
       observations = {}
       @history << { role: :user, text: task + review_seed_context }
+      run_steps(scope, first_receipt, nil, failures, observations)
+    rescue Provider::Error => e
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
+    ensure
+      record_turn(first_receipt, scope)
+    end
+
+    private
+
+    def run_steps(scope, first_receipt, review_requested, failures, observations)
       @max_steps.times do
         reply = next_reply
         unless reply[:calls].empty?
@@ -63,17 +72,15 @@ module Master
         return Verdict.judge(reply[:text], @ledger.since(first_receipt), scope: scope)
       end
       Result.new(status: "INCONCLUSIVE", reason: "stopped at the #{@max_steps}-step limit without a final status", reply: "")
-    rescue Provider::Error => e
-      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
-    ensure
-      record_law_coverage(scope, first_receipt) if @indexed_prompt && first_receipt
-      if first_receipt && @context_saved.positive?
-        @ledger.record(tool: "context_reuse", target: scope, ok: true,
-                       output: JSON.generate(identical_observations: @context_reused, duplicate_bytes_avoided: @context_saved))
-      end
     end
 
-    private
+    def record_turn(first_receipt, scope)
+      record_law_coverage(scope, first_receipt) if @indexed_prompt && first_receipt
+      return unless first_receipt && @context_saved.positive?
+
+      @ledger.record(tool: "context_reuse", target: scope, ok: true,
+                     output: JSON.generate(identical_observations: @context_reused, duplicate_bytes_avoided: @context_saved))
+    end
 
     def begin_turn(visual_scope, detector_laws)
       @visual_scope = visual_scope

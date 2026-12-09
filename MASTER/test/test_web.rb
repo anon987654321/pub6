@@ -464,10 +464,24 @@ class TestWeb < Minitest::Test
       calls << JSON.parse(body)
       { "status" => "PASS", "reason" => "remote reply", "reply" => "Hello" }
     end)
+    install_public_upstream(upstream, env)
+    assert_upstream_rejections
+    assert_upstream_routes(calls)
+    File.write(path, "#{@token}\n")
+    assert_raises(ArgumentError) do
+      Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                      public_origin: "https://ai.brgen.no", env: env)
+    end
+  end
+
+  def install_public_upstream(upstream, env)
     Master::WebUpstream.stub(:new, upstream) do
       @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
                              public_origin: "https://ai.brgen.no", env: env)
     end
+  end
+
+  def assert_upstream_rejections
     headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
     assert_equal 401, request(text: "hello", **headers, authorization: "Bearer wrong").status
     assert_equal 400, request(text: "hello", **headers, session: "bad").status
@@ -475,14 +489,13 @@ class TestWeb < Minitest::Test
     assert_equal 403, request(text: "hello", session: "c" * 32, **headers, "x-master-upstream" => "1").status
     assert_equal "REFUSED", JSON.parse(request(text: "/fix MASTER", **headers).body).fetch("status")
     assert_includes JSON.parse(request(**headers).body).fetch("output"), "availability unverified"
+  end
+
+  def assert_upstream_routes(calls)
+    headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
     assert_empty calls
     assert_equal "Hello", JSON.parse(request(text: "hello", session: "c" * 32, **headers).body).fetch("reply")
     assert_equal [{ "text" => "hello", "session" => "c" * 32 }], calls
-    File.write(path, "#{@token}\n")
-    assert_raises(ArgumentError) do
-      Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
-                      public_origin: "https://ai.brgen.no", env: env)
-    end
   end
 
   def test_browser_rejects_remote_provider_configuration
