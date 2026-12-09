@@ -39,11 +39,10 @@ class Takeaway::OrdersController < Takeaway::BaseController
     end
 
     @order = @restaurant.orders.build(order_params.merge(user: Current.user))
-    item_params.each do |item_id, qty|
-      next unless qty.to_i > 0
-      item = @restaurant.menu_items.available.find_by(id: item_id)
-      next unless item
-      @order.order_items.build(menu_item: item, quantity: qty.to_i, unit_price_cents: item.price_cents)
+    unless build_requested_items
+      @order.errors.add(:base, t("takeaway.basket_changed"))
+      @menu_items = @restaurant.menu_items.available
+      return render :new, status: :unprocessable_entity
     end
     saved = ActiveRecord::Base.transaction do
       @order.save ? @order.calculate_totals! && true : false
@@ -163,5 +162,34 @@ class Takeaway::OrdersController < Takeaway::BaseController
     params.require(:takeaway_order)
           .permit(:delivery_address, :special_instructions, :tip_kroner, :tip_cents, :scheduled_for)
   end
-  def item_params = params.dig(:takeaway_order, :items) || {}
+  # Never silently replace a diner's intended order with a smaller ticket.
+  # The same rule will protect priced options when the item sheet is restored.
+  def build_requested_items
+    submitted = params.dig(:takeaway_order, :items)
+    return true if submitted.nil?
+    return false unless submitted.is_a?(ActionController::Parameters)
+
+    valid = true
+    submitted.each do |item_id, raw_quantity|
+      if raw_quantity.is_a?(String) && raw_quantity.empty?
+        next
+      end
+
+      quantity = raw_quantity.to_s
+      unless quantity.match?(/\A[0-9]+\z/) && quantity.length <= 9
+        valid = false
+        next
+      end
+      count = quantity.to_i
+      next if count.zero?
+
+      item = @restaurant.menu_items.available.find_by(id: item_id)
+      unless item
+        valid = false
+        next
+      end
+      @order.order_items.build(menu_item: item, quantity: count, unit_price_cents: item.price_cents)
+    end
+    valid
+  end
 end
