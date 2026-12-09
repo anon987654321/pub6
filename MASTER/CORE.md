@@ -6,8 +6,8 @@
 - [STUDIO](../STUDIO/README.md): music, photography and film.
 - [BIZ](../BIZ/README.md): plans, proposals and documents.
 
-[constitution.yml](constitution.yml) governs; [laws.yml](laws.yml)
-holds full statements for some of its laws. Runtime and behavioral proof live in bin/, lib/
+[constitution.yml](constitution.yml) alone governs, including its elaborations.
+[laws.yml](laws.yml) is a generated reading view. Runtime and behavioral proof live in bin/, lib/
 and test/. contracts/ owns cross-tree interfaces.
 [DIGEST.md](DIGEST.md) is the generated law index for constrained contexts.
 

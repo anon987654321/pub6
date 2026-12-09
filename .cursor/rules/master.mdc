@@ -6,14 +6,13 @@ alwaysApply: true
 <!-- MASTER generated: begin -->
 # MASTER constitutional entry
 
-Before any work, read `MASTER/constitution.yml` and the applicable full laws in
-`MASTER/laws.yml`, relative to the repository root. Apply them automatically
-to this session and its delegates.
+Before any work, read `MASTER/constitution.yml`, including applicable
+elaborations. Apply it automatically to this session and its delegates.
 The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.5.0; Git blob ac944dce5d49da7f8fe95ec274ed012b471e7ff3; governing SHA-256 fd3d328d66c2106a022a5416942a17ea2d1526520c4a1e195892c0b717f1ee4b.
+Source: constitution v1.6.0; Git blob d69c9f6cf5fff25a4f01f26e6a70e64908e3029c; governing SHA-256 023ed8f3023153a2e22bd95b6a10c8ffac417a523a09035e2bbfba230e7bc4e0.
 
 Read MASTER/CORE.md from the repository root. Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, TRUTHFUL_STATUS, NO_TRUNCATION, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 

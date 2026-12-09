@@ -6,9 +6,10 @@ require "fileutils"
 require "date"
 
 module Master
-  # constitution.yml is the spine; laws.yml holds full statements for some of its laws.
+  # One governing source, with derived compact and full reading views.
   class Constitution
     PATH = File.join(ROOT, "constitution.yml")
+    LAW_PROJECTION = "MASTER/laws.yml"
     LAWS_PATH = File.join(ROOT, "laws.yml")
     LAW_ID = /\A[A-Z][A-Z0-9_]*\z/
     SPOKEN_NAMES = {
@@ -52,9 +53,8 @@ module Master
     ENTRY_HEADER = <<~MARKDOWN
       # MASTER constitutional entry
 
-      Before any work, read `MASTER/constitution.yml` and the applicable full laws in
-      `MASTER/laws.yml`, relative to the repository root. Apply them automatically
-      to this session and its delegates.
+      Before any work, read `MASTER/constitution.yml`, including applicable
+      elaborations. Apply it automatically to this session and its delegates.
       The excerpt below is generated from the constitution; the complete source wins.
       Follow relevant tree-local contracts. Keep repository content local unless
       explicitly authorized. Never run heavy repair or validation on vm23.
@@ -67,15 +67,14 @@ module Master
       End your final reply with one line: status: PASS, FAIL, INCONCLUSIVE or REFUSED.
     NOTE
 
-    LAWS_BANNER = <<~NOTE
-      # LAW CORPUS (governing)
-      # These statements elaborate current laws. The constitution wins on conflict.
-    NOTE
-
     attr_reader :text, :data
 
     def self.load(path = PATH)
-      new(File.read(path, encoding: "UTF-8")).tap(&:validate_references!)
+      new(File.read(path, encoding: "UTF-8")).tap do |snapshot|
+        raise ArgumentError, "missing constitutional elaborations" unless snapshot.data["elaborations"].is_a?(Hash)
+
+        snapshot.validate_references!
+      end
     end
 
     def initialize(text)
@@ -219,7 +218,25 @@ module Master
 
     def laws_path = LAWS_PATH
 
-    def laws_text = "#{LAWS_BANNER}\n#{reference_source}"
+    def laws_text = reference_source
+
+    def spine_text
+      range = elaboration_range
+      return text unless range
+
+      lines = text.lines
+      lines.slice!(range)
+      lines.join
+    end
+
+    def elaboration_range
+      key, value = @document.root.children.each_slice(2).find { |entry, _| entry.value == "elaborations" }
+      return unless key
+
+      finish = value.end_line + (value.end_column.positive? ? 1 : 0)
+      key.start_line...finish
+    end
+    private :elaboration_range
 
     # Index the corpus statements by their actual YAML node ranges.
     # The full source bytes remain authoritative. Never silently omit an entry.
@@ -251,9 +268,11 @@ module Master
     end
 
     def reference_source
-      @reference_source ||= File.read(laws_path, encoding: "UTF-8").freeze
-    rescue Errno::ENOENT
-      raise ArgumentError, "law corpus missing: #{laws_path}"
+      @reference_source ||= begin
+        range = elaboration_range
+        body = range ? text.lines[range].join.sub(/\Aelaborations:/, "statements:") : "statements: {}\n"
+        ("# Generated from constitution.yml. Do not edit; not a separate authority.\n" + body).freeze
+      end
     end
 
     # Validate complete governing snapshots at load; .new also supports partial
@@ -268,7 +287,7 @@ module Master
       reference_entries
       allowed = law_ids | data.fetch("status", {}).fetch("values", []) |
                 data.dig("principles", "transformations", "order").to_a | FOREIGN_ID_NAMESPACES
-      stray = { "constitution.yml" => text, "laws.yml" => reference_source }.flat_map do |label, source|
+      stray = { "constitution.yml" => text }.flat_map do |label, source|
         source.lines.each_with_index.flat_map do |line, index|
           next [] if line.lstrip.start_with?("#")
 
@@ -330,7 +349,7 @@ module Master
       raise ArgumentError, "unknown law #{id}" unless law_ids.include?(id)
 
       depth = reference_entries[id]
-      ["# Constitution\n#{law_excerpt(id)}\n", depth && "# #{File.basename(laws_path)}: full statement\n#{depth}"].compact.join("\n")
+      ["# Constitution\n#{law_excerpt(id)}\n", depth && "# Constitution elaboration: full statement\n#{depth}"].compact.join("\n")
     end
 
     def search_laws(term)
@@ -341,6 +360,7 @@ module Master
     end
 
     def agent_contract(path, existing: "")
+      return reference_source if path == LAW_PROJECTION
       return digest_contract if path == DIGEST_PATH
 
       header = path == ".cursor/rules/master.mdc" ? CURSOR_HEADER : ""
@@ -386,14 +406,14 @@ module Master
     end
 
     def contract_errors(read:)
-      ENTRY_PATHS.reject do |path|
+      (ENTRY_PATHS + [LAW_PROJECTION]).reject do |path|
         content = read.call(path)
         content && content == agent_contract(path, existing: content)
       end
     end
 
     def write_contracts(root)
-      ENTRY_PATHS.each do |path|
+      (ENTRY_PATHS + [LAW_PROJECTION]).each do |path|
         file = File.join(root, path)
         existing = File.file?(file) ? File.read(file, encoding: "UTF-8") : ""
         expected = agent_contract(path, existing: existing)
@@ -442,12 +462,8 @@ module Master
         content.lines.first.to_s.match?(/\A#!.*\bbash\b/)
     end
 
-    # Bind evidence to both governing sources.
-    def snapshot_digest
-      @snapshot_digest ||= Digest::SHA256.hexdigest(
-        Digest::SHA256.hexdigest(text) + Digest::SHA256.hexdigest(reference_source)
-      ).freeze
-    end
+    # Bind every law receipt and projection to the sole governing source.
+    def snapshot_digest = @snapshot_digest ||= Digest::SHA256.hexdigest(text).freeze
 
     def law_retrieval_ids(receipts)
       receipts.filter_map do |receipt|
@@ -527,7 +543,7 @@ module Master
       key = [full, runtime]
       return @prompts.fetch(key) if @prompts.key?(key)
 
-      body = full ? "#{text}\n---\n#{laws_text}" : text
+      body = full ? text : spine_text
       revision = "#{body}\n---\nConstitution revision: #{version} sha #{digest}. Apply it to every turn and delegate.\n"
       @prompts[key] = (runtime ? revision + RUNTIME_NOTE : revision).freeze
     end

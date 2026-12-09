@@ -1,11 +1,4 @@
-# MASTER law corpus: full statements for current constitution laws.
-# The constitution governs; an id without an entry here is complete there.
-# Retired pub5 statements live in Git history (MASTER/REFERENCE.yml before 1.4.0).
-provenance:
-  repository: anon987654321/pub5
-  revision: e287745b75da24922963820cc274b4edb751414d
-  path: MASTER/data/laws.yml
-  blob: 10a1b49f71bf2404ffe7a824b1b02416ab38213b
+# Generated from constitution.yml. Do not edit; not a separate authority.
 statements:
   PRESERVE_FIRST:
     parent: STEWARDSHIP

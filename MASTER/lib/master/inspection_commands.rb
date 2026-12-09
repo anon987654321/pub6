@@ -265,7 +265,7 @@ module Master
 
     def law_audit(constitution)
       audit = constitution.law_audit
-      Log.out("law", "#{audit.size} laws; #{audit.count { |_, row| row.fetch(:depth) }} with full statements in laws.yml", io: @io)
+      Log.out("law", "#{audit.size} laws; #{audit.count { |_, row| row.fetch(:depth) }} with constitutional elaborations", io: @io)
       Log.out("law", "#{audit.count { |_, row| row.fetch(:detectors).any? }} laws have registered narrow detectors; not full-law proof", io: @io)
       audit.each do |id, row|
         names = row.fetch(:detectors)

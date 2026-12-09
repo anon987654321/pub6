@@ -224,7 +224,7 @@ class TestConstitution < Minitest::Test
     current = Master::Constitution.load
     newer = Master::Constitution.new(current.text + "\n# source revision changed\n")
     errors = newer.contract_errors(read: ->(path) { current.agent_contract(path) })
-    assert_equal Master::Constitution::ENTRY_PATHS, errors
+    assert_equal Master::Constitution::ENTRY_PATHS + [Master::Constitution::LAW_PROJECTION], errors
   end
 
   def test_photographic_and_motion_lineages_are_active
@@ -325,12 +325,10 @@ class TestConstitution < Minitest::Test
 
   def test_corpus_only_changes_invalidate_projections
     current = Master::Constitution.load
-    newer = Master::Constitution.new(current.text)
-    changed_corpus = current.reference_source + "\n# corpus revision changed\n"
-    newer.define_singleton_method(:reference_source) { changed_corpus }
-    assert_equal current.source_blob, newer.source_blob
+    newer = Master::Constitution.new(current.text + "\n# elaboration revision changed\n")
+    refute_equal current.source_blob, newer.source_blob
     errors = newer.contract_errors(read: ->(path) { current.agent_contract(path) })
-    assert_equal Master::Constitution::ENTRY_PATHS, errors
+    assert_equal Master::Constitution::ENTRY_PATHS + [Master::Constitution::LAW_PROJECTION], errors
   end
 
   def test_law_ids_are_upper_snake
@@ -368,15 +366,16 @@ class TestConstitution < Minitest::Test
 
   def test_default_system_prompt_is_constitution_only
     prompt = Master::Constitution.load.system_prompt
-    assert prompt.start_with?(Master::Constitution.load.text)
-    refute_includes prompt, "LAW CORPUS (governing)"
+    assert prompt.start_with?(Master::Constitution.load.spine_text)
+    refute_includes prompt, "\nelaborations:\n"
   end
 
   def test_full_system_prompt_includes_law_corpus_when_present
     prompt = Master::Constitution.load.system_prompt(full: true)
     assert prompt.start_with?(Master::Constitution.load.text)
-    assert_includes prompt, "LAW CORPUS (governing)"
-    assert_includes prompt, File.read(Master::Constitution.load.laws_path, encoding: "UTF-8")
+    assert_includes prompt, "\nelaborations:\n"
+    refute_includes prompt, "# Generated from constitution.yml."
+    assert_equal 1, prompt.scan(/^elaborations:$/).size
   end
 
   def test_craft_sources_reference_existing_laws

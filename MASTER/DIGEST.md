@@ -6,7 +6,7 @@ source wins. This is a bounded view, not a system prompt. Consult the
 full text and `ruby MASTER/bin/master law <ID>` before deciding or
 changing anything.
 
-Source: constitution v1.5.0; Git blob ac944dce5d49da7f8fe95ec274ed012b471e7ff3; governing SHA-256 fd3d328d66c2106a022a5416942a17ea2d1526520c4a1e195892c0b717f1ee4b.
+Source: constitution v1.6.0; Git blob d69c9f6cf5fff25a4f01f26e6a70e64908e3029c; governing SHA-256 023ed8f3023153a2e22bd95b6a10c8ffac417a523a09035e2bbfba230e7bc4e0.
 
 - PRESERVE_FIRST: Preserve behaviour, data, contracts and operator intent.
 - PRODUCTION_RESOURCE_STEWARDSHIP: Production hosts serve users, not development workflows.

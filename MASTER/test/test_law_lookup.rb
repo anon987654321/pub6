@@ -19,22 +19,26 @@ class TestLawLookup < Minitest::Test
     assert_empty expected.keys - @constitution.law_ids, "the corpus names only current laws"
   end
 
+  def test_projection_drift_cannot_change_governing_laws
+    read = File.method(:read)
+    File.stub(:read, ->(path, **options) { path == Master::Constitution::LAWS_PATH ? flunk("projection used as law") : read.call(path, **options) }) do
+      assert_equal @constitution.snapshot_digest, Master::Constitution.load.snapshot_digest
+    end
+  end
+
   def test_lookup_joins_constitution_and_full_statement
     result = @constitution.lookup_law("DMESG_TRANSCRIPT")
     assert_includes result, @constitution.law_excerpt("DMESG_TRANSCRIPT")
     assert_includes result, @constitution.reference_entries.fetch("DMESG_TRANSCRIPT")
-    assert_includes result, "laws.yml: full statement"
+    assert_includes result, "Constitution elaboration: full statement"
     refute_includes @constitution.lookup_law("SHARED_MAIN"), "full statement"
     assert_raises(ArgumentError) { @constitution.lookup_law("NONEXISTENT_LAW") }
   end
 
   def test_corpus_rejects_retired_laws
-    read = File.method(:read)
-    invalid = "statements:\n  RETIRED_LAW:\n    statement: gone\n"
-    File.stub(:read, ->(path, **options) { path == Master::Constitution::LAWS_PATH ? invalid : read.call(path, **options) }) do
-      error = assert_raises(ArgumentError) { Master::Constitution.load }
-      assert_includes error.message, "RETIRED_LAW"
-    end
+    invalid = @constitution.text + "\n  RETIRED_LAW:\n    statement: gone\n"
+    error = assert_raises(ArgumentError) { Master::Constitution.new(invalid).validate_references! }
+    assert_includes error.message, "RETIRED_LAW"
   end
 
   def test_search_is_complete_literal_and_has_no_implicit_limit
