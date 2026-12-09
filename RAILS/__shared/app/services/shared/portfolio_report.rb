@@ -15,8 +15,10 @@ module Shared
       @funnel = funnel
     end
 
+    # One fact per line, "unit: fact", never padded into columns
+    # (DMESG_TRANSCRIPT): rake billing:report prints them as they are.
     def lines(today:)
-      [*plan_lines, "", *funnel_lines, "", *bet_lines(today)]
+      [*plan_lines, *funnel_lines, *bet_lines(today)]
     end
 
     def paying_subscribers(plans) = entitling(plans).count
@@ -36,7 +38,7 @@ module Shared
     def monthly(plan) = plan.interval == "year" ? plan.amount / 12 : plan.amount
 
     def plan_lines
-      header = "plans since #{@since.to_date} (subscribers, mrr, new, cancelled)"
+      header = "plans: since #{@since.to_date}"
       [header, *Shared::BillingPlan.for_app(@app).map { |plan| plan_line(plan) }]
     end
 
@@ -44,8 +46,8 @@ module Shared
       keys = [plan.key]
       started = @rows.where(plan_key: keys, created_at: @since..).count
       cancelled = @rows.where(plan_key: keys, status: "canceled", updated_at: @since..).count
-      format("  %-28s %6d %10s %5d %5d", plan.key, paying_subscribers(keys), money(mrr(keys), plan.currency),
-             started, cancelled)
+      "plan: #{plan.key} subscribers #{paying_subscribers(keys)} mrr #{money(mrr(keys), plan.currency)} " \
+        "new #{started} cancelled #{cancelled}"
     end
 
     # Each step with its share of the one before it.
@@ -54,19 +56,19 @@ module Shared
 
       previous = nil
       steps = @funnel.map do |label, count|
-        rate = previous&.positive? ? format("  %5.1f%%", count * 100.0 / previous) : ""
+        rate = previous&.positive? ? format(" %.1f%%", count * 100.0 / previous) : ""
         previous = count
-        format("  %-28s %8d%s", label, count, rate)
+        "funnel: #{label} #{count}#{rate}"
       end
-      ["funnel since #{@since.to_date}", *steps]
+      ["funnel: since #{@since.to_date}", *steps]
     end
 
     def bet_lines(today)
       bets = Shared::PortfolioBet.for_app(@app)
       return ["bets: none for #{@app}"] if bets.empty?
 
-      rows = bets.map { |bet| "  #{bet.summary(public_send(bet.metric, bet.plans), today:)}" }
-      ["bets (kill below the threshold at day #{bets.first.window_days})", *rows]
+      rows = bets.map { |bet| "bet: #{bet.summary(public_send(bet.metric, bet.plans), today:)}" }
+      ["bets: kill below the threshold at day #{bets.first.window_days}", *rows]
     end
 
     def money(minor, currency) = format("%.2f %s", minor / 100.0, currency)

@@ -6,9 +6,7 @@ module Shared
     # request slow, so the round trips happen in Shared::WebPushJob.
     def push_to(user, title:, body: "", url: "/", conversation_id: nil)
       return unless Shared::Vapid.configured?
-      return unless user.respond_to?(:push_subscriptions)
-      return if user.respond_to?(:deleted_at) && user.deleted_at.present?
-      return if user.respond_to?(:deletion_scheduled_at) && user.deletion_scheduled_at.present?
+      return unless pushable?(user)
 
       arguments = { title:, body:, url: }
       arguments[:conversation_id] = conversation_id if conversation_id
@@ -25,47 +23,53 @@ module Shared
     def deliver_now(user, title:, body: "", url: "/", tag: nil, conversation_id: nil)
       vapid = Rails.application.config.x.vapid
       return if vapid.blank?
-      return unless user.respond_to?(:push_subscriptions)
+      return unless pushable?(user)
       return if user.respond_to?(:guest?) && user.guest?
-      return if user.respond_to?(:deleted_at) && user.deleted_at.present?
-      return if user.respond_to?(:deletion_scheduled_at) && user.deletion_scheduled_at.present?
 
       payload = JSON.generate({ title:, body:, url:, tag: }.compact)
+      user.push_subscriptions.each { |sub| deliver_to(user, sub, payload, vapid, conversation_id:) }
+    end
 
-      user.push_subscriptions.each do |sub|
-        next if conversation_id && defined?(ChannelPresence) &&
+    # A person who can receive push at all: subscriptions exist, and the account
+    # is neither deleted nor scheduled for deletion.
+    def pushable?(user)
+      return false unless user.respond_to?(:push_subscriptions)
+      return false if user.respond_to?(:deleted_at) && user.deleted_at.present?
+
+      !(user.respond_to?(:deletion_scheduled_at) && user.deletion_scheduled_at.present?)
+    end
+
+    # One subscription. Everything inside, the presence check included, is
+    # rescued per row: one bad row never stops delivery to the rest.
+    def deliver_to(user, sub, payload, vapid, conversation_id: nil)
+      return if conversation_id && defined?(ChannelPresence) &&
                 ChannelPresence.push_device_active?(
                   conversation_id:, user_id: user.id, device_type: "web", device_id: sub.id
                 )
 
-        Webpush.payload_send(
-          message:  payload,
-          endpoint: sub.endpoint,
-          p256dh:   sub.p256dh,
-          auth:     sub.auth,
-          vapid:,
-          urgency:  "normal"
-        )
-      rescue Webpush::ExpiredSubscription, Webpush::InvalidSubscription
-        # The endpoint is gone for good; the row is what is wrong, so remove it.
-        sub.destroy
-      rescue Webpush::Unauthorized => e
-        # Not a dead subscription. The gem raises this on 401, 403 and FCM's
-        # UnauthorizedRegistration, each of which says our VAPID credentials are
-        # wrong, so it fails identically for every row. Destroying on it would
-        # unsubscribe every browser on one bad key rotation, and a push
-        # subscription cannot be restored from our side. Raised so the failed
-        # job is visible.
-        Rails.logger&.error("[push] unauthorized - check config.x.vapid, not the subscription: #{e.message.to_s[0, 120]}")
-        raise
-      rescue StandardError => e
-        # A timeout or a 5xx from a push service is that service's bad day, not
-        # this subscription's. Left in place, logged, and retried the next time
-        # somebody writes to this person.
-        Rails.logger&.warn("[push] #{e.class}: #{e.message.to_s[0, 120]}")
-      end
+      Webpush.payload_send(
+        message: payload, endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth,
+        vapid:, urgency: "normal"
+      )
+    rescue Webpush::ExpiredSubscription, Webpush::InvalidSubscription
+      # The endpoint is gone for good; the row is what is wrong, so remove it.
+      sub.destroy
+    rescue Webpush::Unauthorized => e
+      # Not a dead subscription. The gem raises this on 401, 403 and FCM's
+      # UnauthorizedRegistration, each of which says our VAPID credentials are
+      # wrong, so it fails identically for every row. Destroying on it would
+      # unsubscribe every browser on one bad key rotation, and a push
+      # subscription cannot be restored from our side. Raised so the failed
+      # job is visible.
+      Rails.logger&.error("[push] unauthorized - check config.x.vapid, not the subscription: #{e.message.to_s[0, 120]}")
+      raise
+    rescue StandardError => e
+      # A timeout or a 5xx from a push service is that service's bad day, not
+      # this subscription's. Left in place, logged, and retried the next time
+      # somebody writes to this person.
+      Rails.logger&.warn("[push] #{e.class}: #{e.message.to_s[0, 120]}")
     end
 
-    module_function :push_to, :deliver_now
+    module_function :push_to, :deliver_now, :pushable?, :deliver_to
   end
 end

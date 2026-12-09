@@ -18,8 +18,9 @@ module Shared
       active = reaction.nil?
       active ? klass.create!(user:, reactable:, kind:) : reaction.destroy!
 
-      Shared::EventEmitter.call("shared.reaction.toggled", user_id: user.id, target: target_label, kind:,
-active:) if defined?(Shared::EventEmitter)
+      if defined?(Shared::EventEmitter)
+        Shared::EventEmitter.call("shared.reaction.toggled", user_id: user.id, target: target_label, kind:, active:)
+      end
       active
     end
 

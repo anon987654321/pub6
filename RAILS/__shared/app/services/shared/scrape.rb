@@ -24,76 +24,78 @@ module Shared
       raise ArgumentError, "scrape requires a public HTTP(S) URL" unless public_http_url?(url)
       raise LoadError, "gem install ferrum — required for Scrape.call" unless defined?(Ferrum::Browser)
 
-      pins = {}
       root_host = URI.parse(url).hostname.downcase.delete_suffix(".")
-      pins[root_host] = pinned_public_address!(root_host)
-      rounds = 0
-
-      loop do
-        rounds += 1
-        newly_pinned = []
-        overflow_hosts = []
-        browser = Ferrum::Browser.new(
-          headless: true, timeout: 30,
-          browser_options: {
-            "host-resolver-rules" => host_resolver_rules(pins),
-            "host-resolver-retry-attempts" => "0",
-            "no-proxy-server" => nil,
-          }
-        )
-        begin
-          # Chromium uses a fixed resolver table for this pass. The wildcard
-          # ^NOTFOUND rule makes an unpinned hostname fail closed instead of
-          # falling back to a fresh OS DNS lookup after Ruby approved it.
-          browser.network.intercept
-          browser.on(:request) do |request|
-            if safe_non_network_scheme?(request.url)
-              request.continue
-              next
-            end
-
-            uri = begin
-              URI.parse(request.url)
-            rescue URI::InvalidURIError
-              nil
-            end
-            host = uri&.hostname.to_s.downcase.delete_suffix(".")
-            if uri && public_browser_url?(uri) && pins.key?(host)
-              request.continue
-            elsif uri && public_browser_url?(uri) && !pins.key?(host) &&
-                  pins.length < MAX_PINNED_HOSTS
-              begin
-                pins[host] = pinned_public_address!(host)
-                newly_pinned << host
-              rescue StandardError
-                # Private, reserved or unresolvable request: abort it.
-              end
-              request.abort
-            else
-              overflow_hosts << host if uri && public_browser_url?(uri) && !pins.key?(host)
-              request.abort
-            end
-          end
-
-          begin
-            browser.go_to(url)
-          rescue StandardError
-            raise unless newly_pinned.any?
-          end
-          browser.network.wait_for_idle(timeout: 10)
-          raise ArgumentError, "scrape discovered more than #{MAX_PINNED_HOSTS} public hosts" unless overflow_hosts.empty?
-
-          if newly_pinned.empty?
-            html = browser.body
-            png = browser.screenshot(encoding: :binary, full: true)
-            return reason(url:, html:, png:, schema:, hint:)
-          end
-        ensure
-          browser.quit
-        end
-
-        raise ArgumentError, "scrape did not converge on a fixed DNS map after #{MAX_PIN_ROUNDS} passes" if rounds >= MAX_PIN_ROUNDS
+      pins = { root_host => pinned_public_address!(root_host) }
+      MAX_PIN_ROUNDS.times do
+        page = visit(url, pins)
+        return reason(url:, html: page[:html], png: page[:png], schema:, hint:) if page
       end
+      raise ArgumentError, "scrape did not converge on a fixed DNS map after #{MAX_PIN_ROUNDS} passes"
+    end
+
+    # One browser pass over a fixed resolver table. Returns the page's HTML and
+    # screenshot, or nil when the page reached public hosts not yet pinned:
+    # those are now in +pins+, and the next pass maps them too. The browser
+    # quits before the page is handed to the model.
+    def self.visit(url, pins)
+      newly_pinned = []
+      overflow_hosts = []
+      browser = Ferrum::Browser.new(
+        headless: true, timeout: 30,
+        browser_options: {
+          "host-resolver-rules" => host_resolver_rules(pins),
+          "host-resolver-retry-attempts" => "0",
+          "no-proxy-server" => nil,
+        }
+      )
+      begin
+        # Chromium uses a fixed resolver table for this pass. The wildcard
+        # ^NOTFOUND rule makes an unpinned hostname fail closed instead of
+        # falling back to a fresh OS DNS lookup after Ruby approved it.
+        browser.network.intercept
+        browser.on(:request) { |request| screen_request(request, pins, newly_pinned, overflow_hosts) }
+        begin
+          browser.go_to(url)
+        rescue StandardError
+          raise unless newly_pinned.any?
+        end
+        browser.network.wait_for_idle(timeout: 10)
+        raise ArgumentError, "scrape discovered more than #{MAX_PINNED_HOSTS} public hosts" unless overflow_hosts.empty?
+        return if newly_pinned.any?
+
+        { html: browser.body, png: browser.screenshot(encoding: :binary, full: true) }
+      ensure
+        browser.quit
+      end
+    end
+
+    # Every request the page makes in a pass. A pinned public host goes ahead.
+    # A new public host is resolved, pinned for the next pass if its address is
+    # public, and aborted for now. Everything else is aborted, and a public host
+    # past MAX_PINNED_HOSTS is remembered so the pass fails.
+    def self.screen_request(request, pins, newly_pinned, overflow_hosts)
+      return request.continue if safe_non_network_scheme?(request.url)
+
+      uri = begin
+        URI.parse(request.url)
+      rescue URI::InvalidURIError
+        nil
+      end
+      host = uri&.hostname.to_s.downcase.delete_suffix(".")
+      return request.continue if uri && public_browser_url?(uri) && pins.key?(host)
+      return request.abort unless uri && public_browser_url?(uri)
+
+      if pins.length < MAX_PINNED_HOSTS
+        begin
+          pins[host] = pinned_public_address!(host)
+          newly_pinned << host
+        rescue StandardError
+          # Private, reserved or unresolvable request: abort it.
+        end
+      else
+        overflow_hosts << host
+      end
+      request.abort
     end
 
     # A browser cannot use Net::HTTP#ipaddr. Instead, Chromium receives explicit

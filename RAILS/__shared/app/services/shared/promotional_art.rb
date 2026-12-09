@@ -45,21 +45,13 @@ module Shared
       config = @system.fetch("layouts").fetch(@layout)
       matte = @system.fetch("matte_backgrounds").fetch(@background)
       Result.new(
-        @layout,
-        @background,
-        matte,
-        @system.fetch("matte_inks").fetch(@background),
-        @products,
-        @headline,
-        @body,
-        @price,
-        @badge,
-        @cta,
-        image_prompt(config, matte),
-        Array(@system.dig("generation", "prompt_negative")),
-        config.fetch("safe_inset"),
-        config.fetch("copy_zone"),
-        config.fetch("product_zone")
+        layout: @layout, background: @background,
+        background_color: matte, background_ink: @system.fetch("matte_inks").fetch(@background),
+        product: @products, headline: @headline, body: @body, price: @price, badge: @badge, cta: @cta,
+        image_prompt: image_prompt(config, matte),
+        negative_prompt: Array(@system.dig("generation", "prompt_negative")),
+        safe_inset: config.fetch("safe_inset"), copy_zone: config.fetch("copy_zone"),
+        product_zone: config.fetch("product_zone")
       )
     end
 
