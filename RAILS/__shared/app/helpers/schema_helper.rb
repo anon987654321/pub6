@@ -14,6 +14,21 @@
 module SchemaHelper
   include Shared::SeoKit
 
+  # Every type name a caller or infer_type may give, and the method that
+  # describes it. Anything else is a generic Thing.
+  SCHEMA_BUILDERS = {
+    "article" => :article_schema, "post" => :article_schema,
+    "person" => :person_schema, "profile" => :person_schema, "user" => :person_schema,
+    "local_business" => :local_business_schema, "restaurant" => :local_business_schema,
+    "event" => :event_schema,
+    "product" => :product_schema, "listing" => :product_schema,
+    "video" => :video_schema, "video_object" => :video_schema,
+    "broadcast_channel" => :broadcast_channel_schema, "channel" => :broadcast_channel_schema,
+    "tv_series" => :tv_series_schema, "tv_show" => :tv_series_schema,
+    "music_playlist" => :music_playlist_schema, "playlist" => :music_playlist_schema,
+    "recipe" => :recipe_schema,
+  }.freeze
+
   def json_ld_for(resource, type: nil)
     json_ld_script(build_schema(resource, type))
   end
@@ -112,30 +127,7 @@ module SchemaHelper
     return nil unless resource.present?
     return nil if resource.try(:demo?)
 
-    case (explicit_type || infer_type(resource)).to_s
-    when "article", "post"
-      article_schema(resource)
-    when "person", "profile", "user"
-      person_schema(resource)
-    when "local_business", "restaurant"
-      local_business_schema(resource)
-    when "event"
-      event_schema(resource)
-    when "product", "listing"
-      product_schema(resource)
-    when "video", "video_object"
-      video_schema(resource)
-    when "broadcast_channel", "channel"
-      broadcast_channel_schema(resource)
-    when "tv_series", "tv_show"
-      tv_series_schema(resource)
-    when "music_playlist", "playlist"
-      music_playlist_schema(resource)
-    when "recipe"
-      recipe_schema(resource)
-    else
-      generic_schema(resource)
-    end
+    send(SCHEMA_BUILDERS.fetch((explicit_type || infer_type(resource)).to_s, :generic_schema), resource)
   end
 
   def infer_type(resource)
