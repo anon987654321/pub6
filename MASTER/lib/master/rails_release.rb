@@ -290,7 +290,7 @@ module Deploy
     # launcher stops here, before the live release is touched.
     def runnable!
       out, ok = @runner.call("ssh", *ssh_args, <<~SH)
-        doas su -m #{@name} -c 'cd /home/#{@name}/release.new/app && env HOME=/home/#{@name} RAILS_ENV=production BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system nice -n 10 /usr/local/bin/bundle exec sh -c "command -v falcon"' 2>&1
+        doas su -m #{@name} -c 'cd /home/#{@name}/release.new/app && env HOME=/home/#{@name} RAILS_ENV=production BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system sh -c "nice -n 10 /usr/local/bin/bundle check && nice -n 10 /usr/local/bin/bundle exec sh -c \"command -v falcon\""' 2>&1
       SH
       return log("bundle0: installed gems resolve; falcon found") if ok
 

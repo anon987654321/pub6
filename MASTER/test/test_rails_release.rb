@@ -130,6 +130,13 @@ class TestRailsRelease < Minitest::Test
     assert fake.scripts.last.include?("rmdir"), "the lock is released"
   end
 
+  def test_the_runnable_check_resolves_every_gem_not_just_the_server
+    fake = host
+    release(fake)
+    check = fake.scripts.find { |s| s.include?("command -v falcon") }
+    assert_match(/bundle check .*&& .*command -v falcon/m, check)
+  end
+
   def test_a_service_that_fails_to_start_is_rolled_back
     fake = host(/rcctl restart city\z/ => [["city(failed)", false], ["", true]])
     error, out = release(fake)
