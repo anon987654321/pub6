@@ -300,7 +300,7 @@ command.addEventListener("keydown", event => {
 });
 const transcript = document.getElementById("transcript");
 const connected = runtime === "connected";
-let token = "", session = null;
+let ready = false, authGeneration = 0;
 const speech = localSpeech(window, note, text => {
   command.value += (command.value ? " " : "") + text.trim();
 });
@@ -348,58 +348,76 @@ if (embedded) {
   note("Face preview. Open MASTER to use the terminal.");
 }
 function lockTerminal(message) {
-  token = "";
-  session = null;
+  ready = false;
   tokenInput.value = "";
+  transcript.textContent = ""; transcript.hidden = true;
+  history.length = 0; historyIndex = 0; draft = ""; command.value = "";
   unlock.hidden = false;
   command.disabled = send.disabled = true;
   note(message);
 }
-async function requestTurn(line, access) {
+async function requestTurn(line) {
   const response = await fetch("/turn", {
-    method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + access },
-    body: JSON.stringify({ text: line, session }), cache: "no-store", credentials: "omit"
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: line }), cache: "no-store", credentials: "same-origin"
   });
   return { response, result: await response.json() };
 }
-async function authenticate() {
+async function authenticate(restore = false) {
   const access = tokenInput.value.trim();
-  if (!connected || turnBusy || !access) { tokenInput.focus(); return; }
+  if (!connected || turnBusy || (!restore && !access)) return;
+  const generation = ++authGeneration;
   turnBusy = true;
   connect.disabled = true;
   tokenInput.disabled = true;
   try {
-    session = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
-    const { response, result } = await requestTurn("/status", access);
-    if (!response.ok) { lockTerminal(response.status === 401 ? "Access token rejected." : result.error || "Connection failed."); return; }
-    token = access;
+    if (!restore) {
+      const response = await fetch("/session", {
+        method: "POST", headers: { Authorization: "Bearer " + access },
+        cache: "no-store", credentials: "same-origin"
+      });
+      if (generation !== authGeneration) return;
+      if (!response.ok) { lockTerminal(response.status === 401 ? "Access token rejected." : "Connection failed."); return; }
+      tokenInput.value = "";
+    }
+    const { response, result } = await requestTurn("/status");
+    if (generation !== authGeneration) return;
+    if (!response.ok) {
+      if (restore && response.status === 401) lockTerminal("Connect to MASTER with your access token.");
+      else if (response.status === 409) { note("Another turn is active; reconnect when it finishes."); unlock.hidden = false; }
+      else lockTerminal(result.error || "Connection failed.");
+      return;
+    }
+    ready = true;
     tokenInput.value = "";
     unlock.hidden = true;
     command.disabled = send.disabled = false;
     if (result.output) append(result.output.trimEnd());
     note("terminal ready; read-only");
-    command.focus();
-  } catch (error) { lockTerminal("Connection failed: " + error.message); }
-  finally { turnBusy = false; connect.disabled = false; tokenInput.disabled = false; if (!unlock.hidden) tokenInput.focus(); }
+    if (!restore) command.focus();
+  } catch (error) { if (generation === authGeneration) lockTerminal("Connection failed: " + error.message); }
+  finally {
+    if (generation === authGeneration) { turnBusy = false; connect.disabled = false; tokenInput.disabled = false; }
+  }
 }
-connect.addEventListener("click", authenticate);
+connect.addEventListener("click", () => authenticate());
 tokenInput.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); authenticate(); } });
-if (connected) lockTerminal("Connect to MASTER with your access token.");
 terminal.addEventListener("submit", async event => {
   event.preventDefault();
   if (!connected || turnBusy || !command.value.trim()) return;
   const line = command.value.trim();
   if (line === "/tts") { toggleSpeech(); command.value = ""; return; }
   if (line === "/listen") { mic.click(); command.value = ""; return; }
-  if (!token) { tokenInput.focus(); return; }
-  const access = token;
+  if (!ready) { tokenInput.focus(); return; }
+  const generation = authGeneration;
   turnBusy = true;
   start();
   command.disabled = true;
   send.disabled = true;
   note("Processing");
   try {
-    const { response, result } = await requestTurn(line, access);
+    const { response, result } = await requestTurn(line);
+    if (generation !== authGeneration) return;
     if (response.status === 401) {
       lockTerminal("Access token rejected.");
       return;
@@ -420,11 +438,15 @@ terminal.addEventListener("submit", async event => {
     append(result.status + " " + result.reason);
     command.value = "";
     note("terminal ready; read-only");
-  } catch (error) { note("Request failed: " + error.message); }
-  finally { turnBusy = false; start(); command.disabled = send.disabled = !token; (unlock.hidden ? command : tokenInput).focus(); }
+  } catch (error) { if (generation === authGeneration) note("Request failed: " + error.message); }
+  finally { if (generation === authGeneration) { turnBusy = false; start(); command.disabled = send.disabled = !ready; (unlock.hidden ? command : tokenInput).focus(); } }
 });
-addEventListener("pagehide", () => { clearMaskTimer(); maskStarted = null; speech.stop(); lockTerminal("Disconnected."); if (!connected) unlock.hidden = true; stopMic(); stopCamera(); tiltEnabled = false; window.removeEventListener("deviceorientation", orient); tilt.setAttribute("aria-pressed", "false"); resetTilt(); cancelAnimationFrame(frame); frame = 0; });
-addEventListener("pageshow", () => { if (paused) draw(performance.now(), true); else start(); });
+addEventListener("pagehide", () => { clearMaskTimer(); maskStarted = null; speech.stop(); ++authGeneration; turnBusy = false; lockTerminal("Disconnected."); unlock.hidden = true; stopMic(); stopCamera(); tiltEnabled = false; window.removeEventListener("deviceorientation", orient); tilt.setAttribute("aria-pressed", "false"); resetTilt(); cancelAnimationFrame(frame); frame = 0; });
+addEventListener("pageshow", event => {
+  if (paused) draw(performance.now(), true); else start();
+  if (connected && event.persisted) authenticate(true);
+});
+if (connected) authenticate(true);
 renderer.resize();
 if (paused) setMotion(true);
 else start();
