@@ -301,7 +301,8 @@ module Master
                        else
                          capture(argv, cwd: cwd)
                        end
-      ok = status.zero? && (!require_tests || completed_tests?(output))
+      full_core = directory == "MASTER" && argv == %w[rake test]
+      ok = status.zero? && (!(require_tests || full_core) || self.class.completed_tests?(output, allow_skips: !full_core))
       @ledger.record(tool: "run", target: target, ok: ok, exit: status, output: output,
                      verification: kind, intent: start&.id)
       ok
@@ -318,13 +319,13 @@ module Master
        %w[ruby RAILS/test/run_all.rb]].include?(argv)
     end
 
-    def completed_tests?(output)
+    def self.completed_tests?(output, allow_skips: true)
       summary = output.lines.filter_map do |line|
         line.match(/\A(\d+) runs, (\d+) assertions, (\d+) failures, (\d+) errors, (\d+) skips\s*\z/)
       end
       !summary.empty? && summary.all? do |entry|
         runs, assertions, failures, errors, skips = entry.captures.map(&:to_i)
-        runs > skips && assertions.positive? && failures.zero? && errors.zero?
+        runs > skips && assertions.positive? && failures.zero? && errors.zero? && (allow_skips || skips.zero?)
       end
     end
 

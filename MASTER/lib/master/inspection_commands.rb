@@ -205,6 +205,11 @@ module Master
         law_evidence(constitution, args.drop(1))
       elsif args == ["--audit"]
         law_audit(constitution)
+      elsif args == ["--sources"]
+        sources = constitution.data.fetch("craft_sources")
+        @io.puts JSON.pretty_generate(sources.fetch("references").transform_values do |entry|
+          entry.merge("evidence_class" => entry.fetch("evidence_class", sources.fetch("evidence_class")))
+        end)
       elsif args.first == "--related" && args.size == 2
         @io.puts JSON.pretty_generate(constitution.related_laws(args.last))
       elsif args.first == "--search"

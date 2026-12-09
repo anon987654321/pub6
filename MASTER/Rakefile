@@ -7,6 +7,7 @@ abort "master0: production host: tests and scans prohibited" if Master::Producti
 
 desc "Run the test suite"
 task :test do
+  ARGV << "--verbose" if ENV["MASTER_TEST_DETAIL"] == "1"
   Dir[File.join(__dir__, "test", "test_*.rb")].sort.each { |file| require file }
 end
 
@@ -20,7 +21,12 @@ task :verify do
   root = File.expand_path("..", __dir__)
   ruby = RbConfig.ruby
   sh ruby, "MASTER/bin/master", "agent-contracts", "--check", chdir: root
-  sh ruby, "-S", "rake", "dogfood", "test", chdir: __dir__
+  sh ruby, "-S", "rake", "dogfood", chdir: __dir__
+  require_relative "lib/master"
+  output, status = Open3.capture2e({ "MASTER_TEST_DETAIL" => "1" }, ruby, "-S", "rake", "test", chdir: __dir__)
+  print output
+  abort "test0: FAIL" unless status.success?
+  abort "test0: INCONCLUSIVE: missing or skipped tests" unless Master::Tools.completed_tests?(output, allow_skips: false)
   sh ruby, "MASTER/tools/boot_smoke.rb", chdir: root
 end
 

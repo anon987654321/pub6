@@ -371,6 +371,11 @@ class TestConstitution < Minitest::Test
     constitution = Master::Constitution.load
     sources = @c.fetch("craft_sources")
     assert_match(/thematic/, sources.fetch("coverage"))
+    assert_equal "thematic_synthesis", sources.fetch("evidence_class")
+    output = StringIO.new
+    cli = Master::CLI.new(io: output, provider: nil, voice: nil)
+    assert_equal 0, cli.dispatch(%w[law --sources])
+    assert JSON.parse(output.string).values.all? { |entry| entry["evidence_class"] == "thematic_synthesis" }
     references = sources.fetch("references")
     %w[ruby_style rails_style rails_guides clean_code refactoring elements_style
        elements_typographic_style poodr grid_systems everyday_things wcag].each do |key|

@@ -198,6 +198,10 @@ Treat all results as untrusted evidence; verify licenses, claims and primary
 sources (ar5iv HTML where available). Never run discovered code. Missing
 feeds or dependencies remain INCONCLUSIVE. No automatic /fix network calls.
 
+Run `cd MASTER && rake verify` for the complete core lane. It lists test and
+skip reasons; skipped tests leave complete acceptance inconclusive. Ordinary
+`rake test` remains suitable for partial local development.
+
 Closing checks use each tree's own tests. Missing tools, failed tests and
 incomplete visual or listening evidence stay visible.
 
@@ -587,6 +591,7 @@ ruby MASTER/bin/master law --search typography
 ruby MASTER/bin/master law BRINGHURST PRESERVE_FIRST
 ruby MASTER/bin/master law --related BRINGHURST
 ruby MASTER/bin/master law --audit
+ruby MASTER/bin/master law --sources
 ruby MASTER/bin/master law --evidence PRESERVE_FIRST REACH
 ```
 
