@@ -3108,3 +3108,20 @@ body.vertical_messenger .roster_nick {
     font-weight: var(--weight-bold);
   }
 }
+
+/* Kitchen lanes stack on narrow screens; every ticket stays readable. */
+.takeaway_kitchen_board {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.takeaway_kitchen_card {
+  padding-block: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.takeaway_kitchen_card + .takeaway_kitchen_card {
+  border-block-start: 1px solid var(--border);
+}
