@@ -183,7 +183,8 @@ module Master
       preferred = env["MASTER_LOCAL_MODELS"].to_s.strip
       return local_model(preferences: preferred.split(",", -1).map(&:strip)) unless preferred.empty?
 
-      local_model || (DEFAULT if !local_only && env["ANTHROPIC_API_KEY"])
+      # Local inference is opt-in: it saturates a small machine.
+      (local_model if env["MASTER_AUTO_INSTALL_MODELS"] == "1") || (DEFAULT if !local_only && env["ANTHROPIC_API_KEY"])
     end
 
     def self.canonical_ollama_name(name)

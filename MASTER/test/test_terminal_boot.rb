@@ -7,6 +7,8 @@ require_relative "../lib/master/public_compute"
 class TestTerminalBoot < Minitest::Test
   include TestHelpers
 
+  LOCAL = { "MASTER_AUTO_INSTALL_MODELS" => "1" }.freeze
+
   def setup
     @tmp = File.realpath(Dir.mktmpdir)
     @root = File.join(@tmp, "pub6")
@@ -33,7 +35,30 @@ class TestTerminalBoot < Minitest::Test
     end
   end
 
-  def test_keyless_boot_prepares_one_lead_and_answers_first_turn
+  def test_default_boot_never_touches_local_models_and_says_how_to_get_a_route
+    Master::Provider.stub(:ollama_models, ->(*) { flunk "local model inventory read without opt-in" }) do
+      Master::LocalRuntime.stub(:new, ->(*) { flunk "local provisioning without opt-in" }) do
+        assert_equal 0, launch(input: "Review local work\n/quit\n")
+      end
+    end
+    assert_includes @output.string, "no free route"
+    assert_includes @output.string, "MASTER_AUTO_INSTALL_MODELS=1"
+  end
+
+  def test_default_boot_answers_ordinary_messages_through_free_routes_as_public_text
+    @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { ["basic"] })
+    sent = []
+    @compute.define_singleton_method(:reply) { |message| sent << message and "Free answer." }
+    Master::Provider.stub(:ollama_models, ->(*) { flunk "local model inventory read without opt-in" }) do
+      Master::LocalRuntime.stub(:new, ->(*) { flunk "local provisioning without opt-in" }) do
+        assert_equal 0, launch(input: "hello\nWhat is a monad?\n/quit\n")
+      end
+    end
+    assert_equal ["hello", "What is a monad?"], sent
+    assert_includes @output.string, "Free answer."
+  end
+
+  def test_opted_in_keyless_boot_prepares_one_lead_and_answers_first_turn
     model = ScriptedProvider.new(say("Hello.\n\nstatus: INCONCLUSIVE"))
     model.define_singleton_method(:local_repair?) { |_| true }
     selected = { "MASTER_MODEL" => "ollama:fixture" }
@@ -47,7 +72,7 @@ class TestTerminalBoot < Minitest::Test
     end
     discover = ->(env, local_only:) { env["MASTER_MODEL"] == selected["MASTER_MODEL"] ? model : nil }
     Master::Provider.stub(:from_env, discover) do
-      Master::LocalRuntime.stub(:new, runtime) { assert_equal 0, launch }
+      Master::LocalRuntime.stub(:new, runtime) { assert_equal 0, launch(env: LOCAL) }
     end
     assert_equal 1, model.requests.size
     assert_includes @output.string, "master0 at mainbus0: MASTER"
@@ -59,7 +84,7 @@ class TestTerminalBoot < Minitest::Test
     assert_operator @output.string.index("root on master0"), :<, @output.string.index("pub6/MASTER git:")
   end
 
-  def test_public_gateway_defers_local_setup_until_private_message
+  def test_opted_in_public_gateway_defers_local_setup_until_private_message
     @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { ["basic"] })
     @compute.define_singleton_method(:reply) { |message| message == "hello" ? "Gateway hello." : raise("private text sent") }
     model = ScriptedProvider.new(say("Local answer.\n\nstatus: INCONCLUSIVE"))
@@ -72,7 +97,7 @@ class TestTerminalBoot < Minitest::Test
     discover = ->(env, local_only:) { env["MASTER_MODEL"] == selected["MASTER_MODEL"] ? model : nil }
     Master::Provider.stub(:from_env, discover) do
       Master::LocalRuntime.stub(:new, runtime) do
-        assert_equal 0, launch(input: "hello\nReview local work\n/quit\n")
+        assert_equal 0, launch(env: LOCAL, input: "hello\nReview local work\n/quit\n")
       end
     end
     assert_includes @output.string, "Gateway hello."
@@ -116,7 +141,7 @@ class TestTerminalBoot < Minitest::Test
     runtime = Object.new
     def runtime.prepare(**) = Master::Result.new(status: "INCONCLUSIVE", reason: "fixture disk shortage", reply: "")
     Master::Provider.stub(:from_env, nil) do
-      Master::LocalRuntime.stub(:new, runtime) { assert_equal 0, launch(input: "/help\n/quit\n") }
+      Master::LocalRuntime.stub(:new, runtime) { assert_equal 0, launch(env: LOCAL, input: "/help\n/quit\n") }
     end
     assert_includes @output.string, "fixture disk shortage"
     assert_includes @output.string, "usage: master"

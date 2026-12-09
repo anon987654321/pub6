@@ -130,13 +130,12 @@ MASTER_GATEWAY_LOCAL_ONLY=1, and benchmark gateway:<model>. Keep the
 server's caches private and inference isolated. Backend compatibility
 requires a live probe; text preflight is specific to llama.cpp.
 
-Bare `bin/master` first reuses a local model. If none is available it discovers
-oxllm (`127.0.0.1:8080/v1`) and freellmpool (`127.0.0.1:8081/v1`) before
-preparing local weights. `/ask TEXT` sends only operator-supplied public text;
-simple greetings can fall back automatically. Ordinary project-aware input
-prepares a local lead on demand rather than leaving the shell stranded. No
-source, agent tools, private
-history or repair work is routed through these gateways. A local proxy is not
+Bare `bin/master` uses free routes: oxllm (`127.0.0.1:8080/v1`), freellmpool
+(`127.0.0.1:8081/v1`) and, with `OPENROUTER_API_KEY`, `openrouter/free`. Local
+inference is opt-in with `MASTER_AUTO_INSTALL_MODELS=1`; without it MASTER never
+reads the Ollama inventory, installs a runtime or pulls weights. Each message is sent alone as public text, as `/ask TEXT` does. No
+source, agent tools, private history or repair work is routed through these
+gateways; with local models allowed, project-aware input prepares a local lead. A local proxy is not
 proof of local processing or free upstream usage. `/auth` inspects installed
 Claude Code and Codex sessions; `/auth claude` and `/auth chatgpt` delegate
 login to their official CLIs. Authentication is not proof of an inference
@@ -156,8 +155,9 @@ Replicate predictions carry a server-side deadline. No key values are logged.
 Provider-owned `/auth grok` and `/auth glm` use the installed Grok and ZCode
 CLIs; no browser session extraction.
 
-Without a gateway, bare `bin/master` starts a keyless local session: reuse an
-installed model, or prepare one lead through the existing local runtime.
+Without a free route, bare `bin/master` says how to reach one and keeps the
+shell usable. With `MASTER_AUTO_INSTALL_MODELS=1` it reuses an installed model
+or prepares one lead through the local runtime.
 It does not provision a council just to open the shell, does not implicitly
 select a paid provider, and never installs on production. Set
 `MASTER_AUTO_INSTALL_MODELS=0` to disable automatic interactive preparation.

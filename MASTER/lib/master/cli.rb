@@ -43,12 +43,14 @@ module Master
         affected   test commands the working change most likely touches; not proof
         web      start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
-      Bare interactive startup prepares a local lead if needed; MASTER_AUTO_INSTALL_MODELS=0 disables this
+      Bare interactive startup uses free routes (oxllm, freellmpool, OpenRouter free); MASTER_AUTO_INSTALL_MODELS=1 allows local models
       MASTER_YES=1 approves non-destructive commands without asking
       MASTER_TTS=0 silences speech, which is on by default in a terminal
     HELP
 
     NO_MODEL = "none configured; set MASTER_MODEL=provider:model"
+    NO_ROUTE = "no free route reachable: start oxllm (127.0.0.1:8080) or freellmpool (127.0.0.1:8081), " \
+               "set OPENROUTER_API_KEY, or /auth; MASTER_AUTO_INSTALL_MODELS=1 allows local models"
 
     def self.start(argv)
       if argv == ["web"]
@@ -162,9 +164,7 @@ module Master
     def fix(paths, resume_only: false)
       return Result.new(status: "REFUSED", reason: "/fix is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
 
-      auto = @env["MASTER_AUTO_INSTALL_MODELS"] == "1" ||
-             (!@provider && @provider_from_env && @input.tty? && @io.tty? && @env["MASTER_AUTO_INSTALL_MODELS"] != "0" &&
-              @env["MASTER_MODEL"].to_s.strip.empty?)
+      auto = local_models?
       return Result.new(status: "REFUSED", reason: "resume takes no paths", reply: "") if resume_only && !paths.empty?
       if !resume_only && !auto && !@provider && @env["MASTER_LOCAL_MODELS"].to_s.strip.empty?
         return Fix.new(root: @root, tools: @tools, ledger: @ledger).run(paths)
@@ -354,8 +354,10 @@ module Master
       if keyless_boot?
         public_compute.discover
         if public_compute.available?
-          @deferred_local = true
-          Log.out("model", "public compute discovered; local preparation deferred until needed", io: @io)
+          @deferred_local = local_models?
+          Log.out("model", "free routes discovered; messages go out as public text", io: @io)
+        elsif !local_models?
+          Log.out("model", NO_ROUTE, io: @io)
         else
           outcome = prepare_terminal_lead { repl_loop }
           return outcome if outcome.is_a?(Integer)
@@ -382,9 +384,11 @@ module Master
       @conversation = nil
     end
 
+    # Local inference is opt-in; free public routes are the default.
+    def local_models? = @env["MASTER_AUTO_INSTALL_MODELS"] == "1"
+
     def keyless_boot?
       @provider_from_env && !@provider && @input.tty? && @io.tty? &&
-        @env["MASTER_AUTO_INSTALL_MODELS"] != "0" &&
         %w[MASTER_MODEL MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].all? { |key| @env[key].to_s.strip.empty? } &&
         !ProductionHost.detected?(env: @env)
     end
@@ -452,7 +456,7 @@ module Master
     def converse(line)
       return Log.out("model", "REFUSED: inference prohibited on production", io: @io) if ProductionHost.detected?(env: @env)
       unless @provider
-        return public_reply(line) if @provider_from_env && public_compute.greeting?(line)
+        return public_reply(line) if @provider_from_env && (public_compute.greeting?(line) || !local_models?)
 
         return Log.out("model", "#{NO_MODEL}; /ask for public compute", io: @io)
       end
@@ -475,7 +479,7 @@ module Master
     def public_reply(message)
       reply = public_compute.reply(message)
       unless reply
-        Log.out("model", "INCONCLUSIVE: public compute unavailable", io: @io)
+        Log.out("model", "INCONCLUSIVE: #{NO_ROUTE}", io: @io)
         return false
       end
 

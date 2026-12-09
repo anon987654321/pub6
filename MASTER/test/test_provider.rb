@@ -156,7 +156,8 @@ class TestProvider < Minitest::Test
   def test_ollama_cloud_alias_or_missing_model_never_receives_a_prompt
     models = [{ "name" => "alias:latest", "remote_model" => "remote" }, { "name" => "local:latest" }]
     Master::Provider.stub(:ollama_models, models) do
-      assert_equal "ollama:local:latest", Master::Provider.from_env({}).label
+      assert_nil Master::Provider.from_env({}), "an installed local model is never chosen without opt-in"
+      assert_equal "ollama:local:latest", Master::Provider.from_env("MASTER_AUTO_INSTALL_MODELS" => "1").label
       %w[alias missing large:cloud].each do |model|
         p = Master::Provider.new(name: "ollama", model: model, key: nil,
                                  base: "http://127.0.0.1:11434/v1", format: :openai,
