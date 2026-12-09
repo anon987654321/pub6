@@ -188,7 +188,7 @@ body.auth_surface {
   background: var(--bg);
   color: var(--text);
   font-size: var(--text-small);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-tight);
   transition: background var(--transition-fast) var(--ease-out), transform var(--transition-fast) var(--ease-spring);
 }
 
@@ -210,7 +210,7 @@ body.auth_surface {
   font-size: 0.7rem;
   font-weight: var(--weight-heavy);
   line-height: var(--leading-none);
-  letter-spacing: 0;
+  letter-spacing: var(--tracking-normal);
 }
 
 .oauth_button::after {

@@ -170,7 +170,7 @@ html.drawer_open .tab_bar_peel {
   border: 0;
   background: var(--hover);
   color: var(--text);
-  font: var(--weight-bold) var(--text-extra-small)/1 var(--font);
+  font: var(--weight-bold) var(--text-extra-small)/var(--leading-none) var(--font);
   cursor: pointer;
 }
 .tab_bar_coach_show {

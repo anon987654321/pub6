@@ -61,7 +61,7 @@
   border: 0;
   background: transparent;
   color: var(--text-secondary);
-  font: 1.5rem/1 var(--font);
+  font: 1.5rem/var(--leading-none) var(--font);
   cursor: pointer;
 }
 

@@ -104,7 +104,7 @@
   color: var(--text);
   font-size: var(--text-large);
   font-weight: var(--weight-heavy);
-  line-height: 1;
+  line-height: var(--leading-none);
 }
 
 .affiliate_feed_link_disclosure {
@@ -405,7 +405,7 @@
   background: color-mix(in srgb, var(--on-media) 14%, var(--cinema-backdrop));
   color: color-mix(in srgb, var(--on-media) 76%, var(--cinema-backdrop));
   font-size: var(--text-extra-small);
-  line-height: 1;
+  line-height: var(--leading-none);
 }
 
 .affiliate_feed_post_menu { position: relative; }

@@ -48,7 +48,7 @@
   color: var(--text);
   padding: var(--space-2) var(--space-4);
   min-height: var(--tap-min);
-  font: var(--text-extra-small)/1 var(--font-mono);
+  font: var(--text-extra-small)/var(--leading-none) var(--font-mono);
   letter-spacing: var(--tracking-normal);
   cursor: pointer;
 }
@@ -184,7 +184,7 @@
   border: 0;
   background: var(--bg);
   color: var(--text);
-  font: var(--weight-bold) var(--text-extra-small)/1 var(--font);
+  font: var(--weight-bold) var(--text-extra-small)/var(--leading-none) var(--font);
   white-space: nowrap;
 }
 
@@ -385,7 +385,7 @@
   border: 0;
   background: var(--bg);
   text-decoration: none;
-  font: var(--weight-bold) var(--text-extra-small)/1 var(--font-mono);
+  font: var(--weight-bold) var(--text-extra-small)/var(--leading-none) var(--font-mono);
   width: fit-content;
 }
 
