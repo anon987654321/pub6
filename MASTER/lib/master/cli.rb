@@ -35,7 +35,7 @@ module Master
         models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ...   local model readiness
         research SOURCE PUBLIC WORDS   discover public metadata; codepen takes no query
         browsers plan|prepare|verify [lightpanda] [obscura]   native browser readiness
-        browse URL [--engine static|lightpanda] [--select CSS] [--next CSS --pages N]   observe public pages
+        browse URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N]   observe public pages
         photo-review PNG PNG ...   compare explicitly selected local photographs
         capture RAILS/APP [--limit N]   crawl and photograph an app for the screen council; no model
         council-tally BALLOTS.json   qualify candidates: a measured cause, two KEEP and no REJECT
