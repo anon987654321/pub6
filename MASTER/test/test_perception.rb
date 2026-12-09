@@ -50,6 +50,29 @@ class TestPerception < Minitest::Test
                            model: @model, runner: @runner, log: quiet_log, reviewers: reviewers)
   end
 
+  def test_obscura_screenshots_are_observations_not_acceptance
+    fixture = method(:png)
+    @runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+      raise "wrong engine" unless argv.include?("/fixture/obscura") && argv.include?("fetch")
+      raise "ambient credentials" unless argv.first(2) == ["env", "-i"]
+      file = argv.fetch(argv.index("--screenshot") + 1)
+      width = argv.find { |arg| arg.start_with?("OBSCURA_SHOT_W=") }.split("=").last.to_i
+      height = argv.find { |arg| arg.start_with?("OBSCURA_SHOT_H=") }.split("=").last.to_i
+      File.binwrite(file, fixture.call(width, height))
+      ["", 0]
+    end
+    view = Master::Perception.new(root: @dir, ledger: @ledger, browser: "/fixture/obscura",
+                                  engine: "obscura", model: @model, runner: @runner,
+                                  log: quiet_log, reviewers: screen_reviewers)
+    files = Master::Perception::FACE_FILES
+    reviews = view.review_pages(files)
+    assert_equal "obscura", reviews.fetch(files.first).fetch(:engine)
+    assert_equal "INCONCLUSIVE", reviews.fetch(files.first).fetch(:status)
+    assert_equal files, view.unresolved(files, reviews)
+    assert_equal 2, @model.requests.size
+    refute @ledger.receipts.last.ok
+  end
+
   def test_face_capture_binds_two_images_to_owned_sources
     files = Master::Perception::FACE_FILES
     review = perception.review_pages(files)
