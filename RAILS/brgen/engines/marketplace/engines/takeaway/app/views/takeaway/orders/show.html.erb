@@ -15,7 +15,7 @@
 
 <%# One ticket, several people. Only the host opens it and only the host sends
     it to the kitchen — that is what makes it one delivery rather than four. %>
-<% if @order.host?(Current.user) && @order.status == "pending" %>
+<% if @order.host?(Current.user) && @order.group_editable? %>
   <p class="group_share">
     <% if @order.group? %>
       <%= link_to t("takeaway.group_link"), group_order_url(@order.group_token) %>
