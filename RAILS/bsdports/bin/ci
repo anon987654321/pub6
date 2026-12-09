@@ -2,6 +2,6 @@
 # frozen_string_literal: true
 
 require_relative "../../../MASTER/tools/rails/ci"
-Master::RailsCI.refuse_production!
+Master::RailsCI.freeze_bundle!(File.expand_path("..", __dir__))
 require_relative "../config/boot"
 require_relative "../config/ci"

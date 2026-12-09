@@ -52,6 +52,25 @@ class RailsStackContractTest < Minitest::Test
     end
   end
 
+  def test_every_app_freezes_bundle_before_acceptance
+    APP_ROOTS.each do |root|
+      body = File.read(File.join(REPO_ROOT, root, "bin", "ci"))
+      assert_includes body, 'Master::RailsCI.freeze_bundle!(File.expand_path("..", __dir__))'
+      boot = body.index('require_relative "../config/boot"')
+      assert_operator body.index("freeze_bundle!"), :<, boot if boot
+    end
+  end
+
+  def test_shared_pagy_lock_versions_agree
+    versions = %w[brgen amber bsdports].map do |app|
+      body = File.read(File.join(REPO_ROOT, "RAILS", app, "Gemfile.lock"))
+      version = body[/^    pagy \(([^)]+)\)$/m, 1]
+      refute_nil version, "#{app}: missing locked Pagy"
+      version
+    end
+    assert_equal 1, versions.uniq.size, "shared pager requires aligned Pagy lock versions"
+  end
+
   def test_every_rails_app_uses_8_2_framework_defaults
     APP_ROOTS.each do |root|
       body = File.read(File.join(REPO_ROOT, root, "config", "application.rb"))

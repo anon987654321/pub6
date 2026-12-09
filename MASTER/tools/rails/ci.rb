@@ -16,6 +16,16 @@ module Master
       abort "ci0: production host: CI prohibited" if ProductionHost.detected? || File.exist?("/etc/relayd.conf")
     end
 
+    # Freeze before config/boot loads Bundler. Acceptance never resolves a new bundle.
+    def self.freeze_bundle!(directory)
+      refuse_production!
+      Dir.chdir(directory)
+      abort "ci0: #{File.basename(directory)}: missing Gemfile.lock; resolve the candidate bundle off-host" unless File.file?("Gemfile.lock")
+
+      ENV["BUNDLE_GEMFILE"] = File.expand_path("Gemfile")
+      ENV["BUNDLE_FROZEN"] = "true"
+    end
+
     def self.run(app, &steps)
       refuse_production!
       ENV["CI"] = "true"

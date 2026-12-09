@@ -2,15 +2,7 @@
 # frozen_string_literal: true
 
 require_relative "../../../MASTER/tools/rails/ci"
-Master::RailsCI.refuse_production!
-
-Dir.chdir(File.expand_path("..", __dir__))
-abort "ci0: master: missing Gemfile.lock; resolve the candidate bundle off-host" unless File.file?("Gemfile.lock")
-
-# The workstation owns dependency preparation. Acceptance must not resolve
-# a new bundle, even if a caller forgot to select frozen mode.
-ENV["BUNDLE_GEMFILE"] = File.expand_path("Gemfile")
-ENV["BUNDLE_FROZEN"] = "true"
+Master::RailsCI.freeze_bundle!(File.expand_path("..", __dir__))
 ENV["RAILS_ENV"] = "test"
 
 Master::RailsCI.run("master") do
