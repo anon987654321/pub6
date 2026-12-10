@@ -107,7 +107,7 @@
         text-decoration-thickness: var(--underline-thickness); text-underline-offset: var(--underline-offset);
       }
       a:focus { outline: 2px solid var(--color-link); outline-offset: 2px; }
-      .external-icon {
+      .external_icon {
         width: 10px; height: 10px; vertical-align: super; margin-left: 0.2rem;
       }
       .signature {
@@ -123,13 +123,13 @@
       footer a strong { color: var(--color-link-bold); font-weight: 700; }
       figure { margin: var(--space-l) 0; text-align: center; }
       img { max-width: 75%; height: auto; }
-      .renovation-proposal img { max-width: 50%; }
+      .renovation_proposal img { max-width: 50%; }
       figcaption { font-size: var(--font-size-small); padding: var(--space-m); }
-      .toggle-details {
+      .toggle_details {
         cursor: pointer; color: var(--color-link); text-decoration: underline;
         display: inline-block; padding: var(--space-s);
       }
-      .toggle-details:focus { outline: 2px solid var(--color-link); outline-offset: 2px; }
+      .toggle_details:focus { outline: 2px solid var(--color-link); outline-offset: 2px; }
       .hidden { display: none; }
       @media (max-width: 768px) {
         :root { --font-size-h1: 2.1rem; --font-size-h2: 1.35rem; --space-m: 0.5rem; }
@@ -149,12 +149,12 @@
         a[target="_blank"]::after, a[href^="mailto:"]::after { content: none; }
         h1, h2, address, .signature { page-break-inside: avoid; }
         main section:last-of-type { break-before: page; }
-        a:focus, .toggle-details:focus { outline: none; }
+        a:focus, .toggle_details:focus { outline: none; }
       }
     </style>
     <script>
       document.addEventListener("DOMContentLoaded", () => {
-        const toggle = document.querySelector(".toggle-details");
+        const toggle = document.querySelector(".toggle_details");
         const details = document.querySelector("#proposal-details");
         if (toggle && details) {
           toggle.addEventListener("click", (e) => {
@@ -181,8 +181,8 @@
           <header>
             <h1>Innsigelse mot oppsigelse</h1>
             <address>
-              <p class="address_line address-common">Ragnhild Laupsa Mæhle, Nygårdsgaten 58, NO-5008 Bergen, <a href="mailto:trymmika@gmail.com" aria-label="E-post til Ragnhild">trymmika@gmail.com</a></p>
-              <p class="address_line address_indent address-common">BOB Boligutleie AS, Postboks 1054, NO-5808 Bergen, <a href="mailto:juridisk@bob.no" aria-label="E-post til BOB">juridisk@bob.no</a></p>
+              <p class="address_line address_common">Ragnhild Laupsa Mæhle, Nygårdsgaten 58, NO-5008 Bergen, <a href="mailto:trymmika@gmail.com" aria-label="E-post til Ragnhild">trymmika@gmail.com</a></p>
+              <p class="address_line address_indent address_common">BOB Boligutleie AS, Postboks 1054, NO-5808 Bergen, <a href="mailto:juridisk@bob.no" aria-label="E-post til BOB">juridisk@bob.no</a></p>
               <time class="date" datetime="2025-04-26">26. april 2025</time>
               <p class="case_number"><strong>Saksnummer:</strong> 6110-4/2025</p>
             </address>
@@ -194,18 +194,18 @@
           <p lang="nb" data-i18n="closing">Med vennlig hilsen,</p>
           <p class="signature">Ragnhild Laupsa Mæhle, <time datetime="2025-04-26">26. april 2025</time></p>
           <footer>
-            <p><a href="https://www.pub.attorney" target="_blank" aria-label="Besøk PubAttorney"><strong>www.pub.attorney</strong><svg class="external-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a> — Rettferdighet for Ola & Kari, med Norges beste AI.</p>
+            <p><a href="https://www.pub.attorney" target="_blank" aria-label="Besøk PubAttorney"><strong>www.pub.attorney</strong><svg class="external_icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a> — Rettferdighet for Ola & Kari, med Norges beste AI.</p>
             <p>Opphavsrett © 2025 PubAttorney, Kanalveien 10, NO-5068 Bergen.</p>
           </footer>
         </article>
-        <article class="renovation-proposal">
+        <article class="renovation_proposal">
           <header>
             <h1>Oppussingsforslag</h1>
           </header>
           <h2>Til BOB Boligutleie AS</h2>
           <p lang="nb" data-i18n="proposal_intro">Jeg, Ragnhild Laupsa Mæhle, og interiørarkitekt <a href="https://imgur.com/a/la-2-0-vqrTlaR" target="_blank" aria-label="Johann Tepstad portfolio">Johann Tepstad</a> foreslår oppussing av leilighet 6110-4 for økt bokvalitet og verdi, med parametrisk design og smarthusteknologi.</p>
           <p lang="nb" data-i18n="proposal_toggle">
-            <a class="toggle-details" href="#proposal-details" aria-controls="proposal-details" aria-expanded="false">Vis detaljer</a>
+            <a class="toggle_details" href="#proposal-details" aria-controls="proposal-details" aria-expanded="false">Vis detaljer</a>
           </p>
           <ul id="proposal-details" lang="nb" data-i18n="proposal_list" class="hidden">
             <li><strong>Ventilasjon:</strong> Balansert anlegg med diffusorer (<a href="https://lovdata.no/lov/1999-03-26-17/§5-3" target="_blank" aria-label="Husleieloven paragraf 5-3">§5-3</a>).</li>
@@ -229,7 +229,7 @@
           <p lang="nb" data-i18n="closing">Med vennlig hilsen,</p>
           <p class="signature">Ragnhild Laupsa Mæhle, <time datetime="2025-04-26">26. april 2025</time></p>
           <footer>
-            <p><a href="https://www.pub.attorney" target="_blank" aria-label="Besøk PubAttorney"><strong>www.pub.attorney</strong><svg class="external-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a> — Rettferdighet for Ola & Kari, med Norges beste AI.</p>
+            <p><a href="https://www.pub.attorney" target="_blank" aria-label="Besøk PubAttorney"><strong>www.pub.attorney</strong><svg class="external_icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a> — Rettferdighet for Ola & Kari, med Norges beste AI.</p>
             <p>Opphavsrett © 2025 PubAttorney, Kanalveien 10, NO-5068 Bergen.</p>
           </footer>
         </article>
