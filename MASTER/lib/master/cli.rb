@@ -15,7 +15,7 @@ module Master
       usage: master [command] [paths]
         (none) interactive session; prefix commands with /; /tts, /listen, /stop, /new, /clear, /quit
         /ask TEXT public conversation through discovered external compute; no project context
-        /work DIRECTORY TASK private local work in an explicitly selected directory (also "go to DIRECTORY and TASK")
+        /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
         fix [TREE|PATH|all] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
         resume resume the unfinished repair on this checkout and revision
@@ -500,6 +500,8 @@ module Master
     def converse(line)
       return refused("model", "inference prohibited on production") if ProductionHost.detected?(env: @env)
       workspace = workspace_request(line)
+      return refused("tool", "usage: /work ABSOLUTE_DIRECTORY TASK") if line.start_with?("/work") && !workspace
+
       unless @provider
         return prepare_private_turn(line) if workspace || private_request?(line)
         return public_reply(line) if @provider_from_env && (public_compute.greeting?(line) || !local_models?)
@@ -533,7 +535,8 @@ module Master
     # paths or operation requests merely because no private lead is configured.
     def private_request?(line)
       line.match?(%r{(?:\A|[\s"'(])(?:~/|/(?:Users|home|tmp|private|var|etc|mnt|Volumes|root|usr|opt|sdcard|storage)/|[A-Za-z]:[\\/])}i) ||
-        line.match?(/\A\s*(?:please\s+)?(?:run|execute|edit|fix|repair|deploy|install|delete|remove|rename|move|read|open|inspect|list|check|review|search|write|create|update|cd|go to|work in)\b.*(?:\b(?:local|repo(?:sitory)?|checkout|project|directory|folder|file|script|command|terminal|ruby|zsh|git|pub6|master|rails|openbsd|studio|biz)\b|\.[a-zA-Z0-9]{1,8}\b)/i) ||
+        line.match?(/\A\s*(?:please\s+)?(?:run|execute|cd|go to|work in)\b/i) ||
+        line.match?(/\A\s*(?:please\s+)?(?:edit|fix|repair|deploy|install|delete|remove|rename|move|read|open|inspect|list|check|review|search|write|create|update)\b.*(?:\b(?:local|repo(?:sitory)?|checkout|project|directory|folder|file|script|command|terminal|ruby|zsh|git|pub6|master|rails|openbsd|studio|biz)\b|\.[a-zA-Z0-9]{1,8}\b)/i) ||
         line.start_with?("/work")
     end
 
@@ -558,6 +561,8 @@ module Master
         return refused("tool", "external directory work requires local inference; no public or attended relay access")
       end
 
+      return refused("tool", "select an absolute directory") unless directory.start_with?("/", "~/")
+
       root = File.realpath(File.expand_path(directory))
       return refused("tool", "workspace must be a directory") unless File.directory?(root)
       return refused("tool", "select a narrower directory") if root == "/" || root == File.realpath(Dir.home)
@@ -565,8 +570,11 @@ module Master
 
       # New tools and history for this explicit workspace. Never widen the
       # repository tools or retain external file contents in its conversation.
-      tools = Tools.new(root: root, ledger: @ledger, confirm: method(:confirm), env: @env)
-      agent = Agent.new(provider: @provider, tools:, ledger: @ledger)
+      # Relative receipt paths must never collide with the repository ledger.
+      workspace_id = Digest::SHA256.hexdigest(root)
+      ledger = Ledger.new(dir: File.join(state_dir, "workspaces", workspace_id))
+      tools = Tools.new(root: root, ledger:, confirm: method(:confirm), env: @env)
+      agent = Agent.new(provider: @provider, tools:, ledger:)
       outcome = agent.run("Work in the selected directory. #{task}", scope: root)
       @io.puts(outcome.reply)
       @voice&.speak(outcome.reply)

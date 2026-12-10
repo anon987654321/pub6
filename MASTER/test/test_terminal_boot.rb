@@ -151,6 +151,13 @@ class TestTerminalBoot < Minitest::Test
     assert_includes @output.string, "local task not sent to public compute"
   end
 
+  def test_malformed_workspace_does_not_fall_back_to_repository
+    model = ScriptedProvider.new
+    cli = Master::CLI.new(root: @root, env: {}, io: @output, provider: model, voice: nil)
+    assert_equal 3, cli.send(:converse, "/work Downloads")
+    assert_empty model.requests
+  end
+
   def test_explicit_workspace_uses_a_separate_local_tool_root
     directory = File.join(@tmp, "downloads")
     FileUtils.mkdir_p(directory)
@@ -166,6 +173,7 @@ class TestTerminalBoot < Minitest::Test
       Master::Result.new(status: "INCONCLUSIVE", reason: "fixture", reply: "")
     end
     build = ->(**args) do
+      refute_same cli.instance_variable_get(:@ledger), args.fetch(:ledger)
       assert_equal "puts :fixture\n", args.fetch(:tools).call("read", {"path" => "fixture.rb"})
       assert_match(/outside the project root/, args.fetch(:tools).call("read", {"path" => @root}))
       agent
