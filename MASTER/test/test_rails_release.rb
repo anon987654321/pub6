@@ -480,9 +480,10 @@ class TestRailsRelease < Minitest::Test
     zone = "/var/nsd/zones/master/new.no.zone"
     acme = Deploy::FleetRelease::ACME_CONFIG
     nsd = Deploy::FleetRelease::NSD_CONFIG
+    httpd = Deploy::FleetRelease::HTTP_CONFIG
     old = "zone:\n  name: retired.no\n"
     new_config = "zone:\n  name: new.no\n"
-    actual = { zone => "missing", "#{zone}.signed" => "missing", acme => "a" * 64, nsd => "b" * 64 }
+    actual = { zone => "missing", "#{zone}.signed" => "missing", acme => "a" * 64, nsd => "b" * 64, httpd => "d" * 64 }
     calls = []
     subject.define_singleton_method(:admitted_dns_paths) { [zone] }
     subject.define_singleton_method(:pinned_mirror_bytes) { |path| path == nsd ? new_config : "new acme" }
@@ -497,7 +498,7 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:release_mirror!) do |confirm_unsigned: nil|
       calls << @name
       reviews << [@name, confirm_unsigned]
-      path = @name == "acme" ? acme : nsd
+      path = { "acme" => acme, "dns-topology" => nsd, "httpd" => httpd }.fetch(@name)
       actual[path] = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
     end
     subject.define_singleton_method(:verify_public_domains!) { calls << :public_dns }
@@ -507,14 +508,15 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:assert_revision!) {}
     StaticDns.stub(:certificates, { "new.no" => [] }) do
       subject.send(:prepare_fleet_domains!)
-      assert_equal [[:confirm, ["retired.no"]], :sign, "acme", "dns-topology", :public_dns, :certificates], calls
+      assert_equal [[:confirm, ["retired.no"]], :sign, "acme", "dns-topology", :public_dns, "httpd", :certificates], calls
       calls.clear
       subject.send(:prepare_fleet_domains!)
       assert_equal [:public_dns, :certificates], calls
     end
     assert_equal "all", subject.instance_variable_get(:@name)
     assert_nil reviews.first.last
-    assert_equal :confirm_unsigned_delegation!, reviews.last.last.name
+    assert_equal :confirm_unsigned_delegation!, reviews.assoc("dns-topology").last.name
+    assert_nil reviews.assoc("httpd").last
   end
 
   def test_topology_transaction_forwards_review_without_granting_it_to_scoped_release
