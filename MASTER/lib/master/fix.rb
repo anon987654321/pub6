@@ -297,22 +297,7 @@ module Master
       validate_mission_scope!(root, journal.args, journal.scope)
       journal.checkpoint("model preflight")
       if env["MASTER_FIX_FREE_ONLY"] == "1"
-        candidates = provider ? [provider] : free_repair_candidates(env, io)
-        if candidates.empty?
-          Log.out("model", "no authorized free route; check only", io: io)
-          return run_mission(nil, journal, ledger, root: root, env: env, io: io,
-                             explicit_lead: true, confirm: confirm)
-        end
-        require_relative "model_probe"
-        probe = ModelProbe.new(env: env, io: io)
-        model = candidates.find { |candidate| probe.free_repair_admission(candidate, ledger) }
-        unless model
-          reason = "free routes failed admission; no repository repair attempted"
-          journal.pause(reason)
-          return Verdict.result("INCONCLUSIVE", reason)
-        end
-        return run_mission(model, journal, ledger, root: root, env: env, io: io,
-                           explicit_lead: true, confirm: confirm, admitted: true)
+        return free_only_mission(journal, ledger, root: root, env: env, provider: provider, io: io, confirm: confirm)
       end
       execute = lambda do |configured, default|
         model = select_lead(default, env: configured, io: io)
@@ -339,6 +324,25 @@ module Master
       Verdict.result("REFUSED", error.message)
     end
 
+    def self.free_only_mission(journal, ledger, root:, env:, provider:, io:, confirm:)
+      candidates = provider ? [provider] : free_repair_candidates(env, io)
+      if candidates.empty?
+        Log.out("model", "no authorized free route; check only", io: io)
+        return run_mission(nil, journal, ledger, root: root, env: env, io: io,
+                           explicit_lead: true, confirm: confirm)
+      end
+      require_relative "model_probe"
+      probe = ModelProbe.new(env: env, io: io)
+      model = candidates.find { |candidate| probe.free_repair_admission(candidate, ledger) }
+      unless model
+        reason = "free routes failed admission; no repository repair attempted"
+        journal.pause(reason)
+        return Verdict.result("INCONCLUSIVE", reason)
+      end
+      run_mission(model, journal, ledger, root: root, env: env, io: io,
+                  explicit_lead: true, confirm: confirm, admitted: true)
+    end
+
     def self.select_lead(default, env:, io:)
       preferences = env["MASTER_LOCAL_MODELS"].to_s.strip
       return default unless env["MASTER_MODEL"].to_s.strip.empty?
@@ -360,6 +364,19 @@ module Master
       return run_without_model(root, tools, ledger, journal) unless model
 
       journal.checkpoint("repair setup")
+      council, perception, indexed, constitution = mission_context(model, tools, journal, root: root, env: env, ledger: ledger, io: io)
+      Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
+      outcome = new(root: root, tools: tools, ledger: ledger,
+                    agent: mission_agent(model, tools, ledger, constitution, council, perception, indexed, io),
+                    perception: perception, council: council, journal: journal,
+                    capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io,
+                    max_passes: Integer(env.fetch("MASTER_FIX_MAX_PASSES", DEFAULT_MAX_PASSES))).run(journal.args)
+      return outcome unless indexed && outcome.status == "PASS"
+
+      Verdict.result("INCONCLUSIVE", "indexed rehearsal: #{outcome.reason}; exhaustive law coverage unproved", outcome.reply)
+    end
+
+    def self.mission_context(model, tools, journal, root:, env:, ledger:, io:)
       if model.is_a?(Provider) && product_layout?(root)
         owner = mission_scopes(root, journal.args).first.first.split("/").first
         tools.prime_research(owner)
@@ -371,23 +388,17 @@ module Master
       else
         Log.out("council", "independent reviewers unavailable; consequential acceptance remains gated", io: io)
       end
-      # Resolve perception only after determining whether this mission owns
-      # a visual surface. An infrastructure-only repair need not probe vision.
+      [council, mission_perception(model, journal, root: root, env: env, ledger: ledger, io: io, council: council, discover: discover),
+       indexed_context?(env), Constitution.load]
+    end
+
+    # Resolve perception only after determining whether this mission owns
+    # a visual surface. An infrastructure-only repair need not probe vision.
+    def self.mission_perception(model, journal, root:, env:, ledger:, io:, council:, discover:)
       requested = mission_scopes(root, journal.args).first
       visual_work = !Perception.targets(journal.scope || Scan.files(root, requested)).empty?
-      perception = Perception.from_env(root: root, ledger: ledger, env: env, council: council,
-                                       council_io: io, discover: discover && visual_work)
-      indexed = indexed_context?(env)
-      constitution = Constitution.load
-      Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
-      outcome = new(root: root, tools: tools, ledger: ledger,
-                    agent: mission_agent(model, tools, ledger, constitution, council, perception, indexed, io),
-                    perception: perception, council: council, journal: journal,
-                    capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io,
-                    max_passes: Integer(env.fetch("MASTER_FIX_MAX_PASSES", DEFAULT_MAX_PASSES))).run(journal.args)
-      return outcome unless indexed && outcome.status == "PASS"
-
-      Verdict.result("INCONCLUSIVE", "indexed rehearsal: #{outcome.reason}; exhaustive law coverage unproved", outcome.reply)
+      Perception.from_env(root: root, ledger: ledger, env: env, council: council,
+                          council_io: io, discover: discover && visual_work)
     end
 
     def self.admit_mission_model(model, journal, ledger, env:, io:, explicit_lead:)
@@ -612,21 +623,7 @@ module Master
       removed = @ledger.removed_paths
       return false if removed.empty?
 
-      missing = Array(measured.fetch(:architecture)[:missing_local_dependencies])
-      if self.class.product_layout?(@root)
-        begin
-          evidence = Scan.cross_tree_dependencies(@root, TREES, removed_paths: removed)
-          @ledger.record(tool: "removal_dependency_review", target: @root, ok: evidence.fetch(:skipped).empty?,
-                         output: JSON.generate(evidence))
-          @removal_scan_gap = "unscanned removal callers: #{evidence.fetch(:skipped).join(', ')}" if evidence.fetch(:skipped).any?
-          missing += evidence.fetch(:missing).flat_map do |caller, relative|
-            ([relative, "#{relative}.rb"] & removed).map { |target| [caller, target] }
-          end
-        rescue IOError, SystemCallError, ArgumentError => error
-          @removal_scan_gap = "removal dependency review unavailable: #{error.message}"
-          @ledger.record(tool: "removal_dependency_review", target: @root, ok: false, output: @removal_scan_gap)
-        end
-      end
+      missing = removal_evidence(removed, Array(measured.fetch(:architecture)[:missing_local_dependencies]))
       recovered = false
       missing.group_by(&:last).each do |target, edges|
         next unless removed.include?(target) && @expected_digests.key?(target) && @expected_digests[target].nil?
@@ -642,6 +639,26 @@ module Master
         @removal_scan_gap ||= "dependency recovery blocked: #{target}: #{error.message}"
       end
       recovered
+    end
+
+    # Cross-tree review turns removed callers into evidence; its gap is a
+    # receipt, not a failure. A review error leaves the baseline leads intact.
+    def removal_evidence(removed, missing)
+      return missing unless self.class.product_layout?(@root)
+
+      begin
+        evidence = Scan.cross_tree_dependencies(@root, TREES, removed_paths: removed)
+        @ledger.record(tool: "removal_dependency_review", target: @root, ok: evidence.fetch(:skipped).empty?,
+                       output: JSON.generate(evidence))
+        @removal_scan_gap = "unscanned removal callers: #{evidence.fetch(:skipped).join(', ')}" if evidence.fetch(:skipped).any?
+        missing + evidence.fetch(:missing).flat_map do |caller, relative|
+          ([relative, "#{relative}.rb"] & removed).map { |target| [caller, target] }
+        end
+      rescue IOError, SystemCallError, ArgumentError => error
+        @removal_scan_gap = "removal dependency review unavailable: #{error.message}"
+        @ledger.record(tool: "removal_dependency_review", target: @root, ok: false, output: @removal_scan_gap)
+        missing
+      end
     end
 
     def settle_pass(files, outcomes, pass, measured, previous, seen)
@@ -783,38 +800,44 @@ module Master
 
     def repair_interruption(chunk, current, events)
       failure = events.find { |r| !r.ok && %w[provider_error provider_context_overflow].include?(r.tool) }
-      if failure
-        split = context_split(chunk, events, failure)
-        if split
-          @context_splits[chunk] = split
-          @ledger.record(tool: "context_split", target: failure.target, ok: true, intent: failure.id,
-                         output: JSON.generate(chunk))
-          @log.out("fix", "context overflow: splitting #{chunk.size} files into #{split.map(&:size).join(' + ')}")
-          return split.flat_map { |part| repair_chunk(part, current) }
-        end
-        reason = "provider interrupted repair: #{failure.output}"
-        @journal&.pause(reason)
-        raise Paused, reason
-      end
-      stall = events.find { |r| r.tool == "agent_stop" && !r.ok }
-      if stall
-        # Retry only observation-only turns, including repeated failed reads.
-        # Side effects must be reconciled, never blindly replayed.
-        key = blocker_key(chunk)
-        safe = events.all? { |event| %w[read list search law law_coverage context_reuse agent_stop].include?(event.tool) }
-        attempted = @ledger.receipts.any? { |event| event.tool == "blocker_retry" && event.target == key }
-        if safe && !attempted
-          diagnostics = events.reject(&:ok).map { |event| [event.tool, event.target, event.output] }
-          @ledger.record(tool: "blocker_retry", target: key, ok: false, intent: stall.id,
-                         output: JSON.generate(diagnostics))
-          @log.out("fix", "observation stalled; retrying once with fresh context")
-          return repair_chunk(chunk, current)
-        end
+      return provider_failure_response(chunk, current, events, failure) if failure
 
-        @journal&.pause(stall.output)
-        raise Paused, stall.output
-      end
+      stall = events.find { |r| r.tool == "agent_stop" && !r.ok }
+      return stall_response(chunk, current, events, stall) if stall
+
       nil
+    end
+
+    def provider_failure_response(chunk, current, events, failure)
+      split = context_split(chunk, events, failure)
+      if split
+        @context_splits[chunk] = split
+        @ledger.record(tool: "context_split", target: failure.target, ok: true, intent: failure.id,
+                       output: JSON.generate(chunk))
+        @log.out("fix", "context overflow: splitting #{chunk.size} files into #{split.map(&:size).join(' + ')}")
+        return split.flat_map { |part| repair_chunk(part, current) }
+      end
+      reason = "provider interrupted repair: #{failure.output}"
+      @journal&.pause(reason)
+      raise Paused, reason
+    end
+
+    def stall_response(chunk, current, events, stall)
+      # Retry only observation-only turns, including repeated failed reads.
+      # Side effects must be reconciled, never blindly replayed.
+      key = blocker_key(chunk)
+      safe = events.all? { |event| %w[read list search law law_coverage context_reuse agent_stop].include?(event.tool) }
+      attempted = @ledger.receipts.any? { |event| event.tool == "blocker_retry" && event.target == key }
+      if safe && !attempted
+        diagnostics = events.reject(&:ok).map { |event| [event.tool, event.target, event.output] }
+        @ledger.record(tool: "blocker_retry", target: key, ok: false, intent: stall.id,
+                       output: JSON.generate(diagnostics))
+        @log.out("fix", "observation stalled; retrying once with fresh context")
+        return repair_chunk(chunk, current)
+      end
+
+      @journal&.pause(stall.output)
+      raise Paused, stall.output
     end
 
     def blocker_key(chunk)

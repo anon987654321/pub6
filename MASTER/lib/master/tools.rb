@@ -409,24 +409,11 @@ module Master
       cwd = resolve(directory)
       target = "#{directory}: #{argv.shelljoin}"
       kind = require_tests || test_command?(argv) ? "test_suite" : "check"
-      command = argv
-      if @journal&.lease && File.file?(File.join(cwd, "Gemfile"))
-        unless prepare_locked_bundle(cwd, directory)
-          @ledger.record(tool: "verification_blocked", target: target, ok: false,
-                         output: "locked bundle unavailable; no test executed")
-          return false
-        end
-        command = [bundle_settings(File.join(cwd, "Gemfile")), *argv]
-      end
+      command = verification_command(argv, cwd, directory, target)
+      return false if command.nil?
+
       start = @ledger.record(tool: "run_started", target: target, ok: false, verification: kind) if @journal
-      output, status = if start
-                         ProcessRunner.guarded_capture(command, cwd: cwd, timeout: @timeout, lease: @journal.lease) do |chunk|
-                           @ledger.record(tool: "run_output", target: target, ok: false, intent: start.id,
-                                          output: Base64.strict_encode64(chunk))
-                         end
-                       else
-                         capture(argv, cwd: cwd)
-                       end
+      output, status = verification_capture(command, argv, cwd, target, start)
       full_core = directory == "MASTER" && argv == %w[rake test]
       ok = status.zero? && (!(require_tests || full_core) || self.class.completed_tests?(output, allow_skips: !full_core))
       @ledger.record(tool: "run", target: target, ok: ok, exit: status, output: output,
@@ -439,6 +426,31 @@ module Master
       @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: false, output: "#{e.class}: #{e.message}",
                      verification: kind, intent: start&.id)
       false
+    end
+
+    # A locked Gemfile requires the recovered bundle before anything runs;
+    # nil means the bundle never became available and no command was staged.
+    def verification_command(argv, cwd, directory, target)
+      if @journal&.lease && File.file?(File.join(cwd, "Gemfile"))
+        unless prepare_locked_bundle(cwd, directory)
+          @ledger.record(tool: "verification_blocked", target: target, ok: false,
+                         output: "locked bundle unavailable; no test executed")
+          return nil
+        end
+        return [bundle_settings(File.join(cwd, "Gemfile")), *argv]
+      end
+      argv
+    end
+
+    def verification_capture(command, argv, cwd, target, start)
+      if start
+        ProcessRunner.guarded_capture(command, cwd: cwd, timeout: @timeout, lease: @journal.lease) do |chunk|
+          @ledger.record(tool: "run_output", target: target, ok: false, intent: start.id,
+                         output: Base64.strict_encode64(chunk))
+        end
+      else
+        capture(argv, cwd: cwd)
+      end
     end
 
     # Runtime-owned setup only. Recover cached locked gems without contacting
@@ -617,20 +629,38 @@ module Master
       raise Denied, "Ruby audio analyzer unavailable" unless File.file?(analyzer) && canonical(analyzer) == analyzer
       raise Denied, "audio input must not traverse symlinks" unless canonical(source) == source
 
+      bytes = read_audio_bytes(source)
+      digest = sha(bytes)
+      implementation = Digest::SHA256.file(analyzer).hexdigest
+      reused = cached_audio_observation(target, digest, implementation)
+      return reused.output if reused
+
+      observe_audio(source, target, analyzer, bytes, digest, implementation)
+    rescue IOError, JSON::ParserError, SystemCallError => error
+      @ledger.record(tool: "audio_observation", target: target || "audio", ok: false, output: error.message)
+      "error: audio observation unavailable: #{error.message}"
+    end
+
+    def read_audio_bytes(source)
       bytes = File.open(source, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
         raise Denied, "audio input must be a regular file of at most 16 MiB" unless file.stat.file? && file.stat.size <= 16 * 1024 * 1024
         file.read(16 * 1024 * 1024 + 1)
       end
       raise Denied, "audio input exceeds byte budget" if bytes.bytesize > 16 * 1024 * 1024
-      digest = sha(bytes)
-      implementation = Digest::SHA256.file(analyzer).hexdigest
+      bytes
+    end
+
+    def cached_audio_observation(target, digest, implementation)
       cached = @ledger.receipts.reverse.find do |row|
         row.tool == "audio_observation" && row.ok && row.target == target && row.before == digest && row.after == implementation
       end
-      if cached
-        @ledger.record(tool: "audio_reuse", target: cached.id, ok: true, before: digest, after: implementation)
-        return cached.output
-      end
+      return nil unless cached
+
+      @ledger.record(tool: "audio_reuse", target: cached.id, ok: true, before: digest, after: implementation)
+      cached
+    end
+
+    def observe_audio(source, target, analyzer, bytes, digest, implementation)
       raise Denied, "audio observation budget exhausted" if @ledger.receipts.count { |row| row.tool == "audio_observation" } >= 8
 
       Dir.mktmpdir("master-audio-") do |dir|
@@ -652,9 +682,6 @@ module Master
         @ledger.record(tool: "audio_observation", target: target, ok: true, before: digest, after: implementation, output: evidence)
         evidence
       end
-    rescue IOError, JSON::ParserError, SystemCallError => error
-      @ledger.record(tool: "audio_observation", target: target || "audio", ok: false, output: error.message)
-      "error: audio observation unavailable: #{error.message}"
     end
 
     def tool_manual(args)

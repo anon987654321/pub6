@@ -653,20 +653,29 @@ class TestFix < Minitest::Test
           tools.call("read", "path" => path)
           assert_match(/removed/, tools.call("remove", "path" => path, "reason" => "fixture redundancy"))
         end
-        runner = Master::Fix.new(root: @dir, tools: tools, ledger: ledger, journal: journal, log: @log)
-        runner.instance_variable_set(:@expected_digests, expected)
-        runner.instance_variable_set(:@foreign_paths, Set.new)
+        runner = removal_recovery_runner(journal, ledger, tools, expected)
         measured = Master::Scan.new([path], root: @dir, removed: ledger.removed_paths).run.measure
         assert_empty measured.fetch(:architecture).fetch(:missing_local_dependencies)
         assert runner.send(:recover_removed_dependencies, measured)
         assert_equal "x = 1\n", File.read(File.join(@dir, path))
-        evidence = ledger.receipts.find { |row| row.tool == "removal_dependency_review" }
-        assert_equal [["MASTER/other.rb", "MASTER/unit"], ["RAILS/unit.rb", "MASTER/unit"]],
-                     JSON.parse(evidence.output).fetch("missing")
-        assert_equal [path], ledger.written_paths
+        assert_removal_recovery_evidence(ledger, path)
         Master::Verdict.result("INCONCLUSIVE", "fixture restored")
       end
     end
+  end
+
+  def removal_recovery_runner(journal, ledger, tools, expected)
+    runner = Master::Fix.new(root: @dir, tools: tools, ledger: ledger, journal: journal, log: @log)
+    runner.instance_variable_set(:@expected_digests, expected)
+    runner.instance_variable_set(:@foreign_paths, Set.new)
+    runner
+  end
+
+  def assert_removal_recovery_evidence(ledger, path)
+    evidence = ledger.receipts.find { |row| row.tool == "removal_dependency_review" }
+    assert_equal [["MASTER/other.rb", "MASTER/unit"], ["RAILS/unit.rb", "MASTER/unit"]],
+                 JSON.parse(evidence.output).fetch("missing")
+    assert_equal [path], ledger.written_paths
   end
 
   def test_explicit_multi_tree_sequence_owns_independent_journals
@@ -1343,38 +1352,11 @@ class TestFix < Minitest::Test
         lead = Master::Provider.from_env(env)
         # A fixture host serves real files, not a live model. It must see
         # continuous request ids through chat, fix, and the next chat.
-        responder = Thread.new do
-          1.upto(3) do |turn|
-            number = format("%04d", turn)
-            request = File.join(dir, "request-#{number}.json")
-            deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
-            until File.file?(request)
-              raise "relay request missing: #{number}" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
-
-              sleep 0.01
-            end
-            response = File.join(dir, "reply-#{number}.json")
-            File.write("#{response}.tmp", JSON.generate("choices" => [{ "message" => { "content" => "turn #{turn}" } }]))
-            File.rename("#{response}.tmp", response)
-          end
-        end
+        responder = free_relay_responder(dir)
         assert_equal "turn 1", lead.chat(system: "chat", history: [], tools: []).fetch(:text)
-        probe = Object.new
-        probe.define_singleton_method(:free_repair_admission) { |model, _ledger| model.equal?(lead) }
-        run = lambda do |model, journal, _ledger, **options|
-          assert_same lead, model
-          assert options.fetch(:admitted)
-          assert_equal "turn 2", model.chat(system: "repair", history: [], tools: []).fetch(:text)
-          journal.checkpoint("scope")
-          Master::Verdict.result("INCONCLUSIVE", "fixture transport observed")
-        end
-        Master::ModelProbe.stub(:new, probe) do
-          Master::Fix.stub(:run_mission, run) do
-            result = Master::Fix.execute(["a.rb"], root: @dir, state_dir: state,
-                                        env: env, provider: lead, io: StringIO.new)
-            assert_equal "INCONCLUSIVE", result.status
-          end
-        end
+        probe = free_relay_mission_probe(lead)
+        run = free_relay_mission_run(lead)
+        run_free_relay_mission(env, lead, state, probe, run)
         assert_equal true, Master::RepairJournal.current(base: state).fetch("free_only")
         assert_equal "turn 3", lead.chat(system: "chat", history: [], tools: []).fetch(:text)
         responder.value
@@ -1383,6 +1365,50 @@ class TestFix < Minitest::Test
       ensure
         responder&.kill if responder&.alive?
         responder&.join
+      end
+    end
+  end
+
+  def free_relay_responder(dir)
+    Thread.new do
+      1.upto(3) do |turn|
+        number = format("%04d", turn)
+        request = File.join(dir, "request-#{number}.json")
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+        until File.file?(request)
+          raise "relay request missing: #{number}" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+
+          sleep 0.01
+        end
+        response = File.join(dir, "reply-#{number}.json")
+        File.write("#{response}.tmp", JSON.generate("choices" => [{ "message" => { "content" => "turn #{turn}" } }]))
+        File.rename("#{response}.tmp", response)
+      end
+    end
+  end
+
+  def free_relay_mission_probe(lead)
+    probe = Object.new
+    probe.define_singleton_method(:free_repair_admission) { |model, _ledger| model.equal?(lead) }
+    probe
+  end
+
+  def free_relay_mission_run(lead)
+    lambda do |model, journal, _ledger, **options|
+      assert_same lead, model
+      assert options.fetch(:admitted)
+      assert_equal "turn 2", model.chat(system: "repair", history: [], tools: []).fetch(:text)
+      journal.checkpoint("scope")
+      Master::Verdict.result("INCONCLUSIVE", "fixture transport observed")
+    end
+  end
+
+  def run_free_relay_mission(env, lead, state, probe, run)
+    Master::ModelProbe.stub(:new, probe) do
+      Master::Fix.stub(:run_mission, run) do
+        result = Master::Fix.execute(["a.rb"], root: @dir, state_dir: state,
+                                    env: env, provider: lead, io: StringIO.new)
+        assert_equal "INCONCLUSIVE", result.status
       end
     end
   end

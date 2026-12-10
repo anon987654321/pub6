@@ -268,17 +268,9 @@ class DnssecContractTest < Minitest::Test
   end
 
   def test_unsigned_net_review_requires_direct_registry_evidence
-    unsigned = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
     parent_servers = %w[192.5.6.30 192.33.14.30]
     calls = []
-    authority = lambda do |server, domain, type|
-      calls << [server, domain, type]
-      if parent_servers.include?(server)
-        { code: "NOERROR", aa: true, answers: [] }
-      else
-        { code: "REFUSED", aa: false, answers: [] }
-      end
-    end
+    unsigned, authority = stub_unsigned_registry(parent_servers, calls)
     reviewed = []
     confirm = ->(domain) { reviewed << domain; true }
     assert_raises(IOError) { StaticDns.first_use!("bsdports.net", root: ROOT, recursive: unsigned, authority: authority) }
@@ -289,6 +281,23 @@ class DnssecContractTest < Minitest::Test
     assert StaticDns.parent_ds_compatible!("bsdports.net", [], recursive: unsigned, authority: authority, confirm_unsigned: confirm)
     assert_raises(IOError) { StaticDns.parent_ds_compatible!("bsdports.net", [], recursive: unsigned, authority: authority) }
     reviewed.clear
+    assert_unsigned_review_rejections(unsigned, authority, confirm, reviewed)
+  end
+
+  def stub_unsigned_registry(parent_servers, calls)
+    unsigned = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    authority = lambda do |server, domain, type|
+      calls << [server, domain, type]
+      if parent_servers.include?(server)
+        { code: "NOERROR", aa: true, answers: [] }
+      else
+        { code: "REFUSED", aa: false, answers: [] }
+      end
+    end
+    [unsigned, authority]
+  end
+
+  def assert_unsigned_review_rejections(unsigned, authority, confirm, reviewed)
     existing = ->(*) { { code: "NOERROR", aa: true, answers: ["123 13 2 abc"] } }
     assert_raises(IOError) do
       StaticDns.first_use!("bsdports.net", root: ROOT, recursive: unsigned, authority: existing, confirm_unsigned: confirm)
@@ -414,10 +423,22 @@ class DnssecContractTest < Minitest::Test
   end
 
   def test_dns_worker_uses_same_staged_signer_for_rollback_and_activation
+    scripts = []
+    release, path, before, after = stub_dns_worker_release(scripts)
+    release.send(:apply_mirror_files!, { path => { bytes: "new", hash: after, mode: "644" } }, { path => before }, { path => after })
+    worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(4)
+    assert_equal 2, worker.scan("OPENBSD_APPLY_PARENT_PID=$$").size
+    assert_equal 2, worker.scan("dns-signer --resign 'amber.nu'").size
+    assert_includes worker, "nsd-control reload 'amber.nu'\nnsd-control notify 'amber.nu'"
+    assert_includes worker, "rollback-incomplete"
+    refute_match(/cp[^\n]*\.signed/, worker)
+    assert_includes worker, "ldns-verify-zone '#{path}.signed'"
+  end
+
+  def stub_dns_worker_release(scripts)
     release = Deploy::FleetRelease.new(root: ROOT, target: "dns", state_dir: "/tmp", io: StringIO.new)
     release.instance_variable_set(:@sha, "a" * 40)
     release.instance_variable_set(:@lock_owner, "release dns #{"a" * 40} #{"b" * 32}")
-    scripts = []
     stage = "/var/tmp/pub6-mirror.fixture"
     release.define_singleton_method(:root_script) do |script|
       scripts << script
@@ -432,14 +453,7 @@ class DnssecContractTest < Minitest::Test
     before = Digest::SHA256.hexdigest("old")
     after = Digest::SHA256.hexdigest("new")
     release.define_singleton_method(:mirror_hashes) { |_| { path => after } }
-    release.send(:apply_mirror_files!, { path => { bytes: "new", hash: after, mode: "644" } }, { path => before }, { path => after })
-    worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(4)
-    assert_equal 2, worker.scan("OPENBSD_APPLY_PARENT_PID=$$").size
-    assert_equal 2, worker.scan("dns-signer --resign 'amber.nu'").size
-    assert_includes worker, "nsd-control reload 'amber.nu'\nnsd-control notify 'amber.nu'"
-    assert_includes worker, "rollback-incomplete"
-    refute_match(/cp[^\n]*\.signed/, worker)
-    assert_includes worker, "ldns-verify-zone '#{path}.signed'"
+    [release, path, before, after]
   end
 
   def test_acme_addresses_refuse_unexpected_ipv6_or_unvalidated_dns
@@ -471,6 +485,22 @@ class DnssecContractTest < Minitest::Test
 
   def test_certificate_admission_requires_trusted_chain_and_every_san
     now = Time.now
+    ca, factory, ca_key = fixture_ca_certificate(now)
+    leaf = fixture_leaf_certificate(ca, factory, ca_key, now)
+    store = OpenSSL::X509::Store.new
+    store.add_cert(ca)
+    release = Deploy::FleetRelease.new(root: ROOT, target: "certificates", state_dir: "/tmp", io: StringIO.new)
+    pem = leaf.to_pem + ca.to_pem
+    assert release.send(:verify_certificate_chain!, "amber.nu", %w[amber.nu www.amber.nu], pem, store: store, now: now)
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_certificate_chain!, "amber.nu", ["foreign.example"], pem, store: store, now: now)
+    end
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_certificate_chain!, "amber.nu", ["amber.nu"], pem, store: OpenSSL::X509::Store.new, now: now)
+    end
+  end
+
+  def fixture_ca_certificate(now)
     ca_key = OpenSSL::PKey::EC.generate("prime256v1")
     ca = OpenSSL::X509::Certificate.new
     ca.version = 2
@@ -484,6 +514,10 @@ class DnssecContractTest < Minitest::Test
     ca.add_extension(factory.create_extension("basicConstraints", "CA:TRUE", true))
     ca.add_extension(factory.create_extension("keyUsage", "keyCertSign,cRLSign", true))
     ca.sign(ca_key, OpenSSL::Digest::SHA256.new)
+    [ca, factory, ca_key]
+  end
+
+  def fixture_leaf_certificate(ca, factory, ca_key, now)
     leaf = OpenSSL::X509::Certificate.new
     leaf.version = 2
     leaf.serial = 2
@@ -495,17 +529,7 @@ class DnssecContractTest < Minitest::Test
     factory.subject_certificate = leaf
     leaf.add_extension(factory.create_extension("subjectAltName", "DNS:amber.nu,DNS:www.amber.nu"))
     leaf.sign(ca_key, OpenSSL::Digest::SHA256.new)
-    store = OpenSSL::X509::Store.new
-    store.add_cert(ca)
-    release = Deploy::FleetRelease.new(root: ROOT, target: "certificates", state_dir: "/tmp", io: StringIO.new)
-    pem = leaf.to_pem + ca.to_pem
-    assert release.send(:verify_certificate_chain!, "amber.nu", %w[amber.nu www.amber.nu], pem, store: store, now: now)
-    assert_raises(Deploy::RailsRelease::Failure) do
-      release.send(:verify_certificate_chain!, "amber.nu", ["foreign.example"], pem, store: store, now: now)
-    end
-    assert_raises(Deploy::RailsRelease::Failure) do
-      release.send(:verify_certificate_chain!, "amber.nu", ["amber.nu"], pem, store: OpenSSL::X509::Store.new, now: now)
-    end
+    leaf
   end
 
   def test_full_release_stops_at_first_use_before_external_checks_or_mutation
@@ -581,60 +605,79 @@ class DnssecContractTest < Minitest::Test
   # OpenBSD stat and rcctl are shimmed; mv and directory identity are real.
   def cutover_fixture(scenario)
     Dir.mktmpdir("cutover-fixture-") do |root|
-      home = File.join(root, "amber")
-      stage = File.join(root, "transaction")
-      FileUtils.mkdir_p([stage, "#{home}/app", "#{home}/__shared", "#{home}/release.new/app", "#{home}/release.new/__shared"])
-      File.write("#{home}/app/REVISION", "a" * 40)
-      File.write("#{home}/release.new/app/REVISION", "b" * 40)
-      File.write("#{home}/__shared/marker", "old")
-      File.write("#{home}/release.new/__shared/marker", "new")
-      release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
-      release.instance_variable_set(:@sha, "b" * 40)
-      plan = { name: "amber", previous: "a" * 40, services: %w[amber amber_jobs], domain: "amber.nu" }
-      preflight, activation, restore = release.send(:cutover_steps, "/var/tmp/pub6-mirror.fixture", [plan]).map do |script|
-        script.gsub("/home/amber", home).gsub("/var/tmp/pub6-mirror.fixture", stage).gsub("/usr/sbin/rcctl", "rcctl")
-      end
-      [preflight, activation, restore].each do |script|
-        refute_includes script, "/home/amber"
-        refute_includes script, "/var/tmp/pub6-mirror.fixture"
-      end
-      shims = <<~SH
-        dir_id() {
-          test -d "$1" && test ! -L "$1" || return 1
-          #{Shellwords.escape(RbConfig.ruby)} -e 'puts File.stat(ARGV.fetch(0)).ino' "$1"
-        }
-        rcctl() { :; }
-      SH
-      if scenario == :partial
-        activation = activation.sub(/^mv '[^']+\/release\.new\/app' '[^']+\/app'$/, "exit 7")
-      end
-      after = case scenario
-              when :commit then ":"
-              when :foreign
-                "mv '#{home}/app' '#{home}/foreign-saved'; mkdir '#{home}/app'; printf foreign > '#{home}/app/REVISION'; exit 7"
-              else "exit 7"
-              end
-      script = <<~SH
-        #{shims}
-        finish() {
-          result=$?
-          trap - 0
-          if [ "$result" -ne 0 ]; then
-            failed=0
-            #{restore}
-            test "$failed" -eq 0 || exit 99
-          fi
-          exit "$result"
-        }
-        trap finish 0
-        #{preflight}
-        #{activation}
-        #{after}
-      SH
+      home, stage = cutover_fixture_tree(root)
+      preflight, activation, restore = cutover_fixture_scripts(home, stage)
+      script = cutover_fixture_command(scenario, home, preflight, activation, restore)
       output, status = Open3.capture2e("/bin/sh", "-e", "-c", script)
       [status.exitstatus, File.read("#{home}/app/REVISION"), File.read("#{home}/__shared/marker"),
        File.exist?("#{home}/app.pub6-fixture.old"), output]
     end
+  end
+
+  def cutover_fixture_tree(root)
+    home = File.join(root, "amber")
+    stage = File.join(root, "transaction")
+    FileUtils.mkdir_p([stage, "#{home}/app", "#{home}/__shared", "#{home}/release.new/app", "#{home}/release.new/__shared"])
+    File.write("#{home}/app/REVISION", "a" * 40)
+    File.write("#{home}/release.new/app/REVISION", "b" * 40)
+    File.write("#{home}/__shared/marker", "old")
+    File.write("#{home}/release.new/__shared/marker", "new")
+    [home, stage]
+  end
+
+  def cutover_fixture_scripts(home, stage)
+    release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
+    release.instance_variable_set(:@sha, "b" * 40)
+    plan = { name: "amber", previous: "a" * 40, services: %w[amber amber_jobs], domain: "amber.nu" }
+    preflight, activation, restore = release.send(:cutover_steps, "/var/tmp/pub6-mirror.fixture", [plan]).map do |script|
+      script.gsub("/home/amber", home).gsub("/var/tmp/pub6-mirror.fixture", stage).gsub("/usr/sbin/rcctl", "rcctl")
+    end
+    [preflight, activation, restore].each do |script|
+      refute_includes script, "/home/amber"
+      refute_includes script, "/var/tmp/pub6-mirror.fixture"
+    end
+    [preflight, activation, restore]
+  end
+
+  def cutover_fixture_shims
+    <<~SH
+      dir_id() {
+        test -d "$1" && test ! -L "$1" || return 1
+        #{Shellwords.escape(RbConfig.ruby)} -e 'puts File.stat(ARGV.fetch(0)).ino' "$1"
+      }
+      rcctl() { :; }
+    SH
+  end
+
+  def cutover_fixture_after(scenario, home)
+    case scenario
+    when :commit then ":"
+    when :foreign
+      "mv '#{home}/app' '#{home}/foreign-saved'; mkdir '#{home}/app'; printf foreign > '#{home}/app/REVISION'; exit 7"
+    else "exit 7"
+    end
+  end
+
+  def cutover_fixture_command(scenario, home, preflight, activation, restore)
+    activation = activation.sub(/^mv '[^']+\/release\.new\/app' '[^']+\/app'$/, "exit 7") if scenario == :partial
+    after = cutover_fixture_after(scenario, home)
+    <<~SH
+      #{cutover_fixture_shims}
+      finish() {
+        result=$?
+        trap - 0
+        if [ "$result" -ne 0 ]; then
+          failed=0
+          #{restore}
+          test "$failed" -eq 0 || exit 99
+        fi
+        exit "$result"
+      }
+      trap finish 0
+      #{preflight}
+      #{activation}
+      #{after}
+    SH
   end
 
   def test_cutover_real_renames_and_compensates_partial_swap

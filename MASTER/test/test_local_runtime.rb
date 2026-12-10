@@ -110,18 +110,7 @@ class TestLocalRuntime < Minitest::Test
   def test_automatic_repair_recovers_installed_lead_after_optional_pull_failure
     instance = runtime(ready: -> { true })
     configs = []
-    constructor = lambda do |env:, io:|
-      configs << env.dup
-      models = Object.new
-      models.define_singleton_method(:prepare) do
-        if env.key?("MASTER_COUNCIL_MODELS")
-          Master::Result.new(status: "INCONCLUSIVE", reason: "optional pull failed", reply: "")
-        else
-          Master::Result.new(status: "PASS", reason: "installed lead", reply: "")
-        end
-      end
-      models
-    end
+    constructor = pull_failure_models_stub(configs)
     Process.stub(:euid, 1000) do
       Master::Provider.stub(:installed_local_models, %w[qwen3.5:2b]) do
         Master::LocalModels.stub(:new, constructor) do
@@ -135,6 +124,21 @@ class TestLocalRuntime < Minitest::Test
           assert_equal 2, configs.size
         end
       end
+    end
+  end
+
+  def pull_failure_models_stub(configs)
+    lambda do |env:, io:|
+      configs << env.dup
+      models = Object.new
+      models.define_singleton_method(:prepare) do
+        if env.key?("MASTER_COUNCIL_MODELS")
+          Master::Result.new(status: "INCONCLUSIVE", reason: "optional pull failed", reply: "")
+        else
+          Master::Result.new(status: "PASS", reason: "installed lead", reply: "")
+        end
+      end
+      models
     end
   end
 

@@ -61,16 +61,9 @@ module Master
       raise Error, "model must be provider:model" if model.to_s.strip.empty?
       preset = PRESETS.fetch(name) { raise Error, "unknown provider #{name}; known: #{PRESETS.keys.join(', ')}" }
       base = env[preset[:base_env].to_s] || preset[:base]
-      if name == "relay"
-        return nil if local_only
-        raise Error, "relay requires MASTER_RELAY_ALLOW_EXTERNAL=1" unless env["MASTER_RELAY_ALLOW_EXTERNAL"] == "1"
-        raise Error, "MASTER_RELAY_DIR is not set for #{spec}" if base.to_s.strip.empty?
+      return nil if name == "relay" && local_only
 
-        timeout = Float(env.fetch("MASTER_RELAY_TIMEOUT", "3600"))
-        raise Error, "invalid relay timeout" unless timeout.finite? && timeout >= 0
-        return new(name: name, model: model, key: nil, base: base, format: :openai, http: relay(base, timeout),
-                   timeout: model_timeout(env, default: timeout + 1), external_review: external_review)
-      end
+      return relay_provider(name, model, spec, base, env, external_review) if name == "relay"
       return nil if local_only && (!%w[ollama gateway].include?(name) || !loopback?(base))
 
       key = env[preset[:key] || preset[:optional_key]] if preset[:key] || preset[:optional_key]
@@ -80,6 +73,16 @@ module Master
       reserve = gateway_reserve(name, base, env)
       new(name: name, model: model, key: key, base: base, format: preset[:format], gateway_reserve: reserve,
           timeout: model_timeout(env), external_review: external_review, streaming: env["MASTER_STREAM"] != "0")
+    end
+
+    def self.relay_provider(name, model, spec, base, env, external_review)
+      raise Error, "relay requires MASTER_RELAY_ALLOW_EXTERNAL=1" unless env["MASTER_RELAY_ALLOW_EXTERNAL"] == "1"
+      raise Error, "MASTER_RELAY_DIR is not set for #{spec}" if base.to_s.strip.empty?
+
+      timeout = Float(env.fetch("MASTER_RELAY_TIMEOUT", "3600"))
+      raise Error, "invalid relay timeout" unless timeout.finite? && timeout >= 0
+      new(name: name, model: model, key: nil, base: base, format: :openai, http: relay(base, timeout),
+          timeout: model_timeout(env, default: timeout + 1), external_review: external_review)
     end
 
     # One elapsed-time budget covers discovery, tokenization, retries and reply.
@@ -106,24 +109,32 @@ module Master
         reply = File.join(session, "reply-#{number}.json")
         raise Error, "stale relay reply" if File.exist?(reply) || File.symlink?(reply)
 
-        File.open("#{request}.tmp", File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
-          file.write(JSON.pretty_generate(body))
-        end
-        File.link("#{request}.tmp", request)
-        File.unlink("#{request}.tmp")
-        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
-        until File.exist?(reply) || File.symlink?(reply)
-          remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          raise Timeout::Error unless remaining.positive?
+        write_relay_request(request, body)
+        await_relay_reply(reply, timeout)
+      end
+    end
 
-          sleep [0.5, remaining].min
-        end
-        File.open(reply, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
-          stat = file.stat
-          raise Error, "unsafe relay reply" unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o022).zero?
+    def self.write_relay_request(request, body)
+      File.open("#{request}.tmp", File::WRONLY | File::CREAT | File::EXCL, 0o600) do |file|
+        file.write(JSON.pretty_generate(body))
+      end
+      File.link("#{request}.tmp", request)
+      File.unlink("#{request}.tmp")
+    end
 
-          JSON.parse(file.read)
-        end
+    def self.await_relay_reply(reply, timeout)
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
+      until File.exist?(reply) || File.symlink?(reply)
+        remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        raise Timeout::Error unless remaining.positive?
+
+        sleep [0.5, remaining].min
+      end
+      File.open(reply, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+        stat = file.stat
+        raise Error, "unsafe relay reply" unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o022).zero?
+
+        JSON.parse(file.read)
       end
     end
 

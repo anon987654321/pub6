@@ -227,51 +227,64 @@ module Master
     def deploy(args)
       return Result.new(status: "REFUSED", reason: "deploy is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
       require_relative "../../tools/rails/operator/release"
-      if args == %w[all --schedule]
-        require_relative "release_schedule"
-        path = Deploy::ReleaseSchedule.new(root: @root, state_dir: state_dir, env: @env, io: @io).install
-        return Result.new(status: "PASS", reason: "hourly launch agent installed: #{path}; release not yet verified", reply: "")
-      end
+      return scheduled_release_result if args == %w[all --schedule]
       staged = deploy_master(args)
       return staged if staged
-      if [["--follow"], %w[--follow --migrate]].include?(args.drop(1))
-        sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
-                                       ledger: @ledger, migrate: args.include?("--migrate")).follow
-        reason = args.first == "readiness" ? "read-only fleet admission verified at #{sha}; no release performed" : "fleet operation completed at #{sha}"
-        return Result.new(status: "PASS", reason:, reply: "")
-      end
-      if [["--release"], %w[--release --migrate]].include?(args.drop(1))
-        if FLEET_TARGETS.include?(args.first)
-          sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
-                                         ledger: @ledger, migrate: args.include?("--migrate")).run
-          reason = case args.first
-                   when "openbsd" then "OPENBSD mirror verified at #{sha}; admitted updates applied if needed"
-                   when "acme" then "ACME configuration verified at #{sha}; issuance and activation separate"
-                   when "dns" then "DNS source release at #{sha}; changed zone verified; topology unchanged"
-                   when "dns-prepare" then "DNS first-use preparation at #{sha}; no activation"
-                   when "dns-topology" then "NSD primary topology verified at #{sha}; secondary and DS separate"
-                   when "certificates" then "certificate material verified at #{sha}; relayd activation separate"
-                   when "readiness" then "read-only fleet admission verified at #{sha}; no release performed"
-                   when "cutover" then "affected Rails applications and relayd cut over at #{sha}; live health verified"
-                   else "#{args.first} fleet released at #{sha}; health verified per app"
-                   end
-          return Result.new(status: "PASS", reason:, reply: "")
-        end
-        release = args.first == "master" ? Deploy::MasterWebRelease : Deploy::RailsRelease
-        sha = release.new(root: @root, app: args.first, io: @io, ledger: @ledger, migrate: args.include?("--migrate")).run
-        return Result.new(status: "PASS", reason: "#{args.first} released at #{sha}; health verified after restart", reply: "")
-      end
+      return follow_release_result(args) if [["--follow"], %w[--follow --migrate]].include?(args.drop(1))
+      return release_result(args) if [["--release"], %w[--release --migrate]].include?(args.drop(1))
       unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")
         return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan] | deploy TARGET --release | deploy all --follow | deploy master --stage DIRECTORY | deploy master --verify-stage DIRECTORY SHA", reply: "")
       end
 
-      require_relative "release_plan"
-      Deploy::ReleasePlan.new(root: @root, io: @io).run(args.first)
-      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; use deploy rails --release or deploy APP --release", reply: "")
+      plan_release_result(args)
     rescue ArgumentError, KeyError, SystemCallError, Psych::Exception => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     rescue Deploy::RailsRelease::Failure => e
       Result.new(status: "FAIL", reason: e.message, reply: "")
+    end
+
+    def scheduled_release_result
+      require_relative "release_schedule"
+      path = Deploy::ReleaseSchedule.new(root: @root, state_dir: state_dir, env: @env, io: @io).install
+      Result.new(status: "PASS", reason: "hourly launch agent installed: #{path}; release not yet verified", reply: "")
+    end
+
+    def follow_release_result(args)
+      sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
+                                     ledger: @ledger, migrate: args.include?("--migrate")).follow
+      reason = args.first == "readiness" ? "read-only fleet admission verified at #{sha}; no release performed" : "fleet operation completed at #{sha}"
+      Result.new(status: "PASS", reason:, reply: "")
+    end
+
+    def release_result(args)
+      if FLEET_TARGETS.include?(args.first)
+        sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
+                                       ledger: @ledger, migrate: args.include?("--migrate")).run
+        return Result.new(status: "PASS", reason: fleet_release_reason(args.first, sha), reply: "")
+      end
+      release = args.first == "master" ? Deploy::MasterWebRelease : Deploy::RailsRelease
+      sha = release.new(root: @root, app: args.first, io: @io, ledger: @ledger, migrate: args.include?("--migrate")).run
+      Result.new(status: "PASS", reason: "#{args.first} released at #{sha}; health verified after restart", reply: "")
+    end
+
+    def fleet_release_reason(scope, sha)
+      case scope
+      when "openbsd" then "OPENBSD mirror verified at #{sha}; admitted updates applied if needed"
+      when "acme" then "ACME configuration verified at #{sha}; issuance and activation separate"
+      when "dns" then "DNS source release at #{sha}; changed zone verified; topology unchanged"
+      when "dns-prepare" then "DNS first-use preparation at #{sha}; no activation"
+      when "dns-topology" then "NSD primary topology verified at #{sha}; secondary and DS separate"
+      when "certificates" then "certificate material verified at #{sha}; relayd activation separate"
+      when "readiness" then "read-only fleet admission verified at #{sha}; no release performed"
+      when "cutover" then "affected Rails applications and relayd cut over at #{sha}; live health verified"
+      else "#{scope} fleet released at #{sha}; health verified per app"
+      end
+    end
+
+    def plan_release_result(args)
+      require_relative "release_plan"
+      Deploy::ReleasePlan.new(root: @root, io: @io).run(args.first)
+      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; use deploy rails --release or deploy APP --release", reply: "")
     end
 
     def deploy_master(args)
@@ -357,8 +370,23 @@ module Master
       return unless record
 
       id, state = record
-      phase = state.fetch("phase")
       head = state["head"].to_s
+      held = RepairJournal.lease_held?(base: state_dir)
+      stale = @revision && !head.empty? && !head.start_with?(@revision)
+      detail, review, remaining = repair_detail(state, id, head, held, stale)
+      @io.puts "repair0#{" at #{attach}" if attach}: #{plain_terminal(detail)}"
+      unless remaining.empty?
+        pending = "pending: #{remaining.flatten.join(', ')}"
+        pending += stale ? "; old revision, preserved" : "; /resume continues the sequence" if state.fetch("phase") == "finished" && !held
+        @io.puts "repair0: #{plain_terminal(pending)}"
+      end
+      @io.puts "repair0: review #{plain_terminal(home_relative(review))}" if review
+    rescue RepairJournal::Error, KeyError => e
+      Log.out("repair", "INCONCLUSIVE #{e.message}", io: @io)
+    end
+
+    def repair_detail(state, id, head, held, stale)
+      phase = state.fetch("phase")
       at = head.empty? ? "" : " at #{head[0, 7]}"
       review = nil
       if phase == "finished"
@@ -368,8 +396,6 @@ module Master
         detail += " after #{state.fetch('interrupted_phase')}" if phase == "interrupted"
       end
       remaining = state.fetch("remaining_groups", [])
-      held = RepairJournal.lease_held?(base: state_dir)
-      stale = @revision && !head.empty? && !head.start_with?(@revision)
       if held
         detail += "; checkout lease held, progress unverified"
       elsif stale && (phase != "finished" || !remaining.empty?)
@@ -378,15 +404,7 @@ module Master
       elsif phase != "finished"
         detail += held.nil? ? "; checkout lease unavailable; inspect journal" : "; /resume continues it"
       end
-      @io.puts "repair0#{" at #{attach}" if attach}: #{plain_terminal(detail)}"
-      unless remaining.empty?
-        pending = "pending: #{remaining.flatten.join(', ')}"
-        pending += stale ? "; old revision, preserved" : "; /resume continues the sequence" if phase == "finished" && !held
-        @io.puts "repair0: #{plain_terminal(pending)}"
-      end
-      @io.puts "repair0: review #{plain_terminal(home_relative(review))}" if review
-    rescue RepairJournal::Error, KeyError => e
-      Log.out("repair", "INCONCLUSIVE #{e.message}", io: @io)
+      [detail, review, remaining]
     end
 
     # Browser requests share the same agent and detectors, but cannot mutate
@@ -602,13 +620,7 @@ module Master
       return refused("tool", "usage: /work ABSOLUTE_DIRECTORY TASK") if line.start_with?("/work") && !workspace
 
       @private_session = true if workspace || private_request?(line)
-      unless @provider
-        return prepare_private_turn(line) if @private_session
-        return public_reply(line) if @provider_from_env && (public_compute.greeting?(line) || !local_models?)
-
-        return Log.out("model", "#{NO_MODEL}; /ask for public compute", io: @io)
-      end
-
+      return no_provider_turn(line) unless @provider
       return workspace_turn(*workspace) if workspace
       return refused("tool", "workspace unavailable; repeat /work DIRECTORY TASK or /new") if @workspace_blocked
       return continue_workspace(line) if @workspace_agent
@@ -616,13 +628,7 @@ module Master
       if @provider.is_a?(Provider) && !@provider.repository_access?(@env)
         return refused("model", "project conversation requires local inference or an authorized attended relay; use /ask for public text")
       end
-
-      @private_session = true
-      @conversation ||= new_agent
-      outcome = @conversation.run(line, scope: @root)
-      @io.puts(outcome.reply)
-      @voice&.speak(outcome.reply)
-      finish(outcome)
+      agent_turn(line)
     rescue Interrupt
       # A project agent can already have performed writes. Do not reuse an
       # incomplete tool exchange or imply that repository changes were undone.
@@ -631,6 +637,22 @@ module Master
       @workspace_agent = @workspace_root = nil
       Log.out("model", "conversation reset after interrupt; earlier writes and receipts retained", io: @io)
       raise
+    end
+
+    def no_provider_turn(line)
+      return prepare_private_turn(line) if @private_session
+      return public_reply(line) if @provider_from_env && (public_compute.greeting?(line) || !local_models?)
+
+      Log.out("model", "#{NO_MODEL}; /ask for public compute", io: @io)
+    end
+
+    def agent_turn(line)
+      @private_session = true
+      @conversation ||= new_agent
+      outcome = @conversation.run(line, scope: @root)
+      @io.puts(outcome.reply)
+      @voice&.speak(outcome.reply)
+      finish(outcome)
     end
 
     # Public compute is intentionally tool-free. Do not disclose explicit local

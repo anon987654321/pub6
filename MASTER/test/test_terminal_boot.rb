@@ -189,18 +189,7 @@ class TestTerminalBoot < Minitest::Test
     model.define_singleton_method(:local_repair?) { |_| true }
     cli = Master::CLI.new(root: @root, env: {"MASTER_YES" => "1"}, io: @output,
                           provider: model, voice: nil, state_dir: File.join(@tmp, "state"))
-    seen = []
-    agent = Object.new
-    agent.define_singleton_method(:run) do |task, scope:|
-      seen << [task, scope]
-      Master::Result.new(status: "INCONCLUSIVE", reason: "fixture", reply: "")
-    end
-    build = ->(**args) do
-      refute_same cli.instance_variable_get(:@ledger), args.fetch(:ledger)
-      assert_equal "puts :fixture\n", args.fetch(:tools).call("read", {"path" => "fixture.rb"})
-      assert_match(/outside the project root/, args.fetch(:tools).call("read", {"path" => @root}))
-      agent
-    end
+    agent, build, seen = workspace_agent_fixture(cli, directory)
     Master::Agent.stub(:new, build) do
       cli.send(:converse, "go to #{directory} and inspect fixture.rb")
       cli.send(:converse, "go on")
@@ -213,6 +202,22 @@ class TestTerminalBoot < Minitest::Test
     assert_includes cli.send(:shell_prompt), "workspace-unavailable"
     cli.send(:run_command, "/new")
     assert_nil cli.instance_variable_get(:@workspace_agent)
+  end
+
+  def workspace_agent_fixture(cli, directory)
+    seen = []
+    agent = Object.new
+    agent.define_singleton_method(:run) do |task, scope:|
+      seen << [task, scope]
+      Master::Result.new(status: "INCONCLUSIVE", reason: "fixture", reply: "")
+    end
+    build = ->(**args) do
+      refute_same cli.instance_variable_get(:@ledger), args.fetch(:ledger)
+      assert_equal "puts :fixture\n", args.fetch(:tools).call("read", {"path" => "fixture.rb"})
+      assert_match(/outside the project root/, args.fetch(:tools).call("read", {"path" => @root}))
+      agent
+    end
+    [agent, build, seen]
   end
 
   def test_opted_in_keyless_boot_prepares_one_lead_and_answers_first_turn
