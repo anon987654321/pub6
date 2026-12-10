@@ -51,7 +51,13 @@ Never run repairs, repository scans, tests, dependency installation or builds on
 ## DNS admission
 
 Only the fourteen active Slave-DNS domains confirmed on 2026-12-10 are
-served. Brgen city catalogue entries are not proof of domain ownership.
+admitted. The remaining 32 city catalogue entries and 13 former non-city
+names are dormant or historical, not evidence of ownership or availability.
+Preserve tenant data, existing zone history and private keys. Do not serve,
+renew certificates for, or audit dormant names as production dependencies.
+Repurchase requires fresh registrar confirmation and ordinary DNS admission.
+`RAILS/apps.yml` records active registrations and non-city history; dormant
+cities derive from the city catalogue minus active registrations.
 The mirror contains native NSD, ACME and relayd configuration, not generators.
 Every Brgen city host routes to the same app and resolves its own City tenant.
 Amber uses amber.nu only. BSDports uses bsdports.org and bsdports.net.
