@@ -83,8 +83,11 @@ public DNSSEC health; final release still requires authenticated DS.
 including retirement of omitted names. Use only after accepting that the
 old domain may stop resolving before the new HTTPS service is ready. It
 checks the existing signed zones, validates native configuration and uses the
-same detached rollback transaction. Primary authority must confirm all zones;
-secondary replication and DS publication are separate admission gates.
+same detached rollback transaction. Primary authority must confirm all zones. For a retained unsigned delegation,
+both recursive resolvers and two registry authorities must show no DS, and the
+live primary must match the verified signed SOA and DNSKEY set. Secondary
+replication and DS publication are separate public admission gates; a broken
+secondary must not block primary repair. Existing DS conflicts still block.
 `/dnssec --ds` exports public SHA-256 DS records only when both authorities
 agree on the SOA and DNSKEY set. Publish those records at Domeneshop, then
 run `/dnssec` to validate the complete public chain. Add a domain after
