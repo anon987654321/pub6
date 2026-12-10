@@ -54,11 +54,16 @@ module Master
         return false
       end
 
+      hashes = [Digest::SHA256.hexdigest(source), digest(pdf)]
       template = name.start_with?("__templates/")
       prose = template || verify_prose(name, source)
       financial = template || verify_finance(name, source)
-      printed = verify_pdf(name, html, pdf, Digest::SHA256.hexdigest(source))
+      printed = verify_pdf(name, html, pdf, hashes)
       compared = !@compare || (printed && compare_editions(name, source, pdf))
+      if @compare && printed && hashes != [html, pdf].map { |path| digest(path) }
+        report("FAIL: #{name}: document changed during edition comparison")
+        return false
+      end
       prose && financial && printed && compared
     end
 
@@ -245,8 +250,7 @@ module Master
       equal_amount!(columns.sum { |column| column[4] } * 1_000_000, total, "capital contributions")
     end
 
-    def verify_pdf(name, html, pdf, source_hash)
-      hashes = [source_hash, digest(pdf)]
+    def verify_pdf(name, html, pdf, hashes)
       output, status = @runner.capture([{ "LC_ALL" => "C" }, "pdfinfo", File.join(@root, pdf)], cwd: @root, timeout: 30)
       pages = output[/^Pages:\s+(\d+)\s*$/, 1].to_i
       if !status.zero? || pages.zero? || output.match?(/^Encrypted:\s+yes\b/i)
@@ -284,6 +288,10 @@ module Master
       end
 
       matching = authored.sum { |word, count| [count, printed.fetch(word, 0)].min }
+      if matching.zero?
+        report("INCONCLUSIVE: #{name}: no shared lexical evidence between HTML and PDF")
+        return false
+      end
       report("#{name}: lexical overlap: #{matching}/#{authored.values.sum} HTML words; #{matching}/#{printed.values.sum} PDF words; order, numbers and visual parity unverified")
       true
     rescue LoadError, SystemCallError, ArgumentError => error
