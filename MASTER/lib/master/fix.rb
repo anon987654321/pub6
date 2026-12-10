@@ -635,7 +635,8 @@ module Master
       return false unless closing.status == "INCONCLUSIVE" && closing.cause == :verification_failed
 
       failures = @ledger.since(first).receipts.select do |receipt|
-        next false unless receipt.run? && receipt.verification && !receipt.ok && !receipt.output.to_s.empty?
+        next false unless receipt.run? && %w[test_suite check syntax].include?(receipt.verification) &&
+                          !receipt.ok && !receipt.output.to_s.empty?
 
         # RAILS contract suites can return the number of failed files rather
         # than one. Launch failures, deadlines and signals are not assertions.
