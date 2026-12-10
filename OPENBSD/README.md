@@ -31,7 +31,9 @@ Prepare and verify releases **off-host**:
 ruby MASTER/bin/master deploy all --plan
 ```
 
-The plan is read-only. The operator supports individual Rails releases;
-MASTER native staging and the host mirror do not yet have a live release path.
+The plan is read-only. The operator supports individual and serial fleet
+releases, including MASTER. `deploy openbsd --release` compares tracked mirror
+bytes under the host lock, but refuses drift rather than overwriting live
+configuration. A verified mirror apply/rollback path remains outstanding.
 See [the operator guide](../MASTER/OPERATOR.md) for admission and rollback.
 Never run repairs, repository scans, tests, dependency installation or builds on vm23.

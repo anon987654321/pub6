@@ -526,8 +526,25 @@ or a service that is not enabled, send it at 1 MB/s, keep host state by hard lin
 swap, restart serially and roll back if the live site does not answer. The
 previous release stays as `app.prev`. Pending migrations require explicit
 `--migrate` and a database backup before applying them. Restoring the previous
-application release does not reverse database migrations. MASTER web and the
-OPENBSD mirror have no release path yet.
+application release does not reverse database migrations. MASTER web uses the native staged release and Falcon rehearsal.
+
+For unattended use from a dedicated, clean off-host checkout:
+
+```zsh
+ruby MASTER/bin/master deploy rails --release
+ruby MASTER/bin/master deploy all --release
+```
+
+The fleet checks the fresh main revision, strict host identity and all selected
+off-host verification before the first application activation. MASTER is last.
+Each app retains its own production lock and rollback. A failure stops the
+sequence and reports previously released apps; it is not a fleet-wide rollback.
+Pass --migrate only when authorizing the database backup and migration path.
+The all target first requires every tracked OPENBSD mirror file to match the
+host; deploy openbsd --release checks the same bytes without installing them.
+Changed privileged configuration still needs a validated apply/rollback owner.
+No schedule is installed on vm23. A workstation scheduler may invoke this
+command after advancing a dedicated clean checkout with git pull --ff-only.
 
 ## Off-host integrity
 

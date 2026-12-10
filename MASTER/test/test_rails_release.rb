@@ -81,6 +81,27 @@ class TestRailsRelease < Minitest::Test
     [e, out.string]
   end
 
+  def test_pinned_fleet_child_refuses_a_different_revision_before_transfer
+    fake = host
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new, revision: "b" * 40)
+    subject.define_singleton_method(:pinned_revision) { "a" * 40 }
+
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.run }
+    assert_includes error.message, "fleet revision changed"
+    assert_empty fake.calls
+  end
+
+  def test_fleet_refuses_production_before_inventory
+    fake = host
+    old = ENV["MASTER_PRODUCTION"]
+    ENV["MASTER_PRODUCTION"] = "1"
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: fake, io: StringIO.new)
+    assert_raises(Deploy::RailsRelease::Failure) { subject.run }
+    assert_empty fake.calls
+  ensure
+    ENV["MASTER_PRODUCTION"] = old
+  end
+
   def test_production_refusal_precedes_everything
     fake = host
     previous = ENV["MASTER_PRODUCTION"]

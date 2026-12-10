@@ -41,8 +41,9 @@ module Deploy
     BANDWIDTH_KBIT = 8_000
     SSH = %w[-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes].freeze
 
-    def initialize(root:, app:, io: $stdout, ledger: nil, runner: nil, sleeper: Kernel.method(:sleep), clock: Time.method(:now), migrate: false)
+    def initialize(root:, app:, io: $stdout, ledger: nil, runner: nil, sleeper: Kernel.method(:sleep), clock: Time.method(:now), migrate: false, revision: nil)
       @migrate = migrate
+      @expected_revision = revision
       @root = File.realpath(root)
       @name = app.to_s
       @io = io
@@ -58,6 +59,8 @@ module Deploy
       @app = rails_app
       @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
       @sha = pinned_revision
+      raise Failure, "fleet revision changed; expected #{@expected_revision}, got #{@sha}" if @expected_revision && @sha != @expected_revision
+
       log "release0: #{@name} at #{@sha}"
       Dir.mktmpdir("release-#{@name}-") { |work| release_in(work) }
       record(true, "#{@name} live at #{@sha}")
@@ -414,6 +417,122 @@ module Deploy
     end
 
     def log(line) = @io.puts(line)
+  end
+
+  # One workstation invocation, one exact revision, one application at a time.
+  # The existing release owners retain their host lock and rollback authority.
+  class FleetRelease < RailsRelease
+    def initialize(root:, target:, state_dir:, io: $stdout, ledger: nil, migrate: false, runner: nil, release_factory: nil)
+      super(root:, app: target, io:, ledger:, migrate:, runner:)
+      @state_dir = state_dir
+      @release_factory = release_factory || ->(app, **options) {
+        (app.deploy_group == "master" ? MasterWebRelease : RailsRelease).new(**options)
+      }
+    end
+
+    def run
+      raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
+
+      inventory = Inventory.new(root: @root)
+      selected = case @name
+                 when "all" then inventory.ordered_apps(degraded: true)
+                 when "rails" then inventory.ordered_apps(group: "rails")
+                 when "openbsd" then []
+                 else raise Failure, "unknown fleet scope #{@name}"
+                 end
+      raise Failure, "empty fleet scope" if selected.empty? && @name != "openbsd"
+      raise Failure, "invalid fleet inventory: #{inventory.mirror_errors.join('; ')}" unless inventory.mirror_errors.empty?
+
+      FileUtils.mkdir_p(@state_dir, mode: 0o700)
+      File.open(File.join(@state_dir, "fleet-release.lock"), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lease|
+        raise Failure, "unsafe fleet lease" unless lease.stat.file? && lease.stat.uid == Process.euid && lease.stat.nlink == 1 && (lease.stat.mode & 0o077).zero?
+        raise Failure, "another fleet release is active" unless lease.flock(File::LOCK_EX | File::LOCK_NB)
+
+        @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
+        @sha = fleet_revision
+        verify_host
+        verify_mirror! if %w[all openbsd].include?(@name)
+        verify_apps!(selected)
+        completed = []
+        selected.each do |app|
+          assert_revision!
+          release = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
+                                          migrate: @migrate && app.deploy_group == "rails", revision: @sha)
+          begin
+            actual = release.run
+            raise Failure, "#{app.name}: wrong release revision #{actual}" unless actual == @sha
+          rescue Failure => error
+            raise Failure, "#{error.message}; already released: #{completed.empty? ? 'none' : completed.join(', ')}"
+          end
+          completed << app.name
+        end
+        log "fleet0: PASS #{@sha} #{completed.join(' ')}"
+        @ledger&.record(tool: "fleet_release", target: @name, ok: true, after: @sha, output: completed.join(", "))
+        @sha
+      end
+    rescue Failure => error
+      @ledger&.record(tool: "fleet_release", target: @name, ok: false, after: @sha, output: error.message)
+      raise
+    end
+
+    private
+
+    def fleet_revision
+      git("fetch", "--quiet", "origin", "main")
+      sha = git("rev-parse", "--verify", "HEAD")
+      unless git("branch", "--show-current") == "main" &&
+             git("rev-parse", "--verify", "origin/main") == sha &&
+             git("status", "--porcelain=v1", "--untracked-files=all").empty?
+        raise Failure, "fleet requires clean main at fresh origin/main"
+      end
+
+      sha
+    end
+
+    def assert_revision!
+      raise Failure, "fleet revision changed during release" unless fleet_revision == @sha
+    end
+
+    def verify_apps!(apps)
+      if apps.any? { |app| app.deploy_group == "master" }
+        sh!("MASTER verification", RbConfig.ruby, "-S", "rake", "verify", chdir: File.join(@root, "MASTER"))
+        assert_revision!
+      end
+      apps.each do |app|
+        sh!("#{app.name} verification", RbConfig.ruby, "bin/ci", chdir: File.join(@root, app.deploy_root))
+        assert_revision!
+        log "verify0: #{app.name} #{@sha} PASS"
+      end
+    end
+
+    # The mirror includes privilege and network policy. Until an independently
+    # validated apply/rollback path exists, compare bytes without replacing
+    # live configuration, DNSSEC material or operator state.
+    def verify_mirror!
+      paths = git("ls-tree", "-r", "--name-only", @sha, "--", "OPENBSD/mirror").lines.map(&:strip)
+      raise Failure, "empty OPENBSD mirror" if paths.empty?
+      expected = paths.to_h do |path|
+        relative = path.delete_prefix("OPENBSD/mirror/")
+        unless relative.match?(%r{\A(?:etc|usr/local|var/nsd)/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z}) &&
+               (relative.split("/") & %w[. ..]).empty?
+          raise Failure, "unsafe mirror path #{path}"
+        end
+        source = File.join(@root, path)
+        raise Failure, "unsafe mirror source #{path}" unless File.file?(source) && !File.symlink?(source)
+
+        ["/#{relative}", Digest::SHA256.file(source).hexdigest]
+      end
+      locked do
+        # Read only the tracked paths, not the entire production filesystem.
+        # All path characters were constrained above.
+        script = expected.keys.map { |path| "printf '%s ' '#{path}'; if doas -n test -f '#{path}' && ! doas -n test -L '#{path}'; then doas -n sha256 -q '#{path}'; else echo missing; fi" }.join("\n")
+        actual = remote(script).lines.to_h { |line| line.strip.split(" ", 2) }
+        changed = expected.keys.select { |path| actual[path] != expected[path] }
+        changed.each { |path| log "mirror0: BLOCKED #{path}" }
+        raise Failure, "OPENBSD mirror differs at #{changed.size} paths; unattended apply not admitted" unless changed.empty?
+      end
+      log "mirror0: #{expected.size} tracked files match; no host configuration changed"
+    end
   end
 
   # MASTER's web face at its domain. The host steps are RailsRelease's; the

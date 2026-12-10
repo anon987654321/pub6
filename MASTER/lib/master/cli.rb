@@ -21,7 +21,10 @@ module Master
         resume resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         deploy TARGET [--plan] inspect local release admission
-        deploy APP --release [--migrate] build, boot and verify off-host, then release one Rails app to vm23 under its lock; --migrate backs up and applies pending migrations first
+        deploy APP --release [--migrate] release one app off-host under the host lock
+        deploy rails --release [--migrate] verify and release the Rails fleet serially
+        deploy all --release [--migrate] require matching OPENBSD mirror, verify and release Rails and MASTER
+        deploy openbsd --release verify tracked mirror bytes; no configuration changes
         deploy master --stage DIRECTORY stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
         lint scan explicitly named files, including external build outputs
@@ -175,6 +178,12 @@ module Master
       staged = deploy_master(args)
       return staged if staged
       if [["--release"], %w[--release --migrate]].include?(args.drop(1))
+        if %w[all rails openbsd].include?(args.first)
+          sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
+                                         ledger: @ledger, migrate: args.include?("--migrate")).run
+          reason = args.first == "openbsd" ? "OPENBSD mirror bytes match at #{sha}; no configuration changed" : "#{args.first} fleet released at #{sha}; health verified per app"
+          return Result.new(status: "PASS", reason:, reply: "")
+        end
         release = args.first == "master" ? Deploy::MasterWebRelease : Deploy::RailsRelease
         sha = release.new(root: @root, app: args.first, io: @io, ledger: @ledger, migrate: args.include?("--migrate")).run
         return Result.new(status: "PASS", reason: "#{args.first} released at #{sha}; health verified after restart", reply: "")
@@ -185,7 +194,7 @@ module Master
 
       require_relative "release_plan"
       Deploy::ReleasePlan.new(root: @root, io: @io).run(args.first)
-      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; release each app alone with deploy APP --release", reply: "")
+      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; use deploy rails --release or deploy APP --release", reply: "")
     rescue ArgumentError, KeyError, SystemCallError, Psych::Exception => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     rescue Deploy::RailsRelease::Failure => e
