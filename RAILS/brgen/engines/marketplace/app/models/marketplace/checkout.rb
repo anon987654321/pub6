@@ -40,6 +40,37 @@ class Marketplace::Checkout < ApplicationRecord
     Marketplace::Order.strict_loading(false).where(marketplace_checkout_id: id)
   end
 
+  # A basket owns its membership and total. The controller chooses the address
+  # and payment lane; construction is one transaction irrespective of caller.
+  def self.create_from_cart!(buyer:, address:, orders:)
+    rows = orders.to_a
+    raise ArgumentError, "empty or foreign cart" if rows.empty? || rows.any? { |order| order.buyer_id != buyer.id }
+    raise ArgumentError, "foreign delivery address" unless address && address.user_id == buyer.id
+
+    transaction do
+      checkout = buyer.marketplace_checkouts.create!(
+        marketplace_address: address,
+        currency: rows.first.payment_currency,
+      )
+      rows.each do |order|
+        first_checkout = order.marketplace_checkout_id.blank?
+        order.update!(marketplace_checkout_id: checkout.id)
+        next unless first_checkout
+
+        listing = Marketplace::Listing.strict_loading(false).find_by(id: order.listing_id)
+        listing&.record_activity!(
+          "MarketplaceCartAdded",
+          actor: buyer,
+          source_vertical: "marketplace",
+          visibility: "private",
+          metadata: { checkout_id: checkout.id },
+        )
+      end
+      checkout.recalculate!
+      checkout
+    end
+  end
+
   # Recomputed rather than accumulated. A price can change between adding to the
   # basket and paying, and a total that was summed once is a total that is
   # eventually wrong.
