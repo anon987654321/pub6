@@ -561,8 +561,19 @@ acknowledgement. Ambiguous launch, a killed
 worker or incomplete rollback keeps the lock for inspection; never delete it
 merely because the workstation disconnected. This is not yet network-policy
 activation or a proof of recovery across host reboot.
-No schedule is installed on vm23. A workstation scheduler may invoke this
-command after advancing a dedicated clean checkout with git pull --ff-only.
+No schedule is installed on vm23. From a dedicated off-host checkout, a
+workstation scheduler may invoke:
+
+```zsh
+ruby MASTER/bin/master deploy all --follow
+```
+
+Each invocation is one scheduler tick: refuse dirty or divergent main,
+fast-forward only, then invoke the newly fetched deployer in a fresh process
+with the exact revision bound. Concurrent ticks refuse the local lease.
+Git and SSH authentication must already work without a prompt. A failed tick
+returns nonzero; the next tick retries through the same admission gates.
+The scheduler itself must be installed on the workstation, never vm23.
 
 ## Off-host integrity
 

@@ -24,6 +24,7 @@ module Master
         deploy APP --release [--migrate] release one app off-host under the host lock
         deploy rails --release [--migrate] verify and release the Rails fleet serially
         deploy all --release [--migrate] apply admitted OPENBSD changes, verify and release Rails and MASTER
+        deploy all --follow [--migrate] unattended tick: fast-forward clean main, run fresh deployer
         deploy openbsd --release apply admitted mirror updates under the host lock
         deploy master --stage DIRECTORY stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
@@ -177,6 +178,11 @@ module Master
       require_relative "../../tools/rails/operator/release"
       staged = deploy_master(args)
       return staged if staged
+      if [["--follow"], %w[--follow --migrate]].include?(args.drop(1))
+        sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
+                                       ledger: @ledger, migrate: args.include?("--migrate")).follow
+        return Result.new(status: "PASS", reason: "unattended release completed at #{sha}", reply: "")
+      end
       if [["--release"], %w[--release --migrate]].include?(args.drop(1))
         if %w[all rails openbsd].include?(args.first)
           sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
@@ -189,7 +195,7 @@ module Master
         return Result.new(status: "PASS", reason: "#{args.first} released at #{sha}; health verified after restart", reply: "")
       end
       unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")
-        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan] | deploy APP --release | deploy master --stage DIRECTORY | deploy master --verify-stage DIRECTORY SHA", reply: "")
+        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan] | deploy TARGET --release | deploy all --follow | deploy master --stage DIRECTORY | deploy master --verify-stage DIRECTORY SHA", reply: "")
       end
 
       require_relative "release_plan"

@@ -263,6 +263,23 @@ class TestRailsRelease < Minitest::Test
     refute subject.send(:known_mirror_preimage?, "OPENBSD/mirror/usr/local/bin/zap", "missing")
   end
 
+  def test_follow_refuses_dirty_checkout_before_fetch_or_merge
+    fake = host(/branch --show-current/ => ["main", true], /status --porcelain/ => [" M MASTER/bin/master", true])
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: File.join(@root, "state"), runner: fake, io: StringIO.new)
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.follow }
+    assert_includes error.message, "clean main"
+    refute fake.calls.any? { |argv| argv.include?("fetch") || argv.include?("merge") }
+  end
+
+  def test_follow_runs_updated_deployer_at_exact_revision
+    sha = "a" * 40
+    fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify/ => [sha, true])
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: File.join(@root, "state"), runner: fake, io: StringIO.new)
+    assert_equal sha, subject.follow
+    assert fake.calls.any? { |argv| argv.include?("merge") && argv.include?("--ff-only") && argv.include?(sha) }
+    assert_equal [RbConfig.ruby, File.join(@root, "MASTER/bin/master"), "deploy", "all", "--release"], fake.calls.last
+  end
+
   def test_fleet_refuses_production_before_inventory
     fake = host
     old = ENV["MASTER_PRODUCTION"]

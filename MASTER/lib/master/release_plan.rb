@@ -114,7 +114,7 @@ module Deploy
       releasable, other = selected.partition { |app| %w[rails master].include?(app.deploy_group) }
       releasable.each { |app| @io.puts "release0: #{app.name} releases only through: master deploy #{app.name} --release" }
       gaps << "off-host build, transfer and rollback workflow not restored for #{other.map(&:name).join(', ')}" if other.any?
-      gaps << "OPENBSD mirror apply workflow not restored" if %w[all openbsd].include?(target)
+      gaps << "OPENBSD live admission and detached rollback not verified; network, privilege and DNS changes remain blocked" if %w[all openbsd].include?(target)
       gaps
     end
 

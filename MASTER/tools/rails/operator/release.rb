@@ -111,9 +111,13 @@ module Deploy
       @work = work
       build
       boot_check
+      raise Failure, "release revision changed during build" unless pinned_revision == @sha
+
       verify_host
       locked do
         admit
+        raise Failure, "release revision changed during admission" unless pinned_revision == @sha
+
         @services = enabled_services
         pending = pending_migrations
         transfer
@@ -436,7 +440,9 @@ module Deploy
     end
 
     def git(*args)
-      out, ok = @runner.call("git", "-C", @root, *args, env: {}, chdir: nil)
+      env = { "GIT_DIR" => nil, "GIT_WORK_TREE" => nil, "GIT_INDEX_FILE" => nil,
+              "GIT_TERMINAL_PROMPT" => "0", "GIT_SSH_COMMAND" => "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes" }
+      out, ok = @runner.call("git", "--no-replace-objects", "-C", @root, *args, env:, chdir: nil)
       raise Failure, "git #{args.join(' ')}: #{out.strip}" unless ok
 
       out.strip
@@ -456,6 +462,31 @@ module Deploy
       }
     end
 
+    # A scheduler tick explicitly advances only a dedicated clean checkout.
+    # Load the newly published deployer in a fresh process, never stale Ruby.
+    def follow
+      raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
+      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd].include?(@name)
+
+      with_local_lease("fleet-follow.lock") do
+        with_local_lease("fleet-release.lock") do
+          ensure_clean_branch!
+          git("fetch", "--quiet", "origin", "main")
+          upstream = git("rev-parse", "--verify", "refs/remotes/origin/main")
+          git("merge", "--ff-only", upstream)
+          @sha = fleet_revision
+          raise Failure, "checkout did not advance to the fetched revision" unless @sha == upstream
+        end
+        args = [RbConfig.ruby, File.join(@root, "MASTER/bin/master"), "deploy", @name, "--release"]
+        args << "--migrate" if @migrate
+        out, ok = @runner.call(*args, env: { "MASTER_DEPLOY_REVISION" => @sha }, chdir: @root)
+        @io.puts out
+        raise Failure, "unattended fleet release did not pass at #{@sha}" unless ok
+
+        @sha
+      end
+    end
+
     def run
       raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
 
@@ -469,13 +500,12 @@ module Deploy
       raise Failure, "empty fleet scope" if selected.empty? && @name != "openbsd"
       raise Failure, "invalid fleet inventory: #{inventory.mirror_errors.join('; ')}" unless inventory.mirror_errors.empty?
 
-      FileUtils.mkdir_p(@state_dir, mode: 0o700)
-      File.open(File.join(@state_dir, "fleet-release.lock"), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lease|
-        raise Failure, "unsafe fleet lease" unless lease.stat.file? && lease.stat.uid == Process.euid && lease.stat.nlink == 1 && (lease.stat.mode & 0o077).zero?
-        raise Failure, "another fleet release is active" unless lease.flock(File::LOCK_EX | File::LOCK_NB)
-
+      with_local_lease("fleet-release.lock") do
         @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
         @sha = fleet_revision
+        expected = ENV["MASTER_DEPLOY_REVISION"]
+        raise Failure, "unattended revision changed before dispatch" if expected && expected != @sha
+
         verify_host
         verify_apps!(selected)
         assert_revision!
@@ -504,14 +534,28 @@ module Deploy
 
     private
 
+    def with_local_lease(name)
+      FileUtils.mkdir_p(@state_dir, mode: 0o700)
+      File.open(File.join(@state_dir, name), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lease|
+        raise Failure, "unsafe fleet lease" unless lease.stat.file? && lease.stat.uid == Process.euid && lease.stat.nlink == 1 && (lease.stat.mode & 0o077).zero?
+        raise Failure, "another fleet operation is active: #{name}" unless lease.flock(File::LOCK_EX | File::LOCK_NB)
+
+        yield
+      end
+    end
+
+    def ensure_clean_branch!
+      unless git("branch", "--show-current") == "main" &&
+             git("status", "--porcelain=v1", "--untracked-files=all").empty?
+        raise Failure, "fleet requires a clean main checkout"
+      end
+    end
+
     def fleet_revision
+      ensure_clean_branch!
       git("fetch", "--quiet", "origin", "main")
       sha = git("rev-parse", "--verify", "HEAD")
-      unless git("branch", "--show-current") == "main" &&
-             git("rev-parse", "--verify", "origin/main") == sha &&
-             git("status", "--porcelain=v1", "--untracked-files=all").empty?
-        raise Failure, "fleet requires clean main at fresh origin/main"
-      end
+      raise Failure, "fleet requires clean main at fresh origin/main" unless git("rev-parse", "--verify", "origin/main") == sha
 
       sha
     end
