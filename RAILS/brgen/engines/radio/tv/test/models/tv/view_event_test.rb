@@ -60,6 +60,27 @@ class Tv::ViewEventTest < ActiveSupport::TestCase
     end
   end
 
+  test "stale progress cannot erase a newer report" do
+    ActsAsTenant.with_tenant(@city) do
+      event = video(title: "Concurrent reports").view_events.create!(user: @viewer)
+      stale = Tv::ViewEvent.find(event.id)
+      event.record_progress!(95)
+      stale.record_progress!(20)
+      assert_equal 95, event.reload.watch_time_seconds
+      assert event.completed
+    end
+  end
+
+  test "malformed progress is refused without changing watch history" do
+    ActsAsTenant.with_tenant(@city) do
+      event = video(title: "Invalid reports").view_events.create!(user: @viewer)
+      [nil, "junk", Float::INFINITY, Float::NAN, -1].each do |value|
+        refute event.record_progress!(value)
+      end
+      assert_nil event.reload.watch_time_seconds
+    end
+  end
+
   test "watch time is clamped to the video's own duration" do
     ActsAsTenant.with_tenant(@city) do
       event = video(title: "Bybanen part 3", duration: 60).view_events.create!(user: @viewer)

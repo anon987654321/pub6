@@ -143,6 +143,24 @@ class TvShowsAndNotesTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "video notes and comments cannot cross city boundaries" do
+    sign_in_as(@viewer)
+    host! "tv.oshlo.no"
+
+    assert_no_difference -> { Tv::VideoNote.count } do
+      post tv.video_video_notes_path(@video), params: { video_note: { body: "Cross-city", timestamp: 12 } }
+    end
+    assert_response :not_found
+
+    assert_no_difference -> { Tv::Comment.count } do
+      post tv.video_comments_path(@video), params: { tv_comment: { body: "Cross-city" } }
+    end
+    assert_response :not_found
+
+    get tv.video_path(@video)
+    assert_response :not_found
+  end
+
   test "a comment posts as Current.user" do
     sign_in_as(@viewer)
 
