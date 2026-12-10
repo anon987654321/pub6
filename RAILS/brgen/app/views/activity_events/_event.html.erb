@@ -13,7 +13,4 @@
     <%= tag.time time_ago(event.created_at), datetime: event.created_at.iso8601 %>
   </p>
   <% if event.locality.present? %><p><%= event.locality %></p><% end %>
-  <% if href.present? %>
-    <p class="activity_event_cta"><%= link_to t("actions.open"), href, class: "button button_ghost" %></p>
-  <% end %>
 </article>
