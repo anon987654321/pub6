@@ -139,6 +139,17 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select ".dash_stats dd", text: "50%"
   end
 
+  def test_utilisation_excludes_future_wears
+    user = sign_in_as("dashboard-future-wear@example.com")
+    item = user.items.create!(title: "Not yet worn", category: "Tops", last_worn_on: Date.tomorrow)
+    WearLog.create!(user: user, item: item, worn_on: Date.tomorrow)
+
+    stub_weather { get root_url }
+
+    assert_response :success
+    assert_select ".dash_stats dd", text: "0%"
+  end
+
   # The week's plan formats a Date with :day, which existed only under
   # time.formats, so the dashboard raised as soon as anything was planned.
   def test_signed_in_dashboard_shows_the_week_plan
