@@ -176,14 +176,14 @@ module Master
 
       journal.checkpoint("repair setup")
       council = Provider.council_from_env(env)
-      perception = Perception.from_env(root: root, ledger: ledger, env: env, council: council)
+      perception = Perception.from_env(root: root, ledger: ledger, env: env, council: council, council_io: io)
       indexed = indexed_context?(env)
       constitution = Constitution.load
       Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
       outcome = new(root: root, tools: tools, ledger: ledger,
                     agent: mission_agent(model, tools, ledger, constitution, council, perception, indexed, io),
                     perception: perception, council: council, journal: journal,
-                    capture: mission_capture(root, ledger, io), constitution: constitution,
+                    capture: mission_capture(root, ledger, io), constitution: constitution, council_io: io,
                     max_passes: Integer(env.fetch("MASTER_FIX_MAX_PASSES", DEFAULT_MAX_PASSES))).run(journal.args)
       return outcome unless indexed && outcome.status == "PASS"
 
@@ -239,7 +239,7 @@ module Master
     # The core paths this checkout actually has; both /fix and /check scope from here.
     def self.core_paths(root) = CORE_PATHS.select { |path| File.exist?(File.join(root, path)) }
 
-    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil, constitution: nil)
+    def initialize(root:, tools:, ledger:, agent: nil, log: Log, max_passes: DEFAULT_MAX_PASSES, perception: nil, council: nil, journal: nil, capture: nil, constitution: nil, council_io: nil)
       @root = root
       @capture = capture
       @captured = {}
@@ -248,6 +248,7 @@ module Master
       @agent = agent
       @perception = perception
       @council = council
+      @council_io = council_io
       @journal = journal
       @provided_constitution = constitution
       @log = log
@@ -855,7 +856,7 @@ module Master
     def review_patch(changed, evidence, architecture)
       @journal&.checkpoint("council review")
       Council.review_patch(root: File.realpath(@root), writes: evidence.latest_writes,
-                           paths: changed, specialists: @council, ledger: @ledger, constitution: @constitution,
+                           paths: changed, specialists: @council, ledger: @ledger, constitution: @constitution, io: @council_io,
                            required: evidence.removed_paths.any? || architecture_growth?(architecture) ||
                                      evidence.receipts.any? { |r| r.tool == "council" })
     end
