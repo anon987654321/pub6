@@ -39,12 +39,12 @@ class WriteThrottleTest < ActionDispatch::IntegrationTest
 
   test "a queued write cannot replay another city's response" do
     headers = { "X-Idempotency-Key" => SecureRandom.uuid }
-    post bookmark_post_path(@post), headers:
+    post bookmark_post_path(@post), headers: headers
     assert_response :redirect
 
     host! "oshlo.no"
     post session_path, params: { email_address: @user.email_address, password: "password123" }
-    post bookmark_post_path(@post), headers:
+    post bookmark_post_path(@post), headers: headers
     assert_response :not_found
   end
 
