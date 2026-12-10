@@ -60,6 +60,47 @@ class TestToolGates < Minitest::Test
     assert_includes @tools.call("list", {}), "STUDIO/b.rb"
   end
 
+  def test_public_research_is_scoped_cached_and_receipt_authorized
+    seen = []
+    request = lambda do |uri, _outgoing, **_options|
+      seen << uri
+      response = Net::HTTPOK.new("1.1", "200", "fixture")
+      body = if uri.host == "api.github.com"
+               JSON.generate(incomplete_results: false, items: [{ html_url: "https://github.com/example/repo" }])
+             elsif uri.host == "export.arxiv.org"
+               '<feed><entry><id>https://arxiv.org/abs/2601.00001</id></entry></feed>'
+             else
+               '<rss><channel><item><link>https://codepen.io/example/pen/abc</link></item></channel></rss>'
+             end
+      response.define_singleton_method(:body) { body }
+      response
+    end
+    Master::Io::SsrfGuard.stub(:request, request) do
+      @tools.prime_research("RAILS")
+      @tools.prime_research("RAILS")
+      assert_equal %w[api.github.com export.arxiv.org codepen.io], seen.map(&:host)
+      assert_includes @tools.observed_public_urls, "https://ar5iv.org/html/2601.00001"
+      @tools.with_write_scope(["ok.txt"], discovery_root: "RAILS") do
+        assert_includes @tools.call("research", "source" => "github", "topic" => "ruby on rails accessibility"), "Recorded public metadata"
+        assert_match(/choose a public research topic/, @tools.call("research", "source" => "github", "topic" => "private source"))
+        assert_match(/exact observed public URL/, @tools.call("browse", "url" => "https://example.com/secret"))
+      end
+      assert_equal 3, seen.size
+      assert_empty @ledger.writes
+    end
+  end
+
+  def test_public_research_refuses_production_and_disabled_policy
+    [{"MASTER_PRODUCTION" => "1"}, {"MASTER_PUBLIC_RESEARCH" => "0"}].each do |env|
+      tools = Master::Tools.new(root: @dir, ledger: @ledger, env: env)
+      Master::Io::SsrfGuard.stub(:request, ->(*) { flunk "unexpected outbound request" }) do
+        tools.prime_research("RAILS")
+        assert_match(/error:/, tools.call("research", "source" => "github", "topic" => "ruby on rails accessibility"))
+        assert_match(/error:/, tools.call("browse", "url" => "https://example.com"))
+      end
+    end
+  end
+
   def test_unknown_tool_is_denied
     out = @tools.call("explode", {})
     assert_match(/error: unknown tool/, out)
