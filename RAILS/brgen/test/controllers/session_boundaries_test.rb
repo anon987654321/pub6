@@ -145,6 +145,12 @@ class SessionBoundariesTest < ActionDispatch::IntegrationTest
     name = "RI011#{SecureRandom.hex(4)}"
     params = { community: { name:, description: "interaction campaign session boundary" } }
 
+    assert_community_creates_refused(name, params, same_origin, form_token)
+  ensure
+    ActionController::Base.allow_forgery_protection = original
+  end
+
+  def assert_community_creates_refused(name, params, same_origin, form_token)
     # Rails accepts a same-origin request on the strength of Sec-Fetch-Site alone, so a forged one is
     # cross-site; an invalid token on a same-origin request is not a forgery.
     forged = { "Sec-Fetch-Site" => "cross-site", "Origin" => "https://attacker.example" }
@@ -155,9 +161,8 @@ class SessionBoundariesTest < ActionDispatch::IntegrationTest
     post communities_path, params:, headers: same_origin.merge("X-CSRF-Token" => form_token)
     assert_response :redirect
     assert_equal 0, Community.where(name: name).count, "an expired server session mutated server state"
-  ensure
-    ActionController::Base.allow_forgery_protection = original
   end
+  private :assert_community_creates_refused
 
   test "a legacy hidden authenticity token cannot bypass cross-site csrf" do
     original = ActionController::Base.allow_forgery_protection

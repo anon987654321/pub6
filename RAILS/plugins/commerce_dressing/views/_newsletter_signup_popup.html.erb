@@ -39,7 +39,7 @@
         <%= form.check_box :agreed_to_marketing, { required: true }, "1", "0" %>
         <%= t("newsletter_popup.marketing_opt_in") %>
       </label>
-      <p class="newsletter-capture-consent-note"><%= t("newsletter_popup.consent") %></p>
+      <p class="newsletter_capture_consent_note"><%= t("newsletter_popup.consent") %></p>
       <div class="newsletter_capture_actions">
         <%= form.submit t("newsletter_popup.submit") %>
         <button type="button" data-action="newsletter-capture#close"><%= t("newsletter_popup.not_now") %></button>
