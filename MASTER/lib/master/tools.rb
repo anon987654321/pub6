@@ -237,8 +237,11 @@ module Master
       reason = args.fetch("reason")
       raise Denied, "name the natural owner and redundancy evidence" unless reason.is_a?(String) && !reason.strip.empty?
       require_removable_boundary(target)
-      if @ledger.receipts.any? { |row| row.tool == "blocker_recovery" && row.ok && row.target == target && row.subject &&
-                                 row.output.to_s.start_with?("restored required dependency;") }
+      # A reconciled restore may have its write receipt but not the later
+      # diagnostic. Derive the reversal from the mutation chain itself.
+      history = @ledger.writes.select { |row| row.target == target }
+      if history.each_cons(2).any? { |removed, restored| removed.tool == "remove" && restored.tool == "write" &&
+                                       restored.before.nil? && restored.after == removed.before }
         raise Denied, "dependency removal already reversed in this mission: #{target}; repair callers without repeating removal"
       end
       stat = File.lstat(path)
