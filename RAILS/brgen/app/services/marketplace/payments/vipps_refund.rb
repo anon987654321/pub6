@@ -56,6 +56,8 @@ module Marketplace
         return data if res.is_a?(Net::HTTPSuccess)
 
         raise ProviderError, "Vipps #{verb} #{path}: #{data['title'] || data['detail'] || res.code}"
+      rescue JSON::ParserError
+        raise ProviderError, "Vipps #{verb} #{path}: #{res.code}"
       end
 
       def self.build_request(verb, uri, idempotency_key, body)

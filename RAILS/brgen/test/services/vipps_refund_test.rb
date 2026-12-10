@@ -92,4 +92,29 @@ class VippsRefundTest < ActiveSupport::TestCase
   ensure
     ActsAsTenant.current_tenant = nil
   end
+  # A gateway in front of Vipps answers with an HTML error page. Both calls
+  # parsed it as JSON, so the buyer saw a JSON error instead of a payment one.
+  def html_502
+    reply = Net::HTTPBadGateway.new("1.1", "502", "Bad Gateway")
+    reply.instance_variable_set(:@read, true)
+    reply.instance_variable_set(:@body, "<html><body>502</body></html>")
+    reply
+  end
+
+  test "an HTML error page becomes a ProviderError naming the status" do
+    Marketplace::Payments::VippsCheckout.stub(:access_token, "token") do
+      reply = html_502
+      Net::HTTP.stub(:start, ->(*, **) { reply }) do
+        error = assert_raises(Marketplace::Payments::ProviderError) do
+          Marketplace::Payments::VippsRefund.call_api(:get, "brgen-order-7-ab12")
+        end
+        assert_equal "Vipps get brgen-order-7-ab12: 502", error.message
+  
+        error = assert_raises(Marketplace::Payments::ProviderError) do
+          Marketplace::Payments::VippsCheckout.send(:create_payment, "token", "brgen-order-7-ab12", {})
+        end
+        assert_equal "Vipps error: 502", error.message
+      end
+    end
+  end
 end

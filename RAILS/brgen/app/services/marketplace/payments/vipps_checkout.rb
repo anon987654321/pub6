@@ -21,12 +21,10 @@ module Marketplace
       TEST_API_BASE = "https://apitest.vipps.no"
       LIVE_API_BASE = "https://api.vipps.no"
 
-      # The test endpoint is never a production fallback. Choose the environment
-      # explicitly so a missing or invalid production setting fails closed.
-      #
-      # So the environment is now chosen rather than defaulted. Production uses
-      # the live host unless VIPPS_TEST_MODE is explicitly set, and an explicit
-      # VIPPS_API_BASE pointing at test in production has to say so out loud.
+      # The test endpoint is never a production fallback, so a missing or invalid
+      # production setting fails closed. Production uses the live host unless
+      # VIPPS_TEST_MODE is set, and a VIPPS_API_BASE pointing at test in
+      # production has to say so with VIPPS_TEST_MODE.
       def self.api_base
         explicit = ENV["VIPPS_API_BASE"].to_s.strip
         return explicit if explicit.present? && (!production? || test_mode? || !explicit.include?("apitest"))
@@ -56,14 +54,21 @@ module Marketplace
         reference = reference_for(order)
         reserved = order.respond_to?(:reserve_vipps_payment!)
         amount = reserved ? order.reserve_vipps_payment!(reference:) : order.total_cents
-        payload = {
+        data = create_payment(token, reference, {
           amount: { currency: order.payment_currency, value: amount.to_i },
           paymentMethod: { type: "WALLET" },
           reference: reference,
           returnUrl: return_url,
           userFlow: "WEB_REDIRECT",
           paymentDescription: order.payment_description.to_s.truncate(100),
-        }
+        })
+        order.mark_payment_pending!(provider: "vipps", reference: reference) unless reserved
+        data["redirectUrl"] || data["url"] || raise(ProviderError, "Vipps response missing redirectUrl")
+      end
+
+      # An error page from a gateway in front of Vipps is HTML, not JSON; the
+      # HTTP status then names the failure instead of a JSON parse error.
+      def self.create_payment(token, reference, payload)
         uri = URI("#{api_base}/epayment/v1/payments")
         req = Net::HTTP::Post.new(uri)
         req["Authorization"] = "Bearer #{token}"
@@ -74,10 +79,11 @@ module Marketplace
         req.body = JSON.generate(payload)
         res = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 8, read_timeout: 20) { |http| http.request(req) }
         data = JSON.parse(res.body)
-        raise ProviderError, "Vipps error: #{data["title"] || data["message"] || res.code}" unless res.is_a?(Net::HTTPSuccess)
+        return data if res.is_a?(Net::HTTPSuccess)
 
-        order.mark_payment_pending!(provider: "vipps", reference: reference) unless reserved
-        data.dig("redirectUrl") || data.dig("url") || raise(ProviderError, "Vipps response missing redirectUrl")
+        raise ProviderError, "Vipps error: #{data["title"] || data["message"] || res.code}"
+      rescue JSON::ParserError
+        raise ProviderError, "Vipps error: #{res.code}"
       end
 
       # Names the table the id belongs to: a basket (Marketplace::Checkout) and
@@ -126,8 +132,9 @@ module Marketplace
         req["Merchant-Serial-Number"] = ENV.fetch("VIPPS_MSN")
         req
       end
+
       # access_token is public: VippsRefund signs its calls with the same token.
-      private_class_method :fetch_access_token, :token_request
+      private_class_method :create_payment, :fetch_access_token, :token_request
     end
   end
 end
