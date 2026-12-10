@@ -146,7 +146,7 @@ module Master
 
     # Review the actual final diff, not a previously approved proposal.
     # HEAD includes pre-existing operator changes; label that provenance.
-    def review_patch(root:, writes:, specialists:, ledger:, paths: writes.map(&:target), required: false, constitution: nil)
+    def review_patch(root:, writes:, specialists:, ledger:, paths: writes.map(&:target), required: false, constitution: nil, io: nil)
       return nil if paths.empty?
       return nil unless required || consequential?(paths)
       unless specialists && specialists.keys.sort == Agent::SPECIALISTS.sort && specialists.values.map(&:label).uniq.size == 3
@@ -162,8 +162,9 @@ module Master
       raise Provider::Error, "patch changed during council review" unless current_patch(root, writes, paths: paths) == patch
 
       accepted = votes.values.all? { |vote| vote.fetch("decision") == "KEEP" }
-      ledger.record(tool: "council_patch", target: paths.join(", "), before: digest,
-                    ok: accepted, output: JSON.generate(paths: paths, models: specialists.transform_values(&:label), votes: votes))
+      receipt = ledger.record(tool: "council_patch", target: paths.join(", "), before: digest,
+                              ok: accepted, output: JSON.generate(paths: paths, models: specialists.transform_values(&:label), votes: votes))
+      emit_receipt(io, receipt, fields: %w[paths models votes])
       return nil if accepted
 
       "council patch not accepted: #{votes.map { |role, vote| "#{role}: #{vote.fetch('decision')} — #{vote.fetch('reason')}" }.join('; ')}"
