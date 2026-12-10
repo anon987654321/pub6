@@ -175,7 +175,7 @@ module StaticDns
     Array(answer.fetch("Answer", [])).select { |rr| rr["type"] == type }.map { |rr| rr.fetch("data") }
   end
 
-  def public_errors(root: ROOT, query: method(:query_public), domains: zone_declarations(root: root).map(&:first))
+  def public_errors(root: ROOT, query: method(:query_public), domains: zone_declarations(root: root).map(&:first), unsigned: [])
     domains.flat_map do |domain|
       PUBLIC_RESOLVERS.flat_map do |endpoint|
         begin
@@ -184,17 +184,18 @@ module StaticDns
           keys = query.call(endpoint, domain, "DNSKEY")
           ns = query.call(endpoint, domain, "NS")
           errors = []
-          errors << "SOA not authenticated" unless soa["Status"] == 0 && soa["AD"] == true && records(soa, 6).one?
-          unless ds["Status"] == 0 && ds["AD"] == true && records(ds, 43).any?
+          insecure = unsigned.include?(domain) && ds["Status"] == 0 && [true, false].include?(ds["AD"]) && records(ds, 43).empty?
+          errors << "SOA unavailable or unauthenticated" unless soa["Status"] == 0 && (insecure || soa["AD"] == true) && records(soa, 6).one?
+          unless insecure || (ds["Status"] == 0 && ds["AD"] == true && records(ds, 43).any?)
             observed = records(ds, 43)
             errors << "parent DS not authenticated (status=#{ds['Status'].inspect}, AD=#{ds['AD'].inspect}, DS=#{observed.empty? ? 'none' : observed.join('; ')})"
           end
-          errors << "DNSKEY not authenticated" unless keys["Status"] == 0 && keys["AD"] == true && records(keys, 48).any?
+          errors << "DNSKEY not authenticated" unless keys["Status"] == 0 && (insecure || keys["AD"] == true) && records(keys, 48).any?
           if ns["Status"] != 0 || records(ns, 2).empty?
             errors << "NS unavailable (status=#{ns['Status'].inspect})"
           elsif records(ns, 2).map { |n| n.downcase.delete_suffix(".") }.sort != %w[ns.brgen.no ns.hyp.net]
             errors << "NS answer differs from expected delegation"
-          elsif ns["AD"] != true
+          elsif !insecure && ns["AD"] != true
             errors << "NS answer matches but is not authenticated"
           end
           errors.map { |message| "#{domain} #{URI(endpoint).host}: #{message}" }
@@ -207,7 +208,7 @@ module StaticDns
 
   # Every ACME SAN must resolve to this IPv4-only ingress. An unexpected
   # AAAA record would direct the CA to a different HTTP-01 server.
-  def address_errors(hosts, root: ROOT, query: method(:query_public))
+  def address_errors(hosts, root: ROOT, query: method(:query_public), unsigned: [])
     ip = nameserver(root: root)
     hosts.uniq.flat_map do |host|
       PUBLIC_RESOLVERS.flat_map do |endpoint|
@@ -218,7 +219,7 @@ module StaticDns
           ["#{prefix} ingress query unavailable (A status=#{a['Status'].inspect}, AAAA status=#{aaaa['Status'].inspect})"]
         elsif records(a, 1).uniq != [ip] || records(aaaa, 28).any?
           ["#{prefix} ingress address differs (A=#{records(a, 1).join(',')}, AAAA=#{records(aaaa, 28).join(',')}; expected #{ip}, no AAAA)"]
-        elsif [a, aaaa].any? { |answer| answer["AD"] != true }
+        elsif !unsigned.any? { |domain| host == domain || host.end_with?(".#{domain}") } && [a, aaaa].any? { |answer| answer["AD"] != true }
           ["#{prefix} ingress address matches but is not authenticated"]
         else
           []
@@ -397,6 +398,23 @@ module StaticDns
     end && confirm.call(domain)
   end
 
+  # Explicit temporary policy in the canonical deployment inventory. No DS
+  # removal, key removal or DNSSEC downgrade is performed by this check.
+  # A domain qualifies only when both recursive and both registry views
+  # independently establish the absence of parent DS records.
+  def deployment_unsigned_domains(root: ROOT, domains: zone_declarations(root: root).map(&:first),
+                                  recursive: method(:query_public), authority: method(:authority_response))
+    inventory = YAML.safe_load_file(File.join(root, "RAILS/apps.yml"), aliases: false)
+    allowed = inventory.fetch("temporary_unsigned_delegations", [])
+    owned = inventory.fetch("owned_domain_facts").keys
+    (domains & allowed & owned).select do |domain|
+      answers = PUBLIC_RESOLVERS.map { |endpoint| recursive.call(endpoint, domain, "DS") }
+      reviewed_unsigned_delegation?(domain, answers, authority:, confirm: ->(_) { true }, tlds: REGISTRY_AUTHORITIES.keys)
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, ArgumentError, OpenSSL::SSL::SSLError
+      false
+    end
+  end
+
   def reviewed_unsigned_net?(domain, answers, authority:, confirm:)
     reviewed_unsigned_delegation?(domain, answers, authority:, confirm:, tlds: ["net"])
   end
@@ -506,7 +524,7 @@ module StaticDns
     end
   end
 
-  def authority_findings(root: ROOT, query: method(:query_authority), recursive: method(:query_public), domains: zone_declarations(root: root).map(&:first))
+  def authority_findings(root: ROOT, query: method(:query_authority), recursive: method(:query_public), domains: zone_declarations(root: root).map(&:first), unsigned: [])
     report = { replication: [], dnssec: [] }
     servers = [nameserver(root: root), "ns.hyp.net"]
     domains.each do |domain|
@@ -527,6 +545,8 @@ module StaticDns
         PUBLIC_RESOLVERS.each do |endpoint|
           answer = recursive.call(endpoint, domain, "DS")
           ds = records(answer, 43)
+          next if unsigned.include?(domain) && answer["Status"] == 0 && [true, false].include?(answer["AD"]) && ds.empty?
+
           unless answer["Status"] == 0 && answer["AD"] == true &&
                  snapshots.all? { |row| ds.any? { |record| ds_matches?(domain, record, row[2]) } }
             report[:dnssec] << "#{domain}: #{URI(endpoint).host}: no authenticated SHA-256/SHA-384 DS matches both authoritative key sets"
