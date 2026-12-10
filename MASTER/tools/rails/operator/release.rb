@@ -2103,14 +2103,19 @@ module Deploy
         # Record ownership before the first mutation; only this worker may
         # claim a staged transaction, even if a transport retries its launch.
         mkdir #{stage}/running
+        unsafe_path() {
+          echo "mirror0: unsafe $1: $2" >&2
+          stat -f 'uid=%u gid=%g mode=%Lp links=%l' "$2" >&2 || true
+          exit 1
+        }
         safe_dir() {
           test -d "$1" && test ! -L "$1" && test "$(stat -f %u "$1")" = 0 &&
-            mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || exit 1
+            mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || unsafe_path directory "$1"
         }
         safe_file() {
           test -f "$1" && test ! -L "$1" && test "$(stat -f %u "$1")" = 0 &&
             test "$(stat -f %l "$1")" = 1 &&
-            mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || exit 1
+            mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || unsafe_path file "$1"
         }
         dir_id() {
           test -d "$1" && test ! -L "$1" || return 1
@@ -2342,11 +2347,25 @@ module Deploy
           else echo pending; fi
         SH
         return if status == desired
-        raise Failure, "mirror transaction #{status}: #{stage}" if %w[rolled-back rollback-incomplete complete].include?(status)
+        if %w[rolled-back rollback-incomplete complete].include?(status)
+          report_worker_failure(stage)
+          raise Failure, "mirror transaction #{status}: #{stage}"
+        end
 
         @sleep.call(MIRROR_POLL_GAP)
       end
+      report_worker_failure(stage)
       raise Failure, "mirror transaction not confirmed: #{stage}; inspect detached worker and lock"
+    end
+
+    def report_worker_failure(stage)
+      return unless stage.match?(%r{\A/var/tmp/pub6-mirror\.[A-Za-z0-9]+\z})
+
+      output = root_script("test -d '#{stage}' && test ! -L '#{stage}' && test -f '#{stage}/worker.log' && test ! -L '#{stage}/worker.log' && cat '#{stage}/worker.log'")
+      log "mirror0: worker log: #{stage}/worker.log"
+      output.each_line { |line| log "worker0: #{line.chomp}" }
+    rescue Failure => error
+      log "mirror0: worker log unavailable: #{error.message}"
     end
   end
 
