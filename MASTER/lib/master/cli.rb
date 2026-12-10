@@ -20,6 +20,7 @@ module Master
         fix [TREE|PATH|all] [--free] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
+        plan [TREE|PATH] propose extraction plans for long-method findings; no model, no changes
         redeploy [all|rails|openbsd|acme|dns|dns-prepare|dns-topology|certificates|readiness|cutover] [--migrate] follow the clean main release off-host
         dnssec [--ds [DOMAIN]] verify DNSSEC or export registrar-ready public DS off-host
         deploy TARGET [--plan] inspect local release admission
@@ -111,7 +112,7 @@ module Master
     end
 
     FINISHED_COMMANDS = {
-      "fix" => :fix, "resume" => :resume, "check" => :check, "deploy" => :deploy, "redeploy" => :redeploy, "dnssec" => :dnssec,
+      "fix" => :fix, "resume" => :resume, "check" => :check, "plan" => :plan, "deploy" => :deploy, "redeploy" => :redeploy, "dnssec" => :dnssec,
       "lint" => :lint, "voice" => :render_voice, "models" => :prepare_models,
       "capture" => :capture, "council-tally" => :council_tally, "probe" => :probe,
       "grep" => :repo_grep, "affected" => :affected,

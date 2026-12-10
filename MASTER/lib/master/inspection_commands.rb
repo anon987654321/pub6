@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "open3"
+require_relative "repair_plan"
 
 module Master
   # Explicit inspection commands; share the CLI's root, ledger and output.
@@ -39,6 +40,34 @@ module Master
       relative = path.sub(%r{\A(#{Regexp.escape(File.realpath(root))}/|MASTER/)}, "")
       out, = Open3.capture2("git", "-C", root, "log", "--oneline", "--since=#{HEAT_WINDOW}", "--", relative)
       out.lines.size
+    end
+
+    # Mechanical extraction scaffold for long-method findings; the model
+    # pass reviews, renames and proves. No model, no changes.
+    def plan(paths)
+      return Result.new(status: "REFUSED", reason: "repository scans are prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
+
+      files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
+      scan = Scan.new(files, root: @root).run
+      planned = scan.findings.count do |finding|
+        emit_plan(finding)
+      end
+      status = scan.findings.any? ? "FAIL" : "PASS"
+      Result.new(status: status, reason: "#{scan.findings.size} findings; #{planned} with extraction plans", reply: "")
+    rescue ArgumentError, SystemCallError => e
+      Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    def emit_plan(finding)
+      source_lines = File.readlines(File.join(@root, finding.path), encoding: "UTF-8")
+      blocks = RepairPlan.blocks(source_lines, finding.line)
+      return false if blocks.empty?
+
+      detail = blocks.map { |block| "extract #{block[:name]} at #{block[:first_line]} (#{block[:body_lines]} lines)" }.join(", ")
+      Log.out("plan", "#{finding.path}:#{finding.line}: #{detail}", io: @io)
+      true
+    rescue SystemCallError
+      false
     end
 
     # Build tools can check explicitly named artifacts outside the checkout.
