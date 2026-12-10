@@ -79,7 +79,7 @@ class TestLaws < Minitest::Test
     log = "console.log(JSON.stringify({ printed }))\n"
     assert_empty law.check("RAILS/brgen/test/javascript/print_press.mjs", log)
     assert_empty law.check("RAILS/amber/__logo/generate.mjs", %(import { join } from "node:path";\n#{log}))
-    assert_empty law.check("STUDIO/canon.cjs.mjs", %(const fs = require("node:fs");\n#{log}))
+    assert_empty law.check("STUDIO/canon.cjs", %(const fs = require("node:fs");\n#{log}))
     refute_empty law.check("STUDIO/canon.mjs", %(const fs = require("node:fs");\ndebugger;\n))
     refute_empty law.check("RAILS/brgen/app/javascript/controllers/feed_controller.js", log)
   end

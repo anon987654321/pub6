@@ -100,9 +100,8 @@ module Master
     # An explicit status capture must reach its failure report even on nonzero exit.
     header = text.lines.take_while { |line| line.strip.empty? || line.lstrip.start_with?("#") }.join
     receipt = header.match?(/^# scan: intentional - STRICT_SHELL: \S[^\n]*$/)
-    legacy = header.include?("# scan: intentional - no set -e: this wrapper captures the runner's exit status")
     captures = text.match?(/^status=\$\?\s*$/) && text.include?('if [ "$status" -ne 0 ]')
-    next [] if (receipt || legacy) && captures
+    next [] if receipt && captures
 
     # Strict mode must precede the first command, however long the header comment.
     head = text.each_line.reject { |line| line.strip.empty? || line.lstrip.start_with?("#") }.first(15).join
@@ -174,7 +173,7 @@ module Master
   end
 
   # Node programs and JavaScript test harnesses speak through stdout; browser code does not.
-  Law.define("js_debug", principle: "LINT_BEAUTIFY", files: ["*.{js,mjs,ts}"]) do |text, path|
+  Law.define("js_debug", principle: "LINT_BEAUTIFY", files: ["*.{js,mjs,cjs,ts}"]) do |text, path|
     node = %r{(\A|/)test/javascript/}.match?(path.to_s) ||
            text.match?(/^\s*import\b[^\n]*\bfrom\s+["']node:/) ||
            text.match?(/^\s*(?:const|let|var)\s+[^\n=]+=\s*require\(\s*["']node:/)
