@@ -94,6 +94,7 @@ class TestCouncilReport < Minitest::Test
     end.find { |row| row["stage"] == "proposal" }
     assert_equal proposal, event.fetch("content")
     assert_equal "local:a", event.fetch("model")
+    assert_equal @session.receipts.last.id, event.fetch("receipt")
   end
 
   def test_all_replays_each_review_once_and_retains_incomplete_verdicts
@@ -111,6 +112,7 @@ class TestCouncilReport < Minitest::Test
     assert_equal "Reviewer unavailable", rows[1].dig("judgment", "reason")
     assert_equal "INCONCLUSIVE", rows[1].dig("judgment", "status")
     assert_equal "no structured review recorded", rows[2].dig("judgment", "reason")
+    assert_equal "Patch changed during review", rows[2].dig("judgment", "recorded_output")
     refute_includes @io.string, "private source"
   end
 
