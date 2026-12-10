@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "stringio"
 require_relative "helper"
 
 class TestAgent < Minitest::Test
@@ -405,7 +406,9 @@ class TestAgent < Minitest::Test
       act(call("council", { "task" => "Improve the interface" })),
       *proposals, *critiques, *ballots, say("Review only.\n\nstatus: INCONCLUSIVE")
     )
-    session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log, full_prompt: true)
+    output = StringIO.new
+    session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log,
+                                full_prompt: true, council_io: output)
     assert_equal "INCONCLUSIVE", session.run("review", scope: @dir).status
     receipt = @ledger.receipts.find { |r| r.tool == "council" }
     assert receipt.ok
@@ -415,6 +418,17 @@ class TestAgent < Minitest::Test
     assert stages.none?(&:ok)
     assert_equal stages.first.id, JSON.parse(receipt.output).fetch("review_run")
     assert_equal stages.first.id, JSON.parse(stages.last.output).fetch("review_run")
+    assert_live_council(output, stages, receipt, %w[review_run specialists critiques qualified acceptance])
+  end
+
+  def assert_live_council(output, stages, receipt, fields)
+    expected = stages.map { |stage| JSON.parse(stage.output).merge("receipt" => stage.id) }
+    expected << JSON.parse(receipt.output).slice(*fields).merge("receipt" => receipt.id)
+    actual = output.string.lines.map do |line|
+      assert line.start_with?("council0: ")
+      JSON.parse(line.delete_prefix("council0: "))
+    end
+    assert_equal expected, actual
   end
 
   def assert_council_receipt(result, provider)
@@ -442,7 +456,9 @@ class TestAgent < Minitest::Test
     critiques = 3.times.map { |i| say(council_critique(i)) }
     provider = ScriptedProvider.new(act(call("council", { "task" => task })), *proposals, *critiques,
       say("invalid ballot"), say(ballot), say(ballot), say("status: INCONCLUSIVE"))
-    agent(provider).run("review", scope: @dir)
+    output = StringIO.new
+    session = Master::Agent.new(provider: provider, tools: @tools, ledger: @ledger, log: quiet_log, council_io: output)
+    session.run("review", scope: @dir)
     receipt = @ledger.receipts.find { |r| r.tool == "council" }
     refute receipt.ok
     data = JSON.parse(receipt.output)
@@ -452,6 +468,8 @@ class TestAgent < Minitest::Test
     assert_equal 1, data.fetch("critiques").size
     refute data.key?("qualified")
     refute_includes receipt.output, "invalid ballot"
+    stages = @ledger.receipts.select { |r| r.tool == "council_stage" }
+    assert_live_council(output, stages, receipt, %w[review_run status reason acceptance])
   end
 
   def test_identical_council_task_reuses_complete_deliberation
