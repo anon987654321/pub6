@@ -114,11 +114,11 @@ class ShareTargetTest < ActionDispatch::IntegrationTest
     upload = Struct.new(:content_type)
     image = upload.new("image/png")
     video = upload.new("video/mp4")
-    assert_equal [[image], [video]], ShareDraft.partition_uploads([image, video])
-    assert_equal [[], []], ShareDraft.partition_uploads([])
-    assert_nil ShareDraft.partition_uploads([upload.new("text/plain")])
-    assert_nil ShareDraft.partition_uploads([video, video])
-    assert_nil ShareDraft.partition_uploads([image] * (ShareDraft::MAX_IMAGES + 1))
+    assert_equal [ [ image ], [ video ] ], ShareDraft.partition_uploads([ image, video ])
+    assert_equal [ [], [] ], ShareDraft.partition_uploads([])
+    assert_nil ShareDraft.partition_uploads([ upload.new("text/plain") ])
+    assert_nil ShareDraft.partition_uploads([ video, video ])
+    assert_nil ShareDraft.partition_uploads([ image ] * (ShareDraft::MAX_IMAGES + 1))
   end
 
   test "an unverified account cannot stage a share" do

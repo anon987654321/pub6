@@ -130,7 +130,7 @@ class FediverseInboxTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal :accepted, processor.call
-    assert_equal [:duplicate], duplicates
+    assert_equal [ :duplicate ], duplicates
     assert_equal 1, FediActivity.where(uri: activity["id"]).count
   end
 

@@ -53,7 +53,7 @@ class MessageHistoryTest < ActionDispatch::IntegrationTest
     second.update_columns(expires_at: 1.hour.ago)
 
     page, more = @conversation.history_page
-    assert_equal ["line 2", "line 3"], page.map(&:content)
+    assert_equal [ "line 2", "line 3" ], page.map(&:content)
     refute more
     assert page.all? { |message| message.association(:sender).loaded? }
   end

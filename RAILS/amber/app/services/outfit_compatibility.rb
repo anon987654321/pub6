@@ -46,7 +46,7 @@ class OutfitCompatibility
   private
 
   def components(items, occasion:, weather:)
-    return %i[category_balance color_balance occasion_fit weather_fit preference_fit].to_h { |key| [key, 0.0] } if items.empty?
+    return %i[category_balance color_balance occasion_fit weather_fit preference_fit].to_h { |key| [ key, 0.0 ] } if items.empty?
 
     {
       category_balance: category_balance(items),

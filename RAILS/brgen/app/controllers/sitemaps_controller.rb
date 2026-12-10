@@ -18,7 +18,7 @@ class SitemapsController < ApplicationController
     takeaway: %i[food_entries],
     marketplace: %i[marketplace_entries category_entries food_entries],
     maps: %i[maps_entries],
-    dating: [], messenger: [], ai: [],
+    dating: [], messenger: [], ai: []
   }.freeze
   # The city site itself.
   CITY_SECTIONS = %i[posts_entries community_entries hashtag_entries user_entries].freeze

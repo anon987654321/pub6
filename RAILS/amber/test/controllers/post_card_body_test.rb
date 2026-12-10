@@ -11,7 +11,7 @@ class PostCardBodyTest < ActionDispatch::IntegrationTest
   def test_paid_content_is_not_disclosed_on_public_pages
     owner = User.strict_loading(false).create!(email_address: "paid-post@example.test", password: "password")
     locked = owner.posts.create!(body: "Private paid outfit secret", price_minor: 100)
-    [root_url, posts_url].each do |path|
+    [ root_url, posts_url ].each do |path|
       get path
       assert_response :success
       refute_includes response.body, locked.body

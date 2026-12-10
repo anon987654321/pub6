@@ -143,7 +143,7 @@ class TakeawayGroupOrdersTest < ActionDispatch::IntegrationTest
     @order.open_group!
     sign_in_as(@colleague)
     total = @order.reload.total_cents
-    [0, -1, "1.5", "bad", Takeaway::OrderItem::MAX_QUANTITY + 1, 999_999_999].each do |quantity|
+    [ 0, -1, "1.5", "bad", Takeaway::OrderItem::MAX_QUANTITY + 1, 999_999_999 ].each do |quantity|
       assert_no_difference -> { @order.order_items.count } do
         patch takeaway.group_order_path(@order.group_token), params: { menu_item_id: @salad.id, quantity: quantity }
       end

@@ -74,7 +74,7 @@ class Dating::PathCrossingRecorderTest < ActiveSupport::TestCase
   end
 
   test "invalid raw coordinates cannot round into the accepted range" do
-    [ [90.0001, 5], [60, 180.0001], ["invalid", 5] ].each do |latitude, longitude|
+    [ [ 90.0001, 5 ], [ 60, 180.0001 ], [ "invalid", 5 ] ].each do |latitude, longitude|
       assert_no_difference "Dating::LocationPing.count" do
         assert_empty Dating::PathCrossingRecorder.new(
           user: @first_user, profile: @first_profile, latitude:, longitude:

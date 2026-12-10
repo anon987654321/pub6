@@ -142,7 +142,7 @@ class Item < ApplicationRecord
       increment!(:times_worn)
       # Entering a historical wear must not move the most recent wear backward.
       if has_attribute?(:last_worn_on)
-        update!(last_worn_on: [last_worn_on, log.worn_on].compact.max, lifecycle_state: "active")
+        update!(last_worn_on: [ last_worn_on, log.worn_on ].compact.max, lifecycle_state: "active")
       end
       touch
     end

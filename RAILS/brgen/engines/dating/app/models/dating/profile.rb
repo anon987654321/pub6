@@ -127,7 +127,7 @@ class Dating::Profile < ApplicationRecord
     # ORDER BY takes no bind parameter, so the two integers are quoted by
     # sanitize_sql_array instead. Interpolating them, even through Integer(),
     # still read to Brakeman as possible SQL injection and failed brgen CI.
-    order(Arel.sql(sanitize_sql_array([RANKED_ORDER_SQL, multiplier, SHUFFLE_MODULUS])))
+    order(Arel.sql(sanitize_sql_array([ RANKED_ORDER_SQL, multiplier, SHUFFLE_MODULUS ])))
   end
 
   # Distinct from updated_at, which changes when a photo variant is processed in

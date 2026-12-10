@@ -739,14 +739,36 @@ CSS, which the bare rails_test step needs):
   request-scoped tests answered 503. Repaired in-tree: brgen's test_helper
   now syncs the city catalogue once at boot with the same guard and
   idempotent upsert `db/seeds.rb` uses, replacing four ad-hoc per-file
-  syncs as the owner. The repaired run cleared the 503 and asset classes;
-  the sandbox rerun is then dominated by SQLite `BusyException` contention
-  (374 hits) under parallel workers, an environment limit of this
-  container, not a main defect — certify the brgen lane on the supported
-  workstation (or `PARALLEL_WORKERS=1`) before closing
-  `rails_current_revision_acceptance`. `generated_asset_freshness` now
-  executes clean across the fleet ("generated_asset: checked fleet
-  assets") once every app has its built CSS.
+  syncs as the owner. The repaired serial run (PARALLEL_WORKERS=1; parallel
+  workers thrash SQLite inside this container) cleared the whole 503 and
+  asset classes: 2,689 runs, 13,791 assertions, 46 failures and 6 errors
+  remain, verified NOT routing — a traced probe shows the marketplace
+  engine serving subpaths with a rendered page — splitting across
+  marketplace listing/checkout/store/cart content expectations,
+  ApplicationHelper rendering and search-palette behaviour, each needing
+  its own evidence-backed repair. brgen's other lane steps pass: six
+  lints, importmap audit, rubocop, brakeman (after a real repair, below)
+  and seed replant/truncate.
+- security0: bundler-audit on a fresh advisory DB flagged real
+  vulnerabilities across the fleet: a critical code-execution advisory in
+  image_processing < 2.0.3 (operation dispatch) — amber and bsdports pinned
+  "~> 1.2" and sat at 1.14.0; brgen's unpinned dependency already resolved
+  to 2.3.1, proving 2.x works on this stack — so both pins moved to
+  "~> 2.0" and both suites re-ran green on it (571 and 274 runs, zero
+  failures, zero errors); websocket-driver, websocket-extensions and
+  addressable advisories resolved by bundle updates; and a
+  Medium-confidence SQL-injection warning on takeaway's `by_numeric`
+  repaired for real by replacing interpolated Arel.sql with type-safe
+  Arel attributes and nulls_last ordering (41 takeaway tests green,
+  brakeman clean).
+- rubocop0: the lane's autocorrect pass produced only formatting-level
+  fixes (amber: item model and three outfit services; brgen: sitemaps
+  controller and share draft); the plain passes report no offenses.
+- acceptance0: `rails_current_revision_acceptance` stays open pending the
+  remaining brgen product-scope classes and a system_test lane with a real
+  browser on the supported host; `generated_asset_freshness` executes
+  clean fleet-wide ("generated_asset: checked fleet assets") now that
+  every app has its built CSS.
 
 - UX input/terminal/diagnostics/command_help classes (UX001–UX060): interactive
   TTY acceptance of the master CLI; UX browser classes beyond the face

@@ -18,7 +18,7 @@ class PostVoteRailTest < ActionView::TestCase
     arrows = rail.css(".post_vote_rail button.post_vote_button")
     prompt = rail.at_css("section.post_auth_prompt[popover]")
 
-    assert_equal [I18n.t("post.upvote"), I18n.t("post.downvote")], arrows.map { |b| b["aria-label"] }
+    assert_equal [ I18n.t("post.upvote"), I18n.t("post.downvote") ], arrows.map { |b| b["aria-label"] }
     refute_nil prompt, "the arrows open nothing"
     assert(arrows.all? { |b| b["popovertarget"] == prompt["id"] })
     assert_equal "7", rail.at_css(".post_vote_score").text.strip

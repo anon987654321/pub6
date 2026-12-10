@@ -19,7 +19,7 @@ class WardrobeAuthorizationTest < ActionDispatch::IntegrationTest
   end
 
   test "missing wardrobe owner never grants access" do
-    [nil, @other].each do |viewer|
+    [ nil, @other ].each do |viewer|
       policy = WardrobeVisibilityPolicy.new(viewer:, owner: nil)
       refute policy.can_view_wardrobe?
       refute policy.can_remix_creator_wardrobe?

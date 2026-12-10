@@ -11,7 +11,7 @@ class Takeaway::KitchensController < Takeaway::BaseController
     @lanes = @statuses.to_h do |status|
       orders = @restaurant.orders.where(status: status).order(:created_at, :id)
                           .includes(order_items: :menu_item).limit(51).to_a
-      [status, orders]
+      [ status, orders ]
     end
   end
 

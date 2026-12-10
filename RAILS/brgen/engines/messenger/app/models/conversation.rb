@@ -205,7 +205,7 @@ class Conversation < ApplicationRecord
     scope = messages.for_thread_render
     scope = scope.where(Message.arel_table[:id].lt(before)) if before.positive?
     page = scope.recent.limit(Message::HISTORY_PAGE + 1).to_a
-    [page.first(Message::HISTORY_PAGE).reverse, page.size > Message::HISTORY_PAGE]
+    [ page.first(Message::HISTORY_PAGE).reverse, page.size > Message::HISTORY_PAGE ]
   end
 
   def expire_read_messages!

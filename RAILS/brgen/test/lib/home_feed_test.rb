@@ -112,8 +112,8 @@ class Brgen::HomeFeedTest < ActiveSupport::TestCase
       posts = Post.visible_to(@reader).merge(Post.sorted_lane("fresh", viewer: @reader))
       posts = Brgen::HomeFeed.exclude_blocked(posts, @reader)
 
-      [[HomeInfiniteScrollReflex, home, "latest"],
-       [PostsInfiniteScrollReflex, posts, "fresh"]].each do |klass, scope, sort|
+      [ [ HomeInfiniteScrollReflex, home, "latest" ],
+       [ PostsInfiniteScrollReflex, posts, "fresh" ] ].each do |klass, scope, sort|
         expected = Shared::LiveSearch.call(scope, query:, columns: %w[title content]).pluck(:id)
         reflex = klass.allocate
         reflex.define_singleton_method(:element) { Struct.new(:dataset).new({ "q" => query, "sort" => sort }) }
@@ -124,8 +124,8 @@ class Brgen::HomeFeedTest < ActiveSupport::TestCase
   end
 
   test "feed rows append inside their list and keep the sentinel separate" do
-    [[HomeInfiniteScrollReflex, "home-feed", "home-feed-sentinel"],
-     [PostsInfiniteScrollReflex, "posts-feed", "posts-sentinel"]].each do |klass, list, sentinel|
+    [ [ HomeInfiniteScrollReflex, "home-feed", "home-feed-sentinel" ],
+     [ PostsInfiniteScrollReflex, "posts-feed", "posts-sentinel" ] ].each do |klass, list, sentinel|
       reflex = klass.allocate
       reflex.define_singleton_method(:element) { Struct.new(:id).new(sentinel) }
 
@@ -139,14 +139,14 @@ class Brgen::HomeFeedTest < ActiveSupport::TestCase
   test "radio interleaving survives the page boundary" do
     reflex = HomeInfiniteScrollReflex.allocate
     reflex.define_singleton_method(:element) { Struct.new(:dataset).new({}) }
-    reflex.define_singleton_method(:render) { |partial:, locals:| [partial, locals] }
+    reflex.define_singleton_method(:render) { |partial:, locals:| [ partial, locals ] }
     record = Object.new
-    reflex.instance_variable_set(:@records, [record])
+    reflex.instance_variable_set(:@records, [ record ])
     reflex.instance_variable_set(:@pagy, Struct.new(:next).new(3))
     track = Object.new
 
     Brgen::HomeFeed.stub(:radio_track_for, track) do
-      assert_equal ["home/radio_unit", { track:, position: 35 }], reflex.send(:after_row, record, 35)
+      assert_equal [ "home/radio_unit", { track:, position: 35 } ], reflex.send(:after_row, record, 35)
     end
     reflex.instance_variable_set(:@pagy, Struct.new(:next).new(nil))
     assert_nil reflex.send(:after_row, record, 35)

@@ -100,7 +100,7 @@ class TakeawayRefinementsTest < ActionDispatch::IntegrationTest
   test "the restaurant menu offers the same checkout fields as the order page" do
     sign_in_as(@diner)
 
-    [takeaway.restaurant_path(@restaurant), takeaway.new_restaurant_order_path(@restaurant)].each do |path|
+    [ takeaway.restaurant_path(@restaurant), takeaway.new_restaurant_order_path(@restaurant) ].each do |path|
       get path
       assert_response :success
       assert_select "form[action=?]", takeaway.restaurant_orders_path(@restaurant) do
@@ -125,7 +125,7 @@ class TakeawayRefinementsTest < ActionDispatch::IntegrationTest
         takeaway_order: {
           delivery_address: "Torget 8", scheduled_for: later.iso8601,
           tip_kroner: "20", items: { @soup.id.to_s => "2" }
-        }
+        },
       }
     end
     order = Takeaway::Order.find_by!(restaurant: @restaurant, user: @diner)

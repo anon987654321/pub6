@@ -78,14 +78,14 @@ class TakeawayDinerOrderTest < ActionDispatch::IntegrationTest
     assert_difference -> { Takeaway::Order.count }, 1 do
       post takeaway.restaurant_orders_path(@restaurant), params: { takeaway_order: {
         delivery_address: "Strandkaien 1", items: { @soup.id => "2" },
-        options: { @soup.id => [sauce.id, extra.id] }
+        options: { @soup.id => [ sauce.id, extra.id ] }
       } }
     end
     order = Takeaway::Order.order(:id).last
     line = order.order_items.first
     assert_equal 22_400, line.unit_price_cents
     assert_equal 44_800, order.subtotal_cents
-    assert_equal ["Aioli", "Brød"], line.selected_options.map { |option| option.fetch("name") }
+    assert_equal [ "Aioli", "Brød" ], line.selected_options.map { |option| option.fetch("name") }
 
     sauce.update!(name: "Ny aioli", price_cents: 3_000)
     assert_equal "Aioli", line.reload.selected_options.first.fetch("name")
@@ -103,7 +103,7 @@ class TakeawayDinerOrderTest < ActionDispatch::IntegrationTest
     foreign = other.item_options.create!(name: "Ost", kind: "topping", price_cents: 500)
     sign_in_as(@diner)
 
-    [[sold_out.id], [foreign.id], [sauce.id, sauce.id], [sauce.id, other_sauce.id]].each do |ids|
+    [ [ sold_out.id ], [ foreign.id ], [ sauce.id, sauce.id ], [ sauce.id, other_sauce.id ] ].each do |ids|
       assert_no_difference -> { Takeaway::Order.count } do
         post takeaway.restaurant_orders_path(@restaurant), params: { takeaway_order: {
           delivery_address: "Strandkaien 1", items: { @soup.id => "1" }, options: { @soup.id => ids }
@@ -123,8 +123,8 @@ class TakeawayDinerOrderTest < ActionDispatch::IntegrationTest
     )
     foreign = another.menu_items.create!(name: "Brød", price_cents: 3_000, available: true)
 
-    [{ unavailable.id => "1" }, { foreign.id => "1" }, { @soup.id => "1.5" },
-      { @soup.id => "-1" }, { @soup.id => { bad: "1" } }].each do |invalid|
+    [ { unavailable.id => "1" }, { foreign.id => "1" }, { @soup.id => "1.5" },
+      { @soup.id => "-1" }, { @soup.id => { bad: "1" } } ].each do |invalid|
       assert_no_difference -> { Takeaway::Order.count } do
         post takeaway.restaurant_orders_path(@restaurant), params: { takeaway_order: {
           delivery_address: "Strandkaien 1", items: { @soup.id => "2" }.merge(invalid)

@@ -139,15 +139,15 @@ class FediverseOutboundTest < ActionDispatch::IntegrationTest
 
   test "delivery retries transport errors and retryable HTTP responses only" do
     args = { inbox_url: @actor.inbox_url, user_id: @user.id, payload: "{}" }
-    [Net::ReadTimeout.new, Net::HTTPTooManyRequests.new("1.1", "429", "Too Many Requests"),
-     Net::HTTPServiceUnavailable.new("1.1", "503", "Unavailable")].each do |failure|
+    [ Net::ReadTimeout.new, Net::HTTPTooManyRequests.new("1.1", "429", "Too Many Requests"),
+     Net::HTTPServiceUnavailable.new("1.1", "503", "Unavailable") ].each do |failure|
       Fediverse::Client.stub(:post_signed, ->(**) { raise failure if failure.is_a?(Exception); failure }) do
         assert_enqueued_jobs 1, only: Fediverse::DeliveryJob do
           Fediverse::DeliveryJob.perform_now(**args)
         end
       end
     end
-    [nil, Net::HTTPForbidden.new("1.1", "403", "Forbidden"), Net::HTTPOK.new("1.1", "200", "OK")].each do |response|
+    [ nil, Net::HTTPForbidden.new("1.1", "403", "Forbidden"), Net::HTTPOK.new("1.1", "200", "OK") ].each do |response|
       Fediverse::Client.stub(:post_signed, response) do
         assert_no_enqueued_jobs only: Fediverse::DeliveryJob do
           Fediverse::DeliveryJob.perform_now(**args)

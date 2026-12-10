@@ -90,7 +90,7 @@ class WearsWellWithTest < ActiveSupport::TestCase
     first = garment(owner, "First", category: "Dresses", season: "summer")
     second = garment(owner, "Second", category: "Dresses", season: "summer")
 
-    assert_equal [first.id, second.id].sort, WearsWellWith.new(dress).neighbors.map { |match| match[:item].id }
+    assert_equal [ first.id, second.id ].sort, WearsWellWith.new(dress).neighbors.map { |match| match[:item].id }
     assert_empty WearsWellWith.new(Item.new(category: "Dresses")).neighbors
   end
 

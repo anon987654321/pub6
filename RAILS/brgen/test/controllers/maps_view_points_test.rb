@@ -31,7 +31,7 @@ class MapsViewPointsTest < ActionDispatch::IntegrationTest
     get "/", params: { sw_lat: 60.399, sw_lng: 5.319, ne_lat: 60.401, ne_lng: 5.321 }, as: :json
     assert_response :success
     pin = response.parsed_body.find { |row| row["title"] == private_pin.name }
-    assert_equal [60.4, 5.32], pin&.values_at("lat", "lng")
+    assert_equal [ 60.4, 5.32 ], pin&.values_at("lat", "lng")
 
     get "/", params: { sw_lat: 60.397, sw_lng: 5.324, ne_lat: 60.398, ne_lng: 5.325 }, as: :json
     assert_response :success

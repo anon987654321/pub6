@@ -47,7 +47,7 @@ class Weather
       code, temp, wind = current.values_at("weathercode", "temperature_2m", "windspeed_10m")
       # An absent field is not a clear, windless day at zero degrees.
       return unless code.is_a?(Integer) && code.between?(0, 99)
-      return unless [temp, wind].all? { |value| value.is_a?(Numeric) && value.finite? } && wind >= 0
+      return unless [ temp, wind ].all? { |value| value.is_a?(Numeric) && value.finite? } && wind >= 0
 
       { temp: temp.to_f, code: code, wind: wind.to_f, description: decode_weather(code) }
     end

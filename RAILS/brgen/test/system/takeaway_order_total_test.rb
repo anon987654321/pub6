@@ -32,7 +32,7 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
 
   test "quick-add and removal update the same basket on menu and checkout" do
     sign_in_on_city(@diner)
-    ["/restaurants/#{@restaurant.to_param}", "/restaurants/#{@restaurant.to_param}/orders/new"].each do |path|
+    [ "/restaurants/#{@restaurant.to_param}", "/restaurants/#{@restaurant.to_param}/orders/new" ].each do |path|
       visit_city("takeaway", path)
       field = "takeaway_order_items_#{@soup.id}"
       subtotal = ->(cents) { folded(I18n.t("takeaway.subtotal", amount: Shared::MoneyDisplay.format(cents))) }

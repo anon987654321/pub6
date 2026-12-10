@@ -80,10 +80,13 @@ class Takeaway::Restaurant < ApplicationRecord
   end
 
   # Qualified: live search joins other tables that also carry updated_at and id.
+  # Arel attributes rather than interpolated SQL: the column comes from the
+  # callers' whitelist, and nulls sort last, which is exactly what the
+  # CASE-WHEN-NULL ordering expressed.
   def self.by_numeric(column)
-    t = quoted_table_name
-    order(Arel.sql("CASE WHEN #{t}.#{column} IS NULL THEN 1 ELSE 0 END ASC, " \
-                   "#{t}.#{column} ASC, #{t}.rating DESC, #{t}.updated_at DESC, #{t}.id DESC"))
+    t = arel_table
+    col = t[column]
+    order(col.asc.nulls_last, t[:rating].desc, t[:updated_at].desc, t[:id].desc)
   end
   private_class_method :by_numeric
 

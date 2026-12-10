@@ -109,7 +109,7 @@ class VippsRefundTest < ActiveSupport::TestCase
           Marketplace::Payments::VippsRefund.call_api(:get, "brgen-order-7-ab12")
         end
         assert_equal "Vipps get brgen-order-7-ab12: 502", error.message
-  
+
         error = assert_raises(Marketplace::Payments::ProviderError) do
           Marketplace::Payments::VippsCheckout.send(:create_payment, "token", "brgen-order-7-ab12", {})
         end

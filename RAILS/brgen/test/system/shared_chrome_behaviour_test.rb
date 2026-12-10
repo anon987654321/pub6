@@ -35,12 +35,12 @@ class SharedChromeBehaviourTest < ApplicationSystemTestCase
     assert_equal "dark", theme
     assert_nil stored_theme
     assert_equal label(:dark), toggle["aria-label"]
-  
+
     toggle.click
     assert_equal "light", theme
     assert_equal "light", stored_theme
     assert_equal label(:light), toggle["aria-label"]
-  
+
     toggle.click
     assert_equal "dark", theme
     assert_equal "dark", stored_theme

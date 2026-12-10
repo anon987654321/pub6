@@ -28,7 +28,7 @@ class ShareDraft < ApplicationRecord
     return if kinds.key?(nil) || images.size > MAX_IMAGES || videos.size > 1 ||
               uploads.size > MAX_MEDIA
 
-    [images, videos]
+    [ images, videos ]
   end
 
   def stage_media(images:, videos:)

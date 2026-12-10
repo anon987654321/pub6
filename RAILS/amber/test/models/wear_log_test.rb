@@ -99,7 +99,7 @@ class WearLogTest < ActiveSupport::TestCase
 
     assert_equal today, @item.reload.last_worn_on
     assert_equal 2, @item.times_worn
-    assert_equal [today - 40, today], WearLog.where(item: @item).order(:worn_on).pluck(:worn_on)
+    assert_equal [ today - 40, today ], WearLog.where(item: @item).order(:worn_on).pluck(:worn_on)
   end
 
   test "a wear can name the outfit it was part of" do

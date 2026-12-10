@@ -74,7 +74,7 @@ class Tv::ViewEventTest < ActiveSupport::TestCase
   test "malformed progress is refused without changing watch history" do
     ActsAsTenant.with_tenant(@city) do
       event = video(title: "Invalid reports").view_events.create!(user: @viewer)
-      [nil, "junk", Float::INFINITY, Float::NAN, -1].each do |value|
+      [ nil, "junk", Float::INFINITY, Float::NAN, -1 ].each do |value|
         refute event.record_progress!(value)
       end
       assert_nil event.reload.watch_time_seconds

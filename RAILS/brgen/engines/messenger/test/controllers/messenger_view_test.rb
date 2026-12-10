@@ -54,7 +54,7 @@ class MessengerViewTest < ActionDispatch::IntegrationTest
   test "search and new message identify their task pane and return to the whole inbox" do
     sign_in_as(@user)
 
-    [new_conversation_path, search_conversations_path].each do |path|
+    [ new_conversation_path, search_conversations_path ].each do |path|
       get path
       assert_response :success
       assert_select "turbo-frame#messenger-pane > .page_header[data-messenger-task]", count: 1

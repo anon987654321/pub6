@@ -43,7 +43,7 @@ class WearsWellWith
       next if shared.empty? || similarity < minimum
 
       { item: other, similarity: similarity, shared: shared }
-    end.sort_by { |match| [-match[:similarity], match[:item].id] }.first(limit).each do |match|
+    end.sort_by { |match| [ -match[:similarity], match[:item].id ] }.first(limit).each do |match|
       match[:similarity] = match[:similarity].round(3)
     end
   end

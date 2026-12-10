@@ -114,7 +114,7 @@ class LinkEmbedRenderTest < ActionDispatch::IntegrationTest
 
     Dir.mktmpdir do |dir|
       embed.stub(:thumbnail_cache_dir, Pathname.new(dir)) do
-        assert embed.cache_thumbnail!(url, fetch: ->(_) { [bytes, "image/jpeg"] })
+        assert embed.cache_thumbnail!(url, fetch: ->(_) { [ bytes, "image/jpeg" ] })
         Shared::OutboundHttp.stub(:request, ->(*) { flunk "thumbnail GET contacted provider" }) do
           get link_embed_thumbnail_path(digest)
           assert_response :success

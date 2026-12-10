@@ -117,7 +117,7 @@ module Playlist
       track.save!
       attached = attach_audio(track, path, opened_files)
       added = add_to_playlist(playlist, track)
-      [track, attached, added]
+      [ track, attached, added ]
     end
 
     def attach_audio(track, path, opened_files)

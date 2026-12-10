@@ -27,7 +27,7 @@ module Fediverse
       # database is separate; this does not prove exactly-once remote delivery.
       FediActivity.transaction(requires_new: true) do
         claim = FediActivity.insert_all(
-          [{ uri: uri, activity_type: type, fedi_actor_id: @actor.id, received_at: Time.current }],
+          [ { uri: uri, activity_type: type, fedi_actor_id: @actor.id, received_at: Time.current } ],
           unique_by: :index_fedi_activities_on_uri, returning: %w[id]
         )
         next :duplicate if claim.rows.empty?

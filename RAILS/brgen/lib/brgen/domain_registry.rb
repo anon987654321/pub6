@@ -204,7 +204,7 @@ module Brgen
     end
 
     def self.production_hosts
-      LIVE_DOMAINS.flat_map { |domain| [domain, /.*\.#{Regexp.escape(domain)}\z/] }.uniq
+      LIVE_DOMAINS.flat_map { |domain| [ domain, /.*\.#{Regexp.escape(domain)}\z/ ] }.uniq
     end
 
     def self.resolve(host)
