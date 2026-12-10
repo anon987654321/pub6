@@ -33,7 +33,21 @@ module Master
       validate_identities!(record) if record.key?("identities")
       validate_pass_budget!(record) if record.key?("pass_limit") || record.key?("passes_started")
       validate_phase_history!(record) if record["phase_history"]
+      validate_sequence!(record)
       record
+    end
+
+    def validate_sequence!(record)
+      paths = ->(group) { group.is_a?(Array) && group.all? { |path| path.is_a?(String) && !path.empty? } }
+      remaining = record.fetch("remaining_groups", [])
+      prior = record.fetch("prior_missions", [])
+      valid = remaining.is_a?(Array) && remaining.all? { |group| paths.call(group) && !group.empty? } &&
+              prior.is_a?(Array) && prior.all? do |row|
+                row.is_a?(Hash) && row.keys.sort == %w[args id reason status] &&
+                  row["id"].is_a?(String) && row["id"].match?(/\A[0-9a-f]{32}\z/) &&
+                  paths.call(row["args"]) && STATUSES.include?(row["status"]) && row["reason"].is_a?(String)
+              end
+      raise ArgumentError, "invalid repair sequence" unless valid && prior.map { |row| row["id"] }.uniq.size == prior.size
     end
 
     def validate_phase!(record)
