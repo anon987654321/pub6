@@ -64,6 +64,7 @@ export default class extends Controller {
     document.removeEventListener("turbo:before-cache", this.onPresenceLeave)
     document.removeEventListener("visibilitychange", this.onPresenceVisibility)
     window.removeEventListener("pagehide", this.onPresenceLeave)
+    window.removeEventListener("pageshow", this.onPresenceRestore)
   }
 
   clearBadge() {
@@ -178,6 +179,9 @@ export default class extends Controller {
   #wireConversationPresence() {
     this.onPresenceNavigate = () => this.#refreshConversationPresence()
     this.onPresenceLeave = () => this.#leaveConversationPresence()
+    this.onPresenceRestore = event => {
+      if (event.persisted && this.presenceLeft) this.#refreshConversationPresence()
+    }
     this.onPresenceVisibility = () => {
       if (document.hidden) this.#leaveConversationPresence()
       else this.#refreshConversationPresence()
@@ -187,6 +191,7 @@ export default class extends Controller {
     document.addEventListener("turbo:before-cache", this.onPresenceLeave)
     document.addEventListener("visibilitychange", this.onPresenceVisibility)
     window.addEventListener("pagehide", this.onPresenceLeave)
+    window.addEventListener("pageshow", this.onPresenceRestore)
     this.#refreshConversationPresence()
   }
 
