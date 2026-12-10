@@ -62,5 +62,7 @@ matching authoritative SOA serials and DNSKEY sets, and matching parent DS.
 The read-only audit uses the native `dig` client on the development machine.
 Issue the ACME certificate before relayd activation; confirm each city host
 and its tenant. `/redeploy` uses the pinned release and rollback path.
-DNS/ACME installation still requires a separate authorized host transaction;
-the guarded release refuses these changes rather than bypassing validation.
+`/redeploy acme` stages the literal certificate configuration independently,
+without issuing certificates or restarting relayd. Unknown host preimages
+remain blocked. Authoritative DNS installation still needs a separate
+serialized transaction with monotonic SOA recovery; do not bypass the guard.

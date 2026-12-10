@@ -275,7 +275,8 @@ class TestRailsRelease < Minitest::Test
     assert subject.send(:mirror_apply_path?, "/usr/local/man/man8/vps-deploy.8")
     assert subject.send(:mirror_apply_path?, "/etc/httpd.conf")
     assert subject.send(:mirror_apply_path?, "/etc/relayd.conf")
-    %w[/etc/pf.conf /etc/doas.conf /etc/ssh/sshd_config /etc/acme-client.conf /var/nsd/zones/master/brgen.no.zone /usr/local/bin/../bin/zap].each do |path|
+    assert subject.send(:mirror_apply_path?, "/etc/acme-client.conf")
+    %w[/etc/pf.conf /etc/doas.conf /etc/ssh/sshd_config /var/nsd/zones/master/brgen.no.zone /usr/local/bin/../bin/zap].each do |path|
       refute subject.send(:mirror_apply_path?, path)
     end
     refute subject.send(:known_mirror_preimage?, "OPENBSD/mirror/usr/local/bin/zap", "missing")

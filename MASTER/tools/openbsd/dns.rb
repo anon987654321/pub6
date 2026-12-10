@@ -226,8 +226,9 @@ module StaticDns
           soa = query.call(server, domain, "SOA")
           keys = query.call(server, domain, "DNSKEY")
           ns = query.call(server, domain, "NS").map { |n| n.downcase.delete_suffix(".") }.sort
-          serial = soa.one? && soa.first.split.fetch(2, "").to_i
-          raise IOError, "#{server}: missing authoritative SOA or DNSKEY" unless serial && serial.positive? && keys.any?
+          serial = soa.one? && soa.first.split.fetch(2, "")
+          raise IOError, "#{server}: missing authoritative SOA or DNSKEY" unless serial && serial.match?(/\A\d+\z/) && Integer(serial).between?(0, 0xffffffff) && keys.any?
+          serial = Integer(serial)
           raise IOError, "#{server}: unexpected authoritative NS set" unless ns == %w[ns.brgen.no ns.hyp.net]
 
           [serial, keys.map { |key| key_rdata(key) }.uniq.sort, keys]

@@ -467,7 +467,7 @@ module Deploy
     # Load the newly published deployer in a fresh process, never stale Ruby.
     def follow
       raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
-      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd].include?(@name)
+      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme].include?(@name)
 
       with_local_lease("fleet-follow.lock") do
         with_local_lease("fleet-release.lock") do
@@ -507,10 +507,10 @@ module Deploy
       selected = case @name
                  when "all" then inventory.ordered_apps(degraded: true)
                  when "rails" then inventory.ordered_apps(group: "rails")
-                 when "openbsd" then []
+                 when "openbsd", "acme" then []
                  else raise Failure, "unknown fleet scope #{@name}"
                  end
-      raise Failure, "empty fleet scope" if selected.empty? && @name != "openbsd"
+      raise Failure, "empty fleet scope" if selected.empty? && !%w[openbsd acme].include?(@name)
       raise Failure, "invalid fleet inventory: #{inventory.mirror_errors.join('; ')}" unless inventory.mirror_errors.empty?
 
       with_local_lease("fleet-release.lock") do
@@ -522,7 +522,7 @@ module Deploy
         verify_host
         verify_apps!(selected)
         assert_revision!
-        release_mirror! if %w[all openbsd].include?(@name)
+        release_mirror! if %w[all openbsd acme].include?(@name)
         completed = []
         selected.each do |app|
           assert_revision!
@@ -622,10 +622,13 @@ module Deploy
     end
 
     # Maintenance files and existing web configuration have a guarded apply
-    # lane. Firewall, SSH, privilege, DNS and cron require another owner.
+    # lane. ACME configuration can be staged without issuance or a restart.
+    # Firewall, SSH, privilege, authoritative DNS and cron remain separately guarded.
     WEB_CONFIG = { "/etc/httpd.conf" => "httpd", "/etc/relayd.conf" => "relayd" }.freeze
+    ACME_CONFIG = "/etc/acme-client.conf"
     def release_mirror!
-      entries = git("ls-tree", "-r", @sha, "--", "OPENBSD/mirror").lines.to_h do |line|
+      scope = @name == "acme" ? "OPENBSD/mirror#{ACME_CONFIG}" : "OPENBSD/mirror"
+      entries = git("ls-tree", "-r", @sha, "--", scope).lines.to_h do |line|
         metadata, source = line.chomp.split("\t", 2)
         mode, type, oid = metadata.split
         relative = source.to_s.delete_prefix("OPENBSD/mirror/")
@@ -679,7 +682,7 @@ module Deploy
     end
 
     def mirror_apply_path?(path)
-      WEB_CONFIG.key?(path) || path.match?(%r{\A/usr/local/(?:bin|libexec|man/man8)/[A-Za-z0-9_.-]+\z})
+      path == ACME_CONFIG || WEB_CONFIG.key?(path) || path.match?(%r{\A/usr/local/(?:bin|libexec|man/man8)/[A-Za-z0-9_.-]+\z})
     end
 
     def known_mirror_preimage?(source, hash)
@@ -697,6 +700,11 @@ module Deploy
       raise Failure, "non-text mirror payload" unless bytes.dup.force_encoding(Encoding::UTF_8).valid_encoding? && !bytes.include?("\0")
 
       source = entry.fetch(:source)
+      if source == "OPENBSD/mirror#{ACME_CONFIG}"
+        acme_handles(bytes)
+        raise Failure, "external configuration include: #{source}" if bytes.match?(/^\s*include\b/i)
+        return
+      end
       if WEB_CONFIG.key?(source.delete_prefix("OPENBSD/mirror"))
         raise Failure, "external configuration include: #{source}" if bytes.match?(/^\s*include\b/i)
 
@@ -721,6 +729,15 @@ module Deploy
         File.binwrite(path, bytes)
         sh!("mirror syntax #{source}", interpreter, interpreter == RbConfig.ruby ? "-c" : "-n", path)
       end
+    end
+
+    def acme_handles(bytes)
+      names = bytes.scan(/^domain[ \t]+"([a-z0-9][a-z0-9.-]*[a-z0-9])"[ \t]*\{/).flatten
+      count = bytes.lines.count { |line| line.match?(/^domain[ \t]+/) }
+      raise Failure, "invalid or duplicate ACME handles" if names.empty? || names.size != count || names.uniq != names
+      raise Failure, "ACME handle inventory differs from admitted zones" unless names.sort == StaticDns.zone_declarations(root: @root).map(&:first).sort
+
+      names
     end
 
     def root_script(script)
@@ -766,13 +783,18 @@ module Deploy
             checks.concat(relayd_certificate_checks(entry.fetch(:bytes)))
           end
         end
+        if path == ACME_CONFIG
+          acme_handles(entry.fetch(:bytes)).each do |domain|
+            checks << "/usr/sbin/acme-client -n -f #{stage}/#{index}.new '#{domain}'"
+          end
+        end
         checks.join("\n")
       end.join("\n")
       install = rows.each_with_index.map do |(path, entry), index|
         <<~SH
           test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}'
           touch #{stage}/#{index}.intent
-          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{WEB_CONFIG.key?(path) ? "$(stat -f %Lp #{stage}/#{index}.old)" : entry[:mode]}
+          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{WEB_CONFIG.key?(path) || path == ACME_CONFIG ? "$(stat -f %Lp #{stage}/#{index}.old)" : entry[:mode]}
           test "$(sha256 -q '#{path}')" = '#{entry[:hash]}'
         SH
       end.join("\n")
