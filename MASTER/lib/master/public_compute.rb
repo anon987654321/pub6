@@ -212,17 +212,16 @@ module Master
       routes.each do |route|
         begin
           result = route.chat(system: SYSTEM, history: [{ role: :user, text: message }], tools: [])
-          text = result.fetch(:text).to_s
-          raise Provider::Error, "no complete text reply" if text.strip.empty? || !result.fetch(:calls).empty?
+          text = result[:text] if result.is_a?(Hash)
+          raise Provider::Error, "no complete text reply" unless text.is_a?(String) && !text.strip.empty? && result[:calls] == []
           if text.match?(FOREIGN_IDENTITY)
-            Log.out("model", "#{route.label}: answered under another identity; asking the next route", io: @io)
-            next
+            raise Provider::Error, "route answered under another identity"
           end
 
           @label = route.label
           Log.out("model", "#{@label}: public reply; upstream cost and privacy unverified", io: @io)
           return text
-        rescue Provider::Error => e
+        rescue Provider::Error, SystemCallError, IOError, Timeout::Error, SocketError, OpenSSL::SSL::SSLError => e
           retire(route, e)
         end
       end
@@ -234,7 +233,7 @@ module Master
     def retire(route, error)
       Log.out("model", "#{route.label}: unavailable (#{error.class})", io: @io)
       @lock.synchronize do
-        @routes.delete(route)
+        @routes.reject! { |candidate| candidate.label == route.label }
         @retry_at[route.label] = ProcessRunner.clock + RETRY_AFTER
       end
     end
