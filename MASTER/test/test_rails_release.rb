@@ -506,6 +506,59 @@ class TestRailsRelease < Minitest::Test
     assert_equal "first\nsecond\n", out.string
   end
 
+  def test_follow_restarts_only_after_explicit_revision_advance
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: File.join(@root, "state"), runner: host, io: out)
+    revisions = ["a" * 40, "b" * 40]
+    dispatched = []
+    subject.define_singleton_method(:sync_fleet_checkout) { @sha = revisions.shift }
+    subject.instance_variable_set(:@follow_runner, lambda do |*argv, env:, chdir:|
+      dispatched << env.fetch("MASTER_DEPLOY_REVISION")
+      dispatched.one? ? ["", false, true] : ["", true, false]
+    end)
+    assert_equal "b" * 40, subject.follow
+    assert_equal ["a" * 40, "b" * 40], dispatched
+    assert_includes out.string, "attempt 2/3"
+  end
+
+  def test_follow_never_retries_unclassified_failure_or_same_revision
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: File.join(@root, "state"), runner: host, io: StringIO.new)
+    subject.define_singleton_method(:sync_fleet_checkout) { @sha = "a" * 40 }
+    calls = 0
+    subject.instance_variable_set(:@follow_runner, ->(*, **) { calls += 1; ["", false, false] })
+    assert_raises(Deploy::RailsRelease::Failure) { subject.follow }
+    assert_equal 1, calls
+    subject.instance_variable_set(:@follow_runner, ->(*, **) { calls += 1; ["", false, true] })
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.follow }
+    assert_includes error.message, "did not advance"
+    assert_equal 2, calls
+  end
+
+  def test_revision_advance_requires_ancestry_and_no_unconfirmed_handoff
+    old = "a" * 40
+    new_sha = "b" * 40
+    fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify HEAD/ => [old, true],
+                /rev-parse --verify origin\/main/ => [new_sha, true])
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: fake, io: StringIO.new)
+    subject.instance_variable_set(:@sha, old)
+    assert_raises(Deploy::RailsRelease::RevisionAdvanced) { subject.send(:assert_revision!) }
+    assert fake.calls.any? { |argv| argv.include?("merge-base") && argv.include?("--is-ancestor") }
+    subject.instance_variable_set(:@lock_handed_off, true)
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:assert_revision!) }
+    refute_kind_of Deploy::RailsRelease::RevisionAdvanced, error
+  end
+
+  def test_follow_retry_signal_requires_token_and_inconclusive_exit
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
+    env = { "MASTER_DEPLOY_RETRY_TOKEN" => "f" * 48 }
+    script = 'puts "redeploy-retry0: #{ENV.fetch("MASTER_DEPLOY_RETRY_TOKEN")}"; exit Integer(ARGV.first)'
+    assert_equal ["", false, true], subject.send(:stream_follow, RbConfig.ruby, "-e", script, "2", env: env, chdir: @root)
+    assert_equal ["", false, false], subject.send(:stream_follow, RbConfig.ruby, "-e", script, "1", env: env, chdir: @root)
+    assert_equal ["", false, false], subject.send(:stream_follow, RbConfig.ruby, "-e", 'puts "redeploy-retry0: wrong"; exit 2', env: env, chdir: @root)
+    refute_includes out.string, "f" * 48
+  end
+
   def test_scheduled_follow_does_not_repeat_a_failed_revision
     sha = "a" * 40
     fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify/ => [sha, true],
