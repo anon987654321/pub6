@@ -101,6 +101,42 @@ class TestToolGates < Minitest::Test
     end
   end
 
+  def test_hear_drums_is_local_bounded_and_byte_bound
+    analyzer = File.join(@dir, "STUDIO/dilla/lib/reference_analyzer.rb")
+    FileUtils.mkdir_p(File.dirname(analyzer))
+    File.write(analyzer, "# fixture analyzer\n")
+    File.binwrite(File.join(@dir, "mix.wav"), "fixture audio")
+    calls = []
+    run = lambda do |argv, cwd:, timeout:|
+      calls << argv
+      assert_equal ["env", "-i"], argv.first(2)
+      assert_equal 60, timeout
+      assert_equal "fixture audio", File.binread(File.join(cwd, "input.wav"))
+      File.write(File.join(cwd, "features.json"), JSON.generate(duration_s: 1, signal: { rms_dbfs: -12 }))
+      ["", 0]
+    end
+    Master::ProcessRunner.stub(:capture, run) do
+      first = @tools.call("hear_drums", "path" => "mix.wav")
+      evidence = JSON.parse(first)
+      assert_equal "INCONCLUSIVE", evidence.fetch("status")
+      assert_equal Digest::SHA256.hexdigest("fixture audio"), evidence.fetch("source_sha256")
+      assert_equal first, @tools.call("hear_drums", "path" => "mix.wav")
+      assert_equal "audio_reuse", @ledger.receipts.last.tool
+      File.write(analyzer, "# changed analyzer\n")
+      refute_equal first, @tools.call("hear_drums", "path" => "mix.wav")
+      assert_equal 2, calls.size
+      assert_empty @ledger.writes
+    end
+  end
+
+  def test_hear_drums_refuses_production_and_non_wav
+    production = Master::Tools.new(root: @dir, ledger: @ledger, env: { "MASTER_PRODUCTION" => "1" })
+    Master::ProcessRunner.stub(:capture, ->(*) { flunk "unexpected audio process" }) do
+      assert_match(/prohibited on production/, production.call("hear_drums", "path" => "mix.wav"))
+      assert_match(/local WAV/, @tools.call("hear_drums", "path" => "ok.txt"))
+    end
+  end
+
   def test_unknown_tool_is_denied
     out = @tools.call("explode", {})
     assert_match(/error: unknown tool/, out)
