@@ -44,6 +44,65 @@ class TestRepairJournal < Minitest::Test
     session.dir
   end
 
+  def test_required_removed_dependency_is_restored_with_original_mode_and_evidence
+    File.write(@path, "x = 1\n")
+    caller = File.join(@root, "caller.rb")
+    File.write(caller, "require_relative 'a'\n")
+    commit_all(@root)
+
+    journal.run(%w[a.rb caller.rb]) do |j, ledger|
+      j.admit(%w[a.rb caller.rb], [])
+      tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
+      expected = { "a.rb" => Digest::SHA256.file(@path).hexdigest,
+                   "caller.rb" => Digest::SHA256.file(caller).hexdigest }
+      tools.with_write_scope(%w[a.rb caller.rb], expected_digests: expected) do
+        tools.call("read", "path" => "a.rb")
+        assert_match(/removed a.rb/, tools.call("remove", "path" => "a.rb", "reason" => "fixture redundancy"))
+      end
+      refute File.exist?(@path)
+      assert_nil expected.fetch("a.rb")
+      removal = ledger.latest_writes.last
+      runner = Master::Fix.new(root: @root, tools: tools, ledger: ledger, journal: j, log: quiet_log)
+      runner.instance_variable_set(:@expected_digests, expected)
+      runner.instance_variable_set(:@foreign_paths, Set.new)
+      measured = Master::Scan.new(%w[a.rb caller.rb], root: @root, removed: ledger.removed_paths).run.measure
+      assert_equal [["caller.rb", "a.rb"]], measured.fetch(:architecture).fetch(:missing_local_dependencies)
+      assert runner.send(:recover_removed_dependencies, measured)
+      assert_equal "x = 1\n", File.read(@path)
+      assert_equal 0o755, File.stat(@path).mode & 0o777
+      assert_equal Digest::SHA256.file(@path).hexdigest, expected.fetch("a.rb")
+      assert_empty ledger.removed_paths
+      event = ledger.receipts.last
+      assert_equal "blocker_recovery", event.tool
+      assert_equal removal.id, event.subject
+      tools.with_write_scope(["a.rb"], expected_digests: expected) do
+        assert_match(/already reversed/, tools.call("remove", "path" => "a.rb", "reason" => "repeat removal"))
+      end
+      done
+    end
+  end
+
+  def test_dependency_restore_preserves_a_reappeared_file
+    File.write(@path, "x = 1\n")
+    journal.run(["a.rb"]) do |j, ledger|
+      j.admit(["a.rb"], [])
+      tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
+      expected = { "a.rb" => Digest::SHA256.file(@path).hexdigest }
+      tools.with_write_scope(["a.rb"], expected_digests: expected) do
+        tools.call("read", "path" => "a.rb")
+        assert_match(/removed a.rb/, tools.call("remove", "path" => "a.rb", "reason" => "fixture redundancy"))
+      end
+      File.write(@path, "operator work\n")
+      assert_raises(Master::Tools::Denied) do
+        tools.restore_removed_dependency("a.rb", caller: "caller.rb", expected_digests: expected)
+      end
+      assert_equal "operator work\n", File.read(@path)
+      # Reconciliation refuses foreign changes; restore fixture absence only.
+      File.unlink(@path)
+      done
+    end
+  end
+
   def test_new_ruby_syntax_blocker_is_rejected_without_mutation
     journal.run(["a.rb"]) do |j, ledger|
       j.admit(["a.rb"], [])
