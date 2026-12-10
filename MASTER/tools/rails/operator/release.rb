@@ -1679,8 +1679,7 @@ module Deploy
             # Additive and resumable. Never erase a generated private key or
             # signed file after an ambiguous SSH failure. Retain the lock for
             # operator inspection rather than race an orphaned host process.
-            @lock_handed_off = true
-            output = root_script(<<~SH)
+            output = run_dns_bootstrap!(<<~SH)
               PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
               export PATH
               test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
@@ -1690,7 +1689,6 @@ module Deploy
               NSD_CONF=#{stage}/nsd.conf ACME_CONF=#{stage}/acme.conf OPENBSD_APPLY_PARENT_PID=$$ OPENBSD_APPLY_OWNER=#{Shellwords.escape(@lock_owner)} ruby #{stage}/dns-signer --bootstrap '#{domain}'
               ldns-verify-zone '#{path}.signed'
             SH
-            @lock_handed_off = false
             log output.strip
           end
           log "dns0: staged #{todo.size} first-use signed sources; no NSD activation; backup #{stage}"
@@ -1700,6 +1698,28 @@ module Deploy
       end
     rescue IOError, SystemCallError, SocketError, Timeout::Error => error
       raise Failure, "DNS preparation unavailable: #{error.message}"
+    end
+
+    # A synchronous signer that has definitively exited cannot race a retry.
+    # If SSH disappears or no completion marker arrives, retain the lock.
+    # Never remove partial key material or presume successful signing.
+    def run_dns_bootstrap!(script)
+      marker = "pub6-dns-exit-#{SecureRandom.hex(16)}"
+      @lock_handed_off = true
+      output = root_script(<<~SH)
+        rc=0
+        /bin/sh -ec #{Shellwords.escape(script)} || rc=$?
+        printf '\\n#{marker} %s\\n' "$rc"
+      SH
+      lines = output.lines
+      status = lines.last.to_s.strip[/\\A#{Regexp.escape(marker)} (\\d+)\\z/, 1]
+      raise Failure, "DNS signer completion unproved; apply lock retained" unless status && Integer(status).between?(0, 255)
+
+      @lock_handed_off = false
+      detail = lines[0...-1].join.strip
+      raise Failure, "DNS signing failed (exit #{status}):\\n#{detail}" unless status == "0"
+
+      detail
     end
 
     # Primary zone directories are root-controlled on OpenBSD. Never
