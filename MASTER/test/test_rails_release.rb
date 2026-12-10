@@ -713,7 +713,29 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:wait_for_secondary!) { |domains| calls << domains }
     probe = ->(root:, domains:) { raise IOError, "secondary SERVFAIL" if domains == ["late.no"]; ["DS"] }
     StaticDns.stub(:ds_records, probe) { subject.send(:retry_secondary_transfers!) }
-    assert_equal [:lock, :revision, :topology, :primary, "nsd-control notify late.no", "nsd-control zonestatus late.no", :unlock, ["late.no"]], calls
+    assert_equal [:lock, :revision, :topology, :primary, "nsd-control stats_noreset", "nsd-control notify late.no", "nsd-control zonestatus late.no", :unlock, ["late.no"]], calls
+  end
+
+  def test_transfer_counters_are_read_only_and_do_not_infer_provider_identity
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
+    samples = ["num.raxfr=2\nnum.rixfr=1\nnum.queries=900\nnum.rcode.REFUSED=3\n",
+               "num.raxfr=4\nnum.rixfr=1\nnum.queries=950\nnum.rcode.REFUSED=6\n",
+               "num.raxfr=0\nnum.rixfr=0\nnum.rcode.REFUSED=0\n"]
+    subject.define_singleton_method(:root_script) do |command|
+      raise "unexpected command" unless command == "nsd-control stats_noreset"
+      samples.shift
+    end
+    before = subject.send(:secondary_transfer_counters)
+    assert_equal({ "num.raxfr" => 2, "num.rixfr" => 1, "num.rcode.REFUSED" => 3 }, before)
+    subject.send(:report_secondary_transfer_delta, before)
+    assert_includes out.string, "num.raxfr delta=2"
+    assert_includes out.string, "num.rixfr delta=0"
+    assert_includes out.string, "num.rcode.REFUSED delta=3"
+    assert_includes out.string, "provider identity and zone receipt unproved"
+    refute_includes out.string, "num.queries"
+    subject.send(:report_secondary_transfer_delta, before)
+    assert_includes out.string, "delta unavailable"
   end
 
   def test_secondary_wait_retries_only_pending_domains_and_stops_at_deadline
