@@ -87,9 +87,96 @@ class DnssecContractTest < Minitest::Test
     ds = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] } }
     assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: ds, authority: refused) }
     active = ->(*) { { code: "NOERROR", aa: true, answers: ["ns.brgen.no. hostmaster.example. 1 2 3 4 5"] } }
-    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: active) }
+    error = assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: active) }
+    assert_includes error.message, "rcode=NOERROR, aa=true, SOA records=1"
+    ambiguous = ->(*) { { code: "NOERROR", aa: false, answers: [] } }
+    error = assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: ambiguous) }
+    assert_includes error.message, "rcode=NOERROR, aa=false, SOA records=0"
     failed = ->(*) { raise IOError, "transport failed" }
     assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: failed) }
+  end
+
+  def test_first_use_reports_both_parent_ds_resolvers_without_guessing
+    observed = []
+    recursive = lambda do |endpoint, domain, type|
+      observed << [endpoint, domain, type]
+      if endpoint.include?("google")
+        { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] }
+      else
+        { "Status" => 2, "AD" => false }
+      end
+    end
+    error = assert_raises(IOError) do
+      StaticDns.first_use!("bsdports.net", root: ROOT, recursive: recursive,
+                           authority: ->(*) { flunk("parent DS must be admitted first") })
+    end
+    assert_equal 2, observed.size
+    assert_includes error.message, "dns.google: status=0, AD=true, DS records=1"
+    assert_includes error.message, "existing authenticated parent DS: 123 13 2 abc"
+    assert_includes error.message, "cloudflare-dns.com: status=2, AD=false, DS records=0"
+    assert_includes error.message, "parent DS state unverified"
+  end
+
+  def test_unsigned_net_review_requires_direct_registry_evidence
+    unsigned = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    parent_servers = %w[192.5.6.30 192.33.14.30]
+    calls = []
+    authority = lambda do |server, domain, type|
+      calls << [server, domain, type]
+      if parent_servers.include?(server)
+        { code: "NOERROR", aa: true, answers: [] }
+      else
+        { code: "REFUSED", aa: false, answers: [] }
+      end
+    end
+    reviewed = []
+    confirm = ->(domain) { reviewed << domain; true }
+    assert_raises(IOError) { StaticDns.first_use!("bsdports.net", root: ROOT, recursive: unsigned, authority: authority) }
+    assert_empty calls
+    assert StaticDns.first_use!("bsdports.net", root: ROOT, recursive: unsigned, authority: authority, confirm_unsigned: confirm)
+    assert_equal parent_servers.map { |server| [server, "bsdports.net", "DS"] }, calls.first(2)
+    assert_equal ["bsdports.net"], reviewed
+    assert StaticDns.parent_ds_compatible!("bsdports.net", [], recursive: unsigned, authority: authority, confirm_unsigned: confirm)
+    assert_raises(IOError) { StaticDns.parent_ds_compatible!("bsdports.net", [], recursive: unsigned, authority: authority) }
+    reviewed.clear
+    existing = ->(*) { { code: "NOERROR", aa: true, answers: ["123 13 2 abc"] } }
+    assert_raises(IOError) do
+      StaticDns.first_use!("bsdports.net", root: ROOT, recursive: unsigned, authority: existing, confirm_unsigned: confirm)
+    end
+    assert_empty reviewed
+    assert_raises(IOError) do
+      StaticDns.first_use!("bsdports.org", root: ROOT, recursive: unsigned, authority: authority, confirm_unsigned: confirm)
+    end
+    assert_empty reviewed
+    assert_raises(IOError) do
+      StaticDns.first_use!("bsdports.net", root: ROOT, recursive: unsigned, authority: authority, confirm_unsigned: ->(*) { false })
+    end
+  end
+
+  def test_first_transfer_review_is_limited_to_secondary_servfail
+    absent = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [] } }
+    refused = { code: "REFUSED", aa: false, answers: [] }
+    pending = { code: "SERVFAIL", aa: false, answers: [] }
+    secondary = ->(server, *) { server == "ns.hyp.net" ? pending : refused }
+    calls = []
+    approve = ->(domain, detail) { calls << [domain, detail]; true }
+    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: secondary) }
+    assert StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: secondary, confirm_secondary: approve)
+    assert_equal 1, calls.size
+    assert_equal "amber.nu", calls.first.first
+    assert_raises(IOError) do
+      StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: secondary, confirm_secondary: ->(*) { false })
+    end
+    calls.clear
+    assert_raises(IOError) do
+      StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: ->(*) { pending }, confirm_secondary: approve)
+    end
+    assert_empty calls
+    ds = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] } }
+    assert_raises(IOError) do
+      StaticDns.first_use!("amber.nu", root: ROOT, recursive: ds, authority: secondary, confirm_secondary: approve)
+    end
+    assert_empty calls
   end
 
   def test_ds_export_requires_matching_authorities_and_uses_ksk

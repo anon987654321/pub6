@@ -109,7 +109,8 @@ class MethodLengthRatchetTest < Minitest::Test
     # outbound_http#request under __shared at 41 code lines, so 38 measured
     # its absence rather than a split. Its recorded disposition — one protocol
     # step, not split — stands; 2/41 is the same debt measured again.
-    "shared" => [2, 41],
+    # 2/41 -> 2/38 on the integrated tree, measured at 9fe4bb4: remove slack.
+    "shared" => [2, 38],
     # 1/35 -> 1/31 on 2026-09-25, measured: ai_controller#suggest_outfits is the one.
     # 2026-11-15: first ceiling — user_purge_job detach grew past 30.
     # 1/46 -> 0/0 on 2026-12-08: user_purge_job detach split into its three steps.

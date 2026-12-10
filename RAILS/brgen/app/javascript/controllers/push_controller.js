@@ -61,7 +61,7 @@ export default class extends Controller {
     this.#leaveConversationPresence()
     document.removeEventListener("turbo:load", this.onPresenceNavigate)
     document.removeEventListener("turbo:frame-load", this.onPresenceNavigate)
-    document.removeEventListener("turbo:before-visit", this.onPresenceLeave)
+    document.removeEventListener("turbo:before-cache", this.onPresenceLeave)
     document.removeEventListener("visibilitychange", this.onPresenceVisibility)
     window.removeEventListener("pagehide", this.onPresenceLeave)
   }
@@ -184,7 +184,7 @@ export default class extends Controller {
     }
     document.addEventListener("turbo:load", this.onPresenceNavigate)
     document.addEventListener("turbo:frame-load", this.onPresenceNavigate)
-    document.addEventListener("turbo:before-visit", this.onPresenceLeave)
+    document.addEventListener("turbo:before-cache", this.onPresenceLeave)
     document.addEventListener("visibilitychange", this.onPresenceVisibility)
     window.addEventListener("pagehide", this.onPresenceLeave)
     this.#refreshConversationPresence()

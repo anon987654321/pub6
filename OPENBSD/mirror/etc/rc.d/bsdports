@@ -44,7 +44,7 @@ _env="RUBY_YJIT_ENABLE=0 ${_gc} RAILS_ENV=production BUNDLE_WITHOUT=development:
 _serve="falcon serve -n ${FALCON_WORKERS:-1} --health-check-timeout 300"
 _exec="exec ${_bundle} exec ${_serve} --bind http://127.0.0.1:${PORT}"
 _load="cd ${APP_DIR} && set -a && . /etc/bsdports.env && set +a"
-daemon_flags="-c '${_load} && export ${_env} BUNDLE_VERSION=system && ${_exec}'"
+daemon_flags="-c '${_load} && export ${_env} PUB6_ROOT=/home/dev/pub6 BUNDLE_VERSION=system && ${_exec}'"
 daemon_user="bsdports"
 daemon_execdir="/home/bsdports/app"
 daemon_logger="daemon.notice"

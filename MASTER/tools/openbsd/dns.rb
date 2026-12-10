@@ -214,19 +214,59 @@ module StaticDns
     result[:answers]
   end
 
-  def first_use!(domain, root: ROOT, recursive: method(:query_public), authority: method(:authority_response))
-    PUBLIC_RESOLVERS.each do |endpoint|
+  def first_use!(domain, root: ROOT, recursive: method(:query_public), authority: method(:authority_response), confirm_secondary: nil, confirm_unsigned: nil)
+    observed = []
+    findings = PUBLIC_RESOLVERS.filter_map do |endpoint|
       answer = recursive.call(endpoint, domain, "DS")
-      unless [0, 3].include?(answer["Status"]) && answer["AD"] == true && records(answer, 43).empty?
-        raise IOError, "#{domain}: authenticated absence of parent DS not established"
-      end
+      observed << answer
+      ds = records(answer, 43)
+      next if [0, 3].include?(answer["Status"]) && answer["AD"] == true && ds.empty?
+
+      reason = if answer["Status"] == 0 && answer["AD"] == true && ds.any?
+                 "existing authenticated parent DS: #{ds.join('; ')}; recover matching keys before considering registrar changes"
+               else
+                 "parent DS state unverified; retry when validating DNS is available"
+               end
+      "#{URI(endpoint).host}: status=#{answer['Status'].inspect}, AD=#{answer['AD'].inspect}, DS records=#{ds.size}; #{reason}"
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
+      "#{URI(endpoint).host}: DS query failed (#{error.class}); parent DS state unverified"
+    end
+    unless findings.empty? || reviewed_unsigned_net?(domain, observed, authority:, confirm: confirm_unsigned)
+      raise IOError, "#{domain}: authenticated absence of parent DS not established:\n#{findings.map { |finding| "dns0: #{domain}: #{finding}" }.join("\n")}"
     end
     [nameserver(root: root), "ns.hyp.net"].each do |server|
       result = authority.call(server, domain, "SOA")
       absent = %w[REFUSED NOTAUTH].include?(result[:code]) || (result[:code] == "NXDOMAIN" && result[:aa])
-      raise IOError, "#{domain}: #{server} may already serve the zone" unless absent && result[:answers].empty?
+      next if absent && result[:answers].empty?
+
+      # Report the observed response rather than treating every refusal to
+      # establish absence as an existing zone. Never re-key on ambiguity.
+      detail = "rcode=#{result.fetch(:code)}, aa=#{result.fetch(:aa)}, SOA records=#{result.fetch(:answers).size}"
+      # A configured secondary may SERVFAIL before its first transfer.
+      # Only the operator can establish that this domain has no old zone
+      # to recover; the primary and both validating resolvers must agree.
+      if server == "ns.hyp.net" && result[:code] == "SERVFAIL" && result[:aa] == false && result[:answers].empty? &&
+         confirm_secondary && confirm_secondary.call(domain, detail)
+        next
+      end
+      raise IOError, "#{domain}: #{server} first-use absence unproved (#{detail}); inspect existing DNS authority and keys"
     end
     true
+  end
+
+  # RFC 5155 §9.2: an Opt-Out denial can legitimately omit AD. Do not
+  # call it authenticated absence. For .net only, require both recursive
+  # observations, direct negative DS responses from two IANA-listed registry
+  # authorities, and explicit registrar review. No fallback for errors or DS.
+  def reviewed_unsigned_net?(domain, answers, authority:, confirm:)
+    return false unless confirm && domain.match?(/\A[a-z0-9-]+\.net\z/) && answers.size == PUBLIC_RESOLVERS.size &&
+                        answers.all? { |a| a["Status"] == 0 && [true, false].include?(a["AD"]) && records(a, 43).empty? }
+
+    servers = %w[192.5.6.30 192.33.14.30] # a/b.gtld-servers.net (IANA)
+    servers.all? do |server|
+      result = authority.call(server, domain, "DS")
+      result[:code] == "NOERROR" && result[:aa] == true && result[:answers] == []
+    end && confirm.call(domain)
   end
 
   def key_rdata(record)
@@ -252,16 +292,16 @@ module StaticDns
     domain.downcase.split(".").map { |label| [label.bytesize].pack("C") + label }.join.b + "\0"
   end
 
-  def parent_ds_compatible!(domain, keys, recursive: method(:query_public))
-    PUBLIC_RESOLVERS.each do |endpoint|
-      answer = recursive.call(endpoint, domain, "DS")
+  def parent_ds_compatible!(domain, keys, recursive: method(:query_public), authority: method(:authority_response), confirm_unsigned: nil)
+    answers = PUBLIC_RESOLVERS.map { |endpoint| recursive.call(endpoint, domain, "DS") }
+    compatible = answers.all? do |answer|
       ds = records(answer, 43)
-      unless [0, 3].include?(answer["Status"]) && answer["AD"] == true &&
-             (ds.empty? || (answer["Status"] == 0 && ds.any? { |record| ds_matches?(domain, record, keys) }))
-        raise IOError, "#{domain}: parent DS conflicts with the signed source or is unverified"
-      end
+      [0, 3].include?(answer["Status"]) && answer["AD"] == true &&
+        (ds.empty? || (answer["Status"] == 0 && ds.any? { |record| ds_matches?(domain, record, keys) }))
     end
-    true
+    return true if compatible || reviewed_unsigned_net?(domain, answers, authority:, confirm: confirm_unsigned)
+
+    raise IOError, "#{domain}: parent DS conflicts with the signed source or is unverified"
   end
 
   # Export only public KSKs confirmed by both authorities. These are proposals

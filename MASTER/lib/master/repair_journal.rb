@@ -73,6 +73,21 @@ module Master
       current_record(base:)&.last
     end
 
+    # Observe the actual checkout lease, not a PID or historical checkpoint.
+    # A held lease proves exclusion only; it does not prove worker progress.
+    def self.lease_held?(base:)
+      path = File.join(base, "repair", "lock")
+      return nil unless File.exist?(path) || File.symlink?(path)
+
+      with_private_file(path, File::RDONLY, "unsafe repair lock") do |lock|
+        !lock.flock(File::LOCK_SH | File::LOCK_NB)
+      end
+    rescue Errno::ENOENT
+      nil
+    rescue SystemCallError => error
+      raise Error, "unreadable repair lock: #{error.class}"
+    end
+
     # Status and resume must agree on the identity and safety of a checkpoint.
     def self.current_record(base:)
       directory = File.join(base, "repair")

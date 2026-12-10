@@ -75,6 +75,10 @@ replicas and parent DS; rollback re-signs the prior source at a newer SOA.
 `/redeploy dns-prepare` stages missing literal zone sources and signs first-use
 zones under the shared lock, without activating NSD. It refuses existing
 parent DS, an already served zone, unknown source bytes and uncertain DNS.
+Manual `/redeploy` may review an empty, non-authenticated `.net` DS response
+only after both resolvers and two registry authorities agree that DS is absent.
+The operator confirms the registrar state. This admits preparation, not
+public DNSSEC health; final release still requires authenticated DS.
 `/redeploy dns-topology` explicitly activates the tracked NSD configuration,
 including retirement of omitted names. Use only after accepting that the
 old domain may stop resolving before the new HTTPS service is ready. It

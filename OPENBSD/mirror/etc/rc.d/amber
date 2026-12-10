@@ -39,7 +39,7 @@ _env="RUBY_YJIT_ENABLE=0 ${_gc} RAILS_ENV=production BUNDLE_WITHOUT=development:
 _serve="falcon serve -n ${FALCON_WORKERS:-1} --health-check-timeout 300"
 _exec="exec ${_bundle} exec ${_serve} --bind http://127.0.0.1:${PORT}"
 _load="cd ${APP_DIR} && set -a && . /etc/amber.env && set +a"
-daemon_flags="-c '${_load} && export ${_env} BUNDLE_VERSION=system && ${_exec}'"
+daemon_flags="-c '${_load} && export ${_env} PUB6_ROOT=/home/dev/pub6 BUNDLE_VERSION=system && ${_exec}'"
 daemon_user="amber"
 daemon_execdir="/home/amber/app"
 daemon_logger="daemon.notice"

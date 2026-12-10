@@ -587,6 +587,23 @@ class TestRepairJournal < Minitest::Test
     journal.run([]) { |_j, _ledger| done }
   end
 
+  def test_lease_observation_is_read_only_and_rejects_redirects
+    base = File.join(@tmp, "state")
+    assert_nil Master::RepairJournal.lease_held?(base: base)
+    session = journal
+    session.run(["a.rb"]) do |j, _|
+      before = File.binread(File.join(j.dir, "mission.json"))
+      assert_equal true, Master::RepairJournal.lease_held?(base: base)
+      assert_equal before, File.binread(File.join(j.dir, "mission.json"))
+      done
+    end
+    assert_equal false, Master::RepairJournal.lease_held?(base: base)
+    lock = File.join(base, "repair", "lock")
+    File.rename(lock, "#{lock}.saved")
+    File.symlink("#{lock}.saved", lock)
+    assert_raises(Master::RepairJournal::Error) { Master::RepairJournal.lease_held?(base: base) }
+  end
+
   def test_stalled_preflight_keeps_lease_until_owner_dies_and_explicit_resume_recovers
     reader, writer = IO.pipe
     pid = fork_stalled_preflight(reader, writer)

@@ -339,6 +339,72 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
+  def test_reviewed_script_migration_requires_exact_bytes_and_keeps_master_separate
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    transitions = Deploy::FleetRelease::SCRIPT_PREIMAGES
+    assert_equal 8, transitions.size
+    transitions.each do |path, (before, after)|
+      bytes = File.binread(File.expand_path("../../OPENBSD/mirror#{path}", __dir__))
+      entry = { source: "OPENBSD/mirror#{path}", bytes: bytes, hash: after }
+      assert_equal after, Digest::SHA256.hexdigest(bytes)
+      assert subject.send(:mirror_transition_admitted?, path, entry, before)
+      assert subject.send(:mirror_transition_admitted?, path, entry, before, readiness: true)
+      refute subject.send(:mirror_transition_admitted?, path, entry, "a" * 64)
+      refute subject.send(:mirror_transition_admitted?, path, entry.merge(bytes: "unknown"), before)
+      refute subject.send(:mirror_apply_path?, path)
+      assert_includes bytes, "PUB6_ROOT=/home/dev/pub6" if path.start_with?("/etc/rc.d/")
+    end
+    %w[/etc/rc.d/master /etc/rc.conf.local /etc/rc.d/irc_gateway].each do |path|
+      refute transitions.key?(path)
+      refute subject.send(:mirror_apply_path?, path)
+    end
+  end
+
+  def test_boot_policy_preserves_flags_and_only_retires_named_packages
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    desired = "pf=YES\nhttpd_flags=\npkg_scripts=master brgen amber bsdports brgen_jobs\n"
+    old = desired.sub("brgen_jobs", "mrdamascy brgen_jobs")
+    assert_equal ["mrdamascy"], subject.send(:boot_policy, old, desired)
+    assert_empty subject.send(:boot_policy, desired, desired)
+    assert_empty subject.send(:boot_policy, desired + "mrdamascy_flags=NO\n", desired)
+    assert_empty subject.send(:boot_policy, desired + "master_next_flags=NO\n", desired)
+    [old.sub("pf=YES", "pf=NO"), old + "sshd_flags=NO\n", old.sub("amber ", ""), old.sub("mrdamascy", "other"),
+     old + "pf=YES\n", old + "mrdamascy_flags=NO\n", desired + "mrdamascy_flags=\n",
+     desired + "master_next_flags=YES\n", desired + "other_flags=NO\n"].each do |foreign|
+      assert_raises(Deploy::RailsRelease::Failure) { subject.send(:boot_policy, foreign, desired) }
+    end
+  end
+
+  def test_startup_review_binds_exact_bytes_and_is_manual_only
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    path = Deploy::FleetRelease::MASTER_LAUNCHER
+    before, after = Digest::SHA256.hexdigest("old"), Digest::SHA256.hexdigest("new")
+    entry = { source: "OPENBSD/mirror#{path}", bytes: "new", hash: after }
+    refute subject.send(:startup_approved?, path, entry, before)
+    subject.instance_variable_set(:@startup_review, { path => [before, after] })
+    assert subject.send(:startup_approved?, path, entry, before)
+    refute subject.send(:startup_approved?, path, entry, "a" * 64)
+    refute subject.send(:startup_approved?, path, entry.merge(bytes: "foreign"), before)
+    subject.instance_variable_set(:@name, "openbsd")
+    refute subject.send(:startup_approved?, path, entry, before)
+  end
+
+  def test_master_launcher_worker_uses_old_stop_new_start_and_reversible_directories
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "a" * 40)
+    before, after = "b" * 64, "c" * 64
+    preflight, activate, restore, start, stop = subject.send(:master_launcher_steps, "/var/tmp/pub6-mirror.fixture", before, after)
+    assert_includes preflight, "master.old-id"
+    assert_includes preflight, "echo absent"
+    assert_operator activate.index("rcctl stop master"), :<, activate.index("mv '/home/master/release.new'")
+    assert_operator start.index(after), :<, start.index("rcctl start master")
+    assert_includes stop, after
+    assert_includes stop, "rcctl stop master"
+    assert_includes restore, before
+    assert_includes restore, "master.new-id"
+    assert_operator restore.index(before), :<, restore.index("rcctl start master")
+  end
+
   def test_mirror_apply_boundary_excludes_network_privilege_and_dns
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     assert subject.send(:mirror_apply_path?, "/usr/local/bin/config-drift-check")
@@ -369,6 +435,30 @@ class TestRailsRelease < Minitest::Test
     assert_equal [RbConfig.ruby, File.join(@root, "MASTER/bin/master"), "deploy", "all", "--release"], fake.calls.last
   end
 
+  def test_follow_streams_child_output_before_exit_and_preserves_failure
+    out = StringIO.new
+    signal = File.join(@root, "received")
+    out.define_singleton_method(:write) do |line|
+      File.write(signal, "yes") if line == "first\n"
+      super(line)
+    end
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
+    script = <<~RUBY
+      $stdout.sync = true
+      puts "first"
+      200.times do
+        break if File.exist?(ARGV.fetch(0))
+        sleep 0.01
+      end
+      abort "output was buffered" unless File.exist?(ARGV.fetch(0))
+      warn "second"
+      exit 7
+    RUBY
+    result = subject.send(:stream_follow, RbConfig.ruby, "-e", script, signal, env: {}, chdir: @root)
+    assert_equal ["", false], result
+    assert_equal "first\nsecond\n", out.string
+  end
+
   def test_scheduled_follow_does_not_repeat_a_failed_revision
     sha = "a" * 40
     fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify/ => [sha, true],
@@ -390,9 +480,10 @@ class TestRailsRelease < Minitest::Test
     zone = "/var/nsd/zones/master/new.no.zone"
     acme = Deploy::FleetRelease::ACME_CONFIG
     nsd = Deploy::FleetRelease::NSD_CONFIG
+    httpd = Deploy::FleetRelease::HTTP_CONFIG
     old = "zone:\n  name: retired.no\n"
     new_config = "zone:\n  name: new.no\n"
-    actual = { zone => "missing", "#{zone}.signed" => "missing", acme => "a" * 64, nsd => "b" * 64 }
+    actual = { zone => "missing", "#{zone}.signed" => "missing", acme => "a" * 64, nsd => "b" * 64, httpd => "d" * 64 }
     calls = []
     subject.define_singleton_method(:admitted_dns_paths) { [zone] }
     subject.define_singleton_method(:pinned_mirror_bytes) { |path| path == nsd ? new_config : "new acme" }
@@ -403,9 +494,11 @@ class TestRailsRelease < Minitest::Test
       calls << :sign
       actual[zone] = actual["#{zone}.signed"] = "c" * 64
     end
-    subject.define_singleton_method(:release_mirror!) do
+    reviews = []
+    subject.define_singleton_method(:release_mirror!) do |confirm_unsigned: nil|
       calls << @name
-      path = @name == "acme" ? acme : nsd
+      reviews << [@name, confirm_unsigned]
+      path = { "acme" => acme, "dns-topology" => nsd, "httpd" => httpd }.fetch(@name)
       actual[path] = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
     end
     subject.define_singleton_method(:verify_public_domains!) { calls << :public_dns }
@@ -415,12 +508,28 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:assert_revision!) {}
     StaticDns.stub(:certificates, { "new.no" => [] }) do
       subject.send(:prepare_fleet_domains!)
-      assert_equal [[:confirm, ["retired.no"]], :sign, "acme", "dns-topology", :public_dns, :certificates], calls
+      assert_equal [[:confirm, ["retired.no"]], :sign, "acme", "dns-topology", :public_dns, "httpd", :certificates], calls
       calls.clear
       subject.send(:prepare_fleet_domains!)
-      assert_equal [:public_dns], calls
+      assert_equal [:public_dns, :certificates], calls
     end
     assert_equal "all", subject.instance_variable_get(:@name)
+    assert_nil reviews.first.last
+    assert_equal :confirm_unsigned_delegation!, reviews.assoc("dns-topology").last.name
+    assert_nil reviews.assoc("httpd").last
+  end
+
+  def test_topology_transaction_forwards_review_without_granting_it_to_scoped_release
+    subject = Deploy::FleetRelease.new(root: @root, target: "dns-topology", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:topology_snapshot) { { "bsdports.net" => [1, ["public key"]] } }
+    seen = []
+    check = ->(domain, keys, confirm_unsigned:) { seen << [domain, keys, confirm_unsigned] }
+    review = ->(_) { true }
+    StaticDns.stub(:parent_ds_compatible!, check) do
+      subject.send(:prepare_topology_update!, confirm_unsigned: review)
+      subject.send(:prepare_topology_update!)
+    end
+    assert_equal [["bsdports.net", ["public key"], review], ["bsdports.net", ["public key"], nil]], seen
   end
 
   def test_manual_redeploy_stops_before_certificates_when_registrar_is_pending

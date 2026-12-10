@@ -634,6 +634,22 @@ environment variable. The detached worker validates old and new files
 with native parsers, preserves permissions, and requires a fresh SSH
 connection with working noninteractive elevation before acknowledgement.
 Any other change to either file remains separately guarded.
+Eight exact maintenance and Rails launcher transitions are also admitted,
+with off-host syntax checks and native syntax-only checks in the worker.
+Installation does not restart or enable any service. The launchers export
+PUB6_ROOT for new application contracts; existing legacy variables and
+deploy guard paths are retained for compatibility with the installed
+resource guard and previous application release. Daily and weekly retain
+the existing backup and domain-watch hooks until their replacements are
+admitted; the weekly upgrade removes host-side Git maintenance.
+The manual /redeploy owns the remaining startup gates. When their installed
+bytes differ, it shows a local diff and asks for approval of that exact pair.
+The launcher changes only with a staged MASTER release: the detached worker
+stops using the old launcher, swaps directories, installs the new launcher,
+starts and verifies the exact face, and restores both on failed confirmation.
+The boot policy changes last and only retires known obsolete package entries;
+all other flags and required services must be preserved. No reboot is done.
+Neither transition is admitted by a scheduled tick or standalone mirror apply.
 Three reviewed predecessor helper/manual upgrades have exact old and new
 SHA-256 pairs recorded in the release operator. No predecessor checkout,
 network fetch or arbitrary hash approval is required; other bytes remain
