@@ -33,20 +33,27 @@ module Master
       return emit("INCONCLUSIVE", "no recorded council or perceptual review", **identity) if reviews.empty?
 
       if selector.nil?
-        return emit("PASS", "recorded reviews; select a receipt or last", **identity,
+        return emit("PASS", "recorded reviews; select all, last or a receipt", **identity,
                     reviews: reviews.map { |receipt| metadata(receipt) })
       end
 
-      selected = selector == "last" ? reviews.last : reviews.find { |receipt| receipt.id == selector }
-      return emit("INCONCLUSIVE", "review receipt not found in selected journal", **identity) unless selected
+      selected = select_reviews(reviews, selector)
+      return emit("INCONCLUSIVE", "review receipt not found in selected journal", **identity) if selected.empty?
 
       emit("PASS", "recorded judgments only; not proof of independent weights or completed repair", **identity,
-           reviews: linked_reviews(reviews, selected).map { |receipt| describe(receipt, section) })
+           reviews: selected.map { |receipt| describe(receipt, section) })
     rescue RepairJournal::Error, SystemCallError, ArgumentError, KeyError, JSON::ParserError => error
       emit("INCONCLUSIVE", error.message)
     end
 
     private
+
+    def select_reviews(reviews, selector)
+      return reviews if selector == "all"
+
+      selected = selector == "last" ? reviews.last : reviews.find { |receipt| receipt.id == selector }
+      selected ? linked_reviews(reviews, selected) : []
+    end
 
     def parse_source(args)
       source = args.index("--session")
@@ -63,7 +70,7 @@ module Master
         identity, records = mission_records(id)
       end
       selector, section, extra = args
-      return nil if extra || (selector && selector != "last" && !selector.match?(/\Ar[1-9][0-9]*\z/)) ||
+      return nil if extra || (selector && !%w[all last].include?(selector) && !selector.match?(/\Ar[1-9][0-9]*\z/)) ||
                     (section && section != "dialogue" && !SECTIONS.key?(section))
       [identity, records, selector, section]
     end
@@ -155,7 +162,7 @@ module Master
     # about the private reasoning behind a model response.
     def dialogue(data)
       events = dialogue_events(data)
-      return {} if events.empty? && !data["stage"]
+      return {} if events.empty? && !data.values_at("stage", "status", "reason", "acceptance").any?
 
       { "stage" => data["stage"], "review_run" => data["review_run"], "events" => events, "qualified" => data["qualified"] || data["shortlist"], "status" => data["status"],
         "acceptance" => data["acceptance"], "reason" => data["reason"] }
@@ -252,7 +259,7 @@ module Master
     end
 
     def usage
-      emit("REFUSED", "usage: master council [last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text]")
+      emit("REFUSED", "usage: master council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text]")
     end
   end
 end
