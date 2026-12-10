@@ -74,6 +74,16 @@ class GroupConversationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Fjellturer", group.reload.name
   end
 
+  test "repeated group invitations do not create duplicate memberships" do
+    group = make_group
+    sign_in_as(@founder)
+
+    assert_no_difference -> { group.conversation_participants.count } do
+      post group_members_path(group), params: { user_id: @friend.id }
+    end
+    assert_redirected_to conversation_path(group)
+  end
+
   test "any member adds, only an op removes someone else" do
     group = make_group
     sign_in_as(@friend)

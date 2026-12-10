@@ -264,30 +264,7 @@ class Marketplace::CheckoutsController < Marketplace::BaseController
       return nil
     end
 
-    Marketplace::Checkout.transaction do
-      checkout = Current.user.marketplace_checkouts.create!(
-        marketplace_address: address,
-        currency: orders.first.payment_currency,
-      )
-      orders.each do |order|
-        added_to_checkout = order.marketplace_checkout_id.blank?
-        order.update!(marketplace_checkout_id: checkout.id)
-        record_checkout_added(order, checkout) if added_to_checkout
-      end
-      checkout.recalculate!
-      checkout
-    end
-  end
-
-  def record_checkout_added(order, checkout)
-    listing = Marketplace::Listing.strict_loading(false).find_by(id: order.listing_id)
-    listing&.record_activity!(
-      "MarketplaceCartAdded",
-      actor: Current.user,
-      source_vertical: "marketplace",
-      visibility: "private",
-      metadata: { checkout_id: checkout.id },
-    )
+    Marketplace::Checkout.create_from_cart!(buyer: Current.user, address:, orders:)
   end
 
   def find_payable_order

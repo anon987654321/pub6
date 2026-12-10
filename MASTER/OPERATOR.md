@@ -314,10 +314,12 @@ PDF and listening evidence remain separate. Model review is not human approval.
 Each CLI repair has a private checkpoint under the reported state directory,
 with a per-checkout lock, original bytes and modes before every changed write,
 plus durable receipts. After interruption, repeat the same `/fix` scope; MASTER
-reopens that mission and reviews its original admitted files again. A changed
-HEAD, conflicting edit, incomplete receipt or ambiguous write is reported with
-the recovery directory rather than overwritten. No automatic rollback or
-reuse of a previous test result. The pass budget restarts on a new process;
+reopens that mission and reviews its original admitted files again. If HEAD
+has advanced to a descendant and the checkout is clean, a new /fix starts
+fresh with the requested scope and links the untouched old journal. /resume
+still requires the original revision. Conflicting edits, divergent revisions,
+incomplete receipts and ambiguous writes are reported rather than overwritten.
+No automatic rollback or reuse of a previous test result. The pass budget restarts on a new process;
 this is whole-scope recovery, not exact model-turn resumption. A write intent
 whose original bytes still match is recorded as not applied and can be retried.
 The status command reports the last durable phase, including interruption;
@@ -544,8 +546,41 @@ or a service that is not enabled, send it at 1 MB/s, keep host state by hard lin
 swap, restart serially and roll back if the live site does not answer. The
 previous release stays as `app.prev`. Pending migrations require explicit
 `--migrate` and a database backup before applying them. Restoring the previous
-application release does not reverse database migrations. MASTER web and the
-OPENBSD mirror have no release path yet.
+application release does not reverse database migrations. MASTER web uses the native staged release and Falcon rehearsal.
+
+For unattended use from a dedicated, clean off-host checkout:
+
+```zsh
+ruby MASTER/bin/master deploy rails --release
+ruby MASTER/bin/master deploy all --release
+```
+
+The fleet checks the fresh main revision, strict host identity and all selected
+off-host verification before the first application activation. MASTER is last.
+Each app retains its own production lock and rollback. A retry skips an app
+only when its installed revision and public health match. A failure stops the
+sequence and reports previously released apps; it is not a fleet-wide rollback.
+Pass --migrate only when authorizing the database backup and migration path.
+The all target verifies selected apps before applying admitted OPENBSD mirror
+changes. deploy openbsd --release uses the same transaction without releasing
+applications. Only existing maintenance scripts and manuals matching a known
+committed preimage are eligible. Syntax checks run off-host. Root-owned staging,
+checksum checks, atomic replacement and rollback preserve the previous bytes.
+Missing files, unknown operator edits, firewall, SSH, doas, DNS and other
+configuration drift stop the sequence before installation. Host-only state and
+live cron remain untouched. Recovery backups remain in the reported directory.
+A detached root worker holds the apply lock through activation and awaits an
+independent strict-host-key SSH confirmation after the workstation checks
+the mirror. No acknowledgement within 150 seconds selects rollback. The worker
+checks restored hashes before releasing the lock. Each backup has a durable
+manifest of path and old/new hashes. Rollback refuses a third, foreign version
+rather than overwriting it. The workstation rechecks fresh origin/main before
+acknowledgement. Ambiguous launch, a killed
+worker or incomplete rollback keeps the lock for inspection; never delete it
+merely because the workstation disconnected. This is not yet network-policy
+activation or a proof of recovery across host reboot.
+No schedule is installed on vm23. A workstation scheduler may invoke this
+command after advancing a dedicated clean checkout with git pull --ff-only.
 
 ## Off-host integrity
 

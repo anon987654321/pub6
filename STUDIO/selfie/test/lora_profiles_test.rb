@@ -38,6 +38,12 @@ class TestStudioLoraValidator < Minitest::Test
   end
 
   def test_repository_profiles_are_discovered_without_provider_calls
+    # Git preserves executable bits, not privacy modes: a fresh checkout leaves
+    # the committed private descriptors at 644, which the validator must treat
+    # as a violation. Establish the documented precondition explicitly (the
+    # same owner-only restoration `rake secure` performs) before validating.
+    require_relative "../migrate_local"
+    Studio::Lora::LocalMigration.restore_private_modes!
     report = Studio::Lora::Validator.new.validate_all
     names = report.fetch("subjects").map { |item| item.fetch("subject") }
 
@@ -45,7 +51,27 @@ class TestStudioLoraValidator < Minitest::Test
     assert_equal 0, report.fetch("provider_calls")
     assert_equal true, report.fetch("read_only")
     assert report.fetch("subjects").all? { |item| item.fetch("state") == "PASS" }
-    refute report.fetch("subjects").all? { |item| item.fetch("training_ready") }
+  end
+
+  def test_a_subject_without_a_descriptor_is_blocked_not_ready
+    # The privacy gate the old pin tried to assert: readiness requires the
+    # operator's private descriptor. The committed subjects ship theirs and
+    # `rake secure` restores owner-only modes, so they legitimately validate
+    # as ready; the gate itself is proven on a checkout-fresh subject tree,
+    # which by design ships no subject.env (see Validator.validate_subject).
+    Dir.mktmpdir do |root|
+      # A directory with a subject marker but no descriptor: discovered as a
+      # subject, then blocked exactly as the public-checkout design promises.
+      FileUtils.mkdir_p(File.join(root, "unconfigured"))
+      File.write(File.join(root, "unconfigured", "train.yaml"), "--- {}\n")
+      report = Studio::Lora::Validator.new(root: root).validate_all
+      subject = report.fetch("subjects").fetch(0)
+      assert_equal "unconfigured", subject.fetch("subject")
+      assert_equal "PASS", subject.fetch("state")
+      refute subject.fetch("training_ready")
+      assert_equal "BLOCKED", subject.fetch("training_readiness")
+      assert subject.fetch("blockers").any? { |blocker| blocker.fetch("id") == "subject_descriptor" }
+    end
   end
 
   def test_dataset_size_floor_and_ceiling_come_from_the_shared_standard

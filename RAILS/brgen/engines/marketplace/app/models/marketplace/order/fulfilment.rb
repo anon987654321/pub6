@@ -39,6 +39,8 @@ class Marketplace::Order
     def ship!(tracking_code: nil, carrier: nil)
       transitioned = false
       with_lock do
+        return false unless shippable?
+
         already_shipped = fulfilment_status == "shipped"
         update!(fulfilment_status: "shipped", tracking_code: tracking_code, carrier: carrier, shipped_at: Time.current)
         transitioned = !already_shipped
@@ -49,6 +51,7 @@ class Marketplace::Order
       record_listing_commerce_event("MarketplaceOrderShipped", actor: seller, metadata: metadata)
       record_listing_event("shipped", user: seller, metadata: metadata)
       notify_buyer(I18n.t("marketplace.order_notification.on_its_way"), shipment_detail(carrier, tracking_code))
+      self
     end
 
     # The seller's word that the parcel arrived. It starts the return window
@@ -57,7 +60,9 @@ class Marketplace::Order
     def report_delivered!
       transitioned = false
       with_lock do
+        return false unless payment_status == "paid"
         next if fulfilment_status == "delivered"
+        return false unless shippable?
 
         update!(fulfilment_status: "delivered", delivered_at: Time.current)
         transitioned = true
@@ -67,6 +72,7 @@ class Marketplace::Order
       record_delivery_events!
       notify_buyer(I18n.t("marketplace.order_notification.delivered"),
                    I18n.t("marketplace.order_notification.confirm_receipt_body", title: listing_title))
+      self
     end
 
     # Receipt confirmed, by the buyer or by the window closing. This is what
@@ -75,7 +81,9 @@ class Marketplace::Order
       reported = false
       confirmed = false
       with_lock do
+        return false unless payment_status == "paid" && fulfilment_status.in?(%w[unfulfilled shipped delivered])
         next if receipt_confirmed_at.present?
+        return false if returns.open_returns.exists?
 
         reported = fulfilment_status != "delivered"
         update!(fulfilment_status: "delivered", delivered_at: delivered_at || Time.current,
@@ -86,6 +94,7 @@ class Marketplace::Order
 
       enqueue_store_payout!
       announce_receipt(reported:)
+      self
     end
 
     private

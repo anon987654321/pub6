@@ -14,6 +14,10 @@ analysis/
 *.wav
 *.mp3
 !dilla.wav
+# fixtures/royal_garden_seed11.wav is an input asset, not a take: the j_dilla
+# profile's chopped-record layer samples it, and a fresh checkout cannot
+# reproduce that layer without it. Engine-authored (see fixtures/README.md).
+!fixtures/royal_garden_seed11.wav
 *.pre.raw
 demo*
 !demo_manifest.tsv

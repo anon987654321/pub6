@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require "minitest/mock"
 
 # Every vertical is a subdomain of the city apex. The session cookies were
 # host-only, so a browser stopped sending them at the first vertical link:
@@ -13,6 +14,19 @@ class CrossSubdomainSessionTest < ActionDispatch::IntegrationTest
     @user = User.strict_loading(false).create!(
       email_address: "spanning@brgen.no", password: "password123", username: "spanning", guest: false
     )
+  end
+
+  test "a registered host with a missing city row fails closed" do
+    host! "brgen.no"
+    post session_path, params: { email_address: @user.email_address, password: "password123" }
+
+    host! "oshlo.no"
+    Brgen::DomainRegistry.stub(:resolve_city_record, nil) do
+      get root_path
+      assert_response :service_unavailable
+      get root_path
+      assert_response :service_unavailable
+    end
   end
 
   test "the session cookies are scoped to the apex, not to one host" do

@@ -25,17 +25,19 @@ class Tv::ViewEvent < ApplicationRecord
   # and nothing stops a caller posting an hour against a 40-second clip. Without
   # the clamp the ranking below is trivially forgeable.
   def record_progress!(seconds)
-    seconds = seconds.to_f
-    return false if seconds.negative?
+    seconds = Float(seconds, exception: false)
+    return false unless seconds&.finite? && seconds.between?(0, 2_147_483_647)
 
-    limit = video_duration_seconds
-    seconds = [ seconds, limit ].min if limit
-    seconds = [ seconds, watch_time_seconds.to_i ].max
+    with_lock do
+      limit = video_duration_seconds
+      seconds = [ seconds, limit ].min if limit
+      seconds = [ seconds, watch_time_seconds.to_i ].max
 
-    update!(
-      watch_time_seconds: seconds.round,
-      completed: limit ? seconds >= limit * COMPLETION_THRESHOLD : completed
-    )
+      update!(
+        watch_time_seconds: seconds.round,
+        completed: limit ? seconds >= limit * COMPLETION_THRESHOLD : completed
+      )
+    end
   end
 
   def progress_fraction

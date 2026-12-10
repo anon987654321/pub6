@@ -7,6 +7,7 @@ class WardrobeVisibilityPolicy
   end
 
   def can_view_wardrobe?
+    return false unless @owner
     return true if @viewer == @owner
 
     setting = @owner.privacy_setting
@@ -18,6 +19,8 @@ class WardrobeVisibilityPolicy
   end
 
   def can_remix_creator_wardrobe?
+    return false unless @owner
+
     @owner.creator_profile&.public? && @owner.privacy_setting&.allow_creator_remix?
   end
 

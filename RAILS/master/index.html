@@ -90,7 +90,7 @@
   <pre id="transcript" role="log" aria-label="Terminal output" aria-live="polite" tabindex="0" hidden></pre>
   <p id="status" role="status" tabindex="-1">master0: preview; terminal not connected</p>
   <form id="terminal" autocomplete="off">
-    <div id="unlock" hidden><button id="connect" type="button">Connect</button></div>
+    <div id="unlock" hidden><input id="token" type="password" aria-label="Local access token" placeholder="Access token" autocomplete="off" spellcheck="false" hidden><button id="connect" type="button">Connect</button></div>
     <div class="prompt"><label for="command">%</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="▉" autocomplete="off" spellcheck="false" enterkeyhint="enter" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>↵</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg></button></div>
   </form>
   <a id="open-master" href="/" target="_blank" rel="noopener noreferrer" hidden>Open MASTER</a>
@@ -445,6 +445,9 @@ focusOutput.addEventListener("click", () => {
   (outputFocused ? transcript : command).focus();
 });
 const connected = runtime === "connected";
+const localRuntime = connected && location.protocol === "http:" && location.hostname === "127.0.0.1";
+const accessToken = document.getElementById("token");
+accessToken.hidden = !localRuntime;
 let ready = false, authGeneration = 0, activeTurn = null;
 let liveTimer = null, liveText = null, liveEpoch = 0;
 const stopTurn = document.getElementById("stop-turn");
@@ -510,7 +513,7 @@ document.addEventListener("keydown", event => {
 const focusTerminal = document.getElementById("focus-terminal");
 focusTerminal.addEventListener("click", () => {
   closePanels();
-  (connected ? (unlock.hidden ? command : connect) : status).focus();
+  (connected ? (unlock.hidden ? command : localRuntime ? accessToken : connect) : status).focus();
 });
 const tts = document.getElementById("tts");
 function toggleSpeech() { tts.setAttribute("aria-pressed", String(speech.toggle())); }
@@ -554,6 +557,7 @@ function lockTerminal(message, clear = false) {
   finishLive();
   releaseMedia();
   unlock.hidden = false;
+  accessToken.value = "";
   command.disabled = send.disabled = true;
   updateHistoryControls();
   note(message);
@@ -620,9 +624,20 @@ async function authenticate(focus = false) {
     let { response, result } = await requestTurn("/status");
     if (generation !== authGeneration) return;
     if (response.status === 401) {
-      const session = await fetch("/session", { method: "POST", cache: "no-store", credentials: "same-origin" });
+      const headers = {};
+      if (localRuntime) {
+        const token = accessToken.value.trim();
+        accessToken.value = "";
+        if (!token) { lockTerminal("Access token required."); return; }
+        headers.Authorization = "Bearer " + token;
+      }
+      const session = await fetch("/session", { method: "POST", headers, cache: "no-store", credentials: "same-origin" });
       if (generation !== authGeneration) return;
-      if (!session.ok) { lockTerminal(session.status === 429 ? "Too many sessions; press Connect to retry." : "Connection failed."); return; }
+      if (!session.ok) {
+        lockTerminal(session.status === 429 ? "Too many sessions; press Connect to retry." :
+          session.status === 401 && localRuntime ? "Access token rejected." : "Connection failed.");
+        return;
+      }
       ({ response, result } = await requestTurn("/status"));
       if (generation !== authGeneration) return;
     }
@@ -632,6 +647,7 @@ async function authenticate(focus = false) {
       return;
     }
     ready = true;
+    accessToken.value = "";
     updateHistoryControls();
     unlock.hidden = true;
     command.disabled = send.disabled = false;
@@ -647,6 +663,9 @@ async function authenticate(focus = false) {
   }
 }
 connect.addEventListener("click", () => authenticate(true));
+accessToken.addEventListener("keydown", event => {
+  if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); authenticate(true); }
+});
 terminal.addEventListener("submit", async event => {
   event.preventDefault();
   if (!connected || turnBusy || !command.value.trim()) return;
@@ -658,6 +677,7 @@ terminal.addEventListener("submit", async event => {
   if (!ready) { connect.focus(); return; }
   // A pasted operator token is sent once and never shown or remembered.
   const secret = /^[0-9a-f]{64}$/.test(line);
+  if (secret) command.value = "";
   // The mic stays open hands-free; only dictation pauses for the turn.
   speech.stopRecognition();
   const generation = authGeneration;

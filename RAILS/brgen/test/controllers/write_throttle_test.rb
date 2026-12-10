@@ -37,6 +37,17 @@ class WriteThrottleTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a queued write cannot replay another city's response" do
+    headers = { "X-Idempotency-Key" => SecureRandom.uuid }
+    post bookmark_post_path(@post), headers: headers
+    assert_response :redirect
+
+    host! "oshlo.no"
+    post session_path, params: { email_address: @user.email_address, password: "password123" }
+    post bookmark_post_path(@post), headers: headers
+    assert_response :not_found
+  end
+
   test "reads are never counted" do
     with_limit(BookmarksController, 1) do
       3.times { get saved_path }

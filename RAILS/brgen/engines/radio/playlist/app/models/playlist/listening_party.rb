@@ -28,22 +28,40 @@ module Playlist
     def active? = status == "active"
 
     def end!
-      update!(status: "ended", current_track: nil, position_seconds: 0)
+      with_lock do
+        next false unless active?
+
+        update!(status: "ended", current_track: nil, position_seconds: 0, playing: false)
+        broadcast_sync(nil)
+        true
+      end
     end
 
     # updated_at is set even when track and position are unchanged: it is the
     # moment the position was true, which the guests' players count from.
     def sync!(track:, position_seconds:, playing: true)
-      update!(current_track: track, position_seconds: position_seconds.to_i, updated_at: Time.current)
-      broadcast_replace_to stream_name,
-        target: "listening_party_sync",
-        partial: "playlist/listening_parties/sync",
-        locals: { party: self, track: track, playing: playing }
+      position = Float(position_seconds, exception: false)
+      return false unless position&.finite? && position.between?(0, 2_147_483_647)
+
+      with_lock do
+        next false unless active?
+
+        update!(current_track: track, position_seconds: position.to_i, playing: playing, updated_at: Time.current)
+        broadcast_sync(track)
+        true
+      end
     end
 
     def stream_name = "playlist:listening_party:#{id}"
 
     private
+
+    def broadcast_sync(track)
+      broadcast_replace_to stream_name,
+        target: "listening_party_sync",
+        partial: "playlist/listening_parties/sync",
+        locals: { party: self, track: track }
+    end
 
     def ensure_join_code
       self.join_code ||= SecureRandom.alphanumeric(8).upcase

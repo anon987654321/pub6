@@ -68,8 +68,8 @@ class Marketplace::OrdersController < Marketplace::BaseController
     authorize @order, :update?
     return refuse_fulfilment unless @order.shippable?
 
-    @order.ship!(carrier: params[:carrier].to_s.strip.first(60).presence,
-                 tracking_code: params[:tracking_code].to_s.strip.first(100).presence)
+    return refuse_fulfilment if @order.ship!(carrier: params[:carrier].to_s.strip.first(60).presence,
+                                             tracking_code: params[:tracking_code].to_s.strip.first(100).presence) == false
     redirect_to order_path(@order), notice: t("flash.marketplace.order_shipped")
   end
 
@@ -79,7 +79,8 @@ class Marketplace::OrdersController < Marketplace::BaseController
     authorize @order, :update?
     return refuse_fulfilment unless @order.shippable?
 
-    @order.report_delivered!
+    return refuse_fulfilment if @order.report_delivered! == false
+
     redirect_to order_path(@order), notice: t("flash.marketplace.order_reported_delivered")
   end
 
@@ -89,7 +90,8 @@ class Marketplace::OrdersController < Marketplace::BaseController
     authorize @order, :confirm_receipt?
     return refuse_fulfilment unless @order.receipt_confirmable_by?(Current.user)
 
-    @order.mark_delivered!
+    return refuse_fulfilment if @order.mark_delivered! == false
+
     redirect_to order_path(@order), notice: t("flash.marketplace.order_receipt_confirmed")
   end
 

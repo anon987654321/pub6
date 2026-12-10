@@ -18,6 +18,15 @@ class WardrobeAuthorizationTest < ActionDispatch::IntegrationTest
     sign_in_as(@other)
   end
 
+  test "missing wardrobe owner never grants access" do
+    [nil, @other].each do |viewer|
+      policy = WardrobeVisibilityPolicy.new(viewer:, owner: nil)
+      refute policy.can_view_wardrobe?
+      refute policy.can_remix_creator_wardrobe?
+      refute policy.can_run_ai_analysis?
+    end
+  end
+
   test "a stranger cannot read another user's item when the wardrobe is not public" do
     get item_path(@item)
 

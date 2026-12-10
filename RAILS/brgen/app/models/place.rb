@@ -29,7 +29,8 @@ class Place < ApplicationRecord
 
   SOURCES = %w[brgen openstreetmap operator].freeze
   VERIFICATION_STATES = %w[unverified verified rejected].freeze
-  LOCATION_PRECISIONS = %w[exact street neighbourhood city].freeze
+  PUBLIC_COORDINATE_DIGITS = { "exact" => 6, "street" => 4, "neighbourhood" => 3, "city" => 2 }.freeze
+  LOCATION_PRECISIONS = PUBLIC_COORDINATE_DIGITS.keys.freeze
 
   before_validation { self.external_id = external_id.presence }
   validates :source, inclusion: { in: SOURCES }
@@ -51,10 +52,22 @@ class Place < ApplicationRecord
   # can be rounded to street, neighbourhood or city scale without changing the
   # private canonical coordinates used for operations.
   def public_coordinates
-    digits = { "exact" => 6, "street" => 4, "neighbourhood" => 3, "city" => 2 }
-      .fetch(location_precision, 2)
+    digits = PUBLIC_COORDINATE_DIGITS.fetch(location_precision, 2)
     [ latitude.to_f.round(digits), longitude.to_f.round(digits) ]
   end
+
+  # Bounding-box membership must not expose coordinates more precise than the
+  # public pin. Use the same per-place precision before applying the bounds.
+  scope :within_public_bounds, ->(bounds) {
+    relation = all
+    %i[latitude longitude].each do |axis|
+      digits = PUBLIC_COORDINATE_DIGITS.map { |precision, count| "WHEN '#{precision}' THEN #{count}" }.join(" ")
+      expression = "ROUND(places.#{axis}, CASE places.location_precision #{digits} ELSE 2 END)"
+      range = bounds.fetch(axis)
+      relation = relation.where("#{expression} BETWEEN ? AND ?", range.begin, range.end)
+    end
+    relation
+  }
 
   has_many :place_check_ins, dependent: :destroy
   has_many :check_in_users, through: :place_check_ins, source: :user

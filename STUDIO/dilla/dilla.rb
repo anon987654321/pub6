@@ -802,11 +802,12 @@ module Dilla
     def score(stack, previous)
       s = 0.0
       if previous
-        common = [stack.length, previous.length].min
-        s += (0...common).sum { |i| (stack[i] - previous[i]).abs * 10.0 }
-        # Set-level smoothness too, however the stack reorders itself between
-        # indices. Leadable candidates already satisfy this; it only shapes
-        # the fallback used when a tone set admits no leadable stack.
+        # Harrison & Pearce's voice-leading distance: the minimum, over all
+        # legal pairings of the two note sets, of the taxicab sum between
+        # matched notes. The index-aligned sum this replaces misstates motion
+        # whenever the stacks reorder, and matched (not aligned) motion is the
+        # dominant harmony factor for jazz in their corpus model.
+        s += matched_cost(stack, previous) * 10.0
         stack.each do |note|
           gap = previous.map { |p| (p - note).abs }.min
           s += (gap - MAX_LEAD) * 12.0 if gap > MAX_LEAD
@@ -821,6 +822,35 @@ module Dilla
       s += 8 unless singing_top?(stack)
       s += 6 if stack.first < 52
       s
+    end
+
+    # Minimum-cost bijection from the smaller set onto a subset of the larger
+    # one; unmatched larger voices ride free, as in chord pairs of unequal
+    # size. Branch-and-bound over at most five voices keeps this trivial.
+    def matched_cost(current, prior)
+      current = current.map(&:to_i)
+      prior = prior.map(&:to_i)
+      smaller, larger = current.length <= prior.length ? [current, prior] : [prior, current]
+      best = nil
+      used = Array.new(larger.length, false)
+      assign = lambda do |position, total|
+        if position == smaller.length
+          best = total if best.nil? || total < best
+          next
+        end
+        larger.each_index do |index|
+          next if used[index]
+
+          cost = (larger[index] - smaller[position]).abs
+          next if best && total + cost >= best
+
+          used[index] = true
+          assign.call(position + 1, total + cost)
+          used[index] = false
+        end
+      end
+      assign.call(0, 0)
+      best || current.zip(prior).sum { |(a, b)| (a - b).abs }
     end
   end
 
@@ -2858,6 +2888,13 @@ module Dilla
     rigs = catalogue.fetch("rigs").keys.reject { |k| k == "comment" }
     rig_candidate = opts.rig || style["rig"] || "dilla_night"
     rig = rigs.include?(rig_candidate) ? rig_candidate : "dilla_night"
+    # A production profile may ship its own rights-cleared sample record so the
+    # chopped-record layer renders reproducibly for everyone; an explicit
+    # --sample-loop or SAMPLE_LOOP env always wins, and replay keeps its
+    # empty-string suppression.
+    if !opts.sample_loop && ENV["SAMPLE_LOOP"].to_s.strip.empty? && style["sample_loop"]
+      opts.sample_loop = File.expand_path(style["sample_loop"].to_s, ENGINE_ROOT)
+    end
     sonitex_presets = catalogue.fetch("sonitex").keys.reject { |k| k == "comment" }
     wear_candidate = opts.sonitex || style["sonitex"] || "subtle"
     sonitex = sonitex_presets.include?(wear_candidate) ? wear_candidate : "subtle"

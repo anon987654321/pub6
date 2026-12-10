@@ -6,6 +6,8 @@ require "net/http"
 require "open3"
 require "rbconfig"
 require "socket"
+require "shellwords"
+require "securerandom"
 require "time"
 require "tmpdir"
 require "yaml"
@@ -31,7 +33,7 @@ module Deploy
     # Host state a release never replaces: hard-linked into the new release.
     PRESERVE = %w[.bundle .ruby-version log storage vendor tmp/cache public/assets].freeze
     # Shared with renew-certs and the mirror apply: one change at a time.
-    LOCK = "/var/run/pub5-openbsd-apply.lock"
+    LOCK = "/var/run/pub6-apply.lock"
     # The apps load MASTER contracts at boot from here (Shared::Contracts).
     BOX_MASTER = "/home/dev/pub6"
     # One vCPU: admit only while no average shows a waiting process.
@@ -39,10 +41,15 @@ module Deploy
     ADMISSION_WAIT = 900
     SAMPLE_GAP = 30
     BANDWIDTH_KBIT = 8_000
-    SSH = %w[-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes].freeze
+    # A confirmation must open a fresh connection, not borrow a multiplexed
+    # socket that survived a broken network-policy change.
+    SSH = %w[-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes
+             -o ControlMaster=no -o ControlPath=none -o ServerAliveInterval=10 -o ServerAliveCountMax=3].freeze
 
-    def initialize(root:, app:, io: $stdout, ledger: nil, runner: nil, sleeper: Kernel.method(:sleep), clock: Time.method(:now), migrate: false)
+    def initialize(root:, app:, io: $stdout, ledger: nil, runner: nil, sleeper: Kernel.method(:sleep), clock: Time.method(:now), migrate: false, revision: nil, reuse: false)
       @migrate = migrate
+      @expected_revision = revision
+      @reuse = reuse
       @root = File.realpath(root)
       @name = app.to_s
       @io = io
@@ -58,7 +65,20 @@ module Deploy
       @app = rails_app
       @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
       @sha = pinned_revision
+      raise Failure, "fleet revision changed; expected #{@expected_revision}, got #{@sha}" if @expected_revision && @sha != @expected_revision
+
       log "release0: #{@name} at #{@sha}"
+      verify_host
+      if @reuse
+        already_live = locked do
+          enabled_services
+          remote("cat /home/#{@name}/app/REVISION 2>/dev/null; true").strip == @sha && installed_healthy?
+        end
+        if already_live
+          record(true, "#{@name} already live at #{@sha}; no restart")
+          return @sha
+        end
+      end
       Dir.mktmpdir("release-#{@name}-") { |work| release_in(work) }
       record(true, "#{@name} live at #{@sha}")
       @sha
@@ -193,14 +213,19 @@ module Deploy
     end
 
     def locked
-      remote("doas mkdir -m 700 #{LOCK} && echo 'pid=release #{@name} #{@sha} started=#{@clock.call.utc.iso8601}' | doas tee #{LOCK}/owner >/dev/null")
+      @lock_handed_off = false
+      @lock_owner = "release #{@name} #{@sha} #{SecureRandom.hex(16)}"
+      remote("doas mkdir -m 700 #{LOCK} && echo #{Shellwords.escape(@lock_owner)} | doas tee #{LOCK}/owner >/dev/null")
     rescue Failure => e
       raise Failure, "vm23 apply lock unavailable; another change may be running (#{LOCK}): #{e.message}"
     else
       begin
         yield
       ensure
-        remote("doas rm -f #{LOCK}/owner; doas rmdir #{LOCK}")
+        unless @lock_handed_off
+          root_script = "test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(@lock_owner)} && rm -f #{LOCK}/owner && rmdir #{LOCK}"
+          remote("doas -n /bin/sh -ec #{Shellwords.escape(root_script)}")
+        end
       end
     end
 
@@ -333,13 +358,17 @@ module Deploy
 
     def health_claim = "answers /up, / and its stylesheet"
 
+    def installed_healthy?
+      up = public_get("/up").first
+      status, body = public_get("/")
+      stylesheet = body.to_s[%r{href="(/assets/application-[^"]+\.css)"}, 1]
+      up == 200 && status == 200 && stylesheet && public_get(stylesheet).first == 200
+    end
+
     def healthy?
       30.times.any? do
         @sleep.call(5)
-        up = public_get("/up").first
-        status, body = public_get("/")
-        stylesheet = body.to_s[%r{href="(/assets/application-[^"]+\.css)"}, 1]
-        up == 200 && status == 200 && stylesheet && public_get(stylesheet).first == 200
+        installed_healthy?
       end
     end
 
@@ -416,11 +445,351 @@ module Deploy
     def log(line) = @io.puts(line)
   end
 
+  # One workstation invocation, one exact revision, one application at a time.
+  # The existing release owners retain their host lock and rollback authority.
+  class FleetRelease < RailsRelease
+    def initialize(root:, target:, state_dir:, io: $stdout, ledger: nil, migrate: false, runner: nil, release_factory: nil)
+      super(root:, app: target, io:, ledger:, migrate:, runner:)
+      @state_dir = state_dir
+      @release_factory = release_factory || ->(app, **options) {
+        (app.deploy_group == "master" ? MasterWebRelease : RailsRelease).new(**options)
+      }
+    end
+
+    def run
+      raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
+
+      inventory = Inventory.new(root: @root)
+      selected = case @name
+                 when "all" then inventory.ordered_apps(degraded: true)
+                 when "rails" then inventory.ordered_apps(group: "rails")
+                 when "openbsd" then []
+                 else raise Failure, "unknown fleet scope #{@name}"
+                 end
+      raise Failure, "empty fleet scope" if selected.empty? && @name != "openbsd"
+      raise Failure, "invalid fleet inventory: #{inventory.mirror_errors.join('; ')}" unless inventory.mirror_errors.empty?
+
+      FileUtils.mkdir_p(@state_dir, mode: 0o700)
+      File.open(File.join(@state_dir, "fleet-release.lock"), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lease|
+        raise Failure, "unsafe fleet lease" unless lease.stat.file? && lease.stat.uid == Process.euid && lease.stat.nlink == 1 && (lease.stat.mode & 0o077).zero?
+        raise Failure, "another fleet release is active" unless lease.flock(File::LOCK_EX | File::LOCK_NB)
+
+        @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
+        @sha = fleet_revision
+        verify_host
+        verify_apps!(selected)
+        assert_revision!
+        release_mirror! if %w[all openbsd].include?(@name)
+        completed = []
+        selected.each do |app|
+          assert_revision!
+          release = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
+                                          migrate: @migrate && app.deploy_group == "rails", revision: @sha, reuse: true)
+          begin
+            actual = release.run
+            raise Failure, "#{app.name}: wrong release revision #{actual}" unless actual == @sha
+          rescue Failure => error
+            raise Failure, "#{error.message}; already released: #{completed.empty? ? 'none' : completed.join(', ')}"
+          end
+          completed << app.name
+        end
+        log "fleet0: PASS #{@sha} #{completed.join(' ')}"
+        @ledger&.record(tool: "fleet_release", target: @name, ok: true, after: @sha, output: completed.join(", "))
+        @sha
+      end
+    rescue Failure => error
+      @ledger&.record(tool: "fleet_release", target: @name, ok: false, after: @sha, output: error.message)
+      raise
+    end
+
+    private
+
+    def fleet_revision
+      git("fetch", "--quiet", "origin", "main")
+      sha = git("rev-parse", "--verify", "HEAD")
+      unless git("branch", "--show-current") == "main" &&
+             git("rev-parse", "--verify", "origin/main") == sha &&
+             git("status", "--porcelain=v1", "--untracked-files=all").empty?
+        raise Failure, "fleet requires clean main at fresh origin/main"
+      end
+
+      sha
+    end
+
+    def assert_revision!
+      raise Failure, "fleet revision changed during release" unless fleet_revision == @sha
+    end
+
+    def verify_apps!(apps)
+      if apps.any? { |app| app.deploy_group == "master" }
+        sh!("MASTER verification", RbConfig.ruby, "-S", "rake", "verify", chdir: File.join(@root, "MASTER"))
+        assert_revision!
+      end
+      apps.each do |app|
+        sh!("#{app.name} verification", RbConfig.ruby, "bin/ci", chdir: File.join(@root, app.deploy_root))
+        assert_revision!
+        log "verify0: #{app.name} #{@sha} PASS"
+      end
+    end
+
+    # Only existing maintenance scripts and manuals have an automatic apply
+    # lane. Network, privilege, DNS and cron changes require another owner.
+    def release_mirror!
+      entries = git("ls-tree", "-r", @sha, "--", "OPENBSD/mirror").lines.to_h do |line|
+        metadata, source = line.chomp.split("\t", 2)
+        mode, type, oid = metadata.split
+        relative = source.to_s.delete_prefix("OPENBSD/mirror/")
+        unless type == "blob" && %w[100644 100755].include?(mode) &&
+               relative.match?(%r{\A(?:etc|usr/local|var/nsd)/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z}) &&
+               (relative.split("/") & %w[. ..]).empty?
+          raise Failure, "unsafe mirror entry #{line.inspect}"
+        end
+
+        bytes = mirror_blob(oid)
+        ["/#{relative}", { source:, mode: mode.delete_prefix("100"), bytes:, hash: Digest::SHA256.hexdigest(bytes) }]
+      end
+      raise Failure, "empty OPENBSD mirror" if entries.empty?
+
+      locked do
+        actual = mirror_hashes(entries.keys)
+        changed = entries.select { |path, entry| actual[path] != entry[:hash] }
+        blocked = changed.reject do |path, entry|
+          mirror_apply_path?(path) && known_mirror_preimage?(entry[:source], actual[path])
+        end
+        blocked.each_key { |path| log "mirror0: BLOCKED #{path}" }
+        raise Failure, "OPENBSD mirror has #{blocked.size} unadmitted changes; no files installed" unless blocked.empty?
+
+        unless changed.empty?
+          changed.each_value { |entry| verify_mirror_source!(entry) }
+          assert_revision!
+          admit
+          apply_mirror_files!(changed, actual, entries.transform_values { |entry| entry[:hash] })
+        else
+          raise Failure, "OPENBSD mirror postcondition failed" unless actual == entries.transform_values { |entry| entry[:hash] }
+        end
+      end
+      log "mirror0: #{entries.size} tracked files match"
+    end
+
+    def mirror_blob(oid)
+      raise Failure, "unsafe mirror blob" unless oid.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/)
+
+      bytes, ok = @runner.call("git", "--no-replace-objects", "-C", @root, "cat-file", "blob", oid, env: {}, chdir: nil)
+      digest = oid.size == 64 ? Digest::SHA256 : Digest::SHA1
+      unless ok && digest.hexdigest("blob #{bytes.bytesize}\0".b + bytes.b) == oid
+        raise Failure, "mirror blob unavailable or corrupted"
+      end
+
+      bytes
+    end
+
+    def mirror_hashes(paths)
+      script = paths.map { |path| "printf '%s ' '#{path}'; if doas -n test -f '#{path}' && ! doas -n test -L '#{path}'; then doas -n sha256 -q '#{path}'; else echo missing; fi" }.join("\n")
+      remote(script).lines.to_h { |line| line.strip.split(" ", 2) }
+    end
+
+    def mirror_apply_path?(path)
+      path.match?(%r{\A/usr/local/(?:bin|libexec|man/man8)/[A-Za-z0-9_.-]+\z})
+    end
+
+    def known_mirror_preimage?(source, hash)
+      return false unless hash&.match?(/\A[0-9a-f]{64}\z/)
+
+      git("log", "-n", "20", "--format=%H", @sha, "--", source).lines.any? do |revision|
+        entry = git("ls-tree", revision.strip, "--", source)
+        oid = entry[/\A100(?:644|755) blob ([0-9a-f]{40,64})\t/, 1]
+        oid && Digest::SHA256.hexdigest(mirror_blob(oid)) == hash
+      end
+    end
+
+    def verify_mirror_source!(entry)
+      bytes = entry.fetch(:bytes)
+      raise Failure, "non-text mirror payload" unless bytes.dup.force_encoding(Encoding::UTF_8).valid_encoding? && !bytes.include?("\0")
+
+      source = entry.fetch(:source)
+      return if source.end_with?(".8")
+
+      interpreter = case bytes.lines.first.to_s
+                    when /\A#!.*\bruby\b/ then RbConfig.ruby
+                    when %r{\A#!\s*/bin/ksh\b} then "ksh"
+                    when %r{\A#!\s*/bin/sh\b} then "/bin/sh"
+                    when /\A#!.*\bzsh\b/ then "zsh"
+                    else
+                      raise Failure, "no admitted syntax verifier for #{source}" unless source.end_with?(".rb")
+
+                      RbConfig.ruby
+                    end
+      Dir.mktmpdir("mirror-check-") do |directory|
+        path = File.join(directory, File.basename(source))
+        File.binwrite(path, bytes)
+        sh!("mirror syntax #{source}", interpreter, interpreter == RbConfig.ruby ? "-c" : "-n", path)
+      end
+    end
+
+    def root_script(script)
+      remote("doas -n /bin/sh -ec #{Shellwords.escape(script)}")
+    end
+
+    MIRROR_CONFIRM_POLLS = 30
+    MIRROR_STATUS_POLLS = 45
+    MIRROR_POLL_GAP = 5
+
+    def apply_mirror_files!(changed, actual, expected)
+      # Stage root-owned bytes, not a user-writable archive in /tmp.
+      stage = root_script("umask 077; mktemp -d /var/tmp/pub6-mirror.XXXXXXXXXX").strip
+      raise Failure, "unsafe mirror staging directory" unless stage.match?(%r{\A/var/tmp/pub6-mirror\.[A-Za-z0-9]+\z})
+
+      log "mirror0: backup #{stage}"
+      rows = changed.to_a
+      # The durable manifest maps each numbered backup to its actual path.
+      manifest = JSON.pretty_generate(revision: @sha, owner: @lock_owner, files: rows.map.with_index do |(path, entry), index|
+        { index:, path:, before: actual.fetch(path), after: entry.fetch(:hash), mode: entry.fetch(:mode) }
+      end)
+      root_script("umask 077; printf '%s' #{Shellwords.escape(manifest)} > #{stage}/manifest.json")
+      rows.each_with_index do |(_path, entry), index|
+        root_script("umask 077; printf '%s' #{Shellwords.escape(entry[:bytes])} > #{stage}/#{index}.new; " \
+                    "test \"$(sha256 -q #{stage}/#{index}.new)\" = '#{entry[:hash]}'")
+      end
+
+      preflight = rows.each_with_index.map do |(path, entry), index|
+        parents = File.dirname(path).split("/").reject(&:empty?).each_with_object([]) do |part, chain|
+          chain << "#{chain.last}/#{part}"
+        end
+        checks = parents.map { |parent| "safe_dir '#{parent}'" }
+        checks << "safe_file '#{path}'"
+        checks << "test \"$(sha256 -q '#{path}')\" = '#{actual.fetch(path)}'"
+        checks << "test \"$(sha256 -q #{stage}/#{index}.new)\" = '#{entry[:hash]}'"
+        checks << "cp -p '#{path}' #{stage}/#{index}.old"
+        checks.join("\n")
+      end.join("\n")
+      install = rows.each_with_index.map do |(path, entry), index|
+        <<~SH
+          test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}'
+          touch #{stage}/#{index}.intent
+          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{entry[:mode]}
+          test "$(sha256 -q '#{path}')" = '#{entry[:hash]}'
+        SH
+      end.join("\n")
+      rollback = rows.each_with_index.to_a.reverse.map do |(path, entry), index|
+        <<~SH
+          if [ -f #{stage}/#{index}.intent ]; then
+            if [ -L '#{path}' ] || [ ! -f '#{path}' ]; then
+              failed=1
+            else
+              current=$(sha256 -q '#{path}') || current=unreadable
+              case "$current" in
+                '#{actual.fetch(path)}') ;;
+                '#{entry.fetch(:hash)}')
+                  mode=$(stat -f %Lp #{stage}/#{index}.old) &&
+                    replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.old "$mode" &&
+                    test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}' || failed=1
+                  ;;
+                *) echo "foreign mirror change: #{path}" >&2; failed=1 ;;
+              esac
+            fi
+          fi
+        SH
+      end.join("\n")
+      worker = <<~SH
+        umask 077
+        PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
+        export PATH
+        test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+        # Record ownership before the first mutation; only this worker may
+        # claim a staged transaction, even if a transport retries its launch.
+        mkdir #{stage}/running
+        safe_dir() {
+          test -d "$1" && test ! -L "$1" && test "$(stat -f %u "$1")" = 0 &&
+            mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || exit 1
+        }
+        safe_file() {
+          test -f "$1" && test ! -L "$1" && test "$(stat -f %u "$1")" = 0 &&
+            test "$(stat -f %l "$1")" = 1 &&
+            mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || exit 1
+        }
+        replace() {
+          temporary=$(mktemp "$1.pub6.XXXXXXXXXX") || return 1
+          if cp -p "$2" "$temporary" && cat "$3" > "$temporary" &&
+             chmod "$4" "$temporary" && mv -f "$temporary" "$1"; then
+            return 0
+          fi
+          rm -f "$temporary"
+          return 1
+        }
+        finish() {
+          result=$?
+          trap - 0 INT TERM
+          if [ "$result" -ne 0 ]; then
+            failed=0
+            #{rollback}
+            if [ "$failed" -ne 0 ]; then
+              touch #{stage}/rollback-incomplete
+              exit 1
+            fi
+            touch #{stage}/rolled-back
+          else
+            touch #{stage}/complete
+          fi
+          if test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)} &&
+             rm -f #{LOCK}/owner && rmdir #{LOCK}; then
+            touch #{stage}/released
+          fi
+          exit "$result"
+        }
+        trap finish 0
+        trap '' HUP
+        trap 'exit 1' INT TERM
+        #{preflight}
+        #{install}
+        touch #{stage}/ready
+        remaining=#{MIRROR_CONFIRM_POLLS}
+        while [ ! -f #{stage}/decision ] && [ "$remaining" -gt 0 ]; do
+          sleep #{MIRROR_POLL_GAP}
+          remaining=$((remaining - 1))
+        done
+        # Hard-link arbitration: timeout and acknowledgement cannot both win.
+        ln #{stage}/abort #{stage}/decision 2>/dev/null || true
+        test "$(cat #{stage}/decision)" = commit
+      SH
+      root_script("umask 077; printf '%s' #{Shellwords.escape(worker)} > #{stage}/worker; " \
+                  "printf commit > #{stage}/commit; printf abort > #{stage}/abort")
+      # From this point only the detached transaction may release the host
+      # lock. Ambiguous launch or rollback retains it for inspection.
+      @lock_handed_off = true
+      root_script("nohup /bin/sh -e #{stage}/worker </dev/null >#{stage}/worker.log 2>&1 &")
+      await_mirror_state!(stage, "ready")
+      verify_host
+      raise Failure, "OPENBSD mirror postcondition failed; unconfirmed transaction will roll back" unless mirror_hashes(expected.keys) == expected
+
+      assert_revision!
+      root_script("test -f #{stage}/ready && ln #{stage}/commit #{stage}/decision")
+      await_mirror_state!(stage, "complete")
+      log "mirror0: installed #{rows.size} files; previous bytes retained at #{stage}"
+    end
+
+    def await_mirror_state!(stage, desired)
+      MIRROR_STATUS_POLLS.times do
+        status = root_script(<<~SH).strip
+          if [ -f #{stage}/rollback-incomplete ]; then echo rollback-incomplete
+          elif [ -f #{stage}/released ] && [ -f #{stage}/rolled-back ]; then echo rolled-back
+          elif [ -f #{stage}/released ] && [ -f #{stage}/complete ]; then echo complete
+          elif [ -f #{stage}/ready ] && [ ! -f #{stage}/decision ]; then echo ready
+          else echo pending; fi
+        SH
+        return if status == desired
+        raise Failure, "mirror transaction #{status}: #{stage}" if %w[rolled-back rollback-incomplete complete].include?(status)
+
+        @sleep.call(MIRROR_POLL_GAP)
+      end
+      raise Failure, "mirror transaction not confirmed: #{stage}; inspect detached worker and lock"
+    end
+  end
+
   # MASTER's web face at its domain. The host steps are RailsRelease's; the
   # build is the verified native source tree and its supervised falcon
   # rehearsal, and health means the live page is this revision's page.
   class MasterWebRelease < RailsRelease
-    HOME = "/home/dev/master"
+    HOME = "/home/master"
     BUNDLE = "/home/brgen/.bundle/gems" # brgen's installed bundle; see rc.d/master
     CONNECTED = ['name="master-runtime" content="preview"', 'name="master-runtime" content="connected"'].freeze
 
@@ -462,20 +831,24 @@ module Deploy
       remote(<<~SH)
         doas sh -ec 'cd #{HOME} && rm -rf release.new && mkdir release.new
         nice -n 10 tar -xzf /tmp/release_master.tgz -C release.new && rm -f /tmp/release_master.tgz
-        chown -R dev:_pub5ci release.new && find release.new -type d -exec chmod 755 {} +'
+        echo #{@sha} > release.new/REVISION && chown -R dev:_pub5ci release.new && find release.new -type d -exec chmod 755 {} +'
       SH
     end
 
-    def swap_script = "doas sh -ec 'cd #{HOME} && rm -rf release.prev && mv release release.prev && mv release.new release'"
-    def restore_script = "doas sh -ec 'cd #{HOME} && rm -rf release.failed && mv release release.failed && mv release.prev release'"
+    def swap_script = "doas sh -ec 'cd #{HOME} && rm -rf app.prev && mv app app.prev && mv release.new app'"
+    def restore_script = "doas sh -ec 'cd #{HOME} && rm -rf app.failed && mv app app.failed && mv app.prev app'"
     def health_claim = "answers /up and serves this revision's face"
 
+    def installed_healthy?
+      expected = File.read(File.join(@staged || @root, "RAILS/master/index.html"), encoding: "UTF-8").sub(*CONNECTED)
+      status, body = public_get("/")
+      public_get("/up").first == 200 && status == 200 && body.to_s.dup.force_encoding("UTF-8") == expected
+    end
+
     def healthy?
-      expected = File.read(File.join(@staged, "RAILS/master/index.html"), encoding: "UTF-8").sub(*CONNECTED)
       30.times.any? do
         @sleep.call(5)
-        status, body = public_get("/")
-        public_get("/up").first == 200 && status == 200 && body.to_s.dup.force_encoding("UTF-8") == expected
+        installed_healthy?
       end
     end
   end

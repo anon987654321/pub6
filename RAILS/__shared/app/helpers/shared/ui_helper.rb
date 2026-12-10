@@ -121,8 +121,7 @@ module Shared
     # Display name for a comment author (works across guest/anon/username shapes).
     def comment_author_name(comment)
       user = comment.try(:user)
-      return t("chat.anon", default: "anon") if user.blank? || user.try(:guest?) ||
-        user.try(:deleted_at).present? || user.try(:deletion_scheduled_at).present?
+      return t("chat.anon", default: "anon") if hidden_author?(user)
 
       user.try(:username).presence ||
         user.try(:display_name).presence ||
@@ -253,7 +252,7 @@ module Shared
 
     # Cross-app post author (brgen author_name / amber author_name / fallback).
     def post_display_name(post)
-      return t("chat.anon", default: "anon") if post.try(:anonymous?) || post.try(:user)&.try(:guest?)
+      return t("chat.anon", default: "anon") unless post_attribution_visible?(post)
 
       post.try(:author_name).presence ||
         post.try(:user)&.try(:display_name).presence ||
@@ -270,9 +269,10 @@ module Shared
     end
 
     def post_avatar_url(post)
-      return nil if post.try(:anonymous?) || post.try(:user)&.try(:guest?) || post.try(:live?)
+      return unless post_attribution_visible?(post)
+      return post.author_avatar_url if post.respond_to?(:author_avatar_url)
 
-      post.try(:author_avatar_url).presence || post.try(:user)&.try(:avatar_url)
+      post.try(:user)&.try(:avatar_url)
     end
 
     # Intrinsic dimensions from the analyzed blob, so the browser reserves the
@@ -413,6 +413,18 @@ module Shared
     end
 
     private
+
+    # A nil author avatar can be a deliberate privacy decision, not a missing
+    # decoration. Honour the model's attribution policy before any fallback.
+    def post_attribution_visible?(post)
+      return false if post.try(:anonymous?) || post.try(:live?) || hidden_author?(post.try(:user))
+
+      !post.respond_to?(:attributed?) || post.attributed?
+    end
+
+    def hidden_author?(user)
+      user.blank? || user.try(:guest?) || user.try(:deleted_at).present? || user.try(:deletion_scheduled_at).present?
+    end
 
     def sidebar_nav_link(item)
       item = nav_item(item)

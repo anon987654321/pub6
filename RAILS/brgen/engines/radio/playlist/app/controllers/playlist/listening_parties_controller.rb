@@ -32,9 +32,9 @@ class Playlist::ListeningPartiesController < Playlist::BaseController
       track = shareable_tracks.find { |candidate| candidate.id.to_s == track_id.to_s }
       return head :unprocessable_entity if track_id.present? && !track
 
-      @party.sync!(track: track, position_seconds: params[:position_seconds],
-                   playing: params[:playing].to_s != "false")
-      head :ok
+      synced = @party.sync!(track: track, position_seconds: params[:position_seconds],
+                            playing: params[:playing].to_s != "false")
+      head(synced ? :ok : :unprocessable_entity)
     end
 
     def destroy

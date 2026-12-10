@@ -11,7 +11,7 @@
 # /home/master/.local/state/master/web, outside the release.
 export PATH=/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin
 PORT=53187
-APP_DIR=/home/dev/master/release/RAILS/master
+APP_DIR=/home/master/app/RAILS/master
 daemon="/bin/ksh"
 _web="MASTER_PRODUCTION=1 MASTER_WEB_PORT=${PORT} MASTER_WEB_ORIGIN=https://ai.brgen.no MASTER_WEB_TOKEN_FILE=/home/master/.config/master.token XDG_STATE_HOME=/home/master/.local/state"
 _bundle="BUNDLE_GEMFILE=${APP_DIR}/Gemfile BUNDLE_PATH=/home/brgen/.bundle/gems BUNDLE_FROZEN=true BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system"

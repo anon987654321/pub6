@@ -131,6 +131,27 @@ class TakeawayVippsPaymentTest < ActionDispatch::IntegrationTest
     assert_equal [ "brgen-takeaway-#{@order.id}-cancel" ], keys
   end
 
+  test "stale payment updates cannot overwrite a recorded payment" do
+    reference = "brgen-takeaway-#{@order.id}-ab12cd34"
+    @order.mark_payment_pending!(provider: "vipps", reference:)
+    stale = Takeaway::Order.find(@order.id)
+    @order.mark_paid!(reference:)
+    stale.fail_payment!(provider: "vipps")
+    assert_equal "paid", @order.reload.payment_status
+    assert_raises(RuntimeError) do
+      stale.mark_payment_pending!(provider: "vipps", reference: "replacement")
+    end
+    assert_equal reference, @order.reload.payment_reference
+  end
+
+  test "a stale diner cannot cancel after kitchen confirmation" do
+    stale = Takeaway::Order.find(@order.id)
+    assert stale.cancellable_by_diner?(@diner)
+    assert @order.confirm!
+    refute stale.cancel_by_diner!(@diner)
+    assert_equal "confirmed", @order.reload.status
+  end
+
   test "a paid order is not the diner's to cancel" do
     @order.update!(payment_status: "paid", payment_provider: "vipps")
     sign_in_as(@diner)

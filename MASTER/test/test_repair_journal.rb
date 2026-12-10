@@ -146,6 +146,54 @@ class TestRepairJournal < Minitest::Test
     end
   end
 
+  def test_clean_advanced_head_starts_a_new_mission_without_reusing_old_evidence
+    old_dir = interrupt_before_receipt(apply: true)
+    old_checkpoint = File.binread(File.join(old_dir, "mission.json"))
+    old_preimage = File.binread(File.join(old_dir, "00000001.before"))
+    commit_all(@root)
+
+    assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
+    fresh = journal
+    fresh.run(["a.rb"]) do |j, ledger|
+      refute_equal old_dir, j.dir
+      assert_equal File.basename(old_dir), j.state.fetch("superseded_mission")
+      assert_empty ledger.receipts
+      assert_equal "x = 3\n", File.read(@path)
+      done
+    end
+    assert_equal old_checkpoint, File.binread(File.join(old_dir, "mission.json"))
+    assert_equal old_preimage, File.binread(File.join(old_dir, "00000001.before"))
+    assert_equal "x = 3\n", File.read(@path)
+  end
+
+  def test_advanced_head_with_dirty_worktree_retains_checkpoint
+    old_dir = interrupt_before_receipt(apply: true)
+    commit_all(@root)
+    File.write(@path, "operator edit\n")
+    error = assert_raises(Master::RepairJournal::Error) { journal.run(["a.rb"]) { flunk } }
+    assert_match(/clean advanced checkout/, error.message)
+    assert_equal "operator edit\n", File.read(@path)
+    id, = Master::RepairJournal.current_record(base: File.join(@tmp, "state"))
+    assert_equal File.basename(old_dir), id
+  end
+
+  def test_advanced_head_restarts_only_explicit_scope_not_old_pending_sequence
+    first = journal
+    first.run_sequence([["MASTER"], ["RAILS"]]) do |j, _|
+      j.pause("fixture interrupted")
+      done
+    end
+    commit_all(@root)
+    journal.run(["a.rb"]) do |j, ledger|
+      assert_equal ["a.rb"], j.args
+      assert_empty j.state.fetch("remaining_groups", [])
+      assert_empty j.state.fetch("prior_missions", [])
+      assert_empty ledger.receipts
+      done
+    end
+    assert_equal [["RAILS"]], first.state.fetch("remaining_groups")
+  end
+
   def test_explicit_resume_never_creates_or_repeats_a_finished_mission
     assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
     first = journal

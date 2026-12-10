@@ -80,7 +80,7 @@ class Tv::VideosController < Tv::BaseController
   # `Current.user != @video.channel.user`, which is only reached when
   # authenticated -- so the page rendered for guests and raised for every
   # signed-in viewer, which is why a guest-only smoke test never saw it.
-  def set_public_video = (@video = find_by_slug_or_id(Tv::Video.publicly_visible.includes(:user, :sound, :duet_of, :duets, comments: :user, video_notes: :user, channel: :user), params[:id]))
+  def set_public_video = (@video = find_by_slug_or_id(Tv::Video.publicly_visible.in_current_city.includes(:user, :sound, :duet_of, :duets, comments: :user, video_notes: :user, channel: :user), params[:id]))
   def set_video = (@video = find_by_slug_or_id(Tv::Video.includes(:user, :sound, :duet_of, :duets, comments: :user, video_notes: :user, channel: :user), params[:id]))
   # No :tv_channel_id -- the channel comes from the route and is ownership
   # checked. Permitting it let a submitted id override that check by

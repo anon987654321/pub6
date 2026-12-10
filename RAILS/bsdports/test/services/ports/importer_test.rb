@@ -182,6 +182,10 @@ class Ports::ImporterTest < ActiveSupport::TestCase
     valid = "-rw-r--r-- 1 0 0 83961563 Apr 25 13:24:13 2026 git-2.50.0.tgz\n"
     malformed = "not-a-valid-listing git-2.50.1.tgz\n"
     assert_raises(ArgumentError) { parser.parse(StringIO.new(valid + malformed)) }
+    assert_raises(ArgumentError) { parser.parse(StringIO.new(valid + valid.chomp)) }
+    assert_raises(ArgumentError) { parser.parse(StringIO.new(valid + "broken git-2.50.1.tg\n")) }
+    metadata = "total 123\n-rw-r--r-- 1 0 0 100 Apr 25 13:24:13 2026 SHA256.sig\n"
+    assert_equal ["git"], parser.parse(StringIO.new(metadata + valid)).map { |row| row.fetch(:name) }
   end
 
   test "thin package-index imports preserve existing dependency edges" do

@@ -62,6 +62,24 @@ class MarketplaceCheckoutTest < ActiveSupport::TestCase
     assert_equal "paid", order.reload.payment_status
   end
 
+  test "cart assembly owns the total and rejects foreign orders" do
+    first = order_for(listing(price: 30_000))
+    second = order_for(listing(price: 20_000))
+    delivery = address
+    checkout = Marketplace::Checkout.create_from_cart!(buyer: @buyer, address: delivery, orders: [first, second])
+    assert_equal 50_000, checkout.reload.total_cents
+    assert_equal [first.id, second.id].sort, checkout.order_lines.ids.sort
+    assert_equal delivery.id, checkout.marketplace_address_id
+
+    foreign = Marketplace::Order.create!(buyer: @other_seller, listing: listing, quantity: 1)
+    assert_no_difference -> { Marketplace::Checkout.count } do
+      assert_raises(ArgumentError) do
+        Marketplace::Checkout.create_from_cart!(buyer: @buyer, address: delivery, orders: [foreign])
+      end
+    end
+    assert_nil foreign.reload.marketplace_checkout_id
+  end
+
   test "a basket totals its orders and one payment clears them all" do
     checkout = @buyer.marketplace_checkouts.create!(marketplace_address: address, currency: "NOK")
     first = order_for(listing(price: 30_000))

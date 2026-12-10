@@ -41,6 +41,22 @@ class ConversationHandlingTest < ActionDispatch::IntegrationTest
          as: :turbo_stream
   end
 
+  test "presence is refused across a block" do
+    sign_in_as(@user)
+    @friend.block!(@user)
+
+    post conversation_presence_path(@conversation)
+    assert_response :not_found
+  end
+
+  test "presence is refused for an unaccepted message request" do
+    membership(@user).update!(accepted_at: nil)
+    sign_in_as(@user)
+
+    post conversation_presence_path(@conversation)
+    assert_response :not_found
+  end
+
   test "mute is the viewer's own, reversible, and says so" do
     sign_in_as(@user)
 

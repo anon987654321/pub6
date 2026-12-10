@@ -81,6 +81,199 @@ class TestRailsRelease < Minitest::Test
     [e, out.string]
   end
 
+  def test_unattended_retry_does_not_restart_an_already_healthy_revision
+    # The default /REVISION/ answer ("") must be replaced, not shadowed:
+    # FakeHost answers by the first matching pattern, so a narrower /cat/
+    # override appended after it would never be read and the retry would
+    # fall through into a full release instead of the no-restart short path.
+    fake = host(/REVISION/ => ["#{"a" * 40}\n", true])
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new, reuse: true)
+    subject.define_singleton_method(:pinned_revision) { "a" * 40 }
+    subject.define_singleton_method(:installed_healthy?) { true }
+    # A block given to define_singleton_method runs with the release object
+    # as self, so flunk is not reachable from inside it; record the call and
+    # hold the failure here in the test, where it belongs.
+    built = false
+    subject.define_singleton_method(:build) { built = true }
+
+    assert_equal "a" * 40, subject.run
+    refute built, "already healthy revision must not build"
+    refute fake.scripts.any? { |script| script.include?("rcctl restart") || script.include?("tar -xzf") }
+    assert_includes fake.scripts.last, "rmdir"
+  end
+
+  def test_pinned_fleet_child_refuses_a_different_revision_before_transfer
+    fake = host
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new, revision: "b" * 40)
+    subject.define_singleton_method(:pinned_revision) { "a" * 40 }
+
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.run }
+    assert_includes error.message, "fleet revision changed"
+    assert_empty fake.calls
+  end
+
+  def test_release_ssh_disables_multiplexing_and_bounds_dead_connections
+    options = Deploy::RailsRelease::SSH
+    %w[BatchMode=yes StrictHostKeyChecking=yes ControlMaster=no ControlPath=none
+       ServerAliveInterval=10 ServerAliveCountMax=3].each do |option|
+      assert_includes options, option
+    end
+  end
+
+  def mirror_transaction_fixture
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "a" * 40)
+    subject.instance_variable_set(:@lock_owner, "fixture-owner")
+    scripts = []
+    stage = "/var/tmp/pub6-mirror.fixture"
+    subject.define_singleton_method(:root_script) do |script|
+      scripts << script
+      stage if script.include?("mktemp -d")
+    end
+    subject.define_singleton_method(:await_mirror_state!) { |*, **| nil }
+    subject.define_singleton_method(:verify_host) {}
+    subject.define_singleton_method(:assert_revision!) {}
+    path = "/usr/local/bin/config-drift-check"
+    before = Digest::SHA256.hexdigest("old")
+    after = Digest::SHA256.hexdigest("new")
+    expected = { path => after }
+    subject.define_singleton_method(:mirror_hashes) { |_| expected }
+    subject.send(:apply_mirror_files!, { path => { bytes: "new", hash: after, mode: "755" } }, { path => before }, expected)
+
+    assert subject.instance_variable_get(:@lock_handed_off)
+    [scripts, path, before, after]
+  end
+
+  def test_mirror_transaction_records_preimages_and_refuses_foreign_rollback
+    scripts, path, before, after = mirror_transaction_fixture
+    manifest = scripts.find { |script| script.include?("/manifest.json") }
+    worker = scripts.find { |script| script.include?("/worker;") }
+    assert_includes manifest, before
+    assert_includes manifest, after
+    assert_includes manifest, path
+    assert_includes worker, "foreign"
+    assert_includes worker, "rollback-incomplete"
+    assert_includes worker, "/running"
+    assert_includes worker, before
+    assert_includes worker, after
+  end
+
+  # Exercise the actual generated shell transaction in an isolated directory.
+  # BSD stat metadata and time are simulated; file replacement, checksums,
+  # arbitration, traps and restoration are real. This is not OpenBSD acceptance.
+  def execute_mirror_fixture(decision)
+    scripts, path, = mirror_transaction_fixture
+    worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(2)
+    stage = File.join(@root, "stage")
+    lock = File.join(@root, "apply.lock")
+    installed = File.join(@root, "installed")
+    [stage, lock].each { |directory| Dir.mkdir(directory, 0o700) }
+    File.write(installed, "old")
+    File.write(File.join(lock, "owner"), "fixture-owner")
+    File.write(File.join(stage, "0.new"), "new")
+    File.write(File.join(stage, "commit"), "commit")
+    File.write(File.join(stage, "abort"), "abort")
+    worker = worker.gsub("/var/tmp/pub6-mirror.fixture", stage)
+                   .gsub(Deploy::RailsRelease::LOCK, lock)
+                   .gsub(path, installed)
+    # Never test or change a production directory. Retain the actual generated
+    # safe_dir call but give it fixture metadata independent of the test UID.
+    shims = <<~SH
+      stat() {
+        case "$2" in
+          %u) echo 0 ;;
+          %l) echo 1 ;;
+          %Lp) echo 755 ;;
+          *) return 1 ;;
+        esac
+      }
+      sha256() { #{Shellwords.escape(RbConfig.ruby)} -rdigest -e 'puts Digest::SHA256.file(ARGV.fetch(0)).hexdigest' "$2"; }
+      sleep() {
+        #{case decision
+          when :commit then "ln #{stage}/commit #{stage}/decision"
+          when :foreign then "printf foreign > #{installed}; ln #{stage}/abort #{stage}/decision"
+          else ":"
+          end}
+      }
+    SH
+    # All original absolute production paths must be gone before execution.
+    refute_includes worker, path
+    refute_includes worker, Deploy::RailsRelease::LOCK
+    refute_includes worker, "/var/tmp/pub6-mirror.fixture"
+    # The parent chain in the generated preflight is for the original path.
+    # Replace only its read-only directory checks with the test directory.
+    worker = worker.gsub(/^safe_dir '[^']+'$/, "safe_dir '#{@root}'")
+    output, status = Open3.capture2e("/bin/sh", "-e", "-c", shims + worker)
+    [File.read(installed), stage, lock, status, output]
+  end
+
+  def test_generated_mirror_worker_commits_only_on_acknowledgement
+    bytes, stage, lock, status, output = execute_mirror_fixture(:commit)
+    assert status.success?, output
+    assert_equal "new", bytes
+    assert File.file?(File.join(stage, "complete"))
+    assert File.file?(File.join(stage, "released"))
+    refute File.exist?(lock)
+  end
+
+  def test_generated_mirror_worker_restores_on_missing_acknowledgement
+    bytes, stage, lock, status, = execute_mirror_fixture(:timeout)
+    refute status.success?
+    assert_equal "old", bytes
+    assert File.file?(File.join(stage, "rolled-back"))
+    assert File.file?(File.join(stage, "released"))
+    refute File.exist?(lock)
+  end
+
+  def test_generated_mirror_worker_keeps_foreign_bytes_and_recovery_lock
+    bytes, stage, lock, status, = execute_mirror_fixture(:foreign)
+    refute status.success?
+    assert_equal "foreign", bytes
+    assert File.file?(File.join(stage, "rollback-incomplete"))
+    refute File.file?(File.join(stage, "released"))
+    assert File.directory?(lock)
+  end
+
+  def test_mirror_worker_requires_release_evidence_after_acknowledgement
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    states = ["pending", "ready", "complete"]
+    subject.define_singleton_method(:root_script) { |_| states.shift }
+    subject.instance_variable_set(:@sleep, ->(_) {})
+    subject.send(:await_mirror_state!, "/var/tmp/pub6-mirror.fixture", "ready")
+    subject.send(:await_mirror_state!, "/var/tmp/pub6-mirror.fixture", "complete")
+    assert_empty states
+  end
+
+  def test_mirror_worker_failure_is_not_a_successful_release
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:root_script) { |_| "rollback-incomplete" }
+    error = assert_raises(Deploy::RailsRelease::Failure) do
+      subject.send(:await_mirror_state!, "/var/tmp/pub6-mirror.fixture", "complete")
+    end
+    assert_includes error.message, "rollback-incomplete"
+  end
+
+  def test_mirror_apply_boundary_excludes_network_privilege_and_dns
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    assert subject.send(:mirror_apply_path?, "/usr/local/bin/config-drift-check")
+    assert subject.send(:mirror_apply_path?, "/usr/local/man/man8/vps-deploy.8")
+    %w[/etc/pf.conf /etc/doas.conf /etc/ssh/sshd_config /var/nsd/zones/master/brgen.no.zone /usr/local/bin/../bin/zap].each do |path|
+      refute subject.send(:mirror_apply_path?, path)
+    end
+    refute subject.send(:known_mirror_preimage?, "OPENBSD/mirror/usr/local/bin/zap", "missing")
+  end
+
+  def test_fleet_refuses_production_before_inventory
+    fake = host
+    old = ENV["MASTER_PRODUCTION"]
+    ENV["MASTER_PRODUCTION"] = "1"
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: fake, io: StringIO.new)
+    assert_raises(Deploy::RailsRelease::Failure) { subject.run }
+    assert_empty fake.calls
+  ensure
+    ENV["MASTER_PRODUCTION"] = old
+  end
+
   def test_production_refusal_precedes_everything
     fake = host
     previous = ENV["MASTER_PRODUCTION"]
@@ -239,11 +432,11 @@ class TestRailsRelease < Minitest::Test
     fake = master_host
     sha, out = master_release(fake)
     assert_equal "b" * 40, sha
-    assert fake.scripts.any? { |s| s.include?("cd /home/dev/master && rm -rf release.new") }
-    assert_includes fake.scripts, "doas sh -ec 'cd /home/dev/master && rm -rf release.prev && mv release release.prev && mv release.new release'"
+    assert fake.scripts.any? { |s| s.include?("cd /home/master && rm -rf release.new") }
+    assert_includes fake.scripts, "doas sh -ec 'cd /home/master && rm -rf app.prev && mv app app.prev && mv release.new app'"
     check = fake.scripts.find { |s| s.include?("command -v falcon") }
-    assert_includes check, "cd /home/dev/master/release.new/RAILS/master"
-    assert_includes check, "BUNDLE_GEMFILE=/home/dev/master/release.new/RAILS/master/Gemfile BUNDLE_PATH=/home/brgen/.bundle/gems"
+    assert_includes check, "cd /home/master/release.new/RAILS/master"
+    assert_includes check, "BUNDLE_GEMFILE=/home/master/release.new/RAILS/master/Gemfile BUNDLE_PATH=/home/brgen/.bundle/gems"
     assert_equal ["doas rcctl restart master"], fake.scripts.grep(/rcctl restart/)
     assert_includes out, "health0: ai.city.no answers /up and serves this revision's face"
     refute fake.scripts.any? { |s| s.include?("/home/dev/pub6") }, "the face carries its own MASTER source"
@@ -253,7 +446,7 @@ class TestRailsRelease < Minitest::Test
     fake = master_host
     error, out = master_release(fake, pages: ["<html>old face</html>"])
     assert_includes error.message, "previous release restored"
-    assert_includes fake.scripts, "doas sh -ec 'cd /home/dev/master && rm -rf release.failed && mv release release.failed && mv release.prev release'"
+    assert_includes fake.scripts, "doas sh -ec 'cd /home/master && rm -rf app.failed && mv app app.failed && mv app.prev app'"
     assert_includes out, "rollback0: master restarted"
   end
 

@@ -11,7 +11,7 @@ if [[ ${1:-} == -h || ${1:-} == --help ]]; then
 fi
 
 # Serialize with mirror installation and DNSSEC renewal, including relayd restart.
-LOCK_DIR=${OPENBSD_APPLY_LOCK_DIR:-/var/run/pub5-openbsd-apply.lock}
+LOCK_DIR=${OPENBSD_APPLY_LOCK_DIR:-/var/run/pub6-apply.lock}
 if ! mkdir -m 700 "$LOCK_DIR" 2>/dev/null; then
   print -ru2 -- "renew-certs: shared apply lock unavailable: $LOCK_DIR"
   exit 75

@@ -161,8 +161,11 @@ module Master
     end
 
     # Admission is separate from preparation. An endpoint label does not
-    # attest that an installed model runs locally.
-    def self.council_from_env(env = ENV, discover: false, lead: nil)
+    # attest that an installed model runs locally. Like from_env, a bare
+    # `MASTER_COUNCIL_MODELS => specs` literal is accepted as variables and
+    # merged into the environment instead of dying as an unknown keyword.
+    def self.council_from_env(env = ENV, discover: false, lead: nil, **variables)
+      env = variables.empty? ? env : (env || ENV).to_h.merge(variables)
       specs = council_specs(env)
       external = env["MASTER_ALLOW_EXTERNAL_REVIEW"] == "1"
       if !specs && discover

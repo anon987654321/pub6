@@ -117,6 +117,33 @@ class Marketplace::OrderFulfilmentTest < ActionDispatch::IntegrationTest
     assert_nil recent.reload.receipt_confirmed_at
   end
 
+  test "stale fulfilment cannot reopen returned or delivered orders" do
+    order = paid_order
+    stale = Array.new(3) { Marketplace::Order.strict_loading(false).find(order.id) }
+    order.report_delivered!
+    assert_equal false, stale.first.ship!(tracking_code: "late")
+    assert_equal "delivered", order.reload.fulfilment_status
+    order.update!(fulfilment_status: "returned")
+    assert_equal false, stale[1].report_delivered!
+    assert_no_difference -> { Marketplace::Payout.count } do
+      assert_equal false, stale[2].mark_delivered!
+    end
+    assert_equal "returned", order.reload.fulfilment_status
+    assert_nil order.receipt_confirmed_at
+  end
+
+  test "a stale receipt confirmation cannot release a disputed order" do
+    order = paid_order
+    order.report_delivered!
+    stale = Marketplace::Order.strict_loading(false).find(order.id)
+    order.returns.create!(reason: "Feil størrelse")
+
+    assert_no_difference -> { Marketplace::Payout.count } do
+      assert_equal false, stale.mark_delivered!
+    end
+    assert_nil order.reload.receipt_confirmed_at
+  end
+
   test "an accepted offer can be paid from its order page" do
     offer = @listing.orders.create!(buyer: @buyer, quantity: 1, price_cents: 100_000)
     offer.accept!

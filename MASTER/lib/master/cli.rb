@@ -15,12 +15,16 @@ module Master
       usage: master [command] [paths]
         (none) interactive session; prefix commands with /; /tts, /listen, /stop, /new, /clear, /quit
         /ask TEXT public conversation through discovered external compute; no project context
+        /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
         fix [TREE|PATH|all] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
         resume resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         deploy TARGET [--plan] inspect local release admission
-        deploy APP --release [--migrate] build, boot and verify off-host, then release one Rails app to vm23 under its lock; --migrate backs up and applies pending migrations first
+        deploy APP --release [--migrate] release one app off-host under the host lock
+        deploy rails --release [--migrate] verify and release the Rails fleet serially
+        deploy all --release [--migrate] apply admitted OPENBSD changes, verify and release Rails and MASTER
+        deploy openbsd --release apply admitted mirror updates under the host lock
         deploy master --stage DIRECTORY stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
         lint scan explicitly named files, including external build outputs
@@ -113,7 +117,7 @@ module Master
       "status" => :shared, "help" => :shared, "new" => :shared,
       "quit" => :shared, "exit" => :shared,
       "listen" => :surface, "tts" => :surface, "stop" => :surface, "clear" => :surface,
-      "ask" => :native, "auth" => :native, "chime" => :native, "council" => :native
+      "ask" => :native, "work" => :native, "auth" => :native, "chime" => :native, "council" => :native
     }.freeze
     BROWSER_COMMAND_SYNTAX = {
       "prompt" => "/prompt [--full]", "law" => "/law [ID ...]",
@@ -174,6 +178,12 @@ module Master
       staged = deploy_master(args)
       return staged if staged
       if [["--release"], %w[--release --migrate]].include?(args.drop(1))
+        if %w[all rails openbsd].include?(args.first)
+          sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
+                                         ledger: @ledger, migrate: args.include?("--migrate")).run
+          reason = args.first == "openbsd" ? "OPENBSD mirror verified at #{sha}; admitted updates applied if needed" : "#{args.first} fleet released at #{sha}; health verified per app"
+          return Result.new(status: "PASS", reason:, reply: "")
+        end
         release = args.first == "master" ? Deploy::MasterWebRelease : Deploy::RailsRelease
         sha = release.new(root: @root, app: args.first, io: @io, ledger: @ledger, migrate: args.include?("--migrate")).run
         return Result.new(status: "PASS", reason: "#{args.first} released at #{sha}; health verified after restart", reply: "")
@@ -184,7 +194,7 @@ module Master
 
       require_relative "release_plan"
       Deploy::ReleasePlan.new(root: @root, io: @io).run(args.first)
-      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; release each app alone with deploy APP --release", reply: "")
+      Result.new(status: "INCONCLUSIVE", reason: "local release plan only; use deploy rails --release or deploy APP --release", reply: "")
     rescue ArgumentError, KeyError, SystemCallError, Psych::Exception => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
     rescue Deploy::RailsRelease::Failure => e
@@ -264,13 +274,16 @@ module Master
 
         return "remote"
       end
+      return "offline" if @private_session
+
       @discovery_pending || @public_compute&.available? ? "public" : "offline"
     end
 
     def repair_status(attach: nil)
-      state = RepairJournal.current(base: state_dir)
-      return unless state
+      record = RepairJournal.current_record(base: state_dir)
+      return unless record
 
+      id, state = record
       phase = state.fetch("phase")
       head = state["head"].to_s
       at = head.empty? ? "" : " at #{head[0, 7]}"
@@ -280,19 +293,19 @@ module Master
       else
         detail = "unfinished#{at}, last checkpoint #{phase}"
         detail += " after #{state.fetch('interrupted_phase')}" if phase == "interrupted"
-        # RepairJournal#resume refuses another HEAD, and so does every new /fix.
-        if @revision && !head.empty? && !head.start_with?(@revision)
-          review = File.join(state_dir, "repair")
-          detail += "; HEAD has moved, so /fix and /resume refuse"
-        else
-          detail += "; /resume continues it"
-        end
+      end
+      stale = @revision && !head.empty? && !head.start_with?(@revision)
+      if stale && (phase != "finished" || !state.fetch("remaining_groups", []).empty?)
+        review = File.join(state_dir, "repair", id)
+        detail += "; /fix starts fresh on a clean descendant; /resume refuses"
+      elsif phase != "finished"
+        detail += "; /resume continues it"
       end
       @io.puts "repair0#{" at #{attach}" if attach}: #{plain_terminal(detail)}"
       remaining = state.fetch("remaining_groups", [])
       unless remaining.empty?
         pending = "pending: #{remaining.flatten.join(', ')}"
-        pending += "; /resume continues the sequence" if phase == "finished"
+        pending += stale ? "; old revision, preserved" : "; /resume continues the sequence" if phase == "finished"
         @io.puts "repair0: #{plain_terminal(pending)}"
       end
       @io.puts "repair0: review #{plain_terminal(home_relative(review))}" if review
@@ -419,6 +432,7 @@ module Master
     ensure
       @provider = nil
       @conversation = nil
+      @workspace_agent = @workspace_root = nil
     end
 
     def local_models? = Provider.local_models?(@env)
@@ -446,29 +460,39 @@ module Master
     end
 
     def repl_turn(line)
-      if @deferred_local && !line.empty? && !line.start_with?("/")
-        return :continue if public_compute.greeting?(line) && public_reply(line)
-
-        outcome = prepare_terminal_lead do
-          @deferred_local = false
-          converse(line)
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      if private_boot_turn?(line)
+        # Keep the local service lease and conversation alive through follow-ups.
+        # A failed preparation never converts the task to a public message.
+        entered = false
+        code = prepare_private_turn(line) do |first_code|
+          entered = true
+          note_turn(first_code, started)
           repl_loop(boot: false)
         end
-        return outcome if outcome.is_a?(Integer)
-
-        Log.out("model", "#{outcome.status} #{outcome.reason}", io: @io)
+        return code if entered
       else
-        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         code = run_command(line)
-        # The next prompt reports a refusal or failure, and a turn slower than two seconds.
-        @last_failure = { 1 => "fail", 3 => "refused" }[code]
-        @last_took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
       end
+      note_turn(code, started)
       :continue
     rescue Interrupt
       @voice&.stop
       Log.out("master", "interrupted; provider-side cancellation and repository state unverified", io: @io)
       :continue
+    end
+
+    def note_turn(code, started)
+      @last_failure = { 1 => "fail", 2 => "inconclusive", 3 => "refused" }[code]
+      @last_took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    end
+
+    def private_boot_turn?(line)
+      return false if @provider || !@provider_from_env || production? || line.empty?
+      return false if line.start_with?("/") && !line.match?(%r{\A/work(?:\s|\z)})
+      return false if line.start_with?("/work") && !workspace_request(line)
+
+      @private_session || private_request?(line) || (@deferred_local && !public_compute.greeting?(line))
     end
 
     def run_command(line)
@@ -480,12 +504,13 @@ module Master
       case line
       when "" then nil
       when %r{\A/ask\s+\S} then public_reply(line.sub(%r{\A/ask\s+}, ""))
+      when %r{\A/work(?:\s|\z)} then converse(line)
       when "/auth" then public_compute.auth_status
       when %r{\A/auth\s+(claude|chatgpt|grok|glm)\z} then Log.out("auth", public_compute.login(Regexp.last_match(1)) ? "login completed; inference unverified" : "login unavailable", io: @io)
       when "/status" then status
       when "/tts" then toggle_voice
       when "/stop" then @voice&.stop; Log.out("voice", "stopped", io: @io)
-      when "/new" then @voice&.stop; @conversation = nil; Log.out("master", "new conversation", io: @io)
+      when "/new" then reset_conversation
       when "/clear" then @io.print("\e[2J\e[H") if @io.tty?
       when "/chime" then play_chime
       when "/listen" then listen
@@ -497,21 +522,28 @@ module Master
 
     def converse(line)
       return refused("model", "inference prohibited on production") if ProductionHost.detected?(env: @env)
+      workspace = workspace_request(line)
+      return refused("tool", "usage: /work ABSOLUTE_DIRECTORY TASK") if line.start_with?("/work") && !workspace
+
+      @private_session = true if workspace || private_request?(line)
       unless @provider
+        return prepare_private_turn(line) if @private_session
         return public_reply(line) if @provider_from_env && (public_compute.greeting?(line) || !local_models?)
 
         return Log.out("model", "#{NO_MODEL}; /ask for public compute", io: @io)
       end
 
+      return workspace_turn(*workspace) if workspace
+      return refused("tool", "workspace unavailable; repeat /work DIRECTORY TASK or /new") if @workspace_blocked
+      return continue_workspace(line) if @workspace_agent
+
       if @provider.is_a?(Provider) && !@provider.repository_access?(@env)
         return refused("model", "project conversation requires local inference or an authorized attended relay; use /ask for public text")
       end
 
+      @private_session = true
       @conversation ||= new_agent
       outcome = @conversation.run(line, scope: @root)
-      if outcome.reply.to_s.empty? && outcome.status == "INCONCLUSIVE" && @provider_from_env && public_compute.greeting?(line)
-        return public_reply(line)
-      end
       @io.puts(outcome.reply)
       @voice&.speak(outcome.reply)
       finish(outcome)
@@ -519,8 +551,84 @@ module Master
       # A project agent can already have performed writes. Do not reuse an
       # incomplete tool exchange or imply that repository changes were undone.
       @conversation = nil
+      @workspace_blocked = true if @workspace_agent
+      @workspace_agent = @workspace_root = nil
       Log.out("model", "conversation reset after interrupt; earlier writes and receipts retained", io: @io)
       raise
+    end
+
+    # Public compute is intentionally tool-free. Do not disclose explicit local
+    # paths or operation requests merely because no private lead is configured.
+    def private_request?(line)
+      line.match?(%r{(?:\A|[\s"'(])(?:~/|/(?:Users|home|tmp|private|var|etc|mnt|Volumes|root|usr|opt|sdcard|storage)/|[A-Za-z]:[\\/])}i) ||
+        line.match?(/\A\s*(?:please\s+)?(?:run|execute|cd|go to|work in)\b/i) ||
+        line.match?(/\A\s*(?:please\s+)?(?:edit|fix|repair|deploy|install|delete|remove|rename|move|read|open|inspect|list|check|review|search|write|create|update)\b.*(?:\b(?:local|repo(?:sitory)?|checkout|project|directory|folder|file|script|command|terminal|ruby|zsh|git|pub6|master|rails|openbsd|studio|biz)\b|\.[a-zA-Z0-9]{1,8}\b)/i) ||
+        line.start_with?("/work")
+    end
+
+    def workspace_request(line)
+      match = line.match(%r{\A(?:/work\s+|(?:go to|cd(?: into)?|work in)\s+)(?:"([^"]+)"|'([^']+)'|((?:~/|/)[^\s]+))\s+(?:and\s+)?(.+)\z}i)
+      return unless match
+
+      [match[1] || match[2] || match[3], match[4]]
+    end
+
+    def reset_conversation
+      @voice&.stop
+      @conversation = @workspace_agent = @workspace_root = nil
+      @private_session = @workspace_blocked = false
+      Log.out("master", "new conversation", io: @io)
+    end
+
+    def prepare_private_turn(line)
+      @private_session = true
+      return refused("model", "local task not sent to public compute; configure a private model") unless @provider_from_env
+      return refused("model", "local task not sent to public compute; MASTER_AUTO_INSTALL_MODELS=1 allows local models") unless
+        local_models? || confirm("prepare a local model for this private task")
+
+      outcome = prepare_terminal_lead do
+        @deferred_local = false
+        code = converse(line)
+        block_given? ? yield(code) : code
+      end
+      outcome.is_a?(Integer) ? outcome : finish(outcome)
+    end
+
+    def workspace_turn(directory, task)
+      # A refused switch must not leave a different workspace active.
+      @workspace_agent = @workspace_root = nil
+      @workspace_blocked = true
+      unless @provider.respond_to?(:local_repair?) && @provider.local_repair?(@env)
+        return refused("tool", "external directory work requires local inference; no public or attended relay access")
+      end
+
+      return refused("tool", "select an absolute directory") unless directory.start_with?("/", "~/")
+
+      root = File.realpath(File.expand_path(directory))
+      return refused("tool", "workspace must be a directory") unless File.directory?(root)
+      return refused("tool", "select a narrower directory") if root == "/" || root == File.realpath(Dir.home)
+      return refused("tool", "workspace not approved") unless confirm("allow local tools in #{root}")
+
+      # New tools and history for this explicit workspace. Never widen the
+      # repository tools or retain external file contents in its conversation.
+      # Relative receipt paths must never collide with the repository ledger.
+      workspace_id = Digest::SHA256.hexdigest(root)
+      ledger = Ledger.new(dir: File.join(state_dir, "workspaces", workspace_id))
+      tools = Tools.new(root: root, ledger:, confirm: method(:confirm), env: @env)
+      @workspace_agent = Agent.new(provider: @provider, tools:, ledger:)
+      @workspace_root = root
+      @workspace_blocked = false
+      @conversation = nil
+      continue_workspace("Work in the selected directory. #{task}")
+    rescue SystemCallError => error
+      refused("tool", "workspace unavailable: #{error.class}")
+    end
+
+    def continue_workspace(task)
+      outcome = @workspace_agent.run(task, scope: @workspace_root)
+      @io.puts(outcome.reply)
+      @voice&.speak(outcome.reply)
+      finish(outcome)
     end
 
     def public_compute
@@ -618,7 +726,16 @@ module Master
       routes = @public_compute&.routes.to_a.map { |route| "#{route.label}, public text" }
       routes << "public text; discovery on first request" if routes.empty? && @discovery_pending
       routes << "local model, prepared on first private request" if @deferred_local
-      return [%("model route" at master0 not configured)] if routes.empty?
+      if routes.empty?
+        # The line that says the model route is absent must also say how a
+        # route is obtained: a fresh machine is otherwise told only that the
+        # task was refused, with the remedy living in a help page the boot
+        # never showed.
+        return [
+          %("model route" at master0 not configured),
+          "set MASTER_MODEL=provider:model, or MASTER_AUTO_INSTALL_MODELS=1 to prepare a local lead",
+        ]
+      end
 
       routes.each_with_index.map { |route, index| "route#{index} at master0: #{route}" }
     end
@@ -640,7 +757,13 @@ module Master
     def shell_prompt
       parts = []
       parts << "#{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}!" if production?
-      parts.concat(context_prompt) unless compact_terminal?
+      if @workspace_root
+        parts << plain_terminal(home_relative(@workspace_root))
+      elsif @workspace_blocked
+        parts << "workspace-unavailable"
+      elsif !compact_terminal?
+        parts.concat(context_prompt)
+      end
       parts << paint(lane, lane == "public" ? 33 : nil)
       parts << paint(@last_failure, 31) if @last_failure
       parts << format("took %.1fs", @last_took) if @last_took && @last_took >= 2

@@ -11,6 +11,9 @@ class PresencesController < ApplicationController
   before_action :set_conversation
 
   def create
+    return head(:not_found) if @conversation.blocked_between?(Current.user) ||
+      @conversation.conversation_participants.requests.exists?(user_id: Current.user.id)
+
     if device_request?
       touched = with_owned_device do |type, id|
         ChannelPresence.touch_push_device!(

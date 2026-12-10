@@ -12,7 +12,9 @@ module Shared
 
     def from_master
       app = sso_app_name
-      payload = Shared::SsoToken.verify(params[:token].to_s, expected_app: app)
+      # Every host's Ruby application module is App; the configured app key
+      # names the actual token audience. Unknown keys must fail closed.
+      payload = Shared::SsoToken.verify(params[:token].to_s, expected_app: app) if Shared::SsoToken::APPS.include?(app)
       unless payload
         redirect_to(sso_failure_path, alert: t("shared.flash.sso_link_invalid"))
         return
@@ -34,7 +36,7 @@ module Shared
     private
 
     def sso_app_name
-      Rails.application.class.module_parent_name.to_s.downcase
+      Rails.configuration.x.legal_app_key.to_s
     end
 
     def sso_failure_path

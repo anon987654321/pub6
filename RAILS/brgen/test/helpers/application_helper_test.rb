@@ -19,6 +19,22 @@ class ApplicationHelperTest < ActionView::TestCase
     Current.reset if Current.respond_to?(:reset)
   end
 
+  test "shared post attribution does not restore an erased author's avatar" do
+    user = Struct.new(:display_name, :username, :avatar_url, :deleted_at, :deletion_scheduled_at)
+                 .new("Former member", "former", "/private-avatar.svg", Time.current, nil)
+    post = Struct.new(:user, :author_name, :author_avatar_url).new(user, "Former member", nil)
+
+    assert_equal t("chat.anon", default: "anon"), post_display_name(post)
+    assert_nil post_avatar_url(post)
+  end
+
+  test "a model's explicit nil avatar is never replaced by a personal avatar" do
+    user = Struct.new(:avatar_url).new("/personal-avatar.svg")
+    post = Struct.new(:user, :author_avatar_url).new(user, nil)
+
+    assert_nil post_avatar_url(post)
+  end
+
   test "activity_event_href links to post path" do
     user = User.strict_loading(false).create!(
       email_address: "activity-#{SecureRandom.hex(4)}@example.com",

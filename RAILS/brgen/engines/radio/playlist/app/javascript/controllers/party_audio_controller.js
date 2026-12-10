@@ -47,7 +47,12 @@ export default class extends Controller {
     const audio = this.audioTarget
     const src = element.dataset.src
     if (this.hostValue) {
-      if (src && audio.dataset.src !== src) {
+      if (!src) {
+        audio.pause()
+        this.advancing = false
+        return
+      }
+      if (audio.dataset.src !== src) {
         this.#load(src, Number(element.dataset.position) || 0)
         // The broadcast that follows the host's own track change: keep playing.
         if (this.advancing) this.#play()

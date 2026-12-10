@@ -65,9 +65,8 @@ class ApplicationController < ActionController::Base
   # Once a session, an account that may not post yet is told so before it
   # writes something, rather than at submit by require_verified_email.
   def verify_email_banner?
-    user = Current.user
-    return false if user.nil? || user.guest? || session[:verify_email_banner_shown]
-    return false if user.email_verified? || verified_bankid_identity?(user)
+    return false if session[:verify_email_banner_shown]
+    return false unless email_verification_required?(Current.user)
 
     session[:verify_email_banner_shown] = true
   end
@@ -102,16 +101,15 @@ class ApplicationController < ActionController::Base
     # The page says which language it is in: the chosen one when there is one.
     Current.locale = account_locale.to_s if account_locale
 
-    # Wire ActsAsTenant if the gem is in use (for row-level city scoping on models)
-    if defined?(ActsAsTenant)
-      # result.city_record is already `City.find_by(domain: entry.domain)` —
-      # DomainRegistry.resolve runs exactly that. The second `City.find_by` that
-      # stood here was the same query again, reachable only when the first had
-      # just returned nil, so it could never return a record. It only ever cost
-      # a round trip per request.
-      ActsAsTenant.current_tenant = result.city_record if result.city_record
+    # A recognized host without its city row is unavailable, not global.
+    # Clear any previous tenant before refusing the request.
+    ActsAsTenant.current_tenant = result.city_record
+    unless result.city_record
+      Rails.logger.warn("brgen: city context unavailable for #{result.entry.domain}")
+      head :service_unavailable
     end
   rescue Brgen::DomainRegistry::UnknownHost, Brgen::DomainRegistry::UnknownSubdomain
+    ActsAsTenant.current_tenant = nil
     # The app's styled 404, not two words of text/plain. An unknown host is a
     # typo or a stale link far more often than an attack.
     render_http_error(:not_found, "unknown_host")

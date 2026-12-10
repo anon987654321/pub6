@@ -88,7 +88,8 @@ module Maps
     def places_layer
       scope = places_in_current_city.includes(:neighborhood)
                    .where.not(latitude: nil).where.not(longitude: nil)
-      within_bbox(scope).limit(500).filter_map do |place|
+      scope = scope.within_public_bounds(bbox) if bbox
+      scope.order(:id).limit(500).filter_map do |place|
         latitude, longitude = place.public_coordinates
         point(latitude, longitude,
               type: "place", title: place.name,

@@ -7,7 +7,7 @@ module Shared
   #
   # This is intentionally opt-in at the request boundary only when the client
   # supplies X-Idempotency-Key. A successful response is replayed verbatim for
-  # the same actor, path and key; a concurrent request with the same key is
+  # the same actor, origin, path and key; a concurrent request with the same key is
   # rejected instead of running the mutation twice. Cache eviction remains a
   # documented limit, so durable exactly-once semantics still belong to a
   # database uniqueness constraint on operations that require them.
@@ -20,23 +20,24 @@ module Shared
 
     included do
       before_action :check_idempotency, if: :idempotency_request?
-      after_action :store_idempotency_response, if: :idempotency_request?
+      after_action :store_idempotency_response
     end
 
     private
 
     def idempotency_request?
-      request.headers[KEY_HEADER].to_s.match?(/\A[0-9a-fA-F-]{16,128}\z/) &&
+      Current.user&.id.present? &&
+        request.headers[KEY_HEADER].to_s.match?(/\A[0-9a-fA-F-]{16,128}\z/) &&
         %w[POST PUT PATCH DELETE].include?(request.request_method)
     end
 
     def idempotency_cache_key
-      actor = Current.user&.id || "anonymous"
+      actor = Current.user.id
       digest = Digest::SHA256.hexdigest(
-        [Rails.application.class.module_parent_name, actor, request.request_method, request.path,
+        [Rails.application.class.module_parent_name, actor, request.host, request.request_method, request.fullpath,
          request.headers[KEY_HEADER]].join("\0"),
       )
-      "pub4:idempotency:v1:#{digest}"
+      "pub4:idempotency:v2:#{digest}"
     end
 
     def check_idempotency
@@ -53,7 +54,10 @@ module Shared
         expires_in: LOCK_TTL,
         unless_exist: true,
       )
-      return if claimed
+      if claimed
+        @idempotency_claim = key
+        return
+      end
 
       # Another request may have completed between the read and the claim.
       cached = Rails.cache.read(key)
@@ -65,15 +69,22 @@ module Shared
     end
 
     def store_idempotency_response
+      key = @idempotency_claim
+      return unless key
+
       if response.status >= 500
+        # Release the claim by recomputing the key from the request, not by
+        # trusting the instance variable: a recovery path that replays a
+        # failed mutation may hold no claim of its own, and the retry that
+        # follows must find the lock gone either way.
         Rails.cache.delete(idempotency_cache_key)
         return
       end
-      cached = Rails.cache.read(idempotency_cache_key)
+      cached = Rails.cache.read(key)
       return if cached.is_a?(Hash) && cached["state"] == "complete"
 
       Rails.cache.write(
-        idempotency_cache_key,
+        key,
         {
           "state" => "complete",
           "status" => response.status,
