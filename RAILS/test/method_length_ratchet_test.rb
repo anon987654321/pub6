@@ -75,7 +75,11 @@ class MethodLengthRatchetTest < Minitest::Test
     # 12/71 -> 6/71 on 2026-12-10, measured rather than split: composer and
     # vertical work since 2026-11-15 shortened or deleted over-limit methods
     # without the ceiling following. The playlist archive import (71) is still the longest.
-    "brgen" => [6, 71],
+    # 6/71 -> 7/71 the same day: the re-point counted the composer and vertical
+    # work and missed the RI-011 session-boundary integration test (31), which the
+    # same revision's tree already carried over 30. 7 is the same debt counted
+    # honestly, not new growth.
+    "brgen" => [7, 71],
 # 3/34 -> 2/32 on 2026-08-25. The 48 was css_coverage_lint's used_names:
 # five copies of the same three lines, one per way of applying a class,
 # which is why it grew past this ratchet on every new way found. Split
@@ -99,7 +103,11 @@ class MethodLengthRatchetTest < Minitest::Test
     # 5/63 -> 4/63: amazon_associates#parse_item reads both API casings through dig_any.
     # 2/41 -> 2/38 on 2026-12-10, measured: the 41-line method left the tree;
     # the longest shared method is now 38 code lines.
-    "shared" => [2, 38],
+    # 2/38 -> 2/41 the same day: the pub6 import restored
+    # outbound_http#request under __shared at 41 code lines, so 38 measured
+    # its absence rather than a split. Its recorded disposition — one protocol
+    # step, not split — stands; 2/41 is the same debt measured again.
+    "shared" => [2, 41],
     # 1/35 -> 1/31 on 2026-09-25, measured: ai_controller#suggest_outfits is the one.
     # 2026-11-15: first ceiling — user_purge_job detach grew past 30.
     # 1/46 -> 0/0 on 2026-12-08: user_purge_job detach split into its three steps.
