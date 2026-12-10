@@ -144,6 +144,8 @@ module Master
 
     def describe(receipt, section)
       data = evidence(receipt)
+      # The recorded target is the lead for ordinary council exchanges.
+      data["model"] ||= receipt.target if %w[council council_stage].include?(receipt.tool) && data["synthesis"].is_a?(Hash)
       # Candidate source replacements are implementation bytes, not deliberation.
       # The original private receipt retains those bytes and the source digests.
       data.delete("selected_edits")
@@ -176,7 +178,7 @@ module Master
       end
       dialogue_proposals(data, add)
       dialogue_critiques(data, add)
-      dialogue_synthesis(data, add)
+      dialogue_synthesis(data, events)
       dialogue_votes(data, add)
       dialogue_ballots(data, add)
       dialogue_views(data, events, add)
@@ -186,10 +188,18 @@ module Master
     end
 
     def dialogue_proposals(data, add)
-      data.fetch("candidates", {}).each do |id, candidate|
+      candidates = data.fetch("candidates", {})
+      candidates.each do |id, candidate|
         next unless candidate.is_a?(Hash) && candidate["proposal"].is_a?(String)
 
         add.call("proposal", candidate["role"], id, candidate["proposal"])
+      end
+      return unless candidates.empty?
+
+      data.fetch("proposals", {}).each do |role, proposals|
+        Array(proposals).each do |proposal|
+          add.call("proposal", role, nil, proposal) if proposal.is_a?(String)
+        end
       end
     end
 
@@ -201,10 +211,11 @@ module Master
       end
     end
 
-    def dialogue_synthesis(data, add)
+    def dialogue_synthesis(data, events)
       return unless data["synthesis"].is_a?(Hash)
 
-      add.call("synthesis submitted", nil, data["basis"], data["synthesis"])
+      events << { stage: "synthesis submitted", specialist: nil, model: data["model"],
+                  subject: data["basis"], content: data["synthesis"] }
     end
 
     def dialogue_votes(data, add)

@@ -78,6 +78,31 @@ class TestCouncilReport < Minitest::Test
     assert_equal "REJECT", events.last.dig("content", "decision")
   end
 
+  def test_legacy_proposals_and_synthesis_replay_with_recorded_speakers
+    first = @session.record(tool: "council", target: "local:lead", ok: true,
+      output: JSON.generate(specialists: { design: "local:a" },
+        proposals: { design: ["Remove a panel", "Reuse one control"] }))
+    @session.record(tool: "council", target: "local:lead", ok: true,
+      output: JSON.generate(basis: first.id, synthesis: { proposal: "Reuse the remaining control" }))
+    code, result = run_report("last", "dialogue", "--session")
+    assert_equal 0, code
+    proposals, synthesis = result.fetch("reviews").map { |row| row.dig("judgment", "events") }
+    assert_equal ["Remove a panel", "Reuse one control"], proposals.map { |event| event.fetch("content") }
+    assert_equal ["local:a", "local:a"], proposals.map { |event| event.fetch("model") }
+    assert_equal "local:lead", synthesis.first.fetch("model")
+    assert_equal first.id, synthesis.first.fetch("subject")
+  end
+
+  def test_dialogue_does_not_duplicate_indexed_proposals
+    @session.record(tool: "council", target: "lead", ok: true,
+      output: JSON.generate(proposals: { design: ["Keep one control"] },
+        candidates: { c1: { role: "design", proposal: "Keep one control" } }))
+    _, result = run_report("last", "dialogue", "--session")
+    events = result.fetch("reviews").first.dig("judgment", "events")
+    assert_equal 1, events.size
+    assert_equal "c1", events.first.fetch("subject")
+  end
+
   def test_text_dialogue_preserves_recorded_content_and_escapes_controls
     proposal = "Keep one control\n\e[31m"
     @session.record(tool: "council", target: "lead", ok: false,
