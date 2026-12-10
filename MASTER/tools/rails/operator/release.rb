@@ -142,10 +142,18 @@ module Deploy
       Integer(text.to_s[/(\d+) used/, 1] || raise(Failure, "unreadable swap: #{text.inspect}"))
     end
 
-    # Pure: quiet means every average under its ceiling and swap not growing.
-    def self.quiet?(first, second)
-      ADMIT.all? { |key, ceiling| second[:load][key] < ceiling } && second[:swap] <= first[:swap]
+    # One admission decision and its exact reasons; reporting must not relax it.
+    def self.pressure(first, second)
+      reasons = ADMIT.filter_map do |key, ceiling|
+        value = second.fetch(:load).fetch(key)
+        "#{key}-minute load #{value} >= #{ceiling}" if value >= ceiling
+      end
+      growth = second.fetch(:swap) - first.fetch(:swap)
+      reasons << "swap growing by #{growth} KB" if growth.positive?
+      reasons
     end
+
+    def self.quiet?(first, second) = pressure(first, second).empty?
 
     private
 
@@ -317,12 +325,17 @@ module Deploy
         first = sample
         @sleep.call(SAMPLE_GAP)
         second = sample
-        if self.class.quiet?(first, second)
+        reasons = self.class.pressure(first, second)
+        if reasons.empty?
           log "admission0: load #{second[:load].values.join(' ')}, swap #{second[:swap]} KB steady"
           return
         end
+        remaining = [(deadline - @clock.call).ceil, 0].max
         log "admission0: waiting, load #{second[:load].values.join(' ')}, swap #{first[:swap]} -> #{second[:swap]} KB"
-        raise Failure, "vm23 stayed busy for #{ADMISSION_WAIT / 60} minutes; nothing changed" if @clock.call > deadline
+        log "admission0: #{reasons.join('; ')}; #{remaining}s remaining"
+        if remaining.zero?
+          raise Failure, "vm23 stayed busy for #{ADMISSION_WAIT / 60} minutes; pending stage not started; earlier preparation retained"
+        end
       end
     end
 

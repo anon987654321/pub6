@@ -1136,6 +1136,15 @@ class TestRailsRelease < Minitest::Test
     refute Deploy::RailsRelease.quiet?(idle, idle.merge(load: { one: 1.2, five: 0.4, fifteen: 0.5 }))
   end
 
+  def test_admission_reports_all_active_pressure_gates
+    before = { load: { one: 1.27, five: 1.33, fifteen: 1.17 }, swap: 803_272 }
+    after = { load: { one: 0.83, five: 1.21, fifteen: 1.13 }, swap: 803_148 }
+    assert_equal ["five-minute load 1.21 >= 1.0", "fifteen-minute load 1.13 >= 1.0"],
+                 Deploy::RailsRelease.pressure(before, after)
+    assert_equal ["one-minute load 1.0 >= 1.0", "swap growing by 1 KB"],
+                 Deploy::RailsRelease.pressure(before, { load: { one: 1.0, five: 0.9, fifteen: 0.9 }, swap: 803_273 })
+  end
+
   def test_a_held_lock_changes_nothing
     fake = host(LOCK => ["mkdir: File exists", false])
     error, = release(fake)
