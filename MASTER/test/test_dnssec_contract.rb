@@ -37,6 +37,36 @@ class DnssecContractTest < Minitest::Test
     assert_empty hosts.select { |host| excluded.any? { |domain| host.delete_suffix(":443") == domain || host.delete_suffix(":443").end_with?(".#{domain}") } }
   end
 
+  def test_temporary_unsigned_policy_requires_independent_ds_absence
+    empty = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    authority = ->(*) { { code: "NOERROR", aa: true, answers: [] } }
+    assert_equal ["brgen.no"], StaticDns.deployment_unsigned_domains(root: ROOT, domains: %w[brgen.no retired.no], recursive: empty, authority: authority)
+    assert_empty StaticDns.deployment_unsigned_domains(root: ROOT, domains: ["brgen.no"], recursive: empty, authority: ->(*) { { code: "SERVFAIL", aa: false, answers: [] } })
+    existing = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] } }
+    assert_empty StaticDns.deployment_unsigned_domains(root: ROOT, domains: ["brgen.no"], recursive: existing, authority: authority)
+  end
+
+  def test_unsigned_admission_does_not_bypass_resolution_or_wrong_addresses
+    domain = "brgen.no"
+    ip = StaticDns.nameserver(root: ROOT)
+    query = lambda do |_, _, type|
+      records = { "SOA" => [6, ["ns.brgen.no. hostmaster.brgen.no. 42 3600 600 86400 3600"]],
+                  "NS" => [2, %w[ns.brgen.no. ns.hyp.net.]], "DNSKEY" => [48, ["257 3 13 YQ=="]],
+                  "DS" => [43, []], "A" => [1, [ip]], "AAAA" => [28, []] }
+      code, values = records.fetch(type)
+      { "Status" => 0, "AD" => false, "Answer" => values.map { |value| { "type" => code, "data" => value } } }
+    end
+    assert_empty StaticDns.public_errors(root: ROOT, domains: [domain], query: query, unsigned: [domain])
+    refute_empty StaticDns.public_errors(root: ROOT, domains: [domain], query: query)
+    assert_empty StaticDns.address_errors(["ai.brgen.no"], root: ROOT, query: query, unsigned: [domain])
+    refute_empty StaticDns.address_errors(["ai.brgen.no"], root: ROOT, query: query)
+    unavailable = ->(endpoint, host, type) { type == "SOA" ? { "Status" => 2 } : query.call(endpoint, host, type) }
+    refute_empty StaticDns.public_errors(root: ROOT, domains: [domain], query: unavailable, unsigned: [domain])
+    wrong = ->(endpoint, host, type) { type == "A" ? { "Status" => 0, "AD" => false, "Answer" => [{ "type" => 1, "data" => "192.0.2.9" }] } : query.call(endpoint, host, type) }
+    refute_empty StaticDns.address_errors([domain], root: ROOT, query: wrong, unsigned: [domain])
+    refute_empty StaticDns.address_errors(["notbrgen.no"], root: ROOT, query: query, unsigned: [domain])
+  end
+
   def test_public_verification_requires_ad_and_ds_at_both_resolvers
     query = lambda do |endpoint, domain, type|
       data = { "SOA" => [6, ["ns.brgen.no. hostmaster.example. 1 2 3 4 5"]],
