@@ -113,19 +113,44 @@ class DnssecContractTest < Minitest::Test
     assert_raises(IOError) { StaticDns.initial_ds_candidates(domain, **args.merge(query: ->(*) { raise IOError, "secondary unavailable" })) }
   end
 
-  def test_norid_delegation_is_independent_of_dnssec_and_limited_to_no
+  def test_registry_delegation_and_primary_glue_are_independent_of_dnssec
+    ip = StaticDns.nameserver(root: ROOT)
     calls = []
     query = lambda do |server, domain|
       calls << [server, domain]
-      domain == "oshlo.no" ? %w[ns1.hyp.net ns2.hyp.net] : %w[ns.brgen.no ns.hyp.net]
+      names = domain == "oshlo.no" ? %w[ns1.hyp.net ns2.hyp.net] : %w[ns.brgen.no ns.hyp.net]
+      { names: names, glue: { "A" => [ip], "AAAA" => [] } }
     end
-    findings = StaticDns.norid_delegation_errors(root: ROOT, domains: %w[brgen.no oshlo.no amber.nu], query: query)
-    assert_equal 4, calls.size
-    assert_equal %w[194.146.106.6 128.39.8.40], calls.map(&:first).uniq
+    findings = StaticDns.registry_delegation_errors(root: ROOT, domains: %w[brgen.no oshlo.no amber.nu], query: query)
+    assert_equal 6, calls.size
     assert_equal 2, findings.size
     assert findings.all? { |line| line.start_with?("oshlo.no:") && line.include?("ns1.hyp.net") }
-    assert_empty StaticDns.norid_delegation_errors(root: ROOT, domains: ["brgen.no"], query: query)
-    assert_equal 2, StaticDns.norid_delegation_errors(root: ROOT, domains: ["brgen.no"], query: ->(*) { raise IOError, "timeout" }).size
+    assert_empty StaticDns.registry_delegation_errors(root: ROOT, domains: ["brgen.no"], query: query)
+    stale = ->(*) { { names: %w[ns.brgen.no ns.hyp.net], glue: { "A" => ["192.0.2.9"], "AAAA" => [] } } }
+    assert_equal 2, StaticDns.registry_delegation_errors(root: ROOT, domains: ["brgen.no"], query: stale).size
+    assert_equal 2, StaticDns.registry_delegation_errors(root: ROOT, domains: ["brgen.no"], query: ->(*) { raise IOError, "timeout" }).size
+  end
+
+  def test_parent_referral_parser_ignores_unrelated_additional_records
+    data = <<~DNS
+      brgen.no. 3600 IN NS ns.hyp.net.
+      brgen.no. 3600 IN NS NS.BRGEN.NO.
+      ns.brgen.no. 3600 IN A 192.0.2.1
+      ns.hyp.net. 3600 IN A 192.0.2.2
+      ns.brgen.no. 3600 IN AAAA 2001:db8::1
+    DNS
+    referral = StaticDns.parse_parent_referral(data, "brgen.no")
+    assert_equal %w[ns.brgen.no ns.hyp.net], referral.fetch(:names)
+    assert_equal({ "A" => ["192.0.2.1"], "AAAA" => ["2001:db8::1"] }, referral.fetch(:glue))
+    assert_raises(IOError) { StaticDns.parse_parent_referral("", "brgen.no") }
+  end
+
+  def test_primary_glue_must_match_at_both_authorities
+    ip = StaticDns.nameserver(root: ROOT)
+    query = ->(server, name, type) { type == "A" ? [ip] : [] }
+    assert_empty StaticDns.primary_glue_errors(root: ROOT, query: query)
+    stale = ->(server, name, type) { type == "A" ? [server == "ns.hyp.net" ? "192.0.2.9" : ip] : [] }
+    assert_equal 1, StaticDns.primary_glue_errors(root: ROOT, query: stale).size
   end
 
   def test_unsigned_replicas_are_not_reported_as_replication_failures
