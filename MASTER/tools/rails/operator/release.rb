@@ -729,6 +729,7 @@ module Deploy
     # Firewall, SSH, privilege, authoritative DNS and cron remain separately guarded.
     WEB_CONFIG = { "/etc/httpd.conf" => "httpd", "/etc/relayd.conf" => "relayd" }.freeze
     ACME_CONFIG = "/etc/acme-client.conf"
+    HTTP_CONFIG = "/etc/httpd.conf"
     NSD_CONFIG = "/var/nsd/etc/nsd.conf"
     DNS_SIGNER = "/usr/local/bin/nsd-resign"
     def mirror_entries(scope)
@@ -752,6 +753,7 @@ module Deploy
 
       scope = case @name
               when "acme" then "OPENBSD/mirror#{ACME_CONFIG}"
+              when "httpd" then "OPENBSD/mirror#{HTTP_CONFIG}"
               when "dns" then "OPENBSD/mirror/var/nsd/zones/master"
               when "dns-topology" then "OPENBSD/mirror#{NSD_CONFIG}"
               else "OPENBSD/mirror"
@@ -993,11 +995,23 @@ module Deploy
       # The registrar is outside the host transaction. Show only DS values
       # independently confirmed by both authorities, never publish them here.
       verify_public_domains!
+      prepare_http_challenge_config!
       # Always reconcile certificate material on manual redeploy. A prior
       # run may have issued the last certificate but stopped before its links.
       # The issuer requests only missing chains and never restarts relayd.
       log "redeploy0: reconciling certificate material"
       issue_certificates!
+      assert_revision!
+    end
+
+    # The wildcard HTTP-01 endpoint and redirects can be admitted independently
+    # of TLS. Use the ordinary mirror transaction and external HTTP checks.
+    def prepare_http_challenge_config!
+      expected = Digest::SHA256.hexdigest(pinned_mirror_bytes(HTTP_CONFIG))
+      return if mirror_hashes([HTTP_CONFIG]) == { HTTP_CONFIG => expected }
+
+      log "redeploy0: admitting HTTP-01 configuration"
+      with_release_scope("httpd") { release_mirror! }
       assert_revision!
     end
 
@@ -1429,9 +1443,8 @@ module Deploy
 
       locked do
         verify_dns_topology!
-        httpd = "/etc/httpd.conf"
-        expected = Digest::SHA256.hexdigest(pinned_mirror_bytes(httpd))
-        raise Failure, "HTTP-01 configuration differs from main" unless mirror_hashes([httpd]) == { httpd => expected }
+        expected = Digest::SHA256.hexdigest(pinned_mirror_bytes(HTTP_CONFIG))
+        raise Failure, "HTTP-01 configuration differs from main" unless mirror_hashes([HTTP_CONFIG]) == { HTTP_CONFIG => expected }
 
         root_script("/usr/sbin/rcctl check httpd")
         handles = StaticDns.certificates(root: @root)
