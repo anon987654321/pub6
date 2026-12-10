@@ -8,8 +8,8 @@ vendored Stimulus components. Apps load it by local path.
 
 The design values do not start here. They are declared in `MASTER/data/tokens.yml`,
 and the `design_tokens.yml` beside this README is a file generated from it by
-`ruby MASTER/tools/design_tokens.rb sync_dialect_tokens`. Edit the source and regenerate, and
-never hand-edit the projection. Run `ruby MASTER/tools/design_tokens.rb --check`
+`ruby MASTER/tools/design_tokens.rb sync_dialect_tokens`. Edit the source and regenerate; never
+hand-edit the projection. Run `ruby MASTER/tools/design_tokens.rb --check`
 from the repository root to check the Rails YAML and dialect values without
 writing. The legacy face stylesheet generator does not describe pub6's new
 face; verify that surface independently. The restored token source retains

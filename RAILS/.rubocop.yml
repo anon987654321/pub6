@@ -1,18 +1,18 @@
 # Omakase Ruby styling for Rails
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
-# Match the minimum Ruby supported by the active Rails Gemfiles, not the
-# interpreter that generated a particular lockfile. The stack contract test
-# checks this projection of apps.yml.
+# Keep the lint target at or below the Ruby recorded in the app lockfiles; the
+# stack contract test enforces that bound. apps.yml deliberately pins no Ruby.
 AllCops:
   TargetRubyVersion: 3.4
 
-# Large apps exceed omakase Metrics thresholds; check style without blocking deploy CI.
+# Large apps exceed omakase Metrics thresholds, so the Metrics department is
+# disabled and cannot fail CI. Other cops still run.
 Metrics:
   Enabled: false
 
-# Trailing commas stabilize diffs in multiline collections. Override Omakase's
-# consistent_bracketing preference so autocorrect and pre-commit checks agree.
+# Trailing commas stabilize diffs in multiline collections. Setting the style
+# here keeps autocorrect independent of Omakase's default.
 Style/TrailingCommaInArguments:
   EnforcedStyleForMultiline: comma
 Style/TrailingCommaInArrayLiteral:

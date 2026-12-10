@@ -105,16 +105,16 @@ shared engine's views as well as each app's and names them explicitly.
 
 Media work goes through the restored contract in `MASTER/contracts/studio.rb`.
 It delegates to STUDIO's entrypoints using MASTER's bounded process runner.
-Rails loads the authenticated legacy MASTER client at startup; it retains
-the separate ingress protocol and does not fall back to the browser's
-shared session. The new MASTER web runtime does not yet serve that ingress;
-conversation integration remains unavailable until a session-isolated
-service is restored and tested. STUDIO owns
-postpro, replicate and dilla, and Rails does not load their classes. Provider
-tokens belong in the app's env file on the box and never in credentials or source.
-All three apps compile the same service worker from the engine's `pwa` directory,
-and the styled error pages in the engine's `public` directory are copied into each
-app at deploy.
+Rails loads the authenticated legacy MASTER client at startup; the client
+retains the separate ingress protocol and does not fall back to the
+browser's shared session. The new MASTER web runtime does not yet serve
+that ingress; conversation integration remains unavailable until a
+session-isolated service is restored and tested. STUDIO owns postpro,
+replicate and dilla, and Rails does not load their classes. Provider
+tokens belong in the app's env file on the box and never in credentials or
+source. All three apps compile the same service worker from the engine's `pwa`
+directory, and the styled error pages in the engine's `public` directory are
+copied into each app at deploy.
 
 ## Outbound network boundary
 
@@ -234,6 +234,6 @@ must be verified against real vm23 response headers.
 
 ## Optional integrations
 
-RAILS-side parks. MASTER's plugin loader does not scan this tree, so nothing
-here is loaded. Reviving a park takes a git mv back and re-wiring each
+Each park is RAILS-side. MASTER's plugin loader does not scan this tree, so
+nothing here is loaded. Reviving a park takes a git mv back and rewires each
 consumer that called it.
