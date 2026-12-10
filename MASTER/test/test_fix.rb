@@ -548,6 +548,19 @@ class TestFix < Minitest::Test
     assert_raises(Master::Fix::ScopeError) { Master::Fix.mission_scopes(@dir, ["a.rb"]) }
   end
 
+  def test_resumed_inventory_must_match_requested_tree_and_paths
+    product_tree_fixture
+    assert_raises(Master::Fix::ScopeError) do
+      Master::Fix.validate_mission_scope!(@dir, ["RAILS"], ["STUDIO/unit.rb"])
+    end
+    assert_raises(Master::Fix::ScopeError) do
+      Master::Fix.validate_mission_scope!(@dir, ["MASTER/unit.rb"], ["MASTER/constitution.yml"])
+    end
+    Master::Fix.validate_mission_scope!(@dir, ["RAILS"], ["RAILS/unit.rb"])
+    assert_equal "RAILS", fix.send(:discovery_root, ["RAILS/unit.rb"])
+    assert_equal "STUDIO", fix.send(:discovery_root, ["STUDIO/unit.rb"])
+  end
+
   def test_bare_product_fix_ignores_other_tree_changes
     product_tree_fixture
     File.write(File.join(@dir, "RAILS/unit.rb"), "x = 2\n")
