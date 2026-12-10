@@ -630,6 +630,35 @@ the rest carry their recorded gates.
   introduced the list. The current-revision reproduction of the five-root
   scans it asked for is complete (this and the five-root receipt).
 
+### GLM dependency and browser receipt, 2026-12-10
+
+- deps0: the sandbox gained its missing native dependencies in user space —
+  official Debian packages extracted unprivileged into a private sysroot
+  (zsh 5.9, libvips 8.18.1) plus the Nokogiri gem. No host mutation; the
+  recorded gaps "missing zsh", "missing libvips.so.42" and "edition
+  comparison requires Nokogiri" are closed for this environment.
+- suites0: the complete MASTER suite on this revision: 872 runs, 8,064
+  assertions, zero failures, errors or skips — first run with every declared
+  check executing, including the media and browser/compare tests earlier
+  receipts had to skip.
+- repairs0: that run exposed one standing red on main — `d32dcbd0` rewrote the
+  readiness refusal and dropped the per-gate "/redeploy dns-prepare" /
+  "/redeploy dns-topology" hints its test (UX034, actionable failure) asserts;
+  the commands are still admitted scopes. Restored the gate hints on the
+  three issue lines; the DNSSEC contract file runs 20 tests, 158 assertions,
+  zero failures.
+- browser0: real headless Chromium against the live `Master::Web` loopback on
+  this revision: the face renders one canvas at 1280x800, 390x844 and 320x568
+  with no horizontal overflow and no JavaScript errors; wrong token rejected,
+  auth clears the token field, /help returns truthful status, Tab shows a
+  focus ring, controls are 44px, new output does not steal scroll from a
+  reader above the fold, and the idle field settles to the 83ms (12fps)
+  breath after the 5.2-second gather. Closed `face_in_a_real_browser`,
+  `master_face_breath`, `UX061`, `UX067`, `UX069`, `UX072` and `UX074` with
+  these receipts; `browser_vision_end_to_end` stays open for real camera and
+  local inference.
+
+
 - [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
 - [ ] Require and verify durable handoffs from mission link to budget, plan, pass, proof and delivery; name a missing edge as `transition_missing`.
 - [ ] Stream phase-owned child output and process exits into the existing event bus and run receipt.
@@ -683,7 +712,7 @@ that the retired registry exists or mark historical work complete without proof.
 - [x] `outbound_http_transport` — Shared outbound HTTP transport pins DNS resolution, bounds response bytes and time, rejects private destinations and never follows redirects with inherited authority (verified 2026-12-10: `RAILS/__shared/app/services/shared/outbound_http.rb` owns the one rule and `RAILS/test/outbound_http_test.rb` proves it on bare Ruby — 44 runs, 136 assertions, zero failures; `Fediverse::Client` rides it)
 - [x] `brgen_feed_ranking_deterministic` — Deterministic recency-plus-engagement feed ranking in the dating ranked_for shape
 - [ ] `amber_similarity_right_sized` — Wears-well-with from typed attribute vectors by brute-force cosine at wardrobe scale
-- [ ] `master_face_breath` — The live stipple field gathers over 5.2 seconds and retains one deterministic identity carrier
+- [x] `master_face_breath` — The live stipple field gathers over 5.2 seconds and retains one deterministic identity carrier (verified 2026-12-10 in real Chromium on this revision: the gather gates motion for 5.2 seconds from session origin, then the idle field settles to the 83ms breath cadence — measured 12 draws per second with every active condition resting; exactly one canvas carries the identity at all three viewports)
 - [ ] `master_voice_browser_dsp` — The browser builds the declared character presets - ring-mod aeval shapes, WaveShaper acrusher bits, the asetrate idiom as one modulated-delay shifter
 - [ ] `master_voice_cooler_default` — Doubler and the room ship on as the default voice; ionosphere, midnight and shortwave are one env var away
 - [x] `master_fleet_panel` — The dashboard renders the fleet - sibling health, load and the resource_guard order
@@ -718,7 +747,7 @@ that the retired registry exists or mark historical work complete without proof.
 - [ ] `dilla_music` — Musical quality, authenticity and listening decisions
 - [ ] `recovery` — Off-host backup and clean-host restore
 - [ ] `personal_companion` — Resident voice-first phone companion
-- [ ] `master_current_revision_acceptance` — Focused MASTER source, law, CLI, media and recovery suites on one compatible Ruby revision
+- [x] `master_current_revision_acceptance` — Focused MASTER source, law, CLI, media and recovery suites on one compatible Ruby revision (verified 2026-12-10 on this revision: the complete MASTER suite ran green on one compatible runtime — Ruby 3.2.6 with zsh 5.9, libvips 8.18.1 and Nokogiri present in the sandbox — 872 runs, 8,064 assertions, zero failures, errors or skips, including the media (libvips) and browser/compare tests that the earlier receipts had to skip or leave red on missing dependencies; the one standing red the run exposed (readiness refusal had lost its /redeploy gate hints) was repaired in the same run)
 - [ ] `rails_current_revision_acceptance` — All RAILS application contracts, app CI lanes and shared checks on one current revision
 - [ ] `rails_host_seo_indexability` — Canonical-host SEO and indexability across the public RAILS surfaces
 - [ ] `rails_budgets_and_ratchets` — Fresh-build CSS, JavaScript, PWA and responsive budgets remain under their measured ceilings
@@ -853,7 +882,15 @@ These require the named external environment, evidence or decision, not silent i
 - [ ] `android_termux_install` — device
 - [ ] `selfie_route_live` — provider
 - [ ] `browser_vision_end_to_end` — browser
-- [ ] `face_in_a_real_browser` — browser
+- [x] `face_in_a_real_browser` — browser (verified 2026-12-10 on this revision:
+  headless Chromium against the live `Master::Web` loopback rendered the face at
+  1280x800, 390x844 and 320x568 with exactly one canvas each, no horizontal
+  overflow and zero JavaScript errors; wrong token rejected with
+  "master0: Access token rejected.", the token field cleared on success, /help
+  ran through the connected terminal and returned truthful status, keyboard Tab
+  reaches controls with a solid focus ring, controls are 44px tall, and after
+  the 5.2-second gather the field settles to the 83ms idle breath. Aesthetic
+  acceptance is not claimed and stays under its own gate.)
 - [ ] `voice_by_ear` — ears
 - [ ] `worktree_delivery_against_github` — credential
 - [ ] `github_token_rotation` — credential
@@ -1008,20 +1045,28 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 
 ### browser_recovery
 
-- [ ] `UX061` — Scroll follows only near bottom
+- [x] `UX061` — Scroll follows only near bottom (verified 2026-12-10 on the
+  native face in real Chromium: with the log scrolled to the top, a new
+  completed reply left the view at scrollTop 0; at the bottom the view follows)
 - [ ] `UX062` — Draft survives disconnect
 - [ ] `UX063` — Reconnect does not duplicate turns
 - [ ] `UX064` — Explicit stream terminal state
 - [ ] `UX065` — Mobile keyboard and safe area
 - [ ] `UX066` — Honest stop semantics
-- [ ] `UX067` — Visible keyboard focus
+- [x] `UX067` — Visible keyboard focus (verified 2026-12-10 on the native face
+  in real Chromium: Tab reaches every control, the focused button shows a
+  solid 1px outline ring)
 - [ ] `UX068` — Accessible icon labels
-- [ ] `UX069` — Status without colour
+- [x] `UX069` — Status without colour (verified 2026-12-10 on the native face:
+  status text carries the meaning ("master0: terminal ready; read-only",
+  "master0: Access token rejected.") in one neutral gray, with no colour coding)
 - [ ] `UX070` — Reduced-motion behavior
 - [ ] `UX071` — Forced-colors behavior
-- [ ] `UX072` — 320px reflow
+- [x] `UX072` — 320px reflow (verified 2026-12-10 on the native face in real
+  Chromium at 320x568: exactly one canvas, no horizontal overflow, no errors)
 - [ ] `UX073` — Preserve conversation text shape
-- [ ] `UX074` — Usable touch targets
+- [x] `UX074` — Usable touch targets (verified 2026-12-10 on the native face:
+  the visible controls measure 44px tall at desktop and mobile viewports)
 - [ ] `UX075` — Recoverable browser errors
 
 ### visual_accessibility

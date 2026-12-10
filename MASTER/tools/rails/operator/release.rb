@@ -864,9 +864,9 @@ module Deploy
       actual = mirror_hashes(expected.keys + paths.map { |path| "#{path}.signed" })
       issues = []
       missing = paths.select { |path| actual.fetch(path) == "missing" || actual.fetch("#{path}.signed") == "missing" }
-      issues << "missing signed sources: #{missing.map { |path| dns_domain(path) }.join(', ')}" unless missing.empty?
-      issues << "NSD topology differs; retirement requires review" unless actual.fetch(NSD_CONFIG) == expected.fetch(NSD_CONFIG)
-      issues << "ACME configuration differs" unless actual.fetch(ACME_CONFIG) == expected.fetch(ACME_CONFIG)
+      issues << "missing signed sources: #{missing.map { |path| dns_domain(path) }.join(', ')}; use /redeploy dns-prepare" unless missing.empty?
+      issues << "NSD topology differs; review retirement and use /redeploy dns-topology" unless actual.fetch(NSD_CONFIG) == expected.fetch(NSD_CONFIG)
+      issues << "ACME configuration differs; use /redeploy acme" unless actual.fetch(ACME_CONFIG) == expected.fetch(ACME_CONFIG)
 
       changed = entries.select { |path, entry| actual.fetch(path) != entry.fetch(:hash) }
       blocked = changed.reject do |path, entry|
