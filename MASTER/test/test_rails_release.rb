@@ -534,6 +534,46 @@ class TestRailsRelease < Minitest::Test
     assert_equal 2, calls
   end
 
+  def test_completed_handoff_does_not_keep_revision_restart_blocked
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "a" * 40)
+    calls = []
+    subject.define_singleton_method(:remote) { |script| calls << script; "" }
+    subject.send(:locked) do
+      subject.instance_variable_set(:@lock_handed_off, true)
+      subject.instance_variable_set(:@lock_handoff_complete, true)
+    end
+    refute subject.instance_variable_get(:@lock_handed_off)
+    assert_equal 1, calls.size
+    refute calls.any? { |script| script.include?("rmdir") }
+    subject.send(:locked) { subject.instance_variable_set(:@lock_handed_off, true) }
+    assert subject.instance_variable_get(:@lock_handed_off)
+    assert_equal 2, calls.size
+  end
+
+  def test_known_zone_updates_defer_only_before_mutation
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
+    path = "/var/nsd/zones/master/ready.no.zone"
+    calls = []
+    subject.define_singleton_method(:known_mirror_preimage?) { |*args, **kwargs| args.last == "a" * 64 }
+    subject.define_singleton_method(:release_mirror!) { |dns_path:| calls << [@name, dns_path] }
+    subject.send(:reconcile_known_zone_update!, path, "b" * 64, "desired")
+    assert_empty calls
+    assert_includes out.string, "unknown record drift"
+    subject.send(:reconcile_known_zone_update!, path, "a" * 64, "desired")
+    assert_equal [["dns", path]], calls
+    assert_equal "all", subject.instance_variable_get(:@name)
+    subject.define_singleton_method(:release_mirror!) { |**| raise Deploy::FleetRelease::DnsBaselinePending, "secondary unavailable" }
+    subject.send(:reconcile_known_zone_update!, path, "a" * 64, "desired")
+    assert_includes out.string, "zone update deferred"
+    subject.instance_variable_set(:@lock_handed_off, true)
+    assert_raises(Deploy::FleetRelease::DnsBaselinePending) { subject.send(:reconcile_known_zone_update!, path, "a" * 64, "desired") }
+    subject.instance_variable_set(:@lock_handed_off, false)
+    subject.define_singleton_method(:release_mirror!) { |**| raise Deploy::RailsRelease::Failure, "activation unconfirmed" }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:reconcile_known_zone_update!, path, "a" * 64, "desired") }
+  end
+
   def test_revision_advance_requires_ancestry_and_no_unconfirmed_handoff
     old = "a" * 40
     new_sha = "b" * 40
