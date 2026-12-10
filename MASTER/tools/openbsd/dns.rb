@@ -168,7 +168,13 @@ module StaticDns
           errors << "SOA not authenticated" unless soa["Status"] == 0 && soa["AD"] == true && records(soa, 6).one?
           errors << "parent DS not authenticated" unless ds["Status"] == 0 && ds["AD"] == true && records(ds, 43).any?
           errors << "DNSKEY not authenticated" unless keys["Status"] == 0 && keys["AD"] == true && records(keys, 48).any?
-          errors << "delegation differs" unless ns["Status"] == 0 && ns["AD"] == true && records(ns, 2).map { |n| n.downcase.delete_suffix(".") }.sort == %w[ns.brgen.no ns.hyp.net]
+          if ns["Status"] != 0 || records(ns, 2).empty?
+            errors << "NS unavailable (status=#{ns['Status'].inspect})"
+          elsif records(ns, 2).map { |n| n.downcase.delete_suffix(".") }.sort != %w[ns.brgen.no ns.hyp.net]
+            errors << "NS answer differs from expected delegation"
+          elsif ns["AD"] != true
+            errors << "NS answer matches but is not authenticated"
+          end
           errors.map { |message| "#{domain} #{URI(endpoint).host}: #{message}" }
         rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
           ["#{domain} #{URI(endpoint).host}: query failed (#{error.class})"]
@@ -185,9 +191,16 @@ module StaticDns
       PUBLIC_RESOLVERS.flat_map do |endpoint|
         a = query.call(endpoint, host, "A")
         aaaa = query.call(endpoint, host, "AAAA")
-        good = [a, aaaa].all? { |answer| answer["Status"] == 0 && answer["AD"] == true } &&
-               records(a, 1).uniq == [ip] && records(aaaa, 28).empty?
-        good ? [] : ["#{host}: #{URI(endpoint).host} authenticated ingress address differs"]
+        prefix = "#{host}: #{URI(endpoint).host}"
+        if [a, aaaa].any? { |answer| answer["Status"] != 0 }
+          ["#{prefix} ingress query unavailable (A status=#{a['Status'].inspect}, AAAA status=#{aaaa['Status'].inspect})"]
+        elsif records(a, 1).uniq != [ip] || records(aaaa, 28).any?
+          ["#{prefix} ingress address differs (A=#{records(a, 1).join(',')}, AAAA=#{records(aaaa, 28).join(',')}; expected #{ip}, no AAAA)"]
+        elsif [a, aaaa].any? { |answer| answer["AD"] != true }
+          ["#{prefix} ingress address matches but is not authenticated"]
+        else
+          []
+        end
       rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
         ["#{host}: #{URI(endpoint).host} address query failed (#{error.class})"]
       end
