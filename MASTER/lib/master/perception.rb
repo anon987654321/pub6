@@ -40,24 +40,46 @@ module Master
         path.match?(%r{/(?:app/(?:views|assets|javascript|helpers)/|frontend/|config/(?:routes(?:\.rb\z|/)|importmap\.rb\z))})
     end
 
-    def self.from_env(root:, ledger:, env:, log: Log, council: nil, photos_only: false, council_io: nil)
+    def self.from_env(root:, ledger:, env:, log: Log, council: nil, photos_only: false, council_io: nil, discover: false)
       return nil if ProductionHost.detected?(env: env)
       return nil unless photos_only || env["MASTER_BROWSER_ISOLATED"] == "1"
 
-      obscura = BrowserEngines.new(env: env).resolve("obscura") unless photos_only
+      unless photos_only
+        engines = BrowserEngines.new(env: env, io: council_io || $stdout)
+        obscura = engines.resolve("obscura")
+        if discover && !obscura && env["MASTER_AUTO_INSTALL_BROWSERS"] == "1" &&
+           env["MASTER_CHROME_BIN"].to_s.empty? && env.fetch("MASTER_RENDER_ENGINE", "obscura") == "obscura"
+          engines.run(%w[prepare obscura])
+          obscura = engines.resolve("obscura")
+        end
+      end
       engine = env.fetch("MASTER_RENDER_ENGINE", default_engine(env, obscura))
       return nil unless %w[obscura chromium].include?(engine)
 
       browser = engine == "obscura" ? obscura : env["MASTER_CHROME_BIN"]
       spec = env["MASTER_VISION_MODEL"]
-      return nil if spec.to_s.empty?
       unless photos_only
-        return nil if browser.to_s.empty? || !browser.start_with?("/") || !File.file?(browser) || !File.executable?(browser)
+        if browser.to_s.empty? || !browser.start_with?("/") || !File.file?(browser) || !File.executable?(browser)
+          log.out("view", "renderer unavailable; perceptual acceptance remains gated")
+          return nil
+        end
       end
 
       external = env["MASTER_ALLOW_EXTERNAL_REVIEW"] == "1"
-      model = Provider.from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: !external)
-      return nil unless model && (external || model.local_repair?(env))
+      if spec.to_s.strip.empty?
+        return nil unless discover
+
+        require_relative "model_probe"
+        probe_env = env.to_h.merge("MASTER_MODEL_TIMEOUT" => [Provider.model_timeout(env), 60].min.to_s)
+        observed = ModelProbe.new(env: probe_env, io: council_io || $stdout).select_vision(ledger)
+        model = Provider.from_env(env.to_h.merge("MASTER_MODEL" => observed.label), local_only: true) if observed
+      else
+        model = Provider.from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: !external)
+      end
+      unless model && (external || model.local_repair?(env))
+        log.out("view", "vision model unavailable; perceptual acceptance remains gated")
+        return nil
+      end
 
       reviewers = council&.values
       reviewers = nil unless reviewers&.size == 3 && reviewers.map(&:label).uniq.size == 3 &&
