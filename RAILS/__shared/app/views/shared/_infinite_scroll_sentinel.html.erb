@@ -1,6 +1,6 @@
 <% if pagy&.next %>
   <div id="<%= local_assigns.fetch(:sentinel_id, "infinite-scroll-sentinel") %>"
-       class="infinite-scroll-sentinel"
+       class="infinite_scroll_sentinel"
        data-controller="infinite-scroll"
        data-infinite-scroll-reflex-value="<%= reflex %>"
        data-reflex="<%= reflex %>"
@@ -40,7 +40,7 @@
       <%= tag.button t("status.load_more"), type: "button", class: "button button_ghost",
                      data: { action: "infinite-scroll#appear" } %>
     <% end %>
-    <span role="status" class="infinite-scroll-status" data-infinite-scroll-target="status"></span>
+    <span role="status" class="infinite_scroll_status" data-infinite-scroll-target="status"></span>
   </div>
 <%# The list has paged and reached its last page: say so, rather than end
     without a word. A one-page list needs no such line. %>

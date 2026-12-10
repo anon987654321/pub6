@@ -86,7 +86,7 @@ class IconSpriteTest < ActionDispatch::IntegrationTest
       seed_feed(6)
       get root_path
 
-      sprite = response.body[%r{<svg class="icon-sprite".*?</svg>}m]
+      sprite = response.body[%r{<svg class="icon_sprite".*?</svg>}m]
       assert sprite, "the sprite did not render"
       # Strip the sprite's symbols rather than slicing to the first </svg>: a symbol
       # may hold an inner <svg>, which ends a non-greedy match inside the sprite.
