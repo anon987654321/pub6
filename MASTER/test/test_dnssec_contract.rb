@@ -96,6 +96,27 @@ class DnssecContractTest < Minitest::Test
     assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: failed) }
   end
 
+  def test_first_use_reports_both_parent_ds_resolvers_without_guessing
+    observed = []
+    recursive = lambda do |endpoint, domain, type|
+      observed << [endpoint, domain, type]
+      if endpoint.include?("google")
+        { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] }
+      else
+        { "Status" => 2, "AD" => false }
+      end
+    end
+    error = assert_raises(IOError) do
+      StaticDns.first_use!("bsdports.net", root: ROOT, recursive: recursive,
+                           authority: ->(*) { flunk("parent DS must be admitted first") })
+    end
+    assert_equal 2, observed.size
+    assert_includes error.message, "dns.google: status=0, AD=true, DS records=1"
+    assert_includes error.message, "existing authenticated parent DS: 123 13 2 abc"
+    assert_includes error.message, "cloudflare-dns.com: status=2, AD=false, DS records=0"
+    assert_includes error.message, "parent DS state unverified"
+  end
+
   def test_first_transfer_review_is_limited_to_secondary_servfail
     absent = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [] } }
     refused = { code: "REFUSED", aa: false, answers: [] }
