@@ -161,14 +161,15 @@ module Master
         run_home_capture(app, test, dir)
         captures = VIEWPORTS.map { |width, height| read_home_capture(dir, width, height) }
         persist_rails_capture(app, captures.fetch(0))
-        captures.zip(VIEWPORTS).map { |bytes, viewport| critique(bytes, "#{app}:home", viewport) }
+        captures.zip(VIEWPORTS).map { |bytes, viewport| review_capture(bytes, "#{app}:home", viewport) }
       end
       raise ArgumentError, "Rails review scope changed during capture" unless rails_scope_digest(scope) == before
 
       evidence = { status: "INCONCLUSIVE", model: @model.label, views: views,
                    reason: "home observations only; route and dependency coverage not established" }
-      @ledger.record(tool: "perceptual_review", target: "#{app}:home", ok: false,
-                     before: before, output: JSON.generate(evidence))
+      receipt = @ledger.record(tool: "perceptual_review", target: "#{app}:home", ok: false,
+                               before: before, output: JSON.generate(evidence))
+      Council.emit_receipt(@council_io, receipt, fields: %w[status model views reason])
       evidence
     rescue ArgumentError, SystemCallError, Provider::Error => e
       @ledger.record(tool: "perceptual_review", target: "#{app}:home", ok: false, output: e.message)
@@ -289,10 +290,12 @@ module Master
     end
 
     def capture_review(dir, page, width, height)
-      bytes = capture_image(dir, page, width, height)
-      expected = [width, height]
-      observation = critique(bytes, page, expected)
-      council = screenshot_council(bytes, page, expected)
+      review_capture(capture_image(dir, page, width, height), page, [width, height])
+    end
+
+    def review_capture(bytes, page, viewport)
+      observation = critique(bytes, page, viewport)
+      council = screenshot_council(bytes, page, viewport)
       observation.merge(status: visual_status([observation, council]),
                         observation_status: observation[:status], council: council)
     end
