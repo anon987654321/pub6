@@ -106,9 +106,9 @@
       <%# A document is a download, never an inline render: the filename
           and size say what arrives, and nothing opens on this origin. %>
       <%= link_to message.attachment, download: message.attachment.filename,
-                  class: "msg-file-chip" do %>
-        <span class="msg-file-name"><%= message.attachment.filename %></span>
-        <span class="msg-file-size"><%= number_to_human_size(message.attachment.byte_size) %></span>
+                  class: "msg_file_chip" do %>
+        <span class="msg_file_name"><%= message.attachment.filename %></span>
+        <span class="msg_file_size"><%= number_to_human_size(message.attachment.byte_size) %></span>
       <% end %>
     <% else %>
       <%= link_to message.attachment.filename, message.attachment %>

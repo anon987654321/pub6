@@ -751,6 +751,27 @@ body.vertical_messenger .layout > main#main-content > section.messenger_window {
   font-variant-numeric: tabular-nums;
 }
 
+// A document is a download: its name, then its size, as one tap target.
+.msg_file_chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  max-inline-size: 100%;
+}
+
+.msg_file_name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.msg_file_size {
+  color: var(--text-secondary);
+  font-size: var(--text-extra-small);
+  font-variant-numeric: tabular-nums;
+}
+
 /* The empty state is a message, not a room. Hold it to a measure and put it
    near the top of the pane, where the first line of a conversation would be —
    dead centre of a tall column is where nothing lives. */
