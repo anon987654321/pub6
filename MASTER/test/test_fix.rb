@@ -580,6 +580,19 @@ class TestFix < Minitest::Test
     assert_empty @ledger.writes
   end
 
+  def test_cross_tree_integration_finds_deleted_dependency_and_changed_caller
+    product_tree_fixture
+    File.write(File.join(@dir, "RAILS/unit.rb"), "require_relative '../MASTER/unit'\n")
+    commit_all(@dir)
+    File.unlink(File.join(@dir, "MASTER/unit.rb"))
+    observation = Master::Scan.cross_tree_dependencies(@dir, Master::Fix::TREES)
+    assert_equal [["RAILS/unit.rb", "MASTER/unit"]], observation.fetch(:missing)
+    File.write(File.join(@dir, "MASTER/unit.rb"), "x = 1\n")
+    File.write(File.join(@dir, "RAILS/unit.rb"), "require_relative '../BIZ/missing'\n")
+    observation = Master::Scan.cross_tree_dependencies(@dir, Master::Fix::TREES)
+    assert_equal [["RAILS/unit.rb", "BIZ/missing"]], observation.fetch(:missing)
+  end
+
   def test_explicit_multi_tree_sequence_owns_independent_journals
     product_tree_fixture
     Dir.mktmpdir do |state|
