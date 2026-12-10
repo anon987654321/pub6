@@ -281,6 +281,7 @@ module Deploy
 
     def locked
       @lock_handed_off = false
+      @lock_handoff_complete = false
       @lock_owner = "release #{@name} #{@sha} #{SecureRandom.hex(16)}"
       remote("doas mkdir -m 700 #{LOCK} && echo #{Shellwords.escape(@lock_owner)} | doas tee #{LOCK}/owner >/dev/null")
     rescue Failure => e
@@ -289,7 +290,11 @@ module Deploy
       begin
         yield
       ensure
-        unless @lock_handed_off
+        if @lock_handed_off
+          # The detached worker released its own lock. Do not remove it a
+          # second time, but clear the uncertainty only on proven completion.
+          @lock_handed_off = false if @lock_handoff_complete
+        else
           root_script = "test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(@lock_owner)} && rm -f #{LOCK}/owner && rmdir #{LOCK}"
           remote("doas -n /bin/sh -ec #{Shellwords.escape(root_script)}")
         end
@@ -520,6 +525,8 @@ module Deploy
   # One workstation invocation, one exact revision, one application at a time.
   # The existing release owners retain their host lock and rollback authority.
   class FleetRelease < RailsRelease
+    DnsBaselinePending = Class.new(Failure)
+
     class PublicDnsPending < Failure
       attr_reader :ready_domains
 
@@ -1200,8 +1207,9 @@ module Deploy
       retry_secondary_transfers! unless state[:topology_changed]
     end
 
-    # Admit only literal source metadata corrections before the public gate.
-    # Other zone changes still require the ordinary fully healthy baseline.
+    # Reconcile exact source metadata and known historical zone transitions.
+    # An ordinary transition still needs its own fully healthy DNS baseline;
+    # unrelated secondary failures must not prevent that independent work.
     def repair_soa_contacts!
       paths = admitted_dns_paths
       actual = mirror_hashes(paths)
@@ -1211,7 +1219,7 @@ module Deploy
 
         previous = soa_contact_preimage(path, actual.fetch(path), desired, report: true)
         unless previous
-          log "dns0: #{dns_domain(path)}: record drift requires ordinary admission; installed=#{actual.fetch(path)}; desired=#{Digest::SHA256.hexdigest(desired)}"
+          reconcile_known_zone_update!(path, actual.fetch(path), desired)
           next
         end
 
@@ -1221,6 +1229,23 @@ module Deploy
       ensure
         @soa_contact_repair = nil
       end
+    end
+
+    def reconcile_known_zone_update!(path, installed, desired)
+      hash = Digest::SHA256.hexdigest(desired)
+      unless known_mirror_preimage?("OPENBSD/mirror#{path}", installed, desired: hash)
+        log "dns0: #{dns_domain(path)}: unknown record drift; installed=#{installed}; desired=#{hash}"
+        return
+      end
+
+      log "dns0: #{dns_domain(path)}: checking ordinary zone update against its own public baseline"
+      with_release_scope("dns") { release_mirror!(dns_path: path) }
+    rescue DnsBaselinePending => error
+      # This exception is raised only before the mirror worker is launched.
+      # An ambiguous or failed transaction is never silently deferred.
+      raise if @lock_handed_off
+
+      log "dns0: #{dns_domain(path)}: zone update deferred: #{error.message}"
     end
 
     # Older installations may predate the repository's retained history.
@@ -2521,7 +2546,7 @@ module Deploy
       unsigned = StaticDns.deployment_unsigned_domains(root: @root, domains: [domain])
       findings = StaticDns.authoritative_errors(root: @root, domains: [domain], unsigned:)
       findings += StaticDns.public_errors(root: @root, domains: [domain], unsigned:)
-      raise Failure, "DNS baseline: #{findings.join('; ')}" unless findings.empty?
+      raise DnsBaselinePending, "DNS baseline: #{findings.join('; ')}" unless findings.empty?
 
       @dns_baseline = runtime_soa(paths.first)
       verify_dns_serial!(domain, @dns_baseline)
@@ -3034,6 +3059,7 @@ module Deploy
       assert_revision!
       root_script("test -f #{stage}/ready && ln #{stage}/commit #{stage}/decision")
       await_mirror_state!(stage, "complete")
+      @lock_handoff_complete = true
       log "mirror0: installed #{changed.size} files; previous bytes retained at #{stage}"
     end
 
