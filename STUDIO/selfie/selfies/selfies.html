@@ -11,34 +11,34 @@
 <link rel="stylesheet" href="selfies.css">
 </head>
 <body>
-<a class="skip-link" href="#main-content">Skip to gallery</a>
+<a class="skip_link" href="#main-content">Skip to gallery</a>
 
-<header class="gallery-header">
-  <h1>STUDIO <span class="header-sub">selfies</span></h1>
+<header class="gallery_header">
+  <h1>STUDIO <span class="header_sub">selfies</span></h1>
   <div class="controls">
-    <div id="subject-filter" class="subject-filter" role="group" aria-label="Filter by subject"></div>
+    <div id="subject-filter" class="subject_filter" role="group" aria-label="Filter by subject"></div>
     <button id="fit-toggle" type="button" aria-pressed="false" data-fit="fit">fit</button>
     <button id="bed-toggle" type="button" aria-pressed="false" data-bed-src="dilla.mp3">bed: off</button>
   </div>
-  <p id="gallery-status" class="gallery-status" role="status" aria-live="polite"></p>
+  <p id="gallery-status" class="gallery_status" role="status" aria-live="polite"></p>
 </header>
 
-<main id="main-content" class="gallery-main">
-  <div id="gallery-rail" class="swiper no-swiper" aria-label="Selfie rail">
-    <div id="gallery-track" class="swiper-wrapper gallery-track"></div>
+<main id="main-content" class="gallery_main">
+  <div id="gallery-rail" class="swiper no_swiper" aria-label="Selfie rail">
+    <div id="gallery-track" class="swiper-wrapper gallery_track"></div>
   </div>
-  <div class="rail-nav">
+  <div class="rail_nav">
     <button id="rail-prev" type="button" aria-label="Previous item">&larr;</button>
     <button id="rail-next" type="button" aria-label="Next item">&rarr;</button>
   </div>
-  <p id="gallery-empty" class="gallery-empty" hidden>
+  <p id="gallery-empty" class="gallery_empty" hidden>
     No renders yet. Run <code>ruby STUDIO/selfie/photograph.rb</code>, grade them with
     <code>postpro.rb --heavy --random</code>, then build the manifest with
     <code>ruby STUDIO/selfie/selfies_gallery.rb</code>.
   </p>
 </main>
 
-<footer class="gallery-footer">
+<footer class="gallery_footer">
   <p>Stills and films stay out of git; the manifest is the one generated file the page reads. The bed never autoplays.</p>
 </footer>
 

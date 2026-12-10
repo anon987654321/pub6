@@ -46,12 +46,12 @@
   }
 
   function fillItem(item) {
-    var figure = el("figure", "gallery-item swiper-slide");
+    var figure = el("figure", "gallery_item swiper-slide");
     figure.setAttribute("data-subject", item.subject);
-    var caption = el("figcaption", "gallery-caption", item.caption || item.subject);
+    var caption = el("figcaption", "gallery_caption", item.caption || item.subject);
     if (item.kind === "film") {
       var video = document.createElement("video");
-      video.className = "gallery-media";
+      video.className = "gallery_media";
       video.src = item.src;
       if (item.poster) { video.poster = item.poster; }
       video.muted = true;
@@ -62,10 +62,10 @@
       video.controls = true;
       video.setAttribute("aria-label", item.caption || item.subject + " film");
       figure.appendChild(video);
-      figure.classList.add("is-film");
+      figure.classList.add("is_film");
     } else {
       var image = document.createElement("img");
-      image.className = "gallery-media";
+      image.className = "gallery_media";
       image.src = item.src;
       image.alt = item.caption || item.subject + " still";
       image.loading = "lazy";
@@ -87,14 +87,14 @@
 
   function buildFilter() {
     if (!filterBox) { return; }
-    var all = el("button", "subject-chip is-active", "all");
+    var all = el("button", "subject_chip is_active", "all");
     all.type = "button";
     all.setAttribute("data-subject", "all");
     all.setAttribute("aria-pressed", "true");
     filterBox.appendChild(all);
     var subjects = (manifest && manifest.subjects) || [];
     subjects.forEach(function (subject) {
-      var chip = el("button", "subject-chip", subject);
+      var chip = el("button", "subject_chip", subject);
       chip.type = "button";
       chip.setAttribute("data-subject", subject);
       chip.setAttribute("aria-pressed", "false");
@@ -133,7 +133,7 @@
         watchOverflow: true
       });
     } else {
-      rail.classList.add("no-swiper");
+      rail.classList.add("no_swiper");
       if (prev) { prev.addEventListener("click", function () { nudge(-1); }); }
       if (next) { next.addEventListener("click", function () { nudge(1); }); }
     }
@@ -152,7 +152,7 @@
       fitToggle.setAttribute("data-fit", fill ? "fill" : "fit");
       fitToggle.textContent = fill ? "fill" : "fit";
       fitToggle.setAttribute("aria-pressed", fill ? "true" : "false");
-      document.body.classList.toggle("gallery-fill", fill);
+      document.body.classList.toggle("gallery_fill", fill);
     });
   }
 

@@ -97,7 +97,7 @@ function slide(item, number, count) {
   }
 
   const caption = document.createElement("figcaption");
-  caption.className = "visually-hidden";
+  caption.className = "visually_hidden";
   caption.textContent = label;
   figure.append(caption);
   return figure;
@@ -107,7 +107,7 @@ function slide(item, number, count) {
 // series is still readable when the carousel library does not arrive.
 function renderPlainList(wrapper, items) {
   const list = document.createElement("ol");
-  list.className = "selfies-plain";
+  list.className = "selfies_plain";
   items.forEach((item, index) => {
     const entry = document.createElement("li");
     entry.append(slide(item, index + 1, items.length));
