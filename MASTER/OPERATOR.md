@@ -549,6 +549,13 @@ checksum checks, atomic replacement and rollback preserve the previous bytes.
 Missing files, unknown operator edits, firewall, SSH, doas, DNS and other
 configuration drift stop the sequence before installation. Host-only state and
 live cron remain untouched. Recovery backups remain in the reported directory.
+A detached root worker holds the apply lock through activation and awaits an
+independent strict-host-key SSH confirmation after the workstation checks
+the mirror. No acknowledgement within 150 seconds selects rollback. The worker
+checks restored hashes before releasing the lock. Ambiguous launch, a killed
+worker or incomplete rollback keeps the lock for inspection; never delete it
+merely because the workstation disconnected. This is not yet network-policy
+activation or a proof of recovery across host reboot.
 No schedule is installed on vm23. A workstation scheduler may invoke this
 command after advancing a dedicated clean checkout with git pull --ff-only.
 

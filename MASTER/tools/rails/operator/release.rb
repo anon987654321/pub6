@@ -7,6 +7,7 @@ require "open3"
 require "rbconfig"
 require "socket"
 require "shellwords"
+require "securerandom"
 require "time"
 require "tmpdir"
 require "yaml"
@@ -209,14 +210,19 @@ module Deploy
     end
 
     def locked
-      remote("doas mkdir -m 700 #{LOCK} && echo 'pid=release #{@name} #{@sha} started=#{@clock.call.utc.iso8601}' | doas tee #{LOCK}/owner >/dev/null")
+      @lock_handed_off = false
+      @lock_owner = "release #{@name} #{@sha} #{SecureRandom.hex(16)}"
+      remote("doas mkdir -m 700 #{LOCK} && echo #{Shellwords.escape(@lock_owner)} | doas tee #{LOCK}/owner >/dev/null")
     rescue Failure => e
       raise Failure, "vm23 apply lock unavailable; another change may be running (#{LOCK}): #{e.message}"
     else
       begin
         yield
       ensure
-        remote("doas rm -f #{LOCK}/owner; doas rmdir #{LOCK}")
+        unless @lock_handed_off
+          root_script = "test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(@lock_owner)} && rm -f #{LOCK}/owner && rmdir #{LOCK}"
+          remote("doas -n /bin/sh -ec #{Shellwords.escape(root_script)}")
+        end
       end
     end
 
@@ -554,9 +560,10 @@ module Deploy
           changed.each_value { |entry| verify_mirror_source!(entry) }
           assert_revision!
           admit
-          apply_mirror_files!(changed, actual)
+          apply_mirror_files!(changed, actual, entries.transform_values { |entry| entry[:hash] })
+        else
+          raise Failure, "OPENBSD mirror postcondition failed" unless actual == entries.transform_values { |entry| entry[:hash] }
         end
-        raise Failure, "OPENBSD mirror postcondition failed" unless mirror_hashes(entries.keys) == entries.transform_values { |entry| entry[:hash] }
       end
       log "mirror0: #{entries.size} tracked files match"
     end
@@ -603,7 +610,11 @@ module Deploy
                     when /\A#!.*\bruby\b/ then RbConfig.ruby
                     when %r{\A#!\s*/bin/ksh\b} then "ksh"
                     when %r{\A#!\s*/bin/sh\b} then "/bin/sh"
-                    else raise Failure, "no admitted syntax verifier for #{source}"
+                    when /\A#!.*\bzsh\b/ then "zsh"
+                    else
+                      raise Failure, "no admitted syntax verifier for #{source}" unless source.end_with?(".rb")
+
+                      RbConfig.ruby
                     end
       Dir.mktmpdir("mirror-check-") do |directory|
         path = File.join(directory, File.basename(source))
@@ -616,7 +627,11 @@ module Deploy
       remote("doas -n /bin/sh -ec #{Shellwords.escape(script)}")
     end
 
-    def apply_mirror_files!(changed, actual)
+    MIRROR_CONFIRM_POLLS = 30
+    MIRROR_STATUS_POLLS = 45
+    MIRROR_POLL_GAP = 5
+
+    def apply_mirror_files!(changed, actual, expected)
       # Stage root-owned bytes, not a user-writable archive in /tmp.
       stage = root_script("umask 077; mktemp -d /var/tmp/pub6-mirror.XXXXXXXXXX").strip
       raise Failure, "unsafe mirror staging directory" unless stage.match?(%r{\A/var/tmp/pub6-mirror\.[A-Za-z0-9]+\z})
@@ -651,12 +666,16 @@ module Deploy
         <<~SH
           if [ -f #{stage}/#{index}.intent ]; then
             mode=$(stat -f %Lp #{stage}/#{index}.old) &&
-              replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.old "$mode" || failed=1
+              replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.old "$mode" &&
+              test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}' || failed=1
           fi
         SH
       end.join("\n")
-      root_script(<<~SH)
+      worker = <<~SH
         umask 077
+        PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
+        export PATH
+        test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
         safe_dir() {
           test -d "$1" && test ! -L "$1" && test "$(stat -f %u "$1")" = 0 &&
             mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || exit 1
@@ -675,23 +694,71 @@ module Deploy
           rm -f "$temporary"
           return 1
         }
-        #{preflight}
-        restore() {
+        finish() {
           result=$?
-          trap - 0 HUP INT TERM
+          trap - 0 INT TERM
           if [ "$result" -ne 0 ]; then
             failed=0
             #{rollback}
-            if [ "$failed" -ne 0 ]; then echo "mirror rollback incomplete: #{stage}" >&2; fi
+            if [ "$failed" -ne 0 ]; then
+              touch #{stage}/rollback-incomplete
+              exit 1
+            fi
+            touch #{stage}/rolled-back
+          else
+            touch #{stage}/complete
+          fi
+          if test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)} &&
+             rm -f #{LOCK}/owner && rmdir #{LOCK}; then
+            touch #{stage}/released
           fi
           exit "$result"
         }
-        trap restore 0
-        trap 'exit 1' HUP INT TERM
+        trap finish 0
+        trap '' HUP
+        trap 'exit 1' INT TERM
+        #{preflight}
         #{install}
-        touch #{stage}/complete
+        touch #{stage}/ready
+        remaining=#{MIRROR_CONFIRM_POLLS}
+        while [ ! -f #{stage}/decision ] && [ "$remaining" -gt 0 ]; do
+          sleep #{MIRROR_POLL_GAP}
+          remaining=$((remaining - 1))
+        done
+        # Hard-link arbitration: timeout and acknowledgement cannot both win.
+        ln #{stage}/abort #{stage}/decision 2>/dev/null || true
+        test "$(cat #{stage}/decision)" = commit
       SH
+      root_script("umask 077; printf '%s' #{Shellwords.escape(worker)} > #{stage}/worker; " \
+                  "printf commit > #{stage}/commit; printf abort > #{stage}/abort")
+      # From this point only the detached transaction may release the host
+      # lock. Ambiguous launch or rollback retains it for inspection.
+      @lock_handed_off = true
+      root_script("nohup /bin/sh -e #{stage}/worker </dev/null >#{stage}/worker.log 2>&1 &")
+      await_mirror_state!(stage, "ready")
+      verify_host
+      raise Failure, "OPENBSD mirror postcondition failed; unconfirmed transaction will roll back" unless mirror_hashes(expected.keys) == expected
+
+      root_script("test -f #{stage}/ready && ln #{stage}/commit #{stage}/decision")
+      await_mirror_state!(stage, "complete")
       log "mirror0: installed #{rows.size} files; previous bytes retained at #{stage}"
+    end
+
+    def await_mirror_state!(stage, desired)
+      MIRROR_STATUS_POLLS.times do
+        status = root_script(<<~SH).strip
+          if [ -f #{stage}/rollback-incomplete ]; then echo rollback-incomplete
+          elif [ -f #{stage}/released ] && [ -f #{stage}/rolled-back ]; then echo rolled-back
+          elif [ -f #{stage}/released ] && [ -f #{stage}/complete ]; then echo complete
+          elif [ -f #{stage}/ready ] && [ ! -f #{stage}/decision ]; then echo ready
+          else echo pending; fi
+        SH
+        return if status == desired
+        raise Failure, "mirror transaction #{status}: #{stage}" if %w[rolled-back rollback-incomplete complete].include?(status)
+
+        @sleep.call(MIRROR_POLL_GAP)
+      end
+      raise Failure, "mirror transaction not confirmed: #{stage}; inspect detached worker and lock"
     end
   end
 

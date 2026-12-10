@@ -103,6 +103,25 @@ class TestRailsRelease < Minitest::Test
     assert_empty fake.calls
   end
 
+  def test_mirror_worker_requires_release_evidence_after_acknowledgement
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    states = ["pending", "ready", "complete"]
+    subject.define_singleton_method(:root_script) { |_| states.shift }
+    subject.instance_variable_set(:@sleep, ->(_) {})
+    subject.send(:await_mirror_state!, "/var/tmp/pub6-mirror.fixture", "ready")
+    subject.send(:await_mirror_state!, "/var/tmp/pub6-mirror.fixture", "complete")
+    assert_empty states
+  end
+
+  def test_mirror_worker_failure_is_not_a_successful_release
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:root_script) { |_| "rollback-incomplete" }
+    error = assert_raises(Deploy::RailsRelease::Failure) do
+      subject.send(:await_mirror_state!, "/var/tmp/pub6-mirror.fixture", "complete")
+    end
+    assert_includes error.message, "rollback-incomplete"
+  end
+
   def test_mirror_apply_boundary_excludes_network_privilege_and_dns
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     assert subject.send(:mirror_apply_path?, "/usr/local/bin/config-drift-check")

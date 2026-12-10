@@ -35,7 +35,8 @@ The plan is read-only. The operator supports individual and serial fleet
 releases, including MASTER. `deploy openbsd --release` admits updates to
 existing maintenance scripts and manuals only when the installed bytes match
 known Git history. Staging, checksums, atomic replacement and rollback use the
-shared host lock. Unknown drift, missing files, network, privilege and DNS
+shared host lock. A detached host worker restores unconfirmed changes and
+retains the lock when recovery is ambiguous. Unknown drift, missing files, network, privilege and DNS
 configuration remain blocked. A validated configuration apply path is still
 outstanding.
 See [the operator guide](../MASTER/OPERATOR.md) for admission and rollback.
