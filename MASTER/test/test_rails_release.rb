@@ -493,8 +493,10 @@ class TestRailsRelease < Minitest::Test
       calls << :sign
       actual[zone] = actual["#{zone}.signed"] = "c" * 64
     end
-    subject.define_singleton_method(:release_mirror!) do
+    reviews = []
+    subject.define_singleton_method(:release_mirror!) do |confirm_unsigned: nil|
       calls << @name
+      reviews << [@name, confirm_unsigned]
       path = @name == "acme" ? acme : nsd
       actual[path] = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
     end
@@ -508,9 +510,24 @@ class TestRailsRelease < Minitest::Test
       assert_equal [[:confirm, ["retired.no"]], :sign, "acme", "dns-topology", :public_dns, :certificates], calls
       calls.clear
       subject.send(:prepare_fleet_domains!)
-      assert_equal [:public_dns], calls
+      assert_equal [:public_dns, :certificates], calls
     end
     assert_equal "all", subject.instance_variable_get(:@name)
+    assert_nil reviews.first.last
+    assert_equal :confirm_unsigned_delegation!, reviews.last.last.name
+  end
+
+  def test_topology_transaction_forwards_review_without_granting_it_to_scoped_release
+    subject = Deploy::FleetRelease.new(root: @root, target: "dns-topology", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:topology_snapshot) { { "bsdports.net" => [1, ["public key"]] } }
+    seen = []
+    check = ->(domain, keys, confirm_unsigned:) { seen << [domain, keys, confirm_unsigned] }
+    review = ->(_) { true }
+    StaticDns.stub(:parent_ds_compatible!, check) do
+      subject.send(:prepare_topology_update!, confirm_unsigned: review)
+      subject.send(:prepare_topology_update!)
+    end
+    assert_equal [["bsdports.net", ["public key"], review], ["bsdports.net", ["public key"], nil]], seen
   end
 
   def test_manual_redeploy_stops_before_certificates_when_registrar_is_pending
