@@ -94,6 +94,25 @@ module StaticDns
     errors
   end
 
+  # A contact-only repair may precede public admission because it cannot
+  # change delegation, addresses, mail routing or signing keys. Require exact
+  # equality of all other source bytes and an advancing source SOA serial.
+  def soa_contact_update?(domain, before, after)
+    return false unless domain != "brgen.no" && before.match?(/^@\s+IN\s+MX\s+0\s+\.\s*$/)
+
+    pattern = /^(?<prefix>@\s+IN\s+SOA\s+ns\.brgen\.no\.\s+)hostmaster\.#{Regexp.escape(domain)}\.(?<space>\s*\(\s*)(?<serial>\d+)\b/
+    old = before.match(pattern)
+    return false unless old
+
+    updated = after.match(/^(?<prefix>@\s+IN\s+SOA\s+ns\.brgen\.no\.\s+)hostmaster\.brgen\.no\.(?<space>\s*\(\s*)(?<serial>\d+)\b/)
+    return false unless updated
+
+    serial = Integer(updated[:serial])
+    delta = (serial - Integer(old[:serial])) % (1 << 32)
+    serial.between?(0, 0xffffffff) && delta.between?(1, (1 << 31) - 1) &&
+      before.sub(pattern, "#{old[:prefix]}hostmaster.brgen.no.#{old[:space]}#{serial}") == after
+  end
+
   def zone_file_errors(root)
     zone_paths(root: root).flat_map do |path|
       domain = File.basename(path, ".zone")
