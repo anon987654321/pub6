@@ -70,7 +70,10 @@ subsequent trees. Plain `/resume` retains it. Set
 External lead, vision and council selections are ignored for this invocation;
 local model preferences are retained. No relay, public gateway or subscription
 is admitted for repository inference. An unavailable model or reviewer does
-not waive any acceptance gate. Hardware, disk, installation and synthetic
+not waive any acceptance gate. A failed automatic optional weight pull
+may recover an installed lead; council and vision remain independently gated.
+An explicit profile, refusal or interruption is not silently replaced.
+Hardware, disk, installation and synthetic
 capability checks still apply. An existing daemon is operator-controlled;
 its metadata is not independent proof of local execution. Local compute and
 model downloads still consume machine resources.
