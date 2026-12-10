@@ -747,7 +747,7 @@ module Deploy
       end
     end
 
-    def release_mirror!(dns_path: nil)
+    def release_mirror!(dns_path: nil, confirm_unsigned: nil)
       raise Failure, "invalid targeted DNS source" if dns_path && (@name != "dns" || !admitted_dns_paths.include?(dns_path))
 
       scope = case @name
@@ -778,7 +778,7 @@ module Deploy
         unless changed.empty?
           changed.each_value { |entry| verify_mirror_source!(entry) }
           prepare_dns_update!(changed.keys) if @name == "dns"
-          prepare_topology_update! if @name == "dns-topology"
+          prepare_topology_update!(confirm_unsigned:) if @name == "dns-topology"
           assert_revision!
           admit
           apply_mirror_files!(changed, actual, entries.transform_values { |entry| entry[:hash] })
@@ -986,19 +986,19 @@ module Deploy
       end
       if topology_changed
         log "redeploy0: activating admitted DNS topology"
-        with_release_scope("dns-topology") { release_mirror! }
+        with_release_scope("dns-topology") { release_mirror!(confirm_unsigned: method(:confirm_unsigned_delegation!)) }
         assert_revision!
       end
 
       # The registrar is outside the host transaction. Show only DS values
       # independently confirmed by both authorities, never publish them here.
       verify_public_domains!
-      missing_certificates = StaticDns.certificates(root: @root).keys.any? { |domain| certificate_chain(domain).empty? }
-      if missing_certificates || missing || acme_changed || topology_changed
-        log "redeploy0: admitting certificate material"
-        issue_certificates!
-        assert_revision!
-      end
+      # Always reconcile certificate material on manual redeploy. A prior
+      # run may have issued the last certificate but stopped before its links.
+      # The issuer requests only missing chains and never restarts relayd.
+      log "redeploy0: reconciling certificate material"
+      issue_certificates!
+      assert_revision!
     end
 
     def topology_names(bytes)
@@ -1701,14 +1701,14 @@ module Deploy
       end
     end
 
-    def prepare_topology_update!
+    def prepare_topology_update!(confirm_unsigned: nil)
       # Explicit scope: a changed topology can retire previously served names.
       # Do not run it implicitly in an unattended fleet tick.
       raise Failure, "DNS topology change requires a manual invocation" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
 
       @topology_snapshot = topology_snapshot
       @topology_snapshot.each do |domain, (_, keys)|
-        StaticDns.parent_ds_compatible!(domain, keys, confirm_unsigned: manual_fleet? ? method(:confirm_unsigned_delegation!) : nil)
+        StaticDns.parent_ds_compatible!(domain, keys, confirm_unsigned:)
       end
       log "dns0: explicit topology activation; names absent from main will retire"
     rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
