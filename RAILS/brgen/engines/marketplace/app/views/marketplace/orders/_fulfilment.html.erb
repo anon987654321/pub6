@@ -2,7 +2,7 @@
     has gone and that it arrived; the buyer confirms it did. The shop's payout
     waits for that confirmation, or for Order::RECEIPT_WINDOW of silence. %>
 <% if order.payment_status == "paid" %>
-  <section class="order-fulfilment" aria-labelledby="order-fulfilment-heading">
+  <section class="order_fulfilment" aria-labelledby="order-fulfilment-heading">
     <%= tag.h2 t("marketplace.fulfilment_heading"), id: "order-fulfilment-heading" %>
     <dl class="order_meta">
       <%= tag.dt t("marketplace.fulfilment_status") %>

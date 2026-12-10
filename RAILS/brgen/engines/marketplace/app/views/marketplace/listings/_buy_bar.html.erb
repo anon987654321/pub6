@@ -23,7 +23,7 @@
         <%= button_to t("marketplace.add_to_cart"),
               listing_orders_path(buybar_listing),
               params: { quantity: 1 },
-              class: "button button_ghost listing-buy-bar-secondary" %>
+              class: "button button_ghost listing_buy_bar_secondary" %>
       <% elsif Marketplace::Payments::VippsCheckout.configured? %>
         <%# Without Turbo, as the Dintero button: the answer is a redirect to
             landing.vipps.no, which a Turbo fetch cannot follow cross-origin. %>
@@ -37,14 +37,14 @@
         <%= button_to t("marketplace.add_to_cart"),
               listing_orders_path(buybar_listing),
               params: { quantity: 1 },
-              class: "button button_ghost listing-buy-bar-secondary" %>
+              class: "button button_ghost listing_buy_bar_secondary" %>
       <% else %>
         <%= button_to t("marketplace.add_to_cart"),
               listing_orders_path(buybar_listing),
               params: { quantity: 1 },
               class: "button button_primary listing_buy_bar_cta" %>
       <% end %>
-      <a href="#make-offer" class="button button_ghost listing-buy-bar-secondary"><%= t("marketplace.offer") %></a>
+      <a href="#make-offer" class="button button_ghost listing_buy_bar_secondary"><%= t("marketplace.offer") %></a>
     </div>
   </div>
 <% end %>
