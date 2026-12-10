@@ -141,18 +141,14 @@ module Master
 
       groups = resume_only ? [[]] : mission_scopes(root, paths)
       journal = RepairJournal.new(root: root, base: state_dir)
-      results = []
-      groups.each do |group|
-        outcome = journal.run(group, resume_only:) do |active, ledger|
-          execute_mission(active, ledger, root: root, env: env, provider: provider,
-                          explicit_lead: explicit_lead, io: io, confirm: confirm)
-        end
-        return outcome if groups.one?
-
-        results << outcome
-        Log.out("fix", "#{group.join(' ')}: #{outcome.status} #{outcome.reason}", io: io)
-        break unless journal.state.fetch("phase") == "finished"
+      results = journal.run_sequence(groups, resume_only:) do |active, ledger|
+        outcome = execute_mission(active, ledger, root: root, env: env, provider: provider,
+                                  explicit_lead: explicit_lead, io: io, confirm: confirm)
+        Log.out("fix", "#{active.args.join(' ')}: #{outcome.status} #{outcome.reason}", io: io) unless groups.one?
+        outcome
       end
+      return results.fetch(0) if groups.one?
+
       remaining = groups.drop(results.size).flatten
       status = %w[FAIL REFUSED INCONCLUSIVE].find { |value| results.any? { |result| result.status == value } }
       status ||= remaining.empty? ? "PASS" : "INCONCLUSIVE"
@@ -171,7 +167,9 @@ module Master
     # its existing narrow-scope behavior.
     def self.mission_scopes(root, paths)
       root = File.realpath(root)
-      return [paths] unless File.file?(File.join(root, "MASTER/constitution.yml"))
+      product_layout = File.file?(File.join(root, "MASTER/constitution.yml")) ||
+                       (File.directory?(File.join(root, "MASTER")) && TREES.drop(1).any? { |tree| File.directory?(File.join(root, tree)) })
+      return [paths] unless product_layout
 
       return [["MASTER"]] if paths.empty?
       return TREES.map { |tree| [tree] } if paths == ["all"]
