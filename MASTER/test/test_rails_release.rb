@@ -565,6 +565,31 @@ class TestRailsRelease < Minitest::Test
     assert_equal [["bsdports.net", ["public key"], review], ["bsdports.net", ["public key"], nil]], seen
   end
 
+  def test_existing_primary_continuity_does_not_require_secondary_before_activation
+    subject = Deploy::FleetRelease.new(root: @root, target: "dns-topology", state_dir: @root, io: StringIO.new)
+    key = "257 3 13 YWJj"
+    calls = []
+    query = lambda do |server, domain, type|
+      calls << [server, domain, type]
+      raise IOError, "secondary unavailable" unless server == "192.0.2.1"
+
+      case type
+      when "SOA" then ["ns.brgen.no. hostmaster.brgen.no. 42 3600 600 86400 3600"]
+      when "DNSKEY" then [key]
+      when "NS" then %w[ns.brgen.no. ns.hyp.net.]
+      end
+    end
+    StaticDns.stub(:nameserver, "192.0.2.1") do
+      StaticDns.stub(:query_authority, query) do
+        assert subject.send(:existing_authorities_match?, "bsdports.org", 42, [key])
+        refute subject.send(:existing_authorities_match?, "bsdports.org", 43, [key])
+        refute subject.send(:existing_authorities_match?, "bsdports.org", 42, ["257 3 13 ZGVm"])
+      end
+    end
+    assert_equal ["192.0.2.1"], calls.map(&:first).uniq
+    assert_equal ["bsdports.org"], subject.instance_variable_get(:@unsigned_preserved_domains)
+  end
+
   def test_topology_collects_all_parent_ds_failures
     subject = Deploy::FleetRelease.new(root: @root, target: "dns-topology", state_dir: @root, io: StringIO.new)
     subject.define_singleton_method(:topology_snapshot) { { "a.org" => [1, ["key"]], "b.net" => [2, ["key"]] } }
