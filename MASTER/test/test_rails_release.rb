@@ -490,6 +490,7 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:mirror_hashes) { |paths| actual.slice(*paths) }
     subject.define_singleton_method(:mirror_preimage) { |*, **| old }
     subject.define_singleton_method(:confirm_retirement!) { |names| calls << [:confirm, names] }
+    subject.define_singleton_method(:verify_dns_directory!) { calls << :filesystem }
     subject.define_singleton_method(:prepare_dns_sources!) do
       calls << :sign
       actual[zone] = actual["#{zone}.signed"] = "c" * 64
@@ -508,7 +509,7 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:assert_revision!) {}
     StaticDns.stub(:certificates, { "new.no" => [] }) do
       subject.send(:prepare_fleet_domains!)
-      assert_equal [[:confirm, ["retired.no"]], :sign, "acme", "dns-topology", :public_dns, "httpd", :certificates], calls
+      assert_equal [:filesystem, [:confirm, ["retired.no"]], :sign, "acme", "dns-topology", :public_dns, "httpd", :certificates], calls
       calls.clear
       subject.send(:prepare_fleet_domains!)
       assert_equal [:public_dns, :certificates], calls
