@@ -78,7 +78,14 @@ requires authenticated DNSSEC before public fleet admission. The operator
 reports registry delegation, replica agreement, DNSSEC and ingress separately.
 Direct registry NS checks are partial verification, not proof of full Norid
 compliance. Use [Norid DNSCheck](https://dnscheck.norid.no/) for external
-validation. Domeneshop's secondary must pull from ns.brgen.no; missing
+validation. All active zone SOA contacts use hostmaster@brgen.no, which
+maps to the existing mail account. Null-MX domains must not name an
+unreachable local mailbox. Manual redeploy may apply only an exact SOA
+contact/serial correction to an admitted source before public admission:
+the live primary and local signed DNSKEY set must agree, parent DS must
+remain compatible, and rollback retains signing keys. Other zone changes
+retain the normal public baseline. The mailbox's live delivery and secondary
+replication still require verification. Domeneshop's secondary must pull from ns.brgen.no; missing
 transfers remain a provider dependency if verified NSD notifications fail.
 Issue the ACME certificate before relayd activation; confirm each city host
 and its tenant. `/redeploy` uses the pinned release and rollback path.
