@@ -153,6 +153,27 @@ class TestSelfiesGallery < Minitest::Test
     assert File.file?(graded), "the grade must be retained"
   end
 
+  def test_grades_only_replace_the_matching_still_in_the_same_directory
+    touch("one/ragnhild_selfie_01.jpg")
+    touch("two/ragnhild_selfie_01.jpg")
+    touch("two/postpro_ragnhild_selfie_01.jpg")
+
+    stills = build.fetch("items").select { |item| item.fetch("kind") == "still" }
+    assert_equal 2, stills.size
+    assert stills.any? { |item| item.fetch("src").end_with?("one/ragnhild_selfie_01.jpg") }
+    assert stills.any? { |item| item.fetch("src").end_with?("two/postpro_ragnhild_selfie_01.jpg") }
+  end
+
+  def test_film_stems_must_match_exactly
+    touch("ragnhild_selfie_1.jpg")
+    touch("ragnhild_selfie_10.jpg")
+    touch("ragnhild_selfie_10_audio.mp4")
+
+    films = build.fetch("items").select { |item| item.fetch("kind") == "film" }
+    assert_equal 1, films.size
+    assert films.first.fetch("poster").end_with?("ragnhild_selfie_10.jpg")
+  end
+
   def test_a_film_is_paired_with_the_still_it_animates
     touch("ragnhild_selfie_01.jpg")
     touch("ragnhild_selfie_01.mp4")

@@ -54,6 +54,25 @@ class TestFix < Minitest::Test
     Master::Ledger.new(dir: File.join(state, "repair", current), resume: true)
   end
 
+  def test_noncosmetic_source_change_invalidates_route_capture
+    repair = fix
+    captured = repair.instance_variable_get(:@captured)
+    captured["brgen"] = { pages: 1 }
+    previous = { architecture: {}, findings: [], bytes: 1, identities: [] }
+    measured = previous.merge(bytes: 2)
+    current = Struct.new(:measure).new(measured)
+    repair.stub(:repair_pass, []) do
+      repair.stub(:scan, current) do
+        repair.stub(:observe_foreign, nil) do
+          repair.stub(:record_architecture, nil) do
+            repair.send(:run_pass, [], current, previous, 0)
+          end
+        end
+      end
+    end
+    assert_empty captured
+  end
+
   def test_provider_failure_stops_before_another_owner
     FileUtils.mkdir_p(File.join(@dir, "other"))
     File.write(File.join(@dir, "other", "c.rb"), "x = 1\n")

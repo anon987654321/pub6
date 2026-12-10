@@ -85,6 +85,19 @@ class TestProcessGuard < Minitest::Test
     end
   end
 
+  def test_continuous_descendant_output_does_not_extend_exit_drain
+    with_lease do |dir, lease|
+      started = Master::ProcessRunner.clock
+      script = "fork { STDOUT.sync = true; loop { puts 'descendant'; sleep 0.05 } }; exit! 0"
+      output, status = Master::ProcessRunner.guarded_capture(
+        [RbConfig.ruby, "-e", script], cwd: dir, timeout: 10, lease: lease
+      )
+      assert_equal 124, status
+      assert_includes output, "descendant"
+      assert_operator Master::ProcessRunner.clock - started, :<, 6
+    end
+  end
+
   def test_deadline_reaps_direct_child
     with_lease do |dir, lease|
       pid = nil

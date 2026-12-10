@@ -285,3 +285,43 @@ test("optimistic sends keep a token for an unchanged payload and preserve text w
     else globalThis.window = originalWindow
   }
 })
+
+test("presence resumes after back-forward-cache restoration", async () => {
+  const source = await readSource("__shared/frontend/presence_controller.js")
+  const { default: Presence } = await import("data:text/javascript," +
+    encodeURIComponent(source.replace(/^import .*$/m, "class Controller {}")))
+  const win = new EventTarget()
+  const doc = new EventTarget()
+  const navigatorDescriptor = Object.getOwnPropertyDescriptor(globalThis, "navigator")
+  const originalFetch = globalThis.fetch
+  const calls = []
+  globalThis.window = win
+  globalThis.document = Object.assign(doc, { hidden: false, querySelector: () => null })
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: {} })
+  globalThis.fetch = (_, options) => {
+    calls.push(options.method)
+    return Promise.resolve({ status: 204 })
+  }
+  const controller = new Presence()
+  controller.urlValue = "/conversations/1/presence"
+  try {
+    controller.connect()
+    win.dispatchEvent(new Event("pagehide"))
+    const restored = new Event("pageshow")
+    Object.defineProperty(restored, "persisted", { value: true })
+    win.dispatchEvent(restored)
+    assert.deepEqual(calls, ["POST", "DELETE", "POST"])
+    win.dispatchEvent(restored)
+    assert.equal(calls.length, 3, "restoration must not create a second heartbeat")
+    controller.disconnect()
+    win.dispatchEvent(restored)
+    assert.deepEqual(calls, ["POST", "DELETE", "POST", "DELETE"])
+  } finally {
+    controller.disconnect()
+    delete globalThis.window
+    delete globalThis.document
+    if (navigatorDescriptor) Object.defineProperty(globalThis, "navigator", navigatorDescriptor)
+    else delete globalThis.navigator
+    globalThis.fetch = originalFetch
+  }
+})

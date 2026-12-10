@@ -565,6 +565,7 @@ module Deploy
 
         verify_host
         raise Failure, "cutover requires a manual invocation" if @name == "cutover" && ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+        prepare_fleet_domains! if manual_fleet?
         dns_updates = fleet_readiness!(inventory) if %w[all readiness cutover].include?(@name)
         if @name == "cutover"
           raise Failure, "no changed Rails ingress; use ordinary /redeploy" if @cutover_routes.nil? || @cutover_routes.empty?
@@ -577,13 +578,16 @@ module Deploy
         release_dns_updates!(dns_updates) if %w[all cutover].include?(@name)
         prepare_dns_sources! if @name == "dns-prepare"
         issue_certificates! if @name == "certificates"
-        release_mirror! if %w[all openbsd acme dns dns-topology].include?(@name)
         completed = []
-        if @name == "cutover"
-          cutover!(selected)
-          completed = selected.map(&:name)
-          selected = []
+        if @name == "cutover" || (manual_fleet? && @cutover_routes && !@cutover_routes.empty?)
+          affected = selected.select { |app| @cutover_routes.key?(app.name) && app.deploy_group == "rails" }
+          raise Failure, "cutover includes unsupported backend" unless affected.map(&:name).sort == @cutover_routes.keys.sort
+
+          cutover!(affected)
+          completed = affected.map(&:name)
+          selected -= affected
         end
+        release_mirror! if %w[all openbsd acme dns dns-topology].include?(@name)
         selected.each do |app|
           assert_revision!
           release = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
@@ -727,9 +731,9 @@ module Deploy
         actual = mirror_hashes(entries.keys)
         changed = entries.select { |path, entry| actual[path] != entry[:hash] }
         blocked = changed.reject do |path, entry|
-          mirror_apply_path?(path) && known_mirror_preimage?(entry[:source], actual[path])
+          mirror_transition_admitted?(path, entry, actual.fetch(path))
         end
-        blocked.each_key { |path| log "mirror0: BLOCKED #{path}" }
+        blocked.each { |path, entry| log "mirror0: BLOCKED #{mirror_blocker(path, entry, actual.fetch(path))}" }
         raise Failure, "OPENBSD mirror has #{blocked.size} unadmitted changes; no files installed" unless blocked.empty?
 
         unless changed.empty?
@@ -747,9 +751,112 @@ module Deploy
       log "mirror0: #{entries.size} tracked files match"
     end
 
-    # Read-only admission before builds, staging or restarts. A first-use
-    # migration is not a routine release: do not retire a working domain or
-    # spend an ACME authorization merely because the checkout changed.
+    def manual_fleet?
+      @name == "all" && ENV["MASTER_DEPLOY_SCHEDULED"] != "1"
+    end
+
+    def with_release_scope(scope)
+      original = @name
+      @name = scope
+      yield
+    ensure
+      @name = original
+    end
+
+    # Resume from authenticated host state, never from a presumed successful
+    # prior command. Reuse the same pinned revision and existing host locks.
+    # Scheduled ticks remain noninteractive and cannot admit a new topology.
+    def prepare_fleet_domains!
+      paths = admitted_dns_paths
+      signed = paths.map { |path| "#{path}.signed" }
+      expected = [ACME_CONFIG, NSD_CONFIG].to_h do |path|
+        [path, Digest::SHA256.hexdigest(pinned_mirror_bytes(path))]
+      end
+      actual = mirror_hashes(paths + signed + expected.keys)
+      missing = (paths + signed).any? { |path| actual.fetch(path) == "missing" }
+      topology_changed = actual.fetch(NSD_CONFIG) != expected.fetch(NSD_CONFIG)
+      acme_changed = actual.fetch(ACME_CONFIG) != expected.fetch(ACME_CONFIG)
+
+      # Inspect the actual known topology before any first-use mutation.
+      if topology_changed
+        previous = mirror_preimage("OPENBSD/mirror#{NSD_CONFIG}", actual.fetch(NSD_CONFIG))
+        raise Failure, "unknown NSD preimage: #{actual.fetch(NSD_CONFIG)}; operator review required" unless previous
+
+        retired = topology_names(previous) - topology_names(pinned_mirror_bytes(NSD_CONFIG))
+        confirm_retirement!(retired) unless retired.empty?
+      end
+      if missing
+        log "redeploy0: preparing missing signed DNS sources"
+        prepare_dns_sources!
+        assert_revision!
+      end
+      if acme_changed
+        log "redeploy0: admitting ACME configuration"
+        with_release_scope("acme") { release_mirror! }
+        assert_revision!
+      end
+      if topology_changed
+        log "redeploy0: activating admitted DNS topology"
+        with_release_scope("dns-topology") { release_mirror! }
+        assert_revision!
+      end
+
+      # The registrar is outside the host transaction. Show only DS values
+      # independently confirmed by both authorities, never publish them here.
+      verify_public_domains!
+      missing_certificates = StaticDns.certificates(root: @root).keys.any? { |domain| certificate_chain(domain).empty? }
+      if missing_certificates || missing || acme_changed || topology_changed
+        log "redeploy0: admitting certificate material"
+        issue_certificates!
+        assert_revision!
+      end
+    end
+
+    def topology_names(bytes)
+      raise Failure, "unreviewable NSD topology include" if bytes.match?(/^\s*include\s*:/i)
+
+      blocks = bytes.split(/^zone:\s*$/).drop(1)
+      names = blocks.map { |block| block[/^\s*name:\s*"?([a-z0-9.-]+)"?\s*$/, 1] }
+      raise Failure, "unreviewable NSD zone names" if names.empty? || names.any?(&:nil?) || names.uniq.size != names.size
+
+      names.sort
+    end
+
+    def confirm_retirement!(names)
+      # The follow subprocess has no inherited stdin. Use the controlling
+      # terminal, not a model prompt or an ambient approval flag.
+      File.open("/dev/tty", "r+") do |tty|
+        tty.puts "redeploy0: retiring DNS authority for #{names.join(', ')}"
+        tty.print "This can interrupt those domains. Continue? [y/N] "
+        tty.flush
+        raise Failure, "DNS retirement declined; no topology change" unless tty.gets.to_s.strip.downcase == "y"
+      end
+    rescue SystemCallError, IOError
+      raise Failure, "DNS retirement requires operator confirmation; run the same redeploy command in a terminal"
+    end
+
+    def verify_public_domains!
+      findings = StaticDns.public_errors(root: @root)
+      findings += StaticDns.authoritative_errors(root: @root)
+      findings += StaticDns.address_errors(web_hostnames, root: @root)
+      return if findings.empty?
+
+      findings.each { |finding| log "dns0: #{finding}" }
+      domains = admitted_dns_paths.map { |path| dns_domain(path) }
+      domains.select { |domain| findings.any? { |finding| finding.start_with?("#{domain} ") || finding.start_with?("#{domain}:") } }.each do |domain|
+        next unless findings.any? { |finding| (finding.start_with?("#{domain} ") || finding.start_with?("#{domain}:")) && finding.include?("DS") }
+
+        begin
+          StaticDns.ds_records(root: @root, domains: [domain]).each { |record| log "registrar0: #{record}" }
+        rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+          log "registrar0: #{domain}: #{error.message}; wait for matching authorities"
+        end
+      end
+      raise Failure, "public DNS admission incomplete; review registrar records above and rerun redeploy"
+    end
+
+    # Read-only admission before builds or final activation. The manual fleet
+    # coordinator has already handled first-use stages where possible.
     def fleet_readiness!(inventory)
       paths = admitted_dns_paths
       entries = mirror_entries("OPENBSD/mirror")
@@ -757,31 +864,25 @@ module Deploy
       actual = mirror_hashes(expected.keys + paths.map { |path| "#{path}.signed" })
       issues = []
       missing = paths.select { |path| actual.fetch(path) == "missing" || actual.fetch("#{path}.signed") == "missing" }
-      issues << "missing signed sources: #{missing.map { |path| dns_domain(path) }.join(', ')}; use /redeploy dns-prepare" unless missing.empty?
-      issues << "NSD topology differs; review retirement and use /redeploy dns-topology" unless actual.fetch(NSD_CONFIG) == expected.fetch(NSD_CONFIG)
-      issues << "ACME configuration differs; use /redeploy acme" unless actual.fetch(ACME_CONFIG) == expected.fetch(ACME_CONFIG)
+      issues << "missing signed sources: #{missing.map { |path| dns_domain(path) }.join(', ')}" unless missing.empty?
+      issues << "NSD topology differs; retirement requires review" unless actual.fetch(NSD_CONFIG) == expected.fetch(NSD_CONFIG)
+      issues << "ACME configuration differs" unless actual.fetch(ACME_CONFIG) == expected.fetch(ACME_CONFIG)
 
       changed = entries.select { |path, entry| actual.fetch(path) != entry.fetch(:hash) }
       blocked = changed.reject do |path, entry|
         [NSD_CONFIG, ACME_CONFIG].include?(path) ||
-          ((dns_source?(path) || mirror_apply_path?(path)) && known_mirror_preimage?(entry.fetch(:source), actual.fetch(path)))
+          mirror_transition_admitted?(path, entry, actual.fetch(path), readiness: true)
       end
-      issues.concat(blocked.keys.map { |path| "unadmitted mirror preimage: #{path}" })
+      issues.concat(blocked.map { |path, entry| mirror_blocker(path, entry, actual.fetch(path)) })
       refuse_readiness!(issues)
 
-      findings = StaticDns.public_errors(root: @root)
-      findings += StaticDns.authoritative_errors(root: @root)
-      findings += StaticDns.address_errors(web_hostnames, root: @root)
-      unless findings.empty?
-        findings.each { |finding| log "dns0: #{finding}" }
-        raise Failure, "public DNS not ready; use /dnssec --ds DOMAIN, publish matching DS at registrar, then /dnssec"
-      end
+      verify_public_domains!
 
       StaticDns.certificates(root: @root).each do |domain, sans|
         begin
           verify_certificate_chain!(domain, [domain, *sans], certificate_chain(domain))
         rescue Failure, OpenSSL::OpenSSLError => error
-          issues << "#{error.message}; use /redeploy certificates after DNSSEC"
+          issues << error.message
         end
       end
       refuse_readiness!(issues)
@@ -789,7 +890,7 @@ module Deploy
       begin
         root_script(relayd_certificate_checks(relayd.fetch(:bytes)).join("\n"))
       rescue Failure => error
-        raise Failure, "relayd keypairs not ready; use /redeploy certificates: #{error.message}"
+        raise Failure, "relayd keypairs not ready: #{error.message}"
       end
       if changed.key?("/etc/relayd.conf")
         previous = mirror_preimage(relayd.fetch(:source), actual.fetch("/etc/relayd.conf"))
@@ -813,7 +914,9 @@ module Deploy
       return if issues.empty?
 
       issues.each { |issue| log "readiness0: BLOCKED #{issue}" }
-      raise Failure, "domain admission incomplete; no fleet changes; use /redeploy readiness after resolving the listed gates"
+      reason = manual_fleet? ? "admission incomplete; completed preparation retained; rerun redeploy after resolving the listed gates" :
+                                "admission incomplete; no fleet changes; run redeploy to prepare admitted stages"
+      raise Failure, reason
     end
 
     # The current process must already recognize the new Host before we switch
@@ -842,14 +945,22 @@ module Deploy
 
     def verify_ingress_backends!(inventory, relayd, previous:)
       apps = inventory.apps.to_h { |app| [app.name, app] }
-      ingress_probe_routes(relayd, previous:).each do |host, backend|
+      routes = ingress_probe_routes(relayd, previous:)
+      routes.each do |host, backend|
         app = apps.fetch(backend) { raise Failure, "unknown ingress backend #{backend}" }
         raise Failure, "unsafe ingress probe host" unless host.match?(/\A[a-z0-9][a-z0-9.-]*[a-z0-9]\z/)
         raise Failure, "unsafe ingress backend port" unless app.port.between?(1, 65_535)
 
         command = "/usr/local/bin/curl -fsS --max-time 5 -o /dev/null -H #{Shellwords.escape("Host: #{host}")} -H 'X-Forwarded-Proto: https' http://127.0.0.1:#{app.port}/"
         _, ok = @runner.call("ssh", *ssh_args, command)
-        raise Failure, "#{host}: current #{backend} cannot serve this Host; use /redeploy cutover (add --migrate only if required)" unless ok
+        next if ok
+
+        if manual_fleet?
+          @cutover_routes = routes.group_by(&:last).transform_values { |pairs| pairs.map(&:first) }
+          log "redeploy0: #{host}: coordinated Rails/relayd cutover required"
+          return
+        end
+        raise Failure, "#{host}: current #{backend} cannot serve this Host; run redeploy manually"
       end
     end
 
@@ -1001,8 +1112,63 @@ module Deploy
     end
 
     def mirror_hashes(paths)
-      script = paths.map { |path| "printf '%s ' '#{path}'; if doas -n test -f '#{path}' && ! doas -n test -L '#{path}'; then doas -n sha256 -q '#{path}'; else echo missing; fi" }.join("\n")
-      remote(script).lines.to_h { |line| line.strip.split(" ", 2) }
+      paths = paths.uniq
+      unless paths.all? { |path| path.match?(%r{\A/(?:etc|usr/local|var/nsd)/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z}) &&
+                                  (path.split("/") & %w[. ..]).empty? }
+        raise Failure, "unsafe mirror inventory path"
+      end
+
+      # One authenticated root read, not separate doas probes whose failure
+      # could be mistaken for a missing file. Never return file contents.
+      script = paths.map do |path|
+        "printf '%s ' '#{path}'; if test -L '#{path}'; then echo symlink; " \
+          "elif test -f '#{path}'; then sha256 -q '#{path}'; " \
+          "elif test -e '#{path}'; then echo nonregular; else echo missing; fi"
+      end.join("\n")
+      rows = root_script(script).lines.map { |line| line.strip.split(" ", 2) }
+      unless rows.size == paths.size && rows.map(&:first).sort == paths.sort &&
+             rows.all? { |_, hash| hash&.match?(/\A(?:[0-9a-f]{64}|missing|symlink|nonregular)\z/) }
+        raise Failure, "incomplete or malformed authenticated mirror inventory"
+      end
+
+      rows.to_h
+    end
+
+    def mirror_blocker(path, entry, actual)
+      if %w[missing symlink nonregular].include?(actual)
+        reason = actual == "missing" ? "missing installed file" : "unsafe installed file (#{actual})"
+      elsif !mirror_apply_path?(path) && !dns_source?(path)
+        reason = "separate configuration admission required"
+      else
+        reason = "unknown installed preimage"
+      end
+      "#{reason}: #{path}; installed=#{actual}; desired=#{entry.fetch(:hash)}"
+    end
+
+    # Narrow first migration exceptions. PF changes comments only; doas
+    # removes SKIP_MASTER_SCAN from the inherited environment allowlist.
+    # Neither grants new authority. Never admit another change to these
+    # files merely because its old bytes occur somewhere in Git history.
+    SECURITY_PREIMAGES = {
+      "/etc/pf.conf" => %w[
+        aca5125be471264ef97eb4f5cc38fe38a23e32064fae2d8c965e6a22a3725ab4
+        35772a23d5292be62933e7f7028ba8bb8ae48b57939796707d2af9673abae4bc
+      ].freeze,
+      "/etc/doas.conf" => %w[
+        a326efbd013a2b1da4604e628efb54970a238075c998b054fbf554e3a5e74f70
+        63023992c4374cd80cb9b044a8ca25f530085271266493d63fcf1cdf54feaada
+      ].freeze
+    }.freeze
+
+    def mirror_transition_admitted?(path, entry, installed, readiness: false)
+      if SECURITY_PREIMAGES.key?(path)
+        return SECURITY_PREIMAGES.fetch(path) == [installed, entry.fetch(:hash)] &&
+          entry.fetch(:source) == "OPENBSD/mirror#{path}" &&
+          Digest::SHA256.hexdigest(entry.fetch(:bytes)) == entry.fetch(:hash)
+      end
+
+      (mirror_apply_path?(path) || (readiness && dns_source?(path))) &&
+        known_mirror_preimage?(entry.fetch(:source), installed, desired: entry.fetch(:hash))
     end
 
     def mirror_apply_path?(path)
@@ -1378,16 +1544,43 @@ module Deploy
       end
     end
 
-    def known_mirror_preimage?(source, hash) = !mirror_preimage(source, hash).nil?
+    # Reviewed one-time transitions from the predecessor history, whose
+    # blobs are not ancestors of this checkout. Bind both exact byte hashes
+    # and the path; never extend this exception to configuration admission.
+    MIGRATION_PREIMAGES = {
+      # 27a51affdbacb97c91c06534d022eee7072d3d94: remove retired app.
+      "OPENBSD/mirror/usr/local/libexec/ci-prepare.ksh" => %w[
+        8982eaebba9e2ddb6b67811aa68d9b929ed1dd84282ecd2bb675ca748183de89
+        ccc1c00c515775b907691017d6e619008558b5e1f1dc285ff1b796786adc7240
+      ].freeze,
+      # f0143379ff466a39cc5dbb2b432af76a0c4f2fc3: prohibit host bundle install.
+      "OPENBSD/mirror/usr/local/libexec/rails-task.ksh" => %w[
+        0dc0d5511c89505df6160ecc317ae1b618ea58dc1d8fa7cc3409e8f63f1e33a1
+        15f42a59e22f86c85c0c1bbb5eac78969afa60f109d44ed8098383eceb1eca3e
+      ].freeze,
+      # f1789f748619892adcf6d1753c572a537656fb15: current off-host release manual.
+      "OPENBSD/mirror/usr/local/man/man8/vps-deploy.8" => %w[
+        9b26798c6cb27fef6105bda1cc838dd11a3966648ee913eecbb6d7802b0504c0
+        12beb9a1c15170396dfcba8567548fe8f23ac55a7875e0ffd73300203e8c756e
+      ].freeze
+    }.freeze
+
+    def known_mirror_preimage?(source, hash, desired: nil)
+      return true if desired && MIGRATION_PREIMAGES[source] == [hash, desired]
+
+      !mirror_preimage(source, hash).nil?
+    end
 
     def mirror_preimage(source, hash)
       return unless hash&.match?(/\A[0-9a-f]{64}\z/)
 
-      git("log", "-n", "20", "--format=%H", @sha, "--", source).lines.each do |revision|
-        entry = git("ls-tree", revision.strip, "--", source)
-        oid = entry[/\A100(?:644|755) blob ([0-9a-f]{40,64})\t/, 1]
-        next unless oid
-
+      # Older production installations can predate the last 20 changes.
+      # Read the complete committed path history off-host; hash each blob once.
+      @mirror_history ||= {}
+      candidates = @mirror_history[source] ||= git("log", "--format=%H", @sha, "--", source).lines.filter_map do |revision|
+        git("ls-tree", revision.strip, "--", source)[/\A100(?:644|755) blob ([0-9a-f]{40,64})\t/, 1]
+      end.uniq
+      candidates.each do |oid|
         bytes = mirror_blob(oid)
         return bytes if Digest::SHA256.hexdigest(bytes) == hash
       end
@@ -1399,6 +1592,8 @@ module Deploy
       raise Failure, "non-text mirror payload" unless bytes.dup.force_encoding(Encoding::UTF_8).valid_encoding? && !bytes.include?("\0")
 
       source = entry.fetch(:source)
+      return if SECURITY_PREIMAGES.key?(source.delete_prefix("OPENBSD/mirror"))
+
       if @name == "dns" && dns_source?(source.delete_prefix("OPENBSD/mirror"))
         raise Failure, "external or generated DNS records: #{source}" if bytes.match?(/^\s*\$(?:INCLUDE|GENERATE)\b/i)
         return
@@ -1498,6 +1693,15 @@ module Deploy
         checks << "test \"$(sha256 -q '#{path}')\" = '#{actual.fetch(path)}'"
         checks << "test \"$(sha256 -q #{stage}/#{index}.new)\" = '#{entry[:hash]}'"
         checks << "cp -p '#{path}' #{stage}/#{index}.old"
+        if path == "/etc/pf.conf"
+          # This admitted transition is comment-only. Validate both files,
+          # but never reload PF or disturb the active ruleset or states.
+          checks << "/sbin/pfctl -n -f #{stage}/#{index}.old"
+          checks << "/sbin/pfctl -n -f #{stage}/#{index}.new"
+        elsif path == "/etc/doas.conf"
+          checks << "/usr/bin/doas -C #{stage}/#{index}.old"
+          checks << "/usr/bin/doas -C #{stage}/#{index}.new"
+        end
         if (service = WEB_CONFIG[path])
           checks << "/usr/sbin/rcctl check #{service}"
           checks << "/usr/sbin/#{service} -n -f #{stage}/#{index}.old"
@@ -1530,7 +1734,7 @@ module Deploy
         <<~SH
           test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}'
           touch #{stage}/#{index}.intent
-          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{WEB_CONFIG.key?(path) || path == ACME_CONFIG || path == NSD_CONFIG || dns_paths.include?(path) ? "$(stat -f %Lp #{stage}/#{index}.old)" : entry[:mode]}
+          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{WEB_CONFIG.key?(path) || SECURITY_PREIMAGES.key?(path) || path == ACME_CONFIG || path == NSD_CONFIG || dns_paths.include?(path) ? "$(stat -f %Lp #{stage}/#{index}.old)" : entry[:mode]}
           test "$(sha256 -q '#{path}')" = '#{entry[:hash]}'
         SH
       end.join("\n")
@@ -1661,6 +1865,11 @@ module Deploy
       @cutover_poll_limit = 300 unless cutover.empty?
       await_mirror_state!(stage, "ready")
       verify_host
+      if changed.key?("/etc/doas.conf")
+        # A new SSH connection must still elevate without a password. The
+        # detached root worker restores the old policy if this fails.
+        raise Failure, "operator elevation lost; unconfirmed transaction will roll back" unless remote("/usr/bin/doas -n /usr/bin/id -u").strip == "0"
+      end
       raise Failure, "OPENBSD mirror postcondition failed; unconfirmed transaction will roll back" unless mirror_hashes(expected.keys) == expected
 
       verify_web_services!(web_services) unless web_services.empty?

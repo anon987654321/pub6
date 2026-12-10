@@ -612,13 +612,37 @@ sequence and reports previously released apps; it is not a fleet-wide rollback.
 Pass --migrate only when authorizing the database backup and migration path.
 The all target verifies selected apps before applying admitted OPENBSD mirror
 changes. deploy openbsd --release uses the same transaction without releasing
-applications. /redeploy is the local shorthand for deploy all --follow;
-an explicit rails, openbsd, acme, dns, dns-prepare, dns-topology or certificates scope is also accepted.
+applications. Use /redeploy from the development machine. It follows clean
+main, prepares missing signed zones, admits ACME and NSD configuration,
+checks public DNS, admits missing certificates and coordinates Rails/relayd
+cutover if necessary before releasing the fleet. If registrar DS publication
+is required, verified public records appear in the output; complete that
+external action and run the same command again. DNS retirement asks for
+confirmation on the controlling terminal. Scheduled ticks do not perform
+first-use admission. The scoped commands remain diagnostic/operator tools,
+not mandatory steps of a normal manual redeployment.
 `/redeploy readiness` checks live admission without production writes.
+Its mirror report distinguishes missing files, symlinks or nonregular files,
+unknown installed bytes and configuration requiring a separate admission.
+It prints installed and desired SHA-256 values, never file contents.
+Existing preimages are checked against the complete committed path history
+on the development machine, not just recent changes. A matching old blob
+does not authorize firewall, privilege or startup configuration changes.
+Two exact migration transitions are admitted: PF comment-only changes
+(no firewall reload) and removing the obsolete SKIP_MASTER_SCAN doas
+environment variable. The detached worker validates old and new files
+with native parsers, preserves permissions, and requires a fresh SSH
+connection with working noninteractive elevation before acknowledgement.
+Any other change to either file remains separately guarded.
+Three reviewed predecessor helper/manual upgrades have exact old and new
+SHA-256 pairs recorded in the release operator. No predecessor checkout,
+network fetch or arbitrary hash approval is required; other bytes remain
+blocked. These exceptions still require the normal syntax, ownership,
+locking, staging and rollback gates.
 Full release checks readiness before builds and applies changed existing zones
-one at a time, then the mirror and app fleet. First-use admission is explicit;
-if the current app cannot serve a newly routed hostname, use `/redeploy cutover`
-with `--migrate` only when explicitly approved. It builds affected Rails apps
+one at a time, then the mirror and app fleet. A manual full release selects
+the coordinated cutover automatically when an installed app cannot serve
+a new hostname. Database migrations still require explicit approval. It builds affected Rails apps
 off-host, stages them under the fleet lock and swaps them with relayd in one
 detached transaction. Directory identities and prior revisions guard rollback.
 Database migrations retain their separate backup and authorization contract;

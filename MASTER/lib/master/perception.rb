@@ -187,7 +187,10 @@ module Master
       end
       raise ArgumentError, "Rails review scope changed during capture" unless rails_scope_digest(scope) == before
 
-      evidence = { status: "INCONCLUSIVE", model: @model.label, views: views,
+      # A visible defect is actionable even when home-only coverage cannot
+      # certify the application. Never promote a clean home to release PASS.
+      status = visual_status(views) == "FAIL" ? "FAIL" : "INCONCLUSIVE"
+      evidence = { status: status, model: @model.label, views: views,
                    reason: "home observations only; route and dependency coverage not established" }
       receipt = @ledger.record(tool: "perceptual_review", target: "#{app}:home", ok: false,
                                before: before, output: JSON.generate(evidence))

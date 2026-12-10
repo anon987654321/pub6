@@ -269,6 +269,76 @@ class TestRailsRelease < Minitest::Test
     assert_includes error.message, "rollback-incomplete"
   end
 
+  def test_authenticated_mirror_inventory_distinguishes_absence_and_unsafe_types
+    subject = Deploy::FleetRelease.new(root: @root, target: "readiness", state_dir: @root, runner: host, io: StringIO.new)
+    paths = %w[/etc/pf.conf /etc/doas.conf /etc/daily.local /etc/weekly.local]
+    hash = "a" * 64
+    subject.define_singleton_method(:root_script) do |script|
+      raise "not a read-only inventory" unless script.include?("sha256 -q") && !script.match?(/\bdoas -n\b/)
+
+      "#{paths[0]} #{hash}\n#{paths[1]} missing\n#{paths[2]} symlink\n#{paths[3]} nonregular\n"
+    end
+    assert_equal paths.zip([hash, "missing", "symlink", "nonregular"]).to_h, subject.send(:mirror_hashes, paths)
+    entry = { hash: "b" * 64 }
+    assert_includes subject.send(:mirror_blocker, paths[0], entry, hash), "separate configuration admission required"
+    assert_includes subject.send(:mirror_blocker, paths[1], entry, "missing"), "missing installed file"
+    assert_includes subject.send(:mirror_blocker, paths[2], entry, "symlink"), "unsafe installed file"
+    subject.define_singleton_method(:root_script) { |_| "#{paths[0]} #{hash}\n" }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:mirror_hashes, paths) }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:mirror_hashes, ["/etc/../etc/pf.conf"]) }
+  end
+
+  def test_migration_preimages_bind_reviewed_source_and_destination_only
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:mirror_preimage) { |*, **| nil }
+    transitions = Deploy::FleetRelease::MIGRATION_PREIMAGES
+    assert_equal 3, transitions.size
+    transitions.each do |source, (before, after)|
+      assert subject.send(:known_mirror_preimage?, source, before, desired: after)
+      refute subject.send(:known_mirror_preimage?, source, before)
+      refute subject.send(:known_mirror_preimage?, source, before, desired: "a" * 64)
+      refute subject.send(:known_mirror_preimage?, source, "b" * 64, desired: after)
+      refute subject.send(:known_mirror_preimage?, source, "missing", desired: after)
+      refute subject.send(:known_mirror_preimage?, "OPENBSD/mirror/etc/pf.conf", before, desired: after)
+      assert subject.send(:mirror_apply_path?, source.delete_prefix("OPENBSD/mirror"))
+    end
+  end
+
+  def test_preimage_search_is_not_limited_to_twenty_recent_changes
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "a" * 40)
+    old = "previous installed bytes"
+    revisions = 25.times.map { |i| format("%040x", i + 1) }
+    seen = []
+    subject.define_singleton_method(:git) do |*args|
+      seen << args
+      if args.first == "log"
+        revisions.join("\n") + "\n"
+      else
+        "100644 blob #{args[1]}\tOPENBSD/mirror/usr/local/bin/example\n"
+      end
+    end
+    subject.define_singleton_method(:mirror_blob) { |oid| oid == revisions.last ? old : oid }
+    assert_equal old, subject.send(:mirror_preimage, "OPENBSD/mirror/usr/local/bin/example", Digest::SHA256.hexdigest(old))
+    refute_includes seen.first, "-n"
+  end
+
+  def test_security_migration_is_exact_and_cannot_be_generalized
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:known_mirror_preimage?) { |*, **| true }
+    Deploy::FleetRelease::SECURITY_PREIMAGES.each do |path, (before, after)|
+      bytes = File.binread(File.expand_path("../../OPENBSD/mirror#{path}", __dir__))
+      entry = { source: "OPENBSD/mirror#{path}", bytes: bytes, hash: after }
+      assert_equal after, Digest::SHA256.hexdigest(bytes)
+      assert subject.send(:mirror_transition_admitted?, path, entry, before)
+      assert subject.send(:mirror_transition_admitted?, path, entry, before, readiness: true)
+      refute subject.send(:mirror_transition_admitted?, path, entry, "a" * 64)
+      refute subject.send(:mirror_transition_admitted?, path, entry.merge(hash: "b" * 64), before)
+      refute subject.send(:mirror_transition_admitted?, path, entry.merge(bytes: "foreign"), before)
+      refute subject.send(:mirror_transition_admitted?, path, entry.merge(source: "foreign"), before)
+    end
+  end
+
   def test_mirror_apply_boundary_excludes_network_privilege_and_dns
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     assert subject.send(:mirror_apply_path?, "/usr/local/bin/config-drift-check")
@@ -310,6 +380,60 @@ class TestRailsRelease < Minitest::Test
     error = assert_raises(Deploy::RailsRelease::Failure) { subject.follow }
     assert_includes error.message, "already attempted"
     assert_equal 1, fake.calls.count { |argv| argv.include?("--release") }
+  ensure
+    ENV["MASTER_DEPLOY_SCHEDULED"] = previous
+  end
+
+  def test_manual_redeploy_orders_first_use_stages_and_rechecks_observed_state
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: out)
+    zone = "/var/nsd/zones/master/new.no.zone"
+    acme = Deploy::FleetRelease::ACME_CONFIG
+    nsd = Deploy::FleetRelease::NSD_CONFIG
+    old = "zone:\n  name: retired.no\n"
+    new_config = "zone:\n  name: new.no\n"
+    actual = { zone => "missing", "#{zone}.signed" => "missing", acme => "a" * 64, nsd => "b" * 64 }
+    calls = []
+    subject.define_singleton_method(:admitted_dns_paths) { [zone] }
+    subject.define_singleton_method(:pinned_mirror_bytes) { |path| path == nsd ? new_config : "new acme" }
+    subject.define_singleton_method(:mirror_hashes) { |paths| actual.slice(*paths) }
+    subject.define_singleton_method(:mirror_preimage) { |*, **| old }
+    subject.define_singleton_method(:confirm_retirement!) { |names| calls << [:confirm, names] }
+    subject.define_singleton_method(:prepare_dns_sources!) do
+      calls << :sign
+      actual[zone] = actual["#{zone}.signed"] = "c" * 64
+    end
+    subject.define_singleton_method(:release_mirror!) do
+      calls << @name
+      path = @name == "acme" ? acme : nsd
+      actual[path] = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
+    end
+    subject.define_singleton_method(:verify_public_domains!) { calls << :public_dns }
+    cert = ""
+    subject.define_singleton_method(:certificate_chain) { |_| cert }
+    subject.define_singleton_method(:issue_certificates!) { calls << :certificates; cert = "installed" }
+    subject.define_singleton_method(:assert_revision!) {}
+    StaticDns.stub(:certificates, { "new.no" => [] }) do
+      subject.send(:prepare_fleet_domains!)
+      assert_equal [[:confirm, ["retired.no"]], :sign, "acme", "dns-topology", :public_dns, :certificates], calls
+      calls.clear
+      subject.send(:prepare_fleet_domains!)
+      assert_equal [:public_dns], calls
+    end
+    assert_equal "all", subject.instance_variable_get(:@name)
+  end
+
+  def test_manual_redeploy_stops_before_certificates_when_registrar_is_pending
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:admitted_dns_paths) { [] }
+    subject.define_singleton_method(:pinned_mirror_bytes) { |_| "known" }
+    subject.define_singleton_method(:mirror_hashes) { |paths| paths.to_h { |path| [path, Digest::SHA256.hexdigest("known")] } }
+    subject.define_singleton_method(:verify_public_domains!) { raise Deploy::RailsRelease::Failure, "registrar pending" }
+    subject.define_singleton_method(:issue_certificates!) { raise "must not issue" }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:prepare_fleet_domains!) }
+    previous = ENV["MASTER_DEPLOY_SCHEDULED"]
+    ENV["MASTER_DEPLOY_SCHEDULED"] = "1"
+    refute subject.send(:manual_fleet?)
   ensure
     ENV["MASTER_DEPLOY_SCHEDULED"] = previous
   end

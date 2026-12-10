@@ -240,8 +240,8 @@ class DnssecContractTest < Minitest::Test
     release.define_singleton_method(:mirror_hashes) { |_| actual }
     release.define_singleton_method(:root_script) { |_| flunk("readiness must not mutate the host") }
     assert_raises(Deploy::RailsRelease::Failure) { release.send(:fleet_readiness!, nil) }
-    assert_includes out.string, "/redeploy dns-prepare"
-    assert_includes out.string, "/redeploy dns-topology"
+    assert_includes out.string, "BLOCKED missing signed sources: amber.nu"
+    assert_includes out.string, "BLOCKED NSD topology differs; retirement requires review"
   end
 
   def test_full_release_sequences_existing_dns_updates_and_restores_scope

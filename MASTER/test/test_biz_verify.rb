@@ -149,6 +149,18 @@ class TestBizVerify < Minitest::Test
     assert_includes @io.string, "symbolic link"
   end
 
+  def test_later_pair_cannot_invalidate_an_earlier_document_observation
+    pair("a")
+    pair("b")
+    root = @root
+    @runner.define_singleton_method(:capture) do |argv, **|
+      File.write(File.join(root, "a.pdf"), "changed") if argv.last.end_with?("/b.pdf")
+      ["Pages: 1\nEncrypted: no\n", 0]
+    end
+    refute verify
+    assert_includes @io.string, "document inventory or bytes changed during verification"
+  end
+
   def finance_source
     File.read(File.join(__dir__, "fixtures", "biz", "finance_plan.txt"), encoding: "UTF-8")
   end

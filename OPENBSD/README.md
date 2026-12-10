@@ -90,9 +90,11 @@ HTTP-01 probe on every requested name. It verifies chains and renewal-safe
 links before a separate relayd activation. Existing incompatible material
 requires operator review; no forced renewal or service restart.
 `/redeploy readiness` checks all admission gates without writing to vm23.
-A full `/redeploy` performs those checks first, then applies existing-zone
-updates serially and releases the mirror and apps. New topology and first
-issuance remain explicit. A new hostname that the installed app cannot yet
+A manual `/redeploy` coordinates first-use signed sources, ACME and NSD
+admission, public DNS, certificate material, existing-zone updates and the
+app fleet. Retirement requires terminal confirmation; registrar publication
+remains external. Repeat the same command after external action. Scheduled
+ticks do not perform first-use admission. A new hostname that the installed app cannot yet
 serve requires `/redeploy cutover` (optionally `--migrate`). The affected Rails
 releases and literal relayd config share a detached transaction and rollback.
 Prior app directories and failed releases remain available for inspection.

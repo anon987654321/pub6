@@ -67,10 +67,15 @@ class LocaleCopyContractTest < Minitest::Test
 
   def hits
     @hits ||= nb_files.each_with_object(Hash.new { |h, k| h[k] = [] }) do |file, found|
+      # A locale file that fails to load is locale_contract_test's finding: it
+      # loads the same set without a rescue, so validity is asserted there once.
+      # This copy scan rescues exactly the load failures it cannot handle and
+      # names the skip rather than swallowing it.
       data = begin
         YAML.safe_load_file(file, aliases: true)
-      rescue Psych::SyntaxError, SystemCallError
-        next
+      rescue Psych::Exception, SystemCallError
+        warn("locale_copy_contract: skipping unreadable #{file.delete_prefix("#{ROOT}/")}")
+        nil
       end
       next unless data.is_a?(Hash) && data["nb"].is_a?(Hash)
 
