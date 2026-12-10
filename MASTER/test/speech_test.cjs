@@ -76,3 +76,53 @@ test("Norwegian selection uses only local Norwegian voices and stops prior speec
   assert.equal(speech.setLanguage("nb-NO"), false);
   assert.match(notes.at(-1), /local voice unavailable/);
 });
+
+test("a spoken reply reports done once, after its last part", () => {
+  const spoken = [];
+  const env = {
+    speechSynthesis: { getVoices: () => [{ lang: "en-US", localService: true }], cancel() {}, speak: u => spoken.push(u) },
+    SpeechSynthesisUtterance: class { constructor(text) { this.text = text; } }
+  };
+  const speech = make(env, () => {}, () => {});
+  let done = 0;
+  speech.speak("nothing yet", () => done++);
+  assert.equal(done, 1, "speech off is done at once");
+  speech.toggle();
+  speech.speak(Array.from({ length: 70 }, () => "word").join(" "), () => done++);
+  assert.equal(spoken.length, 3);
+  assert.equal(spoken[0].onend, undefined);
+  spoken.at(-1).onend();
+  spoken.at(-1).onerror({ error: "interrupted" });
+  assert.equal(done, 2);
+});
+
+test("hands-free dictation listens again after silence but never after a refusal", async () => {
+  const started = [];
+  class Recognition {
+    get processLocally() { return this.local; }
+    set processLocally(value) { this.local = value; }
+    static async available() { return "available"; }
+    start() { started.push(this); }
+    abort() {}
+  }
+  const notes = [], heard = [];
+  const speech = make({ SpeechRecognition: Recognition }, msg => notes.push(msg), text => heard.push(text));
+  const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+  speech.setHandsFree(true);
+  await speech.listen();
+  started[0].onerror({ error: "no-speech" });
+  started[0].onend();
+  await settle();
+  assert.equal(started.length, 2, "silence listens again");
+  assert.ok(!notes.some(msg => msg.includes("no-speech")));
+  started[1].onresult({ resultIndex: 0, results: [Object.assign([{ transcript: "hello" }], { isFinal: true })] });
+  started[1].onend();
+  await settle();
+  assert.deepEqual(heard, ["hello"]);
+  assert.equal(started.length, 2, "a heard phrase waits for the reply");
+  await speech.listen();
+  started[2].onerror({ error: "not-allowed" });
+  started[2].onend();
+  await settle();
+  assert.equal(started.length, 3, "a refusal stops");
+});

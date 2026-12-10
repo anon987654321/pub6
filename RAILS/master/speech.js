@@ -2,10 +2,12 @@
 
 // Never fall back to a remote recognizer or a remote synthesis voice.
 // onWord fires at each spoken word, so the face can move with real speech.
+// Hands-free, dictation listens again after silence, and the page sends what
+// it hears; speak's done callback says when the reply has been spoken.
 function localSpeech(environment, note, transcript, language = "en-US", onWord = () => {}) {
   const synthesis = environment.speechSynthesis;
   const Recognition = environment.SpeechRecognition;
-  let enabled = false, recognition = null, generation = 0;
+  let enabled = false, recognition = null, generation = 0, handsFree = false;
   const languageName = () => language === "nb-NO" ? "Norwegian" : "English";
   function voice() {
     const local = synthesis?.getVoices().filter(v => v.localService === true) || [];
@@ -24,20 +26,25 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
     note(enabled ? "Local speech on." : "No installed local " + languageName() + " voice.");
     return enabled;
   }
-  function speak(text) {
-    if (!enabled || !text?.trim()) return;
+  function speak(text, done = () => {}) {
+    let finished = false;
+    const finish = () => { if (!finished) { finished = true; done(); } };
+    if (!enabled || !text?.trim()) { finish(); return; }
     const selected = voice();
-    if (!selected) { enabled = false; note("Local voice unavailable."); return; }
+    if (!selected) { enabled = false; note("Local voice unavailable."); finish(); return; }
     synthesis.cancel();
     // Split at whitespace without dropping any content, including long words.
-    for (const part of text.match(/[^\s]+(?:\s+[^\s]+){0,29}\s*/gu) || []) {
+    const parts = text.match(/[^\s]+(?:\s+[^\s]+){0,29}\s*/gu) || [];
+    if (!parts.length) { finish(); return; }
+    parts.forEach((part, index) => {
       const utterance = new environment.SpeechSynthesisUtterance(part);
       utterance.voice = selected;
       utterance.lang = selected.lang;
-      utterance.onerror = event => note("Speech stopped: " + event.error);
+      utterance.onerror = event => { note("Speech stopped: " + event.error); finish(); };
       utterance.onboundary = event => { if (event.name !== "sentence") onWord(); };
+      if (index === parts.length - 1) utterance.onend = finish;
       synthesis.speak(utterance);
-    }
+    });
   }
   function setLanguage(value) {
     if (!["en-US", "nb-NO"].includes(value)) return enabled;
@@ -70,26 +77,37 @@ function localSpeech(environment, note, transcript, language = "en-US", onWord =
       instance.lang = language;
       instance.interimResults = false;
       instance.continuous = false;
+      let heard = false, failure = null;
       instance.onresult = event => {
         if (current !== generation) return;
         for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) transcript(event.results[i][0].transcript);
+          if (!event.results[i].isFinal || !event.results[i][0].transcript.trim()) continue;
+          heard = true;
+          transcript(event.results[i][0].transcript);
         }
       };
-      instance.onerror = event => { if (current === generation) note("Dictation stopped: " + event.error); };
+      instance.onerror = event => {
+        if (current !== generation) return;
+        failure = event.error;
+        if (!(handsFree && failure === "no-speech")) note("Dictation stopped: " + failure);
+      };
       instance.onend = () => {
         if (current !== generation) return;
         recognition = null;
-        note("Dictation ended. Review the text before sending.");
+        // Silence is not an answer: hands-free listens again. Any other
+        // failure stops, so a refused permission never loops.
+        if (handsFree && !heard && (!failure || failure === "no-speech")) { listen(); return; }
+        if (!handsFree) note("Dictation ended. Review the text before sending.");
       };
       recognition = instance;
       instance.start();
-      note("Listening on device. Text is not sent automatically.");
+      note(handsFree ? "Listening on device; what you say is sent when you stop." : "Listening on device. Text is not sent automatically.");
     } catch (error) { if (current === generation) { recognition = null; note("Dictation unavailable: " + error.message); } }
   }
   function stop() {
     stopRecognition();
     synthesis?.cancel();
   }
-  return { toggle, speak, listen, stopRecognition, stop, setLanguage, enabled: () => enabled };
+  function setHandsFree(value) { handsFree = value; }
+  return { toggle, speak, listen, stopRecognition, stop, setLanguage, setHandsFree, enabled: () => enabled };
 }

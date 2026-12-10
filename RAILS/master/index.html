@@ -296,6 +296,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function stopMic() {
+  speech.setHandsFree(false);
   speech.stopRecognition();
   micStream?.getTracks().forEach(track => track.stop());
   micStream = null;
@@ -332,7 +333,12 @@ mic.addEventListener("click", async () => {
     start();
     samples = new Uint8Array(analyser.fftSize);
     mic.setAttribute("aria-pressed", "true");
-    note("Microphone active locally. No recording or upload.");
+    // The mic is the hands-free switch: replies are spoken when a local voice
+    // exists, and what is heard is sent without a key press.
+    speech.setHandsFree(true);
+    if (!speech.enabled()) toggleSpeech();
+    note("Microphone active locally; hands-free. No recording or upload." +
+      (speech.enabled() ? "" : " No local voice, so replies are shown only."));
     if (connected && ready && !turnBusy) await speech.listen();
   } catch (error) { stopMic(); note("Microphone unavailable: " + error.message); }
   finally { microphoneBusy = false; }
@@ -456,7 +462,13 @@ const speech = localSpeech(window, note, text => {
   if (!ready || turnBusy) return;
   command.value += (command.value ? " " : "") + text.trim();
   activity();
+  if (micStream && command.value.trim()) terminal.requestSubmit();
 }, preferences.language, () => { spoken = .2; wakeMotion(); });
+// Hands-free: listen again once the reply has finished speaking.
+function resumeListening() {
+  if (!micStream || !ready || turnBusy || window.speechSynthesis?.speaking || window.speechSynthesis?.pending) return;
+  speech.listen();
+}
 const language = document.getElementById("speech-language");
 language.value = preferences.language;
 language.addEventListener("change", () => {
@@ -637,7 +649,8 @@ terminal.addEventListener("submit", async event => {
   if (!ready) { connect.focus(); return; }
   // A pasted operator token is sent once and never shown or remembered.
   const secret = /^[0-9a-f]{64}$/.test(line);
-  stopMic();
+  // The mic stays open hands-free; only dictation pauses for the turn.
+  speech.stopRecognition();
   const generation = authGeneration;
   turnBusy = true;
   activity();
@@ -680,7 +693,7 @@ terminal.addEventListener("submit", async event => {
     if (result.reply) {
       append(result.reply);
       if (speechLanguage && speech.enabled() && speechLanguage === (preferences.language === "nb-NO" ? "nb" : "en")) {
-        if (typeof result.spoken === "string") speech.speak(result.spoken);
+        if (typeof result.spoken === "string") speech.speak(result.spoken, resumeListening);
         else note("Speech unavailable for this reply; transcript preserved.");
       }
     }
@@ -694,6 +707,7 @@ terminal.addEventListener("submit", async event => {
     if (generation === authGeneration) {
       activeTurn = null; finishLive(); stopTurn.hidden = true; send.hidden = false;
       turnBusy = false; activity(); command.readOnly = false; command.disabled = send.disabled = !ready;
+      resumeListening();
     }
   }
 });

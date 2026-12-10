@@ -413,10 +413,13 @@ commands: `/status`, `/check MASTER` (loopback only), `/prompt [--full]`,
 `/law [ID ...]`, `/help`, `/listen`, `/tts`, `/quit`, and ordinary conversation
 through a configured loopback model. The gateway must be operator-controlled; loopback
 alone does not prove that it will not forward prompts. No model tools or repairs
-are exposed. The microphone and camera stay local. On supported browsers, microphone activation also
-starts on-device dictation when the English language pack is already installed.
-Review the resulting terminal text before sending. Type `/tts` in the browser
-terminal to toggle speech through an installed local English voice. There is no
+are exposed. The microphone and camera stay local. The microphone is the
+hands-free switch: it turns on speech through an installed local voice, and on
+supported browsers it starts on-device dictation when the language pack is
+already installed. What it hears is sent when you stop speaking, and it listens
+again once the reply has been spoken; silence keeps it listening, and any other
+dictation failure stops it. Turn the microphone off to type and review instead.
+Type `/tts` in the browser terminal to toggle speech on its own. There is no
 cloud fallback or automatic language-pack download. Run `node --test test/speech_test.cjs`
 for the speech privacy and lifecycle regression tests. The Rails application in `RAILS/master/config.ru` runs under Falcon behind a TLS proxy. Rails routing preserves the shared runtime's HTTP authorization and byte-exact face response.
 It requires `MASTER_WEB_ORIGIN=https://ai.brgen.no` and a service-user-owned
