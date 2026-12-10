@@ -49,6 +49,8 @@ module TestHelpers
 
   def git_repo(dir)
     system("git", "-C", dir, "init", "-q", exception: true)
+    # Detached Git maintenance can race teardown of this temporary repository.
+    system("git", "-C", dir, "config", "maintenance.auto", "false", exception: true)
     system("git", "-C", dir, "config", "user.email", "t@example.invalid", exception: true)
     system("git", "-C", dir, "config", "user.name", "test", exception: true)
   end
