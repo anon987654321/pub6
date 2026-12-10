@@ -156,7 +156,9 @@ module Master
         if product_layout?(root) && active.state["prior_missions"] &&
            active.state.fetch("remaining_groups", []).empty? &&
            !["interrupted", "model preflight"].include?(active.state.fetch("phase"))
+          active.checkpoint("integration review")
           integration = integration_review(root, ledger, io)
+          outcome = integration_outcome(outcome, integration)
         end
         outcome
       end
@@ -171,10 +173,7 @@ module Master
       status ||= remaining.empty? && journal.state.fetch("phase") == "finished" ? "PASS" : "INCONCLUSIVE"
       reason = report.map { |row| "#{row.fetch('args').join(' ')}: #{row.fetch('status')}" }.join("; ")
       reason += "; not started: #{remaining.join(' ')}" unless remaining.empty?
-      if integration
-        status = "INCONCLUSIVE" if status == "PASS" && integration.status != "PASS"
-        reason += "; integration: #{integration.status} #{integration.reason}"
-      end
+      reason += "; integration: #{integration.status} #{integration.reason}" if integration
       Verdict.result(status, reason)
     rescue ScopeError => error
       Verdict.result("REFUSED", error.message)
@@ -182,6 +181,13 @@ module Master
       Verdict.result("INCONCLUSIVE", "repair interrupted; checkpoint and preimages retained")
     rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => error
       Verdict.result("INCONCLUSIVE", error.message)
+    end
+
+    # Persist the combined verdict in the final mission, not only in the
+    # invocation summary. A completed tree cannot certify a failed closing check.
+    def self.integration_outcome(outcome, integration)
+      status = %w[FAIL REFUSED INCONCLUSIVE].find { |value| [outcome.status, integration.status].include?(value) } || "PASS"
+      Verdict.result(status, "#{outcome.reason}; integration: #{integration.status} #{integration.reason}", outcome.reply, cause: outcome.cause)
     end
 
     def self.integration_review(root, ledger, io)

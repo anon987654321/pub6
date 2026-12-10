@@ -665,6 +665,36 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_sequence_persists_closing_integration_verdict
+    product_tree_fixture
+    File.write(File.join(@dir, "RAILS/unit.rb"), "require_relative '../MASTER/unit'\n")
+    commit_all(@dir)
+    File.unlink(File.join(@dir, "MASTER/unit.rb"))
+    Dir.mktmpdir do |state|
+      outcome = Master::Fix.execute(%w[RAILS OPENBSD], root: @dir, state_dir: state, env: {}, io: StringIO.new)
+      assert_equal "INCONCLUSIVE", outcome.status
+      assert_includes outcome.reason, "integration: INCONCLUSIVE 1 missing cross-tree loads"
+      checkpoint = Master::RepairJournal.current(base: state)
+      assert_equal "INCONCLUSIVE", checkpoint.fetch("status")
+      assert_includes checkpoint.fetch("reason"), "integration: INCONCLUSIVE 1 missing cross-tree loads"
+      assert_includes checkpoint.fetch("phase_history").map { |row| row.fetch("to") }, "integration review"
+      id = File.read(File.join(state, "repair", "current"))
+      ledger = Master::Ledger.new(dir: File.join(state, "repair", id), read_only: true)
+      assert_equal checkpoint.fetch("reason"), JSON.parse(ledger.receipts.last.output).fetch("reason")
+      assert_equal "mission_result", ledger.receipts.last.tool
+    end
+  end
+
+  def test_integration_outcome_preserves_stronger_failure
+    pass = Master::Verdict.result("PASS", "tree passed")
+    gap = Master::Verdict.result("INCONCLUSIVE", "missing dependency")
+    fail = Master::Verdict.result("FAIL", "test failed")
+    assert_equal "INCONCLUSIVE", Master::Fix.integration_outcome(pass, gap).status
+    assert_equal "FAIL", Master::Fix.integration_outcome(fail, gap).status
+    assert_equal "FAIL", Master::Fix.integration_outcome(pass, fail).status
+    assert_equal "PASS", Master::Fix.integration_outcome(pass, pass).status
+  end
+
   def test_sequence_stops_at_interrupted_tree
     product_tree_fixture
     Dir.mktmpdir do |state|
