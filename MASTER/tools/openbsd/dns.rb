@@ -400,6 +400,29 @@ module StaticDns
     raise IOError, "#{domain}: parent DS conflicts with the signed source or is unverified; #{detail.join(' | ')}"
   end
 
+  # A suggested addition is not a key rollover. Never instruct the operator
+  # to publish a DS when an existing parent record or ambiguous answer may
+  # require recovery instead. Verify the actual registry referral as well.
+  def initial_ds_candidates(domain, root: ROOT, recursive: method(:query_public),
+                            authority: method(:authority_response), delegation: method(:parent_nameservers),
+                            query: method(:query_authority))
+    candidates = ds_records(root:, query:, domains: [domain])
+    answers = PUBLIC_RESOLVERS.map { |endpoint| recursive.call(endpoint, domain, "DS") }
+    unless answers.all? { |answer| answer["Status"] == 0 && [true, false].include?(answer["AD"]) && records(answer, 43).empty? }
+      raise IOError, "#{domain}: parent DS exists or is unverified; preserve current registrar records"
+    end
+
+    absent = reviewed_unsigned_delegation?(domain, answers, authority:, confirm: ->(_) { true }, tlds: REGISTRY_AUTHORITIES.keys)
+    raise IOError, "#{domain}: registry DS absence unproved; preserve current registrar records" unless absent
+
+    servers = REGISTRY_AUTHORITIES.fetch(domain.split(".").last)
+    unless servers.all? { |server| delegation.call(server, domain) == %w[ns.brgen.no ns.hyp.net] }
+      raise IOError, "#{domain}: registry delegation differs; correct nameservers before DS publication"
+    end
+
+    candidates
+  end
+
   # Export only public KSKs confirmed by both authorities. These are proposals
   # for registrar publication, not evidence of an already complete chain.
   def ds_records(root: ROOT, query: method(:query_authority), domains: zone_declarations(root: root).map(&:first))
