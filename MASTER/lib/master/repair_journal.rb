@@ -189,11 +189,20 @@ module Master
       receipt = ledger.latest_writes.find { |row| row.target == path }
       raise Error, "no mission-owned removal: #{path}" unless receipt&.tool == "remove" && receipt.intent
 
-      entry = intents.reverse.find { |row| row.fetch("id") == receipt.intent }
-      raise Error, "missing removal intent: #{path}" unless entry
+      history = intents.select { |row| row.fetch("path") == path }
+      index = history.index { |row| row.fetch("id") == receipt.intent }
+      raise Error, "missing removal intent: #{path}" unless index
 
+      entry = history.fetch(index)
       verify_receipt(ledger, entry)
-      raise Error, "removal intent is not the latest for #{path}" unless entry == intents.reverse.find { |row| row.fetch("path") == path }
+      # An interrupted restore can leave a later intent whose mutation
+      # never occurred. Reconciliation proves that absence; retry is safe.
+      history.drop(index + 1).each do |later|
+        aborted = verify_receipt(ledger, later)
+        unless aborted.tool == "write_aborted" && later["before"].nil?
+          raise Error, "removal intent superseded: #{path}"
+        end
+      end
       raise Error, "invalid removal preimage: #{path}" unless entry.fetch("before") && entry.fetch("after").nil?
 
       [read_journal_file("#{receipt.intent}.before"), entry.fetch("mode"), receipt.id]
