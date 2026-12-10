@@ -11,15 +11,15 @@
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+    animation-duration: 0.01ms !important; // scan: intentional - css_important: battery motion kill switch
+    animation-iteration-count: 1 !important; // scan: intentional - css_important: battery motion kill switch
     // scale: ok — a kill switch, not a step on the duration scale
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important; // scan: intentional - css_important: battery motion kill switch
+    scroll-behavior: auto !important; // scan: intentional - css_important: battery motion kill switch
   }
 
   .decorative_motion {
-    display: none !important;
+    display: none !important; // scan: intentional - css_important: battery motion kill switch
   }
 }
 

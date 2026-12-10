@@ -91,7 +91,19 @@ module Master
   # still requires semantic review; retain the old fixtures as counterexamples.
 
   Law.define("shell_strict_mode", principle: "STRICT_SHELL", files: ["*.{sh,zsh}"],
-                                  shebang: /\b(ba|z|k)?sh\b/) do |text|
+                                  shebang: /\b(ba|z|k)?sh\b/) do |text, path|
+    # rc.subr owns status handling; changing its native ksh contract is not repair.
+    native = %r{\AOPENBSD/mirror/etc/rc\.d/[^/]+\z}.match?(path.to_s) &&
+             text.start_with?("#!/bin/ksh\n") && text.match?(%r{^\s*\.\s+/etc/rc\.d/rc\.subr\s*$})
+    next [] if native
+
+    # An explicit status capture must reach its failure report even on nonzero exit.
+    header = text.lines.take_while { |line| line.strip.empty? || line.lstrip.start_with?("#") }.join
+    receipt = header.match?(/^# scan: intentional - STRICT_SHELL: \S[^\n]*$/)
+    legacy = header.include?("# scan: intentional - no set -e: this wrapper captures the runner's exit status")
+    captures = text.match?(/^status=\$\?\s*$/) && text.include?('if [ "$status" -ne 0 ]')
+    next [] if (receipt || legacy) && captures
+
     # Strict mode must precede the first command, however long the header comment.
     head = text.each_line.reject { |line| line.strip.empty? || line.lstrip.start_with?("#") }.first(15).join
     strict = /set\s+-[a-z]*e|set\s+-o\s+errexit|setopt\s+(err_exit|errexit)/
@@ -153,7 +165,8 @@ module Master
         code = code[0...open]
       end
       guarantee ||= depth if code.match?(/@media[^{]*(prefers-reduced-motion|\bprint\b)/)
-      flagged = guarantee.nil? && code.include?("!important")
+      receipt = line.match?(%r{//\s*scan: intentional - css_important: \S[^\n]*$})
+      flagged = guarantee.nil? && code.include?("!important") && !receipt
       depth += code.count("{") - code.count("}")
       guarantee = nil if guarantee && depth <= guarantee
       [n, "!important overrides the cascade layers"] if flagged
@@ -162,9 +175,11 @@ module Master
 
   # Node programs and JavaScript test harnesses speak through stdout; browser code does not.
   Law.define("js_debug", principle: "LINT_BEAUTIFY", files: ["*.{js,mjs,ts}"]) do |text, path|
-    next [] if %r{(\A|/)test/javascript/}.match?(path.to_s) || text.match?(/\bfrom\s+["']node:/)
-
-    Law.matching(text, /^\s*(console\.(log|debug)\(|debugger;?\s*$)/, "debug output left in source")
+    node = %r{(\A|/)test/javascript/}.match?(path.to_s) ||
+           text.match?(/^\s*import\b[^\n]*\bfrom\s+["']node:/) ||
+           text.match?(/^\s*(?:const|let|var)\s+[^\n=]+=\s*require\(\s*["']node:/)
+    pattern = node ? /^\s*(console\.debug\(|debugger;?\s*$)/ : /^\s*(console\.(log|debug)\(|debugger;?\s*$)/
+    Law.matching(text, pattern, "debug output left in source")
   end
 
   Law.define("norwegian_em_dash", principle: "DASHES", files: ["*{nb,no}.yml", "*.{nb,no}.*"]) do |text|
@@ -213,6 +228,8 @@ module Master
 
       value.split.uniq.filter_map do |word|
         next unless word.include?("-")
+        # Exact Swiper API classes are library contracts, not authored names.
+        next if %w[swiper-wrapper swiper-slide swiper-button-next swiper-button-prev swiper-pagination swiper-scrollbar].include?(word)
 
         [line, "class #{word} uses dashes; review authored names, preserve library contracts"]
       end

@@ -227,6 +227,15 @@ skip reasons; skipped tests leave complete acceptance inconclusive. Ordinary
 Closing checks use each tree's own tests. Missing tools, failed tests and
 incomplete visual or listening evidence stay visible.
 
+For a constrained external agent sandbox, run the read-only sandbox probe,
+check each tree and establish a test baseline before repair. Reuse the same
+Ruby and gates after each patch. When zsh, libvips or the Rails bundle cannot
+be provisioned, keep their tests as explicit evidence gaps; continue independent
+repairs. If native /fix cannot admit a model, use the same constitutional loop
+manually and report it as manual, not as a native /fix receipt. Publish only
+verified changes under the current publication law. Preserve exact diffs and
+record the base revision, test commands, counts and blocked checks.
+
 ## Perceptual review
 
 On an isolated disposable development host, set `MASTER_BROWSER_ISOLATED=1`

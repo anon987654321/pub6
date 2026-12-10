@@ -11,9 +11,9 @@
     is dropped and the heading goes to screen readers only. The face still has
     to be announced — an unlabelled iframe is not navigable. %>
 <% bare = local_assigns.fetch(:bare, false) %>
-<% heading_tag = tag.h2(heading, id: "ai-embed-heading", class: bare ? "visually_hidden" : "ai_embed_heading") %>
+<% heading_tag = tag.h2(heading, class: bare ? "visually_hidden" : "ai_embed_heading") %>
 <section class="ai_embed<%= " ai_embed__bare" if bare %>"
-         aria-labelledby="ai-embed-heading"
+         aria-label="<%= heading %>"
          data-surface="master-embed">
   <% if bare %>
     <%= heading_tag %>

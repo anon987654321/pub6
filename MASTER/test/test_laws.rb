@@ -79,6 +79,8 @@ class TestLaws < Minitest::Test
     log = "console.log(JSON.stringify({ printed }))\n"
     assert_empty law.check("RAILS/brgen/test/javascript/print_press.mjs", log)
     assert_empty law.check("RAILS/amber/__logo/generate.mjs", %(import { join } from "node:path";\n#{log}))
+    assert_empty law.check("STUDIO/canon.cjs.mjs", %(const fs = require("node:fs");\n#{log}))
+    refute_empty law.check("STUDIO/canon.mjs", %(const fs = require("node:fs");\ndebugger;\n))
     refute_empty law.check("RAILS/brgen/app/javascript/controllers/feed_controller.js", log)
   end
 
@@ -106,6 +108,29 @@ class TestLaws < Minitest::Test
     commented = "#!/bin/sh\n#{"# why\n" * 20}set -eu\ncd /tmp\n"
     assert_empty law.check("long_header.sh", commented)
     refute_empty law.check("late.sh", "#!/bin/sh\n#{"cd /tmp\n" * 15}set -eu\n")
+  end
+
+  def test_native_rcd_contract_and_named_status_capture
+    law = Master::Law::REGISTRY.fetch("shell_strict_mode")
+    native = "#!/bin/ksh\n. /etc/rc.d/rc.subr\nrc_cmd $1\n"
+    assert_empty law.check("OPENBSD/mirror/etc/rc.d/brgen", native)
+    refute_empty law.check("bin/brgen", native)
+    refute_empty law.check("OPENBSD/mirror/etc/rc.d/brgen", "#!/bin/ksh\necho go\n")
+    receipt = "#!/bin/sh\n# scan: intentional - STRICT_SHELL: report failure\n"
+    body = "out=$(run)\nstatus=$?\nif [ \"$status\" -ne 0 ]; then\n  exit 1\nfi\n"
+    assert_empty law.check("wrapper.sh", receipt + body)
+    refute_empty law.check("wrapper.sh", receipt + "run\n")
+    refute_empty law.check("wrapper.sh", receipt.sub("STRICT_SHELL", "CSS") + body)
+  end
+
+  def test_css_receipt_is_local_and_swiper_names_are_external
+    css = Master::Law::REGISTRY.fetch("css_important")
+    source = ".a { color: red !important; } // scan: intentional - css_important: override verified\n.b { color: blue !important; }\n"
+    assert_equal [2], css.check("a.scss", source).map(&:line)
+    refute_empty css.check("a.scss", source.sub("css_important", "STRICT_SHELL"))
+    markup = Master::Law::REGISTRY.fetch("markup_class_names")
+    assert_empty markup.check("view.html", '<div class="swiper-wrapper swiper-slide"></div>')
+    refute_empty markup.check("view.html", '<div class="swiper-custom"></div>')
   end
 
   def test_method_length_is_a_review_signal_not_a_comment_budget
