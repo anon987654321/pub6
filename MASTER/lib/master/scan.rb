@@ -250,6 +250,73 @@ module Master
       end.uniq.sort
     end
 
+    # Read-only integration check for literal cross-owner loads affected by
+    # this checkout's diff. No app boots, model context or repository writes.
+    # Dynamic requires and non-Ruby contracts remain outside this evidence.
+    def self.cross_tree_dependencies(root, trees)
+      root = File.realpath(root)
+      head, status = Open3.capture2("git", "-C", root, "rev-parse", "HEAD")
+      raise IOError, "integration HEAD unavailable" unless status.success?
+
+      changed, status = Open3.capture2("git", "-C", root, "diff", "--name-only", "-z", "HEAD", "--", *trees)
+      raise IOError, "integration diff unavailable" unless status.success?
+
+      changed = changed.split("\0")
+      added, status = Open3.capture2("git", "-C", root, "ls-files", "-o", "--exclude-standard", "-z", "--", *trees)
+      raise IOError, "integration untracked inventory unavailable" unless status.success?
+
+      changed |= added.split("\0")
+      deleted = changed.reject { |path| File.file?(File.join(root, path)) }
+      inventory = deleted.empty? ? changed : files(root, trees)
+      missing = []
+      skipped = []
+      checked = 0
+      inventory.each do |path|
+        next unless path.end_with?(".rb") || %w[Gemfile Rakefile].include?(File.basename(path))
+        next if fixture?(path) || deleted.include?(path)
+
+        full = File.join(root, path)
+        if !File.file?(full) || File.realpath(full) != full || File.size(full) > MAX_BYTES
+          skipped << path
+          next
+        end
+        source = File.binread(full).force_encoding(Encoding::UTF_8)
+        unless source.valid_encoding?
+          skipped << path
+          next
+        end
+        next unless source.include?("require_relative")
+
+        syntax = Ripper.sexp(source)
+        unless syntax
+          skipped << path
+          next
+        end
+        checked += 1
+        syntax.fetch(1).each do |node|
+          dependency = literal_require(node)
+          next unless dependency && dependency.first == "require_relative"
+
+          relative = Pathname.new(File.join(File.dirname(path), dependency[1])).cleanpath.to_s
+          owner = relative.split("/").first
+          next unless trees.include?(owner) && owner != path.split("/").first
+
+          candidates = [relative, "#{relative}.rb"]
+          next unless changed.include?(path) || (candidates & deleted).any?
+          next if candidates.any? { |candidate| File.file?(File.join(root, candidate)) }
+
+          missing << [path, relative]
+        end
+      rescue SystemCallError
+        skipped << path
+      end
+      final_head, status = Open3.capture2("git", "-C", root, "rev-parse", "HEAD")
+      raise IOError, "integration HEAD changed" unless status.success? && final_head == head
+
+      { head: head.strip, checked: checked, missing: missing.uniq.sort, skipped: skipped.uniq.sort,
+        scope: "changed literal top-level cross-tree Ruby loads and references to removed paths" }
+    end
+
     def self.dependency_cycles(graph)
       TSort.strongly_connected_components(graph.method(:each_key), ->(node, &block) { graph.fetch(node).each(&block) })
            .select { |group| group.size > 1 || graph.fetch(group.first).include?(group.first) }
