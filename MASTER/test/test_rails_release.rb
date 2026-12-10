@@ -360,6 +360,47 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
+  def test_boot_policy_preserves_flags_and_only_retires_named_packages
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    desired = "pf=YES\nhttpd_flags=\npkg_scripts=master brgen amber bsdports brgen_jobs\n"
+    old = desired.sub("brgen_jobs", "mrdamascy brgen_jobs")
+    assert_equal ["mrdamascy"], subject.send(:boot_policy, old, desired)
+    assert_empty subject.send(:boot_policy, desired, desired)
+    [old.sub("pf=YES", "pf=NO"), old + "sshd_flags=NO\n", old.sub("amber ", ""), old.sub("mrdamascy", "other"), old + "pf=YES\n"].each do |foreign|
+      assert_raises(Deploy::RailsRelease::Failure) { subject.send(:boot_policy, foreign, desired) }
+    end
+  end
+
+  def test_startup_review_binds_exact_bytes_and_is_manual_only
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    path = Deploy::FleetRelease::MASTER_LAUNCHER
+    before, after = Digest::SHA256.hexdigest("old"), Digest::SHA256.hexdigest("new")
+    entry = { source: "OPENBSD/mirror#{path}", bytes: "new", hash: after }
+    refute subject.send(:startup_approved?, path, entry, before)
+    subject.instance_variable_set(:@startup_review, { path => [before, after] })
+    assert subject.send(:startup_approved?, path, entry, before)
+    refute subject.send(:startup_approved?, path, entry, "a" * 64)
+    refute subject.send(:startup_approved?, path, entry.merge(bytes: "foreign"), before)
+    subject.instance_variable_set(:@name, "openbsd")
+    refute subject.send(:startup_approved?, path, entry, before)
+  end
+
+  def test_master_launcher_worker_uses_old_stop_new_start_and_reversible_directories
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "a" * 40)
+    before, after = "b" * 64, "c" * 64
+    preflight, activate, restore, start, stop = subject.send(:master_launcher_steps, "/var/tmp/pub6-mirror.fixture", before, after)
+    assert_includes preflight, "master.old-id"
+    assert_includes preflight, "echo absent"
+    assert_operator activate.index("rcctl stop master"), :<, activate.index("mv '/home/master/release.new'")
+    assert_operator start.index(after), :<, start.index("rcctl start master")
+    assert_includes stop, after
+    assert_includes stop, "rcctl stop master"
+    assert_includes restore, before
+    assert_includes restore, "master.new-id"
+    assert_operator restore.index(before), :<, restore.index("rcctl start master")
+  end
+
   def test_mirror_apply_boundary_excludes_network_privilege_and_dns
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     assert subject.send(:mirror_apply_path?, "/usr/local/bin/config-drift-check")

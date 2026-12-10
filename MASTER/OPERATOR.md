@@ -642,7 +642,14 @@ deploy guard paths are retained for compatibility with the installed
 resource guard and previous application release. Daily and weekly retain
 the existing backup and domain-watch hooks until their replacements are
 admitted; the weekly upgrade removes host-side Git maintenance.
-MASTER's layout-changing launcher and rc.conf.local are separate gates.
+The manual /redeploy owns the remaining startup gates. When their installed
+bytes differ, it shows a local diff and asks for approval of that exact pair.
+The launcher changes only with a staged MASTER release: the detached worker
+stops using the old launcher, swaps directories, installs the new launcher,
+starts and verifies the exact face, and restores both on failed confirmation.
+The boot policy changes last and only retires known obsolete package entries;
+all other flags and required services must be preserved. No reboot is done.
+Neither transition is admitted by a scheduled tick or standalone mirror apply.
 Three reviewed predecessor helper/manual upgrades have exact old and new
 SHA-256 pairs recorded in the release operator. No predecessor checkout,
 network fetch or arbitrary hash approval is required; other bytes remain
