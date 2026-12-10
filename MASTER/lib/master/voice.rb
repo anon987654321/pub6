@@ -185,8 +185,11 @@ module Master
       @pid = nil
     end
 
+    # Each reply is spoken in its own language: Norwegian by Pernille,
+    # English by Christopher, whatever language the session started in.
     def speak(text)
-      words = spoken(text)
+      language = self.class.language_of(text, fallback: @language)
+      words = self.class.spoken(text, language: language)
       return if words.empty?
 
       stop
@@ -194,7 +197,7 @@ module Master
         Log.out("voice", "INCONCLUSIVE: speech exceeds #{MAX_SPEECH_BYTES} bytes; transcript preserved")
         return
       end
-      @pid = @spawner.call(speech_argv(words))
+      @pid = @spawner.call(speech_argv(words, language))
       Process.detach(@pid) if @pid.is_a?(Integer)
     end
 
@@ -209,11 +212,11 @@ module Master
       @pid = nil
     end
 
-    def speech_argv(words)
+    def speech_argv(words, language = @language)
       case @engine
-      when "espeak-ng", "espeak" then [@engine, "-v", @language, "--", words]
-      when "edge-tts" then [RbConfig.ruby, MASTER, "voice", "say", @language, "--", words]
-      when "termux-tts-speak" then [@engine, "-l", @language, "--", words]
+      when "espeak-ng", "espeak" then [@engine, "-v", language, "--", words]
+      when "edge-tts" then [RbConfig.ruby, MASTER, "voice", "say", language, "--", words]
+      when "termux-tts-speak" then [@engine, "-l", language, "--", words]
       when "say"
         @native_voice.to_s.empty? ? ["say", words] : ["say", "-v", @native_voice, "--", words]
       else ENGINES.fetch(@engine).call(words)
@@ -237,5 +240,21 @@ module Master
     end
 
     def spoken(text) = self.class.spoken(text, language: @language)
+
+    NORWEGIAN_WORDS = %w[jeg ikke og det er du deg meg hva hvordan hvorfor når på til med som har kan vil
+                         skal bruker snakker takk hei klart dette denne også eller men fra].freeze
+    ENGLISH_WORDS = %w[the and is are you to of it what how why when with that this can will have for].freeze
+
+    # Common function words and words spelt with æ, ø or å vote; a tie keeps
+    # the session's language, so a Norwegian name alone never switches voice.
+    def self.language_of(text, fallback: "en")
+      prose = text.to_s.gsub(/```.*?```/m, " ").gsub(/`[^`]*`/, " ")
+      words = prose.downcase.scan(/\p{L}+/)
+      nb = words.count { |word| NORWEGIAN_WORDS.include?(word) || word.match?(/[æøå]/) }
+      en = words.count { |word| ENGLISH_WORDS.include?(word) }
+      return fallback if nb == en
+
+      nb > en ? "nb" : "en"
+    end
   end
 end

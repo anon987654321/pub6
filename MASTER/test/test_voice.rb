@@ -144,6 +144,17 @@ class TestVoice < Minitest::Test
     end
   end
 
+  def test_each_reply_is_spoken_in_its_own_language
+    spoken = []
+    voice = Master::Voice.new("edge-tts", language: "en", spawner: ->(argv) { spoken << argv.drop(2).first(3); nil })
+    voice.speak("Ja, jeg snakker norsk. Hvordan kan jeg hjelpe deg?")
+    voice.speak("Hi! How can I help?")
+    voice.speak("Klart, Pernille-stemmen.")
+    assert_equal [%w[voice say nb], %w[voice say en], %w[voice say nb]], spoken
+    assert_equal "nb", Master::Voice.language_of("OK.", fallback: "nb"), "an unclear reply keeps the session's language"
+    assert_equal "en", Master::Voice.language_of("I cannot look up Ragnhild Mæhle online from this chat.")
+  end
+
   def test_nothing_to_say_spawns_nothing
     voice = Master::Voice.new("say", spawner: ->(_) { flunk "spawned for empty prose" })
     voice.speak("```\ncode only\n```\nstatus: PASS")

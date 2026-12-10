@@ -512,7 +512,8 @@ module Master
     def prompt_line
       if @input.equal?($stdin) && @io.equal?($stdout) && @input.tty? && @io.tty?
         editor = line_editor
-        return editor.readline(shell_prompt, true)&.strip if editor
+        # Enter submits; a bracketed paste stays one turn, newlines and all.
+        return editor.readmultiline(shell_prompt, true) { true }&.strip if editor
       end
       @io.print(shell_prompt)
       @io.flush
