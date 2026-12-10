@@ -34,7 +34,7 @@ class PostGalleryEditTest < ActionDispatch::IntegrationTest
     get edit_post_path(@post)
 
     assert_response :success
-    assert_select "fieldset.post-gallery-editor ol li", 3
+    assert_select "fieldset.post_gallery_editor ol li", 3
     assert_select "input[name='post[image_positions][#{@second.id}]'][value='2']"
     assert_select "input[type=checkbox][name='post[remove_image_ids][]'][value='#{@third.id}']"
     assert_select "input[type=file][name='post[images][]'][multiple]"
