@@ -237,7 +237,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     bar = response.body[/<nav id="nav_sections".*?<\/nav>/m]
     refute_nil bar, "the nav swiper should render on root"
 
-    verticals = bar[/nav_swiper_group--verticals.*?<\/div>/m]
+    verticals = bar[/nav_swiper_group__verticals.*?<\/div>/m]
     refute_nil verticals, "the eight verticals should render as one group"
     assert_equal 1, verticals.scan(/class="nav_link active"/).size
     assert_equal 1, verticals.scan(/aria-current="page"/).size
