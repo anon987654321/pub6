@@ -4,7 +4,7 @@
 - [RAILS](../RAILS/README.md): web applications and shared engine.
 - [OPENBSD](../OPENBSD/README.md): infrastructure and deployment.
 - [STUDIO](../STUDIO/README.md): music, photography and film.
-- [BIZ](../BIZ/README.md): plans, proposals and documents.
+- [BIZ](../BIZ/): plans, proposals and documents.
 
 [constitution.yml](constitution.yml) alone governs, including its elaborations.
 [laws.yml](laws.yml) is a generated reading view. Runtime and behavioral proof live in bin/, lib/
