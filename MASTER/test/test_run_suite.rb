@@ -26,6 +26,7 @@ module Master
 
     def test_parse_extracts_summary_and_failing_identities
       output = <<~OUTPUT
+        1 runs, 1 assertions, 0 failures, 0 errors, 0 skips
         1) Failure:
         TestFix#test_perceptual_scope [test/test_fix.rb:835]:
         87 runs, 765 assertions, 16 failures, 0 errors, 0 skips

@@ -56,7 +56,7 @@ module Master
 
     # Minitest summary line plus the failing test identities.
     def parse(output)
-      summary = output[/\d+ runs, \d+ assertions, \d+ failures, \d+ errors, \d+ skips/]
+      summary = output.scan(/^\d+ runs, \d+ assertions, \d+ failures, \d+ errors, \d+ skips$/).last
       red = summary.to_s.scan(/(\d+) (?:failures|errors)/).flatten.sum(&:to_i)
       names = output.scan(/^([\w:]+#\S+?)(?=\s*\[|:\s*$)/).flatten
       { summary: summary, red: red, failures: names, crashed: summary.nil? }
