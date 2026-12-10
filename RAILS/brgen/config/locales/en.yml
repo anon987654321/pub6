@@ -901,8 +901,6 @@ en:
     open: Open
     reorder: Reorder
     copyable_text: Text to copy
-    select_all: Select all
-    select_all_reports: Select all reports
     reload: Reload
     edit_profile: "Edit profile"
     all_channels: "All channels"
@@ -1813,7 +1811,6 @@ en:
     city_link: "%{city} (%{domain})"
     reports_header: Reports
     report: Report
-    select_report: Select report %{id}
     ai_assistant: AI assistant
     unfollow_user: Unfollow %{name}
     follow_user: Follow %{name}

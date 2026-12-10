@@ -14,30 +14,23 @@
 <%= report_filter_nav(@status) %>
 
 <% if @reports.any? %>
-  <div data-controller="checkbox-select-all">
-    <p class="cluster">
-      <label><input type="checkbox" data-checkbox-select-all-target="checkboxAll" aria-label="<%= t("actions.select_all_reports") %>"> <%= t("actions.select_all") %></label>
-    </p>
-    <% @reports.each do |report| %>
-      <article aria-label="<%= t("a11y.report") %>">
-        <p class="cluster">
-          <input type="checkbox" data-checkbox-select-all-target="checkbox" value="<%= report.id %>" aria-label="<%= t("a11y.select_report", id: report.id) %>">
-          <%= tag.strong report_heading(report) %>
-        </p>
-        <p>
-          <%= report_subject(report) %>
-          · <%= t("admin.reported_by", name: report.user.display_name) %>
-          · <time datetime="<%= report.created_at.iso8601 %>" data-controller="timeago" data-timeago-datetime-value="<%= report.created_at.iso8601 %>" data-timeago-refresh-interval-value="60000" data-timeago-add-suffix-value="true"><%= time_ago(report.created_at) %></time>
-        </p>
-        <% if report.details.present? %><%= tag.p report.details %><% end %>
-        <nav class="cluster report_actions">
-          <% %w[open reviewing resolved dismissed].each do |status| %>
-            <%= button_to t("community.mark_#{status}"), admin_report_path(report, status: status), method: :patch, class: "button button_ghost" %>
-          <% end %>
-        </nav>
-      </article>
-    <% end %>
-  </div>
+  <%# The queue is worked one report at a time; no action takes a selection. %>
+  <% @reports.each do |report| %>
+    <article aria-label="<%= t("a11y.report") %>">
+      <p><%= tag.strong report_heading(report) %></p>
+      <p>
+        <%= report_subject(report) %>
+        · <%= t("admin.reported_by", name: report.user.display_name) %>
+        · <time datetime="<%= report.created_at.iso8601 %>" data-controller="timeago" data-timeago-datetime-value="<%= report.created_at.iso8601 %>" data-timeago-refresh-interval-value="60000" data-timeago-add-suffix-value="true"><%= time_ago(report.created_at) %></time>
+      </p>
+      <% if report.details.present? %><%= tag.p report.details %><% end %>
+      <div class="cluster report_actions">
+        <% %w[open reviewing resolved dismissed].each do |status| %>
+          <%= button_to t("community.mark_#{status}"), admin_report_path(report, status: status), method: :patch, class: "button button_ghost" %>
+        <% end %>
+      </div>
+    </article>
+  <% end %>
 <% else %>
   <%# empty_state: no-action-ok — clear queue is the desired end state for moderators %>
   <%= render "shared/empty_state", title: t("empty.no_reports"), body: t("empty.reports_clear") %>

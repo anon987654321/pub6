@@ -907,8 +907,6 @@ nb:
     open: Åpne
     reorder: Bestill på nytt
     copyable_text: Tekst som kopieres
-    select_all: Velg alle
-    select_all_reports: Velg alle rapporter
     reload: Last inn på nytt
     edit_profile: "Rediger profil"
     all_channels: "Alle kanaler"
@@ -1823,7 +1821,6 @@ nb:
     city_link: "%{city} (%{domain})"
     reports_header: Rapporter
     report: Rapport
-    select_report: Velg rapport %{id}
     ai_assistant: AI-assistent
     unfollow_user: Avfølg %{name}
     follow_user: Følg %{name}
