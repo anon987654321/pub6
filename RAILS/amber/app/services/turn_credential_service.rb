@@ -35,9 +35,9 @@ class TurnCredentialService
     # coturn owns the transport ports; this list names the public entrances.
     # The host's own domain carries the TLS turn, the env may add regions.
     def urls
-      [ ENV["AMBER_TURN_URL"].presence || "turn:amberapp.art:3478?transport=udp",
-       ENV["AMBER_TURN_TCP_URL"].presence || "turn:amberapp.art:3478?transport=tcp",
-       "stun:amberapp.art:3478" ].compact
+      [ ENV["AMBER_TURN_URL"].presence || "turn:amber.nu:3478?transport=udp",
+       ENV["AMBER_TURN_TCP_URL"].presence || "turn:amber.nu:3478?transport=tcp",
+       "stun:amber.nu:3478" ].compact
     end
   end
 end

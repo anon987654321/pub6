@@ -19,6 +19,11 @@ keys, or a live root crontab without merging.
 - `mirror/usr/local/` — scripts installed on the box (cron, daily, helpers)
 - `data/root.crontab` — source of truth for root cron (merge, do not blind-copy)
 
+The web app rc.d scripts (`brgen`, `amber`, `bsdports`) each carry the same
+`# port holders: begin` … `end` block. rc.d scripts cannot share a sourced file
+without a new path on the host, so the copies stay, and
+`MASTER/checks/lib/source/rc_block_parity.rb` fails when they drift apart.
+
 ## Other owners
 
 - Application code → `RAILS/`, `MASTER/`
@@ -33,11 +38,62 @@ ruby MASTER/bin/master deploy all --plan
 
 The plan is read-only. The operator supports individual and serial fleet
 releases, including MASTER. `deploy openbsd --release` admits updates to
-existing maintenance scripts and manuals only when the installed bytes match
+existing maintenance scripts, manuals and httpd/relayd configuration when the installed bytes match
 known Git history. Staging, checksums, atomic replacement and rollback use the
 shared host lock. A detached host worker restores unconfirmed changes and
-retains the lock when recovery is ambiguous. Unknown drift, missing files, network, privilege and DNS
-configuration remain blocked. A validated configuration apply path is still
-outstanding.
+retains the lock when recovery is ambiguous. Web services require native
+configuration admission and external health before acknowledgement. Unknown
+drift, missing files, firewall, SSH, privilege and DNS configuration remain
+blocked. Native end-to-end acceptance remains outstanding.
 See [the operator guide](../MASTER/OPERATOR.md) for admission and rollback.
 Never run repairs, repository scans, tests, dependency installation or builds on vm23.
+
+## DNS admission
+
+Only the fourteen active Slave-DNS domains confirmed on 2026-12-10 are
+served. Brgen city catalogue entries are not proof of domain ownership.
+The mirror contains native NSD, ACME and relayd configuration, not generators.
+Every Brgen city host routes to the same app and resolves its own City tenant.
+Amber uses amber.nu only. BSDports uses bsdports.org and bsdports.net.
+Private keys, signed zones and registrar DS state remain outside Git.
+
+First admission: install literal source and native configuration under the
+host lock. Run `doas /usr/local/bin/nsd-resign --bootstrap amber.nu` only after
+ownership and zone admission. Existing keys are never replaced. Export the
+active SHA-256 DS with `--ds amber.nu`; compare DNSKEY and SOA on both
+authoritative servers before publishing the DS at Domeneshop. Run
+`ruby MASTER/bin/master dnssec` off-host to verify both validating resolvers,
+matching authoritative SOA serials and DNSKEY sets, and matching parent DS.
+The read-only audit uses the native `dig` client on the development machine.
+Issue the ACME certificate before relayd activation; confirm each city host
+and its tenant. `/redeploy` uses the pinned release and rollback path.
+`/redeploy acme` stages the literal certificate configuration independently,
+without issuing certificates or restarting relayd. Unknown host preimages
+remain blocked. `/redeploy dns` applies one changed existing unsigned zone
+when NSD and ACME configuration already match. It confirms both authoritative
+replicas and parent DS; rollback re-signs the prior source at a newer SOA.
+`/redeploy dns-prepare` stages missing literal zone sources and signs first-use
+zones under the shared lock, without activating NSD. It refuses existing
+parent DS, an already served zone, unknown source bytes and uncertain DNS.
+`/redeploy dns-topology` explicitly activates the tracked NSD configuration,
+including retirement of omitted names. Use only after accepting that the
+old domain may stop resolving before the new HTTPS service is ready. It
+checks the existing signed zones, validates native configuration and uses the
+same detached rollback transaction. Primary authority must confirm all zones;
+secondary replication and DS publication are separate admission gates.
+`/dnssec --ds` exports public SHA-256 DS records only when both authorities
+agree on the SOA and DNSKEY set. Publish those records at Domeneshop, then
+run `/dnssec` to validate the complete public chain. Add a domain after
+`--ds` to export just its records. `/redeploy certificates` requests only
+missing certificates after DNSSEC, authenticated addresses and a successful
+HTTP-01 probe on every requested name. It verifies chains and renewal-safe
+links before a separate relayd activation. Existing incompatible material
+requires operator review; no forced renewal or service restart.
+`/redeploy readiness` checks all admission gates without writing to vm23.
+A full `/redeploy` performs those checks first, then applies existing-zone
+updates serially and releases the mirror and apps. New topology and first
+issuance remain explicit. A new hostname that the installed app cannot yet
+serve requires `/redeploy cutover` (optionally `--migrate`). The affected Rails
+releases and literal relayd config share a detached transaction and rollback.
+Prior app directories and failed releases remain available for inspection.
+Database migrations and registrar changes are not automatically rolled back.

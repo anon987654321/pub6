@@ -500,6 +500,18 @@ No PR or production operations.
 
 2026-12-07: model preparation and selection now run under the repair lease, with a durable preflight phase (`a0d0d6e`). Failed preparation retains the admitted mission; consumer exceptions propagate to the journal (`813775c`). A Linux Ruby 3.3.8 isolated journal rehearsal used the exact committed journal blob `f247460186912099eeaa5089898dc62159843073` and a fixture ledger: 5 tests, 32 assertions, zero failures/errors/skips. CLI integration tests added but not executed; independent watchdog, streaming child receipts and full-revision acceptance remain open. No vm23 operations.
 
+### GLM five-root /fix receipt, 2026-12-10
+
+First `master check` measurement of all five roots on one revision, `9d6f75c5`, Linux Ruby 3.3.8, no local model, no vm23 operations.
+
+- master0: MASTER 21 findings, 168 measured, 32 intentional fixtures. RAILS 44. STUDIO 167. Every finding on those three roots is ruby_long_method (BOUNDED_LOAD), the PR #2 review signal, not a violation; the counts are leads for their natural owners and no behavior was refactored to improve them.
+- master0: OPENBSD 26 findings: 5 shell_strict_mode, 21 shell_batch_delete. BIZ INCONCLUSIVE 0 findings; 10 measured, 8 unmeasured binaries.
+- repairs0: OPENBSD/mirror/etc/daily.local and weekly.local gained `set -eu`. Every fallible step in both scripts already routed its own predictable failure through `|| logger`, so strict mode only catches unknown failures; `sh -n` passes and no in-repo caller or test owns these files.
+- dispositions0: stale_ci_cleanup.ksh keeps no shell options by recorded design — it is dot-sourced by resource_guard.sh and the 2026-10-23 guard death is documented in the file. pub5-alert is a bounded best-effort watcher whose missing-stamp and absent-tool paths legitimately fail inside the watch. ci-run.ksh is a two-statement refusal that exits 69 unconditionally. The ci-sync.ksh and rails-sync.ksh batch deletes sit behind an app allowlist, pinned /home/dev/pub5 roots and non-symlink validation; they are the tree replacement itself.
+- repairs0: three generated-mirror-worker tests never executed the worker: the fixture extracted word 3 of the generating command, the literal "printf", instead of the escaped worker bytes at word 5, so `/bin/sh` died at line 13 on a printf with no arguments. test_rails_release now takes word 5, and the transaction — install, acknowledgement, rollback, foreign-change arbitration, lock release — runs for real: 30 runs, 190 assertions, zero failures.
+- repairs0: test_fix expected the retired stale-HEAD refusal wording; /fix restarts fresh on a clean descendant and /resume refuses (repair_journal sequence_plan, require_clean_advance), so the boot line the test now asserts says exactly that.
+- suites0: MASTER 804 runs, 7679 assertions, zero failures; STUDIO 54 files, zero failures; RAILS 123 files, zero failures. App-level Rails integration tests and every operator-gated acceptance stay open.
+
 - [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
 - [ ] Require and verify durable handoffs from mission link to budget, plan, pass, proof and delivery; name a missing edge as `transition_missing`.
 - [ ] Stream phase-owned child output and process exits into the existing event bus and run receipt.

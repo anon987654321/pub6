@@ -23,7 +23,10 @@ class TestRailsRelease < Minitest::Test
 
     def call(*argv, env: {}, chdir: nil)
       @calls << argv
-      script = argv.last.to_s
+      # The script a pattern answers is the whole command line: single-string
+      # ssh scripts pass through unchanged, and commands spread across argv
+      # (the git helper) still match on their full form, not their last flag.
+      script = argv.map(&:to_s).join(" ")
       _, answer = @answers.find { |pattern, _| script.match?(pattern) }
       return ["", true] if answer.nil?
       return answer unless answer.first.is_a?(Array)
@@ -163,7 +166,9 @@ class TestRailsRelease < Minitest::Test
   # arbitration, traps and restoration are real. This is not OpenBSD acceptance.
   def execute_mirror_fixture(decision)
     scripts, path, = mirror_transaction_fixture
-    worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(2)
+    # The generating command is "umask 077; printf '%s' WORKER > stage/worker;
+    # ...", so the escaped worker bytes are the fifth word, not the third.
+    worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(4)
     stage = File.join(@root, "stage")
     lock = File.join(@root, "apply.lock")
     installed = File.join(@root, "installed")
@@ -234,6 +239,17 @@ class TestRailsRelease < Minitest::Test
     assert File.directory?(lock)
   end
 
+  def test_relayd_requires_known_keypair_syntax_and_certificate_files
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    checks = subject.send(:relayd_certificate_checks, "  tls keypair \"amber.nu\"\n")
+    assert_includes checks, "test -s '/etc/ssl/amber.nu.crt'"
+    assert_includes checks, "test -s '/etc/ssl/private/amber.nu.key'"
+    assert checks.any? { |check| check.include?("-checkend 86400") }
+    assert_raises(Deploy::RailsRelease::Failure) do
+      subject.send(:relayd_certificate_checks, "  tls keypair \"../foreign\"\n")
+    end
+  end
+
   def test_mirror_worker_requires_release_evidence_after_acknowledgement
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     states = ["pending", "ready", "complete"]
@@ -257,10 +273,45 @@ class TestRailsRelease < Minitest::Test
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     assert subject.send(:mirror_apply_path?, "/usr/local/bin/config-drift-check")
     assert subject.send(:mirror_apply_path?, "/usr/local/man/man8/vps-deploy.8")
+    assert subject.send(:mirror_apply_path?, "/etc/httpd.conf")
+    assert subject.send(:mirror_apply_path?, "/etc/relayd.conf")
+    assert subject.send(:mirror_apply_path?, "/etc/acme-client.conf")
     %w[/etc/pf.conf /etc/doas.conf /etc/ssh/sshd_config /var/nsd/zones/master/brgen.no.zone /usr/local/bin/../bin/zap].each do |path|
       refute subject.send(:mirror_apply_path?, path)
     end
     refute subject.send(:known_mirror_preimage?, "OPENBSD/mirror/usr/local/bin/zap", "missing")
+  end
+
+  def test_follow_refuses_dirty_checkout_before_fetch_or_merge
+    fake = host(/branch --show-current/ => ["main", true], /status --porcelain/ => [" M MASTER/bin/master", true])
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: File.join(@root, "state"), runner: fake, io: StringIO.new)
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.follow }
+    assert_includes error.message, "clean main"
+    refute fake.calls.any? { |argv| argv.include?("fetch") || argv.include?("merge") }
+  end
+
+  def test_follow_runs_updated_deployer_at_exact_revision
+    sha = "a" * 40
+    fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify/ => [sha, true])
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: File.join(@root, "state"), runner: fake, io: StringIO.new)
+    assert_equal sha, subject.follow
+    assert fake.calls.any? { |argv| argv.include?("merge") && argv.include?("--ff-only") && argv.include?(sha) }
+    assert_equal [RbConfig.ruby, File.join(@root, "MASTER/bin/master"), "deploy", "all", "--release"], fake.calls.last
+  end
+
+  def test_scheduled_follow_does_not_repeat_a_failed_revision
+    sha = "a" * 40
+    fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify/ => [sha, true],
+                /--release/ => ["failure", false])
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: File.join(@root, "state"), runner: fake, io: StringIO.new)
+    previous = ENV["MASTER_DEPLOY_SCHEDULED"]
+    ENV["MASTER_DEPLOY_SCHEDULED"] = "1"
+    assert_raises(Deploy::RailsRelease::Failure) { subject.follow }
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.follow }
+    assert_includes error.message, "already attempted"
+    assert_equal 1, fake.calls.count { |argv| argv.include?("--release") }
+  ensure
+    ENV["MASTER_DEPLOY_SCHEDULED"] = previous
   end
 
   def test_fleet_refuses_production_before_inventory

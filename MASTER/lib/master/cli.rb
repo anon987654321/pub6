@@ -17,14 +17,25 @@ module Master
         /ask TEXT public conversation through discovered external compute; no project context
         /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
-        fix [TREE|PATH|all] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
-        resume resume the unfinished repair on this checkout and revision
+        fix [TREE|PATH|all] [--free] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
+        resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
+        redeploy [all|rails|openbsd|acme|dns|dns-prepare|dns-topology|certificates|readiness|cutover] [--migrate] follow the clean main release off-host
+        dnssec [--ds [DOMAIN]] verify DNSSEC or export registrar-ready public DS off-host
         deploy TARGET [--plan] inspect local release admission
         deploy APP --release [--migrate] release one app off-host under the host lock
         deploy rails --release [--migrate] verify and release the Rails fleet serially
         deploy all --release [--migrate] apply admitted OPENBSD changes, verify and release Rails and MASTER
+        deploy all --follow [--migrate] unattended tick: fast-forward clean main, run fresh deployer
+        deploy all --schedule install an hourly macOS user launch agent (no automatic migrations)
         deploy openbsd --release apply admitted mirror updates under the host lock
+        deploy acme --release stage only native certificate configuration; no issuance or restart
+        deploy dns --release update one existing signed zone with monotonic rollback
+        deploy dns-prepare --release stage first-use signed zones; no service activation
+        deploy dns-topology --release explicitly activate the literal NSD topology
+        deploy certificates --release admit missing certificates after DNSSEC and HTTP-01 proof
+        deploy readiness --release inspect live DNS, certificates and mirror without production writes
+        deploy cutover --release [--migrate] coordinate changed Rails ingress and relayd
         deploy master --stage DIRECTORY stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
         lint scan explicitly named files, including external build outputs
@@ -51,8 +62,9 @@ module Master
         affected test commands the working change most likely touches; not proof
         mobile [--install-widget | --remove-widget] inspect or configure the Android foreground shortcut
         web start the authenticated local browser face
+      MASTER_FIX_FREE_ONLY=1 restricts fix and resume to authorized free gateways or the host relay
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
-      Bare interactive startup uses free routes (oxllm, freellmpool, OpenRouter free); MASTER_AUTO_INSTALL_MODELS=1 allows local models
+      Bare interactive startup prefers OXLLM, then FreeLLMAPI; other public routes follow
       A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this
       MASTER_YES=1 approves non-destructive commands without asking
       MASTER_TTS=0 silences speech; MASTER_TTS=1 enables it
@@ -74,7 +86,8 @@ module Master
         return Web.start
       end
 
-      if OFFLINE_COMMANDS.include?(argv.first)
+      # The repair journal, not terminal startup, owns model admission.
+      if OFFLINE_COMMANDS.include?(argv.first) || %w[fix resume].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 
@@ -98,7 +111,7 @@ module Master
     end
 
     FINISHED_COMMANDS = {
-      "fix" => :fix, "resume" => :resume, "check" => :check, "deploy" => :deploy,
+      "fix" => :fix, "resume" => :resume, "check" => :check, "deploy" => :deploy, "redeploy" => :redeploy, "dnssec" => :dnssec,
       "lint" => :lint, "voice" => :render_voice, "models" => :prepare_models,
       "capture" => :capture, "council-tally" => :council_tally, "probe" => :probe,
       "grep" => :repo_grep, "affected" => :affected,
@@ -172,16 +185,71 @@ module Master
       Browser.new(env: @env, io: @io, ledger: @ledger).run(paths)
     end
 
+    def dnssec(args)
+      return Result.new(status: "REFUSED", reason: "DNS audit is off-host only", reply: "") if ProductionHost.detected?(env: @env)
+      export = args.first == "--ds" && args.size.between?(1, 2)
+      return Result.new(status: "REFUSED", reason: "usage: dnssec [--public|--ds [DOMAIN]]", reply: "") unless [[], ["--public"]].include?(args) || export
+
+      require_relative "../../tools/openbsd/dns"
+      findings = StaticDns.errors(root: @root)
+      if export && findings.empty?
+        domains = StaticDns.zone_declarations(root: @root).map(&:first)
+        return Result.new(status: "REFUSED", reason: "domain outside admitted inventory", reply: "") if args[1] && !domains.include?(args[1])
+
+        records = StaticDns.ds_records(root: @root, domains: args[1] ? [args[1]] : domains)
+        records.each { |record| @io.puts record }
+        return Result.new(status: "PASS", reason: "DS export only; registrar publication and public validation separate", reply: "")
+      end
+      if findings.empty?
+        findings += StaticDns.public_errors(root: @root)
+        findings += StaticDns.authoritative_errors(root: @root)
+      end
+      findings.each { |finding| Log.out("dns", finding, io: @io) }
+      Result.new(status: findings.empty? ? "PASS" : "FAIL", reason: "recursive and authoritative DNSSEC: #{findings.size} findings", reply: "")
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError, KeyError, Psych::Exception => error
+      Result.new(status: "INCONCLUSIVE", reason: error.message, reply: "")
+    end
+
+    def redeploy(args)
+      scope = args.first || "all"
+      scope = "all" if scope == "--migrate"
+      flags = args.first&.start_with?("--") ? args : args.drop(1)
+      return Result.new(status: "REFUSED", reason: "invalid redeploy scope or flags", reply: "") unless
+        %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(scope) && [[], ["--migrate"]].include?(flags) && (!%w[acme dns dns-prepare dns-topology certificates readiness].include?(scope) || flags.empty?)
+
+      deploy([scope, "--follow", *flags])
+    end
+
     def deploy(args)
       return Result.new(status: "REFUSED", reason: "deploy is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
       require_relative "../../tools/rails/operator/release"
+      if args == %w[all --schedule]
+        require_relative "release_schedule"
+        path = Deploy::ReleaseSchedule.new(root: @root, state_dir: state_dir, env: @env, io: @io).install
+        return Result.new(status: "PASS", reason: "hourly launch agent installed: #{path}; release not yet verified", reply: "")
+      end
       staged = deploy_master(args)
       return staged if staged
+      if [["--follow"], %w[--follow --migrate]].include?(args.drop(1))
+        sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
+                                       ledger: @ledger, migrate: args.include?("--migrate")).follow
+        return Result.new(status: "PASS", reason: "unattended release completed at #{sha}", reply: "")
+      end
       if [["--release"], %w[--release --migrate]].include?(args.drop(1))
-        if %w[all rails openbsd].include?(args.first)
+        if %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(args.first)
           sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
                                          ledger: @ledger, migrate: args.include?("--migrate")).run
-          reason = args.first == "openbsd" ? "OPENBSD mirror verified at #{sha}; admitted updates applied if needed" : "#{args.first} fleet released at #{sha}; health verified per app"
+          reason = case args.first
+                   when "openbsd" then "OPENBSD mirror verified at #{sha}; admitted updates applied if needed"
+                   when "acme" then "ACME configuration verified at #{sha}; issuance and activation separate"
+                   when "dns" then "DNS source release at #{sha}; changed zone verified; topology unchanged"
+                   when "dns-prepare" then "DNS first-use preparation at #{sha}; no activation"
+                   when "dns-topology" then "NSD primary topology verified at #{sha}; secondary and DS separate"
+                   when "certificates" then "certificate material verified at #{sha}; relayd activation separate"
+                   when "readiness" then "read-only fleet admission verified at #{sha}; no release performed"
+                   when "cutover" then "affected Rails applications and relayd cut over at #{sha}; live health verified"
+                   else "#{args.first} fleet released at #{sha}; health verified per app"
+                   end
           return Result.new(status: "PASS", reason:, reply: "")
         end
         release = args.first == "master" ? Deploy::MasterWebRelease : Deploy::RailsRelease
@@ -189,7 +257,7 @@ module Master
         return Result.new(status: "PASS", reason: "#{args.first} released at #{sha}; health verified after restart", reply: "")
       end
       unless args.size.between?(1, 2) && (args.size == 1 || args.last == "--plan")
-        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan] | deploy APP --release | deploy master --stage DIRECTORY | deploy master --verify-stage DIRECTORY SHA", reply: "")
+        return Result.new(status: "REFUSED", reason: "usage: deploy TARGET [--plan] | deploy TARGET --release | deploy all --follow | deploy master --stage DIRECTORY | deploy master --verify-stage DIRECTORY SHA", reply: "")
       end
 
       require_relative "release_plan"

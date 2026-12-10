@@ -16,6 +16,7 @@ module Deploy
       "frontend" => ["MASTER/checks/lib/source/frontend_production.rb"],
       "ingress" => ["MASTER/checks/lib/source/ingress.rb"],
       "pf_policy" => ["MASTER/checks/lib/source/pf_policy_check.rb"],
+      "rc_block_parity" => ["MASTER/checks/lib/source/rc_block_parity.rb"],
       "domain_align" => ["MASTER/checks/lib/source/domain_alignment.rb"],
       "crawl_inventory" => ["MASTER/tools/rails/crawl_probe.rb"],
       "schema_migration" => ["MASTER/checks/lib/source/schema_migration.rb"],

@@ -266,6 +266,23 @@ class TestModelProbe < Minitest::Test
     end
   end
 
+  def test_free_route_admission_stops_before_repository_access_if_context_fails
+    env = { "MASTER_MODEL" => "oxllm:smart", "MASTER_FIX_FREE_ONLY" => "1",
+            "MASTER_ALLOW_EXTERNAL_REPAIR" => "1", "MASTER_FREE_GATEWAYS_ONLY" => "1" }
+    model = Master::Provider.from_env(env)
+    probe = Master::ModelProbe.new(env: env, io: @io)
+    ledger = Master::Ledger.new
+    probe.stub(:tool_probe, true) do
+      probe.stub(:context_probe, false) do
+        probe.stub(:repair_probe, ->(*) { flunk "repair before context admission" }) do
+          refute probe.free_repair_admission(model, ledger)
+        end
+      end
+    end
+    assert_equal [true, false], ledger.receipts.map(&:ok)
+    assert_equal ["repair_probe", "repair_probe"], ledger.receipts.map(&:tool)
+  end
+
   def test_lead_selection_exhaustion_and_production
     remote = Fixture.new("fixture:remote", local: false)
     Master::Provider.stub(:from_env, remote) do

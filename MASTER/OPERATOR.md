@@ -62,16 +62,65 @@ all image operations, model behavior or production compatibility.
 
 ## Local models and repair
 
+Bare repair and `bin/master fix all --free` prefer OXLLM and FreeLLMAPI,
+in that order, unless an authorized host relay is explicitly selected.
+Free repair never provisions Ollama or falls back to paid inference.
+The policy stays in the journal; plain /resume retains it across restarts.
+
+Selecting an OXLLM or FreeLLMAPI model automatically activates free repair,
+even without --free. MASTER_FREE_MODEL=1 also marks a free hosted session;
+both markers exclude subscription and credit fallback in public chat.
+
+A public gateway must not receive checkout contents without explicit operator
+permission. Configure the upstream gateway to reject paid routes and disable
+Ollama (including its sample fallback configuration), then set
+`MASTER_ALLOW_EXTERNAL_REPAIR=1 MASTER_FREE_GATEWAYS_ONLY=1`. This is operator
+attestation, not independent proof of upstream price or retention.
+OXLLM listens on 127.0.0.1:8080/v1; FreeLLMAPI on 127.0.0.1:3001/v1 with
+FREELLMAPI_API_KEY set privately to its configured proxy token. The latter
+is the existing gateway token, not a new upstream provider API key.
+Without permission or a reachable route, the repair reports INCONCLUSIVE.
+Before sending checkout source, exercise tool use, full-prompt context and
+synthetic edit/behavior. Fail over only before repository access. Do not
+pretend that routing aliases establish an independent council or vision
+capability. Missing reviewers remain acceptance gaps.
+
+In an authorized GLM, Qwen or OpenHands sandbox, use the session's own model
+rather than a new runtime, account or API key. The host agent reads the
+constitution and starts the command as a nonblocking process, for example:
+
+    export MASTER_FIX_FREE_ONLY=1 MASTER_FREE_MODEL=1
+    export MASTER_MODEL=relay:glm MASTER_RELAY_ALLOW_EXTERNAL=1
+    export MASTER_RELAY_DIR=$(mktemp -d)
+    MASTER/bin/master fix all --free
+
+Use relay:qwen or relay:openhands when that is the actual host. For interactive
+work run MASTER/bin/master with the same environment instead. While the child
+runs, the existing host agent reads each request-NNNN.json and answers using
+its own model. Write the OpenAI-compatible reply-NNNN.json atomically using
+a private temporary file and rename. Preserve tool-call ids and arguments;
+let MASTER execute its admitted tools, then answer the next request. Never
+invent a reply, scrape credentials, or claim a host bridge exists without
+servicing it. In one interactive process, chat, /fix and /resume reuse the
+authorized relay and its request numbering. A fresh relay directory is
+required after a child restart or a change of host session.
+No server-side model API or automatic attachment to an unmanaged chat is
+assumed. Free-model work uses a dedicated PR branch, never a main push;
+the authorized reviewer independently evaluates it before merging. The local
+pre-push hook also refuses direct main pushes from explicit free gateways or
+unverified relay sessions; separate server-side credentials remain essential.
+
 Without a model, MASTER checks offline. It discovers a sole installed Ollama
 model or selects the first installed name in MASTER_LOCAL_MODELS
 (comma-separated, exact tags; untagged names mean latest). MASTER_MODEL
 selects provider:model explicitly. An exhausted preference list stays
-offline. For /fix, when MASTER_MODEL is unset, try installed preferences in
-order until one passes tool round-trip and full-prompt marker probes. This
-lead is fixed for the run. Never substitute vision or council models.
+offline. For explicitly opted-in legacy local inference, try installed preferences in
+order until one passes tool round-trip and full-prompt marker probes. The
+admitted lead is fixed for each run. Never substitute vision or council models.
 
-Repair accepts only installed local Ollama models, a loopback gateway
-attested with MASTER_GATEWAY_LOCAL_ONLY=1, or an attended relay. Cloud tags,
+Explicit legacy local repair accepts installed local models or a loopback
+gateway attested with MASTER_GATEWAY_LOCAL_ONLY=1. Free repair uses the
+separately authorized gateways or attended relay described above. Cloud tags,
 remote metadata and missing installations are refused. Attestation is not
 proof of confinement.
 
@@ -497,7 +546,7 @@ off-host before enabling it on vm23.
 
 Rails embeds the same renderer at `/preview`, not the authenticated terminal.
 Set `MASTER_WEB_EMBED_ORIGINS` to a comma-separated list of explicitly approved
-HTTPS origins (for example `https://brgen.no,https://amberapp.no`); the default
+HTTPS origins (for example `https://brgen.no,https://amber.nu`); the default
 allows no framing. The preview cannot connect to the API or access devices.
 Open MASTER in its own tab for operator access. Configure the origin list and
 verify the preview on staging before switching any Rails iframe URLs in production.
@@ -563,11 +612,44 @@ sequence and reports previously released apps; it is not a fleet-wide rollback.
 Pass --migrate only when authorizing the database backup and migration path.
 The all target verifies selected apps before applying admitted OPENBSD mirror
 changes. deploy openbsd --release uses the same transaction without releasing
-applications. Only existing maintenance scripts and manuals matching a known
-committed preimage are eligible. Syntax checks run off-host. Root-owned staging,
+applications. /redeploy is the local shorthand for deploy all --follow;
+an explicit rails, openbsd, acme, dns, dns-prepare, dns-topology or certificates scope is also accepted.
+`/redeploy readiness` checks live admission without production writes.
+Full release checks readiness before builds and applies changed existing zones
+one at a time, then the mirror and app fleet. First-use admission is explicit;
+if the current app cannot serve a newly routed hostname, use `/redeploy cutover`
+with `--migrate` only when explicitly approved. It builds affected Rails apps
+off-host, stages them under the fleet lock and swaps them with relayd in one
+detached transaction. Directory identities and prior revisions guard rollback.
+Database migrations retain their separate backup and authorization contract;
+a file rollback does not restore a database or undo registrar changes. /dnssec verifies
+both authoritative replicas and parent DS against two validating resolvers.
+`deploy acme --release` stages only the literal ACME configuration with the
+same known-preimage, native parser and rollback checks. It does not issue
+certificates or restart relayd. `deploy dns --release` admits one existing
+zone update with authenticated preimage and monotonic SOA rollback; it does
+not admit new zones, key replacement or NSD topology changes.
+`/redeploy dns-prepare` stages first-use signed zones without activation.
+`/redeploy dns-topology` explicitly admits the native NSD topology, retiring
+omitted names; it is not an unattended fleet step. Verify secondary and DS
+before certificate issuance. `/dnssec --ds` exports registrar-ready DS from
+matching authoritative KSKs; it does not publish them. `/redeploy certificates`
+requests missing certificates after DNSSEC, address and HTTP-01 checks, then
+verifies trust and renewal-safe links without restarting relayd. See OPENBSD/README.md
+for the cutover boundary.
+Existing maintenance scripts, manuals and httpd/relayd
+configuration matching a known committed preimage are eligible. Script syntax
+checks run off-host. The native daemons parse both old and staged configuration
+without starting a service; relayd requires all named certificate and key files
+and certificates valid for at least one day. No private keys leave the host.
+Root-owned staging,
 checksum checks, atomic replacement and rollback preserve the previous bytes.
 Missing files, unknown operator edits, firewall, SSH, doas, DNS and other
-configuration drift stop the sequence before installation. Host-only state and
+configuration drift outside the admitted web lane stop the sequence before
+installation. The detached worker restarts changed web services serially;
+the workstation requires HTTP redirects or HTTPS health on every deployed
+application's canonical domain before acknowledging. Rollback restores files
+and restarts affected services. Host-only state and
 live cron remain untouched. Recovery backups remain in the reported directory.
 A detached root worker holds the apply lock through activation and awaits an
 independent strict-host-key SSH confirmation after the workstation checks
@@ -577,10 +659,36 @@ manifest of path and old/new hashes. Rollback refuses a third, foreign version
 rather than overwriting it. The workstation rechecks fresh origin/main before
 acknowledgement. Ambiguous launch, a killed
 worker or incomplete rollback keeps the lock for inspection; never delete it
-merely because the workstation disconnected. This is not yet network-policy
+merely because the workstation disconnected. This is not firewall, SSH or DNSSEC
 activation or a proof of recovery across host reboot.
-No schedule is installed on vm23. A workstation scheduler may invoke this
-command after advancing a dedicated clean checkout with git pull --ff-only.
+No schedule is installed on vm23. From a dedicated off-host checkout, a
+workstation scheduler may invoke:
+
+```zsh
+ruby MASTER/bin/master deploy all --follow
+```
+
+Each invocation is one scheduler tick: refuse dirty or divergent main,
+fast-forward only, then invoke the newly fetched deployer in a fresh process
+with the exact revision bound. Concurrent ticks refuse the local lease.
+Git and SSH authentication must already work without a prompt. A failed tick
+returns nonzero; the next tick retries through the same admission gates.
+Install the hourly user launch agent from that checkout on the Mac:
+
+```zsh
+ruby MASTER/bin/master deploy all --schedule
+```
+
+This writes a private launch agent, validates its plist and loads it without
+RunAtLoad or KeepAlive. It does not persist secrets or authorize migrations.
+Logs stay in the private MASTER state directory. A scheduled revision receives
+one attempt: PASS avoids repeated work; FAIL or an interrupted attempt stops
+automatic retry at that revision. Inspect the log and run a manual --follow
+to retry, or allow a later published revision to proceed. The Mac must be
+awake, logged in, able to read the dedicated checkout, and have noninteractive
+Git/SSH credentials and compatible development bundles. To disable, use
+the launchctl bootout command printed by installation, then remove the plist.
+Never install this schedule on vm23.
 
 ## Off-host integrity
 

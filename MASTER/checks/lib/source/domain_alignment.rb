@@ -27,7 +27,9 @@ module Deploy
       registry = parse_registry_entries
       routes = parse_registry_subdomains
 
-      check_domains(result, registry, openbsd)
+      owned = YAML.safe_load_file(ROOT.join("RAILS", "apps.yml"), aliases: false).fetch("owned_domain_facts").keys
+      check_domains(result, registry.slice(*owned), openbsd)
+      StaticDns.errors.each { |error| result.fail(error) }
       check_route_labels(result, routes)
       Inventory.new(root: ROOT.to_s).mirror_errors.each { |error| result.fail(error) }
       relayd_keys = parse_relayd_keypairs
@@ -72,17 +74,11 @@ module Deploy
       routes = text.scan(/^\s*pass request header "Host" value "([^"]+)" forward to <([^>]+)>\s*$/)
       result.fail("relayd: unmatched requests must be blocked") unless text.match?(/^\s*block request\s*$/) &&
         !text.match?(/^\s*pass\s*$/)
+      owners = Inventory.new(root: ROOT.to_s).apps.to_h { |app| [app.domain, app.name] }
+      (certificates.keys - keypairs).each { |domain| result.fail("relayd: missing configured keypair #{domain}") }
       certificates.slice(*keypairs).each do |domain, names|
         ([domain] + names).each do |host|
-          backend = case host
-                    when "ai.brgen.no" then "master"
-                    else
-                      case domain
-                      when "amberapp.art" then "amber"
-                      when "bsdports.org" then "bsdports"
-                      else "brgen"
-                      end
-                    end
+          backend = owners.fetch(host) { owners.fetch(domain) { domain == "bsdports.net" ? "bsdports" : "brgen" } }
           [host, "#{host}:443"].each do |name|
             result.fail("relayd: #{name} must route only to #{backend}") unless
               routes.select { |value, _| value == name }.map(&:last) == [backend]

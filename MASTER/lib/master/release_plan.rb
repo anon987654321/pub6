@@ -35,14 +35,14 @@ module Deploy
     private
 
     def select_apps(inventory, target)
-      selected = case target == "openbsd" ? :mirror : inventory.target_kind(target)
+      selected = case %w[openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(target) ? :mirror : inventory.target_kind(target)
                  when :mirror then []
                  when :all then inventory.ordered_apps
                  when :group then inventory.ordered_apps(group: target)
                  when :app then inventory.apps.select { |app| app.name == target }
                  else raise ArgumentError, "unknown deployment target: #{target}"
                  end
-      raise ArgumentError, "empty deployment scope" if selected.empty? && target != "openbsd"
+      raise ArgumentError, "empty deployment scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(target)
 
       selected
     end
@@ -66,7 +66,7 @@ module Deploy
 
     def source_tree_gaps(selected, target, state)
       roots = selected.map(&:deploy_root)
-      roots << "OPENBSD/mirror" if %w[all openbsd].include?(target)
+      roots << "OPENBSD/mirror" if %w[all openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(target)
       roots << "RAILS/__shared" if selected.any? { |app| app.deploy_group == "rails" }
       roots.uniq.filter_map do |path|
         tree = tree_at(state[:sha], path)
@@ -114,7 +114,14 @@ module Deploy
       releasable, other = selected.partition { |app| %w[rails master].include?(app.deploy_group) }
       releasable.each { |app| @io.puts "release0: #{app.name} releases only through: master deploy #{app.name} --release" }
       gaps << "off-host build, transfer and rollback workflow not restored for #{other.map(&:name).join(', ')}" if other.any?
-      gaps << "OPENBSD mirror apply workflow not restored" if %w[all openbsd].include?(target)
+      gaps << "OPENBSD live admission and detached rollback not verified; network, privilege and DNS changes remain blocked" if %w[all openbsd].include?(target)
+      gaps << "ACME staging requires known installed preimage and native config validation; issuance separate" if target == "acme"
+      gaps << "DNS release requires existing signed zone, unchanged admitted topology and authenticated baseline; one changed zone per transaction" if target == "dns"
+      gaps << "DNS first-use requires authenticated negative parent DS and explicit negative answers from both authorities" if target == "dns-prepare"
+      gaps << "DNS topology requires prepared signed sources, known NSD preimage and explicit retirement approval" if target == "dns-topology"
+      gaps << "Certificate admission requires pinned NSD/ACME/httpd, DNSSEC, authenticated addresses and external HTTP-01 proof; no relayd restart" if target == "certificates"
+      gaps << "Live readiness requires read-only SSH and external DNS; no release performed" if target == "readiness"
+      gaps << "Cutover requires all DNS and certificate gates, off-host builds, known app and relayd preimages; explicit migration authorization" if target == "cutover"
       gaps
     end
 

@@ -179,7 +179,9 @@ class ApplicationHelperTest < ActionView::TestCase
     live = Brgen::DomainRegistry::ENTRIES_BY_DOMAIN.fetch("oshlo.no")
     assert_equal "https://markedsplass.oshlo.no/", city_network_href(live)
 
-    pending = Brgen::DomainRegistry::ENTRIES_BY_DOMAIN.fetch("lndon.uk")
+    london = Brgen::DomainRegistry::ENTRIES_BY_DOMAIN.fetch("lndon.uk")
+    assert_equal "https://marketplace.lndon.uk/", city_network_href(london)
+    pending = Brgen::DomainRegistry::ENTRIES_BY_DOMAIN.fetch("amstrdam.nl")
     assert_nil city_network_href(pending)
 
     Current.subapp = :ai

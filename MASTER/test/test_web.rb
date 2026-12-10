@@ -189,13 +189,13 @@ class TestWeb < Minitest::Test
   def test_embedded_preview_does_not_expose_operator_surface
     @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
                            public_origin: "https://ai.brgen.no", env: {
-                             "XDG_STATE_HOME" => @dir, "MASTER_WEB_EMBED_ORIGINS" => "https://brgen.no,https://amberapp.no"
+                             "XDG_STATE_HOME" => @dir, "MASTER_WEB_EMBED_ORIGINS" => "https://brgen.no,https://amber.nu"
                            })
     preview = request("GET", "/preview", host: "ai.brgen.no")
     assert_equal 200, preview.status
     assert_includes preview.body, 'name="master-runtime" content="embedded"'
     refute_includes preview.body, @token
-    assert_includes preview.headers.fetch("Content-Security-Policy"), "frame-ancestors https://brgen.no https://amberapp.no"
+    assert_includes preview.headers.fetch("Content-Security-Policy"), "frame-ancestors https://brgen.no https://amber.nu"
     assert_includes preview.headers.fetch("Content-Security-Policy"), "connect-src 'none'"
     assert_includes preview.headers.fetch("Content-Security-Policy"), "form-action 'none'"
     assert_includes preview.headers.fetch("Permissions-Policy"), "microphone=()"

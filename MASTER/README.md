@@ -4,7 +4,8 @@ Intelligence with discipline. MASTER helps people understand, repair and create
 software and other work without accumulating needless complexity.
 
 Ask a question, check a project or request a repair. Checks work offline;
-repair requires a suitable local model or an attended relay. After verified
+repair requires an admitted free gateway, an authorized host relay or an
+explicit legacy local model. After verified
 convergence, pub6 repair finishes with a scoped cosmetic review.
 
 ## Start
@@ -30,10 +31,10 @@ separate. No hosted CI or automatic dependency installation is required.
 
 Ctrl-C interrupts the current native turn; a project conversation with an incomplete tool exchange is reset, not replayed. Earlier writes and receipts remain. Provider-side cancellation is not assumed.
 
-Bare interactive startup answers through free routes (oxllm, freellmpool,
-OpenRouter free) as public text, starting the keyless freellmpool through `uvx`
-when none answers. No API key is needed. Local models run only
-with `MASTER_AUTO_INSTALL_MODELS=1`. Web mode requires WEBrick.
+Bare interactive startup prefers OXLLM and FreeLLMAPI for public text.
+Free repair never installs an inference engine; authorize gateway disclosure
+or reuse the existing sandbox model through the attended relay. Free-model
+work is PR-only. Web mode requires WEBrick.
 On Android, `bin/master mobile` inspects the local capabilities. With [Termux:Widget](https://github.com/termux/termux-widget) installed, `bin/master mobile --install-widget` creates a private foreground shortcut; refresh or add the widget in Android. `--remove-widget` removes only the unchanged shortcut. No background startup or wake lock is installed. On iOS, add the HTTPS web face to the Home Screen.
 
 See the [operator guide](OPERATOR.md) for setup, models, recovery, council,

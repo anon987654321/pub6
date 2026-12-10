@@ -12,6 +12,26 @@ class TestPublicCompute < Minitest::Test
     assert_equal [["http://127.0.0.1:8080/v1", nil], ["http://127.0.0.1:8081/v1", nil]], seen
   end
 
+  def test_free_session_marker_excludes_subscription_and_credit_routes
+    inventory = ->(*) { %w[basic auto] }
+    %w[MASTER_FREE_MODEL MASTER_FIX_FREE_ONLY].each do |marker|
+      env = { marker => "1", "MASTER_CREDIT_COMPUTE" => "1", "OPENROUTER_API_KEY" => "fixture",
+              "FREELLMAPI_API_KEY" => "fixture", "GEMINI_API_KEY" => "fixture",
+              "MASTER_CHATGPT_ACCESS_TOKEN" => "fixture" }
+      compute = Master::PublicCompute.new(env: env, io: StringIO.new, inventory: inventory)
+      assert_equal %w[oxllm:basic freellmapi:auto], compute.discover.map(&:label)
+    end
+  end
+
+  def test_freellmapi_is_second_and_free_repair_discovery_excludes_other_routes
+    seen = []
+    inventory = ->(base, key) { seen << [base, key]; %w[basic auto] }
+    env = { "FREELLMAPI_API_KEY" => "fixture", "OPENROUTER_API_KEY" => "excluded" }
+    compute = Master::PublicCompute.new(env: env, io: StringIO.new, inventory: inventory)
+    assert_equal %w[oxllm:basic freellmapi:auto], compute.discover(gateways_only: true).map(&:label)
+    assert_equal [["http://127.0.0.1:8080/v1", nil], ["http://127.0.0.1:3001/v1", "fixture"]], seen
+  end
+
   def test_absent_keyless_pool_is_started_once_through_uvx_and_admitted
     Dir.mktmpdir do |bin|
       File.write(File.join(bin, "uvx"), "#!/bin/sh\n")

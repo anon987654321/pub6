@@ -51,6 +51,15 @@ module Master
         # daemon cannot tell us which weights are already present on disk.
         configured = configured.merge(automatic_configuration(lead_only: lead_only, allow_partial: allow_partial)) if automatic
         prepared = LocalModels.new(env: configured, io: @io).prepare
+        if automatic && allow_partial && prepared.status == "INCONCLUSIVE" &&
+           !prepared.reason.include?("interrupted")
+          recovered = installed_lead_configuration(configured)
+          if recovered
+            Log.out("model", "provisioning incomplete: #{prepared.reason}; retrying with installed lead only", io: @io)
+            configured = recovered
+            prepared = LocalModels.new(env: configured, io: @io).prepare
+          end
+        end
         return prepared unless prepared.status == "PASS"
 
         consumer_started = true
@@ -67,6 +76,22 @@ module Master
     end
 
     private
+
+    # A failed optional download must not strand an already installed lead.
+    # Never recover an explicit profile, refusal or operator interruption.
+    def installed_lead_configuration(configured)
+      installed = Provider.installed_local_models
+      preferred = configured.fetch("MASTER_MODEL").delete_prefix("ollama:")
+      candidates = [preferred, *PROFILE.keys, *SMALL.keys, *installed.sort].uniq
+      lead = candidates.find do |name|
+        installed.include?(Provider.canonical_ollama_name(name)) &&
+          name.match?(/\A[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*\z/)
+      end
+      return unless lead
+
+      configured.reject { |key, _| %w[MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].include?(key) }
+                .merge("MASTER_MODEL" => "ollama:#{lead}")
+    end
 
     def memory_profile
       ram = @memory.call

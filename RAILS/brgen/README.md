@@ -121,7 +121,7 @@ outside the city catalogue:
 
 | Application or purpose | Apex host | Additional configured HTTPS name |
 |---|---|---|
-| Amber | `amberapp.art` | `www.amberapp.art` |
+| Amber | `amber.nu` | `www.amber.nu` |
 | BSDPorts | `bsdports.org` | `www.bsdports.org` |
 | Other standalone zones | `pub.attorney`, `pub.healthcare`, `freehelp.legal`, `bsddocs.org`, `discordb.org`, `stacyspassion.com`, `foball.no` | Each has a configured `www.<apex>` certificate name |
 

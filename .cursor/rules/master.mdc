@@ -11,8 +11,11 @@ elaborations. Apply it automatically to this session and its delegates.
 The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
+In a hosted agent sandbox, reuse the existing host model through the
+attended relay in MASTER/OPERATOR.md when explicitly authorized.
+Do not install an inference engine or obtain another API key for it.
 
-Source: constitution v1.6.2; Git blob a1af1ce47e85272a213885d4e57cdb9b2b4b6586; governing SHA-256 681aaa5c16695e61d44e617e97fa342a5bf5a7edc87ee023ab933a0fba7229a6.
+Source: constitution v1.6.3; Git blob 725a27ae48ca15aade365afb0923a1de54045483; governing SHA-256 93b75da0b99d0f3c2ab30c8d18daaae430b80497be266398ea201004d3f3c32f.
 
 Read MASTER/CORE.md from the repository root. Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, TRUTHFUL_STATUS, NO_TRUNCATION, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
@@ -42,16 +45,20 @@ PRODUCTION_RESOURCE_STEWARDSHIP:
 
 MAIN_PUBLICATION_AUTHORITY:
   statement: >
-    Only GPT (OpenAI), Claude (Anthropic), Grok (xAI) and GLM (Zhipu) agents may
-    publish directly to main. DeepSeek, Qwen and every other or
-    unidentified model family must submit changes through a pull request
-    from a dedicated branch. The branch is an explicit exception to the
-    main-only workflow. Identify the executing model from trusted runtime
-    or authenticated integration metadata, not a model's own claim,
-    commit author string or editable environment label. Never lend a
-    privileged credential to a PR-only agent, relabel its work, or push
-    its unreviewed changes on its behalf. A privileged reviewer may
-    independently review and merge an authorized PR. No force pushes.
+    All free-model work must use a dedicated branch and pull request.
+    Free gateways, free-tier API models and free sandbox-host inference
+    never publish directly to main, regardless of model family. Only
+    authenticated GPT (OpenAI), Claude (Anthropic), Grok (xAI) and GLM
+    (Zhipu) agents with verified non-free publication authority may publish
+    directly to main. DeepSeek, Qwen and every other or unidentified model
+    family must submit changes through a pull request. The branch is an
+    explicit exception to the main-only workflow. Verify both model identity
+    and publication authority from trusted runtime or authenticated
+    integration metadata, not a model's own claim, commit author string or
+    editable environment label. Never lend a privileged credential to a
+    PR-only agent, relabel its work, or push its unreviewed changes on its
+    behalf. A privileged reviewer may independently review and merge an
+    authorized PR. No force pushes.
   enforcement: >
     Repository instructions govern cooperating agents; GitHub enforcement
     requires separately authenticated identities, restricted credentials

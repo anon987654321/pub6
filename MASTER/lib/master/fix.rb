@@ -137,12 +137,26 @@ module Master
     def self.execute(paths, root:, state_dir:, env: ENV, provider: nil, explicit_lead: !env["MASTER_MODEL"].to_s.strip.empty?,
                      io: $stdout, confirm: ->(_) { false }, resume_only: false)
       return Verdict.result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?(env: env)
+      free_only = paths.include?("--free") || Provider.free_policy?(env) ||
+                  (provider.is_a?(Provider) && Provider.free_gateway_spec?(provider.label)) ||
+                  (!explicit_lead && !provider && env["MASTER_AUTO_INSTALL_MODELS"] != "1" &&
+                   env["MASTER_LOCAL_MODELS"].to_s.strip.empty?)
+      paths = paths.reject { |path| path == "--free" }
       return Verdict.result("REFUSED", "resume takes no paths") if resume_only && !paths.empty?
 
       groups = resume_only ? [[]] : mission_scopes(root, paths)
       journal = RepairJournal.new(root: root, base: state_dir)
       integration = nil
-      results = journal.run_sequence(groups, resume_only:) do |active, ledger|
+      free_prepared = false
+      results = journal.run_sequence(groups, resume_only:, free_only:) do |active, ledger|
+        if active.state["free_only"] && !free_prepared
+          env = free_repair_environment(env, io)
+          # Keep the same authorized host relay across chat, fix and resume.
+          # A replacement transport cannot claim an already used directory.
+          provider = nil unless provider.is_a?(Provider) && provider.attended_repair?(env)
+          explicit_lead = !env["MASTER_MODEL"].to_s.strip.empty?
+          free_prepared = true
+        end
         # A relay owns its request numbering for the entire invocation, not
         # one fresh client per tree. Reuse the admitted explicit transport.
         if explicit_lead && !provider
@@ -181,6 +195,40 @@ module Master
       Verdict.result("INCONCLUSIVE", "repair interrupted; checkpoint and preimages retained")
     rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => error
       Verdict.result("INCONCLUSIVE", error.message)
+    end
+
+    # Free work uses authorized host relays or explicitly admitted free
+    # gateways. Never start an inference runtime or infer billing from a label.
+    def self.free_repair_environment(env, io)
+      configured = env.to_h.merge("MASTER_FIX_FREE_ONLY" => "1",
+                                  "MASTER_FREE_MODEL" => "1",
+                                  "MASTER_AUTO_INSTALL_MODELS" => "0",
+                                  "MASTER_DISCOVER_LOCAL_MODELS" => "0",
+                                  "MASTER_ALLOW_EXTERNAL_REVIEW" => "0",
+                                  "MASTER_PUBLIC_COMPUTE" => "0",
+                                  "MASTER_CREDIT_COMPUTE" => "0",
+                                  "MASTER_SUBSCRIPTION_ROUTES" => "0")
+      spec = configured["MASTER_MODEL"].to_s.strip
+      authorized_relay = spec.match?(/\Arelay:[^\s,]+\z/) && configured["MASTER_RELAY_ALLOW_EXTERNAL"] == "1"
+      authorized_gateway = spec.match?(/\A(?:oxllm|freellmapi):[^\s,]+\z/) &&
+                           configured["MASTER_ALLOW_EXTERNAL_REPAIR"] == "1" &&
+                           configured["MASTER_FREE_GATEWAYS_ONLY"] == "1"
+      unless authorized_relay || authorized_gateway
+        configured.delete("MASTER_MODEL")
+        Log.out("model", "explicit model not admitted for free repair", io: io) unless spec.empty?
+      end
+      configured["MASTER_RELAY_ALLOW_EXTERNAL"] = "0" unless authorized_relay
+      %w[MASTER_LOCAL_MODELS MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].each { |key| configured.delete(key) }
+      Log.out("model", "free repair: authorized relay or OXLLM then FreeLLMAPI; PR only", io: io)
+      configured
+    end
+
+    def self.free_repair_candidates(env, io)
+      return [] unless env["MASTER_ALLOW_EXTERNAL_REPAIR"] == "1" && env["MASTER_FREE_GATEWAYS_ONLY"] == "1"
+
+      require_relative "public_compute"
+      PublicCompute.new(env: env.merge("MASTER_PUBLIC_COMPUTE" => "1"), io: io)
+                   .discover(gateways_only: true)
     end
 
     # Persist the combined verdict in the final mission, not only in the
@@ -248,6 +296,24 @@ module Master
     def self.execute_mission(journal, ledger, root:, env:, provider:, explicit_lead:, io:, confirm:)
       validate_mission_scope!(root, journal.args, journal.scope)
       journal.checkpoint("model preflight")
+      if env["MASTER_FIX_FREE_ONLY"] == "1"
+        candidates = provider ? [provider] : free_repair_candidates(env, io)
+        if candidates.empty?
+          Log.out("model", "no authorized free route; check only", io: io)
+          return run_mission(nil, journal, ledger, root: root, env: env, io: io,
+                             explicit_lead: true, confirm: confirm)
+        end
+        require_relative "model_probe"
+        probe = ModelProbe.new(env: env, io: io)
+        model = candidates.find { |candidate| probe.free_repair_admission(candidate, ledger) }
+        unless model
+          reason = "free routes failed admission; no repository repair attempted"
+          journal.pause(reason)
+          return Verdict.result("INCONCLUSIVE", reason)
+        end
+        return run_mission(model, journal, ledger, root: root, env: env, io: io,
+                           explicit_lead: true, confirm: confirm, admitted: true)
+      end
       execute = lambda do |configured, default|
         model = select_lead(default, env: configured, io: io)
         run_mission(model, journal, ledger, root: root, env: configured, io: io,
@@ -286,8 +352,8 @@ module Master
       ModelProbe.new(env: env, io: io).select_lead(names)
     end
 
-    def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:)
-      model = admit_mission_model(model, journal, ledger, env: env, io: io, explicit_lead: explicit_lead)
+    def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:, admitted: false)
+      model = admit_mission_model(model, journal, ledger, env: env, io: io, explicit_lead: explicit_lead) unless admitted
       return model if model.is_a?(Result)
 
       tools = Tools.new(root: root, ledger: ledger, confirm: confirm, journal: journal, env: env)

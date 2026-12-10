@@ -31,7 +31,7 @@ module Master
 
     # Serialize the entire explicit sequence, not just the individual repairs.
     # Every tree has its own mission directory, ledger and checkpoint.
-    def run_sequence(groups, resume_only: false, &block)
+    def run_sequence(groups, resume_only: false, free_only: false, &block)
       previous_lease = @lease
       raise Error, "resume requires a single mission" if resume_only && groups.size != 1
 
@@ -40,11 +40,17 @@ module Master
 
         @lease = lock
         groups, prior, resume_first, superseded = sequence_plan(groups, resume_only)
+        # Preserve the inference boundary across both interrupted missions and
+        # the gap between owners in an unfinished sequence, under the lease.
+        previous = self.class.current(base: File.dirname(@base))
+        continuing = !superseded && previous &&
+                     (previous["phase"] != "finished" || !previous.fetch("remaining_groups", []).empty?)
+        free_only ||= continuing && previous["free_only"]
         results = []
         groups.each_with_index do |args, index|
           open_mission(args, resume_only: resume_first && index.zero?,
                        remaining: groups.drop(index + 1), prior: prior,
-                       superseded: index.zero? ? superseded : nil)
+                       superseded: index.zero? ? superseded : nil, free_only: free_only)
           results << run_mission(&block)
           break unless @state.fetch("phase") == "finished"
 
@@ -302,7 +308,7 @@ module Master
       current
     end
 
-    def open_mission(args, resume_only:, remaining: [], prior: [], superseded: nil)
+    def open_mission(args, resume_only:, remaining: [], prior: [], superseded: nil, free_only: false)
       pointer = File.join(@base, "current")
       previous = self.class.current_record(base: File.dirname(@base))
       if previous
@@ -313,7 +319,7 @@ module Master
           raise Error, "repair checkpoint changed during recovery" unless id == superseded && !resume_only
           fresh_head = require_clean_advance!(@state)
         else
-          return resume(args) unless @state.fetch("phase") == "finished"
+          return resume(args, free_only: free_only) unless @state.fetch("phase") == "finished"
         end
       elsif superseded
         raise Error, "repair checkpoint disappeared during recovery"
@@ -325,6 +331,7 @@ module Master
       @dir = File.join(@base, id)
       private_directory(@dir)
       @state = { "root" => @root, "head" => fresh_head || head, "args" => args }
+      @state["free_only"] = true if free_only
       @state["superseded_mission"] = superseded if superseded
       @state["remaining_groups"] = remaining unless remaining.empty?
       @state["prior_missions"] = prior unless prior.empty?
@@ -335,7 +342,7 @@ module Master
       raise Error, "invalid repair checkpoint: #{e.class}"
     end
 
-    def resume(args)
+    def resume(args, free_only: false)
       unless @state.fetch("root") == @root && @state.fetch("head") == head &&
              (args.empty? || args == @state.fetch("args"))
         raise Error, "interrupted repair belongs to another HEAD or scope; inspect #{@dir}/mission.json"
@@ -344,7 +351,8 @@ module Master
       # its unfinished phase succeeded. Preserve the missing transition before
       # attempting reconciliation; never infer completion from a dead process.
       interrupt_phase("transition_missing") unless @state.fetch("phase") == "interrupted"
-      checkpoint("resuming", status: nil, reason: nil)
+      policy = free_only || @state["free_only"] ? { free_only: true } : {}
+      checkpoint("resuming", status: nil, reason: nil, **policy)
     end
 
     def interrupt_phase(cause, status: "INCONCLUSIVE", reason: nil, failure_class: nil)

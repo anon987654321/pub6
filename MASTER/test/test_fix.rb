@@ -1178,6 +1178,64 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_free_repair_retains_authorized_host_relay_and_disables_local_provisioning
+    env = { "MASTER_MODEL" => "relay:glm", "MASTER_RELAY_ALLOW_EXTERNAL" => "1",
+            "MASTER_ALLOW_EXTERNAL_REVIEW" => "1", "MASTER_CREDIT_COMPUTE" => "1",
+            "MASTER_VISION_MODEL" => "openrouter:openrouter/free",
+            "MASTER_COUNCIL_MODELS" => "ollama:a,openai:b,ollama:c",
+            "MASTER_LOCAL_MODELS" => "ollama:unused" }
+    configured = Master::Fix.free_repair_environment(env, StringIO.new)
+    assert_equal "relay:glm", configured.fetch("MASTER_MODEL")
+    assert_equal "1", configured.fetch("MASTER_RELAY_ALLOW_EXTERNAL")
+    %w[MASTER_VISION_MODEL MASTER_COUNCIL_MODELS MASTER_LOCAL_MODELS].each { |key| refute configured.key?(key) }
+    %w[MASTER_ALLOW_EXTERNAL_REVIEW MASTER_PUBLIC_COMPUTE MASTER_CREDIT_COMPUTE MASTER_SUBSCRIPTION_ROUTES MASTER_AUTO_INSTALL_MODELS MASTER_DISCOVER_LOCAL_MODELS].each do |key|
+      assert_equal "0", configured.fetch(key)
+    end
+    assert_equal "1", configured.fetch("MASTER_FIX_FREE_ONLY")
+    assert_equal "1", env.fetch("MASTER_CREDIT_COMPUTE")
+    assert_equal "ollama:unused", env.fetch("MASTER_LOCAL_MODELS")
+  end
+
+  def test_free_repair_without_authorized_gateway_never_installs_or_reuses_paid_provider
+    Dir.mktmpdir do |state|
+      env = { "MASTER_MODEL" => "openai:paid", "MASTER_AUTO_INSTALL_MODELS" => "1" }
+      before = File.binread(File.join(@dir, "a.rb"))
+      Master::LocalRuntime.stub(:new, ->(**) { flunk "free repair must not provision Ollama" }) do
+        Master::Provider.stub(:from_env, ->(*) { flunk "paid provider must not be created" }) do
+          outcome = Master::Fix.execute(["a.rb", "--free"], root: @dir, state_dir: state, env: env,
+                                        provider: ScriptedProvider.new, io: StringIO.new)
+          assert_equal "INCONCLUSIVE", outcome.status
+        end
+      end
+      assert_equal before, File.binread(File.join(@dir, "a.rb"))
+      current = Master::RepairJournal.current(base: state)
+      assert_equal ["a.rb"], current.fetch("args")
+      assert_equal true, current.fetch("free_only")
+    end
+  end
+
+  def test_explicit_gateway_automatically_records_free_policy_without_flag
+    Dir.mktmpdir do |state|
+      env = { "MASTER_MODEL" => "oxllm:smart", "MASTER_AUTO_INSTALL_MODELS" => "1" }
+      Master::LocalRuntime.stub(:new, ->(**) { flunk "explicit free gateway must not provision Ollama" }) do
+        Master::Provider.stub(:from_env, ->(*) { flunk "unauthorized gateway must not be created" }) do
+          outcome = Master::Fix.execute(["a.rb"], root: @dir, state_dir: state, env: env, io: StringIO.new)
+          assert_equal "INCONCLUSIVE", outcome.status
+        end
+      end
+      assert_equal true, Master::RepairJournal.current(base: state).fetch("free_only")
+    end
+  end
+
+  def test_free_repair_keeps_gateway_explicit_only_with_authorization_and_free_attestation
+    env = { "MASTER_MODEL" => "oxllm:smart", "MASTER_FREE_GATEWAYS_ONLY" => "1" }
+    refute Master::Fix.free_repair_environment(env, StringIO.new).key?("MASTER_MODEL")
+    env["MASTER_ALLOW_EXTERNAL_REPAIR"] = "1"
+    assert_equal "oxllm:smart", Master::Fix.free_repair_environment(env, StringIO.new).fetch("MASTER_MODEL")
+    env["MASTER_MODEL"] = "ollama:old"
+    refute Master::Fix.free_repair_environment(env, StringIO.new).key?("MASTER_MODEL")
+  end
+
   def test_model_preflight_holds_the_repair_lease_and_retains_a_failed_attempt
     Dir.mktmpdir do |state|
       env = { "MASTER_AUTO_INSTALL_MODELS" => "1" }
@@ -1212,7 +1270,11 @@ class TestFix < Minitest::Test
         Master::Result.new(status: "INCONCLUSIVE", reason: "fixture paused", reply: "")
       end
       head = Master::RepairJournal.current(base: state).fetch("head")
-      { head[0, 7] => "/resume continues it", "0000000" => "HEAD has moved, so /fix and /resume refuse" }.each do |revision, advice|
+      # A moved HEAD no longer refuses outright: /fix restarts fresh once the
+      # checkout is a clean descendant and the old journal is preserved, while
+      # /resume still refuses. The boot line must say exactly that.
+      { head[0, 7] => "/resume continues it",
+        "0000000" => "/fix starts fresh on a clean descendant; /resume refuses" }.each do |revision, advice|
         out = StringIO.new
         booted = Master::CLI.new(io: out, root: @dir, provider: nil, env: {}, voice: nil, state_dir: state)
         booted.instance_variable_set(:@revision, revision)
@@ -1228,6 +1290,59 @@ class TestFix < Minitest::Test
     assert_equal "preflight_failed", checkpoint.fetch("interruption_reason")
     assert_equal "fixture unavailable", checkpoint.fetch("reason")
     assert_equal ["a.rb"], checkpoint.fetch("args")
+  end
+
+  def test_free_fix_preserves_interactive_host_relay_request_numbering
+    Dir.mktmpdir do |state|
+      Dir.mktmpdir do |dir|
+        env = { "MASTER_MODEL" => "relay:qwen", "MASTER_RELAY_DIR" => dir,
+                "MASTER_RELAY_ALLOW_EXTERNAL" => "1", "MASTER_FREE_MODEL" => "1",
+                "MASTER_RELAY_TIMEOUT" => "3" }
+        lead = Master::Provider.from_env(env)
+        # A fixture host serves real files, not a live model. It must see
+        # continuous request ids through chat, fix, and the next chat.
+        responder = Thread.new do
+          1.upto(3) do |turn|
+            number = format("%04d", turn)
+            request = File.join(dir, "request-#{number}.json")
+            deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+            until File.file?(request)
+              raise "relay request missing: #{number}" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+
+              sleep 0.01
+            end
+            response = File.join(dir, "reply-#{number}.json")
+            File.write("#{response}.tmp", JSON.generate("choices" => [{ "message" => { "content" => "turn #{turn}" } }]))
+            File.rename("#{response}.tmp", response)
+          end
+        end
+        assert_equal "turn 1", lead.chat(system: "chat", history: [], tools: []).fetch(:text)
+        probe = Object.new
+        probe.define_singleton_method(:free_repair_admission) { |model, _ledger| model.equal?(lead) }
+        run = lambda do |model, journal, _ledger, **options|
+          assert_same lead, model
+          assert options.fetch(:admitted)
+          assert_equal "turn 2", model.chat(system: "repair", history: [], tools: []).fetch(:text)
+          journal.checkpoint("scope")
+          Master::Verdict.result("INCONCLUSIVE", "fixture transport observed")
+        end
+        Master::ModelProbe.stub(:new, probe) do
+          Master::Fix.stub(:run_mission, run) do
+            result = Master::Fix.execute(["a.rb"], root: @dir, state_dir: state,
+                                        env: env, provider: lead, io: StringIO.new)
+            assert_equal "INCONCLUSIVE", result.status
+          end
+        end
+        assert_equal true, Master::RepairJournal.current(base: state).fetch("free_only")
+        assert_equal "turn 3", lead.chat(system: "chat", history: [], tools: []).fetch(:text)
+        responder.value
+        assert_equal %w[request-0001.json request-0002.json request-0003.json],
+                     Dir.children(dir).grep(/\Arequest-/).sort
+      ensure
+        responder&.kill if responder&.alive?
+        responder&.join
+      end
+    end
   end
 
   def test_explicit_relay_instance_is_reused_across_tree_missions

@@ -43,7 +43,7 @@ module Payments
       stub_client(post: { "recurring/v3/agreements" => { "agreementId" => "agr-9", "status" => "PENDING" } }) do
         agreement = VippsAdapter.create_recurring_agreement(
           user: @buyer, amount_minor: 7900, entitlement_name: "amber_premium",
-          merchant_agreement_url: "https://amberapp.art/billing",
+          merchant_agreement_url: "https://amber.nu/billing",
         )
 
         assert_equal "agr-9", agreement.agreement_id

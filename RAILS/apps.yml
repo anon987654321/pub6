@@ -22,26 +22,22 @@ rails_stack:
   rails_source: "rails/rails"
   rails_ref: "c9e85dbe297e248dd2f217d04f84a94881ac046a"
 
+# Active Slave-DNS registrations confirmed on 2026-12-10.
 owned_domain_facts:
-  amberapp.art: { expires: '2027-09-25', renew: true, registrar: Domeneshop }
-  amberapp.no: { expires: '2027-09-25', renew: true, registrar: Domeneshop }
-  amberapp.online: { expires: '2027-09-25', renew: true, registrar: Domeneshop }
+  amber.nu: { expires: '2027-12-10', renew: true, registrar: Domeneshop }
   brgen.no: { expires: '2027-08-25', renew: true, registrar: Domeneshop }
   bsdports.net: { expires: '2027-08-08', renew: true, registrar: Domeneshop }
   bsdports.org: { expires: '2027-08-08', renew: true, registrar: Domeneshop }
   cardff.uk: { expires: '2027-08-13', renew: true, registrar: Domeneshop }
   denvr.us: { expires: '2027-08-13', renew: true, registrar: Domeneshop }
   edinbrgh.uk: { expires: '2027-08-13', renew: true, registrar: Domeneshop }
-  foball.no: { expires: '2027-07-30', renew: false, registrar: Domeneshop }
   frankfrt.de: { expires: '2027-08-17', renew: true, registrar: Domeneshop }
   lndon.uk: { expires: '2027-09-23', renew: true, registrar: Domeneshop }
   lsangeles.com: { expires: '2027-09-23', renew: true, registrar: Domeneshop }
-  lsangeles.store: { expires: '2027-09-23', renew: true, registrar: Domeneshop }
   oshlo.no: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
   stvanger.no: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
   trndheim.no: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
   wshingtondc.com: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
-  wshingtondc.us: { expires: '2027-08-20', renew: true, registrar: Domeneshop }
 
 apps:
 
@@ -347,12 +343,8 @@ apps:
       voice: [warm, observant, non_judgmental, precise]
       visual_character: [ivory, amber, ink, soft_texture, pixel_stardust]
       experience_principles: [private_by_default, explain_why, buy_less_wear_more, delight_without_pressure, intelligence_with_honest_boundaries]
-    # amberapp.art is amber's one name. amberapp.com is not ours: it is a
-    # for-sale lander at another registrar, so read whois before calling a
-    # domain ours. The session cookie is domain: :all, which scopes it to the
-    # registrable domain, so a brgen.no sign-in never reaches amber; the
-    # MASTER-signed token at /sso/from_master is the one door between them.
-    domain: amberapp.art
+    # Cookies are scoped to the registrable domain. Cross-app sign-in uses MASTER SSO.
+    domain: amber.nu
     port: 61352
     stack_now: SQLite3, Rails 8.2.0.alpha, Hotwire, Falcon, Active Storage, OpenBSD, relayd
     stack_later: PostgreSQL, pgvector, multimodal retrieval, richer PWA/offline features

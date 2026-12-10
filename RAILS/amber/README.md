@@ -293,7 +293,7 @@ feature is a promise the tree does not keep.
 
 The mechanics the tree carries: `Shared::SitemapBuilder` with the sitemapable concern,
 `Shared::SeoKit` for titles, descriptions and social card meta, one canonical domain —
-amberapp.art, with registration state owned by `RAILS/apps.yml` — and consent-based remix
+amber.nu, with registration state owned by `RAILS/apps.yml` — and consent-based remix
 pages creators link to themselves. Accessible forms and fast pages are ranking mechanics too,
 and the shared engine owns them.
 
@@ -316,8 +316,8 @@ worker killed at that mark reads as a broken app.
 Every deploy of any app sheds amber and bsdports, and relayd keeps answering TLS while amber is
 down, so the failure shows as curl 000 and never as a 5xx. Check the port and not the site.
 ALLOW_AMBER_DOWN=1 waives the check in deploy-smoke.sh where being down is the policy. The
-domain is amberapp.art; apps.yml carries the registration expiry and renewal flag, so read it
-there rather than here before pointing anyone at the name.
+domain is amber.nu. Verify delegation, DNSSEC and its certificate before activation;
+update external payment, OAuth and mobile association settings before cutover.
 
 The Litestream config is inert by decision, because OpenBSD has no binary for it. The backup is
 a nightly pull from the operator's Mac with OPENBSD/bin/dr-pull, which checks each database

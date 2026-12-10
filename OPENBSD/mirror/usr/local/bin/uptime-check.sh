@@ -26,7 +26,7 @@ down=
 PUB5_ROOT=${PUB5_ROOT:-/home/dev/pub5}
 FALLBACK='brgen,https://brgen.no/up
 master,https://ai.brgen.no/up
-amber,https://amberapp.art/up
+amber,https://amber.nu/up
 bsdports,https://bsdports.org/up'
 
 # name,url per line, master's ai.brgen.no among them.

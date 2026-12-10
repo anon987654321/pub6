@@ -1,0 +1,376 @@
+# frozen_string_literal: true
+
+require "minitest/autorun"
+require "stringio"
+require_relative "../tools/openbsd/dns"
+require_relative "../tools/rails/operator/release"
+
+class DnssecContractTest < Minitest::Test
+  ROOT = File.expand_path("../..", __dir__)
+
+  def test_active_zones_certificates_and_ownership_agree
+    expected = %w[amber.nu brgen.no bsdports.net bsdports.org cardff.uk denvr.us
+                  edinbrgh.uk frankfrt.de lndon.uk lsangeles.com oshlo.no stvanger.no
+                  trndheim.no wshingtondc.com]
+    assert_equal expected.sort, StaticDns.zone_declarations(root: ROOT).map(&:first).sort
+    assert_equal expected.sort, StaticDns.certificates(root: ROOT).keys.sort
+    assert_empty StaticDns.errors(root: ROOT)
+  end
+
+  def test_public_verification_requires_ad_and_ds_at_both_resolvers
+    query = lambda do |endpoint, domain, type|
+      data = { "SOA" => [6, ["ns.brgen.no. hostmaster.example. 1 2 3 4 5"]],
+               "DS" => [43, ["123 13 2 abc"]],
+               "DNSKEY" => [48, ["257 3 13 abc"]],
+               "NS" => [2, %w[ns.brgen.no. ns.hyp.net.]] }
+      code, records = data.fetch(type)
+      { "Status" => 0, "AD" => true, "Answer" => records.map { |r| { "type" => code, "data" => r } } }
+    end
+    assert_empty StaticDns.public_errors(root: ROOT, query: query)
+    broken = lambda do |endpoint, domain, type|
+      answer = query.call(endpoint, domain, type)
+      answer["Answer"] = [] if domain == "amber.nu" && type == "DS"
+      answer["AD"] = false if domain == "brgen.no" && type == "SOA" && endpoint.include?("cloudflare")
+      answer
+    end
+    findings = StaticDns.public_errors(root: ROOT, query: broken)
+    assert_equal 3, findings.size
+    assert_equal 2, findings.count { |line| line.include?("amber.nu") && line.include?("parent DS") }
+    assert findings.any? { |line| line.include?("brgen.no") && line.include?("SOA not authenticated") }
+  end
+
+  def test_ds_digest_is_bound_to_domain_and_complete_key
+    key = "257 3 13 #{Base64.strict_encode64("fixture-public-key")}"
+    raw = StaticDns.key_rdata(key)
+    sum = raw.bytes.each_with_index.sum { |byte, i| i.even? ? byte << 8 : byte }
+    tag = (sum + ((sum >> 16) & 0xffff)) & 0xffff
+    owner = "\x05amber\x02nu\x00".b
+    ds = "#{tag} 13 2 #{Digest::SHA256.hexdigest(owner + raw)}"
+    assert StaticDns.ds_matches?("amber.nu", ds, [key])
+    refute StaticDns.ds_matches?("brgen.no", ds, [key])
+    refute StaticDns.ds_matches?("amber.nu", ds, ["257 3 13 #{Base64.strict_encode64("other-key")}"])
+    refute StaticDns.ds_matches?("amber.nu", ds.sub(" 13 2 ", " 13 1 "), [key])
+  end
+
+  def test_authoritative_disagreement_cannot_pass
+    key = "257 3 13 #{Base64.strict_encode64("fixture")}"
+    query = lambda do |server, domain, type|
+      case type
+      when "SOA" then ["ns.brgen.no. hostmaster.example. #{server == "ns.hyp.net" ? 2 : 1} 2 3 4 5"]
+      when "DNSKEY" then [key]
+      when "NS" then %w[ns.brgen.no. ns.hyp.net.]
+      end
+    end
+    recursive = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [] } }
+    findings = StaticDns.authoritative_errors(root: ROOT, query: query, recursive: recursive)
+    assert_equal 42, findings.size
+    assert findings.include?("amber.nu: authoritative SOA serial mismatch")
+    assert_equal 28, findings.count { |row| row.include?("no authenticated SHA-256/SHA-384 DS") }
+  end
+
+  def test_acme_staging_rejects_unknown_and_duplicate_handles
+    release = Deploy::FleetRelease.new(root: ROOT, target: "acme", state_dir: "/tmp", io: StringIO.new)
+    bytes = StaticDns.read(StaticDns::ACME_CONF, root: ROOT)
+    assert_equal StaticDns.zone_declarations(root: ROOT).map(&:first).sort, release.send(:acme_handles, bytes).sort
+    assert_raises(Deploy::RailsRelease::Failure) { release.send(:acme_handles, bytes + "\n" + bytes) }
+    assert_raises(Deploy::RailsRelease::Failure) { release.send(:acme_handles, bytes.sub('domain "amber.nu"', 'domain "foreign.example"')) }
+    assert release.send(:mirror_apply_path?, "/etc/acme-client.conf")
+    refute release.send(:mirror_apply_path?, "/var/nsd/etc/nsd.conf")
+  end
+
+  def test_first_use_requires_authenticated_negative_ds_and_authority
+    absent = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [] } }
+    refused = ->(*) { { code: "REFUSED", aa: false, answers: [] } }
+    assert StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: refused)
+    unauthenticated = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: unauthenticated, authority: refused) }
+    ds = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] } }
+    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: ds, authority: refused) }
+    active = ->(*) { { code: "NOERROR", aa: true, answers: ["ns.brgen.no. hostmaster.example. 1 2 3 4 5"] } }
+    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: active) }
+    failed = ->(*) { raise IOError, "transport failed" }
+    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: failed) }
+  end
+
+  def test_ds_export_requires_matching_authorities_and_uses_ksk
+    ksk = "257 3 13 #{Base64.strict_encode64("test-key")}"
+    zsk = "256 3 13 #{Base64.strict_encode64("other-key")}"
+    query = lambda do |server, domain, type|
+      case type
+      when "SOA" then ["ns.brgen.no. hostmaster.example. 1 2 3 4 5"]
+      when "DNSKEY" then server == "ns.hyp.net" ? [ksk, zsk] : [zsk, ksk]
+      when "NS" then %w[ns.brgen.no. ns.hyp.net.]
+      end
+    end
+    ds = StaticDns.ds_records(root: ROOT, query: query, domains: ["amber.nu"])
+    assert_equal 1, ds.size
+    assert StaticDns.ds_matches?("amber.nu", ds.first.split(" DS ").last, [ksk])
+    broken = ->(server, domain, type) { type == "DNSKEY" && server == "ns.hyp.net" ? [zsk] : query.call(server, domain, type) }
+    assert_raises(IOError) { StaticDns.ds_records(root: ROOT, query: broken, domains: ["amber.nu"]) }
+    absent = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [] } }
+    assert StaticDns.parent_ds_compatible!("amber.nu", [ksk], recursive: absent)
+    foreign = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] } }
+    assert_raises(IOError) { StaticDns.parent_ds_compatible!("amber.nu", [ksk], recursive: foreign) }
+  end
+
+  def test_topology_scope_is_explicit_and_excludes_signed_files
+    release = Deploy::FleetRelease.new(root: ROOT, target: "dns-topology", state_dir: "/tmp", io: StringIO.new)
+    assert release.send(:mirror_apply_path?, "/var/nsd/etc/nsd.conf")
+    refute release.send(:mirror_apply_path?, "/var/nsd/zones/master/amber.nu.zone")
+    refute release.send(:mirror_apply_path?, "/var/nsd/zones/master/amber.nu.zone.signed")
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_mirror_source!, { source: "OPENBSD/mirror/var/nsd/etc/nsd.conf", bytes: "include: /etc/foreign.conf\n" })
+    end
+  end
+
+  def test_dns_scope_refuses_topology_and_signed_material
+    release = Deploy::FleetRelease.new(root: ROOT, target: "dns", state_dir: "/tmp", io: StringIO.new)
+    path = "/var/nsd/zones/master/amber.nu.zone"
+    assert release.send(:mirror_apply_path?, path)
+    refute release.send(:mirror_apply_path?, "#{path}.signed")
+    refute release.send(:mirror_apply_path?, "/var/nsd/etc/nsd.conf")
+    assert_raises(Deploy::RailsRelease::Failure) { release.send(:prepare_dns_update!, [path, path.sub("amber.nu", "brgen.no")]) }
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_mirror_source!, { source: "OPENBSD/mirror#{path}", bytes: "$INCLUDE /etc/passwd\n" })
+    end
+  end
+
+  def test_dns_worker_uses_same_staged_signer_for_rollback_and_activation
+    release = Deploy::FleetRelease.new(root: ROOT, target: "dns", state_dir: "/tmp", io: StringIO.new)
+    release.instance_variable_set(:@sha, "a" * 40)
+    release.instance_variable_set(:@lock_owner, "release dns #{"a" * 40} #{"b" * 32}")
+    scripts = []
+    stage = "/var/tmp/pub6-mirror.fixture"
+    release.define_singleton_method(:root_script) do |script|
+      scripts << script
+      stage if script.include?("mktemp -d")
+    end
+    release.define_singleton_method(:pinned_mirror_bytes) { |_| "# fixture signer\n" }
+    release.define_singleton_method(:await_mirror_state!) { |*| nil }
+    release.define_singleton_method(:verify_host) {}
+    release.define_singleton_method(:assert_revision!) {}
+    release.define_singleton_method(:verify_dns_update!) { |_| nil }
+    path = "/var/nsd/zones/master/amber.nu.zone"
+    before = Digest::SHA256.hexdigest("old")
+    after = Digest::SHA256.hexdigest("new")
+    release.define_singleton_method(:mirror_hashes) { |_| { path => after } }
+    release.send(:apply_mirror_files!, { path => { bytes: "new", hash: after, mode: "644" } }, { path => before }, { path => after })
+    worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(4)
+    assert_equal 2, worker.scan("OPENBSD_APPLY_PARENT_PID=$$").size
+    assert_equal 2, worker.scan("dns-signer --resign 'amber.nu'").size
+    assert_includes worker, "nsd-control reload 'amber.nu'\nnsd-control notify 'amber.nu'"
+    assert_includes worker, "rollback-incomplete"
+    refute_match(/cp[^\n]*\.signed/, worker)
+    assert_includes worker, "ldns-verify-zone '#{path}.signed'"
+  end
+
+  def test_acme_addresses_refuse_unexpected_ipv6_or_unvalidated_dns
+    query = lambda do |_, _, type|
+      { "Status" => 0, "AD" => true, "Answer" => type == "A" ? [{ "type" => 1, "data" => StaticDns.nameserver(root: ROOT) }] : [] }
+    end
+    assert_empty StaticDns.address_errors(["amber.nu"], root: ROOT, query: query)
+    wrong = ->(endpoint, domain, type) { type == "AAAA" ? { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 28, "data" => "2001:db8::1" }] } : query.call(endpoint, domain, type) }
+    assert_equal 2, StaticDns.address_errors(["amber.nu"], root: ROOT, query: wrong).size
+    insecure = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    assert_equal 2, StaticDns.address_errors(["amber.nu"], root: ROOT, query: insecure).size
+  end
+
+  def test_acme_rejects_noncanonical_private_key_paths
+    release = Deploy::FleetRelease.new(root: ROOT, target: "certificates", state_dir: "/tmp", io: StringIO.new)
+    bytes = StaticDns.read(StaticDns::ACME_CONF, root: ROOT)
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:acme_handles, bytes.sub("/etc/ssl/private/amber.nu.key", "/etc/foreign.key"))
+    end
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_certificate_chain!, "amber.nu", ["amber.nu"], "")
+    end
+  end
+
+  def test_certificate_admission_requires_trusted_chain_and_every_san
+    now = Time.now
+    ca_key = OpenSSL::PKey::EC.generate("prime256v1")
+    ca = OpenSSL::X509::Certificate.new
+    ca.version = 2
+    ca.serial = 1
+    ca.subject = ca.issuer = OpenSSL::X509::Name.parse("/CN=Fixture CA")
+    ca.public_key = ca_key
+    ca.not_before = now - 3600
+    ca.not_after = now + 86400 * 90
+    factory = OpenSSL::X509::ExtensionFactory.new
+    factory.subject_certificate = factory.issuer_certificate = ca
+    ca.add_extension(factory.create_extension("basicConstraints", "CA:TRUE", true))
+    ca.add_extension(factory.create_extension("keyUsage", "keyCertSign,cRLSign", true))
+    ca.sign(ca_key, OpenSSL::Digest::SHA256.new)
+    leaf = OpenSSL::X509::Certificate.new
+    leaf.version = 2
+    leaf.serial = 2
+    leaf.subject = OpenSSL::X509::Name.parse("/CN=amber.nu")
+    leaf.issuer = ca.subject
+    leaf.public_key = OpenSSL::PKey::EC.generate("prime256v1")
+    leaf.not_before = now - 3600
+    leaf.not_after = now + 86400 * 30
+    factory.subject_certificate = leaf
+    leaf.add_extension(factory.create_extension("subjectAltName", "DNS:amber.nu,DNS:www.amber.nu"))
+    leaf.sign(ca_key, OpenSSL::Digest::SHA256.new)
+    store = OpenSSL::X509::Store.new
+    store.add_cert(ca)
+    release = Deploy::FleetRelease.new(root: ROOT, target: "certificates", state_dir: "/tmp", io: StringIO.new)
+    pem = leaf.to_pem + ca.to_pem
+    assert release.send(:verify_certificate_chain!, "amber.nu", %w[amber.nu www.amber.nu], pem, store: store, now: now)
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_certificate_chain!, "amber.nu", ["foreign.example"], pem, store: store, now: now)
+    end
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_certificate_chain!, "amber.nu", ["amber.nu"], pem, store: OpenSSL::X509::Store.new, now: now)
+    end
+  end
+
+  def test_full_release_stops_at_first_use_before_external_checks_or_mutation
+    out = StringIO.new
+    release = Deploy::FleetRelease.new(root: ROOT, target: "all", state_dir: "/tmp", io: out)
+    paths = release.send(:admitted_dns_paths)
+    entries = paths.to_h { |path| [path, { source: "OPENBSD/mirror#{path}", hash: "a" * 64 }] }
+    %w[/var/nsd/etc/nsd.conf /etc/acme-client.conf /etc/relayd.conf].each do |path|
+      entries[path] = { source: "OPENBSD/mirror#{path}", hash: "a" * 64 }
+    end
+    actual = entries.transform_values { |entry| entry[:hash] }.merge(paths.to_h { |path| ["#{path}.signed", "b" * 64] })
+    actual["/var/nsd/zones/master/amber.nu.zone.signed"] = "missing"
+    actual["/var/nsd/etc/nsd.conf"] = "b" * 64
+    release.define_singleton_method(:mirror_entries) { |_| entries }
+    release.define_singleton_method(:mirror_hashes) { |_| actual }
+    release.define_singleton_method(:root_script) { |_| flunk("readiness must not mutate the host") }
+    assert_raises(Deploy::RailsRelease::Failure) { release.send(:fleet_readiness!, nil) }
+    assert_includes out.string, "/redeploy dns-prepare"
+    assert_includes out.string, "/redeploy dns-topology"
+  end
+
+  def test_full_release_sequences_existing_dns_updates_and_restores_scope
+    release = Deploy::FleetRelease.new(root: ROOT, target: "all", state_dir: "/tmp", io: StringIO.new)
+    calls = []
+    release.define_singleton_method(:assert_revision!) {}
+    release.define_singleton_method(:release_mirror!) { |dns_path:| calls << [@name, dns_path] }
+    paths = %w[/var/nsd/zones/master/brgen.no.zone /var/nsd/zones/master/oshlo.no.zone]
+    release.send(:release_dns_updates!, paths)
+    assert_equal paths.map { |path| ["dns", path] }, calls
+    assert_equal "all", release.instance_variable_get(:@name)
+    release.define_singleton_method(:release_mirror!) { |**| raise Deploy::RailsRelease::Failure, "fixture" }
+    assert_raises(Deploy::RailsRelease::Failure) { release.send(:release_dns_updates!, paths) }
+    assert_equal "all", release.instance_variable_get(:@name)
+  end
+
+  def test_ingress_preflight_probes_only_changed_routes_once_per_owner_and_backend
+    release = Deploy::FleetRelease.new(root: ROOT, target: "all", state_dir: "/tmp", io: StringIO.new)
+    previous = %(pass request header "Host" value "brgen.no" forward to <brgen>\n)
+    current = previous + <<~CONF
+      pass request header "Host" value "amber.nu" forward to <amber>
+      pass request header "Host" value "www.amber.nu" forward to <amber>
+      pass request header "Host" value "radio.lsangeles.com" forward to <brgen>
+      pass request header "Host" value "lsangeles.com" forward to <brgen>
+      pass request header "Host" value "ai.brgen.no" forward to <master>
+    CONF
+    assert_equal [["amber.nu", "amber"], ["lsangeles.com", "brgen"], ["ai.brgen.no", "master"]],
+                 release.send(:ingress_probe_routes, current, previous: previous)
+    assert_empty release.send(:ingress_probe_routes, current, previous: current)
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:ingress_probe_routes, current + %(pass request header "Host" value "foreign.example" forward to <brgen>\n), previous: previous)
+    end
+  end
+
+  def test_cutover_worker_keeps_unique_backups_and_rejects_foreign_plan
+    release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
+    release.instance_variable_set(:@sha, "b" * 40)
+    plan = { name: "amber", previous: "a" * 40, services: %w[amber amber_jobs], domain: "amber.nu" }
+    preflight, activation, rollback = release.send(:cutover_steps, "/var/tmp/pub6-mirror.fixture", [plan])
+    assert_includes preflight, "release.new/app/REVISION"
+    assert_includes preflight, "dir_id '/home/amber/app'"
+    assert_operator activation.index("rcctl stop 'amber_jobs'"), :<, activation.index("mv '/home/amber/app'")
+    assert_includes activation, "app.pub6-fixture.old"
+    assert_includes rollback, "app.pub6-fixture.failed"
+    assert_includes rollback, "dir_id"
+    assert_includes rollback, "restore_amber || failed=1"
+    refute_match(/rm -rf/, activation + rollback)
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:cutover_steps, "/var/tmp/pub6-mirror.fixture", [plan.merge(services: %w[amber sshd])])
+    end
+  end
+
+  # Execute the real rename/restore snippets on disposable directories. Only
+  # OpenBSD stat and rcctl are shimmed; mv and directory identity are real.
+  def cutover_fixture(scenario)
+    Dir.mktmpdir("cutover-fixture-") do |root|
+      home = File.join(root, "amber")
+      stage = File.join(root, "transaction")
+      FileUtils.mkdir_p([stage, "#{home}/app", "#{home}/__shared", "#{home}/release.new/app", "#{home}/release.new/__shared"])
+      File.write("#{home}/app/REVISION", "a" * 40)
+      File.write("#{home}/release.new/app/REVISION", "b" * 40)
+      File.write("#{home}/__shared/marker", "old")
+      File.write("#{home}/release.new/__shared/marker", "new")
+      release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
+      release.instance_variable_set(:@sha, "b" * 40)
+      plan = { name: "amber", previous: "a" * 40, services: %w[amber amber_jobs], domain: "amber.nu" }
+      preflight, activation, restore = release.send(:cutover_steps, "/var/tmp/pub6-mirror.fixture", [plan]).map do |script|
+        script.gsub("/home/amber", home).gsub("/var/tmp/pub6-mirror.fixture", stage).gsub("/usr/sbin/rcctl", "rcctl")
+      end
+      [preflight, activation, restore].each do |script|
+        refute_includes script, "/home/amber"
+        refute_includes script, "/var/tmp/pub6-mirror.fixture"
+      end
+      shims = <<~SH
+        dir_id() {
+          test -d "$1" && test ! -L "$1" || return 1
+          #{Shellwords.escape(RbConfig.ruby)} -e 'puts File.stat(ARGV.fetch(0)).ino' "$1"
+        }
+        rcctl() { :; }
+      SH
+      if scenario == :partial
+        activation = activation.sub(/^mv '[^']+\/release\.new\/app' '[^']+\/app'$/, "exit 7")
+      end
+      after = case scenario
+              when :commit then ":"
+              when :foreign
+                "mv '#{home}/app' '#{home}/foreign-saved'; mkdir '#{home}/app'; printf foreign > '#{home}/app/REVISION'; exit 7"
+              else "exit 7"
+              end
+      script = <<~SH
+        #{shims}
+        finish() {
+          result=$?
+          trap - 0
+          if [ "$result" -ne 0 ]; then
+            failed=0
+            #{restore}
+            test "$failed" -eq 0 || exit 99
+          fi
+          exit "$result"
+        }
+        trap finish 0
+        #{preflight}
+        #{activation}
+        #{after}
+      SH
+      output, status = Open3.capture2e("/bin/sh", "-e", "-c", script)
+      [status.exitstatus, File.read("#{home}/app/REVISION"), File.read("#{home}/__shared/marker"),
+       File.exist?("#{home}/app.pub6-fixture.old"), output]
+    end
+  end
+
+  def test_cutover_real_renames_and_compensates_partial_swap
+    assert_equal [0, "b" * 40, "new", true], cutover_fixture(:commit).first(4)
+    assert_equal [7, "a" * 40, "old", false], cutover_fixture(:rollback).first(4)
+    assert_equal [7, "a" * 40, "old", false], cutover_fixture(:partial).first(4)
+  end
+
+  def test_cutover_foreign_directory_is_not_overwritten
+    assert_equal [99, "foreign", "old", true], cutover_fixture(:foreign).first(4)
+  end
+
+  def test_redeployment_health_covers_city_apex_and_vertical
+    release = Deploy::FleetRelease.new(root: ROOT, target: "openbsd", state_dir: "/tmp", io: StringIO.new)
+    hosts = release.send(:web_hostnames)
+    %w[amber.nu bsdports.net brgen.no ai.brgen.no lsangeles.com radio.lsangeles.com marketplace.lsangeles.com].each do |host|
+      assert_includes hosts, host
+    end
+    refute_includes hosts, "amberapp.art"
+    refute_includes hosts, "amstrdam.nl"
+  end
+end

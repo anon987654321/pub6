@@ -149,7 +149,7 @@ module Marketplace
 
     def amber_handoff_url(listing)
       Shared::Commerce.amber_handoff_url(
-        base: ENV.fetch("AMBER_PUBLIC_URL", "https://amberapp.art"),
+        base: ENV.fetch("AMBER_PUBLIC_URL", "https://amber.nu"),
         title: listing.title,
         category: amber_category(listing.category&.name),
         source_url: listing_url(listing),

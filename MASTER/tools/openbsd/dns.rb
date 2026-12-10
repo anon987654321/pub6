@@ -1,6 +1,12 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "yaml"
+require "json"
+require "net/http"
+require "open3"
+require "base64"
+require "digest"
 require_relative "../../lib/master/production_host"
 
 # Inspect the native files, never generate or change them.
@@ -10,8 +16,6 @@ module StaticDns
   NSD_CONF = "OPENBSD/mirror/var/nsd/etc/nsd.conf"
   ZONES_DIR = "OPENBSD/mirror/var/nsd/zones/master"
   ACME_CONF = "OPENBSD/mirror/etc/acme-client.conf"
-  # Independent recursive resolvers for public delegation checks.
-  PUBLIC_RESOLVERS = %w[1.1.1.1 9.9.9.9].freeze
 
   module_function
 
@@ -57,9 +61,8 @@ module StaticDns
     end
   end
 
-  # Zone inventory is independent of certificate eligibility. Planned cities
-  # keep their DNS source even when ACME has no ownership or delegation proof.
-  # Infrastructure and the retired restaurant demo are not Brgen verticals.
+  # The mirror contains admitted domains only; the product city catalogue is separate.
+  # Infrastructure and mail are not Brgen verticals.
   def city_zones(root: ROOT)
     zones(root: root).to_h do |domain, labels|
       other = %w[@ www mail ns]
@@ -75,7 +78,7 @@ module StaticDns
     names = declared.map(&:first)
     declaration_errors(names, files, declared) +
       zone_file_errors(root) +
-      certificate_errors(root, files)
+      certificate_errors(root, files) + ownership_errors(root, names)
   end
 
   def declaration_errors(names, files, declared)
@@ -96,6 +99,7 @@ module StaticDns
       domain = File.basename(path, ".zone")
       body = File.read(path, encoding: "UTF-8")
       errors = []
+      errors << "#{domain}: external or generated records are not literal zone source" if body.match?(/^\s*\$(?:INCLUDE|GENERATE)\b/i)
       errors << "#{domain}: origin mismatch" unless body[/^\$ORIGIN\s+(\S+)/, 1] == "#{domain}."
       errors << "#{domain}: expected one apex SOA" unless body.scan(/^@\s+IN\s+SOA\s+/).size == 1
       errors << "#{domain}: expected two distinct apex nameservers" unless body.scan(/^@\s+IN\s+NS\s+(\S+)/).flatten.uniq.size == 2
@@ -121,19 +125,236 @@ module StaticDns
     errors
   end
 
+  def ownership_errors(root, declared)
+    owned = YAML.safe_load_file(File.join(root, "RAILS/apps.yml"), aliases: false).fetch("owned_domain_facts").keys
+    certs = certificates(root: root).keys
+    (owned - declared).map { |d| "#{d}: owned Slave-DNS zone missing" } +
+      (declared - owned).map { |d| "#{d}: zone outside Slave-DNS inventory" } +
+      (owned - certs).map { |d| "#{d}: certificate declaration missing" } +
+      (certs - owned).map { |d| "#{d}: certificate outside Slave-DNS inventory" }
+  end
+
+  # Two validating recursive resolvers report AD; native authoritative checks
+  # and the registrar remain separate. Never infer security from DNSKEY alone.
+  PUBLIC_RESOLVERS = ["https://dns.google/resolve", "https://cloudflare-dns.com/dns-query"].freeze
+
+  def query_public(endpoint, domain, type)
+    uri = URI(endpoint)
+    uri.query = URI.encode_www_form(name: domain, type: type, do: "1", cd: "0")
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 4, read_timeout: 5, max_retries: 0) do |http|
+      http.get(uri.request_uri, "Accept" => "application/dns-json")
+    end
+    raise IOError, "DNS HTTPS status #{response.code}" unless response.code == "200"
+
+    JSON.parse(response.body)
+  end
+
+  def records(answer, type)
+    Array(answer.fetch("Answer", [])).select { |rr| rr["type"] == type }.map { |rr| rr.fetch("data") }
+  end
+
+  def public_errors(root: ROOT, query: method(:query_public), domains: zone_declarations(root: root).map(&:first))
+    domains.flat_map do |domain|
+      PUBLIC_RESOLVERS.flat_map do |endpoint|
+        begin
+          soa = query.call(endpoint, domain, "SOA")
+          ds = query.call(endpoint, domain, "DS")
+          keys = query.call(endpoint, domain, "DNSKEY")
+          ns = query.call(endpoint, domain, "NS")
+          errors = []
+          errors << "SOA not authenticated" unless soa["Status"] == 0 && soa["AD"] == true && records(soa, 6).one?
+          errors << "parent DS not authenticated" unless ds["Status"] == 0 && ds["AD"] == true && records(ds, 43).any?
+          errors << "DNSKEY not authenticated" unless keys["Status"] == 0 && keys["AD"] == true && records(keys, 48).any?
+          errors << "delegation differs" unless ns["Status"] == 0 && ns["AD"] == true && records(ns, 2).map { |n| n.downcase.delete_suffix(".") }.sort == %w[ns.brgen.no ns.hyp.net]
+          errors.map { |message| "#{domain} #{URI(endpoint).host}: #{message}" }
+        rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
+          ["#{domain} #{URI(endpoint).host}: query failed (#{error.class})"]
+        end
+      end
+    end
+  end
+
+  # Every ACME SAN must resolve to this IPv4-only ingress. An unexpected
+  # AAAA record would direct the CA to a different HTTP-01 server.
+  def address_errors(hosts, root: ROOT, query: method(:query_public))
+    ip = nameserver(root: root)
+    hosts.uniq.flat_map do |host|
+      PUBLIC_RESOLVERS.flat_map do |endpoint|
+        a = query.call(endpoint, host, "A")
+        aaaa = query.call(endpoint, host, "AAAA")
+        good = [a, aaaa].all? { |answer| answer["Status"] == 0 && answer["AD"] == true } &&
+               records(a, 1).uniq == [ip] && records(aaaa, 28).empty?
+        good ? [] : ["#{host}: #{URI(endpoint).host} authenticated ingress address differs"]
+      rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
+        ["#{host}: #{URI(endpoint).host} address query failed (#{error.class})"]
+      end
+    end
+  end
+
+  # Query the primary directly by its configured IP, and the independent
+  # secondary by name. Require authoritative answers, never cached replies.
+  def authority_response(server, domain, type)
+    out, err, status = Open3.capture3("dig", "@#{server}", "#{domain}.", type,
+                                     "+norecurse", "+dnssec", "+tcp", "+time=3", "+tries=1",
+                                     "+noall", "+comments", "+answer")
+    code = out[/status: ([A-Z]+),/, 1]
+    raise IOError, "authority #{server} #{type} unavailable: #{err.strip}" unless status.success? && code
+
+    answers = out.lines.filter_map do |line|
+      name, _ttl, klass, rrtype, data = line.strip.split(/\s+/, 5)
+      data if name&.casecmp?("#{domain}.") && klass == "IN" && rrtype == type
+    end
+    { code: code, aa: out.match?(/^;; flags: [^;]*\baa\b/), answers: answers }
+  end
+
+  def query_authority(server, domain, type)
+    result = authority_response(server, domain, type)
+    raise IOError, "authoritative #{server} #{type} unavailable: #{result[:code]}" unless result[:code] == "NOERROR" && result[:aa]
+
+    result[:answers]
+  end
+
+  def first_use!(domain, root: ROOT, recursive: method(:query_public), authority: method(:authority_response))
+    PUBLIC_RESOLVERS.each do |endpoint|
+      answer = recursive.call(endpoint, domain, "DS")
+      unless [0, 3].include?(answer["Status"]) && answer["AD"] == true && records(answer, 43).empty?
+        raise IOError, "#{domain}: authenticated absence of parent DS not established"
+      end
+    end
+    [nameserver(root: root), "ns.hyp.net"].each do |server|
+      result = authority.call(server, domain, "SOA")
+      absent = %w[REFUSED NOTAUTH].include?(result[:code]) || (result[:code] == "NXDOMAIN" && result[:aa])
+      raise IOError, "#{domain}: #{server} may already serve the zone" unless absent && result[:answers].empty?
+    end
+    true
+  end
+
+  def key_rdata(record)
+    flags, protocol, algorithm, key = record.split(/\s+/, 4)
+    raise ArgumentError, "malformed DNSKEY" unless flags && protocol == "3" && algorithm && key
+
+    numbers = [Integer(flags), Integer(protocol), Integer(algorithm)]
+    raise ArgumentError, "invalid DNSKEY fields" unless numbers[0].between?(0, 65_535) && numbers[2].between?(0, 255)
+
+    numbers.pack("nCC") + Base64.strict_decode64(key.gsub(/\s+/, ""))
+  end
+
+  def canonical_keys(keys)
+    keys.map { |key| key_rdata(key) }.uniq.sort
+  end
+
+  def key_tag(rdata)
+    sum = rdata.bytes.each_with_index.sum { |byte, i| i.even? ? byte << 8 : byte }
+    (sum + ((sum >> 16) & 0xffff)) & 0xffff
+  end
+
+  def owner_wire(domain)
+    domain.downcase.split(".").map { |label| [label.bytesize].pack("C") + label }.join.b + "\0"
+  end
+
+  def parent_ds_compatible!(domain, keys, recursive: method(:query_public))
+    PUBLIC_RESOLVERS.each do |endpoint|
+      answer = recursive.call(endpoint, domain, "DS")
+      ds = records(answer, 43)
+      unless [0, 3].include?(answer["Status"]) && answer["AD"] == true &&
+             (ds.empty? || (answer["Status"] == 0 && ds.any? { |record| ds_matches?(domain, record, keys) }))
+        raise IOError, "#{domain}: parent DS conflicts with the signed source or is unverified"
+      end
+    end
+    true
+  end
+
+  # Export only public KSKs confirmed by both authorities. These are proposals
+  # for registrar publication, not evidence of an already complete chain.
+  def ds_records(root: ROOT, query: method(:query_authority), domains: zone_declarations(root: root).map(&:first))
+    servers = [nameserver(root: root), "ns.hyp.net"]
+    domains.flat_map do |domain|
+      snapshots = servers.map do |server|
+        soa = query.call(server, domain, "SOA")
+        keys = query.call(server, domain, "DNSKEY")
+        ns = query.call(server, domain, "NS").map { |name| name.downcase.delete_suffix(".") }.sort
+        raise IOError, "#{domain}: #{server} incomplete authoritative response" unless soa.one? && keys.any? && ns == %w[ns.brgen.no ns.hyp.net]
+
+        [soa.first.split.fetch(2), canonical_keys(keys)]
+      end
+      raise IOError, "#{domain}: authorities disagree on SOA or DNSKEY" unless snapshots.uniq.one?
+
+      keys = snapshots.first.last.select { |key| key.unpack1("n") == 257 && key.getbyte(3) != 1 }
+      raise IOError, "#{domain}: no exportable KSK" if keys.empty?
+
+      keys.map { |key| "#{domain}. IN DS #{key_tag(key)} #{key.getbyte(3)} 2 #{Digest::SHA256.hexdigest(owner_wire(domain) + key)}" }
+    end
+  end
+
+  # RFC 4034: DS hashes the canonical owner name followed by DNSKEY RDATA.
+  # Compare the whole digest, not just the collision-prone key tag.
+  def ds_matches?(domain, ds, keys)
+    tag, algorithm, kind, digest = ds.split(/\s+/, 4)
+    return false unless digest && %w[2 4].include?(kind)
+
+    owner = owner_wire(domain)
+    keys.any? do |key|
+      rdata = key_rdata(key)
+      next false unless rdata.unpack1("n") & 256 != 0 && rdata.getbyte(3) == Integer(algorithm)
+      next false if rdata.getbyte(3) == 1 # obsolete RSA/MD5 has a different tag rule
+
+      keytag = key_tag(rdata)
+      hash = kind == "2" ? Digest::SHA256 : Digest::SHA384
+      keytag == Integer(tag) && hash.hexdigest(owner + rdata).casecmp?(digest.delete(" "))
+    end
+  end
+
+  def authoritative_errors(root: ROOT, query: method(:query_authority), recursive: method(:query_public), domains: zone_declarations(root: root).map(&:first))
+    servers = [nameserver(root: root), "ns.hyp.net"]
+    domains.flat_map do |domain|
+      begin
+        snapshots = servers.map do |server|
+          soa = query.call(server, domain, "SOA")
+          keys = query.call(server, domain, "DNSKEY")
+          ns = query.call(server, domain, "NS").map { |n| n.downcase.delete_suffix(".") }.sort
+          serial = soa.one? && soa.first.split.fetch(2, "")
+          raise IOError, "#{server}: missing authoritative SOA or DNSKEY" unless serial && serial.match?(/\A\d+\z/) && Integer(serial).between?(0, 0xffffffff) && keys.any?
+          serial = Integer(serial)
+          raise IOError, "#{server}: unexpected authoritative NS set" unless ns == %w[ns.brgen.no ns.hyp.net]
+
+          [serial, keys.map { |key| key_rdata(key) }.uniq.sort, keys]
+        end
+        errors = []
+        errors << "authoritative SOA serial mismatch" unless snapshots.map(&:first).uniq.one?
+        errors << "authoritative DNSKEY mismatch" unless snapshots.map { |row| row[1] }.uniq.one?
+        PUBLIC_RESOLVERS.each do |endpoint|
+          answer = recursive.call(endpoint, domain, "DS")
+          ds = records(answer, 43)
+          unless answer["Status"] == 0 && answer["AD"] == true &&
+                 snapshots.all? { |row| ds.any? { |record| ds_matches?(domain, record, row[2]) } }
+            errors << "#{URI(endpoint).host}: no authenticated SHA-256/SHA-384 DS matches both authoritative key sets"
+          end
+        end
+        errors.map { |message| "#{domain}: #{message}" }
+      rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, ArgumentError, OpenSSL::SSL::SSLError => error
+        ["#{domain}: authoritative check failed: #{error.message}"]
+      end
+    end
+  end
+
   def run(argv)
     if Master::ProductionHost.detected?
       warn "dns0: REFUSED on production"
       return 1
     end
-    unless argv == ["--check"]
-      warn "usage: ruby MASTER/tools/openbsd/dns.rb --check"
+    unless [["--check"], ["--public"]].include?(argv)
+      warn "usage: ruby MASTER/tools/openbsd/dns.rb --check | --public"
       return 1
     end
 
     findings = errors
+    if argv == ["--public"] && findings.empty?
+      findings += public_errors
+      findings += authoritative_errors
+    end
     findings.each { |finding| warn "dns0: #{finding}" }
-    puts "dns0: #{findings.empty? ? 'PASS' : 'FAIL'} static relationships; native syntax and live DNS unverified"
+    scope = argv == ["--public"] ? "static, recursive and authoritative DNSSEC checks" : "static relationships; native syntax and live DNS unverified"
+    puts "dns0: #{findings.empty? ? 'PASS' : 'FAIL'} #{scope}"
     findings.empty? ? 0 : 1
   rescue ArgumentError, SystemCallError => e
     warn "dns0: #{e.message}"

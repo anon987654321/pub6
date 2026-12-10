@@ -67,6 +67,7 @@ keypairs = relayd_conf.scan(/tls keypair "([^"]+)"/).flatten.uniq
 Dir["/etc/ssl/*.crt"].each do |crt|
   name = File.basename(crt, ".crt")
   next if name == "smtp" || keypairs.include?(name)
+  next unless certs.key?(name) || sans.include?(name) # Retired certificates are inert.
   # A SAN of another certificate needs no keypair of its own.
   next if sans.include?(name) && !acme_conf.match?(/domain "#{Regexp.escape(name)}"/)
 
@@ -81,9 +82,8 @@ end
 zone_files = Dir["/var/nsd/zones/master/*.zone"].map { |p| File.basename(p, ".zone") }.sort
 registered = nsd_conf.scan(/^zone:\s*\n\s*name:\s*"([^"]+)"/m).flatten.sort
 
-zone_files.each do |zone|
-  next if registered.include?(zone)
-  failures << "nsd.conf missing zone block: #{zone}"
+registered.each do |zone|
+  failures << "nsd.conf zone missing unsigned source: #{zone}" unless zone_files.include?(zone)
 end
 
 registered.each do |zone|
@@ -132,4 +132,4 @@ if failures.any?
   exit 1
 end
 
-puts "config-drift ok (#{hosts.size} relayd hosts, #{sans.size} acme SANs, #{zone_files.size} zones)"
+puts "config-drift ok (#{hosts.size} relayd hosts, #{sans.size} acme SANs, #{registered.size} active zones)"

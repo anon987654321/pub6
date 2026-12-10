@@ -46,7 +46,7 @@ surface at `/food`; the old takeaway host remains only for compatibility. Dating
 tv, maps, messenger and playlist are the same English token on every city.
 
 **Not a brgen subapp.** `ai.brgen.no` is MASTER (`RAILS/master`), different rc.d.
-`amberapp.art` is a separate Rails app. Do not mount either here.
+`amber.nu` is a separate Rails app. Do not mount either here.
 
 Recipe for engines: `README.md`. Engine paths are under this directory's
 `engines/` subtree; their shared test inventory is `RAILS/test/engine_roots.rb`.

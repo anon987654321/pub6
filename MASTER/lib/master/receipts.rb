@@ -34,6 +34,9 @@ module Master
       validate_pass_budget!(record) if record.key?("pass_limit") || record.key?("passes_started")
       validate_phase_history!(record) if record["phase_history"]
       validate_sequence!(record)
+      if record.key?("free_only") && record["free_only"] != true
+        raise ArgumentError, "invalid free repair policy"
+      end
       if record.key?("superseded_mission") &&
          !record["superseded_mission"].to_s.match?(/\A[0-9a-f]{32}\z/)
         raise ArgumentError, "invalid superseded mission identity"

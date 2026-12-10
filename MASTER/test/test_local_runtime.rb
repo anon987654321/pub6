@@ -107,6 +107,60 @@ class TestLocalRuntime < Minitest::Test
     end
   end
 
+  def test_automatic_repair_recovers_installed_lead_after_optional_pull_failure
+    instance = runtime(ready: -> { true })
+    configs = []
+    constructor = lambda do |env:, io:|
+      configs << env.dup
+      models = Object.new
+      models.define_singleton_method(:prepare) do
+        if env.key?("MASTER_COUNCIL_MODELS")
+          Master::Result.new(status: "INCONCLUSIVE", reason: "optional pull failed", reply: "")
+        else
+          Master::Result.new(status: "PASS", reason: "installed lead", reply: "")
+        end
+      end
+      models
+    end
+    Process.stub(:euid, 1000) do
+      Master::Provider.stub(:installed_local_models, %w[qwen3.5:2b]) do
+        Master::LocalModels.stub(:new, constructor) do
+          outcome = instance.prepare(auto: true, allow_partial: true) do |configured, prepared|
+            assert_equal "ollama:qwen3.5:2b", configured.fetch("MASTER_MODEL")
+            refute configured.key?("MASTER_COUNCIL_MODELS")
+            refute configured.key?("MASTER_VISION_MODEL")
+            prepared
+          end
+          assert_equal "PASS", outcome.status
+          assert_equal 2, configs.size
+        end
+      end
+    end
+  end
+
+  def test_automatic_repair_does_not_recover_after_interrupt_or_refusal
+    %w[INCONCLUSIVE REFUSED].each do |status|
+      instance = runtime(ready: -> { true })
+      calls = 0
+      constructor = lambda do |env:, io:|
+        calls += 1
+        models = Object.new
+        models.define_singleton_method(:prepare) do
+          Master::Result.new(status: status, reason: "model preparation interrupted", reply: "")
+        end
+        models
+      end
+      Process.stub(:euid, 1000) do
+        Master::Provider.stub(:installed_local_models, %w[qwen3.5:2b]) do
+          Master::LocalModels.stub(:new, constructor) do
+            assert_equal status, instance.prepare(auto: true, allow_partial: true) { flunk }.status
+          end
+        end
+      end
+      assert_equal 1, calls
+    end
+  end
+
   def test_missing_executable_is_not_silently_installed_without_auto
     instance = runtime(ready: -> { false }, executable: ->(_) { nil }, install: -> { flunk })
     assert_raises(ArgumentError) { instance.send(:with_service, auto: false) { flunk } }

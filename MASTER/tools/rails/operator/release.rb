@@ -14,6 +14,7 @@ require "yaml"
 require_relative "../../../lib/master/deploy_inventory"
 require_relative "../../../lib/master/master_release"
 require_relative "../../../lib/master/production_host"
+require_relative "../../openbsd/dns"
 
 module Deploy
   # One Rails app onto vm23, the way PRODUCTION_RESOURCE_STEWARDSHIP reads.
@@ -87,6 +88,44 @@ module Deploy
       raise
     end
 
+    # Fleet cutover builds first, then stages under the fleet's existing host
+    # lock. The detached fleet worker alone owns live swaps and compensation.
+    def prepare_cutover!(work, hosts:)
+      raise Failure, "production build prohibited" if Master::ProductionHost.detected?
+
+      @app = rails_app
+      @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
+      @sha = pinned_revision
+      raise Failure, "cutover revision differs from fleet" unless @sha == @expected_revision
+
+      @work = work
+      @cutover_hosts = hosts
+      build
+      boot_check
+      raise Failure, "cutover revision changed during build" unless pinned_revision == @sha
+    end
+
+    def stage_cutover!(owner:)
+      verify_host
+      raise Failure, "cutover revision changed" unless pinned_revision == @sha
+      remote("doas -n /bin/sh -ec #{Shellwords.escape("test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(owner)}")}")
+      @services = enabled_services
+      @cutover_pending = pending_migrations
+      previous = remote("cat /home/#{@name}/app/REVISION").strip
+      raise Failure, "unknown live application revision #{@name}" unless previous.match?(/\A[0-9a-f]{40,64}\z/)
+
+      transfer
+      stage
+      runnable!
+      { name: @name, domain: @app.domain, previous:, services: @services }
+    end
+
+    def migrate_cutover!
+      # Existing migration contract: explicit authorization and checked backup.
+      # Files and ingress can roll back; database restoration is not automatic.
+      migrate!(@cutover_pending) if @cutover_pending.any?
+    end
+
     # Pure: "1.80 2.03 2.13" (OpenBSD) or "{ 1.80 2.03 2.13 }" (macOS).
     def self.loads(text)
       one, five, fifteen = text.to_s.scan(/\d+(?:\.\d+)?/).first(3).map(&:to_f)
@@ -111,9 +150,13 @@ module Deploy
       @work = work
       build
       boot_check
+      raise Failure, "release revision changed during build" unless pinned_revision == @sha
+
       verify_host
       locked do
         admit
+        raise Failure, "release revision changed during admission" unless pinned_revision == @sha
+
         @services = enabled_services
         pending = pending_migrations
         transfer
@@ -184,6 +227,12 @@ module Deploy
         raise Failure, "boot: home page links no application stylesheet" unless stylesheet
         raise Failure, "boot: #{stylesheet} answered #{probe.call(stylesheet).first}" unless probe.call(stylesheet).first == 200
 
+        Array(@cutover_hosts).uniq.each do |host|
+          next if host == @app.domain
+
+          status, = local_get(port, "/", host: host)
+          raise Failure, "boot: #{host} answered #{status}" unless status == 200
+        end
         log "boot0: production build answers /up, / and #{stylesheet}"
       ensure
         stop_boot_server(pid)
@@ -415,8 +464,8 @@ module Deploy
 
     def public_get(path) = http_get(URI("https://#{@app.domain}#{path}"), {})
 
-    def local_get(port, path)
-      http_get(URI("http://127.0.0.1:#{port}#{path}"), { "Host" => @app.domain, "X-Forwarded-Proto" => "https" })
+    def local_get(port, path, host: @app.domain)
+      http_get(URI("http://127.0.0.1:#{port}#{path}"), { "Host" => host, "X-Forwarded-Proto" => "https" })
     end
 
     def http_get(uri, headers)
@@ -436,7 +485,9 @@ module Deploy
     end
 
     def git(*args)
-      out, ok = @runner.call("git", "-C", @root, *args, env: {}, chdir: nil)
+      env = { "GIT_DIR" => nil, "GIT_WORK_TREE" => nil, "GIT_INDEX_FILE" => nil,
+              "GIT_TERMINAL_PROMPT" => "0", "GIT_SSH_COMMAND" => "ssh -o BatchMode=yes -o StrictHostKeyChecking=yes" }
+      out, ok = @runner.call("git", "--no-replace-objects", "-C", @root, *args, env:, chdir: nil)
       raise Failure, "git #{args.join(' ')}: #{out.strip}" unless ok
 
       out.strip
@@ -456,6 +507,43 @@ module Deploy
       }
     end
 
+    # A scheduler tick explicitly advances only a dedicated clean checkout.
+    # Load the newly published deployer in a fresh process, never stale Ruby.
+    def follow
+      raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
+      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(@name)
+
+      with_local_lease("fleet-follow.lock") do
+        with_local_lease("fleet-release.lock") do
+          ensure_clean_branch!
+          git("fetch", "--quiet", "origin", "main")
+          upstream = git("rev-parse", "--verify", "refs/remotes/origin/main")
+          git("merge", "--ff-only", upstream)
+          @sha = fleet_revision
+          raise Failure, "checkout did not advance to the fetched revision" unless @sha == upstream
+        end
+        scheduled = ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+        previous = follow_attempt if scheduled
+        if previous && previous.fetch("revision") == @sha
+          if previous.fetch("status") == "PASS"
+            log "follow0: #{@sha} already released by a scheduled tick; no activation"
+            return @sha
+          end
+          raise Failure, "scheduled revision #{@sha} already attempted; inspect logs and use a manual follow to retry"
+        end
+
+        write_follow_attempt("INCONCLUSIVE") if scheduled
+        args = [RbConfig.ruby, File.join(@root, "MASTER/bin/master"), "deploy", @name, "--release"]
+        args << "--migrate" if @migrate
+        out, ok = @runner.call(*args, env: { "MASTER_DEPLOY_REVISION" => @sha }, chdir: @root)
+        @io.puts out
+        write_follow_attempt(ok ? "PASS" : "FAIL") if scheduled || File.exist?(follow_attempt_path)
+        raise Failure, "unattended fleet release did not pass at #{@sha}" unless ok
+
+        @sha
+      end
+    end
+
     def run
       raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
 
@@ -463,24 +551,39 @@ module Deploy
       selected = case @name
                  when "all" then inventory.ordered_apps(degraded: true)
                  when "rails" then inventory.ordered_apps(group: "rails")
-                 when "openbsd" then []
+                 when "openbsd", "acme", "dns", "dns-prepare", "dns-topology", "certificates", "readiness", "cutover" then []
                  else raise Failure, "unknown fleet scope #{@name}"
                  end
-      raise Failure, "empty fleet scope" if selected.empty? && @name != "openbsd"
+      raise Failure, "empty fleet scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(@name)
       raise Failure, "invalid fleet inventory: #{inventory.mirror_errors.join('; ')}" unless inventory.mirror_errors.empty?
 
-      FileUtils.mkdir_p(@state_dir, mode: 0o700)
-      File.open(File.join(@state_dir, "fleet-release.lock"), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lease|
-        raise Failure, "unsafe fleet lease" unless lease.stat.file? && lease.stat.uid == Process.euid && lease.stat.nlink == 1 && (lease.stat.mode & 0o077).zero?
-        raise Failure, "another fleet release is active" unless lease.flock(File::LOCK_EX | File::LOCK_NB)
-
+      with_local_lease("fleet-release.lock") do
         @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
         @sha = fleet_revision
+        expected = ENV["MASTER_DEPLOY_REVISION"]
+        raise Failure, "unattended revision changed before dispatch" if expected && expected != @sha
+
         verify_host
+        raise Failure, "cutover requires a manual invocation" if @name == "cutover" && ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+        dns_updates = fleet_readiness!(inventory) if %w[all readiness cutover].include?(@name)
+        if @name == "cutover"
+          raise Failure, "no changed Rails ingress; use ordinary /redeploy" if @cutover_routes.nil? || @cutover_routes.empty?
+
+          selected = inventory.ordered_apps(group: "rails").select { |app| @cutover_routes.key?(app.name) }
+          raise Failure, "cutover includes unsupported backend" unless selected.map(&:name).sort == @cutover_routes.keys.sort
+        end
         verify_apps!(selected)
         assert_revision!
-        release_mirror! if %w[all openbsd].include?(@name)
+        release_dns_updates!(dns_updates) if %w[all cutover].include?(@name)
+        prepare_dns_sources! if @name == "dns-prepare"
+        issue_certificates! if @name == "certificates"
+        release_mirror! if %w[all openbsd acme dns dns-topology].include?(@name)
         completed = []
+        if @name == "cutover"
+          cutover!(selected)
+          completed = selected.map(&:name)
+          selected = []
+        end
         selected.each do |app|
           assert_revision!
           release = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
@@ -493,6 +596,10 @@ module Deploy
           end
           completed << app.name
         end
+        if @name == "all"
+          assert_revision!
+          verify_web_services!(%w[httpd relayd])
+        end
         log "fleet0: PASS #{@sha} #{completed.join(' ')}"
         @ledger&.record(tool: "fleet_release", target: @name, ok: true, after: @sha, output: completed.join(", "))
         @sha
@@ -504,14 +611,60 @@ module Deploy
 
     private
 
+    def follow_attempt_path = File.join(@state_dir, "follow-#{@name}.json")
+
+    def follow_attempt
+      path = follow_attempt_path
+      return unless File.exist?(path) || File.symlink?(path)
+
+      File.open(path, File::RDONLY | File::NOFOLLOW) do |file|
+        stat = file.stat
+        raise Failure, "unsafe follow receipt" unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o077).zero? && stat.size <= 4096
+
+        row = JSON.parse(file.read)
+        unless row.is_a?(Hash) && row["revision"].to_s.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/) && %w[PASS FAIL INCONCLUSIVE].include?(row["status"])
+          raise Failure, "invalid follow receipt"
+        end
+        row
+      end
+    rescue JSON::ParserError
+      raise Failure, "invalid follow receipt"
+    end
+
+    def write_follow_attempt(status)
+      require "tempfile"
+      Tempfile.create(["follow-", ".json"], @state_dir) do |file|
+        file.write(JSON.generate(revision: @sha, status:, at: @clock.call.utc.iso8601) + "\n")
+        file.flush
+        file.fsync
+        File.rename(file.path, follow_attempt_path)
+      end
+    end
+
+    def with_local_lease(name)
+      FileUtils.mkdir_p(@state_dir, mode: 0o700)
+      directory = File.lstat(@state_dir)
+      raise Failure, "unsafe fleet state directory" unless directory.directory? && directory.uid == Process.euid && (directory.mode & 0o077).zero?
+      File.open(File.join(@state_dir, name), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lease|
+        raise Failure, "unsafe fleet lease" unless lease.stat.file? && lease.stat.uid == Process.euid && lease.stat.nlink == 1 && (lease.stat.mode & 0o077).zero?
+        raise Failure, "another fleet operation is active: #{name}" unless lease.flock(File::LOCK_EX | File::LOCK_NB)
+
+        yield
+      end
+    end
+
+    def ensure_clean_branch!
+      unless git("branch", "--show-current") == "main" &&
+             git("status", "--porcelain=v1", "--untracked-files=all").empty?
+        raise Failure, "fleet requires a clean main checkout"
+      end
+    end
+
     def fleet_revision
+      ensure_clean_branch!
       git("fetch", "--quiet", "origin", "main")
       sha = git("rev-parse", "--verify", "HEAD")
-      unless git("branch", "--show-current") == "main" &&
-             git("rev-parse", "--verify", "origin/main") == sha &&
-             git("status", "--porcelain=v1", "--untracked-files=all").empty?
-        raise Failure, "fleet requires clean main at fresh origin/main"
-      end
+      raise Failure, "fleet requires clean main at fresh origin/main" unless git("rev-parse", "--verify", "origin/main") == sha
 
       sha
     end
@@ -532,10 +685,15 @@ module Deploy
       end
     end
 
-    # Only existing maintenance scripts and manuals have an automatic apply
-    # lane. Network, privilege, DNS and cron changes require another owner.
-    def release_mirror!
-      entries = git("ls-tree", "-r", @sha, "--", "OPENBSD/mirror").lines.to_h do |line|
+    # Maintenance files and existing web configuration have a guarded apply
+    # lane. ACME configuration can be staged without issuance or a restart.
+    # Firewall, SSH, privilege, authoritative DNS and cron remain separately guarded.
+    WEB_CONFIG = { "/etc/httpd.conf" => "httpd", "/etc/relayd.conf" => "relayd" }.freeze
+    ACME_CONFIG = "/etc/acme-client.conf"
+    NSD_CONFIG = "/var/nsd/etc/nsd.conf"
+    DNS_SIGNER = "/usr/local/bin/nsd-resign"
+    def mirror_entries(scope)
+      git("ls-tree", "-r", @sha, "--", scope).lines.to_h do |line|
         metadata, source = line.chomp.split("\t", 2)
         mode, type, oid = metadata.split
         relative = source.to_s.delete_prefix("OPENBSD/mirror/")
@@ -548,9 +706,24 @@ module Deploy
         bytes = mirror_blob(oid)
         ["/#{relative}", { source:, mode: mode.delete_prefix("100"), bytes:, hash: Digest::SHA256.hexdigest(bytes) }]
       end
+    end
+
+    def release_mirror!(dns_path: nil)
+      raise Failure, "invalid targeted DNS source" if dns_path && (@name != "dns" || !admitted_dns_paths.include?(dns_path))
+
+      scope = case @name
+              when "acme" then "OPENBSD/mirror#{ACME_CONFIG}"
+              when "dns" then "OPENBSD/mirror/var/nsd/zones/master"
+              when "dns-topology" then "OPENBSD/mirror#{NSD_CONFIG}"
+              else "OPENBSD/mirror"
+              end
+      scope = "OPENBSD/mirror#{dns_path}" if dns_path
+      entries = mirror_entries(scope)
       raise Failure, "empty OPENBSD mirror" if entries.empty?
 
       locked do
+        verify_dns_topology! if @name == "dns"
+        verify_topology_sources! if @name == "dns-topology"
         actual = mirror_hashes(entries.keys)
         changed = entries.select { |path, entry| actual[path] != entry[:hash] }
         blocked = changed.reject do |path, entry|
@@ -561,14 +734,258 @@ module Deploy
 
         unless changed.empty?
           changed.each_value { |entry| verify_mirror_source!(entry) }
+          prepare_dns_update!(changed.keys) if @name == "dns"
+          prepare_topology_update! if @name == "dns-topology"
           assert_revision!
           admit
           apply_mirror_files!(changed, actual, entries.transform_values { |entry| entry[:hash] })
         else
           raise Failure, "OPENBSD mirror postcondition failed" unless actual == entries.transform_values { |entry| entry[:hash] }
+          verify_primary_topology! if @name == "dns-topology"
         end
       end
       log "mirror0: #{entries.size} tracked files match"
+    end
+
+    # Read-only admission before builds, staging or restarts. A first-use
+    # migration is not a routine release: do not retire a working domain or
+    # spend an ACME authorization merely because the checkout changed.
+    def fleet_readiness!(inventory)
+      paths = admitted_dns_paths
+      entries = mirror_entries("OPENBSD/mirror")
+      expected = entries.transform_values { |entry| entry.fetch(:hash) }
+      actual = mirror_hashes(expected.keys + paths.map { |path| "#{path}.signed" })
+      issues = []
+      missing = paths.select { |path| actual.fetch(path) == "missing" || actual.fetch("#{path}.signed") == "missing" }
+      issues << "missing signed sources: #{missing.map { |path| dns_domain(path) }.join(', ')}; use /redeploy dns-prepare" unless missing.empty?
+      issues << "NSD topology differs; review retirement and use /redeploy dns-topology" unless actual.fetch(NSD_CONFIG) == expected.fetch(NSD_CONFIG)
+      issues << "ACME configuration differs; use /redeploy acme" unless actual.fetch(ACME_CONFIG) == expected.fetch(ACME_CONFIG)
+
+      changed = entries.select { |path, entry| actual.fetch(path) != entry.fetch(:hash) }
+      blocked = changed.reject do |path, entry|
+        [NSD_CONFIG, ACME_CONFIG].include?(path) ||
+          ((dns_source?(path) || mirror_apply_path?(path)) && known_mirror_preimage?(entry.fetch(:source), actual.fetch(path)))
+      end
+      issues.concat(blocked.keys.map { |path| "unadmitted mirror preimage: #{path}" })
+      refuse_readiness!(issues)
+
+      findings = StaticDns.public_errors(root: @root)
+      findings += StaticDns.authoritative_errors(root: @root)
+      findings += StaticDns.address_errors(web_hostnames, root: @root)
+      unless findings.empty?
+        findings.each { |finding| log "dns0: #{finding}" }
+        raise Failure, "public DNS not ready; use /dnssec --ds DOMAIN, publish matching DS at registrar, then /dnssec"
+      end
+
+      StaticDns.certificates(root: @root).each do |domain, sans|
+        begin
+          verify_certificate_chain!(domain, [domain, *sans], certificate_chain(domain))
+        rescue Failure, OpenSSL::OpenSSLError => error
+          issues << "#{error.message}; use /redeploy certificates after DNSSEC"
+        end
+      end
+      refuse_readiness!(issues)
+      relayd = entries.fetch("/etc/relayd.conf")
+      begin
+        root_script(relayd_certificate_checks(relayd.fetch(:bytes)).join("\n"))
+      rescue Failure => error
+        raise Failure, "relayd keypairs not ready; use /redeploy certificates: #{error.message}"
+      end
+      if changed.key?("/etc/relayd.conf")
+        previous = mirror_preimage(relayd.fetch(:source), actual.fetch("/etc/relayd.conf"))
+        raise Failure, "relayd preimage changed during readiness" unless previous
+
+        if @name == "cutover"
+          @cutover_routes = ingress_probe_routes(relayd.fetch(:bytes), previous:).group_by(&:last).transform_values { |pairs| pairs.map(&:first) }
+        else
+          verify_ingress_backends!(inventory, relayd.fetch(:bytes), previous:)
+        end
+      end
+      assert_revision!
+      updates = changed.keys.select { |path| dns_source?(path) }.sort
+      log "readiness0: PASS; #{updates.size} existing zone updates; #{changed.size - updates.size} other mirror changes"
+      updates
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::OpenSSLError => error
+      raise Failure, "release readiness unavailable: #{error.message}"
+    end
+
+    def refuse_readiness!(issues)
+      return if issues.empty?
+
+      issues.each { |issue| log "readiness0: BLOCKED #{issue}" }
+      raise Failure, "domain admission incomplete; no fleet changes; use /redeploy readiness after resolving the listed gates"
+    end
+
+    # The current process must already recognize the new Host before we switch
+    # relayd. A new app that needs its own ingress to pass health is a separate
+    # coordinated cutover, not permission to accept a 403 or a wrong tenant.
+    def ingress_routes(bytes)
+      bytes.scan(/^\s*pass request header "Host" value "([a-z0-9.-]+)" forward to <([a-z0-9_-]+)>/).uniq
+    end
+
+    def ingress_probe_routes(relayd, previous:)
+      routes = ingress_routes(relayd)
+      raise Failure, "no explicit ingress routes" if routes.empty?
+
+      # Only newly routed hosts need a local compatibility smoke check. One
+      # request per certificate owner/backend bounds production work; external
+      # TLS health still checks every configured hostname after activation.
+      owners = StaticDns.certificates(root: @root).flat_map do |domain, sans|
+        [domain, *sans].map { |host| [host, domain] }
+      end.to_h
+      (routes - ingress_routes(previous)).group_by do |host, backend|
+        [owners.fetch(host) { raise Failure, "unadmitted ingress host #{host}" }, backend]
+      end.map do |(domain, _), candidates|
+        candidates.min_by { |host, _| [host == domain ? 0 : 1, host] }
+      end
+    end
+
+    def verify_ingress_backends!(inventory, relayd, previous:)
+      apps = inventory.apps.to_h { |app| [app.name, app] }
+      ingress_probe_routes(relayd, previous:).each do |host, backend|
+        app = apps.fetch(backend) { raise Failure, "unknown ingress backend #{backend}" }
+        raise Failure, "unsafe ingress probe host" unless host.match?(/\A[a-z0-9][a-z0-9.-]*[a-z0-9]\z/)
+        raise Failure, "unsafe ingress backend port" unless app.port.between?(1, 65_535)
+
+        command = "/usr/local/bin/curl -fsS --max-time 5 -o /dev/null -H #{Shellwords.escape("Host: #{host}")} -H 'X-Forwarded-Proto: https' http://127.0.0.1:#{app.port}/"
+        _, ok = @runner.call("ssh", *ssh_args, command)
+        raise Failure, "#{host}: current #{backend} cannot serve this Host; use /redeploy cutover (add --migrate only if required)" unless ok
+      end
+    end
+
+    def cutover!(apps)
+      # Build all affected applications before touching the host. Use the
+      # normal release pipeline, not a second build system.
+      Dir.mktmpdir("pub6-cutover-") do |work|
+        children = apps.map do |app|
+          child = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
+                                        migrate: @migrate, revision: @sha, reuse: false)
+          child.prepare_cutover!(File.join(work, app.name).tap { |path| Dir.mkdir(path) }, hosts: @cutover_routes.fetch(app.name))
+          child
+        end
+        assert_revision!
+        locked do
+          admit
+          entries = mirror_entries("OPENBSD/mirror/etc/relayd.conf")
+          actual = mirror_hashes(entries.keys)
+          path = "/etc/relayd.conf"
+          entry = entries.fetch(path)
+          raise Failure, "relayd already changed; retry readiness" if actual.fetch(path) == entry.fetch(:hash)
+          previous = mirror_preimage(entry.fetch(:source), actual.fetch(path))
+          raise Failure, "unknown relayd preimage" unless previous
+          routes = ingress_probe_routes(entry.fetch(:bytes), previous:).group_by(&:last).transform_values { |pairs| pairs.map(&:first) }
+          raise Failure, "cutover routes changed during preparation" unless routes == @cutover_routes
+
+          verify_mirror_source!(entry)
+          plans = children.map { |child| child.stage_cutover!(owner: @lock_owner) }
+          assert_revision!
+          children.each(&:migrate_cutover!)
+          assert_revision!
+          apply_mirror_files!(entries, actual, entries.transform_values { |value| value.fetch(:hash) }, cutover: plans)
+        end
+      end
+    end
+
+    # The worker records directory identity before any rename. Rollback
+    # refuses foreign replacements, and keeps unique backups and failed trees
+    # rather than deleting them. No code generation is used for native config.
+    def cutover_steps(stage, plans)
+      raise Failure, "unsafe cutover stage" unless stage.match?(%r{\A/var/tmp/pub6-mirror\.[A-Za-z0-9]+\z})
+
+      token = stage.split(".").last
+      preflight, activate, restore = [], [], []
+      raise Failure, "duplicate cutover backend" unless plans.map { |plan| plan.fetch(:name) }.uniq.size == plans.size
+
+      plans.each do |plan|
+        name, before, services = plan.values_at(:name, :previous, :services)
+        unless name.match?(/\A[a-z][a-z0-9_]*\z/) && before.match?(/\A[0-9a-f]{40,64}\z/) &&
+               services.include?(name) && (services - [name, "#{name}_jobs"]).empty?
+          raise Failure, "unsafe cutover plan"
+        end
+        home = "/home/#{name}"
+        marker = "#{stage}/#{name}.intent"
+        preflight << "test \"$(cat '#{home}/app/REVISION')\" = '#{before}'"
+        preflight << "test \"$(cat '#{home}/release.new/app/REVISION')\" = '#{@sha}'"
+        services.each { |service| preflight << "/usr/sbin/rcctl check '#{service}'" }
+        activate << "touch '#{marker}'"
+        services.reverse_each { |service| activate << "/usr/sbin/rcctl stop '#{service}'" }
+        undo = []
+        %w[app __shared].each do |part|
+          live = "#{home}/#{part}"
+          staged = "#{home}/release.new/#{part}"
+          backup = "#{live}.pub6-#{token}.old"
+          failed = "#{live}.pub6-#{token}.failed"
+          old_id = "#{stage}/#{name}.#{part}.old-id"
+          new_id = "#{stage}/#{name}.#{part}.new-id"
+          preflight << "test ! -e '#{backup}' && test ! -L '#{backup}' || exit 1"
+          preflight << "test ! -e '#{failed}' && test ! -L '#{failed}' || exit 1"
+          preflight << "dir_id '#{live}' > '#{old_id}'"
+          preflight << "dir_id '#{staged}' > '#{new_id}'"
+          activate << "test \"$(dir_id '#{live}')\" = \"$(cat '#{old_id}')\""
+          activate << "test \"$(dir_id '#{staged}')\" = \"$(cat '#{new_id}')\""
+          activate << "mv '#{live}' '#{backup}'"
+          activate << "mv '#{staged}' '#{live}'"
+          undo.unshift(<<~SH)
+            if [ -d '#{backup}' ]; then
+              test "$(dir_id '#{backup}')" = "$(cat '#{old_id}')" || return 1
+              if [ -e '#{live}' ] || [ -L '#{live}' ]; then
+                test "$(dir_id '#{live}')" = "$(cat '#{new_id}')" || return 1
+                test ! -e '#{failed}' && test ! -L '#{failed}' || return 1
+                mv '#{live}' '#{failed}' || return 1
+              fi
+              mv '#{backup}' '#{live}' || return 1
+            else
+              test "$(dir_id '#{live}')" = "$(cat '#{old_id}')" || return 1
+            fi
+          SH
+        end
+        services.each { |service| activate << "/usr/sbin/rcctl start '#{service}'" << "/usr/sbin/rcctl check '#{service}'" }
+        restore.unshift(<<~SH)
+          restore_#{name}() {
+            #{services.reverse.map { |service| "if /usr/sbin/rcctl check '#{service}' >/dev/null 2>&1; then /usr/sbin/rcctl stop '#{service}' || return 1; fi" }.join("\n")}
+            #{undo.join("\n")}
+            test "$(cat '#{home}/app/REVISION')" = '#{before}' || return 1
+            #{services.map { |service| "/usr/sbin/rcctl start '#{service}' && /usr/sbin/rcctl check '#{service}' || return 1" }.join("\n")}
+          }
+          if [ -f '#{marker}' ]; then restore_#{name} || failed=1; fi
+        SH
+      end
+      [preflight.join("\n"), activate.join("\n"), restore.join("\n")]
+    end
+
+    def verify_cutover_apps!(plans)
+      plans.each do |plan|
+        name, domain = plan.values_at(:name, :domain)
+        raise Failure, "#{name}: cutover revision mismatch" unless remote("cat /home/#{name}/app/REVISION").strip == @sha
+
+        @cutover_routes.fetch(name).each do |host|
+          raise Failure, "#{host}: cutover tenant home failed" unless cutover_get(host, "/").code == "200"
+        end
+        response = cutover_get(domain, "/")
+        stylesheet = response.body.to_s[%r{href="(/assets/application-[^"]+\.css)"}, 1]
+        unless response.code == "200" && stylesheet && cutover_get(domain, stylesheet).code == "200"
+          raise Failure, "#{domain}: cutover home or stylesheet failed"
+        end
+      end
+    end
+
+    def cutover_get(domain, path)
+      Net::HTTP.start(domain, 443, use_ssl: true, open_timeout: 4, read_timeout: 8, max_retries: 0) { |http| http.get(path) }
+    end
+
+    def release_dns_updates!(paths)
+      return if paths.empty?
+
+      original = @name
+      begin
+        @name = "dns"
+        paths.each do |path|
+          assert_revision!
+          release_mirror!(dns_path: path)
+        end
+      ensure
+        @name = original
+      end
     end
 
     def mirror_blob(oid)
@@ -589,17 +1006,392 @@ module Deploy
     end
 
     def mirror_apply_path?(path)
-      path.match?(%r{\A/usr/local/(?:bin|libexec|man/man8)/[A-Za-z0-9_.-]+\z})
+      (@name == "dns" && dns_source?(path)) || (@name == "dns-topology" && path == NSD_CONFIG) || path == ACME_CONFIG || WEB_CONFIG.key?(path) || path.match?(%r{\A/usr/local/(?:bin|libexec|man/man8)/[A-Za-z0-9_.-]+\z})
     end
 
-    def known_mirror_preimage?(source, hash)
-      return false unless hash&.match?(/\A[0-9a-f]{64}\z/)
+    def dns_source?(path)
+      path.match?(%r{\A/var/nsd/zones/master/[a-z0-9][a-z0-9.-]*[a-z0-9]\.zone\z})
+    end
 
-      git("log", "-n", "20", "--format=%H", @sha, "--", source).lines.any? do |revision|
+    def dns_domain(path)
+      File.basename(path, ".zone")
+    end
+
+    def pinned_mirror_bytes(path)
+      entry = git("ls-tree", @sha, "--", "OPENBSD/mirror#{path}")
+      oid = entry[/\A100(?:644|755) blob ([0-9a-f]{40,64})\t/, 1]
+      raise Failure, "missing pinned mirror source #{path}" unless oid
+
+      mirror_blob(oid)
+    end
+
+    # First issuance is an explicit admission, not a scheduled renewal.
+    # Existing certificates and keys remain untouched; native acme-client owns
+    # their renewal. No relayd restart occurs until the guarded mirror release.
+    def issue_certificates!
+      raise Failure, "certificate admission requires a manual invocation" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+
+      locked do
+        verify_dns_topology!
+        httpd = "/etc/httpd.conf"
+        expected = Digest::SHA256.hexdigest(pinned_mirror_bytes(httpd))
+        raise Failure, "HTTP-01 configuration differs from main" unless mirror_hashes([httpd]) == { httpd => expected }
+
+        root_script("/usr/sbin/rcctl check httpd")
+        handles = StaticDns.certificates(root: @root)
+        acme_handles(pinned_mirror_bytes(ACME_CONFIG))
+        missing = handles.select { |domain, _| certificate_chain(domain).empty? }
+        missing.each do |domain, names|
+          findings = StaticDns.public_errors(root: @root, domains: [domain])
+          findings += StaticDns.authoritative_errors(root: @root, domains: [domain])
+          findings += StaticDns.address_errors([domain, *names], root: @root)
+          raise Failure, "certificate admission #{domain}: #{findings.join('; ')}" unless findings.empty?
+        end
+        unless missing.empty?
+          probe_http_challenge!(missing.flat_map { |domain, names| [domain, *names] })
+          admit
+        end
+        handles.each do |domain, names|
+          assert_revision!
+          if missing.key?(domain)
+            root_script(<<~SH)
+              test ! -e '/etc/ssl/#{domain}.fullchain.pem'
+              test ! -L '/etc/ssl/#{domain}.fullchain.pem'
+              test ! -e '/etc/ssl/#{domain}.crt'
+              test ! -L '/etc/ssl/#{domain}.crt'
+              key='/etc/ssl/private/#{domain}.key'
+              test ! -L "$key"
+              if test -e "$key"; then
+                test -f "$key"
+                test "$(stat -f %u "$key")" = 0
+                mode=$(stat -f %Lp "$key")
+                test "$((0$mode & 077))" -eq 0
+              fi
+              /usr/sbin/acme-client -n -f #{ACME_CONFIG} '#{domain}' >/dev/null
+            SH
+            @lock_handed_off = true # An ambiguous SSH result must not race another issuance.
+            output = root_script("test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(@lock_owner)}; rc=0; /usr/sbin/acme-client -v -f #{ACME_CONFIG} '#{domain}' || rc=$?; test \"$rc\" -eq 0 || test \"$rc\" -eq 2")
+            @lock_handed_off = false
+            log output.strip
+          end
+          verify_certificate_chain!(domain, [domain, *names], certificate_chain(domain))
+          ensure_certificate_link!(domain, domain)
+        end
+        # Additional SNI handles may refer to an admitted SAN, never a new
+        # independent ACME order. Existing links must prove the same keypair.
+        relayd_keypair_names(pinned_mirror_bytes("/etc/relayd.conf")).each do |name|
+          next if handles.key?(name)
+
+          owners = handles.select { |_, names| names.include?(name) }.keys
+          raise Failure, "ambiguous certificate owner for #{name}" unless owners.one?
+
+          ensure_certificate_link!(name, owners.first)
+        end
+        assert_revision!
+        log "tls0: #{handles.size} certificate chains verified; no relayd activation"
+      end
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::OpenSSLError => error
+      raise Failure, "certificate admission: #{error.message}"
+    end
+
+    def certificate_chain(domain)
+      root_script("path='/etc/ssl/#{domain}.fullchain.pem'; if test -L \"$path\"; then exit 1; elif test -f \"$path\"; then cat \"$path\"; elif test ! -e \"$path\"; then :; else exit 1; fi")
+    end
+
+    def verify_certificate_chain!(domain, names, pem, store: nil, now: Time.now)
+      certificates = pem.scan(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/).map { |text| OpenSSL::X509::Certificate.new(text) }
+      leaf = certificates.shift
+      raise Failure, "#{domain}: certificate chain missing or incomplete" unless leaf && certificates.any?
+      raise Failure, "#{domain}: certificate outside validity window" unless leaf.not_before <= now && leaf.not_after > now + 86_400
+      raise Failure, "#{domain}: existing certificate lacks required SANs; authorize renewal separately" unless names.all? { |name| OpenSSL::SSL.verify_certificate_identity(leaf, name) }
+      unless store
+        store = OpenSSL::X509::Store.new
+        store.set_default_paths
+      end
+      raise Failure, "#{domain}: certificate trust chain invalid: #{store.error_string}" unless store.verify(leaf, certificates)
+
+      true
+    end
+
+    def ensure_certificate_link!(name, owner)
+      full = "/etc/ssl/#{owner}.fullchain.pem"
+      certificate = "/etc/ssl/#{name}.crt"
+      source_key = "/etc/ssl/private/#{owner}.key"
+      key = "/etc/ssl/private/#{name}.key"
+      # Native ACME atomically replaces the full-chain path on renewal.
+      # A symlink follows it; a copied certificate would silently go stale.
+      root_script(<<~SH)
+        test -f '#{full}'
+        test ! -L '#{full}'
+        test -f '#{source_key}'
+        test ! -L '#{source_key}'
+        test "$(stat -f %u '#{source_key}')" = 0
+        mode=$(stat -f %Lp '#{source_key}')
+        test "$((0$mode & 077))" -eq 0
+        cert_public=$(/usr/bin/openssl x509 -in '#{full}' -noout -pubkey)
+        key_public=$(/usr/bin/openssl pkey -in '#{source_key}' -pubout)
+        test -n "$cert_public"
+        test "$cert_public" = "$key_public"
+        if test -L '#{certificate}'; then
+          link=$(readlink '#{certificate}')
+          if test "$link" != '#{full}' && test "$link" != '#{File.basename(full)}'; then exit 1; fi
+        elif test -e '#{certificate}'; then
+          echo 'existing certificate is not a renewal-safe link: #{certificate}' >&2; exit 1
+        else
+          ln -s '#{full}' '#{certificate}'
+        fi
+        #{if name != owner
+            <<~KEY
+              if test -L '#{key}'; then
+                link=$(readlink '#{key}')
+                if test "$link" != '#{source_key}' && test "$link" != '#{File.basename(source_key)}'; then exit 1; fi
+              elif test -e '#{key}'; then
+                echo 'existing alias key is not owned by the ACME handle: #{key}' >&2; exit 1
+              else
+                ln -s '#{source_key}' '#{key}'
+              fi
+            KEY
+          else
+            ":"
+          end}
+      SH
+    end
+
+    def probe_http_challenge!(hosts)
+      token = "pub6-#{SecureRandom.hex(24)}"
+      path = "/var/www/acme/#{token}"
+      body = SecureRandom.hex(32)
+      root_script("test -d /var/www/acme; test ! -L /var/www/acme; umask 022; set -C; printf '%s' '#{body}' > '#{path}'")
+      begin
+        hosts.uniq.sort.each do |host|
+          http = Net::HTTP.new(host, 80, nil)
+          http.open_timeout = 4
+          http.read_timeout = 4
+          http.max_retries = 0
+          response = http.get("/.well-known/acme-challenge/#{token}")
+          raise Failure, "HTTP-01 probe failed for #{host}" unless response.code == "200" && response.body == body
+        end
+      ensure
+        root_script("test -f '#{path}' && test ! -L '#{path}' && test \"$(sha256 -q '#{path}')\" = '#{Digest::SHA256.hexdigest(body)}' && rm '#{path}'")
+      end
+    end
+
+    def admitted_dns_paths
+      errors = StaticDns.errors(root: @root)
+      raise Failure, "DNS inventory: #{errors.join('; ')}" unless errors.empty?
+
+      StaticDns.zone_declarations(root: @root).map { |domain, _| "/var/nsd/zones/master/#{domain}.zone" }
+    end
+
+    def prepare_dns_sources!
+      paths = admitted_dns_paths
+      locked do
+        actual = mirror_hashes(paths + paths.map { |path| "#{path}.signed" })
+        todo = []
+        paths.each do |path|
+          wanted = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
+          source_hash = actual.fetch(path)
+          signed_hash = actual.fetch("#{path}.signed")
+          if source_hash != "missing"
+            raise Failure, "unknown unsigned preimage #{path}" unless source_hash == wanted || known_mirror_preimage?("OPENBSD/mirror#{path}", source_hash)
+          end
+          if signed_hash != "missing"
+            raise Failure, "signed zone without unsigned source: #{path}" if source_hash == "missing"
+            next
+          end
+          raise Failure, "first-use source differs from main: #{path}" unless ["missing", wanted].include?(source_hash)
+
+          # Absence of a local key is not proof that an existing domain may
+          # safely be re-keyed. Require explicit negative answers, not timeouts.
+          StaticDns.first_use!(dns_domain(path), root: @root)
+          todo << [path, source_hash]
+        end
+        assert_revision!
+        unless todo.empty?
+          admit
+          stage = root_script("umask 077; mktemp -d /var/tmp/pub6-mirror.XXXXXXXXXX").strip
+          raise Failure, "unsafe DNS staging directory" unless stage.match?(%r{\A/var/tmp/pub6-mirror\.[A-Za-z0-9]+\z})
+
+          { "nsd.conf" => NSD_CONFIG, "acme.conf" => ACME_CONFIG, "dns-signer" => DNS_SIGNER }.each do |name, path|
+            stage_dns_payload!(stage, name, pinned_mirror_bytes(path))
+          end
+          todo.each_with_index { |(path, _), i| stage_dns_payload!(stage, "#{i}.zone", pinned_mirror_bytes(path)) }
+          root_script("nsd-checkconf #{stage}/nsd.conf")
+          todo.each_with_index do |(path, source_hash), i|
+            domain = dns_domain(path)
+            bytes = pinned_mirror_bytes(path)
+            expected = Digest::SHA256.hexdigest(bytes)
+            preflight = %w[/var /var/nsd /var/nsd/zones /var/nsd/zones/master].map do |parent|
+              "test -d '#{parent}' && test ! -L '#{parent}' && test \"$(stat -f %u '#{parent}')\" = 0 && mode=$(stat -f %Lp '#{parent}') && test \"$((0$mode & 022))\" -eq 0"
+            end.join(" && ")
+            preflight += " && test ! -e '#{path}.signed' && test ! -L '#{path}.signed'"
+            if source_hash == "missing"
+              preflight += " && test ! -e '#{path}' && test ! -L '#{path}'"
+            else
+              preflight += " && test -f '#{path}' && test ! -L '#{path}' && test \"$(sha256 -q '#{path}')\" = '#{expected}'"
+            end
+            root_script(preflight)
+            assert_revision!
+            # Additive and resumable. Never erase a generated private key or
+            # signed file after an ambiguous SSH failure. Retain the lock for
+            # operator inspection rather than race an orphaned host process.
+            @lock_handed_off = true
+            output = root_script(<<~SH)
+              PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
+              export PATH
+              test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+              nsd-checkzone '#{domain}' #{stage}/#{i}.zone
+              #{source_hash == "missing" ? "temporary=$(mktemp /var/nsd/zones/master/.pub6-source.XXXXXXXXXX)\ntrap 'rm -f \"$temporary\"' EXIT\ninstall -o root -g _nsd -m 640 #{stage}/#{i}.zone \"$temporary\"\nln \"$temporary\" '#{path}'\nrm \"$temporary\"\ntrap - EXIT" : ":"}
+              test "$(sha256 -q '#{path}')" = '#{expected}'
+              NSD_CONF=#{stage}/nsd.conf ACME_CONF=#{stage}/acme.conf OPENBSD_APPLY_PARENT_PID=$$ OPENBSD_APPLY_OWNER=#{Shellwords.escape(@lock_owner)} ruby #{stage}/dns-signer --bootstrap '#{domain}'
+              ldns-verify-zone '#{path}.signed'
+            SH
+            @lock_handed_off = false
+            log output.strip
+          end
+          log "dns0: staged #{todo.size} first-use signed sources; no NSD activation; backup #{stage}"
+        end
+        verify_topology_sources!
+        assert_revision!
+      end
+    rescue IOError, SystemCallError, SocketError, Timeout::Error => error
+      raise Failure, "DNS preparation unavailable: #{error.message}"
+    end
+
+    def stage_dns_payload!(stage, name, bytes)
+      root_script("umask 077; printf '%s' #{Shellwords.escape(bytes)} > #{stage}/#{name}; " \
+                  "test \"$(sha256 -q #{stage}/#{name})\" = '#{Digest::SHA256.hexdigest(bytes)}'")
+    end
+
+    def verify_topology_sources!
+      paths = admitted_dns_paths
+      actual = mirror_hashes(paths)
+      paths.each do |path|
+        hash = actual.fetch(path)
+        expected = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
+        unless hash == expected || known_mirror_preimage?("OPENBSD/mirror#{path}", hash)
+          raise Failure, "DNS source missing or unknown: #{path}; run redeploy dns-prepare"
+        end
+        root_script("test -f '#{path}' && test ! -L '#{path}' && test -f '#{path}.signed' && test ! -L '#{path}.signed' && nsd-checkzone '#{dns_domain(path)}' '#{path}.signed' && ldns-verify-zone '#{path}.signed'")
+      end
+    end
+
+    def prepare_topology_update!
+      # Explicit scope: a changed topology can retire previously served names.
+      # Do not run it implicitly in an unattended fleet tick.
+      raise Failure, "DNS topology change requires a manual invocation" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+
+      @topology_snapshot = topology_snapshot
+      @topology_snapshot.each { |domain, (_, keys)| StaticDns.parent_ds_compatible!(domain, keys) }
+      log "dns0: explicit topology activation; names absent from main will retire"
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+      raise Failure, "DNS topology baseline unavailable: #{error.message}"
+    end
+
+    def topology_snapshot
+      admitted_dns_paths.to_h do |path|
+        domain = dns_domain(path)
+        output = root_script("ldns-read-zone -E DNSKEY '#{path}.signed'")
+        keys = output.lines.filter_map { |line| line[/\sIN\s+DNSKEY\s+(\d+\s+\d+\s+\d+\s+[A-Za-z0-9+\/=]+)/, 1] }
+        raise Failure, "#{domain}: signed DNSKEY set missing" if keys.empty?
+
+        [domain, [runtime_soa(path), keys]]
+      end
+    end
+
+    def verify_primary_topology!
+      snapshot = @topology_snapshot || topology_snapshot
+      server = StaticDns.nameserver(root: @root)
+      snapshot.each do |domain, (expected, expected_keys)|
+        soa = StaticDns.query_authority(server, domain, "SOA")
+        keys = StaticDns.query_authority(server, domain, "DNSKEY")
+        ns = StaticDns.query_authority(server, domain, "NS").map { |name| name.downcase.delete_suffix(".") }.sort
+        raise Failure, "#{domain}: primary SOA or DNSKEY not confirmed" unless soa.one? && soa.first.split[2] == expected.to_s && StaticDns.canonical_keys(keys) == StaticDns.canonical_keys(expected_keys) && ns == %w[ns.brgen.no ns.hyp.net]
+      end
+      log "dns0: #{snapshot.size} primary zones confirmed; secondary and parent DS remain separate"
+    rescue IOError, SystemCallError, SocketError => error
+      raise Failure, "DNS topology verification: #{error.message}"
+    end
+
+    # Zone-content changes are independent of new delegation and topology.
+    # Existing native configuration must already match the pinned inventory.
+    def verify_dns_topology!
+      errors = StaticDns.errors(root: @root)
+      raise Failure, "DNS inventory: #{errors.join('; ')}" unless errors.empty?
+      expected = [NSD_CONFIG, ACME_CONFIG].to_h { |path| [path, Digest::SHA256.hexdigest(pinned_mirror_bytes(path))] }
+      raise Failure, "DNS topology or ACME configuration requires separate admission" unless mirror_hashes(expected.keys) == expected
+    end
+
+    def runtime_soa(path)
+      output = root_script("ldns-read-zone -E SOA '#{path}.signed'")
+      serial = output.lines.filter_map { |line| line[/\sIN\s+SOA\s+\S+\s+\S+\s+(\d+)\b/, 1] }
+      raise Failure, "missing or invalid runtime SOA #{path}" unless serial.one? && Integer(serial.first).between?(0, 0xffffffff)
+
+      Integer(serial.first)
+    end
+
+    def prepare_dns_update!(paths)
+      raise Failure, "DNS scope accepts existing unsigned sources only" unless paths.all? { |path| dns_source?(path) }
+      # One zone per transaction bounds propagation and rollback work.
+      raise Failure, "DNS release needs one changed zone at a time" unless paths.one?
+
+      domain = dns_domain(paths.first)
+      findings = StaticDns.authoritative_errors(root: @root, domains: [domain])
+      findings += StaticDns.public_errors(root: @root, domains: [domain])
+      raise Failure, "DNS baseline: #{findings.join('; ')}" unless findings.empty?
+
+      @dns_baseline = runtime_soa(paths.first)
+      verify_dns_serial!(domain, @dns_baseline)
+    rescue IOError, SystemCallError, SocketError => error
+      raise Failure, "DNS baseline unavailable: #{error.message}"
+    end
+
+    def verify_dns_serial!(domain, expected)
+      [StaticDns.nameserver(root: @root), "ns.hyp.net"].each do |server|
+        soa = StaticDns.query_authority(server, domain, "SOA")
+        raise Failure, "#{domain}: #{server} SOA has not reached #{expected}" unless soa.one? && soa.first.split[2] == expected.to_s
+      end
+    end
+
+    def verify_dns_update!(path)
+      domain = dns_domain(path)
+      serial = runtime_soa(path)
+      delta = (serial - @dns_baseline) % (1 << 32)
+      raise Failure, "#{domain}: runtime SOA did not advance" unless delta.between?(1, (1 << 31) - 1)
+
+      # Wait off-host for the secondary transfer; the detached worker retains
+      # its lock and restores the source if acknowledgement never arrives.
+      deadline = @clock.call + 240
+      loop do
+        begin
+          verify_dns_serial!(domain, serial)
+          findings = StaticDns.authoritative_errors(root: @root, domains: [domain])
+          findings += StaticDns.public_errors(root: @root, domains: [domain])
+          raise Failure, findings.join("; ") unless findings.empty?
+          log "dns0: #{domain} SOA #{serial}; both authorities and parent DS verified"
+          return
+        rescue Failure, IOError, SystemCallError, SocketError => error
+          raise Failure, "DNS confirmation failed: #{error.message}" if @clock.call >= deadline
+
+          @sleep.call(5)
+        end
+      end
+    end
+
+    def known_mirror_preimage?(source, hash) = !mirror_preimage(source, hash).nil?
+
+    def mirror_preimage(source, hash)
+      return unless hash&.match?(/\A[0-9a-f]{64}\z/)
+
+      git("log", "-n", "20", "--format=%H", @sha, "--", source).lines.each do |revision|
         entry = git("ls-tree", revision.strip, "--", source)
         oid = entry[/\A100(?:644|755) blob ([0-9a-f]{40,64})\t/, 1]
-        oid && Digest::SHA256.hexdigest(mirror_blob(oid)) == hash
+        next unless oid
+
+        bytes = mirror_blob(oid)
+        return bytes if Digest::SHA256.hexdigest(bytes) == hash
       end
+      nil
     end
 
     def verify_mirror_source!(entry)
@@ -607,6 +1399,28 @@ module Deploy
       raise Failure, "non-text mirror payload" unless bytes.dup.force_encoding(Encoding::UTF_8).valid_encoding? && !bytes.include?("\0")
 
       source = entry.fetch(:source)
+      if @name == "dns" && dns_source?(source.delete_prefix("OPENBSD/mirror"))
+        raise Failure, "external or generated DNS records: #{source}" if bytes.match?(/^\s*\$(?:INCLUDE|GENERATE)\b/i)
+        return
+      end
+
+      if @name == "dns-topology" && source == "OPENBSD/mirror#{NSD_CONFIG}"
+        raise Failure, "external NSD configuration include" if bytes.match?(/^\s*include\s*:/i)
+        return
+      end
+
+      if source == "OPENBSD/mirror#{ACME_CONFIG}"
+        acme_handles(bytes)
+        raise Failure, "external configuration include: #{source}" if bytes.match?(/^\s*include\b/i)
+        return
+      end
+      if WEB_CONFIG.key?(source.delete_prefix("OPENBSD/mirror"))
+        raise Failure, "external configuration include: #{source}" if bytes.match?(/^\s*include\b/i)
+
+        # Native parser admission is a lightweight operational check on the
+        # staged configuration, not a production test suite or build.
+        return
+      end
       return if source.end_with?(".8")
 
       interpreter = case bytes.lines.first.to_s
@@ -626,6 +1440,23 @@ module Deploy
       end
     end
 
+    def acme_handles(bytes)
+      names = bytes.scan(/^domain[ \t]+"([a-z0-9][a-z0-9.-]*[a-z0-9])"[ \t]*\{/).flatten
+      count = bytes.lines.count { |line| line.match?(/^domain[ \t]+/) }
+      raise Failure, "invalid or duplicate ACME handles" if names.empty? || names.size != count || names.uniq != names
+      raise Failure, "ACME handle inventory differs from admitted zones" unless names.sort == StaticDns.zone_declarations(root: @root).map(&:first).sort
+
+      bytes.scan(/^domain\s+"([^"]+)"\s*\{(.*?)^\}/m).each do |domain, body|
+        unless body.scan(/^\s*domain key "([^"]+)"/).flatten == ["/etc/ssl/private/#{domain}.key"] &&
+               body.scan(/^\s*domain full chain certificate "([^"]+)"/).flatten == ["/etc/ssl/#{domain}.fullchain.pem"] &&
+               body.scan(/^\s*challengedir "([^"]+)"/).flatten == ["/var/www/acme"]
+          raise Failure, "noncanonical ACME paths for #{domain}"
+        end
+      end
+
+      names
+    end
+
     def root_script(script)
       remote("doas -n /bin/sh -ec #{Shellwords.escape(script)}")
     end
@@ -634,15 +1465,22 @@ module Deploy
     MIRROR_STATUS_POLLS = 45
     MIRROR_POLL_GAP = 5
 
-    def apply_mirror_files!(changed, actual, expected)
+    def apply_mirror_files!(changed, actual, expected, cutover: [])
       # Stage root-owned bytes, not a user-writable archive in /tmp.
       stage = root_script("umask 077; mktemp -d /var/tmp/pub6-mirror.XXXXXXXXXX").strip
       raise Failure, "unsafe mirror staging directory" unless stage.match?(%r{\A/var/tmp/pub6-mirror\.[A-Za-z0-9]+\z})
 
       log "mirror0: backup #{stage}"
       rows = changed.to_a
+      dns_paths = @name == "dns" ? changed.keys : []
+      unless dns_paths.empty?
+        signer = pinned_mirror_bytes(DNS_SIGNER)
+        root_script("umask 077; printf '%s' #{Shellwords.escape(signer)} > #{stage}/dns-signer; " \
+                    "test \"$(sha256 -q #{stage}/dns-signer)\" = '#{Digest::SHA256.hexdigest(signer)}'")
+      end
+      web_services = WEB_CONFIG.filter_map { |path, service| service if changed.key?(path) }
       # The durable manifest maps each numbered backup to its actual path.
-      manifest = JSON.pretty_generate(revision: @sha, owner: @lock_owner, files: rows.map.with_index do |(path, entry), index|
+      manifest = JSON.pretty_generate(revision: @sha, owner: @lock_owner, cutover: cutover, files: rows.map.with_index do |(path, entry), index|
         { index:, path:, before: actual.fetch(path), after: entry.fetch(:hash), mode: entry.fetch(:mode) }
       end)
       root_script("umask 077; printf '%s' #{Shellwords.escape(manifest)} > #{stage}/manifest.json")
@@ -660,13 +1498,39 @@ module Deploy
         checks << "test \"$(sha256 -q '#{path}')\" = '#{actual.fetch(path)}'"
         checks << "test \"$(sha256 -q #{stage}/#{index}.new)\" = '#{entry[:hash]}'"
         checks << "cp -p '#{path}' #{stage}/#{index}.old"
+        if (service = WEB_CONFIG[path])
+          checks << "/usr/sbin/rcctl check #{service}"
+          checks << "/usr/sbin/#{service} -n -f #{stage}/#{index}.old"
+          checks << "/usr/sbin/#{service} -n -f #{stage}/#{index}.new"
+          if service == "relayd"
+            checks.concat(relayd_certificate_checks(entry.fetch(:bytes)))
+          end
+        end
+        if dns_paths.include?(path)
+          domain = dns_domain(path)
+          checks << "safe_file '#{path}.signed'"
+          checks << "nsd-checkzone '#{domain}' #{stage}/#{index}.old"
+          checks << "nsd-checkzone '#{domain}' #{stage}/#{index}.new"
+          checks << "ldns-verify-zone '#{path}.signed'"
+          checks << "nsd-control status"
+        end
+        if path == NSD_CONFIG
+          checks << "nsd-checkconf #{stage}/#{index}.old"
+          checks << "nsd-checkconf #{stage}/#{index}.new"
+          checks << "nsd-control status"
+        end
+        if path == ACME_CONFIG
+          acme_handles(entry.fetch(:bytes)).each do |domain|
+            checks << "/usr/sbin/acme-client -n -f #{stage}/#{index}.new '#{domain}'"
+          end
+        end
         checks.join("\n")
       end.join("\n")
       install = rows.each_with_index.map do |(path, entry), index|
         <<~SH
           test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}'
           touch #{stage}/#{index}.intent
-          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{entry[:mode]}
+          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{WEB_CONFIG.key?(path) || path == ACME_CONFIG || path == NSD_CONFIG || dns_paths.include?(path) ? "$(stat -f %Lp #{stage}/#{index}.old)" : entry[:mode]}
           test "$(sha256 -q '#{path}')" = '#{entry[:hash]}'
         SH
       end.join("\n")
@@ -690,9 +1554,33 @@ module Deploy
           fi
         SH
       end.join("\n")
+      activation = web_services.map do |service|
+        "touch #{stage}/#{service}.intent\n/usr/sbin/rcctl restart #{service}\n/usr/sbin/rcctl check #{service}"
+      end.join("\n")
+      restore_services = web_services.map do |service|
+        "if [ -f #{stage}/#{service}.intent ]; then /usr/sbin/rcctl restart #{service} && /usr/sbin/rcctl check #{service} || failed=1; fi"
+      end.join("\n")
+      if changed.key?(NSD_CONFIG)
+        marker = "#{stage}/nsd.intent"
+        activation = [activation, "touch #{marker}", "nsd-control reconfig", "nsd-control status", "nsd-control notify"].reject(&:empty?).join("\n")
+        restore_services = [restore_services, "if [ -f #{marker} ]; then nsd-control reconfig && nsd-control status && nsd-control notify || failed=1; fi"].reject(&:empty?).join("\n")
+      end
+      dns_paths.each do |path|
+        domain = dns_domain(path)
+        marker = "#{stage}/dns.intent"
+        # Use the exact staged signer for forward and compensating updates,
+        # even if other installed maintenance scripts differ.
+        resign = "OPENBSD_APPLY_PARENT_PID=$$ OPENBSD_APPLY_OWNER=#{Shellwords.escape(@lock_owner)} ruby #{stage}/dns-signer --resign '#{domain}'"
+        reload = "nsd-control reload '#{domain}'"
+        notify = "nsd-control notify '#{domain}'"
+        activate = "#{reload} && #{notify}"
+        activation = [activation, "touch #{marker}", resign, reload, notify].reject(&:empty?).join("\n")
+        restore_services = [restore_services, "if [ -f #{marker} ]; then #{resign} && #{activate} || failed=1; fi"].reject(&:empty?).join("\n")
+      end
+      app_preflight, app_activation, app_restore = cutover_steps(stage, cutover) unless cutover.empty?
       worker = <<~SH
         umask 077
-        PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
+        PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
         export PATH
         test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
         # Record ownership before the first mutation; only this worker may
@@ -706,6 +1594,10 @@ module Deploy
           test -f "$1" && test ! -L "$1" && test "$(stat -f %u "$1")" = 0 &&
             test "$(stat -f %l "$1")" = 1 &&
             mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || exit 1
+        }
+        dir_id() {
+          test -d "$1" && test ! -L "$1" || return 1
+          stat -f %i "$1"
         }
         replace() {
           temporary=$(mktemp "$1.pub6.XXXXXXXXXX") || return 1
@@ -722,6 +1614,12 @@ module Deploy
           if [ "$result" -ne 0 ]; then
             failed=0
             #{rollback}
+            if [ "$failed" -eq 0 ]; then
+              #{app_restore || ":"}
+              if [ "$failed" -eq 0 ]; then
+                #{restore_services.empty? ? ":" : restore_services}
+              fi
+            fi
             if [ "$failed" -ne 0 ]; then
               touch #{stage}/rollback-incomplete
               exit 1
@@ -740,9 +1638,12 @@ module Deploy
         trap '' HUP
         trap 'exit 1' INT TERM
         #{preflight}
+        #{app_preflight}
+        #{app_activation}
         #{install}
+        #{activation}
         touch #{stage}/ready
-        remaining=#{MIRROR_CONFIRM_POLLS}
+        remaining=#{dns_paths.empty? && !changed.key?(NSD_CONFIG) && cutover.empty? ? MIRROR_CONFIRM_POLLS : 180}
         while [ ! -f #{stage}/decision ] && [ "$remaining" -gt 0 ]; do
           sleep #{MIRROR_POLL_GAP}
           remaining=$((remaining - 1))
@@ -757,18 +1658,71 @@ module Deploy
       # lock. Ambiguous launch or rollback retains it for inspection.
       @lock_handed_off = true
       root_script("nohup /bin/sh -e #{stage}/worker </dev/null >#{stage}/worker.log 2>&1 &")
+      @cutover_poll_limit = 300 unless cutover.empty?
       await_mirror_state!(stage, "ready")
       verify_host
       raise Failure, "OPENBSD mirror postcondition failed; unconfirmed transaction will roll back" unless mirror_hashes(expected.keys) == expected
 
+      verify_web_services!(web_services) unless web_services.empty?
+      verify_cutover_apps!(cutover) unless cutover.empty?
+      dns_paths.each { |path| verify_dns_update!(path) }
+      verify_primary_topology! if changed.key?(NSD_CONFIG)
       assert_revision!
       root_script("test -f #{stage}/ready && ln #{stage}/commit #{stage}/decision")
       await_mirror_state!(stage, "complete")
       log "mirror0: installed #{rows.size} files; previous bytes retained at #{stage}"
+    ensure
+      @cutover_poll_limit = nil
+    end
+
+    def relayd_keypair_names(bytes)
+      names = bytes.scan(/^\s*tls keypair "([a-z0-9][a-z0-9.-]*[a-z0-9])"\s*$/i).flatten.uniq
+      count = bytes.lines.count { |line| line.match?(/^\s*tls keypair\b/) }
+      raise Failure, "unrecognized relayd keypair declaration" if names.empty? || names.size != count
+
+      names
+    end
+
+    def relayd_certificate_checks(bytes)
+      relayd_keypair_names(bytes).flat_map do |name|
+        ["test -s '/etc/ssl/#{name}.crt'", "test -s '/etc/ssl/private/#{name}.key'",
+         "/usr/bin/openssl x509 -in '/etc/ssl/#{name}.crt' -noout -checkend 86400"]
+      end
+    end
+
+    # Never acknowledge a service change on a local rcctl result alone.
+    # TLS verifies the canonical host name and chain in the off-host client.
+    def verify_web_services!(services)
+      # Check every configured virtual host, not only the four app apexes.
+      # An app can be healthy while a city or vertical is missing TLS coverage.
+      web_hostnames.each do |host|
+        if services.include?("httpd")
+          uri = URI("http://#{host}/")
+          response = Net::HTTP.start(uri.host, uri.port, open_timeout: 3, read_timeout: 3, max_retries: 0) { |http| http.get("/") }
+          unless response.code == "301" && response["location"] == "https://#{host}/"
+            raise Failure, "httpd external redirect failed for #{host}"
+          end
+        end
+        if services.include?("relayd")
+          uri = URI("https://#{host}/up")
+          response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 3, read_timeout: 3, max_retries: 0) { |http| http.get("/up") }
+          raise Failure, "relayd external TLS health failed for #{host}" unless response.code == "200"
+        end
+      rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError => error
+        raise Failure, "web service health failed for #{host}: #{error.class}"
+      end
+      log "mirror0: external web health verified"
+    end
+
+    def web_hostnames
+      domains = StaticDns.certificates(root: @root).flat_map { |domain, sans| [domain, *sans] }
+      raise Failure, "empty web host inventory" if domains.empty?
+
+      domains.uniq.sort
     end
 
     def await_mirror_state!(stage, desired)
-      MIRROR_STATUS_POLLS.times do
+      (@cutover_poll_limit || MIRROR_STATUS_POLLS).times do
         status = root_script(<<~SH).strip
           if [ -f #{stage}/rollback-incomplete ]; then echo rollback-incomplete
           elif [ -f #{stage}/released ] && [ -f #{stage}/rolled-back ]; then echo rolled-back
