@@ -246,6 +246,10 @@ module Master
       return run_without_model(root, tools, ledger, journal) unless model
 
       journal.checkpoint("repair setup")
+      if model.is_a?(Provider) && product_layout?(root)
+        owner = mission_scopes(root, journal.args).first.first.split("/").first
+        tools.prime_research(owner)
+      end
       discover = model.is_a?(Provider) && env["MASTER_DISCOVER_LOCAL_MODELS"] != "0"
       council = Provider.council_from_env(env, discover: discover, lead: model)
       if council
