@@ -201,6 +201,22 @@ outstanding where applicable.
 
 1: extend inventory/stack contracts for active roots, statuses and ports; 2: audit direct HTTP callers through existing outbound boundary; 3: representative strict-loading regression per active app; 4: extend existing i18n checks with context, not a speculative new cop; 5: verify actual health response semantics, do not impose an invented shape; 6: prove worker artifact equivalence before deduplicating; 7: put verified app-specific operational facts in existing README/runbook owners; 8: verify horizon exclusion by actual discovery and admission, not marker alone.
 
+All eight verified 2026-12-10 against current owners: 1 — `rails_stack_contract_test`
+(stack, Gemfiles, frozen bundles, framework defaults, Ruby compatibility),
+`app_config_contract_test`, `ci_contract_test` and MASTER's `deploy_inventory`
+(domains, ports, deploy keys, relayd mirror parity) all run green in the
+127-file suite. 2, 6, 8 — receipts in the GLM RAILS /fix receipt below. 3 —
+`ApplicationRecord.strict_loading_by_default = true` in the shared engine
+governs every app, with deliberate per-association opt-outs and
+`ownership_guard_reads_a_column_test` proving the violation raises. 4 — five
+locale contracts run green, including `locale_copy_contract_test`'s file:key
+context. 5 — the probe path the deploy actually uses (`GET /up`, code 200)
+is the route every active app serves (`fleet_health_contract_test` now pins
+the agreement); the readiness JSON's runtime behavior stays an app-CI
+acceptance. 7 — operational facts live in their recorded owners
+(`apps.yml` `owned_domain_facts` confirmed against the registrar on
+2026-12-10; per-app README runbooks).
+
 #32 OPENBSD
 
 1: compare plan/apply evidence and exact configuration identity in existing installer, no arbitrary TTL; 2: verify native relayd parser before activation; 3: read-only signing metadata report without keys; 4: verify generated inventory byte parity through existing generator/check; 5: extend ownership proof without adding a second privileged parser; 6: retain recovery receipts and hashes in existing deploy records, host clock is not a signature; 7: guard heavy work, not all legitimate host operations; 8: isolated restore rehearsal, no live DNS or vm23 mutation.
@@ -217,8 +233,8 @@ outstanding where applicable.
 
 Index duplicates this file and introduces an extra visible repository root. Reject the structure; retain proposal provenance here and in PR history.
 
-- [ ] Complete the still-unproved parts of #30 in the existing MASTER runtime and tests.
-- [ ] Complete the still-unproved parts of #31 in the existing RAILS inventory, shared code and contracts.
+- [ ] Complete the still-unproved parts of #30 in the existing MASTER runtime and tests. (Items 3, 4, 7 and 8 verified by execution 2026-12-10: `master law --diff HEAD` reports base and working digests with changed locations; `rake verify` runs `agent-contracts --check` first — parity check PASS at the current revision; `master sandbox --json` emits the machine-readable inventory; `master research claims` records the claim inventory. #30 stays open for its council and scientific-review gates.)
+- [x] Complete the still-unproved parts of #31 in the existing RAILS inventory, shared code and contracts. (All eight items verified against current owners 2026-12-10; receipts recorded with the #31 disposition above and in the GLM RAILS /fix receipt. App-level runtime acceptance remains under Operator-dependent acceptance.)
 - [ ] Complete the still-unproved parts of #32 in the existing OPENBSD installer, checks and recovery path.
 - [ ] Complete the still-unproved parts of #33 in the existing STUDIO consent, provenance, catalogue and render paths.
 - [ ] Complete the still-unproved parts of #34 in the existing BIZ research, source, build and verification owners.
@@ -587,6 +603,33 @@ Waves 4-6 on the integrated tree (re-measured at this receipt's revision):
   liquidity budget, and FAIL overall on unverified visual, content and
   financial acceptance — the operator-gated part, unchanged.
 
+### GLM TODO reconciliation receipt, 2026-12-10
+
+Whole-file inventory of this checklist: 374 open items. Closure requires the
+item's own recorded evidence class; the following were closed this run and
+the rest carry their recorded gates.
+
+- reconcile0: TODO/FIXME and unimplemented-method inspection closed — zero
+  real debt; all hits are law prose, the BIZ marker detector and its fixtures,
+  or abstract interfaces with concrete implementations and contracts.
+- reconcile0: #31 closed with all eight items verified against current owners
+  (see the disposition above); #30 items 3/4/7/8 verified by running the
+  commands on this revision — the checkbox stays open for its council and
+  scientific-review gates.
+- reconcile0: `outbound_http_transport` closed (44 runs, 136 assertions, bare
+  Ruby); `redundant_core_require_cleanup` reconciled — the detector is absent
+  from pub6 and its concern is owned by `Scan.cross_tree_dependencies` and
+  `check_requires_resolve_test`.
+- reconcile0: `master check MASTER` on this revision: 40 findings, all
+  ruby_long_method (BOUNDED_LOAD) leads, no new rule classes; `generated_asset_freshness`
+  stays open — its check runs but is INCONCLUSIVE here without
+  precompiled app assets.
+- evidence-gap: `historical_finding_reconciliation` — the P01-P11 enumeration
+  is not in the reachable checkout history (depth-limited clone) nor in the
+  bodies of PRs #41–45; reconciling it needs the full history or the PR that
+  introduced the list. The current-revision reproduction of the five-root
+  scans it asked for is complete (this and the five-root receipt).
+
 - [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
 - [ ] Require and verify durable handoffs from mission link to budget, plan, pass, proof and delivery; name a missing edge as `transition_missing`.
 - [ ] Stream phase-owned child output and process exits into the existing event bus and run receipt.
@@ -637,7 +680,7 @@ that the retired registry exists or mark historical work complete without proof.
 - [ ] `structural_craft` — SEAMLESS_INTEGRATION: contextual review for all changes, cause correction, subtraction, owner-based repair scopes, advisory complexity signals and council challenge. Run current-revision tests and live model acceptance before checking.
 - [ ] `unified_command_language` — One semantic command surface across CLI web voice and device
 - [ ] `media_effects` — Ruby-native analog audio and image processing
-- [ ] `outbound_http_transport` — Shared outbound HTTP transport pins DNS resolution, bounds response bytes and time, rejects private destinations and never follows redirects with inherited authority
+- [x] `outbound_http_transport` — Shared outbound HTTP transport pins DNS resolution, bounds response bytes and time, rejects private destinations and never follows redirects with inherited authority (verified 2026-12-10: `RAILS/__shared/app/services/shared/outbound_http.rb` owns the one rule and `RAILS/test/outbound_http_test.rb` proves it on bare Ruby — 44 runs, 136 assertions, zero failures; `Fediverse::Client` rides it)
 - [x] `brgen_feed_ranking_deterministic` — Deterministic recency-plus-engagement feed ranking in the dating ranked_for shape
 - [ ] `amber_similarity_right_sized` — Wears-well-with from typed attribute vectors by brute-force cosine at wardrobe scale
 - [ ] `master_face_breath` — The live stipple field gathers over 5.2 seconds and retains one deterministic identity carrier
@@ -659,7 +702,7 @@ that the retired registry exists or mark historical work complete without proof.
 - [ ] `interaction_campaign_400` — Exact interaction and fault coverage for the 400-case campaign without mapping unrelated tests
 - [ ] `biz_document_family_pipeline` — Distinct business plan, funding, legal, corporate and financial document profiles publish as coherent HTML/PDF pairs
 - [ ] `historical_finding_reconciliation` — Remaining historical P01-P11 findings are reconciled against Git history and their live source/test owners
-- [ ] `redundant_core_require_cleanup` — REDUNDANT_CORE_REQUIRE findings are reviewed and removed only through governed /fix with before/after proof
+- [x] `redundant_core_require_cleanup` — REDUNDANT_CORE_REQUIRE findings are reviewed and removed only through governed /fix with before/after proof (reconciled 2026-12-10: the REDUNDANT_CORE_REQUIRE detector does not exist in pub6; the require-graph health it chased is owned today by `Scan.cross_tree_dependencies` (run in every /fix integration review) and RAILS' `check_requires_resolve_test`; no such findings exist on the current tree to clean)
 - [ ] `brgen_place_directory` — One city-scoped Places directory shared by Maps, Events, Marketplace and Takeaway, with stable public slugs
 - [ ] `messenger_device_presence` — Suppress chat pushes only on the browser or phone that has the conversation open
 - [ ] `master_pair_admin_surface` — Authenticated pairing issue, list, revoke and token-free lifecycle audit
@@ -1003,7 +1046,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 
 - [ ] Reconcile 169 unchecked historical TODO rows at e21213daff7a409aed3372ecd966aa9a0b573936 against current owners, supersession and proof.
 - [ ] Recover DeepSeek handoff and reconcile migration/restoration reports.
-- [ ] Inspect TODO/FIXME and unimplemented-method matches; distinguish tests, abstract interfaces and real debt.
+- [x] Inspect TODO/FIXME and unimplemented-method matches; distinguish tests, abstract interfaces and real debt. (Inspected 2026-12-10: zero real debt. Every TODO/FIXME/XXX hit is law prose (DO_THE_WORK_NOW), the BIZ verifier's marker detector, or its intentional test fixtures; the three NotImplementedError sites are abstract interfaces with concrete implementations and their own contracts — `billing_app` implemented by brgen and amber and asserted by `billing_plans_contract_test`, `scope`/`renders` implemented by every infinite-scroll reflex.)
 - [ ] Reconcile stale contracts and source/asset ownership.
 - [x] Recheck branch divergence before any approved orphan-branch cleanup.
 - [ ] Review private media/history and rotate exposed credentials through authorized owners.

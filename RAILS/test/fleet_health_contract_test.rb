@@ -18,6 +18,24 @@ class FleetHealthContractTest < Minitest::Test
     assert_match(/get ["']health["']/, fleet_routes)
   end
 
+  # The deploy path probes `GET /up` expecting code 200 (relayd, validated
+  # against apps.yml by MASTER's deploy inventory), so every active app must
+  # actually serve that path — Rails' own liveness route, not an invented shape.
+  # The readiness JSON at /health (critical database, degraded when a
+  # non-critical check fails, cache as a write/read round trip) lives in
+  # FleetHealthController; its runtime behavior needs Rails and stays an
+  # app-CI acceptance, not asserted here.
+  def test_the_relayd_probe_path_is_the_route_every_app_serves
+    probe = File.read(File.join(REPO, "MASTER", "lib", "master", "deploy_inventory.rb"))
+    assert_match(%r{check http "/up".*code 200}, probe)
+
+    ACTIVE_APPS.each do |app|
+      routes = File.read(File.join(ROOT, app, "config", "routes.rb"))
+      assert_match(%r{get ["']up["'].*rails/health\#show}, routes,
+                   "#{app} must serve the probed /up through Rails' health controller")
+    end
+  end
+
   def test_shared_security_initializers_present
     %w[security_headers.rb content_security_policy.rb].each do |name|
       path = File.join(ROOT, "__shared", "config", "initializers", name)
