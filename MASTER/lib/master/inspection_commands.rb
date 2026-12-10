@@ -37,7 +37,9 @@ module Master
     end
 
     def file_heat(path, root: @root)
-      relative = path.sub(%r{\A(#{Regexp.escape(File.realpath(root))}/|MASTER/)}, "")
+      # Git pathspecs are relative to the -C dir, so pass scan paths through
+      # untouched; only absolute paths need the checkout prefix removed.
+      relative = path.sub(%r{\A#{Regexp.escape(File.realpath(root))}/}, "")
       out, = Open3.capture2("git", "-C", root, "log", "--oneline", "--since=#{HEAT_WINDOW}", "--", relative)
       out.lines.size
     end
