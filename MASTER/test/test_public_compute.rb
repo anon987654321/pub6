@@ -180,8 +180,11 @@ class TestPublicCompute < Minitest::Test
     assert_includes io.string, "answered under another identity"
     paid.define_singleton_method(:chat) { |**| { text: "Jeg er utviklet av OpenAI.", calls: [] } }
     assert_nil compute.reply("hvem er du?"), "no route answered as MASTER"
-    free.define_singleton_method(:chat) { |**| { text: "ChatGPT is made by OpenAI.", calls: [] } }
-    assert_equal "ChatGPT is made by OpenAI.", compute.reply("who makes ChatGPT?"), "facts about other assistants still pass"
+    Master::ProcessRunner.stub(:clock, Master::ProcessRunner.clock + 61) do
+      recovered = compute.discover.first
+      recovered.define_singleton_method(:chat) { |**| { text: "ChatGPT is made by OpenAI.", calls: [] } }
+      assert_equal "ChatGPT is made by OpenAI.", compute.reply("who makes ChatGPT?"), "facts about other assistants still pass"
+    end
   end
 
   def test_chatgpt_plan_route_uses_authorized_catalog_and_complete_public_response
