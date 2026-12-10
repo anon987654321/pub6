@@ -48,7 +48,7 @@
         </div>
       <% end %>
       <% if @opening_hours_error.present? %>
-        <p class="form-error" role="alert"><%= @opening_hours_error %></p>
+        <p class="form_error" role="alert"><%= @opening_hours_error %></p>
       <% end %>
     </fieldset>
     <div class="field field__check"><%= f.check_box :active %><%= f.label :active, t("takeaway.active") %></div>
