@@ -534,6 +534,7 @@ class TestRailsRelease < Minitest::Test
       actual[path] = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
     end
     subject.define_singleton_method(:wait_for_secondary!) { |domains| calls << [:secondary, domains] }
+    subject.define_singleton_method(:repair_soa_contacts!) { calls << :soa_contacts }
     subject.define_singleton_method(:retry_secondary_transfers!) { calls << :retry_secondary }
     subject.define_singleton_method(:verify_public_domains!) { calls << :public_dns }
     cert = ""
@@ -542,10 +543,10 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:assert_revision!) {}
     StaticDns.stub(:certificates, { "new.no" => [] }) do
       subject.send(:prepare_fleet_domains!)
-      assert_equal [:filesystem, [:confirm, ["retired.no"]], :sign, "acme", "dns-topology", [:secondary, ["new.no"]], :public_dns, "httpd", :certificates], calls
+      assert_equal [:filesystem, [:confirm, ["retired.no"]], :sign, "acme", "dns-topology", [:secondary, ["new.no"]], :soa_contacts, :public_dns, "httpd", :certificates], calls
       calls.clear
       subject.send(:prepare_fleet_domains!)
-      assert_equal [:retry_secondary, :public_dns, :certificates], calls
+      assert_equal [:soa_contacts, :retry_secondary, :public_dns, :certificates], calls
     end
     assert_equal "all", subject.instance_variable_get(:@name)
     assert_nil reviews.first.last
@@ -676,7 +677,7 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:wait_for_secondary!) { |domains| calls << domains }
     probe = ->(root:, domains:) { raise IOError, "secondary SERVFAIL" if domains == ["late.no"]; ["DS"] }
     StaticDns.stub(:ds_records, probe) { subject.send(:retry_secondary_transfers!) }
-    assert_equal [:lock, :revision, :topology, :primary, "nsd-control notify late.no", :unlock, ["late.no"]], calls
+    assert_equal [:lock, :revision, :topology, :primary, "nsd-control notify late.no", "nsd-control zonestatus late.no", :unlock, ["late.no"]], calls
   end
 
   def test_secondary_wait_retries_only_pending_domains_and_stops_at_deadline
@@ -686,6 +687,8 @@ class TestRailsRelease < Minitest::Test
     subject.instance_variable_set(:@clock, -> { now })
     subject.instance_variable_set(:@sleep, ->(seconds) { now += seconds })
     calls = []
+    statuses = []
+    subject.define_singleton_method(:report_secondary_status!) { |domain| statuses << domain }
     probe = lambda do |root:, domains:|
       calls.concat(domains)
       raise IOError, "secondary pending" if domains == ["late.no"]
@@ -697,6 +700,7 @@ class TestRailsRelease < Minitest::Test
     end
     assert_equal 1, calls.count("ready.no")
     assert_equal 25, calls.count("late.no")
+    assert_equal ["late.no"], statuses
     assert_includes out.string, "ready.no: authoritative replicas agree"
     assert_includes out.string, "late.no: awaiting secondary"
   end
