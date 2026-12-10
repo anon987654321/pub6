@@ -404,7 +404,7 @@ module Master
 
     # Only runtime-owned verification calls this entrypoint; it is not a model tool.
     def run_verification(argv, directory: ".", require_tests: false)
-      raise Denied, "verification prohibited on production" if ProductionHost.detected?
+      raise Denied, "verification prohibited on production" if ProductionHost.detected?(env: @env)
 
       cwd = resolve(directory)
       target = "#{directory}: #{argv.shelljoin}"
@@ -427,7 +427,8 @@ module Master
       @ledger.record(tool: "run_interrupted", target: target, ok: false, intent: start.id, output: "operator interrupt") if start
       raise
     rescue Denied, SystemCallError => e
-      @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: false, output: e.message, intent: start&.id)
+      @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: false, output: "#{e.class}: #{e.message}",
+                     verification: kind, intent: start&.id)
       false
     end
 
