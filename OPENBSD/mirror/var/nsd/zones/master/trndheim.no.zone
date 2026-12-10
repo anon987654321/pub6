@@ -1,8 +1,8 @@
 ; Authoritative unsigned source. Bump the SOA serial on record changes.
 $ORIGIN trndheim.no.
 $TTL 3600
-@ IN SOA ns.brgen.no. hostmaster.trndheim.no. (
-    2026091201 1800 900 604800 86400)
+@ IN SOA ns.brgen.no. hostmaster.brgen.no. (
+    2026121002 1800 900 604800 86400)
 @ IN NS ns.brgen.no.
 @ IN NS ns.hyp.net.
 @ IN A 46.23.89.226
