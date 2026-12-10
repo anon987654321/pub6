@@ -731,7 +731,7 @@ module Deploy
         actual = mirror_hashes(entries.keys)
         changed = entries.select { |path, entry| actual[path] != entry[:hash] }
         blocked = changed.reject do |path, entry|
-          mirror_apply_path?(path) && known_mirror_preimage?(entry[:source], actual[path], desired: entry.fetch(:hash))
+          mirror_transition_admitted?(path, entry, actual.fetch(path))
         end
         blocked.each { |path, entry| log "mirror0: BLOCKED #{mirror_blocker(path, entry, actual.fetch(path))}" }
         raise Failure, "OPENBSD mirror has #{blocked.size} unadmitted changes; no files installed" unless blocked.empty?
@@ -871,8 +871,7 @@ module Deploy
       changed = entries.select { |path, entry| actual.fetch(path) != entry.fetch(:hash) }
       blocked = changed.reject do |path, entry|
         [NSD_CONFIG, ACME_CONFIG].include?(path) ||
-          ((dns_source?(path) || mirror_apply_path?(path)) &&
-            known_mirror_preimage?(entry.fetch(:source), actual.fetch(path), desired: entry.fetch(:hash)))
+          mirror_transition_admitted?(path, entry, actual.fetch(path), readiness: true)
       end
       issues.concat(blocked.map { |path, entry| mirror_blocker(path, entry, actual.fetch(path)) })
       refuse_readiness!(issues)
@@ -1144,6 +1143,32 @@ module Deploy
         reason = "unknown installed preimage"
       end
       "#{reason}: #{path}; installed=#{actual}; desired=#{entry.fetch(:hash)}"
+    end
+
+    # Narrow first migration exceptions. PF changes comments only; doas
+    # removes SKIP_MASTER_SCAN from the inherited environment allowlist.
+    # Neither grants new authority. Never admit another change to these
+    # files merely because its old bytes occur somewhere in Git history.
+    SECURITY_PREIMAGES = {
+      "/etc/pf.conf" => %w[
+        aca5125be471264ef97eb4f5cc38fe38a23e32064fae2d8c965e6a22a3725ab4
+        35772a23d5292be62933e7f7028ba8bb8ae48b57939796707d2af9673abae4bc
+      ].freeze,
+      "/etc/doas.conf" => %w[
+        a326efbd013a2b1da4604e628efb54970a238075c998b054fbf554e3a5e74f70
+        63023992c4374cd80cb9b044a8ca25f530085271266493d63fcf1cdf54feaada
+      ].freeze
+    }.freeze
+
+    def mirror_transition_admitted?(path, entry, installed, readiness: false)
+      if SECURITY_PREIMAGES.key?(path)
+        return SECURITY_PREIMAGES.fetch(path) == [installed, entry.fetch(:hash)] &&
+          entry.fetch(:source) == "OPENBSD/mirror#{path}" &&
+          Digest::SHA256.hexdigest(entry.fetch(:bytes)) == entry.fetch(:hash)
+      end
+
+      (mirror_apply_path?(path) || (readiness && dns_source?(path))) &&
+        known_mirror_preimage?(entry.fetch(:source), installed, desired: entry.fetch(:hash))
     end
 
     def mirror_apply_path?(path)
@@ -1567,6 +1592,8 @@ module Deploy
       raise Failure, "non-text mirror payload" unless bytes.dup.force_encoding(Encoding::UTF_8).valid_encoding? && !bytes.include?("\0")
 
       source = entry.fetch(:source)
+      return if SECURITY_PREIMAGES.key?(source.delete_prefix("OPENBSD/mirror"))
+
       if @name == "dns" && dns_source?(source.delete_prefix("OPENBSD/mirror"))
         raise Failure, "external or generated DNS records: #{source}" if bytes.match?(/^\s*\$(?:INCLUDE|GENERATE)\b/i)
         return
@@ -1666,6 +1693,15 @@ module Deploy
         checks << "test \"$(sha256 -q '#{path}')\" = '#{actual.fetch(path)}'"
         checks << "test \"$(sha256 -q #{stage}/#{index}.new)\" = '#{entry[:hash]}'"
         checks << "cp -p '#{path}' #{stage}/#{index}.old"
+        if path == "/etc/pf.conf"
+          # This admitted transition is comment-only. Validate both files,
+          # but never reload PF or disturb the active ruleset or states.
+          checks << "/sbin/pfctl -n -f #{stage}/#{index}.old"
+          checks << "/sbin/pfctl -n -f #{stage}/#{index}.new"
+        elsif path == "/etc/doas.conf"
+          checks << "/usr/bin/doas -C #{stage}/#{index}.old"
+          checks << "/usr/bin/doas -C #{stage}/#{index}.new"
+        end
         if (service = WEB_CONFIG[path])
           checks << "/usr/sbin/rcctl check #{service}"
           checks << "/usr/sbin/#{service} -n -f #{stage}/#{index}.old"
@@ -1698,7 +1734,7 @@ module Deploy
         <<~SH
           test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}'
           touch #{stage}/#{index}.intent
-          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{WEB_CONFIG.key?(path) || path == ACME_CONFIG || path == NSD_CONFIG || dns_paths.include?(path) ? "$(stat -f %Lp #{stage}/#{index}.old)" : entry[:mode]}
+          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{WEB_CONFIG.key?(path) || SECURITY_PREIMAGES.key?(path) || path == ACME_CONFIG || path == NSD_CONFIG || dns_paths.include?(path) ? "$(stat -f %Lp #{stage}/#{index}.old)" : entry[:mode]}
           test "$(sha256 -q '#{path}')" = '#{entry[:hash]}'
         SH
       end.join("\n")
@@ -1829,6 +1865,11 @@ module Deploy
       @cutover_poll_limit = 300 unless cutover.empty?
       await_mirror_state!(stage, "ready")
       verify_host
+      if changed.key?("/etc/doas.conf")
+        # A new SSH connection must still elevate without a password. The
+        # detached root worker restores the old policy if this fails.
+        raise Failure, "operator elevation lost; unconfirmed transaction will roll back" unless remote("/usr/bin/doas -n /usr/bin/id -u").strip == "0"
+      end
       raise Failure, "OPENBSD mirror postcondition failed; unconfirmed transaction will roll back" unless mirror_hashes(expected.keys) == expected
 
       verify_web_services!(web_services) unless web_services.empty?

@@ -628,6 +628,12 @@ It prints installed and desired SHA-256 values, never file contents.
 Existing preimages are checked against the complete committed path history
 on the development machine, not just recent changes. A matching old blob
 does not authorize firewall, privilege or startup configuration changes.
+Two exact migration transitions are admitted: PF comment-only changes
+(no firewall reload) and removing the obsolete SKIP_MASTER_SCAN doas
+environment variable. The detached worker validates old and new files
+with native parsers, preserves permissions, and requires a fresh SSH
+connection with working noninteractive elevation before acknowledgement.
+Any other change to either file remains separately guarded.
 Three reviewed predecessor helper/manual upgrades have exact old and new
 SHA-256 pairs recorded in the release operator. No predecessor checkout,
 network fetch or arbitrary hash approval is required; other bytes remain

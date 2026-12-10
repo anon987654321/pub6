@@ -323,6 +323,22 @@ class TestRailsRelease < Minitest::Test
     refute_includes seen.first, "-n"
   end
 
+  def test_security_migration_is_exact_and_cannot_be_generalized
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:known_mirror_preimage?) { |*, **| true }
+    Deploy::FleetRelease::SECURITY_PREIMAGES.each do |path, (before, after)|
+      bytes = File.binread(File.expand_path("../../OPENBSD/mirror#{path}", __dir__))
+      entry = { source: "OPENBSD/mirror#{path}", bytes: bytes, hash: after }
+      assert_equal after, Digest::SHA256.hexdigest(bytes)
+      assert subject.send(:mirror_transition_admitted?, path, entry, before)
+      assert subject.send(:mirror_transition_admitted?, path, entry, before, readiness: true)
+      refute subject.send(:mirror_transition_admitted?, path, entry, "a" * 64)
+      refute subject.send(:mirror_transition_admitted?, path, entry.merge(hash: "b" * 64), before)
+      refute subject.send(:mirror_transition_admitted?, path, entry.merge(bytes: "foreign"), before)
+      refute subject.send(:mirror_transition_admitted?, path, entry.merge(source: "foreign"), before)
+    end
+  end
+
   def test_mirror_apply_boundary_excludes_network_privilege_and_dns
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     assert subject.send(:mirror_apply_path?, "/usr/local/bin/config-drift-check")
