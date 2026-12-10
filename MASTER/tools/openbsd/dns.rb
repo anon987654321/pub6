@@ -135,7 +135,7 @@ module StaticDns
 
   # Two validating recursive resolvers report AD; native authoritative checks
   # and the registrar remain separate. Never infer security from DNSKEY alone.
-  DOH = ["https://dns.google/resolve", "https://cloudflare-dns.com/dns-query"].freeze
+  PUBLIC_RESOLVERS = ["https://dns.google/resolve", "https://cloudflare-dns.com/dns-query"].freeze
 
   def query_public(endpoint, domain, type)
     uri = URI(endpoint)
@@ -154,7 +154,7 @@ module StaticDns
 
   def public_errors(root: ROOT, query: method(:query_public))
     zone_declarations(root: root).flat_map do |domain, _|
-      DOH.flat_map do |endpoint|
+      PUBLIC_RESOLVERS.flat_map do |endpoint|
         begin
           soa = query.call(endpoint, domain, "SOA")
           ds = query.call(endpoint, domain, "DS")
@@ -236,7 +236,7 @@ module StaticDns
         errors = []
         errors << "authoritative SOA serial mismatch" unless snapshots.map(&:first).uniq.one?
         errors << "authoritative DNSKEY mismatch" unless snapshots.map { |row| row[1] }.uniq.one?
-        DOH.each do |endpoint|
+        PUBLIC_RESOLVERS.each do |endpoint|
           answer = recursive.call(endpoint, domain, "DS")
           ds = records(answer, 43)
           unless answer["Status"] == 0 && answer["AD"] == true &&
