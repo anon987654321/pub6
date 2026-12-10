@@ -195,6 +195,29 @@ class TestProvider < Minitest::Test
     end
   end
 
+  def test_automatic_council_uses_distinct_local_weight_identities
+    models = [
+      { "name" => "a:latest", "digest" => "a" * 64 },
+      { "name" => "alias:latest", "digest" => "sha256:" + "a" * 64 },
+      { "name" => "b:latest", "digest" => "b" * 64 },
+      { "name" => "c:latest", "digest" => "c" * 64 },
+      { "name" => "d:latest", "digest" => "d" * 64 },
+      { "name" => "remote:latest", "digest" => "e" * 64, "remote_model" => "remote" },
+      { "name" => "unidentified:latest" },
+      { "name" => "ambiguous:latest", "digest" => "f" * 64 },
+      { "name" => "ambiguous:latest", "digest" => "0" * 64 }
+    ]
+    lead = Master::Provider.from_env("MASTER_MODEL" => "ollama:b")
+    Master::Provider.stub(:ollama_models, models) do
+      assert_nil Master::Provider.council_from_env({})
+      council = Master::Provider.council_from_env({ "MASTER_ALLOW_EXTERNAL_REVIEW" => "1" }, discover: true, lead: lead)
+      assert_equal %w[ollama:a:latest ollama:c:latest ollama:d:latest], council.values.map(&:label)
+      explicit = { "MASTER_COUNCIL_MODELS" => "ollama:b,ollama:c,ollama:d" }
+      assert_equal %w[ollama:b ollama:c ollama:d], Master::Provider.council_from_env(explicit, discover: true).values.map(&:label)
+    end
+    assert_nil Master::Provider.installed_council_specs(models: models.first(3))
+  end
+
   def test_repair_provider_rejects_remote_or_unattested_gateway
     refute provider(:openai, ->(*) {}).local_repair?({})
     Master::Provider.stub(:ollama_models, [{ "name" => "local:latest" }]) do
