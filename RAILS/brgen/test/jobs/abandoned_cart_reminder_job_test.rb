@@ -78,4 +78,16 @@ class AbandonedCartReminderJobTest < ActiveJob::TestCase
       assert_equal 0, AbandonedCartReminderJob.perform_now
     end
   end
+  # The consent line says why a marketing mail arrived; a plain-text reader
+  # needs it as much as an HTML one, and the text part used to leave it out.
+  test "both parts of the reminder say why it was sent" do
+    EmailSubscription.create!(email: @buyer.email_address, confirmed: true, agreed_to_marketing: true)
+    # Delivered from a job, as production does: no city tenant is set there.
+    mail = ActsAsTenant.without_tenant { AbandonedCartMailer.reminder(@checkout).tap(&:message) }
+    reason = I18n.t("mailer.abandoned_cart_permission")
+
+    assert_includes mail.text_part.body.to_s, reason
+    assert_includes CGI.unescapeHTML(mail.html_part.body.to_s), reason
+    assert_includes mail.text_part.body.to_s, "https://markedsplass.brgen.no/cart"
+  end
 end
