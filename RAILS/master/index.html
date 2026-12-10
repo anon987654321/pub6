@@ -30,7 +30,6 @@
   #command:placeholder-shown + #send { visibility: hidden; }
   input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
   #transcript { margin: 0; max-height: 28svh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
-  #token { border-bottom: 1px solid #777; }
   #unlock { display: flex; gap: 8px; align-items: center; }
   #unlock button { white-space: nowrap; }
   #terminal:has(#unlock:not([hidden])) .prompt { display: none; }
@@ -90,7 +89,7 @@
   <pre id="transcript" role="log" aria-label="Terminal output" aria-live="polite" tabindex="0" hidden></pre>
   <p id="status" role="status" tabindex="-1">master0: preview; terminal not connected</p>
   <form id="terminal" autocomplete="off">
-    <div id="unlock" hidden><input id="token" type="password" aria-label="Access token" placeholder="Access token" autocomplete="current-password" autocapitalize="none" spellcheck="false"><button id="connect" type="button">Connect</button></div>
+    <div id="unlock" hidden><button id="connect" type="button">Connect</button></div>
     <div class="prompt"><label for="command">master&gt;</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="▉" autocomplete="off" spellcheck="false" enterkeyhint="enter" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>↵</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg></button></div>
   </form>
   <a id="open-master" href="/" target="_blank" rel="noopener noreferrer" hidden>Open MASTER</a>
@@ -386,7 +385,6 @@ command.addEventListener("focus", fitViewport);
 command.addEventListener("blur", fitViewport);
 fitViewport();
 const send = document.getElementById("send");
-const tokenInput = document.getElementById("token");
 const unlock = document.getElementById("unlock");
 const connect = document.getElementById("connect");
 const history = [];
@@ -489,7 +487,7 @@ document.addEventListener("keydown", event => {
 const focusTerminal = document.getElementById("focus-terminal");
 focusTerminal.addEventListener("click", () => {
   closePanels();
-  (connected ? (unlock.hidden ? command : tokenInput) : status).focus();
+  (connected ? (unlock.hidden ? command : connect) : status).focus();
 });
 const tts = document.getElementById("tts");
 function toggleSpeech() { tts.setAttribute("aria-pressed", String(speech.toggle())); }
@@ -524,7 +522,6 @@ if (embedded) {
 }
 function lockTerminal(message, clear = false) {
   ready = false;
-  tokenInput.value = "";
   transcript.hidden = true;
   if (clear) {
     clearOutput();
@@ -589,48 +586,43 @@ function followLive(turn) {
   }
   liveTimer = setTimeout(poll, 1000);
 }
-async function authenticate(restore = false) {
-  const access = tokenInput.value.trim();
-  if (!connected || turnBusy || (!restore && !access)) return;
+// Every visitor connects without a credential. A restored session keeps its
+// access; otherwise a fresh visitor session is opened.
+async function authenticate(focus = false) {
+  if (!connected || turnBusy) return;
   const generation = ++authGeneration;
   turnBusy = true;
   connect.disabled = true;
-  tokenInput.disabled = true;
   try {
-    if (!restore) {
-      const response = await fetch("/session", {
-        method: "POST", headers: { Authorization: "Bearer " + access },
-        cache: "no-store", credentials: "same-origin"
-      });
-      if (generation !== authGeneration) return;
-      if (!response.ok) { lockTerminal(response.status === 401 ? "Access token rejected." : "Connection failed."); return; }
-      tokenInput.value = "";
-    }
-    const { response, result } = await requestTurn("/status");
+    let { response, result } = await requestTurn("/status");
     if (generation !== authGeneration) return;
+    if (response.status === 401) {
+      const session = await fetch("/session", { method: "POST", cache: "no-store", credentials: "same-origin" });
+      if (generation !== authGeneration) return;
+      if (!session.ok) { lockTerminal(session.status === 429 ? "Too many sessions; press Connect to retry." : "Connection failed."); return; }
+      ({ response, result } = await requestTurn("/status"));
+      if (generation !== authGeneration) return;
+    }
     if (!response.ok) {
-      if (restore && response.status === 401) lockTerminal("Enter your operator access token to connect.");
-      else if (response.status === 409) { note("Another turn is active; press Connect to retry."); unlock.hidden = false; }
+      if (response.status === 409) { note("Another turn is active; press Connect to retry."); unlock.hidden = false; }
       else lockTerminal(result.error || "Connection failed.");
       return;
     }
     ready = true;
     updateHistoryControls();
-    tokenInput.value = "";
     unlock.hidden = true;
     command.disabled = send.disabled = false;
     transcript.hidden = !transcript.textContent;
     if (result.output) append(result.output.trimEnd(), false);
     else updateComposition();
     note("Connected; read-only. Ask a question or type /help.");
-    if (!restore) command.focus();
+    if (focus) command.focus();
   } catch (error) { if (generation === authGeneration) lockTerminal("Connection failed: " + error.message); }
   finally {
-    if (generation === authGeneration) { turnBusy = false; connect.disabled = false; tokenInput.disabled = false; }
+    if (generation === authGeneration) { turnBusy = false; connect.disabled = false; }
   }
 }
-connect.addEventListener("click", () => authenticate(!tokenInput.value.trim()));
-tokenInput.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); authenticate(); } });
+connect.addEventListener("click", () => authenticate(true));
 terminal.addEventListener("submit", async event => {
   event.preventDefault();
   if (!connected || turnBusy || !command.value.trim()) return;
@@ -639,26 +631,29 @@ terminal.addEventListener("submit", async event => {
   if (line === "/stop") { speech.stop(); stopMic(); command.value = ""; note("Local speech stopped."); return; }
   if (line === "/clear") { clearOutput(); command.value = ""; return; }
   if (line === "/listen") { mic.click(); command.value = ""; return; }
-  if (!ready) { tokenInput.focus(); return; }
+  if (!ready) { connect.focus(); return; }
+  // A pasted operator token is sent once and never shown or remembered.
+  const secret = /^[0-9a-f]{64}$/.test(line);
   stopMic();
   const generation = authGeneration;
   turnBusy = true;
   activity();
   command.readOnly = true;
   send.disabled = true;
-  activeTurn = line.startsWith("/") ? null : newTurnId();
+  activeTurn = line.startsWith("/") || secret ? null : newTurnId();
   send.hidden = !!activeTurn;
   stopTurn.hidden = !activeTurn;
   stopTurn.disabled = false;
-  note("Processing: " + (line.startsWith("/") ? line.split(/\s/, 1)[0] : "conversation"));
+  note("Processing: " + (secret ? "operator token" : line.startsWith("/") ? line.split(/\s/, 1)[0] : "conversation"));
   if (activeTurn) followLive(activeTurn);
   try {
     const speechLanguage = speech.enabled() ? (preferences.language === "nb-NO" ? "nb" : "en") : null;
     const { response, result } = await requestTurn(line, activeTurn, null, speechLanguage);
     if (generation !== authGeneration) return;
     finishLive();
+    if (secret) command.value = "";
     if (response.status === 401) {
-      lockTerminal("Access token rejected.");
+      lockTerminal("Session expired; press Connect.");
       return;
     }
     if (!ready) return;
@@ -673,11 +668,11 @@ terminal.addEventListener("submit", async event => {
       history.length = 0; historyIndex = 0; draft = ""; command.value = "";
       updateHistoryControls(); releaseMedia(); note("New conversation."); return;
     }
-    if (history.at(-1) !== line) history.push(line);
+    if (!secret && history.at(-1) !== line) history.push(line);
     if (history.length > 100) history.shift();
     historyIndex = history.length; draft = "";
     updateHistoryControls();
-    append("master> " + line);
+    append("master> " + (secret ? "[operator token]" : line));
     if (result.output) append(result.output.trimEnd());
     if (result.reply) {
       append(result.reply);
@@ -702,10 +697,10 @@ terminal.addEventListener("submit", async event => {
 addEventListener("pagehide", event => { clearMaskTimer(); maskStarted = null; ++authGeneration; turnBusy = false; activeTurn = null; stopTurn.hidden = true; send.hidden = false; command.readOnly = false; lockTerminal("Disconnected.", !event.persisted); unlock.hidden = true; tiltEnabled = false; window.removeEventListener("deviceorientation", orient); tilt.setAttribute("aria-pressed", "false"); resetTilt(); stopMotion(); });
 addEventListener("pageshow", event => {
   if (paused) draw(performance.now(), true); else start();
-  if (connected && event.persisted) { connect.disabled = tokenInput.disabled = false; authenticate(true); }
+  if (connected && event.persisted) { connect.disabled = false; authenticate(); }
 });
 if (connected) {
-  authenticate(true);
+  authenticate();
   if (location.protocol === "https:" && navigator.serviceWorker) {
     navigator.serviceWorker.register("/worker.js").catch(error => console.warn("Offline face unavailable", error.message));
   }

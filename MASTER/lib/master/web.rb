@@ -9,12 +9,16 @@ require_relative "web_ingress"
 require_relative "web_upstream"
 
 module Master
-  # One read-only operator surface. The public adapter requires HTTPS origin
-  # and a private token file; the reverse proxy supplies TLS.
+  # One read-only surface. The public adapter is open to every visitor and
+  # requires an HTTPS origin and a private operator token file; the token adds
+  # read-only file tools. The reverse proxy supplies TLS.
   class Web
     MAX_BODY = 1_048_576
     SESSION_TTL = 12 * 3600
     SESSION_LIMIT = 8
+    # Visitor sessions never crowd out the operator's; the oldest gives way.
+    VISITOR_LIMIT = 256
+    TOKEN_LINE = /\A[0-9a-f]{64}\z/
     PERMISSIONS = %w[camera microphone on-device-speech-recognition accelerometer gyroscope magnetometer].freeze
     FACE_ROOT = File.join(File.dirname(ROOT), "RAILS", "master")
     FACE = File.join(FACE_ROOT, "index.html")
@@ -326,23 +330,37 @@ module Master
              .sub("form-action 'self'", "form-action 'none'")
     end
 
-    # The operator token is exchanged once, never stored by browser JavaScript.
-    # Sessions are opaque, revocable and deliberately lost on process restart.
+    # A public visitor connects without a credential. The operator token is
+    # exchanged here or pasted into the terminal, never stored by browser
+    # JavaScript. Sessions are opaque, revocable and lost on process restart.
     def connect_session(request, response)
       return json(response, 403, error: "invalid origin") unless request["origin"] == @origin
-      return json(response, 401, error: "access token required") unless authorized?(request["authorization"])
+
+      operator = authorized?(request["authorization"])
+      return json(response, 401, error: "access token required") unless operator || (@public && request["authorization"].nil?)
       return json(response, 403, error: "browser session required") if request["x-master-upstream"]
 
       secret = SecureRandom.hex(32)
       @session_lock.synchronize do
         prune_sessions
         @sessions.delete(cookie_key(request))
-        return json(response, 429, error: "session limit reached") if @sessions.size >= SESSION_LIMIT
+        return json(response, 429, error: "session limit reached") unless admit_session(operator)
 
-        @sessions[Digest::SHA256.hexdigest(secret)] = { id: SecureRandom.hex(16), expires: session_clock + SESSION_TTL }
+        @sessions[Digest::SHA256.hexdigest(secret)] = { id: SecureRandom.hex(16), expires: session_clock + SESSION_TTL, operator: operator }
       end
       set_session_cookie(response, secret, SESSION_TTL)
       json(response, 200, status: "connected")
+    end
+
+    # Called under the session lock. Operator sessions are capped; a full
+    # visitor pool releases its oldest session to the newcomer.
+    def admit_session(operator)
+      peers = @sessions.select { |_, entry| entry[:operator] == operator }
+      return peers.size < SESSION_LIMIT if operator
+      return true if peers.size < VISITOR_LIMIT
+
+      @sessions.delete(peers.min_by { |_, entry| entry[:expires] }.first)
+      true
     end
 
     def session_clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -362,10 +380,12 @@ module Master
       Digest::SHA256.hexdigest(values.first)
     end
 
-    def browser_session(request)
+    def browser_session(request) = browser_entry(request)&.fetch(:id)
+
+    def browser_entry(request)
       @session_lock.synchronize do
         prune_sessions
-        @sessions[cookie_key(request)]&.fetch(:id)
+        @sessions[cookie_key(request)]&.dup
       end
     end
 
@@ -377,7 +397,10 @@ module Master
     # Cancellation is cooperative and never interrupts repository writes or a
     # provider thread. The model boundary commits or rolls back conversation history.
     class TurnControl
-      def initialize
+      attr_reader :relay
+
+      def initialize(relay = nil)
+        @relay = relay
         @mutex = Mutex.new
         @state = :running
         @text = +""
@@ -427,7 +450,8 @@ module Master
     def turn(request, response)
       return json(response, 403, error: "invalid origin") unless request["origin"] == @origin
       bearer = authorized?(request["authorization"])
-      browser = browser_session(request) unless request["authorization"] || request["x-master-upstream"]
+      entry = browser_entry(request) unless request["authorization"] || request["x-master-upstream"]
+      browser = entry&.fetch(:id)
       return json(response, 401, error: "access token required") unless bearer || browser
       return json(response, 403, error: "upstream chaining refused") if @upstream && request["x-master-upstream"]
       return json(response, 415, error: "JSON required") unless request["content-type"] == "application/json"
@@ -439,14 +463,15 @@ module Master
       payload = JSON.parse(body)
       return json(response, 400, error: "JSON object required") unless payload.is_a?(Hash)
 
-      handle_turn(payload, request, response, browser)
+      handle_turn(payload, request, response, browser, operator: bearer || entry.fetch(:operator))
     rescue JSON::ParserError, KeyError, TypeError
       json(response, 400, error: "invalid JSON request")
     end
 
-    def handle_turn(payload, request, response, browser)
+    def handle_turn(payload, request, response, browser, operator:)
       line = payload.fetch("text")
       return json(response, 400, error: "nonempty text required") unless line.is_a?(String) && !line.strip.empty?
+      return token_turn(line.strip, request, response, browser) if line.strip.match?(TOKEN_LINE)
       session = browser || payload["session"]
       unless session.nil? || (session.is_a?(String) && session.match?(/\A[0-9a-f]{32}\z/))
         return json(response, 400, error: "invalid browser session")
@@ -467,7 +492,20 @@ module Master
 
       return json(response, 400, error: "browser session required for off-host conversation") if offhost_requires_session?(line, session)
 
-      dispatch_turn(line.strip, response, session: session, turn_id: turn_id, speech_language: speech_language, browser_request: (request if browser))
+      dispatch_turn(line.strip, response, session: session, turn_id: turn_id, speech_language: speech_language,
+                    browser_request: (request if browser), operator: operator)
+    end
+
+    # A pasted operator token is compared and discarded: never echoed,
+    # logged, recorded or sent to a model. It grants this browser session
+    # read-only file tools in a fresh conversation.
+    def token_turn(line, request, response, browser)
+      unless authorized?("Bearer #{line}")
+        return json(response, 200, status: "REFUSED", reason: "operator token rejected", reply: "", output: "")
+      end
+
+      @session_lock.synchronize { @sessions[cookie_key(request)]&.store(:operator, true) } if browser
+      json(response, 200, status: "PASS", reason: "operator access: read-only file tools in a new conversation", reply: "", output: "")
     end
 
     def valid_turn_id?(session, turn_id)
@@ -489,7 +527,7 @@ module Master
       control = active_control(session, turn_id)
       return json(response, 404, error: "no matching active turn") unless control
 
-      data = @upstream ? @upstream.progress(session: session, turn_id: turn_id, cursor: cursor) : control.progress(cursor)
+      data = control.relay ? control.relay.progress(session: session, turn_id: turn_id, cursor: cursor) : control.progress(cursor)
       return json(response, 409, error: "progress unavailable") unless data
 
       json(response, 200, **data)
@@ -501,8 +539,8 @@ module Master
         return json(response, 200, status: "REFUSED", reason: "no matching active turn", reply: "", output: "")
       end
 
-      if @upstream
-        result = @upstream.turn("/stop", session: session, turn_id: turn_id)
+      if control.relay
+        result = control.relay.turn("/stop", session: session, turn_id: turn_id)
         return json(response, 200, status: result.status, reason: result.reason, reply: "", output: "")
       end
 
@@ -511,17 +549,17 @@ module Master
            reason: accepted ? "stop requested; provider may still be computing" : "turn already finished", reply: "", output: "")
     end
 
-    def dispatch_turn(line, response, session: nil, turn_id: nil, speech_language: nil, browser_request: nil)
+    def dispatch_turn(line, response, session: nil, turn_id: nil, speech_language: nil, browser_request: nil, operator: false)
       return json(response, 409, error: "another turn is active") unless @lock.try_lock
 
       begin
         return json(response, 401, error: "session expired") if browser_request && browser_session(browser_request) != session
         logout_browser_session(response, browser_request) if browser_request && %w[/quit /exit].include?(line)
-        control = TurnControl.new if turn_id && !line.start_with?("/")
+        control = TurnControl.new(relay_for(operator)) if turn_id && !line.start_with?("/")
         @active_turn_lock.synchronize { @active_turn = [session, turn_id, control] } if control
         @output.truncate(0)
         @output.rewind
-        result = perform_turn(line, session, turn_id, control)
+        result = perform_turn(line, session, turn_id, control, operator)
         return json(response, 401, error: "session expired during turn") if browser_request && !%w[/quit /exit].include?(line) && browser_session(browser_request) != session
 
         json(response, 200, **turn_payload(result, speech_language))
@@ -531,13 +569,18 @@ module Master
       end
     end
 
-    def perform_turn(line, session, turn_id, control)
-      result = if @upstream && (!line.start_with?("/") || %w[/new /quit /exit].include?(line))
-                 @upstream.turn(line, session: session, turn_id: turn_id)
+    # Only the operator reaches the off-host relay; visitors stay on this host.
+    def relay_for(operator) = (@upstream if operator)
+
+    def perform_turn(line, session, turn_id, control, operator)
+      relay = relay_for(operator)
+      result = if relay && (!line.start_with?("/") || %w[/new /quit /exit].include?(line))
+                 relay.turn(line, session: session, turn_id: turn_id)
                else
-                 @cli.browser_turn(line, allow_check: !@public, session: session, upstream: !@upstream.nil?, control: control)
+                 @cli.browser_turn(line, allow_check: !@public, session: session, upstream: !relay.nil?,
+                                         control: control, file_tools: operator)
                end
-      return result unless control && !control.complete && !@upstream
+      return result unless control && !control.complete && !relay
 
       Result.new(status: "INCONCLUSIVE", reason: "cancelled at model boundary; provider-side cancellation unverified", reply: "")
     end

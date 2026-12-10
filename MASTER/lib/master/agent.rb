@@ -19,11 +19,13 @@ module Master
     VISUAL_CANDIDATES = Tools.spec("visual_candidates", "Render and compare #{VisualCandidates::CANDIDATE_LABEL} distinct complete scoped alternatives against the unchanged control. Read-only; apply only a recommended candidate through normal repair tools.", %i[page alternatives], page: "Scoped static HTML entry or RAILS/master/index.html", alternatives: "JSON array of objects mapping admitted source paths to complete replacement text", synthesis: "Optional JSON object with basis (latest selection receipt), parents (two or more candidate IDs), edits (complete replacement text by path); resupply the original alternatives").freeze
     APPLY_VISUAL_CANDIDATE = Tools.spec("apply_visual_candidate", "Apply the exact selected implementation from a completed visual_candidates receipt using normal scoped writes. Refuses stale or superseded selections.", [:receipt], receipt: "visual_candidates receipt ID").freeze
     SPECIALISTS = ["software architect", "design and accessibility critic", "reliability and domain critic"].freeze
+    # The only tools a read-only session may be granted: they observe, never change.
+    FILE_TOOLS = %w[read list search].freeze
 
     attr_reader :ledger
 
     def initialize(provider:, tools:, ledger:, constitution: nil, log: Log,
-                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, council: nil, perception: nil, indexed_prompt: false, council_io: nil)
+                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, file_tools: false, council: nil, perception: nil, indexed_prompt: false, council_io: nil)
       @council_io = council_io
       @provider = provider
       @council = council || SPECIALISTS.to_h { |role| [role, provider] }
@@ -37,6 +39,7 @@ module Master
       @full_prompt = full_prompt
       @indexed_prompt = indexed_prompt
       @read_only = read_only
+      @file_tools = read_only && file_tools
       @max_steps = max_steps
       @history = []
     end
@@ -190,7 +193,7 @@ module Master
     end
 
     def available_tools
-      return [] if @read_only
+      return Tools::SPECS.select { |spec| @file_tools && FILE_TOOLS.include?(spec[:name]) } if @read_only
 
       tools = Tools::SPECS + [COUNCIL, LAW_LOOKUP]
       tools += [VISUAL_CANDIDATES, APPLY_VISUAL_CANDIDATE] if @perception && @perception.candidate_scope?(@visual_scope)
@@ -513,7 +516,7 @@ module Master
 
     def perform(call)
       first_receipt = @ledger.receipts.size
-      result = if @read_only
+      result = if @read_only && !(@file_tools && FILE_TOOLS.include?(call[:name]))
                  @ledger.record(tool: call[:name], target: "read-only session", ok: false)
                  "error: tools disabled in read-only session"
                elsif call[:name] == "law"

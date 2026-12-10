@@ -282,7 +282,7 @@ module Master
 
     # Browser requests share the same agent and detectors, but cannot mutate
     # the checkout or invoke a shell. A browser session owns its own history.
-    def browser_turn(line, allow_check: true, session: nil, upstream: false, control: nil)
+    def browser_turn(line, allow_check: true, session: nil, upstream: false, control: nil, file_tools: false)
       if line.start_with?("/") && !BROWSER_RUNTIME_COMMANDS.include?(line.delete_prefix("/").split.first)
         return Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
       end
@@ -300,20 +300,20 @@ module Master
         code = law(line.split.drop(1))
         Result.new(status: code.zero? ? "PASS" : "INCONCLUSIVE", reason: "law lookup", reply: "")
       when "/new", "/quit", "/exit"
-        @browser_conversations&.delete(session)
+        @browser_conversations&.delete_if { |key, _| key.first == session }
         Result.new(status: "PASS", reason: line == "/new" ? "new conversation" : "conversation ended", reply: "")
       when "/help"
-        browser_help(allow_check, upstream)
+        browser_help(allow_check, upstream, file_tools)
       when %r{\A/}
         Result.new(status: "REFUSED", reason: "use the local CLI for this command", reply: "")
       else
-        browser_conversation(line, session, control)
+        browser_conversation(line, session, control, file_tools)
       end
     end
 
     private
 
-    def browser_help(allow_check, upstream)
+    def browser_help(allow_check, upstream, file_tools)
       visible = (BROWSER_RUNTIME_COMMANDS + SESSION_COMMANDS.select { |_, boundary| boundary == :surface }.keys).uniq - %w[check exit]
       commands = visible.map { |name| BROWSER_COMMAND_SYNTAX.fetch(name, "/#{name}") }.join(", ")
       commands += ", /check MASTER" if allow_check
@@ -324,20 +324,24 @@ module Master
               else
                 "conversation model unavailable on this service"
               end
-      Result.new(status: "PASS", reason: "browser commands", reply: "#{commands}; #{model}.")
+      access = file_tools ? "read-only file tools enabled" : "paste the operator token for read-only file tools"
+      Result.new(status: "PASS", reason: "browser commands", reply: "#{commands}; #{model}; #{access}.")
     end
 
-    def browser_conversation(line, session, control)
+    # Operator access starts its own conversation: history from before the
+    # token never meets the file tools.
+    def browser_conversation(line, session, control, file_tools)
       return Result.new(status: "INCONCLUSIVE", reason: NO_MODEL, reply: "") unless @provider
 
       @browser_conversations ||= {}
       now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       @browser_conversations.delete_if { |_, entry| now - entry.fetch(:last) > 3600 }
-      if !@browser_conversations.key?(session) && @browser_conversations.size >= 8
+      key = [session, file_tools]
+      if !@browser_conversations.key?(key) && @browser_conversations.size >= 8
         return Result.new(status: "REFUSED", reason: "browser conversation limit reached; close an existing session", reply: "")
       end
 
-      entry = (@browser_conversations[session] ||= { agent: new_agent(read_only: true), last: now })
+      entry = (@browser_conversations[key] ||= { agent: new_agent(read_only: true, file_tools: file_tools), last: now })
       entry[:last] = now
       entry.fetch(:agent).run(line, scope: "read-only browser conversation", control: control)
     end
@@ -635,10 +639,10 @@ module Master
       0
     end
 
-    def new_agent(full_prompt: false, max_steps: Agent::DEFAULT_MAX_STEPS, read_only: false)
+    def new_agent(full_prompt: false, max_steps: Agent::DEFAULT_MAX_STEPS, read_only: false, file_tools: false)
       council = Provider.council_from_env(@env) unless read_only
-      Agent.new(provider: @provider, tools: @tools, ledger: @ledger,
-                full_prompt: full_prompt, max_steps: max_steps, read_only: read_only, council: council, council_io: read_only ? nil : @io)
+      Agent.new(provider: @provider, tools: @tools, ledger: @ledger, full_prompt: full_prompt, max_steps: max_steps,
+                read_only: read_only, file_tools: file_tools, council: council, council_io: read_only ? nil : @io)
     end
 
     def finish(outcome)

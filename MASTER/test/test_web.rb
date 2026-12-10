@@ -60,7 +60,7 @@ class TestWeb < Minitest::Test
     @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
                            public_origin: "https://ai.brgen.no", env: { "XDG_STATE_HOME" => @dir })
     headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
-    assert_equal 401, request("POST", "/session", **headers, authorization: nil).status
+    assert_equal 401, request("POST", "/session", **headers, authorization: "Bearer wrong").status
     assert_equal 403, request("POST", "/session", host: "ai.brgen.no", origin: "https://other.example").status
     response = request("POST", "/session", **headers)
     assert_equal 200, response.status
@@ -91,6 +91,7 @@ class TestWeb < Minitest::Test
   end
 
   def test_cookie_session_expires_without_extending_on_use
+    assert_equal 401, request("POST", "/session", authorization: nil).status, "the local surface still requires the token"
     @app.stub(:session_clock, 10) do
       response = request("POST", "/session")
       @cookie = response.headers.fetch("Set-Cookie").split(";").first
@@ -228,8 +229,44 @@ class TestWeb < Minitest::Test
     assert_equal "REFUSED", JSON.parse(response.body).fetch("status")
     assert_empty @provider.requests
     assert_equal 200, request(text: "hello").status
-    assert_empty @provider.requests.first.fetch(:tools)
+    assert_equal Master::Agent::FILE_TOOLS, @provider.requests.first.fetch(:tools).map { |spec| spec[:name] },
+                 "the operator is offered only read-only file tools"
     refute File.exist?(File.join(@dir, "bad.rb"))
+  end
+
+  def test_public_visitors_connect_without_a_token_and_paste_it_for_file_tools
+    @provider = ScriptedProvider.new({ text: "one\n\nstatus: PASS", calls: [] }, { text: "two\n\nstatus: PASS", calls: [] })
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: @provider,
+                           public_origin: "https://ai.brgen.no", env: { "XDG_STATE_HOME" => @dir })
+    visitor = { host: "ai.brgen.no", origin: "https://ai.brgen.no", authorization: nil }
+    session = request("POST", "/session", **visitor)
+    assert_equal 200, session.status
+    auth = visitor.merge(cookie: session.headers.fetch("Set-Cookie").split(";").first)
+    assert_equal 200, request(text: "hello", **auth).status
+    assert_empty @provider.requests.last.fetch(:tools), "visitors get no tools"
+    assert_includes JSON.parse(request(text: "/help", **auth).body).fetch("reply"), "paste the operator token"
+
+    wrong = request(text: "f" * 64, **auth)
+    assert_equal "REFUSED", JSON.parse(wrong.body).fetch("status")
+    granted = request(text: " #{@token} ", **auth)
+    assert_equal "PASS", JSON.parse(granted.body).fetch("status")
+    refute_includes granted.body, @token
+    assert_equal 200, request(text: "hello again", **auth).status
+    last = @provider.requests.last
+    assert_equal Master::Agent::FILE_TOOLS, last.fetch(:tools).map { |spec| spec[:name] }
+    assert_equal 1, last.fetch(:history).count { |message| message.to_s.include?("hello") }, "operator access starts a fresh conversation"
+    refute @provider.requests.any? { |entry| entry.to_s.include?(@token) || entry.to_s.include?("f" * 64) }, "a pasted token never reaches a model"
+  end
+
+  def test_visitor_sessions_never_crowd_out_the_operator
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                           public_origin: "https://ai.brgen.no", env: { "XDG_STATE_HOME" => @dir })
+    headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
+    first = request("POST", "/session", **headers, authorization: nil).headers.fetch("Set-Cookie").split(";").first
+    Master::Web::VISITOR_LIMIT.times { assert_equal 200, request("POST", "/session", **headers, authorization: nil).status }
+    assert_equal 401, request(**headers, authorization: nil, cookie: first).status, "the oldest visitor gives way"
+    Master::Web::SESSION_LIMIT.times { assert_equal 200, request("POST", "/session", **headers).status }
+    assert_equal 429, request("POST", "/session", **headers).status
   end
 
   def test_browser_refuses_native_release_staging_and_verification
