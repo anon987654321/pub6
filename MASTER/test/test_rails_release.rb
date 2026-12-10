@@ -120,7 +120,7 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
-  def test_mirror_transaction_records_preimages_and_refuses_foreign_rollback
+  def mirror_transaction_fixture
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     subject.instance_variable_set(:@sha, "a" * 40)
     subject.instance_variable_set(:@lock_owner, "fixture-owner")
@@ -140,6 +140,12 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:mirror_hashes) { |_| expected }
     subject.send(:apply_mirror_files!, { path => { bytes: "new", hash: after, mode: "755" } }, { path => before }, expected)
 
+    assert subject.instance_variable_get(:@lock_handed_off)
+    [scripts, path, before, after]
+  end
+
+  def test_mirror_transaction_records_preimages_and_refuses_foreign_rollback
+    scripts, path, before, after = mirror_transaction_fixture
     manifest = scripts.find { |script| script.include?("/manifest.json") }
     worker = scripts.find { |script| script.include?("/worker;") }
     assert_includes manifest, before
@@ -150,7 +156,82 @@ class TestRailsRelease < Minitest::Test
     assert_includes worker, "/running"
     assert_includes worker, before
     assert_includes worker, after
-    assert subject.instance_variable_get(:@lock_handed_off)
+  end
+
+  # Exercise the actual generated shell transaction in an isolated directory.
+  # BSD stat metadata and time are simulated; file replacement, checksums,
+  # arbitration, traps and restoration are real. This is not OpenBSD acceptance.
+  def execute_mirror_fixture(decision)
+    scripts, path, = mirror_transaction_fixture
+    worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(2)
+    stage = File.join(@root, "stage")
+    lock = File.join(@root, "apply.lock")
+    installed = File.join(@root, "installed")
+    [stage, lock].each { |directory| Dir.mkdir(directory, 0o700) }
+    File.write(installed, "old")
+    File.write(File.join(lock, "owner"), "fixture-owner")
+    File.write(File.join(stage, "0.new"), "new")
+    File.write(File.join(stage, "commit"), "commit")
+    File.write(File.join(stage, "abort"), "abort")
+    worker = worker.gsub("/var/tmp/pub6-mirror.fixture", stage)
+                   .gsub(Deploy::RailsRelease::LOCK, lock)
+                   .gsub(path, installed)
+    # Never test or change a production directory. Retain the actual generated
+    # safe_dir call but give it fixture metadata independent of the test UID.
+    shims = <<~SH
+      stat() {
+        case "$2" in
+          %u) echo 0 ;;
+          %l) echo 1 ;;
+          %Lp) echo 755 ;;
+          *) return 1 ;;
+        esac
+      }
+      sha256() { #{Shellwords.escape(RbConfig.ruby)} -rdigest -e 'puts Digest::SHA256.file(ARGV.fetch(0)).hexdigest' "$2"; }
+      sleep() {
+        #{case decision
+          when :commit then "ln #{stage}/commit #{stage}/decision"
+          when :foreign then "printf foreign > #{installed}; ln #{stage}/abort #{stage}/decision"
+          else ":"
+          end}
+      }
+    SH
+    # All original absolute production paths must be gone before execution.
+    refute_includes worker, path
+    refute_includes worker, Deploy::RailsRelease::LOCK
+    refute_includes worker, "/var/tmp/pub6-mirror.fixture"
+    # The parent chain in the generated preflight is for the original path.
+    # Replace only its read-only directory checks with the test directory.
+    worker = worker.gsub(/^safe_dir '[^']+'$/, "safe_dir '#{@root}'")
+    output, status = Open3.capture2e("/bin/sh", "-e", "-c", shims + worker)
+    [File.read(installed), stage, lock, status, output]
+  end
+
+  def test_generated_mirror_worker_commits_only_on_acknowledgement
+    bytes, stage, lock, status, output = execute_mirror_fixture(:commit)
+    assert status.success?, output
+    assert_equal "new", bytes
+    assert File.file?(File.join(stage, "complete"))
+    assert File.file?(File.join(stage, "released"))
+    refute File.exist?(lock)
+  end
+
+  def test_generated_mirror_worker_restores_on_missing_acknowledgement
+    bytes, stage, lock, status, = execute_mirror_fixture(:timeout)
+    refute status.success?
+    assert_equal "old", bytes
+    assert File.file?(File.join(stage, "rolled-back"))
+    assert File.file?(File.join(stage, "released"))
+    refute File.exist?(lock)
+  end
+
+  def test_generated_mirror_worker_keeps_foreign_bytes_and_recovery_lock
+    bytes, stage, lock, status, = execute_mirror_fixture(:foreign)
+    refute status.success?
+    assert_equal "foreign", bytes
+    assert File.file?(File.join(stage, "rollback-incomplete"))
+    refute File.file?(File.join(stage, "released"))
+    assert File.directory?(lock)
   end
 
   def test_mirror_worker_requires_release_evidence_after_acknowledgement
