@@ -46,7 +46,7 @@
       } %>
       <div class="affiliate_feed_post_media">
         <% if restricted_amazon %>
-          <div class="affiliate_feed_post_media--restricted" aria-hidden="true">
+          <div class="affiliate_feed_post_media__restricted" aria-hidden="true">
             <span class="affiliate_feed_amazon_mark"><%= t("affiliate.amazon_label") %></span>
             <span class="affiliate_feed_post_restricted_copy"><%= t("affiliate.amazon_shop") %></span>
           </div>
@@ -58,7 +58,7 @@
                           loading: "lazy", decoding: "async" %>
           <% end %>
         <% else %>
-          <div class="affiliate_feed_post_media--empty" aria-hidden="true"></div>
+          <div class="affiliate_feed_post_media__empty" aria-hidden="true"></div>
         <% end %>
       </div>
       <div class="affiliate_feed_post_content">
