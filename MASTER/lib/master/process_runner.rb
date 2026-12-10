@@ -20,7 +20,7 @@ module Master
         deadline = clock + timeout
         drained = collect(out, text, wait, deadline, &on_output)
         if drained && wait.join([deadline - clock, 0].max)
-          return [output_text(text), wait.value.exitstatus || 1]
+          return [output_text(text), exit_code(wait.value)]
         end
 
         if !wait.alive?
@@ -146,7 +146,14 @@ module Master
       lease.close_on_exec = true
       status.close_on_exec = true
       Signal.trap("TERM") {}
-      child = Process.spawn(*argv, in: File::NULL, close_others: true)
+      begin
+        child = Process.spawn(*argv, in: File::NULL, close_others: true)
+      rescue SystemCallError => error
+        warn "spawn failed: #{error.class}: #{error.message}"
+        status.puts(error.is_a?(Errno::ENOENT) ? 127 : 126)
+        status.close
+        return
+      end
       STDOUT.reopen(File::NULL, "w")
       STDERR.reopen(File::NULL, "w")
       terminate_child(child) unless supervise_loop(child, status, clock + timeout)
@@ -171,7 +178,7 @@ module Master
       result = Process.waitpid2(child, Process::WNOHANG)
       return false unless result
 
-      status.puts(result.last.exitstatus || 1)
+      status.puts(exit_code(result.last))
       status.close
       true
     end
@@ -187,6 +194,8 @@ module Master
       Process.kill("KILL", child)
       Process.waitpid(child)
     end
+
+    def exit_code(status) = status.exitstatus || (128 + status.termsig)
 
     def clock = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 
