@@ -233,7 +233,8 @@ module Master
       if [["--follow"], %w[--follow --migrate]].include?(args.drop(1))
         sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
                                        ledger: @ledger, migrate: args.include?("--migrate")).follow
-        return Result.new(status: "PASS", reason: "unattended release completed at #{sha}", reply: "")
+        reason = args.first == "readiness" ? "read-only fleet admission verified at #{sha}; no release performed" : "fleet operation completed at #{sha}"
+        return Result.new(status: "PASS", reason:, reply: "")
       end
       if [["--release"], %w[--release --migrate]].include?(args.drop(1))
         if %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(args.first)
