@@ -8,9 +8,10 @@ require_relative "../lora/merethe/prepare"
 
 # Dataset mechanics use a synthetic authorization record; the actual consent
 # gate is exercised by lora_consent_test.rb.
-Studio::Lora::Consent.define_singleton_method(:require!) { |**| { "valid" => true } }
 
 class TestMeretheLoraPackage < Minitest::Test
+  include SyntheticSubjectConsent
+
   def test_merethe_lora_uses_the_canonical_subject_root
     assert_equal File.expand_path("../../selfie/lora/merethe", __dir__), Studio::MeretheLora::SUBJECT_ROOT
   end

@@ -8,7 +8,6 @@ require_relative "../../repligen/output_paths"
 require_relative "../idea_picture"
 
 # Synthetic subject authorization: real consent is tested separately.
-Studio::Lora::Consent.define_singleton_method(:require!) { |**| { "valid" => true } }
 
 class TestStudioOutputPaths < Minitest::Test
   def test_relative_xdg_data_home_uses_an_absolute_fallback_from_any_directory
@@ -124,6 +123,8 @@ class TestStudioOutputPaths < Minitest::Test
 end
 
 class TestIdeaPictureOutput < Minitest::Test
+  include SyntheticSubjectConsent
+
   def test_idea_picture_has_one_canonical_implementation
     root = File.expand_path("../..", __dir__)
     canonical = File.join(root, "selfie", "idea_picture.rb")

@@ -49,3 +49,9 @@ rescue Gem::LoadError, LoadError
 
   Object.include(MinitestStub)
 end
+
+module SyntheticSubjectConsent
+  def run
+    Studio::Lora::Consent.stub(:require!, { "valid" => true }) { super }
+  end
+end

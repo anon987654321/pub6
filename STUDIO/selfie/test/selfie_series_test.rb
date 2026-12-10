@@ -8,9 +8,10 @@ require_relative "../../repligen/test/minitest_helper"
 require_relative "../selfie_series"
 
 # Synthetic subject authorization: real consent is tested separately.
-Studio::Lora::Consent.define_singleton_method(:require!) { |**| { "valid" => true } }
 
 class TestSelfieSeries < Minitest::Test
+  include SyntheticSubjectConsent
+
   # A stand-in for the Replicate predict/download round trip, in the shape
   # idea_picture_test.rb already established for graded stills.
   class FakeClient

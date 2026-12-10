@@ -5,13 +5,14 @@ require "tmpdir"
 require_relative "../idea_picture"
 
 # Synthetic subject authorization: real consent is tested separately.
-Studio::Lora::Consent.define_singleton_method(:require!) { |**| { "valid" => true } }
 
 # The backfiring-word list sat in Craft with no caller: a prompt could ask for
 # "flawless 8k masterpiece" skin and go straight to a paid render. The lint
 # now fires before validate_model!, so a self-defeating prompt costs nothing
 # and fails with its reasons.
 class TestStudioLoraPromptLint < Minitest::Test
+  include SyntheticSubjectConsent
+
   def picture
     Studio::Visual::IdeaPicture.new(subject: "probe", directory: Dir.mktmpdir)
   end
