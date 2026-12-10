@@ -113,19 +113,7 @@ class TestToolGates < Minitest::Test
 
   def test_public_research_is_scoped_cached_and_receipt_authorized
     seen = []
-    request = lambda do |uri, _outgoing, **_options|
-      seen << uri
-      response = Net::HTTPOK.new("1.1", "200", "fixture")
-      body = if uri.host == "api.github.com"
-               JSON.generate(incomplete_results: false, items: [{ html_url: "https://github.com/example/repo" }])
-             elsif uri.host == "export.arxiv.org"
-               '<feed><entry><id>https://arxiv.org/abs/2601.00001</id></entry></feed>'
-             else
-               '<rss><channel><item><link>https://codepen.io/example/pen/abc</link></item></channel></rss>'
-             end
-      response.define_singleton_method(:body) { body }
-      response
-    end
+    request = public_research_request_stub(seen)
     Master::Io::SsrfGuard.stub(:request, request) do
       @tools.prime_research("RAILS")
       @tools.prime_research("RAILS")
@@ -138,6 +126,22 @@ class TestToolGates < Minitest::Test
       end
       assert_equal 3, seen.size
       assert_empty @ledger.writes
+    end
+  end
+
+  def public_research_request_stub(seen)
+    lambda do |uri, _outgoing, **_options|
+      seen << uri
+      response = Net::HTTPOK.new("1.1", "200", "fixture")
+      body = if uri.host == "api.github.com"
+               JSON.generate(incomplete_results: false, items: [{ html_url: "https://github.com/example/repo" }])
+             elsif uri.host == "export.arxiv.org"
+               '<feed><entry><id>https://arxiv.org/abs/2601.00001</id></entry></feed>'
+             else
+               '<rss><channel><item><link>https://codepen.io/example/pen/abc</link></item></channel></rss>'
+             end
+      response.define_singleton_method(:body) { body }
+      response
     end
   end
 

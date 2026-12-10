@@ -146,16 +146,7 @@ class TestPerception < Minitest::Test
   def test_rails_home_images_are_fresh_observations_not_release_evidence
     scope = rails_fixture
     fixture = method(:png)
-    @runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
-      next ["", 0] if argv == Master::Verification::RAILS_ASSET_BUILD
-
-      raise "unexpected command" unless argv.last == "test/system/public_navigation_test.rb" && cwd.end_with?("/RAILS/brgen")
-      dir = argv.find { |arg| arg.start_with?("MASTER_REVIEW_DIR=") }.split("=", 2).last
-      Master::Perception::VIEWPORTS.each do |width, height|
-        File.binwrite(File.join(dir, "home-#{width}.png"), fixture.call(width, height))
-      end
-      ["", 0]
-    end
+    stub_home_page_captures(fixture)
     view = perception
     result = view.review_pages([scope])
     home = result.fetch("RAILS/brgen:home")
@@ -176,6 +167,19 @@ class TestPerception < Minitest::Test
     assert_equal [1280, 800], Master::Perception.send(:new, root: @dir, ledger: @ledger,
                                                       browser: "/fixture/browser", model: @model,
                                                       runner: @runner, log: quiet_log).send(:photograph_dimensions, File.binread(artifact))
+  end
+
+  def stub_home_page_captures(fixture)
+    @runner.define_singleton_method(:capture) do |argv, cwd:, timeout:|
+      next ["", 0] if argv == Master::Verification::RAILS_ASSET_BUILD
+
+      raise "unexpected command" unless argv.last == "test/system/public_navigation_test.rb" && cwd.end_with?("/RAILS/brgen")
+      dir = argv.find { |arg| arg.start_with?("MASTER_REVIEW_DIR=") }.split("=", 2).last
+      Master::Perception::VIEWPORTS.each do |width, height|
+        File.binwrite(File.join(dir, "home-#{width}.png"), fixture.call(width, height))
+      end
+      ["", 0]
+    end
   end
 
   def test_rails_home_defect_remains_actionable_without_full_route_coverage

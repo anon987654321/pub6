@@ -55,30 +55,46 @@ class TestRepairJournal < Minitest::Test
       tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
       expected = { "a.rb" => Digest::SHA256.file(@path).hexdigest,
                    "caller.rb" => Digest::SHA256.file(caller).hexdigest }
-      tools.with_write_scope(%w[a.rb caller.rb], expected_digests: expected) do
-        tools.call("read", "path" => "a.rb")
-        assert_match(/removed a.rb/, tools.call("remove", "path" => "a.rb", "reason" => "fixture redundancy"))
-      end
+      remove_fixture_dependency_within_scope(tools, expected)
       refute File.exist?(@path)
       assert_nil expected.fetch("a.rb")
       removal = ledger.latest_writes.last
-      runner = Master::Fix.new(root: @root, tools: tools, ledger: ledger, journal: j, log: quiet_log)
-      runner.instance_variable_set(:@expected_digests, expected)
-      runner.instance_variable_set(:@foreign_paths, Set.new)
-      measured = Master::Scan.new(%w[a.rb caller.rb], root: @root, removed: ledger.removed_paths).run.measure
-      assert_equal [["caller.rb", "a.rb"]], measured.fetch(:architecture).fetch(:missing_local_dependencies)
-      assert runner.send(:recover_removed_dependencies, measured)
-      assert_equal "x = 1\n", File.read(@path)
-      assert_equal 0o755, File.stat(@path).mode & 0o777
-      assert_equal Digest::SHA256.file(@path).hexdigest, expected.fetch("a.rb")
-      assert_empty ledger.removed_paths
-      event = ledger.receipts.last
-      assert_equal "blocker_recovery", event.tool
-      assert_equal removal.id, event.subject
-      tools.with_write_scope(["a.rb"], expected_digests: expected) do
-        assert_match(/already reversed/, tools.call("remove", "path" => "a.rb", "reason" => "repeat removal"))
-      end
+      measure_and_recover_removed_dependency(j, ledger, tools, expected)
+      assert_dependency_restored_with_evidence(ledger, removal, expected)
+      assert_repeat_removal_refused(tools, expected)
       done
+    end
+  end
+
+  def remove_fixture_dependency_within_scope(tools, expected)
+    tools.with_write_scope(%w[a.rb caller.rb], expected_digests: expected) do
+      tools.call("read", "path" => "a.rb")
+      assert_match(/removed a.rb/, tools.call("remove", "path" => "a.rb", "reason" => "fixture redundancy"))
+    end
+  end
+
+  def measure_and_recover_removed_dependency(j, ledger, tools, expected)
+    runner = Master::Fix.new(root: @root, tools: tools, ledger: ledger, journal: j, log: quiet_log)
+    runner.instance_variable_set(:@expected_digests, expected)
+    runner.instance_variable_set(:@foreign_paths, Set.new)
+    measured = Master::Scan.new(%w[a.rb caller.rb], root: @root, removed: ledger.removed_paths).run.measure
+    assert_equal [["caller.rb", "a.rb"]], measured.fetch(:architecture).fetch(:missing_local_dependencies)
+    assert runner.send(:recover_removed_dependencies, measured)
+  end
+
+  def assert_dependency_restored_with_evidence(ledger, removal, expected)
+    assert_equal "x = 1\n", File.read(@path)
+    assert_equal 0o755, File.stat(@path).mode & 0o777
+    assert_equal Digest::SHA256.file(@path).hexdigest, expected.fetch("a.rb")
+    assert_empty ledger.removed_paths
+    event = ledger.receipts.last
+    assert_equal "blocker_recovery", event.tool
+    assert_equal removal.id, event.subject
+  end
+
+  def assert_repeat_removal_refused(tools, expected)
+    tools.with_write_scope(["a.rb"], expected_digests: expected) do
+      assert_match(/already reversed/, tools.call("remove", "path" => "a.rb", "reason" => "repeat removal"))
     end
   end
 

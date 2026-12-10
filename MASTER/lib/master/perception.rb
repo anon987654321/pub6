@@ -44,6 +44,31 @@ module Master
       return nil if ProductionHost.detected?(env: env)
       return nil unless photos_only || env["MASTER_BROWSER_ISOLATED"] == "1"
 
+      obscura = resolve_obscura(env, photos_only, discover, council_io)
+      engine = env.fetch("MASTER_RENDER_ENGINE", default_engine(env, obscura))
+      return nil unless %w[obscura chromium].include?(engine)
+
+      browser = engine == "obscura" ? obscura : env["MASTER_CHROME_BIN"]
+      spec = env["MASTER_VISION_MODEL"]
+      external = env["MASTER_ALLOW_EXTERNAL_REVIEW"] == "1"
+      if !photos_only && (browser.to_s.empty? || !browser.start_with?("/") || !File.file?(browser) || !File.executable?(browser))
+        log.out("view", "renderer unavailable; perceptual acceptance remains gated")
+        return nil
+      end
+      model = vision_model(env, spec, external, ledger: ledger, council_io: council_io, discover: discover)
+      return nil unless model && (external || model.local_repair?(env))
+
+      reviewers = council&.values
+      reviewers = nil unless reviewers&.size == 3 && reviewers.map(&:label).uniq.size == 3 &&
+                             (external || reviewers.all? { |reviewer| reviewer.local_repair?(env) })
+      new(root: root, ledger: ledger, browser: browser, model: model, log: log, reviewers: reviewers, engine: engine, council_io: council_io)
+    rescue Provider::Error => e
+      log.out("view", e.message)
+      nil
+    end
+
+    def self.resolve_obscura(env, photos_only, discover, council_io)
+      obscura = nil
       unless photos_only
         engines = BrowserEngines.new(env: env, io: council_io || $stdout)
         obscura = engines.resolve("obscura")
@@ -53,41 +78,21 @@ module Master
           obscura = engines.resolve("obscura")
         end
       end
-      engine = env.fetch("MASTER_RENDER_ENGINE", default_engine(env, obscura))
-      return nil unless %w[obscura chromium].include?(engine)
+      obscura
+    end
 
-      browser = engine == "obscura" ? obscura : env["MASTER_CHROME_BIN"]
-      spec = env["MASTER_VISION_MODEL"]
-      unless photos_only
-        if browser.to_s.empty? || !browser.start_with?("/") || !File.file?(browser) || !File.executable?(browser)
-          log.out("view", "renderer unavailable; perceptual acceptance remains gated")
-          return nil
-        end
-      end
-
-      external = env["MASTER_ALLOW_EXTERNAL_REVIEW"] == "1"
+    def self.vision_model(env, spec, external, ledger:, council_io:, discover:)
       if spec.to_s.strip.empty?
         return nil unless discover
 
         require_relative "model_probe"
         probe_env = env.to_h.merge("MASTER_MODEL_TIMEOUT" => [Provider.model_timeout(env), 60].min.to_s)
         observed = ModelProbe.new(env: probe_env, io: council_io || $stdout).select_vision(ledger)
-        model = Provider.from_env(env.to_h.merge("MASTER_MODEL" => observed.label), local_only: true) if observed
-      else
-        model = Provider.from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: !external)
-      end
-      unless model && (external || model.local_repair?(env))
-        log.out("view", "vision model unavailable; perceptual acceptance remains gated")
+        return Provider.from_env(env.to_h.merge("MASTER_MODEL" => observed.label), local_only: true) if observed
+
         return nil
       end
-
-      reviewers = council&.values
-      reviewers = nil unless reviewers&.size == 3 && reviewers.map(&:label).uniq.size == 3 &&
-                             (external || reviewers.all? { |reviewer| reviewer.local_repair?(env) })
-      new(root: root, ledger: ledger, browser: browser, model: model, log: log, reviewers: reviewers, engine: engine, council_io: council_io)
-    rescue Provider::Error => e
-      log.out("view", e.message)
-      nil
+      Provider.from_env(env.to_h.merge("MASTER_MODEL" => spec), local_only: !external)
     end
 
     # Preserve the established acceptance lane when both engines are present.
