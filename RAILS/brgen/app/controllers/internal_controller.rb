@@ -2,25 +2,11 @@
 
 # Read-only status + reverse-publish for MASTER / local services on the VPS.
 class InternalController < ApplicationController
-  include Shared::InternalTokenAuth
-  include Shared::BuildInfoHelper
-
-  # What this process is running. The deploy stamp proves what a deploy
-  # wrote; this says what the serving process booted — the pair an operator
-  # compares when a health check and the last deploy disagree.
-  def version
-    render json: {
-      app: "brgen",
-      revision: app_revision,
-      generated_at: Time.now.utc.iso8601,
-    }
-  end
+  include Shared::InternalStatus
 
   def status
-    render json: {
-      app: "brgen",
+    render json: internal_status_metadata.merge(
       city: Current.try(:city),
-      generated_at: Time.now.utc.iso8601,
       marketplace_listings: Marketplace::Listing.count,
       takeaway_open_orders: Takeaway::Order.active.count,
       playlist_tracks: Playlist::Track.count,
@@ -29,7 +15,7 @@ class InternalController < ApplicationController
       dating_profiles: Dating::Profile.count,
       dilla_engine: Shared::DillaProcessor.available?,
       master_client: Contracts::MasterClient.configured?,
-    }
+    )
   end
 
   # MASTER tools → brgen: publish a rendered MP3 into a playlist.
@@ -68,6 +54,8 @@ class InternalController < ApplicationController
 
   private
 
+  def internal_app_name = "brgen"
+
   def resolve_publish_playlist(user)
     return unless params[:playlist_id].present?
 
@@ -89,6 +77,6 @@ class InternalController < ApplicationController
         User.find_by(email_address: params[:user_email].to_s.downcase.strip)
       end
 
-    user if user&.deleted_at.nil? && user.deletion_scheduled_at.nil?
+    user if user && user.deleted_at.nil? && user.deletion_scheduled_at.nil?
   end
 end

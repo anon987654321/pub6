@@ -33,6 +33,14 @@ class InternalVersionTest < ActionDispatch::IntegrationTest
     assert_predicate body.fetch("revision"), :present?
   end
 
+  def test_dilla_publish_rejects_an_unknown_user_without_creating_a_track
+    assert_no_difference -> { Playlist::Track.count } do
+      post internal_dilla_publish_path, params: { user_id: -1 }, headers: { "X-Internal-Token" => TOKEN }
+    end
+    assert_response :unprocessable_entity
+    assert_equal "user not found", JSON.parse(response.body).fetch("error")
+  end
+
   def test_version_refuses_a_caller_without_a_token
     get internal_version_path
 

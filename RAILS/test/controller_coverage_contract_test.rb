@@ -104,12 +104,15 @@ class ControllerCoverageContractTest < Minitest::Test
   # the same token as /internal/status. Pinned for every app that carries
   # InternalController: master reports its build through /health instead.
   def test_internal_version_endpoint_exists_on_every_token_auth_app
+    shared = File.read(File.join(ROOT, "__shared/app/controllers/concerns/shared/internal_status.rb"))
+    assert_actions shared, "version"
+    assert_includes shared, "Shared::InternalTokenAuth"
+    assert_includes shared, "Shared::BuildInfoHelper"
     %w[brgen amber bsdports].each do |app|
       internal = read_app(app, "app/controllers/internal_controller.rb")
       routes = read_app(app, "config/routes.rb")
-      assert_actions internal, "version"
-      assert_includes internal, "Shared::InternalTokenAuth", "#{app} InternalController lost token auth"
-      assert_includes internal, "Shared::BuildInfoHelper", "#{app} InternalController does not resolve its revision"
+      assert_includes internal, "Shared::InternalStatus", "#{app} lost the shared authenticated endpoint"
+      assert_includes internal, "def internal_app_name = \"#{app}\""
       assert_includes routes, "internal/version"
     end
   end
