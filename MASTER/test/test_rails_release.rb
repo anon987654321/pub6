@@ -23,7 +23,10 @@ class TestRailsRelease < Minitest::Test
 
     def call(*argv, env: {}, chdir: nil)
       @calls << argv
-      script = argv.last.to_s
+      # The script a pattern answers is the whole command line: single-string
+      # ssh scripts pass through unchanged, and commands spread across argv
+      # (the git helper) still match on their full form, not their last flag.
+      script = argv.map(&:to_s).join(" ")
       _, answer = @answers.find { |pattern, _| script.match?(pattern) }
       return ["", true] if answer.nil?
       return answer unless answer.first.is_a?(Array)
