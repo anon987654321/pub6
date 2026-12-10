@@ -2,6 +2,7 @@
 
 require_relative "helper"
 require "zlib"
+require "stringio"
 
 class TestVisualCandidates < Minitest::Test
   include TestHelpers
@@ -55,9 +56,9 @@ class TestVisualCandidates < Minitest::Test
     end
   end
 
-  def view(reviewers: @reviewers, editor: @editor)
+  def view(reviewers: @reviewers, editor: @editor, council_io: nil)
     Master::Perception.new(root: @dir, ledger: @ledger, browser: "/fixture/browser",
-      model: editor, runner: @runner, log: quiet_log, reviewers: reviewers)
+      model: editor, runner: @runner, log: quiet_log, reviewers: reviewers, council_io: council_io)
   end
 
   def compare(alternatives = @alternatives, scope: [PAGE], **options)
@@ -65,7 +66,9 @@ class TestVisualCandidates < Minitest::Test
   end
 
   def test_control_and_all_alternatives_are_rendered_before_selection
-    result = compare
+    output = StringIO.new
+    result = compare(council_io: output)
+    assert_candidate_dialogue(output)
     assert_equal "INCONCLUSIVE", result.fetch(:status)
     assert_equal ["c2"], result.fetch(:shortlist)
     assert_equal "c2", result.fetch(:selected).fetch("selected")
@@ -83,6 +86,14 @@ class TestVisualCandidates < Minitest::Test
     assert_equal images.map { |image| Digest::SHA256.hexdigest(Base64.strict_decode64(image)) }, vote.dig("evidence", "sha256")
     assert_equal Master::Perception::VIEWPORTS * 2, vote.dig("evidence", "dimensions")
     assert_equal 4, @editor.requests.first[:history].first.fetch(:image_pngs).size
+  end
+
+  def assert_candidate_dialogue(output)
+    receipt = @ledger.receipts.last
+    recorded = JSON.parse(receipt.output)
+    displayed = JSON.parse(output.string.delete_prefix("council0: "))
+    assert_equal recorded.except("selected_edits").merge("receipt" => receipt.id), displayed
+    refute displayed.key?("selected_edits")
   end
 
   def assert_ballots(model)
