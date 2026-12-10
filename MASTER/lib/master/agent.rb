@@ -264,15 +264,7 @@ module Master
     end
 
     def emit_council(receipt, fields: nil)
-      return unless @council_io
-
-      data = JSON.parse(receipt.output)
-      data = data.slice(*fields) if fields
-      @council_io.puts("council0: #{JSON.generate(data.merge('receipt' => receipt.id))}")
-      @council_io.flush
-    rescue IOError, SystemCallError
-      # The journal remains authoritative if the output consumer disconnects.
-      nil
+      Council.emit_receipt(@council_io, receipt, fields: fields)
     end
 
     def record_incomplete_council(partial, reason)
