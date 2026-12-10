@@ -22,53 +22,23 @@ class ShareDraftsController < ApplicationController
     @community = @communities.find_by(id: community_id) if community_id.present?
 
     if community_id.present? && @community.nil?
-      redirect_to share_draft_path(@share_draft),
-                  alert: t("flash.draft_failed", default: "Choose a community in this city.")
-      return
+      return redirect_to(share_draft_path(@share_draft),
+                         alert: t("flash.draft_failed", default: "Choose a community in this city."))
     end
-
     if @community && !@community.postable_by?(Current.user)
-      redirect_to share_draft_path(@share_draft),
-                  alert: t("flash.community.members_only", default: "You cannot post in that community.")
-      return
+      return redirect_to(share_draft_path(@share_draft),
+                         alert: t("flash.community.members_only", default: "You cannot post in that community."))
     end
 
-    quota = Shared::AnonymousPost.new(request: request, user: Current.user)
-    unless quota.allowed?
-      redirect_to posts_path, alert: t("flash.anonymous_post_limit", limit: Shared::AnonymousPost::LIMIT)
-      return
-    end
-
-    title = attributes[:title].to_s.strip
-    content = attributes[:content].to_s
-    if content.present?
-      plain = ActionController::Base.helpers.strip_tags(content).squish
-      title = plain.truncate(300) if title.blank? || title.match?(/<[^>]+>/)
-    end
-    @post = Post.new(
-      title: title,
-      content: content,
-      community: @community,
-      user: Current.user,
-      city: @share_draft.city,
-      # An absent checkbox casts to nil, and posts.anonymous is NOT NULL.
-      anonymous: ActiveModel::Type::Boolean.new.cast(attributes[:anonymous]) || false,
-    )
-    image_blobs = @share_draft.images.blobs
-    @post.image.attach(image_blobs.first) if image_blobs.any?
-    @post.images.attach(image_blobs.drop(1)) if image_blobs.size > 1
-    @post.video.attach(@share_draft.video.blob) if @share_draft.video.attached?
-
+    @post = build_post(attributes)
     verdict = PostModeration.new(@post).decide
     unless verdict.approved
       key = verdict.reason == :unverified_author_spam_signals ? "flash.link_requires_verified_account" : "flash.post_blocked_by_moderation"
-      redirect_to share_draft_path(@share_draft),
-                  alert: t(key, default: "This post could not be published. Review its content and try again.")
-      return
+      return redirect_to(share_draft_path(@share_draft),
+                         alert: t(key, default: "This post could not be published. Review its content and try again."))
     end
 
     if @post.save
-      quota.record_post!
       @share_draft.destroy!
       redirect_to @post, notice: t("flash.posted")
     else
@@ -82,6 +52,27 @@ class ShareDraftsController < ApplicationController
   end
 
   private
+
+  # The draft's text and media as a post. No guest quota applies here:
+  # require_real_user has already turned guests away.
+  def build_post(attributes)
+    title = attributes[:title].to_s.strip
+    content = attributes[:content].to_s
+    if content.present?
+      plain = ActionController::Base.helpers.strip_tags(content).squish
+      title = plain.truncate(300) if title.blank? || title.match?(/<[^>]+>/)
+    end
+    post = Post.new(
+      title:, content:, community: @community, user: Current.user, city: @share_draft.city,
+      # An absent checkbox casts to nil, and posts.anonymous is NOT NULL.
+      anonymous: ActiveModel::Type::Boolean.new.cast(attributes[:anonymous]) || false,
+    )
+    image_blobs = @share_draft.images.blobs
+    post.image.attach(image_blobs.first) if image_blobs.any?
+    post.images.attach(image_blobs.drop(1)) if image_blobs.size > 1
+    post.video.attach(@share_draft.video.blob) if @share_draft.video.attached?
+    post
+  end
 
   def set_share_draft
     city = Current.city_record

@@ -28,37 +28,14 @@ class SearchController < ApplicationController
     @results = {}
     return if @query.blank?
 
-    @results[:people] = people_results
-    @results[:posts] = apply_live_search(Post.kept.visible_to(Current.user), columns: %w[title content], vertical: "feed")
-    # The two core social verticals beside the feed. The same scopes their own
-    # index pages list: what has not finished yet, and no private community the
-    # reader is outside. Not .popular: its GROUP BY makes a count a hash.
-    @results[:events] = apply_live_search(Event.upcoming, columns: %w[title description venue_name], vertical: "events")
-    @results[:communities] = apply_live_search(Community.active.visible_to(Current.user), columns: %w[name description],
-                                               vertical: "communities")
-    @results[:listings] = apply_live_search(
-      Marketplace::Listing.publicly_visible.includes(:category),
-      columns: %w[title description location],
-      vertical: "marketplace"
-    )
-    @results[:channels] = apply_live_search(Tv::Channel.publicly_visible, columns: %w[name description], vertical: "tv")
-    @results[:videos] = apply_live_search(Tv::Video.publicly_visible, columns: %w[title description], vertical: "tv")
-    @results[:sets] = apply_live_search(Playlist::Set.publicly_listed, columns: %w[name description], vertical: "playlist")
-    @results[:restaurants] = apply_live_search(Takeaway::Restaurant.indexable, columns: %w[name city cuisine_type], vertical: "takeaway")
-    @results[:places] = apply_live_search(Place.all, columns: %w[name kind], vertical: "maps")
+    @results = search_results
 
     # html/turbo_stream declare themselves but render nothing here, so the
     # fallthrough below handles them. Without them respond_to knows only json,
     # and a plain browser navigation to /search?q=... raises UnknownFormat —
     # every visitor who typed a query and pressed enter got a 406.
     respond_to do |format|
-      format.json do
-        render json: {
-          query: @query,
-          suggestions: search_suggestions,
-          results: @results.transform_values { |scope| scope.limit(8).map { |record| { id: record.id, type: record.class.name, label: global_search_label(record) } } },
-        }
-      end
+      format.json { render json: search_payload }
       format.html { }
       format.turbo_stream { }
     end
@@ -80,6 +57,33 @@ class SearchController < ApplicationController
   end
 
   private
+
+  # Each vertical's matches, from the same scopes its own index page lists.
+  # Events: what has not finished yet. Communities: no private one the reader
+  # is outside. Not .popular: its GROUP BY makes a count a hash.
+  def search_results
+    {
+      people: people_results,
+      posts: apply_live_search(Post.kept.visible_to(Current.user), columns: %w[title content], vertical: "feed"),
+      events: apply_live_search(Event.upcoming, columns: %w[title description venue_name], vertical: "events"),
+      communities: apply_live_search(Community.active.visible_to(Current.user), columns: %w[name description],
+                                     vertical: "communities"),
+      listings: apply_live_search(Marketplace::Listing.publicly_visible.includes(:category),
+                                  columns: %w[title description location], vertical: "marketplace"),
+      channels: apply_live_search(Tv::Channel.publicly_visible, columns: %w[name description], vertical: "tv"),
+      videos: apply_live_search(Tv::Video.publicly_visible, columns: %w[title description], vertical: "tv"),
+      sets: apply_live_search(Playlist::Set.publicly_listed, columns: %w[name description], vertical: "playlist"),
+      restaurants: apply_live_search(Takeaway::Restaurant.indexable, columns: %w[name city cuisine_type], vertical: "takeaway"),
+      places: apply_live_search(Place.all, columns: %w[name kind], vertical: "maps"),
+    }
+  end
+
+  def search_payload
+    results = @results.transform_values do |scope|
+      scope.limit(8).map { |record| { id: record.id, type: record.class.name, label: global_search_label(record) } }
+    end
+    { query: @query, suggestions: search_suggestions, results: }
+  end
 
   # A block holds in search: neither side of one is offered to the other.
   def people_results
