@@ -39,6 +39,14 @@ export default class extends Controller {
       this.#leave()
     }
     window.addEventListener("pagehide", this.onLeave)
+    // A restored back-forward-cache page does not reconnect Stimulus.
+    this.onPageShow = event => {
+      if (!event.persisted || this.stopped) return
+
+      this.paused = document.hidden
+      this.#start()
+    }
+    window.addEventListener("pageshow", this.onPageShow)
     document.addEventListener("turbo:before-visit", this.onLeave)
 
     // Start ordinary presence immediately; waiting for a service-worker
@@ -57,6 +65,7 @@ export default class extends Controller {
     this.#stopTimer()
     document.removeEventListener("visibilitychange", this.onVisibility)
     window.removeEventListener("pagehide", this.onLeave)
+    window.removeEventListener("pageshow", this.onPageShow)
     document.removeEventListener("turbo:before-visit", this.onLeave)
     this.#leave()
   }

@@ -96,6 +96,7 @@ module Master
     def pump_guard(output_read, status_read, text, status, timeout)
       deadline = clock + timeout
       readers = [output_read, status_read]
+      drain_deadline = nil
       while readers.any? && clock < deadline
         ready = IO.select(readers, nil, nil, [deadline - clock, 0].max)
         break unless ready
@@ -114,7 +115,8 @@ module Master
         end
         # A completed leader can leave descendants holding its output open.
         if status.end_with?("\n") && readers.include?(output_read)
-          deadline = [deadline, clock + GRACE].min
+          drain_deadline ||= clock + GRACE
+          deadline = [deadline, drain_deadline].min
         end
       end
       readers.empty?

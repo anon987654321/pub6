@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "tempfile"
+
 def load_recipe_file(file)
   raise ArgumentError, "recipe file not found: #{file}" unless file && File.file?(file)
 
@@ -84,16 +86,34 @@ end
 # "postpro". replicate grades in place and hands over the path whose .json
 # already holds the prompt, model and seed; replacing that file left the graded
 # picture with a record of its grade and none of how it was made. A sidecar
-# postpro wrote itself, or one that does not parse, is replaced.
+# postpro wrote itself may be replaced. An unreadable receipt is evidence,
+# not permission to discard the original provenance.
 def write_sidecar(output_path, data)
   path = "#{output_path}.json"
-  existing = File.file?(path) ? JSON.parse(File.read(path)) : nil
-  foreign = existing.is_a?(Hash) && !existing["schema"].to_s.start_with?("postpro.")
-  File.write(path, JSON.pretty_generate(foreign ? existing.merge("postpro" => data) : data) + "\n")
+  existing = read_grade_sidecar(path)
+  foreign = existing && !existing["schema"].to_s.start_with?("postpro.")
+  bytes = JSON.pretty_generate(foreign ? existing.merge("postpro" => data) : data) + "\n"
+  Tempfile.create([".postpro-", ".json"], File.dirname(path), mode: 0o600) do |file|
+    file.write(bytes)
+    file.flush
+    file.fsync
+    file.close
+    File.rename(file.path, path)
+  end
   data
-rescue JSON::ParserError
-  File.write(path, JSON.pretty_generate(data) + "\n")
-  data
+end
+
+def read_grade_sidecar(path)
+  return unless File.exist?(path) || File.symlink?(path)
+
+  File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+    raise ArgumentError, "unsafe grade sidecar: #{path}" unless file.stat.file? && file.stat.nlink == 1
+
+    record = JSON.parse(file.read)
+    raise ArgumentError, "grade sidecar must be an object: #{path}" unless record.is_a?(Hash)
+
+    record
+  end
 end
 
 # Which grade made a frame, as the hash of the code that graded it.
