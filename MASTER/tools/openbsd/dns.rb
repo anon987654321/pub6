@@ -185,7 +185,11 @@ module StaticDns
           ns = query.call(endpoint, domain, "NS")
           errors = []
           insecure = unsigned.include?(domain) && ds["Status"] == 0 && [true, false].include?(ds["AD"]) && records(ds, 43).empty?
-          errors << "SOA unavailable or unauthenticated" unless soa["Status"] == 0 && (insecure || soa["AD"] == true) && records(soa, 6).one?
+          if soa["Status"] != 0 || !records(soa, 6).one?
+            errors << "SOA unavailable"
+          elsif !insecure && soa["AD"] != true
+            errors << "SOA not authenticated"
+          end
           unless insecure || (ds["Status"] == 0 && ds["AD"] == true && records(ds, 43).any?)
             observed = records(ds, 43)
             errors << "parent DS not authenticated (status=#{ds['Status'].inspect}, AD=#{ds['AD'].inspect}, DS=#{observed.empty? ? 'none' : observed.join('; ')})"
