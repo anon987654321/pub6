@@ -2080,7 +2080,16 @@ module Deploy
       raise Failure, "#{domain}: runtime SOA did not advance" unless delta.between?(1, (1 << 31) - 1)
 
       if @soa_contact_repair == path
-        verify_soa_contact_primary!(domain, serial, @soa_contact_keys, contact: "hostmaster.brgen.no.")
+        # NSD reload acknowledgement means queued, not already served.
+        deadline = @clock.call + 30
+        begin
+          verify_soa_contact_primary!(domain, serial, @soa_contact_keys, contact: "hostmaster.brgen.no.")
+        rescue Failure, IOError, SystemCallError, SocketError, Timeout::Error => error
+          raise Failure, "#{domain}: SOA contact activation unconfirmed: #{error.message}" if @clock.call >= deadline
+
+          @sleep.call(2)
+          retry
+        end
         StaticDns.parent_ds_compatible!(domain, @soa_contact_keys, preserve_existing: ->(name) { name == domain })
         log "dns0: #{domain} SOA #{serial}; contact corrected, primary keys retained; public admission pending"
         return
