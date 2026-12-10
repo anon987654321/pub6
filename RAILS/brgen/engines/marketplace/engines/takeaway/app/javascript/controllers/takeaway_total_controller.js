@@ -31,7 +31,13 @@ export default class extends Controller {
       const draft = JSON.parse(sessionStorage.getItem(this.basketKeyValue) || "null")
       const quantities = draft && draft.expiresAt > Date.now() ? draft.quantities : {}
       this.quantityTargets.forEach(input => {
-        input.value = this.quantity(quantities?.[input.id])
+        const count = this.quantity(quantities?.[input.id])
+        if (input.max && count > Number(input.max)) {
+          input.value = 0
+          if (this.hasChangedTarget) this.changedTarget.hidden = false
+        } else {
+          input.value = count
+        }
       })
       if (this.hasChangedTarget && Object.keys(quantities || {}).some(id =>
         !this.quantityTargets.some(input => input.id === id))) this.changedTarget.hidden = false
