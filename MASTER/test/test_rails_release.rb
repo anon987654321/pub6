@@ -82,13 +82,22 @@ class TestRailsRelease < Minitest::Test
   end
 
   def test_unattended_retry_does_not_restart_an_already_healthy_revision
-    fake = host(/cat .*\/app\/REVISION/ => ["#{"a" * 40}\n", true])
+    # The default /REVISION/ answer ("") must be replaced, not shadowed:
+    # FakeHost answers by the first matching pattern, so a narrower /cat/
+    # override appended after it would never be read and the retry would
+    # fall through into a full release instead of the no-restart short path.
+    fake = host(/REVISION/ => ["#{"a" * 40}\n", true])
     subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new, reuse: true)
     subject.define_singleton_method(:pinned_revision) { "a" * 40 }
     subject.define_singleton_method(:installed_healthy?) { true }
-    subject.define_singleton_method(:build) { flunk "already healthy revision must not build" }
+    # A block given to define_singleton_method runs with the release object
+    # as self, so flunk is not reachable from inside it; record the call and
+    # hold the failure here in the test, where it belongs.
+    built = false
+    subject.define_singleton_method(:build) { built = true }
 
     assert_equal "a" * 40, subject.run
+    refute built, "already healthy revision must not build"
     refute fake.scripts.any? { |script| script.include?("rcctl restart") || script.include?("tar -xzf") }
     assert_includes fake.scripts.last, "rmdir"
   end
