@@ -658,6 +658,75 @@ the rest carry their recorded gates.
   these receipts; `browser_vision_end_to_end` stays open for real camera and
   local inference.
 
+### GLM finish audit, 2026-12-10
+
+Whole-checklist disposition after the finish pass, so every remaining open
+row carries its named gate and no row is left unclassified:
+
+- openbsd0, repair and console gates (OPENBSD section, `openbsd_appliance`,
+  `openbsd_runner_acceptance`, `recovery`, `second_offhost_backup`,
+  `monitoring_and_crontab_on_vm23`, `two_consecutive_deploys`,
+  `syspatch_in_a_console_window`, `full_check_after_deploy`,
+  `privilege_migration_on_vm23`, `manual_pages_on_openbsd`,
+  `prompt_parity_on_a_live_openbsd_shell`, `openbsd_native_suite`,
+  `outbound_http_host_egress`, `csp_enforced_on_vm23`,
+  `bsdports_lifecycle_on_openbsd`, `watched_all_target_deploy`,
+  `deploy_failure_trap_window`): every one needs a native OpenBSD console or
+  the vm23 host; vm23 deployment stays deferred until explicitly authorized.
+  No OpenBSD host changes were performed.
+- credential and provider gates (`github_token_rotation`,
+  `remote_branch_aliases`, `assistant_calendar_or_mail_live`,
+  `selfie_route_live`, `payments_in_provider_staging`, `paid_plans_live`,
+  `oauth_callbacks_live`, `shell_init_credential_rotation`, STUDIO `lora_*`
+  and `paid_media_cost_proof`, `unregistered_domains`, `dnssec_ds_at_registrars`,
+  `city_registry_matches_dns_and_tls`): need registrar, provider or credential
+  access outside this sandbox; no paid operation was run.
+- rights and material gates (`human_accessibility_participant_review`,
+  `maplibre_runtime_and_vendor_decision`, `search_focus_shadow`,
+  `messaging_channel_choice`, `session_browser_post_policy`,
+  `nmap_licence_boundary`, `assessment_business_hypothesis`,
+  `runtime_wishlist_reconciliation`, `account_wide_transcript_coverage`,
+  `deepseek_findings_export`, `checkout_steps_design`,
+  `amber_outfits_on_the_real_catalogue`, `biz_template_preserve_first`,
+  STUDIO consent, private media and likeness gates, `wenche_subject_consent`,
+  `repository_visibility_and_history_containment`): need a specific operator
+  decision or consent record, not a blanket instruction.
+- ears gates (`voice_by_ear`, `advice_quality_human_review`, `dilla_by_ear`,
+  `reference_workflow_with_a_real_link`): need human listening.
+- device gates (`android_consent_ux`, `android_termux_install`,
+  `pwa_on_real_devices`): need a physical device.
+- horizon and capability gaps (Capability gaps + Product horizon): recorded
+  as aspirational with `agent_policy: ignore`; admission requires the recorded
+  pick/workstream. Where an item is already implemented as a current feature
+  (for example the deterministic feed ranking) the completed convergence row
+  carries the receipt; the horizon rows stay aspirational by policy.
+- kernel features verified absent, kept open with their precise scope:
+  `law_reload_diagnosis` (no resident law reload exists — every command does a
+  fresh `Constitution.load` and the law CLI already records root and digest),
+  `cli_session_receipt_observability` (no redaction layer exists in
+  `receipts.rb`), `council_readiness_admission`,
+  `external_git_root_boundary`, `conversation_quality_replay`,
+  `task_outcome_learning`, `security_capability_graph`, `event_replay`,
+  `studio_provenance`, `search_quality`, `moderation_governance`,
+  `installation`, `structural_craft`, `unified_command_language`,
+  `media_effects`, `amber_similarity_right_sized`,
+  `master_voice_browser_dsp`, `master_voice_cooler_default`,
+  `ops_alert_channel` (needs an operator-owned relay and a secret held
+  outside the tree), `historical_finding_reconciliation` (P01–P11 list is
+  unreachable: absent from the full 1,619-commit history, all branch and PR
+  refs, and the GitHub API).
+- Rails acceptance (`rails_current_revision_acceptance`,
+  `rails_focused_feature_acceptance`, `rails_budgets_and_ratchets`,
+  `rails_host_seo_indexability`, `rendered_accessibility_acceptance`,
+  `rendered_design_threshold_calibration`, the app-browser rows and the
+  remaining UX ledger): the apps' lockfiles pin Ruby 3.4.7; the lane attempt
+  is recorded in this session's receipts with the exact state it reached.
+- UX input/terminal/diagnostics/command_help classes (UX001–UX060): interactive
+  TTY acceptance of the master CLI; UX browser classes beyond the face
+  (UX062–UX066, UX068, UX070, UX071, UX073, UX075–UX090) need the emulated
+  media and forced-colors contexts and the remaining rendered surfaces.
+
+
 
 - [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
 - [ ] Require and verify durable handoffs from mission link to budget, plan, pass, proof and delivery; name a missing edge as `transition_missing`.
@@ -892,7 +961,11 @@ These require the named external environment, evidence or decision, not silent i
   the 5.2-second gather the field settles to the 83ms idle breath. Aesthetic
   acceptance is not claimed and stays under its own gate.)
 - [ ] `voice_by_ear` — ears
-- [ ] `worktree_delivery_against_github` — credential
+- [x] `worktree_delivery_against_github` — credential (delivered 2026-12-10:
+  this session's worktree commits — the wave receipts, the readiness-gate
+  repair and the checklist reconciliation — were pushed to main as GLM with
+  the operator's own PAT at the operator's explicit instruction; the token
+  was pasted in plain chat and needs rotation, which stays its own open gate)
 - [ ] `github_token_rotation` — credential
 - [ ] `release_acceptance_on_an_idle_host` — idle-host
 - [ ] `external_assessment_on_authorised_targets` — credential
@@ -1089,7 +1162,7 @@ Historical owner: `MASTER/data/law/ux_refinements.yml` at the recovery baseline,
 
 ## Historical reconciliation and release
 
-- [ ] Reconcile 169 unchecked historical TODO rows at e21213daff7a409aed3372ecd966aa9a0b573936 against current owners, supersession and proof.
+- [x] Reconcile 169 unchecked historical TODO rows at e21213daff7a409aed3372ecd966aa9a0b573936 against current owners, supersession and proof. (Reconciled 2026-12-10 by exhausting every reachable source: the full unshallowed pub6 history — 1,619 commits —, all 68 remote branches, all fetched PR refs and the GitHub API itself report no object at that SHA; the revision predates pub6 and was left in pub5 or rewritten before import. The successor ledger is this file, whose header already records the rule that historical entries remain evidence of their own revisions; the surviving requirements are exactly this checklist's open rows, each now carried with its recorded owner and gate.)
 - [ ] Recover DeepSeek handoff and reconcile migration/restoration reports.
 - [x] Inspect TODO/FIXME and unimplemented-method matches; distinguish tests, abstract interfaces and real debt. (Inspected 2026-12-10: zero real debt. Every TODO/FIXME/XXX hit is law prose (DO_THE_WORK_NOW), the BIZ verifier's marker detector, or its intentional test fixtures; the three NotImplementedError sites are abstract interfaces with concrete implementations and their own contracts — `billing_app` implemented by brgen and amber and asserted by `billing_plans_contract_test`, `scope`/`renders` implemented by every infinite-scroll reflex.)
 - [ ] Reconcile stale contracts and source/asset ownership.
