@@ -92,6 +92,16 @@ class WearLogTest < ActiveSupport::TestCase
     assert_equal "active", @item.lifecycle_state, "wearing something does not take it out of the archive"
   end
 
+  test "logging an older wear preserves the latest wear date and counts both events" do
+    today = Date.current
+    @item.wear!(worn_on: today)
+    @item.wear!(worn_on: today - 40)
+
+    assert_equal today, @item.reload.last_worn_on
+    assert_equal 2, @item.times_worn
+    assert_equal [today - 40, today], WearLog.where(item: @item).order(:worn_on).pluck(:worn_on)
+  end
+
   test "a wear can name the outfit it was part of" do
     outfit = Outfit.create!(user: @user, name: "Rain day")
     @item.wear!(outfit:)
