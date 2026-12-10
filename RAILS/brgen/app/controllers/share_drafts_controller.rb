@@ -19,7 +19,7 @@ class ShareDraftsController < ApplicationController
   # must roll back the post and its attachment records, not leave a replayable
   # draft alongside an already published post.
   def publish
-    ShareDraft.transaction do
+    ShareDraft.transaction(requires_new: true) do
       set_share_draft(lock: true)
       publish_locked
     end
