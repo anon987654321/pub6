@@ -25,24 +25,32 @@ class GroupMembersController < ApplicationController
       redirect_to conversation_path(@group), alert: t("flash.user_not_found")
       return
     end
-    if @group.participants.count >= Conversation::MAX_GROUP_PARTICIPANTS
-      redirect_to conversation_path(@group), alert: t("flash.group_full")
-      return
-    end
+    @group.with_lock do
+      return head :not_found unless @group.conversation_participants.exists?(user_id: Current.user.id)
 
-    @group.join!(user)
+      unless @group.conversation_participants.exists?(user_id: user.id)
+        if @group.conversation_participants.count >= Conversation::MAX_GROUP_PARTICIPANTS
+          return redirect_to conversation_path(@group), alert: t("flash.group_full")
+        end
+
+        @group.join!(user)
+      end
+    end
     redirect_to conversation_path(@group), notice: t("flash.group_member_added")
   end
 
   def destroy
-    participant = @group.conversation_participants.find_by!(user_id: params[:id])
-    # Leaving is always yours to do; removing someone else is an op's.
-    unless participant.user_id == Current.user.id || @group.admin?(Current.user)
-      return head :forbidden
-    end
+    participant = @group.with_lock do
+      return head :not_found unless @group.conversation_participants.exists?(user_id: Current.user.id)
 
-    participant.destroy
-    @group.promote_longest_standing!
+      member = @group.conversation_participants.find_by!(user_id: params[:id])
+      # Leaving is always yours to do; removing someone else is an op's.
+      return head :forbidden unless member.user_id == Current.user.id || @group.admin?(Current.user)
+
+      member.destroy!
+      @group.promote_longest_standing!
+      member
+    end
     if participant.user_id == Current.user.id
       redirect_to conversations_path, notice: t("flash.group_left")
     else
