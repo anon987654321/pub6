@@ -586,7 +586,7 @@ module Master
     end
 
     def turn_payload(result, speech_language)
-      payload = { status: result.status, reason: result.reason, reply: result.reply, output: @output.string }
+      payload = { status: result.status, reason: result.reason, reply: result.reply, output: @output.string, lane: @cli.lane }
       if speech_language && result.reply.to_s.bytesize <= Voice::MAX_SPEECH_BYTES
         spoken = Voice.spoken(result.reply, language: speech_language)
         payload[:spoken] = spoken if spoken.bytesize <= Voice::MAX_SPEECH_BYTES

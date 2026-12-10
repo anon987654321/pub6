@@ -114,8 +114,8 @@ class TestTerminalBoot < Minitest::Test
   def test_compact_boot_does_not_discover_before_input_and_discloses_public_lane
     @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { flunk "premature discovery" })
     assert_equal 0, launch(env: { "MASTER_COMPACT" => "1" }, input: "/help\n/quit\n")
-    assert_includes @output.string, "master> "
-    assert_includes @output.string, "public text; route discovery on first request"
+    assert_includes @output.string, "\npublic % "
+    assert_includes @output.string, "route0: public text; discovery on first request"
     refute_includes @output.string, "pub6/MASTER main"
   end
 
@@ -125,7 +125,7 @@ class TestTerminalBoot < Minitest::Test
         assert_equal 0, launch(input: "Review local work\n/quit\n")
       end
     end
-    assert_includes @output.string, "no free route"
+    assert_includes @output.string, %("model route" at master0 not configured)
     assert_includes @output.string, "MASTER_AUTO_INSTALL_MODELS=1"
   end
 
@@ -159,14 +159,10 @@ class TestTerminalBoot < Minitest::Test
       Master::LocalRuntime.stub(:new, runtime) { assert_equal 0, launch(env: LOCAL) }
     end
     assert_equal 1, model.requests.size
-    assert_match(/\AMASTER \d+\.\d+\.\d+ #\h+: /, @output.string)
-    assert_includes @output.string, "ruby0 at master0:"
-    assert_includes @output.string, "model0 at master0: scripted:test"
-    assert_includes @output.string, "root on pub6 ("
-    assert_includes @output.string, "mic0 at master0: off"
-    assert_includes @output.string, "pub6/MASTER main [test] $ "
+    assert_attachment_boot
     assert_includes @output.string, "Hello."
     assert_operator @output.string.index("root on pub6"), :<, @output.string.index("pub6/MASTER main")
+    refute_includes @output.string, "model0 at"
   end
 
   def test_opted_in_public_gateway_defers_local_setup_until_private_message
@@ -206,7 +202,7 @@ class TestTerminalBoot < Minitest::Test
         assert_equal 0, launch
       end
     end
-    assert_includes @output.string, "pub6/MASTER main* [test] $ "
+    assert_includes @output.string, "pub6/MASTER main* remote % "
     assert_equal 1, model.requests.size
   end
 
@@ -217,7 +213,7 @@ class TestTerminalBoot < Minitest::Test
         assert_equal 0, launch(env: { "MASTER_MODEL" => "invalid:explicit" })
       end
     end
-    assert_includes @output.string, "[offline] $ "
+    assert_includes @output.string, " offline % "
   end
 
   def test_production_refuses_discovery_provision_and_inference
@@ -227,6 +223,23 @@ class TestTerminalBoot < Minitest::Test
       end
     end
     assert_includes @output.string, "inference prohibited on production"
+    assert_match(/^production0 at master0: /, @output.string)
+    assert_match(/!\S* pub6\/MASTER offline refused % /, @output.string)
+  end
+
+  def test_prompt_marks_failure_and_slow_turns_and_colours_only_real_terminals
+    cli = Master::CLI.new(root: @root, env: { "TERM" => "xterm" }, io: @output, provider: nil, voice: nil)
+    cli.define_singleton_method(:run_command) { |_| 3 }
+    cli.send(:repl_turn, "/anything")
+    assert_includes cli.send(:shell_prompt), "\e[31mrefused\e[0m \e[31m%\e[0m "
+    cli.define_singleton_method(:run_command) { |_| 0 }
+    cli.send(:repl_turn, "/anything")
+    refute_includes cli.send(:shell_prompt), "refused"
+    cli.instance_variable_set(:@last_took, 3.42)
+    assert_match(/ offline took 3\.4s % \z/, cli.send(:shell_prompt))
+    plain = Master::CLI.new(root: @root, env: { "TERM" => "xterm", "NO_COLOR" => "1" }, io: @output, provider: nil, voice: nil)
+    plain.instance_variable_set(:@discovery_pending, true)
+    assert_match(/ public % \z/, plain.send(:shell_prompt))
   end
 
   def test_preparation_failure_reports_reason_and_keeps_shell_usable
@@ -237,6 +250,18 @@ class TestTerminalBoot < Minitest::Test
     end
     assert_includes @output.string, "fixture disk shortage"
     assert_includes @output.string, "usage: master"
-    assert_includes @output.string, "[offline] $ "
+    assert_includes @output.string, " offline % "
+  end
+
+  # The boot reads as a dmesg attachment tree, then the prompt names the lane.
+  def assert_attachment_boot
+    assert_match(/\AMASTER \d+\.\d+\.\d+ #\h+: /, @output.string)
+    assert_includes @output.string, "master0 at root:"
+    assert_includes @output.string, "law0 at soul0:"
+    assert_includes @output.string, "route0 at master0: scripted:test, local text"
+    assert_includes @output.string, "root on pub6 ("
+    assert_includes @output.string, %("voice" at master0 not configured)
+    assert_includes @output.string, %("microphone" at master0 not configured)
+    assert_includes @output.string, "pub6/MASTER main local % "
   end
 end

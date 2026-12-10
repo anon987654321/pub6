@@ -1155,7 +1155,7 @@ class TestFix < Minitest::Test
         booted = Master::CLI.new(io: out, root: @dir, provider: nil, env: {}, voice: nil, state_dir: state)
         booted.instance_variable_set(:@revision, revision)
         booted.send(:repair_status)
-        assert_match(/\Afix0: unfinished repair at #{head[0, 7]}, last checkpoint [^;]+; #{Regexp.escape(advice)}/, out.string)
+        assert_match(/\Arepair0: unfinished at #{head[0, 7]}, last checkpoint [^;]+; #{Regexp.escape(advice)}/, out.string)
       end
     end
   end

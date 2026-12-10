@@ -119,11 +119,12 @@ class TestWeb < Minitest::Test
     asked = []
     free = Object.new
     free.define_singleton_method(:reply) { |line| asked << line; "Hei, jeg er MASTER." }
+    free.define_singleton_method(:available?) { true }
     @app.instance_variable_get(:@cli).instance_variable_set(:@public_compute, free)
     headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
     cookie = request("POST", "/session", **headers, authorization: nil).headers.fetch("Set-Cookie").split(";").first
     body = JSON.parse(request(text: "snakker du norsk?", **headers, authorization: nil, cookie: cookie).body)
-    assert_equal ["PASS", "Hei, jeg er MASTER."], body.values_at("status", "reply")
+    assert_equal ["PASS", "Hei, jeg er MASTER.", "public"], body.values_at("status", "reply", "lane")
     assert_equal ["snakker du norsk?"], asked
   end
 

@@ -26,6 +26,7 @@
   textarea { resize: none; field-sizing: content; max-height: 24dvh; padding: 10px 0; overflow-y: auto; }
   .prompt { align-items: end; }
   .prompt label { align-self: start; padding-top: 10px; }
+  .prompt label.failed { color: #ff8a80; }
   input::placeholder, textarea::placeholder { color: #dedede; opacity: 1; }
   #command:placeholder-shown + #send { visibility: hidden; }
   input:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
@@ -90,7 +91,7 @@
   <p id="status" role="status" tabindex="-1">master0: preview; terminal not connected</p>
   <form id="terminal" autocomplete="off">
     <div id="unlock" hidden><button id="connect" type="button">Connect</button></div>
-    <div class="prompt"><label for="command">master&gt;</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="▉" autocomplete="off" spellcheck="false" enterkeyhint="enter" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>↵</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg></button></div>
+    <div class="prompt"><label for="command">%</label><textarea id="command" rows="1" aria-label="MASTER command" placeholder="▉" autocomplete="off" spellcheck="false" enterkeyhint="enter" disabled></textarea><button id="send" type="submit" aria-label="Run command" disabled>↵</button><button id="stop-turn" type="button" aria-label="Stop after current model call" hidden><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg></button></div>
   </form>
   <a id="open-master" href="/" target="_blank" rel="noopener noreferrer" hidden>Open MASTER</a>
 </footer>
@@ -103,6 +104,7 @@
 // motion. Keep one field, not a collection of independently animated faces.
 const renderer = particleRenderer(document.getElementById("face"));
 const status = document.getElementById("status");
+const promptLabel = document.querySelector('label[for="command"]');
 const motion = document.getElementById("motion");
 const mic = document.getElementById("mic");
 const cam = document.getElementById("cam");
@@ -184,6 +186,12 @@ window.addEventListener("blur", centerGaze);
 let mask = 0, maskStarted = null, maskTimer = 0, lowPower = false;
 const maskInterval = 90000;
 let microphoneBusy = false, cameraBusy = false, turnBusy = false, mediaGeneration = 0;
+// The prompt says where text goes, as bin/master's does, and marks a refusal or failure.
+function showPrompt(result) {
+  const failed = result.status === "FAIL" || result.status === "REFUSED";
+  promptLabel.textContent = [result.lane, failed && result.status.toLowerCase(), "%"].filter(Boolean).join(" ");
+  promptLabel.classList.toggle("failed", failed);
+}
 function note(message) { status.textContent = "master0: " + message; }
 function clearMaskTimer() { clearTimeout(maskTimer); maskTimer = 0; }
 function activity() { clearMaskTimer(); maskStarted = null; wakeMotion(); }
@@ -630,6 +638,7 @@ async function authenticate(focus = false) {
     transcript.hidden = !transcript.textContent;
     if (result.output) append(result.output.trimEnd(), false);
     else updateComposition();
+    showPrompt(result);
     note("Connected; read-only. Ask a question or type /help.");
     if (focus) command.focus();
   } catch (error) { if (generation === authGeneration) lockTerminal("Connection failed: " + error.message); }
@@ -688,7 +697,7 @@ terminal.addEventListener("submit", async event => {
     if (history.length > 100) history.shift();
     historyIndex = history.length; draft = "";
     updateHistoryControls();
-    append("master> " + (secret ? "[operator token]" : line));
+    append(promptLabel.textContent + " " + (secret ? "[operator token]" : line));
     if (result.output) append(result.output.trimEnd());
     if (result.reply) {
       append(result.reply);
@@ -698,6 +707,7 @@ terminal.addEventListener("submit", async event => {
       }
     }
     append(result.status + " " + result.reason);
+    showPrompt(result);
     if (result.reason !== "cancelled at model boundary; provider-side cancellation unverified") command.value = "";
     const missingSpeech = result.reply && speechLanguage && speech.enabled() && typeof result.spoken !== "string";
     note(result.reason === "cancelled at model boundary; provider-side cancellation unverified" ? result.reason :

@@ -256,33 +256,48 @@ module Master
       0
     end
 
-    def repair_status
+    # Where typed text goes: the shell prompt and the web terminal both show it.
+    def lane
+      if @provider
+        return "local" if @provider.respond_to?(:local_repair?) && @provider.local_repair?(@env)
+        return "relay" if @provider.respond_to?(:attended_repair?) && @provider.attended_repair?(@env)
+
+        return "remote"
+      end
+      @discovery_pending || @public_compute&.available? ? "public" : "offline"
+    end
+
+    def repair_status(attach: nil)
       state = RepairJournal.current(base: state_dir)
       return unless state
 
       phase = state.fetch("phase")
       head = state["head"].to_s
       at = head.empty? ? "" : " at #{head[0, 7]}"
+      review = nil
       if phase == "finished"
         detail = "last repair #{state.fetch("status")}#{at}"
       else
-        detail = "unfinished repair#{at}, last checkpoint #{phase}"
+        detail = "unfinished#{at}, last checkpoint #{phase}"
         detail += " after #{state.fetch('interrupted_phase')}" if phase == "interrupted"
         # RepairJournal#resume refuses another HEAD, and so does every new /fix.
-        detail += if @revision && !head.empty? && !head.start_with?(@revision)
-                    "; HEAD has moved, so /fix and /resume refuse until it is reviewed in #{File.join(state_dir, 'repair')}"
-                  else
-                    "; /resume continues it"
-                  end
+        if @revision && !head.empty? && !head.start_with?(@revision)
+          review = File.join(state_dir, "repair")
+          detail += "; HEAD has moved, so /fix and /resume refuse"
+        else
+          detail += "; /resume continues it"
+        end
       end
+      @io.puts "repair0#{" at #{attach}" if attach}: #{plain_terminal(detail)}"
       remaining = state.fetch("remaining_groups", [])
       unless remaining.empty?
-        detail += "; pending: #{remaining.flatten.join(', ')}"
-        detail += "; /resume continues the sequence" if phase == "finished"
+        pending = "pending: #{remaining.flatten.join(', ')}"
+        pending += "; /resume continues the sequence" if phase == "finished"
+        @io.puts "repair0: #{plain_terminal(pending)}"
       end
-      Log.out("fix", plain_terminal(detail), io: @io)
+      @io.puts "repair0: review #{plain_terminal(home_relative(review))}" if review
     rescue RepairJournal::Error, KeyError => e
-      Log.out("fix", "INCONCLUSIVE #{e.message}", io: @io)
+      Log.out("repair", "INCONCLUSIVE #{e.message}", io: @io)
     end
 
     # Browser requests share the same agent and detectors, but cannot mutate
@@ -380,7 +395,6 @@ module Master
         public_compute.discover
         if public_compute.available?
           @deferred_local = local_models?
-          Log.out("model", "free routes discovered; messages go out as public text", io: @io)
         elsif local_models?
           outcome = prepare_terminal_lead { repl_loop }
           return outcome if outcome.is_a?(Integer)
@@ -444,7 +458,11 @@ module Master
 
         Log.out("model", "#{outcome.status} #{outcome.reason}", io: @io)
       else
-        run_command(line)
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        code = run_command(line)
+        # The next prompt reports a refusal or failure, and a turn slower than two seconds.
+        @last_failure = { 1 => "fail", 3 => "refused" }[code]
+        @last_took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
       end
       :continue
     rescue Interrupt
@@ -478,7 +496,7 @@ module Master
     end
 
     def converse(line)
-      return Log.out("model", "REFUSED: inference prohibited on production", io: @io) if ProductionHost.detected?(env: @env)
+      return refused("model", "inference prohibited on production") if ProductionHost.detected?(env: @env)
       unless @provider
         return public_reply(line) if @provider_from_env && (public_compute.greeting?(line) || !local_models?)
 
@@ -486,7 +504,7 @@ module Master
       end
 
       if @provider.is_a?(Provider) && !@provider.repository_access?(@env)
-        return Log.out("model", "REFUSED: project conversation requires local inference or an authorized attended relay; use /ask for public text", io: @io)
+        return refused("model", "project conversation requires local inference or an authorized attended relay; use /ask for public text")
       end
 
       @conversation ||= new_agent
@@ -566,44 +584,71 @@ module Master
       return if compact_terminal?
 
       @io.puts "    #{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}:#{plain_terminal(@root)}"
-      @io.puts "ruby0 at master0: #{RUBY_DESCRIPTION}"
+      @io.puts "master0 at root: #{RUBY_DESCRIPTION}"
     end
 
+    # Devices attach as a kernel dmesg reads: each unit names its parent, and
+    # what is absent says "not configured" instead of vanishing.
     def boot_ready
-      if compact_terminal?
-        @io.puts "model0: #{plain_terminal(model_line)}"
-        @io.puts "voice0: #{@voice ? @voice.engine : 'off'}"
-        repair_status
-        return
+      compact = compact_terminal?
+      attach = ->(line) { @io.puts(compact ? line.sub(/ at \w+0(?=[: ])/, "") : line) }
+      unless compact
+        c = Constitution.load
+        attach.call "soul0 at master0: constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles"
+        attach.call "law0 at soul0: #{Law.all.size} detectors"
       end
+      route_lines.each { |line| attach.call(plain_terminal(line)) }
+      attach.call(@voice ? "voice0 at master0: #{plain_terminal(@voice.engine)}" : %("voice" at master0 not configured))
+      unless compact
+        mic = Voice.microphone(@env)
+        parent = @voice ? "voice0" : "master0"
+        attach.call(mic ? "mic0 at #{parent}: #{plain_terminal(mic)}" : %("microphone" at #{parent} not configured))
+      end
+      attach.call "production0 at master0: #{plain_terminal(Socket.gethostname)}; inference, repair and scans refused" if production?
+      repair_status(attach: compact ? nil : "master0")
+      return if compact
 
-      c = Constitution.load
-      @io.puts "soul0 at master0: constitution #{c.version} sha #{c.digest}, #{c.principle_names.size} principles"
-      @io.puts "law0 at master0: #{Law.all.size} detectors"
-      @io.puts "model0 at master0: #{plain_terminal(model_line)}"
-      @io.puts "voice0 at master0: #{@voice ? @voice.engine : 'off'}"
-      @io.puts "mic0 at master0: #{plain_terminal(Voice.microphone(@env) || 'off')}"
-      repair_status
       elapsed = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - @boot_started) * 1000).round
       @io.puts "root on #{plain_terminal(File.basename(@root))}#{@revision ? " (#{plain_terminal(@revision)})" : ""} boot #{elapsed}ms"
     end
 
-    def model_line
-      return @provider.label if @provider
+    def route_lines
+      return ["route0 at master0: #{@provider.label}, #{lane} text"] if @provider
 
-      routes = @public_compute&.routes.to_a.map(&:label)
-      return "#{routes.join(', ')} (public text)" if routes.any?
+      routes = @public_compute&.routes.to_a.map { |route| "#{route.label}, public text" }
+      routes << "public text; discovery on first request" if routes.empty? && @discovery_pending
+      routes << "local model, prepared on first private request" if @deferred_local
+      return [%("model route" at master0 not configured)] if routes.empty?
 
-      if @discovery_pending
-        return @deferred_local ? "local preparation on first private request; greetings may use public compute" : "public text; route discovery on first request"
-      end
-
-      @provider_from_env ? "no free route" : NO_MODEL
+      routes.each_with_index.map { |route, index| "route#{index} at master0: #{route}" }
     end
 
-    def shell_prompt
-      return "master> " if compact_terminal?
+    def production? = ProductionHost.detected?(env: @env)
 
+    def home_relative(path)
+      home = @env["HOME"].to_s
+      home.empty? || !path.start_with?("#{home}/") ? path : "~#{path.delete_prefix(home)}"
+    end
+
+    def refused(unit, reason)
+      Log.out(unit, "REFUSED: #{reason}", io: @io)
+      EXIT_CODES.fetch("REFUSED")
+    end
+
+    # Context, then where text goes, then what the last turn did; "%" waits.
+    # Public text is amber and a refusal or failure red, on a colour terminal.
+    def shell_prompt
+      parts = []
+      parts << "#{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}!" if production?
+      parts.concat(context_prompt) unless compact_terminal?
+      parts << paint(lane, lane == "public" ? 33 : nil)
+      parts << paint(@last_failure, 31) if @last_failure
+      parts << format("took %.1fs", @last_took) if @last_took && @last_took >= 2
+      parts << paint("%", @last_failure ? 31 : nil)
+      "#{parts.join(' ')} "
+    end
+
+    def context_prompt
       cwd = Dir.pwd
       path = if cwd == @root || cwd.start_with?("#{@root}/")
                File.basename(@root) + cwd.delete_prefix(@root)
@@ -620,8 +665,13 @@ module Master
       branch = branch.delete_prefix("No commits yet on ") if branch
       branch = "detached" if branch == "HEAD (no branch)"
       branch = "#{branch}*" if branch && git.lines.drop(1).any?
-      lane = @provider ? @provider.label.split(":", 2).last : (@public_compute&.label || (@public_compute&.available? ? "public" : "offline"))
-      [plain_terminal(path), (plain_terminal(branch) if branch), "[#{plain_terminal(lane)}]", "$ "].compact.join(" ")
+      [plain_terminal(path), (plain_terminal(branch) if branch)].compact
+    end
+
+    def paint(text, colour)
+      return text unless colour && @io.tty? && !@env.key?("NO_COLOR") && !@env["TERM"].to_s.empty? && @env["TERM"] != "dumb"
+
+      "\e[#{colour}m#{text}\e[0m"
     end
 
     def git_terminal(*args)
