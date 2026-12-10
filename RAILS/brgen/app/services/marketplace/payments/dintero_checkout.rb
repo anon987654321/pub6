@@ -76,7 +76,7 @@ module Marketplace
           DinteroClient.post(
             "/v1/accounts/#{DinteroClient.account_id}/shopping/orders/#{ERB::Util.url_encode(dintero_order_id)}/captures",
             {
-              items: [ capture_item(order, contract:) ],
+              items: [ split_item(order, contract) ],
               fee_split: contract[:fee_split],
             }.compact,
             idempotency_key: "brgen-capture-order-#{order.id}"
@@ -84,6 +84,7 @@ module Marketplace
         rescue DinteroClient::Error => error
           raise ProviderError, error.message
         end
+
         def refund!(order:)
           raise NotConfigured, "Dintero" unless configured?
           raise ArgumentError, "order is not a Dintero payment" unless order.payment_provider == "dintero"
@@ -96,7 +97,7 @@ module Marketplace
           DinteroClient.post(
             "/v1/accounts/#{DinteroClient.account_id}/shopping/orders/#{ERB::Util.url_encode(dintero_order_id)}/refunds",
             {
-              items: [ capture_item(order, contract:) ],
+              items: [ split_item(order, contract) ],
               fee_split: contract[:fee_split],
             }.compact,
             idempotency_key: "brgen-refund-order-#{order.id}"
@@ -106,65 +107,20 @@ module Marketplace
         end
 
         def refunded!(payable, transaction_id:, items: [])
-          payable.update_columns(
-            dintero_transaction_id: transaction_id,
-            updated_at: Time.current
-          )
-
+          payable.update_columns(dintero_transaction_id: transaction_id, updated_at: Time.current)
           if payable.is_a?(Marketplace::Checkout)
-            line_ids = Array(items).filter_map do |item|
-              item["line_id"].presence || item["external_id"].presence
-            end.map(&:to_s)
-            return payable if line_ids.empty?
-
-            payable.transaction do
-              payable.order_lines.where(id: line_ids).where(payment_status: "paid").find_each do |order|
-                order.update_columns(
-                  payment_status: "refunded",
-                  dintero_transaction_id: transaction_id,
-                  updated_at: Time.current
-                )
-                mark_return_refunded!(order, transaction_id)
-              end
-            end
+            refund_lines!(payable, line_ids_of(items), transaction_id)
           else
-            payable.update!(
-              payment_status: "refunded",
-              dintero_transaction_id: transaction_id
-            )
+            payable.update!(payment_status: "refunded", dintero_transaction_id: transaction_id)
             mark_return_refunded!(payable, transaction_id)
           end
           payable
         end
 
         def captured!(payable, transaction_id:, items: [])
-          payable.update_columns(
-            dintero_transaction_id: transaction_id,
-            updated_at: Time.current
-          )
-
+          payable.update_columns(dintero_transaction_id: transaction_id, updated_at: Time.current)
           if payable.is_a?(Marketplace::Checkout)
-            line_ids = Array(items).filter_map do |item|
-              item["line_id"].presence || item["external_id"].presence
-            end.map(&:to_s)
-            return payable if line_ids.empty?
-
-            paid_orders = []
-            payable.transaction do
-              payable.order_lines.where(id: line_ids).find_each do |order|
-                order.update_columns(
-                  dintero_transaction_id: transaction_id,
-                  updated_at: Time.current
-                )
-                order.mark_paid!(reference: payable.payment_reference)
-                paid_orders << order
-              end
-              payable.sync_payment_status!
-            end
-            paid_orders.each { |order| Webhooks::PaymentPaid.enqueue_google_conversion(order) }
-            # A basket is one conversion and one charge; attribute its aggregate
-            # total once, not the first line under a shared payment reference.
-            Webhooks::PaymentPaid.enqueue_s2s_conversion(payable, reference: payable.payment_reference)
+            capture_lines!(payable, line_ids_of(items), transaction_id)
           else
             payable.mark_paid!(reference: payable.payment_reference)
             Webhooks::PaymentPaid.enqueue_google_conversion(payable)
@@ -186,6 +142,45 @@ module Marketplace
         end
 
         private
+
+        # The basket lines a webhook names, by line_id or external_id.
+        def line_ids_of(items)
+          Array(items).filter_map { |item| item["line_id"].presence || item["external_id"].presence }.map(&:to_s)
+        end
+
+        def refund_lines!(checkout, line_ids, transaction_id)
+          return if line_ids.empty?
+
+          checkout.transaction do
+            checkout.order_lines.where(id: line_ids).where(payment_status: "paid").find_each do |order|
+              order.update_columns(payment_status: "refunded", dintero_transaction_id: transaction_id, updated_at: Time.current)
+              mark_return_refunded!(order, transaction_id)
+            end
+          end
+        end
+
+        def capture_lines!(checkout, line_ids, transaction_id)
+          return if line_ids.empty?
+
+          paid_orders = []
+          checkout.transaction do
+            checkout.order_lines.where(id: line_ids).find_each do |order|
+              order.update_columns(dintero_transaction_id: transaction_id, updated_at: Time.current)
+              order.mark_paid!(reference: checkout.payment_reference)
+              paid_orders << order
+            end
+            checkout.sync_payment_status!
+          end
+          paid_orders.each { |order| Webhooks::PaymentPaid.enqueue_google_conversion(order) }
+          # A basket is one conversion and one charge; attribute its aggregate
+          # total once, not the first line under a shared payment reference.
+          Webhooks::PaymentPaid.enqueue_s2s_conversion(checkout, reference: checkout.payment_reference)
+        end
+
+        # A basket pays for its lines; a single order pays for itself.
+        def orders_of(payable)
+          payable.is_a?(Marketplace::Checkout) ? payable.order_lines.includes(listing: :store).to_a : [ payable ]
+        end
 
         def store_for_listing(listing)
           return if listing.blank?
@@ -255,9 +250,7 @@ module Marketplace
         end
 
         def create_shopping_order!(payable, reference)
-          orders = payable.is_a?(Marketplace::Checkout) ?
-            payable.order_lines.includes(listing: :store).to_a : [ payable ]
-
+          orders = orders_of(payable)
           draft = DinteroClient.post(
             "/v1/accounts/#{DinteroClient.account_id}/shopping/draft_orders",
             {
@@ -266,9 +259,7 @@ module Marketplace
                 currency: payable.payment_currency,
                 items: orders.map { |order| draft_item(order) },
               },
-              options: {
-                split_draft: false,
-              },
+              options: { split_draft: false },
             },
             idempotency_key: "brgen-draft-#{reference}"
           )
@@ -297,13 +288,12 @@ module Marketplace
         end
 
         def session_payload(payable, return_url:, callback_url:)
-          orders = payable.is_a?(Marketplace::Checkout) ?
-            payable.order_lines.includes(listing: :store).to_a : [ payable ]
+          orders = orders_of(payable)
           fee_splits = orders.filter_map { |order| stored_split_contract!(order)[:fee_split] }.uniq
           raise SellerNotReady, "Dintero fee split changed within checkout" if fee_splits.size > 1
 
           {
-            items: orders.map { |order| session_item(order) },
+            items: orders.map { |order| split_item(order, stored_split_contract!(order)) },
             url: {
               return_url: return_url,
               callback_url: callback_url,
@@ -313,16 +303,8 @@ module Marketplace
           }.compact
         end
 
-        def session_item(order)
-          contract = stored_split_contract!(order)
-          {
-            line_id: order.id.to_i,
-            amount: order.total_cents,
-            splits: contract[:splits],
-          }
-        end
-
-        def capture_item(order, contract:)
+        # One line and its frozen payout split, as sessions, captures and refunds send it.
+        def split_item(order, contract)
           {
             line_id: order.id.to_i,
             amount: order.total_cents,
