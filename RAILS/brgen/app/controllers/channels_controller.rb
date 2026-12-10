@@ -45,9 +45,7 @@ rooms = Conversation.channels.where(city_id: @city&.id).to_a
 # view_once?) and the attachment - five reads per message that the DM
 # view had already paid once for the page, and the attachment pays on
 # every line even for text-only threads.
-@messages = @conversation.messages.visible.unexpired
-                         .includes(:sender, :message_receipts, :link_preview, :reactions, :conversation,
-                                   parent: :sender).with_attached_attachment
+@messages = @conversation.messages.for_thread_render
                          .order(:created_at).last(100).to_a
     end
     @message = Message.new

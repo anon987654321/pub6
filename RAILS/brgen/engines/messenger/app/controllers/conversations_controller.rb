@@ -33,18 +33,10 @@ class ConversationsController < ApplicationController
       listed_threads.includes(:participants).order(Conversation::INBOX_ORDER)
     )
 
-    @last_messages = Conversation.last_messages_for(@conversations.map(&:id))
-    # One grouped COUNT for the whole list. The view used to call
-    # unread_count_for per row, which includes(:messages) does not help with —
-    # it is a find_by plus its own COUNT, so the preload was paid and ignored.
-    @unread_counts = Conversation.unread_counts_for(Current.user)
-    # One pluck for the pin state of the page, for the same reason.
-    @pinned_ids = ConversationParticipant.pinned
-                                         .where(user_id: Current.user.id, conversation_id: @conversations.map(&:id))
-                                         .pluck(:conversation_id).to_set
-    @muted_ids = ConversationParticipant.muted
-                                        .where(user_id: Current.user.id, conversation_id: @conversations.map(&:id))
-                                        .pluck(:conversation_id).to_set
+    ids = @conversations.map(&:id)
+    @last_messages = Conversation.last_messages_for(ids)
+    @unread_counts = @rail_unread
+    @pinned_ids, @muted_ids = ConversationParticipant.flag_sets_for(Current.user, ids)
   end
 
   # Search the reader's own messages. Scoped through the conversations they
@@ -170,18 +162,7 @@ class ConversationsController < ApplicationController
   end
 
   def load_window
-    # parent: :sender for the reply line, message_receipts for the read chip —
-    # both are read once per message, so both are preloaded once per page.
-    # The thread window and a history page are the same size, and one row more
-    # than the window answers "is there more behind this?" — so show learns the
-    # answer without paying a COUNT, and the log gets its first history cursor.
-    thread = @conversation.messages
-    @messages = thread.visible.unexpired
-                      .includes(:sender, :message_receipts, :link_preview, :reactions, :conversation,
-                                parent: :sender).with_attached_attachment
-                      .recent.limit(MessagesController::HISTORY_PAGE + 1)
-    @older_available = @messages.size > MessagesController::HISTORY_PAGE
-    @messages = @messages.first(MessagesController::HISTORY_PAGE).reverse
+    @messages, @older_available = @conversation.history_page
   end
 
   # Which of the three lists this page is: its threads, its heading and the id

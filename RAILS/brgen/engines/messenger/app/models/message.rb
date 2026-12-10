@@ -86,6 +86,15 @@ class Message < ApplicationRecord
   scope :visible, -> { where(deleted_at: nil) }
   scope :unexpired, -> { where("expires_at IS NULL OR expires_at > ?", Time.current) }
 
+  # Every thread surface renders the same partial; expired and unsent messages
+  # stay absent, and the partial's associations are loaded once per window.
+  scope :for_thread_render, -> {
+    visible.unexpired.includes(:sender, :message_receipts, :link_preview, :reactions, :conversation,
+                               parent: :sender).with_attached_attachment
+  }
+
+  HISTORY_PAGE = 50
+
   def expired? = expires_at&.past?
 
   def edited? = edited_at.present?

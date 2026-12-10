@@ -200,6 +200,14 @@ class Conversation < ApplicationRecord
   # person it was sent to has read it. Expiry is the same unsend the timer uses,
   # so search, forwarding and the preview all stop seeing it. Bots never read,
   # so they are not waited for.
+  # One extra row answers whether an older page exists without a COUNT.
+  def history_page(before: 0)
+    scope = messages.for_thread_render
+    scope = scope.where(Message.arel_table[:id].lt(before)) if before.positive?
+    page = scope.recent.limit(Message::HISTORY_PAGE + 1).to_a
+    [page.first(Message::HISTORY_PAGE).reverse, page.size > Message::HISTORY_PAGE]
+  end
+
   def expire_read_messages!
     return unless view_once?
 

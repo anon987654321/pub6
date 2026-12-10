@@ -74,9 +74,7 @@ class NearbyController < ApplicationController
 # reads message_receipts, link_preview, parent.sender, message.conversation
 # and the attachment. :sender alone left three queries per message on a
 # fifty-message widget; the last two would have left two more.
-@messages = @conversation.messages.visible.unexpired
-                         .includes(:sender, :message_receipts, :link_preview, :reactions, :conversation,
-                                   parent: :sender).with_attached_attachment
+@messages = @conversation.messages.for_thread_render
                          .order(:created_at).last(50).to_a
     end
     @message = Message.new

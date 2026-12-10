@@ -8,7 +8,7 @@ require "test_helper"
 # the walk reaches the thread's first line, the pages render only what the
 # reader may see, and only a participant gets a cursor at all.
 class MessageHistoryTest < ActionDispatch::IntegrationTest
-  PAGE = MessagesController::HISTORY_PAGE
+  PAGE = Message::HISTORY_PAGE
 
   setup do
     Brgen::CitySeed.sync! if City.table_exists?
@@ -44,6 +44,18 @@ class MessageHistoryTest < ActionDispatch::IntegrationTest
         created_at: count.minutes.ago - ((count - i).seconds)
       )
     end
+  end
+
+  test "the shared history window excludes expired and unsent rows" do
+    write_history(4)
+    first, second = @conversation.messages.order(:id).first(2)
+    first.update!(deleted_at: Time.current)
+    second.update_columns(expires_at: 1.hour.ago)
+
+    page, more = @conversation.history_page
+    assert_equal ["line 2", "line 3"], page.map(&:content)
+    refute more
+    assert page.all? { |message| message.association(:sender).loaded? }
   end
 
   test "show marks a thread that outgrew its window with a history url" do

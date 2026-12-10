@@ -1,13 +1,6 @@
 # frozen_string_literal: true
 
 class MessagesController < ApplicationController
-  # One screen of history per request, and the same size as the thread window
-  # ConversationsController#show renders, so "load earlier" and first paint
-  # agree on what a page of this conversation is. The reply/edit windows are
-  # minutes; a history page is 50 lines — a thread that outgrew its window is
-  # a transcript to walk, not a wall to load.
-  HISTORY_PAGE = 50
-
   # Burst and sustained, and they only work as two limits because of `name:`.
   # The cache key is ["rate-limit", controller_path, name, by], so unnamed these
   # two shared one counter whenever `by` resolved the same way — which is every
@@ -44,7 +37,7 @@ class MessagesController < ApplicationController
   def index
     return catch_up if params[:after].present?
 
-    page, more = history_page(params[:before].to_i)
+    page, more = @conversation.history_page(before: params[:before].to_i)
     response.set_header("X-History-Next", conversation_messages_path(@conversation, before: page.first.id)) if more
     render_lines(page)
   end
@@ -149,34 +142,17 @@ class MessagesController < ApplicationController
   # history page per request; X-Catch-Up-More tells the client to ask again from
   # the last line it got, so a long absence arrives in pages rather than at once.
   def catch_up
-    newer = history_scope.where(Message.arel_table[:id].gt(params[:after].to_i))
-    lines = newer.order(:id).limit(HISTORY_PAGE + 1).to_a
+    newer = @conversation.messages.for_thread_render.where(Message.arel_table[:id].gt(params[:after].to_i))
+    lines = newer.order(:id).limit(Message::HISTORY_PAGE + 1).to_a
     return head :no_content if lines.empty?
 
-    response.set_header("X-Catch-Up-More", "1") if lines.size > HISTORY_PAGE
-    render_lines(lines.first(HISTORY_PAGE))
-  end
-
-  # The newest page above the cursor, oldest first, and whether more is behind it.
-  def history_page(before)
-    scope = history_scope
-    scope = scope.where(Message.arel_table[:id].lt(before)) if before.positive?
-    page = scope.recent.limit(HISTORY_PAGE + 1).to_a
-    [ page.first(HISTORY_PAGE).reverse, page.size > HISTORY_PAGE ]
+    response.set_header("X-Catch-Up-More", "1") if lines.size > Message::HISTORY_PAGE
+    render_lines(lines.first(Message::HISTORY_PAGE))
   end
 
   # Message partials alone, rendered for this reader in this request.
   def render_lines(lines)
     render partial: "messages/message", collection: lines
-  end
-
-  # The lines a history page may hold, with what each line reads preloaded once
-  # for the page, as show does.
-  def history_scope
-    messages = @conversation.messages
-    messages.visible.unexpired
-            .includes(:sender, :message_receipts, :link_preview, :reactions, :conversation,
-                      parent: :sender).with_attached_attachment
   end
 
   # Where a forward can go: the reader's other direct threads.
