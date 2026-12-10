@@ -681,6 +681,26 @@ class TestRailsRelease < Minitest::Test
     assert_equal 1, scripts.size
   end
 
+  def test_contact_repair_accepts_exact_legacy_bytes_without_history_only
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    path = "/var/nsd/zones/master/oshlo.no.zone"
+    before = "$ORIGIN oshlo.no.\n@ IN SOA ns.brgen.no. hostmaster.oshlo.no. (\n    2026091201 1800 900 604800 86400)\n@ IN MX 0 .\n@ IN A 192.0.2.1\n"
+    desired = before.sub("hostmaster.oshlo.no.", "hostmaster.brgen.no.").sub("2026091201", "2026121002")
+    digest = Digest::SHA256.hexdigest(before)
+    calls = []
+    subject.define_singleton_method(:admitted_dns_paths) { [path] }
+    subject.define_singleton_method(:mirror_preimage) { |*| nil }
+    subject.define_singleton_method(:root_script) { |script| calls << script; before }
+    assert_equal before, subject.send(:soa_contact_preimage, path, digest, desired)
+    assert_includes calls.first, "test ! -L"
+    assert_includes calls.first, "65536"
+    assert_nil subject.send(:soa_contact_preimage, path, digest, desired.sub("192.0.2.1", "192.0.2.2"))
+    assert_nil subject.send(:soa_contact_preimage, path, "0" * 64, desired)
+    assert_nil subject.send(:soa_contact_preimage, "/var/nsd/zones/master/retired.no.zone", digest, desired)
+    assert_nil subject.send(:soa_contact_preimage, path, "symlink", desired)
+    assert_equal 3, calls.size
+  end
+
   def test_unchanged_topology_notifies_only_pending_secondary_zones_under_lock
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     calls = []
