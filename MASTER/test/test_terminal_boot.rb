@@ -122,7 +122,7 @@ class TestTerminalBoot < Minitest::Test
   def test_default_boot_never_touches_local_models_and_says_how_to_get_a_route
     Master::Provider.stub(:ollama_models, ->(*) { flunk "local model inventory read without opt-in" }) do
       Master::LocalRuntime.stub(:new, ->(*) { flunk "local provisioning without opt-in" }) do
-        assert_equal 0, launch(input: "Review local work\n/quit\n")
+        assert_equal 0, launch(input: "Review local work\nno\n/quit\n")
       end
     end
     assert_includes @output.string, %("model route" at master0 not configured)
@@ -140,6 +140,38 @@ class TestTerminalBoot < Minitest::Test
     end
     assert_equal ["hello", "What is a monad?"], sent
     assert_includes @output.string, "Free answer."
+  end
+
+  def test_local_execution_request_never_reaches_public_compute
+    @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { ["basic"] })
+    sent = []
+    @compute.define_singleton_method(:reply) { |message| sent << message; "Public answer." }
+    assert_equal 0, launch(input: "hello\ngo to /Users/mac/Downloads and run ruby mov.rb\nno\n/quit\n")
+    assert_equal ["hello"], sent
+    assert_includes @output.string, "local task not sent to public compute"
+  end
+
+  def test_explicit_workspace_uses_a_separate_local_tool_root
+    directory = File.join(@tmp, "downloads")
+    FileUtils.mkdir_p(directory)
+    File.write(File.join(directory, "fixture.rb"), "puts :fixture\n")
+    model = ScriptedProvider.new(say("Done.\n\nstatus: INCONCLUSIVE"))
+    model.define_singleton_method(:local_repair?) { |_| true }
+    cli = Master::CLI.new(root: @root, env: {"MASTER_YES" => "1"}, io: @output,
+                          provider: model, voice: nil, state_dir: File.join(@tmp, "state"))
+    seen = []
+    agent = Object.new
+    agent.define_singleton_method(:run) do |task, scope:|
+      seen << [task, scope]
+      Master::Result.new(status: "INCONCLUSIVE", reason: "fixture", reply: "")
+    end
+    build = ->(**args) do
+      assert_equal "puts :fixture\n", args.fetch(:tools).call("read", {"path" => "fixture.rb"})
+      assert_match(/outside the project root/, args.fetch(:tools).call("read", {"path" => @root}))
+      agent
+    end
+    Master::Agent.stub(:new, build) { cli.send(:converse, "go to #{directory} and inspect fixture.rb") }
+    assert_equal [["Work in the selected directory. inspect fixture.rb", directory]], seen
   end
 
   def test_opted_in_keyless_boot_prepares_one_lead_and_answers_first_turn

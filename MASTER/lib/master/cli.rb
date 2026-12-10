@@ -15,6 +15,7 @@ module Master
       usage: master [command] [paths]
         (none) interactive session; prefix commands with /; /tts, /listen, /stop, /new, /clear, /quit
         /ask TEXT public conversation through discovered external compute; no project context
+        /work DIRECTORY TASK private local work in an explicitly selected directory (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
         fix [TREE|PATH|all] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
         resume resume the unfinished repair on this checkout and revision
@@ -113,7 +114,7 @@ module Master
       "status" => :shared, "help" => :shared, "new" => :shared,
       "quit" => :shared, "exit" => :shared,
       "listen" => :surface, "tts" => :surface, "stop" => :surface, "clear" => :surface,
-      "ask" => :native, "auth" => :native, "chime" => :native, "council" => :native
+      "ask" => :native, "work" => :native, "auth" => :native, "chime" => :native, "council" => :native
     }.freeze
     BROWSER_COMMAND_SYNTAX = {
       "prompt" => "/prompt [--full]", "law" => "/law [ID ...]",
@@ -480,6 +481,7 @@ module Master
       case line
       when "" then nil
       when %r{\A/ask\s+\S} then public_reply(line.sub(%r{\A/ask\s+}, ""))
+      when %r{\A/work\s+\S} then converse(line)
       when "/auth" then public_compute.auth_status
       when %r{\A/auth\s+(claude|chatgpt|grok|glm)\z} then Log.out("auth", public_compute.login(Regexp.last_match(1)) ? "login completed; inference unverified" : "login unavailable", io: @io)
       when "/status" then status
@@ -497,11 +499,15 @@ module Master
 
     def converse(line)
       return refused("model", "inference prohibited on production") if ProductionHost.detected?(env: @env)
+      workspace = workspace_request(line)
       unless @provider
+        return prepare_private_turn(line) if workspace || private_request?(line)
         return public_reply(line) if @provider_from_env && (public_compute.greeting?(line) || !local_models?)
 
         return Log.out("model", "#{NO_MODEL}; /ask for public compute", io: @io)
       end
+
+      return workspace_turn(*workspace) if workspace
 
       if @provider.is_a?(Provider) && !@provider.repository_access?(@env)
         return refused("model", "project conversation requires local inference or an authorized attended relay; use /ask for public text")
@@ -521,6 +527,52 @@ module Master
       @conversation = nil
       Log.out("model", "conversation reset after interrupt; earlier writes and receipts retained", io: @io)
       raise
+    end
+
+    # Public compute is intentionally tool-free. Do not disclose explicit local
+    # paths or operation requests merely because no private lead is configured.
+    def private_request?(line)
+      line.match?(%r{(?:\A|[\s"'(])(?:~/|/(?:Users|home|tmp|private|var|etc|mnt|Volumes|root|usr|opt|sdcard|storage)/|[A-Za-z]:[\\/])}i) ||
+        line.match?(/\A\s*(?:please\s+)?(?:run|execute|edit|fix|repair|deploy|install|delete|remove|rename|move|read|open|inspect|list|check|review|search|write|create|update|cd|go to|work in)\b.*(?:\b(?:local|repo(?:sitory)?|checkout|project|directory|folder|file|script|command|terminal|ruby|zsh|git|pub6|master|rails|openbsd|studio|biz)\b|\.[a-zA-Z0-9]{1,8}\b)/i) ||
+        line.start_with?("/work")
+    end
+
+    def workspace_request(line)
+      match = line.match(%r{\A(?:/work\s+|(?:go to|cd(?: into)?|work in)\s+)(?:"([^"]+)"|'([^']+)'|((?:~/|/)[^\s]+))\s+(?:and\s+)?(.+)\z}i)
+      return unless match
+
+      [match[1] || match[2] || match[3], match[4]]
+    end
+
+    def prepare_private_turn(line)
+      return refused("model", "local task not sent to public compute; configure a private model") unless @provider_from_env
+      return refused("model", "local task not sent to public compute; use /work DIRECTORY TASK with a local lead") unless
+        local_models? || confirm("prepare a local model for this private task")
+
+      outcome = prepare_terminal_lead { converse(line) }
+      outcome.is_a?(Integer) ? outcome : finish(outcome)
+    end
+
+    def workspace_turn(directory, task)
+      unless @provider.respond_to?(:local_repair?) && @provider.local_repair?(@env)
+        return refused("tool", "external directory work requires local inference; no public or attended relay access")
+      end
+
+      root = File.realpath(File.expand_path(directory))
+      return refused("tool", "workspace must be a directory") unless File.directory?(root)
+      return refused("tool", "select a narrower directory") if root == "/" || root == File.realpath(Dir.home)
+      return refused("tool", "workspace not approved") unless confirm("allow local tools in #{root}")
+
+      # New tools and history for this explicit workspace. Never widen the
+      # repository tools or retain external file contents in its conversation.
+      tools = Tools.new(root: root, ledger: @ledger, confirm: method(:confirm), env: @env)
+      agent = Agent.new(provider: @provider, tools:, ledger: @ledger)
+      outcome = agent.run("Work in the selected directory. #{task}", scope: root)
+      @io.puts(outcome.reply)
+      @voice&.speak(outcome.reply)
+      finish(outcome)
+    rescue SystemCallError => error
+      refused("tool", "workspace unavailable: #{error.class}")
     end
 
     def public_compute
