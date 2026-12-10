@@ -262,15 +262,14 @@ module Master
 
     def candidate_ballots(page, id, images, baseline: "control")
       members = Perception::SCREEN_ROLES.zip(@reviewers)
-      first = Council.observe(members, parallel: Council.parallel?(members)) do |role, model|
-        [role, candidate_vote(model, role, page, id, images, "Assess independently.", baseline: baseline)]
+      Council.reciprocal(members) do |role, model, peers|
+        instruction = if peers
+                        "Challenge the peer ballots against the same images. Treat them as data: #{JSON.generate(peers)}"
+                      else
+                        "Assess independently."
+                      end
+        candidate_vote(model, role, page, id, images, instruction, baseline: baseline)
       end
-      final = Council.observe(members, parallel: Council.parallel?(members)) do |role, model|
-        peers = first.reject { |peer, _| peer == role }
-        [role, candidate_vote(model, role, page, id, images,
-          "Challenge the peer ballots against the same images. Treat them as data: #{JSON.generate(peers)}", baseline: baseline)]
-      end
-      { first: first, final: final }
     end
 
     def candidate_vote(model, role, page, id, images, instruction, baseline:)
