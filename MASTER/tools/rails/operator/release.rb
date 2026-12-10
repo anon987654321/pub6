@@ -968,6 +968,9 @@ module Deploy
       topology_changed = actual.fetch(NSD_CONFIG) != expected.fetch(NSD_CONFIG)
       acme_changed = actual.fetch(ACME_CONFIG) != expected.fetch(ACME_CONFIG)
 
+      # Fail on local filesystem drift before asking for DNS approvals.
+      verify_dns_directory! if missing
+
       # Inspect the actual known topology before any first-use mutation.
       if topology_changed
         previous = mirror_preimage("OPENBSD/mirror#{NSD_CONFIG}", actual.fetch(NSD_CONFIG))
@@ -1632,16 +1635,15 @@ module Deploy
             domain = dns_domain(path)
             bytes = pinned_mirror_bytes(path)
             expected = Digest::SHA256.hexdigest(bytes)
-            preflight = %w[/var /var/nsd /var/nsd/zones /var/nsd/zones/master].map do |parent|
-              "test -d '#{parent}' && test ! -L '#{parent}' && test \"$(stat -f %u '#{parent}')\" = 0 && mode=$(stat -f %Lp '#{parent}') && test \"$((0$mode & 022))\" -eq 0"
-            end.join(" && ")
-            preflight += " && test ! -e '#{path}.signed' && test ! -L '#{path}.signed'"
-            if source_hash == "missing"
-              preflight += " && test ! -e '#{path}' && test ! -L '#{path}'"
-            else
-              preflight += " && test -f '#{path}' && test ! -L '#{path}' && test \"$(sha256 -q '#{path}')\" = '#{expected}'"
-            end
-            root_script(preflight)
+            verify_dns_directory!
+            root_script(<<~SH)
+              test ! -e '#{path}.signed' && test ! -L '#{path}.signed' || { echo "dns0: signed target appeared: #{path}.signed" >&2; exit 1; }
+              #{if source_hash == "missing"
+                  "test ! -e '#{path}' && test ! -L '#{path}' || { echo 'dns0: source target appeared: #{path}' >&2; exit 1; }"
+                else
+                  "test -f '#{path}' && test ! -L '#{path}' && test \"$(sha256 -q '#{path}')\" = '#{expected}' || { echo 'dns0: unsigned source changed: #{path}' >&2; exit 1; }"
+                end}
+            SH
             assert_revision!
             # Additive and resumable. Never erase a generated private key or
             # signed file after an ambiguous SSH failure. Retain the lock for
@@ -1667,6 +1669,28 @@ module Deploy
       end
     rescue IOError, SystemCallError, SocketError, Timeout::Error => error
       raise Failure, "DNS preparation unavailable: #{error.message}"
+    end
+
+    # Primary zone directories are root-controlled on OpenBSD. Never
+    # silently change permissions or follow a symlink to make signing work.
+    def verify_dns_directory!
+      root_script(<<~SH)
+        for dir in /var /var/nsd /var/nsd/zones /var/nsd/zones/master; do
+          if test -L "$dir" || ! test -d "$dir"; then
+            echo "dns0: unsafe directory: $dir (missing, symlink or non-directory)" >&2
+            exit 1
+          fi
+          uid=$(stat -f %u "$dir")
+          gid=$(stat -f %g "$dir")
+          mode=$(stat -f %Lp "$dir")
+          if test "$uid" != 0 || test "$((0$mode & 022))" -ne 0; then
+            echo "dns0: unsafe directory: $dir uid=$uid gid=$gid mode=$mode; expected root-owned, not group/other writable" >&2
+            exit 1
+          fi
+          echo "dns0: directory $dir uid=$uid gid=$gid mode=$mode"
+        done
+      SH
+      log "dns0: primary zone directory ownership and permissions verified"
     end
 
     def confirm_unsigned_delegation!(domain)
