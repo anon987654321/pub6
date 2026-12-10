@@ -47,7 +47,7 @@ export default class extends Controller {
       this.#start()
     }
     window.addEventListener("pageshow", this.onPageShow)
-    document.addEventListener("turbo:before-visit", this.onLeave)
+    document.addEventListener("turbo:before-cache", this.onLeave)
 
     // Start ordinary presence immediately; waiting for a service-worker
     // registration must never make the conversation appear closed.
@@ -66,7 +66,7 @@ export default class extends Controller {
     document.removeEventListener("visibilitychange", this.onVisibility)
     window.removeEventListener("pagehide", this.onLeave)
     window.removeEventListener("pageshow", this.onPageShow)
-    document.removeEventListener("turbo:before-visit", this.onLeave)
+    document.removeEventListener("turbo:before-cache", this.onLeave)
     this.#leave()
   }
 

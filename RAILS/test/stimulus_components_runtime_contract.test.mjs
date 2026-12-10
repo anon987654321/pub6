@@ -306,6 +306,8 @@ test("presence resumes after back-forward-cache restoration", async () => {
   controller.urlValue = "/conversations/1/presence"
   try {
     controller.connect()
+    doc.dispatchEvent(new Event("turbo:before-visit", { cancelable: true }))
+    assert.deepEqual(calls, ["POST"], "a proposed visit may still be canceled")
     win.dispatchEvent(new Event("pagehide"))
     const restored = new Event("pageshow")
     Object.defineProperty(restored, "persisted", { value: true })
