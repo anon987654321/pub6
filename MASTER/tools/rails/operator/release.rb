@@ -1215,6 +1215,9 @@ module Deploy
     # unrelated secondary failures must not prevent that independent work.
     def repair_soa_contacts!
       paths = admitted_dns_paths
+      return if paths.empty?
+
+      reconcile_dns_file_ownership!(paths)
       actual = mirror_hashes(paths)
       paths.each do |path|
         desired = pinned_mirror_bytes(path)
@@ -2341,6 +2344,65 @@ module Deploy
     # vm23 previously assigned the primary directory to _nsd:_nsd (97:97,
     # 0750). Root ownership prevents the service from replacing zone files;
     # preserving group and mode retains NSD's read/traverse access.
+    # Only the admitted public zone sources and their signed counterparts
+    # may undergo the observed _nsd:_nsd 0640 -> root:_nsd 0640 transition.
+    # No recursive chown, no private keys, no changed bytes or wider access.
+    def reconcile_dns_file_ownership!(paths)
+      raise Failure, "DNS file ownership repair requires manual fleet" unless manual_fleet?
+      unless paths.all? { |path| dns_source?(path) } && (paths - admitted_dns_paths).empty?
+        raise Failure, "unadmitted DNS file ownership scope"
+      end
+
+      locked do
+        assert_revision!
+        verify_dns_directory!(repair: true)
+        output = root_script(dns_file_ownership_script(paths))
+        log output.strip unless output.strip.empty?
+      end
+    end
+
+    def dns_file_ownership_script(paths)
+      raise Failure, "DNS file ownership repair requires the manual fleet lock" unless manual_fleet? && @lock_owner
+      files = paths.flat_map { |path| [path, "#{path}.signed"] }.map { |path| Shellwords.escape(path) }.join(" ")
+      <<~SH
+        test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+        for file in #{files}; do
+          if test -L "$file" || ! test -f "$file" || test "$(stat -f %l "$file")" != 1; then
+            echo "dns0: unsafe zone file: $file (missing, symlink, nonregular or hard-linked)" >&2
+            exit 1
+          fi
+          uid=$(stat -f %u "$file")
+          gid=$(stat -f %g "$file")
+          mode=$(stat -f %Lp "$file")
+          if test "$uid" = 0 && test "$((0$mode & 022))" -eq 0; then
+            continue
+          fi
+          if test "$uid:$gid:$mode" != 97:97:640 || test "$(id -u _nsd)" != 97 || test "$(id -g _nsd)" != 97; then
+            echo "dns0: unsafe zone file: $file uid=$uid gid=$gid mode=$mode; ownership repair not admitted" >&2
+            exit 1
+          fi
+        done
+        for file in #{files}; do
+          test ! -L "$file" && test -f "$file" && test "$(stat -f %l "$file")" = 1
+          uid=$(stat -f %u "$file")
+          mode=$(stat -f %Lp "$file")
+          if test "$uid" = 0 && test "$((0$mode & 022))" -eq 0; then
+            continue
+          fi
+          test "$(stat -f '%u:%g:%Lp' "$file")" = 97:97:640
+          test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+          before=$(stat -f '%d:%i' "$file")
+          hash=$(sha256 -q "$file")
+          chown -h 0 "$file"
+          test ! -L "$file" && test -f "$file"
+          test "$(stat -f '%d:%i' "$file")" = "$before"
+          test "$(stat -f '%u:%g:%Lp:%l' "$file")" = 0:97:640:1
+          test "$(sha256 -q "$file")" = "$hash"
+          echo "dns0: reconciled $file owner 97 -> 0; group 97, mode 640 and bytes retained"
+        done
+      SH
+    end
+
     def reconcile_dns_directory!
       locked do
         assert_revision!
