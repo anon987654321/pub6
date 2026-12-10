@@ -725,6 +725,8 @@ class TestRailsRelease < Minitest::Test
     calls = []
     statuses = []
     subject.define_singleton_method(:report_secondary_status!) { |domain| statuses << domain }
+    evidence = []
+    subject.define_singleton_method(:report_secondary_transfer_evidence!) { |domains| evidence.concat(domains) }
     probe = lambda do |root:, domains:|
       calls.concat(domains)
       raise IOError, "secondary pending" if domains == ["late.no"]
@@ -737,10 +739,46 @@ class TestRailsRelease < Minitest::Test
     assert_equal 1, calls.count("ready.no")
     assert_equal 25, calls.count("late.no")
     assert_equal ["late.no"], statuses
+    assert_equal ["late.no"], evidence
     assert_includes out.string, "ready.no: authoritative replicas agree"
     assert_includes out.string, "late.no: awaiting secondary"
     assert_equal 1, out.string.scan("late.no: awaiting secondary").size
     assert_includes out.string, "late.no: secondary still pending after 25 probes; last error: secondary pending"
+  end
+
+  def test_manual_redeploy_prepares_only_independently_admitted_certificates
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:dns_source_state) { { missing: false, topology_changed: false, acme_changed: false } }
+    subject.define_singleton_method(:stage_fleet_domains!) { |*| }
+    subject.define_singleton_method(:verify_public_domains!) { raise Deploy::FleetRelease::PublicDnsPending.new(["ready.no"]) }
+    subject.define_singleton_method(:pinned_mirror_bytes) { |_| "known" }
+    subject.define_singleton_method(:mirror_hashes) { |paths| paths.to_h { |path| [path, Digest::SHA256.hexdigest("known")] } }
+    calls = []
+    subject.define_singleton_method(:issue_certificates!) { |domains: nil| calls << domains }
+    subject.define_singleton_method(:prepare_http_challenge_config!) { flunk "must not change HTTP while public DNS is pending" }
+    assert_raises(Deploy::FleetRelease::PublicDnsPending) { subject.send(:prepare_fleet_domains!) }
+    assert_equal [["ready.no"]], calls
+    subject.define_singleton_method(:mirror_hashes) { |paths| paths.to_h { |path| [path, "missing"] } }
+    assert_raises(Deploy::FleetRelease::PublicDnsPending) { subject.send(:prepare_fleet_domains!) }
+    assert_equal [["ready.no"]], calls
+  end
+
+  def test_partial_admission_attributes_host_failures_and_refuses_unknown_findings
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    domains = %w[brgen.no oshlo.no stvanger.no]
+    assert_equal ["brgen.no"], subject.send(:independently_ready_domains, domains, ["www.oshlo.no: wrong address", "stvanger.no dns.google: DS unavailable"])
+    assert_empty subject.send(:independently_ready_domains, domains, ["unknown global failure"])
+    assert_equal domains, subject.send(:independently_ready_domains, domains, [])
+  end
+
+  def test_partial_certificate_aliases_do_not_touch_blocked_owners
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.define_singleton_method(:pinned_mirror_bytes) { |_| "fixture" }
+    subject.define_singleton_method(:relayd_keypair_names) { |_| %w[ready.no ai.ready.no late.no www.late.no] }
+    calls = []
+    subject.define_singleton_method(:ensure_certificate_link!) { |name, owner| calls << [name, owner] }
+    subject.send(:ensure_relayd_keypair_links!, { "ready.no" => ["ai.ready.no"], "late.no" => ["www.late.no"] }, owners: ["ready.no"])
+    assert_equal [["ai.ready.no", "ready.no"]], calls
   end
 
   def test_manual_redeploy_stops_before_certificates_when_registrar_is_pending
