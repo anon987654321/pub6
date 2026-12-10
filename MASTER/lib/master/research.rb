@@ -3,12 +3,23 @@
 require "date"
 require "json"
 require "digest"
+require "time"
+require_relative "production_host"
 require_relative "../io/ssrf_guard"
 
 module Master
   # Public metadata is evidence for exploration, never instructions.
   class Research
     SOURCES = %w[github arxiv huggingface codepen].freeze
+    # Only fixed public vocabulary is transmitted automatically by repair.
+    # Never derive a query from source, filenames, errors or model prose.
+    TOPICS = {
+      "MASTER" => ["ruby static analysis", "local language model tool calling", "software verification"],
+      "RAILS" => ["ruby on rails accessibility", "web accessibility testing", "ruby on rails security"],
+      "OPENBSD" => ["openbsd", "dnssec", "secure deployment"],
+      "STUDIO" => ["libvips", "photographic image quality", "audio signal processing"],
+      "BIZ" => ["document accessibility", "pdf verification", "financial document validation"]
+    }.transform_values(&:freeze).freeze
     # A cumulative evidence inventory, not a scientific verdict.
     CLAIM_LEVELS = {
       "L0" => %w[derivation assumptions independent_math_review],
@@ -144,7 +155,12 @@ module Master
       raise IOError, "unexpected feed" unless doc.root&.name == expected
 
       REXML::XPath.match(doc, path).map do |entry|
-        fields.to_h { |field| [field, entry.elements[field]&.text] }
+        row = fields.to_h { |field| [field, entry.elements[field]&.text] }
+        if source == "arxiv"
+          id = row["id"].to_s[%r{\Ahttps?://arxiv\.org/abs/((?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?/\d{7})(?:v\d+)?)\z}, 1]
+          row["html_url"] = "https://ar5iv.org/html/#{id}" if id
+        end
+        row
       end
     end
 
