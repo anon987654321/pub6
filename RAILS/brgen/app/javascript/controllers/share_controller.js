@@ -27,8 +27,22 @@ export default class extends Controller {
     await navigator.clipboard.writeText(this.urlValue || location.href)
     if (!this.hasLabelTarget || !this.copiedValue) return
 
-    const label = this.labelTarget.textContent
+    // Repeated copies extend the notice without replacing the original label.
+    if (this.copyTimer) clearTimeout(this.copyTimer)
+    else this.originalLabel = this.labelTarget.textContent
     this.labelTarget.textContent = this.copiedValue
-    setTimeout(() => { this.labelTarget.textContent = label }, 1800)
+    this.copyTimer = setTimeout(() => this.resetCopyNotice(), 1800)
+  }
+
+  disconnect() {
+    this.resetCopyNotice()
+  }
+
+  resetCopyNotice() {
+    if (!this.copyTimer) return
+
+    clearTimeout(this.copyTimer)
+    this.copyTimer = null
+    if (this.hasLabelTarget) this.labelTarget.textContent = this.originalLabel
   }
 }
