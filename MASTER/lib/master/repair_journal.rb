@@ -39,16 +39,26 @@ module Master
         raise Error, "another repair owns this checkout" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 
         @lease = lock
+        groups, prior, resume_first = sequence_plan(groups, resume_only)
         results = []
-        groups.each do |args|
-          open_mission(args, resume_only:)
+        groups.each_with_index do |args, index|
+          open_mission(args, resume_only: resume_first && index.zero?,
+                       remaining: groups.drop(index + 1), prior: prior)
           results << run_mission(&block)
           break unless @state.fetch("phase") == "finished"
+
+          prior = prior + [mission_reference(@state, File.basename(@dir))]
         end
         results
       end
     ensure
       @lease = previous_lease
+    end
+
+    # Report prior completed trees without replaying their inference or
+    # substituting the current tree's verdict for the entire sequence.
+    def sequence_report
+      @state.fetch("prior_missions", []) + [mission_reference(@state, File.basename(@dir))]
     end
 
     # Read the last durable state without taking the repair lease or changing it.
@@ -216,7 +226,34 @@ module Master
       end
     end
 
-    def open_mission(args, resume_only:)
+    def sequence_plan(groups, resume_only)
+      record = self.class.current_record(base: File.dirname(@base))
+      return [groups, [], resume_only] unless record
+
+      id, state = record
+      remaining = state.fetch("remaining_groups", [])
+      finished = state.fetch("phase") == "finished"
+      return [groups, [], resume_only] if remaining.empty? && finished
+
+      pending = finished ? remaining : [state.fetch("args"), *remaining]
+      if !resume_only && groups != [[]] && groups != pending && groups != [pending.first]
+        raise Error, "unfinished repair sequence; use /resume before changing scope"
+      end
+      unless state.fetch("root") == @root && state.fetch("head") == head
+        raise Error, "interrupted repair belongs to another HEAD or scope"
+      end
+
+      prior = state.fetch("prior_missions", [])
+      prior += [mission_reference(state, id)] if finished
+      [pending, prior, !finished]
+    end
+
+    def mission_reference(state, id)
+      { "id" => id, "args" => state.fetch("args"),
+        "status" => state["status"] || "INCONCLUSIVE", "reason" => state["reason"].to_s }
+    end
+
+    def open_mission(args, resume_only:, remaining: [], prior: [])
       pointer = File.join(@base, "current")
       previous = self.class.current_record(base: File.dirname(@base))
       if previous
@@ -232,6 +269,8 @@ module Master
       @dir = File.join(@base, id)
       private_directory(@dir)
       @state = { "root" => @root, "head" => head, "args" => args }
+      @state["remaining_groups"] = remaining unless remaining.empty?
+      @state["prior_missions"] = prior unless prior.empty?
       checkpoint("started")
       atomic(pointer, id)
     rescue JSON::ParserError, KeyError, ArgumentError => e
