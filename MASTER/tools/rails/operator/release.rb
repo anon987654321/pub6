@@ -779,7 +779,18 @@ module Deploy
 
         unless changed.empty?
           changed.each_value { |entry| verify_mirror_source!(entry) }
-          prepare_dns_update!(changed.keys) if @name == "dns"
+          if @name == "dns"
+            if @soa_contact_repair
+              path = @soa_contact_repair
+              raise Failure, "unexpected SOA repair scope" unless changed.keys == [path]
+
+              previous = mirror_preimage(changed.fetch(path).fetch(:source), actual.fetch(path))
+              raise Failure, "SOA contact repair preimage differs" unless previous && StaticDns.soa_contact_update?(dns_domain(path), previous, changed.fetch(path).fetch(:bytes))
+              prepare_soa_contact_repair!(path)
+            else
+              prepare_dns_update!(changed.keys)
+            end
+          end
           prepare_topology_update!(confirm_unsigned:) if @name == "dns-topology"
           assert_revision!
           admit
@@ -1029,6 +1040,7 @@ module Deploy
 
       # A previous activation may have succeeded before a secondary transfer.
       # Reconcile replication even when the tracked topology already matches.
+      repair_soa_contacts!
       retry_secondary_transfers! unless topology_changed
 
       # The registrar is outside the host transaction. Show only DS values
@@ -1041,6 +1053,26 @@ module Deploy
       log "redeploy0: reconciling certificate material"
       issue_certificates!
       assert_revision!
+    end
+
+    # Admit only exact contact/serial corrections before the public gate.
+    # Other zone changes still require the ordinary fully healthy baseline.
+    def repair_soa_contacts!
+      paths = admitted_dns_paths
+      actual = mirror_hashes(paths)
+      paths.each do |path|
+        desired = pinned_mirror_bytes(path)
+        next if actual.fetch(path) == Digest::SHA256.hexdigest(desired)
+
+        previous = mirror_preimage("OPENBSD/mirror#{path}", actual.fetch(path))
+        next unless previous && StaticDns.soa_contact_update?(dns_domain(path), previous, desired)
+
+        log "dns0: correcting SOA contact for #{dns_domain(path)}"
+        @soa_contact_repair = path
+        with_release_scope("dns") { release_mirror!(dns_path: path) }
+      ensure
+        @soa_contact_repair = nil
+      end
     end
 
     # Only notify existing, verified primary zones with an incomplete
@@ -1951,15 +1983,17 @@ module Deploy
       false
     end
 
-    def topology_snapshot
-      admitted_dns_paths.to_h do |path|
-        domain = dns_domain(path)
-        output = root_script("ldns-read-zone -E DNSKEY '#{path}.signed'")
-        keys = output.lines.filter_map { |line| line[/\sIN\s+DNSKEY\s+(\d+\s+\d+\s+\d+\s+[A-Za-z0-9+\/=]+)/, 1] }
-        raise Failure, "#{domain}: signed DNSKEY set missing" if keys.empty?
+    def signed_zone_snapshot(path)
+      domain = dns_domain(path)
+      output = root_script("ldns-read-zone -E DNSKEY '#{path}.signed'")
+      keys = output.lines.filter_map { |line| line[/\sIN\s+DNSKEY\s+(\d+\s+\d+\s+\d+\s+[A-Za-z0-9+\/=]+)/, 1] }
+      raise Failure, "#{domain}: signed DNSKEY set missing" if keys.empty?
 
-        [domain, [runtime_soa(path), keys]]
-      end
+      [runtime_soa(path), keys]
+    end
+
+    def topology_snapshot
+      admitted_dns_paths.to_h { |path| [dns_domain(path), signed_zone_snapshot(path)] }
     end
 
     def verify_primary_topology!
@@ -1993,6 +2027,29 @@ module Deploy
       Integer(serial.first)
     end
 
+    def prepare_soa_contact_repair!(path)
+      domain = dns_domain(path)
+      @dns_baseline, @soa_contact_keys = signed_zone_snapshot(path)
+      verify_soa_contact_primary!(domain, @dns_baseline, @soa_contact_keys)
+      StaticDns.parent_ds_compatible!(domain, @soa_contact_keys, preserve_existing: ->(name) { name == domain })
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+      raise Failure, "#{domain}: SOA contact repair baseline unavailable: #{error.message}"
+    end
+
+    def verify_soa_contact_primary!(domain, serial, keys, contact: nil)
+      server = StaticDns.nameserver(root: @root)
+      soa = StaticDns.query_authority(server, domain, "SOA")
+      ns = StaticDns.query_authority(server, domain, "NS").map { |name| name.downcase.delete_suffix(".") }.sort
+      observed = StaticDns.query_authority(server, domain, "DNSKEY")
+      fields = soa.one? ? soa.first.split : []
+      unless fields[0]&.downcase == "ns.brgen.no." && fields[2] == serial.to_s &&
+             (!contact || fields[1]&.downcase == contact) &&
+             ns == %w[ns.brgen.no ns.hyp.net] &&
+             StaticDns.canonical_keys(observed) == StaticDns.canonical_keys(keys)
+        raise Failure, "#{domain}: primary SOA or DNSKEY continuity unproved"
+      end
+    end
+
     def prepare_dns_update!(paths)
       raise Failure, "DNS scope accepts existing unsigned sources only" unless paths.all? { |path| dns_source?(path) }
       # One zone per transaction bounds propagation and rollback work.
@@ -2021,6 +2078,13 @@ module Deploy
       serial = runtime_soa(path)
       delta = (serial - @dns_baseline) % (1 << 32)
       raise Failure, "#{domain}: runtime SOA did not advance" unless delta.between?(1, (1 << 31) - 1)
+
+      if @soa_contact_repair == path
+        verify_soa_contact_primary!(domain, serial, @soa_contact_keys, contact: "hostmaster.brgen.no.")
+        StaticDns.parent_ds_compatible!(domain, @soa_contact_keys, preserve_existing: ->(name) { name == domain })
+        log "dns0: #{domain} SOA #{serial}; contact corrected, primary keys retained; public admission pending"
+        return
+      end
 
       # Wait off-host for the secondary transfer; the detached worker retains
       # its lock and restores the source if acknowledgement never arrives.
