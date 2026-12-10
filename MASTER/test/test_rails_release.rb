@@ -666,6 +666,47 @@ class TestRailsRelease < Minitest::Test
     assert subject.instance_variable_get(:@lock_handed_off)
   end
 
+  def test_certificate_batch_retains_independent_successes_after_definite_failure
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    calls = []
+    subject.define_singleton_method(:assert_revision!) {}
+    subject.define_singleton_method(:issue_certificate!) do |domain|
+      calls << [:issue, domain]
+      raise Deploy::RailsRelease::Failure, "ACME rejected order" if domain == "late.no"
+    end
+    subject.define_singleton_method(:certificate_chain) { |_| "chain" }
+    subject.define_singleton_method(:verify_certificate_chain!) { |domain, *, **| calls << [:verify, domain] }
+    subject.define_singleton_method(:ensure_certificate_link!) { |name, _| calls << [:link, name] }
+
+    handles = { "late.no" => [], "ready.no" => ["www.ready.no"], "existing.no" => [] }
+    completed, failures = subject.send(:issue_admitted_certificates!, handles, handles.slice("late.no", "ready.no"))
+    assert_equal %w[ready.no existing.no], completed
+    assert_equal ["late.no: ACME rejected order"], failures
+    assert_equal [[:issue, "late.no"], [:issue, "ready.no"], [:verify, "ready.no"], [:link, "ready.no"],
+                  [:verify, "existing.no"], [:link, "existing.no"]], calls
+  end
+
+  def test_certificate_batch_stops_after_ambiguous_issuance_or_revision_change
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    calls = []
+    subject.define_singleton_method(:assert_revision!) {}
+    subject.define_singleton_method(:issue_certificate!) do |domain|
+      calls << domain
+      @lock_handed_off = true
+      raise Deploy::RailsRelease::Failure, "SSH lost"
+    end
+    handles = { "late.no" => [], "ready.no" => [] }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:issue_admitted_certificates!, handles, handles) }
+    assert_equal ["late.no"], calls
+    assert subject.instance_variable_get(:@lock_handed_off)
+
+    subject.instance_variable_set(:@lock_handed_off, false)
+    calls.clear
+    subject.define_singleton_method(:assert_revision!) { raise Deploy::RailsRelease::Failure, "revision changed" }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:issue_admitted_certificates!, handles, handles) }
+    assert_empty calls
+  end
+
   def test_dns_directory_preflight_reports_unsafe_metadata_without_mutation
     out = StringIO.new
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)

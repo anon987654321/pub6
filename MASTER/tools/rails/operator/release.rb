@@ -1914,10 +1914,13 @@ module Deploy
           probe_http_challenge!(missing.flat_map { |domain, names| [domain, *names] })
           admit
         end
-        issue_admitted_certificates!(handles, missing)
-        ensure_relayd_keypair_links!(all_handles, owners: handles.keys)
+        completed, failures = issue_admitted_certificates!(handles, missing)
+        ensure_relayd_keypair_links!(all_handles, owners: completed)
         assert_revision!
-        log "tls0: #{handles.size} certificate chains verified; no relayd activation"
+        log "tls0: #{completed.size}/#{handles.size} certificate chains verified; no relayd activation"
+        unless failures.empty?
+          raise Failure, "certificate admission incomplete; successful chains retained:\n#{failures.join("\n")}"
+        end
       end
     rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::OpenSSLError => error
       raise Failure, "certificate admission: #{error.message}"
@@ -1936,14 +1939,25 @@ module Deploy
     end
 
     def issue_admitted_certificates!(handles, missing)
+      completed = []
+      failures = []
       handles.each do |domain, names|
         assert_revision!
-        if missing.key?(domain)
-          issue_certificate!(domain)
+        begin
+          issue_certificate!(domain) if missing.key?(domain)
+          verify_certificate_chain!(domain, [domain, *names], certificate_chain(domain))
+          ensure_certificate_link!(domain, domain)
+          completed << domain
+        rescue Failure, OpenSSL::OpenSSLError => error
+          # Only definitive failures allow another independent issuance.
+          # A lost remote process retains the lock and stops the batch.
+          raise if @lock_handed_off
+
+          failures << "#{domain}: #{error.message}"
+          log "tls0: #{failures.last}"
         end
-        verify_certificate_chain!(domain, [domain, *names], certificate_chain(domain))
-        ensure_certificate_link!(domain, domain)
       end
+      [completed, failures]
     end
 
     def issue_certificate!(domain)
