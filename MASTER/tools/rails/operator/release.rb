@@ -1064,8 +1064,12 @@ module Deploy
         # Confirm the active primary still matches the local signed sources.
         verify_primary_topology!
         pending.each do |domain|
-          output = root_script("nsd-control notify #{Shellwords.escape(domain)}")
-          log "dns0: #{domain}: secondary notified: #{output.strip}"
+          begin
+            output = root_script("nsd-control notify #{Shellwords.escape(domain)}")
+            log "dns0: #{domain}: secondary notified: #{output.strip}"
+          rescue Failure => error
+            log "dns0: #{domain}: notification failed: #{error.message}"
+          end
         end
       end
       wait_for_secondary!(pending)
@@ -1092,7 +1096,10 @@ module Deploy
         return if pending.empty?
         # The public audit will give the precise remaining evidence and DS
         # instructions for any other ready zones; do not extend this wait.
-        return if @clock.call >= deadline
+        if @clock.call >= deadline
+          pending.each { |domain| log "dns0: #{domain}: secondary still pending; check Domeneshop Slave-DNS transfer source and status" }
+          return
+        end
 
         @sleep.call(5)
       end
