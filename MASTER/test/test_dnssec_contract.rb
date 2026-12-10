@@ -198,6 +198,27 @@ class DnssecContractTest < Minitest::Test
     assert_equal 1, StaticDns.primary_glue_errors(root: ROOT, query: stale).size
   end
 
+  def test_replica_admission_requires_matching_complete_soa_not_only_serial
+    domain = "brgen.no"
+    key = "257 3 13 #{Base64.strict_encode64("fixture")}"
+    query = lambda do |server, _, type|
+      case type
+      when "SOA"
+        contact = server == "ns.hyp.net" ? "stale.brgen.no." : "hostmaster.brgen.no."
+        ["ns.brgen.no. #{contact} 42 3600 600 86400 3600"]
+      when "DNSKEY" then [key]
+      when "NS" then %w[ns.brgen.no. ns.hyp.net.]
+      end
+    end
+    unsigned = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    report = StaticDns.authority_findings(root: ROOT, domains: [domain], query: query, recursive: unsigned, unsigned: [domain])
+    assert_equal ["#{domain}: authoritative SOA fields differ despite matching serial"], report.fetch(:replication)
+    assert_raises(IOError) { StaticDns.ds_records(root: ROOT, domains: [domain], query: query) }
+    assert_equal StaticDns.canonical_soa("NS.BRGEN.NO. HOSTMASTER.BRGEN.NO. 42 3600 600 86400 3600"),
+                 StaticDns.canonical_soa("ns.brgen.no. hostmaster.brgen.no. 42 3600 600 86400 3600")
+    assert_raises(ArgumentError) { StaticDns.canonical_soa("ns.brgen.no. hostmaster.brgen.no. 42 3600 600 86400 4294967296") }
+  end
+
   def test_unsigned_replicas_are_not_reported_as_replication_failures
     key = "257 3 13 #{Base64.strict_encode64("fixture")}"
     query = lambda do |server, domain, type|
