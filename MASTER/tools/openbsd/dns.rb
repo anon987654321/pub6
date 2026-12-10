@@ -126,9 +126,12 @@ module StaticDns
   end
 
   def ownership_errors(root, declared)
-    owned = YAML.safe_load_file(File.join(root, "RAILS/apps.yml"), aliases: false).fetch("owned_domain_facts").keys
+    inventory = YAML.safe_load_file(File.join(root, "RAILS/apps.yml"), aliases: false)
+    owned = inventory.fetch("owned_domain_facts").keys
+    former = inventory.fetch("dormant_domain_history", {}).fetch("former_non_city_domains", [])
     certs = certificates(root: root).keys
-    (owned - declared).map { |d| "#{d}: owned Slave-DNS zone missing" } +
+    (owned & former).map { |d| "#{d}: both owned and dormant; reconcile registrar inventory" } +
+      (owned - declared).map { |d| "#{d}: owned Slave-DNS zone missing" } +
       (declared - owned).map { |d| "#{d}: zone outside Slave-DNS inventory" } +
       (owned - certs).map { |d| "#{d}: certificate declaration missing" } +
       (certs - owned).map { |d| "#{d}: certificate outside Slave-DNS inventory" }
