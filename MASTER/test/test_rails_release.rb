@@ -496,7 +496,7 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:mirror_hashes) { |paths| actual.slice(*paths) }
     subject.define_singleton_method(:mirror_preimage) { |*, **| old }
     subject.define_singleton_method(:confirm_retirement!) { |names| calls << [:confirm, names] }
-    subject.define_singleton_method(:verify_dns_directory!) { calls << :filesystem }
+    subject.define_singleton_method(:reconcile_dns_directory!) { calls << :filesystem }
     subject.define_singleton_method(:prepare_dns_sources!) do
       calls << :sign
       actual[zone] = actual["#{zone}.signed"] = "c" * 64
@@ -577,6 +577,29 @@ class TestRailsRelease < Minitest::Test
     assert_includes scripts.first, 'stat -f %g "$dir"'
     assert_includes scripts.first, 'stat -f %Lp "$dir"'
     refute_match(/\\b(?:chmod|chown|rm|mv)\\b/, scripts.first)
+  end
+
+  def test_dns_directory_reconciliation_is_scoped_to_observed_owner_and_mode
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
+    subject.instance_variable_set(:@lock_owner, "release all fixture")
+    scripts = []
+    subject.define_singleton_method(:root_script) { |script| scripts << script; "dns0: reconciled directory\n" }
+    subject.send(:verify_dns_directory!, repair: true)
+    script = scripts.fetch(0)
+    assert_includes script, 'test "$dir" = /var/nsd/zones/master'
+    assert_includes script, '97:97:750'
+    assert_includes script, 'id -u _nsd'
+    assert_includes script, 'id -g _nsd'
+    assert_includes script, 'chown -h 0 "$dir"'
+    assert_includes script, '0:97:750'
+    assert_includes script, '/var/run/pub6-apply.lock/owner'
+    refute_includes script, 'chown -R'
+    refute_includes script, 'chmod'
+    assert_includes out.string, "reconciled directory"
+    subject.instance_variable_set(:@lock_owner, nil)
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:verify_dns_directory!, repair: true) }
+    assert_equal 1, scripts.size
   end
 
   def test_secondary_wait_retries_only_pending_domains_and_stops_at_deadline
