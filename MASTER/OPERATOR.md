@@ -621,6 +621,11 @@ It prints installed and desired SHA-256 values, never file contents.
 Existing preimages are checked against the complete committed path history
 on the development machine, not just recent changes. A matching old blob
 does not authorize firewall, privilege or startup configuration changes.
+Three reviewed predecessor helper/manual upgrades have exact old and new
+SHA-256 pairs recorded in the release operator. No predecessor checkout,
+network fetch or arbitrary hash approval is required; other bytes remain
+blocked. These exceptions still require the normal syntax, ownership,
+locking, staging and rollback gates.
 Full release checks readiness before builds and applies changed existing zones
 one at a time, then the mirror and app fleet. First-use admission is explicit;
 if the current app cannot serve a newly routed hostname, use `/redeploy cutover`

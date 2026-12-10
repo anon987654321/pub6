@@ -288,6 +288,22 @@ class TestRailsRelease < Minitest::Test
     assert_raises(Deploy::RailsRelease::Failure) { subject.send(:mirror_hashes, ["/etc/../etc/pf.conf"]) }
   end
 
+  def test_migration_preimages_bind_reviewed_source_and_destination_only
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:mirror_preimage) { |*, **| nil }
+    transitions = Deploy::FleetRelease::MIGRATION_PREIMAGES
+    assert_equal 3, transitions.size
+    transitions.each do |source, (before, after)|
+      assert subject.send(:known_mirror_preimage?, source, before, desired: after)
+      refute subject.send(:known_mirror_preimage?, source, before)
+      refute subject.send(:known_mirror_preimage?, source, before, desired: "a" * 64)
+      refute subject.send(:known_mirror_preimage?, source, "b" * 64, desired: after)
+      refute subject.send(:known_mirror_preimage?, source, "missing", desired: after)
+      refute subject.send(:known_mirror_preimage?, "OPENBSD/mirror/etc/pf.conf", before, desired: after)
+      assert subject.send(:mirror_apply_path?, source.delete_prefix("OPENBSD/mirror"))
+    end
+  end
+
   def test_preimage_search_is_not_limited_to_twenty_recent_changes
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     subject.instance_variable_set(:@sha, "a" * 40)

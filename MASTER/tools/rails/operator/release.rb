@@ -727,7 +727,7 @@ module Deploy
         actual = mirror_hashes(entries.keys)
         changed = entries.select { |path, entry| actual[path] != entry[:hash] }
         blocked = changed.reject do |path, entry|
-          mirror_apply_path?(path) && known_mirror_preimage?(entry[:source], actual[path])
+          mirror_apply_path?(path) && known_mirror_preimage?(entry[:source], actual[path], desired: entry.fetch(:hash))
         end
         blocked.each { |path, entry| log "mirror0: BLOCKED #{mirror_blocker(path, entry, actual.fetch(path))}" }
         raise Failure, "OPENBSD mirror has #{blocked.size} unadmitted changes; no files installed" unless blocked.empty?
@@ -764,7 +764,8 @@ module Deploy
       changed = entries.select { |path, entry| actual.fetch(path) != entry.fetch(:hash) }
       blocked = changed.reject do |path, entry|
         [NSD_CONFIG, ACME_CONFIG].include?(path) ||
-          ((dns_source?(path) || mirror_apply_path?(path)) && known_mirror_preimage?(entry.fetch(:source), actual.fetch(path)))
+          ((dns_source?(path) || mirror_apply_path?(path)) &&
+            known_mirror_preimage?(entry.fetch(:source), actual.fetch(path), desired: entry.fetch(:hash)))
       end
       issues.concat(blocked.map { |path, entry| mirror_blocker(path, entry, actual.fetch(path)) })
       refuse_readiness!(issues)
@@ -1407,7 +1408,32 @@ module Deploy
       end
     end
 
-    def known_mirror_preimage?(source, hash) = !mirror_preimage(source, hash).nil?
+    # Reviewed one-time transitions from the predecessor history, whose
+    # blobs are not ancestors of this checkout. Bind both exact byte hashes
+    # and the path; never extend this exception to configuration admission.
+    MIGRATION_PREIMAGES = {
+      # 27a51affdbacb97c91c06534d022eee7072d3d94: remove retired app.
+      "OPENBSD/mirror/usr/local/libexec/ci-prepare.ksh" => %w[
+        8982eaebba9e2ddb6b67811aa68d9b929ed1dd84282ecd2bb675ca748183de89
+        ccc1c00c515775b907691017d6e619008558b5e1f1dc285ff1b796786adc7240
+      ].freeze,
+      # f0143379ff466a39cc5dbb2b432af76a0c4f2fc3: prohibit host bundle install.
+      "OPENBSD/mirror/usr/local/libexec/rails-task.ksh" => %w[
+        0dc0d5511c89505df6160ecc317ae1b618ea58dc1d8fa7cc3409e8f63f1e33a1
+        15f42a59e22f86c85c0c1bbb5eac78969afa60f109d44ed8098383eceb1eca3e
+      ].freeze,
+      # f1789f748619892adcf6d1753c572a537656fb15: current off-host release manual.
+      "OPENBSD/mirror/usr/local/man/man8/vps-deploy.8" => %w[
+        9b26798c6cb27fef6105bda1cc838dd11a3966648ee913eecbb6d7802b0504c0
+        12beb9a1c15170396dfcba8567548fe8f23ac55a7875e0ffd73300203e8c756e
+      ].freeze
+    }.freeze
+
+    def known_mirror_preimage?(source, hash, desired: nil)
+      return true if desired && MIGRATION_PREIMAGES[source] == [hash, desired]
+
+      !mirror_preimage(source, hash).nil?
+    end
 
     def mirror_preimage(source, hash)
       return unless hash&.match?(/\A[0-9a-f]{64}\z/)
