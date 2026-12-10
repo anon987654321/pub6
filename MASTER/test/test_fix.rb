@@ -142,6 +142,32 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_read_only_stall_retries_once_and_keeps_failure_diagnostic
+    runner = fix
+    chunk = ["b.rb"]
+    failure = @ledger.record(tool: "read", target: "missing.rb", ok: false, output: "file missing")
+    stall = @ledger.record(tool: "agent_stop", target: "read", ok: false, output: "repeated unsuccessful read")
+    runner.stub(:repair_chunk, ->(paths, _scan) { assert_equal chunk, paths; [:retried] }) do
+      assert_equal [:retried], runner.send(:repair_interruption, chunk, nil, [failure, stall])
+      retry_event = @ledger.receipts.last
+      assert_equal "blocker_retry", retry_event.tool
+      refute retry_event.ok
+      assert_includes retry_event.output, "file missing"
+      assert_equal stall.id, retry_event.intent
+      assert_raises(Master::Fix::Paused) { runner.send(:repair_interruption, chunk, nil, [failure, stall]) }
+    end
+  end
+
+  def test_stalled_mutation_is_never_replayed
+    runner = fix
+    write = @ledger.record(tool: "edit", target: "b.rb", ok: true, before: "old", after: "new")
+    stall = @ledger.record(tool: "agent_stop", target: "edit", ok: false, output: "stalled")
+    runner.stub(:repair_chunk, ->(*) { flunk "mutation replayed" }) do
+      assert_raises(Master::Fix::Paused) { runner.send(:repair_interruption, ["b.rb"], nil, [write, stall]) }
+    end
+    refute @ledger.receipts.any? { |row| row.tool == "blocker_retry" }
+  end
+
   def test_context_split_preserves_owners_and_refuses_side_effects
     repair = fix
     paths = %w[MASTER/lib/master/a.rb MASTER/test/test_a.rb MASTER/lib/master/b.rb]
@@ -1140,6 +1166,28 @@ class TestFix < Minitest::Test
     assert_equal "preflight_failed", checkpoint.fetch("interruption_reason")
     assert_equal "fixture unavailable", checkpoint.fetch("reason")
     assert_equal ["a.rb"], checkpoint.fetch("args")
+  end
+
+  def test_explicit_relay_instance_is_reused_across_tree_missions
+    product_tree_fixture
+    Dir.mktmpdir do |state|
+      Dir.mktmpdir do |relay_dir|
+        env = { "MASTER_MODEL" => "relay:glm", "MASTER_RELAY_ALLOW_EXTERNAL" => "1",
+                "MASTER_RELAY_DIR" => relay_dir }
+        leads = []
+        run = lambda do |model, journal, _ledger, **_options|
+          leads << model
+          journal.checkpoint("scope")
+          Master::Verdict.result("INCONCLUSIVE", "fixture lead observed")
+        end
+        Master::Fix.stub(:run_mission, run) do
+          Master::Fix.execute(%w[RAILS OPENBSD], root: @dir, state_dir: state, env: env, io: StringIO.new)
+        end
+        assert_equal 2, leads.size
+        assert_equal "relay:glm", leads.first.label
+        assert_same leads.first, leads.last
+      end
+    end
   end
 
   def test_explicit_attended_lead_is_not_replaced_by_local_provisioning
