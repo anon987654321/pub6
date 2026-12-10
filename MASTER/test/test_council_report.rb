@@ -78,6 +78,24 @@ class TestCouncilReport < Minitest::Test
     assert_equal "REJECT", events.last.dig("content", "decision")
   end
 
+  def test_text_dialogue_preserves_recorded_content_and_escapes_controls
+    proposal = "Keep one control\n\e[31m"
+    @session.record(tool: "council", target: "lead", ok: false,
+      output: JSON.generate(specialists: { design: "local:a" },
+        candidates: { c1: { role: "design", proposal: proposal } }))
+    assert_equal 0, @report.run(%w[last dialogue --session --text])
+    lines = @io.string.lines
+    assert lines.all? { |line| line.start_with?("council0: ") }
+    refute_includes @io.string, "\e"
+    event = lines.filter_map do |line|
+      JSON.parse(line.delete_prefix("council0: "))
+    rescue JSON::ParserError
+      nil
+    end.find { |row| row["stage"] == "proposal" }
+    assert_equal proposal, event.fetch("content")
+    assert_equal "local:a", event.fetch("model")
+  end
+
   def test_visual_record_excludes_source_replacements
     @session.record(tool: "visual_candidates", target: "face", ok: false,
       output: JSON.generate(selected_edits: { "face" => "source" }, selected: { selected: "c1" }))
