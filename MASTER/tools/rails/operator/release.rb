@@ -1599,7 +1599,7 @@ module Deploy
 
           # Absence of a local key is not proof that an existing domain may
           # safely be re-keyed. Require explicit negative answers, not timeouts.
-          StaticDns.first_use!(dns_domain(path), root: @root)
+          StaticDns.first_use!(dns_domain(path), root: @root, confirm_secondary: manual_fleet? ? method(:confirm_first_transfer!) : nil)
           todo << [path, source_hash]
         end
         assert_revision!
@@ -1652,6 +1652,18 @@ module Deploy
       end
     rescue IOError, SystemCallError, SocketError, Timeout::Error => error
       raise Failure, "DNS preparation unavailable: #{error.message}"
+    end
+
+    def confirm_first_transfer!(domain, detail)
+      File.open("/dev/tty", "r+") do |tty|
+        tty.puts "dns0: #{domain}: secondary has no usable SOA (#{detail}); primary is absent and parent DS absence authenticated"
+        tty.puts "Confirm in Domeneshop that this is a new secondary zone, with no previous DNS data or keys to recover."
+        tty.print "Prepare this zone? [y/N] "
+        tty.flush
+        tty.gets.to_s.strip.downcase == "y"
+      end
+    rescue SystemCallError, IOError
+      false
     end
 
     def stage_dns_payload!(stage, name, bytes)
