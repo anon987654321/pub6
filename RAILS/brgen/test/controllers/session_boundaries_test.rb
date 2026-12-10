@@ -205,6 +205,25 @@ class SessionBoundariesTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
+  test "MASTER SSO admits the configured audience and rejects another app" do
+    previous = ENV["MASTER_SSO_SECRET"]
+    ENV["MASTER_SSO_SECRET"] = "s" * 32
+    foreign = Shared::SsoToken.mint(app: "amber", email: @user.email_address)
+
+    assert_no_difference -> { @user.sessions.count } do
+      get sso_from_master_path, params: { token: foreign }
+    end
+    assert_redirected_to new_session_path
+
+    local = Shared::SsoToken.mint(app: "brgen", email: @user.email_address)
+    assert_difference -> { @user.sessions.count }, 1 do
+      get sso_from_master_path, params: { token: local }
+    end
+    assert_redirected_to root_path
+  ensure
+    previous ? ENV["MASTER_SSO_SECRET"] = previous : ENV.delete("MASTER_SSO_SECRET")
+  end
+
   test "MASTER SSO cannot start a session for a deleted account" do
     previous = ENV["MASTER_SSO_SECRET"]
     ENV["MASTER_SSO_SECRET"] = "s" * 32

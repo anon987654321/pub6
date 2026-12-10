@@ -203,9 +203,7 @@ module Shared
     # synthetic placeholder. Newsletter delivery has its own confirmed-address
     # and explicit-consent check, so this exception does not opt anyone into mail.
     def require_verified_email
-      user = Current.user
-      return if user.nil? || user.try(:guest?) || !user.respond_to?(:email_verified?) ||
-                user.email_verified? || verified_bankid_identity?(user)
+      return unless email_verification_required?(Current.user)
 
       message = t(
         "verify.needed",
@@ -215,6 +213,12 @@ module Shared
         format.html { redirect_back fallback_location: Rails.application.routes.url_helpers.root_path, alert: message }
         format.any { head :forbidden }
       end
+    end
+
+    def email_verification_required?(user)
+      return false if user.nil? || user.try(:guest?) || !user.respond_to?(:email_verified?)
+
+      !user.email_verified? && !verified_bankid_identity?(user)
     end
 
     # BankID's verified identity token has high assurance but deliberately

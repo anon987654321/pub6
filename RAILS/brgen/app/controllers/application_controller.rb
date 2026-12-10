@@ -65,9 +65,8 @@ class ApplicationController < ActionController::Base
   # Once a session, an account that may not post yet is told so before it
   # writes something, rather than at submit by require_verified_email.
   def verify_email_banner?
-    user = Current.user
-    return false if user.nil? || user.guest? || session[:verify_email_banner_shown]
-    return false if user.email_verified? || verified_bankid_identity?(user)
+    return false if session[:verify_email_banner_shown]
+    return false unless email_verification_required?(Current.user)
 
     session[:verify_email_banner_shown] = true
   end
