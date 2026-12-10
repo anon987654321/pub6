@@ -234,7 +234,7 @@ end
 
 return unless $PROGRAM_NAME == __FILE__
 
-lock = ENV.fetch("OPENBSD_APPLY_LOCK_DIR", "/var/run/pub5-openbsd-apply.lock")
+lock = ENV.fetch("OPENBSD_APPLY_LOCK_DIR", "/var/run/pub6-apply.lock")
 unless acquire_apply_lock(lock, parent_pid: ENV["OPENBSD_APPLY_PARENT_PID"], delegated: FORCE && NO_RELOAD)
   log "REFUSED: shared apply lock unavailable: #{lock}"
   exit 75

@@ -31,7 +31,7 @@ module Deploy
     # Host state a release never replaces: hard-linked into the new release.
     PRESERVE = %w[.bundle .ruby-version log storage vendor tmp/cache public/assets].freeze
     # Shared with renew-certs and the mirror apply: one change at a time.
-    LOCK = "/var/run/pub5-openbsd-apply.lock"
+    LOCK = "/var/run/pub6-apply.lock"
     # The apps load MASTER contracts at boot from here (Shared::Contracts).
     BOX_MASTER = "/home/dev/pub6"
     # One vCPU: admit only while no average shows a waiting process.
