@@ -409,16 +409,18 @@ module Master
       cwd = resolve(directory)
       target = "#{directory}: #{argv.shelljoin}"
       kind = require_tests || test_command?(argv) ? "test_suite" : "check"
+      command = argv
       if @journal&.lease && File.file?(File.join(cwd, "Gemfile"))
         unless prepare_locked_bundle(cwd, directory)
           @ledger.record(tool: "verification_blocked", target: target, ok: false,
                          output: "locked bundle unavailable; no test executed")
           return false
         end
+        command = [bundle_settings(File.join(cwd, "Gemfile")), *argv]
       end
       start = @ledger.record(tool: "run_started", target: target, ok: false, verification: kind) if @journal
       output, status = if start
-                         ProcessRunner.guarded_capture(argv, cwd: cwd, timeout: @timeout, lease: @journal.lease) do |chunk|
+                         ProcessRunner.guarded_capture(command, cwd: cwd, timeout: @timeout, lease: @journal.lease) do |chunk|
                            @ledger.record(tool: "run_output", target: target, ok: false, intent: start.id,
                                           output: Base64.strict_encode64(chunk))
                          end
@@ -450,10 +452,7 @@ module Master
       end
       identity = -> { [gemfile, lockfile].map { |path| Digest::SHA256.file(path).hexdigest } }
       before = identity.call
-      @prepared_bundles ||= {}
-      return true if @prepared_bundles[directory] == before
-
-      settings = { "BUNDLE_GEMFILE" => gemfile, "BUNDLE_FROZEN" => "true", "BUNDLE_AUTO_INSTALL" => "false" }
+      settings = bundle_settings(gemfile)
       checked = bundle_step(cwd, directory, settings, %w[check])
       unless checked.ok
         missing = checked.exit == 1 && checked.output.to_s.match?(/following gems are missing|could not find (?:gem|[^\n]+ in locally installed gems)/i)
@@ -469,11 +468,14 @@ module Master
       end
       return false unless checked.ok && identity.call == before
 
-      @prepared_bundles[directory] = before
       true
     rescue SystemCallError, IOError => error
       @ledger.record(tool: "dependency_blocked", target: directory, ok: false, output: error.message)
       false
+    end
+
+    def bundle_settings(gemfile)
+      { "BUNDLE_GEMFILE" => gemfile, "BUNDLE_FROZEN" => "true", "BUNDLE_AUTO_INSTALL" => "false" }
     end
 
     def bundle_step(cwd, directory, settings, args)
