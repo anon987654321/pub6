@@ -226,6 +226,40 @@ module StaticDns
     { code: code, aa: out.match?(/^;; flags: [^;]*\baa\b/), answers: answers }
   end
 
+  # A parent referral carries the delegated NS set in the authority section.
+  # It is normally not AA; do not confuse it with a child apex NS answer.
+  def parent_nameservers(server, domain)
+    out, err, status = Open3.capture3("dig", "@#{server}", "#{domain}.", "NS",
+                                     "+norecurse", "+tcp", "+time=3", "+tries=1",
+                                     "+noall", "+comments", "+authority", "+answer")
+    code = out[/status: ([A-Z]+),/, 1]
+    raise IOError, "registry #{server} NS unavailable: #{code || err.strip}" unless status.success? && code == "NOERROR"
+
+    names = out.lines.filter_map do |line|
+      owner, _ttl, klass, type, target = line.strip.split(/\s+/, 5)
+      target.downcase.delete_suffix(".") if owner&.casecmp?("#{domain}.") && klass == "IN" && type == "NS" && target
+    end
+    raise IOError, "registry #{server} returned no delegation" if names.empty?
+
+    names.uniq.sort
+  end
+
+  # Norid Appendix F: check actual registry delegation independently from
+  # DNSSEC validation. This is a partial technical check, not certification
+  # of every Norid requirement (e.g. functioning administrative mailbox).
+  def norid_delegation_errors(root: ROOT, domains: zone_declarations(root: root).map(&:first), query: method(:parent_nameservers))
+    domains.select { |domain| domain.end_with?(".no") }.flat_map do |domain|
+      REGISTRY_AUTHORITIES.fetch("no").filter_map do |server|
+        actual = query.call(server, domain)
+        next if actual == %w[ns.brgen.no ns.hyp.net]
+
+        "#{domain}: Norid #{server} delegates to #{actual.join(', ')}; expected ns.brgen.no, ns.hyp.net"
+      rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+        "#{domain}: Norid delegation unverified: #{error.message}"
+      end
+    end
+  end
+
   def query_authority(server, domain, type)
     result = authority_response(server, domain, type)
     raise IOError, "authoritative #{server} #{type} unavailable: #{result[:code]}" unless result[:code] == "NOERROR" && result[:aa]
@@ -387,9 +421,10 @@ module StaticDns
     end
   end
 
-  def authoritative_errors(root: ROOT, query: method(:query_authority), recursive: method(:query_public), domains: zone_declarations(root: root).map(&:first))
+  def authority_findings(root: ROOT, query: method(:query_authority), recursive: method(:query_public), domains: zone_declarations(root: root).map(&:first))
+    report = { replication: [], dnssec: [] }
     servers = [nameserver(root: root), "ns.hyp.net"]
-    domains.flat_map do |domain|
+    domains.each do |domain|
       begin
         snapshots = servers.map do |server|
           soa = query.call(server, domain, "SOA")
@@ -402,22 +437,25 @@ module StaticDns
 
           [serial, keys.map { |key| key_rdata(key) }.uniq.sort, keys]
         end
-        errors = []
-        errors << "authoritative SOA serial mismatch" unless snapshots.map(&:first).uniq.one?
-        errors << "authoritative DNSKEY mismatch" unless snapshots.map { |row| row[1] }.uniq.one?
+        report[:replication] << "#{domain}: authoritative SOA serial mismatch" unless snapshots.map(&:first).uniq.one?
+        report[:replication] << "#{domain}: authoritative DNSKEY mismatch" unless snapshots.map { |row| row[1] }.uniq.one?
         PUBLIC_RESOLVERS.each do |endpoint|
           answer = recursive.call(endpoint, domain, "DS")
           ds = records(answer, 43)
           unless answer["Status"] == 0 && answer["AD"] == true &&
                  snapshots.all? { |row| ds.any? { |record| ds_matches?(domain, record, row[2]) } }
-            errors << "#{URI(endpoint).host}: no authenticated SHA-256/SHA-384 DS matches both authoritative key sets"
+            report[:dnssec] << "#{domain}: #{URI(endpoint).host}: no authenticated SHA-256/SHA-384 DS matches both authoritative key sets"
           end
         end
-        errors.map { |message| "#{domain}: #{message}" }
       rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, ArgumentError, OpenSSL::SSL::SSLError => error
-        ["#{domain}: authoritative check failed: #{error.message}"]
+        report[:replication] << "#{domain}: authoritative check failed: #{error.message}"
       end
     end
+    report
+  end
+
+  def authoritative_errors(**options)
+    authority_findings(**options).values.flatten
   end
 
   def run(argv)
