@@ -83,6 +83,20 @@ class TestPublicCompute < Minitest::Test
     end
   end
 
+  def test_malformed_and_unavailable_routes_do_not_block_healthy_fallback
+    compute = Master::PublicCompute.new(env: {}, io: StringIO.new,
+      inventory: ->(*) { %w[basic strong smart auto] })
+    routes = compute.discover.dup
+    routes[0].define_singleton_method(:chat) { |**| { text: "I am ChatGPT.", calls: [] } }
+    routes[1].define_singleton_method(:chat) { |**| nil }
+    routes[2].define_singleton_method(:chat) { |**| raise Errno::ENOENT }
+    routes[3].define_singleton_method(:chat) { |**| { text: "Hello.", calls: [] } }
+    assert_equal "Hello.", compute.reply("hello")
+    assert_equal "freellmpool:auto", compute.label
+    assert_equal ["freellmpool:auto"], compute.routes.map(&:label)
+    assert_equal ["freellmpool:auto"], compute.discover.map(&:label)
+  end
+
   def test_openrouter_free_is_automatic_but_credit_routes_need_authorization
     env = { "OPENROUTER_API_KEY" => "or-fixture", "GEMINI_API_KEY" => "gem-fixture", "REPLICATE_API_KEY" => "rep-fixture" }
     compute = Master::PublicCompute.new(env: env, io: StringIO.new, inventory: ->(*) { [] })
