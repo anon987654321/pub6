@@ -141,11 +141,16 @@ module Master
 
       groups = resume_only ? [[]] : mission_scopes(root, paths)
       journal = RepairJournal.new(root: root, base: state_dir)
+      integration = nil
       results = journal.run_sequence(groups, resume_only:) do |active, ledger|
         outcome = execute_mission(active, ledger, root: root, env: env, provider: provider,
                                   explicit_lead: explicit_lead, io: io, confirm: confirm)
         Log.out("fix", "#{active.args.join(' ')}: #{outcome.status} #{outcome.reason}", io: io) if
           active.state["prior_missions"] || active.state["remaining_groups"]
+        if product_layout?(root) && active.state["prior_missions"] &&
+           active.state.fetch("remaining_groups", []).empty? && active.state.fetch("phase") != "interrupted"
+          integration = integration_review(root, ledger, io)
+        end
         outcome
       end
       report = journal.sequence_report
@@ -159,12 +164,30 @@ module Master
       status ||= remaining.empty? && journal.state.fetch("phase") == "finished" ? "PASS" : "INCONCLUSIVE"
       reason = report.map { |row| "#{row.fetch('args').join(' ')}: #{row.fetch('status')}" }.join("; ")
       reason += "; not started: #{remaining.join(' ')}" unless remaining.empty?
+      if integration
+        status = "INCONCLUSIVE" if status == "PASS" && integration.status != "PASS"
+        reason += "; integration: #{integration.status} #{integration.reason}"
+      end
       Verdict.result(status, reason)
     rescue ScopeError => error
       Verdict.result("REFUSED", error.message)
     rescue Interrupt
       Verdict.result("INCONCLUSIVE", "repair interrupted; checkpoint and preimages retained")
     rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => error
+      Verdict.result("INCONCLUSIVE", error.message)
+    end
+
+    def self.integration_review(root, ledger, io)
+      evidence = Scan.cross_tree_dependencies(root, TREES)
+      passed = evidence.fetch(:missing).empty? && evidence.fetch(:skipped).empty?
+      status = passed ? "PASS" : "INCONCLUSIVE"
+      reason = "#{evidence.fetch(:missing).size} missing cross-tree loads; #{evidence.fetch(:skipped).size} skipped; literal changed-source check only"
+      ledger.record(tool: "cross_tree_integration", target: root, ok: passed, output: JSON.generate(evidence.merge(status: status)))
+      Log.out("integration", "#{status} #{reason}", io: io)
+      evidence.fetch(:missing).each { |caller, dependency| Log.out("integration", "owner #{caller.split('/').first}: #{caller} requires #{dependency}", io: io) }
+      Verdict.result(status, reason)
+    rescue IOError, SystemCallError, ArgumentError => error
+      ledger.record(tool: "cross_tree_integration", target: root, ok: false, output: error.message)
       Verdict.result("INCONCLUSIVE", error.message)
     end
 
@@ -217,13 +240,15 @@ module Master
         run_mission(model, journal, ledger, root: root, env: configured, io: io,
                     explicit_lead: explicit_lead, confirm: confirm)
       end
-      if Provider.local_models?(env)
+      if Provider.local_models?(env) && !explicit_lead && !provider
         require_relative "local_runtime"
         LocalRuntime.new(env: env, io: io, lease: journal.lease).prepare(auto: true, propagate_consumer_errors: true) do |configured, _|
           execute.call(configured, Provider.from_env(configured, local_only: true))
         end
       else
-        execute.call(env, provider)
+        configured = provider
+        configured ||= Provider.from_env(env) if explicit_lead
+        execute.call(env, configured)
       end
     rescue ScopeError => error
       journal.checkpoint("scope")
