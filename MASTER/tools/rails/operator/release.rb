@@ -1123,15 +1123,21 @@ module Deploy
       pending = domains.dup
       return if pending.empty?
 
+      attempts = Hash.new(0)
+      last_error = {}
       deadline = @clock.call + 120
       loop do
         pending = pending.reject do |domain|
+          attempts[domain] += 1
           begin
             StaticDns.ds_records(root: @root, domains: [domain])
-            log "dns0: #{domain}: authoritative replicas agree"
+            log "dns0: #{domain}: authoritative replicas agree after #{attempts[domain]} probes"
             true
           rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
-            log "dns0: #{domain}: awaiting secondary: #{error.message}"
+            if last_error[domain] != error.message
+              log "dns0: #{domain}: awaiting secondary: #{error.message}"
+              last_error[domain] = error.message
+            end
             false
           end
         end
@@ -1141,7 +1147,7 @@ module Deploy
         if @clock.call >= deadline
           pending.each do |domain|
             report_secondary_status!(domain)
-            log "dns0: #{domain}: secondary still pending; check Domeneshop Slave-DNS transfer source and status"
+            log "dns0: #{domain}: secondary still pending after #{attempts[domain]} probes; last error: #{last_error.fetch(domain)}; check Domeneshop Slave-DNS transfer source and status"
           end
           return
         end
