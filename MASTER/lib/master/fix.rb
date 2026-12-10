@@ -144,15 +144,20 @@ module Master
       results = journal.run_sequence(groups, resume_only:) do |active, ledger|
         outcome = execute_mission(active, ledger, root: root, env: env, provider: provider,
                                   explicit_lead: explicit_lead, io: io, confirm: confirm)
-        Log.out("fix", "#{active.args.join(' ')}: #{outcome.status} #{outcome.reason}", io: io) unless groups.one?
+        Log.out("fix", "#{active.args.join(' ')}: #{outcome.status} #{outcome.reason}", io: io) if
+          active.state["prior_missions"] || active.state["remaining_groups"]
         outcome
       end
-      return results.fetch(0) if groups.one?
+      report = journal.sequence_report
+      remaining = journal.state.fetch("remaining_groups", []).flatten
+      return results.fetch(0) if report.one? && remaining.empty?
 
-      remaining = groups.drop(results.size).flatten
-      status = %w[FAIL REFUSED INCONCLUSIVE].find { |value| results.any? { |result| result.status == value } }
-      status ||= remaining.empty? ? "PASS" : "INCONCLUSIVE"
-      reason = results.zip(groups).map { |result, group| "#{group.join(' ')}: #{result.status}" }.join("; ")
+      # The final member may have paused rather than closed; its observed
+      # outcome is still reported, but no subsequent owner is admitted.
+      report.last["status"] = results.last.status
+      status = %w[FAIL REFUSED INCONCLUSIVE].find { |value| report.any? { |row| row.fetch("status") == value } }
+      status ||= remaining.empty? && journal.state.fetch("phase") == "finished" ? "PASS" : "INCONCLUSIVE"
+      reason = report.map { |row| "#{row.fetch('args').join(' ')}: #{row.fetch('status')}" }.join("; ")
       reason += "; not started: #{remaining.join(' ')}" unless remaining.empty?
       Verdict.result(status, reason)
     rescue ScopeError => error
