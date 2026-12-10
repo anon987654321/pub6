@@ -1200,7 +1200,7 @@ module Deploy
       retry_secondary_transfers! unless state[:topology_changed]
     end
 
-    # Admit only exact contact/serial corrections before the public gate.
+    # Admit only literal source metadata corrections before the public gate.
     # Other zone changes still require the ordinary fully healthy baseline.
     def repair_soa_contacts!
       paths = admitted_dns_paths
@@ -1209,13 +1209,13 @@ module Deploy
         desired = pinned_mirror_bytes(path)
         next if actual.fetch(path) == Digest::SHA256.hexdigest(desired)
 
-        previous = soa_contact_preimage(path, actual.fetch(path), desired)
+        previous = soa_contact_preimage(path, actual.fetch(path), desired, report: true)
         unless previous
-          log "dns0: #{dns_domain(path)}: installed source differs beyond verified contact/serial correction; ordinary admission required"
+          log "dns0: #{dns_domain(path)}: record drift requires ordinary admission; installed=#{actual.fetch(path)}; desired=#{Digest::SHA256.hexdigest(desired)}"
           next
         end
 
-        log "dns0: correcting SOA contact for #{dns_domain(path)}"
+        log "dns0: reconciling source metadata for #{dns_domain(path)}"
         @soa_contact_repair = path
         with_release_scope("dns") { release_mirror!(dns_path: path) }
       ensure
@@ -1226,9 +1226,9 @@ module Deploy
     # Older installations may predate the repository's retained history.
     # Read only the public unsigned source, never private signing material.
     # Accept it solely when the complete bytes transform to the pinned source
-    # by the exact contact/serial edit. The locked transaction rechecks the
-    # hash, safe parents and source type before any replacement.
-    def soa_contact_preimage(path, hash, desired)
+    # by a verified metadata edit. The locked transaction rechecks the hash,
+    # safe parents and source type before any replacement.
+    def soa_contact_preimage(path, hash, desired, report: false)
       return unless dns_source?(path) && admitted_dns_paths.include?(path) && hash.match?(/\A[0-9a-f]{64}\z/)
 
       previous = mirror_preimage("OPENBSD/mirror#{path}", hash)
@@ -1249,9 +1249,35 @@ module Deploy
         SH
       end
       return unless Digest::SHA256.hexdigest(previous) == hash
-      return unless StaticDns.soa_contact_update?(dns_domain(path), previous, desired)
+      unless StaticDns.soa_contact_update?(dns_domain(path), previous, desired)
+        report_zone_source_drift!(dns_domain(path), previous, desired) if report
+        return
+      end
 
       previous
+    end
+
+    # Public zone source only. Do not print comments, private keys, unrelated
+    # host files or terminal control bytes. Compare counts as well as lines.
+    def report_zone_source_drift!(domain, previous, desired)
+      before = StaticDns.literal_zone_body(previous)
+      after = StaticDns.literal_zone_body(desired)
+      unless before && after
+        log "dns0: #{domain}: literal record comparison unavailable; preserve installed source"
+        return
+      end
+
+      old_lines = before.lines.map(&:chomp).tally
+      new_lines = after.lines.map(&:chomp).tally
+      differences = false
+      (old_lines.keys | new_lines.keys).each do |line|
+        delta = new_lines.fetch(line, 0) - old_lines.fetch(line, 0)
+        next if delta.zero?
+
+        differences = true
+        log "dns0: #{domain}: #{delta.positive? ? 'add' : 'remove'} #{delta.abs} #{line.dump}"
+      end
+      log "dns0: #{domain}: record order or source metadata requires review" unless differences
     end
 
     # Only notify existing, verified primary zones with an incomplete
@@ -2528,7 +2554,7 @@ module Deploy
           retry
         end
         StaticDns.parent_ds_compatible!(domain, @soa_contact_keys, preserve_existing: ->(name) { name == domain })
-        log "dns0: #{domain} SOA #{serial}; contact corrected, primary keys retained; public admission pending"
+        log "dns0: #{domain} SOA #{serial}; source metadata reconciled, primary keys retained; public admission pending"
         return
       end
 
