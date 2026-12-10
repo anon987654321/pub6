@@ -1,27 +1,27 @@
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="mail-shell">
-  <tr><td class="mail-brand"><%= t("app.name") %></td></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="mail_shell">
+  <tr><td class="mail_brand"><%= t("app.name") %></td></tr>
   <tr>
-    <td class="mail-typo-hero">
+    <td class="mail_typo_hero">
       <%= tag.h1 t("mailer.confirm_subscription") %>
       <%= tag.p t("mailer.permission_marketing") %>
     </td>
   </tr>
   <tr>
-    <td class="mail-lede-wrap">
-      <p class="mail-lede">
+    <td class="mail_lede_wrap">
+      <p class="mail_lede">
         <%= t("mailer.confirm_lede") %>
       </p>
     </td>
   </tr>
   <tr>
-    <td class="mail-cta-wrap">
-      <a href="<%= @confirm_url %>" class="mail-cta"><%= t("mailer.confirm_button") %></a>
+    <td class="mail_cta_wrap">
+      <a href="<%= @confirm_url %>" class="mail_cta"><%= t("mailer.confirm_button") %></a>
     </td>
   </tr>
-  <tr><td class="mail-signoff"><%= t("mailer.signoff") %></td></tr>
-  <tr><td class="mail-permission"><%= t("mailer.not_you") %></td></tr>
+  <tr><td class="mail_signoff"><%= t("mailer.signoff") %></td></tr>
+  <tr><td class="mail_permission"><%= t("mailer.not_you") %></td></tr>
   <tr>
-    <td class="mail-footer">
+    <td class="mail_footer">
       <a href="<%= @preferences_url %>"><%= t("newsletter.unsubscribe_link") %></a>
     </td>
   </tr>

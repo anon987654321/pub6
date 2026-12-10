@@ -1,15 +1,15 @@
 <% if artwork.url.present? %>
   <tr>
-    <td class="mail-artwork-wrap">
+    <td class="mail_artwork_wrap">
       <img width="620"
            src="<%= artwork.url %>"
            alt="<%= artwork.alt %>"
            width="620"
            loading="lazy"
-           class="mail-artwork">
+           class="mail_artwork">
     </td>
   </tr>
   <% if artwork.caption.present? %>
-    <tr><td class="mail-artwork-caption"><%= artwork.caption %></td></tr>
+    <tr><td class="mail_artwork_caption"><%= artwork.caption %></td></tr>
   <% end %>
 <% end %>

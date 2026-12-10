@@ -34,7 +34,7 @@ class TemplateCopyContractTest < Minitest::Test
     paths.each do |path|
       template = read(path)
       assert_includes template, 't("app.name")', "#{path} must use the app's translated brand"
-      refute_includes template, '<td class="mail-brand">Brgen</td>'
+      refute_includes template, '<td class="mail_brand">Brgen</td>'
     end
   end
 end

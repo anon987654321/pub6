@@ -19,7 +19,8 @@ class CspReportsController < ActionController::API
     body = request.body.read(MAX_BYTES).to_s
     return head :bad_request if body.empty?
 
-    report = (JSON.parse(body)["csp-report"] rescue nil)
+    document = JSON.parse(body)
+    report = document["csp-report"] if document.is_a?(Hash)
     return head :bad_request unless report.is_a?(Hash)
 
     # Four fields, not the whole document. A blocked-uri can carry a full URL
@@ -32,5 +33,7 @@ class CspReportsController < ActionController::API
     )
 
     head :no_content
+  rescue JSON::ParserError
+    head :bad_request
   end
 end

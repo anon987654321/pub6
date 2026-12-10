@@ -42,8 +42,8 @@ class SharedMailLayoutTest < ActionMailer::TestCase
     page = Nokogiri::HTML(html(mail))
     reset_url = %r{/passwords/[^"]+/edit}
 
-    assert page.at("table.mail-shell"), "expected the mail shell, not bare paragraphs"
-    button = page.at("a.mail-cta")
+    assert page.at("table.mail_shell"), "expected the mail shell, not bare paragraphs"
+    button = page.at("a.mail_cta")
     assert_equal I18n.t("mailer.password_reset_action"), button.text.strip
     assert_match reset_url, button["href"]
     assert_includes page.text, I18n.t("mailer.password_reset_lede")
@@ -56,8 +56,8 @@ class SharedMailLayoutTest < ActionMailer::TestCase
     mail = Shared::PasswordlessMailer.sign_in(user, "magic-token")
     page = Nokogiri::HTML(html(mail))
 
-    assert page.at("table.mail-shell")
-    button = page.at("a.mail-cta")
+    assert page.at("table.mail_shell")
+    button = page.at("a.mail_cta")
     assert_equal I18n.t("mailer.sign_in_link_action"), button.text.strip
     assert_includes button["href"], "token=magic-token"
     assert_equal I18n.t("mailer.sign_in_link_subject"), page.at("title").text

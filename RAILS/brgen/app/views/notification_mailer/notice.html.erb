@@ -1,18 +1,18 @@
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="mail-shell">
-  <tr><%= tag.td t("app.name"), class: "mail-brand" %></tr>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="mail_shell">
+  <tr><%= tag.td t("app.name"), class: "mail_brand" %></tr>
   <tr>
-    <td class="mail-typo-hero">
+    <td class="mail_typo_hero">
       <%= tag.h1 @notification.title %>
       <%= tag.p @notification.body if @notification.body.present? %>
     </td>
   </tr>
   <tr>
-    <td class="mail-cta-wrap">
-      <%= link_to t("notification_mail.open"), @open_url, class: "mail-cta" %>
+    <td class="mail_cta_wrap">
+      <%= link_to t("notification_mail.open"), @open_url, class: "mail_cta" %>
     </td>
   </tr>
   <tr>
-    <td class="mail-footer">
+    <td class="mail_footer">
       <%= link_to t("notification_mail.preferences"), @preferences_url %>
     </td>
   </tr>

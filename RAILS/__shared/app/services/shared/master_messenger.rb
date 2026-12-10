@@ -24,7 +24,8 @@ module Shared
 
       output = result["output"]
       output if output.is_a?(String) && !output.strip.empty?
-    rescue StandardError
+    rescue StandardError => e
+      Rails.logger.warn("master_messenger: no reply: #{e.class}: #{e.message}") if defined?(Rails.logger)
       nil
     end
 

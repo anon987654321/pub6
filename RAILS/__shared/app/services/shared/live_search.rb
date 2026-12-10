@@ -73,7 +73,8 @@ module Shared
         FTS_SCOPE_BY_MODEL[model] = model.respond_to?(:search) &&
                                     scope_connection.tables.include?("#{model.table_name}_fts")
       end
-    rescue StandardError
+    rescue StandardError => e
+      Rails.logger.warn("live_search: full-text index unavailable: #{e.class}") if defined?(Rails.logger)
       false
     end
 
@@ -116,7 +117,8 @@ module Shared
 
     def sqlite?
       scope_connection.adapter_name.downcase.include?("sqlite")
-    rescue StandardError
+    rescue StandardError => e
+      Rails.logger.warn("live_search: adapter unknown, assuming SQLite: #{e.class}") if defined?(Rails.logger)
       true
     end
   end

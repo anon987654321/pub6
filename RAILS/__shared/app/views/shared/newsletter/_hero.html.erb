@@ -1,15 +1,15 @@
 <% if edition.hero_url.present? %>
   <tr>
     <td>
-      <img loading="lazy" src="<%= edition.hero_url %>" alt="<%= edition.hero_alt %>" width="620" class="mail-hero">
+      <img loading="lazy" src="<%= edition.hero_url %>" alt="<%= edition.hero_alt %>" width="620" class="mail_hero">
     </td>
   </tr>
   <% if edition.hero_caption.present? %>
-    <tr><td class="mail-hero-caption"><%= edition.hero_caption %></td></tr>
+    <tr><td class="mail_hero_caption"><%= edition.hero_caption %></td></tr>
   <% end %>
 <% else %>
   <tr>
-    <td class="mail-typo-hero">
+    <td class="mail_typo_hero">
       <%= tag.h1 edition.city_name %>
       <%= tag.p edition.kind == :weekly_deals ? t("newsletter.curated_offers") : t("newsletter.city_letter") %>
     </td>

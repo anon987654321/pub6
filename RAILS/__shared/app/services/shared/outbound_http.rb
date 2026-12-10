@@ -74,12 +74,7 @@ module Shared
       candidate = candidate.delete_suffix(".")
       return false if candidate.empty?
 
-      begin
-        IPAddr.new(candidate)
-        return true
-      rescue IPAddr::InvalidAddressError
-        # Continue with DNS-name limits.
-      end
+      return true if ip_literal?(candidate)
 
       labels = candidate.split(".", -1)
       return false if labels.length < 2
@@ -89,6 +84,13 @@ module Shared
       end
 
       labels.sum { |label| label.bytesize + 1 } + 1 <= DNS_MAX_WIRE_BYTES
+    end
+
+    def ip_literal?(candidate)
+      IPAddr.new(candidate)
+      true
+    rescue IPAddr::InvalidAddressError
+      false
     end
 
     # Use the operating-system resolver rather than the vulnerable Resolv parser.

@@ -89,8 +89,9 @@ module Shared
         begin
           pins[host] = pinned_public_address!(host)
           newly_pinned << host
-        rescue StandardError
+        rescue StandardError => e
           # Private, reserved or unresolvable request: abort it.
+          Rails.logger.info("scrape: refused #{host}: #{e.class}") if defined?(Rails.logger)
         end
       else
         overflow_hosts << host
