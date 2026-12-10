@@ -181,6 +181,24 @@ module Master
 
     # Persist original bytes and the intended digest before the atomic rename.
     # The receipt includes the intent ID only after the source is replaced.
+    # Only the latest committed removal in this mission can supply a restore
+    # preimage. The caller still checks current absence and admitted ownership.
+    def removal_preimage(path, ledger)
+      raise Error, "restore requires active repair ownership" unless @lease && scope&.include?(path)
+
+      receipt = ledger.latest_writes.find { |row| row.target == path }
+      raise Error, "no mission-owned removal: #{path}" unless receipt&.tool == "remove" && receipt.intent
+
+      entry = intents.reverse.find { |row| row.fetch("id") == receipt.intent }
+      raise Error, "missing removal intent: #{path}" unless entry
+
+      verify_receipt(ledger, entry)
+      raise Error, "removal intent is not the latest for #{path}" unless entry == intents.reverse.find { |row| row.fetch("path") == path }
+      raise Error, "invalid removal preimage: #{path}" unless entry.fetch("before") && entry.fetch("after").nil?
+
+      [read_journal_file("#{receipt.intent}.before"), entry.fetch("mode"), receipt.id]
+    end
+
     def prepare(tool, path, original, content, mode)
       return if original == content
 
