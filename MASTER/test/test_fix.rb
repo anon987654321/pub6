@@ -2,6 +2,7 @@
 
 require_relative "helper"
 require_relative "../lib/master/local_runtime"
+require_relative "../lib/master/model_probe"
 
 class TestFix < Minitest::Test
   include TestHelpers
