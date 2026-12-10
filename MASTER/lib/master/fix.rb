@@ -197,6 +197,18 @@ module Master
       Verdict.result("INCONCLUSIVE", error.message)
     end
 
+    # Drafts the run receipt from measured data; the operator keeps the
+    # judgment lines. Sections match the landing discipline: what was
+    # repaired, what the control attribution proves, what remains open.
+    def self.receipt_draft(repairs:, inherited: 0, introduced: 0, open: [], suites: {})
+      lines = []
+      lines << "repairs0: #{repairs.size} methods bounded under the review threshold: #{repairs.join(', ')}" unless repairs.empty?
+      lines << "control0: inherited=#{inherited} introduced=#{introduced}; " + (introduced.zero? ? "landing acceptable" : "introduced failures block the landing")
+      lines << "suites0: #{suites.map { |file, summary| "#{file} #{summary}" }.join('; ')}" unless suites.empty?
+      lines << "open0: #{open.join(', ')}" unless open.empty?
+      lines.join("\n")
+    end
+
     # Free work uses authorized host relays or explicitly admitted free
     # gateways. Never start an inference runtime or infer billing from a label.
     def self.free_repair_environment(env, io)

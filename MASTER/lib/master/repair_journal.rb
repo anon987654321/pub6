@@ -29,6 +29,29 @@ module Master
       run_sequence([args], resume_only:, &block).fetch(0)
     end
 
+    # Append-only extraction memory: which method was split into which
+    # helpers, proven under which suites. A rebase that drops the repair
+    # can re-apply the shape mechanically instead of re-measuring and
+    # re-deciding; the surviving open-findings list is the evidence.
+    def record_shape(source:, helpers:, suites:, mission: nil)
+      record = { "recorded_at" => Time.now.utc.iso8601, "mission" => mission,
+                 "source" => source, "helpers" => helpers, "suites" => suites }.compact
+      File.open(shape_path, "a") { |io| io.puts(JSON.generate(record)) }
+      record
+    end
+
+    def shapes
+      return [] unless File.exist?(shape_path)
+
+      File.readlines(shape_path).filter_map do |line|
+        JSON.parse(line)
+      rescue JSON::ParserError
+        nil
+      end
+    end
+
+    def shape_path = File.join(@base, "extraction_shapes.jsonl")
+
     # Serialize the entire explicit sequence, not just the individual repairs.
     # Every tree has its own mission directory, ledger and checkpoint.
     def run_sequence(groups, resume_only: false, free_only: false, &block)
