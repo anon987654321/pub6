@@ -73,7 +73,6 @@ not waive any acceptance gate. Hardware, disk, installation and synthetic
 capability checks still apply. An existing daemon is operator-controlled;
 its metadata is not independent proof of local execution. Local compute and
 model downloads still consume machine resources.
-
 Without a model, MASTER checks offline. It discovers a sole installed Ollama
 model or selects the first installed name in MASTER_LOCAL_MODELS
 (comma-separated, exact tags; untagged names mean latest). MASTER_MODEL
@@ -557,7 +556,10 @@ sequence and reports previously released apps; it is not a fleet-wide rollback.
 Pass --migrate only when authorizing the database backup and migration path.
 The all target verifies selected apps before applying admitted OPENBSD mirror
 changes. deploy openbsd --release uses the same transaction without releasing
-applications. Existing maintenance scripts, manuals and httpd/relayd
+applications. /redeploy is the local shorthand for deploy all --follow;
+an explicit rails or openbsd scope is also accepted. /dnssec verifies the
+admitted inventory and public DNSSEC from two independent resolvers.
+Existing maintenance scripts, manuals and httpd/relayd
 configuration matching a known committed preimage are eligible. Script syntax
 checks run off-host. The native daemons parse both old and staged configuration
 without starting a service; relayd requires all named certificate and key files

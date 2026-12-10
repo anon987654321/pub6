@@ -2,8 +2,10 @@
 # frozen_string_literal: true
 
 # Maintain signatures for static unsigned NSD zone sources.
-# Run by daily.local or the single OPERATOR.sh apply transaction.
-# Usage: nsd-resign [--force] [--no-reload]
+# Run by daily.local or a serialized host configuration transaction.
+# Usage: nsd-resign [--force] [--no-reload] | --bootstrap domain | --ds domain
+# Bootstrap creates only first-use keys and a signed zone; activation is separate.
+# DS export derives SHA-256 records from the verified active KSKs.
 # --force re-signs all zones after tracked zone/config changes.
 # --no-reload defers activation to the caller.
 # NSD_ZONES_DIR defaults to /var/nsd/zones/master.
@@ -16,18 +18,13 @@ require "base64"
 require "date"
 require "open3"
 require "tempfile"
+require "tmpdir"
 
 ZONES_DIR = ENV.fetch("NSD_ZONES_DIR", "/var/nsd/zones/master")
 RESIGN_DAYS = 14
 VALIDITY_DAYS = 30
-FORCE = ARGV.include?("--force")
-NO_RELOAD = ARGV.include?("--no-reload")
-UNKNOWN_OPTIONS = ARGV - %w[--force --no-reload]
-
-unless UNKNOWN_OPTIONS.empty?
-  warn "usage: nsd-resign [--force] [--no-reload]"
-  exit 64
-end
+NSD_CONF = ENV.fetch("NSD_CONF", "/var/nsd/etc/nsd.conf")
+ACME_CONF = ENV.fetch("ACME_CONF", "/etc/acme-client.conf")
 
 def log(msg) = $stdout.puts("nsd-resign: #{msg}")
 
@@ -105,6 +102,90 @@ def keys_for(zone, signed_zone)
 rescue IOError, SystemCallError, ArgumentError => e
   log "FAIL #{zone}: cannot establish DNSKEY continuity: #{e.message}"
   []
+end
+
+# ACME declarations identify admitted domains; a dormant catalogue zone alone
+# is not authority to create keys. Never replace a partial or existing key set.
+def declared_zones
+  names = File.read(NSD_CONF).scan(/^zone:\s*\n\s*name:\s*"([^"]+)"/).flatten
+  raise IOError, "empty or duplicate NSD zone inventory" if names.empty? || names.uniq != names
+  raise IOError, "invalid NSD zone name" unless names.all? { |name| name.split(".").size > 1 && name.split(".").all? { |label| label.match?(/\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z/) } }
+
+  names
+end
+
+def admitted_zone?(zone)
+  return false unless zone.match?(/\A[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z0-9]+\z/) &&
+    zone.split(".").all? { |label| label.match?(/\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z/) }
+
+  admitted = File.read(ACME_CONF).scan(/^domain\s+"([^"]+)"\s*\{/).flatten
+  declared_zones.include?(zone) && admitted.include?(zone)
+end
+
+def bootstrap_keys(zone, signed)
+  existing = Dir.glob(File.join(ZONES_DIR, "K#{zone}.+*"))
+  return keys_for(zone, signed) unless existing.empty? && !File.exist?(signed) && !File.symlink?(signed)
+
+  created = []
+  Dir.mktmpdir(".nsd-keys-", ZONES_DIR) do |dir|
+    names = [true, false].map do |ksk|
+      argv = ["ldns-keygen", "-a", "ECDSAP256SHA256"]
+      argv << "-k" if ksk
+      out, err, status = Open3.capture3(*argv, zone, chdir: dir)
+      name = out.strip
+      unless status.success? && name.match?(/\AK#{Regexp.escape(zone)}\.\+013\+\d{5}\z/)
+        raise IOError, "ldns-keygen failed: #{err.strip}"
+      end
+      name
+    end
+    raise IOError, "duplicate generated key name" unless names.uniq.size == 2
+
+    names.each_with_index do |name, index|
+      key = File.join(dir, "#{name}.key")
+      private_key = File.join(dir, "#{name}.private")
+      records = dnskey_records(File.read(key))
+      unless records.one? && records.first[:flags] == [257, 256][index] &&
+             File.file?(private_key) && !File.symlink?(private_key)
+        raise IOError, "generated key pair invalid"
+      end
+      File.chmod(0o600, private_key)
+      File.chmod(0o644, key)
+      [key, private_key].each do |source|
+        target = File.join(ZONES_DIR, File.basename(source))
+        File.link(source, target) # Exclusive: never overwrite existing keys.
+        created << target
+      end
+    end
+  end
+  keys = keys_for(zone, signed)
+  raise IOError, "generated key set incomplete" unless keys.size == 2
+
+  keys
+rescue SystemCallError, IOError, ArgumentError
+  created&.reverse_each { |path| File.unlink(path) }
+  raise
+end
+
+def export_ds(zone, signed)
+  raise IOError, "signed zone missing" unless File.file?(signed) && !File.symlink?(signed)
+
+  native_output("ldns-verify-zone", signed)
+  keys = keys_for(zone, signed)
+  raise IOError, "active DNSKEY continuity unverified" if keys.empty?
+
+  active = keys.select do |key|
+    dnskey_records(File.read("#{key}.key")).any? { |record| record[:flags] == 257 }
+  end
+  raise IOError, "no active KSK" if active.empty?
+
+  active.each do |key|
+    ds = native_output("ldns-key2ds", "-n", "-2", "#{key}.key").strip
+    unless ds.match?(/\A#{Regexp.escape(zone)}\.?\s+(?:\d+\s+)?IN\s+DS\s+\d+\s+\d+\s+2\s+[a-f0-9]{64}\s*\z/i)
+      raise IOError, "invalid SHA-256 DS output"
+    end
+    puts ds
+  end
+  log "publish DS only after both delegated servers serve these keys and matching SOA serials"
 end
 
 # RFC 1982: serials are unsigned 32-bit values, not wall-clock timestamps.
@@ -234,15 +315,56 @@ end
 
 return unless $PROGRAM_NAME == __FILE__
 
+mode, domain = ARGV
+targeted = %w[--bootstrap --ds].include?(mode)
+if targeted ? ARGV.size != 2 : !(ARGV - %w[--force --no-reload]).empty?
+  warn "usage: nsd-resign [--force] [--no-reload] | --bootstrap domain | --ds domain"
+  exit 64
+end
+FORCE = ARGV.include?("--force")
+NO_RELOAD = ARGV.include?("--no-reload")
+if targeted && Process.euid != 0
+  log "REFUSED: targeted key operations require root"
+  exit 1
+end
+
 lock = ENV.fetch("OPENBSD_APPLY_LOCK_DIR", "/var/run/pub6-apply.lock")
 unless acquire_apply_lock(lock, parent_pid: ENV["OPENBSD_APPLY_PARENT_PID"], delegated: FORCE && NO_RELOAD)
   log "REFUSED: shared apply lock unavailable: #{lock}"
   exit 75
 end
 
-zones = Dir[File.join(ZONES_DIR, "*.zone")].sort
-if zones.empty?
-  log "FAIL no zones under #{ZONES_DIR}"
+if targeted
+  begin
+    raise IOError, "domain not admitted by NSD and ACME" unless admitted_zone?(domain)
+
+    source = File.join(ZONES_DIR, "#{domain}.zone")
+    signed = "#{source}.signed"
+    raise IOError, "unsigned zone missing or symlink" unless File.file?(source) && !File.symlink?(source)
+
+    if mode == "--ds" || File.exist?(signed) || File.symlink?(signed)
+      export_ds(domain, signed)
+    else
+      native_output("nsd-checkzone", domain, source)
+      keys = bootstrap_keys(domain, signed)
+      raise IOError, "missing or ambiguous key material; refusing replacement" if keys.empty?
+      exit 1 unless sign(domain, source, keys, Date.today + VALIDITY_DAYS)
+
+      export_ds(domain, signed)
+      log "first-use signing complete; activation deferred"
+    end
+    exit 0
+  rescue SystemCallError, IOError, ArgumentError => e
+    log "FAIL #{domain}: #{e.message}"
+    exit 1
+  end
+end
+
+begin
+  # Retired zone sources may remain on disk for recovery. Do not renew them.
+  zones = declared_zones.sort.map { |zone| File.join(ZONES_DIR, "#{zone}.zone") }
+rescue IOError, SystemCallError => e
+  log "FAIL #{e.message}"
   exit 1
 end
 
@@ -285,7 +407,7 @@ if keyed.zero?
   log "FAIL no signable zones: no complete KSK/ZSK pairs under #{ZONES_DIR}"
   exit 1
 end
-if failed.any?
+if failed.any? && (FORCE || NO_RELOAD)
   log "FAIL #{failed.size} zone(s) not signed: #{failed.join(", ")}"
   exit 1
 end
@@ -313,5 +435,9 @@ if changed.any?
     end
     log "reloaded #{changed.size} zone(s): #{changed.join(", ")}"
   end
+end
+if failed.any?
+  log "FAIL #{failed.size} zone(s) not signed: #{failed.join(", ")}"
+  exit 1
 end
 log "all #{keyed} zones valid - nothing to do" if changed.empty?

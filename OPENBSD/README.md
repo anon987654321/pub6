@@ -42,3 +42,23 @@ drift, missing files, firewall, SSH, privilege and DNS configuration remain
 blocked. Native end-to-end acceptance remains outstanding.
 See [the operator guide](../MASTER/OPERATOR.md) for admission and rollback.
 Never run repairs, repository scans, tests, dependency installation or builds on vm23.
+
+## DNS admission
+
+Only the fourteen active Slave-DNS domains confirmed on 2026-12-10 are
+served. Brgen city catalogue entries are not proof of domain ownership.
+The mirror contains native NSD, ACME and relayd configuration, not generators.
+Every Brgen city host routes to the same app and resolves its own City tenant.
+Amber uses amber.nu only. BSDports uses bsdports.org and bsdports.net.
+Private keys, signed zones and registrar DS state remain outside Git.
+
+First admission: install literal source and native configuration under the
+host lock. Run `doas /usr/local/bin/nsd-resign --bootstrap amber.nu` only after
+ownership and zone admission. Existing keys are never replaced. Export the
+active SHA-256 DS with `--ds amber.nu`; compare DNSKEY and SOA on both
+authoritative servers before publishing the DS at Domeneshop. Run
+`ruby MASTER/bin/master dnssec` off-host to verify public recursive DNSSEC.
+Issue the ACME certificate before relayd activation; confirm each city host
+and its tenant. `/redeploy` uses the pinned release and rollback path.
+DNS/ACME installation still requires a separate authorized host transaction;
+the guarded release refuses these changes rather than bypassing validation.

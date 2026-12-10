@@ -20,6 +20,8 @@ module Master
         fix [TREE|PATH|all] [--free] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
+        redeploy [all|rails|openbsd] [--migrate] follow the clean main release off-host
+        dnssec verify the admitted inventory and public DNSSEC off-host
         deploy TARGET [--plan] inspect local release admission
         deploy APP --release [--migrate] release one app off-host under the host lock
         deploy rails --release [--migrate] verify and release the Rails fleet serially
@@ -53,8 +55,8 @@ module Master
         affected test commands the working change most likely touches; not proof
         mobile [--install-widget | --remove-widget] inspect or configure the Android foreground shortcut
         web start the authenticated local browser face
-      MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       MASTER_FIX_FREE_ONLY=1 makes fix and resume provision local models only
+      MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
       Bare interactive startup uses free routes (oxllm, freellmpool, OpenRouter free); MASTER_AUTO_INSTALL_MODELS=1 allows local models
       A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this
       MASTER_YES=1 approves non-destructive commands without asking
@@ -102,7 +104,7 @@ module Master
     end
 
     FINISHED_COMMANDS = {
-      "fix" => :fix, "resume" => :resume, "check" => :check, "deploy" => :deploy,
+      "fix" => :fix, "resume" => :resume, "check" => :check, "deploy" => :deploy, "redeploy" => :redeploy, "dnssec" => :dnssec,
       "lint" => :lint, "voice" => :render_voice, "models" => :prepare_models,
       "capture" => :capture, "council-tally" => :council_tally, "probe" => :probe,
       "grep" => :repo_grep, "affected" => :affected,
@@ -174,6 +176,29 @@ module Master
     def browse(paths)
       require_relative "browser"
       Browser.new(env: @env, io: @io, ledger: @ledger).run(paths)
+    end
+
+    def dnssec(args)
+      return Result.new(status: "REFUSED", reason: "DNS audit is off-host only", reply: "") if ProductionHost.detected?(env: @env)
+      return Result.new(status: "REFUSED", reason: "usage: dnssec [--public]", reply: "") unless [[], ["--public"]].include?(args)
+
+      require_relative "../../tools/openbsd/dns"
+      findings = StaticDns.errors(root: @root)
+      findings += StaticDns.public_errors(root: @root) if findings.empty?
+      findings.each { |finding| Log.out("dns", finding, io: @io) }
+      Result.new(status: findings.empty? ? "PASS" : "FAIL", reason: "public recursive DNSSEC: #{findings.size} findings; authoritative serials unverified", reply: "")
+    rescue SystemCallError, ArgumentError, KeyError, Psych::Exception => error
+      Result.new(status: "INCONCLUSIVE", reason: error.message, reply: "")
+    end
+
+    def redeploy(args)
+      scope = args.first || "all"
+      scope = "all" if scope == "--migrate"
+      flags = args.first&.start_with?("--") ? args : args.drop(1)
+      return Result.new(status: "REFUSED", reason: "invalid redeploy scope or flags", reply: "") unless
+        %w[all rails openbsd].include?(scope) && [[], ["--migrate"]].include?(flags)
+
+      deploy([scope, "--follow", *flags])
     end
 
     def deploy(args)

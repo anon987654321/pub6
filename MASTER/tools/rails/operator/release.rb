@@ -14,6 +14,7 @@ require "yaml"
 require_relative "../../../lib/master/deploy_inventory"
 require_relative "../../../lib/master/master_release"
 require_relative "../../../lib/master/production_host"
+require_relative "../../openbsd/dns"
 
 module Deploy
   # One Rails app onto vm23, the way PRODUCTION_RESOURCE_STEWARDSHIP reads.
@@ -897,24 +898,32 @@ module Deploy
     # Never acknowledge a service change on a local rcctl result alone.
     # TLS verifies the canonical host name and chain in the off-host client.
     def verify_web_services!(services)
-      inventory = Inventory.new(root: @root)
-      inventory.apps.each do |app|
+      # Check every configured virtual host, not only the four app apexes.
+      # An app can be healthy while a city or vertical is missing TLS coverage.
+      web_hostnames.each do |host|
         if services.include?("httpd")
-          uri = URI("http://#{app.domain}/")
+          uri = URI("http://#{host}/")
           response = Net::HTTP.start(uri.host, uri.port, open_timeout: 3, read_timeout: 3, max_retries: 0) { |http| http.get("/") }
-          unless response.code == "301" && response["location"] == "https://#{app.domain}/"
-            raise Failure, "httpd external redirect failed for #{app.domain}"
+          unless response.code == "301" && response["location"] == "https://#{host}/"
+            raise Failure, "httpd external redirect failed for #{host}"
           end
         end
         if services.include?("relayd")
-          uri = URI("https://#{app.domain}/up")
+          uri = URI("https://#{host}/up")
           response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 3, read_timeout: 3, max_retries: 0) { |http| http.get("/up") }
-          raise Failure, "relayd external TLS health failed for #{app.domain}" unless response.code == "200"
+          raise Failure, "relayd external TLS health failed for #{host}" unless response.code == "200"
         end
       rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError => error
-        raise Failure, "web service health failed for #{app.domain}: #{error.class}"
+        raise Failure, "web service health failed for #{host}: #{error.class}"
       end
       log "mirror0: external web health verified"
+    end
+
+    def web_hostnames
+      domains = StaticDns.certificates(root: @root).flat_map { |domain, sans| [domain, *sans] }
+      raise Failure, "empty web host inventory" if domains.empty?
+
+      domains.uniq.sort
     end
 
     def await_mirror_state!(stage, desired)

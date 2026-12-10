@@ -1,6 +1,9 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
+require "yaml"
+require "json"
+require "net/http"
 require_relative "../../lib/master/production_host"
 
 # Inspect the native files, never generate or change them.
@@ -57,9 +60,8 @@ module StaticDns
     end
   end
 
-  # Zone inventory is independent of certificate eligibility. Planned cities
-  # keep their DNS source even when ACME has no ownership or delegation proof.
-  # Infrastructure and the retired restaurant demo are not Brgen verticals.
+  # The mirror contains admitted domains only; the product city catalogue is separate.
+  # Infrastructure and mail are not Brgen verticals.
   def city_zones(root: ROOT)
     zones(root: root).to_h do |domain, labels|
       other = %w[@ www mail ns]
@@ -75,7 +77,7 @@ module StaticDns
     names = declared.map(&:first)
     declaration_errors(names, files, declared) +
       zone_file_errors(root) +
-      certificate_errors(root, files)
+      certificate_errors(root, files) + ownership_errors(root, names)
   end
 
   def declaration_errors(names, files, declared)
@@ -121,19 +123,70 @@ module StaticDns
     errors
   end
 
+  def ownership_errors(root, declared)
+    owned = YAML.safe_load_file(File.join(root, "RAILS/apps.yml"), aliases: false).fetch("owned_domain_facts").keys
+    certs = certificates(root: root).keys
+    (owned - declared).map { |d| "#{d}: owned Slave-DNS zone missing" } +
+      (declared - owned).map { |d| "#{d}: zone outside Slave-DNS inventory" } +
+      (owned - certs).map { |d| "#{d}: certificate declaration missing" } +
+      (certs - owned).map { |d| "#{d}: certificate outside Slave-DNS inventory" }
+  end
+
+  # Two validating recursive resolvers report AD; native authoritative checks
+  # and the registrar remain separate. Never infer security from DNSKEY alone.
+  DOH = ["https://dns.google/resolve", "https://cloudflare-dns.com/dns-query"].freeze
+
+  def query_public(endpoint, domain, type)
+    uri = URI(endpoint)
+    uri.query = URI.encode_www_form(name: domain, type: type, do: "1", cd: "0")
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 4, read_timeout: 5, max_retries: 0) do |http|
+      http.get(uri.request_uri, "Accept" => "application/dns-json")
+    end
+    raise IOError, "DNS HTTPS status #{response.code}" unless response.code == "200"
+
+    JSON.parse(response.body)
+  end
+
+  def records(answer, type)
+    Array(answer.fetch("Answer", [])).select { |rr| rr["type"] == type }.map { |rr| rr.fetch("data") }
+  end
+
+  def public_errors(root: ROOT, query: method(:query_public))
+    zone_declarations(root: root).flat_map do |domain, _|
+      DOH.flat_map do |endpoint|
+        begin
+          soa = query.call(endpoint, domain, "SOA")
+          ds = query.call(endpoint, domain, "DS")
+          keys = query.call(endpoint, domain, "DNSKEY")
+          ns = query.call(endpoint, domain, "NS")
+          errors = []
+          errors << "SOA not authenticated" unless soa["Status"] == 0 && soa["AD"] == true && records(soa, 6).one?
+          errors << "parent DS not authenticated" unless ds["Status"] == 0 && ds["AD"] == true && records(ds, 43).any?
+          errors << "DNSKEY not authenticated" unless keys["Status"] == 0 && keys["AD"] == true && records(keys, 48).any?
+          errors << "delegation differs" unless ns["Status"] == 0 && ns["AD"] == true && records(ns, 2).map { |n| n.downcase.delete_suffix(".") }.sort == %w[ns.brgen.no ns.hyp.net]
+          errors.map { |message| "#{domain} #{URI(endpoint).host}: #{message}" }
+        rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
+          ["#{domain} #{URI(endpoint).host}: query failed (#{error.class})"]
+        end
+      end
+    end
+  end
+
   def run(argv)
     if Master::ProductionHost.detected?
       warn "dns0: REFUSED on production"
       return 1
     end
-    unless argv == ["--check"]
-      warn "usage: ruby MASTER/tools/openbsd/dns.rb --check"
+    unless [["--check"], ["--public"]].include?(argv)
+      warn "usage: ruby MASTER/tools/openbsd/dns.rb --check | --public"
       return 1
     end
 
     findings = errors
+    findings += public_errors if argv == ["--public"] && findings.empty?
     findings.each { |finding| warn "dns0: #{finding}" }
-    puts "dns0: #{findings.empty? ? 'PASS' : 'FAIL'} static relationships; native syntax and live DNS unverified"
+    scope = argv == ["--public"] ? "static and public recursive DNSSEC checks; authoritative serials unverified" : "static relationships; native syntax and live DNS unverified"
+    puts "dns0: #{findings.empty? ? 'PASS' : 'FAIL'} #{scope}"
     findings.empty? ? 0 : 1
   rescue ArgumentError, SystemCallError => e
     warn "dns0: #{e.message}"

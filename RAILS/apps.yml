@@ -22,27 +22,22 @@ rails_stack:
   rails_source: "rails/rails"
   rails_ref: "c9e85dbe297e248dd2f217d04f84a94881ac046a"
 
+# Active Slave-DNS registrations confirmed on 2026-12-10.
 owned_domain_facts:
-  # Registered by the operator on 2026-12-10; expiry and auto-renewal not yet verified.
-  amber.nu: { expires: null, renew: null, registrar: Domeneshop }
-  amberapp.no: { expires: '2027-09-25', renew: true, registrar: Domeneshop }
-  amberapp.online: { expires: '2027-09-25', renew: true, registrar: Domeneshop }
+  amber.nu: { expires: '2027-12-10', renew: true, registrar: Domeneshop }
   brgen.no: { expires: '2027-08-25', renew: true, registrar: Domeneshop }
   bsdports.net: { expires: '2027-08-08', renew: true, registrar: Domeneshop }
   bsdports.org: { expires: '2027-08-08', renew: true, registrar: Domeneshop }
   cardff.uk: { expires: '2027-08-13', renew: true, registrar: Domeneshop }
   denvr.us: { expires: '2027-08-13', renew: true, registrar: Domeneshop }
   edinbrgh.uk: { expires: '2027-08-13', renew: true, registrar: Domeneshop }
-  foball.no: { expires: '2027-07-30', renew: false, registrar: Domeneshop }
   frankfrt.de: { expires: '2027-08-17', renew: true, registrar: Domeneshop }
   lndon.uk: { expires: '2027-09-23', renew: true, registrar: Domeneshop }
   lsangeles.com: { expires: '2027-09-23', renew: true, registrar: Domeneshop }
-  lsangeles.store: { expires: '2027-09-23', renew: true, registrar: Domeneshop }
   oshlo.no: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
   stvanger.no: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
   trndheim.no: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
   wshingtondc.com: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
-  wshingtondc.us: { expires: '2027-08-20', renew: true, registrar: Domeneshop }
 
 apps:
 

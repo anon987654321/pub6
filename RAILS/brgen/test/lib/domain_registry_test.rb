@@ -22,10 +22,8 @@ class DomainRegistryTest < ActiveSupport::TestCase
   end
 
   test "network readiness separates live, pending and not-yet-live domains" do
-    assert_equal %w[brgen.no cardff.uk edinbrgh.uk frankfrt.de oshlo.no stvanger.no trndheim.no],
-                 Brgen::DomainRegistry.live_network_domains.sort
-    assert_equal %w[denvr.us lndon.uk lsangeles.com wshingtondc.com],
-                 Brgen::DomainRegistry.pending_network_domains.sort
+    assert_equal Brgen::DomainRegistry::CITY_NETWORK_DOMAINS.sort, Brgen::DomainRegistry.live_network_domains.sort
+    assert_empty Brgen::DomainRegistry.pending_network_domains
     assert_equal Brgen::DomainRegistry.live_network_domains.sort,
                  Brgen::DomainRegistry.live_network_entries.map(&:domain).sort
     assert_equal Brgen::DomainRegistry.pending_network_domains.sort,

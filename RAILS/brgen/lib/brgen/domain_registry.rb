@@ -174,37 +174,11 @@ module Brgen
       record ? %w[DK FI IS NO SE].include?(record.country.to_s.upcase) : false
     end
 
-    # The city apexes that actually serve this app. Every other ENTRIES row is a
-    # domain we intend to run and have wired into BOOTSTRAP.sh#ALL_DOMAINS, but
-    # relayd only answers for an apex whose certificate exists on disk — see the
-    # old backlog "City vanity TLS". LIVE_DOMAINS stays deployment evidence, not
-    # navigation data.
-    #
-    # Ground truth is `grep keypair /etc/relayd.conf` on vm23, and domain_alignment
-    # now asserts this list equals (ENTRIES ∩ those keypairs) so it cannot drift
-    # silently in either direction.
-    #
-    # Seven, as of 2026-08-12, up from two. The five that joined were not five new
-    # certificates: acme-client had been issuing and renewing for stvanger.no,
-    # trndheim.no, cardff.uk, edinbrgh.uk and frankfrt.de all along, and all five
-    # resolved to 46.23.89.226. They were missing one `tls keypair` line each, so
-    # they completed the TCP connection on 443 and then refused the handshake —
-    # which to a visitor is worse than NXDOMAIN, because a browser reports it as a
-    # security failure rather than a domain that does not exist.
-    #
-    # The rest of ENTRIES: 33 are NXDOMAIN at their registrar and need money, not
-    # config. amstrdam.nl and dnver.us have left us — amstrdam.nl is on Cloudflare
-    # and 301s to afvinklijst.nl, dnver.us has expired. denvr.us, wshingtondc.com
-    # and foball.no are still registered to us at Domeneshop and delegated to
-    # Domeneshop's parking nameservers rather than ns.brgen.no; those three come
-    # back with a delegation change in the panel and no purchase.
-    #
-    # This is a separate constant rather than a seventh field on Entry because
-    # domain_alignment parses these lines with a six-argument regex. A seventh
-    # field makes that scan return nothing, and the check then compares two empty
-    # sets and passes having measured nothing.
+    # Configured city ingress. The mirror and this list must agree. Native TLS
+    # and public health checks, not the constant, prove production readiness.
+    # A certificate alone does not provide relayd SNI admission.
     LIVE_DOMAINS = %w[
-      brgen.no oshlo.no stvanger.no trndheim.no cardff.uk edinbrgh.uk frankfrt.de
+      brgen.no cardff.uk denvr.us edinbrgh.uk frankfrt.de lndon.uk lsangeles.com oshlo.no stvanger.no trndheim.no wshingtondc.com
     ].freeze
 
     def self.live_city_domain?(domain)
@@ -230,7 +204,7 @@ module Brgen
     end
 
     def self.production_hosts
-      ENTRIES.flat_map { |entry| [ entry.domain, /.*\.#{Regexp.escape(entry.domain)}\z/ ] }.uniq
+      LIVE_DOMAINS.flat_map { |domain| [domain, /.*\.#{Regexp.escape(domain)}\z/] }.uniq
     end
 
     def self.resolve(host)

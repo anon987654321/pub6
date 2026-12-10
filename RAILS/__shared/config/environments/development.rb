@@ -135,6 +135,7 @@ Rails.application.configure do
   # bsdports runs its own apex and is not a city, so no registry entry covers
   # it: probing the local server with its real Host header returned 403.
   allow_domain.call("bsdports.org")
+  allow_domain.call("bsdports.net")
   # Amber's standalone domains are not city tenants.
   allow_domain.call("amber.nu")
 end

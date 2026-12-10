@@ -104,7 +104,7 @@ class RepoHygieneContractTest < Minitest::Test
 
     zones = tracked.grep(%r{\AOPENBSD/mirror/var/nsd/zones/master/.+\.zone\z})
     names = zones.map { |path| File.basename(path, ".zone") }
-    declared = File.read(File.join(REPO_ROOT, conf)).scan(/^\s*name:\s*"?([^"\s]+)"?/).flatten
+    declared = File.read(File.join(REPO_ROOT, conf)).scan(/^zone:\s*\n\s*name:\s*"?([^"\s]+)"?/).flatten
 
     refute_empty names
     assert_equal names.sort, declared.sort
