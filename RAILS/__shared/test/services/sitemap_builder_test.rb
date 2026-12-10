@@ -29,6 +29,30 @@ class SharedSitemapBuilderTest < Minitest::Test
     refute_includes without, "<lastmod>"
   end
 
+  def test_entry_projection_caps_cached_collections_and_preserves_order
+    stamp = Time.utc(2026, 8, 2)
+    record = Struct.new(:id, :updated_at)
+    records = [record.new(2, stamp), record.new(1, stamp), record.new(3, stamp)]
+    entries = Shared::SitemapBuilder.entries_for(records, changefreq: "daily", priority: "0.6", cap: 2) do |item|
+      "https://brgen.no/posts/#{item.id}"
+    end
+    assert_equal %w[https://brgen.no/posts/2 https://brgen.no/posts/1], entries.map(&:loc)
+    assert_equal [stamp, stamp], entries.map(&:lastmod)
+    assert_equal ["daily", "daily"], entries.map(&:changefreq)
+    assert_equal ["0.6", "0.6"], entries.map(&:priority)
+  end
+
+  def test_entry_projection_limits_relations_before_loading
+    record = Struct.new(:id, :updated_at).new(1, nil)
+    relation = Object.new
+    relation.define_singleton_method(:limit) do |cap|
+      raise "wrong cap" unless cap == 7
+      [record]
+    end
+    entries = Shared::SitemapBuilder.entries_for(relation, changefreq: "weekly", priority: "0.4", cap: 7) { |item| item.id.to_s }
+    assert_equal ["1"], entries.map(&:loc)
+  end
+
   def test_escapes_urls_that_would_break_the_document
     xml = Shared::SitemapBuilder.render([ Shared::SitemapBuilder::Entry.new(loc: "https://brgen.no/search?q=a&b=1") ])
 

@@ -22,5 +22,9 @@ module Shared
     private
 
     def sitemap_ttl = 1.hour
+
+    def entries_for(records, **options, &location)
+      Shared::SitemapBuilder.entries_for(records, **options, &location)
+    end
   end
 end

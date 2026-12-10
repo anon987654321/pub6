@@ -18,6 +18,17 @@ module Shared
 
     HEAD = %(<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n)
 
+    # The caller owns eligibility and ordering. Bound both relations and
+    # preloaded collections before constructing entries.
+    DEFAULT_RECORD_CAP = 2_000
+
+    def self.entries_for(records, changefreq:, priority:, cap: DEFAULT_RECORD_CAP)
+      records = records.respond_to?(:limit) ? records.limit(cap) : records.take(cap)
+      records.map do |record|
+        Entry.new(loc: yield(record), lastmod: record.updated_at, changefreq:, priority:)
+      end
+    end
+
     def self.render(entries)
       new(entries).render
     end

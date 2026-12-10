@@ -7,7 +7,6 @@ class SitemapsController < ApplicationController
   # One route serves every city domain and every vertical subdomain — the
   # active subapp is resolved the same way the rest of the app resolves it
   # (Brgen::DomainRegistry), so this needs no per-subdomain route wiring.
-  PER_MODEL_CAP = 2_000
   # Trending is an aggregate over the whole tagging window, not a page of rows —
   # it earns a tighter cap than the per-model one.
   HASHTAG_CAP = 200
@@ -48,15 +47,6 @@ class SitemapsController < ApplicationController
   # written at every call site rather than left to acts_as_tenant's default
   # scope because a sitemap that forgets the city is how oshlo.no listed
   # Bergen's posts, and a default_scope is not something a reader can see.
-  def entries_for(relation, changefreq:, priority:, cap: PER_MODEL_CAP)
-    # A cached collection arrives already limited and as an Array.
-    relation = relation.limit(cap) if relation.respond_to?(:limit)
-    relation.map do |record|
-      Shared::SitemapBuilder::Entry.new(loc: yield(record), lastmod: record.updated_at,
-                                        changefreq: changefreq, priority: priority)
-    end
-  end
-
   def posts_entries
     entries_for(Post.hot.in_current_city.merge(Post.visible_to(nil)), changefreq: "daily", priority: "0.6") { |p| post_url(p) }
   end

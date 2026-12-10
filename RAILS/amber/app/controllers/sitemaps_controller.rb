@@ -24,22 +24,20 @@ class SitemapsController < ApplicationController
   def demo_entries
     return [] unless Amber::DemoWardrobe.available?
 
-    items = Amber::DemoWardrobe.items.order(updated_at: :desc).limit(500)
-    garments = items.map do |item|
-      entry(demo_wardrobe_item_url(item), lastmod: item.updated_at, changefreq: "monthly", priority: "0.6")
-    end
+    items = Amber::DemoWardrobe.items.order(updated_at: :desc)
+    garments = entries_for(items, changefreq: "monthly", priority: "0.6", cap: 500) { |item| demo_wardrobe_item_url(item) }
     [ entry(demo_wardrobe_url, changefreq: "weekly", priority: "0.8"), *garments ]
   end
 
   def creator_entries
-    CreatorProfile.publicly_visible.order(updated_at: :desc).limit(2_000).map do |profile|
-      entry(creator_profile_url(profile.handle), lastmod: profile.updated_at, changefreq: "weekly", priority: "0.7")
+    entries_for(CreatorProfile.publicly_visible.order(updated_at: :desc), changefreq: "weekly", priority: "0.7") do |profile|
+      creator_profile_url(profile.handle)
     end
   end
 
   def post_entries
-    Post.publicly_readable.order(updated_at: :desc).limit(2_000).map do |post|
-      entry(post_url(post), lastmod: post.updated_at, changefreq: "monthly", priority: "0.5")
+    entries_for(Post.publicly_readable.order(updated_at: :desc), changefreq: "monthly", priority: "0.5") do |post|
+      post_url(post)
     end
   end
 
