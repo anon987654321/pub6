@@ -59,6 +59,7 @@ module Master
         council [all|last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] inspect recorded reviews; no inference
         council-tally BALLOTS.json qualify candidates: a measured cause, two KEEP and no REJECT
         probe URL SELECTOR ... [--width N] [--theme dark|light] measure elements and the rules that style them, locally
+        completion zsh print native shell completion from the current command registry
         grep REGEX [PATH ...] search tracked text files in Ruby, bounded and counted
         affected test commands the working change most likely touches; not proof
         mobile [--install-widget | --remove-widget] inspect or configure the Android foreground shortcut
@@ -121,7 +122,8 @@ module Master
 
     DIRECT_COMMANDS = {
       "prompt" => :show_prompt, "law" => :law, "agent-contracts" => :agent_contracts,
-      "sandbox" => :sandbox, "photo-review" => :photo_review, "council" => :council_report
+      "sandbox" => :sandbox, "photo-review" => :photo_review, "council" => :council_report,
+      "completion" => :completion
     }.freeze
     OFFLINE_COMMANDS = ((FINISHED_COMMANDS.keys - %w[fix resume]) + DIRECT_COMMANDS.keys + %w[help -h --help]).freeze
 
@@ -157,6 +159,17 @@ module Master
 
       Log.out("master", "unknown command #{command}; see master help", io: @io)
       1
+    end
+
+    # Generate completion from dispatch, not a second maintained command list.
+    def completion(args)
+      unless args == ["zsh"]
+        @io.puts "usage: master completion zsh"
+        return 2
+      end
+
+      commands = (FINISHED_COMMANDS.keys + DIRECT_COMMANDS.keys + %w[status help web]).uniq.sort
+      show("#compdef master\n_arguments '1:command:(#{commands.join(' ')})' '*:argument:_files'\n")
     end
 
     def resume(paths) = fix(paths, resume_only: true)
