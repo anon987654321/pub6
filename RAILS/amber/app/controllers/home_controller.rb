@@ -23,9 +23,9 @@ class HomeController < ApplicationController
     # the headline stat on the front page inflated itself. WearLog is the event
     # record and nothing else writes to it; last_worn_on covers wardrobes whose
     # history predates the log.
-    window = 30.days.ago.to_date
-    logged = WearLog.where(user: Current.user, worn_on: window..).distinct.pluck(:item_id)
-    dated = items.where(last_worn_on: window..).pluck(:id)
+    window = 30.days.ago.to_date..Date.current
+    logged = WearLog.where(user: Current.user, item_id: items.select(:id), worn_on: window).distinct.pluck(:item_id)
+    dated = items.where(last_worn_on: window).pluck(:id)
     @worn_this_month = (logged | dated).size
     @utilization_rate = @items_count > 0 ? (@worn_this_month * 100.0 / @items_count).round : 0
     # `price > 0` named a column that does not exist — Item stores price_cents
