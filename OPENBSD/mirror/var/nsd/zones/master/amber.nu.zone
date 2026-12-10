@@ -1,8 +1,8 @@
 ; Amber web domain; sign and validate before publishing.
 $ORIGIN amber.nu.
 $TTL 3600
-@ IN SOA ns.brgen.no. hostmaster.amber.nu. (
-    2026121001 1800 900 604800 86400)
+@ IN SOA ns.brgen.no. hostmaster.brgen.no. (
+    2026121002 1800 900 604800 86400)
 @ IN NS ns.brgen.no.
 @ IN NS ns.hyp.net.
 @ IN A 46.23.89.226
