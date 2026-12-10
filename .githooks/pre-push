@@ -20,6 +20,14 @@
 #
 # Installed by `bin/operator hooks`.
 
+# Local guard for cooperating agents; branch rules and separate credentials
+# remain the authoritative server-side boundary.
+updates = $stdin.readlines
+if ENV["MASTER_FIX_FREE_ONLY"] == "1" || ENV["MASTER_FREE_MODEL"] == "1"
+  abort("pre-push: REFUSED: free-model work must use a PR branch") if
+    updates.any? { |line| line.split[2] == "refs/heads/main" }
+end
+
 ZERO = "0" * 40
 # Rebuild the four source mirrors immediately before every manual push. They are
 # ignored locally, so this cannot turn a documentation artifact into a pushed commit.
@@ -73,7 +81,7 @@ MINE = session_commits.freeze
 def mine?(sha) = MINE.any? { |recorded| recorded.start_with?(sha) || sha.start_with?(recorded) }
 
 pushing = []
-$stdin.each_line do |line|
+updates.each do |line|
   local_ref, local_sha, _remote_ref, remote_sha = line.split
   next if local_sha.nil? || local_sha == ZERO # branch deletion
 

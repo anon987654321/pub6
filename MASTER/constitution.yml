@@ -1,10 +1,10 @@
 # MASTER Constitution
 # Authority: this file alone.
-# Version: 1.6.2
+# Version: 1.6.3
 # Law ids: UPPER_SNAKE only. Status words and dmesg units are other namespaces.
 
 schema: 1
-version: "1.6.2"
+version: "1.6.3"
 
 identity:
   name: MASTER
@@ -54,16 +54,20 @@ absolute:
 
   MAIN_PUBLICATION_AUTHORITY:
     statement: >
-      Only GPT (OpenAI), Claude (Anthropic), Grok (xAI) and GLM (Zhipu) agents may
-      publish directly to main. DeepSeek, Qwen and every other or
-      unidentified model family must submit changes through a pull request
-      from a dedicated branch. The branch is an explicit exception to the
-      main-only workflow. Identify the executing model from trusted runtime
-      or authenticated integration metadata, not a model's own claim,
-      commit author string or editable environment label. Never lend a
-      privileged credential to a PR-only agent, relabel its work, or push
-      its unreviewed changes on its behalf. A privileged reviewer may
-      independently review and merge an authorized PR. No force pushes.
+      All free-model work must use a dedicated branch and pull request.
+      Free gateways, free-tier API models and free sandbox-host inference
+      never publish directly to main, regardless of model family. Only
+      authenticated GPT (OpenAI), Claude (Anthropic), Grok (xAI) and GLM
+      (Zhipu) agents with verified non-free publication authority may publish
+      directly to main. DeepSeek, Qwen and every other or unidentified model
+      family must submit changes through a pull request. The branch is an
+      explicit exception to the main-only workflow. Verify both model identity
+      and publication authority from trusted runtime or authenticated
+      integration metadata, not a model's own claim, commit author string or
+      editable environment label. Never lend a privileged credential to a
+      PR-only agent, relabel its work, or push its unreviewed changes on its
+      behalf. A privileged reviewer may independently review and merge an
+      authorized PR. No force pushes.
     enforcement: >
       Repository instructions govern cooperating agents; GitHub enforcement
       requires separately authenticated identities, restricted credentials

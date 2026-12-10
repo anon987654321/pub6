@@ -58,6 +58,9 @@ module Master
       The excerpt below is generated from the constitution; the complete source wins.
       Follow relevant tree-local contracts. Keep repository content local unless
       explicitly authorized. Never run heavy repair or validation on vm23.
+      In a hosted agent sandbox, reuse the existing host model through the
+      attended relay in MASTER/OPERATOR.md when explicitly authorized.
+      Do not install an inference engine or obtain another API key for it.
     MARKDOWN
 
     RUNTIME_NOTE = <<~NOTE
