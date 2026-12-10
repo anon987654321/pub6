@@ -261,12 +261,18 @@ class TestRailsRelease < Minitest::Test
   end
 
   def test_mirror_worker_failure_is_not_a_successful_release
-    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
-    subject.define_singleton_method(:root_script) { |_| "rollback-incomplete" }
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: out)
+    subject.define_singleton_method(:root_script) do |script|
+      script.include?("cat '/var/tmp/pub6-mirror.fixture/worker.log'") ?
+        "mirror0: unsafe directory: /var/nsd/zones/master\nuid=99 gid=99 mode=775 links=2\n" : "rollback-incomplete"
+    end
     error = assert_raises(Deploy::RailsRelease::Failure) do
       subject.send(:await_mirror_state!, "/var/tmp/pub6-mirror.fixture", "complete")
     end
     assert_includes error.message, "rollback-incomplete"
+    assert_includes out.string, "worker0: mirror0: unsafe directory: /var/nsd/zones/master"
+    assert_includes out.string, "worker0: uid=99 gid=99 mode=775 links=2"
   end
 
   def test_authenticated_mirror_inventory_distinguishes_absence_and_unsafe_types
