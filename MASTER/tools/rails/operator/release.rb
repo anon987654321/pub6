@@ -976,7 +976,10 @@ module Deploy
         previous = mirror_preimage("OPENBSD/mirror#{NSD_CONFIG}", actual.fetch(NSD_CONFIG))
         raise Failure, "unknown NSD preimage: #{actual.fetch(NSD_CONFIG)}; operator review required" unless previous
 
-        retired = topology_names(previous) - topology_names(pinned_mirror_bytes(NSD_CONFIG))
+        previous_names = topology_names(previous)
+        desired_names = topology_names(pinned_mirror_bytes(NSD_CONFIG))
+        retired = previous_names - desired_names
+        new_domains = desired_names - previous_names
         confirm_retirement!(retired) unless retired.empty?
       end
       if missing
@@ -993,6 +996,7 @@ module Deploy
         log "redeploy0: activating admitted DNS topology"
         with_release_scope("dns-topology") { release_mirror!(confirm_unsigned: method(:confirm_unsigned_delegation!)) }
         assert_revision!
+        wait_for_secondary!(new_domains)
       end
 
       # The registrar is outside the host transaction. Show only DS values
@@ -1005,6 +1009,33 @@ module Deploy
       log "redeploy0: reconciling certificate material"
       issue_certificates!
       assert_revision!
+    end
+
+    # The secondary may need time for its initial transfer. Wait only for newly
+    # activated zones, not registrar DS publication or unrelated DNS failures.
+    def wait_for_secondary!(domains)
+      pending = domains.dup
+      return if pending.empty?
+
+      deadline = @clock.call + 120
+      loop do
+        pending = pending.reject do |domain|
+          begin
+            StaticDns.ds_records(root: @root, domains: [domain])
+            log "dns0: #{domain}: authoritative replicas agree"
+            true
+          rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+            log "dns0: #{domain}: awaiting secondary: #{error.message}"
+            false
+          end
+        end
+        return if pending.empty?
+        # The public audit will give the precise remaining evidence and DS
+        # instructions for any other ready zones; do not extend this wait.
+        return if @clock.call >= deadline
+
+        @sleep.call(5)
+      end
     end
 
     # The wildcard HTTP-01 endpoint and redirects can be admitted independently
@@ -1687,7 +1718,6 @@ module Deploy
             echo "dns0: unsafe directory: $dir uid=$uid gid=$gid mode=$mode; expected root-owned, not group/other writable" >&2
             exit 1
           fi
-          echo "dns0: directory $dir uid=$uid gid=$gid mode=$mode"
         done
       SH
       log "dns0: primary zone directory ownership and permissions verified"
