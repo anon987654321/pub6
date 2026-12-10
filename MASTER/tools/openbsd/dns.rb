@@ -102,8 +102,11 @@ module StaticDns
   # Keep record order, indentation (implicit owner), inline text and quoted
   # strings intact. Escapes or multiline quoted strings require ordinary review.
   def literal_zone_body(source)
-    body = source.dup.force_encoding(Encoding::UTF_8).gsub("\r\n", "\n")
-    return unless body.valid_encoding? && !body.match?(/[\x00-\x08\x0b-\x1f\x7f]/)
+    body = source.dup.force_encoding(Encoding::UTF_8)
+    return unless body.valid_encoding?
+
+    body = body.gsub("\r\n", "\n")
+    return if body.match?(/[\x00-\x08\x0b-\x1f\x7f]/)
 
     lines = body.lines.reject { |line| line.strip.empty? || line.lstrip.start_with?(";") }
     return if lines.any? { |line| line.include?("\\") || line.count('"').odd? || line.match?(/^\s*\$(?:INCLUDE|GENERATE)\b/i) }
