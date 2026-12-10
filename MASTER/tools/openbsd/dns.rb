@@ -166,7 +166,10 @@ module StaticDns
           ns = query.call(endpoint, domain, "NS")
           errors = []
           errors << "SOA not authenticated" unless soa["Status"] == 0 && soa["AD"] == true && records(soa, 6).one?
-          errors << "parent DS not authenticated" unless ds["Status"] == 0 && ds["AD"] == true && records(ds, 43).any?
+          unless ds["Status"] == 0 && ds["AD"] == true && records(ds, 43).any?
+            observed = records(ds, 43)
+            errors << "parent DS not authenticated (status=#{ds['Status'].inspect}, AD=#{ds['AD'].inspect}, DS=#{observed.empty? ? 'none' : observed.join('; ')})"
+          end
           errors << "DNSKEY not authenticated" unless keys["Status"] == 0 && keys["AD"] == true && records(keys, 48).any?
           if ns["Status"] != 0 || records(ns, 2).empty?
             errors << "NS unavailable (status=#{ns['Status'].inspect})"
