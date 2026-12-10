@@ -317,9 +317,14 @@ two reciprocal critique rounds. Compare subtraction, direct correction and
 reuse before adding new machinery.
 Set `MASTER_COUNCIL_MODELS=ollama:first,ollama:second,ollama:third` to route
 specialists to three distinct installed model names on the local daemon.
-Without it, one configured model fills all roles. The receipt records each
-role and model label; neither labels nor separate histories attest to model
-weights, local execution or rendered and listening evidence. Use only a daemon
+Without it, /fix discovers three local Ollama tags with distinct reported
+weight digests, preferring weights other than the lead. If fewer than three
+are available, one model may supply advisory roles; consequential acceptance
+still requires separate reviewers. Discovery metadata does not prove model
+independence, local execution or rendered and listening evidence.
+MASTER_DISCOVER_LOCAL_MODELS=0 disables automatic lead and council discovery.
+An explicit /fix also probes installed local leads when none is configured;
+downloads and daemon provisioning still require explicit permission. Use only a daemon
 configured to keep repository information on the device.
 The second reciprocal round votes on every stable candidate ID. Qualification
 requires two KEEP votes and no REJECT, with reasons from all three roles.
