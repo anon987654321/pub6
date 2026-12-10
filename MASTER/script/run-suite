@@ -1,0 +1,124 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Suite runner for MASTER that does not depend on rake surviving a rebuild.
+#
+#   script/run-suite                     run every test/test_*.rb
+#   script/run-suite --affected FILE...  only suites mapped to those sources
+#   script/run-suite --control SHA       also run the selection on SHA in a
+#                                        throwaway worktree and attribute
+#                                        failures: inherited vs introduced
+#
+# A landing is acceptable only when introduced=0. Inherited failures belong
+# to the base commit; they must never be claimed as repair evidence.
+# Before an expensive verify, check freshness: git ls-remote origin main.
+
+require "open3"
+require "fileutils"
+
+module Master
+  module SuiteRun
+    ROOT = File.expand_path("..", __dir__)
+
+    # Suites that naming convention alone cannot recover.
+    EXPLICIT_MAP = {
+      "tools/openbsd/dns.rb" => ["test/test_dnssec_contract.rb", "test/test_rails_release.rb"],
+      "tools/rails/operator/release.rb" => ["test/test_rails_release.rb", "test/test_boot_smoke.rb"],
+      "tools/rails/operator/agent.rb" => ["test/test_agent.rb"]
+    }.freeze
+
+    module_function
+
+    def test_files(root = ROOT)
+      Dir.glob("test/test_*.rb", base: root).sort
+    end
+
+    def affected(source_files, root = ROOT)
+      known = test_files(root).to_h { |file| [File.basename(file, ".rb"), file] }
+      source_files.flat_map do |source|
+        base = File.basename(source, ".rb")
+        explicit = EXPLICIT_MAP[source.sub(%r{\AMASTER/}, "")]
+        next explicit.filter_map { |name| known[name] || name } if explicit
+        next [known["test_#{base}"]] if known["test_#{base}"]
+
+        ["?#{source}"]
+      end.uniq
+    end
+
+    def run_selection(selection, root: ROOT, env: ENV)
+      selection.each_with_object({}) do |test_file, results|
+        out, = Open3.capture2(env, "ruby", File.join("test", File.basename(test_file)), chdir: root)
+        results[test_file] = parse(out)
+      end
+    end
+
+    # Minitest summary line plus the failing test identities.
+    def parse(output)
+      summary = output[/\d+ runs, \d+ assertions, \d+ failures, \d+ errors, \d+ skips/]
+      names = output.scan(/^[A-Z]\w*#\w+(?=\s*\[)/).flatten
+      { summary: summary, failures: names, crashed: summary.nil? }
+    end
+
+    def attribute(baseline, current)
+      inherited = current & baseline
+      introduced = current - baseline
+      { inherited: inherited.to_a.sort, introduced: introduced.to_a.sort }
+    end
+
+    def failures(results)
+      results.values.flat_map { |parsed| parsed[:failures] }.to_set
+    end
+
+    def control_selection(selection, base)
+      worktree = File.join(Dir.tmpdir, "run-suite-control-#{Process.pid}")
+      _, status = Open3.capture2("git", "-C", ROOT, "worktree", "add", "--detach", worktree, base)
+      raise "control worktree for #{base} failed" unless status.success?
+
+      begin
+        at_base = selection.select { |file| File.exist?(File.join(worktree, file)) }
+        [run_selection(at_base, root: worktree), selection - at_base]
+      ensure
+        Open3.capture2("git", "-C", ROOT, "worktree", "remove", "--force", worktree)
+      end
+    end
+  end
+end
+
+if $PROGRAM_NAME == __FILE__
+  require "set"
+  require "tmpdir"
+
+  args = ARGV
+  control = nil
+  sources = []
+  if (index = args.index("--control"))
+    control = args[index + 1]
+    args = args[0...index] + args[(index + 2)..]
+  end
+  args -= ["--"]
+  if (index = args.index("--affected"))
+    sources = args[(index + 1)..]
+    args = []
+  end
+
+  selection = sources.empty? ? args : Master::SuiteRun.affected(sources)
+  unmapped = selection.grep(/\A\?/)
+  abort "no suite mapped for: #{unmapped.join(', ')}" if sources.any? && !unmapped.empty?
+  abort "no suites selected" if selection.empty? || selection.include?(nil)
+
+  results = Master::SuiteRun.run_selection(selection)
+  results.each do |file, parsed|
+    puts "#{file}: #{parsed[:summary] || 'CRASHED (no summary)'}"
+  end
+  exit 2 if results.values.any? { |parsed| parsed[:crashed] }
+
+  if control
+    baseline_results, new_files = Master::SuiteRun.control_selection(selection, control)
+    new_files.each { |file| puts "new at HEAD, no baseline: #{file}" }
+    baseline = Master::SuiteRun.failures(baseline_results)
+    verdict = Master::SuiteRun.attribute(baseline, Master::SuiteRun.failures(results))
+    puts "attribution: inherited=#{verdict[:inherited].size} introduced=#{verdict[:introduced].size}"
+    verdict[:introduced].each { |name| puts "introduced #{name}" }
+    exit 1 unless verdict[:introduced].empty?
+  end
+end

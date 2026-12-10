@@ -1,0 +1,114 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Idempotent Ruby toolchain bootstrap for MASTER's test suites.
+#
+# The sandbox prunes pure-Ruby stdlib files (yaml.rb, rubygems.rb), bundled
+# gem directories and default gemspecs from a Ruby install while keeping the
+# binary. This script restores exactly what was lost, twice-safe:
+#
+#   script/bootstrap-ruby [RUBY_HOME]
+#
+# Two traps are encoded here so the tenth rebuild is one command:
+# - specifications/*.gemspec must be Ruby DSL, not the YAML metadata inside
+#   a .gem; a YAML spec breaks Gem::Specification.find_by_name with a syntax
+#   error and every gem activation fails.
+# - binstub lookup requires s.executables in the spec, or
+#   `can't find gem rake with executable rake`.
+#
+# Prints the environment exports the toolchain needs afterwards.
+
+require "fileutils"
+require "open3"
+
+module Master
+  module BootstrapRuby
+    RUBY_VERSION_PIN = "3.3.8"
+    TARBALL = "https://cache.ruby-lang.org/pub/ruby/#{RUBY_VERSION_PIN[/\A\d+\.\d+/]}/ruby-#{RUBY_VERSION_PIN}.tar.gz"
+
+    module_function
+
+    def ruby_home(override = nil)
+      override || ENV["RUBY_HOME"] || File.expand_path(".toolchain/ruby-#{RUBY_VERSION_PIN}", "~")
+    end
+
+    def intact?(home)
+      ruby = File.join(home, "bin", "ruby")
+      return false unless File.executable?(ruby)
+
+      _, status = Open3.capture2(ruby, "-ryaml", "-e", "")
+      status.success?
+    end
+
+    def fetch_and_unpack(work)
+      tarball = File.join(work, "ruby-#{RUBY_VERSION_PIN}.tar.gz")
+      system("curl", "-sSL", "-o", tarball, TARBALL) || raise("download failed: #{TARBALL}")
+      system("tar", "xzf", tarball, "-C", work) || raise("unpack failed")
+      File.join(work, "ruby-#{RUBY_VERSION_PIN}")
+    end
+
+    def restore_stdlib(source, home)
+      stdlib = File.join(home, "lib", "ruby", RUBY_VERSION_PIN)
+      FileUtils.mkdir_p(stdlib)
+      system("cp", "-rn", File.join(source, "lib", "."), File.join(home, "lib")) || raise("stdlib copy failed")
+    end
+
+    # A bundled .gem is a tar containing data.tar.gz and metadata.gz.
+    def restore_gems(source, home)
+      gems = Dir.glob("*.gem", base: File.join(source, "gems")).sort
+      gems.each { |gem| restore_gem(File.join(source, "gems", gem), home) }
+    end
+
+    def restore_gem(gem_path, home)
+      base = File.basename(gem_path, ".gem")
+      name, version = base.rsplit("-", 1)
+      specs = File.join(home, "lib/ruby/gems/#{RUBY_VERSION_PIN}/specifications")
+      return if File.exist?(File.join(specs, "default", "#{name}-#{version}.gemspec"))
+
+      gem_dir = File.join(home, "lib/ruby/gems/#{RUBY_VERSION_PIN}/gems", base)
+      work = File.join(Dir.tmpdir, "gem-#{base}-#{Process.pid}")
+      FileUtils.mkdir_p([gem_dir, work, specs])
+      system("tar", "xzf", gem_path, "-C", work) || raise("gem unwrap failed: #{base}")
+      system("tar", "xzf", File.join(work, "data.tar.gz"), "-C", gem_dir) || raise("gem data failed: #{base}")
+      File.write(File.join(specs, "#{name}-#{version}.gemspec"), dsl_spec(name, version, gem_dir))
+    ensure
+      FileUtils.rm_rf(work) if work
+    end
+
+    def dsl_spec(name, version, gem_dir)
+      bins = Dir.exist?(File.join(gem_dir, "bin")) ? Dir.children(File.join(gem_dir, "bin")).grep_v(/\.bat\z/).sort : []
+      <<~SPEC
+        Gem::Specification.new do |s|
+          s.name = #{name.inspect}
+          s.version = #{version.inspect}
+          s.platform = Gem::Platform::RUBY
+          s.require_paths = ["lib"]
+          s.executables = #{bins.inspect}
+          s.summary = "restored by script/bootstrap-ruby"
+        end
+      SPEC
+    end
+
+    def run(home = nil)
+      home = ruby_home(home)
+      if intact?(home)
+        puts "toolchain intact: #{home}"
+      else
+        work = File.join(Dir.tmpdir, "ruby-restore-#{Process.pid}")
+        FileUtils.mkdir_p(work)
+        begin
+          source = fetch_and_unpack(work)
+          restore_stdlib(source, home)
+          restore_gems(source, home)
+        ensure
+          FileUtils.rm_rf(work)
+        end
+        puts "toolchain restored: #{home}"
+      end
+      puts "export PATH=#{File.join(home, 'bin')}:$PATH"
+      puts "export LD_LIBRARY_PATH=#{ENV.fetch('LD_LIBRARY_PATH', '')}"
+    end
+  end
+end
+
+Master::BootstrapRuby.run(ARGV[0]) if $PROGRAM_NAME == __FILE__
