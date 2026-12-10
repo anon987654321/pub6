@@ -12,6 +12,8 @@ module Master
   # /fix: exhaustive constitutional adherence until plateau.
   class Fix
     Paused = Class.new(StandardError)
+    ScopeError = Class.new(ArgumentError)
+    TREES = %w[MASTER RAILS OPENBSD STUDIO BIZ].freeze
     DEFAULT_MAX_PASSES = 32
     MAX_SCOPE_FILES = 8
     CORE_PATHS = %w[
@@ -137,26 +139,78 @@ module Master
       return Verdict.result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?(env: env)
       return Verdict.result("REFUSED", "resume takes no paths") if resume_only && !paths.empty?
 
-      RepairJournal.new(root: root, base: state_dir).run(paths, resume_only:) do |journal, ledger|
-        journal.checkpoint("model preflight")
-        execute = lambda do |configured, default|
-          model = select_lead(default, env: configured, io: io)
-          run_mission(model, journal, ledger, root: root, env: configured, io: io,
-                      explicit_lead: explicit_lead, confirm: confirm)
+      groups = resume_only ? [[]] : mission_scopes(root, paths)
+      journal = RepairJournal.new(root: root, base: state_dir)
+      results = []
+      groups.each do |group|
+        outcome = journal.run(group, resume_only:) do |active, ledger|
+          execute_mission(active, ledger, root: root, env: env, provider: provider,
+                          explicit_lead: explicit_lead, io: io, confirm: confirm)
         end
-        if Provider.local_models?(env)
-          require_relative "local_runtime"
-          LocalRuntime.new(env: env, io: io, lease: journal.lease).prepare(auto: true, propagate_consumer_errors: true) do |configured, _|
-            execute.call(configured, Provider.from_env(configured, local_only: true))
-          end
-        else
-          execute.call(env, provider)
-        end
+        return outcome if groups.one?
+
+        results << outcome
+        Log.out("fix", "#{group.join(' ')}: #{outcome.status} #{outcome.reason}", io: io)
+        break unless journal.state.fetch("phase") == "finished"
       end
+      remaining = groups.drop(results.size).flatten
+      status = %w[FAIL REFUSED INCONCLUSIVE].find { |value| results.any? { |result| result.status == value } }
+      status ||= remaining.empty? ? "PASS" : "INCONCLUSIVE"
+      reason = results.zip(groups).map { |result, group| "#{group.join(' ')}: #{result.status}" }.join("; ")
+      reason += "; not started: #{remaining.join(' ')}" unless remaining.empty?
+      Verdict.result(status, reason)
+    rescue ScopeError => error
+      Verdict.result("REFUSED", error.message)
     rescue Interrupt
       Verdict.result("INCONCLUSIVE", "repair interrupted; checkpoint and preimages retained")
     rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => error
       Verdict.result("INCONCLUSIVE", error.message)
+    end
+
+    # A product mission never owns another tree. A standalone checkout keeps
+    # its existing narrow-scope behavior.
+    def self.mission_scopes(root, paths)
+      root = File.realpath(root)
+      return [paths] unless File.file?(File.join(root, "MASTER/constitution.yml"))
+
+      return [["MASTER"]] if paths.empty?
+      return TREES.map { |tree| [tree] } if paths == ["all"]
+
+      normalized = paths.map do |path|
+        full = File.expand_path(path, root)
+        relative = full.delete_prefix("#{root}/")
+        unless full.start_with?("#{root}/") && TREES.include?(relative.split("/").first)
+          raise ScopeError, "repair path has no product owner: #{path}; name a tree or all"
+        end
+        relative
+      end
+      normalized.uniq.group_by { |path| path.split("/").first }.values
+    end
+
+    def self.single_mission!(root, paths)
+      raise ScopeError, "a repair mission may own only one product tree" if mission_scopes(root, paths).size > 1
+    end
+
+    def self.execute_mission(journal, ledger, root:, env:, provider:, explicit_lead:, io:, confirm:)
+      single_mission!(root, journal.args)
+      single_mission!(root, journal.scope) if journal.scope
+      journal.checkpoint("model preflight")
+      execute = lambda do |configured, default|
+        model = select_lead(default, env: configured, io: io)
+        run_mission(model, journal, ledger, root: root, env: configured, io: io,
+                    explicit_lead: explicit_lead, confirm: confirm)
+      end
+      if Provider.local_models?(env)
+        require_relative "local_runtime"
+        LocalRuntime.new(env: env, io: io, lease: journal.lease).prepare(auto: true, propagate_consumer_errors: true) do |configured, _|
+          execute.call(configured, Provider.from_env(configured, local_only: true))
+        end
+      else
+        execute.call(env, provider)
+      end
+    rescue ScopeError => error
+      journal.checkpoint("scope")
+      Verdict.result("REFUSED", error.message)
     end
 
     def self.select_lead(default, env:, io:)
@@ -233,7 +287,7 @@ module Master
         RailsCapture.new(root: root, app: app, ledger: ledger, io: io).run
       end
     end
-    private_class_method :select_lead, :run_mission, :admit_mission_model, :run_without_model,
+    private_class_method :execute_mission, :select_lead, :run_mission, :admit_mission_model, :run_without_model,
                          :indexed_context?, :mission_agent, :mission_capture
 
     # The core paths this checkout actually has; both /fix and /check scope from here.
@@ -276,6 +330,8 @@ module Master
       @visual_feedback = nil
       @test_feedback = nil
       repair(files, baseline)
+    rescue ScopeError => e
+      result("REFUSED", e.message)
     rescue Paused => e
       result("INCONCLUSIVE", e.message)
     rescue ArgumentError, SystemCallError => e
@@ -289,6 +345,7 @@ module Master
 
       @journal&.checkpoint("scope")
       files, source = @journal&.scope ? [@journal.scope, "interrupted repair"] : scope(@journal ? @journal.args : args)
+      self.class.single_mission!(@root, files)
       @unadmitted = @journal&.omitted&.dup || []
       files = admit(files)
       @journal&.admit(files, @unadmitted)
@@ -309,6 +366,8 @@ module Master
     end
 
     def scope(args)
+      self.class.single_mission!(@root, args)
+      args = self.class.mission_scopes(@root, args).first
       return [Scan.files(@root, args), "arguments"] unless args.empty?
 
       changed = git_paths("diff", "--name-only", "-z", "HEAD") +
@@ -620,6 +679,13 @@ module Master
     end
 
     def repair_scopes(files)
+      # Cross-application dependencies remain evidence, not shared write scope.
+      files.group_by do |path|
+        path.start_with?("RAILS/") ? path.split("/").take(2).join("/") : "other"
+      end.values.flat_map { |owned| owner_repair_scopes(owned) }
+    end
+
+    def owner_repair_scopes(files)
       units = owner_units(files)
       grouped = []
       leads = @architecture || {}
