@@ -888,6 +888,72 @@ class TestRailsRelease < Minitest::Test
     assert_equal 1, scripts.size
   end
 
+  def test_dns_file_ownership_repair_checks_all_files_before_any_chown
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.instance_variable_set(:@lock_owner, "release all fixture")
+    path = "/var/nsd/zones/master/brgen.no.zone"
+    subject.define_singleton_method(:admitted_dns_paths) { [path] }
+    assert_raises(Deploy::RailsRelease::Failure) do
+      subject.send(:reconcile_dns_file_ownership!, ["/var/nsd/zones/master/retired.no.zone"])
+    end
+    script = subject.send(:dns_file_ownership_script, [path])
+    assert_includes script, "#{path}.signed"
+    assert_includes script, "97:97:640"
+    assert_includes script, "0:97:640:1"
+    assert_includes script, 'chown -h 0 "$file"'
+    assert_includes script, 'sha256 -q "$file"'
+    refute_includes script, "chown -R"
+    refute_includes script, ".private"
+    refute_includes script, "chmod"
+    source = File.join(@root, "brgen.no.zone")
+    signed = "#{source}.signed"
+    owner = File.join(@root, "owner")
+    File.write(source, "unsigned public records\n")
+    File.write(signed, "signed public records\n")
+    File.write(owner, "release all fixture\n")
+    script = script.gsub(path, source).gsub("#{Deploy::RailsRelease::LOCK}/owner", owner)
+    # Simulate BSD ownership metadata while checking real bytes, links, and
+    # shell control flow in an isolated directory. No privileged host writes.
+    shims = <<~SH
+      stat() {
+        file="$3"
+        uid=97
+        test ! -f "$file.root" || uid=0
+        mode=640
+        test ! -f "$file.unsafe" || mode=660
+        case "$2" in
+          %u) echo "$uid" ;;
+          %g) echo 97 ;;
+          %Lp) echo "$mode" ;;
+          %l) echo 1 ;;
+          %d:%i) echo 1:42 ;;
+          %u:%g:%Lp) echo "$uid:97:$mode" ;;
+          %u:%g:%Lp:%l) echo "$uid:97:$mode:1" ;;
+          *) return 1 ;;
+        esac
+      }
+      id() { echo 97; }
+      sha256() { #{Shellwords.escape(RbConfig.ruby)} -rdigest -e 'puts Digest::SHA256.file(ARGV.fetch(0)).hexdigest' "$2"; }
+      chown() { test "$1" = -h && test "$2" = 0 && touch "$3.root"; }
+    SH
+    File.write("#{signed}.unsafe", "")
+    _, status = Open3.capture2e("/bin/sh", "-ec", shims + script)
+    refute status.success?
+    refute File.exist?("#{source}.root")
+    File.unlink("#{signed}.unsafe")
+    output, status = Open3.capture2e("/bin/sh", "-ec", shims + script)
+    assert status.success?, output
+    assert File.exist?("#{source}.root")
+    assert File.exist?("#{signed}.root")
+    assert_equal "unsigned public records\n", File.read(source)
+    assert_equal "signed public records\n", File.read(signed)
+    output, status = Open3.capture2e("/bin/sh", "-ec", shims + script)
+    assert status.success?, output
+    assert_empty output
+    subject.instance_variable_set(:@lock_owner, nil)
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:dns_file_ownership_script, [path]) }
+  end
+
   def test_contact_repair_accepts_exact_legacy_bytes_without_history_only
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     path = "/var/nsd/zones/master/oshlo.no.zone"
