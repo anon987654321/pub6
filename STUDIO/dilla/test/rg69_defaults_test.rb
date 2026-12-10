@@ -453,9 +453,9 @@ class TestRg69Defaults < Minitest::Test
   end
 
   def test_rg69_front_panel_has_a_numbered_step_ruler
-    assert_includes html, 'class="machine-header"'
-    assert_includes html, 'class="studio-module"'
-    assert_includes css, '.machine-header'
+    assert_includes html, 'class="machine_header"'
+    assert_includes html, 'class="studio_module"'
+    assert_includes css, '.machine_header'
     assert_includes css, '.track-ruler'
     assert_includes js, "ruler.className='track-ruler'"
     assert_includes js, "tick.textContent=String(i+1).padStart(2,'0')"
@@ -500,10 +500,10 @@ class TestRg69Defaults < Minitest::Test
   end
 
   def test_transport_and_controls_have_real_hit_areas_and_explicit_states
-    assert_includes html, 'class="machine-header"'
-    assert_includes html, 'class="studio-module"'
-    assert_includes html, 'class="transport transport-primary"'
-    assert_includes html, 'class="transport-actions"'
+    assert_includes html, 'class="machine_header"'
+    assert_includes html, 'class="studio_module"'
+    assert_includes html, 'class="transport transport_primary"'
+    assert_includes html, 'class="transport_actions"'
     assert_includes html, 'aria-pressed="false" title="Play or pause (Space)"'
     assert_includes js, "$id('play').setAttribute('aria-pressed','true');"
     assert_includes js, "$id('play').setAttribute('aria-pressed','false');"
@@ -578,7 +578,7 @@ class TestRg69PlaybackRecovery < Minitest::Test
 
   def test_touch_controls_have_readable_sizes_and_a_clear_focus_state
     assert_includes css, 'button,select{'
-    assert_includes css, '.machine-header'
+    assert_includes css, '.machine_header'
     assert_includes css, '.track-ruler'
     assert_includes css, 'border-radius:6px'
     assert_includes css, 'min-height:40px'
