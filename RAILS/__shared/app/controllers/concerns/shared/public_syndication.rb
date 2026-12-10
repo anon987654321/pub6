@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+# ActionView loads builder only for .builder templates; this feed builds XML directly.
+require "builder"
+
 module Shared
   # Syndicate only the bounded, explicitly public projection chosen by the app.
   # No viewer context, attachments, coordinates, author identities or cached
@@ -11,7 +14,7 @@ module Shared
     def feed
       return head :not_found unless public_feed_available?
 
-      xml = Builder::XmlMarkup.new
+      xml = ::Builder::XmlMarkup.new
       xml.instruct! :xml, version: "1.0", encoding: "UTF-8"
       xml.rss(version: "2.0") do
         xml.channel do
