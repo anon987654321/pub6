@@ -39,6 +39,35 @@ class DnssecContractTest < Minitest::Test
     assert findings.any? { |line| line.include?("brgen.no") && line.include?("SOA not authenticated") }
   end
 
+  def test_ds_digest_is_bound_to_domain_and_complete_key
+    key = "257 3 13 #{Base64.strict_encode64("fixture-public-key")}"
+    raw = StaticDns.key_rdata(key)
+    sum = raw.bytes.each_with_index.sum { |byte, i| i.even? ? byte << 8 : byte }
+    tag = (sum + ((sum >> 16) & 0xffff)) & 0xffff
+    owner = "\x05amber\x02nu\x00".b
+    ds = "#{tag} 13 2 #{Digest::SHA256.hexdigest(owner + raw)}"
+    assert StaticDns.ds_matches?("amber.nu", ds, [key])
+    refute StaticDns.ds_matches?("brgen.no", ds, [key])
+    refute StaticDns.ds_matches?("amber.nu", ds, ["257 3 13 #{Base64.strict_encode64("other-key")}"])
+    refute StaticDns.ds_matches?("amber.nu", ds.sub(" 13 2 ", " 13 1 "), [key])
+  end
+
+  def test_authoritative_disagreement_cannot_pass
+    key = "257 3 13 #{Base64.strict_encode64("fixture")}"
+    query = lambda do |server, domain, type|
+      case type
+      when "SOA" then ["ns.brgen.no. hostmaster.example. #{server == "ns.hyp.net" ? 2 : 1} 2 3 4 5"]
+      when "DNSKEY" then [key]
+      when "NS" then %w[ns.brgen.no. ns.hyp.net.]
+      end
+    end
+    recursive = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [] } }
+    findings = StaticDns.authoritative_errors(root: ROOT, query: query, recursive: recursive)
+    assert_equal 42, findings.size
+    assert findings.include?("amber.nu: authoritative SOA serial mismatch")
+    assert_equal 28, findings.count { |row| row.include?("no authenticated SHA-256/SHA-384 DS") }
+  end
+
   def test_redeployment_health_covers_city_apex_and_vertical
     release = Deploy::FleetRelease.new(root: ROOT, target: "openbsd", state_dir: "/tmp", io: StringIO.new)
     hosts = release.send(:web_hostnames)

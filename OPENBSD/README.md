@@ -57,7 +57,9 @@ host lock. Run `doas /usr/local/bin/nsd-resign --bootstrap amber.nu` only after
 ownership and zone admission. Existing keys are never replaced. Export the
 active SHA-256 DS with `--ds amber.nu`; compare DNSKEY and SOA on both
 authoritative servers before publishing the DS at Domeneshop. Run
-`ruby MASTER/bin/master dnssec` off-host to verify public recursive DNSSEC.
+`ruby MASTER/bin/master dnssec` off-host to verify both validating resolvers,
+matching authoritative SOA serials and DNSKEY sets, and matching parent DS.
+The read-only audit uses the native `dig` client on the development machine.
 Issue the ACME certificate before relayd activation; confirm each city host
 and its tenant. `/redeploy` uses the pinned release and rollback path.
 DNS/ACME installation still requires a separate authorized host transaction;

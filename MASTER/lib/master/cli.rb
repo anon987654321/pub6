@@ -184,9 +184,12 @@ module Master
 
       require_relative "../../tools/openbsd/dns"
       findings = StaticDns.errors(root: @root)
-      findings += StaticDns.public_errors(root: @root) if findings.empty?
+      if findings.empty?
+        findings += StaticDns.public_errors(root: @root)
+        findings += StaticDns.authoritative_errors(root: @root)
+      end
       findings.each { |finding| Log.out("dns", finding, io: @io) }
-      Result.new(status: findings.empty? ? "PASS" : "FAIL", reason: "public recursive DNSSEC: #{findings.size} findings; authoritative serials unverified", reply: "")
+      Result.new(status: findings.empty? ? "PASS" : "FAIL", reason: "recursive and authoritative DNSSEC: #{findings.size} findings", reply: "")
     rescue SystemCallError, ArgumentError, KeyError, Psych::Exception => error
       Result.new(status: "INCONCLUSIVE", reason: error.message, reply: "")
     end

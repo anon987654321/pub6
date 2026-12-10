@@ -4,6 +4,9 @@
 require "yaml"
 require "json"
 require "net/http"
+require "open3"
+require "base64"
+require "digest"
 require_relative "../../lib/master/production_host"
 
 # Inspect the native files, never generate or change them.
@@ -13,8 +16,6 @@ module StaticDns
   NSD_CONF = "OPENBSD/mirror/var/nsd/etc/nsd.conf"
   ZONES_DIR = "OPENBSD/mirror/var/nsd/zones/master"
   ACME_CONF = "OPENBSD/mirror/etc/acme-client.conf"
-  # Independent recursive resolvers for public delegation checks.
-  PUBLIC_RESOLVERS = %w[1.1.1.1 9.9.9.9].freeze
 
   module_function
 
@@ -172,6 +173,83 @@ module StaticDns
     end
   end
 
+  # Query the primary directly by its configured IP, and the independent
+  # secondary by name. Require authoritative answers, never cached replies.
+  def query_authority(server, domain, type)
+    out, err, status = Open3.capture3("dig", "@#{server}", "#{domain}.", type,
+                                     "+norecurse", "+dnssec", "+tcp", "+time=3", "+tries=1",
+                                     "+noall", "+comments", "+answer")
+    unless status.success? && out.match?(/status: NOERROR,/) && out.match?(/^;; flags: [^;]*\baa\b/)
+      raise IOError, "authoritative #{type} unavailable: #{err.strip}"
+    end
+
+    out.lines.filter_map do |line|
+      name, _ttl, klass, rrtype, data = line.strip.split(/\s+/, 5)
+      data if name&.casecmp?("#{domain}.") && klass == "IN" && rrtype == type
+    end
+  end
+
+  def key_rdata(record)
+    flags, protocol, algorithm, key = record.split(/\s+/, 4)
+    raise ArgumentError, "malformed DNSKEY" unless flags && protocol == "3" && algorithm && key
+
+    numbers = [Integer(flags), Integer(protocol), Integer(algorithm)]
+    raise ArgumentError, "invalid DNSKEY fields" unless numbers[0].between?(0, 65_535) && numbers[2].between?(0, 255)
+
+    numbers.pack("nCC") + Base64.strict_decode64(key.gsub(/\s+/, ""))
+  end
+
+  # RFC 4034: DS hashes the canonical owner name followed by DNSKEY RDATA.
+  # Compare the whole digest, not just the collision-prone key tag.
+  def ds_matches?(domain, ds, keys)
+    tag, algorithm, kind, digest = ds.split(/\s+/, 4)
+    return false unless digest && %w[2 4].include?(kind)
+
+    owner = domain.downcase.split(".").map { |label| [label.bytesize].pack("C") + label }.join.b + "\0"
+    keys.any? do |key|
+      rdata = key_rdata(key)
+      next false unless rdata.unpack1("n") & 256 != 0 && rdata.getbyte(3) == Integer(algorithm)
+      next false if rdata.getbyte(3) == 1 # obsolete RSA/MD5 has a different tag rule
+
+      sum = rdata.bytes.each_with_index.sum { |byte, i| i.even? ? byte << 8 : byte }
+      keytag = (sum + ((sum >> 16) & 0xffff)) & 0xffff
+      hash = kind == "2" ? Digest::SHA256 : Digest::SHA384
+      keytag == Integer(tag) && hash.hexdigest(owner + rdata).casecmp?(digest.delete(" "))
+    end
+  end
+
+  def authoritative_errors(root: ROOT, query: method(:query_authority), recursive: method(:query_public))
+    servers = [nameserver(root: root), "ns.hyp.net"]
+    zone_declarations(root: root).flat_map do |domain, _|
+      begin
+        snapshots = servers.map do |server|
+          soa = query.call(server, domain, "SOA")
+          keys = query.call(server, domain, "DNSKEY")
+          ns = query.call(server, domain, "NS").map { |n| n.downcase.delete_suffix(".") }.sort
+          serial = soa.one? && soa.first.split.fetch(2, "").to_i
+          raise IOError, "#{server}: missing authoritative SOA or DNSKEY" unless serial && serial.positive? && keys.any?
+          raise IOError, "#{server}: unexpected authoritative NS set" unless ns == %w[ns.brgen.no ns.hyp.net]
+
+          [serial, keys.map { |key| key_rdata(key) }.uniq.sort, keys]
+        end
+        errors = []
+        errors << "authoritative SOA serial mismatch" unless snapshots.map(&:first).uniq.one?
+        errors << "authoritative DNSKEY mismatch" unless snapshots.map { |row| row[1] }.uniq.one?
+        DOH.each do |endpoint|
+          answer = recursive.call(endpoint, domain, "DS")
+          ds = records(answer, 43)
+          unless answer["Status"] == 0 && answer["AD"] == true &&
+                 snapshots.all? { |row| ds.any? { |record| ds_matches?(domain, record, row[2]) } }
+            errors << "#{URI(endpoint).host}: no authenticated SHA-256/SHA-384 DS matches both authoritative key sets"
+          end
+        end
+        errors.map { |message| "#{domain}: #{message}" }
+      rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, ArgumentError, OpenSSL::SSL::SSLError => error
+        ["#{domain}: authoritative check failed: #{error.message}"]
+      end
+    end
+  end
+
   def run(argv)
     if Master::ProductionHost.detected?
       warn "dns0: REFUSED on production"
@@ -183,9 +261,12 @@ module StaticDns
     end
 
     findings = errors
-    findings += public_errors if argv == ["--public"] && findings.empty?
+    if argv == ["--public"] && findings.empty?
+      findings += public_errors
+      findings += authoritative_errors
+    end
     findings.each { |finding| warn "dns0: #{finding}" }
-    scope = argv == ["--public"] ? "static and public recursive DNSSEC checks; authoritative serials unverified" : "static relationships; native syntax and live DNS unverified"
+    scope = argv == ["--public"] ? "static, recursive and authoritative DNSSEC checks" : "static relationships; native syntax and live DNS unverified"
     puts "dns0: #{findings.empty? ? 'PASS' : 'FAIL'} #{scope}"
     findings.empty? ? 0 : 1
   rescue ArgumentError, SystemCallError => e
