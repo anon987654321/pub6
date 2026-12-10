@@ -1096,7 +1096,19 @@ module Deploy
       previous = mirror_preimage("OPENBSD/mirror#{path}", hash)
       unless previous
         quoted = Shellwords.escape(path)
-        previous = root_script("test ! -L #{quoted} && test -f #{quoted} && test \"$(sha256 -q #{quoted})\" = '#{hash}' && cat #{quoted}")
+        previous = root_script(<<~SH)
+          for dir in /var /var/nsd /var/nsd/zones /var/nsd/zones/master; do
+            test ! -L "$dir" && test -d "$dir" || exit 1
+            test "$(stat -f %u "$dir")" = 0 || exit 1
+            mode=$(stat -f %Lp "$dir")
+            test "$((0$mode & 022))" -eq 0 || exit 1
+          done
+          test ! -L #{quoted} && test -f #{quoted}
+          test "$(stat -f %u #{quoted})" = 0
+          test "$(stat -f %z #{quoted})" -le 65536
+          test "$(sha256 -q #{quoted})" = '#{hash}'
+          cat #{quoted}
+        SH
       end
       return unless Digest::SHA256.hexdigest(previous) == hash
       return unless StaticDns.soa_contact_update?(dns_domain(path), previous, desired)
