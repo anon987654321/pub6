@@ -545,11 +545,19 @@ sequence and reports previously released apps; it is not a fleet-wide rollback.
 Pass --migrate only when authorizing the database backup and migration path.
 The all target verifies selected apps before applying admitted OPENBSD mirror
 changes. deploy openbsd --release uses the same transaction without releasing
-applications. Only existing maintenance scripts and manuals matching a known
-committed preimage are eligible. Syntax checks run off-host. Root-owned staging,
+applications. Existing maintenance scripts, manuals and httpd/relayd
+configuration matching a known committed preimage are eligible. Script syntax
+checks run off-host. The native daemons parse both old and staged configuration
+without starting a service; relayd requires all named certificate and key files
+and certificates valid for at least one day. No private keys leave the host.
+Root-owned staging,
 checksum checks, atomic replacement and rollback preserve the previous bytes.
 Missing files, unknown operator edits, firewall, SSH, doas, DNS and other
-configuration drift stop the sequence before installation. Host-only state and
+configuration drift outside the admitted web lane stop the sequence before
+installation. The detached worker restarts changed web services serially;
+the workstation requires HTTP redirects or HTTPS health on every deployed
+application's canonical domain before acknowledging. Rollback restores files
+and restarts affected services. Host-only state and
 live cron remain untouched. Recovery backups remain in the reported directory.
 A detached root worker holds the apply lock through activation and awaits an
 independent strict-host-key SSH confirmation after the workstation checks
@@ -559,7 +567,7 @@ manifest of path and old/new hashes. Rollback refuses a third, foreign version
 rather than overwriting it. The workstation rechecks fresh origin/main before
 acknowledgement. Ambiguous launch, a killed
 worker or incomplete rollback keeps the lock for inspection; never delete it
-merely because the workstation disconnected. This is not yet network-policy
+merely because the workstation disconnected. This is not firewall, SSH or DNSSEC
 activation or a proof of recovery across host reboot.
 No schedule is installed on vm23. From a dedicated off-host checkout, a
 workstation scheduler may invoke:

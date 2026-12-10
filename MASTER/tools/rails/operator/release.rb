@@ -620,8 +620,9 @@ module Deploy
       end
     end
 
-    # Only existing maintenance scripts and manuals have an automatic apply
-    # lane. Network, privilege, DNS and cron changes require another owner.
+    # Maintenance files and existing web configuration have a guarded apply
+    # lane. Firewall, SSH, privilege, DNS and cron require another owner.
+    WEB_CONFIG = { "/etc/httpd.conf" => "httpd", "/etc/relayd.conf" => "relayd" }.freeze
     def release_mirror!
       entries = git("ls-tree", "-r", @sha, "--", "OPENBSD/mirror").lines.to_h do |line|
         metadata, source = line.chomp.split("\t", 2)
@@ -677,7 +678,7 @@ module Deploy
     end
 
     def mirror_apply_path?(path)
-      path.match?(%r{\A/usr/local/(?:bin|libexec|man/man8)/[A-Za-z0-9_.-]+\z})
+      WEB_CONFIG.key?(path) || path.match?(%r{\A/usr/local/(?:bin|libexec|man/man8)/[A-Za-z0-9_.-]+\z})
     end
 
     def known_mirror_preimage?(source, hash)
@@ -695,6 +696,13 @@ module Deploy
       raise Failure, "non-text mirror payload" unless bytes.dup.force_encoding(Encoding::UTF_8).valid_encoding? && !bytes.include?("\0")
 
       source = entry.fetch(:source)
+      if WEB_CONFIG.key?(source.delete_prefix("OPENBSD/mirror"))
+        raise Failure, "external configuration include: #{source}" if bytes.match?(/^\s*include\b/i)
+
+        # Native parser admission is a lightweight operational check on the
+        # staged configuration, not a production test suite or build.
+        return
+      end
       return if source.end_with?(".8")
 
       interpreter = case bytes.lines.first.to_s
@@ -729,6 +737,7 @@ module Deploy
 
       log "mirror0: backup #{stage}"
       rows = changed.to_a
+      web_services = WEB_CONFIG.filter_map { |path, service| service if changed.key?(path) }
       # The durable manifest maps each numbered backup to its actual path.
       manifest = JSON.pretty_generate(revision: @sha, owner: @lock_owner, files: rows.map.with_index do |(path, entry), index|
         { index:, path:, before: actual.fetch(path), after: entry.fetch(:hash), mode: entry.fetch(:mode) }
@@ -748,13 +757,21 @@ module Deploy
         checks << "test \"$(sha256 -q '#{path}')\" = '#{actual.fetch(path)}'"
         checks << "test \"$(sha256 -q #{stage}/#{index}.new)\" = '#{entry[:hash]}'"
         checks << "cp -p '#{path}' #{stage}/#{index}.old"
+        if (service = WEB_CONFIG[path])
+          checks << "/usr/sbin/rcctl check #{service}"
+          checks << "/usr/sbin/#{service} -n -f #{stage}/#{index}.old"
+          checks << "/usr/sbin/#{service} -n -f #{stage}/#{index}.new"
+          if service == "relayd"
+            checks.concat(relayd_certificate_checks(entry.fetch(:bytes)))
+          end
+        end
         checks.join("\n")
       end.join("\n")
       install = rows.each_with_index.map do |(path, entry), index|
         <<~SH
           test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}'
           touch #{stage}/#{index}.intent
-          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{entry[:mode]}
+          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{WEB_CONFIG.key?(path) ? "$(stat -f %Lp #{stage}/#{index}.old)" : entry[:mode]}
           test "$(sha256 -q '#{path}')" = '#{entry[:hash]}'
         SH
       end.join("\n")
@@ -777,6 +794,12 @@ module Deploy
             fi
           fi
         SH
+      end.join("\n")
+      activation = web_services.map do |service|
+        "touch #{stage}/#{service}.intent\n/usr/sbin/rcctl restart #{service}\n/usr/sbin/rcctl check #{service}"
+      end.join("\n")
+      restore_services = web_services.map do |service|
+        "if [ -f #{stage}/#{service}.intent ]; then /usr/sbin/rcctl restart #{service} && /usr/sbin/rcctl check #{service} || failed=1; fi"
       end.join("\n")
       worker = <<~SH
         umask 077
@@ -810,6 +833,9 @@ module Deploy
           if [ "$result" -ne 0 ]; then
             failed=0
             #{rollback}
+            if [ "$failed" -eq 0 ]; then
+              #{restore_services.empty? ? ":" : restore_services}
+            fi
             if [ "$failed" -ne 0 ]; then
               touch #{stage}/rollback-incomplete
               exit 1
@@ -829,6 +855,7 @@ module Deploy
         trap 'exit 1' INT TERM
         #{preflight}
         #{install}
+        #{activation}
         touch #{stage}/ready
         remaining=#{MIRROR_CONFIRM_POLLS}
         while [ ! -f #{stage}/decision ] && [ "$remaining" -gt 0 ]; do
@@ -849,10 +876,45 @@ module Deploy
       verify_host
       raise Failure, "OPENBSD mirror postcondition failed; unconfirmed transaction will roll back" unless mirror_hashes(expected.keys) == expected
 
+      verify_web_services!(web_services) unless web_services.empty?
       assert_revision!
       root_script("test -f #{stage}/ready && ln #{stage}/commit #{stage}/decision")
       await_mirror_state!(stage, "complete")
       log "mirror0: installed #{rows.size} files; previous bytes retained at #{stage}"
+    end
+
+    def relayd_certificate_checks(bytes)
+      names = bytes.scan(/^\s*tls keypair "([a-z0-9][a-z0-9.-]*[a-z0-9])"\s*$/i).flatten.uniq
+      count = bytes.lines.count { |line| line.match?(/^\s*tls keypair\b/) }
+      raise Failure, "unrecognized relayd keypair declaration" if names.empty? || names.size != count
+
+      names.flat_map do |name|
+        ["test -s '/etc/ssl/#{name}.crt'", "test -s '/etc/ssl/private/#{name}.key'",
+         "/usr/bin/openssl x509 -in '/etc/ssl/#{name}.crt' -noout -checkend 86400"]
+      end
+    end
+
+    # Never acknowledge a service change on a local rcctl result alone.
+    # TLS verifies the canonical host name and chain in the off-host client.
+    def verify_web_services!(services)
+      inventory = Inventory.new(root: @root)
+      inventory.apps.each do |app|
+        if services.include?("httpd")
+          uri = URI("http://#{app.domain}/")
+          response = Net::HTTP.start(uri.host, uri.port, open_timeout: 3, read_timeout: 3, max_retries: 0) { |http| http.get("/") }
+          unless response.code == "301" && response["location"] == "https://#{app.domain}/"
+            raise Failure, "httpd external redirect failed for #{app.domain}"
+          end
+        end
+        if services.include?("relayd")
+          uri = URI("https://#{app.domain}/up")
+          response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 3, read_timeout: 3, max_retries: 0) { |http| http.get("/up") }
+          raise Failure, "relayd external TLS health failed for #{app.domain}" unless response.code == "200"
+        end
+      rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError => error
+        raise Failure, "web service health failed for #{app.domain}: #{error.class}"
+      end
+      log "mirror0: external web health verified"
     end
 
     def await_mirror_state!(stage, desired)

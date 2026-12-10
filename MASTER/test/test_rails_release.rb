@@ -239,6 +239,17 @@ class TestRailsRelease < Minitest::Test
     assert File.directory?(lock)
   end
 
+  def test_relayd_requires_known_keypair_syntax_and_certificate_files
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    checks = subject.send(:relayd_certificate_checks, "  tls keypair \"amber.nu\"\n")
+    assert_includes checks, "test -s '/etc/ssl/amber.nu.crt'"
+    assert_includes checks, "test -s '/etc/ssl/private/amber.nu.key'"
+    assert checks.any? { |check| check.include?("-checkend 86400") }
+    assert_raises(Deploy::RailsRelease::Failure) do
+      subject.send(:relayd_certificate_checks, "  tls keypair \"../foreign\"\n")
+    end
+  end
+
   def test_mirror_worker_requires_release_evidence_after_acknowledgement
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     states = ["pending", "ready", "complete"]
@@ -262,7 +273,9 @@ class TestRailsRelease < Minitest::Test
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     assert subject.send(:mirror_apply_path?, "/usr/local/bin/config-drift-check")
     assert subject.send(:mirror_apply_path?, "/usr/local/man/man8/vps-deploy.8")
-    %w[/etc/pf.conf /etc/doas.conf /etc/ssh/sshd_config /var/nsd/zones/master/brgen.no.zone /usr/local/bin/../bin/zap].each do |path|
+    assert subject.send(:mirror_apply_path?, "/etc/httpd.conf")
+    assert subject.send(:mirror_apply_path?, "/etc/relayd.conf")
+    %w[/etc/pf.conf /etc/doas.conf /etc/ssh/sshd_config /etc/acme-client.conf /var/nsd/zones/master/brgen.no.zone /usr/local/bin/../bin/zap].each do |path|
       refute subject.send(:mirror_apply_path?, path)
     end
     refute subject.send(:known_mirror_preimage?, "OPENBSD/mirror/usr/local/bin/zap", "missing")
