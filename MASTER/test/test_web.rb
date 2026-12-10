@@ -113,6 +113,20 @@ class TestWeb < Minitest::Test
     assert_equal "INCONCLUSIVE", JSON.parse(request(text: "hello", host: "ai.brgen.no", origin: "https://ai.brgen.no").body).fetch("status")
   end
 
+  def test_visitors_without_a_model_get_a_free_public_reply
+    @app = Master::Web.new(port: 53187, token: @token, root: @dir, provider: nil,
+                           public_origin: "https://ai.brgen.no", env: { "XDG_STATE_HOME" => @dir, "MASTER_PRODUCTION" => "1" })
+    asked = []
+    free = Object.new
+    free.define_singleton_method(:reply) { |line| asked << line; "Hei, jeg er MASTER." }
+    @app.instance_variable_get(:@cli).instance_variable_set(:@public_compute, free)
+    headers = { host: "ai.brgen.no", origin: "https://ai.brgen.no" }
+    cookie = request("POST", "/session", **headers, authorization: nil).headers.fetch("Set-Cookie").split(";").first
+    body = JSON.parse(request(text: "snakker du norsk?", **headers, authorization: nil, cookie: cookie).body)
+    assert_equal ["PASS", "Hei, jeg er MASTER."], body.values_at("status", "reply")
+    assert_equal ["snakker du norsk?"], asked
+  end
+
   def test_face_has_no_token_and_uses_hashed_content_policy
     response = request("GET", "/")
     assert_equal 200, response.status

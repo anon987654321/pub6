@@ -322,7 +322,7 @@ module Master
               elsif @provider
                 "ordinary text uses the configured read-only model"
               else
-                "conversation model unavailable on this service"
+                "ordinary text gets a free public reply without tools or memory"
               end
       access = file_tools ? "read-only file tools enabled" : "paste the operator token for read-only file tools"
       Result.new(status: "PASS", reason: "browser commands", reply: "#{commands}; #{model}; #{access}.")
@@ -331,7 +331,7 @@ module Master
     # Operator access starts its own conversation: history from before the
     # token never meets the file tools.
     def browser_conversation(line, session, control, file_tools)
-      return Result.new(status: "INCONCLUSIVE", reason: NO_MODEL, reply: "") unless @provider
+      return browser_public_reply(line) unless @provider
 
       @browser_conversations ||= {}
       now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
@@ -344,6 +344,15 @@ module Master
       entry = (@browser_conversations[key] ||= { agent: new_agent(read_only: true, file_tools: file_tools), last: now })
       entry[:last] = now
       entry.fetch(:agent).run(line, scope: "read-only browser conversation", control: control)
+    end
+
+    # Without a configured model a visitor still gets an answer: one public
+    # message to a free route, with no tools, files or history.
+    def browser_public_reply(line)
+      reply = public_compute.reply(line)
+      return Result.new(status: "INCONCLUSIVE", reason: "no free route answered; try again shortly", reply: "") unless reply
+
+      Result.new(status: "PASS", reason: "public reply", reply: reply)
     end
 
     def configured_provider(provider)

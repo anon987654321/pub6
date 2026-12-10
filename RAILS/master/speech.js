@@ -1,7 +1,8 @@
 "use strict";
 
 // Never fall back to a remote recognizer or a remote synthesis voice.
-function localSpeech(environment, note, transcript, language = "en-US") {
+// onWord fires at each spoken word, so the face can move with real speech.
+function localSpeech(environment, note, transcript, language = "en-US", onWord = () => {}) {
   const synthesis = environment.speechSynthesis;
   const Recognition = environment.SpeechRecognition;
   let enabled = false, recognition = null, generation = 0;
@@ -34,6 +35,7 @@ function localSpeech(environment, note, transcript, language = "en-US") {
       utterance.voice = selected;
       utterance.lang = selected.lang;
       utterance.onerror = event => note("Speech stopped: " + event.error);
+      utterance.onboundary = event => { if (event.name !== "sentence") onWord(); };
       synthesis.speak(utterance);
     }
   }

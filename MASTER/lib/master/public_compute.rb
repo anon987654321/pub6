@@ -52,11 +52,14 @@ module Master
       @retry_at = {}
       @discovered_at = nil
       @label = nil
+      @lock = Mutex.new
     end
 
-    def enabled?
-      @env["MASTER_PUBLIC_COMPUTE"] != "0" && !ProductionHost.detected?(env: @env)
-    end
+    def enabled? = @env["MASTER_PUBLIC_COMPUTE"] != "0"
+
+    # Production answers the public through keyed HTTPS routes only: it never
+    # probes a loopback gateway, spawns a pool, runs a local CLI or signs in.
+    def production? = ProductionHost.detected?(env: @env)
 
     def greeting?(text) = GREETINGS.match?(text.strip)
 
@@ -66,7 +69,7 @@ module Master
 
       @discovered_at = ProcessRunner.clock
 
-      GATEWAYS.each do |name, base, allowed, key_name|
+      (production? ? [] : GATEWAYS).each do |name, base, allowed, key_name|
         key = @env[key_name].to_s
         key = nil if key.empty?
         models = gateway_models(name, base, key)
@@ -123,6 +126,8 @@ module Master
         @routes << Provider.new(name: "openrouter", model: "openrouter/free", key: key,
           base: "https://openrouter.ai/api/v1", format: :openai, timeout: Provider.model_timeout(@env, default: 60))
       end
+      return if production?
+
       add_chatgpt_route
       add_subscription_route
       return unless @env["MASTER_CREDIT_COMPUTE"] == "1"
@@ -200,8 +205,11 @@ module Master
     def reply(message)
       return unless enabled?
 
-      discover if @discovered_at.nil? || ProcessRunner.clock - @discovered_at >= RETRY_AFTER
-      @routes.dup.each do |route|
+      routes = @lock.synchronize do
+        discover if @discovered_at.nil? || ProcessRunner.clock - @discovered_at >= RETRY_AFTER
+        @routes.dup
+      end
+      routes.each do |route|
         begin
           result = route.chat(system: SYSTEM, history: [{ role: :user, text: message }], tools: [])
           text = result.fetch(:text).to_s
@@ -215,18 +223,26 @@ module Master
           Log.out("model", "#{@label}: public reply; upstream cost and privacy unverified", io: @io)
           return text
         rescue Provider::Error => e
-          Log.out("model", "#{route.label}: unavailable (#{e.class})", io: @io)
-          @routes.delete(route)
-          @retry_at[route.label] = ProcessRunner.clock + RETRY_AFTER
+          retire(route, e)
         end
       end
       @label = nil
       nil
     end
 
+    # A failed route rests for RETRY_AFTER; visitors share the list, so the lock guards it.
+    def retire(route, error)
+      Log.out("model", "#{route.label}: unavailable (#{error.class})", io: @io)
+      @lock.synchronize do
+        @routes.delete(route)
+        @retry_at[route.label] = ProcessRunner.clock + RETRY_AFTER
+      end
+    end
+    private :retire
+
     # Login remains provider-owned. A status result is not proof of inference.
     def auth_status
-      return unless enabled?
+      return unless enabled? && !production?
 
       AUTH.each do |name, (command, args, _)|
         binary = executable(command)
@@ -245,7 +261,7 @@ module Master
     end
 
     def login(name)
-      return false unless enabled?
+      return false unless enabled? && !production?
       command, _, args = AUTH.fetch(name) { return false }
       binary = executable(command)
       return false unless binary

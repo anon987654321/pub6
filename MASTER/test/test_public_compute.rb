@@ -219,7 +219,7 @@ class TestPublicCompute < Minitest::Test
     assert_equal 1, calls.size
   end
 
-  def test_refuse_production_and_opt_out_before_probing
+  def test_production_without_a_key_and_opt_out_never_probe
     no = ->(*) { flunk "unexpected discovery" }
     [{ "MASTER_PRODUCTION" => "1" }, { "MASTER_PUBLIC_COMPUTE" => "0" }].each do |env|
       compute = Master::PublicCompute.new(env: env, inventory: no)
@@ -227,6 +227,16 @@ class TestPublicCompute < Minitest::Test
       assert_nil compute.reply("hello")
       refute compute.login("claude")
     end
+  end
+
+  # Production answers the public, but only over a keyed HTTPS route: never a
+  # loopback gateway, a spawned pool or the operator's local CLI subscription.
+  def test_production_uses_only_the_keyed_free_route
+    no = ->(*) { flunk "production probed a loopback gateway" }
+    env = { "MASTER_PRODUCTION" => "1", "OPENROUTER_API_KEY" => "test-key", "PATH" => ENV.fetch("PATH") }
+    compute = Master::PublicCompute.new(env: env, inventory: no, spawn: ->(*) { flunk "production spawned a pool" })
+    assert_equal ["openrouter:openrouter/free"], compute.discover.map(&:label)
+    refute compute.login("claude")
   end
 
   def test_only_trivial_greetings_are_automatic

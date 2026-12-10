@@ -130,7 +130,7 @@ let paused = preference.matches || preferences.motionPaused;
 let frame = 0, frameTimer = 0;
 let origin = performance.now();
 let micStream, cameraStream, audio, analyser, samples;
-let level = 0;
+let level = 0, spoken = 0;
 let signal = 0, lastDraw = performance.now();
 let gazeX = 0, gazeY = 0, targetX = 0, targetY = 0;
 let tiltEnabled = false, tiltBase = null, tiltBusy = false;
@@ -220,6 +220,9 @@ function draw(now, still = false) {
     for (const n of samples) sum += ((n - 128) / 128) ** 2;
     level += (Math.sqrt(sum / samples.length) - level) * .12;
   }
+  // Each spoken word lifts the face; silence lets it settle.
+  spoken = still || spoken < .001 ? 0 : spoken * Math.exp(-dt * 6);
+  const voice = Math.min(level + spoken, .25);
   // The alternate is decorative idle motion, not a processing signal.
   if (still || !canMorph()) maskStarted = null;
   if (maskStarted !== null) {
@@ -237,13 +240,13 @@ function draw(now, still = false) {
   gazeY = still ? 0 : gazeY + (targetY - gazeY) * ease;
   const turn = still ? 0 : .24 * gazeX + .055 * Math.sin(t * .31) * (1 - signal);
   const pitch = still ? 0 : -.18 * gazeY + .025 * Math.sin(t * .23);
-  const breath = 1 + (still ? 0 : .018 * Math.sin(t * 1.35) + .004 * Math.sin(t * .51) + Math.min(level, .25) * .25);
+  const breath = 1 + (still ? 0 : .018 * Math.sin(t * 1.35) + .004 * Math.sin(t * .51) + voice * .25);
   const ripple = still ? 0 : Math.min(.035, .004 + .022 * signal + .012 * arrival +
-    .008 * mask + .016 * 4 * mask * (1 - mask) + .05 * Math.min(level, .25));
+    .008 * mask + .016 * 4 * mask * (1 - mask) + .05 * voice);
   renderer.draw({ t, settle, turn, pitch, breath, signal, mask, ripple });
 }
 function motionInterval(now) {
-  const active = now - origin < 5200 || turnBusy || analyser || maskStarted !== null || mask > .001 ||
+  const active = now - origin < 5200 || turnBusy || analyser || spoken > .001 || maskStarted !== null || mask > .001 ||
     Math.abs(targetX - gazeX) + Math.abs(targetY - gazeY) > .02 || signal > .001;
   return lowPower ? 83 : active ? 32 : 83;
 }
@@ -453,7 +456,7 @@ const speech = localSpeech(window, note, text => {
   if (!ready || turnBusy) return;
   command.value += (command.value ? " " : "") + text.trim();
   activity();
-}, preferences.language);
+}, preferences.language, () => { spoken = .2; wakeMotion(); });
 const language = document.getElementById("speech-language");
 language.value = preferences.language;
 language.addEventListener("change", () => {
