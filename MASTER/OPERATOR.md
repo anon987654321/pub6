@@ -615,6 +615,12 @@ changes. deploy openbsd --release uses the same transaction without releasing
 applications. /redeploy is the local shorthand for deploy all --follow;
 an explicit rails, openbsd, acme, dns, dns-prepare, dns-topology or certificates scope is also accepted.
 `/redeploy readiness` checks live admission without production writes.
+Its mirror report distinguishes missing files, symlinks or nonregular files,
+unknown installed bytes and configuration requiring a separate admission.
+It prints installed and desired SHA-256 values, never file contents.
+Existing preimages are checked against the complete committed path history
+on the development machine, not just recent changes. A matching old blob
+does not authorize firewall, privilege or startup configuration changes.
 Full release checks readiness before builds and applies changed existing zones
 one at a time, then the mirror and app fleet. First-use admission is explicit;
 if the current app cannot serve a newly routed hostname, use `/redeploy cutover`

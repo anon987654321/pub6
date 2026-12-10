@@ -729,7 +729,7 @@ module Deploy
         blocked = changed.reject do |path, entry|
           mirror_apply_path?(path) && known_mirror_preimage?(entry[:source], actual[path])
         end
-        blocked.each_key { |path| log "mirror0: BLOCKED #{path}" }
+        blocked.each { |path, entry| log "mirror0: BLOCKED #{mirror_blocker(path, entry, actual.fetch(path))}" }
         raise Failure, "OPENBSD mirror has #{blocked.size} unadmitted changes; no files installed" unless blocked.empty?
 
         unless changed.empty?
@@ -766,7 +766,7 @@ module Deploy
         [NSD_CONFIG, ACME_CONFIG].include?(path) ||
           ((dns_source?(path) || mirror_apply_path?(path)) && known_mirror_preimage?(entry.fetch(:source), actual.fetch(path)))
       end
-      issues.concat(blocked.keys.map { |path| "unadmitted mirror preimage: #{path}" })
+      issues.concat(blocked.map { |path, entry| mirror_blocker(path, entry, actual.fetch(path)) })
       refuse_readiness!(issues)
 
       findings = StaticDns.public_errors(root: @root)
@@ -1001,8 +1001,37 @@ module Deploy
     end
 
     def mirror_hashes(paths)
-      script = paths.map { |path| "printf '%s ' '#{path}'; if doas -n test -f '#{path}' && ! doas -n test -L '#{path}'; then doas -n sha256 -q '#{path}'; else echo missing; fi" }.join("\n")
-      remote(script).lines.to_h { |line| line.strip.split(" ", 2) }
+      paths = paths.uniq
+      unless paths.all? { |path| path.match?(%r{\A/(?:etc|usr/local|var/nsd)/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z}) &&
+                                  (path.split("/") & %w[. ..]).empty? }
+        raise Failure, "unsafe mirror inventory path"
+      end
+
+      # One authenticated root read, not separate doas probes whose failure
+      # could be mistaken for a missing file. Never return file contents.
+      script = paths.map do |path|
+        "printf '%s ' '#{path}'; if test -L '#{path}'; then echo symlink; " \
+          "elif test -f '#{path}'; then sha256 -q '#{path}'; " \
+          "elif test -e '#{path}'; then echo nonregular; else echo missing; fi"
+      end.join("\n")
+      rows = root_script(script).lines.map { |line| line.strip.split(" ", 2) }
+      unless rows.size == paths.size && rows.map(&:first).sort == paths.sort &&
+             rows.all? { |_, hash| hash&.match?(/\A(?:[0-9a-f]{64}|missing|symlink|nonregular)\z/) }
+        raise Failure, "incomplete or malformed authenticated mirror inventory"
+      end
+
+      rows.to_h
+    end
+
+    def mirror_blocker(path, entry, actual)
+      if %w[missing symlink nonregular].include?(actual)
+        reason = actual == "missing" ? "missing installed file" : "unsafe installed file (#{actual})"
+      elsif !mirror_apply_path?(path) && !dns_source?(path)
+        reason = "separate configuration admission required"
+      else
+        reason = "unknown installed preimage"
+      end
+      "#{reason}: #{path}; installed=#{actual}; desired=#{entry.fetch(:hash)}"
     end
 
     def mirror_apply_path?(path)
@@ -1383,11 +1412,13 @@ module Deploy
     def mirror_preimage(source, hash)
       return unless hash&.match?(/\A[0-9a-f]{64}\z/)
 
-      git("log", "-n", "20", "--format=%H", @sha, "--", source).lines.each do |revision|
-        entry = git("ls-tree", revision.strip, "--", source)
-        oid = entry[/\A100(?:644|755) blob ([0-9a-f]{40,64})\t/, 1]
-        next unless oid
-
+      # Older production installations can predate the last 20 changes.
+      # Read the complete committed path history off-host; hash each blob once.
+      @mirror_history ||= {}
+      candidates = @mirror_history[source] ||= git("log", "--format=%H", @sha, "--", source).lines.filter_map do |revision|
+        git("ls-tree", revision.strip, "--", source)[/\A100(?:644|755) blob ([0-9a-f]{40,64})\t/, 1]
+      end.uniq
+      candidates.each do |oid|
         bytes = mirror_blob(oid)
         return bytes if Digest::SHA256.hexdigest(bytes) == hash
       end

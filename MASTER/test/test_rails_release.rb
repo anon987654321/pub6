@@ -269,6 +269,44 @@ class TestRailsRelease < Minitest::Test
     assert_includes error.message, "rollback-incomplete"
   end
 
+  def test_authenticated_mirror_inventory_distinguishes_absence_and_unsafe_types
+    subject = Deploy::FleetRelease.new(root: @root, target: "readiness", state_dir: @root, runner: host, io: StringIO.new)
+    paths = %w[/etc/pf.conf /etc/doas.conf /etc/daily.local /etc/weekly.local]
+    hash = "a" * 64
+    subject.define_singleton_method(:root_script) do |script|
+      raise "not a read-only inventory" unless script.include?("sha256 -q") && !script.include?("doas")
+
+      "#{paths[0]} #{hash}\n#{paths[1]} missing\n#{paths[2]} symlink\n#{paths[3]} nonregular\n"
+    end
+    assert_equal paths.zip([hash, "missing", "symlink", "nonregular"]).to_h, subject.send(:mirror_hashes, paths)
+    entry = { hash: "b" * 64 }
+    assert_includes subject.send(:mirror_blocker, paths[0], entry, hash), "separate configuration admission required"
+    assert_includes subject.send(:mirror_blocker, paths[1], entry, "missing"), "missing installed file"
+    assert_includes subject.send(:mirror_blocker, paths[2], entry, "symlink"), "unsafe installed file"
+    subject.define_singleton_method(:root_script) { |_| "#{paths[0]} #{hash}\n" }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:mirror_hashes, paths) }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:mirror_hashes, ["/etc/../etc/pf.conf"]) }
+  end
+
+  def test_preimage_search_is_not_limited_to_twenty_recent_changes
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "a" * 40)
+    old = "previous installed bytes"
+    revisions = 25.times.map { |i| format("%040x", i + 1) }
+    seen = []
+    subject.define_singleton_method(:git) do |*args|
+      seen << args
+      if args.first == "log"
+        revisions.join("\n") + "\n"
+      else
+        "100644 blob #{args[1]}\tOPENBSD/mirror/usr/local/bin/example\n"
+      end
+    end
+    subject.define_singleton_method(:mirror_blob) { |oid| oid == revisions.last ? old : oid }
+    assert_equal old, subject.send(:mirror_preimage, "OPENBSD/mirror/usr/local/bin/example", Digest::SHA256.hexdigest(old))
+    refute_includes seen.first, "-n"
+  end
+
   def test_mirror_apply_boundary_excludes_network_privilege_and_dns
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     assert subject.send(:mirror_apply_path?, "/usr/local/bin/config-drift-check")
