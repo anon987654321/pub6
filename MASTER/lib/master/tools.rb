@@ -100,11 +100,13 @@ module Master
     end
 
     # Repair writes are restricted to the admitted files, not model promises.
-    def with_write_scope(paths, diagnostic_receipts: [], expected_digests: nil, cosmetic: false)
+    def with_write_scope(paths, diagnostic_receipts: [], expected_digests: nil, cosmetic: false, discovery_root: ".")
       previous = @write_scope
+      previous_discovery = @discovery_root
       previous_diagnostics = @diagnostic_receipts
       previous_digests = @expected_digests
       previous_cosmetic = @cosmetic_only
+      @discovery_root = discovery_root
       @write_scope = paths.map { |path| resolve(path) }.freeze
       @diagnostic_receipts = diagnostic_receipts.dup.freeze
       @expected_digests = expected_digests
@@ -112,6 +114,7 @@ module Master
       yield
     ensure
       @write_scope = previous
+      @discovery_root = previous_discovery
       @diagnostic_receipts = previous_diagnostics
       @expected_digests = previous_digests
       @cosmetic_only = previous_cosmetic
@@ -246,7 +249,7 @@ module Master
     end
 
     def tool_list(args)
-      base = resolve(args.fetch("path", "."))
+      base = resolve(args.fetch("path", @discovery_root || "."))
       raise Denied, "Git internals are not listed" if git_internal?(base)
       pattern = args["pattern"].to_s
       depth = args.fetch("depth", DEFAULT_LIST_DEPTH.to_s).to_i.clamp(1, MAX_LIST_DEPTH)
@@ -277,7 +280,7 @@ module Master
 
     def tool_search(args)
       regex = Regexp.new(args.fetch("pattern"))
-      base = resolve(args.fetch("path", "."))
+      base = resolve(args.fetch("path", @discovery_root || "."))
       cursor = search_cursor(args["after"])
       hits = []
       files = File.file?(base) ? [base] : text_files(base)
