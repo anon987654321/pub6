@@ -23,7 +23,8 @@ module Master
     attr_reader :ledger
 
     def initialize(provider:, tools:, ledger:, constitution: nil, log: Log,
-                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, council: nil, perception: nil, indexed_prompt: false)
+                   full_prompt: false, max_steps: DEFAULT_MAX_STEPS, read_only: false, council: nil, perception: nil, indexed_prompt: false, council_io: nil)
+      @council_io = council_io
       @provider = provider
       @council = council || SPECIALISTS.to_h { |role| [role, provider] }
       raise ArgumentError, "council roles must match specialist roles" unless @council.keys.sort == SPECIALISTS.sort
@@ -238,7 +239,8 @@ module Master
       qualified = Council.shortlist(candidates, rounds.last)
       result = JSON.generate(**partial.merge(model: @provider.label, critiques: rounds),
                              qualified: qualified, acceptance: "candidate review only; verify the implemented repair")
-      @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
+      receipt = @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
+      emit_council(receipt, fields: %w[review_run specialists critiques qualified acceptance])
       @council_basis = { task: task, receipt: @ledger.receipts.last.id, evidence: result, reviewed: [] }
       @council_history[task] = @council_basis
       result
@@ -248,17 +250,33 @@ module Master
       receipt = Council.record_stage(@ledger, target: @provider.label, stage: stage,
                                      **partial.slice(:task_sha256, :specialists, :distinct_models), **data)
       partial[:review_run] = receipt.id
+      emit_council(receipt)
     end
 
     def council_stage(partial, stage, **data)
-      Council.record_stage(@ledger, target: @provider.label, stage: stage, run: partial.fetch(:review_run),
-                           **partial.slice(:task_sha256, :specialists, :distinct_models), **data)
+      receipt = Council.record_stage(@ledger, target: @provider.label, stage: stage, run: partial.fetch(:review_run),
+                                     **partial.slice(:task_sha256, :specialists, :distinct_models), **data)
+      emit_council(receipt)
+      receipt
+    end
+
+    def emit_council(receipt, fields: nil)
+      return unless @council_io
+
+      data = JSON.parse(receipt.output)
+      data = data.slice(*fields) if fields
+      @council_io.puts("council0: #{JSON.generate(data.merge('receipt' => receipt.id))}")
+      @council_io.flush
+    rescue IOError, SystemCallError
+      # The journal remains authoritative if the output consumer disconnects.
+      nil
     end
 
     def record_incomplete_council(partial, reason)
-      @ledger.record(tool: "council", target: @provider.label, ok: false,
+      receipt = @ledger.record(tool: "council", target: @provider.label, ok: false,
                      output: JSON.generate(**(partial || {}), status: "INCONCLUSIVE", reason: reason,
                                            acceptance: "incomplete exchange; no candidate qualification"))
+      emit_council(receipt, fields: %w[review_run status reason acceptance])
     end
 
     def review_synthesis(task, text, partial)
@@ -283,7 +301,8 @@ module Master
       result = JSON.generate(**partial, votes: votes,
                              qualified: qualified ? ["synthesis"] : [],
                              acceptance: "comparative model judgment only; verify the implemented repair")
-      @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
+      receipt = @ledger.record(tool: "council", target: @provider.label, ok: true, output: result)
+      emit_council(receipt, fields: %w[review_run specialists votes qualified acceptance])
       result
     end
 
