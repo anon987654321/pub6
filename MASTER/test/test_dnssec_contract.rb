@@ -89,6 +89,30 @@ class DnssecContractTest < Minitest::Test
     assert_match(/^hostmaster@brgen\.no\s+\S+/, File.read(File.join(ROOT, "OPENBSD/mirror/etc/mail/virtuals")))
   end
 
+  def test_initial_ds_candidates_require_no_existing_parent_ds_and_matching_delegation
+    domain = "brgen.no"
+    key = "257 3 13 #{Base64.strict_encode64("fixture")}"
+    query = lambda do |server, name, type|
+      case type
+      when "SOA" then ["ns.brgen.no. hostmaster.brgen.no. 42 3600 600 86400 3600"]
+      when "DNSKEY" then [key]
+      when "NS" then %w[ns.brgen.no. ns.hyp.net.]
+      end
+    end
+    unsigned = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    empty = ->(*) { { code: "NOERROR", aa: true, answers: [] } }
+    referral = ->(*) { %w[ns.brgen.no ns.hyp.net] }
+    args = { root: ROOT, recursive: unsigned, authority: empty, delegation: referral, query: query }
+    candidates = StaticDns.initial_ds_candidates(domain, **args)
+    assert_equal 1, candidates.size
+    assert_match(/\Abrgen\.no\. IN DS \d+ 13 2 [a-f0-9]{64}\z/, candidates.first)
+    existing = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] } }
+    assert_raises(IOError) { StaticDns.initial_ds_candidates(domain, **args.merge(recursive: existing)) }
+    assert_raises(IOError) { StaticDns.initial_ds_candidates(domain, **args.merge(authority: ->(*) { { code: "SERVFAIL", aa: false, answers: [] } })) }
+    assert_raises(IOError) { StaticDns.initial_ds_candidates(domain, **args.merge(delegation: ->(*) { ["ns1.hyp.net"] })) }
+    assert_raises(IOError) { StaticDns.initial_ds_candidates(domain, **args.merge(query: ->(*) { raise IOError, "secondary unavailable" })) }
+  end
+
   def test_norid_delegation_is_independent_of_dnssec_and_limited_to_no
     calls = []
     query = lambda do |server, domain|
