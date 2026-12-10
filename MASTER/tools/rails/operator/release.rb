@@ -1962,10 +1962,7 @@ module Deploy
         fi
         /usr/sbin/acme-client -n -f #{ACME_CONFIG} '#{domain}' >/dev/null
       SH
-      @lock_handed_off = true # An ambiguous SSH result must not race another issuance.
-      output = root_script("test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(@lock_owner)}; rc=0; /usr/sbin/acme-client -v -f #{ACME_CONFIG} '#{domain}' || rc=$?; test \"$rc\" -eq 0 || test \"$rc\" -eq 2")
-      @lock_handed_off = false
-      log output.strip
+      log run_acme_issuance!(domain)
     end
 
     # Additional SNI handles may refer to an admitted SAN, never a new
@@ -2170,11 +2167,23 @@ module Deploy
       SH
     end
 
-    # A synchronous signer that has definitively exited cannot race a retry.
-    # If SSH disappears or no completion marker arrives, retain the lock.
-    # Never remove partial key material or presume successful signing.
+    # A synchronous native command that has definitively exited cannot race
+    # a retry. If SSH disappears or no completion marker arrives, retain the
+    # lock. Never remove partial key material or presume successful issuance.
     def run_dns_bootstrap!(script)
-      marker = "pub6-dns-exit-#{SecureRandom.hex(16)}"
+      run_locked_command!(script, kind: "dns", label: "DNS signing", success: [0])
+    end
+
+    def run_acme_issuance!(domain)
+      script = <<~SH
+        test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+        exec /usr/sbin/acme-client -v -f #{ACME_CONFIG} #{Shellwords.escape(domain)}
+      SH
+      run_locked_command!(script, kind: "acme", label: "ACME issuance", success: [0, 2])
+    end
+
+    def run_locked_command!(script, kind:, label:, success:)
+      marker = "pub6-#{kind}-exit-#{SecureRandom.hex(16)}"
       @lock_handed_off = true
       output = root_script(<<~SH)
         rc=0
@@ -2183,11 +2192,11 @@ module Deploy
       SH
       lines = output.lines
       status = lines.last.to_s.strip[/\A#{Regexp.escape(marker)} (\d+)\z/, 1]
-      raise Failure, "DNS signer completion unproved; apply lock retained" unless status && Integer(status).between?(0, 255)
+      raise Failure, "#{label} completion unproved; apply lock retained" unless status && Integer(status).between?(0, 255)
 
       @lock_handed_off = false
       detail = lines[0...-1].join.strip
-      raise Failure, "DNS signing failed (exit #{status}):\n#{detail}" unless status == "0"
+      raise Failure, "#{label} failed (exit #{status}):\n#{detail}" unless success.include?(Integer(status))
 
       detail
     end

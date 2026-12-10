@@ -641,6 +641,31 @@ class TestRailsRelease < Minitest::Test
     refute subject.instance_variable_get(:@lock_handed_off)
   end
 
+  def test_acme_issuance_distinguishes_completed_failure_from_ambiguous_exit
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.instance_variable_set(:@lock_owner, "test-owner")
+    status = 1
+    subject.define_singleton_method(:root_script) do |script|
+      marker = script[/pub6-acme-exit-[a-f0-9]{32}/]
+      raise "missing lock check" unless script.include?("test-owner") && script.include?("acme-client")
+      "ACME output\n#{marker} #{status}\n"
+    end
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:run_acme_issuance!, "amber.nu") }
+    assert_includes error.message, "ACME issuance failed (exit 1)"
+    refute subject.instance_variable_get(:@lock_handed_off)
+    [0, 2].each do |code|
+      status = code
+      assert_equal "ACME output", subject.send(:run_acme_issuance!, "amber.nu")
+      refute subject.instance_variable_get(:@lock_handed_off)
+    end
+    status = 999
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:run_acme_issuance!, "amber.nu") }
+    assert subject.instance_variable_get(:@lock_handed_off)
+    subject.define_singleton_method(:root_script) { |_| raise Deploy::RailsRelease::Failure, "SSH lost" }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:run_acme_issuance!, "amber.nu") }
+    assert subject.instance_variable_get(:@lock_handed_off)
+  end
+
   def test_dns_directory_preflight_reports_unsafe_metadata_without_mutation
     out = StringIO.new
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
