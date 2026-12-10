@@ -561,11 +561,13 @@ Pass --migrate only when authorizing the database backup and migration path.
 The all target verifies selected apps before applying admitted OPENBSD mirror
 changes. deploy openbsd --release uses the same transaction without releasing
 applications. /redeploy is the local shorthand for deploy all --follow;
-an explicit rails, openbsd or acme scope is also accepted. /dnssec verifies
+an explicit rails, openbsd, acme or dns scope is also accepted. /dnssec verifies
 both authoritative replicas and parent DS against two validating resolvers.
 `deploy acme --release` stages only the literal ACME configuration with the
 same known-preimage, native parser and rollback checks. It does not issue
-certificates or restart relayd.
+certificates or restart relayd. `deploy dns --release` admits one existing
+zone update with authenticated preimage and monotonic SOA rollback; it does
+not admit new zones, key replacement or NSD topology changes.
 Existing maintenance scripts, manuals and httpd/relayd
 configuration matching a known committed preimage are eligible. Script syntax
 checks run off-host. The native daemons parse both old and staged configuration

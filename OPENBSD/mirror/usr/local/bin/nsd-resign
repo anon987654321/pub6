@@ -4,6 +4,8 @@
 # Maintain signatures for static unsigned NSD zone sources.
 # Run by daily.local or a serialized host configuration transaction.
 # Usage: nsd-resign [--force] [--no-reload] | --bootstrap domain | --ds domain
+# A guarded release may use --resign domain with its delegated apply lock.
+# Rollback re-signs restored source above the current runtime SOA, never copies an old signed file.
 # Bootstrap creates only first-use keys and a signed zone; activation is separate.
 # DS export derives SHA-256 records from the verified active KSKs.
 # --force re-signs all zones after tracked zone/config changes.
@@ -281,7 +283,7 @@ end
 
 # A deployment owns the lock through activation and rollback. Standalone jobs
 # use the same directory and may never take over a stale lock automatically.
-def acquire_apply_lock(path, parent_pid: nil, delegated: false)
+def acquire_apply_lock(path, parent_pid: nil, delegated: false, release_owner: nil)
   owner = File.join(path, "owner")
   if parent_pid
     return false unless delegated && parent_pid == Process.ppid.to_s
@@ -290,7 +292,13 @@ def acquire_apply_lock(path, parent_pid: nil, delegated: false)
     return false unless directory.directory? && directory.uid == Process.euid && (directory.mode & 0o777) == 0o700
     return false unless File.file?(owner) && File.stat(owner).uid == Process.euid
 
-    return File.read(owner).start_with?("pid=#{parent_pid} ")
+    contents = File.read(owner)
+    if release_owner
+      return false unless release_owner.match?(/\Arelease (?:dns|openbsd|all) [a-f0-9]{40,64} [a-f0-9]{32}\z/)
+
+      return contents.chomp == release_owner
+    end
+    return contents.start_with?("pid=#{parent_pid} ")
   end
 
   Dir.mkdir(path, 0o700)
@@ -316,9 +324,9 @@ end
 return unless $PROGRAM_NAME == __FILE__
 
 mode, domain = ARGV
-targeted = %w[--bootstrap --ds].include?(mode)
+targeted = %w[--bootstrap --ds --resign].include?(mode)
 if targeted ? ARGV.size != 2 : !(ARGV - %w[--force --no-reload]).empty?
-  warn "usage: nsd-resign [--force] [--no-reload] | --bootstrap domain | --ds domain"
+  warn "usage: nsd-resign [--force] [--no-reload] | --bootstrap domain | --ds domain | --resign domain (release lock)"
   exit 64
 end
 FORCE = ARGV.include?("--force")
@@ -329,7 +337,14 @@ if targeted && Process.euid != 0
 end
 
 lock = ENV.fetch("OPENBSD_APPLY_LOCK_DIR", "/var/run/pub6-apply.lock")
-unless acquire_apply_lock(lock, parent_pid: ENV["OPENBSD_APPLY_PARENT_PID"], delegated: FORCE && NO_RELOAD)
+release_owner = ENV["OPENBSD_APPLY_OWNER"]
+if mode == "--resign" && (!release_owner || !ENV["OPENBSD_APPLY_PARENT_PID"])
+  log "REFUSED: targeted re-sign requires delegated release lock"
+  exit 75
+end
+unless acquire_apply_lock(lock, parent_pid: ENV["OPENBSD_APPLY_PARENT_PID"],
+                          delegated: (FORCE && NO_RELOAD) || mode == "--resign",
+                          release_owner: mode == "--resign" ? release_owner : nil)
   log "REFUSED: shared apply lock unavailable: #{lock}"
   exit 75
 end
@@ -342,7 +357,13 @@ if targeted
     signed = "#{source}.signed"
     raise IOError, "unsigned zone missing or symlink" unless File.file?(source) && !File.symlink?(source)
 
-    if mode == "--ds" || File.exist?(signed) || File.symlink?(signed)
+    if mode == "--resign"
+      raise IOError, "existing signed zone required" unless File.file?(signed) && !File.symlink?(signed)
+      keys = keys_for(domain, signed)
+      raise IOError, "active key continuity unverified" if keys.empty?
+      exit 1 unless sign(domain, source, keys, Date.today + VALIDITY_DAYS)
+      log "transaction signing complete; activation deferred"
+    elsif mode == "--ds" || File.exist?(signed) || File.symlink?(signed)
       export_ds(domain, signed)
     else
       native_output("nsd-checkzone", domain, source)

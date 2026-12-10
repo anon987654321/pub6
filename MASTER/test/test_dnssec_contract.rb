@@ -78,6 +78,47 @@ class DnssecContractTest < Minitest::Test
     refute release.send(:mirror_apply_path?, "/var/nsd/etc/nsd.conf")
   end
 
+  def test_dns_scope_refuses_topology_and_signed_material
+    release = Deploy::FleetRelease.new(root: ROOT, target: "dns", state_dir: "/tmp", io: StringIO.new)
+    path = "/var/nsd/zones/master/amber.nu.zone"
+    assert release.send(:mirror_apply_path?, path)
+    refute release.send(:mirror_apply_path?, "#{path}.signed")
+    refute release.send(:mirror_apply_path?, "/var/nsd/etc/nsd.conf")
+    assert_raises(Deploy::RailsRelease::Failure) { release.send(:prepare_dns_update!, [path, path.sub("amber.nu", "brgen.no")]) }
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_mirror_source!, { source: "OPENBSD/mirror#{path}", bytes: "$INCLUDE /etc/passwd\n" })
+    end
+  end
+
+  def test_dns_worker_uses_same_staged_signer_for_rollback_and_activation
+    release = Deploy::FleetRelease.new(root: ROOT, target: "dns", state_dir: "/tmp", io: StringIO.new)
+    release.instance_variable_set(:@sha, "a" * 40)
+    release.instance_variable_set(:@lock_owner, "release dns #{"a" * 40} #{"b" * 32}")
+    scripts = []
+    stage = "/var/tmp/pub6-mirror.fixture"
+    release.define_singleton_method(:root_script) do |script|
+      scripts << script
+      stage if script.include?("mktemp -d")
+    end
+    release.define_singleton_method(:pinned_mirror_bytes) { |_| "# fixture signer\n" }
+    release.define_singleton_method(:await_mirror_state!) { |*| nil }
+    release.define_singleton_method(:verify_host) {}
+    release.define_singleton_method(:assert_revision!) {}
+    release.define_singleton_method(:verify_dns_update!) { |_| nil }
+    path = "/var/nsd/zones/master/amber.nu.zone"
+    before = Digest::SHA256.hexdigest("old")
+    after = Digest::SHA256.hexdigest("new")
+    release.define_singleton_method(:mirror_hashes) { |_| { path => after } }
+    release.send(:apply_mirror_files!, { path => { bytes: "new", hash: after, mode: "644" } }, { path => before }, { path => after })
+    worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(4)
+    assert_equal 2, worker.scan("OPENBSD_APPLY_PARENT_PID=$$").size
+    assert_equal 2, worker.scan("dns-signer --resign 'amber.nu'").size
+    assert_includes worker, "nsd-control reload 'amber.nu'\nnsd-control notify 'amber.nu'"
+    assert_includes worker, "rollback-incomplete"
+    refute_match(/cp[^\n]*\.signed/, worker)
+    assert_includes worker, "ldns-verify-zone '#{path}.signed'"
+  end
+
   def test_redeployment_health_covers_city_apex_and_vertical
     release = Deploy::FleetRelease.new(root: ROOT, target: "openbsd", state_dir: "/tmp", io: StringIO.new)
     hosts = release.send(:web_hostnames)

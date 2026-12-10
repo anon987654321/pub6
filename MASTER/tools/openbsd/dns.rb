@@ -99,6 +99,7 @@ module StaticDns
       domain = File.basename(path, ".zone")
       body = File.read(path, encoding: "UTF-8")
       errors = []
+      errors << "#{domain}: external or generated records are not literal zone source" if body.match?(/^\s*\$(?:INCLUDE|GENERATE)\b/i)
       errors << "#{domain}: origin mismatch" unless body[/^\$ORIGIN\s+(\S+)/, 1] == "#{domain}."
       errors << "#{domain}: expected one apex SOA" unless body.scan(/^@\s+IN\s+SOA\s+/).size == 1
       errors << "#{domain}: expected two distinct apex nameservers" unless body.scan(/^@\s+IN\s+NS\s+(\S+)/).flatten.uniq.size == 2
@@ -152,8 +153,8 @@ module StaticDns
     Array(answer.fetch("Answer", [])).select { |rr| rr["type"] == type }.map { |rr| rr.fetch("data") }
   end
 
-  def public_errors(root: ROOT, query: method(:query_public))
-    zone_declarations(root: root).flat_map do |domain, _|
+  def public_errors(root: ROOT, query: method(:query_public), domains: zone_declarations(root: root).map(&:first))
+    domains.flat_map do |domain|
       PUBLIC_RESOLVERS.flat_map do |endpoint|
         begin
           soa = query.call(endpoint, domain, "SOA")
@@ -218,9 +219,9 @@ module StaticDns
     end
   end
 
-  def authoritative_errors(root: ROOT, query: method(:query_authority), recursive: method(:query_public))
+  def authoritative_errors(root: ROOT, query: method(:query_authority), recursive: method(:query_public), domains: zone_declarations(root: root).map(&:first))
     servers = [nameserver(root: root), "ns.hyp.net"]
-    zone_declarations(root: root).flat_map do |domain, _|
+    domains.flat_map do |domain|
       begin
         snapshots = servers.map do |server|
           soa = query.call(server, domain, "SOA")

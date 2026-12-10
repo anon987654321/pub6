@@ -64,5 +64,7 @@ Issue the ACME certificate before relayd activation; confirm each city host
 and its tenant. `/redeploy` uses the pinned release and rollback path.
 `/redeploy acme` stages the literal certificate configuration independently,
 without issuing certificates or restarting relayd. Unknown host preimages
-remain blocked. Authoritative DNS installation still needs a separate
-serialized transaction with monotonic SOA recovery; do not bypass the guard.
+remain blocked. `/redeploy dns` applies one changed existing unsigned zone
+when NSD and ACME configuration already match. It confirms both authoritative
+replicas and parent DS; rollback re-signs the prior source at a newer SOA.
+First-use zone creation and topology changes remain separately guarded.
