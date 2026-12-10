@@ -44,6 +44,23 @@ class TestRepairJournal < Minitest::Test
     session.dir
   end
 
+  def test_new_ruby_syntax_blocker_is_rejected_without_mutation
+    journal.run(["a.rb"]) do |j, ledger|
+      j.admit(["a.rb"], [])
+      tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
+      digest = Digest::SHA256.file(@path).hexdigest
+      tools.with_write_scope(["a.rb"], expected_digests: { "a.rb" => digest }) do
+        assert_match(/syntax would regress/, tools.call("write", "path" => "a.rb", "content" => "def broken(\n"))
+        assert_equal "x = 2\n", File.read(@path)
+        assert_empty ledger.writes
+        assert ledger.receipts.any? { |r| r.tool == "blocker_recovery" }
+        assert_match(/wrote a.rb/, tools.call("write", "path" => "a.rb", "content" => "x = 3\n"))
+      end
+      assert_equal "x = 3\n", File.read(@path)
+      done
+    end
+  end
+
   def test_explicit_resume_never_creates_or_repeats_a_finished_mission
     assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
     first = journal
