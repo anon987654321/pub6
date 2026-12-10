@@ -41,7 +41,10 @@ module Deploy
     ADMISSION_WAIT = 900
     SAMPLE_GAP = 30
     BANDWIDTH_KBIT = 8_000
-    SSH = %w[-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes].freeze
+    # A confirmation must open a fresh connection, not borrow a multiplexed
+    # socket that survived a broken network-policy change.
+    SSH = %w[-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes
+             -o ControlMaster=no -o ControlPath=none -o ServerAliveInterval=10 -o ServerAliveCountMax=3].freeze
 
     def initialize(root:, app:, io: $stdout, ledger: nil, runner: nil, sleeper: Kernel.method(:sleep), clock: Time.method(:now), migrate: false, revision: nil, reuse: false)
       @migrate = migrate

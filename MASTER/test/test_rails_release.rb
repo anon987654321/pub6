@@ -103,6 +103,14 @@ class TestRailsRelease < Minitest::Test
     assert_empty fake.calls
   end
 
+  def test_release_ssh_disables_multiplexing_and_bounds_dead_connections
+    options = Deploy::RailsRelease::SSH
+    %w[BatchMode=yes StrictHostKeyChecking=yes ControlMaster=no ControlPath=none
+       ServerAliveInterval=10 ServerAliveCountMax=3].each do |option|
+      assert_includes options, option
+    end
+  end
+
   def test_mirror_worker_requires_release_evidence_after_acknowledgement
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     states = ["pending", "ready", "complete"]
