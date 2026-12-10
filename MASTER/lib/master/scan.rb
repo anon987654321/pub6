@@ -253,7 +253,7 @@ module Master
     # Read-only integration check for literal cross-owner loads affected by
     # this checkout's diff. No app boots, model context or repository writes.
     # Dynamic requires and non-Ruby contracts remain outside this evidence.
-    def self.cross_tree_dependencies(root, trees)
+    def self.cross_tree_dependencies(root, trees, removed_paths: nil)
       root = File.realpath(root)
       head, status = Open3.capture2("git", "-C", root, "rev-parse", "HEAD")
       raise IOError, "integration HEAD unavailable" unless status.success?
@@ -266,7 +266,9 @@ module Master
       raise IOError, "integration untracked inventory unavailable" unless status.success?
 
       changed |= added.split("\0")
-      deleted = changed.reject { |path| File.file?(File.join(root, path)) }
+      # Recovery supplies only journal-owned removals. Search every owner
+      # for their callers, including callers outside the admitted scope.
+      deleted = removed_paths || changed.reject { |path| File.file?(File.join(root, path)) }
       inventory = deleted.empty? ? changed : files(root, trees)
       missing = []
       skipped = []
@@ -302,10 +304,12 @@ module Master
 
           relative = Pathname.new(File.join(File.dirname(path), dependency[1])).cleanpath.to_s
           owner = relative.split("/").first
-          next unless trees.include?(owner) && owner != path.split("/").first
+          next unless trees.include?(owner)
+          next if !removed_paths && owner == path.split("/").first
 
           candidates = [relative, "#{relative}.rb"]
-          next unless changed.include?(path) || (candidates & deleted).any?
+          affected = (candidates & deleted).any?
+          next unless affected || (!removed_paths && changed.include?(path))
           candidates.each do |candidate|
             target = File.join(root, candidate)
             dependencies[candidate] = File.file?(target) && File.realpath(target) == target
@@ -333,7 +337,8 @@ module Master
 
       { head: head.strip, checked: checked, missing: missing.uniq.sort, skipped: skipped.uniq.sort,
         observed_sources: identities.sort.to_h, dependency_presence: dependencies.sort.to_h,
-        scope: "changed literal top-level cross-tree Ruby loads and references to removed paths" }
+        scope: removed_paths ? "literal top-level Ruby callers of mission-owned removals" :
+          "changed literal top-level cross-tree Ruby loads and references to removed paths" }
     end
 
     def self.dependency_cycles(graph)
