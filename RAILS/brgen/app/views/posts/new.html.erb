@@ -129,7 +129,7 @@
                         action: "input->link-preview#scan" } %>
           <%= tag.output data: { link_preview_target: "preview" },
                          aria: { live: "polite", label: t("link_preview.label") } %>
-          <div class="tiptap_mount tiptap_mount--post"
+          <div class="tiptap_mount tiptap_mount__post"
                data-tiptap-editor-target="mount" hidden></div>
           <%= render "shared/tiptap_toolbar" %>
           <span class="char_counter" data-character-counter-target="counter" aria-live="polite"></span>

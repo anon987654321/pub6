@@ -5,7 +5,7 @@
 // .compose_surface is the wrapper wherever an editor has a counter or a toolbar
 // to place -- brgen's post form and edit form, the shared comment form, both
 // dating bios and amber's creator bio. It is built from shared tokens only, so
-// it carries no app's identity. .tiptap_mount--post is still brgen-only and
+// it carries no app's identity. .tiptap_mount__post is still brgen-only and
 // matches nothing elsewhere.
 /* Tiptap minimal compose editor. Mirrors .compose_input; the mount + toolbar
    stay hidden until the tiptap_editor controller confirms Tiptap loaded, so the
@@ -37,7 +37,7 @@
 
 /* The advanced post form gives the body room to breathe — same borderless,
    flush-left editor as the feed composer, just a taller resting height. */
-.tiptap_mount--post .tiptap_area { min-height: 160px; }
+.tiptap_mount__post .tiptap_area { min-height: 160px; }
 
 /* A 160px borderless editor on the page background is indistinguishable from
    empty page: the post form read as a title, a stray "10,000", then a void.

@@ -57,7 +57,7 @@ class PostShowMarkupTest < ActionDispatch::IntegrationTest
 
   test "the active comment sort is marked current" do
     @post.comments.create!(user: @quoter, content: "første")
-    links = page.css("nav.comment-sort a")
+    links = page.css("nav.comment_sort a")
 
     assert_equal 1, links.count { _1["aria-current"] == "true" }
     assert_includes links.find { _1["aria-current"] }["class"], "active"

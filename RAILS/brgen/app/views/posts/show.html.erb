@@ -126,7 +126,7 @@
   <% end %>
 
   <% if @comments.any? %>
-    <nav class="comment-sort feed_tabs" aria-label="<%= t("comments.sort_label") %>">
+    <nav class="comment_sort feed_tabs" aria-label="<%= t("comments.sort_label") %>">
       <% PostsController::COMMENT_SORTS.each do |sort| %>
         <%= link_to t("comments.sort.#{sort}", default: sort.capitalize),
               main_app.post_path(@post, sort: sort),
