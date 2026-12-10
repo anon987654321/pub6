@@ -838,6 +838,8 @@ module Deploy
     # not uploaded to an LLM or accepted by an ambient environment flag.
     # Approval lives only for this pinned invocation.
     def review_startup_changes!
+      raise Failure, "startup review requires manual redeploy" unless manual_fleet?
+
       @startup_review = {}
       actual = mirror_hashes(STARTUP_PATHS)
       STARTUP_PATHS.each do |path|
@@ -1178,6 +1180,8 @@ module Deploy
     end
 
     def confirm_retirement!(names)
+      raise Failure, "scheduled DNS retirement requires manual redeploy" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+
       if manual_fleet? && names.sort == APPROVED_RETIREMENT.sort
         log "redeploy0: approved DNS retirement: #{names.join(', ')}"
         return true
@@ -1901,10 +1905,12 @@ module Deploy
     end
 
     def confirm_unsigned_delegation!(domain)
+      return false if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+
       @unsigned_review ||= {}
       return true if @unsigned_review[domain]
       # The DNS layer checks both resolvers and registry authorities first.
-      if ENV["MASTER_DEPLOY_SCHEDULED"] != "1" && domain == "bsdports.net"
+      if domain == "bsdports.net"
         log "dns0: #{domain}: approved unsigned delegation review"
         return @unsigned_review[domain] = true
       end
@@ -1921,6 +1927,8 @@ module Deploy
     end
 
     def confirm_first_transfer!(domain, detail)
+      return false if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+
       if manual_fleet? && APPROVED_FIRST_TRANSFER.include?(domain)
         log "dns0: #{domain}: approved first-transfer review (#{detail})"
         return true

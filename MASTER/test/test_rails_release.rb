@@ -410,6 +410,22 @@ class TestRailsRelease < Minitest::Test
     assert_includes out.string, "approved unsigned delegation review"
   end
 
+  def test_scheduled_admission_neither_reuses_approval_nor_opens_terminal
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    previous = ENV["MASTER_DEPLOY_SCHEDULED"]
+    ENV.delete("MASTER_DEPLOY_SCHEDULED")
+    assert subject.send(:confirm_unsigned_delegation!, "bsdports.net")
+    ENV["MASTER_DEPLOY_SCHEDULED"] = "1"
+    File.stub(:open, ->(*) { flunk "scheduled admission opened terminal" }) do
+      refute subject.send(:confirm_unsigned_delegation!, "bsdports.net")
+      refute subject.send(:confirm_first_transfer!, "amber.nu", "fixture")
+      assert_raises(Deploy::RailsRelease::Failure) { subject.send(:confirm_retirement!, Deploy::FleetRelease::APPROVED_RETIREMENT) }
+      assert_raises(Deploy::RailsRelease::Failure) { subject.send(:review_startup_changes!) }
+    end
+  ensure
+    ENV["MASTER_DEPLOY_SCHEDULED"] = previous
+  end
+
   def test_unreviewed_dns_changes_still_require_confirmation
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
     approved = Deploy::FleetRelease::APPROVED_RETIREMENT
