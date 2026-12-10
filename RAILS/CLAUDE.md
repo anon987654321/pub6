@@ -8,4 +8,4 @@ keep product palettes and accessibility contracts intact.
 
 Run source checks and affected product tests on a development machine.
 Missing inherited tools remain explicit blockers; do not borrow code or
-test results from a separate pub5 checkout. Never run heavy work on vm23.
+test results from a separate checkout. Never run heavy work on vm23.
