@@ -29,6 +29,57 @@ class TestToolGates < Minitest::Test
     FileUtils.remove_entry(@dir) if @dir && File.directory?(@dir)
   end
 
+  def test_locked_bundle_recovers_cached_gems_then_runs_actual_test
+    File.write(File.join(@dir, "Gemfile"), "source 'https://rubygems.org'\n")
+    File.write(File.join(@dir, "Gemfile.lock"), "fixture lock\n")
+    journal = Struct.new(:lease).new(Object.new)
+    tools = Master::Tools.new(root: @dir, ledger: @ledger, journal: journal, env: {})
+    commands = []
+    answers = [["The following gems are missing", 1], ["Bundle complete", 0],
+               ["The Gemfile's dependencies are satisfied", 0], ["1 runs, 2 assertions, 0 failures, 0 errors, 0 skips", 0]]
+    capture = lambda do |argv, cwd:, timeout:, lease:, &block|
+      assert_same journal.lease, lease
+      assert_equal File.realpath(@dir), cwd
+      assert_equal "true", argv.first.fetch("BUNDLE_FROZEN")
+      assert_equal "false", argv.first.fetch("BUNDLE_AUTO_INSTALL")
+      commands << argv.drop(1)
+      answers.shift || flunk("unexpected command")
+    end
+    Process.stub(:euid, 1000) do
+      Master::ProcessRunner.stub(:guarded_capture, capture) do
+        assert tools.run_verification(%w[rake test])
+      end
+    end
+    assert_equal [%w[bundle check], %w[bundle install --local], %w[bundle check], %w[rake test]], commands
+    assert_equal "fixture lock\n", File.read(File.join(@dir, "Gemfile.lock"))
+    assert_equal "test_suite", @ledger.verification.verification
+    assert_equal 3, @ledger.receipts.count { |row| row.run? && row.verification == "dependency_setup" }
+  end
+
+  def test_missing_lock_and_failed_cached_install_never_run_tests
+    File.write(File.join(@dir, "Gemfile"), "fixture\n")
+    journal = Struct.new(:lease).new(Object.new)
+    tools = Master::Tools.new(root: @dir, ledger: @ledger, journal: journal, env: {})
+    Master::ProcessRunner.stub(:guarded_capture, ->(*) { flunk "unlocked verification" }) do
+      refute tools.run_verification(%w[rake test])
+    end
+    File.write(File.join(@dir, "Gemfile.lock"), "fixture lock\n")
+    commands = []
+    capture = lambda do |argv, **_|
+      commands << argv.drop(1)
+      ["The following gems are missing", 1]
+    end
+    Process.stub(:euid, 1000) do
+      Master::ProcessRunner.stub(:guarded_capture, capture) do
+        refute tools.run_verification(%w[rake test])
+        refute tools.run_verification(%w[rake test])
+      end
+    end
+    assert_equal [%w[bundle check], %w[bundle install --local], %w[bundle check]], commands
+    assert_nil @ledger.verification
+    refute @ledger.receipts.any? { |row| row.run? && row.verification == "test_suite" }
+  end
+
   def test_verification_receipt_is_complete_and_admitted_only
     output = "failure\n" * 1000
     event = @ledger.record(tool: "run", target: ".: rake test", ok: false, exit: 1,
