@@ -137,7 +137,8 @@ module Master
     def self.execute(paths, root:, state_dir:, env: ENV, provider: nil, explicit_lead: !env["MASTER_MODEL"].to_s.strip.empty?,
                      io: $stdout, confirm: ->(_) { false }, resume_only: false)
       return Verdict.result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?(env: env)
-      free_only = paths.include?("--free") || env["MASTER_FIX_FREE_ONLY"] == "1" ||
+      free_only = paths.include?("--free") || Provider.free_policy?(env) ||
+                  (provider.is_a?(Provider) && Provider.free_gateway_spec?(provider.label)) ||
                   (!explicit_lead && !provider && env["MASTER_AUTO_INSTALL_MODELS"] != "1" &&
                    env["MASTER_LOCAL_MODELS"].to_s.strip.empty?)
       paths = paths.reject { |path| path == "--free" }
@@ -200,6 +201,7 @@ module Master
     # gateways. Never start an inference runtime or infer billing from a label.
     def self.free_repair_environment(env, io)
       configured = env.to_h.merge("MASTER_FIX_FREE_ONLY" => "1",
+                                  "MASTER_FREE_MODEL" => "1",
                                   "MASTER_AUTO_INSTALL_MODELS" => "0",
                                   "MASTER_DISCOVER_LOCAL_MODELS" => "0",
                                   "MASTER_ALLOW_EXTERNAL_REVIEW" => "0",

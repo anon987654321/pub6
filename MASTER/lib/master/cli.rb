@@ -84,8 +84,8 @@ module Master
         return Web.start
       end
 
-      if OFFLINE_COMMANDS.include?(argv.first) || (%w[fix resume].include?(argv.first) &&
-          (argv.include?("--free") || ENV["MASTER_FIX_FREE_ONLY"] == "1"))
+      # The repair journal, not terminal startup, owns model admission.
+      if OFFLINE_COMMANDS.include?(argv.first) || %w[fix resume].include?(argv.first)
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 

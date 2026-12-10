@@ -38,6 +38,15 @@ module Master
 
     attr_reader :name, :model
 
+    def self.free_policy?(env)
+      env["MASTER_FIX_FREE_ONLY"] == "1" || env["MASTER_FREE_MODEL"] == "1" ||
+        free_gateway_spec?(env["MASTER_MODEL"])
+    end
+
+    def self.free_gateway_spec?(spec)
+      spec.to_s.strip.match?(/\A(?:oxllm|freellmapi):[^\s,]+\z/)
+    end
+
     # The configured provider, or nil when none is usable (offline mode).
     def self.from_env(env = nil, local_only: false, external_review: nil, **variables)
       env = variables.empty? ? (env || ENV) : (env || {}).to_h.merge(variables)
@@ -46,6 +55,9 @@ module Master
       return nil unless spec
 
       name, model = spec.split(":", 2)
+      if free_policy?(env) && name != "relay" && !free_gateway_spec?(spec)
+        raise Error, "free-model policy refuses #{name}"
+      end
       raise Error, "model must be provider:model" if model.to_s.strip.empty?
       preset = PRESETS.fetch(name) { raise Error, "unknown provider #{name}; known: #{PRESETS.keys.join(', ')}" }
       base = env[preset[:base_env].to_s] || preset[:base]
@@ -196,6 +208,7 @@ module Master
     def self.configured_spec(env, local_only)
       explicit = env["MASTER_MODEL"].to_s.strip
       return explicit unless explicit.empty?
+      return nil if free_policy?(env)
 
       preferred = env["MASTER_LOCAL_MODELS"].to_s.strip
       return local_model(preferences: preferred.split(",", -1).map(&:strip)) unless preferred.empty?
@@ -204,7 +217,7 @@ module Master
     end
 
     # Local inference is opt-in: it saturates a small machine.
-    def self.local_models?(env) = env["MASTER_AUTO_INSTALL_MODELS"] == "1"
+    def self.local_models?(env) = !free_policy?(env) && env["MASTER_AUTO_INSTALL_MODELS"] == "1"
 
     def self.canonical_ollama_name(name)
       name.split("/").last.to_s.include?(":") ? name : "#{name}:latest"
@@ -319,7 +332,7 @@ module Master
 
     # A configured endpoint is not permission to disclose a checkout.
     def repository_access?(env = ENV)
-      return attended_repair?(env) || free_gateway_repair?(env) if env["MASTER_FIX_FREE_ONLY"] == "1"
+      return attended_repair?(env) || free_gateway_repair?(env) if self.class.free_policy?(env)
 
       local_repair?(env) || attended_repair?(env) || free_gateway_repair?(env)
     end

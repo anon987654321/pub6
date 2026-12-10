@@ -13,6 +13,24 @@ class TestProvider < Minitest::Test
     Master::Provider.new(name: "p", model: "m", key: "k", base: "https://example.invalid/v1", format: format, http: http)
   end
 
+  def test_free_policy_disables_paid_provider_construction_and_ollama_discovery
+    %w[MASTER_FREE_MODEL MASTER_FIX_FREE_ONLY].each do |marker|
+      env = { marker => "1", "MASTER_AUTO_INSTALL_MODELS" => "1",
+              "MASTER_LOCAL_MODELS" => "old", "ANTHROPIC_API_KEY" => "fixture" }
+      refute Master::Provider.local_models?(env)
+      assert_nil Master::Provider.from_env(env)
+      assert_raises(Master::Provider::Error) do
+        Master::Provider.from_env(env.merge("MASTER_MODEL" => "anthropic:paid"))
+      end
+      assert_raises(Master::Provider::Error) do
+        Master::Provider.from_env(env.merge("MASTER_MODEL" => "ollama:old"))
+      end
+    end
+    assert Master::Provider.free_policy?("MASTER_MODEL" => "oxllm:smart")
+    assert Master::Provider.free_policy?("MASTER_MODEL" => "freellmapi:auto")
+    refute Master::Provider.free_policy?("MASTER_MODEL" => "relay:glm")
+  end
+
   def test_free_gateway_repository_access_requires_both_explicit_permissions
     env = { "MASTER_MODEL" => "oxllm:smart", "MASTER_FIX_FREE_ONLY" => "1" }
     model = Master::Provider.from_env(env)

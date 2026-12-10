@@ -67,8 +67,13 @@ in that order, unless an authorized host relay is explicitly selected.
 Free repair never provisions Ollama or falls back to paid inference.
 The policy stays in the journal; plain /resume retains it across restarts.
 
+Selecting an OXLLM or FreeLLMAPI model automatically activates free repair,
+even without --free. MASTER_FREE_MODEL=1 also marks a free hosted session;
+both markers exclude subscription and credit fallback in public chat.
+
 A public gateway must not receive checkout contents without explicit operator
-permission. Configure the upstream gateway to reject paid routes, then set
+permission. Configure the upstream gateway to reject paid routes and disable
+Ollama (including its sample fallback configuration), then set
 `MASTER_ALLOW_EXTERNAL_REPAIR=1 MASTER_FREE_GATEWAYS_ONLY=1`. This is operator
 attestation, not independent proof of upstream price or retention.
 OXLLM listens on 127.0.0.1:8080/v1; FreeLLMAPI on 127.0.0.1:3001/v1 with

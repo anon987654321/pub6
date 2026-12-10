@@ -1214,6 +1214,19 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_explicit_gateway_automatically_records_free_policy_without_flag
+    Dir.mktmpdir do |state|
+      env = { "MASTER_MODEL" => "oxllm:smart", "MASTER_AUTO_INSTALL_MODELS" => "1" }
+      Master::LocalRuntime.stub(:new, ->(**) { flunk "explicit free gateway must not provision Ollama" }) do
+        Master::Provider.stub(:from_env, ->(*) { flunk "unauthorized gateway must not be created" }) do
+          outcome = Master::Fix.execute(["a.rb"], root: @dir, state_dir: state, env: env, io: StringIO.new)
+          assert_equal "INCONCLUSIVE", outcome.status
+        end
+      end
+      assert_equal true, Master::RepairJournal.current(base: state).fetch("free_only")
+    end
+  end
+
   def test_free_repair_keeps_gateway_explicit_only_with_authorization_and_free_attestation
     env = { "MASTER_MODEL" => "oxllm:smart", "MASTER_FREE_GATEWAYS_ONLY" => "1" }
     refute Master::Fix.free_repair_environment(env, StringIO.new).key?("MASTER_MODEL")

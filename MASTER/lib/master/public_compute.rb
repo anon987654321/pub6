@@ -70,6 +70,7 @@ module Master
 
       @discovered_at = ProcessRunner.clock
 
+      gateways_only ||= Provider.free_policy?(@env)
       gateways = gateways_only ? GATEWAYS.first(2) : GATEWAYS
       (production? ? [] : gateways).each do |name, base, allowed, key_name|
         key = @env[key_name].to_s
