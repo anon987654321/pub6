@@ -78,6 +78,7 @@ module Deploy
           remote("cat /home/#{@name}/app/REVISION 2>/dev/null; true").strip == @sha && installed_healthy?
         end
         if already_live
+          verify_pinned_release!
           record(true, "#{@name} already live at #{@sha}; no restart")
           return @sha
         end
@@ -164,9 +165,18 @@ module Deploy
         transfer
         stage
         runnable!
-        migrate!(pending) if pending.any?
+        verify_pinned_release!
+        if pending.any?
+          migrate!(pending)
+          verify_pinned_release!
+        end
         swap_and_restart
       end
+      verify_pinned_release!
+    end
+
+    def verify_pinned_release!
+      raise Failure, "release revision changed before acceptance" unless pinned_revision == @sha
     end
 
     def rails_app
@@ -405,7 +415,11 @@ module Deploy
     def bundle_env = "BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system"
 
     def swap_and_restart
+      # A failed multi-directory rename may already have moved live state.
+      # Do not unlock or attempt another swap without observed recovery.
+      @lock_handed_off = true
       remote(swap_script)
+      @lock_handed_off = false
       log "swap0: release in place, previous kept beside it"
       @services.each do |service|
         _, ok = @runner.call("ssh", *ssh_args, "doas rcctl restart #{service}")
@@ -446,7 +460,9 @@ module Deploy
 
     # The previous release may not run either; its restart is reported, not retried.
     def rollback
+      @lock_handed_off = true
       remote(restore_script)
+      @lock_handed_off = false
       @services.each do |service|
         _, ok = @runner.call("ssh", *ssh_args, "doas rcctl restart #{service}")
         log "rollback0: #{service} #{ok ? 'restarted' : 'did not start on the previous release either'}"
@@ -721,6 +737,7 @@ module Deploy
 
     def complete_fleet_release!(completed)
       verify_fleet_postconditions!
+      assert_revision!
       log "fleet0: PASS #{@sha} #{completed.join(' ')}"
       @ledger&.record(tool: "fleet_release", target: @name, ok: true, after: @sha, output: completed.join(", "))
     end

@@ -1160,6 +1160,50 @@ class TestRailsRelease < Minitest::Test
     assert_match(/bundle check .*&& .*command -v falcon/m, check)
   end
 
+  def test_revision_advance_after_staging_refuses_activation
+    fake = host
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new,
+                                       sleeper: ->(_) {}, revision: "a" * 40)
+    checks = 0
+    subject.define_singleton_method(:pinned_revision) do
+      checks += 1
+      raise Deploy::RailsRelease::RevisionAdvanced, "main advanced during staging" if checks == 4
+
+      "a" * 40
+    end
+    subject.define_singleton_method(:build) {}
+    subject.define_singleton_method(:boot_check) {}
+    subject.define_singleton_method(:admit) {}
+    subject.define_singleton_method(:pending_migrations) { [] }
+    subject.define_singleton_method(:transfer) {}
+    subject.define_singleton_method(:stage) {}
+    subject.define_singleton_method(:runnable!) {}
+    assert_raises(Deploy::RailsRelease::RevisionAdvanced) { subject.run }
+    refute fake.scripts.any? { |script| script.include?("mv app app.prev") || script.include?("rcctl restart") }
+    assert_includes fake.scripts.last, "rmdir"
+  end
+
+  def test_unconfirmed_application_swap_or_restore_retains_lock
+    fake = host(/mv app app.prev/ => ["SSH lost during swap", false])
+    error, = release(fake)
+    assert_kind_of Deploy::RailsRelease::Failure, error
+    refute fake.scripts.any? { |script| script.include?("rmdir /var/run/pub6-apply.lock") || script.include?("rcctl restart") }
+
+    fake = host(/mv app.prev app/ => ["SSH lost during restore", false])
+    error, = release(fake, health: [false])
+    assert_kind_of Deploy::RailsRelease::Failure, error
+    refute fake.scripts.any? { |script| script.include?("rmdir /var/run/pub6-apply.lock") }
+  end
+
+  def test_fleet_cannot_report_pass_after_revision_advance
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
+    subject.define_singleton_method(:verify_fleet_postconditions!) {}
+    subject.define_singleton_method(:assert_revision!) { raise Deploy::RailsRelease::RevisionAdvanced, "main advanced" }
+    assert_raises(Deploy::RailsRelease::RevisionAdvanced) { subject.send(:complete_fleet_release!, ["city"]) }
+    refute_includes out.string, "fleet0: PASS"
+  end
+
   def test_a_service_that_fails_to_start_is_rolled_back
     fake = host(/rcctl restart city\z/ => [["city(failed)", false], ["", true]])
     error, out = release(fake)
