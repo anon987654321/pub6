@@ -34,7 +34,9 @@ done
 _gc="RUBY_GC_HEAP_GROWTH_FACTOR=1.1 RUBY_GC_HEAP_FREE_SLOTS_MAX_RATIO=0.20"
 _load="cd ${APP_DIR} && set -a && . /etc/amber.env && set +a"
 _env="${_gc} RAILS_ENV=production SOLID_QUEUE_SUPERVISOR_MODE=async HOME=/home/amber"
-_roots="PUB5_ROOT=/home/dev/pub5 PUB5_RAILS_ROOT=/home/dev/pub5/RAILS"
+# The legacy variables remain for rollback to an earlier application.
+# New application code must load contracts from the current release checkout.
+_roots="PUB6_ROOT=/home/dev/pub6 PUB5_ROOT=/home/dev/pub5 PUB5_RAILS_ROOT=/home/dev/pub5/RAILS"
 _run="exec ${_bundle} exec rake solid_queue:start"
 daemon_flags="-c '${_load} && export ${_env} ${_roots} BUNDLE_VERSION=system && ${_run}'"
 daemon_user="amber"

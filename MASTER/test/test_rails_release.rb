@@ -339,6 +339,27 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
+  def test_reviewed_script_migration_requires_exact_bytes_and_keeps_master_separate
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    transitions = Deploy::FleetRelease::SCRIPT_PREIMAGES
+    assert_equal 8, transitions.size
+    transitions.each do |path, (before, after)|
+      bytes = File.binread(File.expand_path("../../OPENBSD/mirror#{path}", __dir__))
+      entry = { source: "OPENBSD/mirror#{path}", bytes: bytes, hash: after }
+      assert_equal after, Digest::SHA256.hexdigest(bytes)
+      assert subject.send(:mirror_transition_admitted?, path, entry, before)
+      assert subject.send(:mirror_transition_admitted?, path, entry, before, readiness: true)
+      refute subject.send(:mirror_transition_admitted?, path, entry, "a" * 64)
+      refute subject.send(:mirror_transition_admitted?, path, entry.merge(bytes: "unknown"), before)
+      refute subject.send(:mirror_apply_path?, path)
+      assert_includes bytes, "PUB6_ROOT=/home/dev/pub6" if path.start_with?("/etc/rc.d/")
+    end
+    %w[/etc/rc.d/master /etc/rc.conf.local /etc/rc.d/irc_gateway].each do |path|
+      refute transitions.key?(path)
+      refute subject.send(:mirror_apply_path?, path)
+    end
+  end
+
   def test_mirror_apply_boundary_excludes_network_privilege_and_dns
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     assert subject.send(:mirror_apply_path?, "/usr/local/bin/config-drift-check")

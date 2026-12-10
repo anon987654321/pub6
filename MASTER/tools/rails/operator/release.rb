@@ -1160,9 +1160,49 @@ module Deploy
       ].freeze
     }.freeze
 
+    # Reviewed installed script bytes: daily/weekly at beb242470c82327376a61d822cea1692443953d8;
+    # web launchers at a0acadb633c5faca166d7be11feddea1fcf604d5;
+    # workers at 96cfcadbdb79180cdd84ab1daced72e2379a0789.
+    # No service is enabled, started or restarted by installing these files.
+    SCRIPT_PREIMAGES = {
+      "/etc/daily.local" => %w[
+        f93eff514ebc798d41c580feac18201c7bd89814f74577a897d00200ce157cdf
+        b2e34aeb3aa4d83cec6256d768effc8bee6f8e29ced35c9a50d74d951a34859c
+      ].freeze,
+      "/etc/weekly.local" => %w[
+        98959240e564e0380d15d14a25d180f3a5bd29c6d88b0a66c5a848899275dd07
+        1e58fc3f2794dc8f70c5e6e280f8f86a004eeffe97aa2805d0fa3becf032eb2b
+      ].freeze,
+      "/etc/rc.d/amber" => %w[
+        ea13db2460b3894f826efd3a3ed62ff194cada359604529a23c7fb0f472e3d3e
+        842503c2dc381f4175898649fd7f256b256c854567e08194f3bdf491b84bec1f
+      ].freeze,
+      "/etc/rc.d/amber_jobs" => %w[
+        8151b2c435078df425ebc8652361800acecfa416a0f32381b8488f0bef2bf330
+        150b7371686f56ea52782fabf45e2019f2f4cc2ebd9d64320fc6dcef0f684a15
+      ].freeze,
+      "/etc/rc.d/brgen" => %w[
+        de374f108df2dd10f4dc699c473531a2c071b8fe562daa3623cec170ee4d25e6
+        24af7424886c6b9a30c0dcb5998969fc483e50d2989f4c6387d76bf77febaf36
+      ].freeze,
+      "/etc/rc.d/brgen_jobs" => %w[
+        34923979ba321b72ba316834d0bbdde853dbe65a9a90748f5f74883f5650c375
+        2380d70df112401e1d7d5187824d2a703b994c94e20de57b7f378d2d6f6b58c6
+      ].freeze,
+      "/etc/rc.d/bsdports" => %w[
+        0f740c4e5c9384d99581dcccd9b8247183d9b2ebf1e31535b55de0317c87ea44
+        34a5d83b4b1e751d91c511f226398e96ac320757d8528d356155049a94bf1376
+      ].freeze,
+      "/etc/rc.d/bsdports_jobs" => %w[
+        6380e81144e99f01f3c9ddccc2c2506f95487be6bdad4e4a2da3d495608600c8
+        c1c8dbdf4ebd81c6d602b143bdaa4fafca87d961546bc9eebb8885ac42ae598d
+      ].freeze
+    }.freeze
+
     def mirror_transition_admitted?(path, entry, installed, readiness: false)
-      if SECURITY_PREIMAGES.key?(path)
-        return SECURITY_PREIMAGES.fetch(path) == [installed, entry.fetch(:hash)] &&
+      reviewed = SECURITY_PREIMAGES[path] || SCRIPT_PREIMAGES[path]
+      if reviewed
+        return reviewed == [installed, entry.fetch(:hash)] &&
           entry.fetch(:source) == "OPENBSD/mirror#{path}" &&
           Digest::SHA256.hexdigest(entry.fetch(:bytes)) == entry.fetch(:hash)
       end
@@ -1701,6 +1741,11 @@ module Deploy
         elsif path == "/etc/doas.conf"
           checks << "/usr/bin/doas -C #{stage}/#{index}.old"
           checks << "/usr/bin/doas -C #{stage}/#{index}.new"
+        elsif SCRIPT_PREIMAGES.key?(path)
+          interpreter = path.start_with?("/etc/rc.d/") ? "/bin/ksh" : "/bin/sh"
+          checks << "#{interpreter} -n #{stage}/#{index}.old"
+          checks << "#{interpreter} -n #{stage}/#{index}.new"
+          checks << "test -x '#{path}'"
         end
         if (service = WEB_CONFIG[path])
           checks << "/usr/sbin/rcctl check #{service}"

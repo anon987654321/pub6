@@ -634,6 +634,15 @@ environment variable. The detached worker validates old and new files
 with native parsers, preserves permissions, and requires a fresh SSH
 connection with working noninteractive elevation before acknowledgement.
 Any other change to either file remains separately guarded.
+Eight exact maintenance and Rails launcher transitions are also admitted,
+with off-host syntax checks and native syntax-only checks in the worker.
+Installation does not restart or enable any service. The launchers export
+PUB6_ROOT for new application contracts; existing legacy variables and
+deploy guard paths are retained for compatibility with the installed
+resource guard and previous application release. Daily and weekly retain
+the existing backup and domain-watch hooks until their replacements are
+admitted; the weekly upgrade removes host-side Git maintenance.
+MASTER's layout-changing launcher and rc.conf.local are separate gates.
 Three reviewed predecessor helper/manual upgrades have exact old and new
 SHA-256 pairs recorded in the release operator. No predecessor checkout,
 network fetch or arbitrary hash approval is required; other bytes remain

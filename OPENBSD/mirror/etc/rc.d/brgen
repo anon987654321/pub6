@@ -65,7 +65,9 @@ _bundle="/usr/local/bin/bundle${_ruby_suffix}"
 [ -x "$_bundle" ] || { echo "brgen: matching Bundler is unavailable" >&2; exit 1; }
 _gc="RUBY_GC_HEAP_GROWTH_FACTOR=1.1 RUBY_GC_HEAP_FREE_SLOTS_MAX_RATIO=0.20"
 _env="RUBY_YJIT_ENABLE=0 ${_gc} RAILS_ENV=production BUNDLE_WITHOUT=development:test HOME=/home/brgen"
-_roots="PUB5_ROOT=/home/dev/pub5 PUB5_RAILS_ROOT=/home/dev/pub5/RAILS"
+# The legacy variables remain for rollback to an earlier application.
+# New application code must load contracts from the current release checkout.
+_roots="PUB6_ROOT=/home/dev/pub6 PUB5_ROOT=/home/dev/pub5 PUB5_RAILS_ROOT=/home/dev/pub5/RAILS"
 _serve="falcon serve -n ${FALCON_WORKERS:-1} --health-check-timeout 300"
 _exec="exec ${_bundle} exec ${_serve} --bind http://127.0.0.1:${PORT}"
 _load="cd ${APP_DIR} && set -a && . /etc/brgen.env && set +a"
