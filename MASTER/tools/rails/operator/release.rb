@@ -6,6 +6,7 @@ require "net/http"
 require "open3"
 require "rbconfig"
 require "socket"
+require "shellwords"
 require "time"
 require "tmpdir"
 require "yaml"
@@ -467,8 +468,9 @@ module Deploy
         @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
         @sha = fleet_revision
         verify_host
-        verify_mirror! if %w[all openbsd].include?(@name)
         verify_apps!(selected)
+        assert_revision!
+        release_mirror! if %w[all openbsd].include?(@name)
         completed = []
         selected.each do |app|
           assert_revision!
@@ -521,33 +523,175 @@ module Deploy
       end
     end
 
-    # The mirror includes privilege and network policy. Until an independently
-    # validated apply/rollback path exists, compare bytes without replacing
-    # live configuration, DNSSEC material or operator state.
-    def verify_mirror!
-      paths = git("ls-tree", "-r", "--name-only", @sha, "--", "OPENBSD/mirror").lines.map(&:strip)
-      raise Failure, "empty OPENBSD mirror" if paths.empty?
-      expected = paths.to_h do |path|
-        relative = path.delete_prefix("OPENBSD/mirror/")
-        unless relative.match?(%r{\A(?:etc|usr/local|var/nsd)/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z}) &&
+    # Only existing maintenance scripts and manuals have an automatic apply
+    # lane. Network, privilege, DNS and cron changes require another owner.
+    def release_mirror!
+      entries = git("ls-tree", "-r", @sha, "--", "OPENBSD/mirror").lines.to_h do |line|
+        metadata, source = line.chomp.split("\t", 2)
+        mode, type, oid = metadata.split
+        relative = source.to_s.delete_prefix("OPENBSD/mirror/")
+        unless type == "blob" && %w[100644 100755].include?(mode) &&
+               relative.match?(%r{\A(?:etc|usr/local|var/nsd)/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z}) &&
                (relative.split("/") & %w[. ..]).empty?
-          raise Failure, "unsafe mirror path #{path}"
+          raise Failure, "unsafe mirror entry #{line.inspect}"
         end
-        source = File.join(@root, path)
-        raise Failure, "unsafe mirror source #{path}" unless File.file?(source) && !File.symlink?(source)
 
-        ["/#{relative}", Digest::SHA256.file(source).hexdigest]
+        bytes = mirror_blob(oid)
+        ["/#{relative}", { source:, mode: mode.delete_prefix("100"), bytes:, hash: Digest::SHA256.hexdigest(bytes) }]
       end
+      raise Failure, "empty OPENBSD mirror" if entries.empty?
+
       locked do
-        # Read only the tracked paths, not the entire production filesystem.
-        # All path characters were constrained above.
-        script = expected.keys.map { |path| "printf '%s ' '#{path}'; if doas -n test -f '#{path}' && ! doas -n test -L '#{path}'; then doas -n sha256 -q '#{path}'; else echo missing; fi" }.join("\n")
-        actual = remote(script).lines.to_h { |line| line.strip.split(" ", 2) }
-        changed = expected.keys.select { |path| actual[path] != expected[path] }
-        changed.each { |path| log "mirror0: BLOCKED #{path}" }
-        raise Failure, "OPENBSD mirror differs at #{changed.size} paths; unattended apply not admitted" unless changed.empty?
+        actual = mirror_hashes(entries.keys)
+        changed = entries.select { |path, entry| actual[path] != entry[:hash] }
+        blocked = changed.reject do |path, entry|
+          mirror_apply_path?(path) && known_mirror_preimage?(entry[:source], actual[path])
+        end
+        blocked.each_key { |path| log "mirror0: BLOCKED #{path}" }
+        raise Failure, "OPENBSD mirror has #{blocked.size} unadmitted changes; no files installed" unless blocked.empty?
+
+        unless changed.empty?
+          changed.each_value { |entry| verify_mirror_source!(entry) }
+          assert_revision!
+          admit
+          apply_mirror_files!(changed, actual)
+        end
+        raise Failure, "OPENBSD mirror postcondition failed" unless mirror_hashes(entries.keys) == entries.transform_values { |entry| entry[:hash] }
       end
-      log "mirror0: #{expected.size} tracked files match; no host configuration changed"
+      log "mirror0: #{entries.size} tracked files match"
+    end
+
+    def mirror_blob(oid)
+      raise Failure, "unsafe mirror blob" unless oid.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/)
+
+      bytes, ok = @runner.call("git", "--no-replace-objects", "-C", @root, "cat-file", "blob", oid, env: {}, chdir: nil)
+      digest = oid.size == 64 ? Digest::SHA256 : Digest::SHA1
+      unless ok && digest.hexdigest("blob #{bytes.bytesize}\0".b + bytes.b) == oid
+        raise Failure, "mirror blob unavailable or corrupted"
+      end
+
+      bytes
+    end
+
+    def mirror_hashes(paths)
+      script = paths.map { |path| "printf '%s ' '#{path}'; if doas -n test -f '#{path}' && ! doas -n test -L '#{path}'; then doas -n sha256 -q '#{path}'; else echo missing; fi" }.join("\n")
+      remote(script).lines.to_h { |line| line.strip.split(" ", 2) }
+    end
+
+    def mirror_apply_path?(path)
+      path.match?(%r{\A/usr/local/(?:bin|libexec|man/man8)/[A-Za-z0-9_.-]+\z})
+    end
+
+    def known_mirror_preimage?(source, hash)
+      return false unless hash&.match?(/\A[0-9a-f]{64}\z/)
+
+      git("log", "-n", "20", "--format=%H", @sha, "--", source).lines.any? do |revision|
+        entry = git("ls-tree", revision.strip, "--", source)
+        oid = entry[/\A100(?:644|755) blob ([0-9a-f]{40,64})\t/, 1]
+        oid && Digest::SHA256.hexdigest(mirror_blob(oid)) == hash
+      end
+    end
+
+    def verify_mirror_source!(entry)
+      bytes = entry.fetch(:bytes)
+      raise Failure, "non-text mirror payload" unless bytes.dup.force_encoding(Encoding::UTF_8).valid_encoding? && !bytes.include?("\0")
+
+      source = entry.fetch(:source)
+      return if source.end_with?(".8")
+
+      interpreter = case bytes.lines.first.to_s
+                    when /\A#!.*\bruby\b/ then RbConfig.ruby
+                    when %r{\A#!\s*/bin/ksh\b} then "ksh"
+                    when %r{\A#!\s*/bin/sh\b} then "/bin/sh"
+                    else raise Failure, "no admitted syntax verifier for #{source}"
+                    end
+      Dir.mktmpdir("mirror-check-") do |directory|
+        path = File.join(directory, File.basename(source))
+        File.binwrite(path, bytes)
+        sh!("mirror syntax #{source}", interpreter, interpreter == RbConfig.ruby ? "-c" : "-n", path)
+      end
+    end
+
+    def root_script(script)
+      remote("doas -n /bin/sh -ec #{Shellwords.escape(script)}")
+    end
+
+    def apply_mirror_files!(changed, actual)
+      # Stage root-owned bytes, not a user-writable archive in /tmp.
+      stage = root_script("umask 077; mktemp -d /var/tmp/pub6-mirror.XXXXXXXXXX").strip
+      raise Failure, "unsafe mirror staging directory" unless stage.match?(%r{\A/var/tmp/pub6-mirror\.[A-Za-z0-9]+\z})
+
+      log "mirror0: backup #{stage}"
+      rows = changed.to_a
+      rows.each_with_index do |(_path, entry), index|
+        root_script("umask 077; printf '%s' #{Shellwords.escape(entry[:bytes])} > #{stage}/#{index}.new; " \
+                    "test \"$(sha256 -q #{stage}/#{index}.new)\" = '#{entry[:hash]}'")
+      end
+
+      preflight = rows.each_with_index.map do |(path, entry), index|
+        parents = File.dirname(path).split("/").reject(&:empty?).each_with_object([]) do |part, chain|
+          chain << "#{chain.last}/#{part}"
+        end
+        checks = parents.map { |parent| "safe_dir '#{parent}'" }
+        checks << "safe_file '#{path}'"
+        checks << "test \"$(sha256 -q '#{path}')\" = '#{actual.fetch(path)}'"
+        checks << "test \"$(sha256 -q #{stage}/#{index}.new)\" = '#{entry[:hash]}'"
+        checks << "cp -p '#{path}' #{stage}/#{index}.old"
+        checks.join("\n")
+      end.join("\n")
+      install = rows.each_with_index.map do |(path, entry), index|
+        <<~SH
+          test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}'
+          touch #{stage}/#{index}.intent
+          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{entry[:mode]}
+          test "$(sha256 -q '#{path}')" = '#{entry[:hash]}'
+        SH
+      end.join("\n")
+      rollback = rows.each_with_index.to_a.reverse.map do |(path, _), index|
+        <<~SH
+          if [ -f #{stage}/#{index}.intent ]; then
+            mode=$(stat -f %Lp #{stage}/#{index}.old) &&
+              replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.old "$mode" || failed=1
+          fi
+        SH
+      end.join("\n")
+      root_script(<<~SH)
+        umask 077
+        safe_dir() {
+          test -d "$1" && test ! -L "$1" && test "$(stat -f %u "$1")" = 0 &&
+            mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || exit 1
+        }
+        safe_file() {
+          test -f "$1" && test ! -L "$1" && test "$(stat -f %u "$1")" = 0 &&
+            test "$(stat -f %l "$1")" = 1 &&
+            mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || exit 1
+        }
+        replace() {
+          temporary=$(mktemp "$1.pub6.XXXXXXXXXX") || return 1
+          if cp -p "$2" "$temporary" && cat "$3" > "$temporary" &&
+             chmod "$4" "$temporary" && mv -f "$temporary" "$1"; then
+            return 0
+          fi
+          rm -f "$temporary"
+          return 1
+        }
+        #{preflight}
+        restore() {
+          result=$?
+          trap - 0 HUP INT TERM
+          if [ "$result" -ne 0 ]; then
+            failed=0
+            #{rollback}
+            if [ "$failed" -ne 0 ]; then echo "mirror rollback incomplete: #{stage}" >&2; fi
+          fi
+          exit "$result"
+        }
+        trap restore 0
+        trap 'exit 1' HUP INT TERM
+        #{install}
+        touch #{stage}/complete
+      SH
+      log "mirror0: installed #{rows.size} files; previous bytes retained at #{stage}"
     end
   end
 

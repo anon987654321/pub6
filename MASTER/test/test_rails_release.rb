@@ -103,6 +103,16 @@ class TestRailsRelease < Minitest::Test
     assert_empty fake.calls
   end
 
+  def test_mirror_apply_boundary_excludes_network_privilege_and_dns
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    assert subject.send(:mirror_apply_path?, "/usr/local/bin/config-drift-check")
+    assert subject.send(:mirror_apply_path?, "/usr/local/man/man8/vps-deploy.8")
+    %w[/etc/pf.conf /etc/doas.conf /etc/ssh/sshd_config /var/nsd/zones/master/brgen.no.zone /usr/local/bin/../bin/zap].each do |path|
+      refute subject.send(:mirror_apply_path?, path)
+    end
+    refute subject.send(:known_mirror_preimage?, "OPENBSD/mirror/usr/local/bin/zap", "missing")
+  end
+
   def test_fleet_refuses_production_before_inventory
     fake = host
     old = ENV["MASTER_PRODUCTION"]

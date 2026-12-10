@@ -23,8 +23,8 @@ module Master
         deploy TARGET [--plan] inspect local release admission
         deploy APP --release [--migrate] release one app off-host under the host lock
         deploy rails --release [--migrate] verify and release the Rails fleet serially
-        deploy all --release [--migrate] require matching OPENBSD mirror, verify and release Rails and MASTER
-        deploy openbsd --release verify tracked mirror bytes; no configuration changes
+        deploy all --release [--migrate] apply admitted OPENBSD changes, verify and release Rails and MASTER
+        deploy openbsd --release apply admitted mirror updates under the host lock
         deploy master --stage DIRECTORY stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
         lint scan explicitly named files, including external build outputs
@@ -181,7 +181,7 @@ module Master
         if %w[all rails openbsd].include?(args.first)
           sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
                                          ledger: @ledger, migrate: args.include?("--migrate")).run
-          reason = args.first == "openbsd" ? "OPENBSD mirror bytes match at #{sha}; no configuration changed" : "#{args.first} fleet released at #{sha}; health verified per app"
+          reason = args.first == "openbsd" ? "OPENBSD mirror verified at #{sha}; admitted updates applied if needed" : "#{args.first} fleet released at #{sha}; health verified per app"
           return Result.new(status: "PASS", reason:, reply: "")
         end
         release = args.first == "master" ? Deploy::MasterWebRelease : Deploy::RailsRelease

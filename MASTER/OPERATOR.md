@@ -541,9 +541,14 @@ Each app retains its own production lock and rollback. A retry skips an app
 only when its installed revision and public health match. A failure stops the
 sequence and reports previously released apps; it is not a fleet-wide rollback.
 Pass --migrate only when authorizing the database backup and migration path.
-The all target first requires every tracked OPENBSD mirror file to match the
-host; deploy openbsd --release checks the same bytes without installing them.
-Changed privileged configuration still needs a validated apply/rollback owner.
+The all target verifies selected apps before applying admitted OPENBSD mirror
+changes. deploy openbsd --release uses the same transaction without releasing
+applications. Only existing maintenance scripts and manuals matching a known
+committed preimage are eligible. Syntax checks run off-host. Root-owned staging,
+checksum checks, atomic replacement and rollback preserve the previous bytes.
+Missing files, unknown operator edits, firewall, SSH, doas, DNS and other
+configuration drift stop the sequence before installation. Host-only state and
+live cron remain untouched. Recovery backups remain in the reported directory.
 No schedule is installed on vm23. A workstation scheduler may invoke this
 command after advancing a dedicated clean checkout with git pull --ff-only.
 
