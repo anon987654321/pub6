@@ -511,6 +511,15 @@ module Deploy
   # One workstation invocation, one exact revision, one application at a time.
   # The existing release owners retain their host lock and rollback authority.
   class FleetRelease < RailsRelease
+    class PublicDnsPending < Failure
+      attr_reader :ready_domains
+
+      def initialize(ready_domains)
+        @ready_domains = ready_domains.freeze
+        super("public DNS admission incomplete; resolve the reported delegation, replication or ingress failures")
+      end
+    end
+
     def initialize(root:, target:, state_dir:, io: $stdout, ledger: nil, migrate: false, runner: nil, release_factory: nil)
       super(root:, app: target, io:, ledger:, migrate:, runner:)
       @state_dir = state_dir
@@ -1084,7 +1093,12 @@ module Deploy
 
       # The registrar is outside the host transaction. Show only DS values
       # independently confirmed by both authorities, never publish them here.
-      verify_public_domains!
+      begin
+        verify_public_domains!
+      rescue PublicDnsPending => error
+        prepare_ready_certificates!(error.ready_domains)
+        raise error
+      end
       prepare_http_challenge_config!
       # Always reconcile certificate material on manual redeploy. A prior
       # run may have issued the last certificate but stopped before its links.
@@ -1240,6 +1254,30 @@ module Deploy
       log "nsd0: #{domain}: status unavailable: #{error.message}"
     end
 
+    # NSD logs through syslog by default. Collect only a bounded recent
+    # excerpt scoped to the pending public zones and transfer errors.
+    # No capture, counter reset, daemon restart or ACL modification.
+    def report_secondary_transfer_evidence!(domains)
+      return if domains.empty?
+      raise Failure, "unknown secondary diagnostic domain" unless (domains - admitted_dns_paths.map { |path| dns_domain(path) }).empty?
+
+      names = Shellwords.escape(domains.map { |domain| Regexp.escape(domain) }.join("|"))
+      output = root_script(<<~SH)
+        for file in /var/log/daemon /var/log/messages; do
+          if test -f "$file" && test ! -L "$file"; then
+            tail -n 200 "$file"
+          fi
+        done | grep -E 'nsd(\[[0-9]+\])?:' | grep -Ei #{names} | grep -Ei 'axfr|ixfr|xfr|notify|transfer|refused|denied' | tail -n 30
+      SH
+      if output.strip.empty?
+        log "nsd0: no recent matching transfer diagnostics; provider receipt remains unproved"
+      else
+        output.each_line { |line| log "nsd0: #{line.strip}" unless line.strip.empty? }
+      end
+    rescue Failure => error
+      log "nsd0: bounded transfer diagnostics unavailable: #{error.message}"
+    end
+
     # Wait for transfers of newly activated and unsigned retained zones,
     # not registrar DS publication or unrelated DNS failures.
     def wait_for_secondary!(domains)
@@ -1272,6 +1310,7 @@ module Deploy
             report_secondary_status!(domain)
             log "dns0: #{domain}: secondary still pending after #{attempts[domain]} probes; last error: #{last_error.fetch(domain)}; check Domeneshop Slave-DNS transfer source and status"
           end
+          report_secondary_transfer_evidence!(pending)
           return
         end
 
@@ -1324,7 +1363,9 @@ module Deploy
       unsigned = StaticDns.deployment_unsigned_domains(root: @root)
       unsigned.each { |domain| log "dnssec0: #{domain}: unsigned delegation admitted by temporary policy; no DS published" }
       delegation = StaticDns.registry_delegation_errors(root: @root)
-      delegation += StaticDns.primary_glue_errors(root: @root)
+      glue = StaticDns.primary_glue_errors(root: @root)
+      shared_failure = !glue.empty? || delegation.any? { |finding| finding.start_with?("brgen.no:") }
+      delegation += glue
       authority = StaticDns.authority_findings(root: @root, unsigned:)
       public_dns = StaticDns.public_errors(root: @root, unsigned:)
       ingress = StaticDns.address_errors(web_hostnames, root: @root, unsigned:)
@@ -1346,7 +1387,20 @@ module Deploy
           log "registrar0: #{domain}: #{error.message}; no DS change recommended"
         end
       end
-      raise Failure, "public DNS admission incomplete; review registrar records above and rerun redeploy"
+      ready = shared_failure ? [] : independently_ready_domains(domains, findings)
+      raise PublicDnsPending.new(ready)
+    end
+
+    # All findings are scoped to a domain or a host under it. Unknown/global
+    # findings refuse partial work rather than being guessed away.
+    def independently_ready_domains(domains, findings)
+      blocked = findings.map do |finding|
+        host = finding[/\A([a-z0-9.-]+)(?:\s|:)/, 1]
+        domains.find { |domain| host && (host == domain || host.end_with?(".#{domain}")) }
+      end
+      return [] if blocked.any?(&:nil?)
+
+      domains - blocked
     end
 
     # Read-only admission before builds or final activation. The manual fleet
@@ -1788,7 +1842,24 @@ module Deploy
     # First issuance is an explicit admission, not a scheduled renewal.
     # Existing certificates and keys remain untouched; native acme-client owns
     # their renewal. No relayd restart occurs until the guarded mirror release.
-    def issue_certificates!
+    # While some domains are degraded, prepare only independently admitted
+    # chains. Do not alter a live HTTP configuration or activate relayd.
+    def prepare_ready_certificates!(domains)
+      return if domains.empty?
+      expected = Digest::SHA256.hexdigest(pinned_mirror_bytes(HTTP_CONFIG))
+      unless mirror_hashes([HTTP_CONFIG]) == { HTTP_CONFIG => expected }
+        log "tls0: deferred partial certificate preparation; HTTP-01 configuration differs"
+        return
+      end
+
+      log "tls0: preparing admitted domains despite pending fleet DNS: #{domains.join(', ')}"
+      issue_certificates!(domains:)
+    rescue Failure => error
+      log "tls0: partial certificate preparation incomplete: #{error.message}"
+      raise if @lock_handed_off
+    end
+
+    def issue_certificates!(domains: nil)
       raise Failure, "certificate admission requires a manual invocation" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
 
       locked do
@@ -1797,7 +1868,10 @@ module Deploy
         raise Failure, "HTTP-01 configuration differs from main" unless mirror_hashes([HTTP_CONFIG]) == { HTTP_CONFIG => expected }
 
         root_script("/usr/sbin/rcctl check httpd")
-        handles = StaticDns.certificates(root: @root)
+        all_handles = StaticDns.certificates(root: @root)
+        handles = domains ? all_handles.slice(*domains) : all_handles
+        raise Failure, "unknown certificate preparation domain" if domains && handles.keys.sort != domains.uniq.sort
+
         acme_handles(pinned_mirror_bytes(ACME_CONFIG))
         missing = handles.select { |domain, _| certificate_chain(domain).empty? }
         verify_certificate_admission!(missing)
@@ -1806,7 +1880,7 @@ module Deploy
           admit
         end
         issue_admitted_certificates!(handles, missing)
-        ensure_relayd_keypair_links!(handles)
+        ensure_relayd_keypair_links!(all_handles, owners: handles.keys)
         assert_revision!
         log "tls0: #{handles.size} certificate chains verified; no relayd activation"
       end
@@ -1817,7 +1891,9 @@ module Deploy
     def verify_certificate_admission!(missing)
       missing.each do |domain, names|
         unsigned = StaticDns.deployment_unsigned_domains(root: @root, domains: [domain])
-        findings = StaticDns.public_errors(root: @root, domains: [domain], unsigned:)
+        findings = StaticDns.registry_delegation_errors(root: @root, domains: [domain])
+        findings += StaticDns.primary_glue_errors(root: @root)
+        findings += StaticDns.public_errors(root: @root, domains: [domain], unsigned:)
         findings += StaticDns.authoritative_errors(root: @root, domains: [domain], unsigned:)
         findings += StaticDns.address_errors([domain, *names], root: @root, unsigned:)
         raise Failure, "certificate admission #{domain}: #{findings.join('; ')}" unless findings.empty?
@@ -1859,14 +1935,15 @@ module Deploy
 
     # Additional SNI handles may refer to an admitted SAN, never a new
     # independent ACME order. Existing links must prove the same keypair.
-    def ensure_relayd_keypair_links!(handles)
+    def ensure_relayd_keypair_links!(handles, owners: handles.keys)
       relayd_keypair_names(pinned_mirror_bytes("/etc/relayd.conf")).each do |name|
         next if handles.key?(name)
 
-        owners = handles.select { |_, names| names.include?(name) }.keys
-        raise Failure, "ambiguous certificate owner for #{name}" unless owners.one?
+        candidates = handles.select { |_, names| names.include?(name) }.keys
+        raise Failure, "ambiguous certificate owner for #{name}" unless candidates.one?
+        next unless owners.include?(candidates.first)
 
-        ensure_certificate_link!(name, owners.first)
+        ensure_certificate_link!(name, candidates.first)
       end
     end
 
