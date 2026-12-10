@@ -1128,6 +1128,25 @@ class TestFix < Minitest::Test
     assert_equal ["a.rb"], checkpoint.fetch("args")
   end
 
+  def test_bare_fix_discovers_installed_lead_without_download_permission
+    candidate = ScriptedProvider.new
+    requests = []
+    probe = Object.new
+    probe.define_singleton_method(:select_lead) do |names|
+      requests << names
+      candidate
+    end
+    Master::Provider.stub(:installed_local_models, %w[z:latest a:latest]) do
+      Master::ModelProbe.stub(:new, probe) do
+        assert_same candidate, Master::Fix.send(:select_lead, nil, env: {}, io: StringIO.new)
+        assert_nil Master::Fix.send(:select_lead, nil, env: { "MASTER_DISCOVER_LOCAL_MODELS" => "0" }, io: StringIO.new)
+        assert_nil Master::Fix.send(:select_lead, nil, env: { "MASTER_MODEL" => "ollama:missing" }, io: StringIO.new)
+        assert_same candidate, Master::Fix.send(:select_lead, candidate, env: {}, io: StringIO.new)
+        assert_equal [["a:latest", "z:latest"]], requests
+      end
+    end
+  end
+
   def test_model_selection_interrupt_is_recorded_before_the_baseline
     Dir.mktmpdir do |state|
       cli = Master::CLI.new(root: @dir, provider: ScriptedProvider.new, env: {}, voice: nil, state_dir: state)
