@@ -254,7 +254,8 @@ module Master
         entries.first if entries.uniq.one?
       end
       lead_name = canonical_ollama_name(lead.model) if lead.is_a?(Provider) && lead.name == "ollama"
-      selected = candidates.sort_by { |name, _| [name == lead_name ? 1 : 0, name] }.uniq(&:last).first(3)
+      lead_digest = candidates.find { |name, _| name == lead_name }&.last
+      selected = candidates.sort_by { |name, digest| [digest == lead_digest ? 1 : 0, name] }.uniq(&:last).first(3)
       return unless selected.size == 3
 
       selected.map { |name, _| "ollama:#{name}" }
