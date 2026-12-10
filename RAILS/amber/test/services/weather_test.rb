@@ -34,6 +34,17 @@ class WeatherTest < ActiveSupport::TestCase
     end
   end
 
+  test "incomplete or invalid observations never become a clear forecast" do
+    reading = { "weathercode" => 0, "temperature_2m" => 0, "windspeed_10m" => 0 }
+    assert_equal({ temp: 0.0, code: 0, wind: 0.0, description: "Clear" }, Weather.observe(reading))
+    reading.keys.each { |key| assert_nil Weather.observe(reading.except(key)) }
+    assert_nil Weather.observe(nil)
+    assert_nil Weather.observe(reading.merge("weathercode" => "0"))
+    assert_nil Weather.observe(reading.merge("weathercode" => 100))
+    assert_nil Weather.observe(reading.merge("temperature_2m" => Float::NAN))
+    assert_nil Weather.observe(reading.merge("windspeed_10m" => -1))
+  end
+
   test "weather codes decode to the descriptions StyleAssistant matches on" do
     assert_equal "Rainy", Weather.decode_weather(61)
     assert_equal "Snowy", Weather.decode_weather(73)
