@@ -41,9 +41,10 @@ module Deploy
     BANDWIDTH_KBIT = 8_000
     SSH = %w[-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes].freeze
 
-    def initialize(root:, app:, io: $stdout, ledger: nil, runner: nil, sleeper: Kernel.method(:sleep), clock: Time.method(:now), migrate: false, revision: nil)
+    def initialize(root:, app:, io: $stdout, ledger: nil, runner: nil, sleeper: Kernel.method(:sleep), clock: Time.method(:now), migrate: false, revision: nil, reuse: false)
       @migrate = migrate
       @expected_revision = revision
+      @reuse = reuse
       @root = File.realpath(root)
       @name = app.to_s
       @io = io
@@ -62,6 +63,17 @@ module Deploy
       raise Failure, "fleet revision changed; expected #{@expected_revision}, got #{@sha}" if @expected_revision && @sha != @expected_revision
 
       log "release0: #{@name} at #{@sha}"
+      verify_host
+      if @reuse
+        already_live = locked do
+          enabled_services
+          remote("cat /home/#{@name}/app/REVISION 2>/dev/null; true").strip == @sha && installed_healthy?
+        end
+        if already_live
+          record(true, "#{@name} already live at #{@sha}; no restart")
+          return @sha
+        end
+      end
       Dir.mktmpdir("release-#{@name}-") { |work| release_in(work) }
       record(true, "#{@name} live at #{@sha}")
       @sha
@@ -336,13 +348,17 @@ module Deploy
 
     def health_claim = "answers /up, / and its stylesheet"
 
+    def installed_healthy?
+      up = public_get("/up").first
+      status, body = public_get("/")
+      stylesheet = body.to_s[%r{href="(/assets/application-[^"]+\.css)"}, 1]
+      up == 200 && status == 200 && stylesheet && public_get(stylesheet).first == 200
+    end
+
     def healthy?
       30.times.any? do
         @sleep.call(5)
-        up = public_get("/up").first
-        status, body = public_get("/")
-        stylesheet = body.to_s[%r{href="(/assets/application-[^"]+\.css)"}, 1]
-        up == 200 && status == 200 && stylesheet && public_get(stylesheet).first == 200
+        installed_healthy?
       end
     end
 
@@ -457,7 +473,7 @@ module Deploy
         selected.each do |app|
           assert_revision!
           release = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
-                                          migrate: @migrate && app.deploy_group == "rails", revision: @sha)
+                                          migrate: @migrate && app.deploy_group == "rails", revision: @sha, reuse: true)
           begin
             actual = release.run
             raise Failure, "#{app.name}: wrong release revision #{actual}" unless actual == @sha
@@ -589,12 +605,16 @@ module Deploy
     def restore_script = "doas sh -ec 'cd #{HOME} && rm -rf app.failed && mv app app.failed && mv app.prev app'"
     def health_claim = "answers /up and serves this revision's face"
 
+    def installed_healthy?
+      expected = File.read(File.join(@staged || @root, "RAILS/master/index.html"), encoding: "UTF-8").sub(*CONNECTED)
+      status, body = public_get("/")
+      public_get("/up").first == 200 && status == 200 && body.to_s.dup.force_encoding("UTF-8") == expected
+    end
+
     def healthy?
-      expected = File.read(File.join(@staged, "RAILS/master/index.html"), encoding: "UTF-8").sub(*CONNECTED)
       30.times.any? do
         @sleep.call(5)
-        status, body = public_get("/")
-        public_get("/up").first == 200 && status == 200 && body.to_s.dup.force_encoding("UTF-8") == expected
+        installed_healthy?
       end
     end
   end

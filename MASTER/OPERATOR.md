@@ -537,7 +537,8 @@ ruby MASTER/bin/master deploy all --release
 
 The fleet checks the fresh main revision, strict host identity and all selected
 off-host verification before the first application activation. MASTER is last.
-Each app retains its own production lock and rollback. A failure stops the
+Each app retains its own production lock and rollback. A retry skips an app
+only when its installed revision and public health match. A failure stops the
 sequence and reports previously released apps; it is not a fleet-wide rollback.
 Pass --migrate only when authorizing the database backup and migration path.
 The all target first requires every tracked OPENBSD mirror file to match the

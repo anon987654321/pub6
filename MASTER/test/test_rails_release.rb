@@ -81,6 +81,18 @@ class TestRailsRelease < Minitest::Test
     [e, out.string]
   end
 
+  def test_unattended_retry_does_not_restart_an_already_healthy_revision
+    fake = host(/cat .*\/app\/REVISION/ => ["#{"a" * 40}\n", true])
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new, reuse: true)
+    subject.define_singleton_method(:pinned_revision) { "a" * 40 }
+    subject.define_singleton_method(:installed_healthy?) { true }
+    subject.define_singleton_method(:build) { flunk "already healthy revision must not build" }
+
+    assert_equal "a" * 40, subject.run
+    refute fake.scripts.any? { |script| script.include?("rcctl restart") || script.include?("tar -xzf") }
+    assert_includes fake.scripts.last, "rmdir"
+  end
+
   def test_pinned_fleet_child_refuses_a_different_revision_before_transfer
     fake = host
     subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new, revision: "b" * 40)
