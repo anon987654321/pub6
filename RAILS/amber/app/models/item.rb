@@ -137,10 +137,13 @@ class Item < ApplicationRecord
   end
 
   def wear!(worn_on: Date.current, outfit: nil, context: nil)
-    transaction do
+    with_lock do
+      log = wear_logs.create!(user:, outfit:, worn_on:, context:)
       increment!(:times_worn)
-      update!(last_worn_on: worn_on, lifecycle_state: "active") if has_attribute?(:last_worn_on)
-      wear_logs.create!(user:, outfit:, worn_on:, context:)
+      # Entering a historical wear must not move the most recent wear backward.
+      if has_attribute?(:last_worn_on)
+        update!(last_worn_on: [last_worn_on, log.worn_on].compact.max, lifecycle_state: "active")
+      end
       touch
     end
   end
