@@ -5,7 +5,7 @@ require "yaml"
 module Deploy
   class Inventory
     # Rails owns the application inventory; MASTER consumes it for release planning.
-    App = Struct.new(:name, :title, :domain, :port, :deploy_script, :deploy_root, :public, :deploy_order, :aliases, keyword_init: true) do
+    App = Struct.new(:name, :title, :domain, :port, :deploy_script, :deploy_root, :public, :deploy_order, keyword_init: true) do
       def deploy_group = name == "master" ? "master" : deploy_root.to_s.split("/", 2).first.to_s.downcase
     end unless defined?(App)
 
@@ -97,8 +97,7 @@ module Deploy
         deploy_script: metadata.fetch("deploy_script"),
         deploy_root: metadata.fetch("deploy_root"),
         public: metadata.fetch("public", false),
-        deploy_order: metadata["deploy_order"]&.to_i,
-        aliases: Array(metadata["aliases"])
+        deploy_order: metadata["deploy_order"]&.to_i
       )
     end
   end

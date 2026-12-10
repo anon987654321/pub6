@@ -17,7 +17,7 @@ class VapidTest < Minitest::Test
   def test_subject_defaults_to_the_apps_own_mail_host
     with_env("VAPID_SUBJECT" => nil) do
       assert_equal "mailto:admin@bsdports.org", Shared::Vapid.subject("bsdports.org")
-      assert_equal "mailto:admin@amberapp.art", Shared::Vapid.subject("amberapp.art")
+      assert_equal "mailto:admin@amber.nu", Shared::Vapid.subject("amber.nu")
     end
   end
 

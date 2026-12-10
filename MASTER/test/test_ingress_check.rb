@@ -153,7 +153,7 @@ class IngressCheckTest < Minitest::Test
     assert_includes result.failures, "relayd: ai.brgen.no must route only to master"
   end
 
-  def test_amber_alias_routes_only_to_amber
+  def test_amber_domain_routes_only_to_amber
     check = Deploy::DomainAlignmentCheck.new
     certificates = { "amber.nu" => ["www.amber.nu"] }
     text = <<~RELAYD

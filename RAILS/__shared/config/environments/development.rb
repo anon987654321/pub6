@@ -136,6 +136,5 @@ Rails.application.configure do
   # it: probing the local server with its real Host header returned 403.
   allow_domain.call("bsdports.org")
   # Amber's standalone domains are not city tenants.
-  allow_domain.call("amberapp.art")
   allow_domain.call("amber.nu")
 end

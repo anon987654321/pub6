@@ -1,4 +1,4 @@
-; Amber secondary web domain; sign and validate before publishing.
+; Amber web domain; sign and validate before publishing.
 $ORIGIN amber.nu.
 $TTL 3600
 @ IN SOA ns.brgen.no. hostmaster.amber.nu. (

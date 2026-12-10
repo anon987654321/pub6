@@ -3,7 +3,7 @@
 module Amber
   # Public demo capsule wardrobe for guests (production marketing / TradeDoubler).
   module DemoWardrobe
-    DEMO_EMAIL = "demo@amberapp.art"
+    DEMO_EMAIL = "demo@amber.nu"
     DEMO_DISPLAY_NAME = "Amber demo"
 
     module_function

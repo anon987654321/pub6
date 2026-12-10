@@ -72,9 +72,7 @@ module Deploy
       routes = text.scan(/^\s*pass request header "Host" value "([^"]+)" forward to <([^>]+)>\s*$/)
       result.fail("relayd: unmatched requests must be blocked") unless text.match?(/^\s*block request\s*$/) &&
         !text.match?(/^\s*pass\s*$/)
-      owners = Inventory.new(root: ROOT.to_s).apps.each_with_object({}) do |app, by_domain|
-        [app.domain, *Array(app.aliases)].each { |domain| by_domain[domain] = app.name }
-      end
+      owners = Inventory.new(root: ROOT.to_s).apps.to_h { |app| [app.domain, app.name] }
       certificates.slice(*keypairs).each do |domain, names|
         ([domain] + names).each do |host|
           backend = owners.fetch(host) { owners.fetch(domain, "brgen") }
@@ -159,7 +157,7 @@ module Deploy
     # Every domain that terminates TLS on vm23: one per app in apps.yml, master's
     # ai.brgen.no among them.
     def live_apexes
-      Inventory.new(root: ROOT.to_s).apps.flat_map { |app| [app.domain, *Array(app.aliases)] }.compact.uniq
+      Inventory.new(root: ROOT.to_s).apps.map(&:domain).compact.uniq
     rescue StandardError => e
       raise "domain_alignment: inventory unreadable: #{e.class}: #{e.message}"
     end

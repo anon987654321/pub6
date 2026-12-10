@@ -5,8 +5,7 @@ require File.expand_path("../../../__shared/config/environments/production_basel
 
 Rails.application.configure do
   apply_production_baseline(config,
-    # Keep the existing canonical origin while accepting the new domain.
-    hosts: [ "amberapp.art", "www.amberapp.art", "amber.nu", "www.amber.nu" ],
-    mailer_host: "amberapp.art",
+    hosts: [ "amber.nu", "www.amber.nu" ],
+    mailer_host: "amber.nu",
     vapid_note: "AN106: VAPID keys in /etc/master.env when enabling push")
 end

@@ -1,6 +1,6 @@
 # amber — agent notes
 
-- **Canonical domain:** amberapp.art. **Additional domain:** amber.nu (pending DNS/TLS admission). **Port:** 61352. **Deploy root:** `RAILS/amber`.
+- **Domain:** amber.nu. **Port:** 61352. **Deploy root:** `RAILS/amber`.
 - **Shared engine:** `RAILS/__shared`.
 - **Inventory:** `apps.yml` (active); wardrobe horizon items in
   `apps.horizon.yml` (ignore).

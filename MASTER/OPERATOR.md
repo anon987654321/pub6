@@ -479,7 +479,7 @@ off-host before enabling it on vm23.
 
 Rails embeds the same renderer at `/preview`, not the authenticated terminal.
 Set `MASTER_WEB_EMBED_ORIGINS` to a comma-separated list of explicitly approved
-HTTPS origins (for example `https://brgen.no,https://amberapp.no`); the default
+HTTPS origins (for example `https://brgen.no,https://amber.nu`); the default
 allows no framing. The preview cannot connect to the API or access devices.
 Open MASTER in its own tab for operator access. Configure the origin list and
 verify the preview on staging before switching any Rails iframe URLs in production.
