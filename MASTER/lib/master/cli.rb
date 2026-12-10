@@ -725,7 +725,16 @@ module Master
       routes = @public_compute&.routes.to_a.map { |route| "#{route.label}, public text" }
       routes << "public text; discovery on first request" if routes.empty? && @discovery_pending
       routes << "local model, prepared on first private request" if @deferred_local
-      return [%("model route" at master0 not configured)] if routes.empty?
+      if routes.empty?
+        # The line that says the model route is absent must also say how a
+        # route is obtained: a fresh machine is otherwise told only that the
+        # task was refused, with the remedy living in a help page the boot
+        # never showed.
+        return [
+          %("model route" at master0 not configured),
+          "set MASTER_MODEL=provider:model, or MASTER_AUTO_INSTALL_MODELS=1 to prepare a local lead",
+        ]
+      end
 
       routes.each_with_index.map { |route, index| "route#{index} at master0: #{route}" }
     end
