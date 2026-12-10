@@ -1,11 +1,20 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
-# Read-only: owned city apexes from apps.yml (no Rails boot).
+
+# Read-only domain inventory; no Rails boot or network requests.
 require "yaml"
+
 root = File.expand_path("../..", __dir__)
 apps = YAML.safe_load_file(File.join(root, "RAILS/apps.yml"))
-domains = apps.fetch("owned_domain_facts").keys
-live = apps.dig("apps", "brgen", "brand") || {}
-puts "cities0: #{domains.size} owned_domains"
-domains.each { |d| puts "  #{d}" }
-puts "brand: #{live["promise"]}" if live["promise"]
+owned = apps.fetch("owned_domain_facts").keys.sort
+catalogue = YAML.safe_load_file(File.join(root, "RAILS/brgen/config/cities.yml"))
+cities = catalogue.map { |record| record.fetch("domain") }
+dormant = (cities - owned).sort
+former = apps.fetch("dormant_domain_history").fetch("former_non_city_domains").sort
+
+puts "domains0: #{owned.size} active registrations"
+owned.each { |domain| puts "active0: #{domain}" }
+puts "cities0: #{cities.size} catalogue entries; #{(cities & owned).size} active, #{dormant.size} dormant"
+dormant.each { |domain| puts "dormant0: #{domain}" }
+former.each { |domain| puts "former0: #{domain}" }
+puts "ownership0: dormant and former names are not confirmed registrations"
