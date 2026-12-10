@@ -7,6 +7,7 @@ require "digest"
 require "json"
 require "fileutils"
 require "shellwords"
+require "ripper"
 require "tempfile"
 require "tmpdir"
 require "stringio"
@@ -671,6 +672,15 @@ module Master
       before = original && sha(original)
       if @expected_digests && @expected_digests.fetch(target) != before
         raise Denied, "foreign source change: #{target}"
+      end
+
+      # Refuse a newly introduced syntax blocker before replacing valid source.
+      # An already broken file can still be repaired incrementally.
+      if @journal&.lease && @write_scope && (path.end_with?(".rb") || %w[Gemfile Rakefile].include?(File.basename(path))) &&
+         (original.nil? || Ripper.sexp(original)) && !Ripper.sexp(content)
+        @ledger.record(tool: "blocker_recovery", target: target, ok: true, before: before,
+                       output: "rejected invalid Ruby replacement before mutation; correct syntax and retry")
+        raise Denied, "Ruby syntax would regress; original preserved; correct syntax and retry"
       end
 
       mode = File.exist?(path) ? File.stat(path).mode & 0o777 : 0o666 & ~File.umask
