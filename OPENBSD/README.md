@@ -76,8 +76,11 @@ requires matching, reachable authoritative nameservers and consistent SOA
 serials for .no. DNSSEC is voluntary under registry policy; pub6 separately
 requires authenticated DNSSEC before public fleet admission. The operator
 reports registry delegation, replica agreement, DNSSEC and ingress separately.
-Direct registry NS checks are partial verification, not proof of full Norid
-compliance. Use [Norid DNSCheck](https://dnscheck.norid.no/) for external
+Direct registry referrals are checked for all fourteen active domains,
+using two IANA-listed parent endpoints per suffix. The registered glue for
+ns.brgen.no and both authoritative copies must match 46.23.89.226 without
+an unexpected AAAA record. The shared nameserver is a fleet dependency.
+These checks are partial verification, not proof of full Norid compliance. Use [Norid DNSCheck](https://dnscheck.norid.no/) for external
 validation. All active zone SOA contacts use hostmaster@brgen.no, which
 maps to the existing mail account. Null-MX domains must not name an
 unreachable local mailbox. Manual redeploy may apply only an exact SOA
