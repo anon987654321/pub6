@@ -29,17 +29,14 @@ class LinkEmbedRenderTest < ActionDispatch::IntegrationTest
       resolved = Shared::LinkEmbed.resolve(Shared::LinkEmbed.find(link), fetch: ->(_uri) { answer })
       post = Post.create!(user: author, title: "Kveldens låt #{SecureRandom.hex(2)}", content: "Hør: #{link}",
                           link_embed: resolved.to_h)
-      # The facade's image is served first-party (shared-029): seed the cache
-      # the way the job would have, without contacting the provider.
-      if resolved.ok? && resolved.thumbnail_url && cache_thumbnail
-        Shared::LinkEmbed.cache_thumbnail!(resolved.thumbnail_url,
-                                           fetch: ->(_uri) { [ "\xFF\xD8\xFF\xE0 seeded", "image/jpeg" ] })
-      end
+      seed_thumbnail_cache(resolved) if cache_thumbnail
       post
     end
   end
 
-  def recorded(name) = JSON.parse(FIXTURES.join("#{name}.json").read)
+  def recorded(name)
+    JSON.parse(FIXTURES.join("#{name}.json").read)
+  end
 
   test "the front page shows the facade and loads no player" do
     Dir.mktmpdir do |dir|
@@ -131,5 +128,16 @@ class LinkEmbedRenderTest < ActionDispatch::IntegrationTest
         end
       end
     end
+  end
+
+  private
+
+  # The facade's image is served first-party (shared-029): seed the cache the
+  # way the job would have, without contacting the provider.
+  def seed_thumbnail_cache(resolved)
+    return unless resolved.ok? && resolved.thumbnail_url
+
+    Shared::LinkEmbed.cache_thumbnail!(resolved.thumbnail_url,
+                                       fetch: ->(_uri) { [ "\xFF\xD8\xFF\xE0 seeded", "image/jpeg" ] })
   end
 end

@@ -3,6 +3,7 @@
 <% deliver_to = local_assigns.fetch(:deliver_to, Current.city_record&.name.presence || Current.city_name) %>
 <% cart = local_assigns[:cart] %>
 <% variant = local_assigns.fetch(:variant, :default).to_sym %>
+<% nav_bar_id = "navBar" %>
 <% account_label = authenticated? ? (Current.user.username.presence || t("storefront.account")) : t("nav.sign_in") %>
 
 <% if variant == :bol %>
@@ -12,7 +13,7 @@
     <span><%= t("marketplace.utility.returns") %></span>
   </div>
 
-  <div id="navBar" class="storefront_nav__bol">
+  <div id="<%= nav_bar_id %>" class="storefront_nav__bol">
     <div class="storefront_bol_header">
       <%# The operator's animated logo (smiley, then the cart counting to 9+)
           beside the wordmark, both in the header grid's first cell; its
@@ -85,7 +86,7 @@
     </nav>
   </div>
 <% else %>
-  <div id="navBar">
+  <div id="<%= nav_bar_id %>">
     <div id="topHalf">
       <div id="sections">
         <%= yield %>

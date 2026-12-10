@@ -26,24 +26,7 @@ class Marketplace::ListingsController < Marketplace::BaseController
     @facets = Marketplace::ListingFacets.new(scope, params)
     scope = scope.where(category_id: params[:category_id]) if params[:category_id].present?
     scope = scope.where(condition: params[:condition]) if params[:condition].present?
-    # The place a saved search watches, matched the way its alerts match it.
-    scope = scope.where(location: params[:location]) if params[:location].present?
-    @search_lat = params[:lat].presence
-    @search_lng = params[:lng].presence
-    @radius_km = Marketplace::Listing.radius_from(params[:radius_km].presence || Marketplace::Listing::DEFAULT_RADIUS_KM)
-    if @search_lat.present? && @search_lng.present?
-      scope = scope.near(@search_lat, @search_lng, @radius_km)
-    end
-    # Price + sort facets (Amazon/Craigslist-style browsing, was recency only).
-    scope = scope.where("price_cents >= ?", (params[:min_price].to_f * 100).to_i) if params[:min_price].present?
-    scope = scope.where("price_cents <= ?", (params[:max_price].to_f * 100).to_i) if params[:max_price].present?
-    @sort = Marketplace::Listing::SORTS.include?(params[:sort]) ? params[:sort] : "rank"
-    if @sort == "rank"
-      @search_ranker = Marketplace::SearchRanker.new(scope, query: live_search_query, viewer: Current.user)
-      scope = @search_ranker.relation
-    else
-      scope = scope.sorted_by(@sort)
-    end
+    scope = narrowed_and_sorted_scope(scope)
     @pagy, @listings = pagy(scope)
     @listing_distances = listing_distances(@listings, lat: @search_lat, lng: @search_lng)
     @categories = Marketplace::Category.roots.includes(:children)
@@ -159,6 +142,29 @@ class Marketplace::ListingsController < Marketplace::BaseController
   private
 
   def set_listing = (@listing = find_by_slug_or_id(Marketplace::Listing.includes(:user, :store, :category, photos_attachments: :blob, video_attachment: :blob), params[:id]))
+
+  # Narrows by place, radius, price and sort. The place a saved search watches
+  # is matched the way its alerts match it; sort picks the ranker unless a fixed
+  # order was asked for.
+  def narrowed_and_sorted_scope(scope)
+    scope = scope.where(location: params[:location]) if params[:location].present?
+    @search_lat = params[:lat].presence
+    @search_lng = params[:lng].presence
+    @radius_km = Marketplace::Listing.radius_from(params[:radius_km].presence || Marketplace::Listing::DEFAULT_RADIUS_KM)
+    if @search_lat.present? && @search_lng.present?
+      scope = scope.near(@search_lat, @search_lng, @radius_km)
+    end
+    # Price + sort facets (Amazon/Craigslist-style browsing, was recency only).
+    scope = scope.where("price_cents >= ?", (params[:min_price].to_f * 100).to_i) if params[:min_price].present?
+    scope = scope.where("price_cents <= ?", (params[:max_price].to_f * 100).to_i) if params[:max_price].present?
+    @sort = Marketplace::Listing::SORTS.include?(params[:sort]) ? params[:sort] : "rank"
+    if @sort == "rank"
+      @search_ranker = Marketplace::SearchRanker.new(scope, query: live_search_query, viewer: Current.user)
+      scope = @search_ranker.relation
+    else
+      scope = scope.sorted_by(@sort)
+    end
+  end
 
   # The forms send kroner (price_kroner and the detail *_kroner fields). The øre
   # fields stay permitted for callers that already post them.

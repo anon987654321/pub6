@@ -72,19 +72,20 @@ class Takeaway::Restaurant < ApplicationRecord
   # The storefront may sort by facts the kitchen has actually supplied.
   # Unknown fees/minimums stay last; they are not zero-cost offers.
   def self.sorted(key)
-    # Qualified: live search joins other tables that also carry updated_at and id.
-    t = quoted_table_name
     case key.to_s
-    when "delivery_fee"
-      order(Arel.sql("CASE WHEN #{t}.delivery_fee_cents IS NULL THEN 1 ELSE 0 END ASC, " \
-                     "#{t}.delivery_fee_cents ASC, #{t}.rating DESC, #{t}.updated_at DESC, #{t}.id DESC"))
-    when "minimum_order"
-      order(Arel.sql("CASE WHEN #{t}.min_order_cents IS NULL THEN 1 ELSE 0 END ASC, " \
-                     "#{t}.min_order_cents ASC, #{t}.rating DESC, #{t}.updated_at DESC, #{t}.id DESC"))
-    else
-      popular
+    when "delivery_fee" then by_numeric(:delivery_fee_cents)
+    when "minimum_order" then by_numeric(:min_order_cents)
+    else popular
     end
   end
+
+  # Qualified: live search joins other tables that also carry updated_at and id.
+  def self.by_numeric(column)
+    t = quoted_table_name
+    order(Arel.sql("CASE WHEN #{t}.#{column} IS NULL THEN 1 ELSE 0 END ASC, " \
+                   "#{t}.#{column} ASC, #{t}.rating DESC, #{t}.updated_at DESC, #{t}.id DESC"))
+  end
+  private_class_method :by_numeric
 
   # What a search engine may be told about. A demo restaurant — `demo` is set by
   # the seeders, never by an owner's form — keeps its page but is not presented

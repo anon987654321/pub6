@@ -49,22 +49,8 @@ class Marketplace::CheckoutsController < Marketplace::BaseController
       raise Marketplace::Payments::NotConfigured, provider.capitalize
     end
 
-    payable = resolve_payable
-    return if performed?
-    unless payable
-      redirect_to cart_path, alert: t("flash.marketplace.cart_not_payable")
-      return
-    end
-
-    if payable.is_a?(Array) && !Marketplace::Checkout.inventory_available_for?(payable)
-      redirect_to cart_path, alert: t("marketplace.checkout_errors.stock_changed")
-      return
-    end
-
-    if payable.is_a?(Array) && payable.map(&:payment_currency).uniq.size > 1
-      redirect_to cart_path, alert: t("marketplace.checkout_errors.mixed_currency")
-      return
-    end
+    payable = validated_payable
+    return if performed? || payable.nil?
 
     # The cart lanes' provider check sits here — after empty-cart, before the
     # address check — so an unconfigured PSP still fails closed with its reason
@@ -72,9 +58,7 @@ class Marketplace::CheckoutsController < Marketplace::BaseController
     # could never start.
     raise Marketplace::Payments::NotConfigured, provider.capitalize unless provider_configured?(provider)
 
-    Marketplace::Payments::DinteroCheckout.ensure_sellers_ready!(payable) if provider == "dintero" && payable.is_a?(Array)
-    Marketplace::Payments::DinteroCheckout.ensure_sellers_ready!([ payable ]) if provider == "dintero" && !payable.is_a?(Array)
-
+    ensure_sellers_ready(provider, payable)
     payable = build_basket(payable) if payable.is_a?(Array)
     # build_basket redirects on its own when there is no delivery address —
     # without this guard that became a second redirect and a
@@ -82,16 +66,7 @@ class Marketplace::CheckoutsController < Marketplace::BaseController
     # saved an address yet.
     return if performed? || payable.nil?
 
-    url = start_payment(provider, payable)
-    return if url.nil? || performed?
-
-    unless provider_url?(provider, url)
-      Rails.logger.error("[checkout] #{provider} returned a redirect off its own hosts: #{url}")
-      redirect_to cart_path, alert: t("marketplace.checkout_errors.provider_failed", provider: provider_name(provider))
-      return
-    end
-
-    redirect_to url, allow_other_host: true
+    redirect_to_provider(provider, payable)
   rescue Marketplace::Payments::DinteroCheckout::SellerNotReady
     target = params[:listing_id].present? ? listing_path(params[:listing_id]) : cart_path
     redirect_to target, alert: t("flash.marketplace.dintero_seller_not_ready")
@@ -126,6 +101,52 @@ class Marketplace::CheckoutsController < Marketplace::BaseController
   end
 
   private
+
+  # What the request can be paid for, or nil after answering the buyer. The
+  # provider is checked again by the caller, after the cart lanes have had
+  # their say.
+  def validated_payable
+    payable = resolve_payable
+    return if performed?
+    unless payable
+      redirect_to cart_path, alert: t("flash.marketplace.cart_not_payable")
+      return
+    end
+
+    if payable.is_a?(Array) && !Marketplace::Checkout.inventory_available_for?(payable)
+      redirect_to cart_path, alert: t("marketplace.checkout_errors.stock_changed")
+      return
+    end
+
+    if payable.is_a?(Array) && payable.map(&:payment_currency).uniq.size > 1
+      redirect_to cart_path, alert: t("marketplace.checkout_errors.mixed_currency")
+      return
+    end
+
+    payable
+  end
+
+  # Dintero settles with each seller separately, so every seller in the basket
+  # has to be onboarded before a checkout can name them.
+  def ensure_sellers_ready(provider, payable)
+    return unless provider == "dintero"
+
+    Marketplace::Payments::DinteroCheckout.ensure_sellers_ready!(payable.is_a?(Array) ? payable : [ payable ])
+  end
+
+  # Hand the buyer to the provider, but only to a host the provider owns.
+  def redirect_to_provider(provider, payable)
+    url = start_payment(provider, payable)
+    return if url.nil? || performed?
+
+    unless provider_url?(provider, url)
+      Rails.logger.error("[checkout] #{provider} returned a redirect off its own hosts: #{url}")
+      redirect_to cart_path, alert: t("marketplace.checkout_errors.provider_failed", provider: provider_name(provider))
+      return
+    end
+
+    redirect_to url, allow_other_host: true
+  end
 
   # A paid basket is no longer in the cart, which then read as if the purchase
   # had vanished; the buyer goes to their orders, where it now is.

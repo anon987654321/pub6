@@ -178,36 +178,32 @@ class Takeaway::OrdersController < Takeaway::BaseController
 
     valid = true
     submitted.each do |item_id, raw_quantity|
-      if raw_quantity.is_a?(String) && raw_quantity.empty?
-        next
-      end
-
-      quantity = raw_quantity.to_s
-      unless quantity.match?(/\A[0-9]+\z/) && quantity.length <= 9
-        valid = false
-        next
-      end
-      count = quantity.to_i
-      next if count.zero?
-      if count > Takeaway::OrderItem::MAX_QUANTITY
-        valid = false
-        next
-      end
-
-      item = if item_id.to_s.match?(/\A[1-9][0-9]{0,18}\z/)
-        @restaurant.menu_items.available.find_by(id: item_id)
-      end
-      unless item
-        valid = false
-        next
-      end
-      attributes = Takeaway::OrderItem.attributes_for(item, quantity: count, option_ids: choices&.[](item_id))
-      unless attributes
-        valid = false
-        next
-      end
-      @order.order_items.build(attributes)
+      valid = false unless build_requested_item(item_id, raw_quantity, choices)
     end
     valid
+  end
+
+  # Validates one submitted line and adds it to the order. A rejected line
+  # makes the whole basket invalid rather than dropping the diner's choice.
+  def build_requested_item(item_id, raw_quantity, choices)
+    return true if raw_quantity.is_a?(String) && raw_quantity.empty?
+
+    quantity = raw_quantity.to_s
+    return false unless quantity.match?(/\A[0-9]+\z/) && quantity.length <= 9
+
+    count = quantity.to_i
+    return true if count.zero?
+    return false if count > Takeaway::OrderItem::MAX_QUANTITY
+
+    item = if item_id.to_s.match?(/\A[1-9][0-9]{0,18}\z/)
+      @restaurant.menu_items.available.find_by(id: item_id)
+    end
+    return false unless item
+
+    attributes = Takeaway::OrderItem.attributes_for(item, quantity: count, option_ids: choices&.[](item_id))
+    return false unless attributes
+
+    @order.order_items.build(attributes)
+    true
   end
 end

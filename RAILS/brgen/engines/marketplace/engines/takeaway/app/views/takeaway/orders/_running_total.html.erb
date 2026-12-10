@@ -1,7 +1,7 @@
 <%# Drawn by the server for the order as it stands, redrawn by
     takeaway-total as quantities change; one polite live region. %>
 <% missing = @restaurant.min_order_cents.to_i - chosen %>
-<div class="order-running-total" role="status" aria-live="polite">
+<div class="order_running_total" role="status" aria-live="polite">
   <%= tag.p t("takeaway.options_changed"), hidden: true, data: { takeaway_total_target: "changed" } %>
   <%= tag.p t("takeaway.subtotal", amount: Shared::MoneyDisplay.format(chosen)),
             data: { takeaway_total_target: "subtotal" } %>

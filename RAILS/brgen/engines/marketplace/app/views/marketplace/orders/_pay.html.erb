@@ -7,7 +7,7 @@
 <% vipps_ready = Marketplace::Payments::VippsCheckout.configured? %>
 <% stripe_ready = Marketplace::Payments::StripeCheckout.configured? &&
      !(Rails.env.production? && Marketplace::Payments::StripeCheckout.test_key?) %>
-<section class="order-pay" aria-labelledby="order-pay-heading">
+<section class="order_pay" aria-labelledby="order-pay-heading">
   <%= tag.h2 t("marketplace.order_pay_heading"), id: "order-pay-heading" %>
   <% if dintero_ready || vipps_ready || stripe_ready %>
     <div class="order_actions" role="group" aria-label="<%= t("marketplace.payment_methods") %>">

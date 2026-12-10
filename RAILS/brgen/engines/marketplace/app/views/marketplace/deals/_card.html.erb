@@ -14,7 +14,7 @@
             only when the current price is strictly below it. The number
             comes from ListingPriceObservation, never from a seller field —
             the persuasion_honesty contract forbids the literal. %>
-        <p class="deal_meta deal-meta--was"><%= t("marketplace.persuasion.was_price", price: was) %></p>
+        <p class="deal_meta deal_meta_was"><%= t("marketplace.persuasion.was_price", price: was) %></p>
       <% end %>
     <% end %>
     <h2 class="deal_card_title"><%= deal.headline %></h2>
@@ -31,10 +31,10 @@
       <%# True scarcity: the real available count from the listing row, for
             the narrow band where it is genuinely low. One of a kind, varied
             and sold listings answer nil and render nothing. %>
-      <p class="deal_meta deal-meta--scarcity"><%= t("marketplace.persuasion.only_n_left", n: listing.scarcity_quantity) %></p>
+      <p class="deal_meta deal_meta_scarcity"><%= t("marketplace.persuasion.only_n_left", n: listing.scarcity_quantity) %></p>
     <% end %>
     <% if deal.ends_in %>
-      <p class="deal_meta deal-meta--countdown"><%= t("marketplace.deals.ends_in", time: distance_of_time_in_words(Time.current, deal.ends_at)) %></p>
+      <p class="deal_meta deal_meta_countdown"><%= t("marketplace.deals.ends_in", time: distance_of_time_in_words(Time.current, deal.ends_at)) %></p>
     <% end %>
   </div>
 <% end %>

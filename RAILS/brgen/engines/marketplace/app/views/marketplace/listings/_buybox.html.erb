@@ -1,6 +1,6 @@
 <%# The primary offer is selected among shop listings that share an explicit product key. %>
 <% buybox_listing = @buy_box_result&.winner || @listing %>
-<section class="store_buybox marketplace-listing" aria-label="<%= t("marketplace.buy_actions") %>">
+<section class="store_buybox marketplace_listing" aria-label="<%= t("marketplace.buy_actions") %>">
   <p class="listing_price"><%= buybox_listing.price_display %></p>
   <% if buybox_listing.sold? %>
     <p class="listing_status"><%= t("marketplace.sold_notice") %></p>
@@ -22,7 +22,7 @@
   <%# A private seller is a stranger, so the box says what can be known about
       them; a shop has its own page and verification instead. %>
   <% if (trust = Marketplace::SellerTrust.for(buybox_listing)) %>
-    <ul class="seller-trust" aria-label="<%= t("marketplace.seller_trust_label") %>">
+    <ul class="seller_trust" aria-label="<%= t("marketplace.seller_trust_label") %>">
       <%= tag.li t("marketplace.seller_member_since", date: l(trust.member_since, format: "%B %Y")) %>
       <%= tag.li t("marketplace.seller_completed_sales", count: trust.completed_sales) %>
       <%= tag.li t("marketplace.seller_identity_verified") if trust.identity_verified? %>

@@ -33,81 +33,111 @@ module Playlist
         entries = Brgen::RadioBergenManifest.curated_tracks
         raise InvalidArchive, "Curated manifest is empty" if entries.empty?
 
-        prepared = entries.map do |entry|
-          filename = entry["source_file"].to_s
-          unless SAFE_AUDIO_FILENAME.match?(filename) && Pathname.new(filename).basename.to_s == filename
-            raise InvalidArchive, "Unsafe archive filename: #{filename.inspect}"
-          end
-          path = archive_root.join(filename)
-          raise InvalidArchive, "Missing or empty archive audio file: #{path}" unless path.file? && path.size.positive?
-          [ entry, path, Digest::MD5.file(path).base64digest ]
-        end
-
-        # Preflight attached sources before writing; never overwrite a changed
-        # audio file merely because the archive import is rerun.
-        prepared.each do |entry, _path, checksum|
-          existing = find_track(entry)
-          next unless existing&.audio_file&.attached?
-          next if existing.audio_file.blob.checksum == checksum
-          raise InvalidArchive, "Existing audio differs from archive for #{entry['artist']} — #{entry['title']}"
-        end
-
-        playlist = nil
-        imported_tracks = []
-        attached_count = 0
-        added_count = 0
-        opened_files = []
-
-        ActiveRecord::Base.transaction do
-          playlist = ::Playlist::Playlist.find_or_initialize_by(
-            user: owner,
-            name: Brgen::RadioBergenManifest.curated_playlist_name
-          )
-          playlist.assign_attributes(
-            description: Brgen::RadioBergenManifest.curated_description,
-            public_access: true,
-            collaborative: false
-          )
-          playlist.save!
-
-          prepared.each do |entry, path, _checksum|
-            track = find_track(entry) || ::Playlist::Track.new
-            track.assign_attributes(
-              user: owner,
-              title: entry.fetch("title"),
-              artist: entry.fetch("artist"),
-              album: Brgen::RadioBergenManifest.curated_album,
-              source_type: "upload",
-              source_url: "https://github.com/anon987654321/pub2/blob/#{SOURCE_REVISION}/#{entry.fetch('source_file')}",
-              privacy: "public"
-            )
-            track.save!
-            unless track.audio_file.attached?
-              # Active Storage analyses the io on save and uploads it after
-              # commit, so the file stays open until the transaction ends.
-              file = path.open("rb")
-              opened_files << file
-              track.audio_file.attach(io: file, filename: path.basename.to_s, content_type: "audio/mpeg")
-              track.save!
-              attached_count += 1
-            end
-            unless playlist.playlist_tracks.exists?(playlist_track_id: track.id)
-              playlist.add_track!(track, user: owner)
-              added_count += 1
-            end
-            imported_tracks << track
-          end
-        end
-
-        Result.new(playlist: playlist, tracks: imported_tracks,
-                   new_audio_attachments: attached_count, new_playlist_entries: added_count)
-      ensure
-        opened_files&.each(&:close)
+        prepared = prepare_entries(entries)
+        preflight!(prepared)
+        import_tracks(prepared)
       end
     end
+
     private
 
     attr_reader :owner, :city, :archive_root
+
+    def prepare_entries(entries)
+      entries.map do |entry|
+        filename = entry["source_file"].to_s
+        unless SAFE_AUDIO_FILENAME.match?(filename) && Pathname.new(filename).basename.to_s == filename
+          raise InvalidArchive, "Unsafe archive filename: #{filename.inspect}"
+        end
+        path = archive_root.join(filename)
+        raise InvalidArchive, "Missing or empty archive audio file: #{path}" unless path.file? && path.size.positive?
+        [ entry, path, Digest::MD5.file(path).base64digest ]
+      end
+    end
+
+    # Preflight attached sources before writing; never overwrite a changed
+    # audio file merely because the archive import is rerun.
+    def preflight!(prepared)
+      prepared.each do |entry, _path, checksum|
+        existing = find_track(entry)
+        next unless existing&.audio_file&.attached?
+        next if existing.audio_file.blob.checksum == checksum
+        raise InvalidArchive, "Existing audio differs from archive for #{entry['artist']} — #{entry['title']}"
+      end
+    end
+
+    def import_tracks(prepared)
+      playlist = nil
+      imported_tracks = []
+      attached_count = 0
+      added_count = 0
+      opened_files = []
+
+      ActiveRecord::Base.transaction do
+        playlist = upsert_playlist
+        prepared.each do |entry, path, _checksum|
+          track, attached, added = import_track(entry, path, playlist, opened_files)
+          attached_count += 1 if attached
+          added_count += 1 if added
+          imported_tracks << track
+        end
+      end
+
+      Result.new(playlist: playlist, tracks: imported_tracks,
+                 new_audio_attachments: attached_count, new_playlist_entries: added_count)
+    ensure
+      opened_files&.each(&:close)
+    end
+
+    def upsert_playlist
+      playlist = ::Playlist::Playlist.find_or_initialize_by(
+        user: owner,
+        name: Brgen::RadioBergenManifest.curated_playlist_name
+      )
+      playlist.assign_attributes(
+        description: Brgen::RadioBergenManifest.curated_description,
+        public_access: true,
+        collaborative: false
+      )
+      playlist.save!
+      playlist
+    end
+
+    def import_track(entry, path, playlist, opened_files)
+      track = find_track(entry) || ::Playlist::Track.new
+      track.assign_attributes(
+        user: owner,
+        title: entry.fetch("title"),
+        artist: entry.fetch("artist"),
+        album: Brgen::RadioBergenManifest.curated_album,
+        source_type: "upload",
+        source_url: "https://github.com/anon987654321/pub2/blob/#{SOURCE_REVISION}/#{entry.fetch('source_file')}",
+        privacy: "public"
+      )
+      track.save!
+      attached = attach_audio(track, path, opened_files)
+      added = add_to_playlist(playlist, track)
+      [track, attached, added]
+    end
+
+    def attach_audio(track, path, opened_files)
+      return false if track.audio_file.attached?
+
+      # Active Storage analyses the io on save and uploads it after
+      # commit, so the file stays open until the transaction ends.
+      file = path.open("rb")
+      opened_files << file
+      track.audio_file.attach(io: file, filename: path.basename.to_s, content_type: "audio/mpeg")
+      track.save!
+      true
+    end
+
+    def add_to_playlist(playlist, track)
+      return false if playlist.playlist_tracks.exists?(playlist_track_id: track.id)
+
+      playlist.add_track!(track, user: owner)
+      true
+    end
 
     def find_track(entry)
       ::Playlist::Track.find_by(

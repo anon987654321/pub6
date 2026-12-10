@@ -7,7 +7,7 @@
 <article aria-label="<%= t("ports.details_label") %>">
   <header aria-label="<%= t("ports.header_label") %>">
     <% unless @port.available? %>
-      <p class="ports-data-note" role="status">
+      <p class="ports_data_note" role="status">
         <%= t(
           "ports.package_unavailable",
           seen: @port.package_index_seen_at&.strftime("%Y-%m-%d") || t("ports.unknown")

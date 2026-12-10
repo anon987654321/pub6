@@ -6,7 +6,7 @@
 <%# The index set no @category, so a filtered list never said what it was
     filtered by, nor how to get back to every port. %>
 <% if @category %>
-  <header class="category-filter">
+  <header class="category_filter">
     <%= tag.h2 t("ports.filtered_by", name: @category.name) %>
     <%= tag.p @category.description if @category.description.present? %>
     <% unfiltered = ports_path(q: live_search_query.presence, sort: params[:sort].presence) %>

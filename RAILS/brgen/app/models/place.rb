@@ -59,14 +59,14 @@ class Place < ApplicationRecord
   # Bounding-box membership must not expose coordinates more precise than the
   # public pin. Use the same per-place precision before applying the bounds.
   scope :within_public_bounds, ->(bounds) {
-    relation = all
-    %i[latitude longitude].each do |axis|
-      digits = PUBLIC_COORDINATE_DIGITS.map { |precision, count| "WHEN '#{precision}' THEN #{count}" }.join(" ")
-      expression = "ROUND(places.#{axis}, CASE places.location_precision #{digits} ELSE 2 END)"
-      range = bounds.fetch(axis)
-      relation = relation.where("#{expression} BETWEEN ? AND ?", range.begin, range.end)
+    precision_case = Arel::Nodes::Case.new(table[:location_precision])
+    PUBLIC_COORDINATE_DIGITS.each { |precision, count| precision_case.when(precision).then(count) }
+    precision_case.else(2)
+
+    %i[latitude longitude].inject(all) do |relation, axis|
+      rounded = Arel::Nodes::NamedFunction.new("ROUND", [ table[axis], precision_case ])
+      relation.where(rounded.between(bounds.fetch(axis)))
     end
-    relation
   }
 
   has_many :place_check_ins, dependent: :destroy

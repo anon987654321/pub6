@@ -74,15 +74,7 @@ class FeedRankingContractTest < Minitest::Test
     rescue LoadError
       skip "sqlite3 is not available on this host"
     end
-    db = SQLite3::Database.new(":memory:")
-    db.execute("CREATE TABLE posts (id INTEGER PRIMARY KEY, score INTEGER, comments_count INTEGER,
-                created_at TEXT, removed_at TEXT)")
-    now = Time.now.utc.strftime("%Y-%m-%d %H:%M:%S")
-    db.execute("INSERT INTO posts VALUES (1, 400, 0, ?, NULL)",
-               [(Time.now.utc - 10 * 86_400).strftime("%Y-%m-%d %H:%M:%S")])
-    db.execute("INSERT INTO posts VALUES (2, 0, 0, ?, NULL)", [now])
-    db.execute("INSERT INTO posts VALUES (3, 3, 2, ?, NULL)", [(Time.now.utc - 3_600).strftime("%Y-%m-%d %H:%M:%S")])
-    db.execute("INSERT INTO posts VALUES (4, 9, 0, ?, NULL)", [now])
+    db = ranked_feed_db
 
     rows = db.execute(<<~SQL)
       SELECT id FROM posts
@@ -100,5 +92,20 @@ class FeedRankingContractTest < Minitest::Test
 
     assert_equal [4, 3, 2, 1], rows.flatten,
                  "engagement ranks inside the fresh band, a voted week-old post stays below it, removed drops out"
+  end
+
+  private
+
+  def ranked_feed_db
+    db = SQLite3::Database.new(":memory:")
+    db.execute("CREATE TABLE posts (id INTEGER PRIMARY KEY, score INTEGER, comments_count INTEGER,
+                created_at TEXT, removed_at TEXT)")
+    now = Time.now.utc.strftime("%Y-%m-%d %H:%M:%S")
+    db.execute("INSERT INTO posts VALUES (1, 400, 0, ?, NULL)",
+               [(Time.now.utc - 10 * 86_400).strftime("%Y-%m-%d %H:%M:%S")])
+    db.execute("INSERT INTO posts VALUES (2, 0, 0, ?, NULL)", [now])
+    db.execute("INSERT INTO posts VALUES (3, 3, 2, ?, NULL)", [(Time.now.utc - 3_600).strftime("%Y-%m-%d %H:%M:%S")])
+    db.execute("INSERT INTO posts VALUES (4, 9, 0, ?, NULL)", [now])
+    db
   end
 end

@@ -26,7 +26,7 @@
   <% else %>
     <% menu_sections = @menu_items.group_by { |item| item.menu_category&.name.presence || t("takeaway.other_items") } %>
     <% if menu_sections.size > 1 %>
-      <nav class="store_pills takeaway-menu-jumps" tabindex="0" aria-label="<%= t("takeaway.menu") %>" data-controller="takeaway-categories">
+      <nav class="store_pills takeaway_menu_jumps" tabindex="0" aria-label="<%= t("takeaway.menu") %>" data-controller="takeaway-categories">
         <% menu_sections.each_key.with_index do |section_name, index| %>
           <%= link_to section_name, "#menu-category-#{index}", class: "deal_cat", data: { takeaway_categories_target: "chip" } %>
         <% end %>

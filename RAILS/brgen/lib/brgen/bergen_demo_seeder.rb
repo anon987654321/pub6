@@ -114,14 +114,17 @@ module Brgen
         end
 
         seed_comments!(post, row[:comments])
+        seed_post_votes!(post, row)
+      end
+    end
 
-        voters = @users_by_username.values.shuffle
-        vote_target = row[:votes].to_i.positive? ? row[:votes].to_i : rand(2..5)
-        vote_target.times do |index|
-          voter = voters[index % voters.size]
-          post.reactions.find_or_create_by!(user: voter, kind: %w[like love].sample)
-          post.votes.find_or_create_by!(user: voter) { |vote| vote.value = 1 }
-        end
+    def seed_post_votes!(post, row)
+      voters = @users_by_username.values.shuffle
+      vote_target = row[:votes].to_i.positive? ? row[:votes].to_i : rand(2..5)
+      vote_target.times do |index|
+        voter = voters[index % voters.size]
+        post.reactions.find_or_create_by!(user: voter, kind: %w[like love].sample)
+        post.votes.find_or_create_by!(user: voter) { |vote| vote.value = 1 }
       end
     end
 
@@ -166,26 +169,32 @@ module Brgen
         # Idempotent: one Live note per body prefix in city
         next if Post.live.where(city: @city).where("content LIKE ?", "#{row[:body][0, 40]}%").exists?
 
-        user = users[i % users.size]
-        body = row[:body]
-        post = Post.new(
-          user: user,
-          city: @city,
-          content: body,
-          title: body.truncate(80),
-          created_at: row[:hours_ago].hours.ago + rand(0..20).minutes
-        )
-        post.stamp_live_location!(
-          lat: base_lat + rand(-0.02..0.02),
-          lng: base_lng + rand(-0.03..0.03)
-        )
-        post.save!
-        post.record_activity!("BergenLiveSeed") if post.respond_to?(:record_activity!)
+        post = create_live_post!(row, users[i % users.size], base_lat, base_lng)
+        seed_live_votes!(post, users)
+      end
+    end
 
-        # A few upvotes so Hot tab isn't empty
-        users.sample([ 2, users.size ].min).each do |voter|
-          post.votes.find_or_create_by!(user: voter) { |vote| vote.value = 1 }
-        end
+    def create_live_post!(row, user, base_lat, base_lng)
+      body = row[:body]
+      post = Post.new(
+        user: user,
+        city: @city,
+        content: body,
+        title: body.truncate(80),
+        created_at: row[:hours_ago].hours.ago + rand(0..20).minutes
+      )
+      post.stamp_live_location!(
+        lat: base_lat + rand(-0.02..0.02),
+        lng: base_lng + rand(-0.03..0.03)
+      )
+      post.save!
+      post.record_activity!("BergenLiveSeed") if post.respond_to?(:record_activity!)
+      post
+    end
+
+    def seed_live_votes!(post, users)
+      users.sample([ 2, users.size ].min).each do |voter|
+        post.votes.find_or_create_by!(user: voter) { |vote| vote.value = 1 }
       end
     end
 
@@ -278,70 +287,89 @@ module Brgen
       RESTAURANTS.each do |row|
         next if Takeaway::Restaurant.exists?(name: row[:name])
 
-        user = @users_by_username.fetch(row[:user])
-        restaurant = Takeaway::Restaurant.create!(
-          user: user,
-          name: row[:name],
-          cuisine_type: row[:cuisine_type],
-          address: row[:address],
-          active: true, demo: true,
-          delivery_fee_cents: row[:delivery_fee_cents],
-          min_order_cents: row[:min_order_cents],
-          latitude: row[:latitude],
-          longitude: row[:longitude],
-          rating: row[:rating]
+        restaurant = create_takeaway_restaurant!(row)
+        seed_takeaway_menu!(restaurant, row[:menu])
+      end
+    end
+
+    def create_takeaway_restaurant!(row)
+      user = @users_by_username.fetch(row[:user])
+      restaurant = Takeaway::Restaurant.create!(
+        user: user,
+        name: row[:name],
+        cuisine_type: row[:cuisine_type],
+        address: row[:address],
+        active: true, demo: true,
+        delivery_fee_cents: row[:delivery_fee_cents],
+        min_order_cents: row[:min_order_cents],
+        latitude: row[:latitude],
+        longitude: row[:longitude],
+        rating: row[:rating]
+      )
+      restaurant.update_column(:city, @city.name) if restaurant.has_attribute?(:city)
+      restaurant
+    end
+
+    def seed_takeaway_menu!(restaurant, menu)
+      Array(menu).each do |item_row|
+        menu_item = Takeaway::MenuItem.create!(
+          restaurant: restaurant,
+          name: item_row[:name],
+          description: item_row[:description],
+          price_cents: item_row[:price_cents],
+          available: true
         )
-        restaurant.update_column(:city, @city.name) if restaurant.has_attribute?(:city)
+        next unless @attach_media && item_row[:image]
 
-        Array(row[:menu]).each do |item_row|
-          menu_item = Takeaway::MenuItem.create!(
-            restaurant: restaurant,
-            name: item_row[:name],
-            description: item_row[:description],
-            price_cents: item_row[:price_cents],
-            available: true
-          )
-          next unless @attach_media && item_row[:image]
-
-          DemoMedia.attach_remote_postpro!(menu_item, :photo, seed: item_row[:image], preset: "random", width: 720, height: 540)
-        end
+        DemoMedia.attach_remote_postpro!(menu_item, :photo, seed: item_row[:image], preset: "random", width: 720, height: 540)
       end
     end
 
     def seed_tv
       TV_CHANNELS.each do |row|
         user = @users_by_username.fetch(row[:user])
-        channel = Tv::Channel.find_or_initialize_by(slug: row[:slug])
-        channel.assign_attributes(
+        channel = upsert_tv_channel!(row, user)
+        attach_tv_channel_media!(channel, row)
+        seed_tv_videos!(channel, user, row[:videos])
+      end
+    end
+
+    def upsert_tv_channel!(row, user)
+      channel = Tv::Channel.find_or_initialize_by(slug: row[:slug])
+      channel.assign_attributes(
+        user: user,
+        name: row[:name],
+        description: row[:description],
+        subscribers_count: channel.subscribers_count.to_i.positive? ? channel.subscribers_count : rand(120..2400)
+      )
+      channel.save!
+      channel
+    end
+
+    def attach_tv_channel_media!(channel, row)
+      return unless @attach_media
+
+      DemoMedia.attach_remote_postpro!(channel, :avatar, seed: row[:avatar], preset: "random", width: 480, height: 480) unless channel.avatar.attached?
+      DemoMedia.attach_remote_postpro!(channel, :banner, seed: row[:banner], preset: "random", width: 1280, height: 480) unless channel.banner.attached?
+    end
+
+    def seed_tv_videos!(channel, user, videos)
+      Array(videos).each do |video_row|
+        next if channel.videos.exists?(title: video_row[:title])
+
+        video = Tv::Video.create!(
           user: user,
-          name: row[:name],
-          description: row[:description],
-          subscribers_count: channel.subscribers_count.to_i.positive? ? channel.subscribers_count : rand(120..2400)
+          channel: channel,
+          title: video_row[:title],
+          description: "Demo fra #{@city.name}.",
+          status: "published",
+          duration_seconds: video_row[:duration_seconds],
+          views_count: video_row[:views_count],
+          published_at: rand(2..45).days.ago
         )
-        channel.save!
+        next unless @attach_media && video_row[:thumbnail]
 
-        if @attach_media
-          DemoMedia.attach_remote_postpro!(channel, :avatar, seed: row[:avatar], preset: "random", width: 480, height: 480) unless channel.avatar.attached?
-          DemoMedia.attach_remote_postpro!(channel, :banner, seed: row[:banner], preset: "random", width: 1280, height: 480) unless channel.banner.attached?
-        end
-
-        Array(row[:videos]).each do |video_row|
-          next if channel.videos.exists?(title: video_row[:title])
-
-          video = Tv::Video.create!(
-            user: user,
-            channel: channel,
-            title: video_row[:title],
-            description: "Demo fra #{@city.name}.",
-            status: "published",
-            duration_seconds: video_row[:duration_seconds],
-            views_count: video_row[:views_count],
-            published_at: rand(2..45).days.ago
-          )
-          next unless @attach_media && video_row[:thumbnail]
-
-          DemoMedia.attach_remote_postpro!(video, :thumbnail, seed: video_row[:thumbnail], preset: "random", width: 1280, height: 720)
-        end
+        DemoMedia.attach_remote_postpro!(video, :thumbnail, seed: video_row[:thumbnail], preset: "random", width: 1280, height: 720)
       end
     end
   end

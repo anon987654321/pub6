@@ -28,29 +28,7 @@ class Takeaway::Order
         end
         update!(attrs)
         refund_cancelled_payment! if status == "cancelled"
-        # `user`, `restaurant.name` and `restaurant.user` are all lazy reads, and an
-        # order loaded by id (controller, driver request, job) has none of them
-        # preloaded. Under strict loading — on in every environment, raising outside
-        # development — this raised immediately after update! had committed the new
-        # status: the order advanced, the customer was never told, and the caller saw
-        # a 500. See Shared::StrictSafeAssociations.
-        label = I18n.t("takeaway.statuses.#{status}", default: status.to_s)
-        restaurant_record = strict_safe(:restaurant)
-        courier = courier_display_name
-        body = I18n.t("takeaway.order_status_body", restaurant: restaurant_record&.name, status: label)
-        body += " #{I18n.t("takeaway.order_status_courier", courier: courier)}" if courier
-        deliver_notification(strict_safe(:user),
-          title: I18n.t("takeaway.order_status_title", status: label),
-          body: body,
-          source: self,
-          # Waiting on food is the case a push exists for.
-          kind: "order")
-        broadcast_status_change
-        record_activity!("TakeawayOrderUpdated",
-          actor: restaurant_record&.owner,
-          source_vertical: "takeaway",
-          locality: restaurant_record&.[](:city),
-          visibility: "private")
+        announce_status_change
         true
       end
     end
@@ -83,6 +61,32 @@ class Takeaway::Order
     end
 
     private
+
+    # `user`, `restaurant.name` and `restaurant.user` are all lazy reads, and an
+    # order loaded by id (controller, driver request, job) has none of them
+    # preloaded. Under strict loading — on in every environment, raising outside
+    # development — this raised immediately after update! had committed the new
+    # status: the order advanced, the customer was never told, and the caller saw
+    # a 500. See Shared::StrictSafeAssociations.
+    def announce_status_change
+      label = I18n.t("takeaway.statuses.#{status}", default: status.to_s)
+      restaurant_record = strict_safe(:restaurant)
+      courier = courier_display_name
+      body = I18n.t("takeaway.order_status_body", restaurant: restaurant_record&.name, status: label)
+      body += " #{I18n.t("takeaway.order_status_courier", courier: courier)}" if courier
+      deliver_notification(strict_safe(:user),
+        title: I18n.t("takeaway.order_status_title", status: label),
+        body: body,
+        source: self,
+        # Waiting on food is the case a push exists for.
+        kind: "order")
+      broadcast_status_change
+      record_activity!("TakeawayOrderUpdated",
+        actor: restaurant_record&.owner,
+        source_vertical: "takeaway",
+        locality: restaurant_record&.[](:city),
+        visibility: "private")
+    end
 
     def status_transition_allowed
       return unless will_save_change_to_status?
