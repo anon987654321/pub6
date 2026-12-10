@@ -112,6 +112,21 @@ class DnssecContractTest < Minitest::Test
     refute StaticDns.soa_contact_update?("oshlo.no", before.sub("@ IN MX 0 .", "@ IN MX 10 mail.oshlo.no."), after)
   end
 
+  def test_zone_source_metadata_repair_preserves_literal_records_and_primary_glue
+    before = "$ORIGIN brgen.no.\n$TTL 3600\n@ IN SOA ns.brgen.no. hostmaster.brgen.no. (\n    42 1800 900 604800 86400)\nns IN A 192.0.2.1\n@ IN MX 10 mail.brgen.no.\n@ IN TXT \"v=spf1 -all; fixture\"\n"
+    after = "; documented source\n\n" + before.gsub("\n", " \r\n")
+    assert StaticDns.soa_contact_update?("brgen.no", before, after)
+    refute StaticDns.soa_contact_update?("brgen.no", before, after.sub("192.0.2.1", "192.0.2.2"))
+    refute StaticDns.soa_contact_update?("brgen.no", before, after.sub("10 mail", "20 mail"))
+    refute StaticDns.soa_contact_update?("brgen.no", before, after.sub("spf1 -all", "spf1 ~all"))
+    refute StaticDns.soa_contact_update?("brgen.no", before, after.sub("ns IN A", " ns IN A"))
+    refute StaticDns.soa_contact_update?("brgen.no", before, after.sub("42 1800", "41 1800"))
+    assert_nil StaticDns.literal_zone_body("@ IN TXT \"multi\n; not a comment\nline\"\n")
+    assert_nil StaticDns.literal_zone_body("@ IN TXT \"escaped\\\"quote\"\n")
+    assert_nil StaticDns.literal_zone_body("$INCLUDE /tmp/other\n")
+    assert_nil StaticDns.literal_zone_body("\xff".b)
+  end
+
   def test_all_active_soa_contacts_use_existing_mail_domain
     StaticDns.zone_paths(root: ROOT).each do |path|
       assert_match(/^@ IN SOA ns\.brgen\.no\. hostmaster\.brgen\.no\. /, File.read(path), path)
