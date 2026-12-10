@@ -86,18 +86,19 @@ class Takeaway::RestaurantsController < Takeaway::BaseController
   end
 
   def destroy
-    if @restaurant.orders.exists?
-      # A closed kitchen may stop trading, but its orders are the customer's
-      # receipt and must outlive the restaurant's public listing.
-      @restaurant.update!(active: false)
+    archived = @restaurant.with_lock do
+      # Keep both listings in sync, even if the restaurant write fails.
       sync_marketplace_store!(active: false)
-      redirect_to restaurants_path, notice: t("flash.takeaway.restaurant_archived")
-    else
-      store_id = @restaurant.marketplace_store_id
-      @restaurant.destroy!
-      Marketplace::Store.where(id: store_id).update_all(active: false, updated_at: Time.current) if store_id
-      redirect_to restaurants_path
+      if @restaurant.orders.exists?
+        # Preserve the customer's receipts when a kitchen stops trading.
+        @restaurant.update!(active: false)
+        true
+      else
+        @restaurant.destroy!
+        false
+      end
     end
+    redirect_to restaurants_path, **(archived ? { notice: t("flash.takeaway.restaurant_archived") } : {})
   end
 
   private
