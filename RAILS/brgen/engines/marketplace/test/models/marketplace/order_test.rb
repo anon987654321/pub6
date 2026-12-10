@@ -197,6 +197,23 @@ class Marketplace::OrderTest < ActiveSupport::TestCase
     end
   end
 
+  test "stale offer decisions cannot overwrite payment or another decision" do
+    ActsAsTenant.with_tenant(@city) do
+      listing = Marketplace::Listing.create!(user: @seller, category: @category, title: "Offer", price_cents: 2_000, currency: "NOK", stock: 2)
+      order = Marketplace::Order.create!(buyer: @buyer, listing: listing)
+      stale = Marketplace::Order.find(order.id)
+      order.mark_paid!(reference: "evt_offer")
+      assert_raises(RuntimeError) { stale.accept! }
+      assert_equal "paid", order.reload.status
+
+      second = Marketplace::Order.create!(buyer: @buyer, listing: listing)
+      stale = Marketplace::Order.find(second.id)
+      second.accept!
+      assert_raises(RuntimeError) { stale.decline! }
+      assert_equal "accepted", second.reload.status
+    end
+  end
+
   test "accept and decline refuse a paid order" do
     ActsAsTenant.with_tenant(@city) do
       listing = Marketplace::Listing.create!(user: @seller, category: @category, title: "Paid offer", price_cents: 2_000, currency: "NOK")

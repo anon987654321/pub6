@@ -84,16 +84,20 @@ class Marketplace::Order < ApplicationRecord
   end
 
   def accept!
-    raise "order cannot be accepted" unless open_offer?
+    with_lock do
+      raise "order cannot be accepted" unless open_offer?
 
-    update!(status: "accepted")
+      update!(status: "accepted")
+    end
     deliver_notification(buyer_record, title: I18n.t("marketplace.order_notification.offer_accepted"), body: I18n.t("marketplace.order_notification.offer_accepted_body", title: listing_title), source: self, kind: "order")
   end
 
   def decline!
-    raise "order cannot be declined" unless open_offer?
+    with_lock do
+      raise "order cannot be declined" unless open_offer?
 
-    update!(status: "declined")
+      update!(status: "declined")
+    end
     deliver_notification(buyer_record, title: I18n.t("marketplace.order_notification.offer_declined"), body: I18n.t("marketplace.order_notification.offer_declined_body", title: listing_title), source: self, kind: "order")
   end
 
