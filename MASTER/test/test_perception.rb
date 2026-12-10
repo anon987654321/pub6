@@ -161,6 +161,12 @@ class TestPerception < Minitest::Test
     home = result.fetch("RAILS/brgen:home")
     assert_equal "INCONCLUSIVE", home.fetch(:status)
     assert_equal Master::Perception::VIEWPORTS, home.fetch(:views).map { |v| v.fetch(:viewport) }
+    home.fetch(:views).each do |capture|
+      council = capture.fetch(:council)
+      assert_equal "PASS", council.fetch(:status)
+      assert_equal 3, council.fetch(:models).values.uniq.size
+      assert_equal council.fetch(:first).keys, council.fetch(:final).keys
+    end
     assert_equal 2, @model.requests.size
     assert_equal [scope], view.unresolved([scope], result)
     refute @ledger.receipts.last.ok
