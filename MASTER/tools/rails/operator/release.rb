@@ -1599,7 +1599,9 @@ module Deploy
 
           # Absence of a local key is not proof that an existing domain may
           # safely be re-keyed. Require explicit negative answers, not timeouts.
-          StaticDns.first_use!(dns_domain(path), root: @root, confirm_secondary: manual_fleet? ? method(:confirm_first_transfer!) : nil)
+          StaticDns.first_use!(dns_domain(path), root: @root,
+                               confirm_secondary: manual_fleet? ? method(:confirm_first_transfer!) : nil,
+                               confirm_unsigned: manual_fleet? ? method(:confirm_unsigned_delegation!) : nil)
           todo << [path, source_hash]
         end
         assert_revision!
@@ -1654,9 +1656,24 @@ module Deploy
       raise Failure, "DNS preparation unavailable: #{error.message}"
     end
 
+    def confirm_unsigned_delegation!(domain)
+      @unsigned_review ||= {}
+      return true if @unsigned_review[domain]
+
+      File.open("/dev/tty", "r+") do |tty|
+        tty.puts "dns0: #{domain}: both resolvers and two .net registry servers return no DS; DNSSEC denial lacks AD"
+        tty.puts "Verify at Domeneshop that this domain has no registered DS records. Do not remove any existing DS."
+        tty.print "Confirm unsigned delegation? [y/N] "
+        tty.flush
+        @unsigned_review[domain] = tty.gets.to_s.strip.downcase == "y"
+      end
+    rescue SystemCallError, IOError
+      false
+    end
+
     def confirm_first_transfer!(domain, detail)
       File.open("/dev/tty", "r+") do |tty|
-        tty.puts "dns0: #{domain}: secondary has no usable SOA (#{detail}); primary is absent and parent DS absence authenticated"
+        tty.puts "dns0: #{domain}: secondary has no usable SOA (#{detail}); primary is absent and parent DS admission passed"
         tty.puts "Confirm in Domeneshop that this is a new secondary zone, with no previous DNS data or keys to recover."
         tty.print "Prepare this zone? [y/N] "
         tty.flush
@@ -1690,7 +1707,9 @@ module Deploy
       raise Failure, "DNS topology change requires a manual invocation" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
 
       @topology_snapshot = topology_snapshot
-      @topology_snapshot.each { |domain, (_, keys)| StaticDns.parent_ds_compatible!(domain, keys) }
+      @topology_snapshot.each do |domain, (_, keys)|
+        StaticDns.parent_ds_compatible!(domain, keys, confirm_unsigned: manual_fleet? ? method(:confirm_unsigned_delegation!) : nil)
+      end
       log "dns0: explicit topology activation; names absent from main will retire"
     rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
       raise Failure, "DNS topology baseline unavailable: #{error.message}"
