@@ -556,13 +556,24 @@ class TestRailsRelease < Minitest::Test
     subject = Deploy::FleetRelease.new(root: @root, target: "dns-topology", state_dir: @root, runner: host, io: StringIO.new)
     subject.define_singleton_method(:topology_snapshot) { { "bsdports.net" => [1, ["public key"]] } }
     seen = []
-    check = ->(domain, keys, confirm_unsigned:) { seen << [domain, keys, confirm_unsigned] }
+    check = ->(domain, keys, confirm_unsigned:, preserve_existing:) { seen << [domain, keys, confirm_unsigned]; assert preserve_existing.respond_to?(:call) }
     review = ->(_) { true }
     StaticDns.stub(:parent_ds_compatible!, check) do
       subject.send(:prepare_topology_update!, confirm_unsigned: review)
       subject.send(:prepare_topology_update!)
     end
     assert_equal [["bsdports.net", ["public key"], review], ["bsdports.net", ["public key"], nil]], seen
+  end
+
+  def test_topology_collects_all_parent_ds_failures
+    subject = Deploy::FleetRelease.new(root: @root, target: "dns-topology", state_dir: @root, io: StringIO.new)
+    subject.define_singleton_method(:topology_snapshot) { { "a.org" => [1, ["key"]], "b.net" => [2, ["key"]] } }
+    check = ->(domain, *, **){ raise IOError, "#{domain}: parent DS mismatch" }
+    StaticDns.stub(:parent_ds_compatible!, check) do
+      error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:prepare_topology_update!) }
+      assert_includes error.message, "a.org: parent DS mismatch"
+      assert_includes error.message, "b.net: parent DS mismatch"
+    end
   end
 
   def test_dns_signer_releases_lock_only_after_confirmed_exit
