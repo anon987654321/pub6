@@ -114,6 +114,26 @@ class TestCouncilReport < Minitest::Test
     refute_includes @io.string, "private source"
   end
 
+  def test_photographic_dialogue_preserves_observations_and_editorial_dissent
+    rounds = { models: { photographer: "local:a" },
+               first: { photographer: { decision: "KEEP", reason: "Strong gesture" } },
+               final: { photographer: { decision: "REJECT", reason: "Clipped highlights" } } }
+    @session.record(tool: "perceptual_review", target: "portrait.png", ok: false,
+      output: JSON.generate(status: "INCONCLUSIVE", model: "local:editor",
+        photographic_observation: { viewport: [1200, 800], observations: ["Direct gaze"] },
+        editorial_council: rounds))
+    @session.record(tool: "photographic_selection", target: "collection", ok: false,
+      output: JSON.generate(rounds.merge(status: "INCONCLUSIVE", editorial_status: "NO_SELECTION", shortlist: [])))
+    code, result = run_report("all", "dialogue", "--session")
+    assert_equal 0, code
+    observations, selection = result.fetch("reviews").map { |row| row.dig("judgment", "events") }
+    assert_equal ["photographic observation", "photographic first", "photographic final"], observations.map { |row| row.fetch("stage") }
+    assert_equal ["photographic first", "photographic final"], selection.map { |row| row.fetch("stage") }
+    assert_equal "Clipped highlights", selection.last.dig("content", "reason")
+    assert_equal "local:a", selection.last.fetch("model")
+    assert_equal "REJECT", observations.last.dig("content", "decision")
+  end
+
   def test_visual_record_excludes_source_replacements
     @session.record(tool: "visual_candidates", target: "face", ok: false,
       output: JSON.generate(selected_edits: { "face" => "source" }, selected: { selected: "c1" }))
