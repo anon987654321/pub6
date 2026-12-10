@@ -1282,6 +1282,29 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_status_does_not_offer_resume_while_the_checkout_lease_is_held
+    Dir.mktmpdir do |state|
+      out = StringIO.new
+      cli = Master::CLI.new(io: out, root: @dir, provider: nil, env: {}, voice: nil, state_dir: state)
+      Master::RepairJournal.new(root: @dir, base: state).run(["a.rb"]) do |journal, _|
+        journal.checkpoint("model preflight")
+        out.truncate(0)
+        out.rewind
+        cli.send(:repair_status)
+        assert_includes out.string, "last checkpoint model preflight"
+        assert_includes out.string, "checkout lease held, progress unverified"
+        refute_includes out.string, "/resume continues"
+        journal.pause("fixture paused")
+        Master::Result.new(status: "INCONCLUSIVE", reason: "fixture paused", reply: "")
+      end
+      out.truncate(0)
+      out.rewind
+      cli.send(:repair_status)
+      assert_includes out.string, "/resume continues it"
+      refute_includes out.string, "lease held"
+    end
+  end
+
   def test_boot_says_whether_an_unfinished_repair_can_resume
     Dir.mktmpdir do |state|
       Master::RepairJournal.new(root: @dir, base: state).run(["a.rb"]) do |journal, _ledger|

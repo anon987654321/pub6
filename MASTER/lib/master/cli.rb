@@ -362,18 +362,21 @@ module Master
         detail = "unfinished#{at}, last checkpoint #{phase}"
         detail += " after #{state.fetch('interrupted_phase')}" if phase == "interrupted"
       end
+      remaining = state.fetch("remaining_groups", [])
+      held = RepairJournal.lease_held?(base: state_dir)
       stale = @revision && !head.empty? && !head.start_with?(@revision)
-      if stale && (phase != "finished" || !state.fetch("remaining_groups", []).empty?)
+      if held
+        detail += "; checkout lease held, progress unverified"
+      elsif stale && (phase != "finished" || !remaining.empty?)
         review = File.join(state_dir, "repair", id)
         detail += "; /fix starts fresh on a clean descendant; /resume refuses"
       elsif phase != "finished"
-        detail += "; /resume continues it"
+        detail += held.nil? ? "; checkout lease unavailable; inspect journal" : "; /resume continues it"
       end
       @io.puts "repair0#{" at #{attach}" if attach}: #{plain_terminal(detail)}"
-      remaining = state.fetch("remaining_groups", [])
       unless remaining.empty?
         pending = "pending: #{remaining.flatten.join(', ')}"
-        pending += stale ? "; old revision, preserved" : "; /resume continues the sequence" if phase == "finished"
+        pending += stale ? "; old revision, preserved" : "; /resume continues the sequence" if phase == "finished" && !held
         @io.puts "repair0: #{plain_terminal(pending)}"
       end
       @io.puts "repair0: review #{plain_terminal(home_relative(review))}" if review
