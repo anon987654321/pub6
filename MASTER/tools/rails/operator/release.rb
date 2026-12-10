@@ -771,8 +771,14 @@ module Deploy
         verify_topology_sources! if @name == "dns-topology"
         actual = mirror_hashes(entries.keys)
         changed = entries.select { |path, entry| actual[path] != entry[:hash] }
+        contact_before = nil
+        if @name == "dns" && @soa_contact_repair && changed.keys == [@soa_contact_repair]
+          path = @soa_contact_repair
+          contact_before = soa_contact_preimage(path, actual.fetch(path), changed.fetch(path).fetch(:bytes))
+        end
         blocked = changed.reject do |path, entry|
-          mirror_transition_admitted?(path, entry, actual.fetch(path))
+          (path == @soa_contact_repair && contact_before) ||
+            mirror_transition_admitted?(path, entry, actual.fetch(path))
         end
         blocked.each { |path, entry| log "mirror0: BLOCKED #{mirror_blocker(path, entry, actual.fetch(path))}" }
         raise Failure, "OPENBSD mirror has #{blocked.size} unadmitted changes; no files installed" unless blocked.empty?
@@ -784,8 +790,7 @@ module Deploy
               path = @soa_contact_repair
               raise Failure, "unexpected SOA repair scope" unless changed.keys == [path]
 
-              previous = mirror_preimage(changed.fetch(path).fetch(:source), actual.fetch(path))
-              raise Failure, "SOA contact repair preimage differs" unless previous && StaticDns.soa_contact_update?(dns_domain(path), previous, changed.fetch(path).fetch(:bytes))
+              raise Failure, "SOA contact repair preimage differs" unless contact_before
               prepare_soa_contact_repair!(path)
             else
               prepare_dns_update!(changed.keys)
@@ -1066,8 +1071,11 @@ module Deploy
         desired = pinned_mirror_bytes(path)
         next if actual.fetch(path) == Digest::SHA256.hexdigest(desired)
 
-        previous = mirror_preimage("OPENBSD/mirror#{path}", actual.fetch(path))
-        next unless previous && StaticDns.soa_contact_update?(dns_domain(path), previous, desired)
+        previous = soa_contact_preimage(path, actual.fetch(path), desired)
+        unless previous
+          log "dns0: #{dns_domain(path)}: installed source differs beyond verified contact/serial correction; ordinary admission required"
+          next
+        end
 
         log "dns0: correcting SOA contact for #{dns_domain(path)}"
         @soa_contact_repair = path
@@ -1075,6 +1083,25 @@ module Deploy
       ensure
         @soa_contact_repair = nil
       end
+    end
+
+    # Older installations may predate the repository's retained history.
+    # Read only the public unsigned source, never private signing material.
+    # Accept it solely when the complete bytes transform to the pinned source
+    # by the exact contact/serial edit. The locked transaction rechecks the
+    # hash, safe parents and source type before any replacement.
+    def soa_contact_preimage(path, hash, desired)
+      return unless dns_source?(path) && admitted_dns_paths.include?(path) && hash.match?(/\A[0-9a-f]{64}\z/)
+
+      previous = mirror_preimage("OPENBSD/mirror#{path}", hash)
+      unless previous
+        quoted = Shellwords.escape(path)
+        previous = root_script("test ! -L #{quoted} && test -f #{quoted} && test \"$(sha256 -q #{quoted})\" = '#{hash}' && cat #{quoted}")
+      end
+      return unless Digest::SHA256.hexdigest(previous) == hash
+      return unless StaticDns.soa_contact_update?(dns_domain(path), previous, desired)
+
+      previous
     end
 
     # Only notify existing, verified primary zones with an incomplete
