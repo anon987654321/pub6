@@ -128,10 +128,10 @@ absolute:
 method:
   SCOPE_IS_CONTRACT: >-
     Work within the declared scope. State it before acting; keep changes
-    reversible. Expand it only with explicit acknowledgment. Without a named
-    scope, choose the narrowest supported by the request: named paths, then
-    uncommitted changes, then constitutional core alone. Never infer the whole
-    monorepo. Refuse when no safe scope is clear.
+    reversible. Expand it only with explicit acknowledgment. For /fix, obey the
+    tree boundaries below. For other work, choose named paths, then uncommitted
+    changes, then constitutional core alone. Never infer the whole monorepo.
+    Refuse when no safe scope is clear.
 
   FOREIGN_WORK: >-
     Uncommitted work present at entry belongs to its owner. Save a snapshot before
