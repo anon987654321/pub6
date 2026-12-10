@@ -1,6 +1,13 @@
 # frozen_string_literal: true
 
 module ApplicationHelper
+  include Shared::SeoKit
+
+  # Both web origins share one search identity; leave all other URLs unchanged.
+  def seo_canonical_url(url = request.original_url)
+    super(url.to_s.sub(%r{\Ahttps?://(?:www\.)?(?:amber\.nu|amberapp\.art)(?=[:/?#]|\z)}i, "https://amberapp.art"))
+  end
+
   # Pagy::Frontend is gone in pagy 43 and amber calls no pagy_* helper — every
   # paginated view in all three apps renders through shared/_pager, which reads
   # the Pagy object directly. Including a module for helpers nothing calls was

@@ -23,6 +23,8 @@ rails_stack:
   rails_ref: "c9e85dbe297e248dd2f217d04f84a94881ac046a"
 
 owned_domain_facts:
+  # Registered by the operator on 2026-12-10; expiry and auto-renewal not yet verified.
+  amber.nu: { expires: null, renew: null, registrar: Domeneshop }
   amberapp.art: { expires: '2027-09-25', renew: true, registrar: Domeneshop }
   amberapp.no: { expires: '2027-09-25', renew: true, registrar: Domeneshop }
   amberapp.online: { expires: '2027-09-25', renew: true, registrar: Domeneshop }
@@ -347,12 +349,13 @@ apps:
       voice: [warm, observant, non_judgmental, precise]
       visual_character: [ivory, amber, ink, soft_texture, pixel_stardust]
       experience_principles: [private_by_default, explain_why, buy_less_wear_more, delight_without_pressure, intelligence_with_honest_boundaries]
-    # amberapp.art is amber's one name. amberapp.com is not ours: it is a
-    # for-sale lander at another registrar, so read whois before calling a
-    # domain ours. The session cookie is domain: :all, which scopes it to the
-    # registrable domain, so a brgen.no sign-in never reaches amber; the
-    # MASTER-signed token at /sso/from_master is the one door between them.
+    # amberapp.com is not ours: it is a for-sale lander at another registrar.
+    # Preserve the canonical origin for existing sessions, mobile links and callbacks.
+    # The additional domain requires independent DNS and TLS admission; cookies
+    # do not cross registrable domains. The MASTER-signed token at /sso/from_master
+    # remains the door between Brgen and Amber.
     domain: amberapp.art
+    aliases: [amber.nu]
     port: 61352
     stack_now: SQLite3, Rails 8.2.0.alpha, Hotwire, Falcon, Active Storage, OpenBSD, relayd
     stack_later: PostgreSQL, pgvector, multimodal retrieval, richer PWA/offline features

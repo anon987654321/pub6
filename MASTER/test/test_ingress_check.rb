@@ -153,6 +153,24 @@ class IngressCheckTest < Minitest::Test
     assert_includes result.failures, "relayd: ai.brgen.no must route only to master"
   end
 
+  def test_amber_alias_routes_only_to_amber
+    check = Deploy::DomainAlignmentCheck.new
+    certificates = { "amber.nu" => ["www.amber.nu"] }
+    text = <<~RELAYD
+      block request
+      pass request header "Host" value "amber.nu" forward to <amber>
+      pass request header "Host" value "amber.nu:443" forward to <amber>
+      pass request header "Host" value "www.amber.nu" forward to <amber>
+      pass request header "Host" value "www.amber.nu:443" forward to <amber>
+    RELAYD
+    result = Deploy::CheckResult.new
+    check.send(:check_live_certificate_routes, result, ["amber.nu"], certificates, text)
+    assert_empty result.failures
+    check.send(:check_live_certificate_routes, result, ["amber.nu"], certificates,
+               text.sub('forward to <amber>', 'forward to <brgen>'))
+    assert_includes result.failures, "relayd: amber.nu must route only to amber"
+  end
+
   def test_the_legacy_start_block_uses_the_current_runtime_health_route
     failures = []
     @check.check_master_rc(failures)
