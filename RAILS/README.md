@@ -7,8 +7,10 @@ character where it matters.
 
 - [Brgen](brgen/README.md) is a local network for conversations, places,
   marketplace listings, dating and media across cities.
-- [Amber](amber/README.md) helps people organize their wardrobes and put outfits together.
-- [BSDPorts](bsdports/README.md) helps people find and explore BSD software packages.
+- [Amber](amber/README.md) helps people organize their wardrobes and put
+  outfits together.
+- [BSDPorts](bsdports/README.md) helps people find and explore BSD software
+  packages.
 - [MASTER](master/README.md) provides an assistant with a web face.
 
 [apps.yml](apps.yml) owns active features, ports, domains and stack versions.
@@ -94,13 +96,12 @@ fetched by id raises in test and in production, so check that before you report 
 server error. Money is stored as integer minor units.
 
 The checks are rows in `MASTER/checks/checks.yml`, run by `MASTER/checks/runner.rb`,
-which can list them. Most run in process. The source checks read text, and the
+which can list them. Most run in process. The source checks read text; the
 rendered checks drive Chrome over the DevTools Protocol with a small stdlib
-session, and measure what the browser laid out. Without Chrome the rendered checks
+session and measure what the browser laid out. Without Chrome the rendered checks
 degrade to warnings, so a green run is not by itself evidence that anything was
-measured. A check can only see what it globs. Shared views once sat outside every
-check because the page inventory read each app's views and never the engine's, and
-the inventory now names them explicitly.
+measured. A check can only see what it globs, so the page inventory reads the
+shared engine's views as well as each app's and names them explicitly.
 
 Media work goes through the restored contract in `MASTER/contracts/studio.rb`.
 It delegates to STUDIO's entrypoints using MASTER's bounded process runner.
@@ -128,11 +129,11 @@ The service resolves once and pins the socket to an approved public address.
 It keeps the original hostname for TLS verification and SNI, disables
 environment proxies, and bounds the response body and connection timeouts.
 `LinkConverter#sync!`, `S2sPostbackJob`, and the Amazon Creators API use that
-same address policy. The shared request path applies body caps, explicit
-open/read/write timeouts and a hard total deadline including DNS resolution
-(600 seconds maximum; the default is the largest socket timeout). Slow DNS
-and slow-drip responses cannot hold a request open indefinitely. The Link Converter, S2S and Amazon callers use this
-path instead of constructing their own HTTP exchange. `Shared::Scrape` applies
+same address policy and request path instead of building their own HTTP
+exchange. The shared request path applies body caps, explicit open/read/write
+timeouts and a hard total deadline including DNS resolution (600 seconds
+maximum; the default is the largest socket timeout), so slow DNS and slow-drip
+responses cannot hold a request open indefinitely. `Shared::Scrape` applies
 equivalent host-resolver pins to Chromium and blocks names it has not approved.
 Net::HTTP does not follow redirects automatically. A future redirect flow must
 re-enter this policy for each Location before connecting; it must never reuse
@@ -145,13 +146,13 @@ the actual socket.
 ## Visual identity
 
 The shared contract is `visual_identity` in `MASTER/data/tokens.yml`, which also
-holds its values. Shared hierarchy and the
-semantic signal may travel across apps; product dialects do not collapse into one
-palette. Brgen retains its local editorial identity, Amber protects garment colour
-and neutral presentation, and BSDPorts keeps its ultra-minimal white, classic-Google-style
-search surface with Arial and blue result links. MASTER's face uses the signal on ink.
-master shares Brgen's brand character by the operator's decision, recorded in `apps.yml`;
-its pages still render only the face's own stylesheet. Review generated assets and
+holds its values. Shared hierarchy and the semantic signal may travel across
+apps; product dialects do not collapse into one palette. Brgen retains its local
+editorial identity, Amber protects garment colour and neutral presentation, and
+BSDPorts keeps its ultra-minimal white, classic-Google-style search surface with
+Arial and blue result links. MASTER's face uses the signal on ink. MASTER shares
+Brgen's brand character by the operator's decision, recorded in `apps.yml`; its
+pages still render only the face's own stylesheet. Review generated assets and
 rendered screenshots, not source tokens alone.
 
 ## Monetisation and the ad visual contract
@@ -209,16 +210,30 @@ Do not run these commands on vm23.
 
 ## Public-page metadata contract
 
-The central rendered `surface_schema` check measures the existing Brgen home, marketplace, cart, dating and messenger surfaces for unique title, description, absolute canonical URL, and Open Graph title/description/URL. The corresponding positive fixtures carry complete metadata, and focused MASTER tests prove missing/duplicate/relative metadata is rejected. These contracts do not yet replace the outstanding live audit of every owned
-hostname, alias redirect, robots.txt, sitemap and JSON-LD document; that audit
-stays open until its evidence lands.
+The central rendered `surface_schema` check measures the existing Brgen home,
+marketplace, cart, dating and messenger surfaces for unique title, description,
+absolute canonical URL, and Open Graph title/description/URL. The corresponding
+positive fixtures carry complete metadata, and focused MASTER tests prove
+missing/duplicate/relative metadata is rejected. These contracts do not yet
+replace the outstanding live audit of every owned hostname, alias redirect,
+robots.txt, sitemap and JSON-LD document; that audit stays open until its
+evidence lands.
 
 ## Response security headers
 
-The RAILS contract suite also rejects literal JSON-LD `<script>` elements in view templates; views must use `SchemaHelper`/`Shared::SeoKit#json_ld_script`, whose serializer escapes HTML-significant characters before marking the JSON safe. The existing helper-level test covers a `</script>` payload. The root check runner's `security_headers_source` contract checks the shared Rails security-header initializer, relayd's edge headers, and both nonce-CSP initializers. CSP must remain app-owned: a global relayd CSP can replace the app's nonce-bearing policy and break the MASTER face. The check does not claim production enforcement; `PUB5_CSP_ENFORCE=1` remains a live operator change and must be verified against real vm23 response headers.
+The RAILS contract suite also rejects literal JSON-LD `<script>` elements in
+view templates; views must use `SchemaHelper`/`Shared::SeoKit#json_ld_script`,
+whose serializer escapes HTML-significant characters before marking the JSON
+safe. The existing helper-level test covers a `</script>` payload. The root
+check runner's `security_headers_source` contract checks the shared Rails
+security-header initializer, relayd's edge headers, and both nonce-CSP
+initializers. CSP must remain app-owned: a global relayd CSP can replace the
+app's nonce-bearing policy and break the MASTER face. The check does not claim
+production enforcement; `PUB5_CSP_ENFORCE=1` remains a live operator change and
+must be verified against real vm23 response headers.
 
 ## Optional integrations
 
-RAILS-side parks. MASTER's plugin loader does not scan this tree; these are
-documented relocations, revived by git mv back plus the listed consumer
-re-wiring. Nothing here is loaded by anything.
+RAILS-side parks. MASTER's plugin loader does not scan this tree, so nothing
+here is loaded. Reviving a park takes a git mv back and re-wiring each
+consumer that called it.
