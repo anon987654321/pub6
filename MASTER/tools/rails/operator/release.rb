@@ -31,6 +31,7 @@ module Deploy
   # took the load to 2.9. Each step below exists to stop one part of that.
   class RailsRelease
     Failure = Class.new(StandardError)
+    RevisionAdvanced = Class.new(Failure)
 
     # Host state a release never replaces: hard-linked into the new release.
     PRESERVE = %w[.bundle .ruby-version log storage vendor tmp/cache public/assets].freeze
@@ -536,14 +537,23 @@ module Deploy
       raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(@name)
 
       with_local_lease("fleet-follow.lock") do
-        sync_fleet_checkout
         scheduled = ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
-        previous = follow_attempt if scheduled
-        settled = settled_follow_attempt(previous)
-        return settled if settled
-        write_follow_attempt("INCONCLUSIVE") if scheduled
-        run_fleet_deploy(scheduled)
-        @sha
+        previous_revision = nil
+        3.times do |attempt|
+          sync_fleet_checkout
+          raise Failure, "origin/main did not advance; refusing repeated release" if @sha == previous_revision
+
+          previous = follow_attempt if scheduled
+          settled = settled_follow_attempt(previous)
+          return settled if settled
+          write_follow_attempt("INCONCLUSIVE") if scheduled
+          return @sha if run_fleet_deploy(scheduled)
+
+          raise Failure, "origin/main advanced during three consecutive attempts; retry when publication settles" if attempt == 2
+
+          previous_revision = @sha
+          log "redeploy0: origin/main advanced; restarting from a fresh clean revision (attempt #{attempt + 2}/3)"
+        end
       end
     end
 
@@ -582,7 +592,8 @@ module Deploy
         git("fetch", "--quiet", "origin", "main")
         upstream = git("rev-parse", "--verify", "refs/remotes/origin/main")
         git("merge", "--ff-only", upstream)
-        @sha = fleet_revision
+        ensure_clean_branch!
+        @sha = git("rev-parse", "--verify", "HEAD")
         raise Failure, "checkout did not advance to the fetched revision" unless @sha == upstream
       end
     end
@@ -600,11 +611,17 @@ module Deploy
     def run_fleet_deploy(scheduled)
       args = [RbConfig.ruby, File.join(@root, "MASTER/bin/master"), "deploy", @name, "--release"]
       args << "--migrate" if @migrate
-      out, ok = @follow_runner.call(*args, env: { "MASTER_DEPLOY_REVISION" => @sha }, chdir: @root)
+      token = SecureRandom.hex(24)
+      out, ok, retry_requested = @follow_runner.call(*args, env: { "MASTER_DEPLOY_REVISION" => @sha, "MASTER_DEPLOY_RETRY_TOKEN" => token }, chdir: @root)
       log out unless out.empty?
-      write_follow_attempt(ok ? "PASS" : "FAIL") if scheduled || File.exist?(follow_attempt_path)
+      status = ok ? "PASS" : retry_requested ? "INCONCLUSIVE" : "FAIL"
+      write_follow_attempt(status) if scheduled || File.exist?(follow_attempt_path)
+      return false if retry_requested && !ok
+
       operation = @name == "readiness" ? "readiness check" : "fleet release"
       raise Failure, "#{operation} did not pass at #{@sha}" unless ok
+
+      true
     end
 
     def select_fleet_apps
@@ -708,11 +725,18 @@ module Deploy
     def stream_follow(*argv, env:, chdir:)
       Open3.popen2e(env, *argv, chdir:) do |input, output, child|
         input.close
+        retry_requested = false
+        token = env["MASTER_DEPLOY_RETRY_TOKEN"]
         output.each_line do |line|
+          if token && line.chomp == "redeploy-retry0: #{token}"
+            retry_requested = true
+            next
+          end
           @io.write(line)
           @io.flush
         end
-        ["", child.value.success?]
+        ok = child.value.success?
+        token ? ["", ok, retry_requested && !ok] : ["", ok]
       end
     end
 
@@ -769,7 +793,14 @@ module Deploy
       ensure_clean_branch!
       git("fetch", "--quiet", "origin", "main")
       sha = git("rev-parse", "--verify", "HEAD")
-      raise Failure, "fleet requires clean main at fresh origin/main" unless git("rev-parse", "--verify", "origin/main") == sha
+      upstream = git("rev-parse", "--verify", "origin/main")
+      if upstream != sha
+        if !@lock_handed_off && (ENV["MASTER_DEPLOY_REVISION"] == sha || @sha == sha)
+          git("merge-base", "--is-ancestor", sha, upstream)
+          raise RevisionAdvanced, "origin/main advanced from #{sha} to #{upstream}; restart from clean main"
+        end
+        raise Failure, "fleet requires clean main at fresh origin/main"
+      end
 
       sha
     end
@@ -1889,6 +1920,8 @@ module Deploy
 
       log "tls0: preparing admitted domains despite pending fleet DNS: #{domains.join(', ')}"
       issue_certificates!(domains:)
+    rescue RevisionAdvanced
+      raise
     rescue Failure => error
       log "tls0: partial certificate preparation incomplete: #{error.message}"
       raise if @lock_handed_off
