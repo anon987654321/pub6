@@ -35,16 +35,16 @@ export PATH
 RUBY=${PUB5_RUBY:-}
 if [ -z "$RUBY" ]; then
   RUBY=/usr/local/bin/ruby
-if [ ! -x "$RUBY" ] || ! "$RUBY" -e 'exit 0' >/dev/null 2>&1; then
-  RUBY=
-  for _r in /usr/local/bin/ruby[0-9]*; do
-    [ -x "$_r" ] || continue
-    if "$_r" -e 'exit 0' >/dev/null 2>&1; then
-      RUBY=$_r
-      break
-    fi
-  done
-fi
+  if [ ! -x "$RUBY" ] || ! "$RUBY" -e 'exit 0' >/dev/null 2>&1; then
+    RUBY=
+    for _r in /usr/local/bin/ruby[0-9]*; do
+      [ -x "$_r" ] || continue
+      if "$_r" -e 'exit 0' >/dev/null 2>&1; then
+        RUBY=$_r
+        break
+      fi
+    done
+  fi
 fi
 [ -n "$RUBY" ] || { echo "installed helper: no runnable Ruby found" >&2; exit 1; }
 

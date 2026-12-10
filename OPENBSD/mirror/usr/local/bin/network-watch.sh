@@ -92,7 +92,7 @@ fi
 rx_bps=$((rx_delta * 8 / elapsed))
 tx_bps=$((tx_delta * 8 / elapsed))
 printf '%s interface=%s elapsed_s=%s rx_bytes=%s tx_bytes=%s avg_rx_bps=%s avg_tx_bps=%s\n' \
-  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$INTERFACE" \
+  "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$INTERFACE" "$elapsed" \
   "$rx_delta" "$tx_delta" "$rx_bps" "$tx_bps" >> "$LOG"
 
 if (( WARN_TX_BPS > 0 && tx_delta * 8 >= WARN_TX_BPS * elapsed )); then
