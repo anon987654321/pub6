@@ -119,9 +119,11 @@ async function authenticate(page) {
   await page.locator("#token").fill("wrong");
   await page.locator("#connect").click();
   await page.waitForFunction(() => document.querySelector("#status").textContent === "master0: Access token rejected.");
+  assert.equal(await page.locator("#token").inputValue(), "");
   await page.locator("#token").fill(token);
-  await page.locator("#connect").click();
+  await page.locator("#token").press("Enter");
   await page.waitForFunction(() => ready);
+  assert.equal(await page.locator("#token").inputValue(), "");
   await page.reload();
   await page.waitForFunction(() => ready);
   await page.locator("#command").fill("/help");
