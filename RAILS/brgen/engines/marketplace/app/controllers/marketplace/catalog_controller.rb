@@ -23,7 +23,13 @@ module Marketplace
       limit = params[:limit].to_i.clamp(1, 50)
       listings = ranker.relation.limit(limit).to_a
 
-      render json: {
+      render json: catalog_payload(listings, ranker, query)
+    end
+
+    private
+
+    def catalog_payload(listings, ranker, query)
+      {
         schema: Shared::Commerce::PROTOCOL,
         generated_at: Time.current.iso8601,
         city: city_payload,
@@ -32,8 +38,6 @@ module Marketplace
         items: listings.map { |listing| catalog_item(listing, ranker) },
       }
     end
-
-    private
 
     def filtered_catalog_scope
       scope = Marketplace::Listing.publicly_visible
@@ -58,6 +62,26 @@ module Marketplace
     end
 
     def catalog_item(listing, ranker)
+      catalog_identity(listing)
+        .merge(catalog_offer(listing))
+        .merge(catalog_delivery(listing))
+        .merge(catalog_seller(listing))
+        .merge(
+          url: listing_url(listing),
+          image_url: catalog_image_url(listing),
+          reasons: ranker.reasons(listing),
+          handoff: {
+            amber_url: amber_handoff_url(listing),
+          },
+          metadata: {
+            locality: listing.location,
+            source: "brgen",
+            protocol: Shared::Commerce::PROTOCOL,
+          }
+        )
+    end
+
+    def catalog_identity(listing)
       {
         id: Shared::Commerce.canonical_id(
           source: "brgen",
@@ -72,6 +96,11 @@ module Marketplace
           id: listing.category_id,
           name: listing.category&.name,
         },
+      }
+    end
+
+    def catalog_offer(listing)
+      {
         price: {
           cents: listing.price_cents,
           currency: listing.currency.presence || "NOK",
@@ -82,11 +111,21 @@ module Marketplace
           quantity: listing.available_quantity,
           buyable: listing.buyable?,
         },
+      }
+    end
+
+    def catalog_delivery(listing)
+      {
         delivery: {
           code: Marketplace::Listing::DELIVERY_PROMISES.key(listing.delivery_promise),
           label: listing.delivery_badge,
           fulfilment: Marketplace::Listing::FULFILMENT_METHODS.key(listing.fulfilment_method),
         },
+      }
+    end
+
+    def catalog_seller(listing)
+      {
         seller: {
           kind: listing.store_id.present? ? "shop" : "person",
           name: listing.store&.name || listing.user&.display_name,
@@ -96,17 +135,6 @@ module Marketplace
           rating: listing.rating.to_f,
           reviews: listing.reviews_count.to_i,
           ranking_score: listing.ranking_score.to_f,
-        },
-        url: listing_url(listing),
-        image_url: catalog_image_url(listing),
-        reasons: ranker.reasons(listing),
-        handoff: {
-          amber_url: amber_handoff_url(listing),
-        },
-        metadata: {
-          locality: listing.location,
-          source: "brgen",
-          protocol: Shared::Commerce::PROTOCOL,
         },
       }
     end

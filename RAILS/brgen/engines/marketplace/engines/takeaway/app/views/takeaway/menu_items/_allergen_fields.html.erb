@@ -1,7 +1,7 @@
 <%# The kitchen's allergen declaration: the fourteen boxes and a box saying it
     has checked them. Without that second box the dish stays "not stated", so
     an untouched form never claims a dish is free of everything. %>
-<fieldset class="menu-item-allergen-fields">
+<fieldset class="menu_item_allergen_fields">
   <%= tag.legend t("takeaway.allergens_legend") %>
   <%= tag.p t("takeaway.allergens_help"), class: "form_help" %>
   <%= hidden_field_tag "takeaway_menu_item[allergens][]", "", id: nil %>

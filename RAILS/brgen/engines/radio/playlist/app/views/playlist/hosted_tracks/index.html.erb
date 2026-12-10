@@ -1,4 +1,5 @@
 <% heading = @recording_creator ? t("playlist.creator_recordings", creator: @recording_creator.display_name) : t("playlist.hosted_tracks") %>
+<% hosted_tracks_id = "hosted_tracks" %>
 <% content_for :title, heading %>
 
 <div class="radio_home">
@@ -40,7 +41,7 @@
             hosted_tracks_path(request.query_parameters.except("page", "format").merge("view" => (covers ? nil : "covers"))),
             class: "radio_home_link" %>
       <%= tag.div data: { controller: ("carousel" if covers) } do %>
-        <div id="hosted_tracks" class="radio_track_list<%= " radio_track_list__covers swiper-wrapper" if covers %>"
+        <div id="<%= hosted_tracks_id %>" class="radio_track_list<%= " radio_track_list__covers swiper-wrapper" if covers %>"
              <% if covers %>
              tabindex="0" role="group" aria-label="<%= t("playlist.cover_view") %>"
              <% end %>>
@@ -52,7 +53,7 @@
       <%= render "shared/pager", pagy: @pagy %>
     </section>
   <% else %>
-    <div id="hosted_tracks">
+    <div id="<%= hosted_tracks_id %>">
       <%= render "shared/empty_state",
             title: t("empty.no_hosted_tracks"),
             body: t("empty.no_hosted_tracks_body"),
