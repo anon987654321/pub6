@@ -42,6 +42,24 @@ class TestToolGates < Minitest::Test
     assert_match(/outside current repair task/, @tools.call("verification_receipt", "id" => event.id))
   end
 
+  def test_repair_discovery_defaults_to_owner_and_restores_afterward
+    FileUtils.mkdir_p(File.join(@dir, "RAILS/brgen"))
+    FileUtils.mkdir_p(File.join(@dir, "STUDIO"))
+    File.write(File.join(@dir, "RAILS/brgen/a.rb"), "needle\n")
+    File.write(File.join(@dir, "STUDIO/b.rb"), "needle\n")
+    @tools.with_write_scope(["RAILS/brgen/a.rb"], discovery_root: "RAILS/brgen") do
+      listing = @tools.call("list", {})
+      assert_includes listing, "RAILS/brgen/a.rb"
+      refute_includes listing, "STUDIO"
+      matches = @tools.call("search", "pattern" => "needle")
+      assert_includes matches, "RAILS/brgen/a.rb"
+      refute_includes matches, "STUDIO"
+      assert_includes @tools.call("read", "path" => "STUDIO/b.rb"), "needle"
+      assert_match(/outside admitted repair scope/, @tools.call("write", "path" => "STUDIO/b.rb", "content" => "changed\n"))
+    end
+    assert_includes @tools.call("list", {}), "STUDIO/b.rb"
+  end
+
   def test_unknown_tool_is_denied
     out = @tools.call("explode", {})
     assert_match(/error: unknown tool/, out)
