@@ -89,7 +89,7 @@ if command -v vips >/dev/null 2>&1; then
   "$RUBY" -e '
     require "rubygems"
     raw = ARGV.fetch(0).to_s
-    match = raw.match(/(\\d+\\.\\d+\\.\\d+)/)
+    match = raw.match(/(\d+\.\d+\.\d+)/)
     exit 1 unless match && Gem::Version.new(match[1]) >= Gem::Version.new("8.18.2")
   ' "$(vips --version 2>/dev/null)" || \
     logger -t daily.local "libvips below 8.18.2 - update /usr/ports/graphics/libvips before image processing"
