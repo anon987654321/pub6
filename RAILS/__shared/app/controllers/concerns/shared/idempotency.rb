@@ -73,7 +73,11 @@ module Shared
       return unless key
 
       if response.status >= 500
-        Rails.cache.delete(key)
+        # Release the claim by recomputing the key from the request, not by
+        # trusting the instance variable: a recovery path that replays a
+        # failed mutation may hold no claim of its own, and the retry that
+        # follows must find the lock gone either way.
+        Rails.cache.delete(idempotency_cache_key)
         return
       end
       cached = Rails.cache.read(key)
