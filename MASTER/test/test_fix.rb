@@ -619,6 +619,37 @@ class TestFix < Minitest::Test
     assert_equal [["RAILS/unit.rb", "BIZ/missing"]], observation.fetch(:missing)
   end
 
+  def test_removal_recovery_observes_callers_outside_admitted_tree_and_path
+    product_tree_fixture
+    File.write(File.join(@dir, "MASTER/other.rb"), "require_relative 'unit'\n")
+    File.write(File.join(@dir, "RAILS/unit.rb"), "require_relative '../MASTER/unit'\n")
+    commit_all(@dir)
+    Dir.mktmpdir do |state|
+      Master::RepairJournal.new(root: @dir, base: state).run(["MASTER/unit.rb"]) do |journal, ledger|
+        path = "MASTER/unit.rb"
+        journal.admit([path], [])
+        expected = { path => Digest::SHA256.file(File.join(@dir, path)).hexdigest }
+        tools = Master::Tools.new(root: @dir, ledger: ledger, journal: journal)
+        tools.with_write_scope([path], expected_digests: expected) do
+          tools.call("read", "path" => path)
+          assert_match(/removed/, tools.call("remove", "path" => path, "reason" => "fixture redundancy"))
+        end
+        runner = Master::Fix.new(root: @dir, tools: tools, ledger: ledger, journal: journal, log: @log)
+        runner.instance_variable_set(:@expected_digests, expected)
+        runner.instance_variable_set(:@foreign_paths, Set.new)
+        measured = Master::Scan.new([path], root: @dir, removed: ledger.removed_paths).run.measure
+        assert_empty measured.fetch(:architecture).fetch(:missing_local_dependencies)
+        assert runner.send(:recover_removed_dependencies, measured)
+        assert_equal "x = 1\n", File.read(File.join(@dir, path))
+        evidence = ledger.receipts.find { |row| row.tool == "removal_dependency_review" }
+        assert_equal [["MASTER/other.rb", "MASTER/unit"], ["RAILS/unit.rb", "MASTER/unit"]],
+                     JSON.parse(evidence.output).fetch("missing")
+        assert_equal [path], ledger.written_paths
+        Master::Verdict.result("INCONCLUSIVE", "fixture restored")
+      end
+    end
+  end
+
   def test_explicit_multi_tree_sequence_owns_independent_journals
     product_tree_fixture
     Dir.mktmpdir do |state|
