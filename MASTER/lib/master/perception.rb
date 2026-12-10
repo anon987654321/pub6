@@ -40,7 +40,7 @@ module Master
         path.match?(%r{/(?:app/(?:views|assets|javascript|helpers)/|frontend/|config/(?:routes(?:\.rb\z|/)|importmap\.rb\z))})
     end
 
-    def self.from_env(root:, ledger:, env:, log: Log, council: nil, photos_only: false)
+    def self.from_env(root:, ledger:, env:, log: Log, council: nil, photos_only: false, council_io: nil)
       return nil if ProductionHost.detected?(env: env)
       return nil unless photos_only || env["MASTER_BROWSER_ISOLATED"] == "1"
 
@@ -62,7 +62,7 @@ module Master
       reviewers = council&.values
       reviewers = nil unless reviewers&.size == 3 && reviewers.map(&:label).uniq.size == 3 &&
                              (external || reviewers.all? { |reviewer| reviewer.local_repair?(env) })
-      new(root: root, ledger: ledger, browser: browser, model: model, log: log, reviewers: reviewers, engine: engine)
+      new(root: root, ledger: ledger, browser: browser, model: model, log: log, reviewers: reviewers, engine: engine, council_io: council_io)
     rescue Provider::Error => e
       log.out("view", e.message)
       nil
@@ -76,7 +76,7 @@ module Master
       obscura || env["MASTER_OBSCURA_BIN"] ? "obscura" : "chromium"
     end
 
-    def initialize(root:, ledger:, browser:, model:, log: Log, runner: ProcessRunner, reviewers: nil, engine: "chromium")
+    def initialize(root:, ledger:, browser:, model:, log: Log, runner: ProcessRunner, reviewers: nil, engine: "chromium", council_io: nil)
       @root = File.realpath(root)
       @ledger = ledger
       @browser = browser
@@ -85,6 +85,7 @@ module Master
       @log = log
       @runner = runner
       @reviewers = reviewers
+      @council_io = council_io
       @page_reviews = {}
     end
 
@@ -260,8 +261,9 @@ module Master
       status = complete ? visual_status(reviews) : "INCONCLUSIVE"
       evidence = { status: status, engine: @engine, model: @model.label, source_sha256: before, views: reviews }
       evidence[:reason] = @engine == "obscura" ? "experimental renderer: independent browser acceptance required" : "render dependencies not established" unless complete
-      @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
-                     before: before, output: JSON.generate(evidence))
+      receipt = @ledger.record(tool: "perceptual_review", target: page, ok: status == "PASS",
+                               before: before, output: JSON.generate(evidence))
+      Council.emit_receipt(@council_io, receipt, fields: %w[status engine model source_sha256 views reason])
       @log.out("view", "#{page}: #{status} (#{@model.label})")
       @page_reviews[key] = evidence if owned
       evidence
