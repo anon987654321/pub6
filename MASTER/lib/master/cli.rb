@@ -61,6 +61,7 @@ module Master
         council-tally BALLOTS.json qualify candidates: a measured cause, two KEEP and no REJECT
         probe URL SELECTOR ... [--width N] [--theme dark|light] measure elements and the rules that style them, locally
         completion zsh print native shell completion from the current command registry
+        snapshot OUTPUT.tgz [TREE] verify and export committed source off-host
         grep REGEX [PATH ...] search tracked text files in Ruby, bounded and counted
         affected test commands the working change most likely touches; not proof
         mobile [--install-widget | --remove-widget] inspect or configure the Android foreground shortcut
@@ -118,7 +119,8 @@ module Master
       "lint" => :lint, "voice" => :render_voice, "models" => :prepare_models,
       "capture" => :capture, "council-tally" => :council_tally, "probe" => :probe,
       "grep" => :repo_grep, "affected" => :affected,
-      "research" => :research, "browse" => :browse, "browsers" => :browsers, "mobile" => :mobile
+      "research" => :research, "browse" => :browse, "browsers" => :browsers, "mobile" => :mobile,
+      "snapshot" => :snapshot
     }.freeze
 
     DIRECT_COMMANDS = {
@@ -183,6 +185,11 @@ module Master
     def mobile(args)
       require_relative "mobile"
       Mobile.run(args, root: @root, env: @env, io: @io)
+    end
+
+    def snapshot(args)
+      require_relative "snapshot"
+      Snapshot.run(args, root: @root, env: @env, io: @io)
     end
 
     def research(paths)
