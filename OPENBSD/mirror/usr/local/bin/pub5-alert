@@ -21,10 +21,6 @@
 # and two monitor heartbeats. The load alert samples one process identity line
 # only when its strike threshold is reached.
 # PUB5_ALERT_PATH_PREFIX lets tests put fake system tools first.
-#
-# scan: intentional - STRICT_SHELL: this sweep reports every symptom in one pass,
-# so a probe that fails must not abort the checks after it; the parsers also treat
-# an unset or malformed reading as "no reading" instead of an error.
 PATH=${PUB5_ALERT_PATH_PREFIX:+$PUB5_ALERT_PATH_PREFIX:}/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 
 LOG=${PUB5_ALERT_LOG:-/var/log/pub5-alerts.log}
