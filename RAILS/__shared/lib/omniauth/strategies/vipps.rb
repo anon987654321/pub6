@@ -29,15 +29,17 @@ module OmniAuth
         }
       end
 
+      # A userinfo answer without a subject fails the sign-in. Returning {} here
+      # gave every failed Vipps callback the same empty uid, and so one shared
+      # account. CallbackError and OAuth2::Error both end in OmniAuth's fail!.
       def raw_info
-        @raw_info ||= access_token.get("/vipps-userinfo-api/userinfo").parsed || {}
-      rescue StandardError => e
-        begin
-          Master::Ground::Swallow.log(e, context: __FILE__)
-        rescue StandardError
-          # logging must not mask userinfo failure
+        @raw_info ||= begin
+          info = access_token.get("/vipps-userinfo-api/userinfo").parsed
+          subject = info["sub"] || info["userId"] if info.is_a?(Hash)
+          raise CallbackError.new(:invalid_userinfo, "Vipps userinfo carried no subject") if subject.to_s.empty?
+
+          info
         end
-        @raw_info = {}
       end
     end
   end
