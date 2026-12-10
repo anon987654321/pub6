@@ -55,7 +55,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
         assert_select "input[type=submit]", 1
       end
     end
-    assert_select ".encounter-cta .button", 1
+    assert_select ".encounter_cta .button", 1
     assert_not_includes response.body, 'class="master_embed_frame"'
   end
 

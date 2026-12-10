@@ -21,7 +21,7 @@
 
 <%# Chatroulette-style: pair with a stranger now. Guests play; the ask is the
     consent, and no account is needed to talk. %>
-<section class="encounter-cta" aria-label="<%= t("encounters.title") %>">
+<section class="encounter_cta" aria-label="<%= t("encounters.title") %>">
   <%= tag.h2 t("encounters.title") %>
   <p><%= t("encounters.lead") %></p>
   <%= button_to t("encounters.start"), encounters_path, method: :post, class: "button button_primary" %>
