@@ -463,6 +463,7 @@ module Master
       @journal&.bind_constitution(@constitution.snapshot_digest)
       require_current_constitution
       @detector_cache = {}
+      @captured.clear
       @context_splits = @journal ? restore_context_splits : {}
       @cosmetic_pending = false
       files, source = scope_for_run(args)
@@ -587,7 +588,8 @@ module Master
       @journal&.checkpoint("rescan", pass: pass + 1)
       current = scan(files)
       measured = current.measure
-      @captured.clear if @cosmetic_pass && measured != previous
+      # Any source revision invalidates the previous route observations.
+      @captured.clear if measured != previous
       observe_foreign(measured.fetch(:identities))
       if recover_removed_dependencies(measured)
         current = scan(files)

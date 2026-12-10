@@ -30,8 +30,15 @@ module Master
       links.each { |path| report("FAIL: symbolic link #{path}") }
       documents = paths.grep(/\.(?:html|pdf)\z/i)
       pairs = documents.group_by { |path| path.sub(/\.(?:html|pdf)\z/i, "") }
+      baseline = document_snapshot(documents)
       results = pairs.map { |name, members| verify_pair(name, members) }
-      ok = links.empty? && !pairs.empty? && results.all?
+      # A later document check must not invalidate an earlier observation.
+      final_paths = Dir.glob("**/*", base: @root).sort
+      final_documents = final_paths.grep(/\.(?:html|pdf)\z/i)
+      stable = baseline == document_snapshot(final_documents) &&
+               final_paths.none? { |path| File.symlink?(File.join(@root, path)) }
+      report("FAIL: document inventory or bytes changed during verification") unless stable
+      ok = links.empty? && !pairs.empty? && results.all? && stable
       report("#{ok ? 'PASS' : 'FAIL'}: #{pairs.size} document pairs; visual, content and financial acceptance unverified")
       ok
     rescue SystemCallError => error
@@ -302,6 +309,10 @@ module Master
     def edition_words(text)
       text.unicode_normalize(:nfkc).delete("\u00ad\u200b\u200c\u200d")
           .gsub(/(?<=\p{L})-\s*\n\s*(?=\p{L})/, "").downcase.scan(/[\p{L}\p{N}]+/)
+    end
+
+    def document_snapshot(paths)
+      paths.to_h { |path| [path, owned_file?(path) ? digest(path) : nil] }
     end
 
     def owned_file?(path)

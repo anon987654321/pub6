@@ -137,11 +137,13 @@ module Studio
         # gallery presentation without throwing away the ungraded source.
         graded_stems = paths.filter_map do |path|
           name = File.basename(path, File.extname(path))
-          name.delete_prefix("postpro_") if name.start_with?("postpro_")
+          [File.dirname(path), name.delete_prefix("postpro_")] if name.start_with?("postpro_")
         end
         paths.reject do |path|
           name = File.basename(path, File.extname(path))
-          !name.start_with?("postpro_") && graded_stems.any? { |stem| stem.start_with?("#{name}_") }
+          !name.start_with?("postpro_") && graded_stems.any? do |directory, stem|
+            directory == File.dirname(path) && (stem == name || stem.start_with?("#{name}_"))
+          end
         end.sort
       end
 
@@ -157,7 +159,8 @@ module Studio
         directory = File.dirname(still)
         candidates = scored + films
         candidates.find do |path|
-          File.dirname(path) == directory && File.basename(path, ".*").start_with?(stem)
+          candidate = File.basename(path, ".*")
+          File.dirname(path) == directory && (candidate == stem || candidate == "#{stem}_audio")
         end
       end
 
