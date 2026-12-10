@@ -528,6 +528,74 @@ class TestFix < Minitest::Test
     assert(@log.lines.any? { |l| l.include?("a.rb:3: ruby_silent_rescue") })
   end
 
+  def product_tree_fixture
+    Master::Fix::TREES.each do |tree|
+      FileUtils.mkdir_p(File.join(@dir, tree))
+      File.write(File.join(@dir, tree, "unit.rb"), "x = 1\n")
+    end
+    File.write(File.join(@dir, "MASTER/constitution.yml"), "# fixture marker\n")
+    commit_all(@dir)
+  end
+
+  def test_product_mission_scopes_are_normalized_and_ordered
+    product_tree_fixture
+    assert_equal [["MASTER"]], Master::Fix.mission_scopes(@dir, [])
+    assert_equal Master::Fix::TREES.map { |tree| [tree] }, Master::Fix.mission_scopes(@dir, ["all"])
+    assert_equal [["RAILS/unit.rb", "RAILS"], ["OPENBSD"]], Master::Fix.mission_scopes(@dir,
+      ["RAILS/../RAILS/unit.rb", "OPENBSD", "./RAILS", "OPENBSD"])
+    assert_raises(Master::Fix::ScopeError) { Master::Fix.mission_scopes(@dir, ["."]) }
+    assert_raises(Master::Fix::ScopeError) { Master::Fix.mission_scopes(@dir, ["RAILS/../../foreign"]) }
+    assert_raises(Master::Fix::ScopeError) { Master::Fix.mission_scopes(@dir, ["a.rb"]) }
+  end
+
+  def test_bare_product_fix_ignores_other_tree_changes
+    product_tree_fixture
+    File.write(File.join(@dir, "RAILS/unit.rb"), "x = 2\n")
+    fix.run
+    assert_includes @log.lines, "fix0: scope 2 files from arguments"
+    assert_equal "x = 2\n", File.read(File.join(@dir, "RAILS/unit.rb"))
+    assert_empty @ledger.writes
+  end
+
+  def test_direct_repair_refuses_mixed_tree_scope_before_model_calls
+    product_tree_fixture
+    provider = ScriptedProvider.new
+    outcome = fix(provider).run(%w[MASTER RAILS])
+    assert_equal "REFUSED", outcome.status
+    assert_empty provider.requests
+    assert_empty @ledger.writes
+  end
+
+  def test_explicit_multi_tree_sequence_owns_independent_journals
+    product_tree_fixture
+    Dir.mktmpdir do |state|
+      outcome = Master::Fix.execute(%w[RAILS OPENBSD], root: @dir, state_dir: state, env: {}, io: StringIO.new)
+      assert_equal "INCONCLUSIVE", outcome.status
+      assert_includes outcome.reason, "RAILS: INCONCLUSIVE; OPENBSD: INCONCLUSIVE"
+      missions = Dir.glob(File.join(state, "repair", "*", "mission.json")).map { |file| JSON.parse(File.read(file)) }
+      assert_equal [%w[OPENBSD], %w[RAILS]], missions.map { |mission| mission.fetch("args") }.sort
+      missions.each do |mission|
+        assert_equal "finished", mission.fetch("phase")
+        assert_equal [File.join(mission.fetch("args").first, "unit.rb")], mission.fetch("files")
+      end
+    end
+  end
+
+  def test_sequence_stops_at_interrupted_tree
+    product_tree_fixture
+    Dir.mktmpdir do |state|
+      requests = []
+      outcome = Master::Fix.execute(%w[RAILS OPENBSD], root: @dir, state_dir: state,
+        provider: offline_provider(requests), env: {}, io: StringIO.new)
+      assert_equal "INCONCLUSIVE", outcome.status
+      assert_includes outcome.reason, "not started: OPENBSD"
+      checkpoint = Master::RepairJournal.current(base: state)
+      assert_equal "interrupted", checkpoint.fetch("phase")
+      assert_equal ["RAILS"], checkpoint.fetch("args")
+      assert_equal 1, Dir.glob(File.join(state, "repair", "*", "mission.json")).size
+    end
+  end
+
   def test_clean_tree_without_core_paths_refuses_whole_repo_default
     result = fix.run
     assert_equal "REFUSED", result.status
