@@ -41,6 +41,21 @@ class TestLocalRuntime < Minitest::Test
     end
   end
 
+  def test_repair_capacity_recovery_prefers_installed_then_smaller_model
+    Master::Provider.stub(:installed_local_models, %w[qwen3.5:2b]) do
+      config = runtime(disk: 0).send(:automatic_configuration, allow_partial: true)
+      assert_equal({ "MASTER_MODEL" => "ollama:qwen3.5:2b" }, config)
+    end
+    Master::Provider.stub(:installed_local_models, []) do
+      config = runtime(disk: 4 * GIB).send(:automatic_configuration, allow_partial: true)
+      assert_equal({ "MASTER_MODEL" => "ollama:qwen3-vl:2b" }, config)
+      config = runtime(disk: 3.5 * GIB).send(:automatic_configuration, allow_partial: true)
+      assert_equal({ "MASTER_MODEL" => "ollama:qwen3.5:0.8b" }, config)
+      assert_raises(ArgumentError) { runtime(disk: GIB).send(:automatic_configuration, allow_partial: true) }
+      assert_raises(ArgumentError) { runtime(disk: nil).send(:automatic_configuration, allow_partial: true) }
+    end
+  end
+
   def test_small_host_does_not_simulate_a_council
     Master::Provider.stub(:installed_local_models, []) do
       assert_equal "PASS", runtime(ram: 4 * GIB).plan.status
