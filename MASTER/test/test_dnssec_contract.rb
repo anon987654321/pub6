@@ -294,6 +294,76 @@ class DnssecContractTest < Minitest::Test
     end
   end
 
+  # Execute the real rename/restore snippets on disposable directories. Only
+  # OpenBSD stat and rcctl are shimmed; mv and directory identity are real.
+  def cutover_fixture(scenario)
+    Dir.mktmpdir("cutover-fixture-") do |root|
+      home = File.join(root, "amber")
+      stage = File.join(root, "transaction")
+      FileUtils.mkdir_p([stage, "#{home}/app", "#{home}/__shared", "#{home}/release.new/app", "#{home}/release.new/__shared"])
+      File.write("#{home}/app/REVISION", "a" * 40)
+      File.write("#{home}/release.new/app/REVISION", "b" * 40)
+      File.write("#{home}/__shared/marker", "old")
+      File.write("#{home}/release.new/__shared/marker", "new")
+      release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
+      release.instance_variable_set(:@sha, "b" * 40)
+      plan = { name: "amber", previous: "a" * 40, services: %w[amber amber_jobs], domain: "amber.nu" }
+      preflight, activation, restore = release.send(:cutover_steps, "/var/tmp/pub6-mirror.fixture", [plan]).map do |script|
+        script.gsub("/home/amber", home).gsub("/var/tmp/pub6-mirror.fixture", stage).gsub("/usr/sbin/rcctl", "rcctl")
+      end
+      [preflight, activation, restore].each do |script|
+        refute_includes script, "/home/amber"
+        refute_includes script, "/var/tmp/pub6-mirror.fixture"
+      end
+      shims = <<~SH
+        dir_id() {
+          test -d "$1" && test ! -L "$1" || return 1
+          #{Shellwords.escape(RbConfig.ruby)} -e 'puts File.stat(ARGV.fetch(0)).ino' "$1"
+        }
+        rcctl() { :; }
+      SH
+      if scenario == :partial
+        activation = activation.sub(/^mv '[^']+\/release\.new\/app' '[^']+\/app'$/, "exit 7")
+      end
+      after = case scenario
+              when :commit then ":"
+              when :foreign
+                "mv '#{home}/app' '#{home}/foreign-saved'; mkdir '#{home}/app'; printf foreign > '#{home}/app/REVISION'; exit 7"
+              else "exit 7"
+              end
+      script = <<~SH
+        #{shims}
+        finish() {
+          result=$?
+          trap - 0
+          if [ "$result" -ne 0 ]; then
+            failed=0
+            #{restore}
+            test "$failed" -eq 0 || exit 99
+          fi
+          exit "$result"
+        }
+        trap finish 0
+        #{preflight}
+        #{activation}
+        #{after}
+      SH
+      output, status = Open3.capture2e("/bin/sh", "-e", "-c", script)
+      [status.exitstatus, File.read("#{home}/app/REVISION"), File.read("#{home}/__shared/marker"),
+       File.exist?("#{home}/app.pub6-fixture.old"), output]
+    end
+  end
+
+  def test_cutover_real_renames_and_compensates_partial_swap
+    assert_equal [0, "b" * 40, "new", true], cutover_fixture(:commit).first(4)
+    assert_equal [7, "a" * 40, "old", false], cutover_fixture(:rollback).first(4)
+    assert_equal [7, "a" * 40, "old", false], cutover_fixture(:partial).first(4)
+  end
+
+  def test_cutover_foreign_directory_is_not_overwritten
+    assert_equal [99, "foreign", "old", true], cutover_fixture(:foreign).first(4)
+  end
+
   def test_redeployment_health_covers_city_apex_and_vertical
     release = Deploy::FleetRelease.new(root: ROOT, target: "openbsd", state_dir: "/tmp", io: StringIO.new)
     hosts = release.send(:web_hostnames)

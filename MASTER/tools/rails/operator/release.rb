@@ -894,6 +894,8 @@ module Deploy
 
       token = stage.split(".").last
       preflight, activate, restore = [], [], []
+      raise Failure, "duplicate cutover backend" unless plans.map { |plan| plan.fetch(:name) }.uniq.size == plans.size
+
       plans.each do |plan|
         name, before, services = plan.values_at(:name, :previous, :services)
         unless name.match?(/\A[a-z][a-z0-9_]*\z/) && before.match?(/\A[0-9a-f]{40,64}\z/) &&
@@ -956,6 +958,9 @@ module Deploy
         name, domain = plan.values_at(:name, :domain)
         raise Failure, "#{name}: cutover revision mismatch" unless remote("cat /home/#{name}/app/REVISION").strip == @sha
 
+        @cutover_routes.fetch(name).each do |host|
+          raise Failure, "#{host}: cutover tenant home failed" unless cutover_get(host, "/").code == "200"
+        end
         response = cutover_get(domain, "/")
         stylesheet = response.body.to_s[%r{href="(/assets/application-[^"]+\.css)"}, 1]
         unless response.code == "200" && stylesheet && cutover_get(domain, stylesheet).code == "200"
@@ -1611,7 +1616,9 @@ module Deploy
             #{rollback}
             if [ "$failed" -eq 0 ]; then
               #{app_restore || ":"}
-              #{restore_services.empty? ? ":" : restore_services}
+              if [ "$failed" -eq 0 ]; then
+                #{restore_services.empty? ? ":" : restore_services}
+              fi
             fi
             if [ "$failed" -ne 0 ]; then
               touch #{stage}/rollback-incomplete
