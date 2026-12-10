@@ -57,6 +57,31 @@ class TestBizVerify < Minitest::Test
     assert_includes @io.string, "order, numbers and visual parity unverified"
   end
 
+  def test_edition_comparison_requires_shared_words_and_stable_source
+    begin
+      require "nokogiri"
+    rescue LoadError
+      skip "edition comparison requires Nokogiri"
+    end
+    pair
+    @runner.define_singleton_method(:capture) do |argv, **|
+      argv.include?("pdftotext") ? ["Unrelated", 0] : ["Pages: 1\nEncrypted: no\n", 0]
+    end
+    refute Master::BizVerify.new(root: @root, io: @io, runner: @runner, compare: true).run
+    assert_includes @io.string, "no shared lexical evidence"
+    pdf = File.join(@root, "plan.pdf")
+    @runner.define_singleton_method(:capture) do |argv, **|
+      if argv.include?("pdftotext")
+        File.write(pdf, "changed during extraction")
+        ["Plan", 0]
+      else
+        ["Pages: 1\nEncrypted: no\n", 0]
+      end
+    end
+    refute Master::BizVerify.new(root: @root, io: @io, runner: @runner, compare: true).run
+    assert_includes @io.string, "changed during edition comparison"
+  end
+
   def test_prose_hierarchy_and_markers_are_checked_without_skipping_pdf
     pair
     path = File.join(@root, "plan.html")
