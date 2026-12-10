@@ -1099,12 +1099,22 @@ module Deploy
           begin
             output = root_script("nsd-control notify #{Shellwords.escape(domain)}")
             log "dns0: #{domain}: secondary notified: #{output.strip}"
+            report_secondary_status!(domain)
           rescue Failure => error
             log "dns0: #{domain}: notification failed: #{error.message}"
           end
         end
       end
       wait_for_secondary!(pending)
+    end
+
+    # Native status is observational, not proof of a successful transfer.
+    # Do not reset NSD counters or read unbounded production logs.
+    def report_secondary_status!(domain)
+      output = root_script("nsd-control zonestatus #{Shellwords.escape(domain)}")
+      output.each_line { |line| log "nsd0: #{domain}: #{line.strip}" unless line.strip.empty? }
+    rescue Failure => error
+      log "nsd0: #{domain}: status unavailable: #{error.message}"
     end
 
     # Wait for transfers of newly activated and unsigned retained zones,
@@ -1129,7 +1139,10 @@ module Deploy
         # The public audit will give the precise remaining evidence and DS
         # instructions for any other ready zones; do not extend this wait.
         if @clock.call >= deadline
-          pending.each { |domain| log "dns0: #{domain}: secondary still pending; check Domeneshop Slave-DNS transfer source and status" }
+          pending.each do |domain|
+            report_secondary_status!(domain)
+            log "dns0: #{domain}: secondary still pending; check Domeneshop Slave-DNS transfer source and status"
+          end
           return
         end
 
@@ -1194,9 +1207,9 @@ module Deploy
         next unless findings.any? { |finding| (finding.start_with?("#{domain} ") || finding.start_with?("#{domain}:")) && finding.include?("DS") }
 
         begin
-          StaticDns.ds_records(root: @root, domains: [domain]).each { |record| log "registrar0: #{record}" }
+          StaticDns.initial_ds_candidates(domain, root: @root).each { |record| log "registrar0: initial DS candidate: #{record}" }
         rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
-          log "registrar0: #{domain}: #{error.message}; wait for matching authorities"
+          log "registrar0: #{domain}: #{error.message}; no DS change recommended"
         end
       end
       raise Failure, "public DNS admission incomplete; review registrar records above and rerun redeploy"
