@@ -508,6 +508,7 @@ class TestRailsRelease < Minitest::Test
       path = { "acme" => acme, "dns-topology" => nsd, "httpd" => httpd }.fetch(@name)
       actual[path] = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
     end
+    subject.define_singleton_method(:wait_for_secondary!) { |domains| calls << [:secondary, domains] }
     subject.define_singleton_method(:verify_public_domains!) { calls << :public_dns }
     cert = ""
     subject.define_singleton_method(:certificate_chain) { |_| cert }
@@ -515,7 +516,7 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:assert_revision!) {}
     StaticDns.stub(:certificates, { "new.no" => [] }) do
       subject.send(:prepare_fleet_domains!)
-      assert_equal [:filesystem, [:confirm, ["retired.no"]], :sign, "acme", "dns-topology", :public_dns, "httpd", :certificates], calls
+      assert_equal [:filesystem, [:confirm, ["retired.no"]], :sign, "acme", "dns-topology", [:secondary, ["new.no"]], :public_dns, "httpd", :certificates], calls
       calls.clear
       subject.send(:prepare_fleet_domains!)
       assert_equal [:public_dns, :certificates], calls
@@ -554,6 +555,28 @@ class TestRailsRelease < Minitest::Test
     assert_includes scripts.first, 'stat -f %g "$dir"'
     assert_includes scripts.first, 'stat -f %Lp "$dir"'
     refute_match(/\\b(?:chmod|chown|rm|mv)\\b/, scripts.first)
+  end
+
+  def test_secondary_wait_retries_only_pending_domains_and_stops_at_deadline
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
+    now = Time.utc(2026, 12, 10)
+    subject.instance_variable_set(:@clock, -> { now })
+    subject.instance_variable_set(:@sleep, ->(seconds) { now += seconds })
+    calls = []
+    probe = lambda do |root:, domains:|
+      calls.concat(domains)
+      raise IOError, "secondary pending" if domains == ["late.no"]
+
+      ["ready.no. IN DS 1 13 2 ab"]
+    end
+    StaticDns.stub(:ds_records, probe) do
+      subject.send(:wait_for_secondary!, %w[ready.no late.no])
+    end
+    assert_equal 1, calls.count("ready.no")
+    assert_equal 25, calls.count("late.no")
+    assert_includes out.string, "ready.no: authoritative replicas agree"
+    assert_includes out.string, "late.no: awaiting secondary"
   end
 
   def test_manual_redeploy_stops_before_certificates_when_registrar_is_pending
