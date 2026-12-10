@@ -83,6 +83,13 @@ chat-completion body. The relay is not local inference; whoever answers it
 sees the repository content. Receipts record the relay label. The public web
 face, Rails ingress, local benchmarks and local vision refuse relays. Use a
 new directory for each session. Write replies atomically.
+An attended host agent (for example GLM or OpenHands) is the lead: choose
+relay:glm or relay:openhands and have that session answer the relay requests
+using its existing model. Do not ask the operator for another API key or
+silently replace the host with local inference. Local preparation must not
+override an explicit lead. The host must actually have terminal access and
+serve the relay; MASTER cannot infer a browser account or use its subscription
+from a subprocess. Without an available bridge, report INCONCLUSIVE.
 Never repair or provision on vm23 or with MASTER_PRODUCTION=1.
 
 From the repository root:
