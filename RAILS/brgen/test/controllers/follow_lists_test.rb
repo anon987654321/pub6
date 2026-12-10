@@ -35,16 +35,16 @@ class FollowListsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", text: I18n.t("follow_lists.followers_title", name: @kari.display_name)
-    assert_select ".people-list a[href=?]", user_path(@ola)
-    assert_select ".people-list a[href=?]", user_path(@per)
-    assert_select ".people-list li", 2
+    assert_select ".member_list a[href=?]", user_path(@ola)
+    assert_select ".member_list a[href=?]", user_path(@per)
+    assert_select ".member_list li", 2
   end
 
   test "the following list names whom the person follows" do
     get user_following_path(@kari)
 
-    assert_select ".people-list a[href=?]", user_path(@ola)
-    assert_select ".people-list li", 1
+    assert_select ".member_list a[href=?]", user_path(@ola)
+    assert_select ".member_list li", 1
   end
 
   test "a departing follower is not listed" do
@@ -52,7 +52,7 @@ class FollowListsTest < ActionDispatch::IntegrationTest
 
     get user_followers_path(@kari)
 
-    assert_select ".people-list a[href=?]", user_path(@per), count: 0
+    assert_select ".member_list a[href=?]", user_path(@per), count: 0
   end
 
   test "a reader blocked by a follower does not see that follower" do
@@ -61,7 +61,7 @@ class FollowListsTest < ActionDispatch::IntegrationTest
 
     get user_followers_path(@kari)
 
-    assert_select ".people-list a[href=?]", user_path(@per), count: 0
+    assert_select ".member_list a[href=?]", user_path(@per), count: 0
   end
 
   test "an empty list says so" do

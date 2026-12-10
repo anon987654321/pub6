@@ -9,7 +9,7 @@
 </header>
 
 <% if @people.any? %>
-  <ul class="people-list" role="list">
+  <ul class="member_list" role="list">
     <%= render partial: "follow_lists/person", collection: @people %>
   </ul>
   <%= render "shared/pager", pagy: @pagy %>
