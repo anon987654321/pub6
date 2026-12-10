@@ -435,6 +435,30 @@ class TestRailsRelease < Minitest::Test
     assert_equal [RbConfig.ruby, File.join(@root, "MASTER/bin/master"), "deploy", "all", "--release"], fake.calls.last
   end
 
+  def test_follow_streams_child_output_before_exit_and_preserves_failure
+    out = StringIO.new
+    signal = File.join(@root, "received")
+    out.define_singleton_method(:write) do |line|
+      File.write(signal, "yes") if line == "first\n"
+      super(line)
+    end
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
+    script = <<~RUBY
+      $stdout.sync = true
+      puts "first"
+      200.times do
+        break if File.exist?(ARGV.fetch(0))
+        sleep 0.01
+      end
+      abort "output was buffered" unless File.exist?(ARGV.fetch(0))
+      warn "second"
+      exit 7
+    RUBY
+    result = subject.send(:stream_follow, RbConfig.ruby, "-e", script, signal, env: {}, chdir: @root)
+    assert_equal ["", false], result
+    assert_equal "first\nsecond\n", out.string
+  end
+
   def test_scheduled_follow_does_not_repeat_a_failed_revision
     sha = "a" * 40
     fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify/ => [sha, true],
