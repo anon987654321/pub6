@@ -72,6 +72,40 @@ class DnssecContractTest < Minitest::Test
     refute StaticDns.ds_matches?("amber.nu", ds.sub(" 13 2 ", " 13 1 "), [key])
   end
 
+  def test_norid_delegation_is_independent_of_dnssec_and_limited_to_no
+    calls = []
+    query = lambda do |server, domain|
+      calls << [server, domain]
+      domain == "oshlo.no" ? %w[ns1.hyp.net ns2.hyp.net] : %w[ns.brgen.no ns.hyp.net]
+    end
+    findings = StaticDns.norid_delegation_errors(root: ROOT, domains: %w[brgen.no oshlo.no amber.nu], query: query)
+    assert_equal 4, calls.size
+    assert_equal %w[194.146.106.6 128.39.8.40], calls.map(&:first).uniq
+    assert_equal 2, findings.size
+    assert findings.all? { |line| line.start_with?("oshlo.no:") && line.include?("ns1.hyp.net") }
+    assert_empty StaticDns.norid_delegation_errors(root: ROOT, domains: ["brgen.no"], query: query)
+    assert_equal 2, StaticDns.norid_delegation_errors(root: ROOT, domains: ["brgen.no"], query: ->(*) { raise IOError, "timeout" }).size
+  end
+
+  def test_unsigned_replicas_are_not_reported_as_replication_failures
+    key = "257 3 13 #{Base64.strict_encode64("fixture")}"
+    query = lambda do |server, domain, type|
+      case type
+      when "SOA" then ["ns.brgen.no. hostmaster.brgen.no. 42 3600 600 86400 3600"]
+      when "DNSKEY" then [key]
+      when "NS" then %w[ns.brgen.no. ns.hyp.net.]
+      end
+    end
+    unsigned = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    report = StaticDns.authority_findings(root: ROOT, domains: ["brgen.no"], query: query, recursive: unsigned)
+    assert_empty report.fetch(:replication)
+    assert_equal 2, report.fetch(:dnssec).size
+    unavailable = ->(*) { raise IOError, "timeout" }
+    report = StaticDns.authority_findings(root: ROOT, domains: ["brgen.no"], query: query, recursive: unavailable)
+    assert_empty report.fetch(:replication)
+    assert_equal 2, report.fetch(:dnssec).size
+  end
+
   def test_authoritative_disagreement_cannot_pass
     key = "257 3 13 #{Base64.strict_encode64("fixture")}"
     query = lambda do |server, domain, type|
