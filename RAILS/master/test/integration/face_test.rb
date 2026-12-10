@@ -47,7 +47,17 @@ class FaceTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "font/woff2", response.media_type
     assert_equal File.binread(Master::Web::FONT), response.body.b
-    assert_equal "*", response.headers.fetch("access-control-allow-origin")
+    assert_nil response.headers["access-control-allow-origin"]
+    ["https://ai.brgen.no", "null", "https://other.example"].each do |origin|
+      get "/fonts/#{Master::Web::FONT_NAME}", headers: { "Origin" => origin }
+      assert_response :success
+      assert_includes response.headers.fetch("vary").split(/,\s*/), "Origin"
+      if origin == "https://other.example"
+        assert_nil response.headers["access-control-allow-origin"]
+      else
+        assert_equal origin, response.headers.fetch("access-control-allow-origin")
+      end
+    end
   end
 
   test "embedded preview cannot use operator or device capabilities" do
