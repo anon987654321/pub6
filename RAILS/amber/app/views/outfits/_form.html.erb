@@ -14,7 +14,8 @@
     <%= f.select :season, amber_season_options, include_blank: t("outfits.select_blank") %>
   </div>
   <div class="field"><%= f.label :occasion %><%= f.text_field :occasion %></div>
-  <section class="nested-form" data-controller="nested-form">
+  <%# The controller defaults to .nested-form-wrapper; the wrappers are .nested_form_wrapper. %>
+  <section data-controller="nested-form" data-nested-form-wrapper-selector-value=".nested_form_wrapper">
     <%= tag.h3 t("outfits.items_heading") %>
     <% item_options = outfit_item_options %>
     <template data-nested-form-target="template">

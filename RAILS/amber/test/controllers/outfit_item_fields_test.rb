@@ -29,4 +29,18 @@ class OutfitItemFieldsTest < ActionDispatch::IntegrationTest
     assert_select "select option[value='']", text: I18n.t("outfits.select_item", locale: :nb)
     assert_equal 1, lookups
   end
+
+  # The vendored nested-form controller finds a row by its wrapper selector;
+  # after the class rename to nested_form_wrapper its default no longer
+  # matched, so Remove threw on a null wrapper.
+  test "remove finds each row through the declared wrapper selector" do
+    get edit_outfit_path(@outfit)
+
+    assert_response :success
+    form = css_select("[data-controller~=nested-form]").first
+    selector = form["data-nested-form-wrapper-selector-value"]
+    assert_equal ".nested_form_wrapper", selector
+    # Two saved rows and the template row for new ones.
+    assert_equal 3, css_select("[data-controller~=nested-form] #{selector}").size
+  end
 end
