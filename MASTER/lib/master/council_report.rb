@@ -7,13 +7,13 @@ module Master
   # Inspect recorded engineering judgments, not hidden model reasoning.
   # Never run a reviewer, load source, disclose browser data or change a mission.
   class CouncilReport
-    TOOLS = %w[council council_patch visual_candidates visual_candidate_apply perceptual_review].freeze
+    TOOLS = %w[council council_patch visual_candidates visual_candidate_apply perceptual_review photographic_selection].freeze
     STAGE_TOOL = "council_stage"
     SECTIONS = {
       "proposals" => %w[proposals candidates],
-      "critiques" => %w[critiques votes ballots views observations],
+      "critiques" => %w[critiques votes ballots views observations first final photographic_observation editorial_council],
       "synthesis" => %w[basis synthesis parents qualified shortlist selected],
-      "evidence" => %w[stage review_run task_sha256 model models specialists distinct_models editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views]
+      "evidence" => %w[stage review_run task_sha256 model models specialists distinct_models editor engine source_sha256 screenshots status reason acceptance evidence critiques votes ballots views first final photographic_observation editorial_council sha256 editorial_status]
     }.freeze
 
     def initialize(base:, root:, session:, env:, io:)
@@ -180,6 +180,7 @@ module Master
       dialogue_votes(data, add)
       dialogue_ballots(data, add)
       dialogue_views(data, events, add)
+      dialogue_photographs(data, events, add)
       add.call("selection", nil, nil, data["selected"]) if data["selected"]
       events
     end
@@ -227,11 +228,25 @@ module Master
         council = view["council"]
         next unless council.is_a?(Hash)
 
-        %w[first final].each do |round|
-          council.fetch(round, {}).each do |role, observation|
-            events << { stage: "visual #{round}", specialist: role, model: council.fetch("models", {})[role],
-                        subject: subject, content: observation }
-          end
+        dialogue_rounds(council, events, subject, "visual")
+      end
+    end
+
+    def dialogue_photographs(data, events, add)
+      if (observation = data["photographic_observation"])
+        add.call("photographic observation", nil, observation["viewport"], observation)
+        council = data["editorial_council"]
+        dialogue_rounds(council, events, observation["viewport"], "photographic") if council.is_a?(Hash)
+      elsif data.key?("editorial_status")
+        dialogue_rounds(data, events, "collection", "photographic")
+      end
+    end
+
+    def dialogue_rounds(council, events, subject, kind)
+      %w[first final].each do |round|
+        council.fetch(round, {}).each do |role, observation|
+          events << { stage: "#{kind} #{round}", specialist: role, model: council.fetch("models", {})[role],
+                      subject: subject, content: observation }
         end
       end
     end
