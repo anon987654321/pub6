@@ -257,7 +257,12 @@ module Master
       else
         Log.out("council", "independent reviewers unavailable; consequential acceptance remains gated", io: io)
       end
-      perception = Perception.from_env(root: root, ledger: ledger, env: env, council: council, council_io: io)
+      # Resolve perception only after determining whether this mission owns
+      # a visual surface. An infrastructure-only repair need not probe vision.
+      requested = mission_scopes(root, journal.args).first
+      visual_work = !Perception.targets(journal.scope || Scan.files(root, requested)).empty?
+      perception = Perception.from_env(root: root, ledger: ledger, env: env, council: council,
+                                       council_io: io, discover: discover && visual_work)
       indexed = indexed_context?(env)
       constitution = Constitution.load
       Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
