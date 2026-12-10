@@ -68,6 +68,16 @@ class DnssecContractTest < Minitest::Test
     assert_equal 28, findings.count { |row| row.include?("no authenticated SHA-256/SHA-384 DS") }
   end
 
+  def test_acme_staging_rejects_unknown_and_duplicate_handles
+    release = Deploy::FleetRelease.new(root: ROOT, target: "acme", state_dir: "/tmp", io: StringIO.new)
+    bytes = StaticDns.read(StaticDns::ACME_CONF, root: ROOT)
+    assert_equal StaticDns.zone_declarations(root: ROOT).map(&:first).sort, release.send(:acme_handles, bytes).sort
+    assert_raises(Deploy::RailsRelease::Failure) { release.send(:acme_handles, bytes + "\n" + bytes) }
+    assert_raises(Deploy::RailsRelease::Failure) { release.send(:acme_handles, bytes.sub('domain "amber.nu"', 'domain "foreign.example"')) }
+    assert release.send(:mirror_apply_path?, "/etc/acme-client.conf")
+    refute release.send(:mirror_apply_path?, "/var/nsd/etc/nsd.conf")
+  end
+
   def test_redeployment_health_covers_city_apex_and_vertical
     release = Deploy::FleetRelease.new(root: ROOT, target: "openbsd", state_dir: "/tmp", io: StringIO.new)
     hosts = release.send(:web_hostnames)
