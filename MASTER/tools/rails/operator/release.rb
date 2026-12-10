@@ -1024,7 +1024,7 @@ module Deploy
         log "redeploy0: activating admitted DNS topology"
         with_release_scope("dns-topology") { release_mirror!(confirm_unsigned: method(:confirm_unsigned_delegation!)) }
         assert_revision!
-        wait_for_secondary!(new_domains)
+        wait_for_secondary!((new_domains + Array(@unsigned_preserved_domains)).uniq)
       end
 
       # The registrar is outside the host transaction. Show only DS values
@@ -1039,8 +1039,8 @@ module Deploy
       assert_revision!
     end
 
-    # The secondary may need time for its initial transfer. Wait only for newly
-    # activated zones, not registrar DS publication or unrelated DNS failures.
+    # Wait for transfers of newly activated and unsigned retained zones,
+    # not registrar DS publication or unrelated DNS failures.
     def wait_for_secondary!(domains)
       pending = domains.dup
       return if pending.empty?
@@ -1864,6 +1864,7 @@ module Deploy
       raise Failure, "DNS topology change requires a manual invocation" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
 
       @topology_snapshot = topology_snapshot
+      @unsigned_preserved_domains = []
       failures = []
       @topology_snapshot.each do |domain, (serial, keys)|
         preserve = ->(name) { existing_authorities_match?(name, serial, keys) }
@@ -1880,23 +1881,28 @@ module Deploy
       raise Failure, "DNS topology baseline unavailable: #{error.message}"
     end
 
-    # Only retain an already served, unchanged zone when the registry has
-    # no DS. Both authorities must match the local signed source. Public
-    # DNSSEC admission is still mandatory after topology activation.
+    # This is a primary-only transaction. No DS exists at the parent, and
+    # the already served primary must match the verified local signed zone.
+    # A broken secondary must not prevent reconfiguring and notifying NSD.
+    # Both authorities and authenticated parent DS remain mandatory for
+    # public admission; this path never creates or replaces signing keys.
     def existing_authorities_match?(domain, serial, keys)
-      server = StaticDns.nameserver(root: @root)
-      matches = [server, "ns.hyp.net"].all? do |authority|
-        soa = StaticDns.query_authority(authority, domain, "SOA")
-        observed_keys = StaticDns.query_authority(authority, domain, "DNSKEY")
-        ns = StaticDns.query_authority(authority, domain, "NS").map { |name| name.downcase.delete_suffix(".") }.sort
-        soa.one? && soa.first.split[2] == serial.to_s &&
-          StaticDns.canonical_keys(observed_keys) == StaticDns.canonical_keys(keys) &&
-          ns == %w[ns.brgen.no ns.hyp.net]
+      authority = StaticDns.nameserver(root: @root)
+      soa = StaticDns.query_authority(authority, domain, "SOA")
+      observed_keys = StaticDns.query_authority(authority, domain, "DNSKEY")
+      ns = StaticDns.query_authority(authority, domain, "NS").map { |name| name.downcase.delete_suffix(".") }.sort
+      matches = soa.one? && soa.first.split[2] == serial.to_s &&
+        StaticDns.canonical_keys(observed_keys) == StaticDns.canonical_keys(keys) &&
+        ns == %w[ns.brgen.no ns.hyp.net]
+      if matches
+        (@unsigned_preserved_domains ||= []) << domain
+        log "dns0: #{domain}: existing primary and signed source match; secondary and DS pending public admission"
+      else
+        log "dns0: #{domain}: existing primary differs from signed source"
       end
-      log "dns0: #{domain}: preserving existing signed zone; both authorities match; parent DS publication still required" if matches
       matches
     rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
-      log "dns0: #{domain}: existing-zone continuity unproved: #{error.message}"
+      log "dns0: #{domain}: existing primary continuity unproved: #{error.message}"
       false
     end
 
