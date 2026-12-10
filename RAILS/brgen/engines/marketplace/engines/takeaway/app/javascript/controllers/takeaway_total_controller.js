@@ -33,6 +33,8 @@ export default class extends Controller {
       this.quantityTargets.forEach(input => {
         input.value = this.quantity(quantities?.[input.id])
       })
+      if (this.hasChangedTarget && Object.keys(quantities || {}).some(id =>
+        !this.quantityTargets.some(input => input.id === id))) this.changedTarget.hidden = false
       const choices = draft && draft.expiresAt > Date.now() ? draft.options : {}
       this.optionTargets.forEach(option => {
         const saved = choices?.[option.dataset.quantityId]
