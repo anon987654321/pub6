@@ -13,6 +13,24 @@ class TestProvider < Minitest::Test
     Master::Provider.new(name: "p", model: "m", key: "k", base: "https://example.invalid/v1", format: format, http: http)
   end
 
+  def test_free_gateway_repository_access_requires_both_explicit_permissions
+    env = { "MASTER_MODEL" => "oxllm:smart", "MASTER_FIX_FREE_ONLY" => "1" }
+    model = Master::Provider.from_env(env)
+    refute model.repository_access?(env)
+    env["MASTER_ALLOW_EXTERNAL_REPAIR"] = "1"
+    refute model.repository_access?(env)
+    env["MASTER_FREE_GATEWAYS_ONLY"] = "1"
+    assert model.repository_access?(env)
+    paid = Master::Provider.new(name: "openai", model: "paid", key: "fixture",
+      base: "https://api.openai.com/v1", format: :openai)
+    refute paid.repository_access?(env)
+    pool = Master::Provider.new(name: "freellmpool", model: "auto", key: nil,
+      base: "http://127.0.0.1:8081/v1", format: :openai)
+    refute pool.repository_access?(env)
+    assert Master::Provider.from_env(env.merge("MASTER_MODEL" => "freellmapi:auto",
+      "FREELLMAPI_API_KEY" => "fixture")).repository_access?(env)
+  end
+
   def test_injected_and_nonlocal_transports_keep_complete_reply_contract
     http = ->(*) { { "choices" => [{ "message" => { "content" => "ok" } }] } }
     assert_equal({ text: "ok", calls: [] }, provider(:openai, http).chat_stream(system: "S", history: [], tools: [], control: Object.new))

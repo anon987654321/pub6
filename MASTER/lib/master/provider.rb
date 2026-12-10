@@ -27,6 +27,8 @@ module Master
                     key: "GEMINI_API_KEY" },
       "ollama" => { format: :openai, base: "http://127.0.0.1:11434/v1", key: nil },
       "gateway" => { format: :openai, base: "http://127.0.0.1:8080/v1", key: nil, base_env: "MASTER_GATEWAY_URL" },
+      "oxllm" => { format: :openai, base: "http://127.0.0.1:8080/v1", optional_key: "MASTER_LLM_GATEWAY_KEY" },
+      "freellmapi" => { format: :openai, base: "http://127.0.0.1:3001/v1", key: "FREELLMAPI_API_KEY" },
       "relay" => { format: :openai, base: nil, key: nil, base_env: "MASTER_RELAY_DIR" }
     }.freeze
     DEFAULT = "anthropic:claude-opus-5-5"
@@ -59,8 +61,9 @@ module Master
       end
       return nil if local_only && (!%w[ollama gateway].include?(name) || !loopback?(base))
 
-      key = preset[:key] && env[preset[:key]]
+      key = env[preset[:key] || preset[:optional_key]] if preset[:key] || preset[:optional_key]
       raise Error, "#{preset[:key]} is not set for #{spec}" if preset[:key] && key.to_s.empty?
+      key = nil if key.to_s.empty?
 
       reserve = gateway_reserve(name, base, env)
       new(name: name, model: model, key: key, base: base, format: preset[:format], gateway_reserve: reserve,
@@ -304,9 +307,21 @@ module Master
       name == "relay" && env["MASTER_RELAY_ALLOW_EXTERNAL"] == "1" && env["MASTER_MODEL"] == label
     end
 
+    # The gateway operator must authorize repository disclosure and attest
+    # that upstream routing is free-only. Loopback alone proves neither.
+    def free_gateway_repair?(env)
+      return false unless env["MASTER_ALLOW_EXTERNAL_REPAIR"] == "1" && env["MASTER_FREE_GATEWAYS_ONLY"] == "1"
+
+      %w[oxllm freellmapi].include?(name) && self.class.loopback?(@base) &&
+        @base == PRESETS.fetch(name).fetch(:base) &&
+        (name == "oxllm" ? %w[basic strong smart].include?(model) : model == "auto")
+    end
+
     # A configured endpoint is not permission to disclose a checkout.
     def repository_access?(env = ENV)
-      local_repair?(env) || attended_repair?(env)
+      return attended_repair?(env) || free_gateway_repair?(env) if env["MASTER_FIX_FREE_ONLY"] == "1"
+
+      local_repair?(env) || attended_repair?(env) || free_gateway_repair?(env)
     end
 
     def installed_ollama?

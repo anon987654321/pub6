@@ -1178,52 +1178,49 @@ class TestFix < Minitest::Test
     end
   end
 
-  def test_free_repair_ignores_external_lead_and_reviewers_without_mutating_environment
+  def test_free_repair_retains_authorized_host_relay_and_disables_local_provisioning
     env = { "MASTER_MODEL" => "relay:glm", "MASTER_RELAY_ALLOW_EXTERNAL" => "1",
             "MASTER_ALLOW_EXTERNAL_REVIEW" => "1", "MASTER_CREDIT_COMPUTE" => "1",
             "MASTER_VISION_MODEL" => "openrouter:openrouter/free",
-            "MASTER_COUNCIL_MODELS" => "ollama:a,openai:b,ollama:c" }
+            "MASTER_COUNCIL_MODELS" => "ollama:a,openai:b,ollama:c",
+            "MASTER_LOCAL_MODELS" => "ollama:unused" }
     configured = Master::Fix.free_repair_environment(env, StringIO.new)
-    %w[MASTER_MODEL MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].each { |key| refute configured.key?(key) }
-    %w[MASTER_ALLOW_EXTERNAL_REVIEW MASTER_RELAY_ALLOW_EXTERNAL MASTER_PUBLIC_COMPUTE MASTER_CREDIT_COMPUTE MASTER_SUBSCRIPTION_ROUTES].each do |key|
+    assert_equal "relay:glm", configured.fetch("MASTER_MODEL")
+    assert_equal "1", configured.fetch("MASTER_RELAY_ALLOW_EXTERNAL")
+    %w[MASTER_VISION_MODEL MASTER_COUNCIL_MODELS MASTER_LOCAL_MODELS].each { |key| refute configured.key?(key) }
+    %w[MASTER_ALLOW_EXTERNAL_REVIEW MASTER_PUBLIC_COMPUTE MASTER_CREDIT_COMPUTE MASTER_SUBSCRIPTION_ROUTES MASTER_AUTO_INSTALL_MODELS MASTER_DISCOVER_LOCAL_MODELS].each do |key|
       assert_equal "0", configured.fetch(key)
     end
-    assert_equal "1", configured.fetch("MASTER_AUTO_INSTALL_MODELS")
-    assert_equal "relay:glm", env.fetch("MASTER_MODEL")
-    assert_equal "1", env.fetch("MASTER_RELAY_ALLOW_EXTERNAL")
+    assert_equal "1", configured.fetch("MASTER_FIX_FREE_ONLY")
+    assert_equal "1", env.fetch("MASTER_CREDIT_COMPUTE")
+    assert_equal "ollama:unused", env.fetch("MASTER_LOCAL_MODELS")
   end
 
-  def test_free_repair_uses_leased_local_provisioning_instead_of_session_provider
+  def test_free_repair_without_authorized_gateway_never_installs_or_reuses_paid_provider
     Dir.mktmpdir do |state|
-      env = { "MASTER_MODEL" => "relay:glm", "MASTER_RELAY_ALLOW_EXTERNAL" => "1" }
-      runtime = Object.new
-      runtime.define_singleton_method(:prepare) do |**options|
-        raise "missing automatic preparation" unless options[:auto]
-        Master::Result.new(status: "INCONCLUSIVE", reason: "local fixture unavailable", reply: "")
+      env = { "MASTER_MODEL" => "openai:paid", "MASTER_AUTO_INSTALL_MODELS" => "1" }
+      before = File.binread(File.join(@dir, "a.rb"))
+      Master::LocalRuntime.stub(:new, ->(**) { flunk "free repair must not provision Ollama" }) do
+        Master::Provider.stub(:from_env, ->(*) { flunk "paid provider must not be created" }) do
+          outcome = Master::Fix.execute(["a.rb", "--free"], root: @dir, state_dir: state, env: env,
+                                        provider: ScriptedProvider.new, io: StringIO.new)
+          assert_equal "INCONCLUSIVE", outcome.status
+        end
       end
-      constructor = lambda do |env:, io:, lease:|
-        assert lease
-        refute env.key?("MASTER_MODEL")
-        assert_equal "0", env.fetch("MASTER_RELAY_ALLOW_EXTERNAL")
-        assert_equal "1", env.fetch("MASTER_AUTO_INSTALL_MODELS")
-        runtime
-      end
-      Master::LocalRuntime.stub(:new, constructor) do
-        outcome = Master::Fix.execute(["a.rb", "--free"], root: @dir, state_dir: state, env: env,
-                                      provider: ScriptedProvider.new, io: StringIO.new)
-        assert_equal "INCONCLUSIVE", outcome.status
-        assert_equal "local fixture unavailable", outcome.reason
-      end
+      assert_equal before, File.binread(File.join(@dir, "a.rb"))
       current = Master::RepairJournal.current(base: state)
       assert_equal ["a.rb"], current.fetch("args")
       assert_equal true, current.fetch("free_only")
-      Master::LocalRuntime.stub(:new, constructor) do
-        outcome = Master::Fix.execute([], root: @dir, state_dir: state, env: env,
-                                      provider: ScriptedProvider.new, io: StringIO.new, resume_only: true)
-        assert_equal "INCONCLUSIVE", outcome.status
-        assert_equal "local fixture unavailable", outcome.reason
-      end
     end
+  end
+
+  def test_free_repair_keeps_gateway_explicit_only_with_authorization_and_free_attestation
+    env = { "MASTER_MODEL" => "oxllm:smart", "MASTER_FREE_GATEWAYS_ONLY" => "1" }
+    refute Master::Fix.free_repair_environment(env, StringIO.new).key?("MASTER_MODEL")
+    env["MASTER_ALLOW_EXTERNAL_REPAIR"] = "1"
+    assert_equal "oxllm:smart", Master::Fix.free_repair_environment(env, StringIO.new).fetch("MASTER_MODEL")
+    env["MASTER_MODEL"] = "ollama:old"
+    refute Master::Fix.free_repair_environment(env, StringIO.new).key?("MASTER_MODEL")
   end
 
   def test_model_preflight_holds_the_repair_lease_and_retains_a_failed_attempt

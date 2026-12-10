@@ -62,31 +62,56 @@ all image operations, model behavior or production compatibility.
 
 ## Local models and repair
 
-Use `bin/master fix all --free` (or `/fix all --free` in the terminal) to
-prepare and use local Ollama models off-host without a paid inference fallback.
-The free-only policy stays in the mission journal across interruption and
-subsequent trees. Plain `/resume` retains it. Set
-`MASTER_FIX_FREE_ONLY=1` to make this the default for fix and resume.
-External lead, vision and council selections are ignored for this invocation;
-local model preferences are retained. No relay, public gateway or subscription
-is admitted for repository inference. An unavailable model or reviewer does
-not waive any acceptance gate. A failed automatic optional weight pull
-may recover an installed lead; council and vision remain independently gated.
-An explicit profile, refusal or interruption is not silently replaced.
-Hardware, disk, installation and synthetic
-capability checks still apply. An existing daemon is operator-controlled;
-its metadata is not independent proof of local execution. Local compute and
-model downloads still consume machine resources.
+Bare repair and `bin/master fix all --free` prefer OXLLM and FreeLLMAPI,
+in that order, unless an authorized host relay is explicitly selected.
+Free repair never provisions Ollama or falls back to paid inference.
+The policy stays in the journal; plain /resume retains it across restarts.
+
+A public gateway must not receive checkout contents without explicit operator
+permission. Configure the upstream gateway to reject paid routes, then set
+`MASTER_ALLOW_EXTERNAL_REPAIR=1 MASTER_FREE_GATEWAYS_ONLY=1`. This is operator
+attestation, not independent proof of upstream price or retention.
+OXLLM listens on 127.0.0.1:8080/v1; FreeLLMAPI on 127.0.0.1:3001/v1 with
+FREELLMAPI_API_KEY set privately to its configured proxy token. The latter
+is the existing gateway token, not a new upstream provider API key.
+Without permission or a reachable route, the repair reports INCONCLUSIVE.
+Before sending checkout source, exercise tool use, full-prompt context and
+synthetic edit/behavior. Fail over only before repository access. Do not
+pretend that routing aliases establish an independent council or vision
+capability. Missing reviewers remain acceptance gaps.
+
+In an authorized GLM, Qwen or OpenHands sandbox, use the session's own model
+rather than a new runtime, account or API key. The host agent reads the
+constitution and starts the command as a nonblocking process, for example:
+
+    export MASTER_FIX_FREE_ONLY=1 MASTER_FREE_MODEL=1
+    export MASTER_MODEL=relay:glm MASTER_RELAY_ALLOW_EXTERNAL=1
+    export MASTER_RELAY_DIR=$(mktemp -d)
+    MASTER/bin/master fix all --free
+
+Use relay:qwen or relay:openhands when that is the actual host. For interactive
+work run MASTER/bin/master with the same environment instead. While the child
+runs, the existing host agent reads each request-NNNN.json and answers using
+its own model. Write the OpenAI-compatible reply-NNNN.json atomically using
+a private temporary file and rename. Preserve tool-call ids and arguments;
+let MASTER execute its admitted tools, then answer the next request. Never
+invent a reply, scrape credentials, or claim a host bridge exists without
+servicing it. A fresh relay directory is required after a child restart.
+No server-side model API or automatic attachment to an unmanaged chat is
+assumed. Free-model work uses a dedicated PR branch, never a main push;
+the authorized reviewer independently evaluates it before merging.
+
 Without a model, MASTER checks offline. It discovers a sole installed Ollama
 model or selects the first installed name in MASTER_LOCAL_MODELS
 (comma-separated, exact tags; untagged names mean latest). MASTER_MODEL
 selects provider:model explicitly. An exhausted preference list stays
-offline. For /fix, when MASTER_MODEL is unset, try installed preferences in
-order until one passes tool round-trip and full-prompt marker probes. This
-lead is fixed for the run. Never substitute vision or council models.
+offline. For explicitly opted-in legacy local inference, try installed preferences in
+order until one passes tool round-trip and full-prompt marker probes. The
+admitted lead is fixed for each run. Never substitute vision or council models.
 
-Repair accepts only installed local Ollama models, a loopback gateway
-attested with MASTER_GATEWAY_LOCAL_ONLY=1, or an attended relay. Cloud tags,
+Explicit legacy local repair accepts installed local models or a loopback
+gateway attested with MASTER_GATEWAY_LOCAL_ONLY=1. Free repair uses the
+separately authorized gateways or attended relay described above. Cloud tags,
 remote metadata and missing installations are refused. Attestation is not
 proof of confinement.
 

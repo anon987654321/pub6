@@ -149,6 +149,26 @@ module Master
       select_lead(candidates, &admit)
     end
 
+    # Free routes must prove tool use, full context and actual synthetic
+    # repair before any checkout source reaches the selected provider.
+    def free_repair_admission(model, ledger)
+      return false if ProductionHost.detected?(env: @env)
+      return false unless model.is_a?(Provider) && model.repository_access?(@env)
+
+      checks = [["tool round trip", -> { tool_probe(model) }],
+                ["full-prompt markers", -> { context_probe(model) }],
+                ["synthetic repair", -> { repair_probe(model) }]]
+      checks.all? do |name, check|
+        passed = observe(model, name, &check)
+        ledger.record(tool: "repair_probe", target: model.label, ok: passed,
+                      output: "#{name}: #{passed ? 'PASS' : 'INCONCLUSIVE'}")
+        passed
+      end
+    rescue SystemCallError, IOError, ArgumentError => e
+      Log.out("model", "free route admission: INCONCLUSIVE (#{e.class})", io: @io)
+      false
+    end
+
     # A live synthetic repair, not a certificate of general reasoning ability.
     # No checkout files, shell tools or model-supplied executable bytes are admitted.
     def repair_admission(model)

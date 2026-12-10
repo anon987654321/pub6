@@ -59,9 +59,9 @@ module Master
         affected test commands the working change most likely touches; not proof
         mobile [--install-widget | --remove-widget] inspect or configure the Android foreground shortcut
         web start the authenticated local browser face
-      MASTER_FIX_FREE_ONLY=1 makes fix and resume provision local models only
+      MASTER_FIX_FREE_ONLY=1 restricts fix and resume to authorized free gateways or the host relay
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
-      Bare interactive startup uses free routes (oxllm, freellmpool, OpenRouter free); MASTER_AUTO_INSTALL_MODELS=1 allows local models
+      Bare interactive startup prefers OXLLM, then FreeLLMAPI; other public routes follow
       A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this
       MASTER_YES=1 approves non-destructive commands without asking
       MASTER_TTS=0 silences speech; MASTER_TTS=1 enables it

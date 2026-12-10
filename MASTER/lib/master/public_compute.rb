@@ -11,6 +11,7 @@ module Master
   class PublicCompute
     GATEWAYS = [
       ["oxllm", "http://127.0.0.1:8080/v1", %w[basic strong smart], "MASTER_LLM_GATEWAY_KEY"],
+      ["freellmapi", "http://127.0.0.1:3001/v1", %w[auto], "FREELLMAPI_API_KEY"],
       ["freellmpool", "http://127.0.0.1:8081/v1", %w[auto], "FREELLMPOOL_PROXY_KEY"]
     ].freeze
     RETRY_AFTER = 60
@@ -63,14 +64,17 @@ module Master
 
     def greeting?(text) = GREETINGS.match?(text.strip)
 
-    def discover
+    def discover(gateways_only: false)
       @routes = []
       return @routes unless enabled?
 
       @discovered_at = ProcessRunner.clock
 
-      (production? ? [] : GATEWAYS).each do |name, base, allowed, key_name|
+      gateways = gateways_only ? GATEWAYS.first(2) : GATEWAYS
+      (production? ? [] : gateways).each do |name, base, allowed, key_name|
         key = @env[key_name].to_s
+        next if name == "freellmapi" && key.empty?
+
         key = nil if key.empty?
         models = gateway_models(name, base, key)
         models = start_pool(base, key) if models.empty? && name == "freellmpool"
@@ -79,7 +83,7 @@ module Master
             format: :openai, timeout: Provider.model_timeout(@env, default: 60))
         end
       end
-      add_keyed_routes
+      add_keyed_routes unless gateways_only
       @routes.reject! { |route| @retry_at.fetch(route.label, 0) > ProcessRunner.clock }
       @routes
     end
