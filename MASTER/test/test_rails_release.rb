@@ -759,6 +759,35 @@ class TestRailsRelease < Minitest::Test
     assert subject.instance_variable_get(:@lock_handed_off)
   end
 
+  def test_certificate_preflight_isolates_domain_and_san_failures
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    calls = []
+    subject.define_singleton_method(:assert_revision!) { calls << :revision }
+    subject.define_singleton_method(:certificate_dns_findings) do |domain, _|
+      domain == "dns.no" ? ["dns.no: wrong address"] : []
+    end
+    subject.define_singleton_method(:probe_http_challenge!) do |hosts|
+      calls << hosts
+      { "www.http.no" => "www.http.no: HTTP-01 probe failed" }
+    end
+    missing = { "dns.no" => [], "http.no" => ["www.http.no"], "ready.no" => [] }
+    StaticDns.stub(:primary_glue_errors, []) do
+      StaticDns.stub(:registry_delegation_errors, []) do
+        blocked = subject.send(:certificate_preflight_failures, missing)
+        assert_equal({ "dns.no" => ["dns.no: wrong address"],
+                       "http.no" => ["www.http.no: HTTP-01 probe failed"] }, blocked)
+      end
+    end
+    assert_equal [:revision, %w[http.no www.http.no ready.no]], calls
+    calls.clear
+    StaticDns.stub(:primary_glue_errors, ["primary glue mismatch"]) do
+      StaticDns.stub(:registry_delegation_errors, []) do
+        assert_raises(Deploy::RailsRelease::Failure) { subject.send(:certificate_preflight_failures, missing) }
+      end
+    end
+    assert_empty calls
+  end
+
   def test_certificate_batch_retains_independent_successes_after_definite_failure
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     calls = []

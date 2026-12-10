@@ -2004,12 +2004,13 @@ module Deploy
 
         acme_handles(pinned_mirror_bytes(ACME_CONFIG))
         missing = handles.select { |domain, _| certificate_chain(domain).empty? }
-        verify_certificate_admission!(missing)
-        unless missing.empty?
-          probe_http_challenge!(missing.flat_map { |domain, names| [domain, *names] })
-          admit
-        end
-        completed, failures = issue_admitted_certificates!(handles, missing)
+        blocked = certificate_preflight_failures(missing)
+        admitted = handles.reject { |domain, _| blocked.key?(domain) }
+        pending = missing.slice(*admitted.keys)
+        admit unless pending.empty?
+        completed, failures = issue_admitted_certificates!(admitted, pending)
+        failures = blocked.values.flatten + failures
+        assert_revision!
         ensure_relayd_keypair_links!(all_handles, owners: completed)
         assert_revision!
         log "tls0: #{completed.size}/#{handles.size} certificate chains verified; no relayd activation"
@@ -2021,16 +2022,36 @@ module Deploy
       raise Failure, "certificate admission: #{error.message}"
     end
 
-    def verify_certificate_admission!(missing)
-      missing.each do |domain, names|
-        unsigned = StaticDns.deployment_unsigned_domains(root: @root, domains: [domain])
-        findings = StaticDns.registry_delegation_errors(root: @root, domains: [domain])
-        findings += StaticDns.primary_glue_errors(root: @root)
-        findings += StaticDns.public_errors(root: @root, domains: [domain], unsigned:)
-        findings += StaticDns.authoritative_errors(root: @root, domains: [domain], unsigned:)
-        findings += StaticDns.address_errors([domain, *names], root: @root, unsigned:)
-        raise Failure, "certificate admission #{domain}: #{findings.join('; ')}" unless findings.empty?
+    def certificate_preflight_failures(missing)
+      return {} if missing.empty?
+
+      shared = StaticDns.primary_glue_errors(root: @root)
+      shared += StaticDns.registry_delegation_errors(root: @root, domains: ["brgen.no"])
+      raise Failure, "shared DNS admission: #{shared.join('; ')}" unless shared.empty?
+
+      blocked = missing.each_with_object({}) do |(domain, names), failures|
+        findings = certificate_dns_findings(domain, names)
+        failures[domain] = findings unless findings.empty?
       end
+      eligible = missing.reject { |domain, _| blocked.key?(domain) }
+      unless eligible.empty?
+        assert_revision!
+        http = probe_http_challenge!(eligible.flat_map { |domain, names| [domain, *names] })
+        eligible.each do |domain, names|
+          findings = http.values_at(domain, *names).compact
+          blocked[domain] = findings unless findings.empty?
+        end
+      end
+      blocked.each_value { |findings| findings.each { |finding| log "tls0: #{finding}" } }
+      blocked
+    end
+
+    def certificate_dns_findings(domain, names)
+      unsigned = StaticDns.deployment_unsigned_domains(root: @root, domains: [domain])
+      findings = StaticDns.registry_delegation_errors(root: @root, domains: [domain])
+      findings += StaticDns.public_errors(root: @root, domains: [domain], unsigned:)
+      findings += StaticDns.authoritative_errors(root: @root, domains: [domain], unsigned:)
+      findings + StaticDns.address_errors([domain, *names], root: @root, unsigned:)
     end
 
     def issue_admitted_certificates!(handles, missing)
@@ -2163,13 +2184,17 @@ module Deploy
       body = SecureRandom.hex(32)
       root_script("test -d /var/www/acme; test ! -L /var/www/acme; umask 022; set -C; printf '%s' '#{body}' > '#{path}'")
       begin
-        hosts.uniq.sort.each do |host|
+        hosts.uniq.sort.each_with_object({}) do |host, failures|
           http = Net::HTTP.new(host, 80, nil)
           http.open_timeout = 4
           http.read_timeout = 4
           http.max_retries = 0
           response = http.get("/.well-known/acme-challenge/#{token}")
-          raise Failure, "HTTP-01 probe failed for #{host}" unless response.code == "200" && response.body == body
+          unless response.code == "200" && response.body == body
+            failures[host] = "#{host}: HTTP-01 probe failed"
+          end
+        rescue IOError, SystemCallError, SocketError, Timeout::Error, Net::HTTPBadResponse, Net::ProtocolError => error
+          failures[host] = "#{host}: HTTP-01 probe unavailable (#{error.class})"
         end
       ensure
         root_script("test -f '#{path}' && test ! -L '#{path}' && test \"$(sha256 -q '#{path}')\" = '#{Digest::SHA256.hexdigest(body)}' && rm '#{path}'")
