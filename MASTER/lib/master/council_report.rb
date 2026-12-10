@@ -165,7 +165,7 @@ module Master
       return {} if events.empty? && !data.values_at("stage", "status", "reason", "acceptance").any?
 
       { "stage" => data["stage"], "review_run" => data["review_run"], "events" => events, "qualified" => data["qualified"] || data["shortlist"], "status" => data["status"],
-        "acceptance" => data["acceptance"], "reason" => data["reason"] }
+        "acceptance" => data["acceptance"], "reason" => data["reason"], "recorded_output" => data["recorded_output"] }.compact
     end
 
     def dialogue_events(data)
@@ -267,7 +267,7 @@ module Master
         judgment = review.fetch(:judgment, {})
         @io.puts("council0: #{JSON.generate(review.except(:judgment).merge(judgment: judgment.except("events")))}")
         Array(judgment["events"]).each do |event|
-          @io.puts("council0: #{JSON.generate(event)}")
+          @io.puts("council0: #{JSON.generate(event.merge(receipt: review.fetch(:receipt)))}")
         end
       end
       @io.puts("council0: #{status} #{JSON.generate(reason)}")
