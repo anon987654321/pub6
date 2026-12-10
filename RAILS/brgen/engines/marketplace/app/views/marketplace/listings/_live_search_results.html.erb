@@ -63,7 +63,7 @@
   <% active_filter_chips << [t("marketplace.filter_near_me_within", radius: @radius_km), filter_params.except("lat", "lng", "radius_km")] %>
 <% end %>
 <% if active_filter_chips.any? %>
-  <nav class="store_pills listing-active-filters" aria-label="<%= t("marketplace.active_filters") %>">
+  <nav class="store_pills listing_active_filters" aria-label="<%= t("marketplace.active_filters") %>">
     <% active_filter_chips.each do |label, remaining_params| %>
       <%= link_to label, listings_path(remaining_params), class: "deal_cat active" %>
     <% end %>
