@@ -72,6 +72,23 @@ class DnssecContractTest < Minitest::Test
     refute StaticDns.ds_matches?("amber.nu", ds.sub(" 13 2 ", " 13 1 "), [key])
   end
 
+  def test_soa_contact_repair_only_admits_exact_contact_and_serial_change
+    before = "$ORIGIN oshlo.no.\n@ IN SOA ns.brgen.no. hostmaster.oshlo.no. (\n    2026091201 1800 900 604800 86400)\n@ IN MX 0 .\n@ IN A 192.0.2.1\n"
+    after = before.sub("hostmaster.oshlo.no.", "hostmaster.brgen.no.").sub("2026091201", "2026121002")
+    assert StaticDns.soa_contact_update?("oshlo.no", before, after)
+    refute StaticDns.soa_contact_update?("oshlo.no", before, after.sub("192.0.2.1", "192.0.2.2"))
+    refute StaticDns.soa_contact_update?("oshlo.no", before, after.sub("2026121002", "2026091201"))
+    refute StaticDns.soa_contact_update?("oshlo.no", before, after.sub("hostmaster.brgen.no.", "other.brgen.no."))
+    refute StaticDns.soa_contact_update?("oshlo.no", before.sub("@ IN MX 0 .", "@ IN MX 10 mail.oshlo.no."), after)
+  end
+
+  def test_all_active_soa_contacts_use_existing_mail_domain
+    StaticDns.zone_paths(root: ROOT).each do |path|
+      assert_match(/^@ IN SOA ns\.brgen\.no\. hostmaster\.brgen\.no\. /, File.read(path), path)
+    end
+    assert_match(/^hostmaster@brgen\.no\s+\S+/, File.read(File.join(ROOT, "OPENBSD/mirror/etc/mail/virtuals")))
+  end
+
   def test_norid_delegation_is_independent_of_dnssec_and_limited_to_no
     calls = []
     query = lambda do |server, domain|
