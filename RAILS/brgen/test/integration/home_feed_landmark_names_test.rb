@@ -46,4 +46,24 @@ class HomeFeedLandmarkNamesTest < ActionDispatch::IntegrationTest
     assert_includes labels, I18n.t("home.radio_unit.label", position: 5, locale: :nb)
     assert_includes labels, I18n.t("promo.aria_label", position: 6, locale: :nb)
   end
+  # The empty media wall drew its own copy of the list; it now shares the
+  # posted wall, so a page carries one #home-feed and the wall keeps its name.
+  test "an empty media wall is one named list holding the add card" do
+    host! "brgen.no"
+    get root_path(view: "media")
+
+    assert_response :success
+    assert_select "ul#home-feed", 1
+    assert_select "ul#home-feed.brgen_media_wall[aria-label=?]", I18n.t("home.media_wall_view", locale: :nb)
+    assert_select "ul#home-feed > *", minimum: 1
+  end
+
+  test "the posted feed carries no media wall label" do
+    ActsAsTenant.with_tenant(@city) { Post.create!(user: @author, city: @city, title: "Innlegg", content: "Tekst") }
+    host! "brgen.no"
+    get root_path
+
+    assert_select "ul#home-feed", 1
+    assert_select "ul#home-feed[aria-label]", 0
+  end
 end

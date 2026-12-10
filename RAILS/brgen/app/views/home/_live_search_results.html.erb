@@ -3,9 +3,11 @@
  <%= tag.p t("search.results_for", count: @posts.size, query: live_search_query), role: "status" %>
 <% end %>
 
-<% if @posts.any? %>
+<%# The media wall keeps its add card even before anything is posted, so
+    it takes this branch empty too: one list, one #home-feed. %>
+<% if @posts.any? || params[:view].to_s == "media" %>
  <%= turbo_frame_tag "home-feed-frame", target: "_top" do %>
- <ul role="list" class="post_feed feed_list<%= " post_card_list" unless params[:view].to_s == "media" %><%= " brgen_media_wall" if params[:view].to_s == "media" %>" id="home-feed" data-feed-updates-target="feed">
+ <ul role="list" class="post_feed feed_list<%= " post_card_list" unless params[:view].to_s == "media" %><%= " brgen_media_wall" if params[:view].to_s == "media" %>" id="home-feed" data-feed-updates-target="feed" <%= tag.attributes(aria: { label: (t("home.media_wall_view") if params[:view].to_s == "media") }) %>>
  <% if params[:view].to_s == "media" %>
    <%= render "home/media_add_card" %>
  <% end %>
@@ -47,11 +49,7 @@
  <% end %>
  <% end %>
 <% else %>
- <% if params[:view].to_s == "media" %>
-   <ul role="list" class="post_feed feed_list brgen_media_wall" id="home-feed" aria-label="<%= t("home.media_wall_view") %>">
-     <%= render "home/media_add_card" %>
-   </ul>
- <% elsif @neighborhood_id.present? %>
+ <% if @neighborhood_id.present? %>
    <%# A neighbourhood with nothing in it is not an empty city: say which, and
        offer the citywide feed. %>
    <%= render "shared/empty_state",
