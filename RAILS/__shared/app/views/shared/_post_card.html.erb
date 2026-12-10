@@ -34,7 +34,7 @@
 <% card = capture do %>
     <%= tag.article id: article_id, class: "feed_card post_reading_card",
                        data: { post_card: true, post_id: post.id } do %>
-      <div class="post_reading_layout"><%= vote_rail if show_votes %><div class="post_reading_main post-reading-main--card">
+      <div class="post_reading_layout"><%= vote_rail if show_votes %><div class="post_reading_main">
         <%# The byline is a flex row, so the line breaks here render as nothing. %>
         <%= tag.header class: "feed_card_header feed_card_byline" do %>
           <%= image_tag avatar_url, class: "feed_card_byline_avatar", alt: "", width: 20, height: 20, loading: "lazy", decoding: "async" if avatar_url.present? %>

@@ -37,6 +37,6 @@
     <%= render "shared/post_auth_prompt", post:, id: prompt_id, trigger: false,
                title: t("post.vote_prompt_title"), body: t("post.vote_prompt_body"), note: t("post.vote_prompt_note") %>
   <% else %>
-    <span class="post_vote_score post-vote-score--static" data-post-score="<%= dom_id(post) %>"><%= vote_score %></span>
+    <span class="post_vote_score" data-post-score="<%= dom_id(post) %>"><%= vote_score %></span>
   <% end %>
 </div>
