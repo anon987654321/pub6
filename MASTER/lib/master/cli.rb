@@ -275,6 +275,11 @@ module Master
                     "; /resume continues it"
                   end
       end
+      remaining = state.fetch("remaining_groups", [])
+      unless remaining.empty?
+        detail += "; pending: #{remaining.flatten.join(', ')}"
+        detail += "; /resume continues the sequence" if phase == "finished"
+      end
       Log.out("fix", plain_terminal(detail), io: @io)
     rescue RepairJournal::Error, KeyError => e
       Log.out("fix", "INCONCLUSIVE #{e.message}", io: @io)
