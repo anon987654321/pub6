@@ -87,6 +87,33 @@ module Master
     end
   end
 
+  # Threshold extraction is only a repair while it removes cognitive load.
+  # An extraction that leaves a marked helper under half the budget split
+  # one cohesive phase into fragments; fold it back instead of keeping it.
+  Law.define("ruby_over_eager_split", principle: "BOUNDED_LOAD", files: ["*.rb"]) do |text, path|
+    next [] if %r{(\A|/)db/migrate/}.match?(path.to_s)
+
+    limit = 25
+    lines = text.lines
+    lines.each_with_index.filter_map do |line, i|
+      indent = line[/\A(\s*)def\s+[\w.?!=\[\]<>+-]+(\(.*\))?\s*(#.*)?\z/, 1]
+      next unless indent
+
+      provenance = lines[[i - 3, 0].max...i].join
+      next unless provenance.include?("under the review threshold")
+
+      closing = /\A#{indent}end\b/
+      finish = i + 1
+      finish += 1 while finish < lines.size && !closing.match?(lines[finish])
+      next unless finish < lines.size
+
+      length = lines[(i + 1)...finish].count { |body| !body.strip.empty? && !body.lstrip.start_with?("#") }
+      if length.positive? && length < limit / 2
+        [i + 1, "marked extraction has only #{length} body lines (under half the review threshold #{limit}); consider folding the split back"]
+      end
+    end
+  end
+
   # File size alone does not establish mixed responsibility. BOUNDED_LOAD
   # still requires semantic review; retain the old fixtures as counterexamples.
 

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "open3"
+
 module Master
   # Explicit inspection commands; share the CLI's root, ledger and output.
   module InspectionCommands
@@ -8,7 +10,7 @@ module Master
 
       files = Scan.files(@root, paths.empty? ? Fix.core_paths(@root) : paths)
       scan = Scan.new(files, root: @root).run
-      scan.findings.each { |f| Log.finding(f, io: @io) }
+      heat_tag(scan.findings).each { |f| Log.finding(f, io: @io) }
       scan.skipped.each { |path, reason| Log.out("law", "not scanned #{path}: #{reason}", io: @io) }
       gaps = scan.skipped.reject { |_, reason| reason == Scan::FIXTURE_REASON }
       measured = files.size - scan.skipped.size
@@ -17,6 +19,26 @@ module Master
       Result.new(status: status, reason: summary, reply: "")
     rescue ArgumentError, SystemCallError => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
+    end
+
+    HEAT_WINDOW = "14 days ago"
+    HEAT_FLOOR = 5
+
+    # Upstream-active files are merge magnets: a finding on a hot path
+    # should land early or be deferred, never marinate across rebases.
+    def heat_tag(findings, root: @root)
+      heat = findings.map(&:path).uniq.to_h { |path| [path, file_heat(path, root:)] }
+      findings.each do |finding|
+        count = heat.fetch(finding.path)
+        finding.message = "#{finding.message} [hot: #{count} commits in #{HEAT_WINDOW}]" if count >= HEAT_FLOOR
+      end
+      findings
+    end
+
+    def file_heat(path, root: @root)
+      relative = path.sub(%r{\A(#{Regexp.escape(File.realpath(root))}/|MASTER/)}, "")
+      out, = Open3.capture2("git", "-C", root, "log", "--oneline", "--since=#{HEAT_WINDOW}", "--", relative)
+      out.lines.size
     end
 
     # Build tools can check explicitly named artifacts outside the checkout.
