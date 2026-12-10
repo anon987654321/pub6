@@ -47,8 +47,21 @@ class TakeawayOrderAgainTest < ActionDispatch::IntegrationTest
     order
   end
 
+  test "again returns to the current ticket while it is pending" do
+    source = placed_order
+    sign_in_as(@buyer)
+    host! "takeaway.brgen.no"
+
+    assert_no_difference -> { Takeaway::Order.count } do
+      post takeaway.again_order_path(source)
+    end
+    assert_response :see_other
+    assert_redirected_to takeaway.order_path(source)
+  end
+
   test "again copies available items and the same address onto a new order" do
     source = placed_order
+    source.update_columns(status: "delivered")
     sign_in_as(@buyer)
     host! "takeaway.brgen.no"
 
@@ -68,6 +81,7 @@ class TakeawayOrderAgainTest < ActionDispatch::IntegrationTest
 
   test "again skips items that left the menu and refuses an empty copy" do
     source = placed_order
+    source.update_columns(status: "cancelled")
     @soup.update!(available: false)
     @bread.update!(available: false)
     sign_in_as(@buyer)

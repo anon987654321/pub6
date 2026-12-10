@@ -79,6 +79,8 @@ class Takeaway::OrdersController < Takeaway::BaseController
   # menu rather than placing an empty ticket.
   def again
     source = Current.user.takeaway_orders.includes(:restaurant, order_items: { menu_item: :restaurant }).find(params[:id])
+    return redirect_to(order_path(source), status: :see_other) unless source.reorderable_by?(Current.user)
+
     restaurant = source.restaurant
     unless restaurant.accepting_orders?
       redirect_to restaurant_path(restaurant), alert: t("flash.takeaway.closed_now")
