@@ -120,6 +120,39 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
+  def test_mirror_transaction_records_preimages_and_refuses_foreign_rollback
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    subject.instance_variable_set(:@sha, "a" * 40)
+    subject.instance_variable_set(:@lock_owner, "fixture-owner")
+    scripts = []
+    stage = "/var/tmp/pub6-mirror.fixture"
+    subject.define_singleton_method(:root_script) do |script|
+      scripts << script
+      stage if script.include?("mktemp -d")
+    end
+    subject.define_singleton_method(:await_mirror_state!) { |*, **| nil }
+    subject.define_singleton_method(:verify_host) {}
+    subject.define_singleton_method(:assert_revision!) {}
+    path = "/usr/local/bin/config-drift-check"
+    before = Digest::SHA256.hexdigest("old")
+    after = Digest::SHA256.hexdigest("new")
+    expected = { path => after }
+    subject.define_singleton_method(:mirror_hashes) { |_| expected }
+    subject.send(:apply_mirror_files!, { path => { bytes: "new", hash: after, mode: "755" } }, { path => before }, expected)
+
+    manifest = scripts.find { |script| script.include?("/manifest.json") }
+    worker = scripts.find { |script| script.include?("/worker;") }
+    assert_includes manifest, before
+    assert_includes manifest, after
+    assert_includes manifest, path
+    assert_includes worker, "foreign"
+    assert_includes worker, "rollback-incomplete"
+    assert_includes worker, "/running"
+    assert_includes worker, before
+    assert_includes worker, after
+    assert subject.instance_variable_get(:@lock_handed_off)
+  end
+
   def test_mirror_worker_requires_release_evidence_after_acknowledgement
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     states = ["pending", "ready", "complete"]

@@ -641,6 +641,11 @@ module Deploy
 
       log "mirror0: backup #{stage}"
       rows = changed.to_a
+      # The durable manifest maps each numbered backup to its actual path.
+      manifest = JSON.pretty_generate(revision: @sha, owner: @lock_owner, files: rows.map.with_index do |(path, entry), index|
+        { index:, path:, before: actual.fetch(path), after: entry.fetch(:hash), mode: entry.fetch(:mode) }
+      end)
+      root_script("umask 077; printf '%s' #{Shellwords.escape(manifest)} > #{stage}/manifest.json")
       rows.each_with_index do |(_path, entry), index|
         root_script("umask 077; printf '%s' #{Shellwords.escape(entry[:bytes])} > #{stage}/#{index}.new; " \
                     "test \"$(sha256 -q #{stage}/#{index}.new)\" = '#{entry[:hash]}'")
@@ -665,12 +670,23 @@ module Deploy
           test "$(sha256 -q '#{path}')" = '#{entry[:hash]}'
         SH
       end.join("\n")
-      rollback = rows.each_with_index.to_a.reverse.map do |(path, _), index|
+      rollback = rows.each_with_index.to_a.reverse.map do |(path, entry), index|
         <<~SH
           if [ -f #{stage}/#{index}.intent ]; then
-            mode=$(stat -f %Lp #{stage}/#{index}.old) &&
-              replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.old "$mode" &&
-              test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}' || failed=1
+            if [ -L '#{path}' ] || [ ! -f '#{path}' ]; then
+              failed=1
+            else
+              current=$(sha256 -q '#{path}') || current=unreadable
+              case "$current" in
+                '#{actual.fetch(path)}') ;;
+                '#{entry.fetch(:hash)}')
+                  mode=$(stat -f %Lp #{stage}/#{index}.old) &&
+                    replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.old "$mode" &&
+                    test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}' || failed=1
+                  ;;
+                *) echo "foreign mirror change: #{path}" >&2; failed=1 ;;
+              esac
+            fi
           fi
         SH
       end.join("\n")
@@ -679,6 +695,9 @@ module Deploy
         PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
         export PATH
         test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+        # Record ownership before the first mutation; only this worker may
+        # claim a staged transaction, even if a transport retries its launch.
+        mkdir #{stage}/running
         safe_dir() {
           test -d "$1" && test ! -L "$1" && test "$(stat -f %u "$1")" = 0 &&
             mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || exit 1
@@ -742,6 +761,7 @@ module Deploy
       verify_host
       raise Failure, "OPENBSD mirror postcondition failed; unconfirmed transaction will roll back" unless mirror_hashes(expected.keys) == expected
 
+      assert_revision!
       root_script("test -f #{stage}/ready && ln #{stage}/commit #{stage}/decision")
       await_mirror_state!(stage, "complete")
       log "mirror0: installed #{rows.size} files; previous bytes retained at #{stage}"
