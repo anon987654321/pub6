@@ -227,10 +227,15 @@ module Master
 
     def self.select_lead(default, env:, io:)
       preferences = env["MASTER_LOCAL_MODELS"].to_s.strip
-      return default if preferences.empty? || !env["MASTER_MODEL"].to_s.strip.empty?
+      return default unless env["MASTER_MODEL"].to_s.strip.empty?
+      return default if preferences.empty? && default
+      return default if preferences.empty? && env["MASTER_DISCOVER_LOCAL_MODELS"] == "0"
+
+      names = preferences.empty? ? Provider.installed_local_models.sort : preferences.split(",")
+      return default if names.empty?
 
       require_relative "model_probe"
-      ModelProbe.new(env: env, io: io).select_lead(preferences.split(","))
+      ModelProbe.new(env: env, io: io).select_lead(names)
     end
 
     def self.run_mission(model, journal, ledger, root:, env:, io:, explicit_lead:, confirm:)
@@ -241,7 +246,13 @@ module Master
       return run_without_model(root, tools, ledger, journal) unless model
 
       journal.checkpoint("repair setup")
-      council = Provider.council_from_env(env)
+      discover = model.is_a?(Provider) && env["MASTER_DISCOVER_LOCAL_MODELS"] != "0"
+      council = Provider.council_from_env(env, discover: discover, lead: model)
+      if council
+        Log.out("council", "reviewers: #{council.values.map(&:label).join(', ')}", io: io)
+      else
+        Log.out("council", "independent reviewers unavailable; consequential acceptance remains gated", io: io)
+      end
       perception = Perception.from_env(root: root, ledger: ledger, env: env, council: council, council_io: io)
       indexed = indexed_context?(env)
       constitution = Constitution.load
