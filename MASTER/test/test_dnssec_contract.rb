@@ -96,6 +96,32 @@ class DnssecContractTest < Minitest::Test
     assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: failed) }
   end
 
+  def test_first_transfer_review_is_limited_to_secondary_servfail
+    absent = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [] } }
+    refused = { code: "REFUSED", aa: false, answers: [] }
+    pending = { code: "SERVFAIL", aa: false, answers: [] }
+    secondary = ->(server, *) { server == "ns.hyp.net" ? pending : refused }
+    calls = []
+    approve = ->(domain, detail) { calls << [domain, detail]; true }
+    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: secondary) }
+    assert StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: secondary, confirm_secondary: approve)
+    assert_equal 1, calls.size
+    assert_equal "amber.nu", calls.first.first
+    assert_raises(IOError) do
+      StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: secondary, confirm_secondary: ->(*) { false })
+    end
+    calls.clear
+    assert_raises(IOError) do
+      StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: ->(*) { pending }, confirm_secondary: approve)
+    end
+    assert_empty calls
+    ds = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] } }
+    assert_raises(IOError) do
+      StaticDns.first_use!("amber.nu", root: ROOT, recursive: ds, authority: secondary, confirm_secondary: approve)
+    end
+    assert_empty calls
+  end
+
   def test_ds_export_requires_matching_authorities_and_uses_ksk
     ksk = "257 3 13 #{Base64.strict_encode64("test-key")}"
     zsk = "256 3 13 #{Base64.strict_encode64("other-key")}"
