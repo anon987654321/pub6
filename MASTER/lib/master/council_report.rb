@@ -23,7 +23,9 @@ module Master
     def run(args)
       return emit("REFUSED", "council inspection is local and off production") if ProductionHost.detected?(env: @env)
 
-      parsed = parse_source(args.dup)
+      args = args.dup
+      @text = args.delete("--text") && args.include?("dialogue")
+      parsed = parse_source(args)
       return usage unless parsed
 
       identity, records, selector, section = parsed
@@ -229,12 +231,28 @@ module Master
 
     def emit(status, reason, **data)
       # JSON escapes terminal control characters and preserves full text.
-      @io.puts(JSON.pretty_generate({ status: status, reason: reason, **data }))
+      if @text
+        emit_dialogue(status, reason, data)
+      else
+        @io.puts(JSON.pretty_generate({ status: status, reason: reason, **data }))
+      end
       EXIT_CODES.fetch(status)
     end
 
+    def emit_dialogue(status, reason, data)
+      @io.puts("council0: #{JSON.generate(data.except(:reviews))}")
+      Array(data[:reviews]).each do |review|
+        judgment = review.fetch(:judgment, {})
+        @io.puts("council0: #{JSON.generate(review.except(:judgment).merge(judgment: judgment.except("events")))}")
+        Array(judgment["events"]).each do |event|
+          @io.puts("council0: #{JSON.generate(event)}")
+        end
+      end
+      @io.puts("council0: #{status} #{JSON.generate(reason)}")
+    end
+
     def usage
-      emit("REFUSED", "usage: master council [last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID]")
+      emit("REFUSED", "usage: master council [last|rN] [dialogue|proposals|critiques|synthesis|evidence] [--session|--mission ID] [--text]")
     end
   end
 end
