@@ -25,6 +25,19 @@ class MapsViewPointsTest < ActionDispatch::IntegrationTest
     refute_includes titles, "Fløyen"
   end
 
+  test "bounding boxes reveal only the public precision of a place" do
+    private_pin = Place.create!(city: @city, name: "Coarse pin", kind: "attraction",
+                                latitude: 60.3974, longitude: 5.3244, location_precision: "city")
+    get "/", params: { sw_lat: 60.399, sw_lng: 5.319, ne_lat: 60.401, ne_lng: 5.321 }, as: :json
+    assert_response :success
+    pin = response.parsed_body.find { |row| row["title"] == private_pin.name }
+    assert_equal [60.4, 5.32], pin&.values_at("lat", "lng")
+
+    get "/", params: { sw_lat: 60.397, sw_lng: 5.324, ne_lat: 60.398, ne_lng: 5.325 }, as: :json
+    assert_response :success
+    refute_includes response.parsed_body.map { |row| row["title"] }, private_pin.name
+  end
+
   test "two cached map views do not share the same bounding box" do
     Rails.stub(:cache, ActiveSupport::Cache::MemoryStore.new) do
       get "/", params: { sw_lat: 60.396, sw_lng: 5.320, ne_lat: 60.399, ne_lng: 5.330 }, as: :json

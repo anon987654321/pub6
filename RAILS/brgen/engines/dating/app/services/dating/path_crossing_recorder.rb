@@ -7,22 +7,34 @@ class Dating::PathCrossingRecorder
   def initialize(user:, profile:, latitude:, longitude:, now: Time.current)
     @user = user
     @profile = profile
-    @latitude = latitude.to_f.round(3)
-    @longitude = longitude.to_f.round(3)
+    @latitude = Float(latitude, exception: false)
+    @longitude = Float(longitude, exception: false)
     @now = now
   end
 
   def call
-    return [] unless eligible?
+    return [] unless @user&.id && @profile&.persisted?
 
-    city_id = @profile.city_id || ActsAsTenant.current_tenant&.id
-    return [] unless city_id
+    @profile.with_lock do
+      next [] unless eligible?
 
-    record_ping(city_id)
+      city_id = @profile.city_id
+      next [] unless city_id && (!ActsAsTenant.current_tenant || ActsAsTenant.current_tenant.id == city_id)
+
+      @latitude = @latitude.round(3)
+      @longitude = @longitude.round(3)
+      record_ping(city_id)
+      crossings_for(city_id)
+    end
+  end
+
+  private
+
+  def crossings_for(city_id)
     peers = nearby_pings(city_id)
     return [] if peers.empty?
 
-    profiles = discoverable_profiles(peers.map(&:user_id))
+    profiles = discoverable_profiles(peers.map(&:user_id), city_id)
     return [] if profiles.empty?
 
     blocked_ids = blocked_user_ids(profiles.keys)
@@ -35,16 +47,14 @@ class Dating::PathCrossingRecorder
     end
   end
 
-  private
-
   def eligible?
     @profile &&
       @profile.user_id == @user.id &&
       @profile.visible? &&
       @profile.location_discovery_enabled? &&
       @profile.verified_at.present? &&
-      @latitude.finite? &&
-      @longitude.finite? &&
+      @latitude&.finite? &&
+      @longitude&.finite? &&
       (-90..90).cover?(@latitude) &&
       (-180..180).cover?(@longitude)
   end
@@ -66,9 +76,9 @@ class Dating::PathCrossingRecorder
   end
 
   # Only peers who are visible, opted into location discovery and verified.
-  def discoverable_profiles(user_ids)
-    Dating::Profile.where(user_id: user_ids, visible: true, location_discovery_enabled: true)
-                   .where.not(verified_at: nil)
+  def discoverable_profiles(user_ids, city_id)
+    Dating::Profile.visible.verified
+                   .where(user_id: user_ids, city_id: city_id, location_discovery_enabled: true)
                    .index_by(&:user_id)
   end
 

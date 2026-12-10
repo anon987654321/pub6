@@ -62,6 +62,27 @@ class Dating::PathCrossingRecorderTest < ActiveSupport::TestCase
     end
   end
 
+  test "revoked consent is rechecked before a stale profile records a ping" do
+    stale = Dating::Profile.find(@first_profile.id)
+    @first_profile.update!(location_discovery_enabled: false)
+
+    assert_no_difference "Dating::LocationPing.count" do
+      assert_empty Dating::PathCrossingRecorder.new(
+        user: @first_user, profile: stale, latitude: 60.3921, longitude: 5.3225
+      ).call
+    end
+  end
+
+  test "invalid raw coordinates cannot round into the accepted range" do
+    [ [90.0001, 5], [60, 180.0001], ["invalid", 5] ].each do |latitude, longitude|
+      assert_no_difference "Dating::LocationPing.count" do
+        assert_empty Dating::PathCrossingRecorder.new(
+          user: @first_user, profile: @first_profile, latitude:, longitude:
+        ).call
+      end
+    end
+  end
+
   test "same-city pings expire and cannot create stale crossings" do
     now = Time.current
     Dating::LocationPing.create!(
