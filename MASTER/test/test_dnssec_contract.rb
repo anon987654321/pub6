@@ -321,6 +321,11 @@ class DnssecContractTest < Minitest::Test
     assert_equal 2, StaticDns.address_errors(["amber.nu"], root: ROOT, query: wrong).size
     insecure = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
     assert_equal 2, StaticDns.address_errors(["amber.nu"], root: ROOT, query: insecure).size
+    unsigned_match = ->(endpoint, domain, type) { query.call(endpoint, domain, type).merge("AD" => false) }
+    assert StaticDns.address_errors(["amber.nu"], root: ROOT, query: unsigned_match).all? { |message| message.include?("address matches but is not authenticated") }
+    unavailable = ->(*) { { "Status" => 2, "AD" => false, "Answer" => [] } }
+    assert StaticDns.address_errors(["amber.nu"], root: ROOT, query: unavailable).all? { |message| message.include?("query unavailable") }
+    assert StaticDns.address_errors(["amber.nu"], root: ROOT, query: wrong).all? { |message| message.include?("address differs") }
   end
 
   def test_acme_rejects_noncanonical_private_key_paths
