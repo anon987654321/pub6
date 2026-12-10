@@ -42,13 +42,14 @@ class Weather
     # The named stage between the API's payload and the app's forecast: one
     # reading turned into the four numbers the wardrobe screens show.
     def observe(current)
-      code = current["weathercode"].to_i
-      {
-        temp: current["temperature_2m"].to_f,
-        code:,
-        wind: current["windspeed_10m"].to_f,
-        description: decode_weather(code),
-      }
+      return unless current.is_a?(Hash)
+
+      code, temp, wind = current.values_at("weathercode", "temperature_2m", "windspeed_10m")
+      # An absent field is not a clear, windless day at zero degrees.
+      return unless code.is_a?(Integer) && code.between?(0, 99)
+      return unless [temp, wind].all? { |value| value.is_a?(Numeric) && value.finite? } && wind >= 0
+
+      { temp: temp.to_f, code: code, wind: wind.to_f, description: decode_weather(code) }
     end
 
     def decode_weather(code)
