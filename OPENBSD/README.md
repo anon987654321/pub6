@@ -88,4 +88,7 @@ requires operator review; no forced renewal or service restart.
 A full `/redeploy` performs those checks first, then applies existing-zone
 updates serially and releases the mirror and apps. New topology and first
 issuance remain explicit. A new hostname that the installed app cannot yet
-serve requires a coordinated cutover; do not bypass the health check.
+serve requires `/redeploy cutover` (optionally `--migrate`). The affected Rails
+releases and literal relayd config share a detached transaction and rollback.
+Prior app directories and failed releases remain available for inspection.
+Database migrations and registrar changes are not automatically rolled back.

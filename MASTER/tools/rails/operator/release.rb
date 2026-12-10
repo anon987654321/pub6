@@ -88,6 +88,44 @@ module Deploy
       raise
     end
 
+    # Fleet cutover builds first, then stages under the fleet's existing host
+    # lock. The detached fleet worker alone owns live swaps and compensation.
+    def prepare_cutover!(work, hosts:)
+      raise Failure, "production build prohibited" if Master::ProductionHost.detected?
+
+      @app = rails_app
+      @meta = YAML.safe_load_file(File.join(@root, "MASTER/data/operator.yml")).fetch("meta")
+      @sha = pinned_revision
+      raise Failure, "cutover revision differs from fleet" unless @sha == @expected_revision
+
+      @work = work
+      @cutover_hosts = hosts
+      build
+      boot_check
+      raise Failure, "cutover revision changed during build" unless pinned_revision == @sha
+    end
+
+    def stage_cutover!(owner:)
+      verify_host
+      raise Failure, "cutover revision changed" unless pinned_revision == @sha
+      remote("doas -n /bin/sh -ec #{Shellwords.escape("test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(owner)}")}")
+      @services = enabled_services
+      @cutover_pending = pending_migrations
+      previous = remote("cat /home/#{@name}/app/REVISION").strip
+      raise Failure, "unknown live application revision #{@name}" unless previous.match?(/\A[0-9a-f]{40,64}\z/)
+
+      transfer
+      stage
+      runnable!
+      { name: @name, domain: @app.domain, previous:, services: @services }
+    end
+
+    def migrate_cutover!
+      # Existing migration contract: explicit authorization and checked backup.
+      # Files and ingress can roll back; database restoration is not automatic.
+      migrate!(@cutover_pending) if @cutover_pending.any?
+    end
+
     # Pure: "1.80 2.03 2.13" (OpenBSD) or "{ 1.80 2.03 2.13 }" (macOS).
     def self.loads(text)
       one, five, fifteen = text.to_s.scan(/\d+(?:\.\d+)?/).first(3).map(&:to_f)
@@ -189,6 +227,12 @@ module Deploy
         raise Failure, "boot: home page links no application stylesheet" unless stylesheet
         raise Failure, "boot: #{stylesheet} answered #{probe.call(stylesheet).first}" unless probe.call(stylesheet).first == 200
 
+        Array(@cutover_hosts).uniq.each do |host|
+          next if host == @app.domain
+
+          status, = local_get(port, "/", host: host)
+          raise Failure, "boot: #{host} answered #{status}" unless status == 200
+        end
         log "boot0: production build answers /up, / and #{stylesheet}"
       ensure
         stop_boot_server(pid)
@@ -420,8 +464,8 @@ module Deploy
 
     def public_get(path) = http_get(URI("https://#{@app.domain}#{path}"), {})
 
-    def local_get(port, path)
-      http_get(URI("http://127.0.0.1:#{port}#{path}"), { "Host" => @app.domain, "X-Forwarded-Proto" => "https" })
+    def local_get(port, path, host: @app.domain)
+      http_get(URI("http://127.0.0.1:#{port}#{path}"), { "Host" => host, "X-Forwarded-Proto" => "https" })
     end
 
     def http_get(uri, headers)
@@ -467,7 +511,7 @@ module Deploy
     # Load the newly published deployer in a fresh process, never stale Ruby.
     def follow
       raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
-      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness].include?(@name)
+      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(@name)
 
       with_local_lease("fleet-follow.lock") do
         with_local_lease("fleet-release.lock") do
@@ -507,10 +551,10 @@ module Deploy
       selected = case @name
                  when "all" then inventory.ordered_apps(degraded: true)
                  when "rails" then inventory.ordered_apps(group: "rails")
-                 when "openbsd", "acme", "dns", "dns-prepare", "dns-topology", "certificates", "readiness" then []
+                 when "openbsd", "acme", "dns", "dns-prepare", "dns-topology", "certificates", "readiness", "cutover" then []
                  else raise Failure, "unknown fleet scope #{@name}"
                  end
-      raise Failure, "empty fleet scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology certificates readiness].include?(@name)
+      raise Failure, "empty fleet scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(@name)
       raise Failure, "invalid fleet inventory: #{inventory.mirror_errors.join('; ')}" unless inventory.mirror_errors.empty?
 
       with_local_lease("fleet-release.lock") do
@@ -520,14 +564,26 @@ module Deploy
         raise Failure, "unattended revision changed before dispatch" if expected && expected != @sha
 
         verify_host
-        dns_updates = fleet_readiness!(inventory) if %w[all readiness].include?(@name)
+        raise Failure, "cutover requires a manual invocation" if @name == "cutover" && ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+        dns_updates = fleet_readiness!(inventory) if %w[all readiness cutover].include?(@name)
+        if @name == "cutover"
+          raise Failure, "no changed Rails ingress; use ordinary /redeploy" if @cutover_routes.nil? || @cutover_routes.empty?
+
+          selected = inventory.ordered_apps(group: "rails").select { |app| @cutover_routes.key?(app.name) }
+          raise Failure, "cutover includes unsupported backend" unless selected.map(&:name).sort == @cutover_routes.keys.sort
+        end
         verify_apps!(selected)
         assert_revision!
-        release_dns_updates!(dns_updates) if @name == "all"
+        release_dns_updates!(dns_updates) if %w[all cutover].include?(@name)
         prepare_dns_sources! if @name == "dns-prepare"
         issue_certificates! if @name == "certificates"
         release_mirror! if %w[all openbsd acme dns dns-topology].include?(@name)
         completed = []
+        if @name == "cutover"
+          cutover!(selected)
+          completed = selected.map(&:name)
+          selected = []
+        end
         selected.each do |app|
           assert_revision!
           release = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
@@ -739,7 +795,11 @@ module Deploy
         previous = mirror_preimage(relayd.fetch(:source), actual.fetch("/etc/relayd.conf"))
         raise Failure, "relayd preimage changed during readiness" unless previous
 
-        verify_ingress_backends!(inventory, relayd.fetch(:bytes), previous:)
+        if @name == "cutover"
+          @cutover_routes = ingress_probe_routes(relayd.fetch(:bytes), previous:).group_by(&:last).transform_values { |pairs| pairs.map(&:first) }
+        else
+          verify_ingress_backends!(inventory, relayd.fetch(:bytes), previous:)
+        end
       end
       assert_revision!
       updates = changed.keys.select { |path| dns_source?(path) }.sort
@@ -789,8 +849,123 @@ module Deploy
 
         command = "/usr/local/bin/curl -fsS --max-time 5 -o /dev/null -H #{Shellwords.escape("Host: #{host}")} -H 'X-Forwarded-Proto: https' http://127.0.0.1:#{app.port}/"
         _, ok = @runner.call("ssh", *ssh_args, command)
-        raise Failure, "#{host}: current #{backend} cannot serve this Host; coordinated application/relayd cutover required" unless ok
+        raise Failure, "#{host}: current #{backend} cannot serve this Host; use /redeploy cutover (add --migrate only if required)" unless ok
       end
+    end
+
+    def cutover!(apps)
+      # Build all affected applications before touching the host. Use the
+      # normal release pipeline, not a second build system.
+      Dir.mktmpdir("pub6-cutover-") do |work|
+        children = apps.map do |app|
+          child = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
+                                        migrate: @migrate, revision: @sha, reuse: false)
+          child.prepare_cutover!(File.join(work, app.name).tap { |path| Dir.mkdir(path) }, hosts: @cutover_routes.fetch(app.name))
+          child
+        end
+        assert_revision!
+        locked do
+          admit
+          entries = mirror_entries("OPENBSD/mirror/etc/relayd.conf")
+          actual = mirror_hashes(entries.keys)
+          path = "/etc/relayd.conf"
+          entry = entries.fetch(path)
+          raise Failure, "relayd already changed; retry readiness" if actual.fetch(path) == entry.fetch(:hash)
+          previous = mirror_preimage(entry.fetch(:source), actual.fetch(path))
+          raise Failure, "unknown relayd preimage" unless previous
+          routes = ingress_probe_routes(entry.fetch(:bytes), previous:).group_by(&:last).transform_values { |pairs| pairs.map(&:first) }
+          raise Failure, "cutover routes changed during preparation" unless routes == @cutover_routes
+
+          verify_mirror_source!(entry)
+          plans = children.map { |child| child.stage_cutover!(owner: @lock_owner) }
+          assert_revision!
+          children.each(&:migrate_cutover!)
+          assert_revision!
+          apply_mirror_files!(entries, actual, entries.transform_values { |value| value.fetch(:hash) }, cutover: plans)
+        end
+      end
+    end
+
+    # The worker records directory identity before any rename. Rollback
+    # refuses foreign replacements, and keeps unique backups and failed trees
+    # rather than deleting them. No code generation is used for native config.
+    def cutover_steps(stage, plans)
+      raise Failure, "unsafe cutover stage" unless stage.match?(%r{\A/var/tmp/pub6-mirror\.[A-Za-z0-9]+\z})
+
+      token = stage.split(".").last
+      preflight, activate, restore = [], [], []
+      plans.each do |plan|
+        name, before, services = plan.values_at(:name, :previous, :services)
+        unless name.match?(/\A[a-z][a-z0-9_]*\z/) && before.match?(/\A[0-9a-f]{40,64}\z/) &&
+               services.include?(name) && (services - [name, "#{name}_jobs"]).empty?
+          raise Failure, "unsafe cutover plan"
+        end
+        home = "/home/#{name}"
+        marker = "#{stage}/#{name}.intent"
+        preflight << "test \"$(cat '#{home}/app/REVISION')\" = '#{before}'"
+        preflight << "test \"$(cat '#{home}/release.new/app/REVISION')\" = '#{@sha}'"
+        services.each { |service| preflight << "/usr/sbin/rcctl check '#{service}'" }
+        activate << "touch '#{marker}'"
+        services.reverse_each { |service| activate << "/usr/sbin/rcctl stop '#{service}'" }
+        undo = []
+        %w[app __shared].each do |part|
+          live = "#{home}/#{part}"
+          staged = "#{home}/release.new/#{part}"
+          backup = "#{live}.pub6-#{token}.old"
+          failed = "#{live}.pub6-#{token}.failed"
+          old_id = "#{stage}/#{name}.#{part}.old-id"
+          new_id = "#{stage}/#{name}.#{part}.new-id"
+          preflight << "test ! -e '#{backup}' && test ! -L '#{backup}' || exit 1"
+          preflight << "test ! -e '#{failed}' && test ! -L '#{failed}' || exit 1"
+          preflight << "dir_id '#{live}' > '#{old_id}'"
+          preflight << "dir_id '#{staged}' > '#{new_id}'"
+          activate << "test \"$(dir_id '#{live}')\" = \"$(cat '#{old_id}')\""
+          activate << "test \"$(dir_id '#{staged}')\" = \"$(cat '#{new_id}')\""
+          activate << "mv '#{live}' '#{backup}'"
+          activate << "mv '#{staged}' '#{live}'"
+          undo.unshift(<<~SH)
+            if [ -d '#{backup}' ]; then
+              test "$(dir_id '#{backup}')" = "$(cat '#{old_id}')" || return 1
+              if [ -e '#{live}' ] || [ -L '#{live}' ]; then
+                test "$(dir_id '#{live}')" = "$(cat '#{new_id}')" || return 1
+                test ! -e '#{failed}' && test ! -L '#{failed}' || return 1
+                mv '#{live}' '#{failed}' || return 1
+              fi
+              mv '#{backup}' '#{live}' || return 1
+            else
+              test "$(dir_id '#{live}')" = "$(cat '#{old_id}')" || return 1
+            fi
+          SH
+        end
+        services.each { |service| activate << "/usr/sbin/rcctl start '#{service}'" << "/usr/sbin/rcctl check '#{service}'" }
+        restore.unshift(<<~SH)
+          restore_#{name}() {
+            #{services.reverse.map { |service| "if /usr/sbin/rcctl check '#{service}' >/dev/null 2>&1; then /usr/sbin/rcctl stop '#{service}' || return 1; fi" }.join("\n")}
+            #{undo.join("\n")}
+            test "$(cat '#{home}/app/REVISION')" = '#{before}' || return 1
+            #{services.map { |service| "/usr/sbin/rcctl start '#{service}' && /usr/sbin/rcctl check '#{service}' || return 1" }.join("\n")}
+          }
+          if [ -f '#{marker}' ]; then restore_#{name} || failed=1; fi
+        SH
+      end
+      [preflight.join("\n"), activate.join("\n"), restore.join("\n")]
+    end
+
+    def verify_cutover_apps!(plans)
+      plans.each do |plan|
+        name, domain = plan.values_at(:name, :domain)
+        raise Failure, "#{name}: cutover revision mismatch" unless remote("cat /home/#{name}/app/REVISION").strip == @sha
+
+        response = cutover_get(domain, "/")
+        stylesheet = response.body.to_s[%r{href="(/assets/application-[^"]+\.css)"}, 1]
+        unless response.code == "200" && stylesheet && cutover_get(domain, stylesheet).code == "200"
+          raise Failure, "#{domain}: cutover home or stylesheet failed"
+        end
+      end
+    end
+
+    def cutover_get(domain, path)
+      Net::HTTP.start(domain, 443, use_ssl: true, open_timeout: 4, read_timeout: 8, max_retries: 0) { |http| http.get(path) }
     end
 
     def release_dns_updates!(paths)
@@ -1285,7 +1460,7 @@ module Deploy
     MIRROR_STATUS_POLLS = 45
     MIRROR_POLL_GAP = 5
 
-    def apply_mirror_files!(changed, actual, expected)
+    def apply_mirror_files!(changed, actual, expected, cutover: [])
       # Stage root-owned bytes, not a user-writable archive in /tmp.
       stage = root_script("umask 077; mktemp -d /var/tmp/pub6-mirror.XXXXXXXXXX").strip
       raise Failure, "unsafe mirror staging directory" unless stage.match?(%r{\A/var/tmp/pub6-mirror\.[A-Za-z0-9]+\z})
@@ -1300,7 +1475,7 @@ module Deploy
       end
       web_services = WEB_CONFIG.filter_map { |path, service| service if changed.key?(path) }
       # The durable manifest maps each numbered backup to its actual path.
-      manifest = JSON.pretty_generate(revision: @sha, owner: @lock_owner, files: rows.map.with_index do |(path, entry), index|
+      manifest = JSON.pretty_generate(revision: @sha, owner: @lock_owner, cutover: cutover, files: rows.map.with_index do |(path, entry), index|
         { index:, path:, before: actual.fetch(path), after: entry.fetch(:hash), mode: entry.fetch(:mode) }
       end)
       root_script("umask 077; printf '%s' #{Shellwords.escape(manifest)} > #{stage}/manifest.json")
@@ -1397,6 +1572,7 @@ module Deploy
         activation = [activation, "touch #{marker}", resign, reload, notify].reject(&:empty?).join("\n")
         restore_services = [restore_services, "if [ -f #{marker} ]; then #{resign} && #{activate} || failed=1; fi"].reject(&:empty?).join("\n")
       end
+      app_preflight, app_activation, app_restore = cutover_steps(stage, cutover) unless cutover.empty?
       worker = <<~SH
         umask 077
         PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
@@ -1414,6 +1590,10 @@ module Deploy
             test "$(stat -f %l "$1")" = 1 &&
             mode=$(stat -f %Lp "$1") && test "$((0$mode & 022))" -eq 0 || exit 1
         }
+        dir_id() {
+          test -d "$1" && test ! -L "$1" || return 1
+          stat -f %i "$1"
+        }
         replace() {
           temporary=$(mktemp "$1.pub6.XXXXXXXXXX") || return 1
           if cp -p "$2" "$temporary" && cat "$3" > "$temporary" &&
@@ -1430,6 +1610,7 @@ module Deploy
             failed=0
             #{rollback}
             if [ "$failed" -eq 0 ]; then
+              #{app_restore || ":"}
               #{restore_services.empty? ? ":" : restore_services}
             fi
             if [ "$failed" -ne 0 ]; then
@@ -1450,10 +1631,12 @@ module Deploy
         trap '' HUP
         trap 'exit 1' INT TERM
         #{preflight}
+        #{app_preflight}
+        #{app_activation}
         #{install}
         #{activation}
         touch #{stage}/ready
-        remaining=#{dns_paths.empty? && !changed.key?(NSD_CONFIG) ? MIRROR_CONFIRM_POLLS : 90}
+        remaining=#{dns_paths.empty? && !changed.key?(NSD_CONFIG) && cutover.empty? ? MIRROR_CONFIRM_POLLS : 180}
         while [ ! -f #{stage}/decision ] && [ "$remaining" -gt 0 ]; do
           sleep #{MIRROR_POLL_GAP}
           remaining=$((remaining - 1))
@@ -1468,17 +1651,21 @@ module Deploy
       # lock. Ambiguous launch or rollback retains it for inspection.
       @lock_handed_off = true
       root_script("nohup /bin/sh -e #{stage}/worker </dev/null >#{stage}/worker.log 2>&1 &")
+      @cutover_poll_limit = 300 unless cutover.empty?
       await_mirror_state!(stage, "ready")
       verify_host
       raise Failure, "OPENBSD mirror postcondition failed; unconfirmed transaction will roll back" unless mirror_hashes(expected.keys) == expected
 
       verify_web_services!(web_services) unless web_services.empty?
+      verify_cutover_apps!(cutover) unless cutover.empty?
       dns_paths.each { |path| verify_dns_update!(path) }
       verify_primary_topology! if changed.key?(NSD_CONFIG)
       assert_revision!
       root_script("test -f #{stage}/ready && ln #{stage}/commit #{stage}/decision")
       await_mirror_state!(stage, "complete")
       log "mirror0: installed #{rows.size} files; previous bytes retained at #{stage}"
+    ensure
+      @cutover_poll_limit = nil
     end
 
     def relayd_keypair_names(bytes)
@@ -1528,7 +1715,7 @@ module Deploy
     end
 
     def await_mirror_state!(stage, desired)
-      MIRROR_STATUS_POLLS.times do
+      (@cutover_poll_limit || MIRROR_STATUS_POLLS).times do
         status = root_script(<<~SH).strip
           if [ -f #{stage}/rollback-incomplete ]; then echo rollback-incomplete
           elif [ -f #{stage}/released ] && [ -f #{stage}/rolled-back ]; then echo rolled-back

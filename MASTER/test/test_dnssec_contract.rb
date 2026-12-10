@@ -276,6 +276,24 @@ class DnssecContractTest < Minitest::Test
     end
   end
 
+  def test_cutover_worker_keeps_unique_backups_and_rejects_foreign_plan
+    release = Deploy::FleetRelease.new(root: ROOT, target: "cutover", state_dir: "/tmp", io: StringIO.new)
+    release.instance_variable_set(:@sha, "b" * 40)
+    plan = { name: "amber", previous: "a" * 40, services: %w[amber amber_jobs], domain: "amber.nu" }
+    preflight, activation, rollback = release.send(:cutover_steps, "/var/tmp/pub6-mirror.fixture", [plan])
+    assert_includes preflight, "release.new/app/REVISION"
+    assert_includes preflight, "dir_id '/home/amber/app'"
+    assert_operator activation.index("rcctl stop 'amber_jobs'"), :<, activation.index("mv '/home/amber/app'")
+    assert_includes activation, "app.pub6-fixture.old"
+    assert_includes rollback, "app.pub6-fixture.failed"
+    assert_includes rollback, "dir_id"
+    assert_includes rollback, "restore_amber || failed=1"
+    refute_match(/rm -rf/, activation + rollback)
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:cutover_steps, "/var/tmp/pub6-mirror.fixture", [plan.merge(services: %w[amber sshd])])
+    end
+  end
+
   def test_redeployment_health_covers_city_apex_and_vertical
     release = Deploy::FleetRelease.new(root: ROOT, target: "openbsd", state_dir: "/tmp", io: StringIO.new)
     hosts = release.send(:web_hostnames)

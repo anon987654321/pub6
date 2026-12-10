@@ -599,8 +599,12 @@ an explicit rails, openbsd, acme, dns, dns-prepare, dns-topology or certificates
 `/redeploy readiness` checks live admission without production writes.
 Full release checks readiness before builds and applies changed existing zones
 one at a time, then the mirror and app fleet. First-use admission is explicit;
-if the current app cannot serve a newly routed hostname, a coordinated
-app/ingress cutover is required, not a bypass of the health gate. /dnssec verifies
+if the current app cannot serve a newly routed hostname, use `/redeploy cutover`
+with `--migrate` only when explicitly approved. It builds affected Rails apps
+off-host, stages them under the fleet lock and swaps them with relayd in one
+detached transaction. Directory identities and prior revisions guard rollback.
+Database migrations retain their separate backup and authorization contract;
+a file rollback does not restore a database or undo registrar changes. /dnssec verifies
 both authoritative replicas and parent DS against two validating resolvers.
 `deploy acme --release` stages only the literal ACME configuration with the
 same known-preimage, native parser and rollback checks. It does not issue
