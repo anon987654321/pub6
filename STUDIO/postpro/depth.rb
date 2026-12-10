@@ -3,6 +3,7 @@
 require "vips"
 require "digest"
 require "fileutils"
+require "tempfile"
 
 begin
   require "numo/narray"
@@ -41,13 +42,17 @@ module Postpro
     # is the viewer's side of the plane — so no caller has to remember which
     # way a raw inverse-depth tensor points.
     def self.near(image)
-      key = fingerprint(image)
+      return if ENV["POSTPRO_DEPTH"] == "0"
+      return unless File.file?(ONNX_GRAPH)
+
+      values = tensor(image)
+      key = fingerprint(values)
       plane = read_cache(key)
       unless plane
         model = self.model
         return unless model
 
-        feed = Numo::SFloat.cast(tensor(image)).reshape(1, 3, MODEL_EDGE, MODEL_EDGE)
+        feed = Numo::SFloat.cast(values).reshape(1, 3, MODEL_EDGE, MODEL_EDGE)
         outputs = model.predict({ "pixel_values" => feed }, output_names: ["predicted_depth"])
         raw = outputs.fetch("predicted_depth").first
         plane = normalise(raw)
@@ -117,12 +122,16 @@ module Postpro
       scaled.embed(0, 0, image.width, image.height, extend: :copy)
     end
 
-    # A tiny greyscale fingerprint stands in for the photograph it came from:
-    # two images that agree at 64x64 differ by nothing worth a second pass of
-    # a one-second model.
-    def self.fingerprint(image)
-      thumb = image.colourspace("b-w").resize(64.0 / image.width).cast("uchar")
-      Digest::MD5.hexdigest(thumb.write_to_memory)
+    # Cache the actual float32 model input, not an approximate greyscale
+    # thumbnail. Include the installed weights so a replacement model never
+    # inherits planes from the old one.
+    def self.fingerprint(values)
+      Digest::SHA256.hexdigest(model_identity + values.pack("e*"))
+    end
+
+    def self.model_identity
+      @model_identity ||= [ONNX_GRAPH, "#{ONNX_GRAPH}_data"].select { |path| File.file?(path) }
+        .map { |path| Digest::SHA256.file(path).hexdigest }.join(":")
     end
 
     def self.cache_path(key)
@@ -133,8 +142,12 @@ module Postpro
     # trusted to the byte; resizing to the caller's frame happens after, since
     # that is where the cache and a fresh read meet.
     def self.read_cache(key)
-      bytes = File.binread(cache_path(key))
-      return unless bytes && bytes.bytesize == MODEL_EDGE * MODEL_EDGE * 4
+      bytes = File.open(cache_path(key), File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+        return unless file.stat.file? && file.stat.size == MODEL_EDGE * MODEL_EDGE * 4
+
+        file.read
+      end
+      return unless bytes.bytesize == MODEL_EDGE * MODEL_EDGE * 4
 
       Vips::Image.new_from_memory(bytes, MODEL_EDGE, MODEL_EDGE, 1, :float)
     rescue StandardError
@@ -142,8 +155,17 @@ module Postpro
     end
 
     def self.write_cache(key, plane)
-      FileUtils.mkdir_p(File.join(ONNX_DIR, "cache"))
-      File.binwrite(cache_path(key), plane.write_to_memory)
+      path = cache_path(key)
+      FileUtils.mkdir_p(File.dirname(path), mode: 0o700)
+      bytes = plane.write_to_memory
+      return unless bytes.bytesize == MODEL_EDGE * MODEL_EDGE * 4
+
+      Tempfile.create([".depth-", ".bin"], File.dirname(path)) do |file|
+        file.binmode
+        file.write(bytes)
+        file.flush
+        File.rename(file.path, path)
+      end
       true
     rescue StandardError
       nil
