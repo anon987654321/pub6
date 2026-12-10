@@ -106,7 +106,13 @@ module Master
       receipt = @ledger.record(tool: "visual_candidates", target: page, ok: false, before: fingerprint(owned),
                                after: selected && evidence.fetch(:candidates).fetch(selected),
                                output: JSON.generate(evidence.merge(selected_edits: edits)))
+      emit_candidate_review(receipt)
       evidence.merge(receipt: receipt.id)
+    end
+
+    def emit_candidate_review(receipt)
+      Council.emit_receipt(@council_io, receipt,
+                           fields: %w[status reason source_sha256 candidates screenshots shortlist selected ballots models editor basis parents])
     end
 
     def candidate_application_inputs(receipt, scope)
@@ -159,7 +165,8 @@ module Master
                      basis: receipt.id, parents: parents, source_sha256: fingerprint(variants.fetch("synthesis")),
                      screenshots: screenshots, ballots: ballots,
                      models: Perception::SCREEN_ROLES.zip(@reviewers.map(&:label)).to_h }
-        @ledger.record(tool: "visual_candidates", target: page, ok: false, output: JSON.generate(evidence))
+        receipt = @ledger.record(tool: "visual_candidates", target: page, ok: false, output: JSON.generate(evidence))
+        emit_candidate_review(receipt)
         return evidence
       end
 
