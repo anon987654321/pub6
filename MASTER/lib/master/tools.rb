@@ -196,6 +196,37 @@ module Master
       "removed #{target}; durable preimage retained"
     end
 
+    # Called by Fix after a deterministic dependency observation, not exposed
+    # as a model tool. Never overwrite a path that has reappeared.
+    def restore_removed_dependency(target, caller:, expected_digests:)
+      raise Denied, "restore prohibited on production" if ProductionHost.detected?(env: @env)
+      with_write_scope([target], expected_digests: expected_digests) do
+        path = writable(target)
+        raise Denied, "restore requires observed mission-owned absence" unless expected_digests.fetch(target).nil? &&
+          !File.exist?(path) && !File.symlink?(path) && canonical(path) == path
+
+        content, mode, removal = @journal.removal_preimage(target, @ledger)
+        require_clean_preimage(target, content)
+        intent = @journal.prepare("write", target, nil, content, mode)
+        Tempfile.create([".master-restore-", ".tmp"], File.dirname(path)) do |file|
+          file.binmode
+          file.write(content)
+          file.flush
+          file.chmod(mode)
+          file.fsync
+          # Atomic creation without replacement, including a foreign file
+          # appearing between the absence check and this operation.
+          File.link(file.path, path)
+        end
+        File.open(File.dirname(path), File::RDONLY, &:fsync)
+        digest = sha(content)
+        receipt("write", path, after: digest, intent: intent, output: "restored required dependency from removal #{removal}")
+        expected_digests[target] = digest
+        @ledger.record(tool: "blocker_recovery", target: target, ok: true, before: nil, after: digest,
+                       subject: removal, output: "restored required dependency; literal caller #{caller}")
+      end
+    end
+
     def removal_source(args)
       raise Denied, "removal requires an active durable repair scope" unless @journal&.lease && @write_scope && @expected_digests
       raise Denied, "removal prohibited on production" if ProductionHost.detected?
@@ -206,6 +237,10 @@ module Master
       reason = args.fetch("reason")
       raise Denied, "name the natural owner and redundancy evidence" unless reason.is_a?(String) && !reason.strip.empty?
       require_removable_boundary(target)
+      if @ledger.receipts.any? { |row| row.tool == "blocker_recovery" && row.ok && row.target == target && row.subject &&
+                                 row.output.to_s.start_with?("restored required dependency;") }
+        raise Denied, "dependency removal already reversed in this mission: #{target}; repair callers without repeating removal"
+      end
       stat = File.lstat(path)
       raise Denied, "only ordinary single-link files may be removed" unless stat.file? && stat.nlink == 1 && stat.size <= MAX_TEXT_BYTES
       original = File.binread(path)
