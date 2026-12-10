@@ -146,9 +146,32 @@ class TestTerminalBoot < Minitest::Test
     @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { ["basic"] })
     sent = []
     @compute.define_singleton_method(:reply) { |message| sent << message; "Public answer." }
-    assert_equal 0, launch(input: "hello\ngo to /Users/mac/Downloads and run ruby mov.rb\nno\n/quit\n")
-    assert_equal ["hello"], sent
+    assert_equal 0, launch(input: "hello\ngo to /Users/mac/Downloads and run ruby mov.rb\nno\ngo on\nno\n/new\nhello\n/quit\n")
+    assert_equal ["hello", "hello"], sent
     assert_includes @output.string, "local task not sent to public compute"
+  end
+
+  def test_on_demand_local_preparation_keeps_followups_on_the_same_lead
+    @compute = Master::PublicCompute.new(env: {}, io: @output, inventory: ->(*) { ["basic"] })
+    @compute.define_singleton_method(:reply) { |message| raise "unexpected public message: #{message}" }
+    model = ScriptedProvider.new(say("First.\n\nstatus: INCONCLUSIVE"), say("Second.\n\nstatus: INCONCLUSIVE"))
+    model.define_singleton_method(:local_repair?) { |_| true }
+    runtime = Object.new
+    preparations = []
+    runtime.define_singleton_method(:prepare) do |**options, &block|
+      preparations << options
+      block.call({"MASTER_MODEL" => "ollama:fixture", "MASTER_YES" => "1"},
+                 Master::Result.new(status: "PASS", reason: "fixture", reply: ""))
+    end
+    discover = ->(env, local_only:) { model if env["MASTER_MODEL"] == "ollama:fixture" }
+    Master::Provider.stub(:from_env, discover) do
+      Master::LocalRuntime.stub(:new, runtime) do
+        assert_equal 0, launch(env: {"MASTER_YES" => "1"}, input: "Inspect local project\ngo on\n/quit\n")
+      end
+    end
+    assert_equal 1, preparations.size
+    assert_equal 2, model.requests.size
+    assert_includes @output.string, "Second."
   end
 
   def test_malformed_workspace_does_not_fall_back_to_repository
@@ -178,8 +201,13 @@ class TestTerminalBoot < Minitest::Test
       assert_match(/outside the project root/, args.fetch(:tools).call("read", {"path" => @root}))
       agent
     end
-    Master::Agent.stub(:new, build) { cli.send(:converse, "go to #{directory} and inspect fixture.rb") }
-    assert_equal [["Work in the selected directory. inspect fixture.rb", directory]], seen
+    Master::Agent.stub(:new, build) do
+      cli.send(:converse, "go to #{directory} and inspect fixture.rb")
+      cli.send(:converse, "go on")
+    end
+    assert_equal [["Work in the selected directory. inspect fixture.rb", directory], ["go on", directory]], seen
+    cli.send(:run_command, "/new")
+    assert_nil cli.instance_variable_get(:@workspace_agent)
   end
 
   def test_opted_in_keyless_boot_prepares_one_lead_and_answers_first_turn

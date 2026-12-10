@@ -274,6 +274,8 @@ module Master
 
         return "remote"
       end
+      return "offline" if @private_session
+
       @discovery_pending || @public_compute&.available? ? "public" : "offline"
     end
 
@@ -429,6 +431,7 @@ module Master
     ensure
       @provider = nil
       @conversation = nil
+      @workspace_agent = @workspace_root = nil
     end
 
     def local_models? = Provider.local_models?(@env)
@@ -456,29 +459,39 @@ module Master
     end
 
     def repl_turn(line)
-      if @deferred_local && !line.empty? && !line.start_with?("/")
-        return :continue if public_compute.greeting?(line) && public_reply(line)
-
-        outcome = prepare_terminal_lead do
-          @deferred_local = false
-          converse(line)
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      if private_boot_turn?(line)
+        # Keep the local service lease and conversation alive through follow-ups.
+        # A failed preparation never converts the task to a public message.
+        entered = false
+        code = prepare_private_turn(line) do |first_code|
+          entered = true
+          note_turn(first_code, started)
           repl_loop(boot: false)
         end
-        return outcome if outcome.is_a?(Integer)
-
-        Log.out("model", "#{outcome.status} #{outcome.reason}", io: @io)
+        return code if entered
       else
-        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         code = run_command(line)
-        # The next prompt reports a refusal or failure, and a turn slower than two seconds.
-        @last_failure = { 1 => "fail", 3 => "refused" }[code]
-        @last_took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
       end
+      note_turn(code, started)
       :continue
     rescue Interrupt
       @voice&.stop
       Log.out("master", "interrupted; provider-side cancellation and repository state unverified", io: @io)
       :continue
+    end
+
+    def note_turn(code, started)
+      @last_failure = { 1 => "fail", 2 => "inconclusive", 3 => "refused" }[code]
+      @last_took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    end
+
+    def private_boot_turn?(line)
+      return false if @provider || !@provider_from_env || production? || line.empty?
+      return false if line.start_with?("/") && !line.match?(%r{\A/work(?:\s|\z)})
+      return false if line.start_with?("/work") && !workspace_request(line)
+
+      @private_session || private_request?(line) || (@deferred_local && !public_compute.greeting?(line))
     end
 
     def run_command(line)
@@ -490,13 +503,13 @@ module Master
       case line
       when "" then nil
       when %r{\A/ask\s+\S} then public_reply(line.sub(%r{\A/ask\s+}, ""))
-      when %r{\A/work\s+\S} then converse(line)
+      when %r{\A/work(?:\s|\z)} then converse(line)
       when "/auth" then public_compute.auth_status
       when %r{\A/auth\s+(claude|chatgpt|grok|glm)\z} then Log.out("auth", public_compute.login(Regexp.last_match(1)) ? "login completed; inference unverified" : "login unavailable", io: @io)
       when "/status" then status
       when "/tts" then toggle_voice
       when "/stop" then @voice&.stop; Log.out("voice", "stopped", io: @io)
-      when "/new" then @voice&.stop; @conversation = nil; Log.out("master", "new conversation", io: @io)
+      when "/new" then reset_conversation
       when "/clear" then @io.print("\e[2J\e[H") if @io.tty?
       when "/chime" then play_chime
       when "/listen" then listen
@@ -511,19 +524,22 @@ module Master
       workspace = workspace_request(line)
       return refused("tool", "usage: /work ABSOLUTE_DIRECTORY TASK") if line.start_with?("/work") && !workspace
 
+      @private_session = true if workspace || private_request?(line)
       unless @provider
-        return prepare_private_turn(line) if workspace || private_request?(line)
+        return prepare_private_turn(line) if @private_session
         return public_reply(line) if @provider_from_env && (public_compute.greeting?(line) || !local_models?)
 
         return Log.out("model", "#{NO_MODEL}; /ask for public compute", io: @io)
       end
 
       return workspace_turn(*workspace) if workspace
+      return continue_workspace(line) if @workspace_agent
 
       if @provider.is_a?(Provider) && !@provider.repository_access?(@env)
         return refused("model", "project conversation requires local inference or an authorized attended relay; use /ask for public text")
       end
 
+      @private_session = true
       @conversation ||= new_agent
       outcome = @conversation.run(line, scope: @root)
       if outcome.reply.to_s.empty? && outcome.status == "INCONCLUSIVE" && @provider_from_env && public_compute.greeting?(line)
@@ -536,6 +552,7 @@ module Master
       # A project agent can already have performed writes. Do not reuse an
       # incomplete tool exchange or imply that repository changes were undone.
       @conversation = nil
+      @workspace_agent = @workspace_root = nil
       Log.out("model", "conversation reset after interrupt; earlier writes and receipts retained", io: @io)
       raise
     end
@@ -556,12 +573,24 @@ module Master
       [match[1] || match[2] || match[3], match[4]]
     end
 
+    def reset_conversation
+      @voice&.stop
+      @conversation = @workspace_agent = @workspace_root = nil
+      @private_session = false
+      Log.out("master", "new conversation", io: @io)
+    end
+
     def prepare_private_turn(line)
+      @private_session = true
       return refused("model", "local task not sent to public compute; configure a private model") unless @provider_from_env
-      return refused("model", "local task not sent to public compute; use /work DIRECTORY TASK with a local lead") unless
+      return refused("model", "local task not sent to public compute; MASTER_AUTO_INSTALL_MODELS=1 allows local models") unless
         local_models? || confirm("prepare a local model for this private task")
 
-      outcome = prepare_terminal_lead { converse(line) }
+      outcome = prepare_terminal_lead do
+        @deferred_local = false
+        code = converse(line)
+        block_given? ? yield(code) : code
+      end
       outcome.is_a?(Integer) ? outcome : finish(outcome)
     end
 
@@ -583,13 +612,19 @@ module Master
       workspace_id = Digest::SHA256.hexdigest(root)
       ledger = Ledger.new(dir: File.join(state_dir, "workspaces", workspace_id))
       tools = Tools.new(root: root, ledger:, confirm: method(:confirm), env: @env)
-      agent = Agent.new(provider: @provider, tools:, ledger:)
-      outcome = agent.run("Work in the selected directory. #{task}", scope: root)
+      @workspace_agent = Agent.new(provider: @provider, tools:, ledger:)
+      @workspace_root = root
+      @conversation = nil
+      continue_workspace("Work in the selected directory. #{task}")
+    rescue SystemCallError => error
+      refused("tool", "workspace unavailable: #{error.class}")
+    end
+
+    def continue_workspace(task)
+      outcome = @workspace_agent.run(task, scope: @workspace_root)
       @io.puts(outcome.reply)
       @voice&.speak(outcome.reply)
       finish(outcome)
-    rescue SystemCallError => error
-      refused("tool", "workspace unavailable: #{error.class}")
     end
 
     def public_compute
