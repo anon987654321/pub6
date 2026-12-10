@@ -55,6 +55,19 @@ module Master
                                           acceptance: "recorded stage only; final review pending"))
     end
 
+    # The journal is authoritative. A disconnected local reader cannot
+    # invalidate a recorded judgment. Only explicitly selected fields leave it.
+    def emit_receipt(io, receipt, fields: nil)
+      return unless io
+
+      data = JSON.parse(receipt.output)
+      data = data.slice(*fields) if fields
+      io.puts("council0: #{JSON.generate(data.merge('receipt' => receipt.id))}")
+      io.flush
+    rescue IOError, SystemCallError
+      nil
+    end
+
     def candidates(proposals)
       proposals.flat_map do |role, ideas|
         ideas.map { |idea| { role: role, proposal: idea } }
