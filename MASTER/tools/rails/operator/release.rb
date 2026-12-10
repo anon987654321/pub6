@@ -420,7 +420,7 @@ module Deploy
   # build is the verified native source tree and its supervised falcon
   # rehearsal, and health means the live page is this revision's page.
   class MasterWebRelease < RailsRelease
-    HOME = "/home/dev/master"
+    HOME = "/home/master"
     BUNDLE = "/home/brgen/.bundle/gems" # brgen's installed bundle; see rc.d/master
     CONNECTED = ['name="master-runtime" content="preview"', 'name="master-runtime" content="connected"'].freeze
 
@@ -462,12 +462,12 @@ module Deploy
       remote(<<~SH)
         doas sh -ec 'cd #{HOME} && rm -rf release.new && mkdir release.new
         nice -n 10 tar -xzf /tmp/release_master.tgz -C release.new && rm -f /tmp/release_master.tgz
-        chown -R dev:_pub5ci release.new && find release.new -type d -exec chmod 755 {} +'
+        echo #{@sha} > release.new/REVISION && chown -R dev:_pub5ci release.new && find release.new -type d -exec chmod 755 {} +'
       SH
     end
 
-    def swap_script = "doas sh -ec 'cd #{HOME} && rm -rf release.prev && mv release release.prev && mv release.new release'"
-    def restore_script = "doas sh -ec 'cd #{HOME} && rm -rf release.failed && mv release release.failed && mv release.prev release'"
+    def swap_script = "doas sh -ec 'cd #{HOME} && rm -rf app.prev && mv app app.prev && mv release.new app'"
+    def restore_script = "doas sh -ec 'cd #{HOME} && rm -rf app.failed && mv app app.failed && mv app.prev app'"
     def health_claim = "answers /up and serves this revision's face"
 
     def healthy?

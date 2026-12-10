@@ -239,11 +239,11 @@ class TestRailsRelease < Minitest::Test
     fake = master_host
     sha, out = master_release(fake)
     assert_equal "b" * 40, sha
-    assert fake.scripts.any? { |s| s.include?("cd /home/dev/master && rm -rf release.new") }
-    assert_includes fake.scripts, "doas sh -ec 'cd /home/dev/master && rm -rf release.prev && mv release release.prev && mv release.new release'"
+    assert fake.scripts.any? { |s| s.include?("cd /home/master && rm -rf release.new") }
+    assert_includes fake.scripts, "doas sh -ec 'cd /home/master && rm -rf app.prev && mv app app.prev && mv release.new app'"
     check = fake.scripts.find { |s| s.include?("command -v falcon") }
-    assert_includes check, "cd /home/dev/master/release.new/RAILS/master"
-    assert_includes check, "BUNDLE_GEMFILE=/home/dev/master/release.new/RAILS/master/Gemfile BUNDLE_PATH=/home/brgen/.bundle/gems"
+    assert_includes check, "cd /home/master/release.new/RAILS/master"
+    assert_includes check, "BUNDLE_GEMFILE=/home/master/release.new/RAILS/master/Gemfile BUNDLE_PATH=/home/brgen/.bundle/gems"
     assert_equal ["doas rcctl restart master"], fake.scripts.grep(/rcctl restart/)
     assert_includes out, "health0: ai.city.no answers /up and serves this revision's face"
     refute fake.scripts.any? { |s| s.include?("/home/dev/pub6") }, "the face carries its own MASTER source"
@@ -253,7 +253,7 @@ class TestRailsRelease < Minitest::Test
     fake = master_host
     error, out = master_release(fake, pages: ["<html>old face</html>"])
     assert_includes error.message, "previous release restored"
-    assert_includes fake.scripts, "doas sh -ec 'cd /home/dev/master && rm -rf release.failed && mv release release.failed && mv release.prev release'"
+    assert_includes fake.scripts, "doas sh -ec 'cd /home/master && rm -rf app.failed && mv app app.failed && mv app.prev app'"
     assert_includes out, "rollback0: master restarted"
   end
 
