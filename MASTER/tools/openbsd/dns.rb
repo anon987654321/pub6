@@ -97,20 +97,44 @@ module StaticDns
   # A contact-only repair may precede public admission because it cannot
   # change delegation, addresses, mail routing or signing keys. Require exact
   # equality of all other source bytes and an advancing source SOA serial.
+  # Compare literal DNS source lines, not arbitrary zone syntax. Whole-line
+  # comments, empty lines, CRLF and unescaped trailing whitespace are harmless.
+  # Keep record order, indentation (implicit owner), inline text and quoted
+  # strings intact. Escapes or multiline quoted strings require ordinary review.
+  def literal_zone_body(source)
+    body = source.dup.force_encoding(Encoding::UTF_8).gsub("\r\n", "\n")
+    return unless body.valid_encoding? && !body.match?(/[\x00-\x08\x0b-\x1f\x7f]/)
+
+    lines = body.lines.reject { |line| line.strip.empty? || line.lstrip.start_with?(";") }
+    return if lines.any? { |line| line.include?("\\") || line.count('"').odd? || line.match?(/^\s*\$(?:INCLUDE|GENERATE)\b/i) }
+
+    lines.map { |line| line.sub(/[ \t]+(?=\n?\z)/, "") }.join
+  end
+
   def soa_contact_update?(domain, before, after)
-    return false unless domain != "brgen.no" && before.match?(/^@\s+IN\s+MX\s+0\s+\.\s*$/)
+    return false if before == after
 
-    pattern = /^(?<prefix>@\s+IN\s+SOA\s+ns\.brgen\.no\.\s+)hostmaster\.#{Regexp.escape(domain)}\.(?<space>\s*\(\s*)(?<serial>\d+)\b/
-    old = before.match(pattern)
-    return false unless old
+    old_body = literal_zone_body(before)
+    new_body = literal_zone_body(after)
+    return false unless old_body && new_body
 
-    updated = after.match(/^(?<prefix>@\s+IN\s+SOA\s+ns\.brgen\.no\.\s+)hostmaster\.brgen\.no\.(?<space>\s*\(\s*)(?<serial>\d+)\b/)
-    return false unless updated
+    pattern = /^(?<prefix>@\s+IN\s+SOA\s+ns\.brgen\.no\.\s+)(?<contact>hostmaster\.(?:#{Regexp.escape(domain)}|brgen\.no)\.)(?<space>\s*\(\s*)(?<serial>\d+)\b/
+    old = old_body.match(pattern)
+    updated = new_body.match(pattern)
+    return false unless old && updated && updated[:contact] == "hostmaster.brgen.no."
+    return false unless old_body.scan(/^@\s+IN\s+SOA\s+/).one? && new_body.scan(/^@\s+IN\s+SOA\s+/).one?
+
+    contact_changed = old[:contact] != updated[:contact]
+    return false if contact_changed && (domain == "brgen.no" || !old_body.match?(/^@\s+IN\s+MX\s+0\s+\.\s*$/))
 
     serial = Integer(updated[:serial])
-    delta = (serial - Integer(old[:serial])) % (1 << 32)
-    serial.between?(0, 0xffffffff) && delta.between?(1, (1 << 31) - 1) &&
-      before.sub(pattern, "#{old[:prefix]}hostmaster.brgen.no.#{old[:space]}#{serial}") == after
+    previous = Integer(old[:serial])
+    return false unless [serial, previous].all? { |value| value.between?(0, 0xffffffff) }
+
+    delta = (serial - previous) % (1 << 32)
+    return false unless delta.between?(contact_changed ? 1 : 0, (1 << 31) - 1)
+
+    old_body.sub(pattern, "#{old[:prefix]}hostmaster.brgen.no.#{old[:space]}#{serial}") == new_body
   end
 
   def zone_file_errors(root)
