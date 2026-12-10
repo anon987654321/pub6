@@ -33,7 +33,7 @@ class WardrobeAi
     end
   end
 
-  def available? = @client.present?
+  def available? = @client.present? && remote_ai_allowed?
 
   # Whether consent allows an external processing path, independent of whether
   # a particular provider is configured or reachable.
@@ -51,7 +51,7 @@ class WardrobeAi
       Age: #{item.purchase_date ? "#{((Date.current - item.purchase_date) / 365).to_i} years" : "unknown"}
     PROMPT
 
-    result = if @client
+    result = if available?
       chat(prompt)
     else
       heuristic_joy(item)
@@ -61,7 +61,7 @@ class WardrobeAi
       r["sparks_joy"] = nil unless r.key?("sparks_joy")
       r["reason"] ||= "Analysis unavailable"
       r["suggestion"] ||= "Trust your instincts"
-      r["source"] ||= @client ? PROVIDER_SOURCE : "heuristic"
+      r["source"] ||= available? ? PROVIDER_SOURCE : "heuristic"
     end
   end
 
@@ -70,7 +70,7 @@ class WardrobeAi
     items = @user.items.in_rotation.limit(20).to_a if items.empty?
     return [] if items.empty?
 
-    unless @client
+    unless available?
       return normalize_outfits(rule_based_outfits(items, occasion:, season:), items)
     end
 
@@ -97,7 +97,7 @@ class WardrobeAi
   end
 
   def capsule_optimizer
-    if @client
+    if available?
       catalog = @user.items.map { |i| "#{i.id}:#{i.title}(#{i.category},#{i.color})" }.join("; ")
       prompt = <<~P
         You are a capsule wardrobe expert. Given this wardrobe catalog, select a minimum keep-set
@@ -113,7 +113,7 @@ class WardrobeAi
   end
 
   def color_palette_analysis
-    if @client
+    if available?
       items_desc = @user.items.map { |i| "#{i.title}: #{i.color}" }.join(", ")
       prompt = <<~P
         Analyse this wardrobe color list and identify the dominant palette, harmony gaps,
@@ -130,7 +130,7 @@ class WardrobeAi
 
   def natural_language_search(query)
     catalog = @user.items.map { |i| "id=#{i.id} #{i.title} #{i.category} #{i.color} #{i.material} #{i.occasion_tags} #{i.season}" }.join("\n")
-    if @client
+    if available?
       prompt = <<~P
         From this wardrobe, find items matching: "#{query}"
         Return JSON: {"item_ids":[array of matching ids],"explanation":"..."}
@@ -146,7 +146,7 @@ class WardrobeAi
 
   def mood_board_match(description)
     catalog = @user.items.map { |i| "id=#{i.id} #{i.title} #{i.category} #{i.color} #{i.material}" }.join("\n")
-    if @client
+    if available?
       prompt = <<~P
         Style reference: "#{description}"
         From this wardrobe, suggest the best outfit matching that aesthetic.
@@ -165,7 +165,7 @@ class WardrobeAi
   end
 
   def enclothed_cognition_tag(item)
-    if @client
+    if available?
       prompt = <<~P
         For this clothing item, suggest the most likely psychological/mood effect when worn.
         Choose one: energising, calming, confident, playful, neutral.
@@ -202,7 +202,7 @@ class WardrobeAi
       Answers: #{answers.inspect}
       Current wardrobe sample: #{@user.items.limit(3).map { |i| "#{i.title} (#{i.category}, #{i.color})" }.join("; ")}
     PROMPT
-    result = @client ? chat(prompt) : {}
+    result = available? ? chat(prompt) : {}
     return result if result["aesthetic"].present?
 
     { "aesthetic" => "minimal", "reason" => "Default without AI key", "suggestions" => %w[tops bottoms shoes], "source" => "heuristic" }
@@ -210,7 +210,7 @@ class WardrobeAi
 
   def suggest_packing_list(duration, climate)
     items = @user.items.in_rotation.limit(10).to_a
-    if @client && items.any?
+    if available? && items.any?
       catalog = items.map { |item| "#{item.id}: #{item.title} (#{item.category}, #{item.color}, #{item.season})" }.join("; ")
       prompt = <<~PROMPT
         Suggest 5-8 day-by-day outfit groups for a #{duration}-day trip in #{climate} climate.
@@ -265,7 +265,7 @@ class WardrobeAi
       outfit.merge(
         "item_ids" => ids,
         "items" => ids.map { |id| by_id.fetch(id).title },
-        "source" => outfit["source"].presence || (@client ? PROVIDER_SOURCE : "rule")
+        "source" => outfit["source"].presence || (available? ? PROVIDER_SOURCE : "rule")
       )
     end
   end
@@ -277,7 +277,7 @@ class WardrobeAi
   end
 
   def chat(prompt, with: nil)
-    return fallback_response(prompt) unless @client
+    return fallback_response(prompt) unless available?
 
     content = @client.ask(prompt, with:)
     return fallback_response(prompt) if content.blank?

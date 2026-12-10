@@ -49,6 +49,22 @@ class WardrobeAiTest < ActiveSupport::TestCase
     assert_equal "heuristic", result["source"]
   end
 
+  test "revoked consent disables an already initialized client" do
+    user = consenting_user
+    item = user.items.create!(title: "Blue jacket", category: "Outerwear")
+    client = FakeClient.new(content: '{"sparks_joy":true}')
+    calls = []
+    client.define_singleton_method(:ask) { |*| calls << true; '{"sparks_joy":true}' }
+
+    service = WardrobeAi.new(user, client:)
+    assert service.available?
+    PrivacySetting.find_by!(user_id: user.id).update!(allow_ai_analysis: false)
+    refute service.available?
+    assert_equal "heuristic", service.analyze_joy(item).fetch("source")
+    assert_equal({}, service.send(:chat, "private wardrobe"))
+    assert_empty calls
+  end
+
   test "chat-backed methods tolerate invalid JSON" do
     item = Item.new(title: "Blue jacket", category: "Outerwear")
     client = FakeClient.new(content: "not json")
