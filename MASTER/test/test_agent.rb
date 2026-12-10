@@ -501,7 +501,9 @@ class TestAgent < Minitest::Test
     end
     session = Master::Agent.new(provider: lead, tools: @tools, ledger: @ledger, log: quiet_log,
                                 full_prompt: true, council: specialists)
-    session.run("review", scope: @dir)
+    stdout, stderr = capture_io { session.run("review", scope: @dir) }
+    refute_includes stdout, "council0:"
+    refute_includes stderr, "council0:"
     receipt = @ledger.receipts.find { |r| r.tool == "council" }
     assert receipt.ok
     assert_equal 3, JSON.parse(receipt.output).fetch("distinct_models")
