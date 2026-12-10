@@ -81,14 +81,13 @@ or publicly live.
 | Portland | US | `prtland.com` | `marketplace.prtland.com` |
 | Washington DC | US | `wshingtondc.com` | `marketplace.wshingtondc.com` |
 
-`CITY_NETWORK_DOMAINS` is product membership (eleven cities). `LIVE_DOMAINS` is
-the smaller operator-controlled set with relayd TLS keypairs (seven city apexes at
-the time of writing). Neither constant proves public delegation or a successful
-HTTPS request. Check registrar state with `OPENBSD/bin/domain_watch.rb`, and public
-DNS, certificate coverage and HTTPS with `OPENBSD/bin/domain_watch.rb --tls`.
-The footer, search palette and mobile city navigation expose only
-`CITY_NETWORK_DOMAINS & LIVE_DOMAINS`. The four network members not in
-`LIVE_DOMAINS` stay out of public navigation until their DNS and TLS are verified.
+`CITY_NETWORK_DOMAINS` is product membership. `LIVE_DOMAINS` is configured
+relayd ingress, not proof of working public DNS or TLS. Both currently contain
+eleven cities. The footer, search palette and mobile city navigation expose
+only their intersection. The other catalogue entries are retained as product
+records, not asserted ownership or deployment targets. The active registrar
+inventory is `owned_domain_facts` in `RAILS/apps.yml`; `/redeploy` verifies
+public DNS, certificates and ingress before release.
 
 ## Host and subdomain map
 
@@ -123,18 +122,16 @@ outside the city catalogue:
 |---|---|---|
 | Amber | `amber.nu` | `www.amber.nu` |
 | BSDPorts | `bsdports.org` | `www.bsdports.org` |
-| Other standalone zones | `pub.attorney`, `pub.healthcare`, `freehelp.legal`, `bsddocs.org`, `discordb.org`, `stacyspassion.com`, `foball.no` | Each has a configured `www.<apex>` certificate name |
+| BSDPorts alias | `bsdports.net` | `www.bsdports.net` |
 
-A DNS zone or ACME block does not prove an application route. Use
-`RAILS/apps.yml`, `OPENBSD/deploy_inventory.json` and
-`OPENBSD/mirror/etc/relayd.conf` to establish the intended service mapping.
-The registrar snapshot is `OPENBSD/data/domain_inventory.yml`; pending, parked,
-unregistered and stale domains must not be reported as live websites.
+The operator confirmed on 2026-12-10 that `pub.attorney` and `pub.healthcare`
+were lost through non-renewal. Neither is a release target. Other historic
+standalone names and city domains outside the active Slave-DNS inventory are
+not assumed to be owned, expired or available for registration.
 
-Two stale entries require particular care: `amstrdam.nl` has been recorded as
-re-registered elsewhere, and `dnver.us` is an old Denver spelling that is absent
-from this city catalogue but remains in legacy DNS configuration. Neither is a
-deployment target without an explicit ownership and cleanup decision.
+Use `RAILS/apps.yml` and `OPENBSD/mirror/etc/relayd.conf` for service mapping.
+Pending, parked and unconfirmed names must not enter the production mirror.
+`denvr.us` is the admitted Denver spelling; `dnver.us` is not a release target.
 
 Tenancy is `acts_as_tenant` on the city, taken from the Host header, so one deploy
 holds many cities that share users and sessions but not content. The apps default
