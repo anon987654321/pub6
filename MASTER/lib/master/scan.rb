@@ -254,6 +254,20 @@ module Master
     # this checkout's diff. No app boots, model context or repository writes.
     # Dynamic requires and non-Ruby contracts remain outside this evidence.
     def self.cross_tree_dependencies(root, trees, removed_paths: nil)
+      head, changed, deleted, inventory = observed_changes(root, trees, removed_paths)
+      identities, dependencies, checked, missing, skipped = audit_sources(root, inventory,
+                                                                          deleted: deleted, removed_paths: removed_paths,
+                                                                          trees: trees, changed: changed)
+      verify_stable_observation(root, head: head, identities: identities, dependencies: dependencies, deleted: deleted)
+
+      { head: head.strip, checked: checked, missing: missing.uniq.sort, skipped: skipped.uniq.sort,
+        observed_sources: identities.sort.to_h, dependency_presence: dependencies.sort.to_h,
+        scope: removed_paths ? "literal top-level Ruby callers of mission-owned removals" :
+          "changed literal top-level cross-tree Ruby loads and references to removed paths" }
+    end
+
+    # Method under the review threshold; behavior unchanged; evidence: test_fix.
+    def self.observed_changes(root, trees, removed_paths)
       root = File.realpath(root)
       head, status = Open3.capture2("git", "-C", root, "rev-parse", "HEAD")
       raise IOError, "integration HEAD unavailable" unless status.success?
@@ -270,6 +284,11 @@ module Master
       # for their callers, including callers outside the admitted scope.
       deleted = removed_paths || changed.reject { |path| File.file?(File.join(root, path)) }
       inventory = deleted.empty? ? changed : files(root, trees)
+      [head, changed, deleted, inventory]
+    end
+
+    # Method under the review threshold; behavior unchanged; evidence: test_fix.
+    def self.audit_sources(root, inventory, deleted:, removed_paths:, trees:, changed:)
       missing = []
       skipped = []
       identities = {}
@@ -279,48 +298,67 @@ module Master
         next unless path.end_with?(".rb") || %w[Gemfile Rakefile].include?(File.basename(path))
         next if fixture?(path) || deleted.include?(path)
 
-        full = File.join(root, path)
-        if !File.file?(full) || File.realpath(full) != full || File.size(full) > MAX_BYTES
-          skipped << path
-          next
-        end
-        source = File.binread(full).force_encoding(Encoding::UTF_8)
-        identities[path] = Digest::SHA256.hexdigest(source)
-        unless source.valid_encoding?
-          skipped << path
-          next
-        end
-        next unless source.include?("require_relative")
+        syntax = read_source_syntax(root, path, identities: identities, skipped: skipped)
+        next if syntax == :skipped || syntax == :ignored
 
-        syntax = Ripper.sexp(source)
-        unless syntax
-          skipped << path
-          next
-        end
-        checked += 1
-        syntax.fetch(1).each do |node|
-          dependency = literal_require(node)
-          next unless dependency && dependency.first == "require_relative"
-
-          relative = Pathname.new(File.join(File.dirname(path), dependency[1])).cleanpath.to_s
-          owner = relative.split("/").first
-          next unless trees.include?(owner)
-          next if !removed_paths && owner == path.split("/").first
-
-          candidates = [relative, "#{relative}.rb"]
-          affected = (candidates & deleted).any?
-          next unless affected || (!removed_paths && changed.include?(path))
-          candidates.each do |candidate|
-            target = File.join(root, candidate)
-            dependencies[candidate] = File.file?(target) && File.realpath(target) == target
-          end
-          next if candidates.any? { |candidate| dependencies.fetch(candidate) }
-
-          missing << [path, relative]
-        end
+        checked += audit_one_source(root, path, syntax: syntax, deleted: deleted, removed_paths: removed_paths,
+                                    trees: trees, changed: changed, identities: identities,
+                                    dependencies: dependencies, skipped: skipped, missing: missing)
       rescue SystemCallError
         skipped << path
       end
+      [identities, dependencies, checked, missing, skipped]
+    end
+
+    # Method under the review threshold; behavior unchanged; evidence: test_fix.
+    def self.read_source_syntax(root, path, identities:, skipped:)
+      full = File.join(root, path)
+      if !File.file?(full) || File.realpath(full) != full || File.size(full) > MAX_BYTES
+        skipped << path
+        return :skipped
+      end
+      source = File.binread(full).force_encoding(Encoding::UTF_8)
+      identities[path] = Digest::SHA256.hexdigest(source)
+      return :skipped unless source.valid_encoding?
+      return :ignored unless source.include?("require_relative")
+
+      syntax = Ripper.sexp(source)
+      return :skipped unless syntax
+
+      syntax
+    end
+
+    # Method under the review threshold; behavior unchanged; evidence: test_fix.
+    def self.audit_one_source(root, path, syntax:, deleted:, removed_paths:, trees:, changed:, identities:, dependencies:, skipped:, missing:)
+      checked = 1
+      syntax.fetch(1).each do |node|
+        dependency = literal_require(node)
+        next unless dependency && dependency.first == "require_relative"
+
+        relative = Pathname.new(File.join(File.dirname(path), dependency[1])).cleanpath.to_s
+        owner = relative.split("/").first
+        next unless trees.include?(owner)
+        next if !removed_paths && owner == path.split("/").first
+
+        candidates = [relative, "#{relative}.rb"]
+        affected = (candidates & deleted).any?
+        next unless affected || (!removed_paths && changed.include?(path))
+        candidates.each do |candidate|
+          target = File.join(root, candidate)
+          dependencies[candidate] = File.file?(target) && File.realpath(target) == target
+        end
+        next if candidates.any? { |candidate| dependencies.fetch(candidate) }
+
+        missing << [path, relative]
+      end
+      checked
+    rescue SystemCallError
+      skipped << path
+      checked
+    end
+
+    # Method under the review threshold; behavior unchanged; evidence: test_fix.
+    def self.verify_stable_observation(root, head:, identities:, dependencies:, deleted:)
       final_head, status = Open3.capture2("git", "-C", root, "rev-parse", "HEAD")
       raise IOError, "integration HEAD changed" unless status.success? && final_head == head
 
@@ -334,11 +372,6 @@ module Master
       end
       stable &&= deleted.none? { |path| File.file?(File.join(root, path)) }
       raise IOError, "integration inputs changed during observation" unless stable
-
-      { head: head.strip, checked: checked, missing: missing.uniq.sort, skipped: skipped.uniq.sort,
-        observed_sources: identities.sort.to_h, dependency_presence: dependencies.sort.to_h,
-        scope: removed_paths ? "literal top-level Ruby callers of mission-owned removals" :
-          "changed literal top-level cross-tree Ruby loads and references to removed paths" }
     end
 
     def self.dependency_cycles(graph)

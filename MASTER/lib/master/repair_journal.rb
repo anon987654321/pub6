@@ -347,7 +347,6 @@ module Master
     end
 
     def open_mission(args, resume_only:, remaining: [], prior: [], superseded: nil, free_only: false)
-      pointer = File.join(@base, "current")
       previous = self.class.current_record(base: File.dirname(@base))
       if previous
         id, @state = previous
@@ -365,6 +364,15 @@ module Master
 
       raise Error, "no unfinished repair to resume" if resume_only
 
+      fresh_mission(args, fresh_head: fresh_head, remaining: remaining, prior: prior,
+                    superseded: superseded, free_only: free_only)
+    rescue JSON::ParserError, KeyError, ArgumentError => e
+      raise Error, "invalid repair checkpoint: #{e.class}"
+    end
+
+    # Method under the review threshold; behavior unchanged; evidence: test_repair_journal.
+    def fresh_mission(args, fresh_head:, remaining:, prior:, superseded:, free_only:)
+      pointer = File.join(@base, "current")
       id = SecureRandom.hex(16)
       @dir = File.join(@base, id)
       private_directory(@dir)
@@ -376,8 +384,6 @@ module Master
       checkpoint("started")
       atomic(pointer, id)
       Log.out("repair", "preserved stale mission #{superseded}; new mission #{id} at #{fresh_head[0, 7]}") if superseded
-    rescue JSON::ParserError, KeyError, ArgumentError => e
-      raise Error, "invalid repair checkpoint: #{e.class}"
     end
 
     def resume(args, free_only: false)

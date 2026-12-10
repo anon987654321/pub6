@@ -24,7 +24,9 @@ module Master
     EXPLICIT_MAP = {
       "tools/openbsd/dns.rb" => ["test/test_dnssec_contract.rb", "test/test_rails_release.rb"],
       "tools/rails/operator/release.rb" => ["test/test_rails_release.rb", "test/test_boot_smoke.rb"],
-      "tools/rails/operator/agent.rb" => ["test/test_agent.rb"]
+      "tools/rails/operator/agent.rb" => ["test/test_agent.rb"],
+      "lib/master/scan.rb" => ["test/test_fix.rb", "test/test_ingress_check.rb"],
+      "lib/master/local_runtime.rb" => ["test/test_local_runtime.rb", "test/test_local_models.rb"]
     }.freeze
 
     module_function

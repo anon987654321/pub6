@@ -311,6 +311,15 @@ module Master
       if env["MASTER_FIX_FREE_ONLY"] == "1"
         return free_only_mission(journal, ledger, root: root, env: env, provider: provider, io: io, confirm: confirm)
       end
+      mission_lead(journal, ledger, root: root, env: env, provider: provider,
+                   explicit_lead: explicit_lead, io: io, confirm: confirm)
+    rescue ScopeError => error
+      journal.checkpoint("scope")
+      Verdict.result("REFUSED", error.message)
+    end
+
+    # Method under the review threshold; behavior unchanged; evidence: test_fix.
+    def self.mission_lead(journal, ledger, root:, env:, provider:, explicit_lead:, io:, confirm:)
       execute = lambda do |configured, default|
         model = select_lead(default, env: configured, io: io)
         run_mission(model, journal, ledger, root: root, env: configured, io: io,
@@ -331,9 +340,6 @@ module Master
         configured ||= Provider.from_env(env) if explicit_lead
         execute.call(env, configured)
       end
-    rescue ScopeError => error
-      journal.checkpoint("scope")
-      Verdict.result("REFUSED", error.message)
     end
 
     def self.free_only_mission(journal, ledger, root:, env:, provider:, io:, confirm:)
