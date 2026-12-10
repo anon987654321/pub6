@@ -368,6 +368,60 @@ class TestRailsRelease < Minitest::Test
     ENV["MASTER_DEPLOY_SCHEDULED"] = previous
   end
 
+  def test_manual_redeploy_orders_first_use_stages_and_rechecks_observed_state
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: out)
+    zone = "/var/nsd/zones/master/new.no.zone"
+    acme = Deploy::FleetRelease::ACME_CONFIG
+    nsd = Deploy::FleetRelease::NSD_CONFIG
+    old = "zone:\n  name: retired.no\n"
+    new_config = "zone:\n  name: new.no\n"
+    actual = { zone => "missing", "#{zone}.signed" => "missing", acme => "a" * 64, nsd => "b" * 64 }
+    calls = []
+    subject.define_singleton_method(:admitted_dns_paths) { [zone] }
+    subject.define_singleton_method(:pinned_mirror_bytes) { |path| path == nsd ? new_config : "new acme" }
+    subject.define_singleton_method(:mirror_hashes) { |paths| actual.slice(*paths) }
+    subject.define_singleton_method(:mirror_preimage) { |*, **| old }
+    subject.define_singleton_method(:confirm_retirement!) { |names| calls << [:confirm, names] }
+    subject.define_singleton_method(:prepare_dns_sources!) do
+      calls << :sign
+      actual[zone] = actual["#{zone}.signed"] = "c" * 64
+    end
+    subject.define_singleton_method(:release_mirror!) do
+      calls << @name
+      path = @name == "acme" ? acme : nsd
+      actual[path] = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
+    end
+    subject.define_singleton_method(:verify_public_domains!) { calls << :public_dns }
+    cert = ""
+    subject.define_singleton_method(:certificate_chain) { |_| cert }
+    subject.define_singleton_method(:issue_certificates!) { calls << :certificates; cert = "installed" }
+    subject.define_singleton_method(:assert_revision!) {}
+    StaticDns.stub(:certificates, { "new.no" => [] }) do
+      subject.send(:prepare_fleet_domains!)
+      assert_equal [[:confirm, ["retired.no"]], :sign, "acme", "dns-topology", :public_dns, :certificates], calls
+      calls.clear
+      subject.send(:prepare_fleet_domains!)
+      assert_equal [:public_dns], calls
+    end
+    assert_equal "all", subject.instance_variable_get(:@name)
+  end
+
+  def test_manual_redeploy_stops_before_certificates_when_registrar_is_pending
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    subject.define_singleton_method(:admitted_dns_paths) { [] }
+    subject.define_singleton_method(:pinned_mirror_bytes) { |_| "known" }
+    subject.define_singleton_method(:mirror_hashes) { |paths| paths.to_h { |path| [path, Digest::SHA256.hexdigest("known")] } }
+    subject.define_singleton_method(:verify_public_domains!) { raise Deploy::RailsRelease::Failure, "registrar pending" }
+    subject.define_singleton_method(:issue_certificates!) { raise "must not issue" }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:prepare_fleet_domains!) }
+    previous = ENV["MASTER_DEPLOY_SCHEDULED"]
+    ENV["MASTER_DEPLOY_SCHEDULED"] = "1"
+    refute subject.send(:manual_fleet?)
+  ensure
+    ENV["MASTER_DEPLOY_SCHEDULED"] = previous
+  end
+
   def test_fleet_refuses_production_before_inventory
     fake = host
     old = ENV["MASTER_PRODUCTION"]
