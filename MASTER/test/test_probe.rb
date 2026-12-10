@@ -35,7 +35,7 @@ class TestProbe < Minitest::Test
   end
 
   def test_the_commit_hook_allows_exactly_the_root_contract_projections
-    hook = File.read(File.expand_path("../../.githooks/pre-commit", __dir__))
+    hook = File.read(File.expand_path("../../.githooks/pre-commit", __dir__), encoding: "UTF-8")
     listed = hook[/CONTRACT_PROJECTIONS = %w\[(.*?)\]/m, 1].split
     root_entries = Master::Constitution::ENTRY_PATHS.reject { |path| path.start_with?("MASTER/") }
     assert_equal root_entries.sort, listed.sort
