@@ -117,6 +117,42 @@ class DnssecContractTest < Minitest::Test
     assert_includes error.message, "parent DS state unverified"
   end
 
+  def test_unsigned_net_review_requires_direct_registry_evidence
+    unsigned = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    parent_servers = %w[192.5.6.30 192.33.14.30]
+    calls = []
+    authority = lambda do |server, domain, type|
+      calls << [server, domain, type]
+      if parent_servers.include?(server)
+        { code: "NOERROR", aa: true, answers: [] }
+      else
+        { code: "REFUSED", aa: false, answers: [] }
+      end
+    end
+    reviewed = []
+    confirm = ->(domain) { reviewed << domain; true }
+    assert_raises(IOError) { StaticDns.first_use!("bsdports.net", root: ROOT, recursive: unsigned, authority: authority) }
+    assert_empty calls
+    assert StaticDns.first_use!("bsdports.net", root: ROOT, recursive: unsigned, authority: authority, confirm_unsigned: confirm)
+    assert_equal parent_servers.map { |server| [server, "bsdports.net", "DS"] }, calls.first(2)
+    assert_equal ["bsdports.net"], reviewed
+    assert StaticDns.parent_ds_compatible!("bsdports.net", [], recursive: unsigned, authority: authority, confirm_unsigned: confirm)
+    assert_raises(IOError) { StaticDns.parent_ds_compatible!("bsdports.net", [], recursive: unsigned, authority: authority) }
+    reviewed.clear
+    existing = ->(*) { { code: "NOERROR", aa: true, answers: ["123 13 2 abc"] } }
+    assert_raises(IOError) do
+      StaticDns.first_use!("bsdports.net", root: ROOT, recursive: unsigned, authority: existing, confirm_unsigned: confirm)
+    end
+    assert_empty reviewed
+    assert_raises(IOError) do
+      StaticDns.first_use!("bsdports.org", root: ROOT, recursive: unsigned, authority: authority, confirm_unsigned: confirm)
+    end
+    assert_empty reviewed
+    assert_raises(IOError) do
+      StaticDns.first_use!("bsdports.net", root: ROOT, recursive: unsigned, authority: authority, confirm_unsigned: ->(*) { false })
+    end
+  end
+
   def test_first_transfer_review_is_limited_to_secondary_servfail
     absent = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [] } }
     refused = { code: "REFUSED", aa: false, answers: [] }
