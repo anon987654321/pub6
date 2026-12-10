@@ -1142,6 +1142,28 @@ class TestFix < Minitest::Test
     assert_equal ["a.rb"], checkpoint.fetch("args")
   end
 
+  def test_explicit_attended_lead_is_not_replaced_by_local_provisioning
+    Dir.mktmpdir do |state|
+      Dir.mktmpdir do |relay_dir|
+        env = { "MASTER_MODEL" => "relay:glm", "MASTER_RELAY_ALLOW_EXTERNAL" => "1",
+                "MASTER_RELAY_DIR" => relay_dir, "MASTER_AUTO_INSTALL_MODELS" => "1" }
+        lead = Master::Provider.from_env(env)
+        observed = []
+        run = lambda do |model, _journal, _ledger, **options|
+          observed << [model.label, options.fetch(:explicit_lead)]
+          Master::Verdict.result("INCONCLUSIVE", "fixture lead observed")
+        end
+        Master::LocalRuntime.stub(:new, ->(*) { flunk "explicit lead was replaced" }) do
+          Master::Fix.stub(:run_mission, run) do
+            result = Master::Fix.execute(["b.rb"], root: @dir, state_dir: state, env: env, provider: lead, io: StringIO.new)
+            assert_equal "INCONCLUSIVE", result.status
+          end
+        end
+        assert_equal [["relay:glm", true]], observed
+      end
+    end
+  end
+
   def test_bare_fix_discovers_installed_lead_without_download_permission
     candidate = ScriptedProvider.new
     requests = []
