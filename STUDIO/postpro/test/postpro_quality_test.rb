@@ -13,6 +13,7 @@ require_relative "../lib/effects_finish"
 require_relative "../lib/hd"
 require_relative "../lib/tonemap"
 require_relative "../lib/contact_sheet"
+require_relative "../depth" if POSTPRO_VIPS_OK
 
 class TestPostproQualityAnalyzer < Minitest::Test
 
@@ -27,6 +28,30 @@ class TestPostproQualityAnalyzer < Minitest::Test
       [red, green, blue].pack("C*"), 1, 1, 3, :uchar
     ).copy(interpretation: :srgb)
     Postpro::QualityAnalyzer.report_image(image)
+  end
+
+  def test_disabled_depth_never_reads_cached_estimates
+    original = ENV["POSTPRO_DEPTH"]
+    ENV["POSTPRO_DEPTH"] = "0"
+    Postpro::Depth.stub(:read_cache, ->(*) { flunk "disabled depth read its cache" }) do
+      Postpro::Depth.stub(:tensor, ->(*) { flunk "disabled depth prepared an input" }) do
+        assert_nil Postpro::Depth.near(nil)
+      end
+    end
+  ensure
+    ENV["POSTPRO_DEPTH"] = original
+  end
+
+  def test_depth_cache_key_binds_model_and_exact_input
+    first = Postpro::Depth.stub(:model_identity, "model A") do
+      key = Postpro::Depth.fingerprint([0.0, 0.25, 0.5])
+      assert_equal key, Postpro::Depth.fingerprint([0.0, 0.25, 0.5])
+      refute_equal key, Postpro::Depth.fingerprint([0.5, 0.25, 0.0])
+      key
+    end
+    Postpro::Depth.stub(:model_identity, "model B") do
+      refute_equal first, Postpro::Depth.fingerprint([0.0, 0.25, 0.5])
+    end
   end
 
   def test_contact_sheet_preserves_landscape_and_portrait_frames
