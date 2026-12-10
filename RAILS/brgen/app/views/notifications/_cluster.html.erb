@@ -3,7 +3,7 @@
     with its own Mark read and Dismiss. %>
 <% newest = cluster.first %>
 <% unread = cluster.any? { |notification| !notification.read? } %>
-<article class="<%= unread ? "unread" : "read" %> notification_card notification-cluster">
+<article class="<%= unread ? "unread" : "read" %> notification_card notification_cluster">
   <% headline = notification_cluster_headline(cluster) %>
   <% if notification_href(newest).present? %>
     <%= tag.h3 link_to(headline, open_notification_path(newest), class: "notification_title_link") %>
@@ -11,7 +11,7 @@
     <%= tag.h3 headline %>
   <% end %>
   <p><time datetime="<%= newest.created_at.iso8601 %>"><%= time_ago(newest.created_at) %></time></p>
-  <details class="notification-cluster-items">
+  <details>
     <%= tag.summary t("notifications.aggregate.show_all", count: cluster.size) %>
     <%= render partial: "notifications/notification", collection: cluster, as: :notification %>
   </details>

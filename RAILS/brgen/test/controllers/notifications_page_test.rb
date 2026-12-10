@@ -57,12 +57,12 @@ class NotificationsPageTest < ActionDispatch::IntegrationTest
     Notification.create!(user: @user, actor: @actor, kind: "follow", title: "Nyeste varsel")
 
     get notifications_path
-    assert_select "nav.notification-views a[aria-current=page][href=?]", notifications_path
+    assert_select "nav.notification_views a[aria-current=page][href=?]", notifications_path
     grouped = response.body
     assert_operator grouped.index("Midterste varsel"), :<, grouped.index("Nyeste varsel"), "mentions lead by kind"
 
     get notifications_path(view: "all")
-    assert_select "nav.notification-views a[aria-current=page][href=?]", notifications_path(view: "all")
+    assert_select "nav.notification_views a[aria-current=page][href=?]", notifications_path(view: "all")
     body = response.body
     assert_operator body.index("Nyeste varsel"), :<, body.index("Midterste varsel")
     assert_operator body.index("Midterste varsel"), :<, body.index("Eldste varsel")
@@ -149,13 +149,13 @@ class NotificationsPageTest < ActionDispatch::IntegrationTest
 
     get notifications_path
 
-    assert_select ".notification-cluster", 2
-    assert_select ".notification-cluster h3", text: I18n.t("notifications.aggregate.like_post", name: "Fan 2", count: 2)
-    assert_select ".notification-cluster h3", text: I18n.t("notifications.aggregate.follow", name: "Fan 1", count: 1)
-    assert_select ".notification-cluster summary", text: I18n.t("notifications.aggregate.show_all", count: 3)
-    assert_select ".notification-cluster details .notification_card", 5,
+    assert_select ".notification_cluster", 2
+    assert_select ".notification_cluster h3", text: I18n.t("notifications.aggregate.like_post", name: "Fan 2", count: 2)
+    assert_select ".notification_cluster h3", text: I18n.t("notifications.aggregate.follow", name: "Fan 1", count: 1)
+    assert_select ".notification_cluster summary", text: I18n.t("notifications.aggregate.show_all", count: 3)
+    assert_select ".notification_cluster details .notification_card", 5,
                   "every single row is still there behind the disclosure"
-    assert_select ".notification_group > .notification_card:not(.notification-cluster)", 1,
+    assert_select ".notification_group > .notification_card:not(.notification_cluster)", 1,
                   "the lone like on another post stays a row"
   end
 end

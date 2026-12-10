@@ -17,7 +17,7 @@
 
 <%# Two ways to read the inbox: by kind, or as it happened. Links, so the
     choice is in the URL and the pager keeps it. %>
-<nav class="notification-views cluster" aria-label="<%= t("notifications.views_label") %>">
+<nav class="notification_views cluster" aria-label="<%= t("notifications.views_label") %>">
   <%= link_to t("notifications.view_grouped"), notifications_path, class: "chip",
         aria: { current: (@view == "grouped" ? "page" : nil) }, data: { turbo_frame: "_top" } %>
   <%= link_to t("notifications.view_all"), notifications_path(view: "all"), class: "chip",
