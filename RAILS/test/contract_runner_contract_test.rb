@@ -77,6 +77,23 @@ class ContractRunnerContractTest < Minitest::Test
     end
   end
 
+  def test_empty_failed_replay_cannot_leave_a_successful_or_stale_report
+    Dir.mktmpdir do |dir|
+      previous = File.join(dir, "previous.json")
+      output = File.join(dir, "output.json")
+      file = Operator::ContractSuite.new.files.first.delete_prefix("#{ROOT}/")
+      write_report(previous, [{ file: file, status: "pass", runs: 1, assertions: 1, failures: 0 }])
+      File.write(output, "old report")
+      text, status = Shared::Subprocess.capture2e(RbConfig.ruby, File.join(ROOT, "test/run_all.rb"),
+        "--failed-from", previous, "--json", output, timeout: 30)
+      refute status.success?
+      assert_includes text, "no new verification performed"
+      result = JSON.parse(File.read(output))
+      assert_empty result.fetch("outcomes")
+      assert_equal ["no failed files selected; no new verification performed"], result.fetch("ledger_violations")
+    end
+  end
+
   def test_worker_fragments_require_exact_coverage_and_matching_exit
     Dir.mktmpdir do |dir|
       path = File.join(dir, "worker.json")
