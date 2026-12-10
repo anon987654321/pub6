@@ -372,8 +372,10 @@ if __FILE__ == $PROGRAM_NAME
         exit 1
       end
       if red_paths.empty?
-        warn "contracts: no failed files selected; no new verification performed"
-        exit 0
+        reason = "no failed files selected; no new verification performed"
+        warn "contracts: #{reason}"
+        write_json.call(json_path, [], [reason])
+        exit 1
       end
       warn "contracts: rerunning #{red_paths.size} red file(s) from #{failed_from}"
       suite = Operator::ContractSuite.new(paths: red_paths)
