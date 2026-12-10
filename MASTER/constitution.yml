@@ -788,7 +788,9 @@ fix:
   boundaries:
     - Never write the constitution without an explicit operator request.
     - Only change files version control can restore.
-    - Default scope is never the whole monorepo of product trees.
+    - A repair mission owns one product tree. Bare /fix owns MASTER. Explicit multiple trees or all run as separate sequential missions, with independent context, receipts, convergence and verdicts. Refuse mixed ownership within a mission.
+    - Within RAILS, keep repair batches in one application or shared owner. Read other owners for dependency evidence only; return cross-owner defects to their owner.
+    - Stop the sequence at an unfinished mission. Resume it before starting another tree. Report unstarted trees; never imply their acceptance.
     - Surface and cargo principle groups apply only when those artifacts are in scope.
     - Changes are recorded as commits with plain messages, not summary documents.
 
