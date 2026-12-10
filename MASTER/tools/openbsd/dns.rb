@@ -214,7 +214,7 @@ module StaticDns
     result[:answers]
   end
 
-  def first_use!(domain, root: ROOT, recursive: method(:query_public), authority: method(:authority_response))
+  def first_use!(domain, root: ROOT, recursive: method(:query_public), authority: method(:authority_response), confirm_secondary: nil)
     PUBLIC_RESOLVERS.each do |endpoint|
       answer = recursive.call(endpoint, domain, "DS")
       unless [0, 3].include?(answer["Status"]) && answer["AD"] == true && records(answer, 43).empty?
@@ -229,6 +229,13 @@ module StaticDns
       # Report the observed response rather than treating every refusal to
       # establish absence as an existing zone. Never re-key on ambiguity.
       detail = "rcode=#{result.fetch(:code)}, aa=#{result.fetch(:aa)}, SOA records=#{result.fetch(:answers).size}"
+      # A configured secondary may SERVFAIL before its first transfer.
+      # Only the operator can establish that this domain has no old zone
+      # to recover; the primary and both validating resolvers must agree.
+      if server == "ns.hyp.net" && result[:code] == "SERVFAIL" && result[:aa] == false && result[:answers].empty? &&
+         confirm_secondary && confirm_secondary.call(domain, detail)
+        next
+      end
       raise IOError, "#{domain}: #{server} first-use absence unproved (#{detail}); inspect existing DNS authority and keys"
     end
     true
