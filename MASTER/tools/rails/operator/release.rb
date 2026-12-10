@@ -1239,11 +1239,13 @@ module Deploy
     end
 
     def verify_public_domains!
+      unsigned = StaticDns.deployment_unsigned_domains(root: @root)
+      unsigned.each { |domain| log "dnssec0: #{domain}: unsigned delegation admitted by temporary policy; no DS published" }
       delegation = StaticDns.registry_delegation_errors(root: @root)
       delegation += StaticDns.primary_glue_errors(root: @root)
-      authority = StaticDns.authority_findings(root: @root)
-      public_dns = StaticDns.public_errors(root: @root)
-      ingress = StaticDns.address_errors(web_hostnames, root: @root)
+      authority = StaticDns.authority_findings(root: @root, unsigned:)
+      public_dns = StaticDns.public_errors(root: @root, unsigned:)
+      ingress = StaticDns.address_errors(web_hostnames, root: @root, unsigned:)
       groups = { delegation: delegation, replication: authority.fetch(:replication),
                  dnssec: authority.fetch(:dnssec) + public_dns, ingress: ingress }
       groups.each do |stage, errors|
@@ -1658,9 +1660,10 @@ module Deploy
         acme_handles(pinned_mirror_bytes(ACME_CONFIG))
         missing = handles.select { |domain, _| certificate_chain(domain).empty? }
         missing.each do |domain, names|
-          findings = StaticDns.public_errors(root: @root, domains: [domain])
-          findings += StaticDns.authoritative_errors(root: @root, domains: [domain])
-          findings += StaticDns.address_errors([domain, *names], root: @root)
+          unsigned = StaticDns.deployment_unsigned_domains(root: @root, domains: [domain])
+          findings = StaticDns.public_errors(root: @root, domains: [domain], unsigned:)
+          findings += StaticDns.authoritative_errors(root: @root, domains: [domain], unsigned:)
+          findings += StaticDns.address_errors([domain, *names], root: @root, unsigned:)
           raise Failure, "certificate admission #{domain}: #{findings.join('; ')}" unless findings.empty?
         end
         unless missing.empty?
@@ -2123,8 +2126,9 @@ module Deploy
       raise Failure, "DNS release needs one changed zone at a time" unless paths.one?
 
       domain = dns_domain(paths.first)
-      findings = StaticDns.authoritative_errors(root: @root, domains: [domain])
-      findings += StaticDns.public_errors(root: @root, domains: [domain])
+      unsigned = StaticDns.deployment_unsigned_domains(root: @root, domains: [domain])
+      findings = StaticDns.authoritative_errors(root: @root, domains: [domain], unsigned:)
+      findings += StaticDns.public_errors(root: @root, domains: [domain], unsigned:)
       raise Failure, "DNS baseline: #{findings.join('; ')}" unless findings.empty?
 
       @dns_baseline = runtime_soa(paths.first)
@@ -2168,10 +2172,11 @@ module Deploy
       loop do
         begin
           verify_dns_serial!(domain, serial)
-          findings = StaticDns.authoritative_errors(root: @root, domains: [domain])
-          findings += StaticDns.public_errors(root: @root, domains: [domain])
+          unsigned = StaticDns.deployment_unsigned_domains(root: @root, domains: [domain])
+          findings = StaticDns.authoritative_errors(root: @root, domains: [domain], unsigned:)
+          findings += StaticDns.public_errors(root: @root, domains: [domain], unsigned:)
           raise Failure, findings.join("; ") unless findings.empty?
-          log "dns0: #{domain} SOA #{serial}; both authorities and parent DS verified"
+          log "dns0: #{domain} SOA #{serial}; both authorities verified; #{unsigned.include?(domain) ? 'unsigned delegation admitted' : 'parent DS verified'}"
           return
         rescue Failure, IOError, SystemCallError, SocketError => error
           raise Failure, "DNS confirmation failed: #{error.message}" if @clock.call >= deadline
