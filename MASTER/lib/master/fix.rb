@@ -527,15 +527,31 @@ module Master
     end
 
     def recover_removed_dependencies(measured)
-      return false unless @journal && @foreign_paths.empty?
+      @removal_scan_gap = nil
+      return false unless @journal
 
       removed = @ledger.removed_paths
       return false if removed.empty?
 
       missing = Array(measured.fetch(:architecture)[:missing_local_dependencies])
+      if self.class.product_layout?(@root)
+        begin
+          evidence = Scan.cross_tree_dependencies(@root, TREES, removed_paths: removed)
+          @ledger.record(tool: "removal_dependency_review", target: @root, ok: evidence.fetch(:skipped).empty?,
+                         output: JSON.generate(evidence))
+          @removal_scan_gap = "unscanned removal callers: #{evidence.fetch(:skipped).join(', ')}" if evidence.fetch(:skipped).any?
+          missing += evidence.fetch(:missing).flat_map do |caller, relative|
+            ([relative, "#{relative}.rb"] & removed).map { |target| [caller, target] }
+          end
+        rescue IOError, SystemCallError, ArgumentError => error
+          @removal_scan_gap = "removal dependency review unavailable: #{error.message}"
+          @ledger.record(tool: "removal_dependency_review", target: @root, ok: false, output: @removal_scan_gap)
+        end
+      end
       recovered = false
       missing.group_by(&:last).each do |target, edges|
         next unless removed.include?(target) && @expected_digests.key?(target) && @expected_digests[target].nil?
+        next if @foreign_paths.include?(target)
 
         caller = edges.first.first
         @tools.restore_removed_dependency(target, caller: caller, expected_digests: @expected_digests)
@@ -544,6 +560,7 @@ module Master
       rescue Tools::Denied, RepairJournal::Error, SystemCallError, IOError => error
         @ledger.record(tool: "blocker_recovery", target: target, ok: false, output: error.message)
         @log.out("fix", "dependency recovery blocked: #{target}: #{error.message}")
+        @removal_scan_gap ||= "dependency recovery blocked: #{target}: #{error.message}"
       end
       recovered
     end
@@ -1017,6 +1034,8 @@ module Master
       require_current_constitution
       @log.out("fix", stop_reason) if stop_reason
       return result("INCONCLUSIVE", "preserved foreign source changes: #{@foreign_paths.to_a.sort.join(', ')}") if @foreign_paths.any?
+
+      return result("INCONCLUSIVE", @removal_scan_gap) if @removal_scan_gap
 
       @journal&.checkpoint("verification")
       head = git("rev-parse", "HEAD")&.strip
