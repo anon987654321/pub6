@@ -78,13 +78,18 @@ module Shared
       Current.session = find_session_by_cookie
       Current.user = Current.session&.user
 
-      if Current.user && (Current.user.try(:deleted_at).present? || Current.user.try(:deletion_pending?))
+      if Current.user && removed_account?(Current.user)
         Current.session.destroy!
         Current.session = nil
         Current.user = find_or_create_guest_user
       elsif Current.user.nil?
         Current.user = find_or_create_guest_user
       end
+    end
+
+    # All authentication entry points share the account removal boundary.
+    def removed_account?(user)
+      user.try(:deleted_at).present? || user.try(:deletion_pending?)
     end
 
     def start_new_session_for(user)
@@ -308,8 +313,7 @@ module Shared
       return user unless user&.new_record?
 
       user.save!
-      session.delete(:guest_pending)
-      session[:guest_user_id] = user.id
+      remember_guest(user)
       user
     end
 
@@ -318,7 +322,8 @@ module Shared
     end
 
     # An unsaved guest that a write persisted on its own has to be remembered, or
-    # the next request builds a fresh one and the author loses what they     # wrote. `user: Current.user` is how every create site here attaches the
+    # the next request builds a fresh one and the author loses what they
+    # wrote. `user: Current.user` is how every create site here attaches the
     # actor, and ActiveRecord saves an unsaved belongs_to target before saving
     # the owner — so this fires even where ensure_guest_user! was never called.
     def remember_persisted_guest
@@ -328,6 +333,10 @@ module Shared
       return unless user&.persisted? && user.guest?
       return if session[:guest_user_id] == user.id
 
+      remember_guest(user)
+    end
+
+    def remember_guest(user)
       session.delete(:guest_pending)
       session[:guest_user_id] = user.id
     end
@@ -361,8 +370,7 @@ module Shared
     def create_guest_user
       guest = build_guest_user
       guest.save!
-      session.delete(:guest_pending)
-      session[:guest_user_id] = guest.id
+      remember_guest(guest)
       guest
     end
   end

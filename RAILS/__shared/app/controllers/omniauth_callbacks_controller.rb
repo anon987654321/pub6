@@ -137,8 +137,6 @@ class OmniauthCallbacksController < ::ApplicationController
       !removed_account?(user) && user.try(:deletion_scheduled_at).blank?
   end
 
-  def removed_account?(user) = user.try(:deleted_at).present? || user.try(:deletion_pending?)
-
   # A missing provider email still needs a unique placeholder, but that
   # non-deliverable address is not evidence of mailbox ownership.
   def create_oauth_user(auth, email, verified_email)

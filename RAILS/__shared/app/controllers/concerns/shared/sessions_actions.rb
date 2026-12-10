@@ -25,7 +25,7 @@ module Shared
 
     def create
       user = User.authenticate_by(params.permit(:email_address, :password))
-      if user&.try(:deletion_pending?)
+      if user && removed_account?(user)
         # A scheduled-for-deletion account cannot sign back in and quietly keep
         # itself alive; erasure has teeth (see UserPurgeJob).
         redirect_to new_session_path, alert: t("shared.flash.account_scheduled_for_deletion")
@@ -46,7 +46,7 @@ module Shared
     # address turns this form into an account-enumeration oracle.
     def request_magic
       user = User.find_by(email_address: params[:email_address].to_s.strip.downcase.presence)
-      sign_in_with_magic_link(user) if user && !user.try(:deletion_pending?)
+      sign_in_with_magic_link(user) if user && !removed_account?(user)
       redirect_to new_session_path, notice: t("shared.flash.magic_link_sent")
     end
 
@@ -78,7 +78,7 @@ module Shared
 
       user = User.find_by(magic_link_token: token)
       return unless user&.magic_link_valid?
-      return if user.try(:deletion_pending?) || user.try(:deleted_at).present?
+      return if removed_account?(user)
 
       user
     end

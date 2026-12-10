@@ -15,6 +15,7 @@ module Shared
     def find_or_create_sso_user(email:, display_name:)
       normalized = email.to_s.downcase.strip
       user = User.find_by(email_address: normalized)
+      return if user && removed_account?(user)
       return user if user
 
       User.create!(sso_user_attributes(normalized, display_name))
