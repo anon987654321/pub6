@@ -73,8 +73,13 @@ matching authoritative SOA serials and DNSKEY sets, and matching parent DS.
 The read-only audit uses the native `dig` client on the development machine.
 Norid [Appendix F](https://www.norid.no/en/om-domenenavn/regelverk-for-no/vedlegg-f/)
 requires matching, reachable authoritative nameservers and consistent SOA
-serials for .no. DNSSEC is voluntary under registry policy; pub6 separately
-requires authenticated DNSSEC before public fleet admission. The operator
+serials for .no. DNSSEC is voluntary under registry policy. During the
+December 2026 recovery, `RAILS/apps.yml` explicitly permits unsigned
+public admission for the fourteen confirmed domains, only after two recursive
+resolvers and two registry authorities independently show no parent DS.
+Existing DS must validate; ambiguity, replication, delegation, address and
+TLS failures still block. Signing and keys are retained. Remove the temporary
+list to restore mandatory DNSSEC; the strict DNSSEC audit is unchanged. The operator
 reports registry delegation, replica agreement, DNSSEC and ingress separately.
 Direct registry referrals are checked for all fourteen active domains,
 using two IANA-listed parent endpoints per suffix. The registered glue for
@@ -96,14 +101,16 @@ and its tenant. `/redeploy` uses the pinned release and rollback path.
 without issuing certificates or restarting relayd. Unknown host preimages
 remain blocked. `/redeploy dns` applies one changed existing unsigned zone
 when NSD and ACME configuration already match. It confirms both authoritative
-replicas and parent DS; rollback re-signs the prior source at a newer SOA.
+replicas and parent DS compatibility under the active admission policy;
+rollback re-signs the prior source at a newer SOA.
 `/redeploy dns-prepare` stages missing literal zone sources and signs first-use
 zones under the shared lock, without activating NSD. It refuses existing
 parent DS, an already served zone, unknown source bytes and uncertain DNS.
 Manual `/redeploy` may review an empty, non-authenticated `.net` DS response
 only after both resolvers and two registry authorities agree that DS is absent.
 The operator confirms the registrar state. This admits preparation, not
-public DNSSEC health; final release still requires authenticated DS.
+public DNSSEC health; final release requires authenticated DS unless the
+explicit temporary unsigned admission policy independently proves its absence.
 `/redeploy dns-topology` explicitly activates the tracked NSD configuration,
 including retirement of omitted names. Use only after accepting that the
 old domain may stop resolving before the new HTTPS service is ready. It
@@ -117,7 +124,7 @@ secondary must not block primary repair. Existing DS conflicts still block.
 agree on the SOA and DNSKEY set. Publish those records at Domeneshop, then
 run `/dnssec` to validate the complete public chain. Add a domain after
 `--ds` to export just its records. `/redeploy certificates` requests only
-missing certificates after DNSSEC, authenticated addresses and a successful
+missing certificates after public DNS admission, correct addresses and a successful
 HTTP-01 probe on every requested name. It verifies chains and renewal-safe
 links before a separate relayd activation. Existing incompatible material
 requires operator review; no forced renewal or service restart.
