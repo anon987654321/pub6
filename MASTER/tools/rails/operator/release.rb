@@ -1208,7 +1208,7 @@ module Deploy
 
         begin
           StaticDns.initial_ds_candidates(domain, root: @root).each { |record| log "registrar0: initial DS candidate: #{record}" }
-        rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+        rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
           log "registrar0: #{domain}: #{error.message}; no DS change recommended"
         end
       end
