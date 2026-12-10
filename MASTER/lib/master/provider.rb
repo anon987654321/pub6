@@ -240,15 +240,18 @@ module Master
     # Automatic councils require three distinct reported digests, not just names.
     # This is discovery metadata, not independent verification of model weights.
     def self.installed_council_specs(lead: nil, models: ollama_models)
-      names = installed_local_models(models)
       candidates = models.filter_map do |entry|
-        next unless entry.is_a?(Hash) && entry["name"].is_a?(String)
+        name = installed_local_models([entry]).first
+        next unless name
 
-        name = canonical_ollama_name(entry["name"])
-        digest = entry["digest"].to_s
-        next unless names.include?(name) && digest.match?(/\A(?:sha256:)?[0-9a-f]{64}\z/i)
+        digest = entry["digest"].to_s.downcase
+        next unless digest.match?(/\A(?:sha256:)?[0-9a-f]{64}\z/)
 
-        [name, digest.delete_prefix("sha256:").downcase]
+        [name, digest.delete_prefix("sha256:")]
+      end
+      # Conflicting records for a tag cannot establish its weight identity.
+      candidates = candidates.group_by(&:first).values.filter_map do |entries|
+        entries.first if entries.uniq.one?
       end
       lead_name = canonical_ollama_name(lead.model) if lead.is_a?(Provider) && lead.name == "ollama"
       selected = candidates.sort_by { |name, _| [name == lead_name ? 1 : 0, name] }.uniq(&:last).first(3)
