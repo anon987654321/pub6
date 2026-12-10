@@ -27,43 +27,12 @@ class Marketplace::OrdersController < Marketplace::BaseController
   end
 
   def create
-    unless @listing.buyable? && @listing.user_id != Current.user.id && policy(@listing).show?
-      redirect_to listing_path(@listing), alert: t("flash.marketplace.offer_failed")
-      return
-    end
+    @order = build_offer
+    return redirect_to listing_path(@listing), alert: t("flash.marketplace.offer_failed") unless @order
 
-    quantity = params[:quantity].nil? ? 1 : Integer(params[:quantity].to_s, exception: false)
-    unless quantity&.positive?
-      redirect_to listing_path(@listing), alert: t("flash.marketplace.offer_failed")
-      return
-    end
-
-    # The variant is what is bought when the listing has any, and its price is
-    # the one to record — the listing's is the fallback for a listing with none.
-    variant_id = params.dig(:order, :variant_id).presence
-    variant = @listing.variants.find_by(id: variant_id)
-    if variant_id && !variant
-      redirect_to listing_path(@listing), alert: t("flash.marketplace.offer_failed")
-      return
-    end
-
-    @order = @listing.orders.build(
-      buyer: Current.user,
-      message: params.dig(:order, :message),
-      variant: variant,
-      price_cents: variant&.price_cents_or_listing || @listing.price_cents,
-      quantity: quantity
-    )
+    quantity = @order.quantity
     if @order.save
-      @order.deliver_notification(
-        @listing.user,
-        title: I18n.t("marketplace.order_notification.new_offer"),
-        body: I18n.t("marketplace.order_notification.new_offer_body", buyer: Current.user.display_name, title: @listing.title),
-        source: @order,
-        kind: "order"
-      )
-      @order.record_activity!("MarketplaceOfferSent", actor: Current.user, source_vertical: "marketplace", locality: @listing.location)
-      @listing.record_event!("cart", user: Current.user, metadata: { order_id: @order.id, quantity: quantity })
+      announce_offer(quantity)
       redirect_to listing_path(@listing), notice: t("flash.marketplace.offer_sent")
     else
       redirect_to listing_path(@listing), alert: t("flash.marketplace.offer_failed")
@@ -127,6 +96,42 @@ class Marketplace::OrdersController < Marketplace::BaseController
   private
 
   def refuse_fulfilment = redirect_to(order_path(@order), alert: t("flash.marketplace.fulfilment_unavailable"))
+
+  # Builds the buyer's offer, or returns nil when the listing, the quantity or
+  # the chosen variant makes the offer invalid.
+  def build_offer
+    return unless @listing.buyable? && @listing.user_id != Current.user.id && policy(@listing).show?
+
+    quantity = params[:quantity].nil? ? 1 : Integer(params[:quantity].to_s, exception: false)
+    return unless quantity&.positive?
+
+    # The variant is what is bought when the listing has any, and its price is
+    # the one to record — the listing's is the fallback for a listing with none.
+    variant_id = params.dig(:order, :variant_id).presence
+    variant = @listing.variants.find_by(id: variant_id)
+    return if variant_id && !variant
+
+    @listing.orders.build(
+      buyer: Current.user,
+      message: params.dig(:order, :message),
+      variant: variant,
+      price_cents: variant&.price_cents_or_listing || @listing.price_cents,
+      quantity: quantity
+    )
+  end
+
+  # Tells the seller and the activity feed that the buyer has made an offer.
+  def announce_offer(quantity)
+    @order.deliver_notification(
+      @listing.user,
+      title: I18n.t("marketplace.order_notification.new_offer"),
+      body: I18n.t("marketplace.order_notification.new_offer_body", buyer: Current.user.display_name, title: @listing.title),
+      source: @order,
+      kind: "order"
+    )
+    @order.record_activity!("MarketplaceOfferSent", actor: Current.user, source_vertical: "marketplace", locality: @listing.location)
+    @listing.record_event!("cart", user: Current.user, metadata: { order_id: @order.id, quantity: quantity })
+  end
 
   # The seller's list beside the buyer's: orders on their own listings,
   # filterable by status, with the pager rather than the buyer-only reflex.
