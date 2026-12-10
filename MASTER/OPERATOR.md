@@ -573,7 +573,22 @@ fast-forward only, then invoke the newly fetched deployer in a fresh process
 with the exact revision bound. Concurrent ticks refuse the local lease.
 Git and SSH authentication must already work without a prompt. A failed tick
 returns nonzero; the next tick retries through the same admission gates.
-The scheduler itself must be installed on the workstation, never vm23.
+Install the hourly user launch agent from that checkout on the Mac:
+
+```zsh
+ruby MASTER/bin/master deploy all --schedule
+```
+
+This writes a private launch agent, validates its plist and loads it without
+RunAtLoad or KeepAlive. It does not persist secrets or authorize migrations.
+Logs stay in the private MASTER state directory. A scheduled revision receives
+one attempt: PASS avoids repeated work; FAIL or an interrupted attempt stops
+automatic retry at that revision. Inspect the log and run a manual --follow
+to retry, or allow a later published revision to proceed. The Mac must be
+awake, logged in, able to read the dedicated checkout, and have noninteractive
+Git/SSH credentials and compatible development bundles. To disable, use
+the launchctl bootout command printed by installation, then remove the plist.
+Never install this schedule on vm23.
 
 ## Off-host integrity
 

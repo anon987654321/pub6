@@ -477,10 +477,22 @@ module Deploy
           @sha = fleet_revision
           raise Failure, "checkout did not advance to the fetched revision" unless @sha == upstream
         end
+        scheduled = ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+        previous = follow_attempt if scheduled
+        if previous && previous.fetch("revision") == @sha
+          if previous.fetch("status") == "PASS"
+            log "follow0: #{@sha} already released by a scheduled tick; no activation"
+            return @sha
+          end
+          raise Failure, "scheduled revision #{@sha} already attempted; inspect logs and use a manual follow to retry"
+        end
+
+        write_follow_attempt("INCONCLUSIVE") if scheduled
         args = [RbConfig.ruby, File.join(@root, "MASTER/bin/master"), "deploy", @name, "--release"]
         args << "--migrate" if @migrate
         out, ok = @runner.call(*args, env: { "MASTER_DEPLOY_REVISION" => @sha }, chdir: @root)
         @io.puts out
+        write_follow_attempt(ok ? "PASS" : "FAIL") if scheduled || File.exist?(follow_attempt_path)
         raise Failure, "unattended fleet release did not pass at #{@sha}" unless ok
 
         @sha
@@ -534,8 +546,40 @@ module Deploy
 
     private
 
+    def follow_attempt_path = File.join(@state_dir, "follow-#{@name}.json")
+
+    def follow_attempt
+      path = follow_attempt_path
+      return unless File.exist?(path) || File.symlink?(path)
+
+      File.open(path, File::RDONLY | File::NOFOLLOW) do |file|
+        stat = file.stat
+        raise Failure, "unsafe follow receipt" unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o077).zero? && stat.size <= 4096
+
+        row = JSON.parse(file.read)
+        unless row.is_a?(Hash) && row["revision"].to_s.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/) && %w[PASS FAIL INCONCLUSIVE].include?(row["status"])
+          raise Failure, "invalid follow receipt"
+        end
+        row
+      end
+    rescue JSON::ParserError
+      raise Failure, "invalid follow receipt"
+    end
+
+    def write_follow_attempt(status)
+      require "tempfile"
+      Tempfile.create(["follow-", ".json"], @state_dir) do |file|
+        file.write(JSON.generate(revision: @sha, status:, at: @clock.call.utc.iso8601) + "\n")
+        file.flush
+        file.fsync
+        File.rename(file.path, follow_attempt_path)
+      end
+    end
+
     def with_local_lease(name)
       FileUtils.mkdir_p(@state_dir, mode: 0o700)
+      directory = File.lstat(@state_dir)
+      raise Failure, "unsafe fleet state directory" unless directory.directory? && directory.uid == Process.euid && (directory.mode & 0o077).zero?
       File.open(File.join(@state_dir, name), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lease|
         raise Failure, "unsafe fleet lease" unless lease.stat.file? && lease.stat.uid == Process.euid && lease.stat.nlink == 1 && (lease.stat.mode & 0o077).zero?
         raise Failure, "another fleet operation is active: #{name}" unless lease.flock(File::LOCK_EX | File::LOCK_NB)

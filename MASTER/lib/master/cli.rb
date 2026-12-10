@@ -25,6 +25,7 @@ module Master
         deploy rails --release [--migrate] verify and release the Rails fleet serially
         deploy all --release [--migrate] apply admitted OPENBSD changes, verify and release Rails and MASTER
         deploy all --follow [--migrate] unattended tick: fast-forward clean main, run fresh deployer
+        deploy all --schedule install an hourly macOS user launch agent (no automatic migrations)
         deploy openbsd --release apply admitted mirror updates under the host lock
         deploy master --stage DIRECTORY stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
@@ -176,6 +177,11 @@ module Master
     def deploy(args)
       return Result.new(status: "REFUSED", reason: "deploy is prohibited on vm23", reply: "") if ProductionHost.detected?(env: @env)
       require_relative "../../tools/rails/operator/release"
+      if args == %w[all --schedule]
+        require_relative "release_schedule"
+        path = Deploy::ReleaseSchedule.new(root: @root, state_dir: state_dir, env: @env, io: @io).install
+        return Result.new(status: "PASS", reason: "hourly launch agent installed: #{path}; release not yet verified", reply: "")
+      end
       staged = deploy_master(args)
       return staged if staged
       if [["--follow"], %w[--follow --migrate]].include?(args.drop(1))

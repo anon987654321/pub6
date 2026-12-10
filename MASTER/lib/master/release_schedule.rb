@@ -1,0 +1,88 @@
+# frozen_string_literal: true
+
+require "cgi"
+require "digest"
+require "fileutils"
+require "open3"
+require "rbconfig"
+require_relative "production_host"
+
+module Deploy
+  class ReleaseSchedule
+    INTERVAL = 3600
+
+    def initialize(root:, state_dir:, env: ENV, io: $stdout)
+      @root = File.realpath(root)
+      @state_dir = File.expand_path(state_dir)
+      @env = env
+      @io = io
+    end
+
+    def install
+      raise ArgumentError, "production host: scheduling prohibited" if Master::ProductionHost.detected?(env: @env)
+      raise ArgumentError, "requires an unprivileged macOS login" unless RUBY_PLATFORM.include?("darwin") && !Process.euid.zero?
+
+      FileUtils.mkdir_p(@state_dir, mode: 0o700)
+      state = File.lstat(@state_dir)
+      raise ArgumentError, "unsafe schedule state" unless state.directory? && state.uid == Process.euid && (state.mode & 0o077).zero?
+
+      directory = File.join(Dir.home, "Library", "LaunchAgents")
+      FileUtils.mkdir_p(directory, mode: 0o700)
+      stat = File.lstat(directory)
+      raise ArgumentError, "unsafe LaunchAgents directory" unless stat.directory? && stat.uid == Process.euid && (stat.mode & 0o022).zero?
+
+      path = File.join(directory, "#{label}.plist")
+      File.open(path, File::WRONLY | File::CREAT | File::EXCL | File::NOFOLLOW, 0o600) do |file|
+        file.write(plist)
+        file.flush
+        file.fsync
+      end
+      command!("/usr/bin/plutil", "-lint", path)
+      command!("/bin/launchctl", "bootstrap", "gui/#{Process.euid}", path)
+      @io.puts "schedule0: hourly #{label}", "schedule0: log #{@state_dir}/deploy.log",
+               "schedule0: disable: launchctl bootout gui/#{Process.euid}/#{label}"
+      path
+    rescue Errno::EEXIST
+      raise ArgumentError, "schedule already exists; inspect or disable it before reinstalling"
+    end
+
+    def label = "no.brgen.master.deploy.#{Digest::SHA256.hexdigest(@root)[0, 12]}"
+
+    def plist
+      # Persist no tokens or arbitrary environment variables. Absolute Ruby
+      # and its bin directory retain the interpreter selected by the operator.
+      ruby = RbConfig.ruby
+      path = [File.dirname(ruby), "/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"].uniq.join(":")
+      args = [ruby, File.join(@root, "MASTER/bin/master"), "deploy", "all", "--follow"]
+      <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+          <key>Label</key><string>#{xml(label)}</string>
+          <key>ProgramArguments</key>
+          <array>#{args.map { |arg| "<string>#{xml(arg)}</string>" }.join}</array>
+          <key>WorkingDirectory</key><string>#{xml(@root)}</string>
+          <key>StartInterval</key><integer>#{INTERVAL}</integer>
+          <key>EnvironmentVariables</key>
+          <dict>
+            <key>PATH</key><string>#{xml(path)}</string>
+            <key>MASTER_DEPLOY_SCHEDULED</key><string>1</string>
+          </dict>
+          <key>StandardOutPath</key><string>#{xml(File.join(@state_dir, "deploy.log"))}</string>
+          <key>StandardErrorPath</key><string>#{xml(File.join(@state_dir, "deploy.log"))}</string>
+        </dict>
+        </plist>
+      XML
+    end
+
+    private
+
+    def xml(value) = CGI.escapeHTML(value)
+
+    def command!(*args)
+      output, status = Open3.capture2e(*args)
+      raise ArgumentError, "#{args.first}: #{output.strip}" unless status.success?
+    end
+  end
+end

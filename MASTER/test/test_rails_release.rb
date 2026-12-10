@@ -285,6 +285,21 @@ class TestRailsRelease < Minitest::Test
     assert_equal [RbConfig.ruby, File.join(@root, "MASTER/bin/master"), "deploy", "all", "--release"], fake.calls.last
   end
 
+  def test_scheduled_follow_does_not_repeat_a_failed_revision
+    sha = "a" * 40
+    fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify/ => [sha, true],
+                /--release/ => ["failure", false])
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: File.join(@root, "state"), runner: fake, io: StringIO.new)
+    previous = ENV["MASTER_DEPLOY_SCHEDULED"]
+    ENV["MASTER_DEPLOY_SCHEDULED"] = "1"
+    assert_raises(Deploy::RailsRelease::Failure) { subject.follow }
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.follow }
+    assert_includes error.message, "already attempted"
+    assert_equal 1, fake.calls.count { |argv| argv.include?("--release") }
+  ensure
+    ENV["MASTER_DEPLOY_SCHEDULED"] = previous
+  end
+
   def test_fleet_refuses_production_before_inventory
     fake = host
     old = ENV["MASTER_PRODUCTION"]
