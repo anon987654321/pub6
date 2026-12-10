@@ -94,32 +94,26 @@ fi
 
 print -r -- "renew-certs: renewing ${#DOMAINS} of ${#HELD} held certificate(s): ${DOMAINS}"
 
-# acme-client exits 0 whether it renewed or found the certificate still valid, so
-# counting successful invocations counts every domain every week — which meant
-# the relayd restart below fired on every run. That is not free: relayd's health
-# check is `interval 120`, and after a restart brgen's table sits empty until the
-# first check passes. Measured 2026-08-12, that is roughly 20 seconds of 000 on
-# brgen.no and every city with it, once a week, for nothing.
-#
-# The file mtime is the honest signal: acme-client rewrites the fullchain only
-# when it actually issues.
-typeset renewed=0
+# acme-client(1), OpenBSD 7.8: 0 means changed, 2 means up to date,
+# 1 means failure. Count actual renewals without relying on mtime resolution.
+# A needless relayd restart temporarily empties its health-checked tables.
+typeset renewed=0 failed=0
 for domain in $DOMAINS; do
-  typeset chain=$SSL_DIR/$domain.fullchain.pem
-  typeset before=0
-  [[ -f $chain ]] && before=$(stat -f %m $chain)
-
-  if acme-client -v -f $ACME_CONF "$domain"; then
-    typeset after=0
-    [[ -f $chain ]] && after=$(stat -f %m $chain)
-    if (( after > before )); then
-      print -r -- "Renewed: $domain"
-      (( renewed += 1 ))
+  if acme-client -v -f "$ACME_CONF" "$domain"; then
+    print -r -- "renew-certs: renewed $domain"
+    (( renewed += 1 ))
+  else
+    rc=$?
+    if (( rc == 2 )); then
+      print -r -- "renew-certs: unchanged $domain"
+    else
+      print -ru2 -- "renew-certs: failed $domain (exit $rc)"
+      (( failed += 1 ))
     fi
   fi
 done
 
-print -r -- "renew-certs: $renewed renewed of ${#DOMAINS}"
+print -r -- "renew-certs: $renewed renewed, $failed failed of ${#DOMAINS}"
 
 # restart, not reload. `rcctl reload relayd` sends SIGHUP, and relayd loads its
 # tls keypairs in the parent before chroot -- a SIGHUP after the certificate files
@@ -136,3 +130,7 @@ if (( renewed > 0 )); then
 else
   print -r -- "renew-certs: nothing renewed, leaving relayd alone"
 fi
+
+# Activate successful renewals even when another domain failed, but never
+# report a completely successful maintenance run in that case.
+(( failed == 0 )) || exit 1
