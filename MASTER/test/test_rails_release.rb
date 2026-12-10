@@ -163,7 +163,9 @@ class TestRailsRelease < Minitest::Test
   # arbitration, traps and restoration are real. This is not OpenBSD acceptance.
   def execute_mirror_fixture(decision)
     scripts, path, = mirror_transaction_fixture
-    worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(2)
+    # The generating command is "umask 077; printf '%s' WORKER > stage/worker;
+    # ...", so the escaped worker bytes are the fifth word, not the third.
+    worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(4)
     stage = File.join(@root, "stage")
     lock = File.join(@root, "apply.lock")
     installed = File.join(@root, "installed")
