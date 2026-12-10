@@ -102,14 +102,16 @@ class Marketplace::Order < ApplicationRecord
   end
 
   def mark_payment_pending!(provider:, reference:)
-    raise "order is not payable" unless payable?
+    with_lock do
+      raise "order is not payable" unless payable?
 
-    update!(
-      payment_provider: provider,
-      payment_status: "pending",
-      payment_reference: reference,
-      status: "pending_payment"
-    )
+      update!(
+        payment_provider: provider,
+        payment_status: "pending",
+        payment_reference: reference,
+        status: "pending_payment"
+      )
+    end
   end
 
   # One order becomes paid exactly once, and the guard for that has to be inside
@@ -133,7 +135,7 @@ class Marketplace::Order < ApplicationRecord
     transitioned = false
     transaction do
       lock!
-      next if payment_status.in?(%w[paid refunded])
+      next if payment_finalized?
 
       consume_stock_for_paid!
       update!(
@@ -159,24 +161,30 @@ class Marketplace::Order < ApplicationRecord
   def payment_description = listing_title
 
   def authorize_payment!(transaction_id:)
-    return self if payment_status.in?(%w[paid refunded])
+    with_lock do
+      return self if payment_finalized?
 
-    update!(
-      payment_provider: "dintero",
-      payment_status: "authorized",
-      dintero_transaction_id: transaction_id
-    )
+      update!(
+        payment_provider: "dintero",
+        payment_status: "authorized",
+        dintero_transaction_id: transaction_id
+      )
+    end
   end
 
-  def fail_payment!(transaction_id: nil, provider: payment_provider)
-    return self if payment_status.in?(%w[paid refunded])
+  def fail_payment!(transaction_id: nil, provider: nil)
+    with_lock do
+      return self if payment_finalized?
 
-    update!(
-      payment_status: "failed",
-      payment_provider: provider,
-      dintero_transaction_id: transaction_id.presence || dintero_transaction_id
-    )
+      update!(
+        payment_status: "failed",
+        payment_provider: provider || payment_provider,
+        dintero_transaction_id: transaction_id.presence || dintero_transaction_id
+      )
+    end
   end
+
+  def payment_finalized? = payment_status.in?(%w[paid refunded])
 
   def payable?
     payment_status.in?(%w[unpaid pending failed]) && status.in?(PAYABLE_STATUSES)

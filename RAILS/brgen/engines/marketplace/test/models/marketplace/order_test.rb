@@ -170,6 +170,23 @@ class Marketplace::OrderTest < ActiveSupport::TestCase
     end
   end
 
+  test "stale payment events cannot rewind a finalized order" do
+    ActsAsTenant.with_tenant(@city) do
+      listing = Marketplace::Listing.create!(user: @seller, category: @category, title: "Bag",
+                                             price_cents: 2_000, currency: "NOK", stock: 2)
+      order = Marketplace::Order.create!(buyer: @buyer, listing: listing)
+      stale = Array.new(3) { Marketplace::Order.find(order.id) }
+      order.mark_paid!(reference: "evt_final")
+
+      stale[0].authorize_payment!(transaction_id: "late")
+      stale[1].fail_payment!(transaction_id: "late")
+      assert_raises(RuntimeError) { stale[2].mark_payment_pending!(provider: "stripe", reference: "late") }
+      assert_equal "paid", order.reload.payment_status
+      assert_equal "evt_final", order.payment_reference
+      assert_equal 1, listing.reload.stock
+    end
+  end
+
   test "mark_payment_pending! refuses to rewind a paid order" do
     ActsAsTenant.with_tenant(@city) do
       listing = Marketplace::Listing.create!(user: @seller, category: @category, title: "Paid", price_cents: 2_000, currency: "NOK")

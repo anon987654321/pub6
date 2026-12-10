@@ -80,9 +80,9 @@ class Marketplace::Checkout < ApplicationRecord
   end
 
   def mark_payment_pending!(provider:, reference:)
-    raise "checkout is not payable" unless payable?
+    with_lock do
+      raise "checkout is not payable" unless payable?
 
-    transaction do
       update!(status: "pending_payment", payment_provider: provider, payment_reference: reference)
       order_lines.each { |order| order.mark_payment_pending!(provider: provider, reference: reference) }
     end
@@ -92,9 +92,9 @@ class Marketplace::Checkout < ApplicationRecord
   # a half-paid basket — some orders paid, some not, one card charged — is the
   # state nobody has a way to resolve.
   def authorize_payment!(transaction_id:)
-    return self if status == "paid"
+    with_lock do
+      return self if status == "paid"
 
-    transaction do
       update!(
         payment_provider: "dintero",
         dintero_transaction_id: transaction_id,
@@ -109,9 +109,9 @@ class Marketplace::Checkout < ApplicationRecord
   # Reopens the basket so the buyer can pay again. Vipps calls this too, for a
   # payment the buyer aborted or let expire, so the provider is the caller's.
   def fail_payment!(transaction_id: nil, provider: "dintero")
-    return self if status == "paid"
+    with_lock do
+      return self if status == "paid"
 
-    transaction do
       update!(
         payment_provider: provider,
         dintero_transaction_id: transaction_id.presence || dintero_transaction_id,

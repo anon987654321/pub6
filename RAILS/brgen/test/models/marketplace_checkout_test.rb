@@ -47,6 +47,21 @@ class MarketplaceCheckoutTest < ActiveSupport::TestCase
     )
   end
 
+  test "stale payment events cannot reopen a paid basket" do
+    checkout = @buyer.marketplace_checkouts.create!(currency: "NOK")
+    order = order_for(listing(stock: 2))
+    order.update!(marketplace_checkout_id: checkout.id)
+    stale = Array.new(3) { Marketplace::Checkout.find(checkout.id) }
+    checkout.mark_paid!(reference: "final")
+
+    stale[0].authorize_payment!(transaction_id: "late")
+    stale[1].fail_payment!(transaction_id: "late")
+    assert_raises(RuntimeError) { stale[2].mark_payment_pending!(provider: "stripe", reference: "late") }
+    assert_equal "paid", checkout.reload.status
+    assert_equal "final", checkout.payment_reference
+    assert_equal "paid", order.reload.payment_status
+  end
+
   test "a basket totals its orders and one payment clears them all" do
     checkout = @buyer.marketplace_checkouts.create!(marketplace_address: address, currency: "NOK")
     first = order_for(listing(price: 30_000))
