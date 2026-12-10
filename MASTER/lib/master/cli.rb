@@ -16,7 +16,7 @@ module Master
         (none) interactive session; prefix commands with /; /tts, /listen, /stop, /new, /clear, /quit
         /ask TEXT public conversation through discovered external compute; no project context
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
-        fix exhaustive repair of every file in scope until plateau
+        fix [TREE|PATH|all] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
         resume resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         deploy TARGET [--plan] inspect local release admission
