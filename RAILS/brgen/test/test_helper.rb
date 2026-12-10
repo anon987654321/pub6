@@ -8,11 +8,18 @@ require_relative "../config/environment"
 require "rails/test_help"
 
 # Host admission refuses a recognized domain without its city row, so every
-# request-scoped test needs the catalogue in the test database. Sync once at
-# boot, before parallel workers fork, with the same guard and idempotent
-# upsert the seeds use; per-test `City.find_by(...) || City.create!` fallbacks
-# keep working unchanged.
-Brgen::CitySeed.sync! if defined?(Brgen::CitySeed) && ActiveRecord::Base.connection.table_exists?(:cities)
+# request-scoped test needs the catalogue in the test database. The sync is the
+# same guard and idempotent upsert the seeds use; per-test
+# `City.find_by(...) || City.create!` fallbacks keep working unchanged. It runs
+# at boot for a serial run and again in each parallel worker: a worker's
+# database is rebuilt from schema after the fork, so a boot-time sync alone
+# leaves every worker without a city and host admission answers 503.
+sync_city_catalogue = proc do
+  Brgen::CitySeed.sync! if defined?(Brgen::CitySeed) && ActiveRecord::Base.connection.table_exists?(:cities)
+end
+
+sync_city_catalogue.call
+ActiveSupport::TestCase.parallelize_setup(&sync_city_catalogue)
 
 require "shared/test_defaults"
 

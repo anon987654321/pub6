@@ -912,8 +912,7 @@ Historical owner: `MASTER/data/gaps.yml` at the recovery baseline, absent from p
 
 Owner: [RAILS/refinements.yml](../RAILS/refinements.yml).
 
-- [ ] `shared-010` — Retire the .button-small class in favour of $compact-contexts; markup is meant
-- [ ] `shared-029` — Serve embed thumbnails from a first-party cache; loading them from the provider
+None open.
 
 ## Product horizon (aspirational; reconcile overlapping or already implemented slices)
 
