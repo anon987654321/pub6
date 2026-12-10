@@ -101,10 +101,14 @@ its own model. Write the OpenAI-compatible reply-NNNN.json atomically using
 a private temporary file and rename. Preserve tool-call ids and arguments;
 let MASTER execute its admitted tools, then answer the next request. Never
 invent a reply, scrape credentials, or claim a host bridge exists without
-servicing it. A fresh relay directory is required after a child restart.
+servicing it. In one interactive process, chat, /fix and /resume reuse the
+authorized relay and its request numbering. A fresh relay directory is
+required after a child restart or a change of host session.
 No server-side model API or automatic attachment to an unmanaged chat is
 assumed. Free-model work uses a dedicated PR branch, never a main push;
-the authorized reviewer independently evaluates it before merging.
+the authorized reviewer independently evaluates it before merging. The local
+pre-push hook also refuses direct main pushes from explicit free gateways or
+unverified relay sessions; separate server-side credentials remain essential.
 
 Without a model, MASTER checks offline. It discovers a sole installed Ollama
 model or selects the first installed name in MASTER_LOCAL_MODELS

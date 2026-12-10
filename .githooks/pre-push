@@ -23,7 +23,8 @@
 # Local guard for cooperating agents; branch rules and separate credentials
 # remain the authoritative server-side boundary.
 updates = $stdin.readlines
-if ENV["MASTER_FIX_FREE_ONLY"] == "1" || ENV["MASTER_FREE_MODEL"] == "1"
+unverified_route = ENV["MASTER_MODEL"].to_s.strip.match?(/\A(?:oxllm|freellmapi|relay):[^\s,]+\z/)
+if ENV["MASTER_FIX_FREE_ONLY"] == "1" || ENV["MASTER_FREE_MODEL"] == "1" || unverified_route
   abort("pre-push: REFUSED: free-model work must use a PR branch") if
     updates.any? { |line| line.split[2] == "refs/heads/main" }
 end

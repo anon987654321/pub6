@@ -176,6 +176,8 @@ class TestProvider < Minitest::Test
       refute relay.local_repair?(env)
       assert relay.attended_repair?(env)
       refute relay.attended_repair?(env.merge("MASTER_RELAY_ALLOW_EXTERNAL" => "0"))
+      refute relay.attended_repair?(env.merge("MASTER_RELAY_DIR" => "#{dir}/other"))
+      refute relay.attended_repair?(env.reject { |key, _| key == "MASTER_RELAY_DIR" })
       answer = Thread.new do
         sleep 0.05 until File.file?(File.join(dir, "request-0001.json"))
         File.write(File.join(dir, "reply-0001.json"), JSON.generate("choices" => [{ "message" => { "content" => "PASS" } }]))

@@ -317,7 +317,8 @@ module Master
     end
 
     def attended_repair?(env)
-      name == "relay" && env["MASTER_RELAY_ALLOW_EXTERNAL"] == "1" && env["MASTER_MODEL"] == label
+      name == "relay" && !@native_http && env["MASTER_RELAY_ALLOW_EXTERNAL"] == "1" &&
+        env["MASTER_MODEL"] == label && !@base.to_s.empty? && @base == env["MASTER_RELAY_DIR"]
     end
 
     # The gateway operator must authorize repository disclosure and attest

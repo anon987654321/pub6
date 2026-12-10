@@ -1292,6 +1292,59 @@ class TestFix < Minitest::Test
     assert_equal ["a.rb"], checkpoint.fetch("args")
   end
 
+  def test_free_fix_preserves_interactive_host_relay_request_numbering
+    Dir.mktmpdir do |state|
+      Dir.mktmpdir do |dir|
+        env = { "MASTER_MODEL" => "relay:qwen", "MASTER_RELAY_DIR" => dir,
+                "MASTER_RELAY_ALLOW_EXTERNAL" => "1", "MASTER_FREE_MODEL" => "1",
+                "MASTER_RELAY_TIMEOUT" => "3" }
+        lead = Master::Provider.from_env(env)
+        # A fixture host serves real files, not a live model. It must see
+        # continuous request ids through chat, fix, and the next chat.
+        responder = Thread.new do
+          1.upto(3) do |turn|
+            number = format("%04d", turn)
+            request = File.join(dir, "request-#{number}.json")
+            deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 3
+            until File.file?(request)
+              raise "relay request missing: #{number}" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+
+              sleep 0.01
+            end
+            response = File.join(dir, "reply-#{number}.json")
+            File.write("#{response}.tmp", JSON.generate("choices" => [{ "message" => { "content" => "turn #{turn}" } }]))
+            File.rename("#{response}.tmp", response)
+          end
+        end
+        assert_equal "turn 1", lead.chat(system: "chat", history: [], tools: []).fetch(:text)
+        probe = Object.new
+        probe.define_singleton_method(:free_repair_admission) { |model, _ledger| model.equal?(lead) }
+        run = lambda do |model, journal, _ledger, **options|
+          assert_same lead, model
+          assert options.fetch(:admitted)
+          assert_equal "turn 2", model.chat(system: "repair", history: [], tools: []).fetch(:text)
+          journal.checkpoint("scope")
+          Master::Verdict.result("INCONCLUSIVE", "fixture transport observed")
+        end
+        Master::ModelProbe.stub(:new, probe) do
+          Master::Fix.stub(:run_mission, run) do
+            result = Master::Fix.execute(["a.rb"], root: @dir, state_dir: state,
+                                        env: env, provider: lead, io: StringIO.new)
+            assert_equal "INCONCLUSIVE", result.status
+          end
+        end
+        assert_equal true, Master::RepairJournal.current(base: state).fetch("free_only")
+        assert_equal "turn 3", lead.chat(system: "chat", history: [], tools: []).fetch(:text)
+        responder.value
+        assert_equal %w[request-0001.json request-0002.json request-0003.json],
+                     Dir.children(dir).grep(/\Arequest-/).sort
+      ensure
+        responder&.kill if responder&.alive?
+        responder&.join
+      end
+    end
+  end
+
   def test_explicit_relay_instance_is_reused_across_tree_missions
     product_tree_fixture
     Dir.mktmpdir do |state|

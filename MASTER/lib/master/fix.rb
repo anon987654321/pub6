@@ -151,9 +151,9 @@ module Master
       results = journal.run_sequence(groups, resume_only:, free_only:) do |active, ledger|
         if active.state["free_only"] && !free_prepared
           env = free_repair_environment(env, io)
-          # Build a fresh transport once per invocation; keep relay numbering
-          # continuous across all owners in the leased repair sequence.
-          provider = nil
+          # Keep the same authorized host relay across chat, fix and resume.
+          # A replacement transport cannot claim an already used directory.
+          provider = nil unless provider.is_a?(Provider) && provider.attended_repair?(env)
           explicit_lead = !env["MASTER_MODEL"].to_s.strip.empty?
           free_prepared = true
         end
