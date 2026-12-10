@@ -409,6 +409,13 @@ module Master
       cwd = resolve(directory)
       target = "#{directory}: #{argv.shelljoin}"
       kind = require_tests || test_command?(argv) ? "test_suite" : "check"
+      if @journal&.lease && File.file?(File.join(cwd, "Gemfile"))
+        unless prepare_locked_bundle(cwd, directory)
+          @ledger.record(tool: "verification_blocked", target: target, ok: false,
+                         output: "locked bundle unavailable; no test executed")
+          return false
+        end
+      end
       start = @ledger.record(tool: "run_started", target: target, ok: false, verification: kind) if @journal
       output, status = if start
                          ProcessRunner.guarded_capture(argv, cwd: cwd, timeout: @timeout, lease: @journal.lease) do |chunk|
@@ -430,6 +437,56 @@ module Master
       @ledger.record(tool: "run", target: "#{directory}: #{argv.shelljoin}", ok: false, output: "#{e.class}: #{e.message}",
                      verification: kind, intent: start&.id)
       false
+    end
+
+    # Runtime-owned setup only. Recover cached locked gems without contacting
+    # a registry, resolving versions, or borrowing a successful test receipt.
+    def prepare_locked_bundle(cwd, directory)
+      gemfile = File.join(cwd, "Gemfile")
+      lockfile = File.join(cwd, "Gemfile.lock")
+      unless [gemfile, lockfile].all? { |path| File.file?(path) && canonical(path) == path }
+        @ledger.record(tool: "dependency_blocked", target: directory, ok: false, output: "ordinary Gemfile and Gemfile.lock required")
+        return false
+      end
+      identity = -> { [gemfile, lockfile].map { |path| Digest::SHA256.file(path).hexdigest } }
+      before = identity.call
+      @prepared_bundles ||= {}
+      return true if @prepared_bundles[directory] == before
+
+      settings = { "BUNDLE_GEMFILE" => gemfile, "BUNDLE_FROZEN" => "true", "BUNDLE_AUTO_INSTALL" => "false" }
+      checked = bundle_step(cwd, directory, settings, %w[check])
+      unless checked.ok
+        missing = checked.exit == 1 && checked.output.to_s.match?(/following gems are missing|could not find (?:gem|[^\n]+ in locally installed gems)/i)
+        attempted = @ledger.receipts.any? { |row| row.tool == "bundle_recovery" && row.target == directory }
+        return false unless missing && !attempted && @env["MASTER_AUTO_INSTALL_DEPS"] != "0" && !Process.euid.zero?
+        return false unless identity.call == before
+
+        @ledger.record(tool: "bundle_recovery", target: directory, ok: false, output: "attempt cached frozen install; no remote registry")
+        installed = bundle_step(cwd, directory, settings, %w[install --local])
+        return false unless installed.ok && identity.call == before
+
+        checked = bundle_step(cwd, directory, settings, %w[check])
+      end
+      return false unless checked.ok && identity.call == before
+
+      @prepared_bundles[directory] = before
+      true
+    rescue SystemCallError, IOError => error
+      @ledger.record(tool: "dependency_blocked", target: directory, ok: false, output: error.message)
+      false
+    end
+
+    def bundle_step(cwd, directory, settings, args)
+      target = "#{directory}: bundle #{args.join(' ')}"
+      start = @ledger.record(tool: "run_started", target: target, ok: false, verification: "dependency_setup")
+      output, status = ProcessRunner.guarded_capture([settings, "bundle", *args], cwd: cwd, timeout: @timeout, lease: @journal.lease) do |chunk|
+        @ledger.record(tool: "run_output", target: target, ok: false, intent: start.id, output: Base64.strict_encode64(chunk))
+      end
+      @ledger.record(tool: "run", target: target, ok: status.zero?, exit: status, output: output,
+                     verification: "dependency_setup", intent: start.id)
+    rescue Interrupt
+      @ledger.record(tool: "run_interrupted", target: target, ok: false, intent: start.id, output: "operator interrupt") if start
+      raise
     end
 
     def test_command?(argv)
