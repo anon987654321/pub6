@@ -47,6 +47,19 @@ module Master
       workers&.each(&:join)
     end
 
+    # Every reviewer observes independently before receiving the other
+    # reviewers' judgments. The caller owns the prompts and evidence gates.
+    def reciprocal(members)
+      parallel = parallel?(members)
+      first = observe(members, parallel: parallel) do |role, model|
+        [role, yield(role, model, nil)]
+      end
+      final = observe(members, parallel: parallel) do |role, model|
+        [role, yield(role, model, first.reject { |peer, _| peer == role })]
+      end
+      { first: first, final: final }
+    end
+
     # A completed stage is an observation of reviewer output, not a passing
     # check or authorization to apply a candidate. Only the coordinator writes.
     def record_stage(ledger, target:, stage:, run: nil, **data)
