@@ -49,7 +49,7 @@ module Master
       raise IOError, "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)
 
       rows = entries(source, response.body)
-      evidence = { source: uri.to_s, retrieved_at: Time.now.utc.iso8601, sha256: Digest::SHA256.hexdigest(response.body), entries: rows }
+      evidence = { source: uri.to_s, query: query, retrieved_at: Time.now.utc.iso8601, sha256: Digest::SHA256.hexdigest(response.body), entries: rows }
       @ledger.record(tool: "research", target: source, ok: !rows.empty?, output: JSON.generate(evidence))
       @io.puts(JSON.pretty_generate(evidence))
       outcome(rows.empty? ? "INCONCLUSIVE" : "PASS", "metadata discovery only; relevance, rights and claims unverified")
