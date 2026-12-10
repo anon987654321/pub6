@@ -363,6 +363,8 @@ module Master
       baseline = establish_baseline(files, source)
       return offline(baseline) unless @agent
 
+      observe_audio(files)
+
       @council_feedback = @journal&.rejected_feedback(@ledger, baseline.measure)
       @visual_feedback = nil
       @test_feedback = nil
@@ -793,6 +795,7 @@ module Master
         task += "\nFinish contextual review for #{pending.map(&:target).join(', ')}. Read final contents and include an integration: line naming ownership and subtraction or justified growth."
       end
       task += rendered_context(chunk)
+      task += audio_context(chunk)
       task += test_feedback_context
       task += candidate_context(chunk)
       task += Council.revision_prompt(@council_feedback.fetch(:votes)) if @council_feedback
@@ -857,6 +860,25 @@ module Master
       Result.new(status: "INCONCLUSIVE", reason: reason, reply: outcome.reply)
     end
 
+    # WAVs are not text and cannot enter the repair agent's ordinary source
+    # inventory. Measure a bounded set independently before semantic review.
+    def observe_audio(files)
+      @audio_paths = files.grep(/\.wav\z/i).sort.first(4)
+      @audio_observations = @audio_paths.to_h do |path|
+        [path, @tools.call("hear_drums", { "path" => path })]
+      end
+    end
+
+    def audio_context(chunk)
+      return "" unless @audio_observations
+
+      owners = chunk.map { |path| path.split("/").take(2) }.uniq
+      observations = @audio_observations.select { |path, _| owners.include?(path.split("/").take(2)) }
+      return "" if observations.empty?
+
+      "\nLocal acoustic measurements (bounded mix estimates; subjective listening remains unverified): #{JSON.generate(observations)}"
+    end
+
     def rendered_context(chunk)
       return "" unless @perception && Perception.targets(chunk).any?
 
@@ -918,6 +940,7 @@ module Master
       record_verification_scope(head, before, remaining.measure, first, verified && stable)
       return result("INCONCLUSIVE", "scope changed during verification; rerun on stable inputs") unless stable
       log_changes(changed, remaining, files)
+      observe_audio(files) if @audio_paths&.any?
       closing = verdict(changed, verified, remaining, outcomes, stop_reason, before.fetch(:architecture))
       return result("INCONCLUSIVE", "scope changed during final review; rerun on stable inputs") unless stable_scope?(head, before, remaining)
       require_current_constitution
