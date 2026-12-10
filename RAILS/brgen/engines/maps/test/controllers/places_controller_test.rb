@@ -201,8 +201,8 @@ class MapsPlacesControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: "Bryggen"
     assert_select "dd", text: "Strandgaten 9"
     assert_select "dt", text: I18n.t("maps.coordinates")
-    assert_select "article.place > .place-actions a[href^=?]", "https://www.openstreetmap.org/"
-    assert_select "article.place > .place-actions form.check_in_form"
+    assert_select "article.place > .place_actions a[href^=?]", "https://www.openstreetmap.org/"
+    assert_select "article.place > .place_actions form.check_in_form"
     assert_includes response.body, "openstreetmap.org/?mlat="
     assert_select "aside.also_nearby li a", text: "Nordnes"
   end

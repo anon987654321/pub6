@@ -81,7 +81,7 @@
             <div class="media_preview listing_media_preview"
                  data-media-picker-target="preview"
                  aria-live="polite"></div>
-            <p class="form_help listing-photo-hint" data-listing-form-target="photoHint" hidden></p>
+            <p class="form_help listing_photo_hint" data-listing-form-target="photoHint" hidden></p>
             <%= render "shared/preset_strip", f: f %>
           </div>
 
@@ -171,7 +171,7 @@
           <% end %>
         <% end %>
 
-        <details class="advanced_fields listing-more-details">
+        <details class="advanced_fields listing_more_details">
           <summary><%= t("marketplace.more_details") %></summary>
           <div class="field">
             <%= f.label :description %>

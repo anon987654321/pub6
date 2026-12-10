@@ -14,7 +14,7 @@
   <section class="store_panel restaurant_setup" aria-labelledby="restaurant-setup-heading">
     <h2 id="restaurant-setup-heading"><%= t("takeaway.setup_heading") %></h2>
     <p><%= t("takeaway.setup_private_notice") %></p>
-    <ul class="restaurant-setup-checklist">
+    <ul class="restaurant_setup_checklist">
       <% checklist.each do |step, complete| %>
         <li>
           <span aria-hidden="true"><%= complete ? "✓" : "○" %></span>
@@ -103,7 +103,7 @@
 <% end %>
 
 <% if (week = @restaurant.weekly_hours).any? %>
-  <section class="store-opening-hours" aria-labelledby="opening-hours-heading">
+  <section class="store_opening_hours" aria-labelledby="opening-hours-heading">
     <%= tag.h2 t("takeaway.opening_hours_heading"), id: "opening-hours-heading", class: "store_heading" %>
     <dl>
       <%= render partial: "takeaway/restaurants/opening_day", collection: week, as: :day %>

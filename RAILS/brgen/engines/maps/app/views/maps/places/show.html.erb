@@ -40,7 +40,7 @@
     <dd><%= public_latitude %>, <%= public_longitude %></dd>
   </dl>
 
-  <div class="place-actions">
+  <div class="place_actions">
     <% map_url = "https://www.openstreetmap.org/?" \
       "mlat=#{public_latitude}&mlon=#{public_longitude}" \
       "#map=16/#{public_latitude}/#{public_longitude}" %>
@@ -56,7 +56,7 @@
           <%= f.submit t("maps.check_in"), class: "button" %>
         <% end %>
       <% else %>
-        <p class="place-check-in-status"><%= t("maps.checked_in_recently") %></p>
+        <p class="place_check_in_status"><%= t("maps.checked_in_recently") %></p>
       <% end %>
     <% end %>
   </div>

@@ -32,7 +32,7 @@ class CommentEditTest < ActionDispatch::IntegrationTest
   test "the author edits inside the window and the thread marks it edited" do
     sign_in_as(@author)
     get post_path(@post)
-    assert_select "#comment_#{@comment.id} a.comment-edit[href=?]", edit_comment_path(@comment)
+    assert_select "#comment_#{@comment.id} a.comment_edit[href=?]", edit_comment_path(@comment)
 
     get edit_comment_path(@comment)
     assert_response :success
@@ -56,7 +56,7 @@ class CommentEditTest < ActionDispatch::IntegrationTest
   test "someone else cannot edit it" do
     sign_in_as(@other)
     get post_path(@post)
-    assert_select "#comment_#{@comment.id} a.comment-edit", 0
+    assert_select "#comment_#{@comment.id} a.comment_edit", 0
 
     patch comment_path(@comment), params: { comment: { content: "<p>kapret</p>" } }, as: :turbo_stream
     assert_response :forbidden
@@ -68,7 +68,7 @@ class CommentEditTest < ActionDispatch::IntegrationTest
     sign_in_as(@author)
 
     get post_path(@post)
-    assert_select "#comment_#{@comment.id} a.comment-edit", 0
+    assert_select "#comment_#{@comment.id} a.comment_edit", 0
     patch comment_path(@comment), params: { comment: { content: "<p>for sent</p>" } }, as: :turbo_stream
     assert_response :forbidden
   end

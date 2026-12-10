@@ -80,7 +80,7 @@
         <%= tag.span t("comments.edited"), class: "comment_edited", title: l(comment.edited_at, format: :long) %>
       <% end %>
       <% if can_edit %>
-        <%= link_to t("comments.edit"), main_app.edit_comment_path(comment), class: "comment-edit" %>
+        <%= link_to t("comments.edit"), main_app.edit_comment_path(comment), class: "comment_edit" %>
       <% end %>
       <% if can_delete %>
         <%= button_to t("actions.delete"), destroy_arg,

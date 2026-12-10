@@ -137,7 +137,7 @@
         <%= f.number_field :timestamp, min: 0, step: 1, inputmode: "numeric" %>
         <%# Hidden until tv_player_controller connects: without the player script
             there is no current time to read. %>
-        <%= tag.button t("tv.use_current_time"), type: "button", class: "video-note-time-fill",
+        <%= tag.button t("tv.use_current_time"), type: "button", class: "video_note_time_fill",
                        data: { tv_fill_timestamp: "video_note_timestamp" }, hidden: true %>
       </div>
       <%= f.submit t("tv.save_note"), class: "button button_primary" %>

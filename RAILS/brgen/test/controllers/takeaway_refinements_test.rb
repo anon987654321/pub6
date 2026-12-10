@@ -179,10 +179,10 @@ class TakeawayRefinementsTest < ActionDispatch::IntegrationTest
 
     get takeaway.restaurant_path(@restaurant)
 
-    assert_select "section.store-opening-hours h2", text: I18n.t("takeaway.opening_hours_heading")
-    days = css_select("section.store-opening-hours dt").map(&:text)
+    assert_select "section.store_opening_hours h2", text: I18n.t("takeaway.opening_hours_heading")
+    days = css_select("section.store_opening_hours dt").map(&:text)
     assert_equal I18n.t("date.day_names").rotate(1), days
-    hours = css_select("section.store-opening-hours dd").map(&:text)
+    hours = css_select("section.store_opening_hours dd").map(&:text)
     assert_equal "11:00–22:00", hours.first
     assert_equal "18:00–02:00", hours[4]
     assert_equal I18n.t("takeaway.closed_all_day"), hours.last
@@ -193,6 +193,6 @@ class TakeawayRefinementsTest < ActionDispatch::IntegrationTest
 
     get takeaway.restaurant_path(@restaurant)
 
-    assert_select "section.store-opening-hours", count: 0
+    assert_select "section.store_opening_hours", count: 0
   end
 end
