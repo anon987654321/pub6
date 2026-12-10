@@ -1227,11 +1227,13 @@ module Deploy
       end
       return if pending.empty?
 
+      before = nil
       locked do
         assert_revision!
         verify_dns_topology!
         # Confirm the active primary still matches the local signed sources.
         verify_primary_topology!
+        before = secondary_transfer_counters
         pending.each do |domain|
           begin
             output = root_script("nsd-control notify #{Shellwords.escape(domain)}")
@@ -1243,6 +1245,39 @@ module Deploy
         end
       end
       wait_for_secondary!(pending)
+      report_secondary_transfer_delta(before)
+    end
+
+    # Read only aggregate counters. Neither a served AXFR nor an increased
+    # refusal count identifies the provider, zone or completed transfer.
+    # Some NSD builds omit statistics; absence must not block redeploy.
+    TRANSFER_COUNTERS = %w[num.type.AXFR num.type.IXFR num.raxfr num.rixfr num.rcode.REFUSED num.txerr].freeze
+
+    def secondary_transfer_counters
+      counters = root_script("nsd-control stats_noreset").each_line.filter_map do |line|
+        name, value = line.strip.split("=", 2)
+        [name, Integer(value)] if TRANSFER_COUNTERS.include?(name) && value&.match?(/\A\d+\z/)
+      end.to_h
+      log "nsd0: transfer counters unavailable in this NSD build" if counters.empty?
+      counters
+    rescue Failure => error
+      log "nsd0: transfer counters unavailable: #{error.message}"
+      {}
+    end
+
+    def report_secondary_transfer_delta(before)
+      return if before.nil? || before.empty?
+
+      after = secondary_transfer_counters
+      common = before.keys & after.keys
+      return if common.empty?
+      if common.any? { |name| after.fetch(name) < before.fetch(name) }
+        log "nsd0: transfer counters reset or daemon restarted; delta unavailable"
+        return
+      end
+
+      common.sort.each { |name| log "nsd0: #{name} delta=#{after.fetch(name) - before.fetch(name)}" }
+      log "nsd0: aggregate transfer counters only; provider identity and zone receipt unproved"
     end
 
     # Native status is observational, not proof of a successful transfer.
