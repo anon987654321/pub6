@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "stringio"
 require_relative "helper"
 
 class TestCouncil < Minitest::Test
@@ -92,8 +93,11 @@ class TestCouncil < Minitest::Test
       ledger = args.fetch(:ledger)
       assert_match(/three separately configured/, Master::Council.review_patch(**args, specialists: nil))
       specialists = reviewers("KEEP", "KEEP", "KEEP")
-      assert_nil Master::Council.review_patch(**args, specialists: specialists)
-      assert_patch_receipt(ledger.receipts.last, specialists)
+      output = StringIO.new
+      assert_nil Master::Council.review_patch(**args, specialists: specialists, io: output)
+      receipt = ledger.receipts.last
+      assert_patch_receipt(receipt, specialists)
+      assert_equal JSON.parse(receipt.output).merge("receipt" => receipt.id), JSON.parse(output.string.delete_prefix("council0: "))
       assert_match(/REJECT/, Master::Council.review_patch(**args, specialists: reviewers("KEEP", "REJECT", "KEEP")))
       refute ledger.receipts.last.ok
       File.write(path, "x = 3\n")
