@@ -80,7 +80,7 @@ export default class extends Controller {
     held = this
     this.element.hidden = true
     this.onLeave = () => this.#send({ leaving: true })
-    document.addEventListener("turbo:before-visit", this.onLeave)
+    document.addEventListener("turbo:before-cache", this.onLeave)
     window.addEventListener("pagehide", this.onLeave)
     this.#showToast()
   }
@@ -100,7 +100,7 @@ export default class extends Controller {
 
   #release() {
     if (held === this) held = null
-    document.removeEventListener("turbo:before-visit", this.onLeave)
+    document.removeEventListener("turbo:before-cache", this.onLeave)
     window.removeEventListener("pagehide", this.onLeave)
     this.toast?.remove()
     this.toast = null
