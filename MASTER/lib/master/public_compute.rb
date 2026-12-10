@@ -212,7 +212,7 @@ module Master
       routes.each do |route|
         begin
           result = route.chat(system: SYSTEM, history: [{ role: :user, text: message }], tools: [])
-          text = result[:text] if result.is_a?(Hash)
+          text = result.is_a?(Hash) ? result[:text] : nil
           raise Provider::Error, "no complete text reply" unless text.is_a?(String) && !text.strip.empty? && result[:calls] == []
           if text.match?(FOREIGN_IDENTITY)
             raise Provider::Error, "route answered under another identity"
