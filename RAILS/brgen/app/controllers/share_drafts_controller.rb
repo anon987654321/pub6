@@ -9,13 +9,30 @@ class ShareDraftsController < ApplicationController
 
   before_action :require_real_user
   before_action :require_verified_email
-  before_action :set_share_draft, only: %i[show publish destroy]
+  before_action :set_share_draft, only: %i[show destroy]
 
   def show
     load_communities
   end
 
+  # Publish and consume the private staging record together. A failed destroy
+  # must roll back the post and its attachment records, not leave a replayable
+  # draft alongside an already published post.
   def publish
+    ShareDraft.transaction do
+      set_share_draft(lock: true)
+      publish_locked
+    end
+  end
+
+  def destroy
+    @share_draft.destroy!
+    redirect_to posts_path, notice: t("post.share_draft_discarded", default: "Draft discarded.")
+  end
+
+  private
+
+  def publish_locked
     load_communities
     attributes = params.require(:post).permit(:title, :content, :community_id, :anonymous)
     if (alert = community_rejection(attributes[:community_id]))
@@ -37,13 +54,6 @@ class ShareDraftsController < ApplicationController
       render :show, status: :unprocessable_entity
     end
   end
-
-  def destroy
-    @share_draft.destroy!
-    redirect_to posts_path, notice: t("post.share_draft_discarded", default: "Draft discarded.")
-  end
-
-  private
 
   def community_rejection(value)
     community_id = value.to_s
@@ -77,13 +87,13 @@ class ShareDraftsController < ApplicationController
     post
   end
 
-  def set_share_draft
+  def set_share_draft(lock: false)
     city = Current.city_record
     raise ActiveRecord::RecordNotFound unless city && Current.user
 
     @share_draft = ShareDraft.with_attached_images.with_attached_video.includes(:city)
                               .where(user_id: Current.user.id, city_id: city.id)
-                              .find(params[:id])
+                              .lock(lock).find(params[:id])
     if @share_draft.expires_at <= Time.current
       @share_draft.destroy!
       raise ActiveRecord::RecordNotFound
