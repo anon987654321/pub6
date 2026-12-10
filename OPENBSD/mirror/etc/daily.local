@@ -26,7 +26,7 @@ if [ ! -x "$RUBY" ] || ! "$RUBY" -e 'exit 0' >/dev/null 2>&1; then
 fi
 [ -n "$RUBY" ] || { echo "installed helper: no runnable Ruby found" >&2; exit 1; }
 
-"$RUBY" /usr/local/bin/nsd-resign
+"$RUBY" /usr/local/bin/nsd-resign || logger -t daily.local "DNSSEC signing or activation failed"
 # Two different questions. config-drift-check: do relayd routes, acme SANs and
 # nsd zones agree with each other on this box? config_drift_check.rb: does every
 # tracked /etc and /usr/local/bin file match its repo mirror byte for byte?
