@@ -5,6 +5,23 @@ require_relative "helper"
 
 class TestCouncil < Minitest::Test
   include TestHelpers
+  def test_reciprocal_rounds_exclude_self_and_preserve_independent_observations
+    members = { "a" => 1, "b" => 2, "c" => 3 }
+    calls = []
+    rounds = Master::Council.stub(:parallel?, false) do
+      Master::Council.reciprocal(members) do |role, value, peers|
+        calls << [role, peers]
+        peers ? peers.values.sum : value
+      end
+    end
+    assert_equal members, rounds.fetch(:first)
+    assert_equal({ "a" => 5, "b" => 4, "c" => 3 }, rounds.fetch(:final))
+    assert_equal [["a", nil], ["b", nil], ["c", nil],
+                  ["a", { "b" => 2, "c" => 3 }],
+                  ["b", { "a" => 1, "c" => 3 }],
+                  ["c", { "a" => 1, "b" => 2 }]], calls
+  end
+
   def test_observation_preserves_order_and_serial_default
     members = { "a" => 1, "b" => 2, "c" => 3 }
     thread = Thread.current
