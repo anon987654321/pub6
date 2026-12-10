@@ -215,11 +215,22 @@ module StaticDns
   end
 
   def first_use!(domain, root: ROOT, recursive: method(:query_public), authority: method(:authority_response), confirm_secondary: nil)
-    PUBLIC_RESOLVERS.each do |endpoint|
+    findings = PUBLIC_RESOLVERS.filter_map do |endpoint|
       answer = recursive.call(endpoint, domain, "DS")
-      unless [0, 3].include?(answer["Status"]) && answer["AD"] == true && records(answer, 43).empty?
-        raise IOError, "#{domain}: authenticated absence of parent DS not established"
-      end
+      ds = records(answer, 43)
+      next if [0, 3].include?(answer["Status"]) && answer["AD"] == true && ds.empty?
+
+      reason = if answer["Status"] == 0 && answer["AD"] == true && ds.any?
+                 "existing authenticated parent DS: #{ds.join('; ')}; recover matching keys before considering registrar changes"
+               else
+                 "parent DS state unverified; retry when validating DNS is available"
+               end
+      "#{URI(endpoint).host}: status=#{answer['Status'].inspect}, AD=#{answer['AD'].inspect}, DS records=#{ds.size}; #{reason}"
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
+      "#{URI(endpoint).host}: DS query failed (#{error.class}); parent DS state unverified"
+    end
+    unless findings.empty?
+      raise IOError, "#{domain}: authenticated absence of parent DS not established:\n#{findings.map { |finding| "dns0: #{domain}: #{finding}" }.join("\n")}"
     end
     [nameserver(root: root), "ns.hyp.net"].each do |server|
       result = authority.call(server, domain, "SOA")
