@@ -40,4 +40,13 @@ test("repeated copies restore the original label and disconnect cancels feedback
   controller.disconnect()
   assert.equal(controller.labelTarget.textContent, "Share")
   assert.equal(timers.size, 0)
+
+  let finishWrite
+  navigator.clipboard.writeText = () => new Promise(resolve => { finishWrite = resolve })
+  const pending = controller.copy()
+  controller.disconnect()
+  finishWrite()
+  await pending
+  assert.equal(controller.labelTarget.textContent, "Share")
+  assert.equal(timers.size, 0)
 })

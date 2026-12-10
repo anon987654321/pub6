@@ -24,8 +24,9 @@ export default class extends Controller {
 
   // "Copy link" asks for the clipboard, never the share sheet.
   async copy() {
+    const session = this.copySession
     await navigator.clipboard.writeText(this.urlValue || location.href)
-    if (!this.hasLabelTarget || !this.copiedValue) return
+    if (session !== this.copySession || !this.hasLabelTarget || !this.copiedValue) return
 
     // Repeated copies extend the notice without replacing the original label.
     if (this.copyTimer) clearTimeout(this.copyTimer)
@@ -35,6 +36,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.copySession = Symbol()
     this.resetCopyNotice()
   }
 
