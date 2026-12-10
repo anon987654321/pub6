@@ -54,7 +54,6 @@ en:
     photo_by: "Photo by"
     on_source: "on"
   feed:
-    compose_prompt_guest: "Post anonymously …"
     compose_local_prompt: "What's happening in %{city} right now?"
     post_nearby: "Post as anon near you (~1 km), %{count} characters max"
     post_nearby_hint: "Your name is not shown. The post shows only the area around you, about a kilometre, and holds %{count} characters."
