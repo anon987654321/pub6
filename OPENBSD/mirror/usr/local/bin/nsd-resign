@@ -252,6 +252,11 @@ keyed = 0
 
 zones.each do |zone_file|
   zone = File.basename(zone_file, ".zone")
+  unless File.file?(zone_file) && !File.symlink?(zone_file)
+    log "FAIL #{zone}: unsigned zone must be a regular, non-symlink file"
+    failed << zone
+    next
+  end
   signed = "#{zone_file}.signed"
   keys = keys_for(zone, signed)
   if keys.empty?
