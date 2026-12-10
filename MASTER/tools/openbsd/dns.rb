@@ -224,7 +224,12 @@ module StaticDns
     [nameserver(root: root), "ns.hyp.net"].each do |server|
       result = authority.call(server, domain, "SOA")
       absent = %w[REFUSED NOTAUTH].include?(result[:code]) || (result[:code] == "NXDOMAIN" && result[:aa])
-      raise IOError, "#{domain}: #{server} may already serve the zone" unless absent && result[:answers].empty?
+      next if absent && result[:answers].empty?
+
+      # Report the observed response rather than treating every refusal to
+      # establish absence as an existing zone. Never re-key on ambiguity.
+      detail = "rcode=#{result.fetch(:code)}, aa=#{result.fetch(:aa)}, SOA records=#{result.fetch(:answers).size}"
+      raise IOError, "#{domain}: #{server} first-use absence unproved (#{detail}); inspect existing DNS authority and keys"
     end
     true
   end

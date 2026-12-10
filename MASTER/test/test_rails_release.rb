@@ -366,7 +366,11 @@ class TestRailsRelease < Minitest::Test
     old = desired.sub("brgen_jobs", "mrdamascy brgen_jobs")
     assert_equal ["mrdamascy"], subject.send(:boot_policy, old, desired)
     assert_empty subject.send(:boot_policy, desired, desired)
-    [old.sub("pf=YES", "pf=NO"), old + "sshd_flags=NO\n", old.sub("amber ", ""), old.sub("mrdamascy", "other"), old + "pf=YES\n"].each do |foreign|
+    assert_empty subject.send(:boot_policy, desired + "mrdamascy_flags=NO\n", desired)
+    assert_empty subject.send(:boot_policy, desired + "master_next_flags=NO\n", desired)
+    [old.sub("pf=YES", "pf=NO"), old + "sshd_flags=NO\n", old.sub("amber ", ""), old.sub("mrdamascy", "other"),
+     old + "pf=YES\n", old + "mrdamascy_flags=NO\n", desired + "mrdamascy_flags=\n",
+     desired + "master_next_flags=YES\n", desired + "other_flags=NO\n"].each do |foreign|
       assert_raises(Deploy::RailsRelease::Failure) { subject.send(:boot_policy, foreign, desired) }
     end
   end

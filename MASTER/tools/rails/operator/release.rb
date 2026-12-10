@@ -869,9 +869,16 @@ module Deploy
     def boot_policy(old, desired)
       before, after = [old, desired].map { |bytes| boot_settings(bytes) }
       before_apps, after_apps = [before, after].map { |settings| settings.delete("pkg_scripts").to_s.split }
+      retired = %w[mrdamascy master_next]
+      # rcctl may leave an explicit NO flag for a retired, disabled service.
+      # Do not discard an enabled service's flags or any other host settings.
+      retired.each do |name|
+        key = "#{name}_flags"
+        before.delete(key) if before[key] == "NO" && !after.key?(key) && !before_apps.include?(name)
+      end
       unless before == after && after_apps == %w[master brgen amber bsdports brgen_jobs] &&
              (after_apps - before_apps).empty? && before_apps.uniq == before_apps &&
-             (before_apps - after_apps - %w[mrdamascy master_next]).empty?
+             (before_apps - after_apps - retired).empty?
         raise Failure, "startup policy differs beyond retired package services; preserve host-specific settings"
       end
 

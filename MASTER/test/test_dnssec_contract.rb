@@ -87,7 +87,11 @@ class DnssecContractTest < Minitest::Test
     ds = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] } }
     assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: ds, authority: refused) }
     active = ->(*) { { code: "NOERROR", aa: true, answers: ["ns.brgen.no. hostmaster.example. 1 2 3 4 5"] } }
-    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: active) }
+    error = assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: active) }
+    assert_includes error.message, "rcode=NOERROR, aa=true, SOA records=1"
+    ambiguous = ->(*) { { code: "NOERROR", aa: false, answers: [] } }
+    error = assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: ambiguous) }
+    assert_includes error.message, "rcode=NOERROR, aa=false, SOA records=0"
     failed = ->(*) { raise IOError, "transport failed" }
     assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: failed) }
   end
