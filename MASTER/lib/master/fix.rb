@@ -242,7 +242,7 @@ module Master
       model = admit_mission_model(model, journal, ledger, env: env, io: io, explicit_lead: explicit_lead)
       return model if model.is_a?(Result)
 
-      tools = Tools.new(root: root, ledger: ledger, confirm: confirm, journal: journal)
+      tools = Tools.new(root: root, ledger: ledger, confirm: confirm, journal: journal, env: env)
       return run_without_model(root, tools, ledger, journal) unless model
 
       journal.checkpoint("repair setup")
