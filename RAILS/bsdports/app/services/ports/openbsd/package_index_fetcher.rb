@@ -97,7 +97,11 @@ module Ports
           open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT
         )
         case response
-        when Net::HTTPSuccess then response.body
+        when Net::HTTPOK
+          # Only a complete representation can authorize catalogue reconciliation.
+          return nil if response["content-range"]
+
+          response.body
         when Net::HTTPRedirection then follow(uri, response["location"], limit)
         else
           Rails.logger.warn("bsdports mirror #{url} returned #{response.code}")

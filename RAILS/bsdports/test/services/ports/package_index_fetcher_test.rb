@@ -68,6 +68,23 @@ class PackageIndexFetcherRedirectTest < ActiveSupport::TestCase
     assert_empty requests
   end
 
+  test "partial catalogue responses are never accepted" do
+    partial = Net::HTTPPartialContent.new("1.1", "206", "Partial Content")
+    partial.instance_variable_set(:@read, true)
+    partial.instance_variable_set(:@body, "partial")
+    partial["content-range"] = "bytes 0-6/20"
+    with(partial) do |visited|
+      assert_nil fetcher.send(:get, "https://cdn.openbsd.org/pub/OpenBSD/index.txt")
+      assert_equal ["cdn.openbsd.org"], visited
+    end
+
+    mislabeled = success("partial")
+    mislabeled["content-range"] = "bytes 0-6/20"
+    with(mislabeled) do
+      assert_nil fetcher.send(:get, "https://cdn.openbsd.org/pub/OpenBSD/index.txt")
+    end
+  end
+
   test "a redirect within the mirror is followed" do
     with(redirect("/pub/OpenBSD/snapshots/INDEX"), success("INDEX BODY")) do |visited, options|
       assert_equal "INDEX BODY", fetcher.send(:get, "https://cdn.openbsd.org/pub/OpenBSD/INDEX")

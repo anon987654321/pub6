@@ -52,12 +52,16 @@ module Ports
       # malformed package line must invalidate the whole snapshot. Silently
       # filter_map'ing it would make a partial parse look like a complete index.
       def self.parse(io)
-        package_lines = io.each_line.select { |line| line.match?(/\.tgz\s*\z/) }
-        raise ArgumentError, "package index contains no package rows" if package_lines.empty?
+        entries = io.each_line.filter_map do |line|
+          raise ArgumentError, "unterminated package index row" unless line.end_with?("\n")
+          next if line.strip.empty? || line.match?(/\A\s*total\s+\d+\s*\z/)
+          next if line.match?(/\A\S+\s+\d+\s+\S+\s+\S+\s+\d+\s+\w{3}\s+\d+\s+[\d:]+\s+\d{4}\s+(?:SHA256(?:\.sig)?|index\.txt)\s*\z/)
 
-        package_lines.map do |line|
           parse_line(line) || raise(ArgumentError, "unparseable package index row")
         end
+        raise ArgumentError, "package index contains no package rows" if entries.empty?
+
+        entries
       end
     end
   end
