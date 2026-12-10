@@ -968,8 +968,9 @@ module Deploy
       topology_changed = actual.fetch(NSD_CONFIG) != expected.fetch(NSD_CONFIG)
       acme_changed = actual.fetch(ACME_CONFIG) != expected.fetch(ACME_CONFIG)
 
-      # Fail on local filesystem drift before asking for DNS approvals.
-      verify_dns_directory! if missing
+      # Reconcile only the observed primary-directory ownership drift before
+      # asking for DNS approvals. The shared apply lock protects this change.
+      reconcile_dns_directory! if missing
 
       # Inspect the actual known topology before any first-use mutation.
       if topology_changed
@@ -1722,10 +1723,35 @@ module Deploy
       detail
     end
 
-    # Primary zone directories are root-controlled on OpenBSD. Never
-    # silently change permissions or follow a symlink to make signing work.
-    def verify_dns_directory!
-      root_script(<<~SH)
+    # vm23 previously assigned the primary directory to _nsd:_nsd (97:97,
+    # 0750). Root ownership prevents the service from replacing zone files;
+    # preserving group and mode retains NSD's read/traverse access.
+    def reconcile_dns_directory!
+      locked do
+        assert_revision!
+        verify_dns_directory!(repair: manual_fleet?)
+      end
+    end
+
+    def verify_dns_directory!(repair: false)
+      repair_script = if repair
+        raise Failure, "DNS directory repair requires the manual fleet lock" unless manual_fleet? && @lock_owner
+
+        <<~SH
+          if test "$dir" = /var/nsd/zones/master && test "$uid:$gid:$mode" = 97:97:750 &&
+             test "$(id -u _nsd)" = 97 && test "$(id -g _nsd)" = 97; then
+            test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+            before=$(stat -f '%d:%i' "$dir")
+            chown -h 0 "$dir"
+            test ! -L "$dir" && test -d "$dir"
+            test "$(stat -f '%d:%i' "$dir")" = "$before"
+            test "$(stat -f '%u:%g:%Lp' "$dir")" = 0:97:750
+            echo "dns0: reconciled $dir owner 97 -> 0; group 97 and mode 750 retained"
+            uid=0
+          fi
+        SH
+      end
+      output = root_script(<<~SH)
         for dir in /var /var/nsd /var/nsd/zones /var/nsd/zones/master; do
           if test -L "$dir" || ! test -d "$dir"; then
             echo "dns0: unsafe directory: $dir (missing, symlink or non-directory)" >&2
@@ -1734,12 +1760,14 @@ module Deploy
           uid=$(stat -f %u "$dir")
           gid=$(stat -f %g "$dir")
           mode=$(stat -f %Lp "$dir")
+          #{repair_script}
           if test "$uid" != 0 || test "$((0$mode & 022))" -ne 0; then
             echo "dns0: unsafe directory: $dir uid=$uid gid=$gid mode=$mode; expected root-owned, not group/other writable" >&2
             exit 1
           fi
         done
       SH
+      log output.strip unless output.strip.empty?
       log "dns0: primary zone directory ownership and permissions verified"
     end
 
