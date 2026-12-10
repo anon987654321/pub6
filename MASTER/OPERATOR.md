@@ -617,9 +617,11 @@ main, prepares missing signed zones, admits ACME and NSD configuration,
 checks public DNS, admits missing certificates and coordinates Rails/relayd
 cutover if necessary before releasing the fleet. If registrar DS publication
 is required, verified public records appear in the output; complete that
-external action and run the same command again. DNS retirement asks for
-confirmation on the controlling terminal. Scheduled ticks do not perform
-first-use admission. The scoped commands remain diagnostic/operator tools,
+external action and run the same command again. The reviewed 2026-12-10
+migration automatically admits the exact retired domain list, first-transfer
+review for amber.nu and bsdports.net, and bsdports.net unsigned delegation
+review. DNS evidence and key continuity checks still apply. Other retirements
+require confirmation. Scheduled ticks do not perform first-use admission. The scoped commands remain diagnostic/operator tools,
 not mandatory steps of a normal manual redeployment.
 `/redeploy readiness` checks live admission without production writes.
 Its mirror report distinguishes missing files, symlinks or nonregular files,
@@ -642,8 +644,9 @@ deploy guard paths are retained for compatibility with the installed
 resource guard and previous application release. Daily and weekly retain
 the existing backup and domain-watch hooks until their replacements are
 admitted; the weekly upgrade removes host-side Git maintenance.
-The manual /redeploy owns the remaining startup gates. When their installed
-bytes differ, it shows a local diff and asks for approval of that exact pair.
+The manual /redeploy owns the remaining startup gates. The two exact
+startup hash pairs reviewed on 2026-12-10 are admitted automatically.
+Other installed bytes require a local diff and approval of that exact pair.
 The launcher changes only with a staged MASTER release: the detached worker
 stops using the old launcher, swaps directories, installs the new launcher,
 starts and verifies the exact face, and restores both on failed confirmation.

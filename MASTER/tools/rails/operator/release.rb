@@ -800,6 +800,29 @@ module Deploy
     BOOT_CONFIG = "/etc/rc.conf.local"
     STARTUP_PATHS = [MASTER_LAUNCHER, BOOT_CONFIG].freeze
 
+    # Operator-approved 2026-12-10 vm23 migration. No approval of future drift.
+    APPROVED_STARTUP = {
+      BOOT_CONFIG => %w[
+        c4b5807410d8913d083a626daad267227e7f95285e538eb2ad7ee4bc1cbf2778
+        e9e2cc2595bbcce7131a2c2d3ee6ca89a24710a80d0ac4ab33ccfe522adcd574
+      ].freeze,
+      MASTER_LAUNCHER => %w[
+        398193a4d268d009286c9bcec94788789f6f54ffbe0c3e7fa88b860230aef727
+        a08abce1563c27b71672b396039090435f74153e0ac8ec5b2458beb4f21e6189
+      ].freeze
+    }.freeze
+    APPROVED_FIRST_TRANSFER = %w[amber.nu bsdports.net].freeze
+    APPROVED_RETIREMENT = %w[
+      amberapp.art amstrdam.nl antibettingblog.com anticasinoblog.com
+      antigamblingblog.com austn.us brdeaux.fr brmingham.uk brssels.be
+      bsddocs.org chcago.us discordb.org dllas.us dnver.us dtroit.us
+      foball.no foodielicio.us freehelp.legal gdnsk.pl glasgw.uk gtebrg.se
+      hlsinki.fi houstn.us kbenhvn.dk lchtenstein.li lisbon.pt longyearbyn.no
+      lverpool.uk mlan.it mlmoe.se mnchester.uk mnnesota.com mrseille.fr
+      newyrk.us prtland.com pub.attorney pub.healthcare reykjavk.is
+      rottrdam.nl stacyspassion.com stholm.se trmso.no utrcht.nl wrsawa.pl zrich.ch
+    ].freeze
+
     # Unknown, host-specific startup files are reviewed on the workstation,
     # not uploaded to an LLM or accepted by an ambient environment flag.
     # Approval lives only for this pinned invocation.
@@ -814,7 +837,11 @@ module Deploy
 
         old = startup_preimage(path, before)
         boot_policy(old, desired) if path == BOOT_CONFIG
-        confirm_startup_change!(path, old, desired, before, after)
+        if manual_fleet? && APPROVED_STARTUP[path] == [before, after]
+          log "redeploy0: #{path}: approved exact startup transition"
+        else
+          confirm_startup_change!(path, old, desired, before, after)
+        end
         @startup_review[path] = [before, after]
       end
     end
@@ -1061,6 +1088,11 @@ module Deploy
     end
 
     def confirm_retirement!(names)
+      if manual_fleet? && names.sort == APPROVED_RETIREMENT.sort
+        log "redeploy0: approved DNS retirement: #{names.join(', ')}"
+        return true
+      end
+
       # The follow subprocess has no inherited stdin. Use the controlling
       # terminal, not a model prompt or an ambient approval flag.
       File.open("/dev/tty", "r+") do |tty|
@@ -1774,6 +1806,11 @@ module Deploy
     def confirm_unsigned_delegation!(domain)
       @unsigned_review ||= {}
       return true if @unsigned_review[domain]
+      # The DNS layer checks both resolvers and registry authorities first.
+      if ENV["MASTER_DEPLOY_SCHEDULED"] != "1" && domain == "bsdports.net"
+        log "dns0: #{domain}: approved unsigned delegation review"
+        return @unsigned_review[domain] = true
+      end
 
       File.open("/dev/tty", "r+") do |tty|
         tty.puts "dns0: #{domain}: both resolvers and two .net registry servers return no DS; DNSSEC denial lacks AD"
@@ -1787,6 +1824,11 @@ module Deploy
     end
 
     def confirm_first_transfer!(domain, detail)
+      if manual_fleet? && APPROVED_FIRST_TRANSFER.include?(domain)
+        log "dns0: #{domain}: approved first-transfer review (#{detail})"
+        return true
+      end
+
       File.open("/dev/tty", "r+") do |tty|
         tty.puts "dns0: #{domain}: secondary has no usable SOA (#{detail}); primary is absent and parent DS admission passed"
         tty.puts "Confirm in Domeneshop that this is a new secondary zone, with no previous DNS data or keys to recover."

@@ -395,6 +395,31 @@ class TestRailsRelease < Minitest::Test
     refute subject.send(:startup_approved?, path, entry, before)
   end
 
+  def test_reviewed_dns_approvals_do_not_read_the_terminal
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: out)
+    approved = Deploy::FleetRelease::APPROVED_RETIREMENT
+    File.stub(:open, ->(*) { flunk "reviewed approval opened terminal" }) do
+      assert subject.send(:confirm_retirement!, approved.reverse)
+      assert subject.send(:confirm_first_transfer!, "amber.nu", "fixture")
+      assert subject.send(:confirm_first_transfer!, "bsdports.net", "fixture")
+      assert subject.send(:confirm_unsigned_delegation!, "bsdports.net")
+    end
+    assert_includes out.string, "approved DNS retirement"
+    assert_includes out.string, "approved first-transfer review"
+    assert_includes out.string, "approved unsigned delegation review"
+  end
+
+  def test_unreviewed_dns_changes_still_require_confirmation
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    approved = Deploy::FleetRelease::APPROVED_RETIREMENT
+    File.stub(:open, ->(*) { raise Errno::ENXIO }) do
+      assert_raises(Deploy::RailsRelease::Failure) { subject.send(:confirm_retirement!, approved + ["unknown.no"]) }
+      refute subject.send(:confirm_first_transfer!, "unknown.no", "fixture")
+      refute subject.send(:confirm_unsigned_delegation!, "unknown.net")
+    end
+  end
+
   def test_master_launcher_worker_uses_old_stop_new_start_and_reversible_directories
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
     subject.instance_variable_set(:@sha, "a" * 40)
