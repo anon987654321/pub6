@@ -78,4 +78,9 @@ same detached rollback transaction. Primary authority must confirm all zones;
 secondary replication and DS publication are separate admission gates.
 `/dnssec --ds` exports public SHA-256 DS records only when both authorities
 agree on the SOA and DNSKEY set. Publish those records at Domeneshop, then
-run `/dnssec` to validate the complete public chain.
+run `/dnssec` to validate the complete public chain. Add a domain after
+`--ds` to export just its records. `/redeploy certificates` requests only
+missing certificates after DNSSEC, authenticated addresses and a successful
+HTTP-01 probe on every requested name. It verifies chains and renewal-safe
+links before a separate relayd activation. Existing incompatible material
+requires operator review; no forced renewal or service restart.

@@ -174,6 +174,23 @@ module StaticDns
     end
   end
 
+  # Every ACME SAN must resolve to this IPv4-only ingress. An unexpected
+  # AAAA record would direct the CA to a different HTTP-01 server.
+  def address_errors(hosts, root: ROOT, query: method(:query_public))
+    ip = nameserver(root: root)
+    hosts.uniq.flat_map do |host|
+      PUBLIC_RESOLVERS.flat_map do |endpoint|
+        a = query.call(endpoint, host, "A")
+        aaaa = query.call(endpoint, host, "AAAA")
+        good = [a, aaaa].all? { |answer| answer["Status"] == 0 && answer["AD"] == true } &&
+               records(a, 1).uniq == [ip] && records(aaaa, 28).empty?
+        good ? [] : ["#{host}: #{URI(endpoint).host} authenticated ingress address differs"]
+      rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
+        ["#{host}: #{URI(endpoint).host} address query failed (#{error.class})"]
+      end
+    end
+  end
+
   # Query the primary directly by its configured IP, and the independent
   # secondary by name. Require authoritative answers, never cached replies.
   def authority_response(server, domain, type)

@@ -467,7 +467,7 @@ module Deploy
     # Load the newly published deployer in a fresh process, never stale Ruby.
     def follow
       raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
-      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme dns dns-prepare dns-topology].include?(@name)
+      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme dns dns-prepare dns-topology certificates].include?(@name)
 
       with_local_lease("fleet-follow.lock") do
         with_local_lease("fleet-release.lock") do
@@ -507,10 +507,10 @@ module Deploy
       selected = case @name
                  when "all" then inventory.ordered_apps(degraded: true)
                  when "rails" then inventory.ordered_apps(group: "rails")
-                 when "openbsd", "acme", "dns", "dns-prepare", "dns-topology" then []
+                 when "openbsd", "acme", "dns", "dns-prepare", "dns-topology", "certificates" then []
                  else raise Failure, "unknown fleet scope #{@name}"
                  end
-      raise Failure, "empty fleet scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology].include?(@name)
+      raise Failure, "empty fleet scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology certificates].include?(@name)
       raise Failure, "invalid fleet inventory: #{inventory.mirror_errors.join('; ')}" unless inventory.mirror_errors.empty?
 
       with_local_lease("fleet-release.lock") do
@@ -523,6 +523,7 @@ module Deploy
         verify_apps!(selected)
         assert_revision!
         prepare_dns_sources! if @name == "dns-prepare"
+        issue_certificates! if @name == "certificates"
         release_mirror! if %w[all openbsd acme dns dns-topology].include?(@name)
         completed = []
         selected.each do |app|
@@ -712,6 +713,157 @@ module Deploy
       raise Failure, "missing pinned mirror source #{path}" unless oid
 
       mirror_blob(oid)
+    end
+
+    # First issuance is an explicit admission, not a scheduled renewal.
+    # Existing certificates and keys remain untouched; native acme-client owns
+    # their renewal. No relayd restart occurs until the guarded mirror release.
+    def issue_certificates!
+      raise Failure, "certificate admission requires a manual invocation" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+
+      locked do
+        verify_dns_topology!
+        httpd = "/etc/httpd.conf"
+        expected = Digest::SHA256.hexdigest(pinned_mirror_bytes(httpd))
+        raise Failure, "HTTP-01 configuration differs from main" unless mirror_hashes([httpd]) == { httpd => expected }
+
+        root_script("/usr/sbin/rcctl check httpd")
+        handles = StaticDns.certificates(root: @root)
+        acme_handles(pinned_mirror_bytes(ACME_CONFIG))
+        missing = handles.select { |domain, _| certificate_chain(domain).empty? }
+        missing.each do |domain, names|
+          findings = StaticDns.public_errors(root: @root, domains: [domain])
+          findings += StaticDns.authoritative_errors(root: @root, domains: [domain])
+          findings += StaticDns.address_errors([domain, *names], root: @root)
+          raise Failure, "certificate admission #{domain}: #{findings.join('; ')}" unless findings.empty?
+        end
+        unless missing.empty?
+          probe_http_challenge!(missing.flat_map { |domain, names| [domain, *names] })
+          admit
+        end
+        handles.each do |domain, names|
+          assert_revision!
+          if missing.key?(domain)
+            root_script(<<~SH)
+              test ! -e '/etc/ssl/#{domain}.fullchain.pem'
+              test ! -L '/etc/ssl/#{domain}.fullchain.pem'
+              test ! -e '/etc/ssl/#{domain}.crt'
+              test ! -L '/etc/ssl/#{domain}.crt'
+              key='/etc/ssl/private/#{domain}.key'
+              test ! -L "$key"
+              if test -e "$key"; then
+                test -f "$key"
+                test "$(stat -f %u "$key")" = 0
+                mode=$(stat -f %Lp "$key")
+                test "$((0$mode & 077))" -eq 0
+              fi
+              /usr/sbin/acme-client -n -f #{ACME_CONFIG} '#{domain}' >/dev/null
+            SH
+            @lock_handed_off = true # An ambiguous SSH result must not race another issuance.
+            output = root_script("test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(@lock_owner)}; rc=0; /usr/sbin/acme-client -v -f #{ACME_CONFIG} '#{domain}' || rc=$?; test \"$rc\" -eq 0 || test \"$rc\" -eq 2")
+            @lock_handed_off = false
+            log output.strip
+          end
+          verify_certificate_chain!(domain, [domain, *names], certificate_chain(domain))
+          ensure_certificate_link!(domain, domain)
+        end
+        # Additional SNI handles may refer to an admitted SAN, never a new
+        # independent ACME order. Existing links must prove the same keypair.
+        relayd_keypair_names(pinned_mirror_bytes("/etc/relayd.conf")).each do |name|
+          next if handles.key?(name)
+
+          owners = handles.select { |_, names| names.include?(name) }.keys
+          raise Failure, "ambiguous certificate owner for #{name}" unless owners.one?
+
+          ensure_certificate_link!(name, owners.first)
+        end
+        assert_revision!
+        log "tls0: #{handles.size} certificate chains verified; no relayd activation"
+      end
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::OpenSSLError => error
+      raise Failure, "certificate admission: #{error.message}"
+    end
+
+    def certificate_chain(domain)
+      root_script("path='/etc/ssl/#{domain}.fullchain.pem'; if test -L \"$path\"; then exit 1; elif test -f \"$path\"; then cat \"$path\"; elif test ! -e \"$path\"; then :; else exit 1; fi")
+    end
+
+    def verify_certificate_chain!(domain, names, pem, store: nil, now: Time.now)
+      certificates = pem.scan(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/).map { |text| OpenSSL::X509::Certificate.new(text) }
+      leaf = certificates.shift
+      raise Failure, "#{domain}: certificate chain missing or incomplete" unless leaf && certificates.any?
+      raise Failure, "#{domain}: certificate outside validity window" unless leaf.not_before <= now && leaf.not_after > now + 86_400
+      raise Failure, "#{domain}: existing certificate lacks required SANs; authorize renewal separately" unless names.all? { |name| OpenSSL::SSL.verify_certificate_identity(leaf, name) }
+      unless store
+        store = OpenSSL::X509::Store.new
+        store.set_default_paths
+      end
+      raise Failure, "#{domain}: certificate trust chain invalid: #{store.error_string}" unless store.verify(leaf, certificates)
+
+      true
+    end
+
+    def ensure_certificate_link!(name, owner)
+      full = "/etc/ssl/#{owner}.fullchain.pem"
+      certificate = "/etc/ssl/#{name}.crt"
+      source_key = "/etc/ssl/private/#{owner}.key"
+      key = "/etc/ssl/private/#{name}.key"
+      # Native ACME atomically replaces the full-chain path on renewal.
+      # A symlink follows it; a copied certificate would silently go stale.
+      root_script(<<~SH)
+        test -f '#{full}'
+        test ! -L '#{full}'
+        test -f '#{source_key}'
+        test ! -L '#{source_key}'
+        test "$(stat -f %u '#{source_key}')" = 0
+        mode=$(stat -f %Lp '#{source_key}')
+        test "$((0$mode & 077))" -eq 0
+        cert_public=$(/usr/bin/openssl x509 -in '#{full}' -noout -pubkey)
+        key_public=$(/usr/bin/openssl pkey -in '#{source_key}' -pubout)
+        test -n "$cert_public"
+        test "$cert_public" = "$key_public"
+        if test -L '#{certificate}'; then
+          link=$(readlink '#{certificate}')
+          if test "$link" != '#{full}' && test "$link" != '#{File.basename(full)}'; then exit 1; fi
+        elif test -e '#{certificate}'; then
+          echo 'existing certificate is not a renewal-safe link: #{certificate}' >&2; exit 1
+        else
+          ln -s '#{full}' '#{certificate}'
+        fi
+        #{if name != owner
+            <<~KEY
+              if test -L '#{key}'; then
+                link=$(readlink '#{key}')
+                if test "$link" != '#{source_key}' && test "$link" != '#{File.basename(source_key)}'; then exit 1; fi
+              elif test -e '#{key}'; then
+                echo 'existing alias key is not owned by the ACME handle: #{key}' >&2; exit 1
+              else
+                ln -s '#{source_key}' '#{key}'
+              fi
+            KEY
+          else
+            ":"
+          end}
+      SH
+    end
+
+    def probe_http_challenge!(hosts)
+      token = "pub6-#{SecureRandom.hex(24)}"
+      path = "/var/www/acme/#{token}"
+      body = SecureRandom.hex(32)
+      root_script("test -d /var/www/acme; test ! -L /var/www/acme; umask 022; set -C; printf '%s' '#{body}' > '#{path}'")
+      begin
+        hosts.uniq.sort.each do |host|
+          http = Net::HTTP.new(host, 80, nil)
+          http.open_timeout = 4
+          http.read_timeout = 4
+          http.max_retries = 0
+          response = http.get("/.well-known/acme-challenge/#{token}")
+          raise Failure, "HTTP-01 probe failed for #{host}" unless response.code == "200" && response.body == body
+        end
+      ensure
+        root_script("test -f '#{path}' && test ! -L '#{path}' && test \"$(sha256 -q '#{path}')\" = '#{Digest::SHA256.hexdigest(body)}' && rm '#{path}'")
+      end
     end
 
     def admitted_dns_paths
@@ -978,6 +1130,14 @@ module Deploy
       raise Failure, "invalid or duplicate ACME handles" if names.empty? || names.size != count || names.uniq != names
       raise Failure, "ACME handle inventory differs from admitted zones" unless names.sort == StaticDns.zone_declarations(root: @root).map(&:first).sort
 
+      bytes.scan(/^domain\s+"([^"]+)"\s*\{(.*?)^\}/m).each do |domain, body|
+        unless body.scan(/^\s*domain key "([^"]+)"/).flatten == ["/etc/ssl/private/#{domain}.key"] &&
+               body.scan(/^\s*domain full chain certificate "([^"]+)"/).flatten == ["/etc/ssl/#{domain}.fullchain.pem"] &&
+               body.scan(/^\s*challengedir "([^"]+)"/).flatten == ["/var/www/acme"]
+          raise Failure, "noncanonical ACME paths for #{domain}"
+        end
+      end
+
       names
     end
 
@@ -1185,12 +1345,16 @@ module Deploy
       log "mirror0: installed #{rows.size} files; previous bytes retained at #{stage}"
     end
 
-    def relayd_certificate_checks(bytes)
+    def relayd_keypair_names(bytes)
       names = bytes.scan(/^\s*tls keypair "([a-z0-9][a-z0-9.-]*[a-z0-9])"\s*$/i).flatten.uniq
       count = bytes.lines.count { |line| line.match?(/^\s*tls keypair\b/) }
       raise Failure, "unrecognized relayd keypair declaration" if names.empty? || names.size != count
 
-      names.flat_map do |name|
+      names
+    end
+
+    def relayd_certificate_checks(bytes)
+      relayd_keypair_names(bytes).flat_map do |name|
         ["test -s '/etc/ssl/#{name}.crt'", "test -s '/etc/ssl/private/#{name}.key'",
          "/usr/bin/openssl x509 -in '/etc/ssl/#{name}.crt' -noout -checkend 86400"]
       end

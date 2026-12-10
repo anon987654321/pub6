@@ -164,6 +164,67 @@ class DnssecContractTest < Minitest::Test
     assert_includes worker, "ldns-verify-zone '#{path}.signed'"
   end
 
+  def test_acme_addresses_refuse_unexpected_ipv6_or_unvalidated_dns
+    query = lambda do |_, _, type|
+      { "Status" => 0, "AD" => true, "Answer" => type == "A" ? [{ "type" => 1, "data" => StaticDns.nameserver(root: ROOT) }] : [] }
+    end
+    assert_empty StaticDns.address_errors(["amber.nu"], root: ROOT, query: query)
+    wrong = ->(endpoint, domain, type) { type == "AAAA" ? { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 28, "data" => "2001:db8::1" }] } : query.call(endpoint, domain, type) }
+    assert_equal 2, StaticDns.address_errors(["amber.nu"], root: ROOT, query: wrong).size
+    insecure = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    assert_equal 2, StaticDns.address_errors(["amber.nu"], root: ROOT, query: insecure).size
+  end
+
+  def test_acme_rejects_noncanonical_private_key_paths
+    release = Deploy::FleetRelease.new(root: ROOT, target: "certificates", state_dir: "/tmp", io: StringIO.new)
+    bytes = StaticDns.read(StaticDns::ACME_CONF, root: ROOT)
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:acme_handles, bytes.sub("/etc/ssl/private/amber.nu.key", "/etc/foreign.key"))
+    end
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_certificate_chain!, "amber.nu", ["amber.nu"], "")
+    end
+  end
+
+  def test_certificate_admission_requires_trusted_chain_and_every_san
+    now = Time.now
+    ca_key = OpenSSL::PKey::EC.generate("prime256v1")
+    ca = OpenSSL::X509::Certificate.new
+    ca.version = 2
+    ca.serial = 1
+    ca.subject = ca.issuer = OpenSSL::X509::Name.parse("/CN=Fixture CA")
+    ca.public_key = ca_key
+    ca.not_before = now - 3600
+    ca.not_after = now + 86400 * 90
+    factory = OpenSSL::X509::ExtensionFactory.new
+    factory.subject_certificate = factory.issuer_certificate = ca
+    ca.add_extension(factory.create_extension("basicConstraints", "CA:TRUE", true))
+    ca.add_extension(factory.create_extension("keyUsage", "keyCertSign,cRLSign", true))
+    ca.sign(ca_key, OpenSSL::Digest::SHA256.new)
+    leaf = OpenSSL::X509::Certificate.new
+    leaf.version = 2
+    leaf.serial = 2
+    leaf.subject = OpenSSL::X509::Name.parse("/CN=amber.nu")
+    leaf.issuer = ca.subject
+    leaf.public_key = OpenSSL::PKey::EC.generate("prime256v1")
+    leaf.not_before = now - 3600
+    leaf.not_after = now + 86400 * 30
+    factory.subject_certificate = leaf
+    leaf.add_extension(factory.create_extension("subjectAltName", "DNS:amber.nu,DNS:www.amber.nu"))
+    leaf.sign(ca_key, OpenSSL::Digest::SHA256.new)
+    store = OpenSSL::X509::Store.new
+    store.add_cert(ca)
+    release = Deploy::FleetRelease.new(root: ROOT, target: "certificates", state_dir: "/tmp", io: StringIO.new)
+    pem = leaf.to_pem + ca.to_pem
+    assert release.send(:verify_certificate_chain!, "amber.nu", %w[amber.nu www.amber.nu], pem, store: store, now: now)
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_certificate_chain!, "amber.nu", ["foreign.example"], pem, store: store, now: now)
+    end
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_certificate_chain!, "amber.nu", ["amber.nu"], pem, store: OpenSSL::X509::Store.new, now: now)
+    end
+  end
+
   def test_redeployment_health_covers_city_apex_and_vertical
     release = Deploy::FleetRelease.new(root: ROOT, target: "openbsd", state_dir: "/tmp", io: StringIO.new)
     hosts = release.send(:web_hostnames)

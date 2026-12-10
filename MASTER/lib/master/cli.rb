@@ -20,8 +20,8 @@ module Master
         fix [TREE|PATH|all] [--free] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
-        redeploy [all|rails|openbsd|acme|dns|dns-prepare|dns-topology] [--migrate] follow the clean main release off-host
-        dnssec [--ds] verify DNSSEC or export registrar-ready public DS off-host
+        redeploy [all|rails|openbsd|acme|dns|dns-prepare|dns-topology|certificates] [--migrate] follow the clean main release off-host
+        dnssec [--ds [DOMAIN]] verify DNSSEC or export registrar-ready public DS off-host
         deploy TARGET [--plan] inspect local release admission
         deploy APP --release [--migrate] release one app off-host under the host lock
         deploy rails --release [--migrate] verify and release the Rails fleet serially
@@ -33,6 +33,7 @@ module Master
         deploy dns --release update one existing signed zone with monotonic rollback
         deploy dns-prepare --release stage first-use signed zones; no service activation
         deploy dns-topology --release explicitly activate the literal NSD topology
+        deploy certificates --release admit missing certificates after DNSSEC and HTTP-01 proof
         deploy master --stage DIRECTORY stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
         lint scan explicitly named files, including external build outputs
@@ -184,12 +185,16 @@ module Master
 
     def dnssec(args)
       return Result.new(status: "REFUSED", reason: "DNS audit is off-host only", reply: "") if ProductionHost.detected?(env: @env)
-      return Result.new(status: "REFUSED", reason: "usage: dnssec [--public|--ds]", reply: "") unless [[], ["--public"], ["--ds"]].include?(args)
+      export = args.first == "--ds" && args.size.between?(1, 2)
+      return Result.new(status: "REFUSED", reason: "usage: dnssec [--public|--ds [DOMAIN]]", reply: "") unless [[], ["--public"]].include?(args) || export
 
       require_relative "../../tools/openbsd/dns"
       findings = StaticDns.errors(root: @root)
-      if args == ["--ds"] && findings.empty?
-        records = StaticDns.ds_records(root: @root)
+      if export && findings.empty?
+        domains = StaticDns.zone_declarations(root: @root).map(&:first)
+        return Result.new(status: "REFUSED", reason: "domain outside admitted inventory", reply: "") if args[1] && !domains.include?(args[1])
+
+        records = StaticDns.ds_records(root: @root, domains: args[1] ? [args[1]] : domains)
         records.each { |record| @io.puts record }
         return Result.new(status: "PASS", reason: "DS export only; registrar publication and public validation separate", reply: "")
       end
@@ -208,7 +213,7 @@ module Master
       scope = "all" if scope == "--migrate"
       flags = args.first&.start_with?("--") ? args : args.drop(1)
       return Result.new(status: "REFUSED", reason: "invalid redeploy scope or flags", reply: "") unless
-        %w[all rails openbsd acme dns dns-prepare dns-topology].include?(scope) && [[], ["--migrate"]].include?(flags) && (!%w[acme dns dns-prepare dns-topology].include?(scope) || flags.empty?)
+        %w[all rails openbsd acme dns dns-prepare dns-topology certificates].include?(scope) && [[], ["--migrate"]].include?(flags) && (!%w[acme dns dns-prepare dns-topology certificates].include?(scope) || flags.empty?)
 
       deploy([scope, "--follow", *flags])
     end
@@ -229,7 +234,7 @@ module Master
         return Result.new(status: "PASS", reason: "unattended release completed at #{sha}", reply: "")
       end
       if [["--release"], %w[--release --migrate]].include?(args.drop(1))
-        if %w[all rails openbsd acme dns dns-prepare dns-topology].include?(args.first)
+        if %w[all rails openbsd acme dns dns-prepare dns-topology certificates].include?(args.first)
           sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
                                          ledger: @ledger, migrate: args.include?("--migrate")).run
           reason = case args.first
@@ -238,6 +243,7 @@ module Master
                    when "dns" then "DNS source release at #{sha}; changed zone verified; topology unchanged"
                    when "dns-prepare" then "DNS first-use preparation at #{sha}; no activation"
                    when "dns-topology" then "NSD primary topology verified at #{sha}; secondary and DS separate"
+                   when "certificates" then "certificate material verified at #{sha}; relayd activation separate"
                    else "#{args.first} fleet released at #{sha}; health verified per app"
                    end
           return Result.new(status: "PASS", reason:, reply: "")
