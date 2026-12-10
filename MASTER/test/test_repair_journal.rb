@@ -82,6 +82,32 @@ class TestRepairJournal < Minitest::Test
     end
   end
 
+  def test_dependency_restore_retries_after_interrupted_unapplied_intent
+    File.write(@path, "x = 1\n")
+    assert_raises(Interrupt) do
+      journal.run(["a.rb"]) do |j, ledger|
+        j.admit(["a.rb"], [])
+        tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
+        expected = { "a.rb" => Digest::SHA256.file(@path).hexdigest }
+        tools.with_write_scope(["a.rb"], expected_digests: expected) do
+          tools.call("read", "path" => "a.rb")
+          assert_match(/removed a.rb/, tools.call("remove", "path" => "a.rb", "reason" => "fixture"))
+        end
+        j.prepare("write", "a.rb", nil, "x = 1\n", 0o755)
+        raise Interrupt
+      end
+    end
+    refute File.exist?(@path)
+    journal.run([], resume_only: true) do |j, ledger|
+      assert ledger.receipts.any? { |row| row.tool == "write_aborted" }
+      tools = Master::Tools.new(root: @root, ledger: ledger, journal: j)
+      tools.restore_removed_dependency("a.rb", caller: "caller.rb", expected_digests: { "a.rb" => nil })
+      assert_equal "x = 1\n", File.read(@path)
+      assert_equal 0o755, File.stat(@path).mode & 0o777
+      done
+    end
+  end
+
   def test_dependency_restore_preserves_a_reappeared_file
     File.write(@path, "x = 1\n")
     journal.run(["a.rb"]) do |j, ledger|
