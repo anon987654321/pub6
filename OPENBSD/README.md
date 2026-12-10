@@ -19,6 +19,11 @@ keys, or a live root crontab without merging.
 - `mirror/usr/local/` — scripts installed on the box (cron, daily, helpers)
 - `data/root.crontab` — source of truth for root cron (merge, do not blind-copy)
 
+The web app rc.d scripts (`brgen`, `amber`, `bsdports`) each carry the same
+`# port holders: begin` … `end` block. rc.d scripts cannot share a sourced file
+without a new path on the host, so the copies stay, and
+`MASTER/checks/lib/source/rc_block_parity.rb` fails when they drift apart.
+
 ## Other owners
 
 - Application code → `RAILS/`, `MASTER/`
