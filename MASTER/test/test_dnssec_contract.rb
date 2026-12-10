@@ -17,6 +17,26 @@ class DnssecContractTest < Minitest::Test
     assert_empty StaticDns.errors(root: ROOT)
   end
 
+  def test_dormant_domains_remain_outside_production_dns_and_tls
+    inventory = YAML.safe_load_file(File.join(ROOT, "RAILS/apps.yml"))
+    owned = inventory.fetch("owned_domain_facts").keys
+    cities = YAML.safe_load_file(File.join(ROOT, "RAILS/brgen/config/cities.yml")).map { |city| city.fetch("domain") }
+    former = inventory.fetch("dormant_domain_history").fetch("former_non_city_domains")
+    dormant = cities - owned
+    assert_equal 43, cities.size
+    assert_equal 32, dormant.size
+    assert_equal 13, former.size
+    assert_empty former & owned
+    assert_empty former & cities
+    excluded = dormant + former
+    assert_empty excluded & StaticDns.zones(root: ROOT).keys
+    assert_empty excluded & StaticDns.certificates(root: ROOT).keys
+    assert_empty excluded & StaticDns.zone_declarations(root: ROOT).map(&:first)
+    relayd = File.read(File.join(ROOT, "OPENBSD/mirror/etc/relayd.conf"))
+    hosts = relayd.scan(/(?:tls keypair|pass request header "Host" value) "([^"]+)"/).flatten
+    assert_empty hosts.select { |host| excluded.any? { |domain| host.delete_suffix(":443") == domain || host.delete_suffix(":443").end_with?(".#{domain}") } }
+  end
+
   def test_public_verification_requires_ad_and_ds_at_both_resolvers
     query = lambda do |endpoint, domain, type|
       data = { "SOA" => [6, ["ns.brgen.no. hostmaster.example. 1 2 3 4 5"]],
