@@ -167,9 +167,7 @@ module Master
     # its existing narrow-scope behavior.
     def self.mission_scopes(root, paths)
       root = File.realpath(root)
-      product_layout = File.file?(File.join(root, "MASTER/constitution.yml")) ||
-                       (File.directory?(File.join(root, "MASTER")) && TREES.drop(1).any? { |tree| File.directory?(File.join(root, tree)) })
-      return [paths] unless product_layout
+      return [paths] unless product_layout?(root)
 
       return [["MASTER"]] if paths.empty?
       return TREES.map { |tree| [tree] } if paths == ["all"]
@@ -185,13 +183,29 @@ module Master
       normalized.uniq.group_by { |path| path.split("/").first }.values
     end
 
+    def self.product_layout?(root)
+      File.file?(File.join(root, "MASTER/constitution.yml")) ||
+        (File.directory?(File.join(root, "MASTER")) && TREES.drop(1).any? { |tree| File.directory?(File.join(root, tree)) })
+    end
+
     def self.single_mission!(root, paths)
       raise ScopeError, "a repair mission may own only one product tree" if mission_scopes(root, paths).size > 1
     end
 
+    # A recovered inventory must still belong to the original requested paths.
+    # Checking each list independently would admit a different single tree.
+    def self.validate_mission_scope!(root, args, files)
+      single_mission!(root, args)
+      return unless files && product_layout?(root)
+
+      single_mission!(root, files)
+      requested = mission_scopes(root, args).fetch(0)
+      outside = files.reject { |file| requested.any? { |path| file == path || file.start_with?("#{path}/") } }
+      raise ScopeError, "repair inventory outside requested scope: #{outside.join(', ')}" unless outside.empty?
+    end
+
     def self.execute_mission(journal, ledger, root:, env:, provider:, explicit_lead:, io:, confirm:)
-      single_mission!(root, journal.args)
-      single_mission!(root, journal.scope) if journal.scope
+      validate_mission_scope!(root, journal.args, journal.scope)
       journal.checkpoint("model preflight")
       execute = lambda do |configured, default|
         model = select_lead(default, env: configured, io: io)
@@ -342,8 +356,9 @@ module Master
       return unless git("rev-parse", "--is-inside-work-tree") == "true\n"
 
       @journal&.checkpoint("scope")
-      files, source = @journal&.scope ? [@journal.scope, "interrupted repair"] : scope(@journal ? @journal.args : args)
-      self.class.single_mission!(@root, files)
+      requested = @journal ? @journal.args : args
+      files, source = @journal&.scope ? [@journal.scope, "interrupted repair"] : scope(requested)
+      self.class.validate_mission_scope!(@root, requested, files)
       @unadmitted = @journal&.omitted&.dup || []
       files = admit(files)
       @journal&.admit(files, @unadmitted)
@@ -560,7 +575,7 @@ module Master
       end
 
       outcome = @tools.with_write_scope(chunk, diagnostic_receipts: diagnostics, expected_digests: @expected_digests,
-                                        cosmetic: @cosmetic_pass) { ask(chunk, current) }
+                                        cosmetic: @cosmetic_pass, discovery_root: discovery_root(chunk)) { ask(chunk, current) }
       events = @ledger.since(first).receipts
       handled = repair_interruption(chunk, current, events)
       return handled if handled
@@ -674,6 +689,17 @@ module Master
     def architecture_growth?(observation)
       baseline = Scan.architecture_counts(@architecture_baseline)
       Scan.architecture_counts(observation).any? { |key, count| count > baseline.fetch(key, count) }
+    end
+
+    def discovery_root(chunk)
+      return "." unless self.class.product_layout?(@root)
+
+      owner = chunk.first.split("/").first
+      if owner == "RAILS"
+        app = chunk.first.split("/").take(2).join("/")
+        return app if File.directory?(File.join(@root, app))
+      end
+      owner
     end
 
     def repair_scopes(files)
