@@ -176,7 +176,10 @@ class TestWeb < Minitest::Test
     page = request("GET", "/").body
     assert_includes page, "((turnBusy ? 1 : 0) - signal)"
     assert_includes page, "signal = still ? 0 :"
+    # Resting-face scheduling is interval-bound now (motionInterval), not the
+    # old hardcoded 32 ms throttle the pin used to carry.
     assert_includes page, "now - lastDraw >= interval - 1"
+    assert_includes page, "const interval = motionInterval(now);"
     assert_includes request("GET", "/").body, 'src="particles.js"'
     assert_includes request("GET", "/").body, 'src="speech.js"'
     assert_includes request("GET", "/speech.js").body, "processLocally: true"
