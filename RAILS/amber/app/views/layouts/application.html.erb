@@ -33,7 +33,7 @@
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>
   <%# turbo_refreshes_with in Shared::ApplicationSetup provides its meta tags here. %>
-  <%= auto_discovery_link_tag :rss, public_rss_url, title: "Amber" %>
+  <%= auto_discovery_link_tag :rss, public_rss_url, title: t("nav.rss_title") %>
   <%= yield :head %>
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="icon" href="/favicon.ico" sizes="any">
