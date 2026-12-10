@@ -34,7 +34,6 @@ unsafe file types, links and writable paths. The signer inherits ownership
 from the unsigned source. Never use recursive chown or chmod over live
 DNS state.
 
-
 Install only through a verified, serialized release with rollback. Do not
 copy the mirror blindly over the host. Tracked cron entries and host files
 do not prove that their installed copies agree.
@@ -78,6 +77,37 @@ drift, missing files, firewall, SSH, privilege and DNS configuration remain
 blocked. Native end-to-end acceptance remains outstanding.
 See [the operator guide](../MASTER/OPERATOR.md) for admission and rollback.
 Never run repairs, repository scans, tests, dependency installation or builds on vm23.
+
+## Redeploy and verify
+
+From the development checkout, run:
+
+```zsh
+ruby MASTER/bin/master redeploy
+```
+
+The operator establishes DNS ownership, prepares and verifies DNS and TLS,
+then admits configuration and application releases. Registrar changes remain
+external; rerun the same command after completing them. Do not install
+packages or build applications on the production host.
+
+Read-only DNS diagnostics from the development machine:
+
+```zsh
+dig @ns.brgen.no brgen.no SOA +norecurse +tcp
+dig @ns.hyp.net brgen.no SOA +norecurse +tcp
+dig brgen.no DS +dnssec
+dig @ns.brgen.no brgen.no DNSKEY +norecurse +dnssec
+dig @ns.hyp.net brgen.no DNSKEY +norecurse +dnssec
+```
+
+Use `ruby MASTER/bin/master dnssec` for the strict fleet DNSSEC audit;
+matching records alone do not prove a valid chain. For a read-only host
+inspection, `rcctl check nsd httpd relayd smtpd` reports service state and
+`doas pfctl -s rules` shows the loaded firewall. These are diagnostics, not
+substitutes for the release acceptance checks. Inspect local mail through
+the mapped user's Maildir and native mail client; never expose mail or keys
+in deployment logs.
 
 ## DNS admission
 
