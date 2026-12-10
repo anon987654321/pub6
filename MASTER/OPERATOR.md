@@ -571,7 +571,9 @@ not admit new zones, key replacement or NSD topology changes.
 `/redeploy dns-prepare` stages first-use signed zones without activation.
 `/redeploy dns-topology` explicitly admits the native NSD topology, retiring
 omitted names; it is not an unattended fleet step. Verify secondary and DS
-before certificate issuance. See OPENBSD/README.md for the cutover boundary.
+before certificate issuance. `/dnssec --ds` exports registrar-ready DS from
+matching authoritative KSKs; it does not publish them. See OPENBSD/README.md
+for the cutover boundary.
 Existing maintenance scripts, manuals and httpd/relayd
 configuration matching a known committed preimage are eligible. Script syntax
 checks run off-host. The native daemons parse both old and staged configuration

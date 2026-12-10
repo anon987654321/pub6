@@ -92,6 +92,27 @@ class DnssecContractTest < Minitest::Test
     assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: failed) }
   end
 
+  def test_ds_export_requires_matching_authorities_and_uses_ksk
+    ksk = "257 3 13 #{Base64.strict_encode64("test-key")}"
+    zsk = "256 3 13 #{Base64.strict_encode64("other-key")}"
+    query = lambda do |server, domain, type|
+      case type
+      when "SOA" then ["ns.brgen.no. hostmaster.example. 1 2 3 4 5"]
+      when "DNSKEY" then server == "ns.hyp.net" ? [ksk, zsk] : [zsk, ksk]
+      when "NS" then %w[ns.brgen.no. ns.hyp.net.]
+      end
+    end
+    ds = StaticDns.ds_records(root: ROOT, query: query, domains: ["amber.nu"])
+    assert_equal 1, ds.size
+    assert StaticDns.ds_matches?("amber.nu", ds.first.split(" DS ").last, [ksk])
+    broken = ->(server, domain, type) { type == "DNSKEY" && server == "ns.hyp.net" ? [zsk] : query.call(server, domain, type) }
+    assert_raises(IOError) { StaticDns.ds_records(root: ROOT, query: broken, domains: ["amber.nu"]) }
+    absent = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [] } }
+    assert StaticDns.parent_ds_compatible!("amber.nu", [ksk], recursive: absent)
+    foreign = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] } }
+    assert_raises(IOError) { StaticDns.parent_ds_compatible!("amber.nu", [ksk], recursive: foreign) }
+  end
+
   def test_topology_scope_is_explicit_and_excludes_signed_files
     release = Deploy::FleetRelease.new(root: ROOT, target: "dns-topology", state_dir: "/tmp", io: StringIO.new)
     assert release.send(:mirror_apply_path?, "/var/nsd/etc/nsd.conf")

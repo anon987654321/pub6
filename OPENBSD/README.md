@@ -76,3 +76,6 @@ old domain may stop resolving before the new HTTPS service is ready. It
 checks the existing signed zones, validates native configuration and uses the
 same detached rollback transaction. Primary authority must confirm all zones;
 secondary replication and DS publication are separate admission gates.
+`/dnssec --ds` exports public SHA-256 DS records only when both authorities
+agree on the SOA and DNSKEY set. Publish those records at Domeneshop, then
+run `/dnssec` to validate the complete public chain.

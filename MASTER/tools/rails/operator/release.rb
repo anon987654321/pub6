@@ -759,7 +759,10 @@ module Deploy
             domain = dns_domain(path)
             bytes = pinned_mirror_bytes(path)
             expected = Digest::SHA256.hexdigest(bytes)
-            preflight = "test -d /var/nsd/zones/master && test ! -L /var/nsd/zones/master && test ! -e '#{path}.signed' && test ! -L '#{path}.signed'"
+            preflight = %w[/var /var/nsd /var/nsd/zones /var/nsd/zones/master].map do |parent|
+              "test -d '#{parent}' && test ! -L '#{parent}' && test \"$(stat -f %u '#{parent}')\" = 0 && mode=$(stat -f %Lp '#{parent}') && test \"$((0$mode & 022))\" -eq 0"
+            end.join(" && ")
+            preflight += " && test ! -e '#{path}.signed' && test ! -L '#{path}.signed'"
             if source_hash == "missing"
               preflight += " && test ! -e '#{path}' && test ! -L '#{path}'"
             else
@@ -776,7 +779,7 @@ module Deploy
               export PATH
               test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
               nsd-checkzone '#{domain}' #{stage}/#{i}.zone
-              #{source_hash == "missing" ? "install -o root -g _nsd -m 640 #{stage}/#{i}.zone #{stage}/#{i}.install\nln #{stage}/#{i}.install '#{path}'\nrm #{stage}/#{i}.install" : ":"}
+              #{source_hash == "missing" ? "temporary=$(mktemp /var/nsd/zones/master/.pub6-source.XXXXXXXXXX)\ntrap 'rm -f \"$temporary\"' EXIT\ninstall -o root -g _nsd -m 640 #{stage}/#{i}.zone \"$temporary\"\nln \"$temporary\" '#{path}'\nrm \"$temporary\"\ntrap - EXIT" : ":"}
               test "$(sha256 -q '#{path}')" = '#{expected}'
               NSD_CONF=#{stage}/nsd.conf ACME_CONF=#{stage}/acme.conf OPENBSD_APPLY_PARENT_PID=$$ OPENBSD_APPLY_OWNER=#{Shellwords.escape(@lock_owner)} ruby #{stage}/dns-signer --bootstrap '#{domain}'
               ldns-verify-zone '#{path}.signed'
@@ -789,6 +792,8 @@ module Deploy
         verify_topology_sources!
         assert_revision!
       end
+    rescue IOError, SystemCallError, SocketError, Timeout::Error => error
+      raise Failure, "DNS preparation unavailable: #{error.message}"
     end
 
     def stage_dns_payload!(stage, name, bytes)
@@ -814,20 +819,34 @@ module Deploy
       # Do not run it implicitly in an unattended fleet tick.
       raise Failure, "DNS topology change requires a manual invocation" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
 
-      @topology_serials = admitted_dns_paths.to_h { |path| [dns_domain(path), runtime_soa(path)] }
+      @topology_snapshot = topology_snapshot
+      @topology_snapshot.each { |domain, (_, keys)| StaticDns.parent_ds_compatible!(domain, keys) }
       log "dns0: explicit topology activation; names absent from main will retire"
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+      raise Failure, "DNS topology baseline unavailable: #{error.message}"
+    end
+
+    def topology_snapshot
+      admitted_dns_paths.to_h do |path|
+        domain = dns_domain(path)
+        output = root_script("ldns-read-zone -E DNSKEY '#{path}.signed'")
+        keys = output.lines.filter_map { |line| line[/\sIN\s+DNSKEY\s+(\d+\s+\d+\s+\d+\s+[A-Za-z0-9+\/=]+)/, 1] }
+        raise Failure, "#{domain}: signed DNSKEY set missing" if keys.empty?
+
+        [domain, [runtime_soa(path), keys]]
+      end
     end
 
     def verify_primary_topology!
-      serials = @topology_serials || admitted_dns_paths.to_h { |path| [dns_domain(path), runtime_soa(path)] }
+      snapshot = @topology_snapshot || topology_snapshot
       server = StaticDns.nameserver(root: @root)
-      serials.each do |domain, expected|
+      snapshot.each do |domain, (expected, expected_keys)|
         soa = StaticDns.query_authority(server, domain, "SOA")
         keys = StaticDns.query_authority(server, domain, "DNSKEY")
         ns = StaticDns.query_authority(server, domain, "NS").map { |name| name.downcase.delete_suffix(".") }.sort
-        raise Failure, "#{domain}: primary SOA or DNSKEY not confirmed" unless soa.one? && soa.first.split[2] == expected.to_s && keys.any? && ns == %w[ns.brgen.no ns.hyp.net]
+        raise Failure, "#{domain}: primary SOA or DNSKEY not confirmed" unless soa.one? && soa.first.split[2] == expected.to_s && StaticDns.canonical_keys(keys) == StaticDns.canonical_keys(expected_keys) && ns == %w[ns.brgen.no ns.hyp.net]
       end
-      log "dns0: #{serials.size} primary zones confirmed; secondary and parent DS remain separate"
+      log "dns0: #{snapshot.size} primary zones confirmed; secondary and parent DS remain separate"
     rescue IOError, SystemCallError, SocketError => error
       raise Failure, "DNS topology verification: #{error.message}"
     end

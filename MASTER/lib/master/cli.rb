@@ -21,7 +21,7 @@ module Master
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         redeploy [all|rails|openbsd|acme|dns|dns-prepare|dns-topology] [--migrate] follow the clean main release off-host
-        dnssec verify the admitted inventory and public DNSSEC off-host
+        dnssec [--ds] verify DNSSEC or export registrar-ready public DS off-host
         deploy TARGET [--plan] inspect local release admission
         deploy APP --release [--migrate] release one app off-host under the host lock
         deploy rails --release [--migrate] verify and release the Rails fleet serially
@@ -184,17 +184,22 @@ module Master
 
     def dnssec(args)
       return Result.new(status: "REFUSED", reason: "DNS audit is off-host only", reply: "") if ProductionHost.detected?(env: @env)
-      return Result.new(status: "REFUSED", reason: "usage: dnssec [--public]", reply: "") unless [[], ["--public"]].include?(args)
+      return Result.new(status: "REFUSED", reason: "usage: dnssec [--public|--ds]", reply: "") unless [[], ["--public"], ["--ds"]].include?(args)
 
       require_relative "../../tools/openbsd/dns"
       findings = StaticDns.errors(root: @root)
+      if args == ["--ds"] && findings.empty?
+        records = StaticDns.ds_records(root: @root)
+        records.each { |record| @io.puts record }
+        return Result.new(status: "PASS", reason: "DS export only; registrar publication and public validation separate", reply: "")
+      end
       if findings.empty?
         findings += StaticDns.public_errors(root: @root)
         findings += StaticDns.authoritative_errors(root: @root)
       end
       findings.each { |finding| Log.out("dns", finding, io: @io) }
       Result.new(status: findings.empty? ? "PASS" : "FAIL", reason: "recursive and authoritative DNSSEC: #{findings.size} findings", reply: "")
-    rescue SystemCallError, ArgumentError, KeyError, Psych::Exception => error
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError, KeyError, Psych::Exception => error
       Result.new(status: "INCONCLUSIVE", reason: error.message, reply: "")
     end
 

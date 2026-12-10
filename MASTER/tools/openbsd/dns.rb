@@ -222,20 +222,66 @@ module StaticDns
     numbers.pack("nCC") + Base64.strict_decode64(key.gsub(/\s+/, ""))
   end
 
+  def canonical_keys(keys)
+    keys.map { |key| key_rdata(key) }.uniq.sort
+  end
+
+  def key_tag(rdata)
+    sum = rdata.bytes.each_with_index.sum { |byte, i| i.even? ? byte << 8 : byte }
+    (sum + ((sum >> 16) & 0xffff)) & 0xffff
+  end
+
+  def owner_wire(domain)
+    domain.downcase.split(".").map { |label| [label.bytesize].pack("C") + label }.join.b + "\0"
+  end
+
+  def parent_ds_compatible!(domain, keys, recursive: method(:query_public))
+    PUBLIC_RESOLVERS.each do |endpoint|
+      answer = recursive.call(endpoint, domain, "DS")
+      ds = records(answer, 43)
+      unless [0, 3].include?(answer["Status"]) && answer["AD"] == true &&
+             (ds.empty? || (answer["Status"] == 0 && ds.any? { |record| ds_matches?(domain, record, keys) }))
+        raise IOError, "#{domain}: parent DS conflicts with the signed source or is unverified"
+      end
+    end
+    true
+  end
+
+  # Export only public KSKs confirmed by both authorities. These are proposals
+  # for registrar publication, not evidence of an already complete chain.
+  def ds_records(root: ROOT, query: method(:query_authority), domains: zone_declarations(root: root).map(&:first))
+    servers = [nameserver(root: root), "ns.hyp.net"]
+    domains.flat_map do |domain|
+      snapshots = servers.map do |server|
+        soa = query.call(server, domain, "SOA")
+        keys = query.call(server, domain, "DNSKEY")
+        ns = query.call(server, domain, "NS").map { |name| name.downcase.delete_suffix(".") }.sort
+        raise IOError, "#{domain}: #{server} incomplete authoritative response" unless soa.one? && keys.any? && ns == %w[ns.brgen.no ns.hyp.net]
+
+        [soa.first.split.fetch(2), canonical_keys(keys)]
+      end
+      raise IOError, "#{domain}: authorities disagree on SOA or DNSKEY" unless snapshots.uniq.one?
+
+      keys = snapshots.first.last.select { |key| key.unpack1("n") == 257 && key.getbyte(3) != 1 }
+      raise IOError, "#{domain}: no exportable KSK" if keys.empty?
+
+      keys.map { |key| "#{domain}. IN DS #{key_tag(key)} #{key.getbyte(3)} 2 #{Digest::SHA256.hexdigest(owner_wire(domain) + key)}" }
+    end
+  end
+
   # RFC 4034: DS hashes the canonical owner name followed by DNSKEY RDATA.
   # Compare the whole digest, not just the collision-prone key tag.
   def ds_matches?(domain, ds, keys)
     tag, algorithm, kind, digest = ds.split(/\s+/, 4)
     return false unless digest && %w[2 4].include?(kind)
 
-    owner = domain.downcase.split(".").map { |label| [label.bytesize].pack("C") + label }.join.b + "\0"
+    owner = owner_wire(domain)
     keys.any? do |key|
       rdata = key_rdata(key)
       next false unless rdata.unpack1("n") & 256 != 0 && rdata.getbyte(3) == Integer(algorithm)
       next false if rdata.getbyte(3) == 1 # obsolete RSA/MD5 has a different tag rule
 
-      sum = rdata.bytes.each_with_index.sum { |byte, i| i.even? ? byte << 8 : byte }
-      keytag = (sum + ((sum >> 16) & 0xffff)) & 0xffff
+      keytag = key_tag(rdata)
       hash = kind == "2" ? Digest::SHA256 : Digest::SHA384
       keytag == Integer(tag) && hash.hexdigest(owner + rdata).casecmp?(digest.delete(" "))
     end
