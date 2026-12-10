@@ -106,13 +106,11 @@ if [ ! -x "$ruby_path" ]; then
     break
   done
 fi
-found_ruby=1
 [ -n "$ruby_path" ] || { echo "rails-task: no system Ruby found" >&2; exit 127; }
 base=${ruby_path##*/}
 suffix=${base#ruby}
 candidate="/usr/local/bin/bundle$suffix"
 [ ! -x "$candidate" ] || bundle=$candidate
-[ "$found_ruby" -eq 1 ] || { echo "rails-task: no supported system Ruby found" >&2; exit 127; }
 [ -x "$bundle" ] || { echo "rails-task: no supported system Bundler found" >&2; exit 127; }
 
 # Sibling-bundle hydration runs root-side, before the su: reading another

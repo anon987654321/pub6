@@ -210,12 +210,16 @@ module Master
       Result.new(status: "INCONCLUSIVE", reason: error.message, reply: "")
     end
 
+    # One list for deploy and redeploy admission, so the two cannot drift.
+    FLEET_TARGETS = %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness cutover].freeze
+
     def redeploy(args)
       scope = args.first || "all"
       scope = "all" if scope == "--migrate"
       flags = args.first&.start_with?("--") ? args : args.drop(1)
       return Result.new(status: "REFUSED", reason: "invalid redeploy scope or flags", reply: "") unless
-        %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(scope) && [[], ["--migrate"]].include?(flags) && (!%w[acme dns dns-prepare dns-topology certificates readiness].include?(scope) || flags.empty?)
+        FLEET_TARGETS.include?(scope) && [[], ["--migrate"]].include?(flags) &&
+        (!%w[acme dns dns-prepare dns-topology certificates readiness].include?(scope) || flags.empty?)
 
       deploy([scope, "--follow", *flags])
     end
@@ -253,7 +257,7 @@ module Master
     end
 
     def release_result(args)
-      if %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness cutover].include?(args.first)
+      if FLEET_TARGETS.include?(args.first)
         sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
                                        ledger: @ledger, migrate: args.include?("--migrate")).run
         return Result.new(status: "PASS", reason: fleet_release_reason(args.first, sha), reply: "")
