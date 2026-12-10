@@ -47,16 +47,19 @@ module Master
 
     def run_selection(selection, root: ROOT, env: ENV)
       selection.each_with_object({}) do |test_file, results|
-        out, = Open3.capture2(env, "ruby", File.join("test", File.basename(test_file)), chdir: root)
-        results[test_file] = parse(out)
+        out, status = Open3.capture2(env, "ruby", File.join("test", File.basename(test_file)), chdir: root)
+        parsed = parse(out)
+        parsed[:crashed] ||= !status.success? && parsed[:red].zero?
+        results[test_file] = parsed
       end
     end
 
     # Minitest summary line plus the failing test identities.
     def parse(output)
       summary = output[/\d+ runs, \d+ assertions, \d+ failures, \d+ errors, \d+ skips/]
-      names = output.scan(/^[A-Z]\w*#\w+(?=\s*\[)/).flatten
-      { summary: summary, failures: names, crashed: summary.nil? }
+      red = summary.to_s.scan(/(\d+) (?:failures|errors)/).flatten.sum(&:to_i)
+      names = output.scan(/^([\w:]+#\S+?)(?=\s*\[|:\s*$)/).flatten
+      { summary: summary, red: red, failures: names, crashed: summary.nil? }
     end
 
     def attribute(baseline, current)
@@ -123,10 +126,13 @@ if $PROGRAM_NAME == __FILE__
   if control
     baseline_results, new_files = Master::SuiteRun.control_selection(selection, control)
     new_files.each { |file| puts "new at HEAD, no baseline: #{file}" }
+    exit 2 if (baseline_results.values + results.values).any? { |row| row[:crashed] || row[:red] != row[:failures].size }
     baseline = Master::SuiteRun.failures(baseline_results)
     verdict = Master::SuiteRun.attribute(baseline, Master::SuiteRun.failures(results))
     puts "attribution: inherited=#{verdict[:inherited].size} introduced=#{verdict[:introduced].size}"
     verdict[:introduced].each { |name| puts "introduced #{name}" }
     exit 1 unless verdict[:introduced].empty?
+  else
+    exit 1 if results.values.any? { |row| row[:red].positive? }
   end
 end
