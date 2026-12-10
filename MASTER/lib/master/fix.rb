@@ -512,12 +512,49 @@ module Master
       measured = current.measure
       @captured.clear if @cosmetic_pass && measured != previous
       observe_foreign(measured.fetch(:identities))
+      if recover_removed_dependencies(measured)
+        current = scan(files)
+        measured = current.measure
+        @cosmetic_pass = false
+        @captured.clear
+        @recovered_pass = true
+      else
+        @recovered_pass = false
+      end
       record_architecture("pass #{pass + 1}", measured.fetch(:architecture))
       @log.out("fix", "pass #{pass + 1} after: findings #{measured[:findings].size}; bytes #{previous[:bytes]} -> #{measured[:bytes]} (advisory)")
       [outcomes, current, measured]
     end
 
+    def recover_removed_dependencies(measured)
+      return false unless @journal && @foreign_paths.empty?
+
+      removed = @ledger.removed_paths
+      return false if removed.empty?
+
+      missing = Array(measured.fetch(:architecture)[:missing_local_dependencies])
+      recovered = false
+      missing.group_by(&:last).each do |target, edges|
+        next unless removed.include?(target) && @expected_digests.key?(target) && @expected_digests[target].nil?
+
+        caller = edges.first.first
+        @tools.restore_removed_dependency(target, caller: caller, expected_digests: @expected_digests)
+        @log.out("fix", "restored required dependency #{target}; caller #{caller}")
+        recovered = true
+      rescue Tools::Denied, RepairJournal::Error, SystemCallError, IOError => error
+        @ledger.record(tool: "blocker_recovery", target: target, ok: false, output: error.message)
+        @log.out("fix", "dependency recovery blocked: #{target}: #{error.message}")
+      end
+      recovered
+    end
+
     def settle_pass(files, outcomes, pass, measured, previous, seen)
+      if @recovered_pass
+        # Returning to the original bytes after a proven bad removal is
+        # recovery, not convergence or an oscillation. Review again within budget.
+        seen[measured] ||= pass + 1
+        return nil
+      end
       if measured == previous
         closing = close_plateau(files, outcomes, pass, measured)
         return closing if closing
