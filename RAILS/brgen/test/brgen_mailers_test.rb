@@ -19,6 +19,8 @@ class BrgenMailersTest < ActionMailer::TestCase
     [ mail.html_part, mail.text_part ].each do |part|
       assert_includes part.body.to_s, sub.token
       assert_includes part.body.to_s, I18n.t("mailer.confirm_lede")
+      assert_includes part.body.to_s, I18n.t("mailer.confirm_subscription")
+      assert_includes part.body.to_s, I18n.t("mailer.signoff")
       assert_includes part.body.to_s, preference_path
     end
   end
