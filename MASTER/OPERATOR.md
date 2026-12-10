@@ -296,10 +296,12 @@ PDF and listening evidence remain separate. Model review is not human approval.
 Each CLI repair has a private checkpoint under the reported state directory,
 with a per-checkout lock, original bytes and modes before every changed write,
 plus durable receipts. After interruption, repeat the same `/fix` scope; MASTER
-reopens that mission and reviews its original admitted files again. A changed
-HEAD, conflicting edit, incomplete receipt or ambiguous write is reported with
-the recovery directory rather than overwritten. No automatic rollback or
-reuse of a previous test result. The pass budget restarts on a new process;
+reopens that mission and reviews its original admitted files again. If HEAD
+has advanced to a descendant and the checkout is clean, a new /fix starts
+fresh with the requested scope and links the untouched old journal. /resume
+still requires the original revision. Conflicting edits, divergent revisions,
+incomplete receipts and ambiguous writes are reported rather than overwritten.
+No automatic rollback or reuse of a previous test result. The pass budget restarts on a new process;
 this is whole-scope recovery, not exact model-turn resumption. A write intent
 whose original bytes still match is recorded as not applied and can be retried.
 The status command reports the last durable phase, including interruption;

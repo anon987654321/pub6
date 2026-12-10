@@ -39,11 +39,12 @@ module Master
         raise Error, "another repair owns this checkout" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 
         @lease = lock
-        groups, prior, resume_first = sequence_plan(groups, resume_only)
+        groups, prior, resume_first, superseded = sequence_plan(groups, resume_only)
         results = []
         groups.each_with_index do |args, index|
           open_mission(args, resume_only: resume_first && index.zero?,
-                       remaining: groups.drop(index + 1), prior: prior)
+                       remaining: groups.drop(index + 1), prior: prior,
+                       superseded: index.zero? ? superseded : nil)
           results << run_mission(&block)
           break unless @state.fetch("phase") == "finished"
 
@@ -262,14 +263,20 @@ module Master
       finished = state.fetch("phase") == "finished"
       return [groups, [], resume_only] if remaining.empty? && finished
 
+      raise Error, "interrupted repair belongs to another checkout" unless state.fetch("root") == @root
+      if state.fetch("head") != head
+        raise Error, "interrupted repair belongs to another HEAD; inspect #{@base}/#{id}" if resume_only
+
+        require_clean_advance!(state)
+        # New scope, new inventory and evidence. The old sequence is preserved
+        # verbatim; its results cannot certify anything at the new revision.
+        return [groups, [], false, id]
+      end
+
       pending = finished ? remaining : [state.fetch("args"), *remaining]
       if !resume_only && groups != [[]] && groups != pending && groups != [pending.first]
         raise Error, "unfinished repair sequence; use /resume before changing scope"
       end
-      unless state.fetch("root") == @root && state.fetch("head") == head
-        raise Error, "interrupted repair belongs to another HEAD or scope"
-      end
-
       prior = state.fetch("prior_missions", [])
       prior += [mission_reference(state, id)] if finished
       [pending, prior, !finished]
@@ -280,14 +287,36 @@ module Master
         "status" => state["status"] || "INCONCLUSIVE", "reason" => state["reason"].to_s }
     end
 
-    def open_mission(args, resume_only:, remaining: [], prior: [])
+    def require_clean_advance!(state)
+      current = head
+      previous = state.fetch("head")
+      unless previous.match?(/\A[0-9a-f]{40,64}\z/) &&
+             system("git", "-C", @root, "merge-base", "--is-ancestor", previous, current, out: File::NULL, err: File::NULL)
+        raise Error, "repair HEAD did not advance by ancestry; preserve and review the old journal"
+      end
+
+      changes, status = Open3.capture2("git", "-C", @root, "status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=none")
+      unless status.success? && changes.empty? && head == current
+        raise Error, "stale repair requires a clean advanced checkout; preserve local changes and review the journal"
+      end
+      current
+    end
+
+    def open_mission(args, resume_only:, remaining: [], prior: [], superseded: nil)
       pointer = File.join(@base, "current")
       previous = self.class.current_record(base: File.dirname(@base))
       if previous
         id, @state = previous
         @dir = File.join(@base, id)
         private_directory(@dir)
-        return resume(args) unless @state.fetch("phase") == "finished"
+        if superseded
+          raise Error, "repair checkpoint changed during recovery" unless id == superseded && !resume_only
+          fresh_head = require_clean_advance!(@state)
+        else
+          return resume(args) unless @state.fetch("phase") == "finished"
+        end
+      elsif superseded
+        raise Error, "repair checkpoint disappeared during recovery"
       end
 
       raise Error, "no unfinished repair to resume" if resume_only
@@ -295,11 +324,13 @@ module Master
       id = SecureRandom.hex(16)
       @dir = File.join(@base, id)
       private_directory(@dir)
-      @state = { "root" => @root, "head" => head, "args" => args }
+      @state = { "root" => @root, "head" => fresh_head || head, "args" => args }
+      @state["superseded_mission"] = superseded if superseded
       @state["remaining_groups"] = remaining unless remaining.empty?
       @state["prior_missions"] = prior unless prior.empty?
       checkpoint("started")
       atomic(pointer, id)
+      Log.out("repair", "preserved stale mission #{superseded}; new mission #{id} at #{fresh_head[0, 7]}") if superseded
     rescue JSON::ParserError, KeyError, ArgumentError => e
       raise Error, "invalid repair checkpoint: #{e.class}"
     end

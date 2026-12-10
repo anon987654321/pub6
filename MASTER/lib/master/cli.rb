@@ -280,9 +280,10 @@ module Master
     end
 
     def repair_status(attach: nil)
-      state = RepairJournal.current(base: state_dir)
-      return unless state
+      record = RepairJournal.current_record(base: state_dir)
+      return unless record
 
+      id, state = record
       phase = state.fetch("phase")
       head = state["head"].to_s
       at = head.empty? ? "" : " at #{head[0, 7]}"
@@ -292,19 +293,19 @@ module Master
       else
         detail = "unfinished#{at}, last checkpoint #{phase}"
         detail += " after #{state.fetch('interrupted_phase')}" if phase == "interrupted"
-        # RepairJournal#resume refuses another HEAD, and so does every new /fix.
-        if @revision && !head.empty? && !head.start_with?(@revision)
-          review = File.join(state_dir, "repair")
-          detail += "; HEAD has moved, so /fix and /resume refuse"
-        else
-          detail += "; /resume continues it"
-        end
+      end
+      stale = @revision && !head.empty? && !head.start_with?(@revision)
+      if stale && (phase != "finished" || !state.fetch("remaining_groups", []).empty?)
+        review = File.join(state_dir, "repair", id)
+        detail += "; /fix starts fresh on a clean descendant; /resume refuses"
+      elsif phase != "finished"
+        detail += "; /resume continues it"
       end
       @io.puts "repair0#{" at #{attach}" if attach}: #{plain_terminal(detail)}"
       remaining = state.fetch("remaining_groups", [])
       unless remaining.empty?
         pending = "pending: #{remaining.flatten.join(', ')}"
-        pending += "; /resume continues the sequence" if phase == "finished"
+        pending += stale ? "; old revision, preserved" : "; /resume continues the sequence" if phase == "finished"
         @io.puts "repair0: #{plain_terminal(pending)}"
       end
       @io.puts "repair0: review #{plain_terminal(home_relative(review))}" if review
