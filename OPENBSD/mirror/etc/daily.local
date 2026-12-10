@@ -1,6 +1,10 @@
 #!/bin/sh
 # Interpreters by absolute path, and PATH set anyway.
 #
+# Fail fast on unexpected failures. Every step below already routes its own
+# predictable failure through `|| logger`, so strict mode only catches the
+# ones the script does not yet know about, before they pass silently.
+set -eu
 # /etc/daily inherits cron's environment, which does not include /usr/local/bin —
 # where every interpreter on this box lives. `ruby` on line 2 and the versioned Ruby on the
 # config_drift_check line both failed to exec on every run, and the second one was

@@ -2,6 +2,10 @@
 # Run by /etc/weekly, which cron invokes Saturday 03:30. Same PATH caveat as
 # daily.local: cron does not carry /usr/local/bin, and every interpreter here
 # lives there.
+
+# Fail fast on unexpected failures; the whois sweep below routes its own
+# expected non-zero (a domain is expiring) through the logger already.
+set -eu
 PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin
 export PATH
 
