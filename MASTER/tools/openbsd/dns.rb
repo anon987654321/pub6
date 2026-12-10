@@ -247,35 +247,78 @@ module StaticDns
 
   # A parent referral carries the delegated NS set in the authority section.
   # It is normally not AA; do not confuse it with a child apex NS answer.
-  def parent_nameservers(server, domain)
+  def parent_referral(server, domain)
     out, err, status = Open3.capture3("dig", "@#{server}", "#{domain}.", "NS",
                                      "+norecurse", "+tcp", "+time=3", "+tries=1",
-                                     "+noall", "+comments", "+authority", "+answer")
+                                     "+noall", "+comments", "+authority", "+answer", "+additional")
     code = out[/status: ([A-Z]+),/, 1]
     raise IOError, "registry #{server} NS unavailable: #{code || err.strip}" unless status.success? && code == "NOERROR"
 
-    names = out.lines.filter_map do |line|
-      owner, _ttl, klass, type, target = line.strip.split(/\s+/, 5)
-      target.downcase.delete_suffix(".") if owner&.casecmp?("#{domain}.") && klass == "IN" && type == "NS" && target
-    end
-    raise IOError, "registry #{server} returned no delegation" if names.empty?
-
-    names.uniq.sort
+    parse_parent_referral(out, domain)
   end
 
-  # Norid Appendix F: check actual registry delegation independently from
-  # DNSSEC validation. This is a partial technical check, not certification
-  # of every Norid requirement (e.g. functioning administrative mailbox).
-  def norid_delegation_errors(root: ROOT, domains: zone_declarations(root: root).map(&:first), query: method(:parent_nameservers))
-    domains.select { |domain| domain.end_with?(".no") }.flat_map do |domain|
-      REGISTRY_AUTHORITIES.fetch("no").filter_map do |server|
-        actual = query.call(server, domain)
-        next if actual == %w[ns.brgen.no ns.hyp.net]
+  def parse_parent_referral(output, domain)
+    names = []
+    glue = { "A" => [], "AAAA" => [] }
+    output.each_line do |line|
+      owner, _ttl, klass, type, target = line.strip.split(/\s+/, 5)
+      next unless klass == "IN" && target
 
-        "#{domain}: Norid #{server} delegates to #{actual.join(', ')}; expected ns.brgen.no, ns.hyp.net"
-      rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
-        "#{domain}: Norid delegation unverified: #{error.message}"
+      if owner&.casecmp?("#{domain}.") && type == "NS"
+        names << target.downcase.delete_suffix(".")
+      elsif domain == "brgen.no" && owner&.casecmp?("ns.brgen.no.") && glue.key?(type)
+        glue.fetch(type) << target
       end
+    end
+    raise IOError, "registry returned no delegation for #{domain}" if names.empty?
+
+    { names: names.uniq.sort, glue: glue.transform_values { |addresses| addresses.uniq.sort } }
+  end
+
+  def parent_nameservers(server, domain)
+    parent_referral(server, domain).fetch(:names)
+  end
+
+  # Check the actual registry delegation, not recursive child apex answers.
+  # Norid additionally requires in-bailiwick glue to match the authoritative
+  # address records; every fleet domain depends on this single primary name.
+  def registry_delegation_errors(root: ROOT, domains: zone_declarations(root: root).map(&:first), query: method(:parent_referral))
+    ip = nameserver(root: root)
+    domains.flat_map do |domain|
+      tld = domain.split(".").last
+      servers = REGISTRY_AUTHORITIES[tld]
+      next ["#{domain}: registry endpoints not configured"] unless servers
+
+      servers.flat_map do |server|
+        referral = query.call(server, domain)
+        errors = []
+        actual = referral.fetch(:names)
+        errors << "#{domain}: registry #{server} delegates to #{actual.join(', ')}; expected ns.brgen.no, ns.hyp.net" unless actual == %w[ns.brgen.no ns.hyp.net]
+        if domain == "brgen.no"
+          glue = referral.fetch(:glue)
+          unless glue.fetch("A") == [ip] && glue.fetch("AAAA").empty?
+            errors << "#{domain}: registry #{server} primary glue A=#{glue.fetch('A').join(',')}, AAAA=#{glue.fetch('AAAA').join(',')}; expected #{ip}, no AAAA"
+          end
+        end
+        errors
+      rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError, KeyError => error
+        ["#{domain}: registry #{server} delegation unverified: #{error.message}"]
+      end
+    end
+  end
+
+  def primary_glue_errors(root: ROOT, query: method(:query_authority))
+    ip = nameserver(root: root)
+    [ip, "ns.hyp.net"].flat_map do |server|
+      a = query.call(server, "ns.brgen.no", "A").uniq.sort
+      aaaa = query.call(server, "ns.brgen.no", "AAAA")
+      if a == [ip] && aaaa.empty?
+        []
+      else
+        ["brgen.no: #{server} authoritative ns.brgen.no A=#{a.join(',')}, AAAA=#{aaaa.join(',')}; expected #{ip}, no AAAA"]
+      end
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+      ["brgen.no: #{server} authoritative primary glue unverified: #{error.message}"]
     end
   end
 
@@ -514,7 +557,8 @@ module StaticDns
 
     findings = errors
     if argv == ["--public"] && findings.empty?
-      findings += norid_delegation_errors
+      findings += registry_delegation_errors
+      findings += primary_glue_errors
       findings += public_errors
       findings += authoritative_errors
     end
