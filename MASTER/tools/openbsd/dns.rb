@@ -517,6 +517,17 @@ module StaticDns
 
   # Export only public KSKs confirmed by both authorities. These are proposals
   # for registrar publication, not evidence of an already complete chain.
+  # SOA names are case insensitive; all five numeric fields are unsigned
+  # 32-bit values. Matching serials alone cannot prove matching SOAs.
+  def canonical_soa(record)
+    primary, contact, *numbers = record.split
+    unless primary && contact && numbers.size == 5 && numbers.all? { |value| value.match?(/\A\d+\z/) && Integer(value, 10).between?(0, 0xffffffff) }
+      raise ArgumentError, "invalid authoritative SOA"
+    end
+
+    [primary.downcase.delete_suffix("."), contact.downcase.delete_suffix("."), *numbers.map { |value| Integer(value, 10) }]
+  end
+
   def ds_records(root: ROOT, query: method(:query_authority), domains: zone_declarations(root: root).map(&:first))
     servers = [nameserver(root: root), "ns.hyp.net"]
     domains.flat_map do |domain|
@@ -526,7 +537,7 @@ module StaticDns
         ns = query.call(server, domain, "NS").map { |name| name.downcase.delete_suffix(".") }.sort
         raise IOError, "#{domain}: #{server} incomplete authoritative response" unless soa.one? && keys.any? && ns == %w[ns.brgen.no ns.hyp.net]
 
-        [soa.first.split.fetch(2), canonical_keys(keys)]
+        [canonical_soa(soa.first), canonical_keys(keys)]
       end
       raise IOError, "#{domain}: authorities disagree on SOA or DNSKEY" unless snapshots.uniq.one?
 
@@ -569,9 +580,13 @@ module StaticDns
           serial = Integer(serial)
           raise IOError, "#{server}: unexpected authoritative NS set" unless ns == %w[ns.brgen.no ns.hyp.net]
 
-          [serial, keys.map { |key| key_rdata(key) }.uniq.sort, keys]
+          [serial, keys.map { |key| key_rdata(key) }.uniq.sort, keys, canonical_soa(soa.first)]
         end
-        report[:replication] << "#{domain}: authoritative SOA serial mismatch" unless snapshots.map(&:first).uniq.one?
+        if !snapshots.map(&:first).uniq.one?
+          report[:replication] << "#{domain}: authoritative SOA serial mismatch"
+        elsif !snapshots.map(&:last).uniq.one?
+          report[:replication] << "#{domain}: authoritative SOA fields differ despite matching serial"
+        end
         report[:replication] << "#{domain}: authoritative DNSKEY mismatch" unless snapshots.map { |row| row[1] }.uniq.one?
         PUBLIC_RESOLVERS.each do |endpoint|
           answer = recursive.call(endpoint, domain, "DS")
