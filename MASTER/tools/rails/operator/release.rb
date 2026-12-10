@@ -467,7 +467,7 @@ module Deploy
     # Load the newly published deployer in a fresh process, never stale Ruby.
     def follow
       raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
-      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme dns dns-prepare dns-topology certificates].include?(@name)
+      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness].include?(@name)
 
       with_local_lease("fleet-follow.lock") do
         with_local_lease("fleet-release.lock") do
@@ -507,10 +507,10 @@ module Deploy
       selected = case @name
                  when "all" then inventory.ordered_apps(degraded: true)
                  when "rails" then inventory.ordered_apps(group: "rails")
-                 when "openbsd", "acme", "dns", "dns-prepare", "dns-topology", "certificates" then []
+                 when "openbsd", "acme", "dns", "dns-prepare", "dns-topology", "certificates", "readiness" then []
                  else raise Failure, "unknown fleet scope #{@name}"
                  end
-      raise Failure, "empty fleet scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology certificates].include?(@name)
+      raise Failure, "empty fleet scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology certificates readiness].include?(@name)
       raise Failure, "invalid fleet inventory: #{inventory.mirror_errors.join('; ')}" unless inventory.mirror_errors.empty?
 
       with_local_lease("fleet-release.lock") do
@@ -520,8 +520,10 @@ module Deploy
         raise Failure, "unattended revision changed before dispatch" if expected && expected != @sha
 
         verify_host
+        dns_updates = fleet_readiness!(inventory) if %w[all readiness].include?(@name)
         verify_apps!(selected)
         assert_revision!
+        release_dns_updates!(dns_updates) if @name == "all"
         prepare_dns_sources! if @name == "dns-prepare"
         issue_certificates! if @name == "certificates"
         release_mirror! if %w[all openbsd acme dns dns-topology].include?(@name)
@@ -537,6 +539,10 @@ module Deploy
             raise Failure, "#{error.message}; already released: #{completed.empty? ? 'none' : completed.join(', ')}"
           end
           completed << app.name
+        end
+        if @name == "all"
+          assert_revision!
+          verify_web_services!(%w[httpd relayd])
         end
         log "fleet0: PASS #{@sha} #{completed.join(' ')}"
         @ledger&.record(tool: "fleet_release", target: @name, ok: true, after: @sha, output: completed.join(", "))
@@ -630,14 +636,8 @@ module Deploy
     ACME_CONFIG = "/etc/acme-client.conf"
     NSD_CONFIG = "/var/nsd/etc/nsd.conf"
     DNS_SIGNER = "/usr/local/bin/nsd-resign"
-    def release_mirror!
-      scope = case @name
-              when "acme" then "OPENBSD/mirror#{ACME_CONFIG}"
-              when "dns" then "OPENBSD/mirror/var/nsd/zones/master"
-              when "dns-topology" then "OPENBSD/mirror#{NSD_CONFIG}"
-              else "OPENBSD/mirror"
-              end
-      entries = git("ls-tree", "-r", @sha, "--", scope).lines.to_h do |line|
+    def mirror_entries(scope)
+      git("ls-tree", "-r", @sha, "--", scope).lines.to_h do |line|
         metadata, source = line.chomp.split("\t", 2)
         mode, type, oid = metadata.split
         relative = source.to_s.delete_prefix("OPENBSD/mirror/")
@@ -650,6 +650,19 @@ module Deploy
         bytes = mirror_blob(oid)
         ["/#{relative}", { source:, mode: mode.delete_prefix("100"), bytes:, hash: Digest::SHA256.hexdigest(bytes) }]
       end
+    end
+
+    def release_mirror!(dns_path: nil)
+      raise Failure, "invalid targeted DNS source" if dns_path && (@name != "dns" || !admitted_dns_paths.include?(dns_path))
+
+      scope = case @name
+              when "acme" then "OPENBSD/mirror#{ACME_CONFIG}"
+              when "dns" then "OPENBSD/mirror/var/nsd/zones/master"
+              when "dns-topology" then "OPENBSD/mirror#{NSD_CONFIG}"
+              else "OPENBSD/mirror"
+              end
+      scope = "OPENBSD/mirror#{dns_path}" if dns_path
+      entries = mirror_entries(scope)
       raise Failure, "empty OPENBSD mirror" if entries.empty?
 
       locked do
@@ -676,6 +689,123 @@ module Deploy
         end
       end
       log "mirror0: #{entries.size} tracked files match"
+    end
+
+    # Read-only admission before builds, staging or restarts. A first-use
+    # migration is not a routine release: do not retire a working domain or
+    # spend an ACME authorization merely because the checkout changed.
+    def fleet_readiness!(inventory)
+      paths = admitted_dns_paths
+      entries = mirror_entries("OPENBSD/mirror")
+      expected = entries.transform_values { |entry| entry.fetch(:hash) }
+      actual = mirror_hashes(expected.keys + paths.map { |path| "#{path}.signed" })
+      issues = []
+      missing = paths.select { |path| actual.fetch(path) == "missing" || actual.fetch("#{path}.signed") == "missing" }
+      issues << "missing signed sources: #{missing.map { |path| dns_domain(path) }.join(', ')}; use /redeploy dns-prepare" unless missing.empty?
+      issues << "NSD topology differs; review retirement and use /redeploy dns-topology" unless actual.fetch(NSD_CONFIG) == expected.fetch(NSD_CONFIG)
+      issues << "ACME configuration differs; use /redeploy acme" unless actual.fetch(ACME_CONFIG) == expected.fetch(ACME_CONFIG)
+
+      changed = entries.select { |path, entry| actual.fetch(path) != entry.fetch(:hash) }
+      blocked = changed.reject do |path, entry|
+        [NSD_CONFIG, ACME_CONFIG].include?(path) ||
+          ((dns_source?(path) || mirror_apply_path?(path)) && known_mirror_preimage?(entry.fetch(:source), actual.fetch(path)))
+      end
+      issues.concat(blocked.keys.map { |path| "unadmitted mirror preimage: #{path}" })
+      refuse_readiness!(issues)
+
+      findings = StaticDns.public_errors(root: @root)
+      findings += StaticDns.authoritative_errors(root: @root)
+      findings += StaticDns.address_errors(web_hostnames, root: @root)
+      unless findings.empty?
+        findings.each { |finding| log "dns0: #{finding}" }
+        raise Failure, "public DNS not ready; use /dnssec --ds DOMAIN, publish matching DS at registrar, then /dnssec"
+      end
+
+      StaticDns.certificates(root: @root).each do |domain, sans|
+        begin
+          verify_certificate_chain!(domain, [domain, *sans], certificate_chain(domain))
+        rescue Failure, OpenSSL::OpenSSLError => error
+          issues << "#{error.message}; use /redeploy certificates after DNSSEC"
+        end
+      end
+      refuse_readiness!(issues)
+      relayd = entries.fetch("/etc/relayd.conf")
+      begin
+        root_script(relayd_certificate_checks(relayd.fetch(:bytes)).join("\n"))
+      rescue Failure => error
+        raise Failure, "relayd keypairs not ready; use /redeploy certificates: #{error.message}"
+      end
+      if changed.key?("/etc/relayd.conf")
+        previous = mirror_preimage(relayd.fetch(:source), actual.fetch("/etc/relayd.conf"))
+        raise Failure, "relayd preimage changed during readiness" unless previous
+
+        verify_ingress_backends!(inventory, relayd.fetch(:bytes), previous:)
+      end
+      assert_revision!
+      updates = changed.keys.select { |path| dns_source?(path) }.sort
+      log "readiness0: PASS; #{updates.size} existing zone updates; #{changed.size - updates.size} other mirror changes"
+      updates
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::OpenSSLError => error
+      raise Failure, "release readiness unavailable: #{error.message}"
+    end
+
+    def refuse_readiness!(issues)
+      return if issues.empty?
+
+      issues.each { |issue| log "readiness0: BLOCKED #{issue}" }
+      raise Failure, "domain admission incomplete; no fleet changes; use /redeploy readiness after resolving the listed gates"
+    end
+
+    # The current process must already recognize the new Host before we switch
+    # relayd. A new app that needs its own ingress to pass health is a separate
+    # coordinated cutover, not permission to accept a 403 or a wrong tenant.
+    def ingress_routes(bytes)
+      bytes.scan(/^\s*pass request header "Host" value "([a-z0-9.-]+)" forward to <([a-z0-9_-]+)>/).uniq
+    end
+
+    def ingress_probe_routes(relayd, previous:)
+      routes = ingress_routes(relayd)
+      raise Failure, "no explicit ingress routes" if routes.empty?
+
+      # Only newly routed hosts need a local compatibility smoke check. One
+      # request per certificate owner/backend bounds production work; external
+      # TLS health still checks every configured hostname after activation.
+      owners = StaticDns.certificates(root: @root).flat_map do |domain, sans|
+        [domain, *sans].map { |host| [host, domain] }
+      end.to_h
+      (routes - ingress_routes(previous)).group_by do |host, backend|
+        [owners.fetch(host) { raise Failure, "unadmitted ingress host #{host}" }, backend]
+      end.map do |(domain, _), candidates|
+        candidates.min_by { |host, _| [host == domain ? 0 : 1, host] }
+      end
+    end
+
+    def verify_ingress_backends!(inventory, relayd, previous:)
+      apps = inventory.apps.to_h { |app| [app.name, app] }
+      ingress_probe_routes(relayd, previous:).each do |host, backend|
+        app = apps.fetch(backend) { raise Failure, "unknown ingress backend #{backend}" }
+        raise Failure, "unsafe ingress probe host" unless host.match?(/\A[a-z0-9][a-z0-9.-]*[a-z0-9]\z/)
+        raise Failure, "unsafe ingress backend port" unless app.port.between?(1, 65_535)
+
+        command = "/usr/local/bin/curl -fsS --max-time 5 -o /dev/null -H #{Shellwords.escape("Host: #{host}")} -H 'X-Forwarded-Proto: https' http://127.0.0.1:#{app.port}/"
+        _, ok = @runner.call("ssh", *ssh_args, command)
+        raise Failure, "#{host}: current #{backend} cannot serve this Host; coordinated application/relayd cutover required" unless ok
+      end
+    end
+
+    def release_dns_updates!(paths)
+      return if paths.empty?
+
+      original = @name
+      begin
+        @name = "dns"
+        paths.each do |path|
+          assert_revision!
+          release_mirror!(dns_path: path)
+        end
+      ensure
+        @name = original
+      end
     end
 
     def mirror_blob(oid)
@@ -1068,14 +1198,20 @@ module Deploy
       end
     end
 
-    def known_mirror_preimage?(source, hash)
-      return false unless hash&.match?(/\A[0-9a-f]{64}\z/)
+    def known_mirror_preimage?(source, hash) = !mirror_preimage(source, hash).nil?
 
-      git("log", "-n", "20", "--format=%H", @sha, "--", source).lines.any? do |revision|
+    def mirror_preimage(source, hash)
+      return unless hash&.match?(/\A[0-9a-f]{64}\z/)
+
+      git("log", "-n", "20", "--format=%H", @sha, "--", source).lines.each do |revision|
         entry = git("ls-tree", revision.strip, "--", source)
         oid = entry[/\A100(?:644|755) blob ([0-9a-f]{40,64})\t/, 1]
-        oid && Digest::SHA256.hexdigest(mirror_blob(oid)) == hash
+        next unless oid
+
+        bytes = mirror_blob(oid)
+        return bytes if Digest::SHA256.hexdigest(bytes) == hash
       end
+      nil
     end
 
     def verify_mirror_source!(entry)

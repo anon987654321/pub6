@@ -225,6 +225,57 @@ class DnssecContractTest < Minitest::Test
     end
   end
 
+  def test_full_release_stops_at_first_use_before_external_checks_or_mutation
+    out = StringIO.new
+    release = Deploy::FleetRelease.new(root: ROOT, target: "all", state_dir: "/tmp", io: out)
+    paths = release.send(:admitted_dns_paths)
+    entries = paths.to_h { |path| [path, { source: "OPENBSD/mirror#{path}", hash: "a" * 64 }] }
+    %w[/var/nsd/etc/nsd.conf /etc/acme-client.conf /etc/relayd.conf].each do |path|
+      entries[path] = { source: "OPENBSD/mirror#{path}", hash: "a" * 64 }
+    end
+    actual = entries.transform_values { |entry| entry[:hash] }.merge(paths.to_h { |path| ["#{path}.signed", "b" * 64] })
+    actual["/var/nsd/zones/master/amber.nu.zone.signed"] = "missing"
+    actual["/var/nsd/etc/nsd.conf"] = "b" * 64
+    release.define_singleton_method(:mirror_entries) { |_| entries }
+    release.define_singleton_method(:mirror_hashes) { |_| actual }
+    release.define_singleton_method(:root_script) { |_| flunk("readiness must not mutate the host") }
+    assert_raises(Deploy::RailsRelease::Failure) { release.send(:fleet_readiness!, nil) }
+    assert_includes out.string, "/redeploy dns-prepare"
+    assert_includes out.string, "/redeploy dns-topology"
+  end
+
+  def test_full_release_sequences_existing_dns_updates_and_restores_scope
+    release = Deploy::FleetRelease.new(root: ROOT, target: "all", state_dir: "/tmp", io: StringIO.new)
+    calls = []
+    release.define_singleton_method(:assert_revision!) {}
+    release.define_singleton_method(:release_mirror!) { |dns_path:| calls << [@name, dns_path] }
+    paths = %w[/var/nsd/zones/master/brgen.no.zone /var/nsd/zones/master/oshlo.no.zone]
+    release.send(:release_dns_updates!, paths)
+    assert_equal paths.map { |path| ["dns", path] }, calls
+    assert_equal "all", release.instance_variable_get(:@name)
+    release.define_singleton_method(:release_mirror!) { |**| raise Deploy::RailsRelease::Failure, "fixture" }
+    assert_raises(Deploy::RailsRelease::Failure) { release.send(:release_dns_updates!, paths) }
+    assert_equal "all", release.instance_variable_get(:@name)
+  end
+
+  def test_ingress_preflight_probes_only_changed_routes_once_per_owner_and_backend
+    release = Deploy::FleetRelease.new(root: ROOT, target: "all", state_dir: "/tmp", io: StringIO.new)
+    previous = %(pass request header "Host" value "brgen.no" forward to <brgen>\n)
+    current = previous + <<~CONF
+      pass request header "Host" value "amber.nu" forward to <amber>
+      pass request header "Host" value "www.amber.nu" forward to <amber>
+      pass request header "Host" value "radio.lsangeles.com" forward to <brgen>
+      pass request header "Host" value "lsangeles.com" forward to <brgen>
+      pass request header "Host" value "ai.brgen.no" forward to <master>
+    CONF
+    assert_equal [["amber.nu", "amber"], ["lsangeles.com", "brgen"], ["ai.brgen.no", "master"]],
+                 release.send(:ingress_probe_routes, current, previous: previous)
+    assert_empty release.send(:ingress_probe_routes, current, previous: current)
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:ingress_probe_routes, current + %(pass request header "Host" value "foreign.example" forward to <brgen>\n), previous: previous)
+    end
+  end
+
   def test_redeployment_health_covers_city_apex_and_vertical
     release = Deploy::FleetRelease.new(root: ROOT, target: "openbsd", state_dir: "/tmp", io: StringIO.new)
     hosts = release.send(:web_hostnames)

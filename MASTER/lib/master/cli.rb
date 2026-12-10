@@ -20,7 +20,7 @@ module Master
         fix [TREE|PATH|all] [--free] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
-        redeploy [all|rails|openbsd|acme|dns|dns-prepare|dns-topology|certificates] [--migrate] follow the clean main release off-host
+        redeploy [all|rails|openbsd|acme|dns|dns-prepare|dns-topology|certificates|readiness] [--migrate] follow the clean main release off-host
         dnssec [--ds [DOMAIN]] verify DNSSEC or export registrar-ready public DS off-host
         deploy TARGET [--plan] inspect local release admission
         deploy APP --release [--migrate] release one app off-host under the host lock
@@ -34,6 +34,7 @@ module Master
         deploy dns-prepare --release stage first-use signed zones; no service activation
         deploy dns-topology --release explicitly activate the literal NSD topology
         deploy certificates --release admit missing certificates after DNSSEC and HTTP-01 proof
+        deploy readiness --release inspect live DNS, certificates and mirror without production writes
         deploy master --stage DIRECTORY stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
         lint scan explicitly named files, including external build outputs
@@ -213,7 +214,7 @@ module Master
       scope = "all" if scope == "--migrate"
       flags = args.first&.start_with?("--") ? args : args.drop(1)
       return Result.new(status: "REFUSED", reason: "invalid redeploy scope or flags", reply: "") unless
-        %w[all rails openbsd acme dns dns-prepare dns-topology certificates].include?(scope) && [[], ["--migrate"]].include?(flags) && (!%w[acme dns dns-prepare dns-topology certificates].include?(scope) || flags.empty?)
+        %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness].include?(scope) && [[], ["--migrate"]].include?(flags) && (!%w[acme dns dns-prepare dns-topology certificates readiness].include?(scope) || flags.empty?)
 
       deploy([scope, "--follow", *flags])
     end
@@ -234,7 +235,7 @@ module Master
         return Result.new(status: "PASS", reason: "unattended release completed at #{sha}", reply: "")
       end
       if [["--release"], %w[--release --migrate]].include?(args.drop(1))
-        if %w[all rails openbsd acme dns dns-prepare dns-topology certificates].include?(args.first)
+        if %w[all rails openbsd acme dns dns-prepare dns-topology certificates readiness].include?(args.first)
           sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
                                          ledger: @ledger, migrate: args.include?("--migrate")).run
           reason = case args.first
@@ -244,6 +245,7 @@ module Master
                    when "dns-prepare" then "DNS first-use preparation at #{sha}; no activation"
                    when "dns-topology" then "NSD primary topology verified at #{sha}; secondary and DS separate"
                    when "certificates" then "certificate material verified at #{sha}; relayd activation separate"
+                   when "readiness" then "read-only fleet admission verified at #{sha}; no release performed"
                    else "#{args.first} fleet released at #{sha}; health verified per app"
                    end
           return Result.new(status: "PASS", reason:, reply: "")
