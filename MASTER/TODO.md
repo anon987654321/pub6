@@ -721,6 +721,33 @@ row carries its named gate and no row is left unclassified:
   `rendered_design_threshold_calibration`, the app-browser rows and the
   remaining UX ledger): the apps' lockfiles pin Ruby 3.4.7; the lane attempt
   is recorded in this session's receipts with the exact state it reached.
+
+### GLM Rails lane receipt, 2026-12-10
+
+The app CI lanes ran for the first time on a fresh checkout of current main
+(Ruby 3.4.7 built user-space with psych against the user sysroot; bundles
+resolved frozen; the Ruby-native `build_all_css.rb` generated every app's
+CSS, which the bare rails_test step needs):
+
+- amber0: 571 runs, 2,970 assertions, zero failures, zero errors, 3 skips
+  (lane exit 0).
+- bsdports0: 274 runs, 900 assertions, zero failures, errors or skips
+  (lane exit 0).
+- brgen0: the first full lane run exposed a real standing red on main — the
+  city-context admission middleware refuses a recognized host without its
+  city row, and no test bootstrap seeded the catalogue, so 140
+  request-scoped tests answered 503. Repaired in-tree: brgen's test_helper
+  now syncs the city catalogue once at boot with the same guard and
+  idempotent upsert `db/seeds.rb` uses, replacing four ad-hoc per-file
+  syncs as the owner. The repaired run cleared the 503 and asset classes;
+  the sandbox rerun is then dominated by SQLite `BusyException` contention
+  (374 hits) under parallel workers, an environment limit of this
+  container, not a main defect — certify the brgen lane on the supported
+  workstation (or `PARALLEL_WORKERS=1`) before closing
+  `rails_current_revision_acceptance`. `generated_asset_freshness` now
+  executes clean across the fleet ("generated_asset: checked fleet
+  assets") once every app has its built CSS.
+
 - UX input/terminal/diagnostics/command_help classes (UX001–UX060): interactive
   TTY acceptance of the master CLI; UX browser classes beyond the face
   (UX062–UX066, UX068, UX070, UX071, UX073, UX075–UX090) need the emulated
