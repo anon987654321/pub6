@@ -270,6 +270,8 @@ module Master
       inventory = deleted.empty? ? changed : files(root, trees)
       missing = []
       skipped = []
+      identities = {}
+      dependencies = {}
       checked = 0
       inventory.each do |path|
         next unless path.end_with?(".rb") || %w[Gemfile Rakefile].include?(File.basename(path))
@@ -281,6 +283,7 @@ module Master
           next
         end
         source = File.binread(full).force_encoding(Encoding::UTF_8)
+        identities[path] = Digest::SHA256.hexdigest(source)
         unless source.valid_encoding?
           skipped << path
           next
@@ -303,7 +306,11 @@ module Master
 
           candidates = [relative, "#{relative}.rb"]
           next unless changed.include?(path) || (candidates & deleted).any?
-          next if candidates.any? { |candidate| File.file?(File.join(root, candidate)) }
+          candidates.each do |candidate|
+            target = File.join(root, candidate)
+            dependencies[candidate] = File.file?(target) && File.realpath(target) == target
+          end
+          next if candidates.any? { |candidate| dependencies.fetch(candidate) }
 
           missing << [path, relative]
         end
@@ -313,7 +320,19 @@ module Master
       final_head, status = Open3.capture2("git", "-C", root, "rev-parse", "HEAD")
       raise IOError, "integration HEAD changed" unless status.success? && final_head == head
 
+      stable = identities.all? do |path, digest|
+        full = File.join(root, path)
+        File.file?(full) && File.realpath(full) == full && Digest::SHA256.file(full).hexdigest == digest
+      end
+      stable &&= dependencies.all? do |path, present|
+        full = File.join(root, path)
+        (File.file?(full) && File.realpath(full) == full) == present
+      end
+      stable &&= deleted.none? { |path| File.file?(File.join(root, path)) }
+      raise IOError, "integration inputs changed during observation" unless stable
+
       { head: head.strip, checked: checked, missing: missing.uniq.sort, skipped: skipped.uniq.sort,
+        observed_sources: identities.sort.to_h, dependency_presence: dependencies.sort.to_h,
         scope: "changed literal top-level cross-tree Ruby loads and references to removed paths" }
     end
 
