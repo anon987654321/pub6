@@ -240,6 +240,13 @@ module Master
       plan_release_result(args)
     rescue ArgumentError, KeyError, SystemCallError, Psych::Exception => e
       Result.new(status: "REFUSED", reason: e.message, reply: "")
+    rescue Deploy::RailsRelease::RevisionAdvanced => e
+      token = @env["MASTER_DEPLOY_RETRY_TOKEN"]
+      if args.include?("--release") && token&.match?(/\A[0-9a-f]{48}\z/) && @env["MASTER_DEPLOY_REVISION"]&.match?(/\A(?:[0-9a-f]{40}|[0-9a-f]{64})\z/)
+        @io.puts "redeploy-retry0: #{token}"
+        @io.flush
+      end
+      Result.new(status: "INCONCLUSIVE", reason: e.message, reply: "")
     rescue Deploy::RailsRelease::Failure => e
       Result.new(status: "FAIL", reason: e.message, reply: "")
     end
