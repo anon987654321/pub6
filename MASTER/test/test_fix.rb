@@ -1212,7 +1212,11 @@ class TestFix < Minitest::Test
         Master::Result.new(status: "INCONCLUSIVE", reason: "fixture paused", reply: "")
       end
       head = Master::RepairJournal.current(base: state).fetch("head")
-      { head[0, 7] => "/resume continues it", "0000000" => "HEAD has moved, so /fix and /resume refuse" }.each do |revision, advice|
+      # A moved HEAD no longer refuses outright: /fix restarts fresh once the
+      # checkout is a clean descendant and the old journal is preserved, while
+      # /resume still refuses. The boot line must say exactly that.
+      { head[0, 7] => "/resume continues it",
+        "0000000" => "/fix starts fresh on a clean descendant; /resume refuses" }.each do |revision, advice|
         out = StringIO.new
         booted = Master::CLI.new(io: out, root: @dir, provider: nil, env: {}, voice: nil, state_dir: state)
         booted.instance_variable_set(:@revision, revision)
