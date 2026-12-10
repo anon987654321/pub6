@@ -1864,12 +1864,40 @@ module Deploy
       raise Failure, "DNS topology change requires a manual invocation" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
 
       @topology_snapshot = topology_snapshot
-      @topology_snapshot.each do |domain, (_, keys)|
-        StaticDns.parent_ds_compatible!(domain, keys, confirm_unsigned:)
+      failures = []
+      @topology_snapshot.each do |domain, (serial, keys)|
+        preserve = ->(name) { existing_authorities_match?(name, serial, keys) }
+        begin
+          StaticDns.parent_ds_compatible!(domain, keys, confirm_unsigned:, preserve_existing: preserve)
+        rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+          failures << error.message
+        end
       end
+      raise Failure, "DNS topology baseline unavailable:\n#{failures.map { |failure| "dns0: #{failure}" }.join("\n")}" unless failures.empty?
+
       log "dns0: explicit topology activation; names absent from main will retire"
     rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
       raise Failure, "DNS topology baseline unavailable: #{error.message}"
+    end
+
+    # Only retain an already served, unchanged zone when the registry has
+    # no DS. Both authorities must match the local signed source. Public
+    # DNSSEC admission is still mandatory after topology activation.
+    def existing_authorities_match?(domain, serial, keys)
+      server = StaticDns.nameserver(root: @root)
+      matches = [server, "ns.hyp.net"].all? do |authority|
+        soa = StaticDns.query_authority(authority, domain, "SOA")
+        observed_keys = StaticDns.query_authority(authority, domain, "DNSKEY")
+        ns = StaticDns.query_authority(authority, domain, "NS").map { |name| name.downcase.delete_suffix(".") }.sort
+        soa.one? && soa.first.split[2] == serial.to_s &&
+          StaticDns.canonical_keys(observed_keys) == StaticDns.canonical_keys(keys) &&
+          ns == %w[ns.brgen.no ns.hyp.net]
+      end
+      log "dns0: #{domain}: preserving existing signed zone; both authorities match; parent DS publication still required" if matches
+      matches
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+      log "dns0: #{domain}: existing-zone continuity unproved: #{error.message}"
+      false
     end
 
     def topology_snapshot
