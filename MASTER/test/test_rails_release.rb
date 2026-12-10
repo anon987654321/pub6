@@ -534,6 +534,25 @@ class TestRailsRelease < Minitest::Test
     assert_equal 2, calls
   end
 
+  def test_topology_snapshot_expires_when_scoped_transaction_returns
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    snapshot = { "brgen.no" => [42, ["key"]] }
+    subject.send(:with_release_scope, "dns-topology") do
+      subject.instance_variable_set(:@topology_snapshot, snapshot)
+      assert_equal snapshot, subject.instance_variable_get(:@topology_snapshot)
+    end
+    assert_nil subject.instance_variable_get(:@topology_snapshot)
+    assert_equal "all", subject.instance_variable_get(:@name)
+    assert_raises(Deploy::RailsRelease::Failure) do
+      subject.send(:with_release_scope, "dns-topology") do
+        subject.instance_variable_set(:@topology_snapshot, snapshot)
+        raise Deploy::RailsRelease::Failure, "transaction unconfirmed"
+      end
+    end
+    assert_nil subject.instance_variable_get(:@topology_snapshot)
+    assert_equal "all", subject.instance_variable_get(:@name)
+  end
+
   def test_completed_handoff_does_not_keep_revision_restart_blocked
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     subject.instance_variable_set(:@sha, "a" * 40)
