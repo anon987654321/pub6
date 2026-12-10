@@ -258,7 +258,7 @@ module Master
       head, status = Open3.capture2("git", "-C", root, "rev-parse", "HEAD")
       raise IOError, "integration HEAD unavailable" unless status.success?
 
-      changed, status = Open3.capture2("git", "-C", root, "diff", "--name-only", "-z", "HEAD", "--", *trees)
+      changed, status = Open3.capture2("git", "--literal-pathspecs", "-C", root, "diff", "--no-renames", "--name-only", "-z", "HEAD", "--", *trees)
       raise IOError, "integration diff unavailable" unless status.success?
 
       changed = changed.split("\0")
