@@ -153,6 +153,25 @@ class DnssecContractTest < Minitest::Test
     end
   end
 
+  def test_every_admitted_suffix_has_registry_checks_for_existing_unsigned_zones
+    unsigned = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    domains = StaticDns.zone_declarations(root: ROOT).map(&:first)
+    assert_equal %w[com de net no nu org uk us], StaticDns::REGISTRY_AUTHORITIES.keys.sort
+    domains.each do |domain|
+      calls = []
+      authority = lambda do |server, name, type|
+        calls << [server, name, type]
+        { code: "NOERROR", aa: true, answers: [] }
+      end
+      assert StaticDns.parent_ds_compatible!(domain, [], recursive: unsigned, authority: authority, preserve_existing: ->(name) { name == domain })
+      expected = StaticDns::REGISTRY_AUTHORITIES.fetch(domain.split(".").last)
+      assert_equal expected.map { |server| [server, domain, "DS"] }, calls
+      assert_raises(IOError) do
+        StaticDns.parent_ds_compatible!(domain, [], recursive: unsigned, authority: authority, preserve_existing: ->(*) { false })
+      end
+    end
+  end
+
   def test_unsigned_org_preserves_existing_zone_only_with_registry_and_continuity
     unsigned = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
     calls = []
