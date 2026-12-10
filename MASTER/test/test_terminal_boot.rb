@@ -206,6 +206,11 @@ class TestTerminalBoot < Minitest::Test
       cli.send(:converse, "go on")
     end
     assert_equal [["Work in the selected directory. inspect fixture.rb", directory], ["go on", directory]], seen
+    assert_includes cli.send(:shell_prompt), directory
+    assert_equal 3, cli.send(:converse, "/work #{File.join(@tmp, "missing")} inspect fixture.rb")
+    assert_equal 3, cli.send(:converse, "go on")
+    assert_equal 2, seen.size
+    assert_includes cli.send(:shell_prompt), "workspace-unavailable"
     cli.send(:run_command, "/new")
     assert_nil cli.instance_variable_get(:@workspace_agent)
   end

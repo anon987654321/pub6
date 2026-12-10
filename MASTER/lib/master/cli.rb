@@ -533,6 +533,7 @@ module Master
       end
 
       return workspace_turn(*workspace) if workspace
+      return refused("tool", "workspace unavailable; repeat /work DIRECTORY TASK or /new") if @workspace_blocked
       return continue_workspace(line) if @workspace_agent
 
       if @provider.is_a?(Provider) && !@provider.repository_access?(@env)
@@ -542,9 +543,6 @@ module Master
       @private_session = true
       @conversation ||= new_agent
       outcome = @conversation.run(line, scope: @root)
-      if outcome.reply.to_s.empty? && outcome.status == "INCONCLUSIVE" && @provider_from_env && public_compute.greeting?(line)
-        return public_reply(line)
-      end
       @io.puts(outcome.reply)
       @voice&.speak(outcome.reply)
       finish(outcome)
@@ -552,6 +550,7 @@ module Master
       # A project agent can already have performed writes. Do not reuse an
       # incomplete tool exchange or imply that repository changes were undone.
       @conversation = nil
+      @workspace_blocked = true if @workspace_agent
       @workspace_agent = @workspace_root = nil
       Log.out("model", "conversation reset after interrupt; earlier writes and receipts retained", io: @io)
       raise
@@ -576,7 +575,7 @@ module Master
     def reset_conversation
       @voice&.stop
       @conversation = @workspace_agent = @workspace_root = nil
-      @private_session = false
+      @private_session = @workspace_blocked = false
       Log.out("master", "new conversation", io: @io)
     end
 
@@ -595,6 +594,9 @@ module Master
     end
 
     def workspace_turn(directory, task)
+      # A refused switch must not leave a different workspace active.
+      @workspace_agent = @workspace_root = nil
+      @workspace_blocked = true
       unless @provider.respond_to?(:local_repair?) && @provider.local_repair?(@env)
         return refused("tool", "external directory work requires local inference; no public or attended relay access")
       end
@@ -614,6 +616,7 @@ module Master
       tools = Tools.new(root: root, ledger:, confirm: method(:confirm), env: @env)
       @workspace_agent = Agent.new(provider: @provider, tools:, ledger:)
       @workspace_root = root
+      @workspace_blocked = false
       @conversation = nil
       continue_workspace("Work in the selected directory. #{task}")
     rescue SystemCallError => error
@@ -744,7 +747,13 @@ module Master
     def shell_prompt
       parts = []
       parts << "#{plain_terminal(@env['USER'] || Process.uid)}@#{plain_terminal(Socket.gethostname)}!" if production?
-      parts.concat(context_prompt) unless compact_terminal?
+      if @workspace_root
+        parts << plain_terminal(home_relative(@workspace_root))
+      elsif @workspace_blocked
+        parts << "workspace-unavailable"
+      elsif !compact_terminal?
+        parts.concat(context_prompt)
+      end
       parts << paint(lane, lane == "public" ? 33 : nil)
       parts << paint(@last_failure, 31) if @last_failure
       parts << format("took %.1fs", @last_took) if @last_took && @last_took >= 2
