@@ -8,7 +8,7 @@
     <p class="page_intro"><%= t("changelog.intro") %></p>
   </header>
 
-  <p class="page-back"><%= link_to t("changelog.back"), main_app.root_path %></p>
+  <%= tag.p link_to(t("changelog.back"), main_app.root_path) %>
 
   <% entries.each do |entry| %>
     <article class="changelog_entry">
