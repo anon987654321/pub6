@@ -49,17 +49,7 @@ class ModerationWorkflow
         attrs[:decided_at] = Time.current
       end
       report.update!(**attrs)
-      case status
-      when "open", "reviewing"
-        flag_for(report, status: status)
-      when "resolved"
-        close_flags(report, status: "resolved")
-        remove_content(report)
-        penalize_owner(report)
-      when "dismissed"
-        close_flags(report, status: "dismissed")
-        release_hold(report)
-      end
+      apply_consequences(report, status)
       if previous_status != status
         Shared::Audit.record!(action: "moderation.report.#{status}", actor: actor, target: subject_for(report),
                               metadata: { report_id: report.id, reason: report.reason,
@@ -70,6 +60,21 @@ class ModerationWorkflow
   end
 
   private
+
+  # What each status does to the reported content and its owner.
+  def apply_consequences(report, status)
+    case status
+    when "open", "reviewing"
+      flag_for(report, status: status)
+    when "resolved"
+      close_flags(report, status: "resolved")
+      remove_content(report)
+      penalize_owner(report)
+    when "dismissed"
+      close_flags(report, status: "dismissed")
+      release_hold(report)
+    end
+  end
 
   # report.reportable is a lazy polymorphic read, and ApplicationRecord is
   # strict_loading by default. report! creates the report with its subject in

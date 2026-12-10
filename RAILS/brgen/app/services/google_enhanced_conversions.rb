@@ -189,33 +189,7 @@ module GoogleEnhancedConversions
     end
 
     def ingest!(events:, validate_only: false)
-      destination = {
-        "operatingAccount" => {
-          "accountType" => "GOOGLE_ADS",
-          "accountId" => customer_id,
-        },
-        "productDestinationId" => conversion_action_id,
-      }
-      if login_customer_id
-        destination["loginAccount"] = {
-          "accountType" => "GOOGLE_ADS",
-          "accountId" => login_customer_id,
-        }
-      end
-
-      body = {
-        "destinations" => [ destination ],
-        "encoding" => "HEX",
-        "events" => events,
-        "validateOnly" => validate_only,
-      }
-
-      # Some Data Manager setups use GOOGLE_ADS_ACCOUNT as accountType string;
-      # if ingest rejects GOOGLE_ADS, try GOOGLE_ADS_ACCOUNT via ENV override.
-      if ENV["GOOGLE_ADS_ACCOUNT_TYPE"].present?
-        body["destinations"][0]["operatingAccount"]["accountType"] = ENV["GOOGLE_ADS_ACCOUNT_TYPE"]
-      end
-
+      body = { "destinations" => [ destination ], "encoding" => "HEX", "events" => events, "validateOnly" => validate_only }
       uri = URI(INGEST_URL)
       req = Net::HTTP::Post.new(uri)
       req["Authorization"] = "Bearer #{access_token}"
@@ -226,13 +200,31 @@ module GoogleEnhancedConversions
       res = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 10, read_timeout: 30) do |http|
         http.request(req)
       end
-
-      parsed = res.body.to_s.empty? ? {} : JSON.parse(res.body)
+      parsed = parse_reply(res.body)
       unless res.is_a?(Net::HTTPSuccess)
         msg = parsed.dig("error", "message") || parsed["message"] || res.code
         raise ApiError, "Data Manager ingest: #{msg}"
       end
       parsed
+    end
+
+    # Some Data Manager setups name the operating account GOOGLE_ADS_ACCOUNT;
+    # GOOGLE_ADS_ACCOUNT_TYPE overrides it there. The login account keeps GOOGLE_ADS.
+    def destination
+      account_type = ENV["GOOGLE_ADS_ACCOUNT_TYPE"].presence || "GOOGLE_ADS"
+      found = { "operatingAccount" => { "accountType" => account_type, "accountId" => customer_id },
+                "productDestinationId" => conversion_action_id }
+      found["loginAccount"] = { "accountType" => "GOOGLE_ADS", "accountId" => login_customer_id } if login_customer_id
+      found
+    end
+
+    # An error page from a proxy or Google's front end is HTML, not JSON; the
+    # HTTP status then names the failure instead of a JSON parse error.
+    def parse_reply(text)
+      parsed = text.to_s.empty? ? {} : JSON.parse(text)
+      parsed.is_a?(Hash) ? parsed : {}
+    rescue JSON::ParserError
+      {}
     end
   end
 end

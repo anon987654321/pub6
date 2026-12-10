@@ -44,4 +44,18 @@ class GoogleEnhancedConversionsTest < ActiveSupport::TestCase
     event = event_for(nil)
     assert_equal "abc123", event.dig("adIdentifiers", "gclid")
   end
+  # A proxy or Google front-end error arrives as HTML. JSON.parse raised on it,
+  # so the job saw a parse error and lost the HTTP status that named the fault.
+  test "an HTML error page becomes an ApiError naming the status" do
+    reply = Net::HTTPBadGateway.new("1.1", "502", "Bad Gateway")
+    reply.instance_variable_set(:@read, true)
+    reply.instance_variable_set(:@body, "<html><body>502</body></html>")
+    # By hand: minitest 6 moved stub into the minitest-mock gem.
+    start = Net::HTTP.method(:start)
+    Net::HTTP.define_singleton_method(:start) { |*, **| reply }
+    error = assert_raises(GoogleEnhancedConversions::ApiError) { GoogleEnhancedConversions.send(:ingest!, events: []) }
+    assert_equal "Data Manager ingest: 502", error.message
+  ensure
+    Net::HTTP.define_singleton_method(:start, start)
+  end
 end
