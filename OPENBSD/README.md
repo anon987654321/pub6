@@ -71,6 +71,15 @@ authoritative servers before publishing the DS at Domeneshop. Run
 `ruby MASTER/bin/master dnssec` off-host to verify both validating resolvers,
 matching authoritative SOA serials and DNSKEY sets, and matching parent DS.
 The read-only audit uses the native `dig` client on the development machine.
+Norid [Appendix F](https://www.norid.no/en/om-domenenavn/regelverk-for-no/vedlegg-f/)
+requires matching, reachable authoritative nameservers and consistent SOA
+serials for .no. DNSSEC is voluntary under registry policy; pub6 separately
+requires authenticated DNSSEC before public fleet admission. The operator
+reports registry delegation, replica agreement, DNSSEC and ingress separately.
+Direct registry NS checks are partial verification, not proof of full Norid
+compliance. Use [Norid DNSCheck](https://dnscheck.norid.no/) for external
+validation. Domeneshop's secondary must pull from ns.brgen.no; missing
+transfers remain a provider dependency if verified NSD notifications fail.
 Issue the ACME certificate before relayd activation; confirm each city host
 and its tenant. `/redeploy` uses the pinned release and rollback path.
 `/redeploy acme` stages the literal certificate configuration independently,
