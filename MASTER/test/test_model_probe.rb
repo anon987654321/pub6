@@ -57,6 +57,34 @@ class TestModelProbe < Minitest::Test
       reviewers: reviewers, vision: reviewers.first).run
   end
 
+  def test_automatic_vision_skips_failed_and_nonlocal_models
+    wrong = Fixture.new("fixture:wrong", correct: false)
+    remote = Fixture.new("fixture:remote", local: false)
+    good = Fixture.new("fixture:good")
+    unused = Fixture.new("fixture:unused")
+    models = { "ollama:a-vision:latest" => wrong, "ollama:b-vision:latest" => remote,
+               "ollama:c-vision:latest" => good, "ollama:z:latest" => unused }
+    ledger = Master::Ledger.new
+    Master::Provider.stub(:installed_local_models, %w[z:latest c-vision:latest a-vision:latest b-vision:latest]) do
+      Master::Provider.stub(:from_env, ->(env, local_only:) { assert local_only; models.fetch(env.fetch("MASTER_MODEL")) }) do
+        assert_same good, Master::ModelProbe.new(env: {}, io: @io).select_vision(ledger)
+      end
+    end
+    assert_equal [false, true], ledger.receipts.map(&:ok)
+    assert_equal %w[ollama:a-vision:latest ollama:c-vision:latest], ledger.receipts.map(&:target)
+    assert_equal 2, good.requests.size
+    assert_empty remote.requests
+    assert_empty unused.requests
+  end
+
+  def test_automatic_vision_never_discovers_on_production_or_when_disabled
+    Master::Provider.stub(:installed_local_models, -> { flunk "unexpected discovery" }) do
+      [{"MASTER_PRODUCTION" => "1"}, {"MASTER_DISCOVER_LOCAL_MODELS" => "0"}].each do |env|
+        assert_nil Master::ModelProbe.new(env: env, io: @io).select_vision(Master::Ledger.new)
+      end
+    end
+  end
+
   def test_tool_and_four_image_probes_report_observed_capability_only
     result = probe
     assert_equal "PASS", result.status
