@@ -533,6 +533,23 @@ class TestRailsRelease < Minitest::Test
     assert_equal [["bsdports.net", ["public key"], review], ["bsdports.net", ["public key"], nil]], seen
   end
 
+  def test_dns_directory_preflight_reports_unsafe_metadata_without_mutation
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
+    scripts = []
+    subject.define_singleton_method(:root_script) do |script|
+      scripts << script
+      raise Deploy::RailsRelease::Failure, "dns0: unsafe directory: /var/nsd/zones/master uid=99 gid=99 mode=775"
+    end
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:verify_dns_directory!) }
+    assert_includes error.message, "/var/nsd/zones/master uid=99 gid=99 mode=775"
+    assert_equal 1, scripts.size
+    assert_includes scripts.first, 'stat -f %u "$dir"'
+    assert_includes scripts.first, 'stat -f %g "$dir"'
+    assert_includes scripts.first, 'stat -f %Lp "$dir"'
+    refute_match(/\\b(?:chmod|chown|rm|mv)\\b/, scripts.first)
+  end
+
   def test_manual_redeploy_stops_before_certificates_when_registrar_is_pending
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
     subject.define_singleton_method(:admitted_dns_paths) { [] }
