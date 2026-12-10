@@ -1,0 +1,73 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "uri"
+require_relative "daemon"
+
+def usage
+  puts <<~TEXT
+    usage: ruby MASTER/tools/relay/serve.rb [--once] [--max-turns N]
+
+    Required:
+      MASTER_RELAY_DIR             fresh private directory MASTER is waiting in
+      MASTER_RELAY_BACKEND_URL     OpenAI-compatible base URL, e.g. https://host/v1
+      MASTER_RELAY_BACKEND_KEY     bearer key for the backend
+
+    Optional:
+      MASTER_RELAY_BACKEND_MODEL   override the model name in each request
+      MASTER_RELAY_BACKEND_TIMEOUT seconds per backend call (default 600)
+      MASTER_RELAY_BACKEND_ATTEMPTS retries for 429 and 5xx (default 5)
+      MASTER_RELAY_RETRY_BASE      first backoff in seconds (default 2)
+      MASTER_RELAY_POLL            idle poll interval in seconds (default 0.5)
+      MASTER_RELAY_MAX_TURNS       stop after N answered requests (default 0)
+  TEXT
+end
+
+max_turns = Integer(ENV.fetch("MASTER_RELAY_MAX_TURNS", "0"))
+args = ARGV.dup
+until args.empty?
+  arg = args.shift
+  case arg
+  when "--once"
+    max_turns = 1
+  when "--max-turns"
+    max_turns = Integer(args.shift.to_s)
+  when "--help", "-h"
+    usage
+    exit 0
+  else
+    warn "relay0: FAIL unknown argument #{arg}"
+    usage
+    exit 2
+  end
+end
+
+dir = ENV["MASTER_RELAY_DIR"].to_s
+url = ENV["MASTER_RELAY_BACKEND_URL"].to_s
+key = ENV["MASTER_RELAY_BACKEND_KEY"].to_s
+if dir.empty? || url.empty? || key.empty?
+  warn "relay0: FAIL MASTER_RELAY_DIR, MASTER_RELAY_BACKEND_URL and MASTER_RELAY_BACKEND_KEY are required"
+  usage
+  exit 2
+end
+
+begin
+  daemon = Master::RelayDaemon.new(
+    dir: dir,
+    backend_url: url,
+    backend_key: key,
+    model: ENV["MASTER_RELAY_BACKEND_MODEL"],
+    timeout: ENV.fetch("MASTER_RELAY_BACKEND_TIMEOUT", "600"),
+    attempts: ENV.fetch("MASTER_RELAY_BACKEND_ATTEMPTS", "5"),
+    retry_base: ENV.fetch("MASTER_RELAY_RETRY_BASE", "2"),
+    poll: ENV.fetch("MASTER_RELAY_POLL", "0.5"),
+    max_turns: max_turns
+  )
+  host = URI.parse(url).host
+  puts "relay0: serving; backend #{host}; turns0: 0"
+  turns = daemon.run
+  puts "relay0: stopped; turns0: #{turns}"
+rescue Master::RelayDaemon::Error => e
+  warn "relay0: FAIL #{e.message}"
+  exit 1
+end

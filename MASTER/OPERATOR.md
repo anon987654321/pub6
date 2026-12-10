@@ -90,6 +90,24 @@ silently replace the host with local inference. Local preparation must not
 override an explicit lead. The host must actually have terminal access and
 serve the relay; MASTER cannot infer a browser account or use its subscription
 from a subprocess. Without an available bridge, report INCONCLUSIVE.
+
+An operator who already has an OpenAI-compatible backend can use the reference
+bridge instead of answering each request by hand:
+
+    MASTER_RELAY_DIR=/fresh/private/dir \
+    MASTER_RELAY_BACKEND_URL=https://backend.example/v1 \
+    MASTER_RELAY_BACKEND_KEY=... \
+    ruby MASTER/tools/relay/serve.rb
+
+The bridge forwards each complete request body to
+`MASTER_RELAY_BACKEND_URL/chat/completions`, forces a non-streaming reply,
+writes `reply-NNNN.json` atomically, and never logs repository content or the
+key. It refuses plain HTTP off loopback, retries 429 and 5xx with bounded
+backoff, and writes an OpenAI error body after the retry budget so MASTER can
+pause with its checkpoint. Set `MASTER_RELAY_BACKEND_MODEL` only when the
+backend requires a different model name. This bridge is optional; the attended
+host agent path above needs no additional key.
+
 Never repair or provision on vm23 or with MASTER_PRODUCTION=1.
 
 From the repository root:
