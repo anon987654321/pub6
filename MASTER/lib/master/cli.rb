@@ -17,8 +17,8 @@ module Master
         /ask TEXT public conversation through discovered external compute; no project context
         /work ABSOLUTE_DIRECTORY TASK private local work (also "go to DIRECTORY and TASK")
         /auth [claude|chatgpt|grok|glm] subscription status or provider-owned login
-        fix [TREE|PATH|all] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
-        resume resume the unfinished repair on this checkout and revision
+        fix [TREE|PATH|all] [--free] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
+        resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
         deploy TARGET [--plan] inspect local release admission
         deploy APP --release [--migrate] release one app off-host under the host lock
@@ -54,6 +54,7 @@ module Master
         mobile [--install-widget | --remove-widget] inspect or configure the Android foreground shortcut
         web start the authenticated local browser face
       MASTER_MODEL=provider:model chooses the model (#{Provider::PRESETS.keys.join(', ')})
+      MASTER_FIX_FREE_ONLY=1 makes fix and resume provision local models only
       Bare interactive startup uses free routes (oxllm, freellmpool, OpenRouter free); MASTER_AUTO_INSTALL_MODELS=1 allows local models
       A missing freellmpool starts through uvx; MASTER_START_GATEWAYS=0 disables this
       MASTER_YES=1 approves non-destructive commands without asking
@@ -76,7 +77,8 @@ module Master
         return Web.start
       end
 
-      if OFFLINE_COMMANDS.include?(argv.first)
+      if OFFLINE_COMMANDS.include?(argv.first) || (%w[fix resume].include?(argv.first) &&
+          (argv.include?("--free") || ENV["MASTER_FIX_FREE_ONLY"] == "1"))
         return new(provider: nil, voice: nil).dispatch(argv)
       end
 

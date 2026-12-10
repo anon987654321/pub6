@@ -62,6 +62,18 @@ all image operations, model behavior or production compatibility.
 
 ## Local models and repair
 
+Use `bin/master fix all --free` (or `/fix all --free` in the terminal) to
+prepare and use local Ollama models off-host without a paid inference fallback.
+Use `bin/master resume --free` for an interrupted free repair. Set
+`MASTER_FIX_FREE_ONLY=1` to make this the default for fix and resume.
+External lead, vision and council selections are ignored for this invocation;
+local model preferences are retained. No relay, public gateway or subscription
+is admitted for repository inference. An unavailable model or reviewer does
+not waive any acceptance gate. Hardware, disk, installation and synthetic
+capability checks still apply. An existing daemon is operator-controlled;
+its metadata is not independent proof of local execution. Local compute and
+model downloads still consume machine resources.
+
 Without a model, MASTER checks offline. It discovers a sole installed Ollama
 model or selects the first installed name in MASTER_LOCAL_MODELS
 (comma-separated, exact tags; untagged names mean latest). MASTER_MODEL

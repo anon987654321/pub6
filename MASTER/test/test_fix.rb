@@ -1178,6 +1178,46 @@ class TestFix < Minitest::Test
     end
   end
 
+  def test_free_repair_ignores_external_lead_and_reviewers_without_mutating_environment
+    env = { "MASTER_MODEL" => "relay:glm", "MASTER_RELAY_ALLOW_EXTERNAL" => "1",
+            "MASTER_ALLOW_EXTERNAL_REVIEW" => "1", "MASTER_CREDIT_COMPUTE" => "1",
+            "MASTER_VISION_MODEL" => "openrouter:openrouter/free",
+            "MASTER_COUNCIL_MODELS" => "ollama:a,openai:b,ollama:c" }
+    configured = Master::Fix.free_repair_environment(env, StringIO.new)
+    %w[MASTER_MODEL MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].each { |key| refute configured.key?(key) }
+    %w[MASTER_ALLOW_EXTERNAL_REVIEW MASTER_RELAY_ALLOW_EXTERNAL MASTER_PUBLIC_COMPUTE MASTER_CREDIT_COMPUTE MASTER_SUBSCRIPTION_ROUTES].each do |key|
+      assert_equal "0", configured.fetch(key)
+    end
+    assert_equal "1", configured.fetch("MASTER_AUTO_INSTALL_MODELS")
+    assert_equal "relay:glm", env.fetch("MASTER_MODEL")
+    assert_equal "1", env.fetch("MASTER_RELAY_ALLOW_EXTERNAL")
+  end
+
+  def test_free_repair_uses_leased_local_provisioning_instead_of_session_provider
+    Dir.mktmpdir do |state|
+      env = { "MASTER_MODEL" => "relay:glm", "MASTER_RELAY_ALLOW_EXTERNAL" => "1" }
+      runtime = Object.new
+      runtime.define_singleton_method(:prepare) do |**options|
+        raise "missing automatic preparation" unless options[:auto]
+        Master::Result.new(status: "INCONCLUSIVE", reason: "local fixture unavailable", reply: "")
+      end
+      constructor = lambda do |env:, io:, lease:|
+        assert lease
+        refute env.key?("MASTER_MODEL")
+        assert_equal "0", env.fetch("MASTER_RELAY_ALLOW_EXTERNAL")
+        assert_equal "1", env.fetch("MASTER_AUTO_INSTALL_MODELS")
+        runtime
+      end
+      Master::LocalRuntime.stub(:new, constructor) do
+        outcome = Master::Fix.execute(["a.rb", "--free"], root: @dir, state_dir: state, env: env,
+                                      provider: ScriptedProvider.new, io: StringIO.new)
+        assert_equal "INCONCLUSIVE", outcome.status
+        assert_equal "local fixture unavailable", outcome.reason
+      end
+      assert_equal ["a.rb"], Master::RepairJournal.current(base: state).fetch("args")
+    end
+  end
+
   def test_model_preflight_holds_the_repair_lease_and_retains_a_failed_attempt
     Dir.mktmpdir do |state|
       env = { "MASTER_AUTO_INSTALL_MODELS" => "1" }

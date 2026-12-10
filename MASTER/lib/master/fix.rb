@@ -137,6 +137,13 @@ module Master
     def self.execute(paths, root:, state_dir:, env: ENV, provider: nil, explicit_lead: !env["MASTER_MODEL"].to_s.strip.empty?,
                      io: $stdout, confirm: ->(_) { false }, resume_only: false)
       return Verdict.result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?(env: env)
+      if paths.include?("--free") || env["MASTER_FIX_FREE_ONLY"] == "1"
+        paths = paths.reject { |path| path == "--free" }
+        env = free_repair_environment(env, io)
+        # Re-enter the existing leased provisioning path, never reuse a session relay.
+        provider = nil
+        explicit_lead = false
+      end
       return Verdict.result("REFUSED", "resume takes no paths") if resume_only && !paths.empty?
 
       groups = resume_only ? [[]] : mission_scopes(root, paths)
@@ -181,6 +188,27 @@ module Master
       Verdict.result("INCONCLUSIVE", "repair interrupted; checkpoint and preimages retained")
     rescue Provider::Error, RepairJournal::Error, ArgumentError, SystemCallError, IOError => error
       Verdict.result("INCONCLUSIVE", error.message)
+    end
+
+    # Free repair admits installed local Ollama weights only. A loopback proxy
+    # or a subscription does not establish zero-priced upstream inference.
+    def self.free_repair_environment(env, io)
+      configured = env.to_h.merge("MASTER_AUTO_INSTALL_MODELS" => "1",
+                                  "MASTER_ALLOW_EXTERNAL_REVIEW" => "0",
+                                  "MASTER_RELAY_ALLOW_EXTERNAL" => "0",
+                                  "MASTER_PUBLIC_COMPUTE" => "0",
+                                  "MASTER_CREDIT_COMPUTE" => "0",
+                                  "MASTER_SUBSCRIPTION_ROUTES" => "0")
+      %w[MASTER_MODEL MASTER_VISION_MODEL MASTER_COUNCIL_MODELS].each do |key|
+        value = configured[key].to_s.strip
+        next if value.empty?
+        next if value.split(",", -1).all? { |spec| spec.strip.start_with?("ollama:") && !Provider.cloud_model?(spec.strip.delete_prefix("ollama:")) }
+
+        configured.delete(key)
+        Log.out("model", "#{key}: external selection ignored for free repair", io: io)
+      end
+      Log.out("model", "free repair: local Ollama only; no paid or relay fallback", io: io)
+      configured
     end
 
     # Persist the combined verdict in the final mission, not only in the
