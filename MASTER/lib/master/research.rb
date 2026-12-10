@@ -4,6 +4,7 @@ require "date"
 require "json"
 require "digest"
 require "time"
+require "fileutils"
 require_relative "production_host"
 require_relative "../io/ssrf_guard"
 
@@ -29,14 +30,16 @@ module Master
       "L4" => %w[thrust_to_power energy_density flight_scaling_gap]
     }.transform_values(&:freeze).freeze
 
-    def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Io::SsrfGuard.method(:request))
+    def initialize(env: ENV, io: $stdout, ledger: Ledger.new, request: Io::SsrfGuard.method(:request), history_dir: nil, root: nil)
       @env, @io, @ledger, @request = env, io, ledger, request
+      @history_dir, @root = history_dir, root
     end
 
     def run(args)
       return outcome("REFUSED", "research is prohibited on production") if ProductionHost.detected?(env: @env)
 
       return claims(args.drop(1)) if args.first == "claims"
+      return history(args.drop(1)) if args.first == "history"
 
       source, *words = args
       query = words.join(" ").strip
@@ -52,6 +55,7 @@ module Master
       evidence = { source: uri.to_s, query: query, retrieved_at: Time.now.utc.iso8601, sha256: Digest::SHA256.hexdigest(response.body), entries: rows }
       @ledger.record(tool: "research", target: source, ok: !rows.empty?, output: JSON.generate(evidence))
       @io.puts(JSON.pretty_generate(evidence))
+      archive(evidence) if @history_dir
       outcome(rows.empty? ? "INCONCLUSIVE" : "PASS", "metadata discovery only; relevance, rights and claims unverified")
     rescue StandardError, LoadError => e
       @ledger.record(tool: "research", target: source.to_s, ok: false, output: e.class.to_s)
@@ -59,6 +63,69 @@ module Master
     end
 
     private
+
+    # Historical observations are untrusted data, never proof of current state.
+    # Only the explicit CLI supplies a history directory; repair receipts stay separate.
+    def archive(evidence)
+      with_history(File::WRONLY | File::APPEND | File::CREAT, create: true) do |file|
+        file.puts(JSON.generate(evidence))
+        file.flush
+        file.fsync
+      end
+    end
+
+    def history(words)
+      return outcome("REFUSED", "research history is not configured") unless @history_dir
+
+      terms = words.map(&:downcase)
+      rows = with_history(File::RDONLY) do |file|
+        file.each_line.filter_map do |line|
+          raise IOError, "incomplete research history" unless line.end_with?("\n")
+
+          row = JSON.parse(line)
+          validate_history!(row)
+          haystack = line.downcase
+          row if terms.all? { |term| haystack.include?(term) }
+        end
+      end || []
+      @io.puts(JSON.pretty_generate({ historical: true, entries: rows }))
+      outcome(rows.empty? ? "INCONCLUSIVE" : "PASS", "local history only; freshness and claims unverified")
+    end
+
+    def validate_history!(row)
+      valid = row.is_a?(Hash) && %w[source query retrieved_at sha256].all? { |key| row[key].is_a?(String) } &&
+              row["sha256"].match?(/\A[0-9a-f]{64}\z/) && row["entries"].is_a?(Array)
+      raise IOError, "invalid research history" unless valid
+    end
+
+    def with_history(flags, create: false)
+      dir = File.expand_path(@history_dir)
+      root = File.realpath(@root) if @root
+      # Resolve the nearest existing ancestor before creating directories.
+      ancestor = dir
+      ancestor = File.dirname(ancestor) until File.exist?(ancestor) || File.symlink?(ancestor)
+      location = File.expand_path(dir.delete_prefix(ancestor).delete_prefix("/"), File.realpath(ancestor))
+      [dir, location].each do |path|
+        raise IOError, "research history must live outside checkout" if root && (path == root || path.start_with?("#{root}/"))
+      end
+      FileUtils.mkdir_p(dir, mode: 0o700) if create
+      return unless File.exist?(dir) || File.symlink?(dir)
+
+      stat = File.lstat(dir)
+      raise IOError, "unsafe research history directory" unless stat.directory? && stat.uid == Process.euid && (stat.mode & 0o077).zero?
+      actual = File.realpath(dir)
+      raise IOError, "research history must live outside checkout" if root && (actual == root || actual.start_with?("#{root}/"))
+
+      path = File.join(actual, "observations.jsonl")
+      return unless create || File.exist?(path) || File.symlink?(path)
+
+      File.open(path, flags | File::NOFOLLOW | File::NONBLOCK, 0o600) do |file|
+        stat = file.stat
+        raise IOError, "unsafe research history file" unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o077).zero?
+        file.flock(create ? File::LOCK_EX : File::LOCK_SH)
+        yield file
+      end
+    end
 
     def claims(args)
       raise ArgumentError, "usage: research claims FILE" unless args.size == 1

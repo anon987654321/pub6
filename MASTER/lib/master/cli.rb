@@ -52,6 +52,7 @@ module Master
         models plan | prepare [--auto] | verify [--auto] | benchmark [--full] MODEL ... | adherence [MODEL] local model readiness
         research SOURCE PUBLIC WORDS discover public metadata; codepen takes no query
         research claims FILE inspect a local cumulative evidence register
+        research history [WORDS] recall local public metadata; no network
         browsers plan|prepare|verify [lightpanda] [obscura] native browser readiness
         browse URL [--engine static|lightpanda|compare] [--select CSS] [--next CSS --pages N] observe public pages
         photo-review PNG PNG ... compare explicitly selected local photographs
@@ -186,7 +187,7 @@ module Master
 
     def research(paths)
       require_relative "research"
-      Research.new(env: @env, io: @io, ledger: @ledger).run(paths)
+      Research.new(env: @env, io: @io, ledger: @ledger, history_dir: File.join(state_dir, "research"), root: @root).run(paths)
     end
 
     def browsers(paths)

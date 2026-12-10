@@ -10,7 +10,7 @@ class TestResearch < Minitest::Test
     @seen = []
   end
 
-  def search(args, body, env: {}, code: "200")
+  def search(args, body, env: {}, code: "200", **options)
     type = code == "200" ? Net::HTTPOK : Net::HTTPForbidden
     request = lambda do |uri, outgoing|
       @seen << [uri, outgoing]
@@ -18,7 +18,7 @@ class TestResearch < Minitest::Test
       response.define_singleton_method(:body) { body }
       response
     end
-    Master::Research.new(env: env, io: @io, ledger: @ledger, request: request).run(args)
+    Master::Research.new(env: env, io: @io, ledger: @ledger, request: request, **options).run(args)
   end
 
   def test_github_metadata_is_observed_without_execution
@@ -68,6 +68,53 @@ class TestResearch < Minitest::Test
       assert_equal "L0", JSON.parse(@ledger.receipts.last.output).fetch("claims").first.fetch("declared_level")
       File.write(path, JSON.generate(schema: 1, claims: [row, row]))
       assert_includes search(["claims", path], "").reason, "duplicate claim id"
+    end
+  end
+
+  def test_history_survives_instances_without_contacting_sources
+    Dir.mktmpdir do |dir|
+      root = File.join(dir, "checkout")
+      Dir.mkdir(root)
+      options = { history_dir: File.join(dir, "history"), root: root }
+      body = JSON.generate(incomplete_results: false, items: [{full_name: "example/repo", description: "Ruby research"}])
+      assert_equal "PASS", search(%w[github ruby], body, **options).status
+      assert_equal 1, @seen.size
+      @io.truncate(0)
+      @io.rewind
+      assert_equal "PASS", search(%w[history RUBY], "", **options).status
+      assert_equal 1, @seen.size
+      report = JSON.parse(@io.string)
+      assert_equal true, report.fetch("historical")
+      assert_equal Digest::SHA256.hexdigest(body), report.fetch("entries").first.fetch("sha256")
+      assert_equal "INCONCLUSIVE", search(%w[history missing], "", **options).status
+      assert_equal 0o600, File.stat(File.join(options[:history_dir], "observations.jsonl")).mode & 0o777
+    end
+  end
+
+  def test_history_refuses_checkout_and_symlink_storage
+    Dir.mktmpdir do |dir|
+      root = File.join(dir, "checkout")
+      Dir.mkdir(root)
+      inside = File.join(root, "history")
+      assert_equal "INCONCLUSIVE", search(%w[history], "", root: root, history_dir: inside).status
+      refute File.exist?(inside)
+      external = File.join(dir, "external")
+      Dir.mkdir(external, 0o700)
+      File.symlink(external, File.join(dir, "link"))
+      assert_equal "INCONCLUSIVE", search(%w[history], "", root: root, history_dir: File.join(dir, "link")).status
+      assert_empty @seen
+    end
+  end
+
+  def test_history_refuses_corrupt_or_linked_observations
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "observations.jsonl")
+      File.write(path, "{broken", perm: 0o600)
+      assert_equal "INCONCLUSIVE", search(%w[history], "", history_dir: dir).status
+      File.unlink(path)
+      File.symlink("/dev/null", path)
+      assert_equal "INCONCLUSIVE", search(%w[history], "", history_dir: dir).status
+      assert_empty @seen
     end
   end
 
