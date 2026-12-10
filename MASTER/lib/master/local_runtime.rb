@@ -36,7 +36,7 @@ module Master
       result("INCONCLUSIVE", e.message)
     end
 
-    def prepare(auto:, propagate_consumer_errors: false, lead_only: false)
+    def prepare(auto:, propagate_consumer_errors: false, lead_only: false, allow_partial: false)
       consumer_started = false
       return result("REFUSED", "model provisioning is prohibited on production") if ProductionHost.detected?(env: @env)
 
@@ -49,7 +49,7 @@ module Master
       with_service(auto: auto) do
         # Query the running daemon before estimating missing weights; a stopped
         # daemon cannot tell us which weights are already present on disk.
-        configured = configured.merge(automatic_configuration(lead_only: lead_only)) if automatic
+        configured = configured.merge(automatic_configuration(lead_only: lead_only, allow_partial: allow_partial)) if automatic
         prepared = LocalModels.new(env: configured, io: @io).prepare
         return prepared unless prepared.status == "PASS"
 
@@ -75,7 +75,7 @@ module Master
       [ram, ram >= 8 * GIB ? PROFILE : SMALL]
     end
 
-    def automatic_configuration(lead_only: false)
+    def automatic_configuration(lead_only: false, allow_partial: false)
       ram, profile = memory_profile
       installed = Provider.installed_local_models
       if lead_only
@@ -86,7 +86,25 @@ module Master
       required = missing.values.sum
       free = @disk.call if required.positive?
       if required.positive? && (!free || free < required + 2 * GIB)
-        raise ArgumentError, "insufficient or unknown model-store disk space (estimated #{required} bytes plus 2 GiB reserve)"
+        unless allow_partial
+          raise ArgumentError, "insufficient or unknown model-store disk space (estimated #{required} bytes plus 2 GiB reserve)"
+        end
+
+        # Prefer an installed lead, then a smaller library model that fits.
+        # Never evict weights, lower the reserve, or pretend a council exists.
+        candidates = (profile.keys + installed.sort + SMALL.keys).uniq
+        candidates.select! { |name| name.match?(/\A[a-zA-Z0-9][a-zA-Z0-9._-]*:[a-zA-Z0-9][a-zA-Z0-9._-]*\z/) }
+        lead = candidates.find { |name| installed.include?(name) }
+        lead ||= candidates.find do |name|
+          estimate = profile[name] || SMALL[name]
+          estimate && free && free >= estimate + 2 * GIB
+        end
+        unless lead
+          raise ArgumentError, "insufficient or unknown disk space for an admitted lead; preserve all weights and 2 GiB reserve"
+        end
+        required = installed.include?(lead) ? 0 : (profile[lead] || SMALL.fetch(lead))
+        profile = { lead => required }
+        Log.out("model", "capacity recovery: lead only; independent council and vision must be discovered separately", io: @io)
       end
       names = profile.keys.map { |name| "ollama:#{name}" }
       Log.out("model", "RAM #{ram} bytes; missing weights estimated #{required} bytes; context fit unproved", io: @io)
