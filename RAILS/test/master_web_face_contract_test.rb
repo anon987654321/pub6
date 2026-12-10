@@ -85,7 +85,7 @@ class MasterWebFaceContractTest < Minitest::Test
   end
 
   def test_the_shell_keeps_plain_prompt_accessible_controls_and_local_speech
-    assert_includes page, "master&gt;"
+    assert_includes page, '<label for="command">%</label>'
     assert_includes page, 'aria-label="MASTER command"'
     assert_includes page, 'aria-label="Microphone"'
     assert_includes page, 'aria-label="Camera"'
@@ -108,8 +108,8 @@ class MasterWebFaceContractTest < Minitest::Test
   def test_approved_face_composition_and_controls
     assert_includes page, "<h1>ai.brgen.no</h1>"
     refute_includes page, "<h1>MASTER</h1>"
-    assert_includes page, 'font: 700 clamp(.9375rem, 2.8vw, 1.125rem)/1 "Helvetica Neue", Helvetica, Arial, sans-serif'
-    assert_includes page, "letter-spacing: -.03em"
+    assert_includes page, 'font: 700 clamp(.9375rem, 2.8vw, 1.125rem)/1 "Helvetica Neue Pro", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif'
+    assert_includes page, "letter-spacing: -.025em"
     assert_includes page, "background: #080808"
     assert_includes page, "grid-template-rows: auto minmax(0, 1fr) auto"
     assert_includes page, "height: 100%; max-height: 860px"

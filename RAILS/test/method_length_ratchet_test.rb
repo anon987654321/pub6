@@ -72,7 +72,10 @@ class MethodLengthRatchetTest < Minitest::Test
     # The number moves down as these are split; catalog_item (51) is the longest.
     # 2026-11-15: the playlist archive import grew the longest method to 71
     # lines; the over-30 count moved 8 -> 12 with it.
-    "brgen" => [12, 71],
+    # 12/71 -> 6/71 on 2026-12-10, measured rather than split: composer and
+    # vertical work since 2026-11-15 shortened or deleted over-limit methods
+    # without the ceiling following. The playlist archive import (71) is still the longest.
+    "brgen" => [6, 71],
 # 3/34 -> 2/32 on 2026-08-25. The 48 was css_coverage_lint's used_names:
 # five copies of the same three lines, one per way of applying a class,
 # which is why it grew past this ratchet on every new way found. Split
@@ -94,7 +97,9 @@ class MethodLengthRatchetTest < Minitest::Test
     # 7/63 -> 6/63 the same day: event_schema reuses geo_snippet for its place.
     # 6/63 -> 5/63: s2s_postback_job#perform asks each provider for its parameters.
     # 5/63 -> 4/63: amazon_associates#parse_item reads both API casings through dig_any.
-    "shared" => [2, 41],
+    # 2/41 -> 2/38 on 2026-12-10, measured: the 41-line method left the tree;
+    # the longest shared method is now 38 code lines.
+    "shared" => [2, 38],
     # 1/35 -> 1/31 on 2026-09-25, measured: ai_controller#suggest_outfits is the one.
     # 2026-11-15: first ceiling — user_purge_job detach grew past 30.
     # 1/46 -> 0/0 on 2026-12-08: user_purge_job detach split into its three steps.
