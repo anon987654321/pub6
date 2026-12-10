@@ -141,7 +141,7 @@ class PostsController < ApplicationController
       return redirect_to(new_post_path, alert: t("flash.draft_failed"))
     end
 
-    images, videos = share_media(uploads)
+    images, videos = ShareDraft.partition_uploads(uploads)
     return redirect_to(new_post_path, alert: t("flash.share_limits")) unless images
 
     content = share_content
@@ -149,7 +149,10 @@ class PostsController < ApplicationController
       return redirect_to(new_post_path, alert: t("flash.share_nothing"))
     end
 
-    draft = build_share_draft(city, content, images, videos)
+    media_kind = images.any? ? :image : (videos.any? ? :video : nil)
+    draft = ShareDraft.new(user: Current.user, city:, title: share_title(media_kind:), content:,
+                           expires_at: ShareDraft::LIFETIME.from_now)
+    draft.stage_media(images:, videos:)
     if draft.save
       redirect_to share_draft_path(draft),
                   notice: t("flash.shared_into_draft")
@@ -160,27 +163,6 @@ class PostsController < ApplicationController
   end
 
   private
-
-  # A day-long draft holding what another app shared, for the author to finish.
-  def build_share_draft(city, content, images, videos)
-    media_kind = images.any? ? :image : (videos.any? ? :video : nil)
-    ShareDraft.new(user: Current.user, city:, title: share_title(media_kind:), content:,
-                   expires_at: 24.hours.from_now).tap do |draft|
-      draft.images.attach(images) if images.any?
-      draft.video.attach(videos.first) if videos.any?
-    end
-  end
-
-  # Images, and at most one video, within the draft's limits; nil otherwise.
-  def share_media(uploads)
-    kinds = uploads.group_by { |file| file.content_type.to_s.downcase[%r{\A(image|video)/}, 1] }
-    images = kinds.fetch("image", [])
-    videos = kinds.fetch("video", [])
-    return if kinds.key?(nil) || images.size > ShareDraft::MAX_IMAGES || videos.size > 1 ||
-              uploads.size > ShareDraft::MAX_MEDIA
-
-    [images, videos]
-  end
 
   # The title follows the body when the body carries the readable text.
   def normalize_post_content!

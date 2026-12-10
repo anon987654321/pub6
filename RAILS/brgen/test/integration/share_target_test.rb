@@ -70,6 +70,34 @@ class ShareTargetTest < ActionDispatch::IntegrationTest
     refute ShareDraft.exists?(draft.id)
   end
 
+  test "staged media retains the cover, gallery order and video blob" do
+    draft = ShareDraft.create!(user: @user, city: @city, title: "Staged media", content: "")
+    %w[cover.png detail.png].each do |name|
+      draft.images.attach(io: StringIO.new(PNG), filename: name, content_type: "image/png")
+    end
+    draft.video.attach(io: StringIO.new("video"), filename: "clip.mp4", content_type: "video/mp4")
+    image_ids = draft.images.blobs.map(&:id)
+    video_id = draft.video.blob.id
+
+    post = draft.attach_media_to(Post.new)
+    assert_equal image_ids.first, post.image.blob.id
+    assert_equal image_ids.drop(1), post.images.blobs.map(&:id)
+    assert_equal video_id, post.video.blob.id
+    assert ShareDraft.exists?(draft.id)
+    refute post.persisted?
+  end
+
+  test "share media partition rejects unsupported types and excessive attachments" do
+    upload = Struct.new(:content_type)
+    image = upload.new("image/png")
+    video = upload.new("video/mp4")
+    assert_equal [[image], [video]], ShareDraft.partition_uploads([image, video])
+    assert_equal [[], []], ShareDraft.partition_uploads([])
+    assert_nil ShareDraft.partition_uploads([upload.new("text/plain")])
+    assert_nil ShareDraft.partition_uploads([video, video])
+    assert_nil ShareDraft.partition_uploads([image] * (ShareDraft::MAX_IMAGES + 1))
+  end
+
   test "an unverified account cannot stage a share" do
     @user.update_column(:email_verified_at, nil)
     Tempfile.create([ "shot", ".png" ]) do |file|

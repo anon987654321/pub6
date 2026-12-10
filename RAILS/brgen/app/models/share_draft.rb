@@ -20,6 +20,33 @@ class ShareDraft < ApplicationRecord
 
   scope :expired, -> { where(expires_at: ..Time.current) }
 
+  # Images, and at most one video, within the draft's limits; nil otherwise.
+  def self.partition_uploads(uploads)
+    kinds = uploads.group_by { |file| file.content_type.to_s.downcase[%r{\A(image|video)/}, 1] }
+    images = kinds.fetch("image", [])
+    videos = kinds.fetch("video", [])
+    return if kinds.key?(nil) || images.size > MAX_IMAGES || videos.size > 1 ||
+              uploads.size > MAX_MEDIA
+
+    [images, videos]
+  end
+
+  def stage_media(images:, videos:)
+    self.images.attach(images) if images.any?
+    video.attach(videos.first) if videos.any?
+    self
+  end
+
+  # The first image is the cover; subsequent images retain gallery order.
+  # Attach existing blobs instead of copying the staged files.
+  def attach_media_to(post)
+    blobs = images.blobs
+    post.image.attach(blobs.first) if blobs.any?
+    post.images.attach(blobs.drop(1)) if blobs.size > 1
+    post.video.attach(video.blob) if video.attached?
+    post
+  end
+
   private
 
   def set_expiry

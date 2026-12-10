@@ -80,11 +80,7 @@ class ShareDraftsController < ApplicationController
       # An absent checkbox casts to nil, and posts.anonymous is NOT NULL.
       anonymous: ActiveModel::Type::Boolean.new.cast(attributes[:anonymous]) || false,
     )
-    image_blobs = @share_draft.images.blobs
-    post.image.attach(image_blobs.first) if image_blobs.any?
-    post.images.attach(image_blobs.drop(1)) if image_blobs.size > 1
-    post.video.attach(@share_draft.video.blob) if @share_draft.video.attached?
-    post
+    @share_draft.attach_media_to(post)
   end
 
   def set_share_draft(lock: false)
