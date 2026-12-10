@@ -12,7 +12,7 @@ The excerpt below is generated from the constitution; the complete source wins.
 Follow relevant tree-local contracts. Keep repository content local unless
 explicitly authorized. Never run heavy repair or validation on vm23.
 
-Source: constitution v1.6.1; Git blob 90e18c30b94049fcdd61680732d82000d557fd58; governing SHA-256 9675417ab790ed6f8223344e0f1445c7ae4ac0b1b578b2bbeedde2fd318479d0.
+Source: constitution v1.6.2; Git blob 225687aed4ddf4f1831d818d03c88872b9e5664e; governing SHA-256 93a213d9a25e692b87498318755ab2323f32450d4c0b13e260dc5e004b3ce22d.
 
 Read MASTER/CORE.md from the repository root. Entry laws: PRESERVE_FIRST, PRODUCTION_RESOURCE_STEWARDSHIP, MAIN_PUBLICATION_AUTHORITY, CONSTITUTIONAL_PROPAGATION, CONSTITUTIONAL_INTEGRITY, TRUTHFUL_STATUS, NO_TRUNCATION, FOREIGN_WORK, SHARED_MAIN, ZERO_PROMPT_ADOPTION, TRANSITIVE_ADHERENCE, CONSTITUTIONAL_CONTINUITY, CONSTITUTIONAL_PROOF, ONE_OWNER, MINIMUM_EXPRESSION, STRUCTURAL_ELEGANCE, SEAMLESS_INTEGRATION, KISS, DRY, YAGNI, SANDBOX_BOOTSTRAP, LIBRESSL_FIRST, VIPS_FIRST, RUBY_FIRST, STRICT_SHELL, STRUNK_WHITE, PROSE_COMPOSITION, ENGLISH_FIRST, SPARE_COMMENTS, DMESG_TRANSCRIPT, BRINGHURST, RAMS, NIELSEN, REACH.
 
@@ -42,8 +42,8 @@ PRODUCTION_RESOURCE_STEWARDSHIP:
 
 MAIN_PUBLICATION_AUTHORITY:
   statement: >
-    Only GPT (OpenAI), Claude (Anthropic) and Grok (xAI) agents may
-    publish directly to main. GLM, DeepSeek, Qwen and every other or
+    Only GPT (OpenAI), Claude (Anthropic), Grok (xAI) and GLM (Zhipu) agents may
+    publish directly to main. DeepSeek, Qwen and every other or
     unidentified model family must submit changes through a pull request
     from a dedicated branch. The branch is an explicit exception to the
     main-only workflow. Identify the executing model from trusted runtime

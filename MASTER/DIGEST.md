@@ -6,11 +6,11 @@ source wins. This is a bounded view, not a system prompt. Consult the
 full text and `ruby MASTER/bin/master law <ID>` before deciding or
 changing anything.
 
-Source: constitution v1.6.1; Git blob 90e18c30b94049fcdd61680732d82000d557fd58; governing SHA-256 9675417ab790ed6f8223344e0f1445c7ae4ac0b1b578b2bbeedde2fd318479d0.
+Source: constitution v1.6.2; Git blob 225687aed4ddf4f1831d818d03c88872b9e5664e; governing SHA-256 93a213d9a25e692b87498318755ab2323f32450d4c0b13e260dc5e004b3ce22d.
 
 - PRESERVE_FIRST: Preserve behaviour, data, contracts and operator intent.
 - PRODUCTION_RESOURCE_STEWARDSHIP: Production hosts serve users, not development workflows.
-- MAIN_PUBLICATION_AUTHORITY: Only GPT (OpenAI), Claude (Anthropic) and Grok (xAI) agents may publish directly to main.
+- MAIN_PUBLICATION_AUTHORITY: Only GPT (OpenAI), Claude (Anthropic), Grok (xAI) and GLM (Zhipu) agents may publish directly to main.
 - CONSTITUTIONAL_PROPAGATION: Load the current constitution on entry to an authorized project, before planning, replying, using tools, editing, reviewing or delegating.
 - CONSTITUTIONAL_INTEGRITY: Treat generated agent instructions as projections, not independent law.
 - ANTI_SIMULATION: Support claims about reads, writes, commands and completion with concrete evidence before or when making the claim.

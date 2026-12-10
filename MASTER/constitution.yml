@@ -1,10 +1,10 @@
 # MASTER Constitution
 # Authority: this file alone.
-# Version: 1.6.1
+# Version: 1.6.2
 # Law ids: UPPER_SNAKE only. Status words and dmesg units are other namespaces.
 
 schema: 1
-version: "1.6.1"
+version: "1.6.2"
 
 identity:
   name: MASTER
@@ -54,8 +54,8 @@ absolute:
 
   MAIN_PUBLICATION_AUTHORITY:
     statement: >
-      Only GPT (OpenAI), Claude (Anthropic) and Grok (xAI) agents may
-      publish directly to main. GLM, DeepSeek, Qwen and every other or
+      Only GPT (OpenAI), Claude (Anthropic), Grok (xAI) and GLM (Zhipu) agents may
+      publish directly to main. DeepSeek, Qwen and every other or
       unidentified model family must submit changes through a pull request
       from a dedicated branch. The branch is an explicit exception to the
       main-only workflow. Identify the executing model from trusted runtime

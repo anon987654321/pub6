@@ -28,8 +28,8 @@ git config core.hooksPath .githooks
 
 Run these commands from the repository root. The pre-commit check reads staged
 contracts, not their unstaged copies. Local hooks are optional Git mechanisms,
-not server-side enforcement. Restrict main credentials to trusted GPT, Claude
-and Grok integrations; require PR review for all other or unidentified agents.
+not server-side enforcement. Restrict main credentials to trusted GPT, Claude, Grok and GLM
+integrations; require PR review for all other or unidentified agents.
 Direct interpreter checks and new MASTER automation checks do not establish
 complete shell confinement, prose quality or live model adherence. Each native
 entry contains the Git blob fingerprint of the full constitution.

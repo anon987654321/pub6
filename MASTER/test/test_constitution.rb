@@ -272,6 +272,14 @@ class TestConstitution < Minitest::Test
     assert_includes error.message, "unknown corpus parent: NOT_A_LAW"
   end
 
+  def test_main_publication_authority_includes_glm_and_preserves_identity_checks
+    statement = Master::Constitution.load.data.fetch("absolute").fetch("MAIN_PUBLICATION_AUTHORITY").fetch("statement")
+    assert_includes statement, "and GLM (Zhipu) agents may publish directly to main"
+    assert_includes statement, "DeepSeek, Qwen and every other or unidentified model family must submit changes through a pull request"
+    assert_includes statement, "trusted runtime or authenticated integration metadata"
+    assert_includes statement, "No force pushes."
+  end
+
   def test_golden_law_is_preserve_first
     assert_equal "PRESERVE_FIRST", @c.dig("identity", "golden_law")
   end
