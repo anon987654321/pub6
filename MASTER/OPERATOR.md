@@ -64,7 +64,8 @@ all image operations, model behavior or production compatibility.
 
 Use `bin/master fix all --free` (or `/fix all --free` in the terminal) to
 prepare and use local Ollama models off-host without a paid inference fallback.
-Use `bin/master resume --free` for an interrupted free repair. Set
+The free-only policy stays in the mission journal across interruption and
+subsequent trees. Plain `/resume` retains it. Set
 `MASTER_FIX_FREE_ONLY=1` to make this the default for fix and resume.
 External lead, vision and council selections are ignored for this invocation;
 local model preferences are retained. No relay, public gateway or subscription

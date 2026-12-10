@@ -1214,7 +1214,15 @@ class TestFix < Minitest::Test
         assert_equal "INCONCLUSIVE", outcome.status
         assert_equal "local fixture unavailable", outcome.reason
       end
-      assert_equal ["a.rb"], Master::RepairJournal.current(base: state).fetch("args")
+      current = Master::RepairJournal.current(base: state)
+      assert_equal ["a.rb"], current.fetch("args")
+      assert_equal true, current.fetch("free_only")
+      Master::LocalRuntime.stub(:new, constructor) do
+        outcome = Master::Fix.execute([], root: @dir, state_dir: state, env: env,
+                                      provider: ScriptedProvider.new, io: StringIO.new, resume_only: true)
+        assert_equal "INCONCLUSIVE", outcome.status
+        assert_equal "local fixture unavailable", outcome.reason
+      end
     end
   end
 

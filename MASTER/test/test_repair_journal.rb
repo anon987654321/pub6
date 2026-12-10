@@ -206,6 +206,27 @@ class TestRepairJournal < Minitest::Test
     assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
   end
 
+  def test_free_sequence_retains_policy_across_resume_and_next_owner
+    first = journal
+    first.run_sequence([["MASTER"], ["RAILS"]], free_only: true) do |j, _|
+      assert_equal true, j.state.fetch("free_only")
+      j.pause("model offline")
+      done
+    end
+    resumed = journal
+    visited = []
+    resumed.run_sequence([[]], resume_only: true) do |j, _|
+      assert_equal true, j.state.fetch("free_only")
+      visited << j.args
+      done
+    end
+    assert_equal [["MASTER"], ["RAILS"]], visited
+    journal.run(["OPENBSD"]) do |j, _|
+      refute j.state.key?("free_only")
+      done
+    end
+  end
+
   def test_sequence_resume_retains_completed_members_and_pending_owners
     groups = [%w[MASTER], %w[RAILS], %w[OPENBSD]]
     first = journal

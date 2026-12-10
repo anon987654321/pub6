@@ -137,19 +137,20 @@ module Master
     def self.execute(paths, root:, state_dir:, env: ENV, provider: nil, explicit_lead: !env["MASTER_MODEL"].to_s.strip.empty?,
                      io: $stdout, confirm: ->(_) { false }, resume_only: false)
       return Verdict.result("REFUSED", "/fix is prohibited on vm23") if ProductionHost.detected?(env: env)
-      if paths.include?("--free") || env["MASTER_FIX_FREE_ONLY"] == "1"
-        paths = paths.reject { |path| path == "--free" }
-        env = free_repair_environment(env, io)
-        # Re-enter the existing leased provisioning path, never reuse a session relay.
-        provider = nil
-        explicit_lead = false
-      end
+      free_only = paths.include?("--free") || env["MASTER_FIX_FREE_ONLY"] == "1"
+      paths = paths.reject { |path| path == "--free" }
       return Verdict.result("REFUSED", "resume takes no paths") if resume_only && !paths.empty?
 
       groups = resume_only ? [[]] : mission_scopes(root, paths)
       journal = RepairJournal.new(root: root, base: state_dir)
       integration = nil
-      results = journal.run_sequence(groups, resume_only:) do |active, ledger|
+      results = journal.run_sequence(groups, resume_only:, free_only:) do |active, ledger|
+        if active.state["free_only"]
+          env = free_repair_environment(env, io)
+          # A recovered free mission cannot reuse a session relay.
+          provider = nil
+          explicit_lead = false
+        end
         # A relay owns its request numbering for the entire invocation, not
         # one fresh client per tree. Reuse the admitted explicit transport.
         if explicit_lead && !provider
