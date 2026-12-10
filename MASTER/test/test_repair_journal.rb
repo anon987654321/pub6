@@ -83,6 +83,28 @@ class TestRepairJournal < Minitest::Test
     assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
   end
 
+  def test_sequence_resumes_at_next_owner_after_intermission_crash
+    first = journal
+    open = first.method(:open_mission)
+    first.define_singleton_method(:open_mission) do |args, **options|
+      raise Interrupt if args == ["RAILS"]
+
+      open.call(args, **options)
+    end
+    assert_raises(Interrupt) do
+      first.run_sequence([["MASTER"], ["RAILS"]]) { done }
+    end
+    assert_equal "finished", first.state.fetch("phase")
+    assert_equal [["RAILS"]], first.state.fetch("remaining_groups")
+    resumed = journal
+    resumed.run_sequence([[]], resume_only: true) do |j, _|
+      assert_equal ["RAILS"], j.args
+      done
+    end
+    assert_equal [%w[MASTER], %w[RAILS]], resumed.sequence_report.map { |row| row.fetch("args") }
+    assert_equal ["INCONCLUSIVE", "INCONCLUSIVE"], resumed.sequence_report.map { |row| row.fetch("status") }
+  end
+
   def test_resume_cannot_adopt_a_different_constitution
     digest = "a" * 64
     journal.run(["a.rb"]) do |j, _|
