@@ -47,6 +47,21 @@ class Marketplace::OrderTest < ActiveSupport::TestCase
     end
   end
 
+  test "payment rechecks the full quantity against current stock" do
+    ActsAsTenant.with_tenant(@city) do
+      listing = Marketplace::Listing.create!(user: @seller, category: @category, title: "Shoes",
+                                             price_cents: 2_000, currency: "NOK", stock: 5)
+      variant = Marketplace::Variant.create!(listing: listing, stock: 2)
+      order = Marketplace::Order.create!(buyer: @buyer, listing: listing, variant: variant, quantity: 2)
+      variant.update!(stock: 1)
+
+      assert_raises(RuntimeError) { order.mark_paid!(reference: "evt_short") }
+      assert_equal 1, variant.reload.stock
+      assert_equal 5, listing.reload.stock
+      refute_equal "paid", order.reload.payment_status
+    end
+  end
+
   test "paid orders consume variant stock without changing listing stock" do
     ActsAsTenant.with_tenant(@city) do
       listing = Marketplace::Listing.create!(user: @seller, category: @category, title: "Shirt",

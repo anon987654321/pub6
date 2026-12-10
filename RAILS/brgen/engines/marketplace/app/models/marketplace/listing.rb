@@ -279,6 +279,14 @@ class Marketplace::Listing < ApplicationRecord
     update_columns(stock: remaining, status: remaining.zero? ? "sold" : status, updated_at: Time.current)
   end
 
+  # A received shop return can reopen a sold listing, but not an expired one.
+  def restore_stock!(quantity)
+    attributes = { updated_at: Time.current }
+    attributes[:stock] = stock.to_i + quantity unless one_of_a_kind?
+    attributes[:status] = "active" if sold? && !expired? && store_id.present?
+    update_columns(attributes)
+  end
+
   def mark_sold! = update_columns(status: "sold", updated_at: Time.current)
 
   # updated_at with it, same as mark_sold! -- the [listing] fragment cache

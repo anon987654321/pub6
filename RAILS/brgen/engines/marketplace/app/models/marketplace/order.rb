@@ -70,14 +70,8 @@ class Marketplace::Order < ApplicationRecord
   def total_display = Shared::MoneyDisplay.format(total_cents, payment_currency)
 
   def available_quantity
-    if variant_id
-      selected = association(:variant).loaded? ? variant : Marketplace::Variant.find_by(id: variant_id, listing_id: listing_id)
-      return 0 unless selected && selected.listing_id == listing_id
-      return selected.stock # nil means unlimited for variants only
-    end
-
-    listed = association(:listing).loaded? ? listing : Marketplace::Listing.find_by(id: listing_id)
-    listed&.available_quantity || 0
+    selected = inventory
+    selected ? selected.available_quantity : 0
   end
 
   scope :cart_lines, -> { where(status: %w[pending pending_payment], payment_status: %w[unpaid failed]) }
@@ -241,17 +235,7 @@ class Marketplace::Order < ApplicationRecord
       return if fulfilment_status == "returned"
 
       update!(fulfilment_status: "returned")
-      back = variant_id ? Marketplace::Variant.lock.find_by(id: variant_id) : Marketplace::Listing.lock.find_by(id: listing_id)
-      return unless back
-
-      if variant_id
-        back.update_columns(stock: back.stock.to_i + quantity, updated_at: Time.current) unless back.unlimited_stock?
-      else
-        attributes = { updated_at: Time.current }
-        attributes[:stock] = back.stock.to_i + quantity unless back.one_of_a_kind?
-        attributes[:status] = "active" if back.sold? && !back.expired? && back.store_id.present?
-        back.update_columns(attributes)
-      end
+      locked_inventory&.restore_stock!(quantity)
     end
   end
 
@@ -261,19 +245,29 @@ class Marketplace::Order < ApplicationRecord
   # emit FOR UPDATE; its writer serialisation plus this reload is the guard
   # against consuming stock twice on concurrent webhook delivery.
   def consume_stock_for_paid!
-    bought = variant_id ? variant_inventory : listing_inventory
-    raise "variant is unavailable" if variant_id && bought.nil?
-    raise "listing is not in stock" if bought && !bought.in_stock?
+    bought = locked_inventory
+    raise "inventory is unavailable" unless bought
 
-    bought&.consume_stock!(quantity.presence || 1)
+    amount = quantity.presence || 1
+    available = bought.available_quantity
+    raise "listing is not in stock" unless bought.in_stock? && amount.positive? && (available.nil? || available >= amount)
+
+    bought.consume_stock!(amount)
   end
 
-  def variant_inventory
-    Marketplace::Variant.lock.find_by(id: variant_id) if variant_id
+  # Reads may use preloaded associations. Writes resolve the same inventory
+  # unit again inside the surrounding transaction.
+  def inventory
+    return association(:listing).loaded? ? listing : Marketplace::Listing.find_by(id: listing_id) unless variant_id
+
+    selected = association(:variant).loaded? ? variant : Marketplace::Variant.find_by(id: variant_id, listing_id: listing_id)
+    selected if selected && selected.listing_id == listing_id
   end
 
-  def listing_inventory
-    Marketplace::Listing.lock.find_by(id: listing_id) if listing_id
+  def locked_inventory
+    return Marketplace::Listing.lock.find_by(id: listing_id) unless variant_id
+
+    Marketplace::Variant.lock.find_by(id: variant_id, listing_id: listing_id)
   end
 
   def notify_paid!

@@ -32,9 +32,9 @@ class Marketplace::Variant < ApplicationRecord
   def price_cents_or_listing = price_cents.presence || strict_safe_attribute(:listing, :price_cents).to_i
   def price_display = Shared::MoneyDisplay.format(price_cents_or_listing, strict_safe_attribute(:listing, :currency) || "NOK")
 
-  # nil stock is the listing's own one-of-a-kind meaning: there is one, until it
-  # is sold.
+  # A variant's nil stock means unlimited, unlike a one-of-a-kind listing.
   def unlimited_stock? = stock.nil?
+  def available_quantity = stock
   def in_stock? = unlimited_stock? || stock.to_i.positive?
 
   # 1-based, and every sibling renumbered around it, so two versions never
@@ -52,6 +52,12 @@ class Marketplace::Variant < ApplicationRecord
     return if unlimited_stock?
 
     update_columns(stock: [ stock.to_i - quantity.to_i, 0 ].max, updated_at: Time.current)
+  end
+
+  def restore_stock!(quantity)
+    return if unlimited_stock?
+
+    update_columns(stock: stock.to_i + quantity, updated_at: Time.current)
   end
 
   # "M · Blå" — what the buyer picks from, built from the option rows rather
