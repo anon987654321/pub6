@@ -27,6 +27,22 @@ class TestProcessGuard < Minitest::Test
     end
   end
 
+  def test_guard_reports_missing_executable_and_signal_distinctly
+    with_lease do |dir, lease|
+      output, status = Master::ProcessRunner.guarded_capture(
+        [File.join(dir, "no-such-command")], cwd: dir, timeout: 5, lease: lease
+      )
+      assert_equal 127, status
+      assert_includes output, "Errno::ENOENT"
+
+      argv = [RbConfig.ruby, "-e", "Process.kill('KILL', Process.pid)"]
+      _, status = Master::ProcessRunner.guarded_capture(argv, cwd: dir, timeout: 5, lease: lease)
+      assert_equal 137, status
+      _, status = Master::ProcessRunner.capture(argv, cwd: dir, timeout: 5)
+      assert_equal 137, status
+    end
+  end
+
   def test_binary_output_is_preserved_and_success_is_not_lost
     with_lease do |dir, lease|
       chunks = +"".b
