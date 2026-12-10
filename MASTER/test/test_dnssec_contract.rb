@@ -78,6 +78,30 @@ class DnssecContractTest < Minitest::Test
     refute release.send(:mirror_apply_path?, "/var/nsd/etc/nsd.conf")
   end
 
+  def test_first_use_requires_authenticated_negative_ds_and_authority
+    absent = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [] } }
+    refused = ->(*) { { code: "REFUSED", aa: false, answers: [] } }
+    assert StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: refused)
+    unauthenticated = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: unauthenticated, authority: refused) }
+    ds = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] } }
+    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: ds, authority: refused) }
+    active = ->(*) { { code: "NOERROR", aa: true, answers: ["ns.brgen.no. hostmaster.example. 1 2 3 4 5"] } }
+    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: active) }
+    failed = ->(*) { raise IOError, "transport failed" }
+    assert_raises(IOError) { StaticDns.first_use!("amber.nu", root: ROOT, recursive: absent, authority: failed) }
+  end
+
+  def test_topology_scope_is_explicit_and_excludes_signed_files
+    release = Deploy::FleetRelease.new(root: ROOT, target: "dns-topology", state_dir: "/tmp", io: StringIO.new)
+    assert release.send(:mirror_apply_path?, "/var/nsd/etc/nsd.conf")
+    refute release.send(:mirror_apply_path?, "/var/nsd/zones/master/amber.nu.zone")
+    refute release.send(:mirror_apply_path?, "/var/nsd/zones/master/amber.nu.zone.signed")
+    assert_raises(Deploy::RailsRelease::Failure) do
+      release.send(:verify_mirror_source!, { source: "OPENBSD/mirror/var/nsd/etc/nsd.conf", bytes: "include: /etc/foreign.conf\n" })
+    end
+  end
+
   def test_dns_scope_refuses_topology_and_signed_material
     release = Deploy::FleetRelease.new(root: ROOT, target: "dns", state_dir: "/tmp", io: StringIO.new)
     path = "/var/nsd/zones/master/amber.nu.zone"
