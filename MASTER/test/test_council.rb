@@ -122,6 +122,45 @@ class TestCouncil < Minitest::Test
     end
   end
 
+  def test_stale_patch_retains_completed_ballots_without_accepting_new_source
+    with_patch do |path, args|
+      specialists = reviewers("KEEP", "REJECT", "KEEP")
+      reviewer = specialists.values.last
+      original = reviewer.method(:chat)
+      reviewer.define_singleton_method(:chat) do |**request|
+        response = original.call(**request)
+        File.write(path, "x = 3\n")
+        response
+      end
+      output = StringIO.new
+      assert_match(/differs from repair receipt/, Master::Council.review_patch(**args, specialists: specialists, io: output))
+      receipt = args.fetch(:ledger).receipts.last
+      evidence = JSON.parse(receipt.output)
+      assert_equal "INCONCLUSIVE", evidence.fetch("status")
+      assert_equal %w[KEEP REJECT KEEP], evidence.fetch("votes").values.map { |vote| vote.fetch("decision") }
+      assert_equal 64, evidence.fetch("source_sha256").size
+      refute receipt.ok
+      assert_nil receipt.before
+      refute Master::Council.rejected_patch?(receipt)
+      assert_equal evidence.merge("receipt" => receipt.id), JSON.parse(output.string.delete_prefix("council0: "))
+    end
+  end
+
+  def test_interrupted_patch_review_is_recorded_without_approval
+    with_patch do |_, args|
+      specialists = reviewers("KEEP", "KEEP", "KEEP")
+      specialists.values.first.define_singleton_method(:chat) { |**| raise Interrupt }
+      assert_raises(Interrupt) { Master::Council.review_patch(**args, specialists: specialists) }
+      receipt = args.fetch(:ledger).receipts.last
+      evidence = JSON.parse(receipt.output)
+      assert_equal "INCONCLUSIVE", evidence.fetch("status")
+      assert_equal "operator interrupted", evidence.fetch("reason")
+      refute receipt.ok
+      refute evidence.key?("votes")
+      assert_nil receipt.before
+    end
+  end
+
   def test_unavailable_reviewer_preserves_other_votes_without_approval
     with_patch do |_, args|
       specialists = reviewers("KEEP", "KEEP", "REJECT")
