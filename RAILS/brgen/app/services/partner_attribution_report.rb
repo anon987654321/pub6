@@ -11,6 +11,10 @@ require "set"
 class PartnerAttributionReport
   DEFAULT_WINDOW = 7.days
   DIMENSIONS = %w[city surface route].freeze
+  NO_CLICKS = "none — either nobody clicked, or the beacon is not firing. Check that a link " \
+              "carries data-controller=\"outbound-click\"."
+  NO_CONVERSIONS = "none. With clicks above zero this is the useful zero: traffic went out and " \
+                   "nothing came back, so look at attribution before looking at the offer."
 
   def initialize(window: DEFAULT_WINDOW, now: Time.current)
     @window = window
@@ -139,71 +143,44 @@ class PartnerAttributionReport
 
   # Plain text, because it goes to a log the operator greps and to a terminal.
   def render
-    lines = [ "partner attribution — #{@window.inspect} to #{@now.utc.iso8601}" ]
-    lines << format("  clicks              %d (%d with no epi)", clicks_total, clicks_without_epi)
-    lines << format("  conversions         %d", conversions.count)
-    lines << format("  approved            %d", approved_conversions.count)
-    lines << format("  unattributed        %d  (conversion with an epi we never recorded)",
-                    unattributed_conversions)
-    lines << ""
-    lines << "  clicks by merchant:"
-    if clicks_by_merchant.empty?
-      lines << "    none — either nobody clicked, or the beacon is not firing. Check that a link " \
-               "carries data-controller=\"outbound-click\"."
-    else
-      clicks_by_merchant.first(15).each do |merchant, count|
-        lines << format("    %-28s %d", merchant || "(none)", count)
-      end
+    lines = summary
+    lines += section("clicks by merchant:", clicks_by_merchant.first(15), empty: NO_CLICKS) do |merchant, count|
+      format("%-28s %d", merchant || "(none)", count)
     end
     lines << ""
-    lines << "  approved publisher commission by currency:"
-    if approved_commission_by_currency.empty?
-      lines << "    none"
-    else
-      approved_commission_by_currency.each do |currency, amount|
-        lines << format("    %-12s %12.2f", currency.presence || "unknown", amount.to_f)
-      end
+    lines += section("approved publisher commission by currency:", approved_commission_by_currency) do |currency, amount|
+      format("%-12s %12.2f", currency.presence || "unknown", amount.to_f)
     end
     lines << ""
-    lines << "  route funnel (page views → outbound click events):"
-    route_funnel = clicks_per_view_by_route
-    if route_funnel.empty?
-      lines << "    none"
-    else
-      route_funnel.each do |route, counts|
-        lines << format("    %-36s %7d views %6d clicks %7.3f clicks/view",
-                        route, counts[:page_views], counts[:clicks], counts[:clicks_per_view])
-      end
+    lines += section("route funnel (page views → outbound click events):", clicks_per_view_by_route) do |route, counts|
+      format("%-36s %7d views %6d clicks %7.3f clicks/view", route, counts[:page_views], counts[:clicks], counts[:clicks_per_view])
     end
     DIMENSIONS.each do |dimension|
       lines << ""
-      lines << "  clicks by #{dimension}:"
-      dimension_clicks = clicks_by_dimension(dimension)
-      if dimension_clicks.empty?
-        lines << "    none"
-      else
-        dimension_clicks.each { |name, count| lines << format("    %-28s %d", name, count) }
-      end
-      lines << "  approved commission by #{dimension}:"
-      dimension_revenue = approved_commission_by_dimension(dimension)
-      if dimension_revenue.empty?
-        lines << "    none"
-      else
-        dimension_revenue.each do |(name, currency), amount|
-          lines << format("    %-20s %12.2f %s", name, amount.to_f, currency)
-        end
+      lines += section("clicks by #{dimension}:", clicks_by_dimension(dimension)) { |name, count| format("%-28s %d", name, count) }
+      lines += section("approved commission by #{dimension}:", approved_commission_by_dimension(dimension)) do |(name, currency), amount|
+        format("%-20s %12.2f %s", name, amount.to_f, currency)
       end
     end
     lines << ""
-    lines << "  conversions by state:"
-    if conversions_by_state.empty?
-      lines << "    none. With clicks above zero this is the useful zero: traffic went out and " \
-               "nothing came back, so look at attribution before looking at the offer."
-    else
-      conversions_by_state.each do |state, count|
-        lines << format("    %-28s %d", state, count)
-      end
-    end
+    lines += section("conversions by state:", conversions_by_state, empty: NO_CONVERSIONS) { |state, count| format("%-28s %d", state, count) }
     lines.join("\n")
+  end
+
+  private
+
+  def summary
+    [ "partner attribution — #{@window.inspect} to #{@now.utc.iso8601}",
+      format("  clicks              %d (%d with no epi)", clicks_total, clicks_without_epi),
+      format("  conversions         %d", conversions.count),
+      format("  approved            %d", approved_conversions.count),
+      format("  unattributed        %d  (conversion with an epi we never recorded)", unattributed_conversions),
+      "" ]
+  end
+
+  # A heading, then one indented line per row, or the empty-state line.
+  def section(heading, rows, empty: "none")
+    body = rows.empty? ? [ empty ] : rows.map { |row| yield(*row) }
+    [ "  #{heading}", *body.map { |line| "    #{line}" } ]
   end
 end
