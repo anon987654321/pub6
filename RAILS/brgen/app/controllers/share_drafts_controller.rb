@@ -18,16 +18,8 @@ class ShareDraftsController < ApplicationController
   def publish
     load_communities
     attributes = params.require(:post).permit(:title, :content, :community_id, :anonymous)
-    community_id = attributes[:community_id].to_s
-    @community = @communities.find_by(id: community_id) if community_id.present?
-
-    if community_id.present? && @community.nil?
-      return redirect_to(share_draft_path(@share_draft),
-                         alert: t("flash.draft_failed", default: "Choose a community in this city."))
-    end
-    if @community && !@community.postable_by?(Current.user)
-      return redirect_to(share_draft_path(@share_draft),
-                         alert: t("flash.community.members_only", default: "You cannot post in that community."))
+    if (alert = community_rejection(attributes[:community_id]))
+      return redirect_to(share_draft_path(@share_draft), alert:)
     end
 
     @post = build_post(attributes)
@@ -52,6 +44,17 @@ class ShareDraftsController < ApplicationController
   end
 
   private
+
+  def community_rejection(value)
+    community_id = value.to_s
+    return if community_id.blank?
+
+    @community = @communities.find_by(id: community_id)
+    return t("flash.draft_failed", default: "Choose a community in this city.") unless @community
+    return if @community.postable_by?(Current.user)
+
+    t("flash.community.members_only", default: "You cannot post in that community.")
+  end
 
   # The draft's text and media as a post. No guest quota applies here:
   # require_real_user has already turned guests away.
