@@ -1267,7 +1267,7 @@ module Deploy
           if test -f "$file" && test ! -L "$file"; then
             tail -n 200 "$file"
           fi
-        done | grep -E 'nsd(\[[0-9]+\])?:' | grep -Ei #{names} | grep -Ei 'axfr|ixfr|xfr|notify|transfer|refused|denied' | tail -n 30
+        done | grep -E 'nsd([[][0-9]+[]])?:' | grep -Ei #{names} | grep -Ei 'axfr|ixfr|xfr|notify|transfer|refused|denied' | tail -n 30
       SH
       if output.strip.empty?
         log "nsd0: no recent matching transfer diagnostics; provider receipt remains unproved"
