@@ -446,6 +446,8 @@ module StaticDns
                  snapshots.all? { |row| ds.any? { |record| ds_matches?(domain, record, row[2]) } }
             report[:dnssec] << "#{domain}: #{URI(endpoint).host}: no authenticated SHA-256/SHA-384 DS matches both authoritative key sets"
           end
+        rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, ArgumentError, OpenSSL::SSL::SSLError => error
+          report[:dnssec] << "#{domain}: #{URI(endpoint).host}: DS verification unavailable: #{error.message}"
         end
       rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, ArgumentError, OpenSSL::SSL::SSLError => error
         report[:replication] << "#{domain}: authoritative check failed: #{error.message}"
@@ -470,6 +472,7 @@ module StaticDns
 
     findings = errors
     if argv == ["--public"] && findings.empty?
+      findings += norid_delegation_errors
       findings += public_errors
       findings += authoritative_errors
     end
