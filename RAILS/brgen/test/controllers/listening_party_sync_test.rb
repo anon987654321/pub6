@@ -65,6 +65,25 @@ class ListeningPartySyncTest < ActionDispatch::IntegrationTest
     assert_includes broadcasts.first.to_html, %(data-playing="false")
   end
 
+  test "a reconnect after pause keeps the player paused" do
+    sign_in_as(@host)
+    patch playlist.set_listening_party_path(@set), params: { position_seconds: 42, playing: "false" }
+    assert_response :ok
+    refute @party.reload.playing?
+
+    get playlist.set_listening_party_path(@set)
+    assert_select "#listening_party_sync[data-playing=false][data-position='42']"
+  end
+
+  test "late heartbeats cannot restart an ended party" do
+    stale = Playlist::ListeningParty.find(@party.id)
+    @party.end!
+    refute stale.sync!(track: @track, position_seconds: 12)
+    assert_equal "ended", @party.reload.status
+    assert_nil @party.current_track_id
+    refute @party.playing?
+  end
+
   private
 
   def sign_in_as(user)

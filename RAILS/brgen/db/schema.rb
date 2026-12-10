@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_09_181000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_10_080000) do
   create_table "account_merges", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.integer "guest_user_id", null: false
@@ -1428,6 +1428,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_09_181000) do
     t.integer "current_track_id"
     t.integer "host_id", null: false
     t.string "join_code", null: false
+    t.boolean "playing", default: false, null: false
     t.integer "playlist_set_id", null: false
     t.integer "position_seconds", default: 0, null: false
     t.string "status", default: "active", null: false

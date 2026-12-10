@@ -8,7 +8,7 @@
     ago than ListeningParty::HEARTBEAT reads as paused. %>
 <% track = nil unless track&.playable_by?(nil) %>
 <% fresh = party.updated_at.present? && party.updated_at > Playlist::ListeningParty::HEARTBEAT.ago %>
-<% playing = local_assigns.fetch(:playing, fresh) %>
+<% playing = party.active? && party.playing? && fresh %>
 <% src = if track&.audio_file&.attached?
            Playlist::Engine.routes.url_helpers.audio_hosted_track_path(track)
          elsif track&.source_type == "direct"
