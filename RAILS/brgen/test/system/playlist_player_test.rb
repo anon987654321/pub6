@@ -30,7 +30,7 @@ class PlaylistPlayerTest < ApplicationSystemTestCase
     wait_for_player
     find("button.transport_button__primary").click
 
-    assert_selector "p.playlist-player-status[role=status]",
+    assert_selector "p.playlist_player_status[role=status]",
                     text: I18n.t("playlist.status_load_error", locale: :nb), wait: 10
     assert_selector "button.transport_button__primary[aria-pressed=false]"
   end

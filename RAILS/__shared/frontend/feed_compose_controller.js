@@ -112,7 +112,7 @@ export default class extends Controller {
   // file gives some feedback -- the <input> itself is visually-hidden.
   mediaSelected(event) {
     const label = event.target.closest("label")
-    if (label) label.classList.toggle("compose-action--attached", event.target.files.length > 0)
+    if (label) label.classList.toggle("compose_action__attached", event.target.files.length > 0)
     this.renderMedia()
   }
 

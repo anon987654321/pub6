@@ -40,7 +40,7 @@ class VerticalFrontPageContractTest < Minitest::Test
     ],
     "maps" => [
       "brgen/engines/maps/app/views/maps/home/index.html.erb",
-      ["map-morph-guard", "map-point-list"],
+      ["map-morph-guard", "map_point_list"],
     ],
     "takeaway" => [
       "brgen/engines/marketplace/engines/takeaway/app/views/takeaway/restaurants/index.html.erb",

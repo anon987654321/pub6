@@ -16,7 +16,7 @@ class MapPointListTest < ApplicationSystemTestCase
     end
   end
 
-  def list_titles = all(".map-point-list li", visible: :all).map { _1.text(:all).strip }
+  def list_titles = all(".map_point_list li", visible: :all).map { _1.text(:all).strip }
 
   # What MapLibre's getBounds() hands the controller on moveend, as a value.
   Bounds = Data.define(:south, :west, :north, :east)
@@ -35,19 +35,19 @@ class MapPointListTest < ApplicationSystemTestCase
   test "the HUD lists the points as links, filtered by the search and refetched for a new view" do
     visit_city("maps", "/")
     decline_optional_cookies if has_css?("#cookie-consent-banner", wait: 3)
-    find(".map-point-list summary").click
+    find(".map_point_list summary").click
 
-    assert_selector ".map-point-list li a", text: "Bryggen"
-    assert_selector ".map-point-list li a", text: "Fløyen"
+    assert_selector ".map_point_list li a", text: "Bryggen"
+    assert_selector ".map_point_list li a", text: "Fløyen"
 
     fill_in "map-search", with: "bryggen"
-    assert_no_selector ".map-point-list li", text: "Fløyen"
+    assert_no_selector ".map_point_list li", text: "Fløyen"
 
     fill_in "map-search", with: ""
     expose_refetch
     refetch(Bounds.new(south: 60.3949, west: 5.3420, north: 60.3952, east: 5.3440))
-    assert_no_selector ".map-point-list li", text: "Bryggen"
-    assert_selector ".map-point-list li a", text: "Fløyen"
+    assert_no_selector ".map_point_list li", text: "Bryggen"
+    assert_selector ".map_point_list li a", text: "Fløyen"
   end
 
   # No MapLibre bundle loads, so the canvas is the list fallback. Fixed and
