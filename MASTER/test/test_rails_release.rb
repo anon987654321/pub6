@@ -540,6 +540,28 @@ class TestRailsRelease < Minitest::Test
     assert_equal [["bsdports.net", ["public key"], review], ["bsdports.net", ["public key"], nil]], seen
   end
 
+  def test_dns_signer_releases_lock_only_after_confirmed_exit
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.define_singleton_method(:root_script) do |script|
+      marker = script[/pub6-dns-exit-[a-f0-9]{32}/]
+      "signer failed\n#{marker} 1\n"
+    end
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:run_dns_bootstrap!, "exit 1") }
+    assert_includes error.message, "signer failed"
+    refute subject.instance_variable_get(:@lock_handed_off)
+
+    subject.define_singleton_method(:root_script) { |_| "disconnected" }
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:run_dns_bootstrap!, "exit 1") }
+    assert subject.instance_variable_get(:@lock_handed_off)
+
+    subject.define_singleton_method(:root_script) do |script|
+      marker = script[/pub6-dns-exit-[a-f0-9]{32}/]
+      "signed\n#{marker} 0\n"
+    end
+    assert_equal "signed", subject.send(:run_dns_bootstrap!, "true")
+    refute subject.instance_variable_get(:@lock_handed_off)
+  end
+
   def test_dns_directory_preflight_reports_unsafe_metadata_without_mutation
     out = StringIO.new
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
