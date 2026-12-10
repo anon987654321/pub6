@@ -215,6 +215,7 @@ module Master
           text = result.is_a?(Hash) ? result[:text] : nil
           raise Provider::Error, "no complete text reply" unless text.is_a?(String) && !text.strip.empty? && result[:calls] == []
           if text.match?(FOREIGN_IDENTITY)
+            Log.out("model", "#{route.label}: answered under another identity; asking the next route", io: @io)
             raise Provider::Error, "route answered under another identity"
           end
 
