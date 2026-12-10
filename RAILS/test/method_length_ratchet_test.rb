@@ -79,7 +79,9 @@ class MethodLengthRatchetTest < Minitest::Test
     # work and missed the RI-011 session-boundary integration test (31), which the
     # same revision's tree already carried over 30. 7 is the same debt counted
     # honestly, not new growth.
-    "brgen" => [7, 71],
+    # 7/71 -> 0/0 the same day, after the concurrent repair push split or moved
+    # every measured brgen method under the limit; the ceiling follows the work.
+    "brgen" => [0, 0],
 # 3/34 -> 2/32 on 2026-08-25. The 48 was css_coverage_lint's used_names:
 # five copies of the same three lines, one per way of applying a class,
 # which is why it grew past this ratchet on every new way found. Split

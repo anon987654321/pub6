@@ -512,6 +512,55 @@ First `master check` measurement of all five roots on one revision, `9d6f75c5`, 
 - repairs0: test_fix expected the retired stale-HEAD refusal wording; /fix restarts fresh on a clean descendant and /resume refuses (repair_journal sequence_plan, require_clean_advance), so the boot line the test now asserts says exactly that.
 - suites0: MASTER 804 runs, 7679 assertions, zero failures; STUDIO 54 files, zero failures; RAILS 123 files, zero failures. App-level Rails integration tests and every operator-gated acceptance stay open.
 
+### GLM RAILS /fix receipt, 2026-12-10
+
+`master check RAILS` on main (base `d841d54`, plus the rc-block-parity and
+probe-encoding commits), hosted Linux sandbox, Ruby 3.2.6 built user-space,
+no local model, no vm23 operations. Findings: 44 — 18 ruby_long_method,
+22 markup_class_names, 2 html_duplicate_id, 1 ruby_sql_string,
+1 ruby_silent_rescue — across 3297 measured files.
+
+- repairs0: `RAILS/test/locale_copy_contract_test.rb` must rescue exactly
+  the YAML load failures it handles and skip unreadable files, which remain
+  locale_contract_test's finding; the detector finding is cleared 44 -> 43.
+  The same repair landed in flight from the concurrent "Finish RAILS
+  detector repairs" push (`rescue Psych::SyntaxError, SystemCallError / next`),
+  and the integrated tree carries that version.
+- repairs0: `RAILS/test/method_length_ratchet_test.rb` was an unregistered
+  standing red on main: the pub6 import restored `outbound_http#request`
+  (41) and the RI-011 session-boundary test (31) under measured roots, while
+  the ceilings said 38 and 6. A worktree measurement at the revision the
+  ceilings were last re-pointed (`9d6f75c5`) shows the true numbers were
+  already 2/41 and 7/71 there, so this is a miscount, not new growth.
+  Re-pointed shared to [2, 41] and brgen to [7, 71] with the dated reasons;
+  `outbound_http#request` keeps its recorded one-protocol-step disposition.
+  The same window's concurrent repair push then split or moved every brgen
+  method under the limit, so brgen follows the work down to [0, 0]; shared
+  remains [2, 41] on the integrated tree.
+- dispositions0: place.rb `within_public_bounds` interpolates only a frozen
+  constant's keys and a code-controlled column name, range endpoints are
+  bound; a full bind rewrite is a Rails-runtime change, recorded as an
+  evidence gap. Both html_duplicate_id findings are mutually exclusive ERB
+  variants (`bol`/default nav bar, tracks/empty state), verified by branch
+  reading. markup_class_names is the product dialect; long-methods are the
+  recorded leads. No behavior was refactored.
+- audit0: PR #31 item 2 — outbound HTTP callers against the boundary:
+  `Fediverse::Client` routes through `Shared::OutboundHttp`; the payment,
+  OAuth and oembed clients reach fixed operator-configured endpoints, out of
+  the boundary's "URL someone else chose" contract; `DemoMedia` is seed-time
+  operator-curated with a documented rubocop exception. No in-contract bypass.
+- audit0: PR #31 item 8 — horizon exclusion holds by discovery, not marker:
+  all seven fleet consumers read `RAILS/apps.yml` only, nothing reads
+  `apps.horizon.yml`, and no yml glob reaches the RAILS root. Item 6 —
+  worker artifact equivalence: `amber_jobs` and `bsdports_jobs` are
+  byte-identical with names normalized; `brgen_jobs` differs only in its
+  enabled-status comment (recorded with commit `e511ccba1`).
+- suites0: RAILS contract suite 127 files, 640 runs, zero red. MASTER 60
+  test files: 56 green; `test_browser` green after installing webrick and
+  the ruby-vips gem; the remaining reds are this sandbox's missing native
+  `libvips.so.42` (test_rails_capture, deliberate hard failure per
+  VIPS_FIRST) and missing `zsh` binary (test_tools, test_tool_gates).
+
 - [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
 - [ ] Require and verify durable handoffs from mission link to budget, plan, pass, proof and delivery; name a missing edge as `transition_missing`.
 - [ ] Stream phase-owned child output and process exits into the existing event bus and run receipt.
