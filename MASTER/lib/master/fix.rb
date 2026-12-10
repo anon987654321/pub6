@@ -181,7 +181,7 @@ module Master
       constitution = Constitution.load
       Log.out("fix", "indexed law retrieval rehearsal; exhaustive acceptance not established") if indexed
       outcome = new(root: root, tools: tools, ledger: ledger,
-                    agent: mission_agent(model, tools, ledger, constitution, council, perception, indexed),
+                    agent: mission_agent(model, tools, ledger, constitution, council, perception, indexed, io),
                     perception: perception, council: council, journal: journal,
                     capture: mission_capture(root, ledger, io), constitution: constitution,
                     max_passes: Integer(env.fetch("MASTER_FIX_MAX_PASSES", DEFAULT_MAX_PASSES))).run(journal.args)
@@ -222,9 +222,9 @@ module Master
       context == "indexed"
     end
 
-    def self.mission_agent(model, tools, ledger, constitution, council, perception, indexed)
+    def self.mission_agent(model, tools, ledger, constitution, council, perception, indexed, io)
       -> { Agent.new(provider: model, tools: tools, ledger: ledger, full_prompt: true, constitution: constitution,
-                     max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed) }
+                     max_steps: Agent::FIX_MAX_STEPS, council: council, perception: perception, indexed_prompt: indexed, council_io: io) }
     end
 
     def self.mission_capture(root, ledger, io)
