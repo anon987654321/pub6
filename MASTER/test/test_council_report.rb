@@ -96,6 +96,24 @@ class TestCouncilReport < Minitest::Test
     assert_equal "local:a", event.fetch("model")
   end
 
+  def test_all_replays_each_review_once_and_retains_incomplete_verdicts
+    first = @session.record(tool: "council", target: "lead", ok: true,
+      output: JSON.generate(candidates: { c1: { role: "design", proposal: "Keep one control" } }))
+    @session.record(tool: "read", target: "unrelated", ok: true, output: "private source")
+    second = @session.record(tool: "council", target: "lead", ok: false,
+      output: JSON.generate(basis: first.id, status: "INCONCLUSIVE", reason: "Reviewer unavailable"))
+    third = @session.record(tool: "council_patch", target: "face", ok: false,
+      output: "Patch changed during review")
+    code, result = run_report("all", "dialogue", "--session")
+    assert_equal 0, code
+    rows = result.fetch("reviews")
+    assert_equal [first.id, second.id, third.id], rows.map { |row| row.fetch("receipt") }
+    assert_equal "Reviewer unavailable", rows[1].dig("judgment", "reason")
+    assert_equal "INCONCLUSIVE", rows[1].dig("judgment", "status")
+    assert_equal "no structured review recorded", rows[2].dig("judgment", "reason")
+    refute_includes @io.string, "private source"
+  end
+
   def test_visual_record_excludes_source_replacements
     @session.record(tool: "visual_candidates", target: "face", ok: false,
       output: JSON.generate(selected_edits: { "face" => "source" }, selected: { selected: "c1" }))
