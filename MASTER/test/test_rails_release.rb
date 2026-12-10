@@ -534,6 +534,7 @@ class TestRailsRelease < Minitest::Test
       actual[path] = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
     end
     subject.define_singleton_method(:wait_for_secondary!) { |domains| calls << [:secondary, domains] }
+    subject.define_singleton_method(:retry_secondary_transfers!) { calls << :retry_secondary }
     subject.define_singleton_method(:verify_public_domains!) { calls << :public_dns }
     cert = ""
     subject.define_singleton_method(:certificate_chain) { |_| cert }
@@ -544,7 +545,7 @@ class TestRailsRelease < Minitest::Test
       assert_equal [:filesystem, [:confirm, ["retired.no"]], :sign, "acme", "dns-topology", [:secondary, ["new.no"]], :public_dns, "httpd", :certificates], calls
       calls.clear
       subject.send(:prepare_fleet_domains!)
-      assert_equal [:public_dns, :certificates], calls
+      assert_equal [:retry_secondary, :public_dns, :certificates], calls
     end
     assert_equal "all", subject.instance_variable_get(:@name)
     assert_nil reviews.first.last
@@ -661,6 +662,21 @@ class TestRailsRelease < Minitest::Test
     subject.instance_variable_set(:@lock_owner, nil)
     assert_raises(Deploy::RailsRelease::Failure) { subject.send(:verify_dns_directory!, repair: true) }
     assert_equal 1, scripts.size
+  end
+
+  def test_unchanged_topology_notifies_only_pending_secondary_zones_under_lock
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    calls = []
+    subject.define_singleton_method(:admitted_dns_paths) { %w[/var/nsd/zones/master/ready.no.zone /var/nsd/zones/master/late.no.zone] }
+    subject.define_singleton_method(:locked) { |&block| calls << :lock; block.call; calls << :unlock }
+    subject.define_singleton_method(:assert_revision!) { calls << :revision }
+    subject.define_singleton_method(:verify_dns_topology!) { calls << :topology }
+    subject.define_singleton_method(:verify_primary_topology!) { calls << :primary }
+    subject.define_singleton_method(:root_script) { |script| calls << script; "ok" }
+    subject.define_singleton_method(:wait_for_secondary!) { |domains| calls << domains }
+    probe = ->(root:, domains:) { raise IOError, "secondary SERVFAIL" if domains == ["late.no"]; ["DS"] }
+    StaticDns.stub(:ds_records, probe) { subject.send(:retry_secondary_transfers!) }
+    assert_equal [:lock, :revision, :topology, :primary, "nsd-control notify late.no", :unlock, ["late.no"]], calls
   end
 
   def test_secondary_wait_retries_only_pending_domains_and_stops_at_deadline
