@@ -166,6 +166,7 @@ module Master
         return "consequential repair requires three separately configured local council models"
       end
 
+      models = specialists.transform_values(&:label)
       patch = current_patch(root, writes, paths: paths)
       digest = Digest::SHA256.hexdigest(patch)
       constitution ||= Constitution.load
@@ -176,14 +177,27 @@ module Master
 
       accepted = votes.values.all? { |vote| vote.fetch("decision") == "KEEP" }
       receipt = ledger.record(tool: "council_patch", target: paths.join(", "), before: digest,
-                              ok: accepted, output: JSON.generate(paths: paths, models: specialists.transform_values(&:label), votes: votes))
+                              ok: accepted, output: JSON.generate(paths: paths, models: models, votes: votes))
       emit_receipt(io, receipt, fields: %w[paths models votes])
       return nil if accepted
 
       "council patch not accepted: #{votes.map { |role, vote| "#{role}: #{vote.fetch('decision')} — #{vote.fetch('reason')}" }.join('; ')}"
     rescue Provider::Error, SystemCallError => e
-      ledger.record(tool: "council_patch", target: paths.join(", "), ok: false, output: e.message)
+      record_incomplete_patch(ledger, io, paths, models, digest, votes, e.message)
       e.message
+    rescue Interrupt
+      record_incomplete_patch(ledger, io, paths, models, digest, votes, "operator interrupted")
+      raise
+    end
+
+    # A stale or interrupted review is not a veto on the current source.
+    # Keep the observed input identity and any completed ballots, without a
+    # closing preimage or approval that could admit the obsolete patch.
+    def record_incomplete_patch(ledger, io, paths, models, digest, votes, reason)
+      evidence = { paths: paths, models: models, source_sha256: digest, votes: votes,
+                   status: "INCONCLUSIVE", reason: reason }.compact
+      receipt = ledger.record(tool: "council_patch", target: paths.join(", "), ok: false, output: JSON.generate(evidence))
+      emit_receipt(io, receipt)
     end
 
     def revision_prompt(votes)
