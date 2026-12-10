@@ -1190,7 +1190,8 @@ module Deploy
     end
 
     def verify_public_domains!
-      delegation = StaticDns.norid_delegation_errors(root: @root)
+      delegation = StaticDns.registry_delegation_errors(root: @root)
+      delegation += StaticDns.primary_glue_errors(root: @root)
       authority = StaticDns.authority_findings(root: @root)
       public_dns = StaticDns.public_errors(root: @root)
       ingress = StaticDns.address_errors(web_hostnames, root: @root)
