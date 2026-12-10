@@ -56,6 +56,33 @@ class TestRepairJournal < Minitest::Test
     assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
   end
 
+  def test_sequence_resume_retains_completed_members_and_pending_owners
+    groups = [%w[MASTER], %w[RAILS], %w[OPENBSD]]
+    first = journal
+    visited = []
+    first.run_sequence(groups) do |j, _|
+      visited << j.args
+      j.pause("provider unavailable") if j.args == ["RAILS"]
+      done
+    end
+    assert_equal groups.first(2), visited
+    assert_equal [["OPENBSD"]], first.state.fetch("remaining_groups")
+    assert_equal [["MASTER"]], first.state.fetch("prior_missions").map { |row| row.fetch("args") }
+    assert_raises(Master::RepairJournal::Error) { journal.run_sequence([["STUDIO"]]) { flunk } }
+
+    resumed = journal
+    visited.clear
+    resumed.run_sequence([[]], resume_only: true) do |j, _|
+      visited << j.args
+      done
+    end
+    assert_equal groups.drop(1), visited
+    assert_equal groups, resumed.sequence_report.map { |row| row.fetch("args") }
+    assert_equal 3, resumed.sequence_report.map { |row| row.fetch("id") }.uniq.size
+    assert_empty resumed.state.fetch("remaining_groups", [])
+    assert_raises(Master::RepairJournal::Error) { journal.run([], resume_only: true) { flunk } }
+  end
+
   def test_resume_cannot_adopt_a_different_constitution
     digest = "a" * 64
     journal.run(["a.rb"]) do |j, _|
