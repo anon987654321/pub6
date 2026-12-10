@@ -26,13 +26,26 @@ module Master
     end
 
     def run(args, resume_only: false, &block)
+      run_sequence([args], resume_only:, &block).fetch(0)
+    end
+
+    # Serialize the entire explicit sequence, not just the individual repairs.
+    # Every tree has its own mission directory, ledger and checkpoint.
+    def run_sequence(groups, resume_only: false, &block)
       previous_lease = @lease
+      raise Error, "resume requires a single mission" if resume_only && groups.size != 1
+
       self.class.with_private_file(File.join(@base, "lock"), File::RDWR | File::CREAT, "unsafe repair lock") do |lock|
         raise Error, "another repair owns this checkout" unless lock.flock(File::LOCK_EX | File::LOCK_NB)
 
         @lease = lock
-        open_mission(args, resume_only:)
-        run_mission(&block)
+        results = []
+        groups.each do |args|
+          open_mission(args, resume_only:)
+          results << run_mission(&block)
+          break unless @state.fetch("phase") == "finished"
+        end
+        results
       end
     ensure
       @lease = previous_lease
