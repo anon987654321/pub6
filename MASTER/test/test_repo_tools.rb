@@ -31,6 +31,32 @@ class TestRepoTools < Minitest::Test
     assert_equal 1, more
   end
 
+  def test_grep_preserves_the_entire_matching_line
+    line = "  needle #{'x' * 300}  "
+    write("long.txt", "#{line}\n")
+    assert system("git", "-C", @dir, "add", "long.txt")
+    hits, more = Master::RepoTools.grep(@dir, "needle", ["long.txt"])
+    assert_equal ["long.txt:1: #{line}"], hits
+    assert_equal 0, more
+  end
+
+  def test_changed_preserves_spaces_and_newlines_in_git_paths
+    assert system("git", "-C", @dir, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-qm", "fixture")
+    name = " leading\nname "
+    write(name, "new")
+    write("notes.txt", "changed")
+    assert_equal [name, "notes.txt"].sort, Master::RepoTools.changed(@dir).sort
+  end
+
+  def test_root_relative_symlink_outside_repository_is_refused
+    Dir.mktmpdir do |outside|
+      File.symlink(outside, File.join(@dir, "outside"))
+      assert_raises(ArgumentError) do
+        Master::RepoTools.pathspecs(@dir, ["outside"], cwd: File.join(@dir, "RAILS/city"))
+      end
+    end
+  end
+
   def test_paths_resolve_where_the_operator_stands_then_at_the_root
     city = File.join(@dir, "RAILS/city")
     assert_equal ["RAILS/city/test"], Master::RepoTools.pathspecs(@dir, ["test"], cwd: city)

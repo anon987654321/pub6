@@ -31,11 +31,14 @@ module Master
         here = File.expand_path(path, cwd)
         if File.exist?(here)
           relative = Pathname(File.realpath(here)).relative_path_from(Pathname(top)).to_s
-          raise ArgumentError, "#{path} lies outside #{root}" if relative.start_with?("..")
+          raise ArgumentError, "#{path} lies outside #{root}" if relative == ".." || relative.start_with?("../")
 
           relative
         elsif File.exist?(File.join(top, path))
-          path
+          relative = Pathname(File.realpath(File.join(top, path))).relative_path_from(Pathname(top)).to_s
+          raise ArgumentError, "#{path} lies outside #{root}" if relative == ".." || relative.start_with?("../")
+
+          relative
         else
           raise ArgumentError, "no such path: #{path}"
         end
@@ -52,7 +55,7 @@ module Master
         File.foreach(File.join(root, path)).with_index(1) do |line, number|
           next unless line.valid_encoding? && line.match?(regex)
 
-          hits.size < limit ? hits << "#{path}:#{number}: #{line.chomp.strip[0, 240]}" : more += 1
+          hits.size < limit ? hits << "#{path}:#{number}: #{line.chomp}" : more += 1
         end
       rescue ArgumentError, Errno::ENOENT, Errno::EISDIR
         next
@@ -61,9 +64,11 @@ module Master
     end
 
     def changed(root)
-      diff, = Open3.capture2("git", "-C", root, "diff", "--name-only", "HEAD")
-      untracked, = Open3.capture2("git", "-C", root, "ls-files", "--others", "--exclude-standard")
-      (diff.lines + untracked.lines).map(&:strip).reject(&:empty?).uniq
+      diff, diff_status = Open3.capture2("git", "-C", root, "diff", "--name-only", "-z", "HEAD")
+      untracked, untracked_status = Open3.capture2("git", "-C", root, "ls-files", "-z", "--others", "--exclude-standard")
+      raise ArgumentError, "git change inventory failed in #{root}" unless diff_status.success? && untracked_status.success?
+
+      (diff.split("\0") + untracked.split("\0")).uniq
     end
 
     # Test files that mention a changed file by its stem, per runner. A

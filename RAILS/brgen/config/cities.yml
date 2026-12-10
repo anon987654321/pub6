@@ -1,3 +1,7 @@
+# City identity catalogue; registration and deployment admission live in RAILS/apps.yml.
+# Preserve dormant cities here without treating them as live hosts.
+
+# Nordic region
 - domain: "brgen.no"
   city: "Bergen"
   country: "NO"
@@ -106,6 +110,7 @@
   latitude: 60.1699
   longitude: 24.9384
   marketplace_subdomain: "markkinapaikka"
+# British Isles
 - domain: "brmingham.uk"
   city: "Birmingham"
   country: "GB"
@@ -169,6 +174,7 @@
   latitude: 53.4808
   longitude: -2.2426
   marketplace_subdomain: "marketplace"
+# Continental Europe
 - domain: "amstrdam.nl"
   city: "Amsterdam"
   country: "NL"
@@ -286,6 +292,7 @@
   latitude: 54.352
   longitude: 18.6466
   marketplace_subdomain: "marktplatz"
+# North America
 - domain: "austn.us"
   city: "Austin"
   country: "US"
