@@ -98,13 +98,14 @@ module Master
         File.unlink("#{request}.tmp")
         deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
         until File.exist?(reply) || File.symlink?(reply)
-          raise Timeout::Error if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+          remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          raise Timeout::Error unless remaining.positive?
 
-          sleep 0.5
+          sleep [0.5, remaining].min
         end
         File.open(reply, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
           stat = file.stat
-          raise Error, "unsafe relay reply" unless stat.file? && stat.uid == Process.euid && (stat.mode & 0o022).zero?
+          raise Error, "unsafe relay reply" unless stat.file? && stat.uid == Process.euid && stat.nlink == 1 && (stat.mode & 0o022).zero?
 
           JSON.parse(file.read)
         end

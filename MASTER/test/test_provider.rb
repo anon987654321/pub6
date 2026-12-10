@@ -154,6 +154,40 @@ class TestProvider < Minitest::Test
     assert_raises(Master::Provider::Error) { Master::Provider.from_env("MASTER_MODEL" => "relay:claude") }
   end
 
+  def test_relay_refuses_shared_reply_inode
+    Dir.mktmpdir do |dir|
+      relay_dir = File.join(dir, "relay")
+      Dir.mkdir(relay_dir, 0o700)
+      shared = File.join(dir, "shared.json")
+      File.write(shared, "{}")
+      relay = Master::Provider.relay(relay_dir, 2)
+      answer = Thread.new do
+        deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 2
+        until File.file?(File.join(relay_dir, "request-0001.json"))
+          raise "request missing" if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+
+          sleep 0.01
+        end
+        File.link(shared, File.join(relay_dir, "reply-0001.json"))
+      end
+      error = assert_raises(Master::Provider::Error) { relay.call(nil, {}, {}) }
+      assert_equal "unsafe relay reply", error.message
+      assert_equal "{}", File.read(shared)
+    ensure
+      answer&.join
+    end
+  end
+
+  def test_relay_wait_respects_short_deadline
+    Dir.mktmpdir do |dir|
+      relay = Master::Provider.relay(dir, 0.02)
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      assert_raises(Timeout::Error) { relay.call(nil, {}, {}) }
+      assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 0.45
+      assert File.file?(File.join(dir, "request-0001.json"))
+    end
+  end
+
   def test_relay_refuses_unapproved_or_reused_directories
     Dir.mktmpdir do |dir|
       env = { "MASTER_MODEL" => "relay:claude", "MASTER_RELAY_DIR" => dir }
