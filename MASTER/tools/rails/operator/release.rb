@@ -1145,12 +1145,18 @@ module Deploy
     end
 
     def verify_public_domains!
-      findings = StaticDns.public_errors(root: @root)
-      findings += StaticDns.authoritative_errors(root: @root)
-      findings += StaticDns.address_errors(web_hostnames, root: @root)
+      delegation = StaticDns.norid_delegation_errors(root: @root)
+      authority = StaticDns.authority_findings(root: @root)
+      public_dns = StaticDns.public_errors(root: @root)
+      ingress = StaticDns.address_errors(web_hostnames, root: @root)
+      groups = { delegation: delegation, replication: authority.fetch(:replication),
+                 dnssec: authority.fetch(:dnssec) + public_dns, ingress: ingress }
+      groups.each do |stage, errors|
+        log "#{stage}0: #{errors.empty? ? 'PASS' : 'FAIL'} (#{errors.size} findings)"
+        errors.each { |finding| log "#{stage}0: #{finding}" }
+      end
+      findings = groups.values.flatten
       return if findings.empty?
-
-      findings.each { |finding| log "dns0: #{finding}" }
       domains = admitted_dns_paths.map { |path| dns_domain(path) }
       domains.select { |domain| findings.any? { |finding| finding.start_with?("#{domain} ") || finding.start_with?("#{domain}:") } }.each do |domain|
         next unless findings.any? { |finding| (finding.start_with?("#{domain} ") || finding.start_with?("#{domain}:")) && finding.include?("DS") }
