@@ -104,7 +104,8 @@ module Master
 
       public_send("tool_#{name}", args.transform_keys(&:to_s))
     rescue Denied, KeyError, SystemCallError, RegexpError => e
-      @ledger.record(tool: name, target: args["path"] || args[:path] || name, ok: false)
+      @ledger.record(tool: name, target: args["path"] || args[:path] || name, ok: false,
+                     output: "#{e.class}: #{e.message}")
       "error: #{e.message}"
     end
 
