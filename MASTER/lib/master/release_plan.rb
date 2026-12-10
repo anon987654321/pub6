@@ -35,14 +35,14 @@ module Deploy
     private
 
     def select_apps(inventory, target)
-      selected = case %w[openbsd acme dns].include?(target) ? :mirror : inventory.target_kind(target)
+      selected = case %w[openbsd acme dns dns-prepare dns-topology].include?(target) ? :mirror : inventory.target_kind(target)
                  when :mirror then []
                  when :all then inventory.ordered_apps
                  when :group then inventory.ordered_apps(group: target)
                  when :app then inventory.apps.select { |app| app.name == target }
                  else raise ArgumentError, "unknown deployment target: #{target}"
                  end
-      raise ArgumentError, "empty deployment scope" if selected.empty? && !%w[openbsd acme dns].include?(target)
+      raise ArgumentError, "empty deployment scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology].include?(target)
 
       selected
     end
@@ -66,7 +66,7 @@ module Deploy
 
     def source_tree_gaps(selected, target, state)
       roots = selected.map(&:deploy_root)
-      roots << "OPENBSD/mirror" if %w[all openbsd acme dns].include?(target)
+      roots << "OPENBSD/mirror" if %w[all openbsd acme dns dns-prepare dns-topology].include?(target)
       roots << "RAILS/__shared" if selected.any? { |app| app.deploy_group == "rails" }
       roots.uniq.filter_map do |path|
         tree = tree_at(state[:sha], path)
@@ -117,6 +117,8 @@ module Deploy
       gaps << "OPENBSD live admission and detached rollback not verified; network, privilege and DNS changes remain blocked" if %w[all openbsd].include?(target)
       gaps << "ACME staging requires known installed preimage and native config validation; issuance separate" if target == "acme"
       gaps << "DNS release requires existing signed zone, unchanged admitted topology and authenticated baseline; one changed zone per transaction" if target == "dns"
+      gaps << "DNS first-use requires authenticated negative parent DS and explicit negative answers from both authorities" if target == "dns-prepare"
+      gaps << "DNS topology requires prepared signed sources, known NSD preimage and explicit retirement approval" if target == "dns-topology"
       gaps
     end
 

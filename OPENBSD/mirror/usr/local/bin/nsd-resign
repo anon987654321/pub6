@@ -294,7 +294,7 @@ def acquire_apply_lock(path, parent_pid: nil, delegated: false, release_owner: n
 
     contents = File.read(owner)
     if release_owner
-      return false unless release_owner.match?(/\Arelease (?:dns|openbsd|all) [a-f0-9]{40,64} [a-f0-9]{32}\z/)
+      return false unless release_owner.match?(/\Arelease (?:dns|dns-prepare|openbsd|all) [a-f0-9]{40,64} [a-f0-9]{32}\z/)
 
       return contents.chomp == release_owner
     end
@@ -338,13 +338,14 @@ end
 
 lock = ENV.fetch("OPENBSD_APPLY_LOCK_DIR", "/var/run/pub6-apply.lock")
 release_owner = ENV["OPENBSD_APPLY_OWNER"]
-if mode == "--resign" && (!release_owner || !ENV["OPENBSD_APPLY_PARENT_PID"])
+release_bootstrap = mode == "--bootstrap" && !!release_owner
+if (mode == "--resign" || release_bootstrap) && (!release_owner || !ENV["OPENBSD_APPLY_PARENT_PID"])
   log "REFUSED: targeted re-sign requires delegated release lock"
   exit 75
 end
 unless acquire_apply_lock(lock, parent_pid: ENV["OPENBSD_APPLY_PARENT_PID"],
-                          delegated: (FORCE && NO_RELOAD) || mode == "--resign",
-                          release_owner: mode == "--resign" ? release_owner : nil)
+                          delegated: (FORCE && NO_RELOAD) || mode == "--resign" || release_bootstrap,
+                          release_owner: (mode == "--resign" || release_bootstrap) ? release_owner : nil)
   log "REFUSED: shared apply lock unavailable: #{lock}"
   exit 75
 end

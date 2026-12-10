@@ -67,4 +67,12 @@ without issuing certificates or restarting relayd. Unknown host preimages
 remain blocked. `/redeploy dns` applies one changed existing unsigned zone
 when NSD and ACME configuration already match. It confirms both authoritative
 replicas and parent DS; rollback re-signs the prior source at a newer SOA.
-First-use zone creation and topology changes remain separately guarded.
+`/redeploy dns-prepare` stages missing literal zone sources and signs first-use
+zones under the shared lock, without activating NSD. It refuses existing
+parent DS, an already served zone, unknown source bytes and uncertain DNS.
+`/redeploy dns-topology` explicitly activates the tracked NSD configuration,
+including retirement of omitted names. Use only after accepting that the
+old domain may stop resolving before the new HTTPS service is ready. It
+checks the existing signed zones, validates native configuration and uses the
+same detached rollback transaction. Primary authority must confirm all zones;
+secondary replication and DS publication are separate admission gates.

@@ -176,18 +176,40 @@ module StaticDns
 
   # Query the primary directly by its configured IP, and the independent
   # secondary by name. Require authoritative answers, never cached replies.
-  def query_authority(server, domain, type)
+  def authority_response(server, domain, type)
     out, err, status = Open3.capture3("dig", "@#{server}", "#{domain}.", type,
                                      "+norecurse", "+dnssec", "+tcp", "+time=3", "+tries=1",
                                      "+noall", "+comments", "+answer")
-    unless status.success? && out.match?(/status: NOERROR,/) && out.match?(/^;; flags: [^;]*\baa\b/)
-      raise IOError, "authoritative #{type} unavailable: #{err.strip}"
-    end
+    code = out[/status: ([A-Z]+),/, 1]
+    raise IOError, "authority #{server} #{type} unavailable: #{err.strip}" unless status.success? && code
 
-    out.lines.filter_map do |line|
+    answers = out.lines.filter_map do |line|
       name, _ttl, klass, rrtype, data = line.strip.split(/\s+/, 5)
       data if name&.casecmp?("#{domain}.") && klass == "IN" && rrtype == type
     end
+    { code: code, aa: out.match?(/^;; flags: [^;]*\baa\b/), answers: answers }
+  end
+
+  def query_authority(server, domain, type)
+    result = authority_response(server, domain, type)
+    raise IOError, "authoritative #{server} #{type} unavailable: #{result[:code]}" unless result[:code] == "NOERROR" && result[:aa]
+
+    result[:answers]
+  end
+
+  def first_use!(domain, root: ROOT, recursive: method(:query_public), authority: method(:authority_response))
+    PUBLIC_RESOLVERS.each do |endpoint|
+      answer = recursive.call(endpoint, domain, "DS")
+      unless [0, 3].include?(answer["Status"]) && answer["AD"] == true && records(answer, 43).empty?
+        raise IOError, "#{domain}: authenticated absence of parent DS not established"
+      end
+    end
+    [nameserver(root: root), "ns.hyp.net"].each do |server|
+      result = authority.call(server, domain, "SOA")
+      absent = %w[REFUSED NOTAUTH].include?(result[:code]) || (result[:code] == "NXDOMAIN" && result[:aa])
+      raise IOError, "#{domain}: #{server} may already serve the zone" unless absent && result[:answers].empty?
+    end
+    true
   end
 
   def key_rdata(record)

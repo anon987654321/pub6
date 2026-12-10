@@ -467,7 +467,7 @@ module Deploy
     # Load the newly published deployer in a fresh process, never stale Ruby.
     def follow
       raise Failure, "release preparation prohibited on the production host" if Master::ProductionHost.detected?
-      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme dns].include?(@name)
+      raise Failure, "unknown fleet scope #{@name}" unless %w[all rails openbsd acme dns dns-prepare dns-topology].include?(@name)
 
       with_local_lease("fleet-follow.lock") do
         with_local_lease("fleet-release.lock") do
@@ -507,10 +507,10 @@ module Deploy
       selected = case @name
                  when "all" then inventory.ordered_apps(degraded: true)
                  when "rails" then inventory.ordered_apps(group: "rails")
-                 when "openbsd", "acme", "dns" then []
+                 when "openbsd", "acme", "dns", "dns-prepare", "dns-topology" then []
                  else raise Failure, "unknown fleet scope #{@name}"
                  end
-      raise Failure, "empty fleet scope" if selected.empty? && !%w[openbsd acme dns].include?(@name)
+      raise Failure, "empty fleet scope" if selected.empty? && !%w[openbsd acme dns dns-prepare dns-topology].include?(@name)
       raise Failure, "invalid fleet inventory: #{inventory.mirror_errors.join('; ')}" unless inventory.mirror_errors.empty?
 
       with_local_lease("fleet-release.lock") do
@@ -522,7 +522,8 @@ module Deploy
         verify_host
         verify_apps!(selected)
         assert_revision!
-        release_mirror! if %w[all openbsd acme dns].include?(@name)
+        prepare_dns_sources! if @name == "dns-prepare"
+        release_mirror! if %w[all openbsd acme dns dns-topology].include?(@name)
         completed = []
         selected.each do |app|
           assert_revision!
@@ -632,6 +633,7 @@ module Deploy
       scope = case @name
               when "acme" then "OPENBSD/mirror#{ACME_CONFIG}"
               when "dns" then "OPENBSD/mirror/var/nsd/zones/master"
+              when "dns-topology" then "OPENBSD/mirror#{NSD_CONFIG}"
               else "OPENBSD/mirror"
               end
       entries = git("ls-tree", "-r", @sha, "--", scope).lines.to_h do |line|
@@ -651,6 +653,7 @@ module Deploy
 
       locked do
         verify_dns_topology! if @name == "dns"
+        verify_topology_sources! if @name == "dns-topology"
         actual = mirror_hashes(entries.keys)
         changed = entries.select { |path, entry| actual[path] != entry[:hash] }
         blocked = changed.reject do |path, entry|
@@ -662,11 +665,13 @@ module Deploy
         unless changed.empty?
           changed.each_value { |entry| verify_mirror_source!(entry) }
           prepare_dns_update!(changed.keys) if @name == "dns"
+          prepare_topology_update! if @name == "dns-topology"
           assert_revision!
           admit
           apply_mirror_files!(changed, actual, entries.transform_values { |entry| entry[:hash] })
         else
           raise Failure, "OPENBSD mirror postcondition failed" unless actual == entries.transform_values { |entry| entry[:hash] }
+          verify_primary_topology! if @name == "dns-topology"
         end
       end
       log "mirror0: #{entries.size} tracked files match"
@@ -690,7 +695,7 @@ module Deploy
     end
 
     def mirror_apply_path?(path)
-      (@name == "dns" && dns_source?(path)) || path == ACME_CONFIG || WEB_CONFIG.key?(path) || path.match?(%r{\A/usr/local/(?:bin|libexec|man/man8)/[A-Za-z0-9_.-]+\z})
+      (@name == "dns" && dns_source?(path)) || (@name == "dns-topology" && path == NSD_CONFIG) || path == ACME_CONFIG || WEB_CONFIG.key?(path) || path.match?(%r{\A/usr/local/(?:bin|libexec|man/man8)/[A-Za-z0-9_.-]+\z})
     end
 
     def dns_source?(path)
@@ -707,6 +712,124 @@ module Deploy
       raise Failure, "missing pinned mirror source #{path}" unless oid
 
       mirror_blob(oid)
+    end
+
+    def admitted_dns_paths
+      errors = StaticDns.errors(root: @root)
+      raise Failure, "DNS inventory: #{errors.join('; ')}" unless errors.empty?
+
+      StaticDns.zone_declarations(root: @root).map { |domain, _| "/var/nsd/zones/master/#{domain}.zone" }
+    end
+
+    def prepare_dns_sources!
+      paths = admitted_dns_paths
+      locked do
+        actual = mirror_hashes(paths + paths.map { |path| "#{path}.signed" })
+        todo = []
+        paths.each do |path|
+          wanted = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
+          source_hash = actual.fetch(path)
+          signed_hash = actual.fetch("#{path}.signed")
+          if source_hash != "missing"
+            raise Failure, "unknown unsigned preimage #{path}" unless source_hash == wanted || known_mirror_preimage?("OPENBSD/mirror#{path}", source_hash)
+          end
+          if signed_hash != "missing"
+            raise Failure, "signed zone without unsigned source: #{path}" if source_hash == "missing"
+            next
+          end
+          raise Failure, "first-use source differs from main: #{path}" unless ["missing", wanted].include?(source_hash)
+
+          # Absence of a local key is not proof that an existing domain may
+          # safely be re-keyed. Require explicit negative answers, not timeouts.
+          StaticDns.first_use!(dns_domain(path), root: @root)
+          todo << [path, source_hash]
+        end
+        assert_revision!
+        unless todo.empty?
+          admit
+          stage = root_script("umask 077; mktemp -d /var/tmp/pub6-mirror.XXXXXXXXXX").strip
+          raise Failure, "unsafe DNS staging directory" unless stage.match?(%r{\A/var/tmp/pub6-mirror\.[A-Za-z0-9]+\z})
+
+          { "nsd.conf" => NSD_CONFIG, "acme.conf" => ACME_CONFIG, "dns-signer" => DNS_SIGNER }.each do |name, path|
+            stage_dns_payload!(stage, name, pinned_mirror_bytes(path))
+          end
+          todo.each_with_index { |(path, _), i| stage_dns_payload!(stage, "#{i}.zone", pinned_mirror_bytes(path)) }
+          root_script("nsd-checkconf #{stage}/nsd.conf")
+          todo.each_with_index do |(path, source_hash), i|
+            domain = dns_domain(path)
+            bytes = pinned_mirror_bytes(path)
+            expected = Digest::SHA256.hexdigest(bytes)
+            preflight = "test -d /var/nsd/zones/master && test ! -L /var/nsd/zones/master && test ! -e '#{path}.signed' && test ! -L '#{path}.signed'"
+            if source_hash == "missing"
+              preflight += " && test ! -e '#{path}' && test ! -L '#{path}'"
+            else
+              preflight += " && test -f '#{path}' && test ! -L '#{path}' && test \"$(sha256 -q '#{path}')\" = '#{expected}'"
+            end
+            root_script(preflight)
+            assert_revision!
+            # Additive and resumable. Never erase a generated private key or
+            # signed file after an ambiguous SSH failure. Retain the lock for
+            # operator inspection rather than race an orphaned host process.
+            @lock_handed_off = true
+            output = root_script(<<~SH)
+              PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin
+              export PATH
+              test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+              nsd-checkzone '#{domain}' #{stage}/#{i}.zone
+              #{source_hash == "missing" ? "install -o root -g _nsd -m 640 #{stage}/#{i}.zone #{stage}/#{i}.install\nln #{stage}/#{i}.install '#{path}'\nrm #{stage}/#{i}.install" : ":"}
+              test "$(sha256 -q '#{path}')" = '#{expected}'
+              NSD_CONF=#{stage}/nsd.conf ACME_CONF=#{stage}/acme.conf OPENBSD_APPLY_PARENT_PID=$$ OPENBSD_APPLY_OWNER=#{Shellwords.escape(@lock_owner)} ruby #{stage}/dns-signer --bootstrap '#{domain}'
+              ldns-verify-zone '#{path}.signed'
+            SH
+            @lock_handed_off = false
+            log output.strip
+          end
+          log "dns0: staged #{todo.size} first-use signed sources; no NSD activation; backup #{stage}"
+        end
+        verify_topology_sources!
+        assert_revision!
+      end
+    end
+
+    def stage_dns_payload!(stage, name, bytes)
+      root_script("umask 077; printf '%s' #{Shellwords.escape(bytes)} > #{stage}/#{name}; " \
+                  "test \"$(sha256 -q #{stage}/#{name})\" = '#{Digest::SHA256.hexdigest(bytes)}'")
+    end
+
+    def verify_topology_sources!
+      paths = admitted_dns_paths
+      actual = mirror_hashes(paths)
+      paths.each do |path|
+        hash = actual.fetch(path)
+        expected = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
+        unless hash == expected || known_mirror_preimage?("OPENBSD/mirror#{path}", hash)
+          raise Failure, "DNS source missing or unknown: #{path}; run redeploy dns-prepare"
+        end
+        root_script("test -f '#{path}' && test ! -L '#{path}' && test -f '#{path}.signed' && test ! -L '#{path}.signed' && nsd-checkzone '#{dns_domain(path)}' '#{path}.signed' && ldns-verify-zone '#{path}.signed'")
+      end
+    end
+
+    def prepare_topology_update!
+      # Explicit scope: a changed topology can retire previously served names.
+      # Do not run it implicitly in an unattended fleet tick.
+      raise Failure, "DNS topology change requires a manual invocation" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
+
+      @topology_serials = admitted_dns_paths.to_h { |path| [dns_domain(path), runtime_soa(path)] }
+      log "dns0: explicit topology activation; names absent from main will retire"
+    end
+
+    def verify_primary_topology!
+      serials = @topology_serials || admitted_dns_paths.to_h { |path| [dns_domain(path), runtime_soa(path)] }
+      server = StaticDns.nameserver(root: @root)
+      serials.each do |domain, expected|
+        soa = StaticDns.query_authority(server, domain, "SOA")
+        keys = StaticDns.query_authority(server, domain, "DNSKEY")
+        ns = StaticDns.query_authority(server, domain, "NS").map { |name| name.downcase.delete_suffix(".") }.sort
+        raise Failure, "#{domain}: primary SOA or DNSKEY not confirmed" unless soa.one? && soa.first.split[2] == expected.to_s && keys.any? && ns == %w[ns.brgen.no ns.hyp.net]
+      end
+      log "dns0: #{serials.size} primary zones confirmed; secondary and parent DS remain separate"
+    rescue IOError, SystemCallError, SocketError => error
+      raise Failure, "DNS topology verification: #{error.message}"
     end
 
     # Zone-content changes are independent of new delegation and topology.
@@ -791,6 +914,11 @@ module Deploy
       source = entry.fetch(:source)
       if @name == "dns" && dns_source?(source.delete_prefix("OPENBSD/mirror"))
         raise Failure, "external or generated DNS records: #{source}" if bytes.match?(/^\s*\$(?:INCLUDE|GENERATE)\b/i)
+        return
+      end
+
+      if @name == "dns-topology" && source == "OPENBSD/mirror#{NSD_CONFIG}"
+        raise Failure, "external NSD configuration include" if bytes.match?(/^\s*include\s*:/i)
         return
       end
 
@@ -891,6 +1019,11 @@ module Deploy
           checks << "ldns-verify-zone '#{path}.signed'"
           checks << "nsd-control status"
         end
+        if path == NSD_CONFIG
+          checks << "nsd-checkconf #{stage}/#{index}.old"
+          checks << "nsd-checkconf #{stage}/#{index}.new"
+          checks << "nsd-control status"
+        end
         if path == ACME_CONFIG
           acme_handles(entry.fetch(:bytes)).each do |domain|
             checks << "/usr/sbin/acme-client -n -f #{stage}/#{index}.new '#{domain}'"
@@ -902,7 +1035,7 @@ module Deploy
         <<~SH
           test "$(sha256 -q '#{path}')" = '#{actual.fetch(path)}'
           touch #{stage}/#{index}.intent
-          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{WEB_CONFIG.key?(path) || path == ACME_CONFIG || dns_paths.include?(path) ? "$(stat -f %Lp #{stage}/#{index}.old)" : entry[:mode]}
+          replace '#{path}' #{stage}/#{index}.old #{stage}/#{index}.new #{WEB_CONFIG.key?(path) || path == ACME_CONFIG || path == NSD_CONFIG || dns_paths.include?(path) ? "$(stat -f %Lp #{stage}/#{index}.old)" : entry[:mode]}
           test "$(sha256 -q '#{path}')" = '#{entry[:hash]}'
         SH
       end.join("\n")
@@ -932,6 +1065,11 @@ module Deploy
       restore_services = web_services.map do |service|
         "if [ -f #{stage}/#{service}.intent ]; then /usr/sbin/rcctl restart #{service} && /usr/sbin/rcctl check #{service} || failed=1; fi"
       end.join("\n")
+      if changed.key?(NSD_CONFIG)
+        marker = "#{stage}/nsd.intent"
+        activation = [activation, "touch #{marker}", "nsd-control reconfig", "nsd-control status", "nsd-control notify"].reject(&:empty?).join("\n")
+        restore_services = [restore_services, "if [ -f #{marker} ]; then nsd-control reconfig && nsd-control status && nsd-control notify || failed=1; fi"].reject(&:empty?).join("\n")
+      end
       dns_paths.each do |path|
         domain = dns_domain(path)
         marker = "#{stage}/dns.intent"
@@ -1000,7 +1138,7 @@ module Deploy
         #{install}
         #{activation}
         touch #{stage}/ready
-        remaining=#{dns_paths.empty? ? MIRROR_CONFIRM_POLLS : 90}
+        remaining=#{dns_paths.empty? && !changed.key?(NSD_CONFIG) ? MIRROR_CONFIRM_POLLS : 90}
         while [ ! -f #{stage}/decision ] && [ "$remaining" -gt 0 ]; do
           sleep #{MIRROR_POLL_GAP}
           remaining=$((remaining - 1))
@@ -1021,6 +1159,7 @@ module Deploy
 
       verify_web_services!(web_services) unless web_services.empty?
       dns_paths.each { |path| verify_dns_update!(path) }
+      verify_primary_topology! if changed.key?(NSD_CONFIG)
       assert_revision!
       root_script("test -f #{stage}/ready && ln #{stage}/commit #{stage}/decision")
       await_mirror_state!(stage, "complete")

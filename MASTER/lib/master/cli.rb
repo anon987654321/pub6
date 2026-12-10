@@ -20,7 +20,7 @@ module Master
         fix [TREE|PATH|all] [--free] exhaustive repair until plateau; bare fix selects MASTER; trees run separately
         resume [--free] resume the unfinished repair on this checkout and revision
         check run the detectors only; no model, no changes
-        redeploy [all|rails|openbsd|acme|dns] [--migrate] follow the clean main release off-host
+        redeploy [all|rails|openbsd|acme|dns|dns-prepare|dns-topology] [--migrate] follow the clean main release off-host
         dnssec verify the admitted inventory and public DNSSEC off-host
         deploy TARGET [--plan] inspect local release admission
         deploy APP --release [--migrate] release one app off-host under the host lock
@@ -31,6 +31,8 @@ module Master
         deploy openbsd --release apply admitted mirror updates under the host lock
         deploy acme --release stage only native certificate configuration; no issuance or restart
         deploy dns --release update one existing signed zone with monotonic rollback
+        deploy dns-prepare --release stage first-use signed zones; no service activation
+        deploy dns-topology --release explicitly activate the literal NSD topology
         deploy master --stage DIRECTORY stage native MASTER source off-host; no deployment
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
         lint scan explicitly named files, including external build outputs
@@ -201,7 +203,7 @@ module Master
       scope = "all" if scope == "--migrate"
       flags = args.first&.start_with?("--") ? args : args.drop(1)
       return Result.new(status: "REFUSED", reason: "invalid redeploy scope or flags", reply: "") unless
-        %w[all rails openbsd acme dns].include?(scope) && [[], ["--migrate"]].include?(flags) && (!%w[acme dns].include?(scope) || flags.empty?)
+        %w[all rails openbsd acme dns dns-prepare dns-topology].include?(scope) && [[], ["--migrate"]].include?(flags) && (!%w[acme dns dns-prepare dns-topology].include?(scope) || flags.empty?)
 
       deploy([scope, "--follow", *flags])
     end
@@ -222,13 +224,15 @@ module Master
         return Result.new(status: "PASS", reason: "unattended release completed at #{sha}", reply: "")
       end
       if [["--release"], %w[--release --migrate]].include?(args.drop(1))
-        if %w[all rails openbsd acme dns].include?(args.first)
+        if %w[all rails openbsd acme dns dns-prepare dns-topology].include?(args.first)
           sha = Deploy::FleetRelease.new(root: @root, target: args.first, state_dir: state_dir, io: @io,
                                          ledger: @ledger, migrate: args.include?("--migrate")).run
           reason = case args.first
                    when "openbsd" then "OPENBSD mirror verified at #{sha}; admitted updates applied if needed"
                    when "acme" then "ACME configuration verified at #{sha}; issuance and activation separate"
                    when "dns" then "DNS source release at #{sha}; changed zone verified; topology unchanged"
+                   when "dns-prepare" then "DNS first-use preparation at #{sha}; no activation"
+                   when "dns-topology" then "NSD primary topology verified at #{sha}; secondary and DS separate"
                    else "#{args.first} fleet released at #{sha}; health verified per app"
                    end
           return Result.new(status: "PASS", reason:, reply: "")
