@@ -85,8 +85,10 @@ or publicly live.
 relayd ingress, not proof of working public DNS or TLS. Both currently contain
 eleven cities. The footer, search palette and mobile city navigation expose
 only their intersection. The other catalogue entries are retained as product
-records, not asserted ownership or deployment targets. The active registrar
-inventory is `owned_domain_facts` in `RAILS/apps.yml`; `/redeploy` verifies
+records, not asserted ownership or deployment targets. Dormant cities are the
+catalogue minus `owned_domain_facts`; preserve tenant identity and data for
+future repurchase. The active registrar inventory is `owned_domain_facts` in
+`RAILS/apps.yml`; `/redeploy` verifies
 public DNS, certificates and ingress before release.
 
 ## Host and subdomain map
