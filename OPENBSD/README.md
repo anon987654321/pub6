@@ -4,6 +4,37 @@ The filesystem image for vm23 (`46.23.89.226`), the production OpenBSD host
 for the Rails apps and MASTER. Applications and the deploy operator live
 elsewhere. Each path under `mirror/` maps to the same path on the host.
 
+## Architecture
+
+- pf(4) admits public traffic; application ports stay on loopback.
+- httpd(8) serves acme-client(1) challenges and redirects HTTP to HTTPS.
+- relayd(8) terminates TLS, preserves the client address and forwards requests
+  to Falcon, including WebSocket connections. Rails does not terminate TLS.
+- NSD serves authoritative signed zones; Domeneshop runs the secondary.
+- OpenSMTPD handles mail. rc.d(8) starts applications as separate unprivileged
+  users; keep deployed code and runtime dependencies protected from app writes.
+
+## Ownership
+
+Git tracks file contents and executable bits, not OpenBSD owners, groups
+or complete modes. The release operator must establish or verify these
+before replacing host files; never infer them from the checkout.
+
+- `/var/nsd/zones/master`: root:_nsd, mode 0750.
+- Admitted public zone sources and signed counterparts: root:_nsd, mode 0640.
+- DNSSEC private keys: mode 0600; never copy them from Git or rotate them
+  as part of a permissions repair.
+- Application environment files: root-owned, readable only by root and the
+  corresponding application group.
+
+Manual redeploy recognizes the exact historical _nsd:_nsd ownership of
+admitted zone files and their master directory. Under the shared host lock,
+it changes only the owner, preserves group, mode and bytes, and rejects
+unsafe file types, links and writable paths. The signer inherits ownership
+from the unsigned source. Never use recursive chown or chmod over live
+DNS state.
+
+
 Install only through a verified, serialized release with rollback. Do not
 copy the mirror blindly over the host. Tracked cron entries and host files
 do not prove that their installed copies agree.
