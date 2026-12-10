@@ -514,7 +514,8 @@ module Master
       target = relative(source)
       raise Denied, "audio analysis requires a local WAV file" unless File.extname(source).downcase == ".wav"
       analyzer = resolve("STUDIO/dilla/lib/reference_analyzer.rb")
-      raise Denied, "Ruby audio analyzer unavailable" unless File.file?(analyzer)
+      raise Denied, "Ruby audio analyzer unavailable" unless File.file?(analyzer) && canonical(analyzer) == analyzer
+      raise Denied, "audio input must not traverse symlinks" unless canonical(source) == source
 
       bytes = File.open(source, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
         raise Denied, "audio input must be a regular file of at most 16 MiB" unless file.stat.file? && file.stat.size <= 16 * 1024 * 1024
@@ -526,7 +527,10 @@ module Master
       cached = @ledger.receipts.reverse.find do |row|
         row.tool == "audio_observation" && row.ok && row.target == target && row.before == digest && row.after == implementation
       end
-      return cached.output if cached
+      if cached
+        @ledger.record(tool: "audio_reuse", target: cached.id, ok: true, before: digest, after: implementation)
+        return cached.output
+      end
       raise Denied, "audio observation budget exhausted" if @ledger.receipts.count { |row| row.tool == "audio_observation" } >= 8
 
       Dir.mktmpdir("master-audio-") do |dir|
