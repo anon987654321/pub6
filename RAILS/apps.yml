@@ -39,6 +39,28 @@ owned_domain_facts:
   trndheim.no: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
   wshingtondc.com: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
 
+# Former NSD authority, absent from the confirmed active inventory.
+# Repurchase candidates, not evidence of current ownership or availability.
+# City identities already live in brgen/config/cities.yml; do not duplicate them.
+# Dormant cities are derived as catalogue minus owned_domain_facts.
+# Non-catalogue former names remain here for historical recovery only.
+dormant_domain_history:
+  observed: '2026-12-10'
+  former_non_city_domains:
+    - amberapp.art
+    - antibettingblog.com
+    - anticasinoblog.com
+    - antigamblingblog.com
+    - bsddocs.org
+    - discordb.org
+    - dnver.us
+    - foball.no
+    - foodielicio.us
+    - freehelp.legal
+    - pub.attorney
+    - pub.healthcare
+    - stacyspassion.com
+
 apps:
 
   brgen:
