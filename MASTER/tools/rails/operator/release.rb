@@ -1123,6 +1123,9 @@ module Deploy
       yield
     ensure
       @name = original
+      # The pre-activation snapshot belongs only to its topology transaction.
+      # Subsequent contact repairs or daily re-signing may advance serials.
+      @topology_snapshot = nil if scope == "dns-topology"
     end
 
     # Resume from authenticated host state, never from a presumed successful
