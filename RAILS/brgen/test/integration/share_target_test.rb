@@ -68,6 +68,29 @@ class ShareTargetTest < ActionDispatch::IntegrationTest
     assert_redirected_to post_path(published)
     assert published.image.attached?
     refute ShareDraft.exists?(draft.id)
+
+    assert_no_difference -> { Post.count } do
+      post publish_share_draft_path(draft), params: { post: { title: "Replay", content: "A second publication" } }
+    end
+    assert_response :not_found
+  end
+
+  test "failed draft consumption rolls back publication" do
+    draft = ShareDraft.create!(
+      user: @user, city: @city, title: "Private", content: "Keep this draft",
+      expires_at: 24.hours.from_now
+    )
+    reject_destroy = -> { raise "fixture: draft consumption failed" }
+    ShareDraft.set_callback(:destroy, :before, reject_destroy)
+    assert_no_difference -> { Post.count } do
+      error = assert_raises(RuntimeError) do
+        post publish_share_draft_path(draft), params: { post: { title: "Private", content: "Keep this draft" } }
+      end
+      assert_equal "fixture: draft consumption failed", error.message
+    end
+    assert ShareDraft.exists?(draft.id)
+  ensure
+    ShareDraft.skip_callback(:destroy, :before, reject_destroy) if reject_destroy
   end
 
   test "staged media retains the cover, gallery order and video blob" do
