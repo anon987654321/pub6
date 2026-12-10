@@ -181,7 +181,15 @@ module Deploy
     def pinned_revision
       git("fetch", "--quiet", "origin", "main")
       sha = git("rev-parse", "--verify", "HEAD")
-      raise Failure, "HEAD #{sha} is not origin/main" unless sha == git("rev-parse", "--verify", "origin/main")
+      upstream = git("rev-parse", "--verify", "origin/main")
+      if sha != upstream
+        if @expected_revision == sha && !@lock_handed_off &&
+           git("branch", "--show-current") == "main" && git("status", "--porcelain=v1", "--untracked-files=all").empty?
+          git("merge-base", "--is-ancestor", sha, upstream)
+          raise RevisionAdvanced, "origin/main advanced from #{sha} to #{upstream}; restart from clean main"
+        end
+        raise Failure, "HEAD #{sha} is not origin/main"
+      end
 
       dirty = git("status", "--porcelain=v1", "--", @app.deploy_root, "RAILS/__shared", "MASTER")
       raise Failure, "uncommitted changes in the release scope:\n#{dirty}" unless dirty.empty?
@@ -695,6 +703,8 @@ module Deploy
         begin
           actual = release.run
           raise Failure, "#{app.name}: wrong release revision #{actual}" unless actual == @sha
+        rescue RevisionAdvanced
+          raise
         rescue Failure => error
           raise Failure, "#{error.message}; already released: #{completed.empty? ? 'none' : completed.join(', ')}"
         end
@@ -735,8 +745,9 @@ module Deploy
           @io.write(line)
           @io.flush
         end
-        ok = child.value.success?
-        token ? ["", ok, retry_requested && !ok] : ["", ok]
+        status = child.value
+        ok = status.success?
+        token ? ["", ok, retry_requested && status.exitstatus == 2] : ["", ok]
       end
     end
 
