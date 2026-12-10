@@ -39,6 +39,26 @@ owned_domain_facts:
   trndheim.no: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
   wshingtondc.com: { expires: '2027-08-22', renew: true, registrar: Domeneshop }
 
+# Temporary operator-approved admission policy, 2026-12-10.
+# Remove this list to require authenticated DNSSEC for every release again.
+# No registrar changes or key deletion. Each admission proves parent DS absence.
+# All delegation, replica, address and TLS checks remain mandatory.
+temporary_unsigned_delegations:
+  - amber.nu
+  - brgen.no
+  - bsdports.net
+  - bsdports.org
+  - cardff.uk
+  - denvr.us
+  - edinbrgh.uk
+  - frankfrt.de
+  - lndon.uk
+  - lsangeles.com
+  - oshlo.no
+  - stvanger.no
+  - trndheim.no
+  - wshingtondc.com
+
 # Former NSD authority, absent from the confirmed active inventory.
 # Repurchase candidates, not evidence of current ownership or availability.
 # City identities already live in brgen/config/cities.yml; do not duplicate them.
