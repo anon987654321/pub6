@@ -21,8 +21,9 @@ module Master
       end
       result[:candidates] = candidates.transform_values { |candidate| candidate.reject { |key, _| key == :bytes } }
       result[:sha256] = digests
-      @ledger.record(tool: "photographic_selection", target: paths.join(", "), before: Digest::SHA256.hexdigest(JSON.generate(digests)),
-                     ok: false, output: JSON.generate(result))
+      receipt = @ledger.record(tool: "photographic_selection", target: paths.join(", "), before: Digest::SHA256.hexdigest(JSON.generate(digests)),
+                               ok: false, output: JSON.generate(result))
+      Council.emit_receipt(@council_io, receipt, fields: %w[status editorial_status selected shortlist first final models editor reason sha256])
       result
     rescue ArgumentError, SystemCallError, Provider::Error => e
       @ledger.record(tool: "photographic_selection", target: paths.join(", "), ok: false, output: e.message)
@@ -113,8 +114,9 @@ module Master
                    reason: "identity, consent and operator acceptance not established" }
       evidence[:editorial_council] = photograph_council(bytes, dimensions)
       raise ArgumentError, "photograph changed during council review" unless fingerprint(inputs(path)) == before
-      @ledger.record(tool: "perceptual_review", target: path, ok: false,
-                     before: before, output: JSON.generate(evidence))
+      receipt = @ledger.record(tool: "perceptual_review", target: path, ok: false,
+                               before: before, output: JSON.generate(evidence))
+      Council.emit_receipt(@council_io, receipt, fields: %w[status model photographic_observation editorial_council reason])
       @page_reviews[key] = evidence if evidence.fetch(:editorial_council).key?(:final)
       evidence
     rescue ArgumentError, SystemCallError, Provider::Error => e
