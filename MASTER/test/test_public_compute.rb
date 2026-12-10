@@ -154,6 +154,22 @@ class TestPublicCompute < Minitest::Test
     assert_equal 3, calls.size
   end
 
+  def test_master_stays_master_whatever_model_answers
+    assert_includes Master::PublicCompute::SYSTEM, "You are MASTER"
+    env = { "OPENROUTER_API_KEY" => "fixture", "MASTER_CREDIT_COMPUTE" => "1" }
+    io = StringIO.new
+    compute = Master::PublicCompute.new(env: env, io: io, inventory: ->(*) { [] })
+    free, paid = compute.discover
+    free.define_singleton_method(:chat) { |**| { text: "I’m ChatGPT, an AI assistant.", calls: [] } }
+    paid.define_singleton_method(:chat) { |**| { text: "I am MASTER.", calls: [] } }
+    assert_equal "I am MASTER.", compute.reply("who are you?")
+    assert_includes io.string, "answered under another identity"
+    paid.define_singleton_method(:chat) { |**| { text: "Jeg er utviklet av OpenAI.", calls: [] } }
+    assert_nil compute.reply("hvem er du?"), "no route answered as MASTER"
+    free.define_singleton_method(:chat) { |**| { text: "ChatGPT is made by OpenAI.", calls: [] } }
+    assert_equal "ChatGPT is made by OpenAI.", compute.reply("who makes ChatGPT?"), "facts about other assistants still pass"
+  end
+
   def test_chatgpt_plan_route_uses_authorized_catalog_and_complete_public_response
     env = { "MASTER_CHATGPT_ACCESS_TOKEN" => "fixture" }
     compute = Master::PublicCompute.new(env: env, io: StringIO.new, inventory: ->(*) { [] })

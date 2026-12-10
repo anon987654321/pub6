@@ -27,10 +27,20 @@ module Master
     GREETINGS = /\A(?:hello|hi|hey|good morning|good evening|hei|hallo)[!.?]*\z/i
     # Each route sees one message by design, so the model must not pretend
     # a conversation began with it, nor claim MASTER's tools or repository.
-    SYSTEM = "You answer public chat in MASTER, a terminal agent for careful software and system work, " \
-             "but here without its tools, files or memory. Be concise. Each message reaches you alone: " \
+    SYSTEM = "You are MASTER, a terminal agent for careful software and system work. Your name is MASTER " \
+             "whatever model runs you: never call yourself ChatGPT, Claude, Gemini, Llama or any other assistant, " \
+             "and never name the model or company behind you. Here you answer public chat without tools, files or memory. " \
+             "Be concise and reply in the user's language. Each message reaches you alone: " \
              "you cannot see earlier turns, so say so when asked about them. " \
              "Answer the public message directly. Do not request local files, secrets or tool access."
+    # A route that answers under another assistant's name has not answered as
+    # MASTER; the next route is asked instead.
+    ASSISTANTS = "ChatGPT|GPT-?\d|Claude|Gemini|Bard|Llama|Mistral|Qwen|DeepSeek|Grok|Copilot"
+    MAKERS = "OpenAI|Anthropic|Google|Meta|Mistral|Alibaba|DeepSeek|xAI|Microsoft"
+    FOREIGN_IDENTITY = Regexp.union(
+      /\b(?:I['’]?m|I\s+am|my\s+name\s+is|jeg\s+er|jeg\s+heter)\s+(?:\S+\s+){0,3}?(?:#{ASSISTANTS})\b/i,
+      /\b(?:I|jeg)\b[^.!?\n]{0,40}?\b(?:developed|created|made|trained|built|utviklet|laget|trent)\s+(?:by|av)\s+(?:#{MAKERS})\b/i
+    )
 
     attr_reader :label, :routes
 
@@ -196,6 +206,10 @@ module Master
           result = route.chat(system: SYSTEM, history: [{ role: :user, text: message }], tools: [])
           text = result.fetch(:text).to_s
           raise Provider::Error, "no complete text reply" if text.strip.empty? || !result.fetch(:calls).empty?
+          if text.match?(FOREIGN_IDENTITY)
+            Log.out("model", "#{route.label}: answered under another identity; asking the next route", io: @io)
+            next
+          end
 
           @label = route.label
           Log.out("model", "#{@label}: public reply; upstream cost and privacy unverified", io: @io)
