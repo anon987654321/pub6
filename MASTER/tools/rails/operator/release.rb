@@ -1027,6 +1027,10 @@ module Deploy
         wait_for_secondary!((new_domains + Array(@unsigned_preserved_domains)).uniq)
       end
 
+      # A previous activation may have succeeded before a secondary transfer.
+      # Reconcile replication even when the tracked topology already matches.
+      retry_secondary_transfers! unless topology_changed
+
       # The registrar is outside the host transaction. Show only DS values
       # independently confirmed by both authorities, never publish them here.
       verify_public_domains!
@@ -1037,6 +1041,34 @@ module Deploy
       log "redeploy0: reconciling certificate material"
       issue_certificates!
       assert_revision!
+    end
+
+    # Only notify existing, verified primary zones with an incomplete
+    # secondary. Never re-sign, bump serials, reload NSD or touch the registrar.
+    def retry_secondary_transfers!
+      pending = admitted_dns_paths.filter_map do |path|
+        domain = dns_domain(path)
+        begin
+          StaticDns.ds_records(root: @root, domains: [domain])
+          nil
+        rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+          log "dns0: #{domain}: replication pending: #{error.message}"
+          domain
+        end
+      end
+      return if pending.empty?
+
+      locked do
+        assert_revision!
+        verify_dns_topology!
+        # Confirm the active primary still matches the local signed sources.
+        verify_primary_topology!
+        pending.each do |domain|
+          output = root_script("nsd-control notify #{Shellwords.escape(domain)}")
+          log "dns0: #{domain}: secondary notified: #{output.strip}"
+        end
+      end
+      wait_for_secondary!(pending)
     end
 
     # Wait for transfers of newly activated and unsigned retained zones,
