@@ -16,6 +16,13 @@ class Marketplace::CartsController < Marketplace::BaseController
       return
     end
 
+    redirect_to cart_path,
+                notice: t("flash.marketplace.offers_sent", count: notify_pending_offers)
+  end
+
+  private
+
+  def notify_pending_offers
     sent = 0
     @cart_items.find_each do |order|
       next unless order.status == "pending"
@@ -39,12 +46,8 @@ class Marketplace::CartsController < Marketplace::BaseController
       ) if order.respond_to?(:record_activity!)
       sent += 1
     end
-
-    redirect_to cart_path,
-                notice: t("flash.marketplace.offers_sent", count: sent)
+    sent
   end
-
-  private
 
   def load_cart
     @cart_items = Current.user.marketplace_orders

@@ -9,17 +9,8 @@ module Marketplace
     allow_unauthenticated_access only: :index
 
     def index
-      scope = Marketplace::Listing.publicly_visible
-                                   .includes(:user, :category, :store)
-                                   .with_attached_photos
-
       @kind = Marketplace::Listing.kind_from(params[:kind])
-      scope = scope.where(kind: @kind)
-      scope = scope.casual if params[:from] == "person"
-      scope = scope.from_shops if params[:from] == "shop"
-      scope = scope.where(category_id: params[:category_id]) if params[:category_id].present?
-      scope = scope.where("price_cents >= ?", (params[:min_price].to_f * 100).to_i) if params[:min_price].present?
-      scope = scope.where("price_cents <= ?", (params[:max_price].to_f * 100).to_i) if params[:max_price].present?
+      scope = filtered_catalog_scope
 
       query = params[:q].to_s.strip
       scope = Shared::LiveSearch.call(
@@ -43,6 +34,19 @@ module Marketplace
     end
 
     private
+
+    def filtered_catalog_scope
+      scope = Marketplace::Listing.publicly_visible
+                                   .includes(:user, :category, :store)
+                                   .with_attached_photos
+      scope = scope.where(kind: @kind)
+      scope = scope.casual if params[:from] == "person"
+      scope = scope.from_shops if params[:from] == "shop"
+      scope = scope.where(category_id: params[:category_id]) if params[:category_id].present?
+      scope = scope.where("price_cents >= ?", (params[:min_price].to_f * 100).to_i) if params[:min_price].present?
+      scope = scope.where("price_cents <= ?", (params[:max_price].to_f * 100).to_i) if params[:max_price].present?
+      scope
+    end
 
     def city_payload
       city = Current.city_record
