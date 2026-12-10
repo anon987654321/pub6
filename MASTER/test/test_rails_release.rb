@@ -274,7 +274,7 @@ class TestRailsRelease < Minitest::Test
     paths = %w[/etc/pf.conf /etc/doas.conf /etc/daily.local /etc/weekly.local]
     hash = "a" * 64
     subject.define_singleton_method(:root_script) do |script|
-      raise "not a read-only inventory" unless script.include?("sha256 -q") && !script.include?("doas")
+      raise "not a read-only inventory" unless script.include?("sha256 -q") && !script.match?(/\bdoas -n\b/)
 
       "#{paths[0]} #{hash}\n#{paths[1]} missing\n#{paths[2]} symlink\n#{paths[3]} nonregular\n"
     end
