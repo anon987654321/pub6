@@ -51,9 +51,11 @@ class Takeaway::Order
     end
 
     def mark_payment_pending!(provider:, reference:)
-      raise "order is not payable" unless payable?
+      with_lock do
+        raise "order is not payable" unless startable?
 
-      update!(payment_provider: provider, payment_status: "pending", payment_reference: reference)
+        update!(payment_provider: provider, payment_status: "pending", payment_reference: reference)
+      end
     end
 
     # Paid exactly once: the guard is inside the transaction, so a replayed
@@ -85,10 +87,18 @@ class Takeaway::Order
       user.present? && user_id == user.id && status == "pending" && payment_status.in?(%w[unpaid failed])
     end
 
-    def fail_payment!(provider: payment_provider, **)
-      return self if payment_status.in?(%w[paid refunded])
+    def cancel_by_diner!(user)
+      with_lock do
+        cancellable_by_diner?(user) && cancel!
+      end
+    end
 
-      update!(payment_status: "failed", payment_provider: provider)
+    def fail_payment!(provider: payment_provider, **)
+      with_lock do
+        return self if payment_status.in?(%w[paid refunded])
+
+        update!(payment_status: "failed", payment_provider: provider)
+      end
     end
 
     # A paid order that is cancelled gives the money back. The reservation is

@@ -63,13 +63,13 @@ class Takeaway::OrdersController < Takeaway::BaseController
     return mark_delivered_by_courier if !@order.restaurant.owner?(Current.user) && @order.carried_by?(Current.user)
     return cancel_by_diner if !@order.restaurant.owner?(Current.user) && @order.user_id == Current.user&.id
 
-    if @order.restaurant.owner?(Current.user)
-      target_status = params[:status].presence || @order.next_status
-      # transition_to! refuses any step Takeaway::Order::TRANSITIONS does not
-      # list, and says so rather than raising; the kitchen should see it too.
-      unless @order.transition_to!(target_status)
-        return redirect_to(order_path(@order), alert: @order.errors.full_messages.to_sentence)
-      end
+    raise ActiveRecord::RecordNotFound unless @order.restaurant.owner?(Current.user)
+
+    target_status = params[:status].presence || @order.next_status
+    # transition_to! refuses any step Takeaway::Order::TRANSITIONS does not
+    # list, and says so rather than raising; the kitchen should see it too.
+    unless @order.transition_to!(target_status)
+      return redirect_to(order_path(@order), alert: @order.errors.full_messages.to_sentence)
     end
     redirect_to order_path(@order)
   end
@@ -135,7 +135,7 @@ class Takeaway::OrdersController < Takeaway::BaseController
   # kitchen has not yet confirmed it and nothing is paid. After that the food is
   # being made, or the money is with Vipps, and the restaurant decides.
   def cancel_by_diner
-    unless params[:status] == "cancelled" && @order.cancellable_by_diner?(Current.user) && @order.cancel!
+    unless params[:status] == "cancelled" && @order.cancel_by_diner!(Current.user)
       return redirect_to(order_path(@order), alert: t("flash.takeaway.cancel_unavailable"))
     end
 
