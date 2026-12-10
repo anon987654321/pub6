@@ -1712,12 +1712,12 @@ module Deploy
         printf '\\n#{marker} %s\\n' "$rc"
       SH
       lines = output.lines
-      status = lines.last.to_s.strip[/\\A#{Regexp.escape(marker)} (\\d+)\\z/, 1]
+      status = lines.last.to_s.strip[/\A#{Regexp.escape(marker)} (\d+)\z/, 1]
       raise Failure, "DNS signer completion unproved; apply lock retained" unless status && Integer(status).between?(0, 255)
 
       @lock_handed_off = false
       detail = lines[0...-1].join.strip
-      raise Failure, "DNS signing failed (exit #{status}):\\n#{detail}" unless status == "0"
+      raise Failure, "DNS signing failed (exit #{status}):\n#{detail}" unless status == "0"
 
       detail
     end
