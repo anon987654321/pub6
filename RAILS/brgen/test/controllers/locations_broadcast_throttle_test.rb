@@ -40,6 +40,16 @@ def queries_during
   count
 end
 
+  # to_f read a missing or garbled coordinate as 0.0, which passed the range
+  # check and placed the user at 0,0.
+  test "a missing or garbled coordinate is refused, not stored as 0,0" do
+    [{ lat: nil, lng: nil }, { lat: "abc", lng: "5.32" }, { lat: "60.39", lng: "" }].each do |coords|
+      ping(**coords)
+      assert_response :bad_request, coords.inspect
+    end
+    assert_nil @user.reload.latitude
+  end
+
   test "location alerts only target messageable users" do
     source = File.read(File.expand_path("../../app/controllers/locations_controller.rb", __dir__), encoding: "UTF-8")
 

@@ -19,9 +19,11 @@ class LocationsController < ApplicationController
     me = Current.user
     return head :unauthorized unless me
 
-    lat = params[:latitude].to_f
-    lng = params[:longitude].to_f
-    return head :bad_request unless lat.between?(-90, 90) && lng.between?(-180, 180)
+    # Float, not to_f: a missing or garbled coordinate is refused rather than
+    # read as 0.0, which placed the user at 0,0.
+    lat = Float(params[:latitude], exception: false)
+    lng = Float(params[:longitude], exception: false)
+    return head :bad_request unless lat&.between?(-90, 90) && lng&.between?(-180, 180)
 
     lat = lat.round(LOCATION_PRECISION)
     lng = lng.round(LOCATION_PRECISION)
@@ -41,9 +43,14 @@ class LocationsController < ApplicationController
     due = me.location_updated_at.nil? || me.location_updated_at < BROADCAST_COOLDOWN.ago
 
     me.update_columns(latitude: lat, longitude: lng, location_updated_at: Time.current)
-    return head :ok unless moved || due
+    announce(me, lat, lng) if moved || due
+    head :ok
+  end
 
-    # Broadcast to each nearby user that I just arrived/am still near.
+  private
+
+  # Tell each nearby user that I just arrived or am still near.
+  def announce(me, lat, lng)
     User.messageable.nearby(lat, lng, ALERT_RADIUS_KM).each do |other|
       next if other == me
       next if other.distance_to(lat, lng).to_f > ALERT_RADIUS_KM
@@ -59,7 +66,5 @@ class LocationsController < ApplicationController
         body: t("nearby.push_body", handle: me.anon_handle, km: ALERT_RADIUS_KM.to_i),
         url: "/nearby")
     end
-
-    head :ok
   end
 end
