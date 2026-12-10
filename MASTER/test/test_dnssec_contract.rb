@@ -153,6 +153,28 @@ class DnssecContractTest < Minitest::Test
     end
   end
 
+  def test_unsigned_org_preserves_existing_zone_only_with_registry_and_continuity
+    unsigned = ->(*) { { "Status" => 0, "AD" => false, "Answer" => [] } }
+    calls = []
+    authority = lambda do |server, domain, type|
+      calls << [server, domain, type]
+      { code: "NOERROR", aa: true, answers: [] }
+    end
+    preserve = ->(domain) { domain == "bsdports.org" }
+    assert StaticDns.parent_ds_compatible!("bsdports.org", [], recursive: unsigned, authority: authority, preserve_existing: preserve)
+    assert_equal %w[199.19.56.1 199.19.54.1].map { |server| [server, "bsdports.org", "DS"] }, calls
+    assert_raises(IOError) do
+      StaticDns.parent_ds_compatible!("bsdports.org", [], recursive: unsigned, authority: authority, preserve_existing: ->(*) { false })
+    end
+    ds = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [{ "type" => 43, "data" => "123 13 2 abc" }] } }
+    assert_raises(IOError) do
+      StaticDns.parent_ds_compatible!("bsdports.org", [], recursive: ds, authority: ->(*) { flunk("existing DS cannot be bypassed") }, preserve_existing: preserve)
+    end
+    assert_raises(IOError) do
+      StaticDns.first_use!("bsdports.org", root: ROOT, recursive: unsigned, authority: authority, confirm_unsigned: preserve)
+    end
+  end
+
   def test_first_transfer_review_is_limited_to_secondary_servfail
     absent = ->(*) { { "Status" => 0, "AD" => true, "Answer" => [] } }
     refused = { code: "REFUSED", aa: false, answers: [] }
