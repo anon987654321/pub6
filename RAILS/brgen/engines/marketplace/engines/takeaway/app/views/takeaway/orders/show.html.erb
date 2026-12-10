@@ -59,7 +59,7 @@
 </article>
 
 <% if @order.user_id == Current.user&.id && @order.startable? && Marketplace::Payments::VippsCheckout.configured? %>
-  <section class="order-pay" aria-labelledby="takeaway-pay-heading">
+  <section class="order_pay" aria-labelledby="takeaway-pay-heading">
     <%= tag.h2 t("takeaway.pay_heading"), id: "takeaway-pay-heading" %>
     <%= button_to pay_order_path(@order), method: :post, class: "button button_primary cart_pay_vipps",
           form: { data: { turbo: false, controller: "form-submit", action: "submit->form-submit#lock" } } do %>

@@ -58,10 +58,10 @@
       <% end %>
     </p>
     <% if @last_import&.package_index_only? %>
-      <p class="ports-data-note"><%= t("ports.package_index_only") %></p>
+      <p class="ports_data_note"><%= t("ports.package_index_only") %></p>
     <% end %>
     <% if @unavailable_count.to_i.positive? %>
-      <p class="ports-data-note"><%= t("ports.unavailable_count", count: @unavailable_count) %></p>
+      <p class="ports_data_note"><%= t("ports.unavailable_count", count: @unavailable_count) %></p>
     <% end %>
 
     <%# sort=updated was written in the controller and reachable only by typing the

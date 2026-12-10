@@ -83,15 +83,8 @@ module Brgen
         special_instructions: [ nil, Faker::Lorem.sentence ].sample
       )
 
-      subtotal = 0
       minimum = rest.min_order_cents.to_i
-      menu.each do |item|
-        break if order.order_items.size >= 2 && subtotal >= minimum
-
-        quantity = rand(1..2)
-        order.order_items.build(menu_item: item, quantity: quantity, unit_price_cents: item.price_cents)
-        subtotal += item.price_cents.to_i * quantity
-      end
+      subtotal = build_seed_order_items(order, menu, minimum)
       # A restaurant whose whole menu cannot reach its own minimum is bad seed data,
       # not a reason to abort the seed.
       return if subtotal < minimum
@@ -101,8 +94,22 @@ module Brgen
       order.record_activity!("TakeawayOrder") if order.respond_to?(:record_activity!)
 
       # Review
-      return unless order.status == "delivered"
+      seed_order_review(order, buyer, rest) if order.status == "delivered"
+    end
 
+    def self.build_seed_order_items(order, menu, minimum)
+      subtotal = 0
+      menu.each do |item|
+        break if order.order_items.size >= 2 && subtotal >= minimum
+
+        quantity = rand(1..2)
+        order.order_items.build(menu_item: item, quantity: quantity, unit_price_cents: item.price_cents)
+        subtotal += item.price_cents.to_i * quantity
+      end
+      subtotal
+    end
+
+    def self.seed_order_review(order, buyer, rest)
       Takeaway::Review.create!(
         user: buyer,
         restaurant: rest,

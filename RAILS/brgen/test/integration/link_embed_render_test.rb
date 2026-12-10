@@ -34,7 +34,9 @@ class LinkEmbedRenderTest < ActionDispatch::IntegrationTest
     end
   end
 
-  def recorded(name) = JSON.parse(FIXTURES.join("#{name}.json").read)
+  def recorded(name)
+    JSON.parse(FIXTURES.join("#{name}.json").read)
+  end
 
   test "the front page shows the facade and loads no player" do
     Dir.mktmpdir do |dir|
