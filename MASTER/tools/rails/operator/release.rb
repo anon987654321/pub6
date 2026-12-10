@@ -494,7 +494,10 @@ module Deploy
       out.strip
     end
 
-    def log(line) = @io.puts(line)
+    def log(line)
+      @io.puts(line)
+      @io.flush
+    end
   end
 
   # One workstation invocation, one exact revision, one application at a time.
@@ -503,6 +506,7 @@ module Deploy
     def initialize(root:, target:, state_dir:, io: $stdout, ledger: nil, migrate: false, runner: nil, release_factory: nil)
       super(root:, app: target, io:, ledger:, migrate:, runner:)
       @state_dir = state_dir
+      @follow_runner = runner || method(:stream_follow)
       @release_factory = release_factory || ->(app, **options) {
         (app.deploy_group == "master" ? MasterWebRelease : RailsRelease).new(**options)
       }
@@ -536,10 +540,11 @@ module Deploy
         write_follow_attempt("INCONCLUSIVE") if scheduled
         args = [RbConfig.ruby, File.join(@root, "MASTER/bin/master"), "deploy", @name, "--release"]
         args << "--migrate" if @migrate
-        out, ok = @runner.call(*args, env: { "MASTER_DEPLOY_REVISION" => @sha }, chdir: @root)
-        @io.puts out
+        out, ok = @follow_runner.call(*args, env: { "MASTER_DEPLOY_REVISION" => @sha }, chdir: @root)
+        log out unless out.empty?
         write_follow_attempt(ok ? "PASS" : "FAIL") if scheduled || File.exist?(follow_attempt_path)
-        raise Failure, "unattended fleet release did not pass at #{@sha}" unless ok
+        operation = @name == "readiness" ? "readiness check" : "fleet release"
+        raise Failure, "#{operation} did not pass at #{@sha}" unless ok
 
         @sha
       end
@@ -631,6 +636,19 @@ module Deploy
     end
 
     private
+
+    # Keep the fresh deployer process, but report each line as it arrives.
+    # stdin stays closed; explicit approvals use the controlling terminal.
+    def stream_follow(*argv, env:, chdir:)
+      Open3.popen2e(env, *argv, chdir:) do |input, output, child|
+        input.close
+        output.each_line do |line|
+          @io.write(line)
+          @io.flush
+        end
+        ["", child.value.success?]
+      end
+    end
 
     def follow_attempt_path = File.join(@state_dir, "follow-#{@name}.json")
 
