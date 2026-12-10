@@ -16,10 +16,14 @@
         } do |f| %>
   <div class="amber_compose_inner">
     <%# The native disclosure works without JavaScript. Rich text is loaded only
-        when the editor receives focus; the textarea remains the submitted field. %>
+        when the editor receives focus; the textarea remains the submitted field.
+        maxlength is the countdown's budget: character-counter measures the
+        readable text against it, and the browser enforces it only on typing,
+        never on the HTML the editor writes into the field. %>
     <div data-controller="tiptap-editor">
       <%= f.text_area :body,
             rows: 3,
+            maxlength: 500,
             placeholder: t("amber.feed.compose_prompt"), aria: { label: t("amber.feed.compose_prompt") },
             class: "amber_compose_input",
             data: {
