@@ -255,18 +255,27 @@ module StaticDns
   end
 
   # RFC 5155 §9.2: an Opt-Out denial can legitimately omit AD. Do not
-  # call it authenticated absence. For .net only, require both recursive
-  # observations, direct negative DS responses from two IANA-listed registry
-  # authorities, and explicit registrar review. No fallback for errors or DS.
-  def reviewed_unsigned_net?(domain, answers, authority:, confirm:)
-    return false unless confirm && domain.match?(/\A[a-z0-9-]+\.net\z/) && answers.size == PUBLIC_RESOLVERS.size &&
+  # call it authenticated absence. Require both recursive observations and
+  # direct negative DS responses from two IANA-listed registry authorities.
+  # No fallback for errors or an existing DS.
+  REGISTRY_AUTHORITIES = {
+    "net" => %w[192.5.6.30 192.33.14.30].freeze,
+    "org" => %w[199.19.56.1 199.19.54.1].freeze
+  }.freeze
+
+  def reviewed_unsigned_delegation?(domain, answers, authority:, confirm:, tlds:)
+    tld = domain[/\A[a-z0-9-]+\.([a-z]+)\z/, 1]
+    return false unless confirm && tlds.include?(tld) && answers.size == PUBLIC_RESOLVERS.size &&
                         answers.all? { |a| a["Status"] == 0 && [true, false].include?(a["AD"]) && records(a, 43).empty? }
 
-    servers = %w[192.5.6.30 192.33.14.30] # a/b.gtld-servers.net (IANA)
-    servers.all? do |server|
+    REGISTRY_AUTHORITIES.fetch(tld).all? do |server|
       result = authority.call(server, domain, "DS")
       result[:code] == "NOERROR" && result[:aa] == true && result[:answers] == []
     end && confirm.call(domain)
+  end
+
+  def reviewed_unsigned_net?(domain, answers, authority:, confirm:)
+    reviewed_unsigned_delegation?(domain, answers, authority:, confirm:, tlds: ["net"])
   end
 
   def key_rdata(record)
@@ -292,16 +301,23 @@ module StaticDns
     domain.downcase.split(".").map { |label| [label.bytesize].pack("C") + label }.join.b + "\0"
   end
 
-  def parent_ds_compatible!(domain, keys, recursive: method(:query_public), authority: method(:authority_response), confirm_unsigned: nil)
+  def parent_ds_compatible!(domain, keys, recursive: method(:query_public), authority: method(:authority_response), confirm_unsigned: nil, preserve_existing: nil)
     answers = PUBLIC_RESOLVERS.map { |endpoint| recursive.call(endpoint, domain, "DS") }
     compatible = answers.all? do |answer|
       ds = records(answer, 43)
       [0, 3].include?(answer["Status"]) && answer["AD"] == true &&
         (ds.empty? || (answer["Status"] == 0 && ds.any? { |record| ds_matches?(domain, record, keys) }))
     end
-    return true if compatible || reviewed_unsigned_net?(domain, answers, authority:, confirm: confirm_unsigned)
+    return true if compatible
+    return true if reviewed_unsigned_net?(domain, answers, authority:, confirm: confirm_unsigned)
+    # Existing-zone preservation is not permission to bootstrap or re-key.
+    return true if reviewed_unsigned_delegation?(domain, answers, authority:, confirm: preserve_existing, tlds: %w[net org])
 
-    raise IOError, "#{domain}: parent DS conflicts with the signed source or is unverified"
+    detail = PUBLIC_RESOLVERS.zip(answers).map do |endpoint, answer|
+      ds = records(answer, 43)
+      "#{URI(endpoint).host}: status=#{answer['Status'].inspect}, AD=#{answer['AD'].inspect}, DS=#{ds.empty? ? 'none' : ds.join('; ')}"
+    end
+    raise IOError, "#{domain}: parent DS conflicts with the signed source or is unverified; #{detail.join(' | ')}"
   end
 
   # Export only public KSKs confirmed by both authorities. These are proposals
