@@ -107,6 +107,28 @@ module Master
       nil
     end
 
+    # Probe only installed candidates, with synthetic images and a bounded
+    # inventory. A name is a priority hint, never evidence of vision support.
+    def select_vision(ledger)
+      return if ProductionHost.detected?(env: @env)
+      return if @env["MASTER_DISCOVER_LOCAL_MODELS"] == "0"
+
+      names = Provider.installed_local_models.sort_by do |name|
+        [name.match?(/vision|vl|gemma3|llava|pixtral|minicpm-v/i) ? 0 : 1, name]
+      end
+      names.first(4).each do |name|
+        spec = "ollama:#{name}"
+        model = admitted_model(spec)
+        next unless model
+
+        passed = observe(model, "synthetic vision") { image_probe(model) }
+        ledger.record(tool: "vision_probe", target: spec, ok: passed,
+                      output: passed ? "two independent synthetic image orders observed" : "image capability unproved")
+        return model if passed
+      end
+      nil
+    end
+
     # Fail over only before repository access. Do not replay a partly executed repair.
     def admit_repair_lead(model, ledger, explicit:)
       admit = lambda do |candidate|
