@@ -703,6 +703,8 @@ class TestRailsRelease < Minitest::Test
     assert_equal ["late.no"], statuses
     assert_includes out.string, "ready.no: authoritative replicas agree"
     assert_includes out.string, "late.no: awaiting secondary"
+    assert_equal 1, out.string.scan("late.no: awaiting secondary").size
+    assert_includes out.string, "late.no: secondary still pending after 25 probes; last error: secondary pending"
   end
 
   def test_manual_redeploy_stops_before_certificates_when_registrar_is_pending
