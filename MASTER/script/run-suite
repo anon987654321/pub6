@@ -75,8 +75,12 @@ module Master
       raise "control worktree for #{base} failed" unless status.success?
 
       begin
-        at_base = selection.select { |file| File.exist?(File.join(worktree, file)) }
-        [run_selection(at_base, root: worktree), selection - at_base]
+        # A worktree of the whole repo keeps MASTER's layout; a checkout of
+        # MASTER itself does not. Resolve the suite root inside the worktree.
+        sub = File.exist?(File.join(worktree, "MASTER", "test")) ? "MASTER" : ""
+        root = File.join(worktree, sub)
+        at_base = selection.select { |file| File.exist?(File.join(root, file)) }
+        [run_selection(at_base, root: root), selection - at_base]
       ensure
         Open3.capture2("git", "-C", ROOT, "worktree", "remove", "--force", worktree)
       end
@@ -101,7 +105,11 @@ if $PROGRAM_NAME == __FILE__
     args = []
   end
 
-  selection = sources.empty? ? args : Master::SuiteRun.affected(sources)
+  selection = if sources.any?
+                Master::SuiteRun.affected(sources)
+              else
+                args.empty? ? Master::SuiteRun.test_files : args
+              end
   unmapped = selection.grep(/\A\?/)
   abort "no suite mapped for: #{unmapped.join(', ')}" if sources.any? && !unmapped.empty?
   abort "no suites selected" if selection.empty? || selection.include?(nil)
