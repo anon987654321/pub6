@@ -561,6 +561,32 @@ no local model, no vm23 operations. Findings: 44 — 18 ruby_long_method,
   `libvips.so.42` (test_rails_capture, deliberate hard failure per
   VIPS_FIRST) and missing `zsh` binary (test_tools, test_tool_gates).
 
+Waves 4-6 on the integrated tree (re-measured at this receipt's revision):
+
+- openbsd0: findings unchanged from the five-root receipt — 3 shell_strict_mode
+  and 21 shell_batch_delete — and every recorded disposition verified against
+  file contents: ci-run.ksh is the two-statement exit-69 refusal,
+  stale_ci_cleanup.ksh is the dot-sourced fragment with the 2026-10-23 guard
+  death documented in place, pub5-alert is the bounded best-effort watcher,
+  and the ci-sync/rails-sync deletes sit behind the app allowlist, uid match,
+  non-symlink root checks and the `$app|__shared` source restriction. One
+  observation stays operator-owned: rails-sync.ksh pins `/home/dev/pub5`
+  while the apply lock was renamed to `pub6-apply.lock`; the paths follow the
+  host checkout's actual name at migration time.
+- studio0: findings grew past the five-root receipt's all-long-method record:
+  7 js_debug lines in `dilla/render_evidence/tools/compare_render_canon.js`
+  are that tool's intended stdout summary, not leftover debug output, and 3
+  empty rescue blocks are the documented optional-dependency idiom
+  (`rescue LoadError` + comment, with `defined?` as the real verdict).
+  157 ruby_long_method stay the recorded leads. Suite: 54 files; everything
+  green except 10 files red on this sandbox's missing native
+  `libvips.so.42`; `als_test` green on rerun.
+- biz0: `BIZ/verify.rb` at this revision checks all 8 document pairs and
+  reports its own honest state: structural and arithmetic checks pass,
+  `self_constructing_space_ship` INCONCLUSIVE for a missing result or
+  liquidity budget, and FAIL overall on unverified visual, content and
+  financial acceptance — the operator-gated part, unchanged.
+
 - [ ] Persist a run-scoped phase receipt before every blocking operation and terminalize incomplete phases on recovery.
 - [ ] Require and verify durable handoffs from mission link to budget, plan, pass, proof and delivery; name a missing edge as `transition_missing`.
 - [ ] Stream phase-owned child output and process exits into the existing event bus and run receipt.
