@@ -258,9 +258,17 @@ module StaticDns
   # call it authenticated absence. Require both recursive observations and
   # direct negative DS responses from two IANA-listed registry authorities.
   # No fallback for errors or an existing DS.
+  # IANA root zone database, reviewed 2026-12-10. Every admitted apex
+  # suffix has a pair of independent registry endpoints.
   REGISTRY_AUTHORITIES = {
+    "com" => %w[192.5.6.30 192.33.14.30].freeze,
+    "de" => %w[194.0.0.53 194.146.107.6].freeze,
     "net" => %w[192.5.6.30 192.33.14.30].freeze,
-    "org" => %w[199.19.56.1 199.19.54.1].freeze
+    "no" => %w[194.146.106.6 128.39.8.40].freeze,
+    "nu" => %w[192.36.144.108 192.36.133.108].freeze,
+    "org" => %w[199.19.56.1 199.19.54.1].freeze,
+    "uk" => %w[213.248.216.1 103.49.80.1].freeze,
+    "us" => %w[156.154.125.70 209.173.58.70].freeze
   }.freeze
 
   def reviewed_unsigned_delegation?(domain, answers, authority:, confirm:, tlds:)
@@ -311,7 +319,7 @@ module StaticDns
     return true if compatible
     return true if reviewed_unsigned_net?(domain, answers, authority:, confirm: confirm_unsigned)
     # Existing-zone preservation is not permission to bootstrap or re-key.
-    return true if reviewed_unsigned_delegation?(domain, answers, authority:, confirm: preserve_existing, tlds: %w[net org])
+    return true if reviewed_unsigned_delegation?(domain, answers, authority:, confirm: preserve_existing, tlds: REGISTRY_AUTHORITIES.keys)
 
     detail = PUBLIC_RESOLVERS.zip(answers).map do |endpoint, answer|
       ds = records(answer, 43)
