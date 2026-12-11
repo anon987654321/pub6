@@ -1220,10 +1220,10 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:verify_dns_topology!) { calls << :topology }
     subject.define_singleton_method(:verify_primary_topology!) { calls << :primary }
     subject.define_singleton_method(:root_script) { |script| calls << script; "ok" }
-    subject.define_singleton_method(:wait_for_secondary!) { |domains| calls << domains }
+    subject.define_singleton_method(:wait_for_secondary!) { |domains, wait:| calls << [domains, wait] }
     probe = ->(root:, domains:) { raise IOError, "secondary SERVFAIL" if domains == ["late.no"]; ["DS"] }
     StaticDns.stub(:ds_records, probe) { subject.send(:retry_secondary_transfers!) }
-    assert_equal [:lock, :revision, :topology, :primary, "nsd-control stats_noreset", "nsd-control notify late.no", "nsd-control zonestatus late.no", :unlock, ["late.no"]], calls
+    assert_equal [:lock, :revision, :topology, :primary, "nsd-control stats_noreset", "nsd-control notify late.no", "nsd-control zonestatus late.no", :unlock, [["late.no"], false]], calls
   end
 
   def test_transfer_counters_are_read_only_and_do_not_infer_provider_identity
@@ -1276,6 +1276,25 @@ class TestRailsRelease < Minitest::Test
     assert_includes out.string, "late.no: awaiting secondary"
     assert_equal 1, out.string.scan("late.no: awaiting secondary").size
     assert_includes out.string, "late.no: secondary still pending after 25 probes; last error: secondary pending"
+  end
+
+  def test_existing_secondary_outage_does_not_wait_or_claim_success
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
+    subject.instance_variable_set(:@sleep, ->(_) { flunk "existing topology must not wait" })
+    subject.define_singleton_method(:report_secondary_status!) { |_| }
+    subject.define_singleton_method(:report_secondary_transfer_evidence!) { |_| }
+    calls = []
+    probe = lambda do |root:, domains:|
+      calls.concat(domains)
+      raise IOError, "secondary SERVFAIL"
+    end
+    StaticDns.stub(:ds_records, probe) do
+      subject.send(:wait_for_secondary!, %w[a.no b.no], wait: false)
+    end
+    assert_equal %w[a.no b.no], calls
+    assert_includes out.string, "a.no: secondary still pending after 1 probes"
+    refute_includes out.string, "authoritative replicas agree"
   end
 
   def test_manual_redeploy_prepares_only_independently_admitted_certificates

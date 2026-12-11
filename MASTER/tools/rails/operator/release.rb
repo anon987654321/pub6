@@ -1679,7 +1679,9 @@ module Deploy
           end
         end
       end
-      wait_for_secondary!(pending)
+      # Existing topology is already active. Observe once after NOTIFY;
+      # the independent public audit decides admission, not a polling loop.
+      wait_for_secondary!(pending, wait: false)
       report_secondary_transfer_delta(before)
     end
 
@@ -1750,7 +1752,7 @@ module Deploy
 
     # Wait for transfers of newly activated and unsigned retained zones,
     # not registrar DS publication or unrelated DNS failures.
-    def wait_for_secondary!(domains)
+    def wait_for_secondary!(domains, wait: true)
       pending = domains.dup
       return if pending.empty?
 
@@ -1775,7 +1777,7 @@ module Deploy
         return if pending.empty?
         # The public audit will give the precise remaining evidence and DS
         # instructions for any other ready zones; do not extend this wait.
-        if @clock.call >= deadline
+        if !wait || @clock.call >= deadline
           pending.each do |domain|
             report_secondary_status!(domain)
             log "dns0: #{domain}: secondary still pending after #{attempts[domain]} probes; last error: #{last_error.fetch(domain)}; check Domeneshop Slave-DNS transfer source and status"
