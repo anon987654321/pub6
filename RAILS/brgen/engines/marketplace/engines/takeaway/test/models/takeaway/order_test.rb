@@ -56,7 +56,8 @@ class Takeaway::OrderTest < ActiveSupport::TestCase
       created.order_items.build(menu_item: item, quantity: 2, unit_price_cents: item.price_cents)
       created.save!
 
-      bare = Takeaway::Order.includes(:order_items).find_by(id: created.id)
+      bare = Takeaway::Order.find(created.id)
+      refute bare.association(:order_items).loaded?
       bare.calculate_totals!
 
       assert_equal 37_800, created.reload.subtotal_cents

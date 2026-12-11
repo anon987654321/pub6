@@ -77,9 +77,12 @@ class Takeaway::Order < ApplicationRecord
   end
 
   def calculate_totals!
-    # Use in-memory association target so create-with-build works under strict_loading.
-    items = order_items.target
-    sub = items.sum { |oi| oi.unit_price_cents.to_i * oi.quantity.to_i }
+    # A persisted order can have an empty or partially loaded association cache.
+    sub = if persisted?
+      order_items.sum("unit_price_cents * quantity")
+    else
+      order_items.target.sum { |oi| oi.unit_price_cents.to_i * oi.quantity.to_i }
+    end
     # The comment above covers order_items, but the delivery fee was still a lazy
     # belongs_to read — so this raised on any order loaded from the database
     # rather than built in memory.

@@ -37,7 +37,7 @@ class Takeaway::GroupOrdersController < Takeaway::BaseController
       item = order.restaurant.menu_items.available.find(params.require(:menu_item_id))
       order.order_items.create!(menu_item: item, quantity: quantity,
                                 unit_price_cents: item.price_cents, user: Current.user)
-      recalculate(order)
+      order.calculate_totals!
     end
     return redirect_to(root_path, alert: t("flash.takeaway.group_closed")) unless changed
 
@@ -56,7 +56,7 @@ class Takeaway::GroupOrdersController < Takeaway::BaseController
       next :empty if order.order_items.count == 1
 
       line.destroy!
-      recalculate(order)
+      order.calculate_totals!
     end
     return redirect_to(root_path, alert: t("flash.takeaway.group_closed")) unless changed
 
@@ -66,21 +66,11 @@ class Takeaway::GroupOrdersController < Takeaway::BaseController
   end
   private
 
-  # Preloaded, and answered once: calculate_totals! sums order_items.target, so
-  # an order found bare would total zero, and Takeaway::MenuItem reads its
-  # restaurant while validating availability — a lazy read on a strict-loading
-  # record.
   def joinable_order
     order = Takeaway::Order.includes(:restaurant, order_items: :menu_item).find_by!(group_token: params[:id])
     return order if order.joinable?
 
     redirect_to(root_path, alert: t("flash.takeaway.group_closed"))
     nil
-  end
-
-  # The line was just written, so the in-memory list is one behind it.
-  def recalculate(order)
-    order.order_items.reload
-    order.calculate_totals!
   end
 end
