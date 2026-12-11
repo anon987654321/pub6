@@ -99,7 +99,7 @@ class Takeaway::Restaurant < ApplicationRecord
   # known to be open, so it is not reported open; hours_known? tells that apart
   # from shut.
   def open_now?(moment = Time.current)
-    return false unless active? && hours_known?
+    return false unless active?
 
     Takeaway::OpeningHour.open_at?(id, moment)
   end

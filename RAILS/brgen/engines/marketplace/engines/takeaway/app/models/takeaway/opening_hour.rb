@@ -26,6 +26,10 @@ module Takeaway
     scope :for_weekday, ->(wday) { where(weekday: wday) }
 
     def self.open_at?(restaurant_id, moment = Time.current)
+      open_windows(restaurant_id, moment).exists?
+    end
+
+    def self.open_windows(restaurant_id, moment)
       minute = moment.hour * 60 + moment.min
 
       # Today's window, plus yesterday's window if it runs past midnight — a
@@ -36,11 +40,11 @@ module Takeaway
       yesterday = where(restaurant_id: restaurant_id, weekday: (moment.wday - 1) % 7)
                   .where(closes_minute: (minute + DAY_MINUTES + 1)..)
 
-      today.exists? || yesterday.exists?
+      today.or(yesterday)
     end
 
     # { restaurant_id => :open or :closed } for the ids that have recorded
-    # hours, read in three queries for a whole page of cards; an id with no
+    # hours, read in two queries for a whole page of cards; an id with no
     # hours is left out, because nothing is known about it. Same windows as
     # open_at?, the one-restaurant reader.
     def self.status_for(restaurant_ids, moment = Time.current)
@@ -53,12 +57,7 @@ module Takeaway
 
     # Of +ids+, the ones inside today's window or yesterday's past midnight.
     def self.open_ids(ids, moment)
-      minute = moment.hour * 60 + moment.min
-      today = where(restaurant_id: ids, weekday: moment.wday)
-              .where(opens_minute: ..minute).where(closes_minute: (minute + 1)..)
-      yesterday = where(restaurant_id: ids, weekday: (moment.wday - 1) % 7)
-                  .where(closes_minute: (minute + DAY_MINUTES + 1)..)
-      (today.pluck(:restaurant_id) + yesterday.pluck(:restaurant_id)).to_set
+      open_windows(ids, moment).distinct.pluck(:restaurant_id).to_set
     end
 
     def to_s
