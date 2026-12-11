@@ -2710,7 +2710,64 @@ module Deploy
         test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
         exec /usr/sbin/acme-client -v -f #{ACME_CONFIG} #{Shellwords.escape(domain)}
       SH
-      run_locked_command!(script, kind: "acme", label: "ACME issuance", success: [0, 2])
+      marker = "pub6-acme-exit-#{SecureRandom.hex(16)}"
+      stage = "/var/tmp/pub6-acme.#{marker.split('-').last}"
+      owner = Shellwords.escape(@lock_owner)
+      log "tls0: #{domain}: issuance receipt #{stage}"
+      @lock_handed_off = true
+      output = begin
+        root_script(<<~SH)
+          umask 077
+          test "$(cat #{LOCK}/owner)" = #{owner}
+          mkdir -m 700 #{stage}
+          printf '%s\\n' #{owner} > #{stage}/owner
+          rc=0
+          /bin/sh -ec #{Shellwords.escape(script)} > #{stage}/output 2>&1 || rc=$?
+          printf '\\n#{marker} %s\\n' "$rc" > #{stage}/status.new
+          mv #{stage}/status.new #{stage}/status
+          cat #{stage}/output
+          cat #{stage}/status
+        SH
+      rescue Failure => error
+        log "tls0: #{domain}: #{error.message}; checking durable receipt"
+        ""
+      end
+      status = acme_exit_status(output, marker)
+      unless status
+        # A fresh connection may prove the original command finished. It
+        # never repeats issuance, clears a foreign lock or guesses from age.
+        begin
+          receipt = root_script(<<~SH)
+            test "$(cat #{LOCK}/owner)" = #{owner}
+            test -d #{stage} && test ! -L #{stage}
+            test "$(stat -f %u #{stage})" = 0
+            test "$(stat -f %Lp #{stage})" = 700
+            test "$(cat #{stage}/owner)" = #{owner}
+            test -f #{stage}/status && test ! -L #{stage}/status
+            cat #{stage}/status
+          SH
+          status = acme_exit_status(receipt, marker)
+        rescue Failure => error
+          log "tls0: #{domain}: receipt unavailable: #{error.message}"
+        end
+      end
+      raise Failure, "ACME issuance completion unproved; apply lock retained; receipt #{stage}" unless status
+
+      @lock_handed_off = false
+      detail = output.lines.reject { |line| line.strip == "#{marker} #{status}" }.join.strip
+      raise Failure, "ACME issuance failed (exit #{status}):\n#{detail}\nreceipt: #{stage}" unless [0, 2].include?(status)
+
+      detail
+    end
+
+    # Accept one nonce-bound, nonsignal exit record; trailing SSH diagnostics
+    # cannot hide it. A signal or malformed/duplicate record proves nothing.
+    def acme_exit_status(output, marker)
+      records = output.lines.filter_map { |line| line.strip[/\A#{Regexp.escape(marker)} (\d+)\z/, 1] }
+      return unless records.one?
+
+      status = Integer(records.first)
+      status if status.between?(0, 127)
     end
 
     def run_locked_command!(script, kind:, label:, success:)

@@ -968,6 +968,35 @@ class TestRailsRelease < Minitest::Test
     assert subject.instance_variable_get(:@lock_handed_off)
   end
 
+  def test_acme_recovers_nonce_bound_receipt_after_lost_transport
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.instance_variable_set(:@lock_owner, "test-owner")
+    calls = []
+    subject.define_singleton_method(:root_script) do |script|
+      calls << script
+      if calls.one?
+        raise Deploy::RailsRelease::Failure, "SSH lost"
+      end
+      marker = calls.first[/pub6-acme-exit-[a-f0-9]{32}/]
+      raise "missing owner check" unless script.include?("test-owner")
+      raise "receipt check repeats issuance" if script.include?("acme-client")
+      "#{marker} 0\n"
+    end
+    assert_equal "", subject.send(:run_acme_issuance!, "amber.nu")
+    assert_equal 2, calls.length
+    assert_includes calls.first, "/status.new"
+    refute subject.instance_variable_get(:@lock_handed_off)
+  end
+
+  def test_acme_exit_receipt_rejects_ambiguous_or_signalled_completion
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    marker = "pub6-acme-exit-fixture"
+    assert_equal 2, subject.send(:acme_exit_status, "#{marker} 2\nSSH diagnostic\n", marker)
+    assert_nil subject.send(:acme_exit_status, "#{marker} 143\n", marker)
+    assert_nil subject.send(:acme_exit_status, "#{marker} 0\n#{marker} 1\n", marker)
+    assert_nil subject.send(:acme_exit_status, "foreign 0\n", marker)
+  end
+
   def test_certificate_preflight_isolates_domain_and_san_failures
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     calls = []
