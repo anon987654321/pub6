@@ -1,5 +1,7 @@
 # STUDIO
 
+Make something worth keeping.
+
 Make music, photographs and films. Keep private sources and working renders
 outside the repository.
 

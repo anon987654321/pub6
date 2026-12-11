@@ -1,5 +1,7 @@
 # Fixtures
 
+Make the sample before you flip it.
+
 `royal_garden_seed11.wav` — the rights-cleared sample source for the
 j_dilla production profile's chopped-record layer (`sample_loop`).
 

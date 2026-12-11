@@ -1,11 +1,11 @@
 # Selfie and subject photography
 
 A portrait should feel like a person, not a demonstration of a model.
-This project explores photography with a model trained on a particular
-subject's authorized reference images. It develops the picture from
-camera distance, light and expression through the final grade. Consent,
-likeness and source rights come before a render or upload. The research
-below explains why a convincing photograph begins before post-processing.
+
+Begin with camera distance, light and expression. Develop the picture through
+the final grade, using a model trained on the subject's authorized references.
+Consent, likeness and source rights come before a render or upload. A convincing
+photograph begins before post-processing.
 
 Selfie owns subject-aware training, inference, evaluation and photography.
 Keep each subject's datasets, consent evidence, model versions and likeness

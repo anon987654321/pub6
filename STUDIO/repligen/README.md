@@ -1,10 +1,11 @@
 # Repligen runtime
 
-From a still to a finished sequence. This is the common workspace for
-STUDIO's generation tools: make an image, develop it through a series
-of models, and assemble selected pictures and clips into a piece.
-Some steps send material to a paid external service; the operator must
-approve the cost and any private uploads before work begins.
+One frame can become a sequence.
+
+Make an image, develop it through a series of models, and assemble selected
+pictures and clips into a piece. Repligen is the common workspace. Some steps
+send material to a paid external service; approve the cost and any private
+uploads before work begins.
 
 Repligen owns STUDIO's shared CLI, provider client, execution contracts,
 checks and regression suite. Dilla, Selfie and Postpro own their products;

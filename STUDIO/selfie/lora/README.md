@@ -1,5 +1,7 @@
 # Selfie subjects
 
+A likeness belongs to a person.
+
 Each directory under this file is one private subject. Source photographs,
 `consent.yml`, evidence, captions, datasets, evaluation holdouts, weights,
 ledgers and `out/` stay local; do not add them to Git by reflex. The subject

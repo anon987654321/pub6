@@ -1,6 +1,7 @@
 # MASTER
 
-A face and voice for intelligence with discipline.
+An intelligence that answers to written law. A face that listens, speaks and
+shows what it is doing.
 
 The Rails application uses the Ruby runtime in [MASTER](../../MASTER/README.md). Rails owns routing; MASTER retains the shared access and inference boundary. The face files remain canonical for the browser and local preview.
 

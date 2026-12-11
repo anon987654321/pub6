@@ -1,11 +1,10 @@
 # postpro
 
-Develop a photograph rather than decorate it. Postpro treats digital
-pictures as material for a film-inspired process: light, tone, texture,
-grain and the gentle irregularities of analogue recording. Start with
-one still, choose a look, and compare the result with the original.
-A grade can shape a good picture; it cannot repair every mistake made
-before the shutter.
+Develop a photograph rather than decorate it.
+
+Light, tone, texture and grain shape a digital picture as they shape film.
+Start with one still, choose a look, compare it with the original. A grade
+can shape a good picture; it cannot repair every mistake before the shutter.
 
 The [recovery record](#postpro-archaeological-recovery-record) indexes earlier
 source and decisions, distinguishing restored effects from retired mechanisms.
