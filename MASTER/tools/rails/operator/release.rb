@@ -401,8 +401,8 @@ module Deploy
 
     def admit
       deadline = @clock.call + ADMISSION_WAIT
+      first = sample
       loop do
-        first = sample
         @sleep.call(SAMPLE_GAP)
         second = sample
         reasons = self.class.pressure(first, second)
@@ -417,6 +417,9 @@ module Deploy
           report_admission_processes
           raise Failure, "vm23 stayed busy for #{ADMISSION_WAIT / 60} minutes; pending stage not started; earlier preparation retained"
         end
+        # The next comparison starts with this observation, not another SSH
+        # round trip taken immediately after it. The sampling gap stays fixed.
+        first = second
       end
     end
 
@@ -1117,7 +1120,14 @@ module Deploy
       return nil unless @name == "dns" && @soa_contact_repair && changed.keys == [@soa_contact_repair]
 
       path = @soa_contact_repair
-      soa_contact_preimage(path, actual.fetch(path), changed.fetch(path).fetch(:bytes))
+      previous = @soa_contact_reviewed_bytes
+      desired = changed.fetch(path).fetch(:bytes)
+      # The fresh locked inventory and worker both verify the live hash.
+      # Reuse only the exact reviewed public bytes, never an earlier verdict.
+      return nil unless previous && Digest::SHA256.hexdigest(previous) == actual.fetch(path)
+      return nil unless StaticDns.soa_contact_update?(dns_domain(path), previous, desired)
+
+      previous
     end
 
     def verify_mirror_postcondition!(entries, actual)
@@ -1433,9 +1443,11 @@ module Deploy
 
         log "dns0: reconciling source metadata for #{dns_domain(path)}"
         @soa_contact_repair = path
+        @soa_contact_reviewed_bytes = previous.freeze
         with_release_scope("dns") { release_mirror!(dns_path: path) }
       ensure
         @soa_contact_repair = nil
+        @soa_contact_reviewed_bytes = nil
       end
     end
 

@@ -1100,6 +1100,23 @@ class TestRailsRelease < Minitest::Test
     assert_equal 3, calls.size
   end
 
+  def test_contact_admission_reuses_only_exact_reviewed_bytes
+    subject = Deploy::FleetRelease.new(root: @root, target: "dns", state_dir: @root, io: StringIO.new)
+    path = "/var/nsd/zones/master/oshlo.no.zone"
+    before = "$ORIGIN oshlo.no.\n@ IN SOA ns.brgen.no. hostmaster.oshlo.no. (\n    2026091201 1800 900 604800 86400)\n@ IN MX 0 .\n@ IN A 192.0.2.1\n"
+    desired = before.sub("hostmaster.oshlo.no.", "hostmaster.brgen.no.").sub("2026091201", "2026121002")
+    subject.instance_variable_set(:@soa_contact_repair, path)
+    subject.instance_variable_set(:@soa_contact_reviewed_bytes, before)
+    subject.define_singleton_method(:root_script) { |_| raise "unexpected second source read" }
+    changed = { path => { bytes: desired } }
+    actual = { path => Digest::SHA256.hexdigest(before) }
+    assert_equal before, subject.send(:soa_contact_admission, changed, actual)
+    assert_nil subject.send(:soa_contact_admission, changed, { path => "0" * 64 })
+    assert_nil subject.send(:soa_contact_admission, { path => { bytes: desired.sub("192.0.2.1", "192.0.2.2") } }, actual)
+    subject.instance_variable_set(:@soa_contact_reviewed_bytes, nil)
+    assert_nil subject.send(:soa_contact_admission, changed, actual)
+  end
+
   def test_unchanged_topology_notifies_only_pending_secondary_zones_under_lock
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     calls = []
@@ -1394,10 +1411,11 @@ class TestRailsRelease < Minitest::Test
   end
 
   def test_a_busy_box_waits_then_releases
-    fake = host(/vm\.loadavg/ => [busy, busy, quiet, quiet])
+    fake = host(/vm\.loadavg/ => [busy, busy, quiet])
     sha, out = release(fake)
     assert_equal "a" * 40, sha
     assert_includes out, "admission0: waiting"
+    assert_equal 3, fake.scripts.grep(/vm\.loadavg/).size
     assert_includes out, "health0: city.no answers"
     restarts = fake.scripts.grep(/rcctl restart/)
     assert_equal ["doas rcctl restart city", "doas rcctl restart city_jobs"], restarts
