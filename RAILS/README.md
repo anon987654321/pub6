@@ -5,18 +5,15 @@ The best software gets out of the way of everyday life.
 Find your city. Wear what you own. Find the software you need. Ask a better
 question. Share the engineering, not the personality.
 
-- [Brgen](brgen/README.md) is a local network for conversations, places,
-  marketplace listings, dating and media across cities.
-- [Amber](amber/README.md) helps people organize their wardrobes and put
-  outfits together.
-- [BSDPorts](bsdports/README.md) helps people find and explore BSD software
-  packages.
-- [MASTER](master/README.md) provides an assistant with a web face.
+- [Brgen](brgen/README.md): local conversation, places, commerce, dating and media.
+- [Amber](amber/README.md): understand your wardrobe and build outfits.
+- [BSDPorts](bsdports/README.md): find and explore BSD software packages.
+- [MASTER](master/README.md): an assistant with a living web face.
 
 [apps.yml](apps.yml) owns active features, ports, domains and stack versions.
 Brgen's city services are internal engines. Brgen, Amber and BSDPorts share
-Rails components; MASTER stands alone. vm23 still runs the
-inherited SQLite and Falcon release; pub6 readiness remains unproved.
+Rails components; MASTER stands alone. vm23 runs the inherited SQLite and
+Falcon release; pub6 readiness remains unproved.
 
 Hjerterom, MyToonz and Mr Damascy were deleted 2026-12-08 at the operator's
 request; apps.yml records where to recover them.

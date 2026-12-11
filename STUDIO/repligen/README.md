@@ -2,15 +2,13 @@
 
 One frame can become a sequence.
 
-Make an image, develop it through a series of models, and assemble selected
-pictures and clips into a piece. Repligen is the common workspace. Some steps
-send material to a paid external service; approve the cost and any private
+Develop an image through models, then assemble selected stills and clips.
+Repligen is the shared workspace. Approve paid predictions and private
 uploads before work begins.
 
-Repligen owns STUDIO's shared CLI, provider client, execution contracts,
-checks and regression suite. Dilla, Selfie and Postpro own their products;
-Repligen supplies their common runtime and provider boundary. Its shared test
-runner does not transfer ownership of their source.
+Repligen owns the shared CLI, provider client, execution contracts, checks
+and regression suite. Dilla, Selfie and Postpro retain product ownership.
+A shared runtime or test runner does not transfer source ownership.
 
 ## Entry points
 
@@ -25,7 +23,9 @@ All provider URLs and response bodies are untrusted. Keep destination validation
 
 LoRA upload and training calls require a subject owner. They must pass the subject-specific consent and source-rights checks before any private media leaves the workstation. The runtime must not infer permission from a file's presence, a prior approval or a model version.
 
-Provider calls can incur charges. Preflight the exact model schema and declared budget before upload or prediction; distinguish catalogue estimates from actual provider-reported cost. Missing cost data is unknown, not zero.
+Before upload or prediction, check the exact model schema and budget.
+Distinguish catalogue estimates from provider-reported charges. Missing cost
+is unknown, not zero.
 
 ## Development chains
 
@@ -73,6 +73,7 @@ STUDIO/repligen/bin/studio doctor --json
 cd STUDIO/repligen && rake check test
 ```
 
-The checks use local fixtures and stubs. They do not prove a paid live transaction, a likeness review, a production render, or browser behavior. Those require their own explicit evidence.
+Local fixtures and stubs prove neither paid transactions, likeness review,
+production renders nor browser behavior. Each needs separate evidence.
 
 See [the STUDIO project guide](../README.md) for the complete tool inventory, ownership boundaries and production contract.

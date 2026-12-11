@@ -2,16 +2,16 @@
 
 Develop a photograph rather than decorate it.
 
-Light, tone, texture and grain shape a digital picture as they shape film.
-Start with one still, choose a look, compare it with the original. A grade
-can shape a good picture; it cannot repair every mistake before the shutter.
+Light, tone, texture and grain shape both digital pictures and film.
+Choose a look; compare it with the original. A grade develops a picture,
+not every mistake made before the shutter.
 
 The [recovery record](#postpro-archaeological-recovery-record) indexes earlier
 source and decisions, distinguishing restored effects from retired mechanisms.
 
-`bootstrap.rb` handles startup checks and opt-in dependency installation.
-`explain.rb` offers per-effect texture and contrast diagnostics. Loading the
-entrypoint only observes; `rake postpro:bootstrap` installs dependencies.
+`bootstrap.rb` checks startup and installs dependencies on request.
+`explain.rb` measures each effect's texture and contrast. Loading the entry
+point only observes; `rake postpro:bootstrap` installs dependencies.
 
 **Film is a physical process, and postpro models the process rather than imitating the
 result.** A filter is a lookup table with an opinion. This is an emulsion: crystals with a
@@ -32,9 +32,8 @@ The command `postpro.rb --help` lists every flag. `--capabilities` reports the a
 direction catalogue and its readiness state; a catalogue entry is not a promise that the
 corresponding effect is implemented or enabled on this machine.
 
-The code spans several files. The file `postpro.rb` is the entry point: it boots, runs the
-early modes and loads `lib/`, whose files hold the grade, the presets, the film tables and the
-command line, one subject per file in the load order `POSTPRO_LIB` names. Video is split across
+`postpro.rb` boots, runs early modes and loads `lib/` in `POSTPRO_LIB` order:
+grade, presets, film tables and CLI, one subject per file. Video is split across
 `motion.rb` (the grade contract and CLI) and `motion_process.rb` (bounded frame IO and child
 processes), so neither file becomes another entrypoint monolith. `--vocab-check` reads
 `postpro.rb`, `legacy_effects.rb`, `dilla_analog.rb`, `uncanny.rb`, `motion.rb`, `motion_process.rb` and every `lib/` file as one source.
@@ -57,8 +56,7 @@ applied because its source convention is not established.
 `analog_capabilities.rb` backs `--capabilities` with a distinct 200-direction emulation
 inventory. Entries remain `unverified` with a null `enabled` value until a concrete code path
 and regression test establish readiness; `catalog_complete` means the inventory is present,
-while `complete` means all reported directions are verified and enabled. A log named
-`postpro.log` is output, and git should not carry it.
+while `complete` means all reported directions are verified and enabled. Keep generated `postpro.log` out of Git.
 
 ## Restrained editorial prints
 

@@ -1,8 +1,8 @@
 Checks belong where they can do no harm.
 
-Full functional parity and production migration remain unverified. See [MASTER](../MASTER/README.md) and
-[backlog](../MASTER/TODO.md).
+Functional parity and production migration remain unverified.
+See [MASTER](../MASTER/README.md) and the [backlog](../MASTER/TODO.md).
 
-The optional `constitutional` workflow invokes the same off-host Rake checks
-and shared JavaScript tests. Run it manually; no automatic CI or production
-access. The full local application and native OpenBSD lanes remain separate.
+Run the optional `constitutional` workflow manually for off-host Rake
+checks and shared JavaScript tests. No automatic CI or production access.
+Full app and native OpenBSD checks remain separate.

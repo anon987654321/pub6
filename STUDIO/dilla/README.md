@@ -2,14 +2,13 @@
 
 A beat is more than notes on a grid.
 
-Dilla is a software instrument for exploring rhythm, harmony and the character
-of old recording equipment. Give notes a human-shaped pocket and sound a worn,
-tactile edge. Start with a showcase, choose a groove, change the harmony or
-make a track of your own. A generated study is not an original artist recording.
+Explore rhythm, harmony and the character of old recording equipment.
+Give notes a human pocket and sound a tactile edge. Start with a showcase,
+choose a groove, change the harmony or make your own track.
+A generated study is not an original artist recording.
 
-The synthesizer and Ableton recovery tools are Ruby + standard library; no
-required gems or hosted services. `dilla.rb` synthesizes at 44.1 kHz the way
-the catalogue says it should be made: 96 PPQN MPC feel, 53–56% swing pocket,
+The synth and Ableton recovery tools use Ruby's standard library; no gems
+or hosted services required. `dilla.rb` renders at 44.1 kHz: 96 PPQN MPC feel, 53–56% swing pocket,
 snares early / kicks late / hats forward, jazz voicings that voice-lead,
 12-bit drum grit, a 40 Hz sub gated by the kick, vinyl dust and dub throws
 over the top. The recovered chord transcriptions (Fantastic Vol 2, Donuts,
@@ -44,8 +43,8 @@ behind_the_beat / late_snare / on_grid.
 artist-transcription table, `[chart]` is a separately retained published chart,
 `[study]` is an engine exercise rather than a song transcription, `[original]`
 is authored in the current catalogue, and `[recovered]` is lower-confidence
-recovery material. Duplicate aliases for the same recording are kept as source
-notes or chord variants rather than counted as extra tracks.
+recovery material. Keep duplicate recording aliases as source notes or chord variants,
+not extra tracks.
 
 Examples:
 

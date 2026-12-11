@@ -2,18 +2,16 @@
 
 A likeness belongs to a person.
 
-Each directory under this file is one private subject. Source photographs,
+Each directory represents one private subject. Keep source photographs,
 `consent.yml`, evidence, captions, datasets, evaluation holdouts, weights,
-ledgers and `out/` stay local; do not add them to Git by reflex. The subject
-must grant the action at hand, and the source rights must cover it, before a
-render or upload.
+ledgers and `out/` local, not in Git by default. Before rendering or
+uploading, verify subject consent and rights for the exact action.
 
-Git does not preserve private directory and file modes. In a local checkout,
-restore them explicitly before validating:
+Git does not preserve private modes. Restore them locally before validation:
 
     rake -f STUDIO/repligen/Rakefile secure
 
-This does not create consent, authorize training, or upload anything.
+This grants no consent or training authority and uploads nothing.
 
 - `johann` — trained subject LoRA, likeness reviewed.
 - `ragnhild` — trained subject LoRA, likeness reviewed.
@@ -23,5 +21,5 @@ This does not create consent, authorize training, or upload anything.
 - `jorgen` — blocked. No approved source photographs, consent record, dataset
   or pinned LoRA are present yet.
 
-The public final stills and promo cuts live one level up in `STUDIO/selfie/`.
-The generator and its documentation live in the parent directory.
+Public final stills, promo cuts, the generator and its guide live in
+`STUDIO/selfie/`.

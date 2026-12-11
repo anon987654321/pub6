@@ -11,12 +11,15 @@ repair finishes with a scoped cosmetic review.
 
 ## Repository
 
-[RAILS](../RAILS/README.md) owns web apps; [OPENBSD](../OPENBSD/README.md)
-owns infrastructure; [STUDIO](../STUDIO/README.md) owns creative work;
-[BIZ](../BIZ/) owns plans. MASTER's bin, lib and test own execution and proof;
-contracts owns shared interfaces. Data owns design tokens and evidence
-guidance. Run design-token and CSS tools off-host. VERSION records the
-release; root dot directories serve native integrations.
+[RAILS](../RAILS/README.md): web apps.
+[OPENBSD](../OPENBSD/README.md): infrastructure.
+[STUDIO](../STUDIO/README.md): creative work.
+[BIZ](../BIZ/): plans.
+
+`bin`, `lib` and `test` own execution and proof; `contracts` owns shared
+interfaces; `data` owns design tokens and evidence guidance. Run design-token
+and CSS tools off-host. `VERSION` records the release. Root dot directories
+serve native integrations.
 
 ## Start
 
@@ -48,6 +51,11 @@ Bare interactive startup prefers OXLLM and FreeLLMAPI for public text.
 Free repair never installs an inference engine; authorize gateway disclosure
 or reuse the existing sandbox model through the attended relay. Free-model
 work is PR-only. Web mode requires WEBrick.
-On Android, `bin/master mobile` inspects the local capabilities. With [Termux:Widget](https://github.com/termux/termux-widget) installed, `bin/master mobile --install-widget` creates a private foreground shortcut; refresh or add the widget in Android. `--remove-widget` removes only the unchanged shortcut. No background startup or wake lock is installed. On iOS, add the HTTPS web face to the Home Screen.
+On Android, `bin/master mobile` checks capabilities. With
+[Termux:Widget](https://github.com/termux/termux-widget) installed,
+`bin/master mobile --install-widget` creates a private foreground shortcut;
+refresh or add the widget. `--remove-widget` removes only the unchanged
+shortcut. No background startup or wake lock. On iOS, add the HTTPS web
+face to the Home Screen.
 
 [Constitution](constitution.yml) · [Operator guide](OPERATOR.md) · [Backlog](TODO.md)

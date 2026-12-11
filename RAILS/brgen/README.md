@@ -9,28 +9,25 @@ One city. One network. Everything local.
 
 Make the internet small again.
 
-One Rails process serves many hosts. The host determines the city and service.
-Brgen runs Rails 8.2.0.alpha on SQLite behind Falcon, with Hotwire, Solid Queue,
-Solid Cache and relayd. It listens on port 38182. Read `RAILS/brgen/AGENTS.md`
-before changing it.
+One Rails process, many hosts. The host selects city and service.
+Rails 8.2.0.alpha, SQLite, Falcon, Hotwire, Solid Queue, Solid Cache and relayd;
+port 38182. Read `RAILS/brgen/AGENTS.md` before changing it.
 
 ## Brand
 
-brgen is the city-first network: one living local identity that spans conversation, commerce,
-dating, food, maps, media and messaging. The missing vowel is the brand mechanic. It makes every
-city apex recognisable and leaves the place itself in charge. The verticals borrow brgen's
-identity and earn a visual dialect of their own only when the surface needs one. Design values
-come from MASTER/data/tokens.yml through Master.tokens, and the shared stylesheet is
-RAILS/__shared/README.md. The feature matrix is RAILS/apps.yml under brgen; work only the operator
-can finish is listed in `MASTER/data/operator_seams.yml`.
+The missing vowel makes each city apex recognisable while leaving the place
+in charge. Conversation, commerce, dating, food, maps, media and messaging
+share one local identity. Give a vertical its own visual dialect only when
+needed. `MASTER/data/tokens.yml` supplies `Master.tokens`; see
+`RAILS/__shared/README.md` for shared style and `RAILS/apps.yml` for features.
+Operator-dependent acceptance is recorded in `MASTER/TODO.md`.
 
-**Visual benchmark: X, translated for a city.** Borrow its fast conversational hierarchy:
-recognisable authors, compact timestamps, readable post bodies, immediate media and reply
-actions, and clear thread relationships. Do not copy its global trending model or generic
-engagement loops. Brgen's feed remains city-scoped and single-column; its horizontal vertical
-navigation and mobile tab bar are deliberate. Do not restore the retired left rail or add a
-second row of feed-order chips. Add contextual material only when it is backed by real city
-data. The city, not a global timeline, remains the organising principle.
+**X, translated for a city.** Recognisable authors, compact timestamps,
+readable posts, immediate media and replies, clear threads. No global trends
+or generic engagement loops. Keep the city-scoped, single-column feed,
+horizontal vertical navigation and mobile tab bar. No retired left rail or
+second row of feed-order chips. Add context only from real city data.
+The city, not a global timeline, organises the experience.
 
 ## Cities
 

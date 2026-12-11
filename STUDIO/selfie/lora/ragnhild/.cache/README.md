@@ -1,3 +1,3 @@
 # Cache
 
-Private preparation and ZIP files for ragnhild. Keep them local.
+Keep ragnhild's preparation files and ZIP archives private and local.

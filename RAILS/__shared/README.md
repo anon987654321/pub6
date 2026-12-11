@@ -2,20 +2,17 @@
 
 Share the grammar, not the voice.
 
-**One engine lets four products speak a shared interface language without
-looking alike.** Brgen, Amber, BSDPorts and MASTER's face share layout and
-interaction rules; each keeps its own visual dialect. The `rails-shared` gem supplies layout
-chrome, accessibility defaults, social primitives, a service worker and
-vendored Stimulus components. Apps load it by local path.
+Brgen, Amber, BSDPorts and MASTER's face share layout and interaction rules,
+not visual identities. The `rails-shared` gem supplies chrome, accessibility
+defaults, social primitives, a service worker and vendored Stimulus components.
+Apps load it by local path.
 
-The design values do not start here. They are declared in `MASTER/data/tokens.yml`,
-and the `design_tokens.yml` beside this README is a file generated from it by
-`ruby MASTER/tools/design_tokens.rb sync_dialect_tokens`. Edit the source and regenerate; never
-hand-edit the projection. Run `ruby MASTER/tools/design_tokens.rb --check`
-from the repository root to check the Rails YAML and dialect values without
-writing. The legacy face stylesheet generator does not describe pub6's new
-face; verify that surface independently. The restored token source retains
-the pub5 design values without repainting any product.
+`MASTER/data/tokens.yml` owns design values. Generate `design_tokens.yml` with
+`ruby MASTER/tools/design_tokens.rb sync_dialect_tokens`; never edit the copy.
+From the repository root, `ruby MASTER/tools/design_tokens.rb --check` checks
+Rails YAML and dialect values without writing. The legacy face stylesheet
+generator does not describe pub6's face; verify it separately. The restored
+source retains historical design values without repainting any product.
 
 Every HTML document inherits one chrome contract:
 
@@ -35,10 +32,9 @@ action, one visual anchor and only truthful trust cues. Reveal secondary
 controls as needed, rather than adding persistent chrome. Dating's original
 heart splash is the simplicity reference, not a shared visual skin.
 
-A product may restyle colour, type and radius. It may not invent a second
-z-scale, skip link or tap-size standard. The interface is flat: no shadows,
-blur or hairline rules. Space separates components. Form fields retain an
-outline so users can identify their input targets.
+Products may vary colour, type and radius, not z-scale, skip links or tap-size
+standards. Keep surfaces flat: no shadows, blur or hairline rules. Separate
+components with space. Outline form fields to identify input targets.
 
 The dialects are deliberate. brgen and its verticals wear a grayscale called
 brgen_old, with a per-vertical accent. Amber wears warm paper and its own editorial

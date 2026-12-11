@@ -2,7 +2,7 @@
 
 Make something worth keeping.
 
-Make music, photographs and films. Keep private sources and working renders
+Music, photography and film. Keep private sources and working renders
 outside Git.
 
 [dilla](dilla/README.md): beats and RG-69.
@@ -16,5 +16,6 @@ ruby STUDIO/repligen/bin/studio
 
 Name final stills `SELFIE_*` and promo cuts `PROMO_*`; keep raw and graded
 intermediates local. `selfie.rb` runs editorial review and records a receipt.
-Rerun over delivered assets with `rake -f STUDIO/repligen/Rakefile review`. Gallery interaction and accessibility checks live in
-`selfie/test/selfies_gallery_test.rb`; rendering alone is not acceptance.
+Rerun over delivered assets with `rake -f STUDIO/repligen/Rakefile review`.
+Test gallery interaction and accessibility in
+`selfie/test/selfies_gallery_test.rb`. Rendering alone is not acceptance.

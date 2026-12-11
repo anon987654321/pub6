@@ -3,15 +3,22 @@
 An intelligence that answers to written law. A face that listens, speaks and
 shows what it is doing.
 
-The Rails application uses the Ruby runtime in [MASTER](../../MASTER/README.md). Rails owns routing; MASTER retains the shared access and inference boundary. The face files remain canonical for the browser and local preview.
+Rails owns routing. [MASTER](../../MASTER/README.md) owns the Ruby runtime,
+access and inference. The face files serve both browser and local preview.
 
-Off-host, install the committed bundle in frozen mode, run `bin/ci`, then rehearse with `ruby probe.rb --rehearse`. Production requires a compatible locked bundle, an external private operator token, state directory, HTTPS origin and Rails secret. Never install or build on vm23.
+Off-host, install the frozen bundle, run `bin/ci`, then
+`ruby probe.rb --rehearse`. Production needs a compatible locked bundle,
+private external operator token, state directory, HTTPS origin and Rails
+secret. Never install or build on vm23.
 
 The approved resting composition uses the December 6, 20:23 CET geometry (`e4f278d`): 3,800 deterministic particles with subtle facial geometry on `#080808`, the Brgen Helvetica Neue bold ai.brgen.no wordmark, terminal/information/settings controls above and a plain terminal below. Media and motion controls live in settings. Status comes from real activity, never a fabricated boot sequence. Both identities use deterministic integer-sized, pixel-aligned stipple marks in WebGL and Canvas2D, inspired by [Joey Reinisch's Pluribus titles](https://www.rowbyte.com/blog/pluribus-stipple). No blur, glow or frame-random noise. A bounded travelling compression wave moves neighbouring points together during gathering, breathing, real activity and mask morphs. The resting geometry is unchanged; gentle continuous breathing, head turns, pointer tracking and opt-in device tilt bring it to life.
 
-The face yields space to conversation as output accumulates. Focus output from settings for longer work; Escape restores the normal composition. On touch keyboards Enter adds a line and the send control submits. On desktop Enter sends and Shift-Enter adds a line.
+The face yields space as conversation grows. Focus output in settings;
+Escape restores the composition. On touch keyboards Enter adds a line,
+and Send submits. On desktop Enter sends; Shift-Enter adds a line.
 
-The terminal uses the shared JetBrainsMono Nerd Font Regular, self-hosted with ligatures disabled. The native shell uses the font selected in its terminal emulator; MASTER does not alter local settings.
+The browser uses self-hosted JetBrainsMono Nerd Font Regular without
+ligatures. The native shell respects its emulator's font settings.
 
 After 90 seconds of uninterrupted rest, the same carriers can form a Papua New Guinea-inspired mask: four seconds in, six at rest, four out. Requests, microphone activity, typing and local speech take priority. Paused motion, reduced motion, hidden pages and embedded previews disable the alternate. Idle rendering is capped at 30 Hz, reduced on low battery when the browser reports it; hidden pages stop drawing and release media.
 

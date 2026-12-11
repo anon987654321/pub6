@@ -5,24 +5,21 @@ Find the port. Understand what comes with it.
 Search the OpenBSD ports tree as you type. Each port has its own page with
 dependencies, security advisories and maintainer details.
 
-The app uses Rails 8.2.0.alpha on the installed compatible Ruby runtime
-(3.2+), with SQLite, Falcon and Hotwire. Search reads an FTS5 index of port
-names and comments stored in the same database.
+Rails 8.2.0.alpha, compatible Ruby (3.2+), SQLite, Falcon and Hotwire.
+Search uses an FTS5 index of port names and comments in the same database.
 
-The interface is an ultra-minimal white search surface inspired by the
-classic Google front page: Arial, white background, `#202124` text,
-`#4d5156` secondary text and `#1a0dab` links. Corners are square and port
-results stay compact and exact. OpenBSD supplies the subject matter and
-technical seriousness, not a dark terminal theme. The app follows the shared
-engine's layout and accessibility contracts; its visual dialect differs
-from Brgen and Amber, not its underlying interface grammar.
+The classic Google front page sets the visual direction: Arial, white,
+`#202124` text, `#4d5156` secondary text, `#1a0dab` links and square corners.
+Keep results compact and exact. Borrow OpenBSD's technical seriousness,
+not a dark terminal theme. Share the engine's layout and accessibility
+contracts with Brgen and Amber, not their visual dialects.
 
 The interface defaults to Norwegian. The feature promise, stack and shipped
 status live in `RAILS/apps.yml`, under `bsdports`.
 
-The ports data arrives by import. The rake task `ports:import_now` reads a local tree at once.
-Set `PLATFORM` to `openbsd` and `BSDPORTS_TREE_PATH` to `/usr/ports`, and it reports how many
-ports it loaded. The task `ports:import` queues the same work on Solid Queue instead.
+`ports:import_now` reads a local ports tree and reports the loaded count.
+Set `PLATFORM=openbsd` and `BSDPORTS_TREE_PATH=/usr/ports`.
+`ports:import` queues the same work on Solid Queue.
 When no local tree is present, the importer tries the signed HTTPS ports tarball only when
 `BSDPORTS_PORTS_TARBALL=1`, a matching trusted signify key and the `signify` executable are
 available, and free disk space is sufficient. Otherwise it uses the thin package index. That
@@ -47,8 +44,7 @@ copies the tree to `/home/bsdports/app`. The shared engine sits beside it at
 `/home/bsdports/__shared`. Every deploy sheds amber and bsdports together, and relayd keeps
 answering TLS while their ports are closed, so a site that looks alive from outside can be
 down underneath. After any deploy, prove that `127.0.0.1:47312` answers `/up` and `/health`.
-Both matter, because `/up` says the process lives and `/health` says Solid Cache, Solid Queue
-and the database are in order.
+`/up` proves liveness; `/health` checks Solid Cache, Solid Queue and the database.
 
 ## Try it
 

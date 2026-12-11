@@ -11,26 +11,23 @@ Storage, Solid Queue and relayd. It listens on port 61352.
 
 ## Character
 
-Amber is a personal wardrobe companion, not a fashion shop. Its character
-is warm, intimate and evidence-led. The wardrobe is the source of truth; a
-recommendation explains itself. The product helps its owner wear and understand
-what she already owns before encouraging another purchase.
+A private wardrobe companion, not a shop. Warm, intimate and evidence-led.
+The wardrobe is the source of truth. Explain recommendations; help the owner
+understand and wear what she owns before encouraging a purchase.
 
-Toteme is Amber's primary fashion-design reference. Borrow its collection-led
-navigation, image-first grids, restrained metadata and clear item-detail
-composition. Translate those patterns into wardrobe organisation and wear
-decisions, not retail selling. Keep Amber's warm-neutral tokens, original
-masthead, sans typography and truthful garment imagery. Do not import another
-brand's wordmark, campaign art or exact visual skin.
+Use the fashion references under Visual direction for wardrobe decisions,
+not selling. Keep Amber's warm-neutral tokens, original masthead, sans type
+and truthful garment imagery. Never copy another brand's wordmark, campaign
+art or exact visual skin.
 
 Design values come from `MASTER/data/tokens.yml` through `Master.tokens`.
 The feature matrix is `RAILS/apps.yml`, under `amber`.
 
-The app defaults to Norwegian. The default locale is nb, with en available, and a request picks
-its language from a ?locale= parameter, then the session, then Accept-Language, then nb. A
-switcher in the footer sets it. Chrome, empty states and flash messages all go through I18n, and
-the sentences the shared engine owns, such as not_authorized and rate_limited, come from
-shared.flash. Tests assert through keys and never through English literals.
+Norwegian (`nb`) is the default; English (`en`) is available. Locale order:
+`?locale=`, session, `Accept-Language`, then `nb`. The footer switches language.
+Localize chrome, empty states and flash messages with I18n; shared messages
+such as `not_authorized` and `rate_limited` use `shared.flash`.
+Tests assert keys, never English literals.
 
 ## Visual direction
 

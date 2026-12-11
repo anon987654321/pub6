@@ -1,3 +1,3 @@
 # Cache
 
-Private preparation and ZIP files for johann. Keep them local.
+Keep johann's preparation files and ZIP archives private and local.

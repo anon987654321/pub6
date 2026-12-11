@@ -3,8 +3,8 @@
 A production server has one job: serve.
 
 The filesystem image for vm23 (`46.23.89.226`), the production OpenBSD host
-for the Rails apps and MASTER. Applications and the deploy operator live
-elsewhere. Each path under `mirror/` maps to the same path on the host.
+for Rails and MASTER. Apps and deployment tools live elsewhere. Each
+`mirror/` path maps to the corresponding host path.
 
 ## Architecture
 
@@ -49,10 +49,9 @@ installed parity.
 - `mirror/usr/local/` — scripts installed on the box (cron, daily, helpers)
 - `data/root.crontab` — source of truth for root cron (merge, do not blind-copy)
 
-The web app rc.d scripts (`brgen`, `amber`, `bsdports`) each carry the same
-`# port holders: begin` … `end` block. rc.d scripts cannot share a sourced file
-without a new path on the host, so the copies stay, and
-`MASTER/checks/lib/source/rc_block_parity.rb` fails when they drift apart.
+The app rc.d scripts (`brgen`, `amber`, `bsdports`) retain identical
+`# port holders: begin` … `end` blocks to avoid a new host dependency.
+`MASTER/checks/lib/source/rc_block_parity.rb` rejects drift.
 
 ## Other owners
 

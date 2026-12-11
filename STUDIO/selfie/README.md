@@ -2,16 +2,15 @@
 
 A portrait should feel like a person, not a demonstration of a model.
 
-Begin with camera distance, light and expression. Develop the picture through
-the final grade, using a model trained on the subject's authorized references.
-Consent, likeness and source rights come before a render or upload. A convincing
-photograph begins before post-processing.
+Begin with camera distance, light and expression. Use a model trained on
+authorized references, then develop the final grade. Consent, likeness
+and source rights come before rendering or uploading.
 
 Selfie owns subject-aware training, inference, evaluation and photography.
 Keep each subject's datasets, consent evidence, model versions and likeness
-reviews separate. Private media and credentials stay out of the public
-repository unless the operator records explicit publication approval. The
-2026-11-24 approval in Privacy covers only the named files.
+reviews separate. Keep private media and credentials out of the public repository unless
+explicit operator publication approval is recorded. The 2026-11-24 approval in Privacy covers
+only the named files.
 
 ## Editorial review gate
 
@@ -32,8 +31,7 @@ MASTER_COUNCIL_MODELS=gemini:<critic-1>,gemini:<critic-2>,gemini:<critic-3> \
 ruby STUDIO/selfie/selfie.rb --all-subjects --count 4
 ```
 
-Review the delivered finals directly, or rerun the council over existing
-assets:
+Review delivered finals directly, or rerun council over existing assets:
 
 ```sh
 ruby STUDIO/selfie/review_assets.rb
