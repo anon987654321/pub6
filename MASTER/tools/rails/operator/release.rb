@@ -122,9 +122,7 @@ module Deploy
         previous = remote("cat /home/#{@name}/app/REVISION").strip
         raise Failure, "unknown live application revision #{@name}" unless previous.match?(/\A[0-9a-f]{40,64}\z/)
 
-        transfer
-        stage
-        runnable!
+        transfer_and_stage!
         { name: @name, domain: @app.domain, previous:, services: @services }
       end
     end
@@ -176,9 +174,7 @@ module Deploy
 
         @services = enabled_services
         pending = pending_migrations
-        transfer
-        stage
-        runnable!
+        transfer_and_stage!
         verify_pinned_release!
         if pending.any?
           migrate!(pending)
@@ -437,19 +433,39 @@ module Deploy
       raise MigrationUnconfirmed, "database operation completion unproved; apply lock and stage retained; backup: #{backup}: #{error.message}"
     end
 
+    # A fresh private upload directory belongs to this invocation only.
+    # Never overwrite another release's archive in the shared /tmp namespace.
+    def transfer_and_stage!
+      path = "/tmp/pub6-upload.#{SecureRandom.hex(16)}"
+      remote("umask 077; mkdir -m 700 #{path}")
+      @upload_dir = path
+      transfer
+      stage
+      runnable!
+    ensure
+      if @upload_dir
+        if @lock_handed_off
+          log "upload0: retained #{@upload_dir}; remote completion uncertain"
+        else
+          remote("rm -f #{@upload_dir}/master.tgz #{@upload_dir}/app.tgz; rmdir #{@upload_dir}")
+        end
+      end
+      @upload_dir = nil
+    end
+
     def transfer
       if remote("cat #{BOX_MASTER}/REVISION 2>/dev/null; true").strip != @sha
-        copy("#{@work}/master.tgz", "/tmp/release_master.tgz")
+        copy("#{@work}/master.tgz", "#{@upload_dir}/master.tgz")
         remote(<<~SH)
           doas sh -ec 'cd /home/dev && rm -rf pub6.new && mkdir pub6.new
-          nice -n 10 tar -xzf /tmp/release_master.tgz -C pub6.new && echo #{@sha} > pub6.new/pub6/REVISION
+          nice -n 10 tar -xzf #{@upload_dir}/master.tgz -C pub6.new && echo #{@sha} > pub6.new/pub6/REVISION
           chown -R dev:_pub5ci pub6.new && chmod -R u=rwX,go=rX pub6.new
           if [ -d pub6 ]; then rm -rf pub6.prev; mv pub6 pub6.prev; fi
-          mv pub6.new/pub6 pub6 && rmdir pub6.new && rm -f /tmp/release_master.tgz'
+          mv pub6.new/pub6 pub6 && rmdir pub6.new && rm -f #{@upload_dir}/master.tgz'
         SH
         log "master0: #{BOX_MASTER} at #{@sha}"
       end
-      copy("#{@work}/release.tgz", "/tmp/release_#{@name}.tgz")
+      copy("#{@work}/release.tgz", "#{@upload_dir}/app.tgz")
     end
 
     def enabled_services
@@ -463,8 +479,8 @@ module Deploy
     def stage
       remote(<<~SH)
         doas sh -ec 'cd /home/#{@name} && rm -rf release.new && mkdir release.new
-        nice -n 10 tar -xzf /tmp/release_#{@name}.tgz -C release.new && mv release.new/#{File.basename(@app.deploy_root)} release.new/app
-        chown -R #{@name}:$(id -gn #{@name}) release.new && rm -f /tmp/release_#{@name}.tgz && cd app
+        nice -n 10 tar -xzf #{@upload_dir}/app.tgz -C release.new && mv release.new/#{File.basename(@app.deploy_root)} release.new/app
+        chown -R #{@name}:$(id -gn #{@name}) release.new && rm -f #{@upload_dir}/app.tgz && cd app
         for p in #{PRESERVE.join(' ')}; do if [ -e "$p" ]; then pax -rw -l -k -pe "$p" ../release.new/app/; fi; done'
       SH
     end
@@ -3484,9 +3500,7 @@ module Deploy
         lock_check = "test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(owner)}"
         remote("doas -n /bin/sh -ec #{Shellwords.escape(lock_check)}")
         enabled_services
-        transfer
-        stage
-        runnable!
+        transfer_and_stage!
       end
     end
 
@@ -3524,7 +3538,7 @@ module Deploy
 
     def pending_migrations = [].tap { log "compat0: no database" }
 
-    def transfer = copy("#{@work}/release.tgz", "/tmp/release_master.tgz")
+    def transfer = copy("#{@work}/release.tgz", "#{@upload_dir}/master.tgz")
 
     def staged_root = "#{HOME}/release.new"
     def staged_app = "#{staged_root}/RAILS/master"
@@ -3534,7 +3548,7 @@ module Deploy
     def stage
       remote(<<~SH)
         doas sh -ec 'cd #{HOME} && rm -rf release.new && mkdir release.new
-        nice -n 10 tar -xzf /tmp/release_master.tgz -C release.new && rm -f /tmp/release_master.tgz
+        nice -n 10 tar -xzf #{@upload_dir}/master.tgz -C release.new && rm -f #{@upload_dir}/master.tgz
         echo #{@sha} > release.new/REVISION && chown -R dev:_pub5ci release.new && find release.new -type d -exec chmod 755 {} +'
       SH
     end

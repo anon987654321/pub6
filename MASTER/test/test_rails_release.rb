@@ -106,6 +106,21 @@ class TestRailsRelease < Minitest::Test
     assert_includes fake.scripts.last, "rmdir"
   end
 
+  def test_uploads_have_unique_private_directories_and_bounded_cleanup
+    fake = host
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new)
+    subject.instance_variable_set(:@meta, { "vps" => "dev@city.no", "ssh_identity_file" => "~/.ssh/none" })
+    subject.define_singleton_method(:transfer) {}
+    subject.define_singleton_method(:stage) {}
+    subject.define_singleton_method(:runnable!) {}
+    2.times { subject.send(:transfer_and_stage!) }
+    paths = fake.scripts.filter_map { |line| line[/mkdir -m 700 (\/tmp\/pub6-upload\.[0-9a-f]{32})/, 1] }
+    assert_equal 2, paths.uniq.size
+    paths.each do |path|
+      assert_includes fake.scripts, "rm -f #{path}/master.tgz #{path}/app.tgz; rmdir #{path}"
+    end
+  end
+
   def test_pinned_fleet_child_refuses_a_different_revision_before_transfer
     fake = host
     subject = Deploy::RailsRelease.new(root: @root, app: "city", runner: fake, io: StringIO.new, revision: "b" * 40)
