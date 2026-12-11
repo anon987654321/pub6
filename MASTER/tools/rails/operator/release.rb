@@ -539,9 +539,14 @@ module Deploy
     # These two fixed, read-only probes cannot leave a mutation in progress.
     # Losing their transport must not strand an otherwise unused apply lock.
     def admission_read(script)
+      observe_remote { remote(script) }
+    end
+
+    # Only fixed, nonmutating probes may use this boundary.
+    def observe_remote
       previous = @host_lock_active
       @host_lock_active = false
-      remote(script)
+      yield
     ensure
       @host_lock_active = previous
     end
@@ -1691,6 +1696,8 @@ module Deploy
             output = root_script("nsd-control notify #{Shellwords.escape(domain)}")
             log "dns0: #{domain}: secondary notified: #{output.strip}"
             report_secondary_status!(domain)
+          rescue TransportUnconfirmed
+            raise
           rescue Failure => error
             log "dns0: #{domain}: notification failed: #{error.message}"
           end
@@ -1708,7 +1715,7 @@ module Deploy
     TRANSFER_COUNTERS = %w[num.type.AXFR num.type.IXFR num.raxfr num.rixfr num.rcode.REFUSED num.txerr].freeze
 
     def secondary_transfer_counters
-      counters = root_script("nsd-control stats_noreset").each_line.filter_map do |line|
+      counters = observe_remote { root_script("nsd-control stats_noreset") }.each_line.filter_map do |line|
         name, value = line.strip.split("=", 2)
         [name, Integer(value)] if TRANSFER_COUNTERS.include?(name) && value&.match?(/\A\d+\z/)
       end.to_h
@@ -1737,7 +1744,7 @@ module Deploy
     # Native status is observational, not proof of a successful transfer.
     # Do not reset NSD counters or read unbounded production logs.
     def report_secondary_status!(domain)
-      output = root_script("nsd-control zonestatus #{Shellwords.escape(domain)}")
+      output = observe_remote { root_script("nsd-control zonestatus #{Shellwords.escape(domain)}") }
       output.each_line { |line| log "nsd0: #{domain}: #{line.strip}" unless line.strip.empty? }
     rescue Failure => error
       log "nsd0: #{domain}: status unavailable: #{error.message}"
