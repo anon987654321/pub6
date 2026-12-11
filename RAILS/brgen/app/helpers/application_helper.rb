@@ -34,21 +34,12 @@ module ApplicationHelper
     nil
   end
 
-  # ENTRIES_BY_DOMAIN is the frozen index of the same rows. The linear find this
-  # replaced ran per record through schema_url_for -> record_public_href, so a
-  # 25-listing index page walked all 44 entries 25 times.
-  #
-  # affiliate_deals_for used to sit under this comment at zero indentation, with
-  # its own paragraph run together with this one. It is Shared::AffiliateHelper
-  # now, with the rest of the affiliate stack.
-  # City navigation keeps an existing city-scoped vertical only when the
-  # destination is actually live. Product network membership and deployment
-  # evidence remain separate: parked or unverified cities always receive their
-  # apex, never a guessed vertical hostname.
+  # Keep the current vertical on configured city links. Parked cities have no link.
   def city_network_href(entry)
     return unless Brgen::DomainRegistry.live_network_domains.include?(entry.domain)
 
-    subdomain = Brgen::DomainRegistry.city_subdomain_for(active_vertical, entry) if active_vertical
+    vertical = active_vertical
+    subdomain = Brgen::DomainRegistry.city_subdomain_for(vertical, entry) if vertical
     subdomain.present? ? "https://#{subdomain}.#{entry.domain}/" : "https://#{entry.domain}/"
   end
 
