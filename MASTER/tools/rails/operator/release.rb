@@ -33,6 +33,7 @@ module Deploy
   class RailsRelease
     Failure = Class.new(StandardError)
     RevisionAdvanced = Class.new(Failure)
+    MigrationUnconfirmed = Class.new(Failure)
 
     # Host state a release never replaces: hard-linked into the new release.
     PRESERVE = %w[.bundle .ruby-version log storage vendor tmp/cache public/assets].freeze
@@ -380,22 +381,44 @@ module Deploy
     # An online backup first, then the staged release's own code migrates the
     # database it shares with the live release, which serves until the swap.
     def migrate!(pending)
-      backup = "/home/#{@name}/production.sqlite3.before-#{@sha[0, 12]}"
-      check = remote(<<~SH)
-        doas su -m #{@name} -c 'cd /home/#{@name}/app && sqlite3 storage/production.sqlite3 ".backup #{backup}" && sqlite3 #{backup} "pragma integrity_check;"'
+      backup = "/home/#{@name}/production.sqlite3.before-#{@sha[0, 12]}-#{SecureRandom.hex(8)}"
+      status, check = migration_result!(<<~SH, backup)
+        doas su -m #{@name} -c 'umask 077; cd /home/#{@name}/app && test ! -e #{backup} && test ! -L #{backup} && sqlite3 storage/production.sqlite3 ".backup #{backup}" && sqlite3 #{backup} "pragma integrity_check;"'
       SH
-      unless check.strip == "ok"
+      unless status.zero? && check.strip == "ok"
         remote("doas rm -rf /home/#{@name}/release.new")
         raise Failure, "the database backup failed its integrity check; live release untouched: #{check.strip[0, 200]}"
       end
       log "backup0: #{backup} integrity ok"
-      out, ok = @runner.call("ssh", *ssh_args, <<~SH)
+      status, out = migration_result!(<<~SH, backup)
         doas su -m #{@name} -c 'cd /home/#{@name}/release.new/app && set -a && . /etc/#{@name}.env && set +a && env HOME=/home/#{@name} RAILS_ENV=production BUNDLE_WITHOUT=development:test BUNDLE_VERSION=system RUBY_YJIT_ENABLE=0 nice -n 10 /usr/local/bin/bundle exec bin/rails db:migrate:primary' 2>&1
       SH
-      return log("migrate0: #{pending.size} migrations applied") if ok
+      return log("migrate0: #{pending.size} migrations applied") if status.zero?
 
       remote("doas rm -rf /home/#{@name}/release.new")
-      raise Failure, "migration failed; live release untouched, database backup at #{backup}: #{out.lines.map(&:strip).reject { _1.empty? || _1.start_with?("from ") }.first(3).join(" ")[0, 300]}"
+      raise Failure, "migration failed; live release files untouched, database may have changed; backup at #{backup}: #{out.strip}"
+    end
+
+    # Exit proof distinguishes a completed failure from a disconnected
+    # migration that may still be modifying the shared production database.
+    def migration_result!(script, backup)
+      marker = "pub6-migrate-exit-#{SecureRandom.hex(16)}"
+      @lock_handed_off = true
+      output = remote(<<~SH)
+        rc=0
+        (
+        #{script}
+        ) || rc=$?
+        printf '\\n#{marker} %s\\n' "$rc"
+      SH
+      lines = output.lines
+      status = lines.last.to_s.strip[/\A#{Regexp.escape(marker)} (\d+)\z/, 1]
+      raise Failure, "native completion marker missing or invalid" unless status && Integer(status).between?(0, 255)
+
+      @lock_handed_off = false
+      [Integer(status), lines[0...-1].join.strip]
+    rescue Failure, Interrupt, SystemCallError, IOError => error
+      raise MigrationUnconfirmed, "database operation completion unproved; apply lock and stage retained; backup: #{backup}: #{error.message}"
     end
 
     def transfer
@@ -1758,11 +1781,22 @@ module Deploy
           verify_mirror_source!(entry)
           plans = children.map { |child| child.stage_cutover!(owner: @lock_owner) }
           assert_revision!
-          children.each(&:migrate_cutover!)
+          migrate_cutover_children!(children)
           assert_revision!
           apply_mirror_files!(entries, actual, entries.transform_values { |value| value.fetch(:hash) }, cutover: plans)
         end
       end
+    end
+
+    def migrate_cutover_children!(children)
+      children.each do |child|
+        assert_revision!
+        child.migrate_cutover!
+      end
+    rescue MigrationUnconfirmed
+      # The child shares the fleet's lock; only the fleet can retain it.
+      @lock_handed_off = true
+      raise
     end
 
     def prepare_cutover_children!(apps, work)

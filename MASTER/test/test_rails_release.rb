@@ -29,9 +29,10 @@ class TestRailsRelease < Minitest::Test
       script = argv.map(&:to_s).join(" ")
       _, answer = @answers.find { |pattern, _| script.match?(pattern) }
       return ["", true] if answer.nil?
-      return answer unless answer.first.is_a?(Array)
-
-      answer.size > 1 ? answer.shift : answer.first
+      result = answer.first.is_a?(Array) ? (answer.size > 1 ? answer.shift : answer.first) : answer
+      output, ok = result
+      marker = script[/pub6-migrate-exit-[a-f0-9]{32}/]
+      [marker ? output.gsub("MIGRATION_MARKER", marker) : output, ok]
     end
 
     def scripts = @calls.map(&:last)
@@ -1296,7 +1297,7 @@ class TestRailsRelease < Minitest::Test
   end
 
   def test_migrate_backs_up_then_migrates_the_staged_release_before_the_swap
-    fake = host(/\.backup/ => ["ok\n", true])
+    fake = host(/\.backup/ => ["ok\nMIGRATION_MARKER 0\n", true], /db:migrate:primary/ => ["MIGRATION_MARKER 0\n", true])
     sha, out = release(fake, migrate: true, pending: %w[20261209000000_create_rows.rb])
     assert_equal "a" * 40, sha
     backup = fake.scripts.index { |s| s.include?(".backup") }
@@ -1305,22 +1306,40 @@ class TestRailsRelease < Minitest::Test
     assert backup && migrate && swap && backup < migrate && migrate < swap
     assert_includes fake.scripts[migrate], "cd /home/city/release.new/app"
     assert_includes fake.scripts[migrate], ". /etc/city.env"
-    assert_includes out, "backup0: /home/city/production.sqlite3.before-aaaaaaaaaaaa integrity ok"
+    assert_match(%r{backup0: /home/city/production\.sqlite3\.before-aaaaaaaaaaaa-[a-f0-9]{16} integrity ok}, out)
     assert_includes out, "migrate0: 1 migrations applied"
   end
 
   def test_a_failed_migration_never_replaces_the_live_release
-    fake = host(/\.backup/ => ["ok\n", true], /db:migrate:primary/ => ["bin/rails aborted!\nLoadError: boom\n\tfrom /a.rb:1\n\tfrom /b.rb:2\n\tfrom /c.rb:3\n", false])
+    fake = host(/\.backup/ => ["ok\nMIGRATION_MARKER 0\n", true], /db:migrate:primary/ => ["bin/rails aborted!\nLoadError: boom\n\tfrom /a.rb:1\nMIGRATION_MARKER 1\n", true])
     error, = release(fake, migrate: true, pending: %w[20261209000000_create_rows.rb])
-    assert_includes error.message, "live release untouched"
+    assert_includes error.message, "live release files untouched, database may have changed"
     assert_includes error.message, "production.sqlite3.before-aaaaaaaaaaaa"
     assert_includes error.message, "LoadError: boom"
     assert fake.scripts.any? { |s| s.include?("rm -rf /home/city/release.new") }
     refute fake.scripts.any? { |s| s.include?("mv app app.prev") || s.include?("rcctl restart") }
   end
 
+  def test_unconfirmed_migration_retains_stage_and_apply_lock
+    fake = host(/\.backup/ => ["ok\nMIGRATION_MARKER 0\n", true], /db:migrate:primary/ => ["SSH lost", false])
+    error, = release(fake, migrate: true, pending: %w[20261209000000_create_rows.rb])
+    assert_kind_of Deploy::RailsRelease::MigrationUnconfirmed, error
+    assert_includes error.message, "apply lock and stage retained"
+    refute fake.scripts.any? { |s| s.include?("rm -rf /home/city/release.new") || s.include?("mv app app.prev") ||
+                                     s.include?("rmdir /var/run/pub6-apply.lock") || s.include?("rcctl restart") }
+  end
+
+  def test_cutover_retains_fleet_lock_if_child_migration_is_unconfirmed
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.define_singleton_method(:assert_revision!) {}
+    child = Object.new
+    child.define_singleton_method(:migrate_cutover!) { raise Deploy::RailsRelease::MigrationUnconfirmed, "SSH lost" }
+    assert_raises(Deploy::RailsRelease::MigrationUnconfirmed) { subject.send(:migrate_cutover_children!, [child]) }
+    assert subject.instance_variable_get(:@lock_handed_off)
+  end
+
   def test_a_backup_that_fails_its_integrity_check_stops_before_migrating
-    fake = host(/\.backup/ => ["*** in database main ***\n", true])
+    fake = host(/\.backup/ => ["*** in database main ***\nMIGRATION_MARKER 0\n", true])
     error, = release(fake, migrate: true, pending: %w[20261209000000_create_rows.rb])
     assert_includes error.message, "integrity"
     refute fake.scripts.any? { |s| s.include?("db:migrate:primary") || s.include?("mv app app.prev") }
