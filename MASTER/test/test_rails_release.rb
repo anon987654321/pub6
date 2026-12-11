@@ -570,6 +570,24 @@ class TestRailsRelease < Minitest::Test
     assert_includes out.string, "apply lock retained"
   end
 
+  def test_delegated_child_uncertainty_retains_parent_lease
+    parent = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    child = Deploy::RailsRelease.new(root: @root, app: "city", io: StringIO.new)
+    parent.instance_variable_set(:@sha, "a" * 40)
+    calls = []
+    parent.define_singleton_method(:remote) { |script| calls << script; "" }
+    Master::ProcessRunner.stub(:capture, ["connection lost", 255]) do
+      assert_raises(Deploy::RailsRelease::TransportUnconfirmed) do
+        parent.send(:locked) do
+          child.send(:with_delegated_host_lock) { child.send(:capture, "ssh", "fixture") }
+        end
+      end
+    end
+    refute calls.any? { |script| script.include?("rmdir") }
+    assert parent.instance_variable_get(:@lock_handed_off)
+    refute child.instance_variable_get(:@host_lock_active)
+  end
+
   def test_successful_transport_allows_normal_lock_cleanup
     subject = Deploy::RailsRelease.new(root: @root, app: "city", io: StringIO.new)
     subject.instance_variable_set(:@sha, "a" * 40)

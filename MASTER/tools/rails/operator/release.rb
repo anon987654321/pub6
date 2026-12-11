@@ -33,6 +33,7 @@ module Deploy
   class RailsRelease
     Failure = Class.new(StandardError)
     RevisionAdvanced = Class.new(Failure)
+    TransportUnconfirmed = Class.new(Failure)
     MigrationUnconfirmed = Class.new(Failure)
 
     # Host state a release never replaces: hard-linked into the new release.
@@ -112,18 +113,20 @@ module Deploy
     end
 
     def stage_cutover!(owner:)
-      verify_host
-      raise Failure, "cutover revision changed" unless pinned_revision == @sha
-      remote("doas -n /bin/sh -ec #{Shellwords.escape("test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(owner)}")}")
-      @services = enabled_services
-      @cutover_pending = pending_migrations
-      previous = remote("cat /home/#{@name}/app/REVISION").strip
-      raise Failure, "unknown live application revision #{@name}" unless previous.match?(/\A[0-9a-f]{40,64}\z/)
+      with_delegated_host_lock do
+        verify_host
+        raise Failure, "cutover revision changed" unless pinned_revision == @sha
+        remote("doas -n /bin/sh -ec #{Shellwords.escape("test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(owner)}")}")
+        @services = enabled_services
+        @cutover_pending = pending_migrations
+        previous = remote("cat /home/#{@name}/app/REVISION").strip
+        raise Failure, "unknown live application revision #{@name}" unless previous.match?(/\A[0-9a-f]{40,64}\z/)
 
-      transfer
-      stage
-      runnable!
-      { name: @name, domain: @app.domain, previous:, services: @services }
+        transfer
+        stage
+        runnable!
+        { name: @name, domain: @app.domain, previous:, services: @services }
+      end
     end
 
     def migrate_cutover!
@@ -304,6 +307,16 @@ module Deploy
       log "host0: #{hostname} #{platform}, host key verified"
     end
 
+    # A child stages under the parent fleet lease. Propagate uncertainty to
+    # its owner rather than treating child transport as unlocked work.
+    def with_delegated_host_lock
+      previous = @host_lock_active
+      @host_lock_active = true
+      yield
+    ensure
+      @host_lock_active = previous
+    end
+
     def locked
       @lock_handed_off = false
       @lock_handoff_complete = false
@@ -315,6 +328,9 @@ module Deploy
       @host_lock_active = true
       begin
         yield
+      rescue TransportUnconfirmed
+        @lock_handed_off = true
+        raise
       ensure
         @host_lock_active = false
         if @lock_handed_off
@@ -590,12 +606,14 @@ module Deploy
         @lock_handed_off = true
         # A boolean failure invites callers to compensate immediately.
         # Unknown remote state instead stops all subsequent mutations.
-        raise Failure, "#{argv.first} completion uncertain (exit #{status}); apply lock retained"
+        raise TransportUnconfirmed, "#{argv.first} completion uncertain (exit #{status}); apply lock retained"
       end
       [out, status.zero?]
-    rescue Interrupt, SystemCallError
-      @lock_handed_off = true if @host_lock_active
-      raise
+    rescue Interrupt, SystemCallError => error
+      raise unless @host_lock_active
+
+      @lock_handed_off = true
+      raise TransportUnconfirmed, "#{argv.first} completion uncertain (#{error.class}); apply lock retained"
     end
 
     def git(*args)
@@ -3460,14 +3478,16 @@ module Deploy
 
     # Only FleetRelease's detached transaction can activate a changed launcher.
     def stage_launcher_cutover!(owner:)
-      verify_host
-      raise Failure, "MASTER cutover revision changed" unless pinned_revision == @sha
-      lock_check = "test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(owner)}"
-      remote("doas -n /bin/sh -ec #{Shellwords.escape(lock_check)}")
-      enabled_services
-      transfer
-      stage
-      runnable!
+      with_delegated_host_lock do
+        verify_host
+        raise Failure, "MASTER cutover revision changed" unless pinned_revision == @sha
+        lock_check = "test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(owner)}"
+        remote("doas -n /bin/sh -ec #{Shellwords.escape(lock_check)}")
+        enabled_services
+        transfer
+        stage
+        runnable!
+      end
     end
 
     def verify_launcher_cutover!
