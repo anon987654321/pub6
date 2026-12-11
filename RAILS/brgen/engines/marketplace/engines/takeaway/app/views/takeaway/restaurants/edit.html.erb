@@ -34,10 +34,10 @@
       <% weekdays = [[1, :monday], [2, :tuesday], [3, :wednesday], [4, :thursday], [5, :friday], [6, :saturday], [0, :sunday]] %>
       <% weekdays.each do |weekday, day_key| %>
         <% hour = @opening_hours&.fetch(weekday, nil) %>
-        <% submitted = @opening_hours_input&.fetch(weekday.to_s, {}) || {} %>
-        <% opens_value = submitted["opens_at"].presence || (hour && format("%02d:%02d", hour.opens_minute / 60, hour.opens_minute % 60)) %>
-        <% closes_value = submitted["closes_at"].presence || (hour && format("%02d:%02d", (hour.closes_minute % Takeaway::OpeningHour::DAY_MINUTES) / 60, hour.closes_minute % 60)) %>
-        <% closed = submitted.key?("closed") ? ActiveModel::Type::Boolean.new.cast(submitted["closed"]) : hour.nil? %>
+        <% submitted = @opening_hours_input&.[](weekday.to_s) %>
+        <% opens_value = submitted ? submitted["opens_at"] : (hour && format("%02d:%02d", hour.opens_minute / 60, hour.opens_minute % 60)) %>
+        <% closes_value = submitted ? submitted["closes_at"] : (hour && format("%02d:%02d", (hour.closes_minute % Takeaway::OpeningHour::DAY_MINUTES) / 60, hour.closes_minute % 60)) %>
+        <% closed = submitted ? ActiveModel::Type::Boolean.new.cast(submitted["closed"]) : hour.nil? %>
         <% closed_id = "opening-hours-#{weekday}-closed" %>
         <div class="opening_hours_row">
           <span class="opening_hours_day"><%= t("takeaway.weekdays.#{day_key}") %></span>

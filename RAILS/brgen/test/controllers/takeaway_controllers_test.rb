@@ -417,6 +417,13 @@ class TakeawayControllersTest < ActionDispatch::IntegrationTest
     monday = draft.opening_hours.find_by!(weekday: 1)
     assert_equal 11 * 60, monday.opens_minute
     assert_equal 26 * 60, monday.closes_minute
+
+    patch takeaway.restaurant_path(draft), params: {
+      restaurant: { active: "1" }, opening_hours: { "2" => { opens_at: "12:00", closes_at: "16:00" } }
+    }
+    assert_redirected_to takeaway.restaurant_path(draft)
+    assert_equal 26 * 60, monday.reload.closes_minute
+    assert_equal 16 * 60, draft.opening_hours.find_by!(weekday: 2).closes_minute
   end
 
   test "invalid opening times are rejected without saving partial hours" do

@@ -131,7 +131,8 @@ class Takeaway::RestaurantsController < Takeaway::BaseController
   def save_opening_hours!
     submitted = params.require(:opening_hours).permit(OPENING_HOURS_FIELDS).to_h
     7.times do |weekday|
-      row = submitted.fetch(weekday.to_s, {})
+      row = submitted[weekday.to_s]
+      next unless row
       hour = @restaurant.opening_hours.find_or_initialize_by(weekday:)
       opens_at = row["opens_at"].to_s
       closes_at = row["closes_at"].to_s
