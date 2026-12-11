@@ -251,16 +251,12 @@ module Brgen
       nil
     end
 
-    # Memoised because a table cannot appear or vanish inside a running process,
-    # and this ran a schema probe on every request alongside the lookup it
-    # guards. The boot-order case it exists for — the registry resolving before
-    # migrations have run — only needs answering once.
+    # A request may arrive before the city migration finishes. Cache a successful
+    # probe, but allow the next request to recover after a missing database or table.
     def self.cities_table?
-      return @cities_table if defined?(@cities_table)
-
-      @cities_table = ActiveRecord::Base.connection.table_exists?(:cities)
+      @cities_table ||= ActiveRecord::Base.connection.table_exists?(:cities)
     rescue ActiveRecord::StatementInvalid, ActiveRecord::NoDatabaseError
-      @cities_table = false
+      false
     end
 
     def self.subdomain_for(host, domain)
