@@ -913,7 +913,7 @@ en:
     places: Places
     new_message: New message
     home_title: "%{city}"
-    default_description: "The social network for %{city}, on web and mobile: culture, study and nightlife, jobs, housing, buying and selling, dating and more."
+    default_description: "Make the internet local again. Find culture, study, nightlife, jobs, housing, buying, selling and dating in %{city}, on web and mobile."
   hotkeys:
     help: j/k · ↓↑ nav · Enter open · / search · n new · esc clear · ? help
     coach: 'Keyboard: press ? anytime for shortcuts (j/k to move, / to search).'
@@ -943,7 +943,7 @@ en:
     share_post: Share post
     view_community: View community
     about: About
-    community_platform: brgen — %{city} community platform
+    community_platform: %{city} — your local network
     community_optional: Community (optional)
     no_community: "— no community —"
     body_optional: Body (optional)

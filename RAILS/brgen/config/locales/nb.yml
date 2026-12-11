@@ -919,7 +919,7 @@ nb:
     places: Steder
     new_message: Ny melding
     home_title: "%{city}"
-    default_description: "Sosialt nettverk for %{city}, på web og mobil: kultur, studier og uteliv, jobb, bolig, kjøp og salg, dating og mer."
+    default_description: "Gjør nettet lokalt igjen. Finn kultur, studier, uteliv, jobb, bolig, kjøp, salg og dating i %{city}, på nett og mobil."
   hotkeys:
     help: j/k · ↓↑ nav · Enter åpne · / søk · n ny · esc nullstill · ? hjelp
     coach: 'Tastatur: trykk ? når som helst for snarveier (j/k for å flytte, / for
@@ -950,7 +950,7 @@ nb:
     share_post: Del innlegg
     view_community: Se fellesskap
     about: Om
-    community_platform: brgen – %{city}s fellesskapsplattform
+    community_platform: %{city} – ditt lokale nettverk
     community_optional: Fellesskap (valgfritt)
     no_community: "– uten fellesskap –"
     body_optional: Brødtekst (valgfritt)

@@ -2,15 +2,15 @@ en:
   promo:
     aria_label: Brgen promotion after post %{position}
     radio:
-      kicker: Spin for the win!
+      kicker: Hear your city.
       title: Radio
       body: Local sounds, rough mixes, sets and new releases.
       action: Listen now
     marketplace:
       kicker: Find it here.
       title: Marketplace
-      body: Buy, sell and discover what people in your city are moving.
-      action: Browse the marketplace
+      body: Find something nearby. Give what you no longer need a new home.
+      action: Browse marketplace
     takeaway:
       kicker: Dinner is nearby.
       title: Takeaway
@@ -39,5 +39,5 @@ en:
     ai:
       kicker: Ask MASTER.
       title: AI
-      body: A local AI surface for research, writing, planning and more.
+      body: Ask a question. Explore an idea. Make a plan.
       action: Open AI

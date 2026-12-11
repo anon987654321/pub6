@@ -83,6 +83,8 @@
     line-height: var(--leading-tight);
     letter-spacing: var(--tracking-tight);
     max-width: var(--measure-wide);
+    // Headings carry one thought. Balance their lines without changing the scale.
+    text-wrap: balance;
   }
 
   h1 {

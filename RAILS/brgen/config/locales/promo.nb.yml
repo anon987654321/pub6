@@ -2,14 +2,14 @@ nb:
   promo:
     aria_label: Brgen-reklame etter innlegg %{position}
     radio:
-      kicker: Snurr for seieren!
+      kicker: Hør byen din.
       title: Radio
       body: Lokale lyder, røffe mikser, sett og nye utgivelser.
       action: Hør nå
     marketplace:
       kicker: Finn det her.
       title: Markedsplass
-      body: Kjøp, selg og oppdag det folk i byen legger ut.
+      body: Finn noe i nærheten. Gi det du ikke trenger lenger et nytt hjem.
       action: Åpne markedsplassen
     takeaway:
       kicker: Middagen er nær.
@@ -39,5 +39,5 @@ nb:
     ai:
       kicker: Spør MASTER.
       title: AI
-      body: En lokal AI-flate for research, skriving, planlegging og mer.
+      body: Still et spørsmål. Utforsk en idé. Legg en plan.
       action: Åpne AI
