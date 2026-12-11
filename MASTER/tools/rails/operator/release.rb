@@ -48,6 +48,9 @@ module Deploy
     SAMPLE_GAP = 30
     BANDWIDTH_KBIT = 8_000
     HOST_COMMAND_TIMEOUT = 900
+    LOCK_ATTEMPTS = 7
+    LOCK_RETRY_GAP = 5
+    LOCK_BUSY = "pub6-apply-busy"
     # A confirmation must open a fresh connection, not borrow a multiplexed
     # socket that survived a broken network-policy change.
     SSH = %w[-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes
@@ -317,7 +320,7 @@ module Deploy
       @lock_handed_off = false
       @lock_handoff_complete = false
       @lock_owner = "release #{@name} #{@sha} #{SecureRandom.hex(16)}"
-      remote("doas mkdir -m 700 #{LOCK} && echo #{Shellwords.escape(@lock_owner)} | doas tee #{LOCK}/owner >/dev/null")
+      acquire_apply_lock!
     rescue Failure => e
       report_apply_lock
       raise Failure, "vm23 apply lock unavailable; another change may be running (#{LOCK}): #{e.message}"
@@ -340,6 +343,38 @@ module Deploy
           remote("doas -n /bin/sh -ec #{Shellwords.escape(root_script)}")
         end
       end
+    end
+
+    # Claim the directory and its owner in a single root shell. Only the
+    # shell that successfully created the lock may undo an incomplete claim.
+    def apply_lock_claim_script
+      <<~SH
+        umask 077
+        if ! mkdir -m 700 #{LOCK} 2>/dev/null; then
+          test -d #{LOCK} && test ! -L #{LOCK} || exit 1
+          printf '%s\\n' #{LOCK_BUSY}
+          exit 0
+        fi
+        trap 'rm -f #{LOCK}/owner; rmdir #{LOCK}' 0
+        trap 'exit 1' HUP INT TERM
+        printf '%s\\n' #{Shellwords.escape(@lock_owner)} > #{LOCK}/owner
+        trap - 0 HUP INT TERM
+      SH
+    end
+
+    def acquire_apply_lock!
+      command = "doas -n /bin/sh -ec #{Shellwords.escape(apply_lock_claim_script)}"
+      LOCK_ATTEMPTS.times do |attempt|
+        output = remote(command).strip
+        return if output.empty?
+
+        raise Failure, "unrecognized apply lock claim receipt" unless output == LOCK_BUSY
+        break if attempt == LOCK_ATTEMPTS - 1
+
+        log "lock0: busy; waiting #{LOCK_RETRY_GAP}s for current owner"
+        @sleep.call(LOCK_RETRY_GAP)
+      end
+      raise Failure, "apply lock stayed occupied; no stale-lock removal attempted"
     end
 
     # A directory lease can survive a disconnect or SIGKILL. Its age is
@@ -388,7 +423,7 @@ module Deploy
     # One lightweight snapshot on timeout, never a polling process scan.
     # Command names only: arguments can contain service credentials.
     def report_admission_processes
-      rows = remote("ps -ax -r -o pid,user,pcpu,rss,comm").lines
+      rows = admission_read("ps -ax -r -o pid,user,pcpu,rss,comm").lines
       log "admission0: process sample (top eight by CPU; RSS in KB)"
       rows.first(9).each { |row| log "process0: #{row.strip}" }
       log "admission0: #{rows.size - 9} additional process rows omitted" if rows.size > 9
@@ -397,8 +432,18 @@ module Deploy
     end
 
     def sample
-      load, swap = remote("sysctl -n vm.loadavg; swapctl -sk").lines
+      load, swap = admission_read("sysctl -n vm.loadavg; swapctl -sk").lines
       { load: self.class.loads(load), swap: self.class.swap_used(swap) }
+    end
+
+    # These two fixed, read-only probes cannot leave a mutation in progress.
+    # Losing their transport must not strand an otherwise unused apply lock.
+    def admission_read(script)
+      previous = @host_lock_active
+      @host_lock_active = false
+      remote(script)
+    ensure
+      @host_lock_active = previous
     end
 
     # Schema changes ship only when the operator asks: --migrate.

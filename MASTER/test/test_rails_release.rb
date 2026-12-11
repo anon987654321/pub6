@@ -10,7 +10,7 @@ require_relative "../tools/rails/operator/release"
 class TestRailsRelease < Minitest::Test
   include TestHelpers
 
-  LOCK = /mkdir -m 700 .*apply\.lock/
+  LOCK = /pub6-apply-busy/
 
   # Answers ssh by the first pattern the script matches; records every call.
   class FakeHost
@@ -593,7 +593,7 @@ class TestRailsRelease < Minitest::Test
         assert_includes error.message, "completion uncertain"
       end
     end
-    refute calls.any? { |script| script.include?("rmdir") }
+    refute calls.drop(1).any? { |script| script.include?("rmdir") }
     assert_includes out.string, "apply lock retained"
   end
 
@@ -610,7 +610,7 @@ class TestRailsRelease < Minitest::Test
         end
       end
     end
-    refute calls.any? { |script| script.include?("rmdir") }
+    refute calls.drop(1).any? { |script| script.include?("rmdir") }
     assert parent.instance_variable_get(:@lock_handed_off)
     refute child.instance_variable_get(:@host_lock_active)
   end
@@ -625,7 +625,7 @@ class TestRailsRelease < Minitest::Test
         assert_equal ["ok", true], subject.send(:capture, "ssh", "fixture")
       end
     end
-    assert calls.any? { |script| script.include?("rmdir") }
+    assert calls.drop(1).any? { |script| script.include?("rmdir") }
   end
 
   def test_stage_timing_does_not_hide_failure
@@ -650,7 +650,7 @@ class TestRailsRelease < Minitest::Test
     end
     refute subject.instance_variable_get(:@lock_handed_off)
     assert_equal 1, calls.size
-    refute calls.any? { |script| script.include?("rmdir") }
+    refute calls.drop(1).any? { |script| script.include?("rmdir") }
     subject.send(:locked) { subject.instance_variable_set(:@lock_handed_off, true) }
     assert subject.instance_variable_get(:@lock_handed_off)
     assert_equal 2, calls.size
@@ -1236,8 +1236,49 @@ class TestRailsRelease < Minitest::Test
     error, = release(fake)
     assert_includes error.message, "apply lock unavailable"
     assert fake.scripts.any? { |script| script.include?("stat") && script.include?("owner") }
-    refute fake.scripts.any? { |script| script.include?("rmdir") || script.include?("rm -f") }
+    refute fake.scripts.reject { |script| script.match?(LOCK) }.any? { |script| script.include?("rmdir") || script.include?("rm -f") }
     refute fake.scripts.any? { |s| s.match?(/vm\.loadavg|tar -xzf|rcctl restart/) }
+  end
+
+  def test_apply_lock_waits_only_for_explicit_contention
+    fake = host(LOCK => [["pub6-apply-busy", true], ["", true]])
+    revision, out = release(fake)
+    assert_equal "a" * 40, revision
+    assert_equal 2, fake.scripts.count { |script| script.match?(LOCK) }
+    assert_includes out, "busy; waiting 5s"
+  end
+
+  def test_apply_lock_contention_has_a_bound
+    fake = host(LOCK => ["pub6-apply-busy", true])
+    error, = release(fake)
+    assert_includes error.message, "apply lock stayed occupied"
+    assert_equal Deploy::RailsRelease::LOCK_ATTEMPTS, fake.scripts.count { |script| script.match?(LOCK) }
+    refute fake.scripts.any? { |script| script.include?("vm.loadavg") }
+  end
+
+  def test_apply_lock_claim_never_removes_another_owners_directory
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", io: StringIO.new)
+    subject.instance_variable_set(:@lock_owner, "fixture-owner")
+    lock = File.join(@root, "apply.lock")
+    script = subject.send(:apply_lock_claim_script).gsub(Deploy::RailsRelease::LOCK, lock)
+    output, status = Open3.capture2e("/bin/sh", "-ec", script)
+    assert status.success?, output
+    assert_equal "fixture-owner", File.read(File.join(lock, "owner")).strip
+    output, status = Open3.capture2e("/bin/sh", "-ec", script)
+    assert status.success?, output
+    assert_equal "pub6-apply-busy", output.strip
+    assert_equal "fixture-owner", File.read(File.join(lock, "owner")).strip
+  end
+
+  def test_read_only_admission_failure_does_not_retain_the_apply_lock
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", io: StringIO.new)
+    subject.instance_variable_set(:@host_lock_active, true)
+    subject.define_singleton_method(:remote) { |_| capture("ssh", "fixture") }
+    Master::ProcessRunner.stub(:capture, ["connection lost", 255]) do
+      assert_equal ["connection lost", false], subject.send(:admission_read, "fixture")
+    end
+    assert subject.instance_variable_get(:@host_lock_active)
+    refute subject.instance_variable_get(:@lock_handed_off)
   end
 
   def test_a_bundle_vm23_cannot_resolve_never_replaces_the_live_release
