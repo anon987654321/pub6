@@ -252,7 +252,7 @@ module Master
       english_url = "#{@origin}/about"
       norwegian_url = "#{@origin}/about/nb"
       canonical = locale == "nb" ? norwegian_url : english_url
-      style = "html{color-scheme:dark}body{background:#080808;color:#eee;font:1rem/1.6 system-ui,sans-serif;margin:3rem auto;padding:0 1rem;max-width:42rem}a{color:inherit}nav{display:flex;gap:1rem;flex-wrap:wrap}h1{line-height:1.2}"
+      style = "html{color-scheme:dark}body{background:#080808;color:#eee;font:1rem/1.6 system-ui,sans-serif;margin:3rem auto;padding:0 1rem;max-width:42rem}a{color:inherit;display:inline-flex;align-items:center;min-height:44px;min-width:44px}nav{display:flex;gap:1rem;flex-wrap:wrap}h1{line-height:1.2}"
       response["Content-Type"] = "text/html; charset=utf-8"
       response["Content-Security-Policy"] = "default-src 'none'; style-src 'sha256-#{Digest::SHA256.base64digest(style)}'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
       response["Permissions-Policy"] = permissions_policy(preview: true)
