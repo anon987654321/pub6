@@ -51,6 +51,7 @@
         [
           { "name" => t("pwa.listings"), "short_name" => t("pwa.home"), "url" => "/" },
           { "name" => t("pwa.new_listing"), "short_name" => t("pwa.new"), "url" => "/listings/new" },
+          { "name" => t("pwa.restaurants"), "short_name" => t("pwa.restaurants"), "url" => "/food" },
         ],
       ]
     when "takeaway"
@@ -91,7 +92,7 @@
         t("pages.default_description", city: city),
         [
           { "name" => t("nav.new_post"), "short_name" => t("pwa.post"), "url" => "/posts/new" },
-          { "name" => t("pwa.new_listing"), "short_name" => t("pwa.listing"), "url" => "/listings/new" },
+          { "name" => t("nav.search"), "short_name" => t("nav.search"), "url" => "/search" },
           { "name" => t("pwa.activity"), "short_name" => t("pwa.feed"), "url" => "/activity_events" },
         ],
       ]
