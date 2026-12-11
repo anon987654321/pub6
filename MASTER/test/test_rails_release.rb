@@ -313,6 +313,42 @@ class TestRailsRelease < Minitest::Test
     assert_includes out.string, "rollback confirmed"
   end
 
+  def test_revision_advance_during_mirror_retries_only_after_verified_rollback
+    [true, false].each do |confirmed|
+      out = StringIO.new
+      old = "a" * 40
+      newer = "b" * 40
+      fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify HEAD/ => [old, true],
+                  /rev-parse --verify origin\/main/ => [newer, true])
+      subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: fake, io: out)
+      subject.instance_variable_set(:@sha, old)
+      subject.instance_variable_set(:@lock_owner, "fixture-owner")
+      stage = "/var/tmp/pub6-mirror.fixture"
+      calls = []
+      subject.define_singleton_method(:root_script) { |script| calls << script; "" }
+      subject.define_singleton_method(:await_mirror_state!) do |_, state|
+        calls << state
+        raise Deploy::RailsRelease::Failure, "rollback unconfirmed" if state == "rolled-back" && !confirmed
+      end
+      subject.define_singleton_method(:verify_host) {}
+      subject.define_singleton_method(:mirror_hashes) { |_| {} }
+      error = assert_raises(Deploy::RailsRelease::Failure) do
+        subject.send(:run_mirror_transaction!, stage, "worker", {}, {}, [], nil, [], [], boot_enabled: nil)
+      end
+      if confirmed
+        assert_kind_of Deploy::RailsRelease::RevisionAdvanced, error
+      else
+        refute_kind_of Deploy::RailsRelease::RevisionAdvanced, error
+        assert_includes error.message, "refusing automatic retry"
+      end
+      assert_equal confirmed, !!subject.instance_variable_get(:@lock_handoff_complete)
+      assert calls.any? { |line| line.include?("ln #{stage}/abort #{stage}/decision") }
+      refute calls.any? { |line| line.include?("ln #{stage}/commit #{stage}/decision") }
+      assert fake.calls.any? { |argv| argv.include?("--is-ancestor") }
+      refute subject.instance_variable_get(:@mirror_revision_check)
+    end
+  end
+
   def test_uncertain_commit_does_not_issue_abort
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     calls = []

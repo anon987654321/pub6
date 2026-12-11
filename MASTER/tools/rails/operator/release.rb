@@ -33,6 +33,7 @@ module Deploy
   class RailsRelease
     Failure = Class.new(StandardError)
     RevisionAdvanced = Class.new(Failure)
+    MirrorRevisionAdvanced = Class.new(Failure)
     TransportUnconfirmed = Class.new(Failure)
     MigrationUnconfirmed = Class.new(Failure)
 
@@ -1095,9 +1096,10 @@ module Deploy
       sha = git("rev-parse", "--verify", "HEAD")
       upstream = git("rev-parse", "--verify", "origin/main")
       if upstream != sha
-        if !@lock_handed_off && (ENV["MASTER_DEPLOY_REVISION"] == sha || @sha == sha)
+        if (!@lock_handed_off || @mirror_revision_check) && (ENV["MASTER_DEPLOY_REVISION"] == sha || @sha == sha)
           git("merge-base", "--is-ancestor", sha, upstream)
-          raise RevisionAdvanced, "origin/main advanced from #{sha} to #{upstream}; restart from clean main"
+          error = @lock_handed_off ? MirrorRevisionAdvanced : RevisionAdvanced
+          raise error, "origin/main advanced from #{sha} to #{upstream}; restart from clean main"
         end
         raise Failure, "fleet requires clean main at fresh origin/main"
       end
@@ -3460,18 +3462,33 @@ module Deploy
       end
       dns_paths.each { |path| verify_dns_update!(path) }
       verify_primary_topology! if changed.key?(NSD_CONFIG)
-      assert_revision!
+      assert_mirror_revision!
       acknowledgement_started = true
       root_script("test -f #{stage}/ready && ln #{stage}/commit #{stage}/decision")
       await_mirror_state!(stage, "complete")
       @lock_handoff_complete = true
       log "mirror0: installed #{changed.size} files; previous bytes retained at #{stage}"
+    rescue MirrorRevisionAdvanced => error
+      # A newer main is retryable only after the original worker proves that
+      # it restored the old state AND released its own lease.
+      request_mirror_abort!(stage) if ready && !acknowledgement_started
+      raise RevisionAdvanced, error.message if @lock_handoff_complete
+
+      raise Failure, "#{error.message}; rollback or lock release unconfirmed; refusing automatic retry"
     rescue TransportUnconfirmed
       # An uncertain remote command must not be followed by another mutation.
       raise
     rescue Failure, Interrupt
       request_mirror_abort!(stage) if ready && !acknowledgement_started
       raise
+    end
+
+    def assert_mirror_revision!
+      previous = @mirror_revision_check
+      @mirror_revision_check = true
+      assert_revision!
+    ensure
+      @mirror_revision_check = previous
     end
 
     # A rejected acceptance check need not hold the host idle until timeout.
