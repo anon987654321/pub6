@@ -15,6 +15,7 @@ require "yaml"
 require_relative "../../../lib/master/deploy_inventory"
 require_relative "../../../lib/master/master_release"
 require_relative "../../../lib/master/production_host"
+require_relative "../../../lib/master/process_runner"
 require_relative "../../openbsd/dns"
 
 module Deploy
@@ -44,6 +45,7 @@ module Deploy
     ADMISSION_WAIT = 900
     SAMPLE_GAP = 30
     BANDWIDTH_KBIT = 8_000
+    HOST_COMMAND_TIMEOUT = 900
     # A confirmation must open a fresh connection, not borrow a multiplexed
     # socket that survived a broken network-policy change.
     SSH = %w[-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes
@@ -305,13 +307,16 @@ module Deploy
     rescue Failure => e
       raise Failure, "vm23 apply lock unavailable; another change may be running (#{LOCK}): #{e.message}"
     else
+      @host_lock_active = true
       begin
         yield
       ensure
+        @host_lock_active = false
         if @lock_handed_off
           # The detached worker released its own lock. Do not remove it a
           # second time, but clear the uncertainty only on proven completion.
           @lock_handed_off = false if @lock_handoff_complete
+          log "lock0: apply lock retained; verify remote completion before retry" if @lock_handed_off
         else
           root_script = "test \"$(cat #{LOCK}/owner)\" = #{Shellwords.escape(@lock_owner)} && rm -f #{LOCK}/owner && rmdir #{LOCK}"
           remote("doas -n /bin/sh -ec #{Shellwords.escape(root_script)}")
@@ -532,8 +537,21 @@ module Deploy
     def free_port = TCPServer.open("127.0.0.1", 0) { |server| server.addr[1] }
 
     def capture(*argv, env: {}, chdir: nil)
+      return capture_transport(argv, env:, chdir:) if %w[ssh scp].include?(argv.first)
+
       out, status = Open3.capture2e(env, *argv, **(chdir ? { chdir: } : {}))
       [out, status.success?]
+    end
+
+    # Killing the local transport does not prove that its remote command
+    # stopped. Retain the apply lease on ambiguous completion, not a PID guess.
+    def capture_transport(argv, env:, chdir:)
+      out, status = Master::ProcessRunner.capture([env, *argv], cwd: chdir || @root, timeout: HOST_COMMAND_TIMEOUT)
+      @lock_handed_off = true if @host_lock_active && (status == 124 || status >= 128)
+      [out, status.zero?]
+    rescue Interrupt, SystemCallError
+      @lock_handed_off = true if @host_lock_active
+      raise
     end
 
     def git(*args)
@@ -822,7 +840,7 @@ module Deploy
       FileUtils.mkdir_p(@state_dir, mode: 0o700)
       directory = File.lstat(@state_dir)
       raise Failure, "unsafe fleet state directory" unless directory.directory? && directory.uid == Process.euid && (directory.mode & 0o077).zero?
-      File.open(File.join(@state_dir, name), File::RDWR | File::CREAT | File::NOFOLLOW, 0o600) do |lease|
+      File.open(File.join(@state_dir, name), File::RDWR | File::CREAT | File::NOFOLLOW | File::NONBLOCK, 0o600) do |lease|
         raise Failure, "unsafe fleet lease" unless lease.stat.file? && lease.stat.uid == Process.euid && lease.stat.nlink == 1 && (lease.stat.mode & 0o077).zero?
         raise Failure, "another fleet operation is active: #{name}" unless lease.flock(File::LOCK_EX | File::LOCK_NB)
 

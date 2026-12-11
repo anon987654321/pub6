@@ -553,6 +553,34 @@ class TestRailsRelease < Minitest::Test
     assert_equal "all", subject.instance_variable_get(:@name)
   end
 
+  def test_uncertain_transport_completion_retains_the_host_lock
+    out = StringIO.new
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", io: out)
+    subject.instance_variable_set(:@sha, "a" * 40)
+    calls = []
+    subject.define_singleton_method(:remote) { |script| calls << script; "" }
+    Master::ProcessRunner.stub(:capture, ["connection lost", 255]) do
+      subject.send(:locked) do
+        assert_equal ["connection lost", false], subject.send(:capture, "ssh", "fixture")
+      end
+    end
+    refute calls.any? { |script| script.include?("rmdir") }
+    assert_includes out.string, "apply lock retained"
+  end
+
+  def test_successful_transport_allows_normal_lock_cleanup
+    subject = Deploy::RailsRelease.new(root: @root, app: "city", io: StringIO.new)
+    subject.instance_variable_set(:@sha, "a" * 40)
+    calls = []
+    subject.define_singleton_method(:remote) { |script| calls << script; "" }
+    Master::ProcessRunner.stub(:capture, ["ok", 0]) do
+      subject.send(:locked) do
+        assert_equal ["ok", true], subject.send(:capture, "ssh", "fixture")
+      end
+    end
+    assert calls.any? { |script| script.include?("rmdir") }
+  end
+
   def test_completed_handoff_does_not_keep_revision_restart_blocked
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     subject.instance_variable_set(:@sha, "a" * 40)
