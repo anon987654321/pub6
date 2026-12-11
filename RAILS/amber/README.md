@@ -1,8 +1,10 @@
 # Amber
 
-A wardrobe that knows what you own, what you wear and what it is only guessing
-at. Amber holds Ragnhild's garments and outfits, helps her declutter with
-KonMari, follows her changing taste and explains its recommendations.
+Know what you own. Wear what matters.
+
+Amber holds garments and outfits, helps its owner declutter with KonMari,
+follows changing taste and explains its recommendations. The wardrobe
+is evidence, not an excuse to buy more.
 
 Amber runs Rails 8.2.0.alpha on SQLite behind Falcon, with Hotwire, Active
 Storage, Solid Queue and relayd. It listens on port 61352.

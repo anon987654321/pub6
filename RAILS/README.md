@@ -1,9 +1,9 @@
 # Rails apps
 
-Software for everyday life. Find out what is happening in your city, make
-something of the clothes you already own, discover software, or order dinner.
-These applications share engineering where it helps and keep their own
-character where it matters.
+The best software gets out of the way of everyday life.
+
+Find your city. Wear what you own. Find the software you need. Ask a better
+question. Share the engineering, not the personality.
 
 - [Brgen](brgen/README.md) is a local network for conversations, places,
   marketplace listings, dating and media across cities.

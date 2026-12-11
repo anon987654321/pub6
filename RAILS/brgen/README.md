@@ -1,7 +1,13 @@
 # Brgen
 
-A social network with no global timeline, because the city you live in is the
-only feed that ever mattered.
+The world has enough social networks. Your city needs one.
+
+Meet your neighbours. Find something nearby. Sell what you no longer need.
+Find love. Order dinner. Listen to local radio.
+
+One city. One network. Everything local.
+
+Make the internet small again.
 
 One Rails process serves many hosts. The host determines the city and service.
 Brgen runs Rails 8.2.0.alpha on SQLite behind Falcon, with Hotwire, Solid Queue,
@@ -27,6 +33,12 @@ second row of feed-order chips. Add contextual material only when it is backed b
 data. The city, not a global timeline, remains the organising principle.
 
 ## Cities
+
+**43 cities. One idea.**
+
+Each city gets its own name, identity, marketplace and conversation. The technology
+is shared; the experience belongs to the place. Eleven city apexes are in the
+confirmed active registration inventory. Thirty-two are dormant catalogue entries.
 
 A city is an apex host, and the apex serves the social feed. The canonical city records
 live in `config/cities.yml`; `Brgen::DomainRegistry` projects their host identity into

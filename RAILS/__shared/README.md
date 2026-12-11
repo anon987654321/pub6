@@ -1,5 +1,7 @@
 # Shared Rails engine
 
+Share the grammar, not the voice.
+
 **One engine lets four products speak a shared interface language without
 looking alike.** Brgen, Amber, BSDPorts and MASTER's face share layout and
 interaction rules; each keeps its own visual dialect. The `rails-shared` gem supplies layout

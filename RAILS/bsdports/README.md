@@ -1,7 +1,9 @@
 # BSDPorts
 
-Search the whole OpenBSD ports tree as fast as you can type. Each port has its
-own page with dependencies, security advisories and maintainer details.
+Find the port. Understand what comes with it.
+
+Search the OpenBSD ports tree as you type. Each port has its own page with
+dependencies, security advisories and maintainer details.
 
 The app uses Rails 8.2.0.alpha on the installed compatible Ruby runtime
 (3.2+), with SQLite, Falcon and Hotwire. Search reads an FTS5 index of port

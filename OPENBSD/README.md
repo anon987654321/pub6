@@ -1,5 +1,7 @@
 # OPENBSD
 
+A production server has one job: serve.
+
 The filesystem image for vm23 (`46.23.89.226`), the production OpenBSD host
 for the Rails apps and MASTER. Applications and the deploy operator live
 elsewhere. Each path under `mirror/` maps to the same path on the host.

@@ -1,7 +1,9 @@
 # MASTER
 
-Intelligence with discipline. MASTER helps people understand, repair and create
-software and other work without accumulating needless complexity.
+Intelligence is useful when it knows where to stop.
+
+Ask a question. Repair what is broken. Make something worth keeping.
+MASTER puts written law, evidence and restraint ahead of needless complexity.
 
 Ask a question, check a project or request a repair. Checks work offline;
 repair requires an admitted free gateway, an authorized host relay or an
