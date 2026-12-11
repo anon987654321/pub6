@@ -91,7 +91,7 @@ en:
     email: "Email"
     password: "Password"
     create_account: "Create account"
-    create_lead: "Catalog what you own, plan outfits, and spot what you never wear."
+    create_lead: "Know what you own. Plan outfits. Rediscover what you rarely wear."
     forgot_password: "Forgot password?"
     confirm_password: "Confirm password"
     already_have_account: "Already have an account? Sign in"
@@ -430,7 +430,7 @@ en:
     like: "Like"
   pwa:
     queued: "Saved for offline"
-    description: "Social fashion. Share outfits, keep a wardrobe in order and dress with people you follow."
+    description: "Know your wardrobe, share outfits and find inspiration in the people you follow."
     add_item: "Add a garment"
     add_item_short: "Garment"
     new_outfit: "Create an outfit"
@@ -909,7 +909,7 @@ en:
     legal: "Legal"
     contact: "Contact"
     language: "Language"
-    tagline: "Social fashion — outfits, wardrobe, and people you follow."
+    tagline: "Know what you own. Wear what matters."
     links:
       items: "Your wardrobe"
       add_item: "Add a garment"

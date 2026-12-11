@@ -90,7 +90,7 @@ nb:
     email: "E-post"
     password: "Passord"
     create_account: "Opprett konto"
-    create_lead: "Katalogiser det du eier, planlegg antrekk, og se hva du aldri bruker."
+    create_lead: "Få oversikt over det du eier. Planlegg antrekk. Gjenoppdag det du sjelden bruker."
     forgot_password: "Glemt passord?"
     confirm_password: "Bekreft passord"
     already_have_account: "Har du allerede konto? Logg inn"
@@ -429,7 +429,7 @@ nb:
     like: "Lik"
   pwa:
     queued: "Lagret for offline"
-    description: "Sosial mote. Del antrekk, hold orden på garderoben og kle deg sammen med folk du følger."
+    description: "Bli kjent med garderoben din, del antrekk og finn inspirasjon hos dem du følger."
     add_item: "Legg til plagg"
     add_item_short: "Plagg"
     new_outfit: "Opprett antrekk"
@@ -907,7 +907,7 @@ nb:
     legal: "Juridisk"
     contact: "Kontakt"
     language: "Språk"
-    tagline: "Sosial mote – antrekk, garderobe og folk du følger."
+    tagline: "Kjenn garderoben din. Bruk det som betyr noe."
     links:
       items: "Garderoben din"
       add_item: "Legg til plagg"

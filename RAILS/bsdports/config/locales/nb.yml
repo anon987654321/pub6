@@ -183,7 +183,7 @@ nb:
     all_categories: "Alle kategorier"
     all_maintainers: "Alle maintainere"
   pwa:
-    description: "Bla gjennom og søk i BSD-portsamlingen. Finn pakker, følg versjoner og utforsk BSD-økosystemet."
+    description: "Finn porten. Utforsk avhengighetene, følg versjoner og forstå hva som følger med."
     search_ports: "Søk porter"
     search: "Søk"
   pagination:
