@@ -28,46 +28,35 @@ and follow [MASTER's editorial rules](../MASTER/AGENTS.md).
 
 ## Shared-engine impact review
 
-A change to `RAILS/__shared` or a mountable Brgen engine is a cross-product
-change until its consumers have been checked. Read the active consumer list
-from `apps.yml`; trace the changed contract through each consuming app and
-nested engine; compare its routes, authorization, data meaning, locales and
-product-specific presentation; then run the shared tests and the affected
-app/engine suites. A rendered or interaction change also needs browser,
-viewport, keyboard and accessibility evidence for the affected surfaces.
-Record which consumers were measured and which could not be run. Do not
-homogenize Brgen, Amber or BSDPorts to make a shared implementation easier;
-share stable behavior, not their distinct product identities.
+Treat changes to `__shared` and mountable Brgen engines as cross-product
+changes. Identify active consumers in `apps.yml`; trace routes, authorization,
+data meaning, locales and presentation through each app and nested engine.
+Run shared and affected app/engine tests. For rendered changes, measure
+affected browser surfaces, viewports, keyboard interaction and accessibility.
+Name untested consumers. Share behavior, not product identity.
 
 Brgen serves the feed on every city apex in `Brgen::DomainRegistry`.
-Its engines are reached on subdomains of those apexes, so
-`dating.brgen.no` and `dating.lsangeles.com` are the same code under two city
-names. The canonical engines live under `brgen/engines/`: dating, maps,
-marketplace, messenger, and radio (playlist and tv). Food ordering is nested
-inside marketplace at `brgen/engines/marketplace/engines/takeaway`. Anything
-that counts Brgen's code must recurse through the entire `brgen/engines/`
-subtree. Read `brgen/AGENTS.md` before touching a vertical, and
-`brgen/README.md` before adding one.
+Its subdomain engines share code across cities: `dating.brgen.no` and
+`dating.lsangeles.com` use the same engine. Under `brgen/engines/` live
+dating, maps, marketplace, messenger and radio (playlist and tv).
+Takeaway lives in `brgen/engines/marketplace/engines/takeaway`.
+Count recursively, including nested engines. Read `brgen/AGENTS.md` before
+editing a vertical and `brgen/README.md` before adding one.
 
-The shared engine is the `rails-shared` gem and lives in `__shared`. Each app
-loads it by local path. On the box, the copy-tree deploy puts each app at
-`/home/<app>/app` and gives it its own copy of the engine at `/home/<app>/__shared`,
-a sibling and never a subdirectory. Syncing to the wrong one makes the asset
-precompile a silent no-op. `__shared/README.md` describes what the engine owns.
-`RAILS/master` is a Rails app backed by the Ruby runtime in `MASTER/lib`.
-Rails owns routing; MASTER owns the shared access and inference boundary.
-The retained service under `/home/dev/pub5/MASTER/web` has not been migrated;
-its legacy deployer is not a native migration path.
+Apps load the `rails-shared` gem from `__shared` by local path.
+On the host, `/home/<app>/app` and `/home/<app>/__shared` are siblings.
+Syncing to the wrong path makes asset precompilation a silent no-op.
+See `__shared/README.md`. Rails owns MASTER's routes; `MASTER/lib` owns
+access and inference. The legacy service at `/home/dev/pub5/MASTER/web`
+has not migrated; its deployer is not the native migration path.
 
-The following cross-app commands and paths describe the inherited pub5
-workflow. The CSS builder is restored at `MASTER/tools/rails/build_all_css.rb`.
-Other inherited operator tools and `MASTER/bin/operator` remain incomplete;
-restore or replace their required capabilities before use. From the
-repository root, use `MASTER/bin/operator cities` to list the owned apexes in
-`apps.yml` without starting Rails. The `triangle` command boots
-the live entries on their declared ports. `premerge` runs premerge proof,
-`coverage` runs the full coverage pass, and `ci` delegates to the
-`bin/ci` in each app for RuboCop, Brakeman, bundler-audit and tests.
+Historical pub5 commands: `MASTER/bin/operator cities` lists owned apexes
+without booting Rails; `triangle` boots declared ports; `premerge` checks
+premerge proof; `coverage` runs coverage; `ci` delegates to each app's
+`bin/ci` for RuboCop, Brakeman, bundler-audit and tests. The CSS builder
+is restored at `MASTER/tools/rails/build_all_css.rb`. Other inherited
+operator tools remain incomplete: verify or restore their capabilities
+before use.
 
 ## Authority and derived copies
 

@@ -18,9 +18,8 @@ elsewhere. Each path under `mirror/` maps to the same path on the host.
 
 ## Ownership
 
-Git tracks file contents and executable bits, not OpenBSD owners, groups
-or complete modes. The release operator must establish or verify these
-before replacing host files; never infer them from the checkout.
+Git stores bytes and executable bits, not OpenBSD ownership or full modes.
+Verify or establish these before replacing host files.
 
 - `/var/nsd/zones/master`: root:_nsd, mode 0750.
 - Admitted public zone sources and signed counterparts: root:_nsd, mode 0640.
@@ -36,11 +35,10 @@ unsafe file types, links and writable paths. The signer inherits ownership
 from the unsigned source. Never use recursive chown or chmod over live
 DNS state.
 
-Install only through a verified, serialized release with rollback. Do not
-copy the mirror blindly over the host. Tracked cron entries and host files
-do not prove that their installed copies agree.
-Never overwrite host-only state: signed DNS zones, `/etc/*.env`, private
-keys, or a live root crontab without merging.
+Install through verified, serialized release with rollback. Never blind-copy
+the mirror or overwrite host-only signed zones, private keys, `/etc/*.env`
+or the live root crontab. Merge cron changes; tracked files do not prove
+installed parity.
 
 ## Host files
 

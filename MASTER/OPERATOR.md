@@ -360,24 +360,22 @@ PDF and listening evidence remain separate. Model review is not human approval.
 
 ## Recovery
 
-Each CLI repair has a private checkpoint under the reported state directory,
-with a per-checkout lock, original bytes and modes before every changed write,
-plus durable receipts. After interruption, repeat the same `/fix` scope; MASTER
-reopens that mission and reviews its original admitted files again. If HEAD
-has advanced to a descendant and the checkout is clean, a new /fix starts
-fresh with the requested scope and links the untouched old journal. /resume
-still requires the original revision. Conflicting edits, divergent revisions,
-incomplete receipts and ambiguous writes are reported rather than overwritten.
-No automatic rollback or reuse of a previous test result. The pass budget restarts on a new process;
-this is whole-scope recovery, not exact model-turn resumption. A write intent
-whose original bytes still match is recorded as not applied and can be retried.
-The status command reports the last durable phase, including interruption;
-it does not infer that a process is still running.
+Each CLI repair keeps a private checkpoint in the reported state directory:
+a checkout lock, original bytes and modes for each changed write, and durable
+receipts. After interruption, repeat the same `/fix` scope to reopen the
+mission and review its original files. A clean descendant HEAD permits a
+fresh /fix linked to the untouched old journal; /resume requires the original
+revision. Report conflicts, divergent revisions, incomplete receipts and
+ambiguous writes rather than overwrite them.
 
-A constitutional snapshot is loaded at each agent turn and shared by all its
-model calls. Prompt and contract excerpt construction are memoized within that
-snapshot without omitting law text. Write-intent numbering uses the journal's
-exclusive lease rather than rereading every prior intent for each edit.
+No automatic rollback or reuse of old test results. Restarting resets the
+pass budget: recovery is whole-scope, not exact model-turn resumption.
+An unapplied write intent whose original bytes still match can be retried.
+Status reports the last durable phase, not whether a process is alive.
+
+Each agent turn shares one constitutional snapshot across model calls.
+Memoize prompt and contract excerpts without omitting law text. Number
+write intents under the journal's exclusive lease, not by rereading them.
 
 ## Scoped repair and council
 
@@ -840,8 +838,6 @@ Never relax the network isolation boundary for a browser.
 
 ## Law lookup
 
-Find full laws without scrolling the corpus:
-
 ```zsh
 ruby MASTER/bin/master law
 ruby MASTER/bin/master law --search typography
@@ -853,18 +849,16 @@ ruby MASTER/bin/master law --digest
 ruby MASTER/bin/master law --evidence PRESERVE_FIRST REACH
 ```
 
-Lookup prints the constitution statement and its additional requirements. The digest is a compact reading view of the same source. Search lists every match; it is navigation, not an
-applicability verdict. Audit lists, per law, its registered narrow detectors
-or `judgment`, and the evidence classes a reviewer must supply; a detector is
-not proof of full-law enforcement. Related laws follow explicit parent links.
-The constitution's `craft_sources` section maps engineering and design references to applicable laws; it is a thematic synthesis, not a verified edition concordance.
-The evidence guide names the kinds of proof and concrete acceptance questions
-for every current law.
-It is a review aid, not a verdict or a new source of policy. In repair,
-`evidence-gap: LAW_ID reason` records a missing requirement in the model
-reply and blocks PASS. A successful closing test cannot erase that gap.
-Repair still receives the full governing corpus.
+Lookup returns the law and its elaboration. Digest is a compact view of the
+same source. Search lists all matches, not applicability verdicts.
+Related laws follow explicit parent links. Audit lists narrow detectors or
+`judgment` and required evidence classes, not proof of enforcement.
+Craft sources map references to laws thematically, not by verified edition
+concordance. The evidence guide supplies proof classes and acceptance
+questions, not policy or verdicts.
 
+In repair, `evidence-gap: LAW_ID reason` blocks PASS even if closing tests
+succeed. Repair receives the complete governing corpus.
 
 ### Model failover
 
