@@ -581,6 +581,17 @@ class TestRailsRelease < Minitest::Test
     assert calls.any? { |script| script.include?("rmdir") }
   end
 
+  def test_stage_timing_does_not_hide_failure
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
+    assert_equal :value, subject.send(:timed_stage, "test") { :value }
+    assert_raises(Deploy::RailsRelease::Failure) do
+      subject.send(:timed_stage, "failed") { raise Deploy::RailsRelease::Failure, "fixture" }
+    end
+    assert_includes out.string, "stage0: test: start"
+    assert_includes out.string, "(interrupted or failed)"
+  end
+
   def test_completed_handoff_does_not_keep_revision_restart_blocked
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     subject.instance_variable_set(:@sha, "a" * 40)

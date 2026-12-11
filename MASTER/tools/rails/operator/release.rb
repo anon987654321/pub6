@@ -278,11 +278,15 @@ module Deploy
     end
 
     def stop_boot_server(pid)
-      Process.kill("TERM", -pid)
-    rescue Errno::ESRCH
-      nil # The process already exited.
-    ensure
-      reap_boot_server(pid)
+      # Keep the child unreaped until the group has been signalled, so its
+      # identity cannot be recycled while cleaning up descendants.
+      Thread.handle_interrupt(Interrupt => :never) do
+        if Master::ProcessRunner.signal(pid, "TERM")
+          sleep Master::ProcessRunner::GRACE
+          Master::ProcessRunner.signal(pid, "KILL")
+        end
+        reap_boot_server(pid)
+      end
     end
 
     def reap_boot_server(pid)
@@ -339,9 +343,21 @@ module Deploy
         log "admission0: waiting, load #{second[:load].values.join(' ')}, swap #{first[:swap]} -> #{second[:swap]} KB"
         log "admission0: #{reasons.join('; ')}; #{remaining}s remaining"
         if remaining.zero?
+          report_admission_processes
           raise Failure, "vm23 stayed busy for #{ADMISSION_WAIT / 60} minutes; pending stage not started; earlier preparation retained"
         end
       end
+    end
+
+    # One lightweight snapshot on timeout, never a polling process scan.
+    # Command names only: arguments can contain service credentials.
+    def report_admission_processes
+      rows = remote("ps -ax -r -o pid,user,pcpu,rss,comm").lines
+      log "admission0: process sample (top eight by CPU; RSS in KB)"
+      rows.first(9).each { |row| log "process0: #{row.strip}" }
+      log "admission0: #{rows.size - 9} additional process rows omitted" if rows.size > 9
+    rescue Failure => error
+      log "admission0: process sample unavailable: #{error.message}"
     end
 
     def sample
@@ -624,21 +640,20 @@ module Deploy
 
       inventory, selected = select_fleet_apps
       with_local_lease("fleet-release.lock") do
-        prepare_fleet_release!
-        manual_fleet_preparation!
-        dns_updates = fleet_readiness!(inventory) if %w[all readiness cutover].include?(@name)
+        timed_stage("identity") { prepare_fleet_release! }
+        timed_stage("preparation") { manual_fleet_preparation! }
+        dns_updates = timed_stage("readiness") { fleet_readiness!(inventory) } if %w[all readiness cutover].include?(@name)
         selected = select_cutover_apps(inventory, selected)
         verify_apps!(selected)
         assert_revision!
-        release_dns_updates!(dns_updates) if %w[all cutover].include?(@name)
-        prepare_dns_sources! if @name == "dns-prepare"
-        issue_certificates! if @name == "certificates"
-        completed = []
-        selected, completed = cutover_apps!(selected)
-        release_mirror! if %w[all openbsd acme dns dns-topology].include?(@name)
-        completed = launch_master_if_reviewed!(selected, completed)
-        release_remaining_apps!(selected, completed)
-        complete_fleet_release!(completed)
+        timed_stage("dns") { release_dns_updates!(dns_updates) } if %w[all cutover].include?(@name)
+        timed_stage("dns-prepare") { prepare_dns_sources! } if @name == "dns-prepare"
+        timed_stage("certificates") { issue_certificates! } if @name == "certificates"
+        selected, completed = timed_stage("cutover") { cutover_apps!(selected) }
+        timed_stage("mirror") { release_mirror! } if %w[all openbsd acme dns dns-topology].include?(@name)
+        completed = timed_stage("master") { launch_master_if_reviewed!(selected, completed) }
+        timed_stage("apps") { release_remaining_apps!(selected, completed) }
+        timed_stage("acceptance") { complete_fleet_release!(completed) }
         @sha
       end
     rescue Failure => error
@@ -647,6 +662,15 @@ module Deploy
     end
 
     private
+
+    def timed_stage(name)
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      log "stage0: #{name}: start"
+      yield
+    ensure
+      elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+      log "stage0: #{name}: #{format('%.1f', elapsed)}s#{$! ? ' (interrupted or failed)' : ''}"
+    end
 
     def sync_fleet_checkout
       with_local_lease("fleet-release.lock") do
