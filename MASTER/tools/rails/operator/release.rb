@@ -2085,7 +2085,7 @@ module Deploy
       ].freeze,
       "/etc/rc.d/amber" => %w[
         ea13db2460b3894f826efd3a3ed62ff194cada359604529a23c7fb0f472e3d3e
-        842503c2dc381f4175898649fd7f256b256c854567e08194f3bdf491b84bec1f
+        c94777736f4308cde2a6f4b96a6d552568e831911d4c4b906eb561874ebc0c09
       ].freeze,
       "/etc/rc.d/amber_jobs" => %w[
         8151b2c435078df425ebc8652361800acecfa416a0f32381b8488f0bef2bf330
@@ -2093,7 +2093,7 @@ module Deploy
       ].freeze,
       "/etc/rc.d/brgen" => %w[
         de374f108df2dd10f4dc699c473531a2c071b8fe562daa3623cec170ee4d25e6
-        24af7424886c6b9a30c0dcb5998969fc483e50d2989f4c6387d76bf77febaf36
+        cf8e5368f6afcfa73df56abc5e8c9ba034ba9e21dd2bd48f442797fe1080bde1
       ].freeze,
       "/etc/rc.d/brgen_jobs" => %w[
         34923979ba321b72ba316834d0bbdde853dbe65a9a90748f5f74883f5650c375
@@ -2101,7 +2101,7 @@ module Deploy
       ].freeze,
       "/etc/rc.d/bsdports" => %w[
         0f740c4e5c9384d99581dcccd9b8247183d9b2ebf1e31535b55de0317c87ea44
-        34a5d83b4b1e751d91c511f226398e96ac320757d8528d356155049a94bf1376
+        757f9d5c1f24a68e79fa7e3c07bcbc33f0d9f3934b946e5ea33ea3a796dee8bd
       ].freeze,
       "/etc/rc.d/bsdports_jobs" => %w[
         6380e81144e99f01f3c9ddccc2c2506f95487be6bdad4e4a2da3d495608600c8
@@ -2109,10 +2109,19 @@ module Deploy
       ].freeze
     }.freeze
 
+    # The exact previously reviewed launchers may already be installed.
+    # Accept that intermediate state only for the reviewed marker migration.
+    SCRIPT_INTERMEDIATE_PREIMAGES = {
+      "/etc/rc.d/brgen" => "24af7424886c6b9a30c0dcb5998969fc483e50d2989f4c6387d76bf77febaf36",
+      "/etc/rc.d/amber" => "842503c2dc381f4175898649fd7f256b256c854567e08194f3bdf491b84bec1f",
+      "/etc/rc.d/bsdports" => "34a5d83b4b1e751d91c511f226398e96ac320757d8528d356155049a94bf1376"
+    }.freeze
+
     def mirror_transition_admitted?(path, entry, installed, readiness: false)
       reviewed = SECURITY_PREIMAGES[path] || SCRIPT_PREIMAGES[path]
       if reviewed
-        return reviewed == [installed, entry.fetch(:hash)] &&
+        return (installed == reviewed.first || installed == SCRIPT_INTERMEDIATE_PREIMAGES[path]) &&
+          reviewed.last == entry.fetch(:hash) &&
           entry.fetch(:source) == "OPENBSD/mirror#{path}" &&
           Digest::SHA256.hexdigest(entry.fetch(:bytes)) == entry.fetch(:hash)
       end

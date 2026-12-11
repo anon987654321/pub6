@@ -382,6 +382,18 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
+  def test_marker_migration_accepts_only_the_reviewed_intermediate_launchers
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    Deploy::FleetRelease::SCRIPT_INTERMEDIATE_PREIMAGES.each do |path, before|
+      bytes = File.binread(File.expand_path("../../OPENBSD/mirror#{path}", __dir__))
+      entry = { source: "OPENBSD/mirror#{path}", bytes: bytes, hash: Digest::SHA256.hexdigest(bytes) }
+      assert subject.send(:mirror_transition_admitted?, path, entry, before)
+      refute subject.send(:mirror_transition_admitted?, path, entry.merge(bytes: bytes + "\n"), before)
+      assert_includes bytes, "/var/run/pub6-deploying-"
+      refute_includes bytes, "/home/dev/pub5/.deploying"
+    end
+  end
+
   def test_boot_policy_preserves_flags_and_only_retires_named_packages
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
     desired = "pf=YES\nhttpd_flags=\npkg_scripts=master brgen amber bsdports brgen_jobs\n"

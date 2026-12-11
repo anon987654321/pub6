@@ -105,7 +105,7 @@ if [[ $fail != 0 ]]; then
 	n=$(( n + 1 ))
 	print -r -- "$n" > "$failstate" 2>/dev/null || true
 	if (( n >= after )) && [[ -x $alert ]]; then
-		"$alert" raise uptime-down "down for $n consecutive checks:$down - on the box: doas rcctl check brgen amber bsdports master relayd; ls /home/dev/pub5/.deploying-* (a deploy in flight); /var/log/uptime-check.log"
+		"$alert" raise uptime-down "down for $n consecutive checks:$down - on the box: doas rcctl check brgen amber bsdports master relayd; ls /var/run/pub6-deploying-* (a deploy in flight); /var/log/uptime-check.log"
 	fi
 else
 	print -r -- 0 > "$failstate" 2>/dev/null || true

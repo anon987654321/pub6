@@ -128,12 +128,12 @@ free_port() {
 # port holders: end
 
 rc_pre() {
-  touch /home/dev/pub5/.deploying-brgen 2>/dev/null || true
+  touch /var/run/pub6-deploying-brgen 2>/dev/null || true
   pkill -f "falcon.*${PORT}" 2>/dev/null || true
   pkill -f "ruby[0-9.]*.*${PORT}" 2>/dev/null || true
   sleep 1
   PORT_OWNER=brgen
-  free_port || { rm -f /home/dev/pub5/.deploying-brgen 2>/dev/null; return 1; }
+  free_port || { rm -f /var/run/pub6-deploying-brgen 2>/dev/null; return 1; }
 }
 
 rc_cmd $1
@@ -159,6 +159,6 @@ fi
 # rc_pre touched the deploy flag; it comes off here, after the /up wait, so the
 # cold boot is inside the window resource_guard reads it for.
 if [ "$1" = "start" ] || [ "$1" = "restart" ]; then
-  rm -f /home/dev/pub5/.deploying-brgen 2>/dev/null || true
+  rm -f /var/run/pub6-deploying-brgen 2>/dev/null || true
 fi
 exit $rc

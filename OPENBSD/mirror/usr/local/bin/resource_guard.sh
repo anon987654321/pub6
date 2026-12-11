@@ -52,7 +52,7 @@ LOAD_CRIT=5.0
 # Deploy markers protect deploy-owned processes from stale-CI cleanup only.
 # They never relax load, memory or CPU-pressure protection.
 EMERGENCY=/usr/local/bin/emergency_cpu.sh
-DEPLOY_FLAGS="/home/dev/pub5/.deploying*"
+DEPLOY_FLAGS="/var/run/pub6-deploying-* /home/dev/pub5/.deploying*"
 APPLY_LOCK=/var/run/pub6-apply.lock
 # Recalibrated 2026-07-29 from the 916 ticks the history log had accumulated
 # (2026-07-25..29), which is the dataset the note further down asked for.
@@ -300,7 +300,9 @@ if at_least "$load" "$LOAD_WARN"; then shed=1; fi
 if [[ $mem_avail_pct -lt $MEM_WARN ]]; then shed=1; fi
 
 # A deploy is load this box was told to make. rc.d/{master,amber,brgen,bsdports}
-# touch /home/dev/pub5/.deploying* from rc_pre() until the /up wait ends — precompile,
+# rc.d writes root-controlled /var/run/pub6-deploying-* until /up is ready.
+# Read old markers during migration only, for launchers still using that path.
+# These markers cover precompile,
 # migrate, cold boot — which is exactly the transient breach SHED_STRIKES above
 # describes, and exactly when this guard used to take amber and bsdports down.
 # Restore then crawls back one service per 5-minute tick, so a deploy cost those
