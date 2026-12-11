@@ -68,12 +68,15 @@ class Takeaway::Order < ApplicationRecord
   def self.expire_stale_pending!
     stale_pending.find_each do |order|
       order.with_lock do
-        next unless order.status == "pending" && order.payment_status.in?(%w[unpaid failed])
-        next unless order.expires_at && order.expires_at <= Time.current
+        next unless order.stale_pending?
 
         order.cancel!
       end
     end
+  end
+
+  def stale_pending?
+    status == "pending" && payment_status.in?(%w[unpaid failed]) && expires_at.present? && expires_at <= Time.current
   end
 
   def calculate_totals!

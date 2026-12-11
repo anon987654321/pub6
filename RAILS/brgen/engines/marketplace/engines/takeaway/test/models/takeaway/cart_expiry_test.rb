@@ -25,6 +25,8 @@ class Takeaway::CartExpiryTest < ActiveSupport::TestCase
       kitchen = kitchen_with_cart
       @cart.update_columns(expires_at: cart_deadline_minutes.minutes.ago)
 
+      refute @cart.group_editable?
+      refute @cart.startable?
       Takeaway::Order.expire_stale_pending!
 
       assert_equal "cancelled", @cart.reload.status,

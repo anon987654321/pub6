@@ -30,6 +30,8 @@ class Takeaway::Order
     # A new payment can start on an order the kitchen has not finished with,
     # that has a total, and that is not already paid or with Vipps.
     def startable?
+      return false if stale_pending?
+
       status.in?(%w[pending confirmed preparing]) && payment_status.in?(%w[unpaid failed]) && total_cents.to_i.positive?
     end
 

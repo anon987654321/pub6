@@ -7,7 +7,7 @@ class Takeaway::Order
   module GroupTicket
     extend ActiveSupport::Concern
 
-    def group_editable? = status == "pending" && payment_status.in?(%w[unpaid failed])
+    def group_editable? = !stale_pending? && status == "pending" && payment_status.in?(%w[unpaid failed])
 
     def open_group!
       with_lock do
