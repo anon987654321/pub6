@@ -11,7 +11,7 @@ class SitemapsController < ApplicationController
   # it earns a tighter cap than the per-model one.
   HASHTAG_CAP = 200
   # What each subapp's sitemap lists beside its root. Personal profiles and
-  # private conversations (dating, messenger, ai) are never indexed: root only.
+  # private conversations (dating, messenger, ai) are never indexed: public pages only.
   SECTIONS = {
     tv: %i[tv_entries],
     playlist: %i[playlist_entries],
@@ -38,10 +38,9 @@ class SitemapsController < ApplicationController
   def sitemap_entries
     subapp = Brgen::DomainRegistry.resolve(request.host).subapp
     root = Shared::SitemapBuilder::Entry.new(loc: root_url, changefreq: "daily", priority: "1.0")
-    about = Shared::SitemapBuilder::Entry.new(loc: about_url, changefreq: "monthly", priority: "0.4")
-    entries = [ root, about, *SECTIONS.fetch(subapp, CITY_SECTIONS).flat_map { |section| send(section) } ]
-    entries << Shared::SitemapBuilder::Entry.new(loc: food_about_url, changefreq: "monthly", priority: "0.4") if subapp == :marketplace
-    entries
+    urls = [about_url]
+    urls << food_about_url if subapp == :marketplace
+    [ root, *about_entries(*urls), *SECTIONS.fetch(subapp, CITY_SECTIONS).flat_map { |section| send(section) } ]
   end
 
   # in_current_city is the city scoping, and it lives on the models: CityScoped

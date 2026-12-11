@@ -64,13 +64,33 @@ class LocaleContractTest < Minitest::Test
       en = YAML.safe_load_file(File.join(ROOT, app, "config/locales/about.en.yml")).fetch("en").fetch("about")
       nb = YAML.safe_load_file(File.join(ROOT, app, "config/locales/about.nb.yml")).fetch("nb").fetch("about")
       assert_equal en.keys, nb.keys
-      en.each do |surface, copy|
-        next unless copy.is_a?(Hash)
+      surfaces = en.select { |_, copy| copy.is_a?(Hash) }
+      expected_surfaces = app == "brgen" ? %w[brgen dating maps marketplace takeaway messenger playlist tv] : [app]
+      assert_equal expected_surfaces.sort, surfaces.keys.sort
 
+      # Every public section occurs exactly once; extra, missing or orphaned
+      # markers must fail even when a correct copy remains elsewhere.
+      blocks = readme.scan(/^<!-- about:([a-z_]+) -->\n(.*?)\n<!-- \/about -->$/m)
+      assert_equal surfaces.keys.sort, blocks.map(&:first).sort
+      assert_equal blocks.size, readme.scan(/^<!-- about:/).size
+      assert_equal blocks.size, readme.scan(/^<!-- \/about -->$/).size
+
+      surfaces.each do |surface, copy|
         translated = nb.fetch(surface)
+        assert_equal %w[heading paragraphs], copy.keys
+        assert_equal copy.keys, translated.keys
         assert_equal copy.fetch("paragraphs").keys, translated.fetch("paragraphs").keys
-        expected = "<!-- about:#{surface} -->\n#{copy.fetch("paragraphs").values.join("\n\n")}\n<!-- /about -->"
-        assert_includes readme, expected, "#{app}/#{surface} README must mirror its English About copy"
+        [copy, translated].each do |language|
+          assert_kind_of String, language.fetch("heading")
+          refute_empty language.fetch("paragraphs")
+          language.fetch("paragraphs").each_value do |paragraph|
+            assert_kind_of String, paragraph
+            refute_empty paragraph.strip
+            refute_match(/[\r\n]|<[^>]*>|%\{/, paragraph, "About copy must be plain text, not markup or interpolation")
+          end
+        end
+        assert_equal copy.fetch("paragraphs").values.join("\n\n"), blocks.to_h.fetch(surface),
+                     "#{app}/#{surface} README must mirror its English About copy"
       end
     end
   end

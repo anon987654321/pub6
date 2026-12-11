@@ -35,6 +35,8 @@ class SitemapTest < ActionDispatch::IntegrationTest
     assert_includes listed, demo_wardrobe_url
     assert_includes listed, demo_wardrobe_item_url(@garment)
     assert_includes listed, posts_url
+    assert_includes listed, about_url(locale: "en")
+    assert_includes listed, about_url(locale: "nb")
     assert_includes listed, post_url(@post)
     assert_not_includes listed, post_url(@locked)
   end

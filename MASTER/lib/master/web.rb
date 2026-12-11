@@ -249,6 +249,9 @@ module Master
       heading = CGI.escapeHTML(page.fetch("heading"))
       paragraphs = page.fetch("paragraphs").values.map { |text| "<p>#{CGI.escapeHTML(text)}</p>" }.join
       description = CGI.escapeHTML(page.fetch("paragraphs").values.first)
+      english_url = "#{@origin}/about"
+      norwegian_url = "#{@origin}/about/nb"
+      canonical = locale == "nb" ? norwegian_url : english_url
       style = "html{color-scheme:dark}body{background:#080808;color:#eee;font:1rem/1.6 system-ui,sans-serif;margin:3rem auto;padding:0 1rem;max-width:42rem}a{color:inherit}nav{display:flex;gap:1rem;flex-wrap:wrap}h1{line-height:1.2}"
       response["Content-Type"] = "text/html; charset=utf-8"
       response["Content-Security-Policy"] = "default-src 'none'; style-src 'sha256-#{Digest::SHA256.base64digest(style)}'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
@@ -258,8 +261,9 @@ module Master
         <html lang="#{locale}"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>#{heading}</title><meta name="description" content="#{description}">
-        <link rel="alternate" hreflang="en" href="/about">
-        <link rel="alternate" hreflang="nb" href="/about/nb">
+        <link rel="canonical" href="#{canonical}">
+        <link rel="alternate" hreflang="en" href="#{english_url}">
+        <link rel="alternate" hreflang="nb" href="#{norwegian_url}">
         <style>#{style}</style></head><body>
         <main><h1>#{heading}</h1>#{paragraphs}</main>
         <nav aria-label="#{CGI.escapeHTML(copy.fetch("language"))}">

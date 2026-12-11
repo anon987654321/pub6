@@ -20,15 +20,12 @@
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#ffffff" data-light-color="#ffffff" data-dark-color="#000000">
   <title><%= content_for?(:title) ? "#{yield :title} — Amber" : "Amber" %></title>
-  <meta name="description" content="<%= content_for?(:description) ? yield(:description) : "Amber — social fashion. Share outfits, keep a wardrobe, and dress with people you follow." %>">
+  <% page_description = content_for(:description).presence || t("pwa.description") %>
+  <meta name="description" content="<%= page_description %>">
   <link rel="canonical" href="<%= seo_canonical_url %>">
-  <%# The card's description is the blurb without the "Amber — " prefix the
-      <title> and meta description carry: a card already shows the site name on
-      its own line. %>
   <%= render "shared/social_card_meta", site_name: "Amber",
                                         page_title: content_for(:title).presence,
-                                        page_description: content_for(:description).presence ||
-                                          "Social fashion. Share outfits, keep a wardrobe, and dress with people you follow.",
+                                        page_description: page_description,
                                         fallback_image: "#{request.base_url}/icon.png" %>
   <%= csrf_meta_tags %>
   <%= csp_meta_tag %>

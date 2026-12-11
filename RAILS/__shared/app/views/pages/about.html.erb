@@ -2,6 +2,13 @@
 <% paragraphs = I18n.t("about.#{@about_surface}.paragraphs", raise: true) %>
 <% content_for :title, heading %>
 <% content_for :description, paragraphs.values.first %>
+<% about_base = "#{request.base_url}#{request.path}" %>
+<% content_for :canonical_url, "#{about_base}?locale=#{I18n.locale}" %>
+<% content_for :head do %>
+  <% %w[en nb].each do |locale| %>
+    <%= tag.link rel: "alternate", hreflang: locale, href: "#{about_base}?locale=#{locale}" %>
+  <% end %>
+<% end %>
 
 <article class="legal_prose">
   <%= tag.h1 heading %>

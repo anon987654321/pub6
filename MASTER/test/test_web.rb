@@ -32,6 +32,8 @@ class TestWeb < Minitest::Test
       response = request("GET", path, authorization: nil)
       assert_equal 200, response.status
       assert_includes response.body, %Q(<html lang="#{locale}">)
+      assert_includes response.body, %Q(<link rel="canonical" href="http://127.0.0.1:53187#{path}">)
+      assert_includes response.body, 'hreflang="nb" href="http://127.0.0.1:53187/about/nb"'
       assert_includes response.headers.fetch("Content-Security-Policy"), "default-src 'none'"
       refute_includes response.body, @token
       refute_includes response.body, "<script"

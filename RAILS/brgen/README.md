@@ -494,8 +494,7 @@ Matchmaking for a city you already live in.
 Discover people nearby, share a little about yourself and get to know each other when the interest is mutual.
 <!-- /about -->
 
-**Matchmaking for a city you already live in.** Dating shows you the people of your own town,
-asks them to prove they are who they look like, and leaves the rest to the two of you.
+Dating asks people to verify their identity and leaves the rest to the two of them.
 
 Dating is mounted at `dating.<city>`, for example `dating.brgen.no` and
 `dating.lsangeles.com`. It runs inside Brgen's Rails process and uses Brgen's
@@ -573,9 +572,6 @@ See your city differently.
 Find shops, cafés, events and neighbourhood corners on one map. Share where you have been.
 <!-- /about -->
 
-**Places and a live map, for whichever city you arrived through.** Maps puts the shops, cafes
-and corners of your town on one screen and lets you say that you were there.
-
 Maps is mounted at `maps.<city>`, including `maps.brgen.no` and
 `maps.lsangeles.com`. It runs inside Brgen's Rails process, uses Brgen's
 users and resolves the city from the apex host. It is not a separate app.
@@ -612,9 +608,7 @@ Good things are closer than you think.
 Buy, sell, rent, hire and discover local shops in one place. Give what you no longer need a new home.
 <!-- /about -->
 
-**Every listing in brgen lives here, the shop's product and the chair someone is selling alike.**
-Marketplace is one place for a city to buy, sell, rent, hire and order dinner, without asking
-anyone to learn a second site for each.
+One catalogue for private listings, shop products and food orders.
 
 Marketplace is mounted on each city's localised commerce subdomain:
 `markedsplass.brgen.no`, `marketplace.lsangeles.com`, `marktplatz` in
@@ -738,9 +732,7 @@ Good food from kitchens in your city.
 Discover local restaurants, browse their menus and order without leaving the local network.
 <!-- /about -->
 
-**Good food from kitchens in your city, ordered without leaving the local network.** Takeaway
-connects restaurants, their menus, neighbours and delivery drivers. It is the food-ordering
-surface inside Brgen Marketplace, not a separate Rails application.
+Takeaway also connects orders with delivery drivers.
 
 Takeaway is nested inside the Marketplace engine. Its canonical route is
 `/food` on the city's localised Marketplace host, such as
@@ -837,10 +829,8 @@ The city's conversations, without losing the thread.
 Talk privately or in groups with people you know through Brgen.
 <!-- /about -->
 
-**The city's conversations, without losing the thread.** Messenger is the private and group
-conversation surface shared by people using Brgen. It should feel immediate, but its deeper
-promise is continuity: a conversation remains readable, searchable, safe to leave, and useful
-across devices and time.
+The deeper promise is continuity: readable, searchable conversations that
+are safe to leave and useful across devices and time.
 
 Messenger is mounted at `messenger.<city>`, including
 `messenger.brgen.no` and `messenger.lsangeles.com`. The Brgen host draws
@@ -962,8 +952,7 @@ Music is better when someone is listening with you.
 Build playlists together, discover local sounds and share listening moments.
 <!-- /about -->
 
-**Music is better when someone is listening with you.** Playlist lets a city build its soundtrack
-together, hear the same song at the same moment, and talk over it as it plays.
+Listening parties synchronize playback and conversation.
 
 The music library opens at `playlist.<city>` or `/playlists` on either music
 host. `radio.<city>` retains its original standalone tunnel; `/visualizer`
@@ -1073,8 +1062,8 @@ A screen for the things your city makes.
 Discover local videos and channels, publish your own and follow the people whose work you enjoy.
 <!-- /about -->
 
-**A television channel anyone in the city can start.** Tv gives every neighbourhood a screen of
-its own, for what the town makes, what it streams live and what it wants to watch next.
+The original ambition includes live neighbourhood broadcasts; production
+live-video delivery remains unshipped.
 
 TV is mounted at `tv.<city>`, including `tv.brgen.no` and
 `tv.lsangeles.com`. It runs inside Brgen's Rails process, uses Brgen's users

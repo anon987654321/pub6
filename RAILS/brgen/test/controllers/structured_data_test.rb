@@ -253,6 +253,8 @@ class StructuredDataTest < ActionDispatch::IntegrationTest
     locs = sitemap_locs
 
     assert_includes locs, marketplace_food.restaurant_url(real, host: "takeaway.brgen.no")
+    assert_includes locs, about_url(host: "takeaway.brgen.no", locale: "en")
+    assert_includes locs, about_url(host: "takeaway.brgen.no", locale: "nb")
     refute_includes locs, marketplace_food.restaurant_url(demo, host: "takeaway.brgen.no")
   end
 

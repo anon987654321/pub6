@@ -27,6 +27,8 @@ class LegalPagesDateTest < ActionDispatch::IntegrationTest
     get "/food/about"
     assert_response :success
     assert_select "article h1", text: "Takeaway in Los Angeles"
+    assert_select "link[rel=canonical][href=?]", food_about_url(locale: "en")
+    assert_select "link[rel=alternate][hreflang=nb][href=?]", food_about_url(locale: "nb")
     assert_select "footer a[href='/food/about']"
   end
 

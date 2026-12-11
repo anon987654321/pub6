@@ -19,7 +19,10 @@ module Shared
 
     # The one canonical: rel=canonical, og:url and the last breadcrumb all read
     # it, so the three cannot name different URLs for one page.
-    def seo_canonical_url(url = request.original_url)
+    def seo_canonical_url(url = nil)
+      return content_for(:canonical_url) if url.nil? && content_for?(:canonical_url)
+
+      url ||= request.original_url
       base, query = url.to_s.split("#", 2).first.to_s.split("?", 2)
       return base if query.blank?
 

@@ -9,6 +9,9 @@ class LocaleNegotiationTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "article h1", text: "About Amber"
     assert_select "article p", text: "Know what you own. Wear what matters."
+    assert_select "link[rel=canonical][href=?]", about_url(locale: "en")
+    assert_select "meta[property='og:url'][content=?]", about_url(locale: "en")
+    assert_select "link[rel=alternate][hreflang=nb][href=?]", about_url(locale: "nb")
     assert_select "footer a[href='/about']"
     get "/about", params: { locale: "nb" }
     assert_response :success

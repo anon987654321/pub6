@@ -20,7 +20,8 @@ class SitemapTest < ActionDispatch::IntegrationTest
     xml = Nokogiri::XML(response.body, &:strict)
     locs = xml.remove_namespaces!.xpath("//url/loc").map(&:text)
 
-    [ root_url, categories_url, category_url(@category), maintainer_url(@maintainer), port_url(@port) ].each do |url|
+    [ root_url, categories_url, category_url(@category), maintainer_url(@maintainer), port_url(@port),
+      about_url(locale: "en"), about_url(locale: "nb") ].each do |url|
       assert_includes locs, url
     end
   end

@@ -13,7 +13,7 @@ module Shared
     extend ActiveSupport::Concern
 
     def index
-      xml = Rails.cache.fetch("sitemap/xml/v2/#{request.host}", expires_in: sitemap_ttl) do
+      xml = Rails.cache.fetch("sitemap/xml/v3/#{request.host}", expires_in: sitemap_ttl) do
         Shared::SitemapBuilder.render(sitemap_entries)
       end
       render xml:
@@ -22,6 +22,14 @@ module Shared
     private
 
     def sitemap_ttl = 1.hour
+
+    def about_entries(*urls)
+      urls.flat_map do |url|
+        %w[en nb].map do |locale|
+          Shared::SitemapBuilder::Entry.new(loc: "#{url}?locale=#{locale}", changefreq: "monthly", priority: "0.4")
+        end
+      end
+    end
 
     def entries_for(records, **options, &location)
       Shared::SitemapBuilder.entries_for(records, **options, &location)
