@@ -202,6 +202,7 @@ class TestRailsRelease < Minitest::Test
     # Never test or change a production directory. Retain the actual generated
     # safe_dir call but give it fixture metadata independent of the test UID.
     shims = <<~SH
+      ruby() { #{Shellwords.escape(RbConfig.ruby)} "$@"; }
       stat() {
         case "$2" in
           %u) echo 0 ;;
