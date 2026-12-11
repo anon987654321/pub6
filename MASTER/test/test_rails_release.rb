@@ -256,6 +256,29 @@ class TestRailsRelease < Minitest::Test
     assert_equal "new-owner", File.read(File.join(lock, "owner"))
   end
 
+  def test_terminal_acme_recovery_requires_abandonment_and_matching_exit
+    lock = File.join(@root, "apply.lock")
+    nonce = "a" * 32
+    stage = File.join(@root, "pub6-acme.#{nonce}")
+    [lock, stage].each { |path| Dir.mkdir(path, 0o700) }
+    File.write(File.join(lock, "owner"), "fixture-owner", perm: 0o600)
+    File.write(File.join(stage, "owner"), "fixture-owner", perm: 0o600)
+    status = File.join(stage, "status")
+    File.write(status, "pub6-acme-exit-#{nonce} 0\n", perm: 0o600)
+    recover = -> { Open3.capture2e(RbConfig.ruby, "-e", Deploy::RailsRelease::TERMINAL_LOCK_REAPER, lock, "#{@root}/pub6-mirror.", "", "#{@root}/pub6-acme.").first.strip }
+    assert_equal "retained", recover.call
+    File.write(File.join(lock, "terminal"), stage, perm: 0o600)
+    File.write(status, "pub6-acme-exit-#{nonce} 143\n")
+    assert_equal "retained", recover.call
+    File.write(status, "pub6-acme-exit-#{nonce} 2\n")
+    File.write(File.join(stage, "owner"), "foreign")
+    assert_equal "retained", recover.call
+    File.write(File.join(stage, "owner"), "fixture-owner")
+    assert_equal "released", recover.call
+    refute File.exist?(lock)
+    assert File.file?(File.join(stage, "released"))
+  end
+
   def test_generated_mirror_worker_commits_only_on_acknowledgement
     bytes, stage, lock, status, output = execute_mirror_fixture(:commit)
     assert status.success?, output

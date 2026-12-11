@@ -387,7 +387,7 @@ module Deploy
         s
       end
 
-      def recover(lock, prefix, expected_stage)
+      def recover(lock, prefix, expected_stage, acme_prefix = nil)
         initial = private_dir(lock)
         File.open("#{lock}/owner", File::RDWR | File::NOFOLLOW | File::NONBLOCK) do |owner|
           s = owner.stat
@@ -399,17 +399,26 @@ module Deploy
           live_owner = File.lstat("#{lock}/owner")
           return false unless [s.dev, s.ino] == [live_owner.dev, live_owner.ino]
           stage = private_file("#{lock}/terminal", 256).strip
-          return false unless stage.match?(/\A#{Regexp.escape(prefix)}[A-Za-z0-9]+\z/)
           return false if expected_stage && stage != expected_stage
-          private_dir(stage)
-          manifest = JSON.parse(private_file("#{stage}/manifest.json", 1_048_576))
-          return false unless manifest.fetch("owner") == owner.read.strip
-          return false if File.exist?("#{stage}/rollback-incomplete") || File.symlink?("#{stage}/rollback-incomplete")
-          terminal = %w[complete rolled-back].select do |state|
-            path = "#{stage}/#{state}"
-            (File.exist?(path) || File.symlink?(path)) && private_file(path, 0).empty?
+          return false unless Dir.children(lock).sort == %w[owner terminal]
+          acme_nonce = stage[/\A#{Regexp.escape(acme_prefix)}([a-f0-9]{32})\z/, 1] if acme_prefix
+          if acme_nonce && !expected_stage
+            private_dir(stage)
+            return false unless private_file("#{stage}/owner", 256).strip == owner.read.strip
+            status = private_file("#{stage}/status", 128).strip[/\Apub6-acme-exit-#{acme_nonce} (\d+)\z/, 1]
+            return false unless status && Integer(status).between?(0, 127)
+          else
+            return false unless stage.match?(/\A#{Regexp.escape(prefix)}[A-Za-z0-9]+\z/)
+            private_dir(stage)
+            manifest = JSON.parse(private_file("#{stage}/manifest.json", 1_048_576))
+            return false unless manifest.fetch("owner") == owner.read.strip
+            return false if File.exist?("#{stage}/rollback-incomplete") || File.symlink?("#{stage}/rollback-incomplete")
+            terminal = %w[complete rolled-back].select do |state|
+              path = "#{stage}/#{state}"
+              (File.exist?(path) || File.symlink?(path)) && private_file(path, 0).empty?
+            end
+            return false unless terminal.one?
           end
-          return false unless terminal.one? && Dir.children(lock).sort == %w[owner terminal]
 
           retired = "#{lock}.released.#{SecureRandom.hex(16)}"
           File.rename(lock, retired)
@@ -423,11 +432,11 @@ module Deploy
         false
       end
 
-      puts(recover(ARGV.fetch(0), ARGV.fetch(1), ARGV[2]) ? "released" : "retained")
+      puts(recover(ARGV.fetch(0), ARGV.fetch(1), ARGV[2].to_s.empty? ? nil : ARGV[2], ARGV[3]) ? "released" : "retained")
     RUBY
 
     def terminal_lock_reaper_command(stage = nil)
-      args = [LOCK, "/var/tmp/pub6-mirror.", stage].compact
+      args = [LOCK, "/var/tmp/pub6-mirror.", stage.to_s, "/var/tmp/pub6-acme."]
       "PATH=/usr/local/bin:/usr/bin:/bin ruby -e #{Shellwords.escape(TERMINAL_LOCK_REAPER)} #{Shellwords.join(args)}"
     end
 
@@ -435,7 +444,7 @@ module Deploy
       output = remote("doas -n /bin/sh -ec #{Shellwords.escape(terminal_lock_reaper_command)}").strip
       return false unless output == "released"
 
-      log "lock0: recovered verified terminal mirror lease"
+      log "lock0: recovered verified terminal lease"
       true
     end
 
@@ -2813,7 +2822,24 @@ module Deploy
           log "tls0: #{domain}: receipt unavailable: #{error.message}"
         end
       end
-      raise Failure, "ACME issuance completion unproved; apply lock retained; receipt #{stage}" unless status
+      unless status
+        # Only this abandoning client may publish the terminal pointer. A
+        # worker finishing while the client is still active cannot release
+        # a lease that protects subsequent certificate reconciliation.
+        begin
+          root_script(<<~SH)
+            umask 077
+            test "$(cat #{LOCK}/owner)" = #{owner}
+            test -d #{stage} && test ! -L #{stage}
+            test "$(cat #{stage}/owner)" = #{owner}
+            set -C
+            printf '%s\\n' #{stage} > #{LOCK}/terminal
+          SH
+        rescue Failure => error
+          log "lock0: ACME abandonment pointer unavailable: #{error.message}"
+        end
+        raise Failure, "ACME issuance completion unproved; apply lock retained; receipt #{stage}"
+      end
 
       @lock_handed_off = false
       detail = output.lines.reject { |line| line.strip == "#{marker} #{status}" }.join.strip
