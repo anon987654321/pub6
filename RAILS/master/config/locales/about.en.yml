@@ -1,0 +1,9 @@
+en:
+  about:
+    navigation: "About"
+    language: "Language"
+    home: "Back to MASTER"
+    master:
+      heading: "About MASTER"
+      paragraphs:
+        intelligence_that_answers_to_law: "An intelligence that answers to written law. A face that listens, speaks and shows what it is doing."

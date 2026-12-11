@@ -1,7 +1,8 @@
 # MASTER
 
-An intelligence that answers to written law. A face that listens, speaks and
-shows what it is doing.
+<!-- about:master -->
+An intelligence that answers to written law. A face that listens, speaks and shows what it is doing.
+<!-- /about -->
 
 Rails owns routing. [MASTER](../../MASTER/README.md) owns the Ruby runtime,
 access and inference. The face files serve both browser and local preview.

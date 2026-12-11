@@ -1,0 +1,9 @@
+en:
+  about:
+    navigation: "About"
+    language: "Language"
+    bsdports:
+      heading: "About BSDPorts"
+      paragraphs:
+        find_the_port: "Find the port. Understand what comes with it."
+        search_openbsd_ports: "Search the OpenBSD ports tree as you type. Each port has its own page with dependencies, security advisories and maintainer details."

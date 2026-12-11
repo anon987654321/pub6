@@ -1,0 +1,46 @@
+en:
+  about:
+    navigation: "About"
+    language: "Language"
+    brgen:
+      heading: "About %{city}"
+      paragraphs:
+        the_world_has_enough_social_networks: "The world has enough social networks. Your city needs one."
+        meet_your_neighbours: "Meet your neighbours. Find something nearby. Sell what you no longer need. Find love. Order dinner. Listen to local radio."
+        one_city_one_network: "One city. One network. Everything local."
+        make_the_internet_small_again: "Make the internet small again."
+    dating:
+      heading: "Dating in %{city}"
+      paragraphs:
+        meet_someone_local: "Matchmaking for a city you already live in."
+        find_each_other: "Discover people nearby, share a little about yourself and get to know each other when the interest is mutual."
+    maps:
+      heading: "Maps in %{city}"
+      paragraphs:
+        discover_your_city: "See your city differently."
+        places_nearby: "Find shops, cafés, events and neighbourhood corners on one map. Share where you have been."
+    marketplace:
+      heading: "Marketplace in %{city}"
+      paragraphs:
+        buy_and_sell_locally: "Good things are closer than you think."
+        local_exchange: "Buy, sell, rent, hire and discover local shops in one place. Give what you no longer need a new home."
+    takeaway:
+      heading: "Takeaway in %{city}"
+      paragraphs:
+        good_food_nearby: "Good food from kitchens in your city."
+        order_from_local_restaurants: "Discover local restaurants, browse their menus and order without leaving the local network."
+    messenger:
+      heading: "Messenger in %{city}"
+      paragraphs:
+        keep_the_thread: "The city's conversations, without losing the thread."
+        private_and_group_conversations: "Talk privately or in groups with people you know through Brgen."
+    playlist:
+      heading: "Radio in %{city}"
+      paragraphs:
+        music_is_better_together: "Music is better when someone is listening with you."
+        build_your_city_soundtrack: "Build playlists together, discover local sounds and share listening moments."
+    tv:
+      heading: "TV in %{city}"
+      paragraphs:
+        a_screen_for_your_city: "A screen for the things your city makes."
+        watch_and_publish: "Discover local videos and channels, publish your own and follow the people whose work you enjoy."

@@ -1,0 +1,46 @@
+nb:
+  about:
+    navigation: "Om"
+    language: "Språk"
+    brgen:
+      heading: "Om %{city}"
+      paragraphs:
+        the_world_has_enough_social_networks: "Verden har nok sosiale nettverk. Byen din trenger sitt eget."
+        meet_your_neighbours: "Møt naboene dine. Finn noe i nærheten. Selg det du ikke lenger trenger. Finn kjærligheten. Bestill middag. Lytt til lokalradio."
+        one_city_one_network: "Én by. Ett nettverk. Alt lokalt."
+        make_the_internet_small_again: "Gjør internett lite igjen."
+    dating:
+      heading: "Dating i %{city}"
+      paragraphs:
+        meet_someone_local: "Møt noen i byen du allerede bor i."
+        find_each_other: "Oppdag mennesker i nærheten, fortell litt om deg selv og bli kjent når interessen er gjensidig."
+    maps:
+      heading: "Kart i %{city}"
+      paragraphs:
+        discover_your_city: "Se byen din med nye øyne."
+        places_nearby: "Finn butikker, kafeer, arrangementer og nabolagets små perler på ett kart. Del hvor du har vært."
+    marketplace:
+      heading: "Markedsplass i %{city}"
+      paragraphs:
+        buy_and_sell_locally: "Gode ting er nærmere enn du tror."
+        local_exchange: "Kjøp, selg, lei og oppdag lokale butikker på ett sted. Gi det du ikke lenger trenger et nytt hjem."
+    takeaway:
+      heading: "Mat i %{city}"
+      paragraphs:
+        good_food_nearby: "God mat fra kjøkkenene i byen din."
+        order_from_local_restaurants: "Oppdag lokale restauranter, se menyene og bestill uten å forlate det lokale nettverket."
+    messenger:
+      heading: "Meldinger i %{city}"
+      paragraphs:
+        keep_the_thread: "Byens samtaler, uten å miste tråden."
+        private_and_group_conversations: "Snakk privat eller i grupper med folk du kjenner gjennom Brgen."
+    playlist:
+      heading: "Radio i %{city}"
+      paragraphs:
+        music_is_better_together: "Musikk er bedre når noen lytter sammen med deg."
+        build_your_city_soundtrack: "Lag spillelister sammen, oppdag lokale lyder og del lytteopplevelser."
+    tv:
+      heading: "TV i %{city}"
+      paragraphs:
+        a_screen_for_your_city: "En skjerm for det byen din skaper."
+        watch_and_publish: "Oppdag lokale videoer og kanaler, publiser dine egne og følg dem du liker å se."

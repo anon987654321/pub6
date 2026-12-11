@@ -1,4 +1,9 @@
 <%
+  about_href = if main_app.respond_to?(:food_about_path) && request.path.match?(%r{\A/food(?:/|\z)})
+    main_app.food_about_path
+  else
+    main_app.about_path
+  end
   privacy_href = respond_to?(:privacy_path) ? privacy_path : main_app.privacy_path
   terms_href = respond_to?(:terms_path) ? terms_path : main_app.terms_path
   cookies_href = respond_to?(:cookies_path) ? cookies_path : main_app.cookies_path
@@ -8,6 +13,7 @@
 <footer class="site_legal">
   <%= yield :site_footer_columns %>
   <nav aria-label="<%= t("legal.aria") %>">
+    <%= link_to t("about.navigation"), about_href %>
     <%= link_to t("legal.privacy"), privacy_href %>
     <%= link_to t("legal.terms"), terms_href %>
     <%= link_to t("legal.cookies"), cookies_href %>

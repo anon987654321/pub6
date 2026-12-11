@@ -1,0 +1,9 @@
+nb:
+  about:
+    navigation: "Om"
+    language: "Språk"
+    home: "Tilbake til MASTER"
+    master:
+      heading: "Om MASTER"
+      paragraphs:
+        intelligence_that_answers_to_law: "En intelligens som følger skriftlige regler. Et ansikt som lytter, snakker og viser hva det gjør."

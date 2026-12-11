@@ -27,6 +27,19 @@ class TestWeb < Minitest::Test
 
   def teardown = FileUtils.rm_r(@dir)
 
+  def test_about_is_public_localized_and_inert
+    { "/about" => "en", "/about/nb" => "nb" }.each do |path, locale|
+      response = request("GET", path, authorization: nil)
+      assert_equal 200, response.status
+      assert_includes response.body, %Q(<html lang="#{locale}">)
+      assert_includes response.headers.fetch("Content-Security-Policy"), "default-src 'none'"
+      refute_includes response.body, @token
+      refute_includes response.body, "<script"
+      assert_equal "", request("HEAD", path, authorization: nil).body
+    end
+    assert_equal 403, request("GET", "/about", host: "invalid.example").status
+  end
+
   def test_face_with_an_unhashed_inline_block_refuses_to_start
     face = File.read(Master::Web::FACE, encoding: "UTF-8").sub("</body>", "<script>alert(1)</script></body>")
     read = File.method(:read)

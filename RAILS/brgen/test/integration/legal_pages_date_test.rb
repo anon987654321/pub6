@@ -9,6 +9,27 @@ require "test_helper"
 class LegalPagesDateTest < ActionDispatch::IntegrationTest
   ISO = PagesController::UPDATED_ON.iso8601
 
+  test "about follows the city and vertical and offers both languages" do
+    host! "brgen.no"
+    get "/about"
+    assert_response :success
+    assert_select "article h1", text: "Om Bergen"
+    assert_select "footer a[href='/about']"
+    get "/about", params: { locale: "en" }
+    assert_select "article h1", text: "About Bergen"
+
+    host! "dating.lsangeles.com"
+    get "/about"
+    assert_response :success
+    assert_select "article h1", text: "Dating in Los Angeles"
+
+    host! "marketplace.lsangeles.com"
+    get "/food/about"
+    assert_response :success
+    assert_select "article h1", text: "Takeaway in Los Angeles"
+    assert_select "footer a[href='/food/about']"
+  end
+
   test "every legal page dates itself from the one constant, in both languages" do
     { "brgen.no" => /12\. august 2026/, "lsangeles.com" => /August 12, 2026|12 August 2026/ }.each do |host, words|
       host! host

@@ -1,13 +1,14 @@
 # Brgen
 
+<!-- about:brgen -->
 The world has enough social networks. Your city needs one.
 
-Meet your neighbours. Find something nearby. Sell what you no longer need.
-Find love. Order dinner. Listen to local radio.
+Meet your neighbours. Find something nearby. Sell what you no longer need. Find love. Order dinner. Listen to local radio.
 
 One city. One network. Everything local.
 
 Make the internet small again.
+<!-- /about -->
 
 One Rails process, many hosts. The host selects city and service.
 Rails 8.2.0.alpha, SQLite, Falcon, Hotwire, Solid Queue, Solid Cache and relayd;
@@ -487,6 +488,12 @@ another source whose license permits the specific intended use.
 
 ### brgen dating
 
+<!-- about:dating -->
+Matchmaking for a city you already live in.
+
+Discover people nearby, share a little about yourself and get to know each other when the interest is mutual.
+<!-- /about -->
+
 **Matchmaking for a city you already live in.** Dating shows you the people of your own town,
 asks them to prove they are who they look like, and leaves the rest to the two of you.
 
@@ -560,6 +567,12 @@ Norwegian and English locale files, and Norwegian is the default.
 
 ### brgen maps
 
+<!-- about:maps -->
+See your city differently.
+
+Find shops, cafés, events and neighbourhood corners on one map. Share where you have been.
+<!-- /about -->
+
 **Places and a live map, for whichever city you arrived through.** Maps puts the shops, cafes
 and corners of your town on one screen and lets you say that you were there.
 
@@ -592,6 +605,12 @@ the shared tiptap editor runs over a mounted editor. The controller lives in the
 does. Its first controller tests run inside brgen's suite, under `test/controllers`.
 
 ### brgen marketplace
+
+<!-- about:marketplace -->
+Good things are closer than you think.
+
+Buy, sell, rent, hire and discover local shops in one place. Give what you no longer need a new home.
+<!-- /about -->
 
 **Every listing in brgen lives here, the shop's product and the chair someone is selling alike.**
 Marketplace is one place for a city to buy, sell, rent, hire and order dinner, without asking
@@ -713,6 +732,12 @@ refund, duplicate delivery, seller approval and settlement events.
 
 ### brgen takeaway
 
+<!-- about:takeaway -->
+Good food from kitchens in your city.
+
+Discover local restaurants, browse their menus and order without leaving the local network.
+<!-- /about -->
+
 **Good food from kitchens in your city, ordered without leaving the local network.** Takeaway
 connects restaurants, their menus, neighbours and delivery drivers. It is the food-ordering
 surface inside Brgen Marketplace, not a separate Rails application.
@@ -805,6 +830,12 @@ Do not revive the old PostgreSQL, Redis, Mapbox, Nginx or Rails 8.0 setup instru
 current stack is pinned in `RAILS/apps.yml` and the Brgen host's Gemfile/lockfile.
 
 ### brgen messenger
+
+<!-- about:messenger -->
+The city's conversations, without losing the thread.
+
+Talk privately or in groups with people you know through Brgen.
+<!-- /about -->
 
 **The city's conversations, without losing the thread.** Messenger is the private and group
 conversation surface shared by people using Brgen. It should feel immediate, but its deeper
@@ -925,6 +956,12 @@ listed in `RAILS/apps.yml`.
 
 ### brgen playlist
 
+<!-- about:playlist -->
+Music is better when someone is listening with you.
+
+Build playlists together, discover local sounds and share listening moments.
+<!-- /about -->
+
 **Music is better when someone is listening with you.** Playlist lets a city build its soundtrack
 together, hear the same song at the same moment, and talk over it as it plays.
 
@@ -1029,6 +1066,12 @@ and refuses to silently overwrite a changed attachment. The confirmation flag
 is an operator attestation, not a legal determination.
 
 ### brgen tv
+
+<!-- about:tv -->
+A screen for the things your city makes.
+
+Discover local videos and channels, publish your own and follow the people whose work you enjoy.
+<!-- /about -->
 
 **A television channel anyone in the city can start.** Tv gives every neighbourhood a screen of
 its own, for what the town makes, what it streams live and what it wants to watch next.

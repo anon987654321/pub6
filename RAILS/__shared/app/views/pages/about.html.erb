@@ -1,0 +1,15 @@
+<% heading = t("about.#{@about_surface}.heading", city: @about_city) %>
+<% paragraphs = I18n.t("about.#{@about_surface}.paragraphs", raise: true) %>
+<% content_for :title, heading %>
+<% content_for :description, paragraphs.values.first %>
+
+<article class="legal_prose">
+  <%= tag.h1 heading %>
+  <% paragraphs.each_key do |key| %>
+    <%= tag.p(t("about.#{@about_surface}.paragraphs.#{key}", city: @about_city)) %>
+  <% end %>
+  <nav aria-label="<%= t("about.language") %>">
+    <%= link_to "English", "#{request.path}?locale=en", lang: "en", aria: { current: ("true" if I18n.locale == :en) } %>
+    <%= link_to "Norsk", "#{request.path}?locale=nb", lang: "nb", aria: { current: ("true" if I18n.locale == :nb) } %>
+  </nav>
+</article>

@@ -19,6 +19,7 @@ module Deploy
       RAILS/master/config/boot.rb RAILS/master/config/application.rb
       RAILS/master/config/environment.rb RAILS/master/config/routes.rb
       RAILS/master/config/initializers/master_runtime.rb
+      RAILS/master/config/locales/about.en.yml RAILS/master/config/locales/about.nb.yml
       RAILS/master/app/controllers/face_controller.rb
       RAILS/master/index.html RAILS/master/particles.js RAILS/master/speech.js
       RAILS/master/manifest.webmanifest RAILS/master/icon.svg RAILS/master/worker.js

@@ -14,7 +14,7 @@ class PagesController < ApplicationController
   helper Shared::Safety
   helper Shared::Rules
 
-  allow_unauthenticated_access only: :show if respond_to?(:allow_unauthenticated_access)
+  allow_unauthenticated_access only: %i[show about] if respond_to?(:allow_unauthenticated_access)
 
   # A signed-out reader revalidates rather than caching for a day. A page held
   # for a day would keep the language, navigation and stylesheet address it was
@@ -30,6 +30,24 @@ class PagesController < ApplicationController
 
     fresh_when(etag: page_etag, template: "pages/#{@page}") unless authenticated? || flash.any?
     render @page unless performed?
+  end
+
+  # Public copy lives in locale files, not in technical README content.
+  def about
+    @about_surface = helpers.legal_app_key
+    if @about_surface == "brgen"
+      @about_city = Current.city_name
+      @about_surface = Current.subapp.to_s.presence || "brgen"
+      @about_surface = "takeaway" if @about_surface == "marketplace" && request.path.start_with?("/food/")
+      @about_surface = "brgen" if @about_surface == "ai"
+    end
+
+    locale = params[:locale].to_s
+    locale = I18n.locale unless %w[en nb].include?(locale)
+    I18n.with_locale(locale) do
+      Current.locale = I18n.locale.to_s if @about_city
+      render :about
+    end
   end
 
   private

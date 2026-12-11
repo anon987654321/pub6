@@ -4,6 +4,17 @@ require "test_helper"
 
 # Amber shipped `available_locales = %i[nb en]` and no way to reach `en`.
 class LocaleNegotiationTest < ActionDispatch::IntegrationTest
+  test "about mirrors the localized product promise" do
+    get "/about", params: { locale: "en" }
+    assert_response :success
+    assert_select "article h1", text: "About Amber"
+    assert_select "article p", text: "Know what you own. Wear what matters."
+    assert_select "footer a[href='/about']"
+    get "/about", params: { locale: "nb" }
+    assert_response :success
+    assert_select "article h1", text: "Om Amber"
+  end
+
   test "a visitor with no preference gets the default" do
     get root_url
 

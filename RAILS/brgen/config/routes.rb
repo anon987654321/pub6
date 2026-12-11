@@ -55,6 +55,8 @@ Rails.application.routes.draw do
   delete "posts/:post_id/bookmark" => "bookmarks#destroy", as: :unbookmark_post
 
   instance_eval(File.read(File.expand_path("../../__shared/config/routes/legal.rb", __dir__)))
+  get "food/about", to: "pages#about", as: :food_about,
+      constraints: { subdomain: Brgen::DomainRegistry::MARKETPLACE_SUBDOMAINS }
 
   jobs_constraint = lambda { |request|
     session_id = request.cookie_jar.signed[:session_id]

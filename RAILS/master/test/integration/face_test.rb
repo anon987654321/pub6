@@ -40,6 +40,16 @@ class FaceTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "about is public and available in both languages" do
+    get "/about"
+    assert_response :success
+    assert_includes response.body, "About MASTER"
+    get "/about/nb"
+    assert_response :success
+    assert_includes response.body, "Om MASTER"
+    refute_includes response.body, @token
+  end
+
   test "terminal font is same-origin and served without rewriting bytes" do
     get "/"
     assert_includes response.headers.fetch("content-security-policy"), "font-src 'self'"

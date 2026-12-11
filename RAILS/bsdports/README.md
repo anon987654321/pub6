@@ -1,9 +1,10 @@
 # BSDPorts
 
+<!-- about:bsdports -->
 Find the port. Understand what comes with it.
 
-Search the OpenBSD ports tree as you type. Each port has its own page with
-dependencies, security advisories and maintainer details.
+Search the OpenBSD ports tree as you type. Each port has its own page with dependencies, security advisories and maintainer details.
+<!-- /about -->
 
 Rails 8.2.0.alpha, compatible Ruby (3.2+), SQLite, Falcon and Hotwire.
 Search uses an FTS5 index of port names and comments in the same database.

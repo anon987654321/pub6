@@ -58,6 +58,23 @@ class LocaleContractTest < Minitest::Test
                           .map { |dir| rel(dir).delete_suffix("/config/locales") }
   end
 
+  def test_about_copy_matches_readmes
+    %w[brgen amber bsdports master].each do |app|
+      readme = File.read(File.join(ROOT, app, "README.md"), encoding: "UTF-8")
+      en = YAML.safe_load_file(File.join(ROOT, app, "config/locales/about.en.yml")).fetch("en").fetch("about")
+      nb = YAML.safe_load_file(File.join(ROOT, app, "config/locales/about.nb.yml")).fetch("nb").fetch("about")
+      assert_equal en.keys, nb.keys
+      en.each do |surface, copy|
+        next unless copy.is_a?(Hash)
+
+        translated = nb.fetch(surface)
+        assert_equal copy.fetch("paragraphs").keys, translated.fetch("paragraphs").keys
+        expected = "<!-- about:#{surface} -->\n#{copy.fetch("paragraphs").values.join("\n\n")}\n<!-- /about -->"
+        assert_includes readme, expected, "#{app}/#{surface} README must mirror its English About copy"
+      end
+    end
+  end
+
   def test_the_glob_finds_the_locale_files
     refute_empty locale_files, "no locale files found — the glob is wrong, not the tree"
     assert_operator locale_files.size, :>=, 10,

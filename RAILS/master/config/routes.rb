@@ -2,6 +2,8 @@
 
 Rails.application.routes.draw do
   root "face#serve"
+  get "about", to: "face#serve"
+  get "about/nb", to: "face#serve"
   get "preview", to: "face#serve"
   get "offline", to: "face#serve"
   get "manifest.webmanifest", to: "face#serve", format: false

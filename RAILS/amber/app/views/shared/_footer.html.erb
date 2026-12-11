@@ -37,6 +37,7 @@
             <li><%= link_to t("footer.links.#{key}"), path %></li>
           <% end %>
           <% if heading == :amber %>
+            <li><%= link_to t("about.navigation"), about_path %></li>
             <li><%= mail_to legal_contact_email, t("footer.contact") %></li>
           <% end %>
         </ul>

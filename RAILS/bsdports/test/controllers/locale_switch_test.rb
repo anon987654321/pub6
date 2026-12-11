@@ -11,6 +11,17 @@ class LocaleSwitchTest < ActionDispatch::IntegrationTest
     @port = Port.create!(platform:, category:, name: "git", version: "2", pkgpath: "devel/git")
   end
 
+  test "about is public in both languages" do
+    get "/about", params: { locale: "en" }
+    assert_response :success
+    assert_select "article h1", text: "About BSDPorts"
+    assert_select "article p", text: "Find the port. Understand what comes with it."
+    assert_select "footer a[href='/about']"
+    get "/about", params: { locale: "nb" }
+    assert_response :success
+    assert_select "article h1", text: "Om BSDPorts"
+  end
+
   test "the footer offers both languages, and the choice sticks" do
     get root_path
     assert_select "html[lang=nb]"

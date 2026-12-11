@@ -13,6 +13,7 @@ class SitemapsController < ApplicationController
   def sitemap_entries
     [
       entry(root_url, changefreq: "daily", priority: "1.0"),
+      entry(about_url, changefreq: "monthly", priority: "0.4"),
       entry(posts_url, changefreq: "daily", priority: "0.6"),
       *demo_entries,
       *creator_entries,

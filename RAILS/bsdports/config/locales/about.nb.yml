@@ -1,0 +1,9 @@
+nb:
+  about:
+    navigation: "Om"
+    language: "Språk"
+    bsdports:
+      heading: "Om BSDPorts"
+      paragraphs:
+        find_the_port: "Finn porten. Forstå hva som følger med."
+        search_openbsd_ports: "Søk i OpenBSDs porttre mens du skriver. Hver port har sin egen side med avhengigheter, sikkerhetsvarsler og informasjon om vedlikeholderen."

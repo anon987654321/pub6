@@ -38,7 +38,10 @@ class SitemapsController < ApplicationController
   def sitemap_entries
     subapp = Brgen::DomainRegistry.resolve(request.host).subapp
     root = Shared::SitemapBuilder::Entry.new(loc: root_url, changefreq: "daily", priority: "1.0")
-    [ root, *SECTIONS.fetch(subapp, CITY_SECTIONS).flat_map { |section| send(section) } ]
+    about = Shared::SitemapBuilder::Entry.new(loc: about_url, changefreq: "monthly", priority: "0.4")
+    entries = [ root, about, *SECTIONS.fetch(subapp, CITY_SECTIONS).flat_map { |section| send(section) } ]
+    entries << Shared::SitemapBuilder::Entry.new(loc: food_about_url, changefreq: "monthly", priority: "0.4") if subapp == :marketplace
+    entries
   end
 
   # in_current_city is the city scoping, and it lives on the models: CityScoped
