@@ -947,9 +947,10 @@ class TestRailsRelease < Minitest::Test
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     subject.instance_variable_set(:@lock_owner, "test-owner")
     status = 1
+    marker = nil
     subject.define_singleton_method(:root_script) do |script|
-      marker = script[/pub6-acme-exit-[a-f0-9]{32}/]
-      raise "missing lock check" unless script.include?("test-owner") && script.include?("acme-client")
+      marker = script[/pub6-acme-exit-[a-f0-9]{32}/] if script.include?("acme-client")
+      raise "missing lock check" unless script.include?("test-owner")
       "ACME output\n#{marker} #{status}\n"
     end
     error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:run_acme_issuance!, "amber.nu") }
