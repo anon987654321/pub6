@@ -44,10 +44,7 @@ class Takeaway::OrdersController < Takeaway::BaseController
       @menu_items = @restaurant.menu_items.available.includes(:item_options)
       return render :new, status: :unprocessable_entity
     end
-    saved = ActiveRecord::Base.transaction do
-      @order.save ? @order.calculate_totals! && true : false
-    end
-    if saved
+    if @order.save_with_totals
       flash[:takeaway_basket_placed] = @order.id
       redirect_to order_path(@order), notice: t("flash.takeaway.order_placed")
     else
@@ -97,10 +94,7 @@ class Takeaway::OrdersController < Takeaway::BaseController
       return
     end
 
-    saved = ActiveRecord::Base.transaction do
-      @order.save ? @order.calculate_totals! && true : false
-    end
-    if saved
+    if @order.save_with_totals
       redirect_to order_path(@order), notice: t("flash.takeaway.order_placed")
     else
       redirect_to restaurant_path(restaurant), alert: @order.errors.full_messages.to_sentence

@@ -79,6 +79,10 @@ class Takeaway::Order < ApplicationRecord
     status == "pending" && payment_status.in?(%w[unpaid failed]) && expires_at.present? && expires_at <= Time.current
   end
 
+  def save_with_totals
+    self.class.transaction { save && calculate_totals! }
+  end
+
   def calculate_totals!
     # A persisted order can have an empty or partially loaded association cache.
     sub = if persisted?
