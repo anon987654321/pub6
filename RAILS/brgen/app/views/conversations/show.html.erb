@@ -36,17 +36,18 @@
         <%= icon :chevron_left, size: 20 %>
       <% end %>
 
+      <% other = @conversation.other_participants(Current.user).first if @conversation.direct? %>
+      <% conversation_name = @conversation.display_name_for(Current.user) %>
       <%= render "conversations/person_avatar",
-                 person: (@conversation.other_participants(Current.user).first if @conversation.direct?),
-                 name: @conversation.display_name_for(Current.user), css_class: "messenger_header_avatar", size: 40 %>
+                 person: other,
+                 name: conversation_name, css_class: "messenger_header_avatar", size: 40 %>
 
       <div class="messenger_header_identity">
         <%# A DM's name is a person, so it opens their profile; a group's is not. %>
-        <% other = @conversation.direct? ? @conversation.other_participants(Current.user).first : nil %>
         <% if other && !other.guest? && other.deleted_at.blank? %>
           <%= tag.h1 link_to(other.display_name, user_path(other), data: { turbo_frame: "_top" }) %>
         <% else %>
-          <%= tag.h1 @conversation.display_name_for(Current.user) %>
+          <%= tag.h1 conversation_name %>
         <% end %>
         <% if @conversation.group_dm? %>
           <p class="messenger_header_meta"><%= t("messages.member_count", count: @conversation.participants.size) %></p>
@@ -120,12 +121,12 @@
               <% else %>
                 <%= button_to t("messages.archive"), conversation_archive_path(@conversation), class: "button button_ghost", form: { data: { turbo_frame: "_top" } } %>
               <% end %>
-              <% if @conversation.direct? && (blockee = @conversation.other_participants(Current.user).first) %>
+              <% if other %>
                 <% if @blocked_by_me %>
                   <%# destructive: no-confirm-ok — reversible — lifting a block loses nothing; the person can be blocked again %>
-                  <%= button_to t("messages.unblock_user"), unblock_user_path(blockee), method: :delete, class: "button button_ghost" %>
+                  <%= button_to t("messages.unblock_user"), unblock_user_path(other), method: :delete, class: "button button_ghost" %>
                 <% else %>
-                  <%= button_to t("messages.block_user"), block_user_path(blockee),
+                  <%= button_to t("messages.block_user"), block_user_path(other),
                         class: "button button_ghost",
                         data: { turbo_confirm: t("messages.confirm_block") } %>
                 <% end %>
@@ -253,7 +254,7 @@
         <%# A message request: read it, then accept or decline. Answering is
             accepting, so the composer waits behind the choice. %>
         <section aria-labelledby="message_request_title">
-          <%= tag.h2 t("messages.request_title", name: @conversation.display_name_for(Current.user)),
+          <%= tag.h2 t("messages.request_title", name: conversation_name),
                      id: "message_request_title" %>
           <%= tag.p t("messages.request_body") %>
           <%= button_to t("messages.request_accept"), conversation_request_path(@conversation),
