@@ -135,6 +135,40 @@ Every Brgen city host routes to the same app and resolves its own City tenant.
 Amber uses amber.nu only. BSDports uses bsdports.org and bsdports.net.
 Private keys, signed zones and registrar DS state remain outside Git.
 
+### Secondary DNS
+
+Use Domeneshop's [free Slave-DNS service](https://domene.shop/slavedns) for
+every admitted apex: ns.brgen.no (46.23.89.226) first, ns.hyp.net second.
+The control panel's nameserver setting establishes delegation, not proof of
+a completed transfer. NSD remains the primary and owns the signed zone.
+Domeneshop must provision its secondary to pull from this primary.
+
+All fourteen zones inherit the same `domeneshop-secondary` pattern.
+The tracked PF admits TCP and UDP port 53 to the primary; NSD restricts
+zone transfers to the configured peer addresses. The public secondary's
+answering addresses, NOTIFY destinations and transfer-client addresses
+need not be identical. Confirm the provider's current transfer sources
+before changing `provide-xfr`. DNSSEC signing does not authenticate a
+transfer client; do not broaden NOKEY access to arbitrary clients.
+
+A healthy primary plus a failing secondary is a replication failure,
+not proof of either a firewall fault or a provider provisioning fault.
+A NOTAUTH or REFUSED reply to NOTIFY comes from a responding peer; it
+does not prove that the peer attempted or was denied an AXFR. A successful
+`nsd-control notify` only acknowledges the local command. Aggregate transfer
+counters cannot identify which zone or peer completed a transfer.
+
+For a single affected zone, compare primary and secondary SOA over TCP.
+If needed, inspect the installed transfer pattern with the read-only
+`nsd-checkconf -o provide-xfr -z DOMAIN /var/nsd/etc/nsd.conf`, and
+compare the loaded PF rules with the mirror. Ask Domeneshop to confirm
+the provisioned primary address, transfer-source addresses and last
+transfer error for each failing apex. Do not reset NSD state, rotate
+keys, re-delegate domains or open transfer access to diagnose SERVFAIL.
+Rerun the ordinary redeploy after the external dependency is resolved;
+already reconciled source bytes are not reinstalled.
+
+
 First admission: install literal source and native configuration under the
 host lock. Run `doas /usr/local/bin/nsd-resign --bootstrap amber.nu` only after
 ownership and zone admission. Existing keys are never replaced. Export the
