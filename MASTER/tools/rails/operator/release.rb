@@ -34,6 +34,7 @@ module Deploy
     Failure = Class.new(StandardError)
     RevisionAdvanced = Class.new(Failure)
     MirrorRevisionAdvanced = Class.new(Failure)
+    PartialRelease = Class.new(Failure)
     TransportUnconfirmed = Class.new(Failure)
     MigrationUnconfirmed = Class.new(Failure)
 
@@ -57,7 +58,8 @@ module Deploy
     SSH = %w[-o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 -o IdentitiesOnly=yes
              -o ControlMaster=no -o ControlPath=none -o ServerAliveInterval=10 -o ServerAliveCountMax=3].freeze
 
-    def initialize(root:, app:, io: $stdout, ledger: nil, runner: nil, sleeper: Kernel.method(:sleep), clock: Time.method(:now), migrate: false, revision: nil, reuse: false)
+    def initialize(root:, app:, io: $stdout, ledger: nil, runner: nil, sleeper: Kernel.method(:sleep), clock: Time.method(:now), migrate: false, revision: nil, reuse: false, origin_ip: nil)
+      @origin_ip = origin_ip
       @migrate = migrate
       @expected_revision = revision
       @reuse = reuse
@@ -746,12 +748,28 @@ module Deploy
     end
 
     def http_get(uri, headers)
-      response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 30) do |http|
-        http.get(uri.request_uri, headers)
-      end
+      response = release_http(uri, headers:, open_timeout: 10, read_timeout: 30)
       [response.code.to_i, response.body]
     rescue StandardError
       [0, ""]
+    end
+
+    # Pin the connection, not the HTTP Host or TLS identity. No proxy, no
+    # insecure TLS, and no dependence on a broken recursive lookup.
+    def release_http(uri, headers: {}, open_timeout: 3, read_timeout: 3)
+      return Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout:, read_timeout:, max_retries: 0) { |http| http.get(uri.request_uri, headers) } unless @origin_ip && uri.host != "127.0.0.1"
+
+      http = Net::HTTP.new(uri.host, uri.port, nil)
+      http.ipaddr = @origin_ip
+      http.use_ssl = uri.scheme == "https"
+      if http.use_ssl?
+        http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+        http.verify_hostname = true
+      end
+      http.open_timeout = open_timeout
+      http.read_timeout = read_timeout
+      http.max_retries = 0
+      http.start { |connection| connection.get(uri.request_uri, headers) }
     end
 
     def free_port = TCPServer.open("127.0.0.1", 0) { |server| server.addr[1] }
@@ -802,10 +820,11 @@ module Deploy
     DnsBaselinePending = Class.new(Failure)
 
     class PublicDnsPending < Failure
-      attr_reader :ready_domains
+      attr_reader :ready_domains, :secondary_only
 
-      def initialize(ready_domains)
+      def initialize(ready_domains, secondary_only: [])
         @ready_domains = ready_domains.freeze
+        @secondary_only = secondary_only.freeze
         super("public DNS admission incomplete; resolve the reported delegation, replication or ingress failures")
       end
     end
@@ -909,10 +928,11 @@ module Deploy
       args = [RbConfig.ruby, File.join(@root, "MASTER/bin/master"), "deploy", @name, "--release"]
       args << "--migrate" if @migrate
       token = SecureRandom.hex(24)
-      out, ok, retry_requested = @follow_runner.call(*args, env: { "MASTER_DEPLOY_REVISION" => @sha, "MASTER_DEPLOY_RETRY_TOKEN" => token }, chdir: @root)
+      out, ok, retry_requested, partial = @follow_runner.call(*args, env: { "MASTER_DEPLOY_REVISION" => @sha, "MASTER_DEPLOY_RETRY_TOKEN" => token }, chdir: @root)
       log out unless out.empty?
-      status = ok ? "PASS" : retry_requested ? "INCONCLUSIVE" : "FAIL"
+      status = ok ? "PASS" : (retry_requested || partial) ? "INCONCLUSIVE" : "FAIL"
       write_follow_attempt(status) if scheduled || File.exist?(follow_attempt_path)
+      raise PartialRelease, "fleet application release at #{@sha}; secondary DNS still pending; see preceding receipts" if partial && !ok && !retry_requested
       return false if retry_requested && !ok
 
       operation = @name == "readiness" ? "readiness check" : "fleet release"
@@ -984,11 +1004,15 @@ module Deploy
       completed
     end
 
+    def origin_release_options
+      @origin_ip ? { origin_ip: @origin_ip } : {}
+    end
+
     def release_remaining_apps!(selected, completed)
       selected.each do |app|
         assert_revision!
         release = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
-                                        migrate: @migrate && app.deploy_group == "rails", revision: @sha, reuse: true)
+                                        migrate: @migrate && app.deploy_group == "rails", revision: @sha, reuse: true, **origin_release_options)
         begin
           actual = release.run
           raise Failure, "#{app.name}: wrong release revision #{actual}" unless actual == @sha
@@ -1004,6 +1028,10 @@ module Deploy
     def complete_fleet_release!(completed)
       verify_fleet_postconditions!
       assert_revision!
+      if @degraded_dns_domains
+        log "fleet0: INCONCLUSIVE #{@sha}; applications verified: #{completed.join(' ')}; secondary pending: #{@degraded_dns_domains.join(', ')}"
+        raise PartialRelease, "applications released; secondary DNS pending for #{@degraded_dns_domains.join(', ')}"
+      end
       log "fleet0: PASS #{@sha} #{completed.join(' ')}"
       @ledger&.record(tool: "fleet_release", target: @name, ok: true, after: @sha, output: completed.join(", "))
     end
@@ -1026,10 +1054,15 @@ module Deploy
       Open3.popen2e(env, *argv, chdir:) do |input, output, child|
         input.close
         retry_requested = false
+        partial = false
         token = env["MASTER_DEPLOY_RETRY_TOKEN"]
         output.each_line do |line|
           if token && line.chomp == "redeploy-retry0: #{token}"
             retry_requested = true
+            next
+          end
+          if token && line.chomp == "redeploy-partial0: #{token}"
+            partial = true
             next
           end
           @io.write(line)
@@ -1037,7 +1070,11 @@ module Deploy
         end
         status = child.value
         ok = status.success?
-        token ? ["", ok, retry_requested && status.exitstatus == 2] : ["", ok]
+        if token && partial && !retry_requested && status.exitstatus == 2
+          ["", false, false, true]
+        else
+          token ? ["", ok, retry_requested && status.exitstatus == 2 && !partial] : ["", ok]
+        end
       end
     end
 
@@ -1390,7 +1427,7 @@ module Deploy
     def release_master_launcher!(app)
       Dir.mktmpdir("master-cutover-") do |work|
         child = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
-                                      migrate: false, revision: @sha, reuse: false)
+                                      migrate: false, revision: @sha, reuse: false, **origin_release_options)
         child.prepare_cutover!(work, hosts: [])
         assert_revision!
         locked do
@@ -1439,8 +1476,14 @@ module Deploy
       begin
         verify_public_domains!
       rescue PublicDnsPending => error
+        unless admit_secondary_degradation!(error)
+          prepare_ready_certificates!(error.ready_domains)
+          raise error
+        end
+        prepare_http_challenge_config!
         prepare_ready_certificates!(error.ready_domains)
-        raise error
+        assert_revision!
+        return
       end
       prepare_http_challenge_config!
       # Always reconcile certificate material on manual redeploy. A prior
@@ -1815,7 +1858,35 @@ module Deploy
         end
       end
       ready = shared_failure ? [] : independently_ready_domains(domains, findings)
-      raise PublicDnsPending.new(ready)
+      secondary_only = secondary_only_domains(groups, domains, unsigned)
+      raise PublicDnsPending.new(ready, secondary_only:)
+    end
+
+    # Only the observed secondary outage with independently established
+    # unsigned delegation may use the origin-verified application lane.
+    def secondary_only_domains(groups, domains, unsigned)
+      return [] unless groups.reject { |name, _| name == :replication }.values.all?(&:empty?)
+
+      failures = groups.fetch(:replication)
+      pending = failures.map do |finding|
+        finding[/\A([a-z0-9.-]+): authoritative check failed: authoritative ns\.hyp\.net SOA unavailable: SERVFAIL\z/, 1]
+      end
+      return [] if pending.empty? || pending.any?(&:nil?) || pending.include?("brgen.no")
+      return [] unless (pending - domains).empty? && (pending - unsigned).empty?
+
+      pending.uniq.sort
+    end
+
+    def admit_secondary_degradation!(error)
+      return false unless manual_fleet? && error.secondary_only.any? && error.ready_domains.include?("brgen.no")
+
+      verify_dns_topology!
+      verify_primary_topology!
+      @degraded_dns_domains = error.secondary_only
+      @origin_ip = StaticDns.nameserver(root: @root)
+      log "redeploy0: secondary-only outage; verifying origin TLS independently of recursive DNS"
+      log "redeploy0: public admission pending: #{@degraded_dns_domains.join(', ')}"
+      true
     end
 
     # All findings are scoped to a domain or a host under it. Unknown/global
@@ -1839,14 +1910,21 @@ module Deploy
       changed, issues = fleet_readiness_gates(paths, entries, actual)
       refuse_readiness!(issues)
 
-      verify_public_domains!
+      begin
+        verify_public_domains!
+      rescue PublicDnsPending => error
+        raise unless admit_secondary_degradation!(error)
+      end
+      if @degraded_dns_domains && changed.keys.any? { |path| dns_source?(path) }
+        raise Failure, "ordinary DNS source updates require healthy public replicas; already reconciled metadata retained"
+      end
 
       verify_readiness_certificates!(issues)
       refuse_readiness!(issues)
       verify_relayd_readiness!(inventory, entries, actual, changed)
       assert_revision!
       updates = changed.keys.select { |path| dns_source?(path) }.sort
-      log "readiness0: PASS; #{updates.size} existing zone updates; #{changed.size - updates.size} other mirror changes"
+      log "readiness0: #{@degraded_dns_domains ? 'INCONCLUSIVE; origin release admitted' : 'PASS'}; #{updates.size} existing zone updates; #{changed.size - updates.size} other mirror changes"
       updates
     rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::OpenSSLError => error
       raise Failure, "release readiness unavailable: #{error.message}"
@@ -1995,7 +2073,7 @@ module Deploy
     def prepare_cutover_children!(apps, work)
       apps.map do |app|
         child = @release_factory.call(app, root: @root, app: app.name, io: @io, ledger: @ledger,
-                                      migrate: @migrate, revision: @sha, reuse: false)
+                                      migrate: @migrate, revision: @sha, reuse: false, **origin_release_options)
         child.prepare_cutover!(File.join(work, app.name).tap { |path| Dir.mkdir(path) }, hosts: @cutover_routes.fetch(app.name))
         child
       end
@@ -2127,7 +2205,7 @@ module Deploy
     end
 
     def cutover_get(domain, path)
-      Net::HTTP.start(domain, 443, use_ssl: true, open_timeout: 4, read_timeout: 8, max_retries: 0) { |http| http.get(path) }
+      release_http(URI("https://#{domain}#{path}"), open_timeout: 4, read_timeout: 8)
     end
 
     def release_dns_updates!(paths)
@@ -3644,20 +3722,20 @@ module Deploy
       web_hostnames.each do |host|
         if services.include?("httpd")
           uri = URI("http://#{host}/")
-          response = Net::HTTP.start(uri.host, uri.port, open_timeout: 3, read_timeout: 3, max_retries: 0) { |http| http.get("/") }
+          response = release_http(uri)
           unless response.code == "301" && response["location"] == "https://#{host}/"
             raise Failure, "httpd external redirect failed for #{host}"
           end
         end
         if services.include?("relayd")
           uri = URI("https://#{host}/up")
-          response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 3, read_timeout: 3, max_retries: 0) { |http| http.get("/up") }
+          response = release_http(uri)
           raise Failure, "relayd external TLS health failed for #{host}" unless response.code == "200"
         end
       rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError => error
         raise Failure, "web service health failed for #{host}: #{error.class}"
       end
-      log "mirror0: external web health verified"
+      log "mirror0: #{@origin_ip ? 'direct origin web health verified; public DNS separate' : 'external web health verified'}"
     end
 
     def web_hostnames

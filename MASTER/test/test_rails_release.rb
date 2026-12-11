@@ -1264,6 +1264,27 @@ class TestRailsRelease < Minitest::Test
     assert_equal [["ready.no"]], calls
   end
 
+  def test_secondary_degradation_is_exact_and_manual
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: StringIO.new)
+    domains = %w[brgen.no late.no]
+    findings = { delegation: [], dnssec: [], ingress: [],
+                 replication: ["late.no: authoritative check failed: authoritative ns.hyp.net SOA unavailable: SERVFAIL"] }
+    assert_equal ["late.no"], subject.send(:secondary_only_domains, findings, domains, domains)
+    assert_empty subject.send(:secondary_only_domains, findings.merge(ingress: ["late.no: wrong address"]), domains, domains)
+    assert_empty subject.send(:secondary_only_domains, findings, domains, ["brgen.no"])
+    assert_empty subject.send(:secondary_only_domains, findings.merge(replication: ["late.no: authoritative DNSKEY mismatch"]), domains, domains)
+    assert_empty subject.send(:secondary_only_domains, findings.merge(replication: ["brgen.no: authoritative check failed: authoritative ns.hyp.net SOA unavailable: SERVFAIL"]), domains, domains)
+    assert_empty subject.send(:secondary_only_domains, findings.merge(replication: ["late.no: authoritative check failed: authoritative 192.0.2.1 SOA unavailable: SERVFAIL"]), domains, domains)
+  end
+
+  def test_partial_follow_signal_requires_authenticated_token_and_exit
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    env = { "MASTER_DEPLOY_RETRY_TOKEN" => "f" * 48 }
+    script = 'puts "redeploy-partial0: #{ENV.fetch("MASTER_DEPLOY_RETRY_TOKEN")}"; exit Integer(ARGV.first)'
+    assert_equal ["", false, false, true], subject.send(:stream_follow, RbConfig.ruby, "-e", script, "2", env: env, chdir: @root)
+    assert_equal ["", false, false], subject.send(:stream_follow, RbConfig.ruby, "-e", script, "1", env: env, chdir: @root)
+  end
+
   def test_partial_admission_attributes_host_failures_and_refuses_unknown_findings
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     domains = %w[brgen.no oshlo.no stvanger.no]
