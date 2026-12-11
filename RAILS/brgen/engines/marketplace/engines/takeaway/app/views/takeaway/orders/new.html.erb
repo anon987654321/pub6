@@ -34,7 +34,9 @@
   <section role="region" aria-label="<%= t("takeaway.menu") %>">
     <%= tag.h2 t("takeaway.menu") %>
     <% if @menu_items.any? %>
+      <% lines_by_item = @order.order_items.group_by(&:menu_item_id) %>
       <% @menu_items.each do |item| %>
+        <% line = lines_by_item[item.id]&.first %>
         <article class="grid_menu_row">
           <hgroup>
             <%= tag.h3 item.name %>
@@ -50,9 +52,9 @@
           </hgroup>
           <div class="field">
             <%= label_tag "takeaway_order_items_#{item.id}", t("takeaway.qty_for", name: item.name) %>
-            <% selected_ids = @order.order_items.find { |line| line.menu_item_id == item.id }&.selected_options.to_a.map { |option| option.fetch("id") } %>
+            <% selected_ids = line&.selected_options.to_a.map { |option| option.fetch("id") } %>
             <%= render "takeaway/orders/options", item: item, selected_ids: selected_ids, form_id: nil %>
-            <%= render "takeaway/orders/quantity", item: item, quantity: @order.quantity_for(item), form_id: nil %>
+            <%= render "takeaway/orders/quantity", item: item, quantity: line&.quantity.to_i, form_id: nil %>
           </div>
         </article>
       <% end %>
