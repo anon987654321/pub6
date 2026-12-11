@@ -97,9 +97,10 @@ class ApplicationController < ActionController::Base
 
     # The domain's language, unless the signed-in account chose one on its
     # account page (account_languages#update).
-    I18n.locale = account_locale || site_locale(result)
+    preferred_locale = account_locale
+    I18n.locale = preferred_locale || site_locale(result)
     # The page says which language it is in: the chosen one when there is one.
-    Current.locale = account_locale.to_s if account_locale
+    Current.locale = preferred_locale.to_s if preferred_locale
 
     # A recognized host without its city row is unavailable, not global.
     # Clear any previous tenant before refusing the request.
