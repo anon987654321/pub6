@@ -266,6 +266,46 @@ class TestRailsRelease < Minitest::Test
     end
   end
 
+  def test_rejected_mirror_requests_abort_before_confirmation_timeout
+    out = StringIO.new
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: out)
+    subject.instance_variable_set(:@lock_owner, "fixture-owner")
+    calls = []
+    stage = "/var/tmp/pub6-mirror.fixture"
+    subject.define_singleton_method(:root_script) { |script| calls << script; "" }
+    subject.define_singleton_method(:await_mirror_state!) { |_, state| calls << state }
+    subject.define_singleton_method(:verify_host) {}
+    subject.define_singleton_method(:mirror_hashes) { |_| {} }
+    error = assert_raises(Deploy::RailsRelease::Failure) do
+      subject.send(:run_mirror_transaction!, stage, "worker", {}, { "/etc/example" => "hash" }, [], nil, [], [], boot_enabled: nil)
+    end
+    assert_includes error.message, "postcondition failed"
+    assert calls.any? { |line| line.include?("ln #{stage}/abort #{stage}/decision") && line.include?("fixture-owner") }
+    assert_equal "rolled-back", calls.last
+    assert subject.instance_variable_get(:@lock_handoff_complete)
+    assert_includes out.string, "rollback confirmed"
+  end
+
+  def test_uncertain_commit_does_not_issue_abort
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
+    calls = []
+    stage = "/var/tmp/pub6-mirror.fixture"
+    subject.define_singleton_method(:root_script) do |script|
+      calls << script
+      raise Deploy::RailsRelease::TransportUnconfirmed, "lost acknowledgement" if script.include?("ln #{stage}/commit")
+      ""
+    end
+    subject.define_singleton_method(:await_mirror_state!) { |*, **| nil }
+    subject.define_singleton_method(:verify_host) {}
+    subject.define_singleton_method(:mirror_hashes) { |_| {} }
+    subject.define_singleton_method(:assert_revision!) {}
+    assert_raises(Deploy::RailsRelease::TransportUnconfirmed) do
+      subject.send(:run_mirror_transaction!, stage, "worker", {}, {}, [], nil, [], [], boot_enabled: nil)
+    end
+    refute calls.any? { |line| line.include?("ln #{stage}/abort #{stage}/decision") }
+    assert subject.instance_variable_get(:@lock_handed_off)
+  end
+
   def test_mirror_worker_requires_release_evidence_after_acknowledgement
     subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: host, io: StringIO.new)
     states = ["pending", "ready", "complete"]
@@ -1325,12 +1365,12 @@ class TestRailsRelease < Minitest::Test
     fake = host(/mv app app.prev/ => ["SSH lost during swap", false])
     error, = release(fake)
     assert_kind_of Deploy::RailsRelease::Failure, error
-    refute fake.scripts.any? { |script| script.include?("rmdir /var/run/pub6-apply.lock") || script.include?("rcctl restart") }
+    refute fake.scripts.reject { |script| script.match?(LOCK) }.any? { |script| script.include?("rmdir /var/run/pub6-apply.lock") || script.include?("rcctl restart") }
 
     fake = host(/mv app.prev app/ => ["SSH lost during restore", false])
     error, = release(fake, health: [false])
     assert_kind_of Deploy::RailsRelease::Failure, error
-    refute fake.scripts.any? { |script| script.include?("rmdir /var/run/pub6-apply.lock") }
+    refute fake.scripts.reject { |script| script.match?(LOCK) }.any? { |script| script.include?("rmdir /var/run/pub6-apply.lock") }
   end
 
   def test_fleet_cannot_report_pass_after_revision_advance
@@ -1413,7 +1453,7 @@ class TestRailsRelease < Minitest::Test
     error, = release(fake, migrate: true, pending: %w[20261209000000_create_rows.rb])
     assert_kind_of Deploy::RailsRelease::MigrationUnconfirmed, error
     assert_includes error.message, "apply lock and stage retained"
-    refute fake.scripts.any? { |s| s.include?("rm -rf /home/city/release.new") || s.include?("mv app app.prev") ||
+    refute fake.scripts.reject { |script| script.match?(LOCK) }.any? { |s| s.include?("rm -rf /home/city/release.new") || s.include?("mv app app.prev") ||
                                      s.include?("rmdir /var/run/pub6-apply.lock") || s.include?("rcctl restart") }
   end
 

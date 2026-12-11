@@ -3352,6 +3352,7 @@ module Deploy
       root_script("nohup /bin/sh -e #{stage}/worker </dev/null >#{stage}/worker.log 2>&1 &")
       @cutover_poll_limit = 300 if master_cutover || !cutover.empty?
       await_mirror_state!(stage, "ready")
+      ready = true
       verify_host
       if changed.key?("/etc/doas.conf")
         # A new SSH connection must still elevate without a password. The
@@ -3369,10 +3370,39 @@ module Deploy
       dns_paths.each { |path| verify_dns_update!(path) }
       verify_primary_topology! if changed.key?(NSD_CONFIG)
       assert_revision!
+      acknowledgement_started = true
       root_script("test -f #{stage}/ready && ln #{stage}/commit #{stage}/decision")
       await_mirror_state!(stage, "complete")
       @lock_handoff_complete = true
       log "mirror0: installed #{changed.size} files; previous bytes retained at #{stage}"
+    rescue TransportUnconfirmed
+      # An uncertain remote command must not be followed by another mutation.
+      raise
+    rescue Failure, Interrupt
+      request_mirror_abort!(stage) if ready && !acknowledgement_started
+      raise
+    end
+
+    # A rejected acceptance check need not hold the host idle until timeout.
+    # The original worker alone performs rollback and releases its lease.
+    def request_mirror_abort!(stage)
+      raise Failure, "unsafe mirror recovery stage" unless stage.match?(%r{\A/var/tmp/pub6-mirror\.[A-Za-z0-9]+\z})
+
+      root_script(<<~SH)
+        test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+        test -d #{stage} && test ! -L #{stage}
+        test -f #{stage}/ready && test ! -L #{stage}/ready
+        test -f #{stage}/abort && test ! -L #{stage}/abort
+        ln #{stage}/abort #{stage}/decision 2>/dev/null || true
+        test -f #{stage}/decision && test ! -L #{stage}/decision
+        test "$(cat #{stage}/decision)" = abort
+      SH
+      log "mirror0: abort acknowledged; waiting for verified rollback"
+      await_mirror_state!(stage, "rolled-back")
+      @lock_handoff_complete = true
+      log "mirror0: rollback confirmed; apply lock released"
+    rescue Failure, Interrupt, SystemCallError => error
+      log "mirror0: rollback unconfirmed: #{error.message}; worker retains authority"
     end
 
     # MASTER may still serve from the predecessor checkout, with no app
