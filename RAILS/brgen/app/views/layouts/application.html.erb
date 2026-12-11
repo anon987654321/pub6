@@ -10,7 +10,7 @@
     than a width, because the width is the clamp's business, and it goes on
     <html> because --brand-mark-inline is declared on :root and a custom
     property only inherits downward. %>
-<html lang="<%= Current.locale || I18n.locale %>" dir="ltr" data-theme="<%= surface_theme %>" class="chrome_hidden"
+<html lang="<%= I18n.locale %>" dir="ltr" data-theme="<%= surface_theme %>" class="chrome_hidden"
       style="--brand-mark-glyphs: <%= brand_mark_fragments[:label].to_s.length %>">
 <head>
   <meta charset="utf-8">
