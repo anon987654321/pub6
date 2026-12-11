@@ -9,6 +9,7 @@ explicitly authorized. Never run heavy repair or validation on vm23.
 In a hosted agent sandbox, reuse the existing host model through the
 attended relay in MASTER/OPERATOR.md when explicitly authorized.
 Do not install an inference engine or obtain another API key for it.
+Use yourself as primary LLM for /fix runs within your sandbox.
 
 Source: constitution v1.6.3; Git blob 725a27ae48ca15aade365afb0923a1de54045483; governing SHA-256 93b75da0b99d0f3c2ab30c8d18daaae430b80497be266398ea201004d3f3c32f.
 
@@ -159,11 +160,3 @@ DMESG_TRANSCRIPT: >-
 Regenerate: `ruby MASTER/bin/master agent-contracts --write`.
 Verify: `ruby MASTER/bin/master agent-contracts --check`.
 <!-- MASTER generated: end -->
-
-# Repository guidance
-
-Project tooling belongs in its owning tree. Keep the five project roots, preserve required behavior and the execution backlog, and remove redundant shims. Do not relocate MASTER dependencies into product trees merely to meet a size target.
-
-Read [MASTER/constitution.yml](MASTER/constitution.yml), [MASTER/AGENTS.md](MASTER/AGENTS.md) and relevant tree-local contracts before changes. Preserve working commands, contracts, knowledge, security and evidence. Simplify implementations, not capabilities. Never truncate; process complete lossless parts or report incomplete coverage. Do not enforce arbitrary file or line budgets at the expense of function.
-
-Follow `MAIN_PUBLICATION_AUTHORITY` in MASTER/constitution.yml for publication. Use main only when authorized; PR-only agents use a dedicated PR branch. No unnecessary branches or worktrees. Keep source local unless explicitly authorized. Do not run /fix or heavy validation on vm23. Do not claim readiness until the real /fix MASTER, /fix RAILS and /fix OPENBSD paths have been exercised and verified. See .github/README.md for the recovery baseline and MASTER/TODO.md for the backlog.
