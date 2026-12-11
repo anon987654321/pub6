@@ -1223,6 +1223,8 @@ class TestRailsRelease < Minitest::Test
     fake = host(LOCK => ["mkdir: File exists", false])
     error, = release(fake)
     assert_includes error.message, "apply lock unavailable"
+    assert fake.scripts.any? { |script| script.include?("stat") && script.include?("owner") }
+    refute fake.scripts.any? { |script| script.include?("rmdir") || script.include?("rm -f") }
     refute fake.scripts.any? { |s| s.match?(/vm\.loadavg|tar -xzf|rcctl restart/) }
   end
 

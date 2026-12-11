@@ -319,6 +319,7 @@ module Deploy
       @lock_owner = "release #{@name} #{@sha} #{SecureRandom.hex(16)}"
       remote("doas mkdir -m 700 #{LOCK} && echo #{Shellwords.escape(@lock_owner)} | doas tee #{LOCK}/owner >/dev/null")
     rescue Failure => e
+      report_apply_lock
       raise Failure, "vm23 apply lock unavailable; another change may be running (#{LOCK}): #{e.message}"
     else
       @host_lock_active = true
@@ -339,6 +340,28 @@ module Deploy
           remote("doas -n /bin/sh -ec #{Shellwords.escape(root_script)}")
         end
       end
+    end
+
+    # A directory lease can survive a disconnect or SIGKILL. Its age is
+    # diagnostic, never proof that an unseen remote mutation has stopped.
+    def report_apply_lock
+      script = <<~SH
+        path=#{LOCK}
+        if [ -L "$path" ]; then echo 'unsafe symlink'; exit 0; fi
+        if [ ! -d "$path" ]; then echo 'no directory observed'; exit 0; fi
+        stat -f 'uid=%u mode=%Lp modified=%m' "$path"
+        if [ -f "$path/owner" ] && [ ! -L "$path/owner" ]; then
+          echo 'owner record present'
+        else
+          echo 'owner record absent or unsafe'
+        fi
+      SH
+      remote("doas -n /bin/sh -ec #{Shellwords.escape(script)}").each_line do |line|
+        log "lock0: #{line.strip}"
+      end
+      log "lock0: no stale-lock removal attempted"
+    rescue Failure => error
+      log "lock0: diagnostics unavailable: #{error.message}"
     end
 
     def admit

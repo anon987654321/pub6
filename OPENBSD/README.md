@@ -91,6 +91,15 @@ then admits configuration and application releases. Registrar changes remain
 external; rerun the same command after completing them. Do not install
 packages or build applications on the production host.
 
+Repeated releases reuse an already healthy application at the pinned revision
+and skip unchanged mirror files. Run one release at a time. Optional maintenance
+acquires the same host apply lease; emergency resource shedding is not disabled.
+Transfers use private per-invocation directories and bounded local transport
+processes. A disconnected transport does not prove that the remote operation
+stopped. Retained locks and staging files are recovery evidence: never remove
+them based on age, a missing local process or an unverified PID. DNS changes
+remain one zone per transaction, so rollback cannot couple independent domains.
+
 Read-only DNS diagnostics from the development machine:
 
 ```zsh
