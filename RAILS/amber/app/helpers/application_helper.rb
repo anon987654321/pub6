@@ -4,8 +4,8 @@ module ApplicationHelper
   include Shared::SeoKit
 
   # The www host shares the apex's search identity.
-  def seo_canonical_url(url = request.original_url)
-    super(url.to_s.sub(%r{\Ahttps?://(?:www\.)?amber\.nu(?=[:/?#]|\z)}i, "https://amber.nu"))
+  def seo_canonical_url(url = nil)
+    super.to_s.sub(%r{\Ahttps?://(?:www\.)?amber\.nu(?=[:/?#]|\z)}i, "https://amber.nu")
   end
 
   # Pagy::Frontend is gone in pagy 43 and amber calls no pagy_* helper — every
