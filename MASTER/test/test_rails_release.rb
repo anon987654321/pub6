@@ -986,6 +986,8 @@ class TestRailsRelease < Minitest::Test
     assert_equal "", subject.send(:run_acme_issuance!, "amber.nu")
     assert_equal 2, calls.length
     assert_includes calls.first, "/status.new"
+    assert_includes calls.first, "nohup /bin/sh"
+    assert_includes calls.first, "worker.log"
     refute subject.instance_variable_get(:@lock_handed_off)
   end
 

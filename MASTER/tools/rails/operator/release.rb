@@ -2717,16 +2717,23 @@ module Deploy
       owner = Shellwords.escape(@lock_owner)
       log "tls0: #{domain}: issuance receipt #{stage}"
       @lock_handed_off = true
+      worker = <<~SH
+        umask 077
+        test "$(cat #{LOCK}/owner)" = #{owner}
+        rc=0
+        /bin/sh -ec #{Shellwords.escape(script)} > #{stage}/output 2>&1 || rc=$?
+        printf '\\n#{marker} %s\\n' "$rc" > #{stage}/status.new
+        mv #{stage}/status.new #{stage}/status
+      SH
       output = begin
         root_script(<<~SH)
           umask 077
           test "$(cat #{LOCK}/owner)" = #{owner}
           mkdir -m 700 #{stage}
           printf '%s\\n' #{owner} > #{stage}/owner
-          rc=0
-          /bin/sh -ec #{Shellwords.escape(script)} > #{stage}/output 2>&1 || rc=$?
-          printf '\\n#{marker} %s\\n' "$rc" > #{stage}/status.new
-          mv #{stage}/status.new #{stage}/status
+          # The lease stays occupied if this SSH session disappears.
+          nohup /bin/sh -ec #{Shellwords.escape(worker)} </dev/null > #{stage}/worker.log 2>&1 &
+          wait "$!"
           cat #{stage}/output
           cat #{stage}/status
         SH
@@ -2745,6 +2752,12 @@ module Deploy
             test "$(stat -f %u #{stage})" = 0
             test "$(stat -f %Lp #{stage})" = 700
             test "$(cat #{stage}/owner)" = #{owner}
+            # The detached worker may still be completing its native order.
+            for attempt in 1 2 3 4 5 6; do
+              test ! -L #{stage}/status
+              test ! -f #{stage}/status || break
+              sleep 2
+            done
             test -f #{stage}/status && test ! -L #{stage}/status
             cat #{stage}/status
           SH
