@@ -185,16 +185,18 @@ class TestRailsRelease < Minitest::Test
     # The generating command is "umask 077; printf '%s' WORKER > stage/worker;
     # ...", so the escaped worker bytes are the fifth word, not the third.
     worker = Shellwords.split(scripts.find { |script| script.include?("/worker;") }).fetch(4)
-    stage = File.join(@root, "stage")
+    stage = File.join(@root, "pub6-mirror.fixture")
     lock = File.join(@root, "apply.lock")
     installed = File.join(@root, "installed")
     [stage, lock].each { |directory| Dir.mkdir(directory, 0o700) }
     File.write(installed, "old")
-    File.write(File.join(lock, "owner"), "fixture-owner")
+    File.write(File.join(lock, "owner"), "fixture-owner", perm: 0o600)
+    File.write(File.join(stage, "manifest.json"), JSON.generate(owner: "fixture-owner"), perm: 0o600)
     File.write(File.join(stage, "0.new"), "new")
     File.write(File.join(stage, "commit"), "commit")
     File.write(File.join(stage, "abort"), "abort")
     worker = worker.gsub("/var/tmp/pub6-mirror.fixture", stage)
+                   .gsub("/var/tmp/pub6-mirror.", "#{@root}/pub6-mirror.")
                    .gsub(Deploy::RailsRelease::LOCK, lock)
                    .gsub(path, installed)
     # Never test or change a production directory. Retain the actual generated
@@ -226,6 +228,31 @@ class TestRailsRelease < Minitest::Test
     worker = worker.gsub(/^safe_dir '[^']+'$/, "safe_dir '#{@root}'")
     output, status = Open3.capture2e("/bin/sh", "-e", "-c", shims + worker)
     [File.read(installed), stage, lock, status, output]
+  end
+
+  def test_terminal_lock_recovery_requires_matching_owner_and_finished_transaction
+    lock = File.join(@root, "apply.lock")
+    stage = File.join(@root, "pub6-mirror.fixture")
+    [lock, stage].each { |path| Dir.mkdir(path, 0o700) }
+    File.write(File.join(lock, "owner"), "fixture-owner", perm: 0o600)
+    File.write(File.join(lock, "terminal"), stage, perm: 0o600)
+    manifest = File.join(stage, "manifest.json")
+    File.write(manifest, JSON.generate(owner: "foreign"), perm: 0o600)
+    recover = -> { Open3.capture2e(RbConfig.ruby, "-e", Deploy::RailsRelease::TERMINAL_LOCK_REAPER, lock, "#{@root}/pub6-mirror.").first.strip }
+    assert_equal "retained", recover.call
+    File.write(manifest, JSON.generate(owner: "fixture-owner"))
+    assert_equal "retained", recover.call
+    File.write(File.join(stage, "rolled-back"), "", perm: 0o600)
+    File.write(File.join(stage, "rollback-incomplete"), "", perm: 0o600)
+    assert_equal "retained", recover.call
+    File.unlink(File.join(stage, "rollback-incomplete"))
+    assert_equal "released", recover.call
+    refute File.exist?(lock)
+    assert File.file?(File.join(stage, "released"))
+    Dir.mkdir(lock, 0o700)
+    File.write(File.join(lock, "owner"), "new-owner", perm: 0o600)
+    assert_equal "retained", recover.call
+    assert_equal "new-owner", File.read(File.join(lock, "owner"))
   end
 
   def test_generated_mirror_worker_commits_only_on_acknowledgement

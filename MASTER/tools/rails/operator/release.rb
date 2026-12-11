@@ -362,6 +362,80 @@ module Deploy
       SH
     end
 
+    # The original worker and recovery callers use the same owner-inode
+    # lease. After terminal proof, rename the entire lock atomically; no
+    # cleanup may touch the original path after a new owner can claim it.
+    TERMINAL_LOCK_REAPER = <<~'RUBY'.freeze
+      require "json"
+      require "securerandom"
+
+      def private_file(path, limit)
+        File.open(path, File::RDONLY | File::NOFOLLOW | File::NONBLOCK) do |file|
+          s = file.stat
+          raise IOError, "unsafe receipt" unless s.file? && s.uid == Process.euid &&
+            s.nlink == 1 && (s.mode & 0o077).zero? && s.size <= limit
+          file.read
+        end
+      end
+
+      def private_dir(path)
+        s = File.lstat(path)
+        raise IOError, "unsafe directory" unless s.directory? && s.uid == Process.euid && (s.mode & 0o077).zero?
+        s
+      end
+
+      def recover(lock, prefix, expected_stage)
+        initial = private_dir(lock)
+        File.open("#{lock}/owner", File::RDWR | File::NOFOLLOW | File::NONBLOCK) do |owner|
+          s = owner.stat
+          return false unless s.file? && s.uid == Process.euid && s.nlink == 1 &&
+            (s.mode & 0o077).zero? && s.size.between?(1, 256)
+          return false unless owner.flock(File::LOCK_EX | File::LOCK_NB)
+          current = private_dir(lock)
+          return false unless [initial.dev, initial.ino] == [current.dev, current.ino]
+          live_owner = File.lstat("#{lock}/owner")
+          return false unless [s.dev, s.ino] == [live_owner.dev, live_owner.ino]
+          stage = private_file("#{lock}/terminal", 256).strip
+          return false unless stage.match?(/\A#{Regexp.escape(prefix)}[A-Za-z0-9]+\z/)
+          return false if expected_stage && stage != expected_stage
+          private_dir(stage)
+          manifest = JSON.parse(private_file("#{stage}/manifest.json", 1_048_576))
+          return false unless manifest.fetch("owner") == owner.read.strip
+          return false if File.exist?("#{stage}/rollback-incomplete") || File.symlink?("#{stage}/rollback-incomplete")
+          terminal = %w[complete rolled-back].select do |state|
+            path = "#{stage}/#{state}"
+            (File.exist?(path) || File.symlink?(path)) && private_file(path, 0).empty?
+          end
+          return false unless terminal.one? && Dir.children(lock).sort == %w[owner terminal]
+
+          retired = "#{lock}.released.#{SecureRandom.hex(16)}"
+          File.rename(lock, retired)
+          # The live lock is gone; never operate on that pathname again.
+          File.open("#{stage}/released", File::WRONLY | File::CREAT | File::EXCL, 0o600) {}
+          File.unlink("#{retired}/terminal", "#{retired}/owner")
+          Dir.rmdir(retired)
+          true
+        end
+      rescue SystemCallError, IOError, JSON::ParserError, KeyError, TypeError
+        false
+      end
+
+      puts(recover(ARGV.fetch(0), ARGV.fetch(1), ARGV[2]) ? "released" : "retained")
+    RUBY
+
+    def terminal_lock_reaper_command(stage = nil)
+      args = [LOCK, "/var/tmp/pub6-mirror.", stage].compact
+      "PATH=/usr/local/bin:/usr/bin:/bin ruby -e #{Shellwords.escape(TERMINAL_LOCK_REAPER)} #{Shellwords.join(args)}"
+    end
+
+    def recover_completed_mirror_lock
+      output = remote("doas -n /bin/sh -ec #{Shellwords.escape(terminal_lock_reaper_command)}").strip
+      return false unless output == "released"
+
+      log "lock0: recovered verified terminal mirror lease"
+      true
+    end
+
     def acquire_apply_lock!
       command = "doas -n /bin/sh -ec #{Shellwords.escape(apply_lock_claim_script)}"
       LOCK_ATTEMPTS.times do |attempt|
@@ -369,7 +443,10 @@ module Deploy
         return if output.empty?
 
         raise Failure, "unrecognized apply lock claim receipt" unless output == LOCK_BUSY
-        break if attempt == LOCK_ATTEMPTS - 1
+        if attempt == LOCK_ATTEMPTS - 1
+          return if recover_completed_mirror_lock && remote(command).strip.empty?
+          break
+        end
 
         log "lock0: busy; waiting #{LOCK_RETRY_GAP}s for current owner"
         @sleep.call(LOCK_RETRY_GAP)
@@ -3318,9 +3395,11 @@ module Deploy
           result=$?
           trap - 0 INT TERM
           #{mirror_worker_result_branch(stage, master_stop, rollback, app_restore, restore_services)}
-          if test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)} &&
-             rm -f #{LOCK}/owner && rmdir #{LOCK}; then
-            touch #{stage}/released
+          if test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}; then
+            # No mutation follows this receipt. A later invocation can finish
+            # release if this worker is interrupted before the atomic rename.
+            printf '%s\\n' #{stage} > #{LOCK}/terminal
+            #{terminal_lock_reaper_command(stage)}
           fi
           exit "$result"
         }
