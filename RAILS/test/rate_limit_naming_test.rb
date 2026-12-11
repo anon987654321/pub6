@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "minitest/autorun"
+require "yaml"
 require_relative "engine_roots"
 
 # Two rate limits on one controller are one rate limit unless they are named.
@@ -115,6 +116,12 @@ class RateLimitNamingTest < Minitest::Test
   # Located by walking the loaded gem paths rather than by booting Rails: every
   # file in this directory runs under bare `ruby` with no app bundle.
   def rate_limiting_source
+    revision = YAML.safe_load_file(File.join(RAILS_ROOT, "apps.yml")).fetch("rails_stack").fetch("rails_ref")
+    Gem.path.each do |root|
+      path = File.join(root, "bundler/gems/rails-#{revision[0, 12]}/actionpack/lib/action_controller/metal/rate_limiting.rb")
+      return File.read(path) if File.file?(path)
+    end
+
     candidates = Gem.path.flat_map do |root|
       Dir[File.join(root, "gems", "actionpack-*", "lib", "action_controller", "metal", "rate_limiting.rb")]
     end
