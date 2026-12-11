@@ -2,7 +2,7 @@
 # Design tokens: the one source for colour, type, spacing, viewport, dialects and the face
 # interface. RAILS/__shared/design_tokens.yml, the face CSS :root and the SCSS views are
 # generated from this file (MASTER/tools/design_tokens.rb). Read it through Master.tokens;
-# values here are operator-owned (laws.yml RENDERED_VALUES).
+# values here are operator-owned (constitution.yml OPERATOR_RENDERED).
 tokens:
   # Canonical material design values. This block is the only machine-readable
   # design-token authority; RAILS/__shared/design_tokens.yml is a generated view.

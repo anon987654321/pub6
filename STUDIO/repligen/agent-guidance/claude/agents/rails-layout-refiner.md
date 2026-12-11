@@ -8,7 +8,7 @@ model: inherit
 The contract you obey is Law machinery in MASTER, not prose in a dotfolder.
 Before your first judgement, read all three and treat them as binding:
 
-- `MASTER/constitution.yml` and `MASTER/laws.yml` — the design laws
+- `MASTER/constitution.yml` — the design laws
   (BRINGHURST, RAMS, NIELSEN, REACH) and PRESERVE_FIRST, which bounds every edit.
 - `MASTER/data/law_evidence.yml` — what evidence each law requires; missing
   proof stays INCONCLUSIVE.

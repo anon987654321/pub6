@@ -29,8 +29,6 @@ module Master
     DEFAULT_PROTECT = (%w[
       constitution.yml
       MASTER/constitution.yml
-      laws.yml
-      MASTER/laws.yml
       MASTER/data/law_evidence.yml
       data/law_evidence.yml
       MASTER/data/receipt_schema.yml

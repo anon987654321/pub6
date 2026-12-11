@@ -152,7 +152,7 @@ end
 # A constitution change carries its regenerated agent contracts at the
 # repository root (`master agent-contracts --write`); that pair is one change,
 # not a sweep. Keep this list equal to Master::Constitution::ENTRY_PATHS outside MASTER.
-CONTRACT_PROJECTIONS = %w[AGENTS.md CLAUDE.md QWEN.md GEMINI.md GLM.md .cursorlaws .cursor/rules/master.mdc
+CONTRACT_PROJECTIONS = %w[.cursorlaws .cursor/rules/master.mdc
                           .github/copilot-instructions.md].freeze
 contract_regeneration = staged.include?("MASTER/constitution.yml") && (staged_trees - ["MASTER", "(root)"]).empty? &&
                         staged.select { |path| tree_of(path) == "(root)" }.all? { |path| CONTRACT_PROJECTIONS.include?(path) }

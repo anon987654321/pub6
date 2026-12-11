@@ -13,7 +13,7 @@ class TestConstitution < Minitest::Test
 
   def test_digest_is_a_complete_index_not_a_second_constitution
     constitution = Master::Constitution.load
-    digest = constitution.agent_contract(Master::Constitution::DIGEST_PATH)
+    digest = constitution.digest_text
     assert_equal constitution.law_ids, digest.scan(/^- ([A-Z][A-Z0-9_]+): /).flatten
     assert_includes digest, "bounded view, not a system prompt"
     assert_includes digest, constitution.snapshot_digest
@@ -27,11 +27,19 @@ class TestConstitution < Minitest::Test
     assert_equal constitution.data.fetch("identity").fetch("golden_law"), constitution.data.fetch("absolute").keys.first
   end
 
+  def test_brevity_and_clarity_apply_to_every_medium
+    constitution = Master::Constitution.load
+    assert_includes constitution.data.fetch("method").fetch("MINIMUM_EXPRESSION"), "Brevity and clarity govern every artifact."
+    assert_includes Master::Fix::EXHAUSTIVE, "brevity and clarity"
+    assert_includes Master::Fix::COSMETIC, "brevity and clarity"
+    assert_includes constitution.data.fetch("principles").fetch("prose").keys, "STRUNK_WHITE"
+  end
+
   def test_structural_elegance_is_governing_and_propagated
     constitution = Master::Constitution.load
     assert_includes constitution.law_ids, "STRUCTURAL_ELEGANCE"
     assert_equal %w[mechanical semantic], constitution.evidence_guide.fetch("STRUCTURAL_ELEGANCE").fetch("types")
-    (Master::Constitution::ENTRY_PATHS - [Master::Constitution::DIGEST_PATH]).each do |path|
+    Master::Constitution::ENTRY_PATHS.each do |path|
       assert_includes constitution.agent_contract(path), "Every file, directory, namespace"
     end
   end
@@ -202,7 +210,7 @@ class TestConstitution < Minitest::Test
       File.file?(file) ? File.read(file, encoding: "UTF-8") : nil
     end)
     assert_empty errors
-    (Master::Constitution::ENTRY_PATHS - [Master::Constitution::DIGEST_PATH]).each do |path|
+    Master::Constitution::ENTRY_PATHS.each do |path|
       text = File.read(File.join(root, path))
       %w[RUBY_FIRST STRICT_SHELL STRUNK_WHITE MAIN_PUBLICATION_AUTHORITY TRANSITIVE_ADHERENCE].each do |law|
         assert_includes text, law, path
@@ -220,7 +228,7 @@ class TestConstitution < Minitest::Test
     assert_includes rule, "colon, one space"
     assert_includes rule, "Never pad labels or values into columns"
     assert_includes rule, "verbatim command output"
-    (Master::Constitution::ENTRY_PATHS - [Master::Constitution::DIGEST_PATH]).each do |path|
+    Master::Constitution::ENTRY_PATHS.each do |path|
       assert_includes constitution.agent_contract(path), rule
     end
   end
@@ -228,15 +236,15 @@ class TestConstitution < Minitest::Test
   def test_contract_drift_is_detected
     constitution = Master::Constitution.load
     errors = constitution.contract_errors(read: ->(path) { constitution.agent_contract(path) + "drift" })
-    assert_includes errors, "QWEN.md"
-    assert_includes errors, "CLAUDE.md"
+    assert_includes errors, "MASTER/QWEN.md"
+    assert_includes errors, "MASTER/CLAUDE.md"
   end
 
   def test_non_excerpt_source_changes_invalidate_projections
     current = Master::Constitution.load
     newer = Master::Constitution.new(current.text + "\n# source revision changed\n")
     errors = newer.contract_errors(read: ->(path) { current.agent_contract(path) })
-    assert_equal Master::Constitution::ENTRY_PATHS + [Master::Constitution::LAW_PROJECTION], errors
+    assert_equal Master::Constitution::ENTRY_PATHS, errors
   end
 
   def test_photographic_and_motion_lineages_are_active
@@ -350,7 +358,7 @@ class TestConstitution < Minitest::Test
     newer = Master::Constitution.new(current.text + "\n# elaboration revision changed\n")
     refute_equal current.source_blob, newer.source_blob
     errors = newer.contract_errors(read: ->(path) { current.agent_contract(path) })
-    assert_equal Master::Constitution::ENTRY_PATHS + [Master::Constitution::LAW_PROJECTION], errors
+    assert_equal Master::Constitution::ENTRY_PATHS, errors
   end
 
   def test_law_ids_are_upper_snake

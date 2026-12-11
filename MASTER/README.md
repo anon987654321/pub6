@@ -10,6 +10,18 @@ repair requires an admitted free gateway, an authorized host relay or an
 explicit legacy local model. After verified
 convergence, pub6 repair finishes with a scoped cosmetic review.
 
+## Repository
+
+[RAILS](../RAILS/README.md) owns web apps; [OPENBSD](../OPENBSD/README.md)
+owns infrastructure; [STUDIO](../STUDIO/README.md) owns creative work;
+[BIZ](../BIZ/) owns plans. MASTER's bin, lib and test own execution and proof;
+contracts owns shared interfaces. Data owns design tokens and evidence
+guidance. Run design-token and CSS tools off-host. VERSION records the
+release; root dot directories serve native integrations.
+
+One constitution governs. Read its compact index with
+`ruby MASTER/bin/master law --digest`.
+
 ## Start
 
 On a development machine with Ruby installed, never on vm23 for repair:
@@ -42,4 +54,4 @@ On Android, `bin/master mobile` inspects the local capabilities. With [Termux:Wi
 See the [operator guide](OPERATOR.md) for setup, models, recovery, council,
 visual review and web deployment.
 
-[Constitution](constitution.yml) · [Core map](CORE.md) · [Backlog](TODO.md)
+[Constitution](constitution.yml) · [Backlog](TODO.md)

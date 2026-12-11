@@ -41,7 +41,7 @@ module Master
         deploy master --verify-stage DIRECTORY SHA verify staged bytes against an exact Git commit
         lint scan explicitly named files, including external build outputs
         prompt print constitution (--full includes law corpus; --spoken [SECTION] for reading)
-        law list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --sources, --evidence [ID ...], --diff REF
+        law list IDs; law ID ... prints full entries; --search TERM, --related ID, --audit, --digest, --sources, --evidence [ID ...], --diff REF
         status show constitution, model, voice and detector state
         voice render PATH [cli|web] render the original Lysbue WAV off-host
         voice speech PATH [en|nb] render spoken stdin through the historical house DSP

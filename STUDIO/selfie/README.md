@@ -63,7 +63,7 @@ and developed images; inspect finalists at full size. See
 > the house grade default lives in `../postpro/postpro.rb` and
 > `../postpro/lib/presets.rb`, and §4's uncanny metrics are measured by
 > `../postpro/uncanny.rb` with its ratchet. MASTER's rules in this
-> repository are `MASTER/constitution.yml` and `MASTER/laws.yml`; the refit
+> repository now live in `MASTER/constitution.yml`; the refit
 > section below keeps pub5's wording. The repligen chain engine did not migrate; the
 > generation lane is `./` with `../repligen/client.rb`.
 

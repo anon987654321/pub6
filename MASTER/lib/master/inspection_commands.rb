@@ -255,6 +255,8 @@ module Master
         @io.puts constitution.law_ids
       elsif args.first == "--evidence"
         law_evidence(constitution, args.drop(1))
+      elsif args == ["--digest"]
+        @io.puts constitution.digest_text
       elsif args == ["--audit"]
         law_audit(constitution)
       elsif args == ["--sources"]

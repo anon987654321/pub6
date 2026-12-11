@@ -8,8 +8,8 @@ class TestLawLookup < Minitest::Test
   end
 
   def test_complete_reference_index_preserves_all_entries
-    source = File.read(@constitution.laws_path, encoding: "UTF-8")
-    expected = YAML.safe_load(source, permitted_classes: [Date]).fetch("statements")
+    source = @constitution.laws_text
+    expected = @constitution.data.fetch("elaborations")
     entries = @constitution.reference_entries
     assert_equal expected.keys.sort, entries.keys.sort
     entries.each do |id, block|
@@ -21,7 +21,7 @@ class TestLawLookup < Minitest::Test
 
   def test_projection_drift_cannot_change_governing_laws
     read = File.method(:read)
-    File.stub(:read, ->(path, **options) { path == Master::Constitution::LAWS_PATH ? flunk("projection used as law") : read.call(path, **options) }) do
+    File.stub(:read, ->(path, **options) { File.basename(path) == "laws.yml" ? flunk("projection used as law") : read.call(path, **options) }) do
       assert_equal @constitution.snapshot_digest, Master::Constitution.load.snapshot_digest
     end
   end

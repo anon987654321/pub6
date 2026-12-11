@@ -9,8 +9,6 @@ module Master
   # One governing source, with derived compact and full reading views.
   class Constitution
     PATH = File.join(ROOT, "constitution.yml")
-    LAW_PROJECTION = "MASTER/laws.yml"
-    LAWS_PATH = File.join(ROOT, "laws.yml")
     LAW_ID = /\A[A-Z][A-Z0-9_]*\z/
     SPOKEN_NAMES = {
       "KISS" => "Keep it simple",
@@ -25,11 +23,10 @@ module Master
       "CSS" => "C S S"
     }.freeze
 
-    DIGEST_PATH = "MASTER/DIGEST.md"
     FOREIGN_ID_NAMESPACES = %w[UPPER_SNAKE OPENSSL_LIBRARY_VERSION].freeze
 
     ENTRY_PATHS = %w[
-      AGENTS.md MASTER/AGENTS.md MASTER/DIGEST.md CLAUDE.md QWEN.md GEMINI.md GLM.md
+      MASTER/AGENTS.md MASTER/CLAUDE.md MASTER/QWEN.md MASTER/GLM.md
       .cursorlaws .cursor/rules/master.mdc .github/copilot-instructions.md
     ].freeze
     ENTRY_LAWS = %w[
@@ -219,8 +216,6 @@ module Master
       end
     end
 
-    def laws_path = LAWS_PATH
-
     def laws_text = reference_source
 
     def spine_text
@@ -363,26 +358,24 @@ module Master
     end
 
     def agent_contract(path, existing: "")
-      return reference_source if path == LAW_PROJECTION
-      return digest_contract if path == DIGEST_PATH
-
       header = path == ".cursor/rules/master.mdc" ? CURSOR_HEADER : ""
-      # Only the root card carries repository-specific recovery notes.
-      suffix = if path == "AGENTS.md"
+      # Preserve repository-specific recovery notes in the MASTER card.
+      suffix = if path == "MASTER/AGENTS.md"
                  existing.include?(ENTRY_END) ? existing.split(ENTRY_END, 2).last.delete_prefix("\n") : "\n#{existing}"
                else
                  ""
                end
       ids = path == "MASTER/AGENTS.md" ? ENTRY_LAWS : ENTRY_CRITICAL
+      guidance = path == "MASTER/GLM.md" ? "Use yourself as primary LLM for /fix runs within your sandbox.\n" : ""
       excerpts = ids.map { |id| law_excerpt(id) }.join("\n\n")
-      index = "Read MASTER/CORE.md from the repository root. Entry laws: #{ENTRY_LAWS.join(', ')}."
-      "#{header}#{ENTRY_BEGIN}\n#{ENTRY_HEADER}\nSource: constitution v#{version}; Git blob #{source_blob}; governing SHA-256 #{snapshot_digest}.\n\n#{index}\n\n```yaml\n#{excerpts}\n```\n\n" \
+      index = "Entry laws: #{ENTRY_LAWS.join(', ')}."
+      "#{header}#{ENTRY_BEGIN}\n#{ENTRY_HEADER}#{guidance}\nSource: constitution v#{version}; Git blob #{source_blob}; governing SHA-256 #{snapshot_digest}.\n\n#{index}\n\n```yaml\n#{excerpts}\n```\n\n" \
         "Regenerate: `ruby MASTER/bin/master agent-contracts --write`.\n" \
         "Verify: `ruby MASTER/bin/master agent-contracts --check`.\n#{ENTRY_END}\n#{suffix}"
     end
 
     # Bounded index; the full source remains authoritative.
-    def digest_contract
+    def digest_text
       lines = law_locations.map do |location, statement|
         id = location.split(".").last
         prose = statement.is_a?(Hash) ? statement["statement"].to_s : statement.to_s
@@ -390,7 +383,6 @@ module Master
         "- #{id}: #{first}"
       end
       <<~MARKDOWN
-        #{ENTRY_BEGIN}
         # MASTER constitutional digest
 
         One line per current law, generated from the constitution; the complete
@@ -402,21 +394,18 @@ module Master
 
         #{lines.join("\n")}
 
-        Regenerate: `ruby MASTER/bin/master agent-contracts --write`.
-        Verify: `ruby MASTER/bin/master agent-contracts --check`.
-        #{ENTRY_END}
       MARKDOWN
     end
 
     def contract_errors(read:)
-      (ENTRY_PATHS + [LAW_PROJECTION]).reject do |path|
+      ENTRY_PATHS.reject do |path|
         content = read.call(path)
         content && content == agent_contract(path, existing: content)
       end
     end
 
     def write_contracts(root)
-      (ENTRY_PATHS + [LAW_PROJECTION]).each do |path|
+      ENTRY_PATHS.each do |path|
         file = File.join(root, path)
         existing = File.file?(file) ? File.read(file, encoding: "UTF-8") : ""
         expected = agent_contract(path, existing: existing)

@@ -18,8 +18,8 @@ module Master
     MAX_SCOPE_FILES = 8
     CORE_PATHS = %w[
       MASTER
-      constitution.yml laws.yml
-      AGENTS.md CORE.md README.md Rakefile
+      constitution.yml
+      AGENTS.md README.md Rakefile
       lib bin test
     ].freeze
     EXHAUSTIVE = <<~TEXT.freeze
@@ -39,10 +39,14 @@ module Master
       - Apply every applicable law. Use craft_sources and the evidence guide. Judge applicability
         by artifact and affected behavior, not detectors; distinguish defects from a stylistic preference.
         Explain material exclusions.
-      - Review editorial hierarchy, DRY and KISS even without detector findings.
+      - Apply brevity and clarity (MINIMUM_EXPRESSION), DRY and KISS to every file, even without detector findings.
         Follow STRUCTURAL_ELEGANCE: recompose sections, never sort lines blindly. Preserve
         evaluation, dispatch, precedence, cascade, migration and data order.
-      - Apply STRUNK_WHITE to prose, comments and explanatory text for natural speech.
+      - Rewrite prose, comments, help and spoken output under STRUNK_WHITE.
+        Remove restatements and filler; retain every distinct fact, qualification and rationale.
+        Use the same brevity and clarity test for native code, configuration and design.
+        Name redundant files, trace their consumers, transfer unique content and remove the copies.
+        Distinguish improved, unchanged and unreviewed files; no claim of coverage without receipts.
         Retain meaning and evidence. Use the native medium for non-text artifacts, never rewrite
         binary bytes as prose. Consequential changes require semantic proof; sound claims need listening.
       - Select from principles.transformations. Follow SEAMLESS_INTEGRATION at the natural owner:
@@ -52,7 +56,7 @@ module Master
         Preserve behavior and record skipped checks. Treat requests for
         polish, parity or flexibility as review hypotheses, not automatic violations.
         Justify growth; never optimize counts at the expense of clarity.
-      - PRESERVE_FIRST. Change neither governing file without explicit authority.
+      - PRESERVE_FIRST. Change the constitution only with explicit authority; respect protected evidence.
         Verify after the last change. No PASS without receipts.
       - For OPENBSD/mirror, edit native configuration and zone records directly, without generators.
         Consult the manual tool for the config and daemon or utility, pinned to the target release;
@@ -94,9 +98,9 @@ module Master
     COSMETIC = <<~TEXT.freeze
       Final cosmetic review, after the normal repair has converged and its checks passed.
       Keep the verified behavior, data, contracts, accessibility and product identity.
-      Inspect the whole admitted artifact; do not invent defects or change files for activity.
+      Inspect the whole admitted artifact for brevity and clarity; do not invent defects or change files for activity.
       - Tree: identify redundant copies, stale names, orphaned assets, misplaced evidence,
-        needless directories and modes. Preserve native discovery, generated projections,
+        needless directories and modes. Preserve required native discovery and
         historical evidence and callers. Do not delete or rename in this finishing pass;
         record a concrete evidence-gap: STRUCTURAL_ELEGANCE lead for ordinary repair.
       - Source: remove insignificant whitespace, ornamental banners and manual alignment;

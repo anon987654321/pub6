@@ -849,11 +849,11 @@ ruby MASTER/bin/master law BRINGHURST PRESERVE_FIRST
 ruby MASTER/bin/master law --related BRINGHURST
 ruby MASTER/bin/master law --audit
 ruby MASTER/bin/master law --sources
+ruby MASTER/bin/master law --digest
 ruby MASTER/bin/master law --evidence PRESERVE_FIRST REACH
 ```
 
-Lookup prints the constitution statement and, where `laws.yml` has one, the
-full statement. Search lists every match; it is navigation, not an
+Lookup prints the constitution statement and its additional requirements. The digest is a compact reading view of the same source. Search lists every match; it is navigation, not an
 applicability verdict. Audit lists, per law, its registered narrow detectors
 or `judgment`, and the evidence classes a reviewer must supply; a detector is
 not proof of full-law enforcement. Related laws follow explicit parent links.
