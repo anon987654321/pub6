@@ -1228,6 +1228,41 @@ class TestRailsRelease < Minitest::Test
     assert_equal [:lock, :revision, :topology, :primary, "nsd-control stats_noreset", "nsd-control notify late.no", "nsd-control zonestatus late.no", :unlock, [["late.no"], false]], calls
   end
 
+  def test_uncertain_secondary_notification_stops_the_batch
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    calls = []
+    subject.define_singleton_method(:admitted_dns_paths) { %w[/var/nsd/zones/master/first.no.zone /var/nsd/zones/master/second.no.zone] }
+    subject.define_singleton_method(:locked) { |&block| block.call }
+    %i[assert_revision! verify_dns_topology! verify_primary_topology!].each do |method|
+      subject.define_singleton_method(method) {}
+    end
+    subject.define_singleton_method(:root_script) do |script|
+      calls << script
+      raise Deploy::RailsRelease::TransportUnconfirmed, "lost transport" if script.start_with?("nsd-control notify")
+      ""
+    end
+    probe = ->(**) { raise IOError, "secondary SERVFAIL" }
+    StaticDns.stub(:ds_records, probe) do
+      assert_raises(Deploy::RailsRelease::TransportUnconfirmed) { subject.send(:retry_secondary_transfers!) }
+    end
+    assert_equal ["nsd-control stats_noreset", "nsd-control notify first.no"], calls
+  end
+
+  def test_secondary_observation_preserves_the_lock_context_on_failure
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    subject.instance_variable_set(:@host_lock_active, true)
+    observed = []
+    subject.define_singleton_method(:root_script) do |script|
+      observed << [script, @host_lock_active]
+      raise Deploy::RailsRelease::Failure, "lost read-only probe"
+    end
+    assert_equal({}, subject.send(:secondary_transfer_counters))
+    subject.send(:report_secondary_status!, "first.no")
+    assert_equal [["nsd-control stats_noreset", false], ["nsd-control zonestatus first.no", false]], observed
+    assert subject.instance_variable_get(:@host_lock_active)
+    refute subject.instance_variable_get(:@lock_handed_off)
+  end
+
   def test_transfer_counters_are_read_only_and_do_not_infer_provider_identity
     out = StringIO.new
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: out)
