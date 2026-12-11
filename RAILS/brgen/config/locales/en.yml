@@ -943,7 +943,7 @@ en:
     share_post: Share post
     view_community: View community
     about: About
-    community_platform: %{city} — your local network
+    community_platform: "%{city} — your local network"
     community_optional: Community (optional)
     no_community: "— no community —"
     body_optional: Body (optional)

@@ -950,7 +950,7 @@ nb:
     share_post: Del innlegg
     view_community: Se fellesskap
     about: Om
-    community_platform: %{city} – ditt lokale nettverk
+    community_platform: "%{city} – ditt lokale nettverk"
     community_optional: Fellesskap (valgfritt)
     no_community: "– uten fellesskap –"
     body_optional: Brødtekst (valgfritt)
