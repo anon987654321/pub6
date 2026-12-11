@@ -53,6 +53,7 @@ LOAD_CRIT=5.0
 # They never relax load, memory or CPU-pressure protection.
 EMERGENCY=/usr/local/bin/emergency_cpu.sh
 DEPLOY_FLAGS="/home/dev/pub5/.deploying*"
+APPLY_LOCK=/var/run/pub6-apply.lock
 # Recalibrated 2026-07-29 from the 916 ticks the history log had accumulated
 # (2026-07-25..29), which is the dataset the note further down asked for.
 # Observed: load p50=1.01 p75=1.69 p90=2.57; mem_avail p50=13 p75=24 p90=28.
@@ -323,6 +324,8 @@ if [[ $mem_avail_pct -lt $MEM_WARN ]]; then shed=1; fi
 # interrupted restart would disable shedding for good.
 DEPLOY_FLAG_MAX_AGE=${GUARD_DEPLOY_FLAG_MAX_AGE:-1800}
 deploying=0
+# The root-owned apply lease also covers admission and detached transactions.
+[[ -e "$APPLY_LOCK" || -L "$APPLY_LOCK" ]] && deploying=1
 _now=$(date +%s)
 for _flag in $DEPLOY_FLAGS; do
   [ -e "$_flag" ] || continue
@@ -344,7 +347,15 @@ if [[ $helper_loaded -eq 1 ]]; then
     at_least "$load" "4.0" \
       && logger -t resource-guard "stale-ci cleanup skipped: deploy in progress (load=$load)"
   else
-    stale_ci_cleanup "$load" "$mem_avail_pct"
+    (
+      # Do not race a release that begins after the earlier observation.
+      mkdir -m 700 "$APPLY_LOCK" 2>/dev/null || exit 0
+      trap 'rmdir "$APPLY_LOCK"' EXIT
+      trap 'exit 129' HUP
+      trap 'exit 130' INT
+      trap 'exit 143' TERM
+      stale_ci_cleanup "$load" "$mem_avail_pct"
+    )
   fi
 fi
 
@@ -483,32 +494,40 @@ log_tick
 # (e.g. decommissioned services) stay down.
 if [[ $shed -eq 0 && -s $SHED_STATE && $mem_avail_pct -ge $MEM_RESTORE ]]; then
   if ! at_least "$load" "$LOAD_RESTORE"; then
-    restored=""
-    for svc in $(cat "$SHED_STATE"); do
-      if ! rcctl get "$svc" status >/dev/null 2>&1; then
-        # No longer enabled — drop from state without starting it.
-        restored=$svc
+    (
+      # Recovery may cold-boot an app; never compete with an admitted release.
+      mkdir -m 700 "$APPLY_LOCK" 2>/dev/null || exit 0
+      trap 'rmdir "$APPLY_LOCK"' EXIT
+      trap 'exit 129' HUP
+      trap 'exit 130' INT
+      trap 'exit 143' TERM
+      restored=""
+      for svc in $(cat "$SHED_STATE"); do
+        if ! rcctl get "$svc" status >/dev/null 2>&1; then
+          # No longer enabled — drop from state without starting it.
+          restored=$svc
+          break
+        fi
+        if rcctl check "$svc" 2>/dev/null | grep -q '(ok)'; then
+          restored=$svc
+          break
+        fi
+        logger -t resource-guard "restore $svc (load=$load mem_avail=${mem_avail_pct}%)"
+        if rcctl start "$svc" 2>/dev/null; then
+          restored=$svc
+        else
+          # Keep the shed ledger entry: the next guard tick must retry rather than
+          # forget a service whose start command failed.
+          logger -t resource-guard "restore $svc failed; retaining shed state for retry"
+          break
+        fi
         break
+      done
+      if [[ -n $restored ]]; then
+        grep -vx "$restored" "$SHED_STATE" > "${SHED_STATE}.tmp" 2>/dev/null || true
+        mv "${SHED_STATE}.tmp" "$SHED_STATE"
       fi
-      if rcctl check "$svc" 2>/dev/null | grep -q '(ok)'; then
-        restored=$svc
-        break
-      fi
-      logger -t resource-guard "restore $svc (load=$load mem_avail=${mem_avail_pct}%)"
-      if rcctl start "$svc" 2>/dev/null; then
-        restored=$svc
-      else
-        # Keep the shed ledger entry: the next guard tick must retry rather than
-        # forget a service whose start command failed.
-        logger -t resource-guard "restore $svc failed; retaining shed state for retry"
-        break
-      fi
-      break
-    done
-    if [[ -n $restored ]]; then
-      grep -vx "$restored" "$SHED_STATE" > "${SHED_STATE}.tmp" 2>/dev/null || true
-      mv "${SHED_STATE}.tmp" "$SHED_STATE"
-    fi
+    )
   fi
 fi
 

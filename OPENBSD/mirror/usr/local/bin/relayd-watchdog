@@ -112,4 +112,21 @@ def main
   end
 end
 
-main if $PROGRAM_NAME == __FILE__
+# An app cutover intentionally changes backend health. Do not restart relayd
+# behind the transaction's back, including during its confirmation period.
+def with_apply_lock
+  path = "/var/run/pub6-apply.lock"
+  begin
+    Dir.mkdir(path, 0o700)
+  rescue Errno::EEXIST
+    return
+  end
+
+  begin
+    yield
+  ensure
+    Dir.rmdir(path)
+  end
+end
+
+with_apply_lock { main } if $PROGRAM_NAME == __FILE__

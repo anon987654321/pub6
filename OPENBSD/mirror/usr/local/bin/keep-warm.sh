@@ -35,6 +35,16 @@ esac
 # own failure.
 { date +%s > /var/db/keep_warm_seen; } 2>/dev/null || true
 
+# Serialize with deploy, DNS signing and certificate renewal.
+APPLY_LOCK=/var/run/pub6-apply.lock
+if ! mkdir -m 700 "$APPLY_LOCK" 2>/dev/null; then
+  exit 0
+fi
+trap 'rmdir "$APPLY_LOCK"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 # Loopback and a Host header rather than the public name: this is about keeping
 # the Ruby process resident, and going out through relayd and back would measure
 # the network as well as pay for TLS on a box that has no spare core.

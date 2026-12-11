@@ -163,6 +163,16 @@ if (( $(micro "$load") > $(micro "$LOAD_MAX") )); then
   exit 0
 fi
 
+# Serialize with deploy, DNS signing and certificate renewal.
+APPLY_LOCK=/var/run/pub6-apply.lock
+if ! mkdir -m 700 "$APPLY_LOCK" 2>/dev/null; then
+  exit 0
+fi
+trap 'rmdir "$APPLY_LOCK"' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 swap_before=$(swap_used)
 rcctl restart "$APP" >/dev/null 2>&1 || {
   echo "$(date '+%Y-%m-%dT%H:%M:%S') FAILED to restart $APP at ${rss_mb}M"
