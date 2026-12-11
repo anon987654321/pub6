@@ -563,7 +563,12 @@ module Deploy
     # stopped. Retain the apply lease on ambiguous completion, not a PID guess.
     def capture_transport(argv, env:, chdir:)
       out, status = Master::ProcessRunner.capture([env, *argv], cwd: chdir || @root, timeout: HOST_COMMAND_TIMEOUT)
-      @lock_handed_off = true if @host_lock_active && (status == 124 || status >= 128)
+      if @host_lock_active && (status == 124 || status >= 128)
+        @lock_handed_off = true
+        # A boolean failure invites callers to compensate immediately.
+        # Unknown remote state instead stops all subsequent mutations.
+        raise Failure, "#{argv.first} completion uncertain (exit #{status}); apply lock retained"
+      end
       [out, status.zero?]
     rescue Interrupt, SystemCallError
       @lock_handed_off = true if @host_lock_active

@@ -561,7 +561,8 @@ class TestRailsRelease < Minitest::Test
     subject.define_singleton_method(:remote) { |script| calls << script; "" }
     Master::ProcessRunner.stub(:capture, ["connection lost", 255]) do
       subject.send(:locked) do
-        assert_equal ["connection lost", false], subject.send(:capture, "ssh", "fixture")
+        error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:capture, "ssh", "fixture") }
+        assert_includes error.message, "completion uncertain"
       end
     end
     refute calls.any? { |script| script.include?("rmdir") }
