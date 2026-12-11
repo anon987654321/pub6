@@ -114,7 +114,7 @@
   "description": <%= raw description.to_json %>,
   "theme_color": "#ffffff",
   "background_color": "#ffffff",
-  "lang": <%= raw (Current.locale.presence || I18n.locale).to_s.to_json %>,
+  "lang": <%= raw I18n.locale.to_s.to_json %>,
   "shortcuts": <%= raw shortcuts.to_json %>,
   "categories": ["social", "news", "lifestyle"],
   "share_target": {
