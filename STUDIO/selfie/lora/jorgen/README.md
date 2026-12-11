@@ -1,6 +1,6 @@
 # jorgen
 
-Status: **BLOCKED**.
+Status: **BLOCKED**. A likeness begins with consent.
 
 This directory has no approved source photographs, `consent.yml`, captioned
 dataset, evaluation set, or pinned LoRA version. Do not render, train or upload

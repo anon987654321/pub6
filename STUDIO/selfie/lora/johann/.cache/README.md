@@ -1,3 +1,3 @@
 # Cache
 
-Private preparation and zip artefacts for johann. Not committed.
+Private preparation and ZIP files for johann. Keep them local.

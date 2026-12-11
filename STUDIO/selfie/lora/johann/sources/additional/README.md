@@ -1,6 +1,6 @@
 # Additional sources
 
-Newer private source photographs for johann. Keep this directory 0700 and every
+Newer reference photographs for johann stay private. Keep this directory 0700 and every
 file 0600. The reference path reads the first four images here, then the first
 four archive images in `../`.
 ## Reference fallback order

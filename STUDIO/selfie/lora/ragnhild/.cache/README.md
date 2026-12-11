@@ -1,3 +1,3 @@
 # Cache
 
-Private preparation and zip artefacts for ragnhild. Not committed.
+Private preparation and ZIP files for ragnhild. Keep them local.
