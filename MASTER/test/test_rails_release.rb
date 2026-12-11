@@ -1405,6 +1405,28 @@ class TestRailsRelease < Minitest::Test
     ENV["MASTER_DEPLOY_SCHEDULED"] = previous
   end
 
+  def test_manual_preparation_refuses_unresolved_lock_before_dns_or_startup
+    subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
+    state = "occupied"
+    calls = []
+    subject.define_singleton_method(:root_script) { |_| state }
+    subject.define_singleton_method(:report_apply_lock) { calls << :diagnostics }
+    subject.define_singleton_method(:recover_completed_mirror_lock) { calls << :recover; false }
+    subject.define_singleton_method(:prepare_fleet_domains!) { calls << :dns }
+    subject.define_singleton_method(:review_startup_changes!) { calls << :startup }
+    error = assert_raises(Deploy::RailsRelease::Failure) { subject.send(:manual_fleet_preparation!) }
+    assert_includes error.message, "before preparation"
+    assert_equal [:diagnostics], calls
+    calls.clear
+    state = "terminal"
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:manual_fleet_preparation!) }
+    assert_equal [:recover, :diagnostics], calls
+    calls.clear
+    state = "absent"
+    subject.send(:manual_fleet_preparation!)
+    assert_equal [:dns, :startup], calls
+  end
+
   def test_fleet_refuses_production_before_inventory
     fake = host
     old = ENV["MASTER_PRODUCTION"]

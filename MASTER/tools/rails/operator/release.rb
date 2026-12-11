@@ -987,9 +987,32 @@ module Deploy
       raise Failure, "cutover requires a manual invocation" if @name == "cutover" && ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
     end
 
+    # Refuse an unresolved lease before DNS work or application staging.
+    # A recognized mirror terminal pointer may use its existing verifier.
+    # Actual mutations still acquire the shared lease independently.
+    def preflight_apply_lock!
+      state = root_script(<<~SH).strip
+        path=#{LOCK}
+        if [ ! -e "$path" ] && [ ! -L "$path" ]; then
+          echo absent
+        elif [ -d "$path" ] && [ ! -L "$path" ] &&
+             [ -f "$path/terminal" ] && [ ! -L "$path/terminal" ]; then
+          echo terminal
+        else
+          echo occupied
+        fi
+      SH
+      return if state == "absent"
+      return if state == "terminal" && recover_completed_mirror_lock
+
+      report_apply_lock
+      raise Failure, "apply lock unresolved before preparation; no deployment attempted"
+    end
+
     def manual_fleet_preparation!
       return unless manual_fleet?
 
+      preflight_apply_lock!
       prepare_fleet_domains!
       review_startup_changes!
     end
