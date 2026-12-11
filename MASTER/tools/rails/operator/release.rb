@@ -467,6 +467,23 @@ module Deploy
         stat -f 'uid=%u mode=%Lp modified=%m' "$path"
         if [ -f "$path/owner" ] && [ ! -L "$path/owner" ]; then
           echo 'owner record present'
+          if [ "$(stat -f %u "$path/owner")" = 0 ] &&
+             [ "$(stat -f %Lp "$path/owner")" = 600 ] &&
+             [ "$(stat -f %l "$path/owner")" = 1 ] &&
+             [ "$(stat -f %z "$path/owner")" -le 256 ]; then
+            read -r kind scope revision nonce < "$path/owner" || true
+            case "$kind:$scope:$revision" in
+              release:*:*) printf 'owner: %.32s %.32s %.40s\\n' "$kind" "$scope" "$revision" ;;
+              *) echo 'owner: non-release lease' ;;
+            esac
+            if [ -f "$path/terminal" ] && [ ! -L "$path/terminal" ]; then
+              echo 'terminal pointer present; recovery did not establish completion'
+            else
+              echo 'terminal pointer absent; completion unproved'
+            fi
+          else
+            echo 'owner record metadata unsafe'
+          fi
         else
           echo 'owner record absent or unsafe'
         fi
