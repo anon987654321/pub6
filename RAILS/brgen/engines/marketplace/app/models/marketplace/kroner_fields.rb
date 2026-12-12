@@ -13,10 +13,11 @@ module Marketplace
 
     # The øre for a typed amount, nil when blank, :invalid when unreadable.
     def self.parse(text)
-      cleaned = text.to_s.gsub(/[[:space:]]|kr|nok/i, "")
+      cleaned = text.to_s.gsub(/[[:space:]]/, "")
       return nil if cleaned.empty?
 
-      match = AMOUNT.match(cleaned) or return :invalid
+      amount = cleaned.sub(/\A(?:kr|nok)|(?:kr|nok)\z/i, "")
+      match = AMOUNT.match(amount) or return :invalid
       (match[1].to_i * 100) + match[2].to_s.ljust(2, "0").to_i
     end
 
