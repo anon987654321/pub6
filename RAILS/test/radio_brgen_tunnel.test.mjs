@@ -245,6 +245,7 @@ test("SoundCloud widget acknowledges playback and cannot revive a stopped sessio
   assert.equal(engine.isPlaying, true)
   assert.match(trackDisplay.textContent, /Test recording/)
   assert.equal(engine.getAudioData().average, 0)
+  assert.equal(engine.getAudioData().externalPlaying, true)
   engine.nextTrack()
   assert.equal(skips, 1)
   const stale = handlers.get("PLAY")
@@ -252,6 +253,26 @@ test("SoundCloud widget acknowledges playback and cannot revive a stopped sessio
   stale()
   assert.equal(engine.isPlaying, false)
   assert.equal(pauses, 1)
+  assert.notEqual(engine.getAudioData().externalPlaying, true)
+  assert.match(trackDisplay.textContent, /Stopped/)
   assert.equal(iframe.parentElement.hidden, true)
   assert.equal(clock.pending.size, 0)
+})
+
+test("confirmed external playback keeps the tunnel awake without fabricated measurements", async () => {
+  const modes = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_modes.js"), "utf8")
+  const visual = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_visual.js"), "utf8")
+  const source = modes.replace(/^export /gm, "") + "\n" + visual.replace(/^import .*$/gm, "").replace(/^export /gm, "")
+  let now = 0
+  const Visual = new Function("window", "performance", source + "\nreturn VisualEngine")(
+    { innerWidth: 1000, innerHeight: 600, matchMedia: () => ({ matches: false }) }, { now: () => now })
+  const canvas = { style: {}, getContext: kind => kind === "2d" ? { fillRect() {} } : null,
+    getBoundingClientRect: () => ({ width: 1000, height: 600 }) }
+  const engine = new Visual(canvas)
+  now = 31000
+  engine.update({ average: 0, externalPlaying: true })
+  assert.equal(engine.postureName, "awake")
+  now = 62001
+  engine.update({ average: 0 })
+  assert.equal(engine.postureName, "dormant")
 })
