@@ -65,13 +65,15 @@
     <p class="radio_start_hint"><%= t("playlist.tap_to_start") %></p>
   </div>
 
-  <div class="radio_youtube_container" aria-hidden="true">
+  <div class="radio_youtube_container" hidden>
     <iframe
       data-radio-tunnel-target="youtubePlayer"
-      width="1"
-      height="1"
+      width="320"
+      height="240"
       frameborder="0"
-      allow="autoplay; encrypted-media"
+      allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+      referrerpolicy="strict-origin-when-cross-origin"
+      allowfullscreen
       title="<%= t("playlist.youtube_player_aria") %>"
     ></iframe>
   </div>
