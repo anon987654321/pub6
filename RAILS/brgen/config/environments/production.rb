@@ -11,7 +11,7 @@ Rails.application.configure do
                             secret_key_base: true,
                             vapid_note: "AN106: VAPID keys in /etc/master.env when enabling push")
 
-  config.logger = Logger.new($stdout)
+  # Keep the shared tagged logger; a plain Logger loses Rails request tags.
   # :warn, not the :info default. rc.d captures stdout into syslog, which fans
   # it into BOTH /var/log/messages and /var/log/daemon, so every request line is
   # written twice. At :info that is each request, each fragment-cache read and
