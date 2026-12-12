@@ -29,6 +29,7 @@ export class RadioBrgen {
       tracks: this.tracks
     })
     this.visualEngine = new VisualEngine(this.canvas)
+    this.canvas = this.visualEngine.canvas
 
     if (options.heading && options.headingText) {
       options.heading.textContent = options.headingText
