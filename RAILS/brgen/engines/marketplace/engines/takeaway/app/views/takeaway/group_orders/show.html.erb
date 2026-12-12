@@ -32,7 +32,7 @@
   <%= form_with url: group_order_path(@order.group_token), method: :patch do |f| %>
     <div class="field">
       <%= f.label :menu_item_id, t("takeaway.group_add_line") %>
-      <%= f.select :menu_item_id, @menu_items.map { |item| [ "#{item.name} — #{Shared::MoneyDisplay.format(item.price_cents)}", item.id ] } %>
+      <%= f.select :menu_item_id, @menu_items.map { |item| [ "#{item.display_name} — #{item.price_display}", item.id ] } %>
     </div>
     <div class="field">
       <%= f.label :quantity, t("takeaway.group_quantity") %>
