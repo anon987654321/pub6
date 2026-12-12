@@ -11,8 +11,9 @@ module PlaylistHelper
     catalog = radio_tunnel_queue
     return catalog if lead_artist.blank?
 
+    local = catalog.select { |t| t[:src] && t[:artist] == lead_artist }
     lead = Brgen::RadioBergenManifest.youtube_tracks.select { |t| t[:artist] == lead_artist }
-    (lead + catalog).uniq { |t| t[:id] || t[:src] }.first(64)
+    (local + lead + catalog).uniq { |t| t[:id] || t[:src] }.first(64)
   end
 
   def radio_tunnel_queue
