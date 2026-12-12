@@ -187,6 +187,10 @@ export class RadioBrgen {
     // a dead animation.
     const loop = () => {
       if (this._destroyed) return
+      if (this.suspendAnimation || document.hidden) {
+        this._raf = requestAnimationFrame(loop)
+        return
+      }
       try {
         const audioData = this.audioEngine.getAudioData()
         this.visualEngine.update(audioData)
