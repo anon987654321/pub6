@@ -204,36 +204,44 @@ module StaticDns
 
   def public_errors(root: ROOT, query: method(:query_public), domains: zone_declarations(root: root).map(&:first), unsigned: [])
     domains.flat_map do |domain|
-      PUBLIC_RESOLVERS.flat_map do |endpoint|
-        begin
-          soa = query.call(endpoint, domain, "SOA")
-          ds = query.call(endpoint, domain, "DS")
-          keys = query.call(endpoint, domain, "DNSKEY")
-          ns = query.call(endpoint, domain, "NS")
-          errors = []
-          insecure = unsigned.include?(domain) && ds["Status"] == 0 && [true, false].include?(ds["AD"]) && records(ds, 43).empty?
-          if soa["Status"] != 0 || !records(soa, 6).one?
-            errors << "SOA unavailable"
-          elsif !insecure && soa["AD"] != true
-            errors << "SOA not authenticated"
-          end
-          unless insecure || (ds["Status"] == 0 && ds["AD"] == true && records(ds, 43).any?)
-            observed = records(ds, 43)
-            errors << "parent DS not authenticated (status=#{ds['Status'].inspect}, AD=#{ds['AD'].inspect}, DS=#{observed.empty? ? 'none' : observed.join('; ')})"
-          end
-          errors << "DNSKEY not authenticated" unless keys["Status"] == 0 && (insecure || keys["AD"] == true) && records(keys, 48).any?
-          if ns["Status"] != 0 || records(ns, 2).empty?
-            errors << "NS unavailable (status=#{ns['Status'].inspect})"
-          elsif records(ns, 2).map { |n| n.downcase.delete_suffix(".") }.sort != %w[ns.brgen.no ns.hyp.net]
-            errors << "NS answer differs from expected delegation"
-          elsif !insecure && ns["AD"] != true
-            errors << "NS answer matches but is not authenticated"
-          end
-          errors.map { |message| "#{domain} #{URI(endpoint).host}: #{message}" }
-        rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
-          ["#{domain} #{URI(endpoint).host}: query failed (#{error.class})"]
-        end
-      end
+      PUBLIC_RESOLVERS.flat_map { |endpoint| public_zone_errors(domain, endpoint, query: query, unsigned: unsigned) }
+    end
+  end
+
+  # SOA, DS, DNSKEY and NS must answer consistently at every public resolver;
+  # an unsigned domain is admitted only while it stays visibly insecure.
+  def public_zone_errors(domain, endpoint, query:, unsigned:)
+    soa = query.call(endpoint, domain, "SOA")
+    ds = query.call(endpoint, domain, "DS")
+    keys = query.call(endpoint, domain, "DNSKEY")
+    ns = query.call(endpoint, domain, "NS")
+    errors = []
+    insecure = unsigned.include?(domain) && ds["Status"] == 0 && [true, false].include?(ds["AD"]) && records(ds, 43).empty?
+    if soa["Status"] != 0 || !records(soa, 6).one?
+      errors << "SOA unavailable"
+    elsif !insecure && soa["AD"] != true
+      errors << "SOA not authenticated"
+    end
+    unless insecure || (ds["Status"] == 0 && ds["AD"] == true && records(ds, 43).any?)
+      observed = records(ds, 43)
+      errors << "parent DS not authenticated (status=#{ds['Status'].inspect}, AD=#{ds['AD'].inspect}, DS=#{observed.empty? ? 'none' : observed.join('; ')})"
+    end
+    errors << "DNSKEY not authenticated" unless keys["Status"] == 0 && (insecure || keys["AD"] == true) && records(keys, 48).any?
+    errors.concat(ns_delegation_errors(ns, insecure:))
+    errors.map { |message| "#{domain} #{URI(endpoint).host}: #{message}" }
+  rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
+    ["#{domain} #{URI(endpoint).host}: query failed (#{error.class})"]
+  end
+
+  def ns_delegation_errors(ns, insecure:)
+    if ns["Status"] != 0 || records(ns, 2).empty?
+      ["NS unavailable (status=#{ns['Status'].inspect})"]
+    elsif records(ns, 2).map { |n| n.downcase.delete_suffix(".") }.sort != %w[ns.brgen.no ns.hyp.net]
+      ["NS answer differs from expected delegation"]
+    elsif !insecure && ns["AD"] != true
+      ["NS answer matches but is not authenticated"]
+    else
+      []
     end
   end
 
@@ -362,6 +370,15 @@ module StaticDns
   end
 
   def first_use!(domain, root: ROOT, recursive: method(:query_public), authority: method(:authority_response), confirm_secondary: nil, confirm_unsigned: nil)
+    findings, observed = first_use_findings(domain, recursive: recursive)
+    unless findings.empty? || reviewed_unsigned_net?(domain, observed, authority:, confirm: confirm_unsigned)
+      raise IOError, "#{domain}: authenticated absence of parent DS not established:\n#{findings.map { |finding| "dns0: #{domain}: #{finding}" }.join("\n")}"
+    end
+    first_use_absence!(domain, root: root, authority:, confirm_secondary:)
+    true
+  end
+
+  def first_use_findings(domain, recursive:)
     observed = []
     findings = PUBLIC_RESOLVERS.filter_map do |endpoint|
       answer = recursive.call(endpoint, domain, "DS")
@@ -378,9 +395,10 @@ module StaticDns
     rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, OpenSSL::SSL::SSLError => error
       "#{URI(endpoint).host}: DS query failed (#{error.class}); parent DS state unverified"
     end
-    unless findings.empty? || reviewed_unsigned_net?(domain, observed, authority:, confirm: confirm_unsigned)
-      raise IOError, "#{domain}: authenticated absence of parent DS not established:\n#{findings.map { |finding| "dns0: #{domain}: #{finding}" }.join("\n")}"
-    end
+    [findings, observed]
+  end
+
+  def first_use_absence!(domain, root: ROOT, authority:, confirm_secondary:)
     [nameserver(root: root), "ns.hyp.net"].each do |server|
       result = authority.call(server, domain, "SOA")
       absent = %w[REFUSED NOTAUTH].include?(result[:code]) || (result[:code] == "NXDOMAIN" && result[:aa])
@@ -398,7 +416,6 @@ module StaticDns
       end
       raise IOError, "#{domain}: #{server} first-use absence unproved (#{detail}); inspect existing DNS authority and keys"
     end
-    true
   end
 
   # RFC 5155 §9.2: an Opt-Out denial can legitimately omit AD. Do not
@@ -570,41 +587,50 @@ module StaticDns
     report = { replication: [], dnssec: [] }
     servers = [nameserver(root: root), "ns.hyp.net"]
     domains.each do |domain|
-      begin
-        snapshots = servers.map do |server|
-          soa = query.call(server, domain, "SOA")
-          keys = query.call(server, domain, "DNSKEY")
-          ns = query.call(server, domain, "NS").map { |n| n.downcase.delete_suffix(".") }.sort
-          serial = soa.one? && soa.first.split.fetch(2, "")
-          raise IOError, "#{server}: missing authoritative SOA or DNSKEY" unless serial && serial.match?(/\A\d+\z/) && Integer(serial).between?(0, 0xffffffff) && keys.any?
-          serial = Integer(serial)
-          raise IOError, "#{server}: unexpected authoritative NS set" unless ns == %w[ns.brgen.no ns.hyp.net]
-
-          [serial, keys.map { |key| key_rdata(key) }.uniq.sort, keys, canonical_soa(soa.first)]
-        end
-        if !snapshots.map(&:first).uniq.one?
-          report[:replication] << "#{domain}: authoritative SOA serial mismatch"
-        elsif !snapshots.map(&:last).uniq.one?
-          report[:replication] << "#{domain}: authoritative SOA fields differ despite matching serial"
-        end
-        report[:replication] << "#{domain}: authoritative DNSKEY mismatch" unless snapshots.map { |row| row[1] }.uniq.one?
-        PUBLIC_RESOLVERS.each do |endpoint|
-          answer = recursive.call(endpoint, domain, "DS")
-          ds = records(answer, 43)
-          next if unsigned.include?(domain) && answer["Status"] == 0 && [true, false].include?(answer["AD"]) && ds.empty?
-
-          unless answer["Status"] == 0 && answer["AD"] == true &&
-                 snapshots.all? { |row| ds.any? { |record| ds_matches?(domain, record, row[2]) } }
-            report[:dnssec] << "#{domain}: #{URI(endpoint).host}: no authenticated SHA-256/SHA-384 DS matches both authoritative key sets"
-          end
-        rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, ArgumentError, OpenSSL::SSL::SSLError => error
-          report[:dnssec] << "#{domain}: #{URI(endpoint).host}: DS verification unavailable: #{error.message}"
-        end
-      rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, ArgumentError, OpenSSL::SSL::SSLError => error
-        report[:replication] << "#{domain}: authoritative check failed: #{error.message}"
-      end
+      snapshots = authority_zone_snapshots(domain, servers, query: query, report: report)
+      verify_delegated_ds(domain, snapshots:, recursive:, unsigned:, report: report)
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, ArgumentError, OpenSSL::SSL::SSLError => error
+      report[:replication] << "#{domain}: authoritative check failed: #{error.message}"
     end
     report
+  end
+
+  # Fetch SOA, DNSKEY and NS from every authority and record replication
+  # drift; returns the snapshots for the delegated DS verification.
+  def authority_zone_snapshots(domain, servers, query:, report:)
+    snapshots = servers.map do |server|
+      soa = query.call(server, domain, "SOA")
+      keys = query.call(server, domain, "DNSKEY")
+      ns = query.call(server, domain, "NS").map { |n| n.downcase.delete_suffix(".") }.sort
+      serial = soa.one? && soa.first.split.fetch(2, "")
+      raise IOError, "#{server}: missing authoritative SOA or DNSKEY" unless serial && serial.match?(/\A\d+\z/) && Integer(serial).between?(0, 0xffffffff) && keys.any?
+      serial = Integer(serial)
+      raise IOError, "#{server}: unexpected authoritative NS set" unless ns == %w[ns.brgen.no ns.hyp.net]
+
+      [serial, keys.map { |key| key_rdata(key) }.uniq.sort, keys, canonical_soa(soa.first)]
+    end
+    if !snapshots.map(&:first).uniq.one?
+      report[:replication] << "#{domain}: authoritative SOA serial mismatch"
+    elsif !snapshots.map(&:last).uniq.one?
+      report[:replication] << "#{domain}: authoritative SOA fields differ despite matching serial"
+    end
+    report[:replication] << "#{domain}: authoritative DNSKEY mismatch" unless snapshots.map { |row| row[1] }.uniq.one?
+    snapshots
+  end
+
+  def verify_delegated_ds(domain, snapshots:, recursive:, unsigned:, report:)
+    PUBLIC_RESOLVERS.each do |endpoint|
+      answer = recursive.call(endpoint, domain, "DS")
+      ds = records(answer, 43)
+      next if unsigned.include?(domain) && answer["Status"] == 0 && [true, false].include?(answer["AD"]) && ds.empty?
+
+      unless answer["Status"] == 0 && answer["AD"] == true &&
+             snapshots.all? { |row| ds.any? { |record| ds_matches?(domain, record, row[2]) } }
+        report[:dnssec] << "#{domain}: #{URI(endpoint).host}: no authenticated SHA-256/SHA-384 DS matches both authoritative key sets"
+      end
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, JSON::ParserError, KeyError, ArgumentError, OpenSSL::SSL::SSLError => error
+      report[:dnssec] << "#{domain}: #{URI(endpoint).host}: DS verification unavailable: #{error.message}"
+    end
   end
 
   def authoritative_errors(**options)

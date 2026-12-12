@@ -188,6 +188,23 @@ class TestRailsRelease < Minitest::Test
     stage = File.join(@root, "pub6-mirror.fixture")
     lock = File.join(@root, "apply.lock")
     installed = File.join(@root, "installed")
+    write_mirror_fixture(stage, lock, installed)
+    worker = worker.gsub("/var/tmp/pub6-mirror.fixture", stage)
+                   .gsub("/var/tmp/pub6-mirror.", "#{@root}/pub6-mirror.")
+                   .gsub(Deploy::RailsRelease::LOCK, lock)
+                   .gsub(path, installed)
+    # All original absolute production paths must be gone before execution.
+    refute_includes worker, path
+    refute_includes worker, Deploy::RailsRelease::LOCK
+    refute_includes worker, "/var/tmp/pub6-mirror.fixture"
+    # The parent chain in the generated preflight is for the original path.
+    # Replace only its read-only directory checks with the test directory.
+    worker = worker.gsub(/^safe_dir '[^']+'$/, "safe_dir '#{@root}'")
+    output, status = Open3.capture2e("/bin/sh", "-e", "-c", mirror_fixture_shims(decision, stage: stage, installed: installed) + worker)
+    [File.read(installed), stage, lock, status, output]
+  end
+
+  def write_mirror_fixture(stage, lock, installed)
     [stage, lock].each { |directory| Dir.mkdir(directory, 0o700) }
     File.write(installed, "old")
     File.write(File.join(lock, "owner"), "fixture-owner", perm: 0o600)
@@ -195,13 +212,12 @@ class TestRailsRelease < Minitest::Test
     File.write(File.join(stage, "0.new"), "new")
     File.write(File.join(stage, "commit"), "commit")
     File.write(File.join(stage, "abort"), "abort")
-    worker = worker.gsub("/var/tmp/pub6-mirror.fixture", stage)
-                   .gsub("/var/tmp/pub6-mirror.", "#{@root}/pub6-mirror.")
-                   .gsub(Deploy::RailsRelease::LOCK, lock)
-                   .gsub(path, installed)
+  end
+
+  def mirror_fixture_shims(decision, stage:, installed:)
     # Never test or change a production directory. Retain the actual generated
     # safe_dir call but give it fixture metadata independent of the test UID.
-    shims = <<~SH
+    <<~SH
       ruby() { #{Shellwords.escape(RbConfig.ruby)} "$@"; }
       stat() {
         case "$2" in
@@ -220,15 +236,6 @@ class TestRailsRelease < Minitest::Test
           end}
       }
     SH
-    # All original absolute production paths must be gone before execution.
-    refute_includes worker, path
-    refute_includes worker, Deploy::RailsRelease::LOCK
-    refute_includes worker, "/var/tmp/pub6-mirror.fixture"
-    # The parent chain in the generated preflight is for the original path.
-    # Replace only its read-only directory checks with the test directory.
-    worker = worker.gsub(/^safe_dir '[^']+'$/, "safe_dir '#{@root}'")
-    output, status = Open3.capture2e("/bin/sh", "-e", "-c", shims + worker)
-    [File.read(installed), stage, lock, status, output]
   end
 
   def test_terminal_lock_recovery_requires_matching_owner_and_finished_transaction
@@ -339,23 +346,9 @@ class TestRailsRelease < Minitest::Test
 
   def test_revision_advance_during_mirror_retries_only_after_verified_rollback
     [true, false].each do |confirmed|
-      out = StringIO.new
-      old = "a" * 40
-      newer = "b" * 40
-      fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify HEAD/ => [old, true],
-                  /rev-parse --verify origin\/main/ => [newer, true])
-      subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: fake, io: out)
-      subject.instance_variable_set(:@sha, old)
-      subject.instance_variable_set(:@lock_owner, "fixture-owner")
-      stage = "/var/tmp/pub6-mirror.fixture"
+      subject, fake, stage = mirror_retry_fixture(confirmed: confirmed)
       calls = []
-      subject.define_singleton_method(:root_script) { |script| calls << script; "" }
-      subject.define_singleton_method(:await_mirror_state!) do |_, state|
-        calls << state
-        raise Deploy::RailsRelease::Failure, "rollback unconfirmed" if state == "rolled-back" && !confirmed
-      end
-      subject.define_singleton_method(:verify_host) {}
-      subject.define_singleton_method(:mirror_hashes) { |_| {} }
+      stub_mirror_retry_observability(subject, calls: calls, confirmed: confirmed)
       error = assert_raises(Deploy::RailsRelease::Failure) do
         subject.send(:run_mirror_transaction!, stage, "worker", {}, {}, [], nil, [], [], boot_enabled: nil)
       end
@@ -371,6 +364,28 @@ class TestRailsRelease < Minitest::Test
       assert fake.calls.any? { |argv| argv.include?("--is-ancestor") }
       refute subject.instance_variable_get(:@mirror_revision_check)
     end
+  end
+
+  def stub_mirror_retry_observability(subject, calls:, confirmed:)
+    subject.define_singleton_method(:root_script) { |script| calls << script; "" }
+    subject.define_singleton_method(:await_mirror_state!) do |_, state|
+      calls << state
+      raise Deploy::RailsRelease::Failure, "rollback unconfirmed" if state == "rolled-back" && !confirmed
+    end
+    subject.define_singleton_method(:verify_host) {}
+    subject.define_singleton_method(:mirror_hashes) { |_| {} }
+  end
+
+  def mirror_retry_fixture(confirmed:)
+    out = StringIO.new
+    old = "a" * 40
+    newer = "b" * 40
+    fake = host(/branch --show-current/ => ["main", true], /rev-parse --verify HEAD/ => [old, true],
+                /rev-parse --verify origin\/main/ => [newer, true])
+    subject = Deploy::FleetRelease.new(root: @root, target: "openbsd", state_dir: @root, runner: fake, io: out)
+    subject.instance_variable_set(:@sha, old)
+    subject.instance_variable_set(:@lock_owner, "fixture-owner")
+    [subject, fake, "/var/tmp/pub6-mirror.fixture"]
   end
 
   def test_uncertain_commit_does_not_issue_abort
@@ -849,39 +864,9 @@ class TestRailsRelease < Minitest::Test
   def test_manual_redeploy_orders_first_use_stages_and_rechecks_observed_state
     out = StringIO.new
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, runner: host, io: out)
-    zone = "/var/nsd/zones/master/new.no.zone"
-    acme = Deploy::FleetRelease::ACME_CONFIG
-    nsd = Deploy::FleetRelease::NSD_CONFIG
-    httpd = Deploy::FleetRelease::HTTP_CONFIG
-    old = "zone:\n  name: retired.no\n"
-    new_config = "zone:\n  name: new.no\n"
-    actual = { zone => "missing", "#{zone}.signed" => "missing", acme => "a" * 64, nsd => "b" * 64, httpd => "d" * 64 }
     calls = []
-    subject.define_singleton_method(:admitted_dns_paths) { [zone] }
-    subject.define_singleton_method(:pinned_mirror_bytes) { |path| path == nsd ? new_config : "new acme" }
-    subject.define_singleton_method(:mirror_hashes) { |paths| actual.slice(*paths) }
-    subject.define_singleton_method(:mirror_preimage) { |*, **| old }
-    subject.define_singleton_method(:confirm_retirement!) { |names| calls << [:confirm, names] }
-    subject.define_singleton_method(:reconcile_dns_directory!) { calls << :filesystem }
-    subject.define_singleton_method(:prepare_dns_sources!) do
-      calls << :sign
-      actual[zone] = actual["#{zone}.signed"] = "c" * 64
-    end
     reviews = []
-    subject.define_singleton_method(:release_mirror!) do |confirm_unsigned: nil|
-      calls << @name
-      reviews << [@name, confirm_unsigned]
-      path = { "acme" => acme, "dns-topology" => nsd, "httpd" => httpd }.fetch(@name)
-      actual[path] = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
-    end
-    subject.define_singleton_method(:wait_for_secondary!) { |domains| calls << [:secondary, domains] }
-    subject.define_singleton_method(:repair_soa_contacts!) { calls << :soa_contacts }
-    subject.define_singleton_method(:retry_secondary_transfers!) { calls << :retry_secondary }
-    subject.define_singleton_method(:verify_public_domains!) { calls << :public_dns }
-    cert = ""
-    subject.define_singleton_method(:certificate_chain) { |_| cert }
-    subject.define_singleton_method(:issue_certificates!) { calls << :certificates; cert = "installed" }
-    subject.define_singleton_method(:assert_revision!) {}
+    stub_fleet_domain_stages(subject, calls: calls, reviews: reviews)
     StaticDns.stub(:certificates, { "new.no" => [] }) do
       subject.send(:prepare_fleet_domains!)
       assert_equal [:filesystem, [:confirm, ["retired.no"]], :sign, "acme", "dns-topology", [:secondary, ["new.no"]], :soa_contacts, :public_dns, "httpd", :certificates], calls
@@ -893,6 +878,42 @@ class TestRailsRelease < Minitest::Test
     assert_nil reviews.first.last
     assert_equal :confirm_unsigned_delegation!, reviews.assoc("dns-topology").last.name
     assert_nil reviews.assoc("httpd").last
+  end
+
+  def stub_fleet_domain_stages(subject, calls:, reviews:)
+    stub_dns_stage_observability(subject, calls: calls, reviews: reviews)
+    cert = ""
+    subject.define_singleton_method(:certificate_chain) { |_| cert }
+    subject.define_singleton_method(:issue_certificates!) { calls << :certificates; cert = "installed" }
+    subject.define_singleton_method(:assert_revision!) {}
+  end
+
+  def stub_dns_stage_observability(subject, calls:, reviews:)
+    zone = "/var/nsd/zones/master/new.no.zone"
+    acme = Deploy::FleetRelease::ACME_CONFIG
+    nsd = Deploy::FleetRelease::NSD_CONFIG
+    httpd = Deploy::FleetRelease::HTTP_CONFIG
+    actual = { zone => "missing", "#{zone}.signed" => "missing", acme => "a" * 64, nsd => "b" * 64, httpd => "d" * 64 }
+    subject.define_singleton_method(:admitted_dns_paths) { [zone] }
+    subject.define_singleton_method(:pinned_mirror_bytes) { |path| path == nsd ? "zone:\n  name: new.no\n" : "new acme" }
+    subject.define_singleton_method(:mirror_hashes) { |paths| actual.slice(*paths) }
+    subject.define_singleton_method(:mirror_preimage) { |*, **| "zone:\n  name: retired.no\n" }
+    subject.define_singleton_method(:confirm_retirement!) { |names| calls << [:confirm, names] }
+    subject.define_singleton_method(:reconcile_dns_directory!) { calls << :filesystem }
+    subject.define_singleton_method(:prepare_dns_sources!) do
+      calls << :sign
+      actual[zone] = actual["#{zone}.signed"] = "c" * 64
+    end
+    subject.define_singleton_method(:release_mirror!) do |confirm_unsigned: nil|
+      calls << @name
+      reviews << [@name, confirm_unsigned]
+      path = { "acme" => acme, "dns-topology" => nsd, "httpd" => httpd }.fetch(@name)
+      actual[path] = Digest::SHA256.hexdigest(pinned_mirror_bytes(path))
+    end
+    subject.define_singleton_method(:wait_for_secondary!) { |domains| calls << [:secondary, domains] }
+    subject.define_singleton_method(:repair_soa_contacts!) { calls << :soa_contacts }
+    subject.define_singleton_method(:retry_secondary_transfers!) { calls << :retry_secondary }
+    subject.define_singleton_method(:verify_public_domains!) { calls << :public_dns }
   end
 
   def test_topology_transaction_forwards_review_without_granting_it_to_scoped_release
@@ -1026,14 +1047,7 @@ class TestRailsRelease < Minitest::Test
   def test_certificate_preflight_isolates_domain_and_san_failures
     subject = Deploy::FleetRelease.new(root: @root, target: "all", state_dir: @root, io: StringIO.new)
     calls = []
-    subject.define_singleton_method(:assert_revision!) { calls << :revision }
-    subject.define_singleton_method(:certificate_dns_findings) do |domain, _|
-      domain == "dns.no" ? ["dns.no: wrong address"] : []
-    end
-    subject.define_singleton_method(:probe_http_challenge!) do |hosts|
-      calls << hosts
-      { "www.http.no" => "www.http.no: HTTP-01 probe failed" }
-    end
+    stub_certificate_preflight(subject, calls: calls)
     missing = { "dns.no" => [], "http.no" => ["www.http.no"], "ready.no" => [] }
     StaticDns.stub(:primary_glue_errors, []) do
       StaticDns.stub(:registry_delegation_errors, []) do
@@ -1050,6 +1064,17 @@ class TestRailsRelease < Minitest::Test
       end
     end
     assert_empty calls
+  end
+
+  def stub_certificate_preflight(subject, calls:)
+    subject.define_singleton_method(:assert_revision!) { calls << :revision }
+    subject.define_singleton_method(:certificate_dns_findings) do |domain, _|
+      domain == "dns.no" ? ["dns.no: wrong address"] : []
+    end
+    subject.define_singleton_method(:probe_http_challenge!) do |hosts|
+      calls << hosts
+      { "www.http.no" => "www.http.no: HTTP-01 probe failed" }
+    end
   end
 
   def test_certificate_batch_retains_independent_successes_after_definite_failure
@@ -1142,6 +1167,20 @@ class TestRailsRelease < Minitest::Test
       subject.send(:reconcile_dns_file_ownership!, ["/var/nsd/zones/master/retired.no.zone"])
     end
     script = subject.send(:dns_file_ownership_script, [path])
+    assert_ownership_script_shape(script, path: path)
+    source = File.join(@root, "brgen.no.zone")
+    signed = "#{source}.signed"
+    owner = File.join(@root, "owner")
+    File.write(source, "unsigned public records\n")
+    File.write(signed, "signed public records\n")
+    File.write(owner, "release all fixture\n")
+    script = script.gsub(path, source).gsub("#{Deploy::RailsRelease::LOCK}/owner", owner)
+    verify_ownership_execution(script, source: source, signed: signed)
+    subject.instance_variable_set(:@lock_owner, nil)
+    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:dns_file_ownership_script, [path]) }
+  end
+
+  def assert_ownership_script_shape(script, path:)
     assert_includes script, "#{path}.signed"
     assert_includes script, "97:97:640"
     assert_includes script, "0:97:640:1"
@@ -1150,16 +1189,30 @@ class TestRailsRelease < Minitest::Test
     refute_includes script, "chown -R"
     refute_includes script, ".private"
     refute_includes script, "chmod"
-    source = File.join(@root, "brgen.no.zone")
-    signed = "#{source}.signed"
-    owner = File.join(@root, "owner")
-    File.write(source, "unsigned public records\n")
-    File.write(signed, "signed public records\n")
-    File.write(owner, "release all fixture\n")
-    script = script.gsub(path, source).gsub("#{Deploy::RailsRelease::LOCK}/owner", owner)
+  end
+
+  def verify_ownership_execution(script, source:, signed:)
     # Simulate BSD ownership metadata while checking real bytes, links, and
     # shell control flow in an isolated directory. No privileged host writes.
-    shims = <<~SH
+    shims = dns_ownership_shims
+    File.write("#{signed}.unsafe", "")
+    _, status = Open3.capture2e("/bin/sh", "-ec", shims + script)
+    refute status.success?
+    refute File.exist?("#{source}.root")
+    File.unlink("#{signed}.unsafe")
+    output, status = Open3.capture2e("/bin/sh", "-ec", shims + script)
+    assert status.success?, output
+    assert File.exist?("#{source}.root")
+    assert File.exist?("#{signed}.root")
+    assert_equal "unsigned public records\n", File.read(source)
+    assert_equal "signed public records\n", File.read(signed)
+    output, status = Open3.capture2e("/bin/sh", "-ec", shims + script)
+    assert status.success?, output
+    assert_empty output
+  end
+
+  def dns_ownership_shims
+    <<~SH
       stat() {
         file="$3"
         uid=97
@@ -1181,22 +1234,6 @@ class TestRailsRelease < Minitest::Test
       sha256() { #{Shellwords.escape(RbConfig.ruby)} -rdigest -e 'puts Digest::SHA256.file(ARGV.fetch(0)).hexdigest' "$2"; }
       chown() { test "$1" = -h && test "$2" = 0 && touch "$3.root"; }
     SH
-    File.write("#{signed}.unsafe", "")
-    _, status = Open3.capture2e("/bin/sh", "-ec", shims + script)
-    refute status.success?
-    refute File.exist?("#{source}.root")
-    File.unlink("#{signed}.unsafe")
-    output, status = Open3.capture2e("/bin/sh", "-ec", shims + script)
-    assert status.success?, output
-    assert File.exist?("#{source}.root")
-    assert File.exist?("#{signed}.root")
-    assert_equal "unsigned public records\n", File.read(source)
-    assert_equal "signed public records\n", File.read(signed)
-    output, status = Open3.capture2e("/bin/sh", "-ec", shims + script)
-    assert status.success?, output
-    assert_empty output
-    subject.instance_variable_set(:@lock_owner, nil)
-    assert_raises(Deploy::RailsRelease::Failure) { subject.send(:dns_file_ownership_script, [path]) }
   end
 
   def test_contact_repair_accepts_exact_legacy_bytes_without_history_only
@@ -1316,15 +1353,8 @@ class TestRailsRelease < Minitest::Test
     subject.instance_variable_set(:@sleep, ->(seconds) { now += seconds })
     calls = []
     statuses = []
-    subject.define_singleton_method(:report_secondary_status!) { |domain| statuses << domain }
     evidence = []
-    subject.define_singleton_method(:report_secondary_transfer_evidence!) { |domains| evidence.concat(domains) }
-    probe = lambda do |root:, domains:|
-      calls.concat(domains)
-      raise IOError, "secondary pending" if domains == ["late.no"]
-
-      ["ready.no. IN DS 1 13 2 ab"]
-    end
+    probe = stub_secondary_wait(subject, calls: calls, statuses: statuses, evidence: evidence)
     StaticDns.stub(:ds_records, probe) do
       subject.send(:wait_for_secondary!, %w[ready.no late.no])
     end
@@ -1336,6 +1366,17 @@ class TestRailsRelease < Minitest::Test
     assert_includes out.string, "late.no: awaiting secondary"
     assert_equal 1, out.string.scan("late.no: awaiting secondary").size
     assert_includes out.string, "late.no: secondary still pending after 25 probes; last error: secondary pending"
+  end
+
+  def stub_secondary_wait(subject, calls:, statuses:, evidence:)
+    subject.define_singleton_method(:report_secondary_status!) { |domain| statuses << domain }
+    subject.define_singleton_method(:report_secondary_transfer_evidence!) { |domains| evidence.concat(domains) }
+    lambda do |root:, domains:|
+      calls.concat(domains)
+      raise IOError, "secondary pending" if domains == ["late.no"]
+
+      ["ready.no. IN DS 1 13 2 ab"]
+    end
   end
 
   def test_existing_secondary_outage_does_not_wait_or_claim_success

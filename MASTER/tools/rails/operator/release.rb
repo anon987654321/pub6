@@ -399,37 +399,45 @@ module Deploy
           live_owner = File.lstat("#{lock}/owner")
           return false unless [s.dev, s.ino] == [live_owner.dev, live_owner.ino]
           stage = private_file("#{lock}/terminal", 256).strip
-          return false if expected_stage && stage != expected_stage
+          return false unless terminal_stage_verified?(stage, owner:, prefix:, expected_stage:, acme_prefix:)
           return false unless Dir.children(lock).sort == %w[owner terminal]
-          acme_nonce = stage[/\A#{Regexp.escape(acme_prefix)}([a-f0-9]{32})\z/, 1] if acme_prefix
-          if acme_nonce && !expected_stage
-            private_dir(stage)
-            return false unless private_file("#{stage}/owner", 256).strip == owner.read.strip
-            status = private_file("#{stage}/status", 128).strip[/\Apub6-acme-exit-#{acme_nonce} (\d+)\z/, 1]
-            return false unless status && Integer(status).between?(0, 127)
-          else
-            return false unless stage.match?(/\A#{Regexp.escape(prefix)}[A-Za-z0-9]+\z/)
-            private_dir(stage)
-            manifest = JSON.parse(private_file("#{stage}/manifest.json", 1_048_576))
-            return false unless manifest.fetch("owner") == owner.read.strip
-            return false if File.exist?("#{stage}/rollback-incomplete") || File.symlink?("#{stage}/rollback-incomplete")
-            terminal = %w[complete rolled-back].select do |state|
-              path = "#{stage}/#{state}"
-              (File.exist?(path) || File.symlink?(path)) && private_file(path, 0).empty?
-            end
-            return false unless terminal.one?
-          end
-
-          retired = "#{lock}.released.#{SecureRandom.hex(16)}"
-          File.rename(lock, retired)
-          # The live lock is gone; never operate on that pathname again.
-          File.open("#{stage}/released", File::WRONLY | File::CREAT | File::EXCL, 0o600) {}
-          File.unlink("#{retired}/terminal", "#{retired}/owner")
-          Dir.rmdir(retired)
+          retire_verified_lock(lock, stage)
           true
         end
       rescue SystemCallError, IOError, JSON::ParserError, KeyError, TypeError
         false
+      end
+
+      def terminal_stage_verified?(stage, owner:, prefix:, expected_stage:, acme_prefix:)
+        return false if expected_stage && stage != expected_stage
+        acme_nonce = stage[/\A#{Regexp.escape(acme_prefix)}([a-f0-9]{32})\z/, 1] if acme_prefix
+        if acme_nonce && !expected_stage
+          private_dir(stage)
+          return false unless private_file("#{stage}/owner", 256).strip == owner.read.strip
+          status = private_file("#{stage}/status", 128).strip[/\Apub6-acme-exit-#{acme_nonce} (\d+)\z/, 1]
+          return false unless status && Integer(status).between?(0, 127)
+        else
+          return false unless stage.match?(/\A#{Regexp.escape(prefix)}[A-Za-z0-9]+\z/)
+          private_dir(stage)
+          manifest = JSON.parse(private_file("#{stage}/manifest.json", 1_048_576))
+          return false unless manifest.fetch("owner") == owner.read.strip
+          return false if File.exist?("#{stage}/rollback-incomplete") || File.symlink?("#{stage}/rollback-incomplete")
+          terminal = %w[complete rolled-back].select do |state|
+            path = "#{stage}/#{state}"
+            (File.exist?(path) || File.symlink?(path)) && private_file(path, 0).empty?
+          end
+          return false unless terminal.one?
+        end
+        true
+      end
+
+      def retire_verified_lock(lock, stage)
+        retired = "#{lock}.released.#{SecureRandom.hex(16)}"
+        File.rename(lock, retired)
+        # The live lock is gone; never operate on that pathname again.
+        File.open("#{stage}/released", File::WRONLY | File::CREAT | File::EXCL, 0o600) {}
+        File.unlink("#{retired}/terminal", "#{retired}/owner")
+        Dir.rmdir(retired)
       end
 
       puts(recover(ARGV.fetch(0), ARGV.fetch(1), ARGV[2].to_s.empty? ? nil : ARGV[2], ARGV[3]) ? "released" : "retained")
@@ -468,36 +476,37 @@ module Deploy
 
     # A directory lease can survive a disconnect or SIGKILL. Its age is
     # diagnostic, never proof that an unseen remote mutation has stopped.
-    def report_apply_lock
-      script = <<~SH
-        path=#{LOCK}
-        if [ -L "$path" ]; then echo 'unsafe symlink'; exit 0; fi
-        if [ ! -d "$path" ]; then echo 'no directory observed'; exit 0; fi
-        stat -f 'uid=%u mode=%Lp modified=%m' "$path"
-        if [ -f "$path/owner" ] && [ ! -L "$path/owner" ]; then
-          echo 'owner record present'
-          if [ "$(stat -f %u "$path/owner")" = 0 ] &&
-             [ "$(stat -f %Lp "$path/owner")" = 600 ] &&
-             [ "$(stat -f %l "$path/owner")" = 1 ] &&
-             [ "$(stat -f %z "$path/owner")" -le 256 ]; then
-            read -r kind scope revision nonce < "$path/owner" || true
-            case "$kind:$scope:$revision" in
-              release:*:*) printf 'owner: %.32s %.32s %.40s\\n' "$kind" "$scope" "$revision" ;;
-              *) echo 'owner: non-release lease' ;;
-            esac
-            if [ -f "$path/terminal" ] && [ ! -L "$path/terminal" ]; then
-              echo 'terminal pointer present; recovery did not establish completion'
-            else
-              echo 'terminal pointer absent; completion unproved'
-            fi
+    APPLY_LOCK_REPORT_SCRIPT = <<~SH
+      path=#{LOCK}
+      if [ -L "$path" ]; then echo 'unsafe symlink'; exit 0; fi
+      if [ ! -d "$path" ]; then echo 'no directory observed'; exit 0; fi
+      stat -f 'uid=%u mode=%Lp modified=%m' "$path"
+      if [ -f "$path/owner" ] && [ ! -L "$path/owner" ]; then
+        echo 'owner record present'
+        if [ "$(stat -f %u "$path/owner")" = 0 ] &&
+           [ "$(stat -f %Lp "$path/owner")" = 600 ] &&
+           [ "$(stat -f %l "$path/owner")" = 1 ] &&
+           [ "$(stat -f %z "$path/owner")" -le 256 ]; then
+          read -r kind scope revision nonce < "$path/owner" || true
+          case "$kind:$scope:$revision" in
+            release:*:*) printf 'owner: %.32s %.32s %.40s\\n' "$kind" "$scope" "$revision" ;;
+            *) echo 'owner: non-release lease' ;;
+          esac
+          if [ -f "$path/terminal" ] && [ ! -L "$path/terminal" ]; then
+            echo 'terminal pointer present; recovery did not establish completion'
           else
-            echo 'owner record metadata unsafe'
+            echo 'terminal pointer absent; completion unproved'
           fi
         else
-          echo 'owner record absent or unsafe'
+          echo 'owner record metadata unsafe'
         fi
-      SH
-      remote("doas -n /bin/sh -ec #{Shellwords.escape(script)}").each_line do |line|
+      else
+        echo 'owner record absent or unsafe'
+      fi
+    SH
+
+    def report_apply_lock
+      remote("doas -n /bin/sh -ec #{Shellwords.escape(APPLY_LOCK_REPORT_SCRIPT)}").each_line do |line|
         log "lock0: #{line.strip}"
       end
       log "lock0: no stale-lock removal attempted"
@@ -1723,22 +1732,26 @@ module Deploy
         # Confirm the active primary still matches the local signed sources.
         verify_primary_topology!
         before = secondary_transfer_counters
-        pending.each do |domain|
-          begin
-            output = root_script("nsd-control notify #{Shellwords.escape(domain)}")
-            log "dns0: #{domain}: secondary notified: #{output.strip}"
-            report_secondary_status!(domain)
-          rescue TransportUnconfirmed
-            raise
-          rescue Failure => error
-            log "dns0: #{domain}: notification failed: #{error.message}"
-          end
-        end
+        notify_secondary!(pending)
       end
       # Existing topology is already active. Observe once after NOTIFY;
       # the independent public audit decides admission, not a polling loop.
       wait_for_secondary!(pending, wait: false)
       report_secondary_transfer_delta(before)
+    end
+
+    def notify_secondary!(pending)
+      pending.each do |domain|
+        begin
+          output = root_script("nsd-control notify #{Shellwords.escape(domain)}")
+          log "dns0: #{domain}: secondary notified: #{output.strip}"
+          report_secondary_status!(domain)
+        rescue TransportUnconfirmed
+          raise
+        rescue Failure => error
+          log "dns0: #{domain}: notification failed: #{error.message}"
+        end
+      end
     end
 
     # Read only aggregate counters. Neither a served AXFR nor an increased
@@ -1816,20 +1829,7 @@ module Deploy
       last_error = {}
       deadline = @clock.call + 120
       loop do
-        pending = pending.reject do |domain|
-          attempts[domain] += 1
-          begin
-            StaticDns.ds_records(root: @root, domains: [domain])
-            log "dns0: #{domain}: authoritative replicas agree after #{attempts[domain]} probes"
-            true
-          rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
-            if last_error[domain] != error.message
-              log "dns0: #{domain}: awaiting secondary: #{error.message}"
-              last_error[domain] = error.message
-            end
-            false
-          end
-        end
+        pending = pending.reject { |domain| secondary_replica_agrees?(domain, attempts:, last_error:) }
         return if pending.empty?
         # The public audit will give the precise remaining evidence and DS
         # instructions for any other ready zones; do not extend this wait.
@@ -1844,6 +1844,19 @@ module Deploy
 
         @sleep.call(5)
       end
+    end
+
+    def secondary_replica_agrees?(domain, attempts:, last_error:)
+      attempts[domain] += 1
+      StaticDns.ds_records(root: @root, domains: [domain])
+      log "dns0: #{domain}: authoritative replicas agree after #{attempts[domain]} probes"
+      true
+    rescue IOError, SystemCallError, SocketError, Timeout::Error, ArgumentError => error
+      if last_error[domain] != error.message
+        log "dns0: #{domain}: awaiting secondary: #{error.message}"
+        last_error[domain] = error.message
+      end
+      false
     end
 
     # The wildcard HTTP-01 endpoint and redirects can be admitted independently
@@ -1905,6 +1918,13 @@ module Deploy
       end
       findings = groups.values.flatten
       return if findings.empty?
+      recommend_initial_ds!(findings)
+      ready = shared_failure ? [] : independently_ready_domains(domains, findings)
+      secondary_only = secondary_only_domains(groups, domains, unsigned)
+      raise PublicDnsPending.new(ready, secondary_only:)
+    end
+
+    def recommend_initial_ds!(findings)
       domains = admitted_dns_paths.map { |path| dns_domain(path) }
       domains.select { |domain| findings.any? { |finding| finding.start_with?("#{domain} ") || finding.start_with?("#{domain}:") } }.each do |domain|
         next unless findings.any? { |finding| (finding.start_with?("#{domain} ") || finding.start_with?("#{domain}:")) && finding.include?("DS") }
@@ -1915,9 +1935,6 @@ module Deploy
           log "registrar0: #{domain}: #{error.message}; no DS change recommended"
         end
       end
-      ready = shared_failure ? [] : independently_ready_domains(domains, findings)
-      secondary_only = secondary_only_domains(groups, domains, unsigned)
-      raise PublicDnsPending.new(ready, secondary_only:)
     end
 
     # Only the observed secondary outage with independently established
@@ -2454,34 +2471,36 @@ module Deploy
     def issue_certificates!(domains: nil)
       raise Failure, "certificate admission requires a manual invocation" if ENV["MASTER_DEPLOY_SCHEDULED"] == "1"
 
-      locked do
-        verify_dns_topology!
-        expected = Digest::SHA256.hexdigest(pinned_mirror_bytes(HTTP_CONFIG))
-        raise Failure, "HTTP-01 configuration differs from main" unless mirror_hashes([HTTP_CONFIG]) == { HTTP_CONFIG => expected }
-
-        root_script("/usr/sbin/rcctl check httpd")
-        all_handles = StaticDns.certificates(root: @root)
-        handles = domains ? all_handles.slice(*domains) : all_handles
-        raise Failure, "unknown certificate preparation domain" if domains && handles.keys.sort != domains.uniq.sort
-
-        acme_handles(pinned_mirror_bytes(ACME_CONFIG))
-        missing = handles.select { |domain, _| certificate_chain(domain).empty? }
-        blocked = certificate_preflight_failures(missing)
-        admitted = handles.reject { |domain, _| blocked.key?(domain) }
-        pending = missing.slice(*admitted.keys)
-        admit unless pending.empty?
-        completed, failures = issue_admitted_certificates!(admitted, pending)
-        failures = blocked.values.flatten + failures
-        assert_revision!
-        ensure_relayd_keypair_links!(all_handles, owners: completed)
-        assert_revision!
-        log "tls0: #{completed.size}/#{handles.size} certificate chains verified; no relayd activation"
-        unless failures.empty?
-          raise Failure, "certificate admission incomplete; successful chains retained:\n#{failures.join("\n")}"
-        end
-      end
+      locked { admit_and_issue_certificates!(domains) }
     rescue IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::OpenSSLError => error
       raise Failure, "certificate admission: #{error.message}"
+    end
+
+    def admit_and_issue_certificates!(domains)
+      verify_dns_topology!
+      expected = Digest::SHA256.hexdigest(pinned_mirror_bytes(HTTP_CONFIG))
+      raise Failure, "HTTP-01 configuration differs from main" unless mirror_hashes([HTTP_CONFIG]) == { HTTP_CONFIG => expected }
+
+      root_script("/usr/sbin/rcctl check httpd")
+      all_handles = StaticDns.certificates(root: @root)
+      handles = domains ? all_handles.slice(*domains) : all_handles
+      raise Failure, "unknown certificate preparation domain" if domains && handles.keys.sort != domains.uniq.sort
+
+      acme_handles(pinned_mirror_bytes(ACME_CONFIG))
+      missing = handles.select { |domain, _| certificate_chain(domain).empty? }
+      blocked = certificate_preflight_failures(missing)
+      admitted = handles.reject { |domain, _| blocked.key?(domain) }
+      pending = missing.slice(*admitted.keys)
+      admit unless pending.empty?
+      completed, failures = issue_admitted_certificates!(admitted, pending)
+      failures = blocked.values.flatten + failures
+      assert_revision!
+      ensure_relayd_keypair_links!(all_handles, owners: completed)
+      assert_revision!
+      log "tls0: #{completed.size}/#{handles.size} certificate chains verified; no relayd activation"
+      unless failures.empty?
+        raise Failure, "certificate admission incomplete; successful chains retained:\n#{failures.join("\n")}"
+      end
     end
 
     def certificate_preflight_failures(missing)
@@ -2771,24 +2790,40 @@ module Deploy
     end
 
     def run_acme_issuance!(domain)
+      marker = "pub6-acme-exit-#{SecureRandom.hex(16)}"
+      stage = "/var/tmp/pub6-acme.#{marker.split('-').last}"
+      owner = Shellwords.escape(@lock_owner)
+      output = launch_acme_worker!(domain, stage:, marker:, owner:)
+      status = acme_exit_status(output, marker)
+      unless status
+        # A fresh connection may prove the original command finished. It
+        # never repeats issuance, clears a foreign lock or guesses from age.
+        status = probe_acme_receipt!(domain, stage:, owner:, marker:)
+      end
+      unless status
+        publish_acme_terminal!(stage:, owner:)
+        raise Failure, "ACME issuance completion unproved; apply lock retained; receipt #{stage}"
+      end
+
+      @lock_handed_off = false
+      detail = output.lines.reject { |line| line.strip == "#{marker} #{status}" }.join.strip
+      raise Failure, "ACME issuance failed (exit #{status}):\n#{detail}\nreceipt: #{stage}" unless [0, 2].include?(status)
+
+      detail
+    end
+
+    # A synchronous native command that has definitively exited cannot race
+    # a retry. If SSH disappears or no completion marker arrives, retain the
+    # lock. Never remove partial key material or presume successful issuance.
+    def launch_acme_worker!(domain, stage:, marker:, owner:)
       script = <<~SH
         test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
         exec /usr/sbin/acme-client -v -f #{ACME_CONFIG} #{Shellwords.escape(domain)}
       SH
-      marker = "pub6-acme-exit-#{SecureRandom.hex(16)}"
-      stage = "/var/tmp/pub6-acme.#{marker.split('-').last}"
-      owner = Shellwords.escape(@lock_owner)
       log "tls0: #{domain}: issuance receipt #{stage}"
       @lock_handed_off = true
-      worker = <<~SH
-        umask 077
-        test "$(cat #{LOCK}/owner)" = #{owner}
-        rc=0
-        /bin/sh -ec #{Shellwords.escape(script)} > #{stage}/output 2>&1 || rc=$?
-        printf '\\n#{marker} %s\\n' "$rc" > #{stage}/status.new
-        mv #{stage}/status.new #{stage}/status
-      SH
-      output = begin
+      worker = acme_worker_script(script:, stage:, marker:, owner:)
+      begin
         root_script(<<~SH)
           umask 077
           test "$(cat #{LOCK}/owner)" = #{owner}
@@ -2804,55 +2839,59 @@ module Deploy
         log "tls0: #{domain}: #{error.message}; checking durable receipt"
         ""
       end
-      status = acme_exit_status(output, marker)
-      unless status
-        # A fresh connection may prove the original command finished. It
-        # never repeats issuance, clears a foreign lock or guesses from age.
-        begin
-          receipt = root_script(<<~SH)
-            test "$(cat #{LOCK}/owner)" = #{owner}
-            test -d #{stage} && test ! -L #{stage}
-            test "$(stat -f %u #{stage})" = 0
-            test "$(stat -f %Lp #{stage})" = 700
-            test "$(cat #{stage}/owner)" = #{owner}
-            # The detached worker may still be completing its native order.
-            for attempt in 1 2 3 4 5 6; do
-              test ! -L #{stage}/status
-              test ! -f #{stage}/status || break
-              sleep 2
-            done
-            test -f #{stage}/status && test ! -L #{stage}/status
-            cat #{stage}/status
-          SH
-          status = acme_exit_status(receipt, marker)
-        rescue Failure => error
-          log "tls0: #{domain}: receipt unavailable: #{error.message}"
-        end
-      end
-      unless status
-        # Only this abandoning client may publish the terminal pointer. A
-        # worker finishing while the client is still active cannot release
-        # a lease that protects subsequent certificate reconciliation.
-        begin
-          root_script(<<~SH)
-            umask 077
-            test "$(cat #{LOCK}/owner)" = #{owner}
-            test -d #{stage} && test ! -L #{stage}
-            test "$(cat #{stage}/owner)" = #{owner}
-            set -C
-            printf '%s\\n' #{stage} > #{LOCK}/terminal
-          SH
-        rescue Failure => error
-          log "lock0: ACME abandonment pointer unavailable: #{error.message}"
-        end
-        raise Failure, "ACME issuance completion unproved; apply lock retained; receipt #{stage}"
-      end
+    end
 
-      @lock_handed_off = false
-      detail = output.lines.reject { |line| line.strip == "#{marker} #{status}" }.join.strip
-      raise Failure, "ACME issuance failed (exit #{status}):\n#{detail}\nreceipt: #{stage}" unless [0, 2].include?(status)
+    def acme_worker_script(script:, stage:, marker:, owner:)
+      <<~SH
+        umask 077
+        test "$(cat #{LOCK}/owner)" = #{owner}
+        rc=0
+        /bin/sh -ec #{Shellwords.escape(script)} > #{stage}/output 2>&1 || rc=$?
+        printf '\\n#{marker} %s\\n' "$rc" > #{stage}/status.new
+        mv #{stage}/status.new #{stage}/status
+      SH
+    end
 
-      detail
+    def probe_acme_receipt!(domain, stage:, owner:, marker:)
+      begin
+        receipt = root_script(<<~SH)
+          test "$(cat #{LOCK}/owner)" = #{owner}
+          test -d #{stage} && test ! -L #{stage}
+          test "$(stat -f %u #{stage})" = 0
+          test "$(stat -f %Lp #{stage})" = 700
+          test "$(cat #{stage}/owner)" = #{owner}
+          # The detached worker may still be completing its native order.
+          for attempt in 1 2 3 4 5 6; do
+            test ! -L #{stage}/status
+            test ! -f #{stage}/status || break
+            sleep 2
+          done
+          test -f #{stage}/status && test ! -L #{stage}/status
+          cat #{stage}/status
+        SH
+        status = acme_exit_status(receipt, marker)
+      rescue Failure => error
+        log "tls0: #{domain}: receipt unavailable: #{error.message}"
+      end
+      status
+    end
+
+    # Only this abandoning client may publish the terminal pointer. A
+    # worker finishing while the client is still active cannot release
+    # a lease that protects subsequent certificate reconciliation.
+    def publish_acme_terminal!(stage:, owner:)
+      begin
+        root_script(<<~SH)
+          umask 077
+          test "$(cat #{LOCK}/owner)" = #{owner}
+          test -d #{stage} && test ! -L #{stage}
+          test "$(cat #{stage}/owner)" = #{owner}
+          set -C
+          printf '%s\\n' #{stage} > #{LOCK}/terminal
+        SH
+      rescue Failure => error
+        log "lock0: ACME abandonment pointer unavailable: #{error.message}"
+      end
     end
 
     # Accept one nonce-bound, nonsignal exit record; trailing SSH diagnostics
@@ -2907,8 +2946,16 @@ module Deploy
     def dns_file_ownership_script(paths)
       raise Failure, "DNS file ownership repair requires the manual fleet lock" unless manual_fleet? && @lock_owner
       files = paths.flat_map { |path| [path, "#{path}.signed"] }.map { |path| Shellwords.escape(path) }.join(" ")
+      owner = Shellwords.escape(@lock_owner)
       <<~SH
-        test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+        test "$(cat #{LOCK}/owner)" = #{owner}
+        #{dns_ownership_check_loop(files).strip}
+        #{dns_ownership_repair_loop(files, owner).strip}
+      SH
+    end
+
+    def dns_ownership_check_loop(files)
+      <<~SH
         for file in #{files}; do
           if test -L "$file" || ! test -f "$file" || test "$(stat -f %l "$file")" != 1; then
             echo "dns0: unsafe zone file: $file (missing, symlink, nonregular or hard-linked)" >&2
@@ -2925,6 +2972,11 @@ module Deploy
             exit 1
           fi
         done
+      SH
+    end
+
+    def dns_ownership_repair_loop(files, owner)
+      <<~SH
         for file in #{files}; do
           test ! -L "$file" && test -f "$file" && test "$(stat -f %l "$file")" = 1
           uid=$(stat -f %u "$file")
@@ -2933,7 +2985,7 @@ module Deploy
             continue
           fi
           test "$(stat -f '%u:%g:%Lp' "$file")" = 97:97:640
-          test "$(cat #{LOCK}/owner)" = #{Shellwords.escape(@lock_owner)}
+          test "$(cat #{LOCK}/owner)" = #{owner}
           before=$(stat -f '%d:%i' "$file")
           hash=$(sha256 -q "$file")
           chown -h 0 "$file"
@@ -3201,18 +3253,7 @@ module Deploy
       raise Failure, "#{domain}: runtime SOA did not advance" unless delta.between?(1, (1 << 31) - 1)
 
       if @soa_contact_repair == path
-        # NSD reload acknowledgement means queued, not already served.
-        deadline = @clock.call + 30
-        begin
-          verify_soa_contact_primary!(domain, serial, @soa_contact_keys, contact: "hostmaster.brgen.no.")
-        rescue Failure, IOError, SystemCallError, SocketError, Timeout::Error => error
-          raise Failure, "#{domain}: SOA contact activation unconfirmed: #{error.message}" if @clock.call >= deadline
-
-          @sleep.call(2)
-          retry
-        end
-        StaticDns.parent_ds_compatible!(domain, @soa_contact_keys, preserve_existing: ->(name) { name == domain })
-        log "dns0: #{domain} SOA #{serial}; source metadata reconciled, primary keys retained; public admission pending"
+        verify_soa_contact_update!(domain, serial)
         return
       end
 
@@ -3234,6 +3275,21 @@ module Deploy
           @sleep.call(5)
         end
       end
+    end
+
+    def verify_soa_contact_update!(domain, serial)
+      # NSD reload acknowledgement means queued, not already served.
+      deadline = @clock.call + 30
+      begin
+        verify_soa_contact_primary!(domain, serial, @soa_contact_keys, contact: "hostmaster.brgen.no.")
+      rescue Failure, IOError, SystemCallError, SocketError, Timeout::Error => error
+        raise Failure, "#{domain}: SOA contact activation unconfirmed: #{error.message}" if @clock.call >= deadline
+
+        @sleep.call(2)
+        retry
+      end
+      StaticDns.parent_ds_compatible!(domain, @soa_contact_keys, preserve_existing: ->(name) { name == domain })
+      log "dns0: #{domain} SOA #{serial}; source metadata reconciled, primary keys retained; public admission pending"
     end
 
     # Reviewed one-time transitions from the predecessor history, whose
@@ -3676,23 +3732,7 @@ module Deploy
       @cutover_poll_limit = 300 if master_cutover || !cutover.empty?
       await_mirror_state!(stage, "ready")
       ready = true
-      verify_host
-      if changed.key?("/etc/doas.conf")
-        # A new SSH connection must still elevate without a password. The
-        # detached root worker restores the old policy if this fails.
-        raise Failure, "operator elevation lost; unconfirmed transaction will roll back" unless remote("/usr/bin/doas -n /usr/bin/id -u").strip == "0"
-      end
-      raise Failure, "OPENBSD mirror postcondition failed; unconfirmed transaction will roll back" unless mirror_hashes(expected.keys) == expected
-
-      verify_web_services!(web_services) unless web_services.empty?
-      verify_cutover_apps!(cutover) unless cutover.empty?
-      master_cutover.verify_launcher_cutover! if master_cutover
-      if boot_enabled
-        raise Failure, "boot service set changed unexpectedly; rolling back" unless remote("/usr/sbin/rcctl ls on").split.sort == boot_enabled
-      end
-      dns_paths.each { |path| verify_dns_update!(path) }
-      verify_primary_topology! if changed.key?(NSD_CONFIG)
-      assert_mirror_revision!
+      verify_mirror_acceptance!(stage, changed, expected, cutover, master_cutover, web_services, dns_paths, boot_enabled:)
       acknowledgement_started = true
       root_script("test -f #{stage}/ready && ln #{stage}/commit #{stage}/decision")
       await_mirror_state!(stage, "complete")
@@ -3711,6 +3751,26 @@ module Deploy
     rescue Failure, Interrupt
       request_mirror_abort!(stage) if ready && !acknowledgement_started
       raise
+    end
+
+    def verify_mirror_acceptance!(stage, changed, expected, cutover, master_cutover, web_services, dns_paths, boot_enabled:)
+      verify_host
+      if changed.key?("/etc/doas.conf")
+        # A new SSH connection must still elevate without a password. The
+        # detached root worker restores the old policy if this fails.
+        raise Failure, "operator elevation lost; unconfirmed transaction will roll back" unless remote("/usr/bin/doas -n /usr/bin/id -u").strip == "0"
+      end
+      raise Failure, "OPENBSD mirror postcondition failed; unconfirmed transaction will roll back" unless mirror_hashes(expected.keys) == expected
+
+      verify_web_services!(web_services) unless web_services.empty?
+      verify_cutover_apps!(cutover) unless cutover.empty?
+      master_cutover.verify_launcher_cutover! if master_cutover
+      if boot_enabled
+        raise Failure, "boot service set changed unexpectedly; rolling back" unless remote("/usr/sbin/rcctl ls on").split.sort == boot_enabled
+      end
+      dns_paths.each { |path| verify_dns_update!(path) }
+      verify_primary_topology! if changed.key?(NSD_CONFIG)
+      assert_mirror_revision!
     end
 
     def assert_mirror_revision!
