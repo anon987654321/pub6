@@ -276,6 +276,7 @@ module Master
     # Validate complete governing snapshots at load; .new also supports partial
     # documents for comparison and spoken projections.
     def validate_references!
+      validate_applicability!
       sources = data.fetch("craft_sources", {}).fetch("references", {})
       ids = sources.values.flat_map { |entry| entry.fetch("laws", []) }
       ids += data.fetch("applicability", {}).fetch("cargo", [])
@@ -476,16 +477,34 @@ module Master
       end
     end
 
+    def validate_applicability!
+      policy = data.fetch("applicability")
+      groups = data.fetch("principles").keys - ["transformations"]
+      declared = %w[core surface].flat_map do |kind|
+        names = policy[kind]
+        raise ArgumentError, "invalid applicability.#{kind}" unless names.is_a?(Array) && !names.empty?
+
+        names
+      end
+      unless declared.uniq == declared && (declared - groups).empty? && (groups - declared).empty?
+        raise ArgumentError, "applicability must list each principle group exactly once"
+      end
+    end
+    private :validate_applicability!
+
     def review_groups(path)
       extension = File.extname(path).downcase
       basename = File.basename(path)
-      groups = []
-      groups += %w[code robustness] if %w[.rb .gemspec .erb .js .ts .sh .zsh .ksh].include?(extension) ||
-                                      %w[Rakefile Gemfile].include?(basename)
+      policy = data.fetch("applicability")
+      code = %w[.rb .gemspec .erb .js .ts .sh .zsh .ksh].include?(extension) ||
+             %w[Rakefile Gemfile].include?(basename)
+      groups = code ? policy.fetch("core").dup : []
       groups << "robustness" if path.start_with?("OPENBSD/")
-      groups << "prose" if groups.include?("code") ||
-                           %w[.md .txt .rst .adoc .yml .yaml .json .toml .ini .conf].include?(extension)
-      groups += %w[prose typography design usability accessibility] if %w[.html .erb .css .scss .svg .js .ts].include?(extension)
+      groups << "prose" if %w[.md .txt .rst .adoc .yml .yaml .json .toml .ini .conf].include?(extension)
+      if %w[.html .erb .css .scss .svg .js .ts].include?(extension)
+        groups << "prose"
+        groups.concat(policy.fetch("surface"))
+      end
       groups.uniq
     end
 
