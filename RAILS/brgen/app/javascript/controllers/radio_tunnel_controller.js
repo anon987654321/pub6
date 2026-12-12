@@ -110,6 +110,13 @@ export default class extends Controller {
     if (this.hasArchaeologyTarget) this.archaeologyTarget.hidden = false
   }
 
+  toggleWireframe(event) {
+    const visual = this.app?.visualEngine
+    if (!visual) return
+    visual.wireframe = !visual.wireframe
+    event.currentTarget.setAttribute("aria-pressed", String(visual.wireframe))
+  }
+
   openLibrary() {
     document.getElementById("radio-library")?.removeAttribute("hidden")
   }
