@@ -580,7 +580,7 @@ export class VisualEngine {
 
     // The original wireframe remains the skeleton; one-pixel particles give it
     // a living, granular surface, as in the MASTER face.
-    gl.drawArrays(gl.POINTS, 0, this.vertexCount || 0)
+    gl.drawArrays(gl.POINTS, 0, this.pointCount)
     if (this.lineVertexCount > 0) {
       const bindLine = (buf, loc) => {
         if (loc < 0) return
