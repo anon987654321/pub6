@@ -476,7 +476,8 @@ export class VisualEngine {
     this._bassEnv = Math.max(bass, this._bassEnv * 0.94)
     const onset = bass - this._bassEnv > -0.001 && bass > 0.12 && bass - this.lastBass > 0.10
     this.lastBass = bass
-    if (average > 0.02) this._lastLoudAt = now
+    // Provider playback is a transport fact, not a measured audio level.
+    if (average > 0.02 || audioData?.externalPlaying === true) this._lastLoudAt = now
     if (onset) {
       this._startledUntil = now + STARTLE_MS
       // Lub-dub, not a motor. The second thump is the smaller one.
