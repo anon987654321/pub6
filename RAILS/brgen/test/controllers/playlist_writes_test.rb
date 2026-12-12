@@ -209,8 +209,9 @@ class PlaylistWritesTest < ActionDispatch::IntegrationTest
     assert_select "input[type=file][name=?][accept=?]", "track[audio_file][]", "audio/*"
     assert_select "input[type=file][name=?][accept=?]", "track[artwork]", "image/*"
 
-    # The radio home is the static tunnel (operator request 2026-11-17).
+    # The radio home uses the same Rails player as Playlist.
     get playlist.root_path
-    assert_redirected_to "/tunnel.html"
+    assert_response :success
+    assert_select "[data-controller=radio-tunnel]"
   end
 end
