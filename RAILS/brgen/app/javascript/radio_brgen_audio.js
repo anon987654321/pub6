@@ -50,6 +50,19 @@ function loadYouTubeAPI() {
   return youtubeAPI
 }
 
+let soundcloudAPI
+function loadSoundCloudAPI() {
+  if (window.SC?.Widget) return Promise.resolve(window.SC)
+  if (!soundcloudAPI) soundcloudAPI = new Promise((resolve, reject) => {
+    const script = document.createElement("script")
+    script.src = "https://w.soundcloud.com/player/api.js"
+    script.onload = () => window.SC?.Widget ? resolve(window.SC) : reject(new Error("SoundCloud unavailable"))
+    script.onerror = () => { script.remove(); reject(new Error("SoundCloud unavailable")) }
+    document.head.append(script)
+  }).catch(error => { soundcloudAPI = null; throw error })
+  return soundcloudAPI
+}
+
 export class AudioEngine {
   constructor({ iframe, trackDisplay, sourceCredit = null, tracks = DEFAULT_TRACKS }) {
     this.iframe = iframe
@@ -106,7 +119,7 @@ export class AudioEngine {
     const artwork = track.artwork ||
       document.querySelector('meta[property="og:image"]')?.content
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: track.title,
+      title: this._soundTitle || track.title,
       artist: track.artist || "Radio Bergen",
       // A whyp.it track names where it lives, on the lock screen too.
       album: track.whyp_id ? "Radio Bergen · whyp.it" : "Radio Bergen",
@@ -125,6 +138,7 @@ export class AudioEngine {
     if (this.currentIsLocal && this.audioContext?.state === "suspended") this.audioContext.resume().catch(() => {})
     if (this.isPlaying) return true
     this._requested = true
+    if (this.widget && this._playerReady) { this.widget.play(); return true }
     if (this.player && this._playerReady) { this.player.playVideo(); return true }
     if (this._loading) return true
     this.loadCurrentTrack()
@@ -184,6 +198,7 @@ export class AudioEngine {
     this.startTime = performance.now()
     this.updateTrackDisplay("Loading")
     if (track.src) this.#loadLocal(track)
+    else if (track.soundcloud_url) this.#loadSoundCloud(track)
     else if (track.whyp_id) this.#loadWhyp(track)
     else this.#loadYouTube(track)
   }
@@ -215,6 +230,12 @@ export class AudioEngine {
   #clearEmbed() {
     this._generation = (this._generation || 0) + 1
     this._playerReady = false
+    if (this.widget) {
+      for (const event of this._widgetEvents || []) this.widget.unbind(event)
+      this.widget.pause()
+      this.widget = null
+    }
+    this._soundTitle = null
     if (this.player) {
       const frame = this.iframe.cloneNode(false)
       const parent = this.iframe.parentNode
@@ -290,6 +311,55 @@ export class AudioEngine {
     })
   }
 
+  #loadSoundCloud(track) {
+    if (this.audio) this.audio.pause()
+    const generation = this._generation
+    const current = () => generation === this._generation && this._requested
+    this.iframe.parentElement.hidden = false
+    this.iframe.src = "https://w.soundcloud.com/player/?url=" + encodeURIComponent(track.soundcloud_url) +
+      "&auto_play=true&show_comments=false&show_reposts=false&show_user=true&visual=false"
+    loadSoundCloudAPI().then(SC => {
+      if (!current()) return
+      const widget = this.widget = SC.Widget(this.iframe)
+      const events = SC.Widget.Events
+      this._widgetEvents = []
+      const bind = (event, fn) => {
+        this._widgetEvents.push(event)
+        widget.bind(event, (...args) => { if (current()) fn(...args) })
+      }
+      bind(events.READY, () => {
+        this._playerReady = true
+        this._loading = false
+        this.updateTrackDisplay("Tap player if silent")
+        widget.play()
+      })
+      bind(events.PLAY, () => {
+        this.#playing()
+        widget.getCurrentSound(sound => {
+          if (!current() || !sound) return
+          this._soundTitle = sound.title || null
+          this.updateTrackDisplay()
+          this.#syncMediaSession()
+        })
+      })
+      bind(events.PAUSE, () => {
+        this.isPlaying = false
+        this.#syncMediaSession()
+      })
+      // A user-profile widget owns its own multi-track queue.
+      bind(events.FINISH, () => { this.isPlaying = false; this.#syncMediaSession() })
+      bind(events.ERROR, () => {
+        this.isPlaying = false
+        this._loading = false
+        this.updateTrackDisplay("Track unavailable · use the player")
+      })
+    }).catch(() => {
+      if (!current()) return
+      this._loading = false
+      this.updateTrackDisplay("Use the SoundCloud player")
+    })
+  }
+
   #loadWhyp(track) {
     if (this.audio) this.audio.pause()
     this.iframe.parentElement.hidden = false
@@ -302,6 +372,7 @@ export class AudioEngine {
   }
 
   previousTrack() {
+    if (this.widget && this._playerReady) { this.widget.prev(); return }
     this.currentTrack = (this.currentTrack - 1 + this.tracks.length) % this.tracks.length
     this.retryCount = 0
     this.loadCurrentTrack()
@@ -323,6 +394,7 @@ export class AudioEngine {
   }
 
   nextTrack() {
+    if (this.widget && this._playerReady) { this.widget.next(); return }
     this.currentTrack = (this.currentTrack + 1) % this.tracks.length
     this.retryCount = 0
     this.loadCurrentTrack()
@@ -384,7 +456,7 @@ export class AudioEngine {
     if (!this.trackDisplay) return
     const track = this.tracks[this.currentTrack]
     if (!track) return
-    this.trackDisplay.textContent = [`${track.artist} - ${track.title}`, note].filter(Boolean).join(" · ")
+    this.trackDisplay.textContent = [`${track.artist} - ${this._soundTitle || track.title}`, note].filter(Boolean).join(" · ")
     this.#showSourceCredit(track)
   }
 
@@ -395,8 +467,10 @@ export class AudioEngine {
     const credit = this.sourceCredit
     if (!credit) return
 
-    credit.hidden = !track.whyp_id
+    credit.hidden = !track.whyp_id && !track.soundcloud_url
+    if (track.soundcloud_url) { credit.textContent = "SoundCloud"; credit.href = track.soundcloud_url; return }
     if (!track.whyp_id) return
+    credit.textContent = "whyp.it"
 
     const token = track.whyp_token ? `?token=${encodeURIComponent(track.whyp_token)}` : ""
     credit.href = `https://whyp.it/tracks/${encodeURIComponent(track.whyp_id)}${token}`
