@@ -134,6 +134,8 @@ Build playlists together, discover local sounds and share listening moments.
 
 Hosted tracks, imports, collaborations, synchronized listening, timed comments and aggregate analytics. The Radio Bergen tunnel uses [35 curated tracks](config/radio_bergen/tracks.yml). Run `radio_bergen:import_curated` only after tenant tests pass and recording rights are confirmed. Playback starts by gesture. Preserve credits and genuine listening counts. The visualizer combines the original [pub tunnel](https://github.com/anon987654321/pub/blob/HEAD/index.html) with monochrome pointillism inspired by [Joey Reinisch’s Pluribus titles](https://www.rowbyte.com/blog/pluribus-stipple); keep the wireframe selectable. No simulated audio measurements.
 
+Playlist opens with a five-second [animation](https://codepen.io/basicfeatures/pen/WbpvBoV), then plays [the operator's SoundCloud catalogue](https://soundcloud.com/test-account-887027088). For measured audio reactivity, publish original recordings in the operator-owned public playlist `Playlist — Originals`. Reuse `RADIO_BERGEN_OWNER_EMAIL` to identify the account. Only public, playable, attached recordings owned by that account enter the local queue; SoundCloud remains available afterward. Without that configuration, SoundCloud is the entire station.
+
 ### brgen tv
 
 <!-- about:tv -->
