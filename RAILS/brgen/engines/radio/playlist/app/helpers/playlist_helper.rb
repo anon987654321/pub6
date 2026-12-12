@@ -9,7 +9,9 @@ module PlaylistHelper
   # lead_artist's curated references open the queue, ahead of everything else.
   def radio_tunnel_catalog(lead_artist: nil, operator_station: false)
     if operator_station
-      return [{ title: "SoundCloud", artist: "Johann", id: "operator-soundcloud", soundcloud_url: "https://soundcloud.com/test-account-887027088" }]
+      # Only the configured operator's explicitly published originals are admitted.
+      # A display name alone is not proof of authorship.
+      return operator_local_tracks.first(63) + [{ title: "SoundCloud", artist: "Johann", id: "operator-soundcloud", soundcloud_url: "https://soundcloud.com/test-account-887027088" }]
     end
 
     catalog = radio_tunnel_queue
@@ -20,6 +22,27 @@ module PlaylistHelper
 
     lead = Brgen::RadioBergenManifest.youtube_tracks.select { |t| t[:artist] == lead_artist }
     (lead + catalog).uniq { |t| t[:id] || t[:src] }.first(64)
+  end
+
+  def operator_local_tracks
+    email = ENV["RADIO_BERGEN_OWNER_EMAIL"].presence
+    return [] unless email
+
+    owner = User.find_by(email_address: email)
+    return [] unless owner && owner.deleted_at.nil? && owner.deletion_scheduled_at.nil?
+
+    playlist = Playlist::Playlist.public_playlists
+      .where(user: owner, name: "Playlist — Originals")
+      .includes(playlist_tracks: { track: [ :user, { audio_file_attachment: :blob }, { artwork_attachment: :blob } ] })
+      .order(:id).first
+    return [] unless playlist
+
+    playlist.playlist_tracks.filter_map do |row|
+      track = row.track
+      next unless track.user_id == owner.id && track.playable_by?(nil) && track.audio_file.attached?
+
+      radio_local_track(track)
+    end
   end
 
   def radio_tunnel_queue
@@ -58,16 +81,17 @@ module PlaylistHelper
       end
     return [] unless playlist
 
-    playlist.playlist_tracks.map do |row|
-      track = row.track
-      {
-        title: track.title,
-        artist: track.artist.presence || "Radio Bergen",
-        id: "local-#{track.id}",
-        src: Playlist::Engine.routes.url_helpers.audio_hosted_track_path(track),
-        artwork: (main_app.url_for(track.artwork) if track.artwork.attached?),
-      }.compact
-    end
+    playlist.playlist_tracks.map { |row| radio_local_track(row.track) }
+  end
+
+  def radio_local_track(track)
+    {
+      title: track.title,
+      artist: track.artist.presence || "Radio Bergen",
+      id: "local-#{track.id}",
+      src: Playlist::Engine.routes.url_helpers.audio_hosted_track_path(track),
+      artwork: (main_app.url_for(track.artwork) if track.artwork.attached?),
+    }.compact
   end
 
   # The operator's whyp.it uploads every other track after the opener, not
