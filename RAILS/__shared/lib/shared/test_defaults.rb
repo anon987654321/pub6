@@ -26,6 +26,12 @@ module Shared
       # English: TypingIndicatorTest got "is typing" for "skriver" and failed
       # brgen's bin/ci at random (2026-11-25). Every test starts on the default.
       test_case.setup { I18n.locale = I18n.default_locale }
+      # Time.zone is per thread and survives a test that set it, so a test
+      # that switched zones left the next one computing in the wrong zone:
+      # TakeawayDinerOrderTest expected an 18:00 Oslo slot and got the order
+      # parsed an hour off (2026-12-12, serial order). Every test starts on
+      # the app's configured zone, exactly like the locale reset above.
+      test_case.setup { Time.zone = Rails.configuration.time_zone }
       # City-tenanted models (each app's CityTenantable) fill city from
       # ActsAsTenant.current_tenant on create, and every request re-sets the
       # tenant from its host. Tests create records in setup, before any

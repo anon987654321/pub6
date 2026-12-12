@@ -22,14 +22,19 @@ class PlaylistHomeTest < ActionDispatch::IntegrationTest
     assert_select "button[data-action='click->radio-tunnel#stop'][aria-label]"
   end
 
-  test "J Dilla opens the queue" do
+  # The home opened on J Dilla (operator, 2026-12-08). The rights rule that
+  # followed (c3cc5ca1, 2026-12-12) supersedes it: the operator's own station
+  # admits only the configured owner's published originals, before the
+  # SoundCloud placeholder — a curated YouTube reference is third-party
+  # content, and a display name alone is not proof of authorship.
+  test "the station queue admits only the operator's originals before SoundCloud" do
     get "/"
 
     queue = JSON.parse(css_select(".radio_tunnel").first["data-radio-tunnel-tracks-value"])
-    dilla = Brgen::RadioBergenManifest.youtube_tracks.count { |t| t[:artist] == "J Dilla" }
-
-    assert_operator dilla, :>=, 4
-    assert_equal [ "J Dilla" ] * dilla, queue.first(dilla).map { |t| t["artist"] }
+    soundcloud = "https://soundcloud.com/test-account-887027088"
+    assert_equal [soundcloud], queue.select { |t| t["soundcloud_url"].present? }.map { |t| t["soundcloud_url"] }
+    assert queue.index { |t| t["soundcloud_url"] == soundcloud } == queue.size - 1,
+           "the SoundCloud placeholder closes the queue"
   end
 
   test "the library is still one address away" do

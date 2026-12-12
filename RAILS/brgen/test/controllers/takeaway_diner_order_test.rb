@@ -45,20 +45,26 @@ class TakeawayDinerOrderTest < ActionDispatch::IntegrationTest
     refute_nil page.at_css("input[type='datetime-local'][name='takeaway_order[scheduled_for]']"), "no delivery time field"
   end
 
+  # The whole body is pinned to the city's zone: the diner picks a city-local
+  # wall-clock slot, so both the test's compute and the model's parse have to
+  # read the same zone however an earlier test in the serial order left the
+  # thread (TakeawayDinerOrderTest failed one hour off, 2026-12-12).
   test "a tip and a delivery time reach the order and the total" do
-    sign_in_as(@diner)
-    later = 2.days.from_now.change(hour: 18, min: 0)
+    Time.use_zone("Europe/Oslo") do
+      sign_in_as(@diner)
+      later = 2.days.from_now.change(hour: 18, min: 0)
 
-    post takeaway.restaurant_orders_path(@restaurant), params: { takeaway_order: {
-      delivery_address: "Strandkaien 1", tip_kroner: "30", scheduled_for: later.strftime("%Y-%m-%dT%H:%M"),
-      items: { @soup.id => 1 }
-    } }
+      post takeaway.restaurant_orders_path(@restaurant), params: { takeaway_order: {
+        delivery_address: "Strandkaien 1", tip_kroner: "30", scheduled_for: later.strftime("%Y-%m-%dT%H:%M"),
+        items: { @soup.id => 1 }
+      } }
 
-    order = Takeaway::Order.order(:id).last
-    assert_redirected_to takeaway.order_path(order)
-    assert_equal 3_000, order.tip_cents
-    assert_equal later.to_i, order.scheduled_for.to_i
-    assert_equal 18_900 + order.delivery_fee_cents.to_i + 3_000, order.total_cents
+      order = Takeaway::Order.order(:id).last
+      assert_redirected_to takeaway.order_path(order)
+      assert_equal 3_000, order.tip_cents
+      assert_equal later.to_i, order.scheduled_for.to_i
+      assert_equal 18_900 + order.delivery_fee_cents.to_i + 3_000, order.total_cents
+    end
   end
 
   test "an empty tip is no tip" do
