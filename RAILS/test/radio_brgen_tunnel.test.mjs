@@ -122,3 +122,8 @@ test("stipple is default, wireframe remains selectable, and beat reaches the sha
   assert.match(view, /aria-pressed="false" data-action="click->radio-tunnel#toggleWireframe"/)
   assert.match(controller, /visual\.wireframe = !visual\.wireframe/)
 })
+
+test("a local opener takes precedence over a remote legacy reference", async () => {
+  const initialTrackIndex = await loadInitialTrackIndex()
+  assert.equal(initialTrackIndex([{ id: "local-1", src: "/audio/1" }, { id: OPENING_TRACK_ID }], OPENING_TRACK_ID), 0)
+})
