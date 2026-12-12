@@ -276,3 +276,62 @@ test("confirmed external playback keeps the tunnel awake without fabricated meas
   engine.update({ average: 0 })
   assert.equal(engine.postureName, "dormant")
 })
+
+test("local audio still plays when analyser initialization fails", async () => {
+  const source = await readFile(resolve(ROOT, "brgen/app/javascript/radio_brgen_audio.js"), "utf8")
+  let attaches = 0, closes = 0, plays = 0
+  const handlers = new Map()
+  class AudioContext {
+    createAnalyser() { throw Error("analyser unavailable") }
+    createMediaElementSource() { attaches++ }
+    close() { closes++; return Promise.resolve() }
+  }
+  const audio = {
+    addEventListener(name, fn) { handlers.set(name, fn) },
+    play() { plays++; handlers.get("playing")(); return Promise.resolve() },
+    pause() {}
+  }
+  const executable = source.replace(/^import .*$/gm, "").replace(/^export /gm, "")
+  const Engine = new Function("window", "navigator", "document", "performance", "publishVisual", "clearTimeout", "console",
+    executable + "\nreturn AudioEngine")({ AudioContext }, {}, { createElement: () => audio },
+      { now: () => 1 }, () => {}, () => {}, { warn() {} })
+  const engine = new Engine({ tracks: [{ id: "local", src: "/audio", title: "Original", artist: "Test" }] })
+  engine.setUserInteracted()
+  engine.start()
+  assert.equal(plays, 1)
+  assert.equal(attaches, 0)
+  assert.equal(closes, 1)
+  assert.equal(engine.isPlaying, true)
+  assert.equal(engine.getAudioData().average, 0)
+  engine.stop()
+  engine.start()
+  assert.equal(plays, 2)
+  assert.equal(closes, 1)
+})
+
+test("the first keyboard gesture belongs to playback, not the next-track shortcut", async () => {
+  const source = await readFile(resolve(ROOT, "brgen/app/javascript/controllers/radio_tunnel_controller.js"), "utf8")
+  const executable = source.replace(/^import .*$/gm, "").replace("export default class", "class RadioTunnel")
+  const clock = fakeClock()
+  const listeners = new Map()
+  let starts = 0
+  class RadioBrgen {
+    constructor() { this.audioEngine = { isPlaying: false } }
+    start() { this.isStarted = true; starts++ }
+    destroy() {}
+  }
+  const ControllerClass = new Function("Controller", "RadioBrgen", "window", executable + "\nreturn RadioTunnel")(
+    class {}, RadioBrgen, { ...clock, matchMedia: () => ({ matches: false }) })
+  const controller = new ControllerClass()
+  Object.assign(controller, {
+    autoStartValue: false,
+    element: { addEventListener(name, fn) { listeners.set(name, fn) }, removeEventListener() {} }
+  })
+  controller.connect()
+  const event = { type: "keydown", code: "Space", target: { closest: () => null }, defaultPrevented: false,
+    preventDefault() { this.defaultPrevented = true } }
+  listeners.get("keydown")(event)
+  assert.equal(starts, 1)
+  assert.equal(event.defaultPrevented, true)
+  controller.disconnect()
+})
