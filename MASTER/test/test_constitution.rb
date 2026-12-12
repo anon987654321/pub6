@@ -135,6 +135,24 @@ class TestConstitution < Minitest::Test
     assert_includes @c.dig("craft_sources", "references", "reinisch", "laws"), id
   end
 
+  def test_review_groups_follow_the_constitution
+    constitution = Master::Constitution.load
+    assert_equal %w[prose typography design usability accessibility], constitution.review_groups("site.html")
+    assert_equal %w[code robustness prose], constitution.review_groups("lib/example.rb")
+
+    changed = @text.sub("    - typography\n    - design", "    - design\n    - typography")
+    assert_equal %w[prose design typography usability accessibility],
+                 Master::Constitution.new(changed).review_groups("site.html")
+  end
+
+  def test_applicability_rejects_folded_unknown_duplicate_and_missing_groups
+    ["      - design", "    - unknown", "    - typography", ""].each do |replacement|
+      source = @text.sub("    - design\n", "#{replacement}\n")
+      error = assert_raises(ArgumentError) { Master::Constitution.new(source).validate_references! }
+      assert_includes error.message, "applicability"
+    end
+  end
+
   def test_review_seeds_use_canonical_groups_and_keep_unknown_artifacts_open
     constitution = Master::Constitution.load
     seeds = constitution.review_seeds("a.rb" => [], "site.html" => [], "README.md" => [],
