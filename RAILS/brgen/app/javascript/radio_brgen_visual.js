@@ -51,6 +51,7 @@ uniform float uMid;
 uniform float uHigh;
 uniform float uBeat;
 uniform float uBreath;
+uniform float uStipple;
 // Posture. Each weight is eased on the CPU toward a named target, and they
 // compose rather than exclude — a dormant tunnel still swallows, just slower.
 // A creature reads as alive through involuntary movement, not through a
@@ -65,6 +66,7 @@ uniform float uMode;
 uniform float uModeTwist;
 varying float vNear;
 varying float vSeed;
+varying float vSignal;
 
 ${RING_SHAPE_GLSL}
 
@@ -106,7 +108,13 @@ void main() {
   // so a sleeping tunnel goes slack rather than merely slow.
   radius *= uSpread * (1.0 + uSag * aSeed * 0.22);
 
+  // A coherent travelling signal perturbs individual cells, not the whole form.
+  float phase = z / span * 12.5664 - uTime * 2.1;
+  float signal = pow(0.5 + 0.5 * sin(phase), 5.0);
+  float cell = sin(aSeed * 71.0 + uTime * 0.7);
+  radius *= 1.0 + uStipple * cell * (0.012 + signal * 0.035);
   float ang = aAngle + uTime * uModeTwist + z * uTwist;
+  ang += uStipple * sin(aSeed * 97.0 + uTime * 0.9) * 0.014;
 
   // The mode's ring, in the pen's 75-unit scale. Ring index counts from the far
   // end, 0 to 125, as the pen's rows did.
@@ -152,6 +160,7 @@ void main() {
 
   vNear = near;
   vSeed = aSeed;
+  vSignal = signal;
 }`
 
 const FRAG = `
@@ -174,8 +183,10 @@ uniform float uBlink;
 // either. 0 keeps the continuous alpha this shader has always used, so the
 // two can be compared on one machine before either is preferred.
 uniform float uDither;
+uniform float uStipple;
 varying float vNear;
 varying float vSeed;
+varying float vSignal;
 // Ordered 4x4 Bayer by nested 2x2 recursion, matching the matrix
 // particle_kernel.bayer4 uses. GLSL ES 1.00 has no integer bit operators, so
 // the table lookup that file can write is not available here.
@@ -185,10 +196,14 @@ void main() {
   // No gl_PointCoord shaping: at gl_PointSize 1.0 there is no interior to carve.
   float near = vNear * vNear;
   float alpha = mix(uAlphaMin, uAlphaMax, near) * uExposure;
+  // Fade at the perspective wrap and brighten coherent waves of cells.
+  float edge = smoothstep(0.0, 0.06, vNear) * (1.0 - smoothstep(0.93, 1.0, vNear));
+  alpha *= mix(1.0, edge * (0.55 + 0.45 * vSeed + 0.55 * vSignal), uStipple);
   if (uBlink >= 0.0) alpha *= 1.0 - 0.92 * (1.0 - smoothstep(0.0, 0.16, abs(near - uBlink)));
   // Three stops, far to mid to near, nudged along the tube by the phase.
   float f = clamp(vNear + 0.06 * sin(uGradPhase + (1.0 - vNear) * 1.2), 0.0, 1.0);
   vec3 col = f < 0.5 ? mix(uInkFar, uInkMid, f * 2.0) : mix(uInkMid, uInkNear, (f - 0.5) * 2.0);
+  col = mix(col, vec3(0.94), uStipple);
   if (uDither > 0.5) {
     // Depth stops being alpha and becomes ink density: the fragment is drawn
     // whole or discarded, and how often it wins its cell is how far away it
@@ -239,6 +254,7 @@ export class VisualEngine {
     this._lastFrameAt = performance.now()
     this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false
     this.mode = 0
+    this.wireframe = false
     this.gradPhase = 0
     this.zOffset = 0
     this.colorInvertValue = 0
@@ -260,7 +276,7 @@ export class VisualEngine {
     this.config = {
       fov: 250,
       speed: 0.75,
-      particleCountPerRow: this.isMobile ? 32 : 48,
+      particleCountPerRow: this.isMobile ? 48 : 80,
       zStep: this.isMobile ? 7 : 5
     }
     // One-pixel line drawing, no antialiasing. The back buffer is disposable:
@@ -291,7 +307,7 @@ export class VisualEngine {
     for (const n of ["uTime", "uZ", "uFov", "uRadius", "uResolution", "uCenter",
       "uBass", "uMid", "uHigh", "uBeat", "uBreath", "uInkFar", "uInkMid", "uInkNear", "uMode", "uModeTwist", "uGradPhase",
       "uAlphaMin", "uAlphaMax", "uExposure",
-      "uPeristalsis", "uLean", "uTwist", "uSag", "uSpread", "uBlink", "uDither"]) {
+      "uPeristalsis", "uLean", "uTwist", "uSag", "uSpread", "uBlink", "uDither", "uStipple"]) {
       this.uni[n] = gl.getUniformLocation(this.prog, n)
     }
     this.angleBuf = gl.createBuffer()
@@ -424,10 +440,11 @@ export class VisualEngine {
     const mid = Math.max(0, Math.min(1, audioData?.mid || 0))
     const high = Math.max(0, Math.min(1, audioData?.high || 0))
     const average = Math.max(0, Math.min(1, audioData?.average || 0))
-    this.bass = bass
-    this.mid = mid
-    this.high = high
-    this.beat = Math.max(0, Math.min(1, audioData?.beat || 0))
+    const response = this.reducedMotion ? 0.15 : 1
+    this.bass = bass * response
+    this.mid = mid * response
+    this.high = high * response
+    this.beat = Math.max(0, Math.min(1, audioData?.beat || 0)) * response
     this.audioBoost = average * 0.5
 
     // Breathing: a slow swell independent of the music, so the tunnel is alive
@@ -445,7 +462,7 @@ export class VisualEngine {
         this.blink = -1
         this._blinkAt = now + 23700 + Math.random() * 41300 * (2 - this.posture.speedScale)
       }
-    } else if (now >= this._blinkAt) {
+    } else if (!this.reducedMotion && now >= this._blinkAt) {
       this.blink = 0
     }
 
@@ -479,7 +496,8 @@ export class VisualEngine {
     const isPressed = this.mouse.down
     const beat = 1 + this.heart * 0.9
     const speed = this.config.speed * this.posture.speedScale * beat * (1 + this.bass * 0.18)
-    this.zOffset += (isPressed ? speed : -speed) * frames * motion
+    const span = this.config.fov * 2
+    this.zOffset = ((this.zOffset + (isPressed ? speed : -speed) * frames * motion) % span + span) % span
 
     const interactionX = this.touch.active ? this.touch.x : this.mouse.x
     const interactionY = this.touch.active ? this.touch.y : this.mouse.y
@@ -564,6 +582,7 @@ export class VisualEngine {
     gl.uniform1f(u.uSpread, post.spread)
     gl.uniform1f(u.uBlink, this.blink)
     gl.uniform1f(u.uDither, this.dither ? 1 : 0)
+    gl.uniform1f(u.uStipple, this.wireframe ? 0 : 1)
     // Press inverts toward warm white rather than flipping the buffer: the old
     // softInvert walked every byte of the image on the CPU each pressed frame.
     const inv = this.colorInvertValue / 255
@@ -578,10 +597,9 @@ export class VisualEngine {
     gl.uniform1f(u.uAlphaMax, INK_ALPHA_MAX)
     gl.uniform1f(u.uExposure, (0.85 + (this.audioBoost || 0) * 0.3) * post.exposure)
 
-    // The original wireframe remains the skeleton; one-pixel particles give it
-    // a living, granular surface, as in the MASTER face.
-    gl.drawArrays(gl.POINTS, 0, this.pointCount)
-    if (this.lineVertexCount > 0) {
+    // Default to individual cells; retain the original wireframe as an alternate.
+    if (!this.wireframe) gl.drawArrays(gl.POINTS, 0, this.pointCount)
+    if (this.wireframe && this.lineVertexCount > 0) {
       const bindLine = (buf, loc) => {
         if (loc < 0) return
         gl.bindBuffer(gl.ARRAY_BUFFER, buf)
@@ -634,6 +652,23 @@ export class VisualEngine {
 
     ctx.lineWidth = 1
     ctx.globalCompositeOperation = "source-over"
+    if (!this.wireframe) {
+      ctx.fillStyle = "#f0f0f0"
+      for (let ring = 0; ring < rows; ring++) {
+        const z = point(ring, 0).z
+        const near = 1 - (z + fov) / span
+        const edge = Math.min(1, near / 0.06, (1 - near) / 0.07)
+        const signal = Math.pow(0.5 + 0.5 * Math.sin(z / span * 12.5664 - this.time * 2.1), 5)
+        for (let j = 0; j < particleCountPerRow; j++) {
+          const p = point(ring, j)
+          const seed = ((ring * 73 + j * 151) % 997) / 997
+          ctx.globalAlpha = Math.min(1, edge * (0.08 + 0.70 * near * near) * (0.55 + 0.45 * seed + 0.55 * signal))
+          ctx.fillRect(Math.floor(p.x), Math.floor(p.y), 1, 1)
+        }
+      }
+      ctx.globalAlpha = 1
+      return
+    }
 
     for (let ring = 0; ring < rows; ring++) {
       const first = point(ring, 0)
@@ -693,7 +728,7 @@ export class VisualEngine {
 
   setPerformanceMode(value) {
     this.isMobile = value
-    this.config.particleCountPerRow = value ? 32 : 48
+    this.config.particleCountPerRow = value ? 48 : 80
     this.config.zStep = value ? 7 : 5
     this.initParticles()
   }
