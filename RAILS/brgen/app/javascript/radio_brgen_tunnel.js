@@ -51,8 +51,6 @@ export class RadioBrgen {
   }
 
   setupEventListeners() {
-    const startExperience = () => this.start()
-
     const bindTilt = async () => {
       if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return
       const Ctor = window.DeviceOrientationEvent
@@ -76,31 +74,10 @@ export class RadioBrgen {
       window.addEventListener("deviceorientation", this._tiltHandler, { passive: true })
     }
 
-    const onOverlayClick = () => startExperience()
-    const onOverlayKey = (e) => {
-      if (["Enter", "Space"].includes(e.code)) {
-        e.preventDefault()
-        startExperience()
-      }
-    }
-
     this._bindTilt = () => {
       if (this._tiltHandler || this._tiltPending || this._destroyed) return
       this._tiltPending = true
       return bindTilt().finally(() => { this._tiltPending = false })
-    }
-    if (this.overlay) {
-      this.overlay.addEventListener("click", onOverlayClick)
-      this.overlay.addEventListener("keydown", onOverlayKey)
-      this._boundHandlers.push(["overlay", "click", onOverlayClick], ["overlay", "keydown", onOverlayKey])
-    }
-
-    if (this.isMobile || "ontouchstart" in window) {
-      const onTouchStartOverlay = (e) => { e.preventDefault(); startExperience() }
-      if (this.overlay) {
-        this.overlay.addEventListener("touchstart", onTouchStartOverlay, { passive: false })
-        this._boundHandlers.push(["overlay", "touchstart", onTouchStartOverlay])
-      }
     }
 
     const onMouseMove = (e) => {
@@ -108,7 +85,7 @@ export class RadioBrgen {
       this.visualEngine.setMouse(e.clientX, e.clientY, this.visualEngine.mouse.down, true)
     }
     const onMouseDown = (e) => {
-      if (!this.isStarted) return
+      if (!this.isStarted || e.target !== this.canvas || e.button !== 0) return
       this.visualEngine.setMouse(e.clientX, e.clientY, true, true)
     }
     const onMouseUp = (e) => {
@@ -116,7 +93,7 @@ export class RadioBrgen {
       this.visualEngine.setMouse(e.clientX, e.clientY, false, true)
     }
     const onKeyDown = (e) => {
-      if (!this.isStarted || e.target?.closest?.("button, a, input, textarea, select, iframe, [contenteditable]")) return
+      if (!this.isStarted || e.defaultPrevented || e.repeat || e.altKey || e.metaKey || e.ctrlKey || e.target?.closest?.("button, a, input, textarea, select, iframe, [contenteditable]")) return
       if (e.code === "Space") { e.preventDefault(); this.audioEngine.nextTrack() }
       // The pen's ← and →: step through the ring modes and say which one.
       if (e.code === "ArrowRight" || e.code === "ArrowLeft") {
@@ -151,6 +128,7 @@ export class RadioBrgen {
         if (!this.isStarted) return
         e.preventDefault()
         const touch = e.touches[0]
+        if (!touch) return
         this.visualEngine.setTouch(touch.clientX, touch.clientY, true)
         this.visualEngine.setMouse(touch.clientX, touch.clientY, true, false)
       }
@@ -158,6 +136,7 @@ export class RadioBrgen {
         if (!this.isStarted) return
         e.preventDefault()
         const touch = e.touches[0]
+        if (!touch) return
         this.visualEngine.setTouch(touch.clientX, touch.clientY, true)
       }
       const onTouchEnd = (e) => {
@@ -169,10 +148,12 @@ export class RadioBrgen {
       this.canvas.addEventListener("touchstart", onTouchStart, { passive: false })
       this.canvas.addEventListener("touchmove", onTouchMove, { passive: false })
       this.canvas.addEventListener("touchend", onTouchEnd, { passive: false })
+      this.canvas.addEventListener("touchcancel", onTouchEnd, { passive: false })
       this._boundHandlers.push(
         ["canvas", "touchstart", onTouchStart],
         ["canvas", "touchmove", onTouchMove],
-        ["canvas", "touchend", onTouchEnd]
+        ["canvas", "touchend", onTouchEnd],
+        ["canvas", "touchcancel", onTouchEnd]
       )
     }
   }
