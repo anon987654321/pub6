@@ -3,13 +3,13 @@
     {
       "warning_type": "SQL Injection",
       "warning_code": 0,
-      "fingerprint": "e63aba2f420a348d3de307d7757e07bc80d02ab10ecf51bac45b2e364dbdeca3",
+      "fingerprint": "2c07b29921c4bea9accd30edd19cc6e0a4dd4eeaecf50ab1453fa7653297a461",
       "check_name": "SQL",
       "message": "Possible SQL injection",
       "file": "engines/marketplace/app/services/marketplace/search_ranker.rb",
       "line": 21,
       "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
-      "code": "Arel.sql(\"(#{relevance_sql}) DESC, (marketplace_listings.ranking_score * 0.75 + marketplace_listings.seller_score * 0.15 + #{delivery_quality_sql} * 0.10) DESC, (#{preference_sql}) DESC, marketplace_listings.id DESC\")",
+      "code": "[Format Error]",
       "render_path": null,
       "location": {
         "type": "method",
@@ -21,7 +21,7 @@
       "cwe_id": [
         89
       ],
-      "note": "Every search token reaches SQL through connection.quote; category ids pass through Integer(); the rest is constant SQL. ORDER BY cannot take bind parameters. Re-fingerprinted after the ranking expression drift; Dating::Profile.ranked_for no longer needs an entry because it now sanitizes through sanitize_sql_array."
+      "note": "Every search token reaches SQL through connection.quote; category ids pass through Integer(); the rest is constant SQL. ORDER BY cannot take bind parameters. The fingerprint moved to e63aba2f in one sandbox scan only because that sandbox's interpreter shipped a bundled prism 0.19 without Prism::Translation, which forced brakeman onto its fallback parser; with the prism 2.1 the bundle pins, the original fingerprint applies again."
     },
     {
       "warning_type": "SQL Injection",
