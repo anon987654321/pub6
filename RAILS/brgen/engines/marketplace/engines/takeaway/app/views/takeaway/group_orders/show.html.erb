@@ -18,7 +18,7 @@
       <% if line.selected_options.any? %>
         <p class="deal_meta"><%= line.selected_options.map { |option| option.fetch("name") }.to_sentence %></p>
       <% end %>
-      <% if line.user_id == Current.user&.id %>
+      <% if @order.order_items.size > 1 && line.user_id == Current.user&.id %>
         <%# destructive: no-confirm-ok — reversible — the item goes back in the group order from the menu %>
         <%= button_to t("actions.remove"), group_order_path(@order.group_token, line_id: line.id), method: :delete, class: "button button_ghost" %>
       <% end %>
