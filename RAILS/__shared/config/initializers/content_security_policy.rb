@@ -10,6 +10,8 @@ Rails.application.configure do
     https://player.vimeo.com
     https://open.spotify.com
     https://whyp.it
+    https://codepen.io
+    https://cdpn.io
   ]
 
   config.content_security_policy_nonce_generator = ->(_request) { SecureRandom.base64(16) }
@@ -28,7 +30,7 @@ Rails.application.configure do
     # link.tradedoubler.com is named because shared/_link_converter falls back to
     # the remote copy when no sync job has written a first-party one, and that is
     # the affiliate attribution path.
-    policy.script_src :self, "https://link.tradedoubler.com", "https://www.youtube.com", "https://s.ytimg.com"
+    policy.script_src :self, "https://link.tradedoubler.com", "https://www.youtube.com", "https://s.ytimg.com", "https://w.soundcloud.com"
     # The directives below name the hosts the repo shows a page reaching, not
     # every HTTPS host there is. Kept on purpose:
     #   style-src :unsafe_inline -- Turbo, the editor and the map write style
