@@ -1972,7 +1972,13 @@ module Deploy
       begin
         verify_public_domains!
       rescue PublicDnsPending => error
-        raise unless admit_secondary_degradation!(error)
+        if @name == "readiness"
+          # Independent certificate evidence remains useful during a DNS
+          # outage. Readiness never admits a degraded release or writes TLS.
+          issues << error.message
+        else
+          raise unless admit_secondary_degradation!(error)
+        end
       end
       if @degraded_dns_domains && changed.keys.any? { |path| dns_source?(path) }
         raise Failure, "ordinary DNS source updates require healthy public replicas; already reconciled metadata retained"
