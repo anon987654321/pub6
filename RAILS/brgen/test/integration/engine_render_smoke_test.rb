@@ -110,6 +110,11 @@ class EngineRenderSmokeTest < ActionDispatch::IntegrationTest
     get "/"
     assert_response :success
     assert_select "#radio-canvas"
+    assert_select ".radio_intro iframe[data-src*='WbpvBoV']"
+    assert_select "[data-controller=radio-tunnel]" do |nodes|
+      queue = JSON.parse(nodes.first["data-radio-tunnel-tracks-value"])
+      assert_equal ["https://soundcloud.com/test-account-887027088"], queue.map { |track| track.fetch("soundcloud_url") }
+    end
     get "/playlists"
     assert_response :success
     assert_select ".radio_featured [data-controller=playlist-player]"
