@@ -288,6 +288,10 @@ export class VisualEngine {
         this.#initGL()
       } catch (err) {
         console.warn("radio_brgen_tunnel: WebGL init failed, falling back to 2D", err)
+        // Canvas context types are exclusive, even after shader compilation fails.
+        const replacement = this.canvas.cloneNode(false)
+        this.canvas.replaceWith(replacement)
+        this.canvas = replacement
         this.gl = null
       }
     }
