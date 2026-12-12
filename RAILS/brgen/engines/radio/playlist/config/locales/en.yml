@@ -40,6 +40,7 @@ en:
     home_blurb: "Discover local tracks, sets and sounds. Upload a track and give people one link to hear it."
     navigation: "Music navigation"
     visualizer_title: "Radio visualizer"
+    wireframe: "Wireframe"
     analytics: "Creator analytics"
     analytics_title: "Listening analytics · %{name}"
     analytics_blurb: "Aggregate listening activity for tracks in this playlist. Listener identities are never shown."
