@@ -30,7 +30,7 @@ export default class extends Controller {
       if (event.target.closest?.("button, a, input, iframe")) return
       if (event.type === "keydown" && !["Enter", "Space"].includes(event.code)) return
       this.app?._bindTilt?.()
-      if (!this.app?.isStarted || !this.app.audioEngine.isPlaying) this.#ensureStarted()
+      if (!this.app?.isStarted || !this.app.audioEngine.isPlaying || this.app.audioEngine.audioContext?.state === "suspended") this.#ensureStarted()
     }
     this.element.addEventListener("pointerdown", this._onFirstGesture, { capture: true })
     this.element.addEventListener("keydown", this._onFirstGesture, { capture: true })
