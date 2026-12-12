@@ -22,7 +22,8 @@ let now=0,callback=null,steps=0,failures=0;
 const st_={playing:true,idx:-1,tick:-1,stepCount:16},aud_={bpm:120};
 const Tone={getContext:()=>({rawContext:{currentTime:now}})};
 const setTimeout=fn=>(callback=fn,1),clearTimeout=()=>{callback=null;};
-const log=()=>{failures++},st=()=>{},console={warn(){}},$id=()=>null;
+const log=()=>{failures++},st=()=>{},console={warn(){}},$id=()=>({children:[]});
+const releaseOwner=()=>{},document={querySelectorAll:()=>[]},vizContext=null,vizCanvas=null;
 const scheduleLoop=time=>{steps++;if(steps===1)throw Error("synthetic voice failure");st_.idx=(st_.idx+1)%16;st_.tick++;};
 startClock();assert(callback&&failures===1,"clock must survive first-step failure");
 for(let i=0;i<120;i++){now+=.02;callback();}
@@ -180,3 +181,21 @@ assert(v.getInt16(68,true)===0&&v.getInt16(70,true)===0&&v.getInt16(72,true)===0
 return {wavRates:[44100,48000,96000],headers:true,clipping:true,interleave:true,nonfinite:true};
 `);
 console.log(JSON.stringify(wavTest(assert),null,2));
+
+const playbackSource=extract("async function startPlayback(","function reportAudioStartupFailure(");
+const cancellationCheck=new Function("assert",playbackSource+`
+let resolveBoot,claims=0,starts=0;
+const st_={playing:false,started:false};
+const initAudio=()=>new Promise(resolve=>{resolveBoot=resolve;});
+const applyFX=()=>{},claimOwner=()=>{claims++},startClock=()=>{starts++};
+return (async()=>{
+const pending=startPlayback();
+st_.playRequest++;
+resolveBoot();
+await pending;
+assert(st_.started,"completed initialization can be reused");
+assert(!st_.playing&&claims===0&&starts===0,"cancelled startup cannot claim or play");
+return "cancelled startup: PASS";
+})();
+`);
+console.log(await cancellationCheck(assert));
