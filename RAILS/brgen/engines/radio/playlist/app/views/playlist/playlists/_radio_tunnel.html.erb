@@ -8,10 +8,20 @@
       class: "radio_tunnel#{' radio-tunnel--autostart' if auto_start}",
       data: {
         controller: "radio-tunnel",
-        radio_tunnel_tracks_value: radio_tunnel_catalog(lead_artist: local_assigns[:lead_artist]),
+        radio_tunnel_tracks_value: radio_tunnel_catalog(lead_artist: local_assigns[:lead_artist], operator_station: local_assigns.fetch(:operator_station, false)),
         radio_tunnel_auto_start_value: auto_start
       }
     ) do %>
+
+  <% if local_assigns.fetch(:intro, false) %>
+    <div class="radio_intro" data-radio-tunnel-target="intro" hidden>
+      <iframe data-radio-tunnel-target="introFrame"
+              data-src="https://codepen.io/basicfeatures/embed/WbpvBoV?default-tab=result&amp;theme-id=dark"
+              title="<%= t("playlist.intro_title") %>" sandbox="allow-scripts allow-same-origin"
+              tabindex="-1" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      <button type="button" data-action="click->radio-tunnel#skipIntro"><%= t("playlist.skip_intro") %></button>
+    </div>
+  <% end %>
 
   <canvas
     id="radio-canvas"
@@ -75,7 +85,7 @@
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
       referrerpolicy="strict-origin-when-cross-origin"
       allowfullscreen
-      title="<%= t("playlist.youtube_player_aria") %>"
+      title="<%= t("playlist.provider_player") %>"
     ></iframe>
   </div>
 
