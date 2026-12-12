@@ -16,8 +16,8 @@ class Takeaway::KitchensController < Takeaway::BaseController
   end
 
   def advance
-    order = @restaurant.orders.find(params.require(:order_id))
-    unless order.transition_to!(params.require(:status))
+    order = @restaurant.orders.find(params.expect(:order_id))
+    unless order.transition_to!(params.expect(:status))
       return redirect_to restaurant_kitchen_path(@restaurant), alert: order.errors.full_messages.to_sentence
     end
 
@@ -25,7 +25,7 @@ class Takeaway::KitchensController < Takeaway::BaseController
   end
 
   def ticket
-    @order = @restaurant.orders.includes(order_items: :menu_item).find(params.require(:order_id))
+    @order = @restaurant.orders.includes(order_items: :menu_item).find(params.expect(:order_id))
     render layout: false
   end
 
