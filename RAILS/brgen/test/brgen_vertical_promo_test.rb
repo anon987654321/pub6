@@ -27,7 +27,9 @@ class BrgenVerticalPromoTest < ActiveSupport::TestCase
     assert_includes view, 'render "home/vertical_promo_unit"'
     assert_includes reflex, 'partial: "home/vertical_promo_unit"'
     assert_includes partial, 't("promo.#{slug}.kicker")'
-    assert_includes locales, "Spin for the win!"
+    # The kickers were rewritten by the editorial copy wave (31c9eefe); the
+    # seam contract is that a first-party kicker exists, not which words.
+    assert_includes locales, "kicker: Hear your city."
   end
 
   test "promo css preserves the source rotation without a third-party animation library" do

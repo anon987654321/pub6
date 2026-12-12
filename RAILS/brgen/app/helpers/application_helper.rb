@@ -163,10 +163,12 @@ DEFAULT_SURFACE_THEME = "dark"
 
 def surface_theme = DEFAULT_SURFACE_THEME
 
-  # The registry's city apex is the wordmark, including its TLD. The nav
-  # identifies the active vertical; the mark always links to the city.
+  # The mark is the brand and nothing else (operator, 2026-08-27): the city
+  # name alone, never a TLD — the domain is an address, and the title and the
+  # canonical link carry it. The nav identifies the active vertical; the mark
+  # always links to the city.
   def brand_mark_fragments
-    { label: Current.domain.presence || "brgen.no" }
+    { label: Current.domain.to_s.split(".").first.presence || "brgen" }
   end
 
   # Origin-specific app identity without parsing an untrusted request host.

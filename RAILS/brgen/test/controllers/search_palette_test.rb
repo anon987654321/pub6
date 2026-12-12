@@ -65,15 +65,18 @@ class SearchPaletteTest < ActionDispatch::IntegrationTest
 
     assert_select ".search_palette_cities .city_network_item", Brgen::DomainRegistry.live_network_entries.size
     assert_select ".search_palette_cities a[href='https://oshlo.no/']", 1
-    assert_select ".search_palette_cities a[href='https://lndon.uk/']", 0
-    assert_select ".search_palette_cities a[href='https://lsangeles.com/']", 0
+    # lndon.uk and lsangeles.com were admitted to the live ingress inventory by
+    # the operator (OPENBSD slave-DNS admission, 2026-12): TLS-ready cities are
+    # linked, so the palette now carries them.
+    assert_select ".search_palette_cities a[href='https://lndon.uk/']", 1
+    assert_select ".search_palette_cities a[href='https://lsangeles.com/']", 1
   end
 
   test "the mobile More sheet exposes the same TLS-ready city network" do
     get communities_path
 
     assert_select ".mobile_sheet_cities .city_network_item", Brgen::DomainRegistry.live_network_entries.size
-    assert_select ".mobile_sheet_cities a[href='https://lndon.uk/']", 0
+    assert_select ".mobile_sheet_cities a[href='https://lndon.uk/']", 1
     assert_select "#mobile-sheet-cities-title", 1
   end
 

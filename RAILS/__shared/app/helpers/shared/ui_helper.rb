@@ -412,6 +412,22 @@ module Shared
       t("shared.time_ago", time: time_ago_in_words(time))
     end
 
+    # The legal pages and the controller that serves them read these through
+    # the helper proxy, so they stay public on purpose: PagesController#about
+    # asks for the app key across the controller/helpers boundary, and the
+    # shared legal templates call the rest as bare helpers.
+    def legal_app_key
+      Rails.configuration.x.legal_app_key.presence || Rails.application.class.module_parent_name.to_s.downcase
+    end
+
+    def legal_contact_email
+      ENV["SITE_CONTACT_EMAIL"].to_s.strip.presence || "personvern@brgen.no"
+    end
+
+    def legal_social_network?
+      %w[brgen amber].include?(legal_app_key)
+    end
+
     private
 
     # A nil author avatar can be a deliberate privacy decision, not a missing
@@ -463,16 +479,5 @@ module Shared
 
     # Every app's module is App, so the module name cannot tell brgen from
     # bsdports; each app names itself in config.x.legal_app_key.
-    def legal_app_key
-      Rails.configuration.x.legal_app_key.presence || Rails.application.class.module_parent_name.to_s.downcase
-    end
-
-    def legal_contact_email
-      ENV["SITE_CONTACT_EMAIL"].to_s.strip.presence || "personvern@brgen.no"
-    end
-
-    def legal_social_network?
-      %w[brgen amber].include?(legal_app_key)
-    end
   end
 end

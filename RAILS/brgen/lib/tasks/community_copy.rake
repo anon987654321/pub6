@@ -26,8 +26,12 @@ module BrgenCommunityCopy
   # [name, description] to write, or nil when the row is not seeder copy.
   def rewrite_for(community)
     # A cityless row has no trustworthy local context. Do not silently turn
-    # missing tenancy into a claim that the community belongs to Bergen.
-    city_name = community.city&.name.presence
+    # missing tenancy into a claim that the community belongs to Bergen. Both
+    # the persisted check and the raw attribute matter: acts_as_tenant
+    # pre-fills city_id on unsaved rows with the current tenant, and the
+    # association cannot be lazily loaded off a strict_loading row.
+    city_id = community.persisted? && community.read_attribute(:city_id)
+    city_name = city_id && City.find_by(id: city_id)&.name.presence
     return if city_name.blank?
     return unless seeded_description?(community, city_name)
 

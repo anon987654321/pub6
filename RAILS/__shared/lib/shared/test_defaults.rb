@@ -26,6 +26,23 @@ module Shared
       # English: TypingIndicatorTest got "is typing" for "skriver" and failed
       # brgen's bin/ci at random (2026-11-25). Every test starts on the default.
       test_case.setup { I18n.locale = I18n.default_locale }
+      # City-tenanted models (each app's CityTenantable) fill city from
+      # ActsAsTenant.current_tenant on create, and every request re-sets the
+      # tenant from its host. Tests create records in setup, before any
+      # request, so those records were born city-less and then vanished behind
+      # the request's city scope: brgen's marketplace index could not see its
+      # own test listings, and every city-scoped slug lookup answered 404
+      # (2026-12-12). Each test therefore starts with the seed catalogue's
+      # first city as the tenant — the same city every seeded host of this
+      # app resolves. Apps without a city catalogue are unaffected.
+      test_case.setup do
+        next unless defined?(ActsAsTenant) && Object.const_defined?(:City, false)
+
+        city_class = Object.const_get(:City, false)
+        next unless city_class.is_a?(Class) && city_class.table_exists?
+
+        ActsAsTenant.current_tenant = city_class.order(:id).first
+      end
       ActionDispatch::IntegrationTest.prepend(SignInWitness) if defined?(ActionDispatch::IntegrationTest)
     end
 

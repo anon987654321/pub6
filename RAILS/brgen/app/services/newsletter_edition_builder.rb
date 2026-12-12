@@ -122,12 +122,17 @@ class NewsletterEditionBuilder
 
   # A newsletter reaches anyone subscribed, so it carries only what a signed-out
   # visitor could read: Post.hot alone put private-community posts in the letter.
+  # The scope is built AND executed inside the tenant block: acts_as_tenant
+  # freezes the tenant into a relation when the relation is built, so a scope
+  # assembled outside read the caller's previous city and composed empty
+  # letters (2026-12-12).
   def fetch_posts(city_record)
-    scope = Post.hot.visible_to(nil).includes(:user, :community).with_attached_image
     if city_record
-      ActsAsTenant.with_tenant(city_record) { scope.limit(6).to_a }
+      ActsAsTenant.with_tenant(city_record) do
+        Post.hot.visible_to(nil).includes(:user, :community).with_attached_image.limit(6).to_a
+      end
     else
-      scope.limit(6).to_a
+      Post.hot.visible_to(nil).includes(:user, :community).with_attached_image.limit(6).to_a
     end
   end
 

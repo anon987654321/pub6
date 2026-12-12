@@ -36,7 +36,7 @@ class PwaServingTest < ActionDispatch::IntegrationTest
     manifest = JSON.parse(response.body)
     assert_equal "Amber", manifest["name"], "the app name comes from pwa_app_name"
     refute_empty manifest["icons"], "an installable manifest needs an icon"
-    assert_match(/\ASosial mote\./, manifest["description"].to_s)
+    assert_match(/\ABli kjent med garderoben din/, manifest["description"].to_s)
     assert_equal "nb", manifest["lang"]
     assert_includes %w[standalone fullscreen minimal-ui], manifest["display"]
   end

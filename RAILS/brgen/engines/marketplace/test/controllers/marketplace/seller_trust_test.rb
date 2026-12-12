@@ -21,7 +21,7 @@ class Marketplace::SellerTrustTest < ActionDispatch::IntegrationTest
 
   def facts
     get marketplace.listing_path(@listing)
-    Nokogiri::HTML(response.body).at_css("ul.seller-trust")&.text.to_s.squish
+    Nokogiri::HTML(response.body).at_css("ul.seller_trust")&.text.to_s.squish
   end
 
   test "a private seller's box names member since and completed sales" do

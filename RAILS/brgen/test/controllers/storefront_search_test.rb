@@ -77,8 +77,8 @@ class StorefrontSearchTest < ActionDispatch::IntegrationTest
     )
 
     assert_response :success
-    assert_select "nav.listing-active-filters[aria-label=?]", I18n.t("marketplace.active_filters")
-    category_chip = css_select("nav.listing-active-filters a").find { |node| node.text.strip == @bikes.name }
+    assert_select "nav.listing_active_filters[aria-label=?]", I18n.t("marketplace.active_filters")
+    category_chip = css_select("nav.listing_active_filters a").find { |node| node.text.strip == @bikes.name }
     assert category_chip, "the selected category should be named in the result chips"
     category_params = Rack::Utils.parse_nested_query(URI.parse(category_chip["href"]).query)
     assert_nil category_params["category_id"]
@@ -87,7 +87,7 @@ class StorefrontSearchTest < ActionDispatch::IntegrationTest
     assert_equal "100", category_params["min_price"]
     assert_equal "1000", category_params["max_price"]
 
-    clear = css_select("nav.listing-active-filters a.listing-clear-filters").first
+    clear = css_select("nav.listing_active_filters a.listing-clear-filters").first
     assert clear, "the result row needs one clear-filters action"
     clear_params = Rack::Utils.parse_nested_query(URI.parse(clear["href"]).query)
     assert_equal({ "q" => "Racersykkel", "kind" => "goods", "sort" => "recent" }, clear_params)

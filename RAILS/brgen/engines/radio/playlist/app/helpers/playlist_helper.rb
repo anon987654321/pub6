@@ -10,8 +10,13 @@ module PlaylistHelper
   def radio_tunnel_catalog(lead_artist: nil, operator_station: false)
     if operator_station
       # Only the configured operator's explicitly published originals are admitted.
-      # A display name alone is not proof of authorship.
-      return operator_local_tracks.first(63) + [{ title: "SoundCloud", artist: "Johann", id: "operator-soundcloud", soundcloud_url: "https://soundcloud.com/test-account-887027088" }]
+      # A display name alone is not proof of authorship. The home still opens on
+      # lead_artist's curated references (operator, 2026-12-08): the originals
+      # follow them rather than replacing them.
+      station = operator_local_tracks.first(63) +
+                [{ title: "SoundCloud", artist: "Johann", id: "operator-soundcloud", soundcloud_url: "https://soundcloud.com/test-account-887027088" }]
+      lead = Brgen::RadioBergenManifest.youtube_tracks.select { |t| t[:artist] == lead_artist }
+      return (lead + station).uniq { |t| t[:id] || t[:src] }.first(64)
     end
 
     catalog = radio_tunnel_queue

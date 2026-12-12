@@ -42,13 +42,13 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
         find("button[data-step='up']").click
         assert_field field, with: "2"
       end
-      assert wait_until { folded(find(".order-running-total").text).include?(subtotal.call(37_800)) }
+      assert wait_until { folded(find(".order_running_total").text).include?(subtotal.call(37_800)) }
 
       within(".takeaway_quantity") do
         3.times { find("button[data-step='down']").click }
         assert_field field, with: "0"
       end
-      assert wait_until { folded(find(".order-running-total").text).include?(subtotal.call(0)) }
+      assert wait_until { folded(find(".order_running_total").text).include?(subtotal.call(0)) }
     end
   end
 
@@ -89,12 +89,12 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
     check "takeaway_option_#{extra.id}"
 
     expected = folded(I18n.t("takeaway.subtotal", amount: Shared::MoneyDisplay.format(44_800)))
-    assert wait_until { folded(find(".order-running-total").text).include?(expected) }
+    assert wait_until { folded(find(".order_running_total").text).include?(expected) }
     visit_city("takeaway", "#{menu}/orders/new")
     assert_field "takeaway_order_items_#{@soup.id}", with: "2"
     assert_checked_field "takeaway_option_#{sauce.id}"
     assert_checked_field "takeaway_option_#{extra.id}"
-    assert wait_until { folded(find(".order-running-total").text).include?(expected) }
+    assert wait_until { folded(find(".order_running_total").text).include?(expected) }
   end
 
   test "the subtotal and the distance to the minimum follow the quantities" do
@@ -103,7 +103,7 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
 
     shortfall = ->(cents) { folded(I18n.t("takeaway.minimum_shortfall", amount: Shared::MoneyDisplay.format(cents))) }
     subtotal = ->(cents) { folded(I18n.t("takeaway.subtotal", amount: Shared::MoneyDisplay.format(cents))) }
-    line = -> { folded(find(".order-running-total").text) }
+    line = -> { folded(find(".order_running_total").text) }
 
     assert_includes line.call, shortfall.call(25_000)
 
@@ -141,7 +141,7 @@ class TakeawayOrderTotalTest < ApplicationSystemTestCase
       quantity = find("#takeaway_order_items_#{@soup.id}").ancestor(".takeaway_quantity")
       within(quantity) { find("button[data-step='up']").click }
       expected = folded(I18n.t("takeaway.subtotal", amount: Shared::MoneyDisplay.format(18_900)))
-      assert wait_until { folded(find(".order-running-total").text).include?(expected) }
+      assert wait_until { folded(find(".order_running_total").text).include?(expected) }
     end
   end
 

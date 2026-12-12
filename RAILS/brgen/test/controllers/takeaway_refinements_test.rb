@@ -109,7 +109,7 @@ class TakeawayRefinementsTest < ActionDispatch::IntegrationTest
         assert_select "input[name='takeaway_order[tip_kroner]']", count: 1
         assert_select "input[type='datetime-local'][name='takeaway_order[scheduled_for]']", count: 1
       end
-      assert_select ".order-running-total", count: 1
+      assert_select ".order_running_total", count: 1
     end
 
     get takeaway.restaurant_path(@restaurant)

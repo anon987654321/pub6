@@ -21,6 +21,9 @@ class Marketplace::OrderAndRankingCopyTest < ActiveSupport::TestCase
     item = Marketplace::Listing.create!(user: seller, title: "Sykkel", category:, price_cents: 50_000,
                                         status: "active", currency: "NOK")
     @order = Marketplace::Order.create!(buyer: @buyer, listing: item, quantity: 1, price_cents: 50_000)
+    # The stale-transition gate refuses to ship an unpaid parcel (8592b391);
+    # these tests exercise the copy, not the gate.
+    @order.update!(payment_status: "paid", status: "paid", payment_provider: "stripe", payment_reference: "cs_test_copy")
   end
 
   teardown { ActsAsTenant.current_tenant = nil }

@@ -225,19 +225,26 @@ class MarketplaceCheckoutTest < ActiveSupport::TestCase
     assert_equal "sold", shop.reload.status
   end
 
-  # Fulfilment is a separate axis from payment: a paid order that has not
-  # shipped and a shipped order awaiting payment are both real states.
+  # Fulfilment is a separate axis from payment: shipping never rewrites what
+  # the buyer paid, and since the stale-transition gate (8592b391) an unpaid
+  # parcel refuses to ship at all instead of silently crossing the axes.
   test "shipping is tracked apart from payment and tells the buyer" do
     order = order_for(listing)
     assert_equal "unfulfilled", order.fulfilment_status
 
+    assert_no_difference -> { @buyer.notifications.count } do
+      assert_equal false, order.ship!(tracking_code: "NO123", carrier: "Posten")
+    end
+    assert_equal "unfulfilled", order.reload.fulfilment_status
+
+    order.update!(payment_status: "paid", status: "paid", payment_provider: "stripe", payment_reference: "cs_test_ship")
     assert_difference -> { @buyer.notifications.count }, 1 do
       order.ship!(tracking_code: "NO123", carrier: "Posten")
     end
     assert_equal "shipped", order.reload.fulfilment_status
     assert_equal "NO123", order.tracking_code
     assert_not_nil order.shipped_at
-    assert_equal "unpaid", order.payment_status, "shipping must not silently mark it paid"
+    assert_equal "paid", order.payment_status, "shipping must not rewrite the payment axis"
 
     order.mark_delivered!
     assert_equal "delivered", order.reload.fulfilment_status
