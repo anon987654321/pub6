@@ -14,6 +14,12 @@ class MoneyDisplayTest < Minitest::Test
     assert_equal "kr\u00A059,50", M.format(5950)
   end
 
+  def test_large_amounts_keep_the_last_cent
+    cents = 9_007_199_254_740_993
+    assert_equal "kr\u00A090\u00A0071\u00A0992\u00A0547\u00A0409,93", M.format(cents)
+    assert_equal "-90071992547409.93 USD", M.format(-cents, "USD")
+  end
+
   def test_other_currencies_keep_the_iso_code
     assert_equal "12.00 USD", M.format(1200, "USD")
   end
